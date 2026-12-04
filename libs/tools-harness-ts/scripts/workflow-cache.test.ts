@@ -1,10 +1,55 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  type JsonRecord,
+  jsonField,
+  jsonRecordField,
+  jsonString,
+  requiredNumber,
+  requiredString,
+} from './json-fields';
 import { readRootTurbo, readTurboTasks } from './turbo-config';
 import { NIGHTLY_SUITES } from './verify-profile';
 
 const root = join(import.meta.dirname, '../../..');
+const SETUP_ACTION = '.github/actions/setup/action.yml';
+const NIGHTLY_ADMISSION = 'verify-nightly-admission';
+
+function text(value: unknown, key: string): string {
+  return jsonString(jsonField(value, key)) ?? '';
+}
+
+function withOf(step: unknown): JsonRecord | undefined {
+  return jsonRecordField(step, 'with');
+}
+
+function listField(value: unknown, key: string): readonly unknown[] {
+  const list = jsonField(value, key);
+  if (!Array.isArray(list)) throw new TypeError(`expected a list at ${key}`);
+  return list;
+}
+
+function setupSteps(source: string): readonly unknown[] {
+  return listField(jsonField(Bun.YAML.parse(source), 'runs'), 'steps');
+}
+
+function jobSteps(workflow: unknown, job: string): readonly unknown[] {
+  return listField(jsonField(jsonField(workflow, 'jobs'), job), 'steps');
+}
+
+function nightlyWorkflow(): unknown {
+  return Bun.YAML.parse(
+    readFileSync(join(root, '.github/workflows/verify-nightly.yml'), 'utf8')
+  );
+}
+
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
 
 // regression: nightly-random-missing-conftest
 // regression: nightly-random-missing-opentofu
@@ -35,85 +80,119 @@ test.each(['conftest', 'opentofu'])(
 
 // regression: nightly-random-nested-worker-contention
 test('randomized suites own the runner one worker pool at a time', () => {
-  const workflow = Bun.YAML.parse(
-    readFileSync(join(root, '.github/workflows/verify-nightly.yml'), 'utf8')
-  ) as {
-    jobs: Record<
-      string,
-      { steps: { name?: string; env?: Record<string, string> }[] }
-    >;
-  };
-  const random = workflow.jobs['verify-nightly-random']!.steps.find(
-    (step) => step.name === 'verify-nightly:random'
+  const random = jobSteps(nightlyWorkflow(), 'verify-nightly-random').find(
+    (step) => text(step, 'name') === 'verify-nightly:random'
   );
-  expect(random?.env?.['TURBO_CONCURRENCY']).toBe('1');
-  expect(random?.env?.['PBT_CONCURRENCY']).toBe('1');
+  const env = jsonRecordField(random, 'env');
+  expect(jsonField(env, 'TURBO_CONCURRENCY')).toBe('1');
+  expect(jsonField(env, 'PBT_CONCURRENCY')).toBe('1');
 });
+
+function parallelOf(job: unknown): number {
+  return requiredNumber(jsonField(job, 'strategy'), 'max-parallel');
+}
+
+function suiteOf(needs: unknown): string {
+  const suite = Array.isArray(needs) ? needs[1] : undefined;
+  if (typeof suite !== 'string')
+    throw new TypeError('expected the released suite as the second need');
+  return suite;
+}
+
+function expectVisualShard(
+  job: unknown,
+  early: unknown
+): { suite: string; parallel: number } {
+  const needs = jsonField(job, 'needs');
+  expect(needs).toEqual([NIGHTLY_ADMISSION, expect.any(String)]);
+  const condition = requiredString(job, 'if');
+  expect(condition).toContain('!cancelled()');
+  expect(condition).toContain(
+    "needs.verify-nightly-admission.result == 'success'"
+  );
+  expect(condition).toContain(requiredString(early, 'if').slice(4, -3).trim());
+  const parallel = parallelOf(job);
+  expect(parallel).toBeGreaterThan(0);
+  expect(parallel).toBeLessThanOrEqual(2);
+  return { suite: suiteOf(needs), parallel };
+}
+
+function releasedByVisualShards(
+  jobs: JsonRecord,
+  early: unknown
+): Map<string, number> {
+  const released = new Map<string, number>();
+  for (const id of Object.keys(jobs)) {
+    if (!id.startsWith('verify-nightly-visual-')) continue;
+    const { suite, parallel } = expectVisualShard(
+      present(jobs[id], 'jobs[id]'),
+      early
+    );
+    released.set(suite, (released.get(suite) ?? 0) + parallel);
+  }
+  return released;
+}
+
+function releasedFor(
+  released: ReadonlyMap<string, number>,
+  suite: string
+): number {
+  return present(released.get(suite), `released.get('${suite}')`);
+}
+
+function nightlyMaximum(
+  jobs: JsonRecord,
+  early: unknown,
+  released: ReadonlyMap<string, number>
+): number {
+  const random = present(
+    jobs['verify-nightly-random'],
+    "jobs['verify-nightly-random']"
+  );
+  const gateWith = jsonRecordField(
+    jsonField(jobs, 'verify-nightly-gate'),
+    'with'
+  );
+  return (
+    requiredNumber(gateWith, 'shards') +
+    parallelOf(early) +
+    Math.max(1, releasedFor(released, 'verify-nightly-performance')) +
+    Math.max(
+      parallelOf(random),
+      releasedFor(released, 'verify-nightly-random')
+    ) +
+    Math.max(
+      NIGHTLY_SUITES.browser.shards,
+      releasedFor(released, 'verify-nightly-browser')
+    ) +
+    1
+  );
+}
 
 // regression: nightly-visual-queued-partitions
 // regression: nightly-gate-two-runner-deadline
 // regression: nightly-gate-serial-task-execution
 // regression: nightly-matrices-block-production-startup
 test('a full Nightly leaves at least six account runners for Release and pull requests', () => {
-  const { jobs } = Bun.YAML.parse(
-    readFileSync(join(root, '.github/workflows/verify-nightly.yml'), 'utf8')
-  ) as {
-    jobs: Record<
-      string,
-      {
-        strategy: { 'max-parallel': number; matrix: { shard: number[] } };
-        needs: string[] | string;
-        if: string;
-      }
-    > & {
-      'verify-nightly-gate': { with: { shards: number } };
-    };
-  };
-  const admission = 'verify-nightly-admission';
-  const early = jobs['verify-nightly-visual']!;
-  expect(early.needs).toBe(admission);
-  expect(early.strategy.matrix.shard).toEqual([1, 8]);
-  expect(early.strategy['max-parallel']).toBe(2);
-  const released = new Map<string, number>();
-  for (const id of Object.keys(jobs)) {
-    if (!id.startsWith('verify-nightly-visual-')) continue;
-    const job = jobs[id]!;
-    const [first, suite] = job.needs;
-    expect(job.needs).toHaveLength(2);
-    expect(first).toBe(admission);
-    expect(job.if).toContain('!cancelled()');
-    expect(job.if).toContain(
-      "needs.verify-nightly-admission.result == 'success'"
-    );
-    expect(job.if).toContain(early.if.slice(4, -3).trim());
-    const parallel = job.strategy['max-parallel'];
-    expect(parallel).toBeGreaterThan(0);
-    expect(parallel).toBeLessThanOrEqual(2);
-    released.set(suite!, (released.get(suite!) ?? 0) + parallel);
-  }
+  const jobs = present(jsonRecordField(nightlyWorkflow(), 'jobs'), 'jobs');
+  const early = present(
+    jobs['verify-nightly-visual'],
+    "jobs['verify-nightly-visual']"
+  );
+  expect(early).toMatchObject({
+    needs: NIGHTLY_ADMISSION,
+    strategy: { matrix: { shard: [1, 8] }, 'max-parallel': 2 },
+  });
+  const released = releasedByVisualShards(jobs, early);
   expect([...released.keys()].sort()).toEqual([
     'verify-nightly-browser',
     'verify-nightly-performance',
     'verify-nightly-random',
   ]);
-  const maximum =
-    jobs['verify-nightly-gate'].with.shards +
-    early.strategy['max-parallel'] +
-    Math.max(1, released.get('verify-nightly-performance')!) +
-    Math.max(
-      jobs['verify-nightly-random']!.strategy['max-parallel'],
-      released.get('verify-nightly-random')!
-    ) +
-    Math.max(
-      NIGHTLY_SUITES.browser.shards,
-      released.get('verify-nightly-browser')!
-    ) +
-    1;
-  expect(maximum).toBeLessThanOrEqual(14);
-  expect(jobs['verify-nightly-gate'].with).toMatchObject({
-    concurrency: 3,
-    shards: 5,
-  });
+  expect(nightlyMaximum(jobs, early, released)).toBeLessThanOrEqual(14);
+  expect(
+    jsonRecordField(jsonField(jobs, 'verify-nightly-gate'), 'with')
+  ).toMatchObject({ concurrency: 3, shards: 5 });
 });
 
 test('Verification enforces read/write after secrets injection', () => {
@@ -130,47 +209,30 @@ test('Verification enforces read/write after secrets injection', () => {
 // regression: windows-dependency-tree-cache-eperm
 // regression: mise-action-upgrade-stale-version-contract
 test('workspace jobs install frozen dependencies and never archives the linked trees', () => {
-  const source = readFileSync(
-    join(root, '.github/actions/setup/action.yml'),
-    'utf8'
-  );
-  const setup = Bun.YAML.parse(source) as {
-    runs: {
-      steps: {
-        name?: string;
-        if?: string;
-        uses?: string;
-        run?: string;
-        with?: Record<string, string>;
-      }[];
-    };
-  };
-  const steps = setup.runs.steps;
+  const source = readFileSync(join(root, SETUP_ACTION), 'utf8');
+  const steps = setupSteps(source);
   const install = steps.findIndex(
-    (step) => step.run === 'bun install --frozen-lockfile'
+    (step) => jsonField(step, 'run') === 'bun install --frozen-lockfile'
   );
   expect(install).toBeGreaterThan(-1);
-  expect(steps[install]!.if).toBe("inputs.workspace == 'true'");
+  expect(jsonField(steps[install], 'if')).toBe("inputs.workspace == 'true'");
   expect(source).toMatch(/uses: jdx\/mise-action@[0-9a-f]{40} # v5\./);
   for (const step of steps)
-    expect(step.with?.['key'] ?? '').not.toMatch(
+    expect(text(withOf(step), 'key')).not.toMatch(
       /github\.(ref|head_ref|base_ref)|GITHUB_REF/
     );
   expect(
     steps.filter(
       (step) =>
-        step.uses?.startsWith('actions/cache') &&
-        step.with?.['path']?.includes('node_modules')
+        text(step, 'uses').startsWith('actions/cache') &&
+        text(withOf(step), 'path').includes('node_modules')
     )
   ).toEqual([]);
 });
 
 // regression: windows-ci-installs-agent-tools
 test('setup never installs the laptop-only coding-agent tools or Swift', () => {
-  const source = readFileSync(
-    join(root, '.github/actions/setup/action.yml'),
-    'utf8'
-  );
+  const source = readFileSync(join(root, SETUP_ACTION), 'utf8');
   const mise = readFileSync(join(root, 'mise.toml'), 'utf8');
   const disabled = /MISE_DISABLE_TOOLS=([^"\s]+)/.exec(source)?.[1];
   expect(disabled?.split(',')).toEqual([
@@ -178,71 +240,56 @@ test('setup never installs the laptop-only coding-agent tools or Swift', () => {
     'pipx:serena-agent',
     'swift',
   ]);
-  for (const tool of disabled!.split(','))
+  for (const tool of present(disabled, 'disabled').split(','))
     expect(
       mise.includes(`"${tool}"`) || new RegExp(`^${tool} = `, 'm').test(mise)
     ).toBe(true);
 });
 
+function isCacheStep(step: unknown, action: string): boolean {
+  return (
+    text(step, 'uses').startsWith(action) &&
+    text(withOf(step), 'path') === '.cache/setup-generation'
+  );
+}
+
 test('setup installs with no secret in the environment, restoring generation from a GitHub cache', () => {
-  const setup = Bun.YAML.parse(
-    readFileSync(join(root, '.github/actions/setup/action.yml'), 'utf8')
-  ) as {
-    runs: {
-      steps: {
-        uses?: string;
-        run?: string;
-        if?: string;
-        env?: Record<string, string>;
-        with?: Record<string, string>;
-      }[];
-    };
-  };
-  const steps = setup.runs.steps;
-  const restore = steps.findIndex(
-    (step) =>
-      step.uses?.startsWith('actions/cache/restore') &&
-      step.with?.['path'] === '.cache/setup-generation'
+  const steps = setupSteps(readFileSync(join(root, SETUP_ACTION), 'utf8'));
+  const restore = steps.findIndex((step) =>
+    isCacheStep(step, 'actions/cache/restore')
   );
   const install = steps.findIndex(
-    (step) => step.run === 'bun install --frozen-lockfile'
+    (step) => jsonField(step, 'run') === 'bun install --frozen-lockfile'
   );
-  const save = steps.findIndex(
-    (step) =>
-      step.uses?.startsWith('actions/cache/save') &&
-      step.with?.['path'] === '.cache/setup-generation'
+  const save = steps.findIndex((step) =>
+    isCacheStep(step, 'actions/cache/save')
   );
   const inject = steps.findIndex(
-    (step) => step.uses === './.github/actions/secrets-auth'
+    (step) => jsonField(step, 'uses') === './.github/actions/secrets-auth'
   );
   expect(inject).toBeGreaterThan(-1);
   expect(inject).toBeGreaterThan(save);
-  expect(steps[inject]!.if).toBe(
+  expect(jsonField(steps[inject], 'if')).toBe(
     "inputs.workspace == 'true' && inputs.secrets-environment != ''"
   );
   expect(restore).toBeGreaterThan(-1);
   expect(restore).toBeLessThan(install);
   expect(save).toBeGreaterThan(install);
-  expect(steps[restore]!.if).toBe("inputs.workspace == 'true'");
-  expect(steps[install]!.env?.['TURBO_CACHE_DIR']).toBe(
-    '.cache/setup-generation'
-  );
-  expect(steps[install]!.if).toBe("inputs.workspace == 'true'");
-  expect(steps[save]!.if).toBe(
+  expect(jsonField(steps[restore], 'if')).toBe("inputs.workspace == 'true'");
+  expect(
+    jsonField(jsonRecordField(steps[install], 'env'), 'TURBO_CACHE_DIR')
+  ).toBe('.cache/setup-generation');
+  expect(jsonField(steps[install], 'if')).toBe("inputs.workspace == 'true'");
+  expect(jsonField(steps[save], 'if')).toBe(
     "inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'"
   );
 });
 
 // regression: verify-pr-saves-bun-download-cache
 test('dependencies install straight from the registry without a bun download archive', () => {
-  const setup = Bun.YAML.parse(
-    readFileSync(join(root, '.github/actions/setup/action.yml'), 'utf8')
-  ) as {
-    runs: { steps: { with?: Record<string, string> }[] };
-  };
-  const archives = setup.runs.steps.filter(
-    (step) => step.with?.['path'] === '~/.bun/install/cache'
-  );
+  const archives = setupSteps(
+    readFileSync(join(root, SETUP_ACTION), 'utf8')
+  ).filter((step) => text(withOf(step), 'path') === '~/.bun/install/cache');
   expect(archives).toEqual([]);
 });
 
@@ -255,16 +302,22 @@ test('every job that injects secrets does it in setup, after the install', () =>
     'verify-nightly.yml',
     'verify-pr.yml',
   ]) {
-    const text = readFileSync(join(root, '.github/workflows', file), 'utf8');
-    expect(text).not.toContain('uses: ./.github/actions/secrets-auth');
+    const contents = readFileSync(
+      join(root, '.github/workflows', file),
+      'utf8'
+    );
+    expect(contents).not.toContain('uses: ./.github/actions/secrets-auth');
   }
 });
 
 // regression: turbo-build-unhashed-inputs
 test('build hashes its toolchain, shared compiler configs and output-affecting env', () => {
   const tasks = readTurboTasks(root);
-  const build = tasks['build']!;
-  const offlineShell = tasks['@apps/product-ts#verify:worker-retirement']!;
+  const build = present(tasks['build'], "tasks['build']");
+  const offlineShell = present(
+    tasks['@apps/product-ts#verify:worker-retirement'],
+    "tasks['@apps/product-ts#verify:worker-retirement']"
+  );
   expect(readRootTurbo(root).globalDependencies).toContain('mise.toml');
   for (const name of ['VITE_*', 'ANALYZE']) {
     expect(build.env).toContain(name);
@@ -304,22 +357,24 @@ function hashedEnvNames(): Set<string> {
   ];
   for (const path of configs) {
     if (!existsSync(path)) continue;
-    const turbo = JSON.parse(readFileSync(path, 'utf8')) as {
-      tasks?: Record<string, { env?: string[] }>;
-    };
-    for (const task of Object.values(turbo.tasks ?? {}))
-      for (const name of task.env ?? []) names.add(name);
+    const turbo: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    const tasks: JsonRecord = jsonRecordField(turbo, 'tasks') ?? {};
+    for (const task of Object.values(tasks))
+      for (const name of stringsOf(jsonField(task, 'env'))) names.add(name);
   }
   return names;
 }
 
 test('no workflow bypasses, redirects or narrows the Turbo remote cache', () => {
   for (const file of WORKFLOW_FILES) {
-    const text = readFileSync(join(root, '.github/workflows', file), 'utf8');
-    expect(text, file).not.toMatch(
+    const contents = readFileSync(
+      join(root, '.github/workflows', file),
+      'utf8'
+    );
+    expect(contents, file).not.toMatch(
       /--force|--no-cache|TURBO_FORCE|TURBO_API|TURBO_TEAM|TURBO_REMOTE_ONLY/
     );
-    for (const match of text.matchAll(/TURBO_CACHE=(\S+)/g))
+    for (const match of contents.matchAll(/TURBO_CACHE=(\S+)/g))
       expect(match[1], file).toBe('local:rw,remote:rw');
   }
 });
@@ -333,8 +388,9 @@ test('a workflow sets no hashed env except the pull request range and the profil
   for (const file of WORKFLOW_FILES) {
     const workflow = Bun.YAML.parse(
       readFileSync(join(root, '.github/workflows', file), 'utf8')
-    ) as { env?: Record<string, unknown> };
-    expect(Object.keys(workflow.env ?? {}).filter(matches), file).toEqual(
+    );
+    const env: JsonRecord = jsonRecordField(workflow, 'env') ?? {};
+    expect(Object.keys(env).filter(matches), file).toEqual(
       file === 'verify-pr.yml' || file === 'verify-full.yml'
         ? ['PR_BASE', 'PR_HEAD', 'VERIFY_PROFILE']
         : file === 'verify-nightly.yml'

@@ -4,7 +4,7 @@ import Example from './responsive-surface.example';
 
 const meta = {
   id: 'components-overlay-responsivesurface',
-  title: 'Molecules/ResponsiveSurface',
+  title: 'Molecules/Overlay levels',
   component: ResponsiveSurface,
   tags: ['autodocs'],
 } satisfies Meta;

@@ -5,6 +5,20 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const root = join(import.meta.dirname, '../../..');
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+function taskInputs(tasks: Record<string, unknown>, name: string): string[] {
+  const task = tasks[name];
+  if (!isRecord(task) || !isStringArray(task['inputs'])) {
+    throw new Error(`turbo task ${name} needs string inputs`);
+  }
+  return task['inputs'];
+}
+
 test('Storybook tasks hash every discovered story owner', () => {
   const tasks = [
     ['pkgs/ui-root-harness-ts/turbo.json', 'storybook:build'],
@@ -16,12 +30,14 @@ test('Storybook tasks hash every discovered story owner', () => {
     }),
   ].map(slashPath);
   for (const [file, name] of tasks) {
-    const config = JSON.parse(readFileSync(join(root, file), 'utf8')) as {
-      tasks: Record<string, { inputs: string[] }>;
-    };
-    const globs = config.tasks[name]!.inputs.filter((input) =>
-      input.startsWith('$TURBO_ROOT$/')
-    ).map((input) => new Bun.Glob(input.slice('$TURBO_ROOT$/'.length)));
+    const parsed: unknown = JSON.parse(readFileSync(join(root, file), 'utf8'));
+    if (!isRecord(parsed) || !isRecord(parsed['tasks'])) {
+      throw new Error(`${file} is not a turbo config`);
+    }
+    const turboTasks = parsed['tasks'];
+    const globs = taskInputs(turboTasks, name)
+      .filter((input) => input.startsWith('$TURBO_ROOT$/'))
+      .map((input) => new Bun.Glob(input.slice('$TURBO_ROOT$/'.length)));
     for (const story of stories) {
       if (
         file.startsWith('pkgs/ui-root-harness-ts/') &&

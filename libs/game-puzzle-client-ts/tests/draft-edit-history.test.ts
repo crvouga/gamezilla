@@ -77,11 +77,16 @@ test('editing history keeps at most its limit of earlier copies', () => {
   );
   let history = edited(...ids);
   let current = ids.at(-1) ?? '';
-  let undos = 0;
-  while (draftEditChoices(history, current).undo) {
+  const undone: string[] = [];
+  for (
+    let undos = 0;
+    undos <= DRAFT_EDIT_HISTORY_LIMIT + 5 &&
+    draftEditChoices(history, current).undo;
+    undos++
+  ) {
     current = `undo-${undos}`;
     history = steppedDraftEdit(history, 'undo', current);
-    undos += 1;
+    undone.push(current);
   }
-  expect(undos).toBe(DRAFT_EDIT_HISTORY_LIMIT);
+  expect(undone).toHaveLength(DRAFT_EDIT_HISTORY_LIMIT);
 });

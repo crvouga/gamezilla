@@ -29,6 +29,7 @@ import {
   rulesFromManifests,
   rulesFromTsconfigPaths,
 } from '../naming/workspace-resolver';
+import { jsonField, jsonRecordField, jsonString } from './json-fields';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const STAGING = '.naming-fix-staging';
@@ -63,28 +64,36 @@ function readJson(path: string): unknown {
   }
 }
 
+function tsconfigAliasRules(tsconfig: string): AliasRule[] {
+  const paths = jsonRecordField(
+    jsonRecordField(readJson(tsconfig), 'compilerOptions'),
+    'paths'
+  );
+  return rulesFromTsconfigPaths(paths ?? {});
+}
+
+function isWorkspaceManifestPath(path: string): boolean {
+  return path.endsWith('/package.json') && !path.includes('node_modules/');
+}
+
+function workspaceManifest(path: string): WorkspaceManifest | undefined {
+  const json = readJson(path);
+  if (json === undefined) return undefined;
+  return {
+    dir: dirname(path),
+    name: jsonString(jsonField(json, 'name')),
+    exports: jsonField(json, 'exports'),
+  };
+}
+
 function loadAliases(paths: readonly string[]): AliasRule[] {
-  const rules: AliasRule[] = [];
-  for (const tsconfig of ['tsconfig.paths.json', 'tsconfig.json']) {
-    const json = readJson(tsconfig) as {
-      compilerOptions?: { paths?: Record<string, unknown> };
-    };
-    rules.push(...rulesFromTsconfigPaths(json?.compilerOptions?.paths ?? {}));
-  }
-  const manifests: WorkspaceManifest[] = [];
-  for (const path of paths) {
-    if (!path.endsWith('/package.json') || path.includes('node_modules/'))
-      continue;
-    const json = readJson(path) as
-      | { name?: string; exports?: unknown }
-      | undefined;
-    if (json === undefined) continue;
-    manifests.push({
-      dir: dirname(path),
-      name: json.name,
-      exports: json.exports,
-    });
-  }
+  const rules = ['tsconfig.paths.json', 'tsconfig.json'].flatMap(
+    tsconfigAliasRules
+  );
+  const manifests = paths
+    .filter(isWorkspaceManifestPath)
+    .map(workspaceManifest)
+    .filter((manifest) => manifest !== undefined);
   return [...rules, ...rulesFromManifests(manifests)];
 }
 
@@ -164,25 +173,25 @@ function capPerFile(findings: readonly Finding[]): string[] {
   return lines;
 }
 
+function line(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 function report(plan: RenamePlan, rewrites: Rewrites): void {
-  console.log(`[naming:fix] ${plan.files.size} file path(s) to rename:`);
-  console.log(summarizeRenames(plan).join('\n'));
-  console.log(
-    `\n[naming:fix] ${rewrites.counts.size} file(s) with reference edits:`
-  );
+  line(`[naming:fix] ${plan.files.size} file path(s) to rename:`);
+  line(summarizeRenames(plan).join('\n'));
+  line(`\n[naming:fix] ${rewrites.counts.size} file(s) with reference edits:`);
   for (const [file, n] of [...rewrites.counts].sort())
-    console.log(`  ${file}  (${n})`);
+    line(`  ${file}  (${n})`);
   if (rewrites.heuristic.length > 0) {
-    console.log(
-      '\n[naming:fix] heuristic edits (name-only match, review these):'
-    );
-    console.log(rewrites.heuristic.map(formatFinding).join('\n'));
+    line('\n[naming:fix] heuristic edits (name-only match, review these):');
+    line(rewrites.heuristic.map(formatFinding).join('\n'));
   }
   if (rewrites.manual.length > 0) {
-    console.log(
+    line(
       '\n[naming:fix] needs manual review (mentions a renamed name, did not resolve):'
     );
-    console.log(capPerFile(rewrites.manual).join('\n'));
+    line(capPerFile(rewrites.manual).join('\n'));
   }
 }
 
@@ -269,7 +278,7 @@ function apply(
       stdio: 'inherit',
     }
   );
-  console.log(
+  line(
     gate.status === 0
       ? '\n[naming:fix] done — naming gate passes.'
       : '\n[naming:fix] naming gate still failing (see above).'
@@ -280,9 +289,7 @@ const paths = listPaths(['--cached', '--others', '--exclude-standard']);
 const plan = planRenames(paths, prefixes);
 
 if (plan.files.size === 0) {
-  console.log(
-    '[naming:fix] nothing to rename — every path follows the convention.'
-  );
+  line('[naming:fix] nothing to rename — every path follows the convention.');
   process.exit(0);
 }
 if (plan.collisions.length > 0) {
@@ -299,5 +306,5 @@ report(plan, rewrites);
 if (write) {
   apply(plan, rewrites, new Set(listPaths(['--cached'])));
 } else {
-  console.log('\n[naming:fix] dry run — re-run with --write to apply.');
+  line('\n[naming:fix] dry run — re-run with --write to apply.');
 }

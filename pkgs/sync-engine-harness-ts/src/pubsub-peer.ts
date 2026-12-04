@@ -7,6 +7,7 @@ import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-err
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SyncNetwork } from './network';
+import { isWireRecord } from './wire-record';
 
 export type PeerHandler = (data: unknown) => void;
 
@@ -33,9 +34,11 @@ type PubWire = {
 };
 
 function isDeliverWire(value: unknown): value is DeliverWire {
-  if (value === null || typeof value !== 'object') return false;
-  const r = value as Record<string, unknown>;
-  return r['kind'] === 'pubsub-deliver' && typeof r['topic'] === 'string';
+  return (
+    isWireRecord(value) &&
+    value['kind'] === 'pubsub-deliver' &&
+    typeof value['topic'] === 'string'
+  );
 }
 
 export type CreatePeerPubSubArgs = {
@@ -46,6 +49,43 @@ export type CreatePeerPubSubArgs = {
   readonly onClose?: (topics: readonly Topic[]) => void;
   readonly onSubscribe?: (topic: Topic) => void;
 };
+
+function handlersFor(peer: PubSubPeer, topic: Topic): Set<PeerHandler> {
+  const existing = peer.handlers.get(topic);
+  if (existing !== undefined) return existing;
+  const created = new Set<PeerHandler>();
+  peer.handlers.set(topic, created);
+  return created;
+}
+
+function registerPeerDelivery(
+  args: CreatePeerPubSubArgs,
+  peer: PubSubPeer
+): void {
+  args.network.register(args.clientEndpointId, (payload) => {
+    if (!isDeliverWire(payload)) return;
+    const set = peer.handlers.get(payload.topic);
+    if (set === undefined) return;
+    for (const h of [...set]) h(payload.data);
+  });
+}
+
+function closePeer(
+  args: CreatePeerPubSubArgs,
+  peer: PubSubPeer,
+  interestedTopics: Set<Topic>
+): void {
+  const topics = [...interestedTopics];
+  interestedTopics.clear();
+  peer.closed = true;
+  peer.handlers.clear();
+  args.peers.delete(args.clientEndpointId);
+  args.network.unregister(args.clientEndpointId);
+  peer.status = 'down';
+  for (const l of [...peer.statusListeners]) l('down');
+  peer.statusListeners.clear();
+  args.onClose?.(topics);
+}
 
 export function createPeerPubSub(args: CreatePeerPubSubArgs): PubSub {
   const interestedTopics = new Set<Topic>();
@@ -58,13 +98,7 @@ export function createPeerPubSub(args: CreatePeerPubSubArgs): PubSub {
     closed: false,
   };
   args.peers.set(args.clientEndpointId, peer);
-
-  args.network.register(args.clientEndpointId, (payload) => {
-    if (!isDeliverWire(payload)) return;
-    const set = peer.handlers.get(payload.topic);
-    if (set === undefined) return;
-    for (const h of [...set]) h(payload.data);
-  });
+  registerPeerDelivery(args, peer);
 
   const assertOpen = (): void => {
     if (peer.closed) throw new PubSubClosedError();
@@ -85,16 +119,12 @@ export function createPeerPubSub(args: CreatePeerPubSubArgs): PubSub {
       assertOpen();
       assertValidTopic(topic);
       interestedTopics.add(topic);
-      let set = peer.handlers.get(topic);
-      if (set === undefined) {
-        set = new Set();
-        peer.handlers.set(topic, set);
-      }
+      const set = handlersFor(peer, topic);
       set.add(handler);
       args.onSubscribe?.(topic);
       return () => {
-        set!.delete(handler);
-        if (set!.size === 0) peer.handlers.delete(topic);
+        set.delete(handler);
+        if (set.size === 0) peer.handlers.delete(topic);
       };
     },
     status: () => peer.status,
@@ -106,16 +136,7 @@ export function createPeerPubSub(args: CreatePeerPubSubArgs): PubSub {
     },
     close() {
       if (peer.closed) return;
-      const topics = [...interestedTopics];
-      interestedTopics.clear();
-      peer.closed = true;
-      peer.handlers.clear();
-      args.peers.delete(args.clientEndpointId);
-      args.network.unregister(args.clientEndpointId);
-      peer.status = 'down';
-      for (const l of [...peer.statusListeners]) l('down');
-      peer.statusListeners.clear();
-      args.onClose?.(topics);
+      closePeer(args, peer, interestedTopics);
     },
   };
 }

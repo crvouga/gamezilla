@@ -62,11 +62,7 @@ function removalsBeyond(
   return removed;
 }
 
-export function resizeSokobanBoard(
-  board: SokobanBoard,
-  width: number,
-  height: number
-): Validation<SokobanResize> {
+function sizeRefusal<T>(width: number, height: number): Validation<T> | null {
   if (!Number.isInteger(width) || !Number.isInteger(height))
     return refuse('invalid_size', 'Choose a whole number of columns and rows.');
   if (width > SOKOBAN_MAX_SIZE || height > SOKOBAN_MAX_SIZE)
@@ -79,8 +75,14 @@ export function resizeSokobanBoard(
       'board_too_small',
       'A board has at least 1 column and 1 row.'
     );
-  if (width === board.width && height === board.height)
-    return { valid: true, value: { board, removed: [] } };
+  return null;
+}
+
+function resizedBoard(
+  board: SokobanBoard,
+  width: number,
+  height: number
+): SokobanBoard {
   const size = { width, height };
   const squares = Array.from(
     { length: width * height },
@@ -89,18 +91,30 @@ export function resizeSokobanBoard(
       'floor'
   );
   return {
+    width,
+    height,
+    squares,
+    worker:
+      board.worker !== null && inBounds(size, board.worker)
+        ? board.worker
+        : null,
+    crates: board.crates.filter((crate) => inBounds(size, crate)),
+  };
+}
+
+export function resizeSokobanBoard(
+  board: SokobanBoard,
+  width: number,
+  height: number
+): Validation<SokobanResize> {
+  const refusal = sizeRefusal<SokobanResize>(width, height);
+  if (refusal !== null) return refusal;
+  if (width === board.width && height === board.height)
+    return { valid: true, value: { board, removed: [] } };
+  return {
     valid: true,
     value: {
-      board: {
-        width,
-        height,
-        squares,
-        worker:
-          board.worker !== null && inBounds(size, board.worker)
-            ? board.worker
-            : null,
-        crates: board.crates.filter((crate) => inBounds(size, crate)),
-      },
+      board: resizedBoard(board, width, height),
       removed: removalsBeyond(board, width, height),
     },
   };

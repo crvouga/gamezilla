@@ -78,11 +78,25 @@ async function pingPostgresOnce(connectionString: string): Promise<void> {
   try {
     await client.connect();
     await client.query('SELECT 1');
-  } finally {
-    try {
-      await client.end();
-    } catch {}
+  } catch (probeError: unknown) {
+    await endAfterFailedProbe(client, probeError);
   }
+  await client.end();
+}
+
+async function endAfterFailedProbe(
+  client: Client,
+  probeError: unknown
+): Promise<never> {
+  try {
+    await client.end();
+  } catch (closeError: unknown) {
+    throw new AggregateError(
+      [probeError, closeError],
+      'Postgres ping failed and closing its client also failed'
+    );
+  }
+  throw probeError;
 }
 
 function sleep(ms: number, timers: Pick<Timers, 'setTimeout'>): Promise<void> {
@@ -92,8 +106,8 @@ function sleep(ms: number, timers: Pick<Timers, 'setTimeout'>): Promise<void> {
 }
 
 function readErrorCode(error: Error): string {
-  const code = (error as unknown as { code?: unknown }).code;
-  return typeof code === 'string' ? code : '';
+  if (!('code' in error)) return '';
+  return typeof error.code === 'string' ? error.code : '';
 }
 
 function isPermanentConfigError(message: string): boolean {

@@ -187,6 +187,12 @@ function registerRetiredColumnTests(factory: DbSchemaContractFactory): void {
     }
   });
 
+  registerRetiredColumnDriftTest(factory);
+}
+
+function registerRetiredColumnDriftTest(
+  factory: DbSchemaContractFactory
+): void {
   test('retired column with the wrong frozen type is drift', async () => {
     const { reconcile, close } = await factory.open();
     try {
@@ -256,6 +262,10 @@ function registerRenameBackfillTests(factory: DbSchemaContractFactory): void {
     }
   });
 
+  registerBackfillRerunTest(factory);
+}
+
+function registerBackfillRerunTest(factory: DbSchemaContractFactory): void {
   test('backfill fills only NULLs and is rerun-safe', async () => {
     const { client, reconcile, close } = await factory.open();
     try {

@@ -197,5 +197,5 @@ export function assertOwnedIndexName(
 
 export function asOwnedIndexName(name: string): OwnedIndexName {
   assertOwnedIndexName(name);
-  return name as OwnedIndexName;
+  return name;
 }

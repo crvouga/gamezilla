@@ -1,35 +1,28 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  CLAUDE_SKILL_LINK,
-  claudeSkillTarget,
-  graphifyInstallCommand,
-  SKILL_DIR,
-} from './graphify-install';
+import { requireRecord } from './checked-json';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-test('the project skill is installed for the Codex-readable agents directory', () => {
-  expect(graphifyInstallCommand('graphify')).toEqual([
-    'graphify',
-    'install',
-    '--project',
-    '--platform',
-    'agents',
-  ]);
-});
-
-test('Claude Code reaches the same skill through a relative symlink', () => {
-  expect(CLAUDE_SKILL_LINK).toBe('.claude/skills/graphify');
-  expect(claudeSkillTarget()).toBe('../../.agents/skills/graphify');
-  expect(SKILL_DIR).toBe('.agents/skills/graphify');
+test('graphify install does not write an agent skill', () => {
+  const source = readFileSync(
+    join(import.meta.dirname, 'graphify-install.ts'),
+    'utf8'
+  );
+  expect(source).not.toContain('.agents/skills');
+  expect(source).not.toContain('SKILL.md');
+  expect(source).not.toContain('--platform');
 });
 
 test('graphify is a pinned mise tool, never a hand-installed one', () => {
-  const { tools } = Bun.TOML.parse(
-    readFileSync(join(ROOT, 'mise.toml'), 'utf8')
-  ) as { tools: Record<string, unknown> };
+  const tools = requireRecord(
+    requireRecord(
+      Bun.TOML.parse(readFileSync(join(ROOT, 'mise.toml'), 'utf8')),
+      'mise.toml'
+    )['tools'],
+    'mise.toml tools'
+  );
   expect(tools['pipx:graphifyy']).toMatchObject({
     version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
     extras: 'terraform',
@@ -37,9 +30,9 @@ test('graphify is a pinned mise tool, never a hand-installed one', () => {
   expect(tools['uv']).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
-test('the generated skill and the graph are gitignored, not committed', () => {
+test('the generated graph is gitignored and agent skill dirs are not', () => {
   const ignore = readFileSync(join(ROOT, '.gitignore'), 'utf8').split('\n');
   expect(ignore).toContain('graphify-out/');
-  expect(ignore).toContain(`/${SKILL_DIR}/`);
-  expect(ignore).toContain(`/${CLAUDE_SKILL_LINK}`);
+  expect(ignore).not.toContain('/.agents/skills/graphify/');
+  expect(ignore).not.toContain('/.claude/skills/graphify');
 });

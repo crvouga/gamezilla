@@ -7,7 +7,9 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test:contract": "bun test tests/postgres.contract.test.ts"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*"
+  },
   "devDependencies": {
     "@pkgs/db-indexes-postgres-shared-ts": "workspace:*",
     "@pkgs/db-indexes-root-harness-ts": "workspace:*",

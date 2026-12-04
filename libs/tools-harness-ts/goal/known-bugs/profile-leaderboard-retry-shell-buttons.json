@@ -1,4 +1,4 @@
 {
   "summary": "The failed leaderboard story matched shell navigation buttons while trying to retry loading results.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-regressions-follow-up.checks.ts"
 }

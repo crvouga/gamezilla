@@ -3,7 +3,7 @@ import {
   puzzleWonAnotherWay,
   winKnownPuzzleAnotherWay,
 } from '@libs/game-session-harness-ts/puzzle-moves';
-import { readPuzzleState } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleState } from '@libs/game-session-harness-ts/puzzle-probe';
 import { Given, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection, otherDevice } from '@libs/harness-ts/platform';

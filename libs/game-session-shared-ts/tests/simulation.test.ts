@@ -2,14 +2,24 @@ import { expect, test } from 'bun:test';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { SimulationFailure } from '@libs/game-simulation-shared-ts/simulation-failure';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import type { SimulationSnapshot } from '@pkgs/turn-game-shared-ts/simulation';
 import fc from 'fast-check';
+import { z } from 'zod';
 import {
   type RaceState,
   raceSimulation,
   raceStep,
   simulationOptions,
 } from './reference-simulation';
+
+const raceSnapshotSchema = z.object({
+  tick: z.number(),
+  state: z.object({
+    distance: z.number(),
+    luck: z.number(),
+    inputs: z.array(z.string()),
+  }),
+  acknowledged: z.record(z.string(), z.number()),
+});
 
 test('render-frame partitions cannot change fixed-step state or seeded random draws', () => {
   assertProperty(
@@ -67,9 +77,7 @@ test('a restored checkpoint has the same future random stream without replaying 
   original.advanceTicks(30);
   const restored = raceSimulation();
   restored.restore(
-    JSON.parse(
-      JSON.stringify(original.snapshot())
-    ) as SimulationSnapshot<RaceState>
+    raceSnapshotSchema.parse(JSON.parse(JSON.stringify(original.snapshot())))
   );
   original.advanceTicks(20);
   restored.advanceTicks(20);

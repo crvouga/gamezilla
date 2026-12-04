@@ -50,7 +50,6 @@ function observeRequest(
   return new Promise((resolve, reject) => {
     const { signal, release } = observation;
     const abort = (): void => {
-      signal.removeEventListener('abort', abort);
       release();
       reject(signal.reason);
     };

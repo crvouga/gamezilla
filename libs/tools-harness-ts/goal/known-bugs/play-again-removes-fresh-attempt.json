@@ -1,0 +1,4 @@
+{
+  "summary": "Play again opened a new attempt, then a refused restart and an empty server snapshot removed it and said the attempt was no longer here. The local attempt stays on this device.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/play-again-keeps-local-attempt.test.ts"
+}

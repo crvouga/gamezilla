@@ -8,11 +8,12 @@ import {
   planGeneratedConflicts,
   settleCommand,
 } from './generated-conflicts';
+import {
+  generateCommitMessage,
+  validateCommitMessage,
+} from './git-sync-commit-message';
 import { isSpecFile } from './verify-spec-ownership';
 
-const TITLE_PATTERN =
-  /^(feat|fix|refactor|test|chore|docs|perf|ci|spec)(\([a-z0-9./-]+\))?!?: \S.*$/;
-const TITLE_MAX_LENGTH = 72;
 const BASE = 'main';
 const OTHER_TRUNKS: ReadonlySet<string> = new Set(['master', 'dev']);
 const IN_PROGRESS = [
@@ -71,30 +72,6 @@ function step(message: string): void {
   process.stdout.write(`git-sync: ${message}\n`);
 }
 
-export function validateCommitMessage(message: string): readonly string[] {
-  const lines = message.replaceAll('\r\n', '\n').trimEnd().split('\n');
-  const header = lines[0] ?? '';
-  const violations: string[] = [];
-  if (header.trim().length === 0) return ['Commit message is empty.'];
-  if (!TITLE_PATTERN.test(header)) {
-    violations.push(
-      'Header must be `<type>(<scope>): <summary>` with type feat|fix|refactor|test|chore|docs|perf|ci|spec.'
-    );
-  }
-  if (header.length > TITLE_MAX_LENGTH) {
-    violations.push(
-      `Header is ${String(header.length)} chars; the limit is ${String(TITLE_MAX_LENGTH)}.`
-    );
-  }
-  if (header.trimEnd().endsWith('.')) {
-    violations.push('Header must not end with a full stop.');
-  }
-  if (lines.length > 1 && (lines[1] ?? '').trim() !== '') {
-    violations.push('Leave a blank line between the header and the body.');
-  }
-  return violations;
-}
-
 export function secretLookingPaths(paths: readonly string[]): string[] {
   return paths.filter((path) =>
     SECRET_PATHS.some((pattern) => pattern.test(path))
@@ -114,45 +91,59 @@ export function worktreeForBranch(
 }
 
 export function parsePorcelainPaths(output: string): string[] {
-  const entries = output.split('\0').filter((entry) => entry.length > 0);
   const paths: string[] = [];
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index] ?? '';
-    paths.push(entry.slice(3));
-    if (entry[0] === 'R' || entry[0] === 'C') {
-      index += 1;
-      paths.push(entries[index] ?? '');
+  let expectsRenameTarget = false;
+  for (const entry of output.split('\0')) {
+    if (entry.length === 0) continue;
+    if (expectsRenameTarget) {
+      paths.push(entry);
+      expectsRenameTarget = false;
+      continue;
     }
+    paths.push(entry.slice(3));
+    expectsRenameTarget = entry[0] === 'R' || entry[0] === 'C';
   }
+  if (expectsRenameTarget) paths.push('');
   return paths;
 }
 
-export function parseGitSyncArgs(argv: readonly string[]): GitSyncOptions {
-  let message: string | null = null;
-  let trunkOnly = false;
-  let leaveConflicts = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index] ?? '';
-    if (arg === '--message' || arg === '-m') {
-      message = argv[index + 1] ?? null;
-      index += 1;
-    } else if (arg.startsWith('--message=')) {
-      message = arg.slice('--message='.length);
-    } else if (arg === '--trunk-only') {
-      trunkOnly = true;
-    } else if (arg === '--leave-conflicts') {
-      leaveConflicts = true;
-    } else {
-      throw new SyncError(`Unknown argument: ${arg}`);
-    }
-  }
-  if (message !== null && message.trim().length === 0) {
+type ArgState = GitSyncOptions & { readonly awaitingMessage: boolean };
+
+const INITIAL_ARG_STATE: ArgState = {
+  message: null,
+  trunkOnly: false,
+  leaveConflicts: false,
+  awaitingMessage: false,
+};
+
+function applyArg(state: ArgState, arg: string): ArgState {
+  if (state.awaitingMessage)
+    return { ...state, message: arg, awaitingMessage: false };
+  if (arg === '--message' || arg === '-m')
+    return { ...state, message: null, awaitingMessage: true };
+  if (arg.startsWith('--message='))
+    return { ...state, message: arg.slice('--message='.length) };
+  if (arg === '--trunk-only') return { ...state, trunkOnly: true };
+  if (arg === '--leave-conflicts') return { ...state, leaveConflicts: true };
+  throw new SyncError(`Unknown argument: ${arg}`);
+}
+
+function validateGitSyncOptions(options: GitSyncOptions): GitSyncOptions {
+  if (options.message !== null && options.message.trim().length === 0) {
     throw new SyncError('--message is empty.');
   }
-  if (trunkOnly && message !== null) {
+  if (options.trunkOnly && options.message !== null) {
     throw new SyncError('--trunk-only never commits; drop --message.');
   }
-  return { message, trunkOnly, leaveConflicts };
+  return options;
+}
+
+export function parseGitSyncArgs(argv: readonly string[]): GitSyncOptions {
+  const { message, trunkOnly, leaveConflicts } = argv.reduce<ArgState>(
+    applyArg,
+    INITIAL_ARG_STATE
+  );
+  return validateGitSyncOptions({ message, trunkOnly, leaveConflicts });
 }
 
 function preflight(): string {
@@ -176,65 +167,6 @@ function preflight(): string {
     throw new SyncError('No `origin` remote.');
   }
   return branch.out;
-}
-
-const ROOT_DIRS: ReadonlySet<string> = new Set([
-  'apps',
-  'libs',
-  'pkgs',
-  'packages',
-]);
-
-function scopeOf(path: string): string | null {
-  const [head, next] = path.split('/');
-  if (next === undefined) return null;
-  const segment =
-    head !== undefined && (ROOT_DIRS.has(head) || head === 'specs')
-      ? next
-      : head;
-  const scope = (segment ?? '').toLowerCase().replaceAll(/[^a-z0-9./-]/gu, '-');
-  return scope.length > 0 ? scope : null;
-}
-
-function isDocPath(path: string): boolean {
-  return /\.mdx?$/u.test(path);
-}
-
-function isTestPath(path: string): boolean {
-  return /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/u.test(path);
-}
-
-function isCiPath(path: string): boolean {
-  return path.startsWith('.github/') || path.startsWith('.github/');
-}
-
-export function generateCommitMessage(paths: readonly string[]): string {
-  const unique = [...new Set(paths)].sort();
-  const allSpecs = unique.every((path) => isSpecFile(path));
-  const type = allSpecs
-    ? 'spec'
-    : unique.every(isDocPath)
-      ? 'docs'
-      : unique.every(isCiPath)
-        ? 'ci'
-        : unique.every((path) => isTestPath(path) || isDocPath(path))
-          ? 'test'
-          : 'chore';
-  const scopes = new Set(unique.map(scopeOf));
-  const [only] = scopes;
-  const scope =
-    scopes.size === 1 && only !== null && only !== undefined ? `(${only})` : '';
-  const [first] = unique;
-  const subject =
-    unique.length === 1 && first !== undefined
-      ? `update ${first.split('/').at(-1) ?? first}`
-      : `update ${String(unique.length)} files`;
-  const header = `${type}${scope}: ${subject}`;
-  if (header.length <= TITLE_MAX_LENGTH) return header;
-  const bare = `${type}: ${subject}`;
-  return bare.length <= TITLE_MAX_LENGTH
-    ? bare
-    : `${type}: update ${String(unique.length)} files`;
 }
 
 function literal(paths: readonly string[]): string[] {
@@ -367,6 +299,43 @@ function finishGeneratedMerge(plan: GeneratedPlan): boolean {
   return true;
 }
 
+function hintBlockOf(hint: string): string {
+  return hint.length > 0 ? `${hint}\n` : '';
+}
+
+function leftInProgressError(ref: string, plan: GeneratedPlan): SyncError {
+  const settled = plan.generated.length > 0 && settleGenerated(plan);
+  const remaining = git(['diff', '--name-only', '--diff-filter=U']).out;
+  const hintBlock = hintBlockOf(generatedConflictHint(plan, settled));
+  return new SyncError(
+    `Merging ${ref} conflicted; the merge is left in progress.\n` +
+      `Conflicted paths:\n${remaining.length > 0 ? remaining : '(none listed)'}\n` +
+      hintBlock +
+      'Resolve and `git add` them, run `GIT_EDITOR=true git merge --continue`, then rerun `bun run git-sync`.'
+  );
+}
+
+function abortedError(
+  ref: string,
+  conflicts: string,
+  plan: GeneratedPlan,
+  mergeOutput: string
+): SyncError {
+  const hintBlock = hintBlockOf(generatedConflictHint(plan));
+  return new SyncError(
+    `Merging ${ref} conflicted; the merge was aborted and the tree is back at HEAD.\n` +
+      `Conflicted paths:\n${conflicts.length > 0 ? conflicts : '(none listed)'}\n${hintBlock}${mergeOutput}`
+  );
+}
+
+function resolvedByRebuild(plan: GeneratedPlan): boolean {
+  return (
+    plan.generated.length > 0 &&
+    plan.manual.length === 0 &&
+    finishGeneratedMerge(plan)
+  );
+}
+
 function mergeOrAbort(ref: string, leaveConflicts: boolean): void {
   const merge = git(['merge', '--no-edit', '--quiet', ref]);
   if (merge.code === 0) return;
@@ -374,31 +343,10 @@ function mergeOrAbort(ref: string, leaveConflicts: boolean): void {
   const plan = planGeneratedConflicts(
     conflicts.split('\n').filter((path) => path.length > 0)
   );
-  if (
-    plan.generated.length > 0 &&
-    plan.manual.length === 0 &&
-    finishGeneratedMerge(plan)
-  )
-    return;
-  if (leaveConflicts) {
-    const settled = plan.generated.length > 0 && settleGenerated(plan);
-    const remaining = git(['diff', '--name-only', '--diff-filter=U']).out;
-    const hint = generatedConflictHint(plan, settled);
-    const hintBlock = hint.length > 0 ? `${hint}\n` : '';
-    throw new SyncError(
-      `Merging ${ref} conflicted; the merge is left in progress.\n` +
-        `Conflicted paths:\n${remaining.length > 0 ? remaining : '(none listed)'}\n` +
-        hintBlock +
-        'Resolve and `git add` them, run `GIT_EDITOR=true git merge --continue`, then rerun `bun run git-sync`.'
-    );
-  }
+  if (resolvedByRebuild(plan)) return;
+  if (leaveConflicts) throw leftInProgressError(ref, plan);
   git(['merge', '--abort']);
-  const hint = generatedConflictHint(plan);
-  const hintBlock = hint.length > 0 ? `${hint}\n` : '';
-  throw new SyncError(
-    `Merging ${ref} conflicted; the merge was aborted and the tree is back at HEAD.\n` +
-      `Conflicted paths:\n${conflicts.length > 0 ? conflicts : '(none listed)'}\n${hintBlock}${merge.out}`
-  );
+  throw abortedError(ref, conflicts, plan, merge.out);
 }
 
 function catchUpWithRemote(branch: string, leaveConflicts: boolean): void {

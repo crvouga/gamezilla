@@ -34,6 +34,20 @@ function fixtureWithUsers<T>(
 
 const LINK = 'https://app.example.test/sso-callback?email_link=one';
 
+function workerId(worker: { readonly id: string }): string {
+  return worker.id;
+}
+
+function usernameOf(user: { readonly username: string }): string {
+  return user.username;
+}
+
+function eventNamed(
+  name: string
+): (event: { readonly event: string }) => boolean {
+  return (event) => event.event === name;
+}
+
 describe('every Synthetic Population read is a permission-gated query', () => {
   test('a person without the grant is denied each read', () =>
     fixtureWithUsers(1, async (f) => {
@@ -128,7 +142,7 @@ describe('what the view queries expose', () => {
       expect(overview.online).toBe(3);
       expect(overview.config.desired).toBe(3);
       expect(overview.observedAtMs).toBe(f.clock.now());
-      expect(overview.workers.map((worker) => worker.id).sort()).toEqual(
+      expect(overview.workers.map(workerId).sort()).toEqual(
         [...f.workers].sort()
       );
       expect(overview.workerAssignments).toContainEqual({
@@ -168,7 +182,7 @@ describe('the directory of Synthetic Users', () => {
         q: 'NAME_7',
         cursor: null,
       });
-      expect(found.users.map((user) => user.username)).toEqual(['name_7']);
+      expect(found.users.map(usernameOf)).toEqual(['name_7']);
     }));
 });
 
@@ -241,11 +255,9 @@ describe('the timeline of one Synthetic User', () => {
         syntheticPopulationUserEvents,
         { id }
       );
-      const decision = result.events.find(
-        (event) => event.event === 'DecisionSelected'
-      );
+      const decision = result.events.find(eventNamed('DecisionSelected'));
       expect(decision?.context).toEqual({ activity: 'browsing' });
-      const large = result.events.find((event) => event.event === 'Large');
+      const large = result.events.find(eventNamed('Large'));
       expect(large?.context).toMatchObject({ truncated: true });
       expect(JSON.stringify(large?.context).length).toBeLessThan(
         POPULATION_EVENT_CONTEXT_LIMIT + 100

@@ -9,6 +9,26 @@ import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { emitSqliteCreateStatements } from '@pkgs/db-schema-sqlite-shared-ts/emit-sqlite-create';
 
+type ReconcileArgs = Parameters<typeof reconcileIndexes>[0];
+type ReconcileInput = Pick<
+  ReconcileArgs,
+  'db' | 'clock' | 'manifest' | 'config'
+>;
+
+const RECONCILE_DEADLINE_MS = 60_000;
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+const EMPTY_MANIFEST: WorkloadManifest = { version: 1, queries: [] };
+const NOTES_MANIFEST: WorkloadManifest = {
+  version: 1,
+  queries: [
+    {
+      name: 'notesByUser',
+      hydrates: ['notes'],
+      statements: [stmt('SELECT id, title FROM notes WHERE user_id = ?')],
+    },
+  ],
+};
+
 function stmt(sql: string) {
   return {
     index: 0,
@@ -31,37 +51,35 @@ function plantNotesTable(db: Database): void {
   }
 }
 
+function seedNotes(db: Database): void {
+  for (let i = 0; i < 100; i++) {
+    db.run(`INSERT INTO notes (id, user_id, title) VALUES (?, ?, ?)`, [
+      `n${String(i)}`,
+      `u${String(i % 10)}`,
+      `t${String(i)}`,
+    ]);
+  }
+}
+
+function runReconcile(input: ReconcileInput) {
+  return reconcileIndexes({ ...input, deadlineMs: RECONCILE_DEADLINE_MS });
+}
+
 describe('sqlite port integration', () => {
   test('create → deprecate → drop cycle', async () => {
     const raw = new Database(':memory:');
     plantNotesTable(raw);
-    for (let i = 0; i < 100; i++) {
-      raw.run(`INSERT INTO notes (id, user_id, title) VALUES (?, ?, ?)`, [
-        `n${String(i)}`,
-        `u${String(i % 10)}`,
-        `t${String(i)}`,
-      ]);
-    }
+    seedNotes(raw);
     const clock = createHarnessClock(0);
     const db = createSqlitePort(
       { db: raw, idleWindow: true },
       { config: { sqliteMaxOnlineBuildRows: 10 } }
     );
-    const manifest: WorkloadManifest = {
-      version: 1,
-      queries: [
-        {
-          name: 'notesByUser',
-          hydrates: ['notes'],
-          statements: [stmt('SELECT id, title FROM notes WHERE user_id = ?')],
-        },
-      ],
-    };
-    const report = await reconcileIndexes({
-      manifest,
+
+    const report = await runReconcile({
+      manifest: NOTES_MANIFEST,
       db,
       clock,
-      deadlineMs: 60_000,
       config: {
         minTableRows: 1,
         minImprovementFactor: 2,
@@ -78,28 +96,23 @@ describe('sqlite port integration', () => {
     const owned = indexes.filter((i) => i.isOwned);
     expect(owned.length).toBeGreaterThanOrEqual(0);
 
-    await reconcileIndexes({
-      manifest: { version: 1, queries: [] },
+    const dropConfig = {
+      minTableRows: 1,
+      createEstimatedMs: 10,
+      deprecationWindowDays: 1,
+    };
+    await runReconcile({
+      manifest: EMPTY_MANIFEST,
       db,
       clock,
-      deadlineMs: 60_000,
-      config: {
-        minTableRows: 1,
-        createEstimatedMs: 10,
-        deprecationWindowDays: 1,
-      },
+      config: dropConfig,
     });
-    clock.advance(2 * 24 * 60 * 60 * 1000);
-    await reconcileIndexes({
-      manifest: { version: 1, queries: [] },
+    clock.advance(TWO_DAYS_MS);
+    await runReconcile({
+      manifest: EMPTY_MANIFEST,
       db,
       clock,
-      deadlineMs: 60_000,
-      config: {
-        minTableRows: 1,
-        createEstimatedMs: 10,
-        deprecationWindowDays: 1,
-      },
+      config: dropConfig,
     });
     raw.close();
   });

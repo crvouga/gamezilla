@@ -16,6 +16,7 @@ import {
   pongPositionCodec,
 } from '@libs/pong-shared-ts/pong-game';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { ROOM_VIRTUAL_RUNTIME } from '@pkgs/room-root-harness-ts/boot';
@@ -27,7 +28,10 @@ import {
   summarizeFrames,
 } from './pong-frame-report';
 
-const simulation = pongGameShared.registration.simulation!;
+const simulation = present(
+  pongGameShared.registration.simulation,
+  'pongGameShared.registration.simulation'
+);
 const config = { tickRate: simulation.timing.tickRate };
 
 export type PongFrameProfile = RealtimeDeviceProfile & {
@@ -52,10 +56,97 @@ type Device = {
   readonly received: { tick: number; at: number; state: PongState }[];
 };
 
+type ShownView = {
+  readonly position: string | null;
+  readonly paused: boolean;
+  readonly stale: boolean;
+};
+
+type FrameRoom = Parameters<typeof connectSimulationRoomFixture>[1]['room'];
+
+type FrameDeviceArgs = {
+  readonly session: Session;
+  readonly profile: PongFrameProfile;
+  readonly room: FrameRoom;
+  readonly timers: ReturnType<typeof browserTimers>;
+  readonly display: ReturnType<typeof displayFrames>;
+  readonly now: () => number;
+  readonly errors: unknown[];
+  readonly device: Device;
+};
+
+function framePeople(profile: PongFrameProfile): Device['id'][] {
+  return profile.play === 'bot' ? ['alice'] : ['alice', 'bob'];
+}
+
+function newDevice(person: Device['id']): Device {
+  return {
+    id: person,
+    side: person === 'alice' ? 'white' : 'black',
+    shown: null,
+    received: [],
+  };
+}
+
+function presentShown(device: Device, errors: unknown[]) {
+  return (view: ShownView) => {
+    const state =
+      view.position === null ? null : pongPositionCodec.decode(view.position);
+    if (view.position !== null && state === null)
+      errors.push(new Error('invalid presented court'));
+    device.shown = view.paused || view.stale ? null : state;
+  };
+}
+
+function recordReceived(
+  replica: ReturnType<typeof connectSimulationRoomFixture>['replica'],
+  device: Device,
+  now: () => number
+): void {
+  const receive = replica.receive.bind(replica);
+  replica.receive = (message, epoch) => {
+    const accepted = receive(message, epoch);
+    if (accepted && SimulationStateChanged.is(message)) {
+      const payload: SimulationSnapshotPayload = message.payload;
+      const state = pongPositionCodec.decode(payload.state);
+      if (state !== null)
+        device.received.push({ tick: payload.tick, at: now(), state });
+    }
+    return accepted;
+  };
+}
+
+function connectFrameDevice(args: FrameDeviceArgs) {
+  const { session, profile, device, errors } = args;
+  const connection = connectSimulationRoomFixture(pongGameShared, {
+    owner: device.id,
+    room: slowLiveStorage(args.room, session, profile.storageMs),
+    clock: session.ports.clock,
+    timers: args.timers,
+    frames: args.display,
+    createId: session.ports.createId,
+    changed: presentShown(device, errors),
+    failed: (error) => errors.push(error),
+  });
+  recordReceived(connection.replica, device, args.now);
+  return connection;
+}
+
+function frameClocks(session: Session, profile: PongFrameProfile) {
+  const now = () => session.ports.clock.now();
+  const timers = browserTimers(
+    session.ports.timers,
+    () => session.ports.random(),
+    profile.timerLateMs
+  );
+  const display = displayFrames(session.ports.timers, now, profile.displayHz);
+  session.onDispose(display.stop);
+  return { now, timers, display };
+}
+
 async function createFramePong(session: Session, profile: PongFrameProfile) {
   const id = session.ports.createId();
-  const people: Device['id'][] =
-    profile.play === 'bot' ? ['alice'] : ['alice', 'bob'];
+  const people = framePeople(profile);
   const kit = await createRoomHarnessRuntime({
     session,
     module: simulationRoomFixture(
@@ -71,16 +162,8 @@ async function createFramePong(session: Session, profile: PongFrameProfile) {
     ),
     topic: 'space:pong-frames',
   });
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
-  const random = () => session.ports.random();
-  const timers = browserTimers(
-    session.ports.timers,
-    random,
-    profile.timerLateMs
-  );
-  const now = () => session.ports.clock.now();
-  const display = displayFrames(session.ports.timers, now, profile.displayHz);
-  session.onDispose(display.stop);
+  Object.assign(session, { waitForIdle: kit.drain });
+  const { now, timers, display } = frameClocks(session, profile);
   const devices: Device[] = [];
   const connections = new Map<
     Device['id'],
@@ -91,44 +174,18 @@ async function createFramePong(session: Session, profile: PongFrameProfile) {
     const client = await kit.addClient({ id: person });
     await kit.drain();
     kit.net(person).set(profile.network);
-    const room = client.room()!;
-    const device: Device = {
-      id: person,
-      side: person === 'alice' ? 'white' : 'black',
-      shown: null,
-      received: [],
-    };
+    const device = newDevice(person);
     devices.push(device);
-    const slowStorage = slowLiveStorage(room, session, profile.storageMs);
-    const connection = connectSimulationRoomFixture(pongGameShared, {
-      owner: person,
-      room: slowStorage,
-      clock: session.ports.clock,
+    const connection = connectFrameDevice({
+      session,
+      profile,
+      room: present(client.room(), 'client.room()'),
       timers,
-      frames: display,
-      createId: session.ports.createId,
-      changed: (view) => {
-        const state =
-          view.position === null
-            ? null
-            : pongPositionCodec.decode(view.position);
-        if (view.position !== null && state === null)
-          errors.push(new Error('invalid presented court'));
-        device.shown = view.paused || view.stale ? null : state;
-      },
-      failed: (error) => errors.push(error),
+      display,
+      now,
+      errors,
+      device,
     });
-    const receive = connection.replica.receive.bind(connection.replica);
-    connection.replica.receive = (message, epoch) => {
-      const accepted = receive(message, epoch);
-      if (accepted && SimulationStateChanged.is(message)) {
-        const payload: SimulationSnapshotPayload = message.payload;
-        const state = pongPositionCodec.decode(payload.state);
-        if (state !== null)
-          device.received.push({ tick: payload.tick, at: now(), state });
-      }
-      return accepted;
-    };
     connections.set(person, connection);
     session.onDispose(connection.dispose);
   }
@@ -151,6 +208,34 @@ async function createFramePong(session: Session, profile: PongFrameProfile) {
 export type PongFrames = Awaited<ReturnType<typeof createFramePong>>;
 
 const REACTION_MS = 100;
+const PADDLE_REACH = 800 / 2 - 72 - 1;
+const PADDLE_CENTER = 400;
+const DEAD_ZONE = 30;
+
+function steerDirection(gap: number): -1 | 0 | 1 {
+  if (Math.abs(gap) < DEAD_ZONE) return 0;
+  return gap > 0 ? 1 : -1;
+}
+
+function isBlocked(paddleY: number, direction: -1 | 0 | 1): boolean {
+  const offset = paddleY - PADDLE_CENTER;
+  return Math.abs(offset) >= PADDLE_REACH && offset * direction > 0;
+}
+
+function playingShown(device: Device): PongState | null {
+  const shown = device.shown;
+  return shown !== null && shown.phase === 'playing' ? shown : null;
+}
+
+function reactionDue(
+  s: PongFrames,
+  device: Device,
+  changedAt: Map<string, number>
+): boolean {
+  const sinceChange =
+    s.now() - (changedAt.get(device.id) ?? Number.NEGATIVE_INFINITY);
+  return sinceChange >= REACTION_MS;
+}
 
 function steer(
   s: PongFrames,
@@ -158,29 +243,19 @@ function steer(
   held: Map<string, -1 | 0 | 1>,
   changedAt: Map<string, number>
 ) {
-  const shown = device.shown;
-  if (shown === null || shown.phase !== 'playing') return null;
-  if (
-    s.now() - (changedAt.get(device.id) ?? Number.NEGATIVE_INFINITY) <
-    REACTION_MS
-  )
-    return null;
+  const shown = playingShown(device);
+  if (shown === null || !reactionDue(s, device, changedAt)) return null;
   const paddle = shown.paddles[device.side === 'white' ? 'left' : 'right'];
-  const gap = shown.ball.y - paddle.y;
-  const direction: -1 | 0 | 1 =
-    Math.abs(gap) < 30 ? 0 : gap > 0 ? (1 as const) : (-1 as const);
+  const direction = steerDirection(shown.ball.y - paddle.y);
   if (held.get(device.id) === direction) return null;
   held.set(device.id, direction);
   changedAt.set(device.id, s.now());
-  s.connections
-    .get(device.id)!
-    .replica.control(device.side, { kind: 'direction', direction });
-  const reach = 800 / 2 - 72 - 1;
-  const blocked =
-    Math.abs(paddle.y - 400) >= reach && (paddle.y - 400) * direction > 0;
-  return direction === 0 || blocked
-    ? null
-    : { direction, y: paddle.y, at: s.now() };
+  present(
+    s.connections.get(device.id),
+    's.connections .get(device.id)'
+  ).replica.control(device.side, { kind: 'direction', direction });
+  if (direction === 0 || isBlocked(paddle.y, direction)) return null;
+  return { direction, y: paddle.y, at: s.now() };
 }
 
 type People = {
@@ -207,7 +282,7 @@ function watchDevice(
     people.responses.push({ atMs: at, value: at - press.at });
     people.pressed.delete(device.id);
   }
-  s.samples.get(device.id)!.push({
+  present(s.samples.get(device.id), 's.samples.get(device.id)').push({
     at,
     state: shown,
     tick: displayedTick(device, shown),
@@ -217,7 +292,7 @@ function watchDevice(
   const next = steer(s, device, people.held, people.changedAt);
   if (next !== null && !people.pressed.has(device.id))
     people.pressed.set(device.id, {
-      direction: next.direction as -1 | 1,
+      direction: next.direction,
       y: next.y,
       at: next.at,
     });
@@ -237,10 +312,10 @@ export async function measurePongFrames(
     for (const device of s.devices) watchDevice(s, people, device, at);
   });
   await s.kit.runFor(s.profile.seconds * 1000);
-  const device = s.devices[0]!;
+  const device = present(s.devices[0], 's.devices[0]');
   return summarizeFrames({
     evidence: frameEvidence({
-      samples: s.samples.get(device.id)!,
+      samples: present(s.samples.get(device.id), 's.samples.get(device.id)'),
       received: device.received,
       tickRate: config.tickRate,
       responses: people.responses,
@@ -254,8 +329,8 @@ function displayedTick(device: Device, shown: PongState | null) {
   if (shown === null || shown.phase !== 'playing') return null;
   const received = device.received;
   for (let index = received.length - 1; index > 0; index--) {
-    const after = received[index]!;
-    const before = received[index - 1]!;
+    const after = present(received[index], 'received[index]');
+    const before = present(received[index - 1], 'received[index - 1]');
     if (
       before.state.feedback.points !== shown.feedback.points ||
       after.state.feedback.points !== shown.feedback.points

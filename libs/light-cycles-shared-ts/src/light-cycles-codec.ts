@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SimulationCodec } from '@pkgs/turn-game-shared-ts/simulation';
 import {
   LIGHT_CYCLES_SEAT_ORDER,
@@ -42,12 +43,16 @@ const REASONS: Readonly<Record<LightCyclesResult['reason'], string>> = {
   'round limit': 'l',
 };
 
+function keysOf<K extends string>(table: Readonly<Record<K, string>>): K[] {
+  return Object.keys(table).filter((key): key is K => key in table);
+}
+
 function invert<K extends string>(
   table: Readonly<Record<K, string>>
 ): ReadonlyMap<string, K> {
-  return new Map(
-    Object.entries(table).map(([key, token]) => [token as string, key as K])
-  );
+  const inverse = new Map<string, K>();
+  for (const key of keysOf(table)) inverse.set(table[key], key);
+  return inverse;
 }
 
 const PHASE_TOKENS = invert(PHASES);
@@ -146,8 +151,8 @@ function decodeRider(
   if (match === null) return null;
   const x = natural(match[1]);
   const y = natural(match[2]);
-  const heading = HEADING_TOKENS.get(match[3]!);
-  const turns = decodeTurns(match[5]!);
+  const heading = HEADING_TOKENS.get(present(match[3], 'match[3]'));
+  const turns = decodeTurns(present(match[5], 'match[5]'));
   if (x === null || y === null || heading === undefined || turns === null)
     return null;
   return { seat, x, y, heading, alive: match[4] === '1', turns };
@@ -187,51 +192,89 @@ function decodeSeats(token: string | undefined): readonly LightCyclesSeat[] {
     : [];
 }
 
+type DecodedNumbers = Pick<
+  LightCyclesState,
+  'width' | 'height' | 'targetScore' | 'maxRounds' | 'phaseTick' | 'round'
+>;
+
+function decodeNumbers(fields: readonly string[]): DecodedNumbers | null {
+  const [, width, height, target, maxRounds, count, , tick, round] =
+    fields.map(natural);
+  if ([width, height, target, maxRounds, count, tick, round].includes(null))
+    return null;
+  return {
+    width: present(width, 'width'),
+    height: present(height, 'height'),
+    targetScore: present(target, 'target'),
+    maxRounds: present(maxRounds, 'maxRounds'),
+    phaseTick: present(tick, 'tick'),
+    round: present(round, 'round'),
+  };
+}
+
+function decodeScores(token: string): number[] | null {
+  const scores: number[] = [];
+  for (const item of token.split(',')) {
+    const score = natural(item);
+    if (score === null) return null;
+    scores.push(score);
+  }
+  return scores;
+}
+
+type DecodedBoard = Pick<
+  LightCyclesState,
+  | 'riders'
+  | 'crashes'
+  | 'scores'
+  | 'roundWinner'
+  | 'result'
+  | 'trails'
+  | 'phase'
+>;
+
+function decodeBoard(
+  fields: readonly string[],
+  seats: readonly LightCyclesSeat[],
+  config: LightCyclesConfig
+): DecodedBoard | null {
+  const riders = decodeList(present(fields[12], 'fields[12]'), (item, index) =>
+    seats[index] === undefined ? null : decodeRider(item, seats[index])
+  );
+  const crashes = decodeList(present(fields[13], 'fields[13]'), (item) =>
+    decodeCrash(item, seats)
+  );
+  const scores = decodeScores(present(fields[9], 'fields[9]'));
+  const roundWinner = decodeWinner(present(fields[10], 'fields[10]'), seats);
+  const result = decodeResult(present(fields[11], 'fields[11]'), seats);
+  const trails = decodeTrailRuns(
+    present(fields[14], 'fields[14]'),
+    config.width * config.height
+  );
+  const phase = PHASE_TOKENS.get(present(fields[6], 'fields[6]'));
+  if (
+    riders === null ||
+    crashes === null ||
+    scores === null ||
+    roundWinner === undefined ||
+    result === undefined ||
+    trails === null ||
+    phase === undefined
+  )
+    return null;
+  return { riders, crashes, scores, roundWinner, result, trails, phase };
+}
+
 function decodeFields(
   fields: readonly string[],
   config: LightCyclesConfig
 ): LightCyclesState | null {
-  const [, width, height, target, maxRounds, count, , tick, round] =
-    fields.map(natural);
   const seats = decodeSeats(fields[5]);
-  const riders = decodeList(fields[12]!, (item, index) =>
-    seats[index] === undefined ? null : decodeRider(item, seats[index])
-  );
-  const crashes = decodeList(fields[13]!, (item) => decodeCrash(item, seats));
-  const scores = fields[9]!.split(',').map(natural);
-  const roundWinner = decodeWinner(fields[10]!, seats);
-  const result = decodeResult(fields[11]!, seats);
-  const trails = decodeTrailRuns(fields[14]!, config.width * config.height);
-  const phaseName = PHASE_TOKENS.get(fields[6]!);
-  if (
-    fields[0] !== VERSION ||
-    [width, height, target, maxRounds, count, tick, round].includes(null) ||
-    seats.length === 0 ||
-    riders === null ||
-    crashes === null ||
-    scores.includes(null) ||
-    roundWinner === undefined ||
-    result === undefined ||
-    trails === null ||
-    phaseName === undefined
-  )
+  const numbers = decodeNumbers(fields);
+  if (fields[0] !== VERSION || numbers === null || seats.length === 0)
     return null;
-  return {
-    seats,
-    width: width!,
-    height: height!,
-    phase: phaseName,
-    phaseTick: tick!,
-    round: round!,
-    trails,
-    riders,
-    scores: scores as number[],
-    targetScore: target!,
-    maxRounds: maxRounds!,
-    roundWinner,
-    result,
-    crashes,
-  };
+  const board = decodeBoard(fields, seats, config);
+  return board === null ? null : { seats, ...numbers, ...board };
 }
 
 export function lightCyclesCodec(

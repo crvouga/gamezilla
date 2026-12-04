@@ -10,17 +10,21 @@ import type { HarnessSlice } from '@libs/harness-ts/slices';
 import type { CatalogAction } from '@pkgs/harness-root-shared-ts/effect';
 import type { TableCue } from '@pkgs/turn-game-shared-ts/game-cue';
 import type {
+  DealtHandsRules,
+  GameRules,
   GameSetups,
   GameSide,
   TurnGameCapabilities,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
+  GAME_SIDES,
   gameSides,
   offeredCapabilities,
-  winningSides,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
+import { assertOptionalLines } from './harness-game-line-checks';
+import { assertPuzzlesAgree } from './harness-game-puzzle-checks';
 import type { KnownPuzzles, PuzzleFixture } from './known-puzzles';
-import { assertKnownPuzzles, assertMorePuzzles } from './known-puzzles';
 import {
   type KnownDeal,
   playedRulesOf,
@@ -87,8 +91,6 @@ export type PuzzleSoundKind =
   | 'end'
   | 'solved'
   | 'rating';
-
-export const HEARD_PUZZLE_SOUNDS: readonly PuzzleSoundKind[] = ['move', 'end'];
 
 type ConfigurationFixtures = {
   readonly configurationChoices?: readonly [string, string];
@@ -167,17 +169,26 @@ export function assertHarnessGame<C extends TurnGameCapabilities>(
     if (game.simulationFixtures !== undefined)
       fail('only a simulation supplies simulation fixtures');
   } else {
-    if (game.simulationFixtures === undefined)
-      fail('a simulation supplies independent examples');
-    assertSimulationFixtures(simulation, game.simulationFixtures!, fail);
-    if (
-      game.shared.capabilities.matchmaking !== undefined &&
-      game.shared.capabilities.history !== undefined &&
-      game.readRecord === undefined
-    )
-      fail('a game whose matched games offer a game record reads it back');
+    assertSimulationGame(game, simulation, fail);
   }
   return game;
+}
+
+function assertSimulationGame(
+  game: HarnessGame,
+  simulation: RegisteredSimulation,
+  fail: (problem: string) => never
+): void {
+  const fixtures = game.simulationFixtures;
+  if (fixtures === undefined)
+    return fail('a simulation supplies independent examples');
+  assertSimulationFixtures(simulation, fixtures, fail);
+  if (
+    game.shared.capabilities.matchmaking !== undefined &&
+    game.shared.capabilities.history !== undefined &&
+    game.readRecord === undefined
+  )
+    fail('a game whose matched games offer a game record reads it back');
 }
 
 function assertConfigurationChoices(
@@ -216,43 +227,54 @@ function assertTurnHarnessGame<C extends TurnGameCapabilities>(
   assertKnownSetups(game, fail);
   assertKnownDeal(game, fail);
   const played = playedRulesOf(game);
+  assertOpenings(game, played, fail);
+  assertMoveNamesAndRecord(game, fail);
+  assertCueExamples(game, fail);
+  assertOptionalLines(game, fail);
+  assertFirstSideVictory(game, played, fail);
+  return game;
+}
+
+function assertOpenings(
+  game: TurnHarnessGame,
+  played: GameRules,
+  fail: (problem: string) => void
+): void {
   const { firstSideVictory, refusedOpenings } = game.fixtures;
-  if (firstSideVictory.length < gameSides(rules).length)
+  if (firstSideVictory.length < gameSides(game.shared.turnGame.rules).length)
     fail('the first-side victory needs a move by each side');
   if (refusedOpenings.length === 0)
     fail('name at least one opening its rules refuse');
   for (const action of refusedOpenings)
     if (played.play(played.initial(), action, '', []) !== null)
       fail(`the refused opening ${action} is accepted`);
-  assertMoveNamesAndRecord(game, fail);
-  assertCueExamples(game, fail);
-  const cannotWin = game.fixtures.secondSideCannotWin;
-  if (cannotWin !== undefined) assertCannotWinLine(game, cannotWin, fail);
-  const drawn = game.fixtures.drawByRules;
-  if (drawn !== undefined) assertDrawingLine(game, drawn, fail);
-  const shared = game.fixtures.sharedVictories;
-  if (shared !== undefined) {
-    assertVictoryLine(game, shared.shared, ['white', 'red'], fail);
-    assertVictoryLine(game, shared.alone, ['red'], fail);
-  }
+}
+
+function assertFirstSideVictory(
+  game: TurnHarnessGame,
+  played: GameRules,
+  fail: (problem: string) => void
+): void {
+  const { firstSideVictory, firstSideVictoryLabels } = game.fixtures;
   let position = played.initial();
   let history = '';
   const actions: string[] = [];
   for (const [index, action] of firstSideVictory.entries()) {
     const next = played.play(position, action, history, actions);
-    if (next === null) fail(`victory move ${action} is refused`);
+    if (next === null) return fail(`victory move ${action} is refused`);
     const last = index === firstSideVictory.length - 1;
-    if (last !== (next?.winner === 'white'))
-      fail('the victory must be won by its last move, by the first side');
-    if (next?.label !== game.fixtures.firstSideVictoryLabels[index])
-      fail(
-        `victory move ${action} is not written ${String(game.fixtures.firstSideVictoryLabels[index])}`
+    if (last !== (next.winner === 'white'))
+      return fail(
+        'the victory must be won by its last move, by the first side'
       );
-    position = next!.position;
-    history = next!.history;
+    if (next.label !== firstSideVictoryLabels[index])
+      return fail(
+        `victory move ${action} is not written ${String(firstSideVictoryLabels[index])}`
+      );
+    position = next.position;
+    history = next.history;
     actions.push(action);
   }
-  return game;
 }
 
 export function sameCuesEveryMove(
@@ -324,11 +346,13 @@ function assertKnownSetups(
         : 'a game with private setups names one known setup for each side (fixtures.setups)'
     );
   if (setup === undefined || known === undefined) return;
-  for (const side of gameSides(game.shared.turnGame.rules))
-    if (known[side] === undefined || setup.accept(known[side]!) !== known[side])
+  for (const side of gameSides(game.shared.turnGame.rules)) {
+    const knownSetup = known[side];
+    if (knownSetup === undefined || setup.accept(knownSetup) !== knownSetup)
       fail(
         `the known ${side} setup is not one complete setup as the game stores it`
       );
+  }
 }
 
 function assertKnownDeal(
@@ -347,59 +371,28 @@ function assertKnownDeal(
   if (hands === undefined || deal === undefined) return;
   if (hands.deal(rules.initial(), scriptedRandom(deal.draws)) !== deal.hidden)
     fail('the known deal draws do not deal its hidden state');
+  assertKnownHands(game, hands, deal, fail);
+  const victory = game.fixtures.firstSideVictory;
+  if (recordedLine(game, victory).length !== victory.length)
+    fail('the known victory is not playable from the known deal');
+}
+
+function assertKnownHands(
+  game: TurnHarnessGame,
+  hands: DealtHandsRules,
+  deal: KnownDeal,
+  fail: (problem: string) => void
+): void {
   const written = deal.hands ?? [];
   const victory = game.fixtures.firstSideVictory;
   const played = playedRulesOf(game);
   for (const [ply, expected] of written.entries()) {
     const at = played.replay(victory, ply).split('\n');
-    for (const [side, hand] of Object.entries(expected))
-      if (hands.hand(at[1] ?? '', side as GameSide) !== hand)
+    for (const [side, hand] of Object.entries(expected)) {
+      const seat = GAME_SIDES.find((candidate) => candidate === side);
+      if (seat === undefined || hands.hand(at[1] ?? '', seat) !== hand)
         fail(`before victory move ${ply + 1} the ${side} hand is not ${hand}`);
-  }
-  if (recordedLine(game, victory).length !== victory.length)
-    fail('the known victory is not playable from the known deal');
-}
-
-function assertPuzzlesAgree(
-  game: TurnHarnessGame,
-  fail: (problem: string) => void
-): void {
-  const offered = offeredCapabilities(game.shared.turnGame).includes('puzzles');
-  if (offered !== (game.client.puzzles !== undefined))
-    fail(
-      offered
-        ? 'the game offers puzzles but its client has no puzzles part — give defineGameClient puzzles: { Board, … }'
-        : 'its client has a puzzles part but the game offers no puzzles — make the client with this definition as its shared'
-    );
-  const known = game.fixtures.puzzles;
-  if (offered !== (known !== undefined))
-    fail(
-      known === undefined
-        ? 'a game offering puzzles names known puzzles of its own (fixtures.puzzles)'
-        : 'only a game offering puzzles names known puzzles'
-    );
-  const sounds = game.puzzleSounds;
-  if (!offered && sounds !== undefined)
-    fail('only a game offering puzzles names puzzle sounds');
-  if (offered) {
-    const named = new Set(Object.values(sounds ?? {}));
-    const missing = HEARD_PUZZLE_SOUNDS.filter((kind) => !named.has(kind));
-    if (missing.length > 0)
-      fail(
-        `a game offering puzzles names the sounds its puzzles play (puzzleSounds) — none is a ${missing.join(', ')} sound`
-      );
-  }
-  const more = game.fixtures.morePuzzles;
-  if (!offered && more !== undefined)
-    fail('only a game offering puzzles names more puzzles');
-  const puzzles = game.shared.turnGame.capabilities.puzzles;
-  if (known !== undefined && puzzles !== undefined) {
-    const facts = {
-      rules: game.shared.turnGame.rules,
-      puzzles,
-    };
-    assertKnownPuzzles(facts, known, fail);
-    if (more !== undefined) assertMorePuzzles(facts, known, more, fail);
+    }
   }
 }
 
@@ -419,94 +412,4 @@ function assertMoveNamesAndRecord(
         ? 'a game whose matched games offer a game record reads it back'
         : 'only a game whose matched games offer a game record reads one'
     );
-}
-
-function assertCannotWinLine(
-  game: TurnHarnessGame,
-  line: readonly string[],
-  fail: (problem: string) => void
-): void {
-  const rules = playedRulesOf(game);
-  if ((line.length - 1) % gameSides(rules).length !== 0)
-    fail(
-      'the line where the second side cannot win must end with the first side'
-    );
-  let position = rules.initial();
-  let history = '';
-  const actions: string[] = [];
-  for (const action of line) {
-    const played = rules.play(position, action, history, actions);
-    if (played === null || played.winner !== null)
-      fail(`the line where the second side cannot win stops at ${action}`);
-    position = played!.position;
-    history = played!.history;
-    actions.push(action);
-  }
-  for (const ply of [line.length - 1, line.length]) {
-    const at = rules.replay(line, ply);
-    if (rules.canWin(at, 'black') || !rules.canWin(at, 'white'))
-      fail(
-        `after ${String(ply)} moves the second side can win, or the first cannot`
-      );
-  }
-}
-
-function assertVictoryLine(
-  game: TurnHarnessGame,
-  line: readonly string[],
-  winners: readonly GameSide[],
-  fail: (problem: string) => void
-): void {
-  const rules = playedRulesOf(game);
-  const sides = gameSides(game.shared.turnGame.rules);
-  if (sides.length !== 4) fail('shared victories are named for four seats');
-  let position = rules.initial();
-  let history = '';
-  let mover: GameSide = sides[0]!;
-  const actions: string[] = [];
-  for (const [index, action] of line.entries()) {
-    const played = rules.play(position, action, history, actions);
-    const last = index === line.length - 1;
-    if (played === null || (played.winner !== null) !== last)
-      return fail(
-        `the known victory of ${winners.join(' and ')} stops at ${action}`
-      );
-    if (last) {
-      if (mover !== sides[3])
-        fail(
-          `the known victory of ${winners.join(' and ')} is not won on the fourth side's move`
-        );
-      const won = winningSides(played.winner!, sides);
-      if (won.join() !== winners.join())
-        fail(
-          `the known victory of ${winners.join(' and ')} goes to ${won.join(' and ')}`
-        );
-    }
-    position = played.position;
-    history = played.history;
-    mover = played.turn;
-    actions.push(action);
-  }
-}
-
-function assertDrawingLine(
-  game: TurnHarnessGame,
-  line: readonly string[],
-  fail: (problem: string) => void
-): void {
-  const rules = playedRulesOf(game);
-  let position = rules.initial();
-  let history = '';
-  const actions: string[] = [];
-  for (const [index, action] of line.entries()) {
-    const played = rules.play(position, action, history, actions);
-    const last = index === line.length - 1;
-    if (played === null || played.winner !== (last ? 'draw' : null))
-      fail(
-        `the line its rules draw ${last ? 'does not draw' : 'stops'} at ${action}`
-      );
-    position = played!.position;
-    history = played!.history;
-    actions.push(action);
-  }
 }

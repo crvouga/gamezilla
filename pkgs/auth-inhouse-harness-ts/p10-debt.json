@@ -1,8 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/auth-inhouse-harness-ts/tests/apple-callback-repeat.test.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/auth-inhouse-harness-ts/tests/google-oauth-https-callback.test.ts": 1
-  }
-}

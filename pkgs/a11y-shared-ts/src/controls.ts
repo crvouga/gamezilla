@@ -1,4 +1,5 @@
 import { accessibleName } from './accessible-name';
+import { ancestorsOf } from './dom-access';
 import {
   isDisabled,
   isNativelyFocusable,
@@ -32,14 +33,13 @@ export function controlsIn(root: Element): Element[] {
   );
 }
 
+function isComposite(element: Element): boolean {
+  const role = explicitRoleOf(element);
+  return role !== null && COMPOSITE_ROLES.has(role);
+}
+
 function compositeOf(element: Element): Element | null {
-  let current = element.parentElement;
-  while (current !== null) {
-    const role = explicitRoleOf(current);
-    if (role !== null && COMPOSITE_ROLES.has(role)) return current;
-    current = current.parentElement;
-  }
-  return null;
+  return ancestorsOf(element).find(isComposite) ?? null;
 }
 
 function rovingMember(element: Element, stops: ReadonlySet<Element>): boolean {

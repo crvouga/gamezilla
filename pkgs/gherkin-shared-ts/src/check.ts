@@ -3,7 +3,7 @@ import {
   type ParameterTypeRegistry,
 } from '@cucumber/cucumber-expressions';
 import type { ExtractedStep } from './extract';
-import type { SpecFeature } from './parse';
+import type { SpecFeature, SpecStep } from './parse';
 import { domainOf } from './tags';
 
 export type PackageSpecs = {
@@ -170,8 +170,36 @@ type ScenarioStepCheck = {
   readonly errors: string[];
 };
 
+function checkMatchedStep(
+  step: SpecStep,
+  where: string,
+  matches: readonly Compiled[],
+  check: ScenarioStepCheck
+): void {
+  const { errors, used } = check;
+  if (matches.length === 0) {
+    errors.push(`${where}: undefined step "${step.keyword} ${step.text}"`);
+    return;
+  }
+  if (matches.length > 1) {
+    errors.push(
+      `${where}: ambiguous step "${step.text}" matches ${matches
+        .map((m) => `"${m.step.text}" (${m.step.file}:${String(m.step.line)})`)
+        .join(', ')}`
+    );
+  }
+  for (const match of matches) {
+    used.add(match);
+    if (match.step.pending) {
+      errors.push(
+        `${where}: pending step "${step.text}" (${match.step.file}:${String(match.step.line)})`
+      );
+    }
+  }
+}
+
 function checkScenarioSteps(check: ScenarioStepCheck): void {
-  const { compiled, errors, feature, pkg, used } = check;
+  const { compiled, feature, pkg } = check;
   const visible = compiled.filter((c) => visibleTo(pkg, c));
   for (const scenario of feature.scenarios) {
     for (const step of scenario.steps) {
@@ -179,27 +207,7 @@ function checkScenarioSteps(check: ScenarioStepCheck): void {
       const matches = visible.filter(
         (c) => c.expression.match(step.text) !== null
       );
-      if (matches.length === 0) {
-        errors.push(`${where}: undefined step "${step.keyword} ${step.text}"`);
-        continue;
-      }
-      if (matches.length > 1) {
-        errors.push(
-          `${where}: ambiguous step "${step.text}" matches ${matches
-            .map(
-              (m) => `"${m.step.text}" (${m.step.file}:${String(m.step.line)})`
-            )
-            .join(', ')}`
-        );
-      }
-      for (const match of matches) {
-        used.add(match);
-        if (match.step.pending) {
-          errors.push(
-            `${where}: pending step "${step.text}" (${match.step.file}:${String(match.step.line)})`
-          );
-        }
-      }
+      checkMatchedStep(step, where, matches, check);
     }
   }
 }
@@ -275,7 +283,13 @@ function checkStepWording(
       }
       const leak = [
         ...step.text.matchAll(new RegExp(IMPLEMENTATION, 'gi')),
-      ].find((match) => !allowed.has(match[1]!.toLowerCase()));
+      ].find((match) => {
+        const word = match[1];
+        if (word === undefined) {
+          throw new Error('expected the implementation word to be present');
+        }
+        return !allowed.has(word.toLowerCase());
+      });
       if (leak !== undefined) {
         errors.push(
           `${feature.uri}:${String(step.line)}: step "${step.text}" names implementation ("${leak[1] ?? ''}"); say the product behavior instead`

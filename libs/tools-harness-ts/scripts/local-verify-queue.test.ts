@@ -66,6 +66,19 @@ test('two worktrees queue before snapshotting and keep the slot through cleanup'
   expect(host.counts()).toEqual({ opened: 2, closed: 2, held: false });
 });
 
+type Tracker = { active: number; peak: number; started: number[] };
+
+function trackedWork(tracker: Tracker, index: number, fails: boolean) {
+  return async (): Promise<number> => {
+    tracker.started.push(index);
+    tracker.peak = Math.max(tracker.peak, ++tracker.active);
+    await Promise.resolve();
+    tracker.active--;
+    if (fails) throw new Error(String(index));
+    return index;
+  };
+}
+
 test('every queued verification runs once, failures propagate, and admission never overlaps', async () => {
   await assertProperty(
     'local-verify-machine-wide-admission',
@@ -73,32 +86,20 @@ test('every queued verification runs once, failures propagate, and admission nev
       fc.array(fc.boolean(), { minLength: 1, maxLength: 30 }),
       async (failures) => {
         const host = admission();
-        let active = 0;
-        let peak = 0;
-        const started: number[] = [];
+        const tracker: Tracker = { active: 0, peak: 0, started: [] };
         const runs = failures.map((fails, index) =>
-          withLocalVerifySlot(
-            async () => {
-              started.push(index);
-              peak = Math.max(peak, ++active);
-              await Promise.resolve();
-              active--;
-              if (fails) throw new Error(String(index));
-              return index;
-            },
-            {
-              openLease: host.openLease,
-              signal: new AbortController().signal,
-              sleep: () => Promise.resolve(),
-              queued: () => {},
-            }
-          )
+          withLocalVerifySlot(trackedWork(tracker, index, fails), {
+            openLease: host.openLease,
+            signal: new AbortController().signal,
+            sleep: () => Promise.resolve(),
+            queued: () => {},
+          })
         );
         const results = await Promise.allSettled(runs);
-        expect(started.sort((a, b) => a - b)).toEqual(
+        expect(tracker.started.sort((a, b) => a - b)).toEqual(
           failures.map((_, index) => index)
         );
-        expect(peak).toBe(1);
+        expect(tracker.peak).toBe(1);
         expect(host.counts()).toEqual({
           opened: failures.length,
           closed: failures.length,

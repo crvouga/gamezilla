@@ -7,6 +7,7 @@ import { bodyRefs, exprRefs } from '@libs/infra-shared-ts/hcl-refs';
 import type { Value } from '@libs/infra-shared-ts/hcl-value';
 import { UNKNOWN } from '@libs/infra-shared-ts/hcl-value';
 import { sourceFiles } from '@libs/infra-shared-ts/infra-source';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const FILES = new Map([
   ['m/patterns.json', '{"a":"{p}-{s}","b":"x-{s}"}'],
@@ -45,8 +46,8 @@ describe('HCL parsing', () => {
 
   test('reads a heredoc as a template', () => {
     const body = parseConfig('x = <<-EOT\n  hello ${var.n}\n  EOT\n');
-    const expr = body.attributes.get('x');
-    expect(evaluate(expr as never, envOf({ var: { n: 'world' } }))).toBe(
+    const expr = present(body.attributes.get('x'), "attributes.get('x')");
+    expect(evaluate(expr, envOf({ var: { n: 'world' } }))).toBe(
       'hello world\n'
     );
   });
@@ -91,17 +92,17 @@ describe('HCL evaluation', () => {
         var: { l: ['a', 'b', 'c'] },
       })
     ).toEqual(['A', 'C']);
-    const map = run('{for k, v in var.m : k => "${v}!"}', {
-      var: { m: { x: '1', y: '2' } },
-    }) as Record<string, string>;
-    expect({ ...map }).toEqual({ x: '1!', y: '2!' });
+    expect(
+      run('{for k, v in var.m : k => "${v}!"}', {
+        var: { m: { x: '1', y: '2' } },
+      })
+    ).toEqual({ x: '1!', y: '2!' });
   });
 
   test('applies the name patterns the naming module uses', () => {
     const source =
       '{for k, p in jsondecode(file("m/patterns.json")) : k => replace(replace(p, "{p}", "g"), "{s}", "prd")}';
-    const out = run(source) as Record<string, string>;
-    expect({ ...out }).toEqual({ a: 'g-prd', b: 'x-prd' });
+    expect(run(source)).toEqual({ a: 'g-prd', b: 'x-prd' });
   });
 
   test('lists files by glob, relative to the directory', () => {
@@ -138,7 +139,7 @@ describe('HCL references', () => {
         lifecycle { ignore_changes = [name] }
       }
     `).blocks[0];
-    const refs = bodyRefs((block as NonNullable<typeof block>).body);
+    const refs = bodyRefs(present(block, 'resource block').body);
     expect(refs.map((r) => `${r.root}.${r.path.join('.')}`).sort()).toEqual([
       'aws_x.y.id',
       'aws_z.w',

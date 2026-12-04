@@ -1,9 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/observability-cli-server-ts/tests/debugging-gym.test.ts": 1,
-    "pkgs/observability-cli-server-ts/tests/gym-fixtures.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/observability-cli-server-ts/tests/debugging-gym.test.ts": 1
-  }
-}

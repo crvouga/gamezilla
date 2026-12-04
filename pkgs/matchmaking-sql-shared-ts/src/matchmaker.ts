@@ -281,7 +281,7 @@ export class Matchmaker {
     const groupSize = opts.groupSize ?? MATCHMAKING_MIN_GROUP_SIZE;
     let matches = 0;
     let passes = 0;
-    while (passes < maxPasses) {
+    for (let pass = 0; pass < maxPasses; pass += 1) {
       if (opts.signal?.aborted === true) break;
       const result = await this.runMatchPass(partitionSignature, groupSize);
       passes += 1;

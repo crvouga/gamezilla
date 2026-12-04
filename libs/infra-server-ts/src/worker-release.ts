@@ -1,4 +1,12 @@
 import { smokeCheck } from './release-health';
+import {
+  type Guard,
+  list,
+  num,
+  parseShape,
+  shape,
+  text,
+} from './wire-shape.ts';
 
 export type WranglerResult = {
   readonly exitCode: number;
@@ -35,6 +43,10 @@ const VERSION_ID =
 type Traffic = { readonly version_id: string; readonly percentage: number };
 type Deployment = { readonly versions: readonly Traffic[] };
 
+const isDeploymentStatus: Guard<Deployment> = shape({
+  versions: list(shape({ version_id: text, percentage: num })),
+});
+
 function failure(label: string, result: WranglerResult): Error {
   const detail = (result.stderr || result.stdout).trim().split('\n').slice(-5);
   return new Error(
@@ -59,12 +71,14 @@ function liveVersion(deployment: Deployment): string | undefined {
   return top?.version_id;
 }
 
-function parseJson<T>(label: string, text: string): T {
+function parseJson<T>(label: string, text: string, guard: Guard<T>): T {
+  let parsed: unknown;
   try {
-    return JSON.parse(text) as T;
+    parsed = JSON.parse(text);
   } catch {
     throw new Error(`wrangler ${label} printed no JSON: ${text.slice(0, 200)}`);
   }
+  return parseShape(guard, parsed, `wrangler ${label} output`);
 }
 
 export async function currentVersionId(
@@ -78,7 +92,9 @@ export async function currentVersionId(
       return undefined;
     throw failure('deployments status', result);
   }
-  return liveVersion(parseJson('deployments status', result.stdout));
+  return liveVersion(
+    parseJson('deployments status', result.stdout, isDeploymentStatus)
+  );
 }
 
 function outputVersionId(

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
@@ -26,10 +27,9 @@ const exporter = {
   shutdown: () => Promise.resolve(),
   forceFlush: () => Promise.resolve(),
 };
-let runtime: BrowserTelemetry;
 
-beforeAll(() => {
-  runtime = createBrowserTelemetry({
+function startTelemetry(): BrowserTelemetry {
+  return createBrowserTelemetry({
     serviceName: 'open-main-sql-client',
     serviceVersion: '1',
     environment: 'test',
@@ -50,6 +50,22 @@ beforeAll(() => {
       },
     ],
   });
+}
+
+function telemetryRuntime() {
+  let current: BrowserTelemetry | undefined;
+  return {
+    start: () => {
+      current = startTelemetry();
+    },
+    current: () => present(current, 'browser telemetry runtime'),
+  };
+}
+
+const runtime = telemetryRuntime();
+
+beforeAll(() => {
+  runtime.start();
 });
 
 // regression: local-database-startup-missing-awaited-spans
@@ -83,7 +99,7 @@ test('database connection is traced while the worker connection is pending', asy
 });
 
 afterAll(async () => {
-  await runtime.shutdown();
+  await runtime.current().shutdown();
   trace.disable();
 });
 
@@ -95,7 +111,7 @@ const TIMERS = {
 };
 
 beforeEach(async () => {
-  await runtime.forceFlush();
+  await runtime.current().forceFlush();
   finished.length = 0;
 });
 
@@ -110,7 +126,7 @@ test('a failed durable open is reported with its cause', async () => {
   };
 
   await expect(openMainSqlClient('user-1', TIMERS, logger)).rejects.toThrow();
-  await runtime.forceFlush();
+  await runtime.current().forceFlush();
   const opens = finished.filter((span) => span.name === 'db.open');
   expect(opens).toHaveLength(1);
   expect(opens[0]?.attributes[ATTR.DB_SYSTEM_NAME]).toBe('sqlite.opfs');

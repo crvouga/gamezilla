@@ -21,10 +21,14 @@ export const DRIVER_KEY_TO_USER_EVENT: Record<DriverKey, string> = {
   letterD: 'd',
 };
 
+function isDriverKey(value: string): value is DriverKey {
+  return Object.hasOwn(DRIVER_KEY_TO_USER_EVENT, value);
+}
+
 export function userEventKeyFromDom(domKey: string): string {
   for (const [driverKey, mapped] of Object.entries(DRIVER_KEY_TO_DOM)) {
-    if (mapped === domKey) {
-      return DRIVER_KEY_TO_USER_EVENT[driverKey as DriverKey];
+    if (mapped === domKey && isDriverKey(driverKey)) {
+      return DRIVER_KEY_TO_USER_EVENT[driverKey];
     }
   }
   return domKey.replace(/[{[]/g, '$&$&');

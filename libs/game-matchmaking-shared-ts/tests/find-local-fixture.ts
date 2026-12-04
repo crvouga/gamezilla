@@ -39,6 +39,90 @@ export type FindLocalCase = {
   readonly authoritativeWaiting?: boolean;
 };
 
+type ConformanceDb = Awaited<ReturnType<typeof openConformanceDb>>;
+
+function findEnv(input: FindLocalCase) {
+  const { serverNow, ...identity } = mutationEnvFor(
+    'free account',
+    CASE_NOW_MS
+  );
+  return {
+    ...identity,
+    turnGames: MULTISEAT_GAMES,
+    ...(input.authoritativeWaiting ? { serverNow } : {}),
+  };
+}
+
+type FindEnv = ReturnType<typeof findEnv>;
+
+async function seedSpaceAndSearches(
+  db: ConformanceDb,
+  input: FindLocalCase,
+  actorId: string
+) {
+  const host = input.presence === 'host' ? actorId : 'other-owner';
+  await db.run(
+    sql`INSERT INTO spaces (id, host_id, host_member_id) VALUES ('space', ${host}, ${host})`
+  );
+  if (input.presence === 'guest')
+    await db.run(sql`INSERT INTO spaces_users (id, space_id, user_id, joined)
+        VALUES (${spaceUserEntityId('space', actorId)}, 'space', ${actorId}, ${true})`);
+  if (input.waiting)
+    await db.run(sql`INSERT INTO chess_opponent_searches (id, owner_id, standing)
+        VALUES ('waiting', ${actorId}, 'waiting')`);
+  if (input.unfinished)
+    await db.run(sql`INSERT INTO chess_multiplayer_games (id, white_id, black_id, outcome)
+        VALUES ('unfinished', ${actorId}, 'opponent', 'ongoing')`);
+}
+
+async function seedAuthoritativeWaiting(
+  db: ConformanceDb,
+  input: FindLocalCase,
+  actorId: string
+) {
+  if (!input.authoritativeWaiting) return;
+  await db.run(sql`INSERT INTO matchmaking_owners (id, current_id, available)
+        VALUES (${actorId}, 'accepted-search', ${true})`);
+  await db.run(sql`INSERT INTO matchmaking_waiting (id, owner_id)
+        VALUES ('accepted-search', ${actorId})`);
+}
+
+async function runFind(
+  db: ConformanceDb,
+  env: FindEnv,
+  input: FindLocalCase,
+  statements: string[]
+): Promise<string | null> {
+  try {
+    await db.transaction(async (tx) =>
+      findOpponentMutation.run(
+        {
+          env,
+          tx: {
+            query: async (query) => {
+              statements.push(query.sql);
+              return tx.query(query);
+            },
+            run: async (query) => {
+              statements.push(query.sql);
+              return tx.run(query);
+            },
+          },
+        },
+        {
+          spaceId: 'space',
+          requestId: 'literal-find',
+          timeControl: input.control ?? 'four-seat-reference/5+0',
+        }
+      )
+    );
+    return null;
+  } catch (error) {
+    if (!(error instanceof MutationError)) throw error;
+    return error.code;
+  }
+}
+
 export async function localFind(input: FindLocalCase) {
   const db = await openConformanceDb([
     ...MULTIPLAYER_TABLES,
@@ -50,64 +134,12 @@ export async function localFind(input: FindLocalCase) {
     matchmakingRequests,
     matchmakingWaiting,
   ]);
-  const { serverNow: _serverNow, ...identity } = mutationEnvFor(
-    'free account',
-    CASE_NOW_MS
-  );
-  const env = {
-    ...identity,
-    turnGames: MULTISEAT_GAMES,
-    ...(input.authoritativeWaiting ? { serverNow: _serverNow } : {}),
-  };
-  const statements: string[] = [];
   try {
-    const host = input.presence === 'host' ? env.actorId : 'other-owner';
-    await db.run(
-      sql`INSERT INTO spaces (id, host_id, host_member_id) VALUES ('space', ${host}, ${host})`
-    );
-    if (input.presence === 'guest')
-      await db.run(sql`INSERT INTO spaces_users (id, space_id, user_id, joined)
-        VALUES (${spaceUserEntityId('space', env.actorId)}, 'space', ${env.actorId}, ${true})`);
-    if (input.waiting)
-      await db.run(sql`INSERT INTO chess_opponent_searches (id, owner_id, standing)
-        VALUES ('waiting', ${env.actorId}, 'waiting')`);
-    if (input.unfinished)
-      await db.run(sql`INSERT INTO chess_multiplayer_games (id, white_id, black_id, outcome)
-        VALUES ('unfinished', ${env.actorId}, 'opponent', 'ongoing')`);
-    if (input.authoritativeWaiting) {
-      await db.run(sql`INSERT INTO matchmaking_owners (id, current_id, available)
-        VALUES (${env.actorId}, 'accepted-search', ${true})`);
-      await db.run(sql`INSERT INTO matchmaking_waiting (id, owner_id)
-        VALUES ('accepted-search', ${env.actorId})`);
-    }
-    let code: string | null = null;
-    try {
-      await db.transaction(async (tx) =>
-        findOpponentMutation.run(
-          {
-            env,
-            tx: {
-              query: async (query) => {
-                statements.push(query.sql);
-                return tx.query(query);
-              },
-              run: async (query) => {
-                statements.push(query.sql);
-                return tx.run(query);
-              },
-            },
-          },
-          {
-            spaceId: 'space',
-            requestId: 'literal-find',
-            timeControl: input.control ?? 'four-seat-reference/5+0',
-          }
-        )
-      );
-    } catch (error) {
-      if (!(error instanceof MutationError)) throw error;
-      code = error.code;
-    }
+    const env = findEnv(input);
+    const statements: string[] = [];
+    await seedSpaceAndSearches(db, input, env.actorId);
+    await seedAuthoritativeWaiting(db, input, env.actorId);
+    const code = await runFind(db, env, input, statements);
     return { code, statements };
   } finally {
     await db.disconnect();

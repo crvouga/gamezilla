@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { hybridRaceGame, timedRaceCodec } from './reference-hybrid-race';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -13,7 +14,10 @@ test('a persisted local choice supersedes an older live recovery value after pro
   const rig = await liveSessionRoom('players', hybridRaceGame);
   const bytes = new Map<string, string>();
   const room = await rig.connect('alice', localByteStorage(bytes));
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   let sequence = 0;
   const errors: unknown[] = [];
   const options = {
@@ -30,7 +34,11 @@ test('a persisted local choice supersedes an older live recovery value after pro
     await local.flush();
     await requestLocalState(local);
     const prior = new Map(bytes);
-    const current = () => GameSessionsAttr.from(room.getSnapshot()).current!;
+    const current = () =>
+      present(
+        GameSessionsAttr.from(room.getSnapshot()).current,
+        'GameSessionsAttr.from(room.getSnapshot()).current'
+      );
     await local.choose({
       gameId: current().id,
       revision: current().revision,

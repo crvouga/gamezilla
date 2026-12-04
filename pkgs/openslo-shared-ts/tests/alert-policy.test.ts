@@ -107,7 +107,9 @@ describe('the standard policies of an SLO', () => {
       expect(bundleIssues(one, standardAlerts({ slo: one }))).toEqual([]);
     }
   });
+});
 
+describe('the standard policies of an SLO', () => {
   test('are refused when no event mix could ever fire them', () => {
     const lax = slo({
       name: 'lax',

@@ -162,16 +162,17 @@ const arbCommands = fc.commands(
   { maxCommands: 40, size: 'large' }
 );
 
+function modelRunSetupFor(db: SqlClient) {
+  return () => ({ model: createModel(T0), real: { db } });
+}
+
 describe('friendship state machine', () => {
   test('real mutations agree with the reference model', async () => {
     await assertProperty(
       'friends mutations = model',
       fc.asyncProperty(arbCommands, async (commands) => {
         const db = await openFriendsDb();
-        await fc.asyncModelRun(
-          () => ({ model: createModel(T0), real: { db } }),
-          commands
-        );
+        await fc.asyncModelRun(modelRunSetupFor(db), commands);
       })
     );
   });

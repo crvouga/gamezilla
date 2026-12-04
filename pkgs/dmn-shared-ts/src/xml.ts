@@ -28,6 +28,15 @@ export class XmlError extends Error {
 
 type Reader = { readonly src: string; pos: number };
 
+type ElementShape = Omit<XmlElement, 'children'>;
+
+type OpenFrame = {
+  readonly shape: ElementShape;
+  readonly selfClosing: boolean;
+  readonly children: XmlNode[];
+  text: string;
+};
+
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   lt: '<',
   gt: '>',
@@ -37,7 +46,8 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 };
 
 const NAME = /[A-Za-z_:\u00C0-\uFFFF][-A-Za-z0-9_:.\u00B7\u00C0-\uFFFF]*/y;
-const WHITESPACE = /[ \t\n]/;
+const WHITESPACE_RUN = /[ \t\n]*/y;
+const TEXT_TOKEN = /&[^;]*;?|[^&]+/g;
 
 export function locate(source: string, offset: number): XmlLocation {
   const before = source.replace(/\r\n?/g, '\n').slice(0, offset);
@@ -103,11 +113,10 @@ function fail(r: Reader, message: string, at: number = r.pos): never {
 }
 
 function skipWhitespace(r: Reader): boolean {
-  const start = r.pos;
-  while (r.pos < r.src.length && WHITESPACE.test(r.src[r.pos] ?? '')) {
-    r.pos += 1;
-  }
-  return r.pos > start;
+  WHITESPACE_RUN.lastIndex = r.pos;
+  const run = WHITESPACE_RUN.exec(r.src)?.[0].length ?? 0;
+  r.pos += run;
+  return run > 0;
 }
 
 function expect(r: Reader, token: string): void {
@@ -134,15 +143,25 @@ function readDeclaration(r: Reader): void {
 }
 
 function readMisc(r: Reader): void {
-  for (;;) {
-    skipWhitespace(r);
-    if (r.src.startsWith('<!--', r.pos)) readComment(r);
-    else if (r.src.startsWith('<!DOCTYPE', r.pos)) {
-      fail(r, 'a DOCTYPE is not allowed (no DTDs or entity definitions)');
-    } else if (r.src.startsWith('<?', r.pos)) {
-      fail(r, 'processing instructions are not supported');
-    } else return;
+  for (let items = 0; items <= r.src.length; items += 1) {
+    if (!readMiscItem(r)) return;
   }
+  fail(r, 'the prolog does not end');
+}
+
+function readMiscItem(r: Reader): boolean {
+  skipWhitespace(r);
+  if (r.src.startsWith('<!--', r.pos)) {
+    readComment(r);
+    return true;
+  }
+  if (r.src.startsWith('<!DOCTYPE', r.pos)) {
+    fail(r, 'a DOCTYPE is not allowed (no DTDs or entity definitions)');
+  }
+  if (r.src.startsWith('<?', r.pos)) {
+    fail(r, 'processing instructions are not supported');
+  }
+  return false;
 }
 
 function readComment(r: Reader): void {
@@ -156,13 +175,24 @@ function readComment(r: Reader): void {
 }
 
 function readElement(r: Reader): XmlElement {
+  const root = readStartTag(r);
+  if (root.selfClosing) return finishElement(root);
+  const open: OpenFrame[] = [root];
+  for (let steps = 0; steps <= r.src.length; steps += 1) {
+    const finished = readContentStep(r, open);
+    if (finished !== null) return finished;
+  }
+  fail(r, 'the element is not closed');
+}
+
+function readStartTag(r: Reader): OpenFrame {
   const offset = r.pos;
   expect(r, '<');
   const name = readName(r);
   const attributes = readAttributes(r);
   const colon = name.indexOf(':');
-  const shape = {
-    kind: 'element' as const,
+  const shape: ElementShape = {
+    kind: 'element',
     name,
     prefix: colon < 0 ? null : name.slice(0, colon),
     localName: colon < 0 ? name : name.slice(colon + 1),
@@ -171,60 +201,97 @@ function readElement(r: Reader): XmlElement {
   };
   if (r.src.startsWith('/>', r.pos)) {
     r.pos += 2;
-    return { ...shape, children: [] };
+    return { shape, selfClosing: true, children: [], text: '' };
   }
   expect(r, '>');
-  return { ...shape, children: readContent(r, name) };
+  return { shape, selfClosing: false, children: [], text: '' };
+}
+
+function finishElement(frame: OpenFrame): XmlElement {
+  return { ...frame.shape, children: frame.children };
+}
+
+function readContentStep(r: Reader, open: OpenFrame[]): XmlElement | null {
+  const frame = open.at(-1);
+  if (frame === undefined) {
+    throw new Error('expected the open element to be present');
+  }
+  if (r.pos >= r.src.length) {
+    fail(r, `element <${frame.shape.name}> is not closed`);
+  }
+  if (r.src.startsWith('</', r.pos)) return closeFrame(r, open, frame);
+  if (!r.src.startsWith('<', r.pos)) {
+    frame.text += readText(r);
+    return null;
+  }
+  const markup = readMarkup(r);
+  if (markup === null) openChild(r, open, frame);
+  else frame.text += markup;
+  return null;
+}
+
+function closeFrame(
+  r: Reader,
+  open: OpenFrame[],
+  frame: OpenFrame
+): XmlElement | null {
+  flushText(frame);
+  readEndTag(r, frame.shape.name);
+  open.pop();
+  const element = finishElement(frame);
+  const parent = open.at(-1);
+  if (parent === undefined) return element;
+  parent.children.push(element);
+  return null;
+}
+
+function openChild(r: Reader, open: OpenFrame[], frame: OpenFrame): void {
+  flushText(frame);
+  const child = readStartTag(r);
+  if (child.selfClosing) frame.children.push(finishElement(child));
+  else open.push(child);
+}
+
+function flushText(frame: OpenFrame): void {
+  if (frame.text !== '') {
+    frame.children.push({ kind: 'text', value: frame.text });
+  }
+  frame.text = '';
 }
 
 function readAttributes(r: Reader): Map<string, string> {
   const attributes = new Map<string, string>();
-  for (;;) {
-    const spaced = skipWhitespace(r);
-    if (r.src.startsWith('/>', r.pos) || r.src.startsWith('>', r.pos)) {
-      return attributes;
-    }
-    if (!spaced) fail(r, 'expected whitespace before an attribute');
-    const at = r.pos;
-    const name = readName(r);
-    skipWhitespace(r);
-    expect(r, '=');
-    skipWhitespace(r);
-    const quote = r.src[r.pos];
-    if (quote !== '"' && quote !== "'") fail(r, 'expected a quoted value');
-    const end = r.src.indexOf(quote, r.pos + 1);
-    if (end < 0) fail(r, 'the attribute value is not closed');
-    const raw = r.src.slice(r.pos + 1, end);
-    const lt = raw.indexOf('<');
-    if (lt >= 0) fail(r, '"<" is not allowed in an attribute', r.pos + 1 + lt);
-    if (attributes.has(name)) fail(r, `attribute ${name} is repeated`, at);
-    attributes.set(name, decode(r, { raw, base: r.pos + 1, attribute: true }));
-    r.pos = end + 1;
+  for (let index = 0; index <= r.src.length; index += 1) {
+    if (readAttributeOrEnd(r, attributes)) return attributes;
   }
+  fail(r, 'the start tag is not closed');
 }
 
-function readContent(r: Reader, name: string): XmlNode[] {
-  const children: XmlNode[] = [];
-  let text = '';
-  const flush = () => {
-    if (text !== '') children.push({ kind: 'text', value: text });
-    text = '';
-  };
-  for (;;) {
-    if (r.pos >= r.src.length) fail(r, `element <${name}> is not closed`);
-    if (r.src.startsWith('</', r.pos)) {
-      flush();
-      readEndTag(r, name);
-      return children;
-    }
-    if (r.src.startsWith('<', r.pos)) {
-      const markup = readMarkup(r);
-      if (markup === null) {
-        flush();
-        children.push(readElement(r));
-      } else text += markup;
-    } else text += readText(r);
+function readAttributeOrEnd(
+  r: Reader,
+  attributes: Map<string, string>
+): boolean {
+  const spaced = skipWhitespace(r);
+  if (r.src.startsWith('/>', r.pos) || r.src.startsWith('>', r.pos)) {
+    return true;
   }
+  if (!spaced) fail(r, 'expected whitespace before an attribute');
+  const at = r.pos;
+  const name = readName(r);
+  skipWhitespace(r);
+  expect(r, '=');
+  skipWhitespace(r);
+  const quote = r.src[r.pos];
+  if (quote !== '"' && quote !== "'") fail(r, 'expected a quoted value');
+  const end = r.src.indexOf(quote, r.pos + 1);
+  if (end < 0) fail(r, 'the attribute value is not closed');
+  const raw = r.src.slice(r.pos + 1, end);
+  const lt = raw.indexOf('<');
+  if (lt >= 0) fail(r, '"<" is not allowed in an attribute', r.pos + 1 + lt);
+  if (attributes.has(name)) fail(r, `attribute ${name} is repeated`, at);
+  attributes.set(name, decode(r, { raw, base: r.pos + 1, attribute: true }));
+  r.pos = end + 1;
+  return false;
 }
 
 function readEndTag(r: Reader, name: string): void {
@@ -274,17 +341,24 @@ function decode(
 ): string {
   const { raw, base, attribute } = input;
   let out = '';
-  for (let i = 0; i < raw.length; i += 1) {
-    const ch = raw[i] ?? '';
-    if (ch === '&') {
-      const semi = raw.indexOf(';', i);
-      if (semi < 0) fail(r, 'the entity reference is not closed', base + i);
-      out += resolveReference(r, raw.slice(i + 1, semi), base + i);
-      i = semi;
-    } else if (attribute && (ch === '\t' || ch === '\n')) out += ' ';
-    else out += ch;
+  for (const token of raw.matchAll(TEXT_TOKEN)) {
+    const [text] = token;
+    out += text.startsWith('&')
+      ? decodeReference(r, text, base + token.index)
+      : decodeLiteralText(text, attribute);
   }
   return out;
+}
+
+function decodeReference(r: Reader, reference: string, at: number): string {
+  if (!reference.endsWith(';')) {
+    fail(r, 'the entity reference is not closed', at);
+  }
+  return resolveReference(r, reference.slice(1, -1), at);
+}
+
+function decodeLiteralText(text: string, attribute: boolean): string {
+  return attribute ? text.replace(/[\t\n]/g, ' ') : text;
 }
 
 function resolveReference(r: Reader, ref: string, at: number): string {

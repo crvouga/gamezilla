@@ -76,6 +76,89 @@ function movesOf(
   };
 }
 
+type GameViewDeps = {
+  readonly data: MultiplayerData;
+  readonly view: OwnBoard;
+  readonly rules: ReturnType<typeof useTurnGames>;
+  readonly presentation: ReturnType<typeof useGamePresentation>;
+};
+
+function commandsOf(
+  game: MultiplayerGame,
+  data: MultiplayerData,
+  hasTurns: boolean
+): Pick<MultiplayerGameView, 'leave' | 'draw' | 'rematch' | 'newOpponent'> {
+  const myId = data.myId();
+  const playing = multiplayerSideOf(game, myId) !== null;
+  const ongoing = playing && game.outcome === 'ongoing';
+  const over = playing && game.outcome !== 'ongoing';
+  const started = hasTurns
+    ? bothHaveMoved(game)
+    : data.execution()?.started === true;
+  return {
+    leave: ongoing ? (started ? 'resign' : 'abort') : null,
+    draw: offerOf(ongoing, offeredTo(game, myId, game.draw_offer_by)),
+    rematch: offerOf(
+      over && isFinished(game.outcome),
+      offeredTo(game, myId, game.rematch_offer_by)
+    ),
+    newOpponent: over,
+  };
+}
+
+function flipOf(
+  game: MultiplayerGame,
+  hasTurns: boolean,
+  { view, presentation }: GameViewDeps
+): MultiplayerGameView['flip'] {
+  return hasTurns && presentation(game.fen).canFlip
+    ? { flipped: view.flipped() }
+    : null;
+}
+
+function seatLookAt(
+  game: MultiplayerGame,
+  { rules, presentation }: GameViewDeps
+): (ply: number) => GameSeatLook | undefined {
+  return (ply) => {
+    const sides = gameSides(rules.forPosition(game.fen));
+    const side = sides[(ply - 1) % sides.length];
+    return side === undefined
+      ? undefined
+      : frameSwatch(presentation(game.fen).frame.seats.look(side));
+  };
+}
+
+function movesViewOf(
+  game: MultiplayerGame,
+  hasTurns: boolean,
+  deps: GameViewDeps
+): MultiplayerGameView['moves'] {
+  if (!hasTurns) return null;
+  return {
+    ...movesOf(deps.view, seatLookAt(game, deps)),
+    heading: deps.presentation(game.fen).moveHeading?.() || undefined,
+  };
+}
+
+function gameViewOf(
+  game: MultiplayerGame,
+  deps: GameViewDeps,
+  record: MultiplayerRecordView | null
+): MultiplayerGameView {
+  const { data, presentation, rules } = deps;
+  const hasTurns = rules.turnsForPosition(game.fen) !== undefined;
+  return {
+    timeControl: timeControlText(game.time_control) || undefined,
+    target: presentation(game.fen).frame.target?.(game.fen),
+    players: multiplayerPeople(game).length,
+    ...commandsOf(game, data, hasTurns),
+    flip: flipOf(game, hasTurns, deps),
+    moves: movesViewOf(game, hasTurns, deps),
+    record,
+  };
+}
+
 export function useMultiplayerGameView(
   data: MultiplayerData,
   view: OwnBoard
@@ -83,46 +166,11 @@ export function useMultiplayerGameView(
   const rules = useTurnGames();
   const presentation = useGamePresentation();
   const record = useGameRecord(data.game);
+  const deps: GameViewDeps = { data, view, rules, presentation };
   return createMemo((): MultiplayerGameView | null => {
     const game = data.game();
     if (game === null) return null;
-    const hasTurns = rules.turnsForPosition(game.fen) !== undefined;
-    const playing = multiplayerSideOf(game, data.myId()) !== null;
-    const ongoing = playing && game.outcome === 'ongoing';
-    const over = playing && game.outcome !== 'ongoing';
-    const started = hasTurns
-      ? bothHaveMoved(game)
-      : data.execution()?.started === true;
-    const leave: MultiplayerConfirm = started ? 'resign' : 'abort';
-    return {
-      timeControl: timeControlText(game.time_control) || undefined,
-      target: presentation(game.fen).frame.target?.(game.fen),
-      players: multiplayerPeople(game).length,
-      leave: ongoing ? leave : null,
-      draw: offerOf(ongoing, offeredTo(game, data.myId(), game.draw_offer_by)),
-      rematch: offerOf(
-        over && isFinished(game.outcome),
-        offeredTo(game, data.myId(), game.rematch_offer_by)
-      ),
-      newOpponent: over,
-      flip:
-        hasTurns && presentation(game.fen).canFlip
-          ? { flipped: view.flipped() }
-          : null,
-      moves: hasTurns
-        ? {
-            ...movesOf(view, (ply) => {
-              const sides = gameSides(rules.forPosition(game.fen));
-              const side = sides[(ply - 1) % sides.length];
-              return side === undefined
-                ? undefined
-                : frameSwatch(presentation(game.fen).frame.seats.look(side));
-            }),
-            heading: presentation(game.fen).moveHeading?.() || undefined,
-          }
-        : null,
-      record: record(),
-    };
+    return gameViewOf(game, deps, record());
   });
 }
 

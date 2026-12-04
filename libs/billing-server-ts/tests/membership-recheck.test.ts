@@ -130,7 +130,9 @@ describe('a membership whose renewal news never arrived', () => {
       await db.disconnect();
     }
   });
+});
 
+describe('a membership whose renewal news never arrived', () => {
   test('an ended membership is never asked about again', async () => {
     const { db, time, clock } = await openWorld();
     try {

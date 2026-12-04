@@ -18,14 +18,18 @@ import {
 import { RECORDED_INTERACTION_TYPES } from './interaction-timing';
 
 export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
-  const navigator = window.navigator as Navigator & {
-    userAgentData?: { platform?: string };
-  };
+  const navigator = window.navigator;
   return osFamilyOf({
-    platform: navigator.userAgentData?.platform,
+    platform: platformOf(Reflect.get(navigator, 'userAgentData')),
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints ?? 0,
   });
+}
+
+function platformOf(data: unknown): string | undefined {
+  if (typeof data !== 'object' || data === null || !('platform' in data))
+    return undefined;
+  return typeof data.platform === 'string' ? data.platform : undefined;
 }
 
 export function browserPaintSchedulers(window: BrowserWindow): PaintSchedulers {
@@ -43,10 +47,23 @@ export function browserPaintSchedulers(window: BrowserWindow): PaintSchedulers {
   };
 }
 
-let layoutShift = 0;
+const layoutShifts = createLayoutShiftTally();
 
 export function noteLayoutShift(value: number): void {
-  if (Number.isFinite(value)) layoutShift = value;
+  if (Number.isFinite(value)) layoutShifts.set(value);
+}
+
+function createLayoutShiftTally() {
+  let value = 0;
+  return {
+    set(next: number): void {
+      value = next;
+    },
+    reset(): void {
+      value = 0;
+    },
+    current: (): number => value,
+  };
 }
 
 function supports(window: BrowserWindow, type: string): boolean {
@@ -59,10 +76,18 @@ type EventCounts = {
   forEach(run: (count: number, type: string) => void): void;
 };
 
+function isEventCounts(value: unknown): value is EventCounts {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'forEach' in value &&
+    typeof value.forEach === 'function'
+  );
+}
+
 function dispatchedInputs(window: BrowserWindow): Map<string, number> | null {
-  const counts = (window.performance as { eventCounts?: EventCounts })
-    .eventCounts;
-  if (counts === undefined) return null;
+  const counts: unknown = Reflect.get(window.performance, 'eventCounts');
+  if (!isEventCounts(counts)) return null;
   const types = new Set<string>(RECORDED_INTERACTION_TYPES);
   const dispatched = new Map<string, number>();
   counts.forEach((count, type) => {
@@ -86,10 +111,11 @@ function observeInputs(window: BrowserWindow) {
   const observer = new window.PerformanceObserver((list) =>
     take(list.getEntries())
   );
-  observer.observe({
+  const options = {
     type: 'event',
     durationThreshold: INPUT_DURATION_THRESHOLD_MS,
-  } as PerformanceObserverInit);
+  };
+  observer.observe(options);
   return {
     tally(): void {
       take(observer.takeRecords());
@@ -144,7 +170,7 @@ function createVisit(window: BrowserWindow) {
       failed = false;
       if (newPage) {
         layoutCounted = false;
-        layoutShift = 0;
+        layoutShifts.reset();
       }
     },
     end: (): boolean => {
@@ -153,7 +179,7 @@ function createVisit(window: BrowserWindow) {
       recordExperience('session', !failed);
       if (layoutMeasured && !layoutCounted) {
         layoutCounted = true;
-        recordExperience('layout-shift', layoutShift);
+        recordExperience('layout-shift', layoutShifts.current());
       }
       return true;
     },

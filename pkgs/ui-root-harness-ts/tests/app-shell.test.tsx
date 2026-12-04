@@ -148,7 +148,9 @@ describe('the shell’s three states', () => {
     flush();
     expect(mustQuery('[data-region="column"]')).toBe(before);
   });
+});
 
+describe('the shell’s minimized space', () => {
   test('C: a minimized space shows its return control inside the app bar and takes it back', async () => {
     const user = userEvent.setup();
     const onOpen = mock();

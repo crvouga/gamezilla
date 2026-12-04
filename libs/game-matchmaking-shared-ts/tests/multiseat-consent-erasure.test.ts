@@ -7,7 +7,6 @@ import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 // regression: multiseat-consent-erasure
 test.each([
@@ -29,11 +28,16 @@ test.each([
           tx,
           env: {
             actorId: 'carol',
+            deviceId: 'carol-device',
+            accountId: null,
+            isAnon: false,
             now: () => new Date(1000),
-            serverNow: operation === 'erase' ? () => new Date(1000) : undefined,
+            ...(operation === 'erase'
+              ? { serverNow: () => new Date(1000) }
+              : {}),
             createId: () => 'erasure-event',
           },
-        } as unknown as MutationCtx)
+        })
       );
       const rows = await db.query(sql<{
         draw_offer_by: string;

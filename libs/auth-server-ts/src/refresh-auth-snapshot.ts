@@ -12,6 +12,16 @@ import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { LinkedIdentityMirror } from './linked-identity-mirror';
 
+type DeviceAttributes = Record<string, string | null>;
+
+type DeviceWriteArgs = {
+  deviceId: string;
+  userId: string;
+  attributes: DeviceAttributes;
+  now: () => number;
+  createId: CreateId;
+};
+
 export class AuthSnapshotRefresher {
   constructor(
     private readonly db: SqlClient,
@@ -121,14 +131,8 @@ export class AuthSnapshotRefresher {
     }
   }
 
-  private async upsertDeviceRow(args: {
-    deviceId: string;
-    userId: string;
-    attributes: Record<string, string | null>;
-    now: () => number;
-    createId: CreateId;
-  }): Promise<void> {
-    const { deviceId, userId, attributes, now, createId } = args;
+  private async upsertDeviceRow(args: DeviceWriteArgs): Promise<void> {
+    const { deviceId, userId, attributes, now } = args;
     const rows = await this.db.query(sql<DeviceRow>`
       SELECT *
       FROM auth_devices
@@ -139,35 +143,56 @@ export class AuthSnapshotRefresher {
     const nowIso = new Date(now()).toISOString();
 
     if (existing === undefined) {
-      const managed = managedInsertColumns(createId, now, deviceId);
-      const cols: string[] = [
-        'id',
-        'created_at',
-        'updated_at',
-        'user_id',
-        'first_seen_at',
-        'last_seen_at',
-      ];
-      const vals: (string | null)[] = [
-        managed.id,
-        managed.created_at,
-        managed.updated_at,
-        userId,
-        managed.created_at,
-        managed.created_at,
-      ];
-      for (const [key, value] of Object.entries(attributes)) {
-        if (value === null) continue;
-        cols.push(key);
-        vals.push(value);
-      }
-      await this.db.run(sql<void>`
-        INSERT INTO auth_devices (${raw(cols.join(', '))})
-        VALUES ${join(vals as Value[], ', ', '(', ')')}
-      `);
+      await this.insertDeviceRow(args);
       return;
     }
+    await this.updateDeviceRow({
+      deviceId,
+      userId,
+      attributes,
+      existing,
+      nowIso,
+    });
+  }
 
+  private async insertDeviceRow(args: DeviceWriteArgs): Promise<void> {
+    const { deviceId, userId, attributes, now, createId } = args;
+    const managed = managedInsertColumns(createId, now, deviceId);
+    const cols: string[] = [
+      'id',
+      'created_at',
+      'updated_at',
+      'user_id',
+      'first_seen_at',
+      'last_seen_at',
+    ];
+    const vals: Value[] = [
+      managed.id,
+      managed.created_at,
+      managed.updated_at,
+      userId,
+      managed.created_at,
+      managed.created_at,
+    ];
+    for (const [key, value] of Object.entries(attributes)) {
+      if (value === null) continue;
+      cols.push(key);
+      vals.push(value);
+    }
+    await this.db.run(sql<void>`
+      INSERT INTO auth_devices (${raw(cols.join(', '))})
+      VALUES ${join(vals, ', ', '(', ')')}
+    `);
+  }
+
+  private async updateDeviceRow(args: {
+    deviceId: string;
+    userId: string;
+    attributes: DeviceAttributes;
+    existing: DeviceRow;
+    nowIso: string;
+  }): Promise<void> {
+    const { deviceId, userId, attributes, existing, nowIso } = args;
     const existingFirst = readNullableString(existing['first_seen_at']);
     const created = readNullableString(existing['created_at']);
     const updates: Record<string, string> = {

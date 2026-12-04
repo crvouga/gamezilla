@@ -13,6 +13,7 @@ import { objectiveFiles, readRepoFile } from './specs';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const WEEK = 7 * 24 * HOUR;
+const WEEK_MINUTES = WEEK / MINUTE;
 const START = Date.UTC(2026, 10, 1);
 const ENV = 'prd';
 
@@ -34,7 +35,8 @@ function minuteGauge(input: {
   readonly outage?: Outage;
 }): Samples {
   const points: { atMs: number; value: number }[] = [];
-  for (let atMs = input.untilMs - WEEK; atMs <= input.untilMs; atMs += MINUTE) {
+  for (let minute = 0; minute <= WEEK_MINUTES; minute++) {
+    const atMs = input.untilMs - WEEK + minute * MINUTE;
     const { outage } = input;
     const stalled =
       outage !== undefined && atMs >= outage.fromMs && atMs < outage.toMs;
@@ -151,7 +153,9 @@ describe('membership recovery with webhooks down', () => {
     ])
       expect(results[name]?.met, results[name]?.detail).toBe(true);
   });
+});
 
+describe('membership recovery: stalls', () => {
   test('breaks when reconciliation stalls long enough for paid changes to wait', async () => {
     const results = await verdicts(
       {
@@ -188,7 +192,9 @@ describe('membership recovery with webhooks down', () => {
     );
     expect(after.ok, after.detail).toBe(true);
   });
+});
 
+describe('membership recovery: provider outages', () => {
   test('a provider outage is not a failed recheck', async () => {
     const results = await verdicts(
       {

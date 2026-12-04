@@ -195,53 +195,120 @@ function selectorAt(code: string, offset: number): string {
     .replace(/\s+/g, ' ');
 }
 
+type MaterialFact = {
+  readonly file: DesignSource;
+  readonly code: string;
+  readonly offset: number;
+  readonly property: string;
+  readonly value: string;
+};
+
+const DRAWING_PROPERTIES: ReadonlySet<string> = new Set([
+  'background',
+  'background-image',
+  '--warehouse-stencil',
+]);
+
+const MASK_PROPERTY = /^(?:-webkit-)?mask(?:-image)?$/;
+const SHADOW_KEYWORDS = /^(?:none|initial|inherit|unset|revert|revert-layer)$/;
+
+function isDrawnGradient(fact: MaterialFact): boolean {
+  return (
+    DRAWING_PROPERTIES.has(fact.property) &&
+    DRAWN_GRADIENTS[fact.file.path]?.includes(
+      selectorAt(fact.code, fact.offset)
+    ) === true
+  );
+}
+
+function nestedPageGradient(fact: MaterialFact): string | undefined {
+  if (!fact.value.includes('var(--ui-finish-canvas)')) return undefined;
+  const owners = selectorAt(fact.code, fact.offset).split(',');
+  if (owners.every((owner) => CANVAS_OWNERS.has(owner.trim())))
+    return undefined;
+  return 'page gradient on a nested surface — leave the layout transparent or use its own surface finish';
+}
+
+function localMaterialDefinition(fact: MaterialFact): string | undefined {
+  if (!/^--ui-(elev|finish|drop)-/.test(fact.property)) return undefined;
+  return 'local material definition — define the finish or elevation in the shared token generator';
+}
+
+function localSurfaceGradient(fact: MaterialFact): string | undefined {
+  if (!GRADIENT.test(fact.value) || MASK_PROPERTY.test(fact.property))
+    return undefined;
+  if (isDrawnGradient(fact)) return undefined;
+  return 'local surface gradient — use a material finish (`var(--ui-finish-*)`)';
+}
+
+function isAllowedShadowLayer(layer: string): boolean {
+  return DEPTH.test(layer) || RING.test(layer) || ACCENT_STRIPES.has(layer);
+}
+
+function localSurfaceShadow(fact: MaterialFact): string | undefined {
+  if (fact.property !== 'box-shadow' || SHADOW_KEYWORDS.test(fact.value))
+    return undefined;
+  const layers = fact.value.split(',').map((layer) => layer.trim());
+  if (layers.every(isAllowedShadowLayer)) return undefined;
+  return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`) or a ring at a width token (`0 0 0 var(--ui-ring-*) <color>`)';
+}
+
+function localDropShadow(fact: MaterialFact): string | undefined {
+  if (!/\bdrop-shadow\(/i.test(fact.value)) return undefined;
+  return 'local drop shadow — use a theme drop (`var(--ui-drop-*)`)';
+}
+
+const MATERIAL_CHECKS: readonly ((fact: MaterialFact) => string | undefined)[] =
+  [
+    nestedPageGradient,
+    localMaterialDefinition,
+    localSurfaceGradient,
+    localSurfaceShadow,
+    localDropShadow,
+  ];
+
 function materialIssue(
   file: DesignSource,
   code: string,
   match: RegExpExecArray
 ): string | undefined {
-  const offset = match.index;
-  const property = match[1]?.toLowerCase() ?? '';
-  const value = (match[2] ?? '').trim().replace(/\s+/g, ' ');
-  if (
-    value.includes('var(--ui-finish-canvas)') &&
-    !selectorAt(code, offset)
-      .split(',')
-      .every((owner) => CANVAS_OWNERS.has(owner.trim()))
-  )
-    return 'page gradient on a nested surface — leave the layout transparent or use its own surface finish';
-  if (/^--ui-(elev|finish|drop)-/.test(property))
-    return 'local material definition — define the finish or elevation in the shared token generator';
-  if (
-    GRADIENT.test(value) &&
-    !/^(?:-webkit-)?mask(?:-image)?$/.test(property)
-  ) {
-    const drawing =
-      (property === 'background' ||
-        property === 'background-image' ||
-        property === '--warehouse-stencil') &&
-      DRAWN_GRADIENTS[file.path]?.includes(selectorAt(code, offset));
-    if (!drawing)
-      return 'local surface gradient — use a material finish (`var(--ui-finish-*)`)';
-  }
-  if (
-    property === 'box-shadow' &&
-    !/^(?:none|initial|inherit|unset|revert|revert-layer)$/.test(value)
-  ) {
-    const layers = value.split(',').map((layer) => layer.trim());
-    if (
-      layers.some(
-        (layer) =>
-          !(DEPTH.test(layer) || RING.test(layer) || ACCENT_STRIPES.has(layer))
-      )
-    ) {
-      return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`) or a ring at a width token (`0 0 0 var(--ui-ring-*) <color>`)';
-    }
-  }
-  if (/\bdrop-shadow\(/i.test(value)) {
-    return 'local drop shadow — use a theme drop (`var(--ui-drop-*)`)';
+  const fact: MaterialFact = {
+    file,
+    code,
+    offset: match.index,
+    property: match[1]?.toLowerCase() ?? '',
+    value: (match[2] ?? '').trim().replace(/\s+/g, ' '),
+  };
+  for (const check of MATERIAL_CHECKS) {
+    const issue = check(fact);
+    if (issue !== undefined) return issue;
   }
   return undefined;
+}
+
+function rawColorViolations(path: string, lines: readonly string[]): string[] {
+  return lines.flatMap((line, index) =>
+    [...line.matchAll(CSS_COLOR)].map(
+      (match) =>
+        `${path}:${index + 1}: raw color "${match[0]}" — use a color token (\`var(--ui-color-*)\`)`
+    )
+  );
+}
+
+const MATERIAL_MARKER =
+  /--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i;
+const DECLARATION = /(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}]|$)/g;
+
+function materialDeclarationViolations(
+  file: DesignSource,
+  code: string
+): string[] {
+  return [...code.matchAll(DECLARATION)].flatMap((match) => {
+    const issue = materialIssue(file, code, match);
+    if (issue === undefined) return [];
+    const at = match.index + match[0].indexOf(match[1] ?? '');
+    return [`${file.path}:${code.slice(0, at).split('\n').length}: ${issue}`];
+  });
 }
 
 function stylesheetViolations(
@@ -249,18 +316,10 @@ function stylesheetViolations(
   profile: DesignProfile
 ): string[] {
   if (profile === 'design-system' && file.path === 'src/tokens.css') return [];
-  const out: string[] = [];
   const code = file.text.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
     comment.replace(/[^\n]/g, ' ')
   );
-  const lines = code.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    for (const match of (lines[i] ?? '').matchAll(CSS_COLOR)) {
-      out.push(
-        `${file.path}:${i + 1}: raw color "${match[0]}" — use a color token (\`var(--ui-color-*)\`)`
-      );
-    }
-  }
+  const out = rawColorViolations(file.path, code.split('\n'));
   out.push(...literalViolations(file.path, code));
   out.push(
     ...materialViolations(
@@ -269,24 +328,8 @@ function stylesheetViolations(
       profile === 'product' ? 'component' : 'design-system'
     )
   );
-  if (
-    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
-      code
-    )
-  )
-    return out;
-  for (const match of code.matchAll(
-    /(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}]|$)/g
-  )) {
-    const property = match[1] ?? '';
-    const issue = materialIssue(file, code, match);
-    if (issue !== undefined) {
-      const at = match.index + match[0].indexOf(property);
-      out.push(
-        `${file.path}:${code.slice(0, at).split('\n').length}: ${issue}`
-      );
-    }
-  }
+  if (!MATERIAL_MARKER.test(code)) return out;
+  out.push(...materialDeclarationViolations(file, code));
   return out;
 }
 

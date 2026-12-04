@@ -116,7 +116,14 @@ export function otherPerson(game: MultiplayerGame, ownerId: string): string {
   return game.white_id === ownerId ? game.black_id : game.white_id;
 }
 
-export function isFinished(outcome: MultiplayerOutcome): boolean {
+export type FinishedOutcome = Exclude<
+  MultiplayerOutcome,
+  'ongoing' | 'aborted'
+>;
+
+export function isFinished(
+  outcome: MultiplayerOutcome
+): outcome is FinishedOutcome {
   return outcome !== 'ongoing' && outcome !== 'aborted';
 }
 

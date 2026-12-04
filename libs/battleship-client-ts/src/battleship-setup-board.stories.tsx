@@ -160,76 +160,90 @@ export const ArrangeFullFleet: Story = {
   },
 };
 
+async function openEnlargedPicker(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  if (!canvas.queryByTestId('game-session-setup-precision'))
+    await userEvent.click(canvas.getByTestId('game-session-setup-enlarge'));
+
+  await expect(
+    canvas.getByRole('button', { name: /^Ship to place:/ })
+  ).toBeVisible();
+  await expect(
+    canvas.getByText('Choose region', { exact: true })
+  ).toBeVisible();
+  await checkSetupWorkspace(canvasElement);
+}
+
+async function placeFirstEnlargedShips(
+  canvasElement: HTMLElement
+): Promise<void> {
+  const canvas = within(canvasElement);
+  const bow = await canvas.findByTestId('game-session-setup-precision-cell-a1');
+  await checkSetupPlacementBounds(bow);
+  await userEvent.click(bow);
+  await expect(
+    await canvas.findByTestId('game-session-setup-progress')
+  ).toHaveTextContent('1 of 5 ships placed');
+  await expect(
+    await canvas.findByTestId('game-session-setup-cell-e1')
+  ).toHaveAccessibleName('E1: Carrier');
+  await checkSetupPlacementBounds(bow);
+  const previousTop = canvas
+    .getByTestId('game-session-setup-precision')
+    .getBoundingClientRect().top;
+  await userEvent.keyboard('{Enter}');
+  await checkSetupRecovery(canvasElement, previousTop);
+  await expect(
+    await canvas.findByTestId('game-session-setup-refusal')
+  ).toBeVisible();
+  await checkSetupPlacementBounds(
+    canvas.getByTestId('game-session-setup-precision-cell-a3')
+  );
+  await userEvent.keyboard('r{ArrowDown}{ArrowDown}{Enter}');
+  await expect(
+    await canvas.findByTestId('game-session-setup-cell-a6')
+  ).toHaveAccessibleName('A6: Battleship');
+  await expect(
+    await canvas.findByTestId('game-session-setup-progress')
+  ).toHaveTextContent('2 of 5 ships placed');
+}
+
+async function placeRemainingEnlargedShips(
+  canvasElement: HTMLElement
+): Promise<void> {
+  const canvas = within(canvasElement);
+  await chooseSetupRegion(canvasElement, 'F–J / 1–5');
+  const cruiser = canvas.getByTestId('game-session-setup-precision-cell-g2');
+  await checkSetupPlacementBounds(cruiser);
+  await userEvent.click(cruiser);
+  await chooseSetupRegion(canvasElement, 'A–E / 6–10');
+  await userEvent.click(canvas.getByTestId('game-session-setup-rotate'));
+  const submarine = canvas.getByTestId('game-session-setup-precision-cell-b8');
+  await checkSetupPlacementBounds(submarine);
+  await userEvent.click(submarine);
+  await chooseSetupRegion(canvasElement, 'A–E / 1–5');
+  const last = await canvas.findByTestId(
+    'game-session-setup-precision-cell-b2'
+  );
+  await checkSetupWorkspace(canvasElement);
+  await checkSetupPlacementBounds(last);
+  await userEvent.click(last);
+  await expect(
+    await canvas.findByTestId('game-session-setup-progress')
+  ).toHaveTextContent('All five ships placed');
+  await expect(
+    await canvas.findByTestId('game-session-setup-cell-c2')
+  ).toHaveAccessibleName('C2: Destroyer');
+}
+
 /** Enlarged cells place the real fleet and preserve it after a refused overlap. */
 export const EnlargedPlacement: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    if (!canvas.queryByTestId('game-session-setup-precision'))
-      await userEvent.click(canvas.getByTestId('game-session-setup-enlarge'));
-
+    await openEnlargedPicker(canvasElement);
+    await placeFirstEnlargedShips(canvasElement);
+    await placeRemainingEnlargedShips(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: /^Ship to place:/ })
-    ).toBeVisible();
-    await expect(
-      canvas.getByText('Choose region', { exact: true })
-    ).toBeVisible();
-    await checkSetupWorkspace(canvasElement);
-    const bow = await canvas.findByTestId(
-      'game-session-setup-precision-cell-a1'
-    );
-    await checkSetupPlacementBounds(bow);
-    await userEvent.click(bow);
-    await expect(
-      await canvas.findByTestId('game-session-setup-progress')
-    ).toHaveTextContent('1 of 5 ships placed');
-    await expect(
-      await canvas.findByTestId('game-session-setup-cell-e1')
-    ).toHaveAccessibleName('E1: Carrier');
-    await checkSetupPlacementBounds(bow);
-    const previousTop = canvas
-      .getByTestId('game-session-setup-precision')
-      .getBoundingClientRect().top;
-    await userEvent.keyboard('{Enter}');
-    await checkSetupRecovery(canvasElement, previousTop);
-    await expect(
-      await canvas.findByTestId('game-session-setup-refusal')
-    ).toBeVisible();
-    await checkSetupPlacementBounds(
-      canvas.getByTestId('game-session-setup-precision-cell-a3')
-    );
-    await userEvent.keyboard('r{ArrowDown}{ArrowDown}{Enter}');
-    await expect(
-      await canvas.findByTestId('game-session-setup-cell-a6')
-    ).toHaveAccessibleName('A6: Battleship');
-    await expect(
-      await canvas.findByTestId('game-session-setup-progress')
-    ).toHaveTextContent('2 of 5 ships placed');
-    await chooseSetupRegion(canvasElement, 'F–J / 1–5');
-    const cruiser = canvas.getByTestId('game-session-setup-precision-cell-g2');
-    await checkSetupPlacementBounds(cruiser);
-    await userEvent.click(cruiser);
-    await chooseSetupRegion(canvasElement, 'A–E / 6–10');
-    await userEvent.click(canvas.getByTestId('game-session-setup-rotate'));
-    const submarine = canvas.getByTestId(
-      'game-session-setup-precision-cell-b8'
-    );
-    await checkSetupPlacementBounds(submarine);
-    await userEvent.click(submarine);
-    await chooseSetupRegion(canvasElement, 'A–E / 1–5');
-    const last = await canvas.findByTestId(
-      'game-session-setup-precision-cell-b2'
-    );
-    await checkSetupWorkspace(canvasElement);
-    await checkSetupPlacementBounds(last);
-    await userEvent.click(last);
-    await expect(
-      await canvas.findByTestId('game-session-setup-progress')
-    ).toHaveTextContent('All five ships placed');
-    await expect(
-      await canvas.findByTestId('game-session-setup-cell-c2')
-    ).toHaveAccessibleName('C2: Destroyer');
-    await expect(
-      canvas.getByRole('button', { name: /^Ship to place:/ })
+      within(canvasElement).getByRole('button', { name: /^Ship to place:/ })
     ).toHaveTextContent('Choose a ship to reposition');
     await checkSetupWorkspace(canvasElement);
     await repositionEnlargedShip(canvasElement);

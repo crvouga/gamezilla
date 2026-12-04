@@ -127,7 +127,9 @@ describe('auditNotificationRoutes', () => {
       ['GET', '/api/oauth/return', 'interactive-return'],
     ]);
   });
+});
 
+describe('audit declaration rules', () => {
   test('middleware ahead of a declared handler on the same route does not hide the declaration', () => {
     const app = new Hono().post(
       '/orders/callback',
@@ -160,7 +162,9 @@ describe('auditNotificationRoutes', () => {
       'GET /oauth/return is an interactive return without a reason',
     ]);
   });
+});
 
+describe('isNotificationShapedPath', () => {
   test('provider-shaped paths are recognised by segment, not by substring', () => {
     expect(isNotificationShapedPath('/api/billing/callback/:provider')).toBe(
       true

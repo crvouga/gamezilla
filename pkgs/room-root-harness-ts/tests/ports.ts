@@ -23,13 +23,13 @@ export function testPorts(startMs = 1_000): {
       return handle;
     },
     clearTimeout: (h) => {
-      pending.delete(h as number);
+      if (typeof h === 'number') pending.delete(h);
     },
     setInterval: () => {
       throw new Error('setInterval unused in room tests');
     },
     clearInterval: () => undefined,
-  } as Timers;
+  };
   return {
     clock,
     timers,

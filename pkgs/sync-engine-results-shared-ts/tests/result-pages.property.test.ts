@@ -100,7 +100,9 @@ describe('paging', () => {
       )
     );
   });
+});
 
+describe('feed assembly', () => {
   test('appending a page from another snapshot returns null', () => {
     const feed = appendPage(null, {
       kind: 'page',

@@ -9,6 +9,7 @@ import {
   sortedLists,
   splitBiomeConfig,
 } from './biome-scope-slices';
+import { asRecord, asStringArray, requiredField } from './json-checks';
 
 const WORKSPACE = new Set(['pkgs/a', 'pkgs/b']);
 
@@ -54,9 +55,12 @@ test('an entry naming one package moves to that package and the rest stays share
 test('the shared config and the slices hold every entry of biome.json', () => {
   const derived = deriveFromBiomeJson();
   const original = splitBiomeConfig(
-    JSON.parse(
-      readFileSync(join(import.meta.dirname, '../../../biome.json'), 'utf8')
-    ) as Parameters<typeof splitBiomeConfig>[0],
+    asRecord(
+      JSON.parse(
+        readFileSync(join(import.meta.dirname, '../../../biome.json'), 'utf8')
+      ),
+      'biome.json'
+    ),
     new Set()
   ).shared;
   expect(mergedLists(derived.shared, derived.slices)).toEqual(
@@ -74,11 +78,16 @@ test('biome.shared.json and each package biome-scope.json match biome.json', () 
 // regression: biome-symlinked-skill-scripts
 test('a path Biome skips stays skipped when reached through a tracked symlink', () => {
   const root = join(import.meta.dirname, '../../..');
-  const excluded = (
-    JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8')) as {
-      files: { includes: string[] };
-    }
-  ).files.includes
+  const biome = asRecord(
+    JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8')),
+    'biome.json'
+  );
+  const excluded = requiredField(
+    requiredField(biome, 'files', asRecord, 'biome.json'),
+    'includes',
+    asStringArray,
+    'biome.json files'
+  )
     .filter((entry) => entry.startsWith('!') && !entry.startsWith('!!'))
     .map((entry) => entry.slice(1));
   const covered = (path: string) =>

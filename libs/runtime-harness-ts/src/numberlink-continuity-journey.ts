@@ -17,6 +17,7 @@ import {
   drawNumberlinkJourneyRow,
   observeNumberlinkJourneyRow,
 } from '@libs/numberlink-harness-ts/numberlink-journey-board';
+import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { JOURNEY_WAIT_MS } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 import { authorNumberlinkJourney } from './numberlink-authoring-journey';
@@ -68,7 +69,10 @@ async function finishAndContinue(
     .expect.text('1 of 2 puzzles completed', device);
   await device.ui
     .get('content-pack-next')
-    .expect.text(`Continue ${pack.items[1]!.title}`, device);
+    .expect.text(
+      `Continue ${requirePresent(pack.items[1], 'the second Numberlink pack item').title}`,
+      device
+    );
   await contentTap(device, 'content-pack-next');
   return next;
 }

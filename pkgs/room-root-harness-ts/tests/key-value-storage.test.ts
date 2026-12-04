@@ -20,7 +20,7 @@ function range(from: number, to: number): LogEntry[] {
   return out;
 }
 
-describe('KeyValueClientRoomStorage (segmented)', () => {
+function appendsSpanSegments(): void {
   test('appends span segments and reload returns the full contiguous log', async () => {
     const kv = new KvImplInMemory();
     const keys = keyValueRoomClientKeywords(
@@ -67,7 +67,9 @@ describe('KeyValueClientRoomStorage (segmented)', () => {
     expect(await kv.get(keys.committed)).toBeNull();
     expect(await kv.get(committedSegmentKeyword(keys.committed, 0))).toBeNull();
   });
+}
 
+function wipesCorruptBlobs(): void {
   test('corrupt blobs load empty and are wiped; queue round-trips', async () => {
     const kv = new KvImplInMemory();
     const keys = keyValueRoomClientKeywords('abc');
@@ -95,4 +97,9 @@ describe('KeyValueClientRoomStorage (segmented)', () => {
     await fresh.saveQueued([]);
     expect(await fresh.loadQueued()).toEqual([]);
   });
+}
+
+describe('KeyValueClientRoomStorage (segmented)', () => {
+  appendsSpanSegments();
+  wipesCorruptBlobs();
 });

@@ -14,12 +14,16 @@ import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
-function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
+function useSleep(): (ms: number) => Promise<void> {
   const timers = useTimers();
-  const sleep = (ms: number): Promise<void> =>
+  return (ms) =>
     new Promise<void>((resolve) => {
       timers.setTimeout(resolve, ms);
     });
+}
+
+function ActionCommands(props: { onIncrement: () => void }): JSX.Element {
+  const sleep = useSleep();
   const failAfterDelay = async (): Promise<void> => {
     await sleep(200);
     throw new Error('simulated failure');
@@ -50,6 +54,14 @@ function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
         icon={EllipsisIcon}
         run={failAfterDelay}
       />
+    </>
+  );
+}
+
+function ShortcutCommands(): JSX.Element {
+  const sleep = useSleep();
+  return (
+    <>
       <RegisterCommand
         id="demo-shortcut"
         title="Shortcut demo"
@@ -75,6 +87,15 @@ function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
         enabled={false}
         run={() => sleep(100)}
       />
+    </>
+  );
+}
+
+function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
+  return (
+    <>
+      <ActionCommands onIncrement={props.onIncrement} />
+      <ShortcutCommands />
     </>
   );
 }

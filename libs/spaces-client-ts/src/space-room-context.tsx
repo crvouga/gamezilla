@@ -58,7 +58,7 @@ export function SpaceRoomProvider(props: SpaceRoomProviderProps): JSX.Element {
     const current = entry();
     if (current === null) return null;
     const m = new Map<string, AnyRoomClient>();
-    m.set(SPACE_ROOM_MODULE_NAME, current.room as AnyRoomClient);
+    m.set(SPACE_ROOM_MODULE_NAME, current.room);
     return m;
   });
   const session: SpaceRoomSession = {

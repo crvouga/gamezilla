@@ -1,5 +1,7 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { type Frame, runFrames } from './explicit-frames';
 import type { Accessor, Block, Body, Expr } from './hcl-ast';
-import type { Token } from './hcl-lex';
+import type { TemplatePart, Token } from './hcl-lex';
 import { HclSyntaxError, lex } from './hcl-lex';
 
 const BINARY_LEVELS: readonly (readonly string[])[] = [
@@ -11,14 +13,55 @@ const BINARY_LEVELS: readonly (readonly string[])[] = [
   ['*', '/', '%'],
 ];
 
+const STEP_LIMIT = 10_000_000;
+
+type ExprRule =
+  | { readonly kind: 'conditional' }
+  | { readonly kind: 'binary'; readonly level: number }
+  | { readonly kind: 'unary' }
+  | { readonly kind: 'objectKey' };
+
+type Rule =
+  | ExprRule
+  | { readonly kind: 'body'; readonly closing: boolean }
+  | { readonly kind: 'block'; readonly name: string; readonly line: number };
+
+type Request =
+  | { readonly parser: Parser; readonly rule: Rule }
+  | { readonly source: string; readonly line: number };
+
+type Parsed = Expr | Body | Block;
+type Parse<Result> = Generator<Request, Result, Parsed>;
+
+function asExpr(parsed: Parsed): Expr {
+  if ('kind' in parsed) return parsed;
+  throw new Error('hcl parser expected an expression');
+}
+
+function asBody(parsed: Parsed): Body {
+  if ('attributes' in parsed) return parsed;
+  throw new Error('hcl parser expected a body');
+}
+
+function asBlock(parsed: Parsed): Block {
+  if ('labels' in parsed) return parsed;
+  throw new Error('hcl parser expected a block');
+}
+
 class Parser {
   private pos = 0;
 
   constructor(private readonly tokens: readonly Token[]) {}
 
+  get tokenCount(): number {
+    return this.tokens.length;
+  }
+
   peek(offset = 0): Token {
-    const last = this.tokens[this.tokens.length - 1] as Token;
-    return this.tokens[this.pos + offset] ?? last;
+    return (
+      this.tokens[this.pos + offset] ??
+      present(this.tokens.at(-1), 'the end-of-input token')
+    );
   }
 
   next(): Token {
@@ -55,7 +98,10 @@ class Parser {
   }
 
   skipNewlines(): void {
-    while (this.peek().type === 'newline') this.pos += 1;
+    for (let i = 0; i < this.tokens.length; i += 1) {
+      if (this.peek().type !== 'newline') return;
+      this.pos += 1;
+    }
   }
 
   fail(message: string): never {
@@ -66,300 +112,368 @@ class Parser {
     throw new HclSyntaxError(message, token.line);
   }
 
-  parseBody(closing: boolean): Body {
-    const attributes = new Map<string, Expr>();
-    const blocks: Block[] = [];
-    for (;;) {
-      this.skipNewlines();
-      if (closing ? this.atPunct('}') : this.peek().type === 'eof') break;
-      if (this.peek().type === 'eof') this.fail('unterminated block');
-      const first = this.next();
-      const name =
-        first.type === 'ident'
-          ? first.text
-          : this.failAt(first, 'expected an argument or block');
-      if (this.eatPunct('=')) {
-        attributes.set(name, this.parseExpr());
-      } else {
-        blocks.push(this.parseBlockRest(name, first.line));
-      }
-      this.endOfItem(closing);
-    }
-    return { attributes, blocks };
-  }
-
   endOfItem(closing: boolean): void {
     if (this.peek().type === 'newline') return;
     if (this.peek().type === 'eof') return;
     if (closing && this.atPunct('}')) return;
     this.fail('expected a newline after the argument');
   }
+}
 
-  parseBlockRest(type: string, line: number): Block {
-    const labels: string[] = [];
-    for (;;) {
-      const t = this.peek();
-      if (t.type === 'ident') {
-        labels.push(t.text);
-        this.next();
-      } else if (t.type === 'template') {
-        labels.push(t.parts.filter((p) => typeof p === 'string').join(''));
-        this.next();
-      } else break;
-    }
-    this.expectPunct('{');
-    const body = this.parseBody(true);
-    this.expectPunct('}');
-    return { type, labels, body, line };
-  }
+function* sub(parser: Parser, rule: Rule): Parse<Expr> {
+  return asExpr(yield { parser, rule });
+}
 
-  parseExpr(): Expr {
-    const test = this.parseBinary(0);
-    if (!this.atPunct('?')) return test;
-    this.next();
-    const then = this.parseExpr();
-    this.expectPunct(':');
-    const otherwise = this.parseExpr();
-    return { kind: 'conditional', test, then, otherwise };
-  }
+function* subBody(parser: Parser, closing: boolean): Parse<Body> {
+  return asBody(yield { parser, rule: { kind: 'body', closing } });
+}
 
-  parseBinary(level: number): Expr {
-    const ops = BINARY_LEVELS[level];
-    if (ops === undefined) return this.parseUnary();
-    let left = this.parseBinary(level + 1);
-    for (;;) {
-      const t = this.peek();
-      if (t.type !== 'punct' || !ops.includes(t.text)) return left;
-      this.next();
-      left = {
-        kind: 'binary',
-        op: t.text,
-        left,
-        right: this.parseBinary(level + 1),
-      };
-    }
-  }
+function* subBlock(parser: Parser, name: string, line: number): Parse<Block> {
+  return asBlock(yield { parser, rule: { kind: 'block', name, line } });
+}
 
-  parseUnary(): Expr {
-    if (this.atPunct('!') || this.atPunct('-')) {
-      const op = (this.next() as { text: string }).text as '!' | '-';
-      return { kind: 'unary', op, operand: this.parseUnary() };
-    }
-    return this.parsePostfix();
-  }
+function* subSource(source: string, line: number): Parse<Expr> {
+  return asExpr(yield { source, line });
+}
 
-  parsePostfix(): Expr {
-    let expr = this.parsePrimary();
-    for (;;) {
-      if (this.atPunct('.')) {
-        expr = this.parseDot(expr);
-      } else if (this.atPunct('[')) {
-        expr = this.parseBracket(expr);
-      } else return expr;
-    }
-  }
-
-  parseDot(target: Expr): Expr {
-    this.next();
-    if (this.eatPunct('*')) {
-      return { kind: 'splat', target, path: this.parseSplatPath() };
-    }
-    const t = this.next();
-    if (t.type === 'ident') return { kind: 'attr', target, name: t.text };
-    if (t.type === 'number') {
-      return {
-        kind: 'index',
-        target,
-        key: { kind: 'literal', value: t.value },
-      };
-    }
-    return this.failAt(t, 'expected an attribute name after "."');
-  }
-
-  parseBracket(target: Expr): Expr {
-    this.next();
-    if (this.atPunct('*') && this.atPunct(']', 1)) {
-      this.next();
-      this.next();
-      return { kind: 'splat', target, path: this.parseSplatPath() };
-    }
-    const key = this.parseExpr();
-    this.expectPunct(']');
-    return { kind: 'index', target, key };
-  }
-
-  parseSplatPath(): Accessor[] {
-    const path: Accessor[] = [];
-    for (;;) {
-      if (this.atPunct('.') && this.atIdent(undefined, 1)) {
-        this.next();
-        path.push({ kind: 'attr', name: this.expectIdent() });
-      } else if (this.atPunct('[') && !this.atPunct('*', 1)) {
-        this.next();
-        const key = this.parseExpr();
-        this.expectPunct(']');
-        path.push({ kind: 'index', key });
-      } else return path;
-    }
-  }
-
-  parsePrimary(): Expr {
-    const t = this.next();
-    switch (t.type) {
-      case 'number':
-        return { kind: 'literal', value: t.value };
-      case 'template':
-        return this.templateExpr(t.parts);
-      case 'ident':
-        return this.parseIdentExpr(t.text);
-      case 'punct':
-        return this.parsePunctPrimary(t);
-      default:
-        return this.failAt(t, 'expected an expression');
-    }
-  }
-
-  templateExpr(
-    parts: readonly (string | { source: string; line: number })[]
-  ): Expr {
-    const out: (string | Expr)[] = [];
-    for (const part of parts) {
-      if (typeof part === 'string') out.push(part);
-      else out.push(parseExpression(part.source, part.line));
-    }
-    return { kind: 'template', parts: out };
-  }
-
-  parseIdentExpr(name: string): Expr {
-    if (name === 'true') return { kind: 'literal', value: true };
-    if (name === 'false') return { kind: 'literal', value: false };
-    if (name === 'null') return { kind: 'literal', value: null };
-    if (!this.atPunct('(')) return { kind: 'name', name };
-    this.next();
-    const args: Expr[] = [];
-    this.skipNewlines();
-    while (!this.atPunct(')')) {
-      args.push(this.parseExpr());
-      this.eatPunct('...');
-      this.skipNewlines();
-      if (!this.eatPunct(',')) break;
-      this.skipNewlines();
-    }
-    this.expectPunct(')');
-    return { kind: 'call', name, args };
-  }
-
-  parsePunctPrimary(t: { text: string; line: number }): Expr {
-    if (t.text === '(') {
-      const inner = this.parseExpr();
-      this.expectPunct(')');
-      return inner;
-    }
-    if (t.text === '[') return this.parseTuple();
-    if (t.text === '{') return this.parseObject();
-    return this.failAt(
-      { type: 'punct', text: t.text, line: t.line },
-      `unexpected "${t.text}"`
-    );
-  }
-
-  parseTuple(): Expr {
-    this.skipNewlines();
-    if (this.atIdent('for')) return this.parseFor(false, ']');
-    const items: Expr[] = [];
-    while (!this.atPunct(']')) {
-      items.push(this.parseExpr());
-      this.skipNewlines();
-      if (!this.eatPunct(',')) break;
-      this.skipNewlines();
-    }
-    this.expectPunct(']');
-    return { kind: 'tuple', items };
-  }
-
-  parseObject(): Expr {
-    this.skipNewlines();
-    if (this.atIdent('for')) return this.parseFor(true, '}');
-    const entries: { key: Expr; value: Expr }[] = [];
-    while (!this.atPunct('}')) {
-      const key = this.parseObjectKey();
-      if (!this.eatPunct('=') && !this.eatPunct(':')) {
-        this.fail('expected "=" or ":" after an object key');
-      }
-      entries.push({ key, value: this.parseExpr() });
-      this.skipNewlines();
-      this.eatPunct(',');
-      this.skipNewlines();
-    }
-    this.expectPunct('}');
-    return { kind: 'object', entries };
-  }
-
-  parseObjectKey(): Expr {
-    const t = this.peek();
-    const after = this.peek(1);
-    const bare =
-      t.type === 'ident' &&
-      after.type === 'punct' &&
-      (after.text === '=' || after.text === ':');
-    if (bare) {
-      this.next();
-      return { kind: 'literal', value: (t as { text: string }).text };
-    }
-    return this.parsePostfix();
-  }
-
-  parseFor(asObject: boolean, closing: string): Expr {
-    this.next();
-    let keyVar: string | null = null;
-    let valueVar = this.expectIdent();
-    if (this.eatPunct(',')) {
-      keyVar = valueVar;
-      valueVar = this.expectIdent();
-    }
-    if (!this.atIdent('in')) this.fail('expected "in"');
-    this.next();
-    const collection = this.parseExpr();
-    this.expectPunct(':');
-    this.skipNewlines();
-    let keyExpr: Expr | null = null;
-    let valueExpr = this.parseExpr();
-    if (asObject) {
-      this.expectPunct('=>');
-      keyExpr = valueExpr;
-      valueExpr = this.parseExpr();
-      this.eatPunct('...');
-    }
-    this.skipNewlines();
-    let condition: Expr | null = null;
-    if (this.atIdent('if')) {
-      this.next();
-      condition = this.parseExpr();
-      this.skipNewlines();
-    }
-    this.expectPunct(closing);
-    return {
-      kind: 'for',
-      keyVar,
-      valueVar,
-      collection,
-      keyExpr,
-      valueExpr,
-      condition,
-      asObject,
-    };
+function ruleFrame(parser: Parser, rule: Rule): Frame<Request, Parsed> {
+  switch (rule.kind) {
+    case 'conditional':
+      return conditional(parser);
+    case 'binary':
+      return binary(parser, rule.level);
+    case 'unary':
+      return unary(parser);
+    case 'objectKey':
+      return objectKey(parser);
+    case 'body':
+      return body(parser, rule.closing);
+    case 'block':
+      return block(parser, rule.name, rule.line);
   }
 }
 
-export function parseExpression(source: string, firstLine = 1): Expr {
-  const parser = new Parser(lex(source, firstLine));
+function open(request: Request): Frame<Request, Parsed> {
+  if ('source' in request) return sourceExpr(request.source, request.line);
+  return ruleFrame(request.parser, request.rule);
+}
+
+function* sourceExpr(source: string, line: number): Parse<Expr> {
+  const parser = new Parser(lex(source, line));
   parser.skipNewlines();
-  const expr = parser.parseExpr();
+  const expr = yield* sub(parser, { kind: 'conditional' });
   parser.skipNewlines();
   if (parser.peek().type !== 'eof') parser.fail('unexpected trailing input');
   return expr;
 }
 
+function* conditional(parser: Parser): Parse<Expr> {
+  const test = yield* sub(parser, { kind: 'binary', level: 0 });
+  if (!parser.atPunct('?')) return test;
+  parser.next();
+  const whenTrue = yield* sub(parser, { kind: 'conditional' });
+  parser.expectPunct(':');
+  const whenFalse = yield* sub(parser, { kind: 'conditional' });
+  return {
+    kind: 'conditional',
+    test,
+    then: whenTrue,
+    otherwise: whenFalse,
+  };
+}
+
+function* binary(parser: Parser, level: number): Parse<Expr> {
+  const ops = BINARY_LEVELS[level];
+  if (ops === undefined) return yield* unary(parser);
+  let left = yield* sub(parser, { kind: 'binary', level: level + 1 });
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    const t = parser.peek();
+    if (t.type !== 'punct' || !ops.includes(t.text)) return left;
+    parser.next();
+    const right = yield* sub(parser, { kind: 'binary', level: level + 1 });
+    left = { kind: 'binary', op: t.text, left, right };
+  }
+  return left;
+}
+
+function unaryOperator(t: Token): '!' | '-' | undefined {
+  if (t.type !== 'punct') return undefined;
+  if (t.text === '!' || t.text === '-') return t.text;
+  return undefined;
+}
+
+function* unary(parser: Parser): Parse<Expr> {
+  const op = unaryOperator(parser.peek());
+  if (op === undefined) return yield* postfix(parser);
+  parser.next();
+  const operand = yield* sub(parser, { kind: 'unary' });
+  return { kind: 'unary', op, operand };
+}
+
+function* postfix(parser: Parser): Parse<Expr> {
+  let expr = yield* primary(parser);
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    if (parser.atPunct('.')) expr = yield* dot(parser, expr);
+    else if (parser.atPunct('[')) expr = yield* bracket(parser, expr);
+    else return expr;
+  }
+  return expr;
+}
+
+function* dot(parser: Parser, target: Expr): Parse<Expr> {
+  parser.next();
+  if (parser.eatPunct('*')) {
+    return { kind: 'splat', target, path: yield* splatPath(parser) };
+  }
+  const t = parser.next();
+  if (t.type === 'ident') return { kind: 'attr', target, name: t.text };
+  if (t.type === 'number') {
+    return {
+      kind: 'index',
+      target,
+      key: { kind: 'literal', value: t.value },
+    };
+  }
+  return parser.failAt(t, 'expected an attribute name after "."');
+}
+
+function* bracket(parser: Parser, target: Expr): Parse<Expr> {
+  parser.next();
+  if (parser.atPunct('*') && parser.atPunct(']', 1)) {
+    parser.next();
+    parser.next();
+    return { kind: 'splat', target, path: yield* splatPath(parser) };
+  }
+  const key = yield* sub(parser, { kind: 'conditional' });
+  parser.expectPunct(']');
+  return { kind: 'index', target, key };
+}
+
+function* splatPath(parser: Parser): Parse<Accessor[]> {
+  const path: Accessor[] = [];
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    if (parser.atPunct('.') && parser.atIdent(undefined, 1)) {
+      parser.next();
+      path.push({ kind: 'attr', name: parser.expectIdent() });
+    } else if (parser.atPunct('[') && !parser.atPunct('*', 1)) {
+      parser.next();
+      const key = yield* sub(parser, { kind: 'conditional' });
+      parser.expectPunct(']');
+      path.push({ kind: 'index', key });
+    } else return path;
+  }
+  return path;
+}
+
+function* primary(parser: Parser): Parse<Expr> {
+  const t = parser.next();
+  switch (t.type) {
+    case 'number':
+      return { kind: 'literal', value: t.value };
+    case 'template':
+      return yield* templateExpr(t.parts);
+    case 'ident':
+      return yield* identExpr(parser, t.text);
+    case 'punct':
+      return yield* punctPrimary(parser, t);
+    default:
+      return parser.failAt(t, 'expected an expression');
+  }
+}
+
+function* templateExpr(parts: readonly TemplatePart[]): Parse<Expr> {
+  const out: (string | Expr)[] = [];
+  for (const part of parts) {
+    if (typeof part === 'string') out.push(part);
+    else out.push(yield* subSource(part.source, part.line));
+  }
+  return { kind: 'template', parts: out };
+}
+
+function* identExpr(parser: Parser, name: string): Parse<Expr> {
+  if (name === 'true') return { kind: 'literal', value: true };
+  if (name === 'false') return { kind: 'literal', value: false };
+  if (name === 'null') return { kind: 'literal', value: null };
+  if (!parser.atPunct('(')) return { kind: 'name', name };
+  parser.next();
+  const args: Expr[] = [];
+  parser.skipNewlines();
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    if (parser.atPunct(')')) break;
+    args.push(yield* sub(parser, { kind: 'conditional' }));
+    parser.eatPunct('...');
+    parser.skipNewlines();
+    if (!parser.eatPunct(',')) break;
+    parser.skipNewlines();
+  }
+  parser.expectPunct(')');
+  return { kind: 'call', name, args };
+}
+
+function* punctPrimary(
+  parser: Parser,
+  t: { readonly text: string; readonly line: number }
+): Parse<Expr> {
+  if (t.text === '(') {
+    const inner = yield* sub(parser, { kind: 'conditional' });
+    parser.expectPunct(')');
+    return inner;
+  }
+  if (t.text === '[') return yield* tuple(parser);
+  if (t.text === '{') return yield* object(parser);
+  return parser.failAt(
+    { type: 'punct', text: t.text, line: t.line },
+    `unexpected "${t.text}"`
+  );
+}
+
+function* tuple(parser: Parser): Parse<Expr> {
+  parser.skipNewlines();
+  if (parser.atIdent('for')) return yield* forExpr(parser, false, ']');
+  const items: Expr[] = [];
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    if (parser.atPunct(']')) break;
+    items.push(yield* sub(parser, { kind: 'conditional' }));
+    parser.skipNewlines();
+    if (!parser.eatPunct(',')) break;
+    parser.skipNewlines();
+  }
+  parser.expectPunct(']');
+  return { kind: 'tuple', items };
+}
+
+function* object(parser: Parser): Parse<Expr> {
+  parser.skipNewlines();
+  if (parser.atIdent('for')) return yield* forExpr(parser, true, '}');
+  const entries: { key: Expr; value: Expr }[] = [];
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    if (parser.atPunct('}')) break;
+    const key = yield* sub(parser, { kind: 'objectKey' });
+    if (!parser.eatPunct('=') && !parser.eatPunct(':')) {
+      parser.fail('expected "=" or ":" after an object key');
+    }
+    const value = yield* sub(parser, { kind: 'conditional' });
+    entries.push({ key, value });
+    parser.skipNewlines();
+    parser.eatPunct(',');
+    parser.skipNewlines();
+  }
+  parser.expectPunct('}');
+  return { kind: 'object', entries };
+}
+
+function isKeySeparator(t: Token): boolean {
+  return t.type === 'punct' && (t.text === '=' || t.text === ':');
+}
+
+function* objectKey(parser: Parser): Parse<Expr> {
+  const t = parser.peek();
+  if (t.type === 'ident' && isKeySeparator(parser.peek(1))) {
+    parser.next();
+    return { kind: 'literal', value: t.text };
+  }
+  return yield* postfix(parser);
+}
+
+function forVariables(parser: Parser): {
+  keyVar: string | null;
+  valueVar: string;
+} {
+  const first = parser.expectIdent();
+  if (!parser.eatPunct(',')) return { keyVar: null, valueVar: first };
+  return { keyVar: first, valueVar: parser.expectIdent() };
+}
+
+function* forExpr(
+  parser: Parser,
+  asObject: boolean,
+  closing: string
+): Parse<Expr> {
+  parser.next();
+  const { keyVar, valueVar } = forVariables(parser);
+  if (!parser.atIdent('in')) parser.fail('expected "in"');
+  parser.next();
+  const collection = yield* sub(parser, { kind: 'conditional' });
+  parser.expectPunct(':');
+  parser.skipNewlines();
+  let keyExpr: Expr | null = null;
+  let valueExpr = yield* sub(parser, { kind: 'conditional' });
+  if (asObject) {
+    parser.expectPunct('=>');
+    keyExpr = valueExpr;
+    valueExpr = yield* sub(parser, { kind: 'conditional' });
+    parser.eatPunct('...');
+  }
+  parser.skipNewlines();
+  let condition: Expr | null = null;
+  if (parser.atIdent('if')) {
+    parser.next();
+    condition = yield* sub(parser, { kind: 'conditional' });
+    parser.skipNewlines();
+  }
+  parser.expectPunct(closing);
+  return {
+    kind: 'for',
+    keyVar,
+    valueVar,
+    collection,
+    keyExpr,
+    valueExpr,
+    condition,
+    asObject,
+  };
+}
+
+function collectLabels(parser: Parser): string[] {
+  const labels: string[] = [];
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    const t = parser.peek();
+    if (t.type === 'ident') labels.push(t.text);
+    else if (t.type === 'template') {
+      labels.push(t.parts.filter((p) => typeof p === 'string').join(''));
+    } else break;
+    parser.next();
+  }
+  return labels;
+}
+
+function* block(parser: Parser, type: string, line: number): Parse<Block> {
+  const labels = collectLabels(parser);
+  parser.expectPunct('{');
+  const inner = yield* subBody(parser, true);
+  parser.expectPunct('}');
+  return { type, labels, body: inner, line };
+}
+
+function* body(parser: Parser, closing: boolean): Parse<Body> {
+  const attributes = new Map<string, Expr>();
+  const blocks: Block[] = [];
+  for (let i = 0; i < parser.tokenCount; i += 1) {
+    parser.skipNewlines();
+    if (closing ? parser.atPunct('}') : parser.peek().type === 'eof') break;
+    if (parser.peek().type === 'eof') parser.fail('unterminated block');
+    const first = parser.next();
+    const name =
+      first.type === 'ident'
+        ? first.text
+        : parser.failAt(first, 'expected an argument or block');
+    if (parser.eatPunct('=')) {
+      attributes.set(name, yield* sub(parser, { kind: 'conditional' }));
+    } else {
+      blocks.push(yield* subBlock(parser, name, first.line));
+    }
+    parser.endOfItem(closing);
+  }
+  return { attributes, blocks };
+}
+
+export function parseExpression(source: string, firstLine = 1): Expr {
+  return asExpr(
+    runFrames<Request, Parsed>(sourceExpr(source, firstLine), open, STEP_LIMIT)
+  );
+}
+
 export function parseConfig(source: string): Body {
-  return new Parser(lex(source)).parseBody(false);
+  const root = body(new Parser(lex(source)), false);
+  return asBody(runFrames<Request, Parsed>(root, open, STEP_LIMIT));
 }

@@ -1,4 +1,5 @@
 import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 import { createSignal } from 'solid-js';
 import { fn } from 'storybook/test';
 import {
@@ -115,6 +116,61 @@ function publicationProps(
   } satisfies ContentPublicationControlsViewProps;
 }
 
+function StoryConfirms(props: {
+  title: string;
+  withdrawing: Accessor<boolean>;
+  copying: Accessor<boolean>;
+  setWithdrawing: (value: boolean) => void;
+  setCopying: (value: boolean) => void;
+}): JSX.Element {
+  return (
+    <>
+      <ContentWithdrawConfirm
+        visible={props.withdrawing()}
+        title={props.title}
+        onClose={() => props.setWithdrawing(false)}
+        onWithdraw={fn(async () => undefined)}
+      />
+      <ContentCopyConfirm
+        visible={props.copying()}
+        title="Count to five"
+        disabled={false}
+        onClose={() => props.setCopying(false)}
+        onChoose={fn(async () => undefined)}
+      />
+    </>
+  );
+}
+
+function storyPublication(
+  args: ContentAuthorScreenViewProps,
+  options: AuthorStoryOptions,
+  publication: ReturnType<typeof publicationProps>,
+  onWithdraw: () => void
+): JSX.Element {
+  return (
+    <ContentPublicationControlsView
+      {...publication}
+      before={
+        args.kind === 'pack'
+          ? undefined
+          : (next) => (
+              <StoryPlaytest
+                disabled={args.disabled}
+                next={next()}
+                again={publication.proven}
+              />
+            )
+      }
+      onWithdraw={onWithdraw}
+      onFix={fn()}
+      refused={options.refused === true}
+      refusalIssue={options.refused === true ? 'UNSOLVABLE' : null}
+      fixTarget={options.refused === true ? 'board' : publication.fixTarget}
+    />
+  );
+}
+
 export function renderAuthorStory(
   args: ContentAuthorScreenViewProps,
   options: AuthorStoryOptions = {}
@@ -148,43 +204,17 @@ export function renderAuthorStory(
       }
       refusal={options.refused === true ? <StoryRefusal /> : undefined}
       refused={options.refused === true}
-      publication={
-        <ContentPublicationControlsView
-          {...publication}
-          before={
-            args.kind === 'pack'
-              ? undefined
-              : (next) => (
-                  <StoryPlaytest
-                    disabled={args.disabled}
-                    next={next()}
-                    again={publication.proven}
-                  />
-                )
-          }
-          onWithdraw={() => setWithdrawing(true)}
-          onFix={fn()}
-          refused={options.refused === true}
-          refusalIssue={options.refused === true ? 'UNSOLVABLE' : null}
-          fixTarget={options.refused === true ? 'board' : publication.fixTarget}
-        />
-      }
+      publication={storyPublication(args, options, publication, () =>
+        setWithdrawing(true)
+      )}
       confirms={
-        <>
-          <ContentWithdrawConfirm
-            visible={withdrawing()}
-            title={args.body.title}
-            onClose={() => setWithdrawing(false)}
-            onWithdraw={fn(async () => undefined)}
-          />
-          <ContentCopyConfirm
-            visible={copying()}
-            title="Count to five"
-            disabled={false}
-            onClose={() => setCopying(false)}
-            onChoose={fn(async () => undefined)}
-          />
-        </>
+        <StoryConfirms
+          title={args.body.title}
+          withdrawing={withdrawing}
+          copying={copying}
+          setWithdrawing={setWithdrawing}
+          setCopying={setCopying}
+        />
       }
     />
   );

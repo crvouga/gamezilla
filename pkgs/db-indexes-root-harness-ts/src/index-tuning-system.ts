@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Config } from '@pkgs/db-indexes-root-shared-ts/config';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { isOwnedName } from '@pkgs/db-indexes-root-shared-ts/naming';
@@ -95,7 +96,7 @@ export async function retiringLookups(s: IndexTuning): Promise<Lookup[]> {
   const byLookup = await tunedIndexByLookup(s);
   const metas = await s.tuner.db.readOwnedMeta();
   const retiring = new Set(
-    metas.filter((m) => m.deprecatedAt != null).map((m) => m.name as string)
+    metas.filter((m) => m.deprecatedAt != null).map((m) => m.name)
   );
   return [...byLookup]
     .filter(([, name]) => retiring.has(name))
@@ -188,7 +189,7 @@ export const tuningInvariantsHold = defineProperty({
     const lastCompleted =
       report?.completed.map((a) => ({
         kind: a.kind,
-        name: a.name as string,
+        name: a.name,
       })) ?? [];
     const violations = await checkInvariantsAsync(s.tuner.db, MAX_PER_TABLE, {
       lastCompleted,
@@ -199,7 +200,9 @@ export const tuningInvariantsHold = defineProperty({
       }
     }
     if (violations.length > 0) {
-      throw new Error(`${violations[0]!.id}: ${violations[0]!.detail}`);
+      throw new Error(
+        `${present(violations[0], 'violations[0]').id}: ${present(violations[0], 'violations[0]').detail}`
+      );
     }
   },
 });

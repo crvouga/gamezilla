@@ -52,6 +52,10 @@ function nowIso(engine: NotificationsEngine): string {
   return new Date(engine.clock.now()).toISOString();
 }
 
+function idsOf(rows: readonly { readonly id: unknown }[]): unknown[] {
+  return rows.map((row) => row.id);
+}
+
 const ALICE_R1 = notificationIdOf('alice', 'r1');
 
 describe('inbox choices are replicated writes', () => {
@@ -171,8 +175,8 @@ describe('archiveNotification', () => {
       expect(archived.read_at).toBe(nowIso(engine));
       const all = await engine.db.query(inboxListSql('alice', 'all'));
       const kept = await engine.db.query(inboxListSql('alice', 'archived'));
-      expect(all.map((row) => row.id)).not.toContain(ALICE_R1);
-      expect(kept.map((row) => row.id)).toEqual([ALICE_R1]);
+      expect(idsOf(all)).not.toContain(ALICE_R1);
+      expect(idsOf(kept)).toEqual([ALICE_R1]);
     }));
 
   test('keeps the time the item was first opened', () =>
@@ -202,7 +206,7 @@ describe('dismissNotification', () => {
       expect(dismissed.read_at).toBe(nowIso(engine));
       for (const filter of ['all', 'action_required', 'archived'] as const) {
         const rows = await engine.db.query(inboxListSql('alice', filter));
-        expect(rows.map((row) => row.id)).not.toContain(ALICE_R1);
+        expect(idsOf(rows)).not.toContain(ALICE_R1);
       }
     }));
 

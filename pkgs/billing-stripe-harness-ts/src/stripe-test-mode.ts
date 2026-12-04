@@ -27,6 +27,38 @@ export type PinnedSubscription = {
 
 type Clock = NonNullable<StripeRuntimeOptions['clock']>;
 
+const SUBSCRIPTION_STATUSES = [
+  'incomplete',
+  'incomplete_expired',
+  'trialing',
+  'active',
+  'past_due',
+  'canceled',
+  'unpaid',
+  'paused',
+] as const;
+
+type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+function subscriptionStatusOf(status: string): SubscriptionStatus {
+  const match = SUBSCRIPTION_STATUSES.find((known) => known === status);
+  if (match === undefined) {
+    throw new Error(`stripe test mode: unknown subscription status ${status}`);
+  }
+  return match;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function eventObjectId(body: string): unknown {
+  const parsed: unknown = JSON.parse(body);
+  if (!isRecord(parsed) || !isRecord(parsed['data'])) return undefined;
+  const object = parsed['data']['object'];
+  return isRecord(object) ? object['id'] : undefined;
+}
+
 function fixedClock(startMs: number): Clock {
   let now = startMs;
   return {
@@ -136,6 +168,7 @@ export class StripeTestMode {
       quantity: 1,
       subscription: subscription.id,
     };
+    const status = subscriptionStatusOf(subscription.status);
     const record = {
       id: subscription.id,
       cancel_at: subscription.cancelAtPeriodEnd
@@ -160,7 +193,7 @@ export class StripeTestMode {
       pause_collection: null,
       schedule: null,
       start_date: nowS,
-      status: subscription.status as never,
+      status,
       trial_end: null,
       trial_start: null,
       current_period_start: nowS,
@@ -193,13 +226,9 @@ export class StripeTestMode {
   }
 
   lastSent(type: string, id: string): StripeWebhookEvent {
-    const found = this.events.findLast((event) => {
-      if (event.type !== type) return false;
-      const body = JSON.parse(event.body) as {
-        readonly data: { readonly object: { readonly id?: unknown } };
-      };
-      return body.data.object.id === id;
-    });
+    const found = this.events.findLast(
+      (event) => event.type === type && eventObjectId(event.body) === id
+    );
     if (found === undefined)
       throw new Error(`Stripe sent no ${type} for ${id}`);
     return found;

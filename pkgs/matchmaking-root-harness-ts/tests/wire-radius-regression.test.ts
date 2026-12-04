@@ -6,12 +6,13 @@ import {
   ratingWithin,
 } from '@pkgs/matchmaking-root-harness-ts/attrs';
 import { lastHttp } from '@pkgs/matchmaking-root-harness-ts/observations';
+import {
+  expectHttp,
+  isJoinResult,
+  isStatusResult,
+} from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
 import { serializeFormula } from '@pkgs/matchmaking-root-shared-ts/formula-wire';
-import type {
-  JoinResult,
-  StatusResult,
-} from '@pkgs/matchmaking-root-shared-ts/types';
 
 test('Alice accepts five points over HTTP while Bob fifty points away accepts two hundred', async () => {
   await using s = await matchmaking.run({
@@ -28,7 +29,7 @@ test('Alice accepts five points over HTTP while Bob fifty points away accepts tw
       formulas: [serializeFormula(ratingWithin(5))],
     },
   });
-  const alice = ((await s.read(lastHttp)) as { body: JoinResult }).body;
+  const alice = expectHttp(await s.read(lastHttp), isJoinResult).body;
   await s.apply(httpRequest, {
     path: '/join',
     method: 'POST',
@@ -44,10 +45,7 @@ test('Alice accepts five points over HTTP while Bob fifty points away accepts tw
     path: `/status/${alice.participantId}`,
     headers: { 'x-test-user': 'alice' },
   });
-  const view = (await s.read(lastHttp)) as {
-    status: number;
-    body: StatusResult;
-  };
+  const view = expectHttp(await s.read(lastHttp), isStatusResult);
   expect(view.status).toBe(200);
   expect(view.body.status).toBe('waiting');
 });

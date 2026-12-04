@@ -39,15 +39,19 @@ function readPx(value: string): number {
   return Number.parseFloat(value);
 }
 
+const MAX_ANCESTOR_DEPTH = 256;
+
+function isStateBand(node: HTMLElement): boolean {
+  return (
+    node.style.height.endsWith('px') &&
+    node.classList.contains('overflow-hidden')
+  );
+}
+
 function stateBand(retry: HTMLElement): HTMLElement {
   let node = retry.parentElement;
-  while (node !== null) {
-    if (
-      node.style.height.endsWith('px') &&
-      node.classList.contains('overflow-hidden')
-    ) {
-      return node;
-    }
+  for (let depth = 0; depth < MAX_ANCESTOR_DEPTH && node !== null; depth++) {
+    if (isStateBand(node)) return node;
     node = node.parentElement;
   }
   throw new Error('mutation state band not found');
@@ -197,7 +201,9 @@ describe('Spinner', () => {
         .classList.contains('loadingReveal')
     ).toBe(false);
   });
+});
 
+describe('Spinner ring and provider', () => {
   test('the ring steps once per petal each revolution', async () => {
     const css = await Bun.file(
       new URL(
@@ -269,7 +275,9 @@ describe('State blocks', () => {
     ].map((el) => el.getAttribute('data-size'));
     expect(sizes).toEqual(['lg', 'md', 'sm']);
   });
+});
 
+describe('State blocks: loading and empty', () => {
   test('LoadingState renders spinner + caption', () => {
     renderUi(() => <LoadingState caption="Waiting for metrics…" />);
     expect(
@@ -306,7 +314,9 @@ describe('State blocks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('State blocks: errors', () => {
   test('ErrorState is an alert, retries, and copies the message', async () => {
     const retry = mock();
     const copy = mock(async (_text: string) => {});
@@ -350,7 +360,9 @@ describe('State blocks', () => {
       'textSubtitle'
     );
   });
+});
 
+describe('State blocks: mixed states', () => {
   test('loading, empty, error, and success each render their state', () => {
     const { container } = renderUi(() => (
       <>
@@ -372,7 +384,9 @@ describe('State blocks', () => {
     );
     expect(screen.getByText('Space saved')).toBeInTheDocument();
   });
+});
 
+describe('State blocks: mutation error', () => {
   test('MutationError keeps a wrapping message from pushing the retry out of the band', () => {
     const message = wrappingErrorMessage();
     renderUi(() => (

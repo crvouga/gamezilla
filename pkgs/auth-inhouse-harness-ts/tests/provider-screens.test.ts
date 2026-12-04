@@ -60,6 +60,10 @@ function authorizeUrl(): string {
   return `/o/oauth2/v2/auth?${params.toString()}`;
 }
 
+function buttonValues(forms: readonly HeadlessForm[]): string[] {
+  return forms.flatMap((f) => f.buttons.map((b) => b.value));
+}
+
 function withButton(
   forms: readonly HeadlessForm[],
   matches: (button: HeadlessButton) => boolean
@@ -97,9 +101,7 @@ describe('headless walker against the provider screens', () => {
     const consent = parseForms(await (await press(wire, mine)).text());
     const allow = withButton(consent, (b) => b.value === 'allow');
     expect(allow.button.name).toBe('action');
-    expect(consent.flatMap((f) => f.buttons.map((b) => b.value))).toContain(
-      'deny'
-    );
+    expect(buttonValues(consent)).toContain('deny');
 
     const done = await press(wire, allow);
     expect(done.status).toBe(302);

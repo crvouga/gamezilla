@@ -5,16 +5,16 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 const LOG_EVENT_BRIDGE = Symbol.for('@pkgs/observability.log-event');
 
 afterEach(() => {
-  delete (globalThis as { [LOG_EVENT_BRIDGE]?: unknown })[LOG_EVENT_BRIDGE];
+  Reflect.deleteProperty(globalThis, LOG_EVENT_BRIDGE);
 });
 
 test('preserves the sink and forwards safe fields to the telemetry bridge', () => {
   const sink: string[] = [];
   const logSink = createSink(sink);
   const events: unknown[] = [];
-  (globalThis as { [LOG_EVENT_BRIDGE]?: (event: unknown) => void })[
-    LOG_EVENT_BRIDGE
-  ] = (event) => events.push(event);
+  Reflect.set(globalThis, LOG_EVENT_BRIDGE, (event: unknown) =>
+    events.push(event)
+  );
   const logger = createLogger({
     name: 'sync',
     level: 'info',

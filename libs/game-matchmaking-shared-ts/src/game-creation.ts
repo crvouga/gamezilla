@@ -4,9 +4,11 @@ import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
+  type GamePositionRules,
   gameSides,
   type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import type { MultiplayerGame } from './game-state';
 import { matchChoiceOf } from './match-choice';
 import { scheduleMultiplayerDeadline } from './multiplayer-deadline';
@@ -57,6 +59,63 @@ async function shownRatings(
   );
 }
 
+function startingPosition(
+  input: NewMultiplayerGame,
+  gameRules: GamePositionRules,
+  simulation: RegisteredSimulation | undefined
+): string {
+  return (
+    input.initialPosition ??
+    (simulation === undefined
+      ? gameRules.initial()
+      : simulation.codec.encode(simulation.initialize(input.id)))
+  );
+}
+
+function requireRecognizedPosition(
+  position: string,
+  gameRules: GamePositionRules,
+  simulation: RegisteredSimulation | undefined
+): void {
+  if (
+    !gameRules.recognizes(position) ||
+    (simulation !== undefined && simulation.codec.decode(position) === null)
+  )
+    throw new Error('invalid initial multiplayer position');
+}
+
+function clockFields(
+  input: NewMultiplayerGame,
+  timed: boolean,
+  ms: number | null
+): Pick<
+  MultiplayerGame,
+  'white_ms' | 'black_ms' | 'red_ms' | 'blue_ms' | 'clock_at_ms'
+> {
+  return {
+    white_ms: ms,
+    black_ms: ms,
+    red_ms: input.redId ? ms : null,
+    blue_ms: input.blueId ? ms : null,
+    clock_at_ms: timed ? input.nowMs : null,
+  };
+}
+
+function ratingFields(
+  input: NewMultiplayerGame,
+  ratings: ReadonlyMap<string, string>
+): Pick<
+  MultiplayerGame,
+  'white_rating' | 'black_rating' | 'red_rating' | 'blue_rating'
+> {
+  return {
+    white_rating: ratings.get(input.whiteId) ?? '',
+    black_rating: ratings.get(input.blackId) ?? '',
+    red_rating: input.redId ? (ratings.get(input.redId) ?? '') : null,
+    blue_rating: input.blueId ? (ratings.get(input.blueId) ?? '') : null,
+  };
+}
+
 async function initialMultiplayerGame(
   tx: SqlTx,
   input: NewMultiplayerGame,
@@ -68,18 +127,10 @@ async function initialMultiplayerGame(
   const turns = rules.turnsForPosition(gameRules.initial()) !== undefined;
   const timed = turns && timeControlOf(input.timeControl) !== null;
   const ms = timed ? startingMs(input.timeControl) : null;
-  const position =
-    input.initialPosition ??
-    (simulation === undefined
-      ? gameRules.initial()
-      : simulation.codec.encode(simulation.initialize(input.id)));
-  if (
-    !gameRules.recognizes(position) ||
-    (simulation !== undefined && simulation.codec.decode(position) === null)
-  )
-    throw new Error('invalid initial multiplayer position');
+  const position = startingPosition(input, gameRules, simulation);
+  requireRecognizedPosition(position, gameRules, simulation);
   const ratings = await shownRatings(tx, input);
-  const game: MultiplayerGame = {
+  return {
     id: input.id,
     white_id: input.whiteId,
     black_id: input.blackId,
@@ -92,32 +143,25 @@ async function initialMultiplayerGame(
     outcome: 'ongoing',
     reason: null,
     time_control: input.timeControl,
-    white_ms: ms,
-    black_ms: ms,
-    red_ms: input.redId ? ms : null,
-    blue_ms: input.blueId ? ms : null,
-    clock_at_ms: timed ? input.nowMs : null,
+    ...clockFields(input, timed, ms),
     paused_at_ms: null,
     draw_offer_by: '',
     rematch_offer_by: '',
     draw_votes: null,
     rematch_votes: null,
     rematch_of: input.rematchOf,
-    white_rating: ratings.get(input.whiteId) ?? '',
-    black_rating: ratings.get(input.blackId) ?? '',
-    red_rating: input.redId ? (ratings.get(input.redId) ?? '') : null,
-    blue_rating: input.blueId ? (ratings.get(input.blueId) ?? '') : null,
+    ...ratingFields(input, ratings),
     white_rating_diff: null,
     black_rating_diff: null,
     red_rating_diff: null,
     blue_rating_diff: null,
     setup_ready: initialSetupReady(rules, input.timeControl),
   };
-  return game;
 }
 
 function requirePlayers(input: NewMultiplayerGame, rules: TurnGames): void {
   const declared = gameSides(rules.forControl(input.timeControl));
+  const declaredSides = new Set<string>(declared);
   const supplied = {
     white: input.whiteId,
     black: input.blackId,
@@ -129,8 +173,7 @@ function requirePlayers(input: NewMultiplayerGame, rules: TurnGames): void {
     people.some((person) => !person) ||
     new Set(people).size !== declared.length ||
     Object.entries(supplied).some(
-      ([side, person]) =>
-        person && !declared.includes(side as (typeof declared)[number])
+      ([side, person]) => person && !declaredSides.has(side)
     )
   )
     throw new MutationError(

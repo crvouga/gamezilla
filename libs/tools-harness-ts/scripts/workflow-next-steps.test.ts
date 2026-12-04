@@ -19,9 +19,7 @@ test('a failed run summary ends with the commands that reach its failure', () =>
       line.includes("gh run download 42 --repo o/r -p 'critical-journeys-*'")
     )
   ).toBe(true);
-  expect(lines).toContain(
-    'Playbook: https://github.com/o/r/blob/main/.agents/skills/ci-workflows-green/SKILL.md'
-  );
+  expect(lines.some((line) => line.includes('SKILL.md'))).toBe(false);
 });
 
 test('journey evidence is offered only for a job that ran against an environment', () => {

@@ -26,8 +26,9 @@ type Available = { id: string; account_id: string; personality: unknown };
 
 function gameOf(data: unknown): string | null {
   const value = jsonValue(data);
-  if (typeof value !== 'object' || value === null) return null;
-  const pool = (value as Record<string, unknown>)[POOL_KEY];
+  if (typeof value !== 'object' || value === null || !(POOL_KEY in value))
+    return null;
+  const pool = value[POOL_KEY];
   if (typeof pool !== 'string') return null;
   const dot = pool.lastIndexOf('.');
   return dot <= 0 ? null : pool.slice(0, dot);

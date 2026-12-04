@@ -10,12 +10,8 @@ import { NOTES_ALL_TOPIC } from '@pkgs/sync-engine-harness-ts/topics';
 import { recordPushApplied } from '@pkgs/sync-engine-shared-ts/push-applied';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-export async function pushHost() {
-  const raw = new Database(':memory:');
-  const db = new SqlClientImplBunSqlite(raw);
-  const time = createHarnessClock();
-  const listeners = new Map<Topic, (data: unknown) => void>();
-  const pubsub: PubSub = {
+function pushPubSub(listeners: Map<Topic, (data: unknown) => void>): PubSub {
+  return {
     publish: async () => undefined,
     subscribe: (topic, listener) => {
       listeners.set(topic, listener);
@@ -25,14 +21,18 @@ export async function pushHost() {
     onStatus: () => () => undefined,
     close: () => undefined,
   };
-  let snapshots = 0;
-  let snapshot: QueryResponse = {
-    status: 'ok',
-    checkpoint: '1',
-    hash: 'initial',
-    tables: { notes: [], folders: [] },
-  };
-  const engine = await createLocalSyncEngine({
+}
+
+type PostQueries = Parameters<typeof createLocalSyncEngine>[0]['postQueries'];
+
+async function createPushEngine(args: {
+  readonly db: SqlClientImplBunSqlite;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly pubsub: PubSub;
+  readonly postQueries: PostQueries;
+}) {
+  const { db, time, pubsub } = args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: {},
@@ -46,10 +46,7 @@ export async function pushHost() {
     }),
     getClientId: () => 'phone',
     sessionQueries: [{ name: notesAllQuery.name, params: {} }],
-    postQueries: async (requests) => {
-      snapshots += 1;
-      return requests.map(() => snapshot);
-    },
+    postQueries: args.postQueries,
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,
@@ -68,6 +65,30 @@ export async function pushHost() {
       createPubSub: () => pubsub,
       getChannelsCtx: () => ({ actorId: 'alice' }),
       rowImageFanout: true,
+    },
+  });
+}
+
+export async function pushHost() {
+  const raw = new Database(':memory:');
+  const db = new SqlClientImplBunSqlite(raw);
+  const time = createHarnessClock();
+  const listeners = new Map<Topic, (data: unknown) => void>();
+  const pubsub = pushPubSub(listeners);
+  let snapshots = 0;
+  let snapshot: QueryResponse = {
+    status: 'ok',
+    checkpoint: '1',
+    hash: 'initial',
+    tables: { notes: [], folders: [] },
+  };
+  const engine = await createPushEngine({
+    db,
+    time,
+    pubsub,
+    postQueries: async (requests) => {
+      snapshots += 1;
+      return requests.map(() => snapshot);
     },
   });
   await engine.connect();

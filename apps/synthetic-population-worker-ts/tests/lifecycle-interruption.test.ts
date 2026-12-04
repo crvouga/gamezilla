@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ManagedSession } from '@apps/synthetic-population-worker-ts/managed-session';
-import type { SessionOutput } from '@apps/synthetic-population-worker-ts/session-messages';
+import { present } from '../src/present';
 import { runtimeBackend } from './runtime-backend';
 import {
   awaitRuntimeUsers,
@@ -32,8 +32,7 @@ test.each([...phases])(
       sessions.push(first.session);
       void first.authenticated.catch(() => undefined);
       let interrupted = false;
-      const stopObserving = first.realm.subscribe((raw) => {
-        const message = raw as SessionOutput;
+      const stopObserving = first.realm.subscribe((message) => {
         if (
           interrupted ||
           message.type !== 'event' ||
@@ -59,14 +58,16 @@ test.each([...phases])(
         backend,
         (users) =>
           users.length === 1 &&
-          users[0]!.account_id !== null &&
-          users[0]!.application_version === 'new-version' &&
-          users[0]!.last_error === null &&
-          users[0]!.activity !== 'recovering'
+          present(users[0], 'users[0]').account_id !== null &&
+          present(users[0], 'users[0]').application_version === 'new-version' &&
+          present(users[0], 'users[0]').last_error === null &&
+          present(users[0], 'users[0]').activity !== 'recovering'
       );
-      expect(recovered[0]!.id).toBe(first.assignment.lease.userId);
-      expect(recovered[0]!.worker_id).toBe(nextWorker);
-      expect(recovered[0]!.generation).toBe(2);
+      expect(present(recovered[0], 'recovered[0]').id).toBe(
+        first.assignment.lease.userId
+      );
+      expect(present(recovered[0], 'recovered[0]').worker_id).toBe(nextWorker);
+      expect(present(recovered[0], 'recovered[0]').generation).toBe(2);
       expect(second.assignment.email).toBe(first.assignment.email);
     } finally {
       for (const session of sessions) session.abort();

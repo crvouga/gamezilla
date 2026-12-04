@@ -21,12 +21,25 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import type { Component } from 'solid-js';
 import { renderUi } from './render';
 
+function isComponent(value: unknown): value is Component {
+  return typeof value === 'function';
+}
+
+function defaultComponent(loaded: unknown): Component {
+  if (
+    typeof loaded !== 'object' ||
+    loaded === null ||
+    !('default' in loaded) ||
+    !isComponent(loaded.default)
+  )
+    throw new Error('Storybook fixture has no default component export');
+  return loaded.default;
+}
+
 describe('Storybook fixtures', () => {
   for (const { root, name: file } of fixtures) {
     test(`${file} mounts without throwing`, async () => {
-      const { default: Example } = (await import(new URL(file, root).href)) as {
-        default: Component;
-      };
+      const Example = defaultComponent(await import(new URL(file, root).href));
       const { unmount } = renderUi(() => (
         <SurfaceStackProvider>
           <Example />

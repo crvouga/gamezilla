@@ -58,8 +58,46 @@ function HistoryStrip(props: FixedGameSessionProps): JSX.Element {
   );
 }
 
-export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
+type StageInformationProps = {
+  source: FixedGameSessionProps;
+  outcome: ReturnType<typeof createScreenSlot>;
+  dialog: ReturnType<typeof createGameResultDialog>;
+};
+
+function StageInformation(props: StageInformationProps): JSX.Element {
   const { t } = useLingui();
+  return (
+    <div class={styles['information']}>
+      <Show
+        when={
+          'status' in props.source ||
+          (props.outcome.present() && !props.dialog.open())
+        }
+      >
+        <div class={styles['status']} data-component="GameStageStatus">
+          <ScrollView
+            role="region"
+            aria-label={t`Game status`}
+            grow
+            fill
+            flushEdge={false}
+            edgeInset={false}
+          >
+            <div class={styles['statusLine']}>
+              {props.source.status}
+              <Show when={props.outcome.present() && !props.dialog.open()}>
+                <ShowResultButton state={props.dialog} />
+              </Show>
+            </div>
+          </ScrollView>
+        </div>
+      </Show>
+      <HistoryStrip {...props.source} />
+    </div>
+  );
+}
+
+export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const outcome = createScreenSlot(() => props.sheet);
   const dialog = createGameResultDialog(outcome.present);
   const actions = children(() => props.actions);
@@ -72,30 +110,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
     >
       <div class={styles['stage']} data-game-slot="stage">
         {props.children(
-          <div class={styles['information']}>
-            <Show
-              when={'status' in props || (outcome.present() && !dialog.open())}
-            >
-              <div class={styles['status']} data-component="GameStageStatus">
-                <ScrollView
-                  role="region"
-                  aria-label={t`Game status`}
-                  grow
-                  fill
-                  flushEdge={false}
-                  edgeInset={false}
-                >
-                  <div class={styles['statusLine']}>
-                    {props.status}
-                    <Show when={outcome.present() && !dialog.open()}>
-                      <ShowResultButton state={dialog} />
-                    </Show>
-                  </div>
-                </ScrollView>
-              </div>
-            </Show>
-            <HistoryStrip {...props} />
-          </div>
+          <StageInformation source={props} outcome={outcome} dialog={dialog} />
         )}
       </div>
       <div

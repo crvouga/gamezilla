@@ -1,14 +1,13 @@
 import type { Page } from '@playwright/test';
+import { parseNumberList } from '../number-list';
 
 export async function startTiming(page: Page): Promise<void> {
   await page.evaluate(() => {
     const root = document.querySelector('#storybook-root');
     if (!root) throw new Error('Missing canvas');
+    const durations: number[] = [];
     root.setAttribute('data-long-tasks', '[]');
     const record = (entries: PerformanceEntry[]): void => {
-      const durations = JSON.parse(
-        root.getAttribute('data-long-tasks') ?? '[]'
-      ) as number[];
       durations.push(...entries.map((entry) => entry.duration));
       root.setAttribute('data-long-tasks', JSON.stringify(durations));
     };
@@ -28,8 +27,9 @@ export async function startTiming(page: Page): Promise<void> {
 }
 
 export async function finishTiming(page: Page): Promise<number[]> {
-  return await page.locator('#storybook-root').evaluate((root) => {
-    root.dispatchEvent(new Event('stop-timing'));
-    return JSON.parse(root.getAttribute('data-long-tasks') ?? '[]') as number[];
+  const root = page.locator('#storybook-root');
+  await root.evaluate((element) => {
+    element.dispatchEvent(new Event('stop-timing'));
   });
+  return parseNumberList(await root.getAttribute('data-long-tasks'));
 }

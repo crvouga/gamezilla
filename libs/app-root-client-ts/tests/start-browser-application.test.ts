@@ -57,7 +57,9 @@ describe('browser application startup', () => {
 
     expect(setup.events).toEqual(['clear']);
   });
+});
 
+describe('development startup failure', () => {
   test('replaces the opening document with a reloadable failure in development', () => {
     const shell = document.createElement('div');
     shell.dataset['startupShell'] = '';
@@ -85,7 +87,9 @@ describe('browser application startup', () => {
     expect(reloads).toBe(1);
     shell.remove();
   });
+});
 
+describe('production startup failure', () => {
   // regression: startup-failure-dev-copy-in-production
   test('a production failure gives plain advice, a reference and Reload', () => {
     const shell = document.createElement('div');
@@ -128,7 +132,7 @@ describe('browser application startup', () => {
 test('records the displayed startup reference before telemetry loads without private error details', () => {
   const captured: unknown[] = [];
   const capture = (event: Event): void => {
-    captured.push((event as CustomEvent<unknown>).detail);
+    if (event instanceof CustomEvent) captured.push(event.detail);
   };
   document.addEventListener('product-crash', capture);
   try {

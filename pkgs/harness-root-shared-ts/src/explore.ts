@@ -1,6 +1,9 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { isMergeableArgs, isRecord, spreadableArgs } from './args-merge';
 import { disposeMonitors } from './checkpoint';
 import { isRuntimeDef } from './define-runtime';
-import type { Action, CatalogAction, CatalogProperty } from './effect';
+import type { CatalogAction } from './effect';
+import { errorText } from './error-text';
 import type { Gen } from './gen';
 import { randomActions } from './random-actions';
 import type { Recording, Step } from './recording';
@@ -11,10 +14,11 @@ import type {
   SystemCore as System,
 } from './registry';
 import { getSystemRegistry, resolveActions } from './registry';
+import type { Rng } from './rng';
 import { createRng } from './rng';
-import { run } from './run';
-import type { RandomActionsReport } from './run-types';
-import { getRunInternal } from './run-types';
+import type { RunHandle } from './run';
+import { applyRecordedAction, openRun } from './run';
+import type { RandomActionsReport, Run } from './run-types';
 
 export class ExploreFailedError extends Error {
   readonly report: Report;
@@ -46,6 +50,8 @@ export type Report = {
   };
 };
 
+type Failure = Report['failures'][number];
+
 export type ExploreOptions<S, Args = void> = {
   readonly runtime?: RuntimeOption;
   readonly actions?: ActionSlice<S>;
@@ -65,8 +71,10 @@ export type ExploreOptions<S, Args = void> = {
   };
 };
 
-function resolveRuntimeName(
-  system: System<unknown, unknown>,
+const DEFAULT_CAMPAIGN_SEED = 424242;
+
+function resolveRuntimeName<S>(
+  system: System<S, unknown>,
   runtime: RuntimeOption | undefined
 ): string {
   if (isRuntimeDef(runtime)) return runtime.name;
@@ -74,42 +82,29 @@ function resolveRuntimeName(
   return runtime ?? registry.defaultRuntimeName;
 }
 
-function campaignSeed(opts: ExploreOptions<unknown, unknown>): number {
-  if (opts.seed !== undefined) return opts.seed;
-  return 424242;
+function mergeEpisodeArgs(defaults: unknown, overlay: unknown): unknown {
+  if (overlay === undefined) return defaults;
+  if (isMergeableArgs(defaults)) {
+    return { ...defaults, ...spreadableArgs(overlay) };
+  }
+  return overlay;
 }
 
-function resolveEpisodeArgs<Args>(
-  system: System<unknown, Args>,
-  opts: ExploreOptions<unknown, Args>,
-  rng: ReturnType<typeof createRng>
-): Args {
+function resolveEpisodeArgs<S, Args>(
+  system: System<S, Args>,
+  opts: ExploreOptions<S, Args>,
+  rng: Rng
+): unknown {
   const overlay = opts.args;
-  if (typeof overlay === 'function') {
-    return (overlay as Gen<Args>)(rng);
-  }
+  if (typeof overlay === 'function') return overlay(rng);
   if (system.sample !== undefined && overlay === undefined) {
     return system.sample()(rng);
   }
-  if (
-    system.args !== undefined &&
-    overlay !== undefined &&
-    typeof system.args === 'object' &&
-    system.args !== null &&
-    !Array.isArray(system.args)
-  ) {
-    return {
-      ...(system.args as Record<string, unknown>),
-      ...(overlay as Record<string, unknown>),
-    } as Args;
-  }
-  if (overlay !== undefined) return overlay as Args;
-  if (system.args !== undefined) return system.args;
-  return undefined as Args;
+  return mergeEpisodeArgs(system.args, overlay);
 }
 
 type EpisodeAcc = {
-  readonly failures: Report['failures'][number][];
+  readonly failures: Failure[];
   readonly obligationMisses: Map<string, number>;
   readonly allActions: Record<string, number>;
   readonly allStates: Set<string>;
@@ -122,121 +117,157 @@ function mergeCoverage(acc: EpisodeAcc, w: RandomActionsReport): void {
   for (const s of w.coverage.states) acc.allStates.add(s);
 }
 
-function recordEndViolations(args: {
-  readonly acc: EpisodeAcc;
-  readonly endViolations: readonly {
-    property: string;
-    at: number | 'dispose';
-    message: string;
-  }[];
-  readonly epSeed: number;
-  readonly w: RandomActionsReport;
-  readonly systemName: string;
-  readonly runtimeName: string;
-}): void {
-  for (const v of args.endViolations) {
-    args.acc.failures.push({
-      seed: args.epSeed,
-      repro: {
-        version: RECORDING_VERSION,
-        seed: args.epSeed,
-        args: args.w.args,
-        steps: args.w.steps,
-        meta: { system: args.systemName, runtime: args.runtimeName },
-      },
-      error: v.message,
-    });
-  }
-}
-
-async function scriptEpisode<S, Args>(args: {
+type EpisodeInput<S, Args> = {
   readonly system: System<S, Args>;
   readonly opts: ExploreOptions<S, Args>;
   readonly epSeed: number;
   readonly steps: number;
   readonly acc: EpisodeAcc;
-  readonly episodeRng: ReturnType<typeof createRng>;
+  readonly episodeRng: Rng;
   readonly runtimeName: string;
   readonly runtimeOpt: RuntimeOption | undefined;
   readonly actions: readonly CatalogAction<S>[];
-}): Promise<'ok' | 'fail'> {
-  const { system, opts, epSeed, steps, acc } = args;
-  let s;
-  const systemArgs = resolveEpisodeArgs(
-    system as System<unknown, Args>,
-    opts as ExploreOptions<unknown, Args>,
-    args.episodeRng
-  );
+};
+
+function episodeRecording<S, Args>(
+  input: EpisodeInput<S, Args>,
+  args: unknown,
+  steps: readonly Step[]
+): Recording {
+  return {
+    version: RECORDING_VERSION,
+    seed: input.epSeed,
+    args,
+    steps,
+    meta: { system: input.system.name, runtime: input.runtimeName },
+  };
+}
+
+async function disposeSession<S>(s: Run<S>): Promise<string | undefined> {
   try {
-    s = await run(system, {
-      seed: epSeed,
-      ...(args.runtimeOpt !== undefined ? { runtime: args.runtimeOpt } : {}),
-      ...(systemArgs !== undefined ? { args: systemArgs as never } : {}),
-    } as Parameters<typeof run<S, Args>>[1]);
-    const w = await randomActions(s, {
-      actions: args.actions,
-      steps,
-      ...(opts.budgetMs !== undefined ? { budgetMs: opts.budgetMs } : {}),
-      ...(opts.time !== undefined ? { time: opts.time } : {}),
-      stopOnViolation: opts.stopOnViolation ?? true,
-    });
-
-    mergeCoverage(acc, w);
-    const endViolations = await disposeMonitors(
-      getRunInternal(s).monitors,
-      getRunInternal(s).surface
-    );
-    await s[Symbol.asyncDispose]().catch(() => {});
-    recordEndViolations({
-      acc,
-      endViolations,
-      epSeed,
-      w,
-      systemName: system.name,
-      runtimeName: args.runtimeName,
-    });
-
-    if (w.violations.length > 0) {
-      let repro: Recording = {
-        version: RECORDING_VERSION,
-        seed: epSeed,
-        args: w.args,
-        steps: w.steps,
-        meta: { system: system.name, runtime: args.runtimeName },
-      };
-      const error = w.violations[0]!.error;
-      if (opts.shrink !== false) {
-        repro = await shrinkRepro(
-          {
-            system: system as System<unknown, unknown>,
-            opts: opts as ExploreOptions<unknown, unknown>,
-            actions: args.actions as readonly CatalogAction<unknown>[],
-            error,
-          },
-          repro
-        );
-      }
-      acc.failures.push({ seed: epSeed, repro, error });
-      return 'fail';
-    }
-    return 'ok';
+    await s[Symbol.asyncDispose]();
+    return undefined;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    acc.failures.push({
-      seed: epSeed,
-      repro: {
-        version: RECORDING_VERSION,
-        seed: epSeed,
-        args: systemArgs ?? null,
-        steps: [],
-        meta: { system: system.name, runtime: args.runtimeName },
-      },
-      error: msg,
+    return errorText(e);
+  }
+}
+
+function recordEndViolations<S, Args>(
+  input: EpisodeInput<S, Args>,
+  endViolations: readonly { readonly message: string }[],
+  walk: RandomActionsReport
+): void {
+  for (const v of endViolations) {
+    input.acc.failures.push({
+      seed: input.epSeed,
+      repro: episodeRecording(input, walk.args, walk.steps),
+      error: v.message,
     });
-    if (s !== undefined) {
-      await s[Symbol.asyncDispose]().catch(() => {});
+  }
+}
+
+type ShrinkCtx<S> = {
+  readonly system: System<S, unknown>;
+  readonly runtime: RuntimeOption | undefined;
+  readonly actions: readonly CatalogAction<S>[];
+  readonly error: string;
+};
+
+async function recordWalkViolation<S, Args>(
+  input: EpisodeInput<S, Args>,
+  walk: RandomActionsReport
+): Promise<void> {
+  const error = present(walk.violations[0], 'w.violations[0]').error;
+  let repro = episodeRecording(input, walk.args, walk.steps);
+  if (input.opts.shrink !== false) {
+    repro = await shrinkRepro(
+      {
+        system: input.system,
+        runtime: input.opts.runtime,
+        actions: input.actions,
+        error,
+      },
+      repro
+    );
+  }
+  input.acc.failures.push({ seed: input.epSeed, repro, error });
+}
+
+async function concludeEpisode<S, Args>(
+  input: EpisodeInput<S, Args>,
+  handle: RunHandle<S>,
+  walk: RandomActionsReport
+): Promise<'ok' | 'fail'> {
+  mergeCoverage(input.acc, walk);
+  const endViolations = await disposeMonitors(
+    handle.internal.monitors,
+    handle.internal.surface
+  );
+  const disposeError = await disposeSession(handle.run);
+  recordEndViolations(input, endViolations, walk);
+  if (disposeError !== undefined) {
+    input.acc.failures.push({
+      seed: input.epSeed,
+      repro: episodeRecording(input, walk.args, walk.steps),
+      error: disposeError,
+    });
+  }
+  if (walk.violations.length === 0) return 'ok';
+  await recordWalkViolation(input, walk);
+  return 'fail';
+}
+
+async function failEpisode<S, Args>(
+  input: EpisodeInput<S, Args>,
+  systemArgs: unknown,
+  error: unknown,
+  s: Run<S> | undefined
+): Promise<'fail'> {
+  input.acc.failures.push({
+    seed: input.epSeed,
+    repro: episodeRecording(input, systemArgs ?? null, []),
+    error: errorText(error),
+  });
+  if (s !== undefined) {
+    const disposeError = await disposeSession(s);
+    if (disposeError !== undefined) {
+      input.acc.failures.push({
+        seed: input.epSeed,
+        repro: episodeRecording(input, systemArgs ?? null, []),
+        error: disposeError,
+      });
     }
-    return 'fail';
+  }
+  return 'fail';
+}
+
+async function scriptEpisode<S, Args>(
+  input: EpisodeInput<S, Args>
+): Promise<'ok' | 'fail'> {
+  const systemArgs = resolveEpisodeArgs(
+    input.system,
+    input.opts,
+    input.episodeRng
+  );
+  let handle: RunHandle<S> | undefined;
+  try {
+    handle = await openRun(input.system, {
+      seed: input.epSeed,
+      runtime: input.runtimeOpt,
+      args: systemArgs,
+    });
+    const walk = await randomActions(handle.internal, {
+      actions: input.actions,
+      steps: input.steps,
+      ...(input.opts.budgetMs !== undefined
+        ? { budgetMs: input.opts.budgetMs }
+        : {}),
+      ...(input.opts.time !== undefined ? { time: input.opts.time } : {}),
+      stopOnViolation: input.opts.stopOnViolation ?? true,
+    });
+    return await concludeEpisode(input, handle, walk);
+  } catch (e) {
+    return failEpisode(input, systemArgs, e, handle?.run);
   }
 }
 
@@ -246,18 +277,11 @@ export async function explore<S, Args = void>(
 ): Promise<Report> {
   const episodes = opts.episodes ?? 20;
   const steps = opts.steps ?? 40;
-  const seed = campaignSeed(opts as ExploreOptions<unknown, unknown>);
+  const seed = opts.seed ?? DEFAULT_CAMPAIGN_SEED;
   const rng = createRng(seed);
-  const registry = getSystemRegistry(system as System<S, unknown>);
-  const runtimeName = resolveRuntimeName(
-    system as System<unknown, unknown>,
-    opts.runtime
-  );
-  const properties = registry.properties as readonly CatalogProperty<S>[];
-  const actions = resolveActions(
-    system as System<S, unknown>,
-    opts.actions
-  ) as readonly CatalogAction<S>[];
+  const runtimeName = resolveRuntimeName(system, opts.runtime);
+  const properties = getSystemRegistry(system).properties;
+  const actions = resolveActions(system, opts.actions);
 
   const acc: EpisodeAcc = {
     failures: [],
@@ -301,21 +325,18 @@ export async function explore<S, Args = void>(
   return report;
 }
 
-type ShrinkCtx = {
-  readonly system: System<unknown, unknown>;
-  readonly opts: ExploreOptions<unknown, unknown>;
-  readonly actions: readonly CatalogAction<unknown>[];
-  readonly error: string;
-};
-
-async function deltaDebugSteps(
-  ctx: ShrinkCtx,
+async function deltaDebugSteps<S>(
+  ctx: ShrinkCtx<S>,
   repro: Recording,
   steps: Step[]
 ): Promise<Step[]> {
   let cur = steps;
   let changed = true;
-  while (changed && cur.length > 1) {
+  for (
+    let round = 0;
+    round < steps.length && changed && cur.length > 1;
+    round++
+  ) {
     changed = false;
     const mid = Math.ceil(cur.length / 2);
     for (const part of [cur.slice(0, mid), cur.slice(mid)]) {
@@ -339,28 +360,29 @@ function minifyJsonValue(v: unknown): unknown {
   return v;
 }
 
-async function shrinkRepro(
-  ctx: ShrinkCtx,
-  repro: Recording
-): Promise<Recording> {
-  const steps = await deltaDebugSteps(ctx, repro, repro.steps.slice());
-
-  let systemArgs = repro.args;
-  if (
-    systemArgs !== null &&
-    typeof systemArgs === 'object' &&
-    !Array.isArray(systemArgs)
-  ) {
-    const obj = { ...(systemArgs as Record<string, unknown>) };
-    for (const key of Object.keys(obj)) {
-      const trial = { ...obj, [key]: minifyJsonValue(obj[key]) };
-      if (await fails(ctx, { ...repro, args: trial, steps })) {
-        obj[key] = trial[key];
-      }
+async function shrinkSystemArgs<S>(
+  ctx: ShrinkCtx<S>,
+  repro: Recording,
+  steps: Step[]
+): Promise<unknown> {
+  const args = repro.args;
+  if (!isRecord(args)) return args;
+  const obj = { ...args };
+  for (const key of Object.keys(obj)) {
+    const trial = { ...obj, [key]: minifyJsonValue(obj[key]) };
+    if (await fails(ctx, { ...repro, args: trial, steps })) {
+      obj[key] = trial[key];
     }
-    systemArgs = obj;
   }
+  return obj;
+}
 
+async function shrinkStepArgs<S>(
+  ctx: ShrinkCtx<S>,
+  repro: Recording,
+  steps: Step[],
+  systemArgs: unknown
+): Promise<Step[]> {
   const shrunkSteps: Step[] = [];
   for (const c of steps) {
     const stepArgs = c.args.map((a) => a);
@@ -378,7 +400,16 @@ async function shrinkRepro(
     }
     shrunkSteps.push({ action: c.action, args: stepArgs });
   }
+  return shrunkSteps;
+}
 
+async function shrinkRepro<S>(
+  ctx: ShrinkCtx<S>,
+  repro: Recording
+): Promise<Recording> {
+  const steps = await deltaDebugSteps(ctx, repro, repro.steps.slice());
+  const systemArgs = await shrinkSystemArgs(ctx, repro, steps);
+  const shrunkSteps = await shrinkStepArgs(ctx, repro, steps, systemArgs);
   return { ...repro, args: systemArgs, steps: shrunkSteps };
 }
 
@@ -390,10 +421,10 @@ function sameFailure(original: string, candidate: string): boolean {
   return PROPERTY_VIOLATION_PREFIX.exec(candidate)?.[1] === property;
 }
 
-async function fails(ctx: ShrinkCtx, repro: Recording): Promise<boolean> {
+async function fails<S>(ctx: ShrinkCtx<S>, repro: Recording): Promise<boolean> {
   try {
     const r = await replay(ctx.system, repro, {
-      ...(ctx.opts.runtime !== undefined ? { runtime: ctx.opts.runtime } : {}),
+      ...(ctx.runtime !== undefined ? { runtime: ctx.runtime } : {}),
       actions: ctx.actions,
     });
     if (r.ok) return false;
@@ -413,14 +444,38 @@ function toRepro<S, Args>(
   input: Recording | RandomActionsReport | string
 ): Recording {
   if (typeof input === 'string') return parseRecording(input);
-  if ('version' in input) return input as Recording;
+  if ('version' in input) return input;
   return {
     version: RECORDING_VERSION,
     seed: 0,
-    args: (input as RandomActionsReport).args,
-    steps: (input as RandomActionsReport).steps,
+    args: input.args,
+    steps: input.steps,
     meta: { system: system.name },
   };
+}
+
+function replayFailure(repro: Recording, error: string): Failure {
+  return {
+    seed: typeof repro.seed === 'number' ? repro.seed : 0,
+    repro,
+    error,
+  };
+}
+
+async function applyRecordedStep<S>(
+  handle: RunHandle<S>,
+  step: Step,
+  actionByName: ReadonlyMap<string, CatalogAction<S>>
+): Promise<void> {
+  if (step.action === 'elapse') {
+    await handle.run.advanceTime(Number(step.args[0] ?? 0));
+    return;
+  }
+  const action = actionByName.get(step.action);
+  if (action === undefined) {
+    throw new Error(`replay: unknown action '${step.action}'`);
+  }
+  await applyRecordedAction(handle.internal, action, step.args);
 }
 
 export async function replay<S, Args = void>(
@@ -429,52 +484,32 @@ export async function replay<S, Args = void>(
   opts: ReplayOptions<S> = {}
 ): Promise<Report> {
   const repro = toRepro(system, input);
-  const registry = getSystemRegistry(system as System<S, unknown>);
   const actions =
     opts.actions === undefined
-      ? (registry.actions as readonly CatalogAction<S>[])
-      : (resolveActions(
-          system as System<S, unknown>,
-          opts.actions
-        ) as readonly CatalogAction<S>[]);
-  const runtimeOpt: RuntimeOption | undefined =
-    opts.runtime ??
-    (repro.meta.runtime !== undefined ? repro.meta.runtime : undefined);
-
+      ? getSystemRegistry(system).actions
+      : resolveActions(system, opts.actions);
+  const runtime = opts.runtime ?? repro.meta.runtime;
   const actionByName = new Map(
-    actions.map((a) => [a.name, a as Action<S, unknown[]>])
+    actions.map((a): [string, CatalogAction<S>] => [a.name, a])
   );
 
-  const s = await run(system, {
+  const handle = await openRun(system, {
     seed: repro.seed,
-    ...(runtimeOpt !== undefined ? { runtime: runtimeOpt } : {}),
-    ...(repro.args !== undefined && repro.args !== null
-      ? { args: repro.args as never }
-      : {}),
-  } as Parameters<typeof run<S, Args>>[1]);
+    runtime,
+    args: repro.args ?? undefined,
+  });
 
-  const failures: Report['failures'][number][] = [];
+  const failures: Failure[] = [];
   try {
     for (const step of repro.steps) {
-      if (step.action === 'elapse') {
-        const ms = Number(step.args[0] ?? 0);
-        await s.advanceTime(ms);
-        continue;
-      }
-      const action = actionByName.get(step.action);
-      if (action === undefined) {
-        throw new Error(`replay: unknown action '${step.action}'`);
-      }
-      await s.apply(action, ...(step.args as never[]));
+      await applyRecordedStep(handle, step, actionByName);
     }
   } catch (e) {
-    failures.push({
-      seed: typeof repro.seed === 'number' ? repro.seed : 0,
-      repro,
-      error: e instanceof Error ? e.message : String(e),
-    });
-  } finally {
-    await s[Symbol.asyncDispose]().catch(() => {});
+    failures.push(replayFailure(repro, errorText(e)));
+  }
+  const disposeError = await disposeSession(handle.run);
+  if (disposeError !== undefined) {
+    failures.push(replayFailure(repro, disposeError));
   }
 
   return {

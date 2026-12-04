@@ -5,10 +5,8 @@ import {
 } from '@libs/game-session-harness-ts/game-system';
 import { playNextKnownMove } from '@libs/game-session-harness-ts/puzzle-moves';
 import { writeKnownPuzzlePool } from '@libs/game-session-harness-ts/puzzle-pool';
-import {
-  openGamePuzzles,
-  readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   puzzleContinuationSounds,
   readPuzzleSoundsPlayed,

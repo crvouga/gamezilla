@@ -17,6 +17,7 @@ import { passMultiplayerTime } from '@libs/game-matchmaking-harness-ts/multiplay
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { rememberLastKnownBoard } from './matched-game-connection';
+import { pairedGame } from './paired-game';
 
 const SECOND_MS = 1000;
 
@@ -59,19 +60,28 @@ async function matching(
       ? undefined
       : await ownerOf(w, await noticePerson(w, wanted.opponent));
   return (shown) =>
-    shown.filter(
-      (notice) =>
-        notice.kind === wanted.kind &&
-        (opponentId === undefined || notice.opponentUserId === opponentId) &&
-        (wanted.unread === undefined || notice.unread === wanted.unread) &&
-        (wanted.reminder === undefined ||
-          notice.reminder === wanted.reminder) &&
-        (wanted.says === undefined || notice.text.includes(wanted.says)) &&
-        (wanted.result === undefined || notice.result === wanted.result) &&
-        reasonMatches(wanted.reason, notice.reason) &&
-        (wanted.flaggedSide === undefined ||
-          notice.flaggedSide === wanted.flaggedSide)
-    ).length;
+    shown.filter((notice) => noticeMatches(wanted, opponentId, notice)).length;
+}
+
+function isOptionalMatch<T>(expected: T | undefined, actual: T): boolean {
+  return expected === undefined || expected === actual;
+}
+
+function noticeMatches(
+  wanted: NoticeWanted,
+  opponentId: string | undefined,
+  notice: ShownMultiplayerNotice
+): boolean {
+  return (
+    notice.kind === wanted.kind &&
+    isOptionalMatch(opponentId, notice.opponentUserId) &&
+    isOptionalMatch(wanted.unread, notice.unread) &&
+    isOptionalMatch(wanted.reminder, notice.reminder) &&
+    (wanted.says === undefined || notice.text.includes(wanted.says)) &&
+    isOptionalMatch(wanted.result, notice.result) &&
+    reasonMatches(wanted.reason, notice.reason) &&
+    isOptionalMatch(wanted.flaggedSide, notice.flaggedSide)
+  );
 }
 
 type Counted = NoticeWanted & {
@@ -140,7 +150,5 @@ export async function openNotice(
 }
 
 export function noticeGame(w: HarnessWorld): MultiplayerGame {
-  const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
-  if (game === undefined) throw new Error('No matched game was set up');
-  return game;
+  return pairedGame(w);
 }

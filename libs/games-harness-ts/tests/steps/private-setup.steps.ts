@@ -89,9 +89,7 @@ Then(
   }
 );
 Then("{actor}'s private setup is unchanged", async (w, actor: string) => {
-  expect(await ownShown(w, actor)).toEqual(
-    w.memo.get(BEFORE_CHANGE) as Awaited<ReturnType<typeof ownShown>>
-  );
+  expect(await ownShown(w, actor)).toEqual<unknown>(w.memo.get(BEFORE_CHANGE));
 });
 Then(
   "{actor} and {actor} cannot see {actor}'s private setup",

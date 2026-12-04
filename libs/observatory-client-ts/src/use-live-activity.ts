@@ -16,13 +16,18 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type ControlRow = { readonly time_control: string | null };
 
-function useGameName(): (control: string | null) => string | null {
-  let rules: ReturnType<typeof useTurnGames> | null = null;
-  let presentation: ReturnType<typeof useGamePresentation> | null = null;
+function optionalContext<Value>(read: () => Value): Value | null {
   try {
-    rules = useTurnGames();
-    presentation = useGamePresentation();
-  } catch {}
+    return read();
+  } catch {
+    return null;
+  }
+}
+
+function useGameName(): (control: string | null) => string | null {
+  const rules = optionalContext(useTurnGames);
+  const presentation =
+    rules === null ? null : optionalContext(useGamePresentation);
   return (control) => {
     if (rules === null || presentation === null) return null;
     try {

@@ -15,6 +15,7 @@ import {
   type LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createMemo, flush } from 'solid-js';
@@ -152,7 +153,10 @@ export const Unreadable: Story = {
     const bounds = link.getBoundingClientRect();
     await expect(bounds.top).toBeGreaterThanOrEqual(0);
     await expect(bounds.bottom).toBeLessThanOrEqual(
-      canvasElement.ownerDocument.defaultView!.innerHeight
+      present(
+        canvasElement.ownerDocument.defaultView,
+        'canvasElement.ownerDocument.defaultView'
+      ).innerHeight
     );
     await expect(link).toHaveAttribute('href', '/more/about');
     await expect(link).toBeVisible();

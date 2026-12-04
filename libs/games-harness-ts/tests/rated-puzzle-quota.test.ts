@@ -133,6 +133,19 @@ async function withServer(
 
 const OVER = `puzzle-${String(GUEST_LIMIT + 1)}`;
 
+async function upgradedAtLimitKeepsBoardAndNext(): Promise<void> {
+  await withServer(guestWhoPlayed(GUEST_LIMIT - 1), async (guest) => {
+    const onBoard = `puzzle-${String(GUEST_LIMIT)}`;
+    await startRated(guest, onBoard);
+    const account = upgradedInPlace(guest);
+    expect(await refusalCode(rateSolved(account, onBoard))).toBeNull();
+    expect(await refusalCode(startRated(account, OVER))).toBeNull();
+    expect(await refusalCode(rateSolved(account, OVER))).toBeNull();
+    expect(await ratedResults(account, onBoard)).toBe(1);
+    expect(await ratedResults(account, OVER)).toBe(1);
+  });
+}
+
 describe('rated puzzle results and the daily puzzle limit', () => {
   test('a guest past the daily limit gets no rated result for a puzzle the quota never allowed', async () => {
     // regression: rated-puzzle-quota-bypass
@@ -177,18 +190,8 @@ describe('rated puzzle results and the daily puzzle limit', () => {
     });
   });
 
-  test('a guest at the limit who signs in with a new Google identity has the puzzle on the board and the next one rated', async () => {
-    await withServer(guestWhoPlayed(GUEST_LIMIT - 1), async (guest) => {
-      const onBoard = `puzzle-${String(GUEST_LIMIT)}`;
-      await startRated(guest, onBoard);
-      const account = upgradedInPlace(guest);
-      expect(await refusalCode(rateSolved(account, onBoard))).toBeNull();
-      expect(await refusalCode(startRated(account, OVER))).toBeNull();
-      expect(await refusalCode(rateSolved(account, OVER))).toBeNull();
-      expect(await ratedResults(account, onBoard)).toBe(1);
-      expect(await ratedResults(account, OVER)).toBe(1);
-    });
-  });
+  test('a guest at the limit who signs in with a new Google identity has the puzzle on the board and the next one rated', () =>
+    upgradedAtLimitKeepsBoardAndNext());
 
   test('a guest who signs in to an existing account mid-puzzle has that puzzle rated for the account', async () => {
     await withServer(guestWhoPlayed(GUEST_LIMIT - 1), async (guest) => {

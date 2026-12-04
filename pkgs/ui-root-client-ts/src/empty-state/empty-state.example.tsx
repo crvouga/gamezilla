@@ -12,14 +12,9 @@ function SectionLabel(props: { label: string }): JSX.Element {
   return <p class="text textSectionLabel">{props.label}</p>;
 }
 
-export default function EmptyStateExample(): JSX.Element {
+function FillExamples(): JSX.Element {
   return (
-    <ExampleRoot>
-      <p class="text textCaption">
-        {
-          'An empty state invites: what is empty, one line on how to fill it, and the action that does.'
-        }
-      </p>
+    <>
       <SectionLabel label="Fill, with the primary action" />
 
       <div class="box h-70">
@@ -32,7 +27,13 @@ export default function EmptyStateExample(): JSX.Element {
       </div>
 
       <div class="divider" role="separator" />
+    </>
+  );
+}
 
+function AlignedExamples(): JSX.Element {
+  return (
+    <>
       <SectionLabel label="Fill, with a quieter way out" />
 
       <div class="box h-70">
@@ -61,7 +62,13 @@ export default function EmptyStateExample(): JSX.Element {
       </div>
 
       <div class="divider" role="separator" />
+    </>
+  );
+}
 
+function CompactExamples(): JSX.Element {
+  return (
+    <>
       <SectionLabel label="Fill, guidance only" />
 
       <div class="box h-70">
@@ -97,6 +104,21 @@ export default function EmptyStateExample(): JSX.Element {
           body="Try a different search."
         />
       </div>
+    </>
+  );
+}
+
+export default function EmptyStateExample(): JSX.Element {
+  return (
+    <ExampleRoot>
+      <p class="text textCaption">
+        {
+          'An empty state invites: what is empty, one line on how to fill it, and the action that does.'
+        }
+      </p>
+      <FillExamples />
+      <AlignedExamples />
+      <CompactExamples />
     </ExampleRoot>
   );
 }

@@ -14,16 +14,29 @@ import type {
 } from './types';
 import type { SchemaInput } from './validate-schema-types';
 
+const MAX_DEEP_FREEZE_NODES = 65536;
+
+function objectChildren(node: object): object[] {
+  const children: object[] = [];
+  for (const key of Reflect.ownKeys(node)) {
+    const child: unknown = Reflect.get(node, key);
+    if (child !== null && typeof child === 'object') children.push(child);
+  }
+  return children;
+}
+
 function deepFreeze<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value;
   if (Object.isFrozen(value)) return value;
-  for (const key of Reflect.ownKeys(value)) {
-    const child = (value as Record<PropertyKey, unknown>)[key];
-    if (child !== null && typeof child === 'object') {
-      deepFreeze(child);
-    }
+  const pending: object[] = [value];
+  for (let step = 0; step < MAX_DEEP_FREEZE_NODES; step++) {
+    const node = pending.pop();
+    if (node === undefined) return value;
+    if (Object.isFrozen(node)) continue;
+    pending.push(...objectChildren(node));
+    Object.freeze(node);
   }
-  return Object.freeze(value);
+  throw new Error('schema is too large to freeze');
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

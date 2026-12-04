@@ -45,6 +45,7 @@ export function LocalDatabaseBootErrorScreen(props: {
     try {
       await runWebOpfsRecoveryAndReload({
         timers,
+        logger: log,
         wipeChannel: OPFS_WIPE_CHANNEL,
       });
     } catch (error) {

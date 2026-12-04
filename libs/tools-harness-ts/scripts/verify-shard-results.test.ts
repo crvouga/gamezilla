@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import type { Result } from './verify-shard-results';
@@ -60,8 +61,8 @@ test('a killed visual consumer retains its failed verdict and exact planned hash
   expect(result.verdict).toBe(124);
   expect(result.results).toEqual([
     {
-      taskId: tasks[0]!.taskId,
-      hash: tasks[0]!.hash,
+      taskId: present(tasks[0], 'tasks[0]').taskId,
+      hash: present(tasks[0], 'tasks[0]').hash,
       passed: false,
       cache: 'MISS',
       milliseconds: 0,
@@ -99,7 +100,10 @@ test('missing task verdicts fail closed without changing any recorded result', a
         expect(completed).toHaveLength(tasks.length);
         expect(completed.slice(0, recorded.length)).toEqual(recorded);
         for (const [i, t] of tasks.entries()) {
-          const result = completed.find((r) => r.taskId === t.taskId)!;
+          const result = present(
+            completed.find((r) => r.taskId === t.taskId),
+            'completed.find((r) => r.taskId === t.taskId)'
+          );
           expect(result.hash).toBe(t.hash);
           expect(result.passed).toBe(states[i] === 'passed');
           if (states[i] === 'missing') {

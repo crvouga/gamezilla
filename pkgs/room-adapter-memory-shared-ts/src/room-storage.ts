@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
   parseRoomLiveCheckpoint,
@@ -82,7 +83,12 @@ export class InMemoryRoomStorage implements RoomStorage {
     const s = this.topics.get(topic);
     if (s === undefined) return null;
     const lastSeq =
-      s.entries.length === 0 ? 0 : s.entries[s.entries.length - 1]!.seq;
+      s.entries.length === 0
+        ? 0
+        : present(
+            s.entries[s.entries.length - 1],
+            's.entries[s.entries.length - 1]'
+          ).seq;
     return {
       liveCheckpoint: structuredClone(s.liveCheckpoint),
       lastSeq,
@@ -95,7 +101,12 @@ export class InMemoryRoomStorage implements RoomStorage {
     const s = this.topics.get(topic);
     if (s === undefined) return null;
     const lastSeq =
-      s.entries.length === 0 ? 0 : s.entries[s.entries.length - 1]!.seq;
+      s.entries.length === 0
+        ? 0
+        : present(
+            s.entries[s.entries.length - 1],
+            's.entries[s.entries.length - 1]'
+          ).seq;
     const dedup: Record<string, CommandDedupOutcome> = {};
     for (const [k, v] of s.dedup) dedup[k] = v;
     return {
@@ -153,7 +164,10 @@ export class InMemoryRoomStorage implements RoomStorage {
   async getLastSeq(topic: string): Promise<number> {
     const s = this.topics.get(topic);
     if (s === undefined || s.entries.length === 0) return 0;
-    return s.entries[s.entries.length - 1]!.seq;
+    return present(
+      s.entries[s.entries.length - 1],
+      's.entries[s.entries.length - 1]'
+    ).seq;
   }
 
   async commitCommand(

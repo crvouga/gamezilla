@@ -1,11 +1,12 @@
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { legalMoves } from '@pkgs/chess-rules-shared-ts/moves';
 import {
   pickUpPuzzlePieceAt,
   readPuzzleBoardFen,
 } from './chess-puzzle-solve-ui';
+import { checkedSquare } from './uci-squares';
 
 const ASSISTANT = 'puzzle-assistant';
 
@@ -15,10 +16,11 @@ export async function readPuzzleAssistant(s: ProductHarness, actor: string) {
   const tag =
     html?.match(/<[^>]+data-testid="puzzle-assistant"[^>]*>/)?.[0] ?? '';
   if (tag === '') return null;
-  const start = html!.indexOf(tag);
+  const start = present(html, 'html').indexOf(tag);
   const words =
-    html!.slice(start).match(/<p[^>]*role="status"[^>]*>(.*?)<\/p>/s)?.[1] ??
-    '';
+    present(html, 'html')
+      .slice(start)
+      .match(/<p[^>]*role="status"[^>]*>(.*?)<\/p>/s)?.[1] ?? '';
   const attr = (name: string) =>
     tag.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? '';
   return {
@@ -55,7 +57,10 @@ export async function readAssistantAudioState(
   actor: string
 ) {
   await actorUi(s, actor);
-  return s.actors.get(actor)!.device.audioState();
+  return present(
+    s.actors.get(actor),
+    's.actors.get(actor)'
+  ).device.audioState();
 }
 
 export async function readAssistantAudioFailures(
@@ -63,7 +68,10 @@ export async function readAssistantAudioFailures(
   actor: string
 ) {
   await actorUi(s, actor);
-  return s.actors.get(actor)!.device.audioFailures();
+  return present(
+    s.actors.get(actor),
+    's.actors.get(actor)'
+  ).device.audioFailures();
 }
 
 export async function readReducedMotionApplied(
@@ -76,15 +84,21 @@ export async function readReducedMotionApplied(
   );
 }
 
+function sourceUri(source: unknown): string | undefined {
+  if (typeof source !== 'object' || source === null || !('uri' in source))
+    return undefined;
+  return typeof source.uri === 'string' ? source.uri : undefined;
+}
+
 export async function readAssistantAudioPlaying(
   s: ProductHarness,
   actor: string
 ): Promise<boolean> {
   return (await readAssistantAudioState(s, actor)).some((player) => {
-    const source = player.source as { uri?: string } | undefined;
+    const uri = sourceUri(player.source);
     return (
-      (source?.uri?.startsWith('blob:') === true ||
-        source?.uri?.includes('/tts/audio/') === true) &&
+      (uri?.startsWith('blob:') === true ||
+        uri?.includes('/tts/audio/') === true) &&
       player.status.playing
     );
   });
@@ -94,7 +108,10 @@ export const failAssistantAudio = scenarioAction({
   name: 'failAssistantAudio',
   act: async (s, actor: string) => {
     await actorUi(s, actor);
-    await s.actors.get(actor)!.device.failAudio();
+    await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).device.failAudio();
   },
 });
 
@@ -102,7 +119,10 @@ export const preferReducedMotion = scenarioAction({
   name: 'preferReducedMotion',
   act: async (s, actor: string) => {
     await actorUi(s, actor);
-    await s.actors.get(actor)!.device.setReducedMotion(true);
+    await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).device.setReducedMotion(true);
   },
 });
 
@@ -113,6 +133,6 @@ export const chooseMovablePuzzlePiece = scenarioAction({
     const move = fen === null ? undefined : legalMoves(fen)[0];
     if (move === undefined)
       throw new Error('No legal move on the puzzle board');
-    await pickUpPuzzlePieceAt(s, actor, move.from as Square);
+    await pickUpPuzzlePieceAt(s, actor, checkedSquare(move.from, move.uci));
   },
 });

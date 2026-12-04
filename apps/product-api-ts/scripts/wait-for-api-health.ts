@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 const DEFAULT_ORIGIN = 'http://localhost:8788';
+const POLL_MS = 250;
 const timeoutMs = Number(process.env['API_HEALTH_WAIT_MS'] ?? '120000');
 const apiPidRaw = (process.env['API_PID'] ?? '').trim();
 const apiPid = apiPidRaw.length > 0 ? Number(apiPidRaw) : NaN;
@@ -38,36 +39,55 @@ function formatApiLog(): string {
       : '';
 }
 
-const fromEnv = process.env['LOCAL_PREVIEW_API_ORIGIN']?.trim();
-const origin =
-  fromEnv !== undefined && fromEnv.length > 0 ? fromEnv : DEFAULT_ORIGIN;
-const healthUrl = `${origin}/api/health`;
-const deadline = wallClock.now() + timeoutMs;
-let lastErr: string | undefined;
+type HealthProbe =
+  | { readonly ready: true }
+  | { readonly ready: false; readonly reason: string };
 
-while (wallClock.now() < deadline) {
+async function probeHealth(healthUrl: string): Promise<HealthProbe> {
+  try {
+    const res = await globalThis.fetch(healthUrl);
+    if (res.ok) return { ready: true };
+    return { ready: false, reason: `HTTP ${String(res.status)}` };
+  } catch (e) {
+    return { ready: false, reason: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+function assertApiStillRunning(): void {
   if (Number.isFinite(apiPid) && apiPid > 0 && !isPidAlive(apiPid)) {
     throw new Error(
       `API /api/health: API process (pid ${String(apiPid)}) exited before becoming healthy.${formatApiLog()}`
     );
   }
-
-  try {
-    const res = await globalThis.fetch(healthUrl);
-    if (res.ok) {
-      process.stdout.write(`[wait-for-api-health] ready ${healthUrl}\n`);
-      process.exit(0);
-    }
-    lastErr = `HTTP ${String(res.status)}`;
-  } catch (e) {
-    lastErr = e instanceof Error ? e.message : String(e);
-  }
-
-  await new Promise<void>((resolve) => {
-    wallTimers.setTimeout(() => resolve(), 250);
-  });
 }
 
-throw new Error(
-  `API /api/health: timed out (${String(timeoutMs)}ms). Last: ${lastErr ?? 'unknown'}${formatApiLog()}`
-);
+async function waitUntilHealthy(healthUrl: string): Promise<void> {
+  const deadline = wallClock.now() + timeoutMs;
+  const maxProbes = Math.ceil(timeoutMs / POLL_MS);
+  let lastReason = 'unknown';
+  for (
+    let probe = 0;
+    probe < maxProbes && wallClock.now() < deadline;
+    probe++
+  ) {
+    assertApiStillRunning();
+    const result = await probeHealth(healthUrl);
+    if (result.ready) return;
+    lastReason = result.reason;
+    await new Promise<void>((resolve) => {
+      wallTimers.setTimeout(() => resolve(), POLL_MS);
+    });
+  }
+  throw new Error(
+    `API /api/health: timed out (${String(timeoutMs)}ms). Last: ${lastReason}${formatApiLog()}`
+  );
+}
+
+const fromEnv = process.env['LOCAL_PREVIEW_API_ORIGIN']?.trim();
+const origin =
+  fromEnv !== undefined && fromEnv.length > 0 ? fromEnv : DEFAULT_ORIGIN;
+const healthUrl = `${origin}/api/health`;
+
+await waitUntilHealthy(healthUrl);
+process.stdout.write(`[wait-for-api-health] ready ${healthUrl}\n`);
+process.exit(0);

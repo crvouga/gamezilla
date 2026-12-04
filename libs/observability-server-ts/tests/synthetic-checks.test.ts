@@ -11,11 +11,79 @@ import {
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { REPO_ROOT } from './specs';
 
+function stringOf(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new Error(`expected a string, got ${typeof value}`);
+  }
+  return value;
+}
+
+function numberOf(value: unknown): number {
+  if (typeof value !== 'number') {
+    throw new Error(`expected a number, got ${typeof value}`);
+  }
+  return value;
+}
+
+function asArray(value: unknown): readonly unknown[] {
+  if (!Array.isArray(value)) throw new Error('expected an array');
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function field(value: unknown, key: string): unknown {
+  if (!isRecord(value) || !(key in value)) {
+    throw new Error(`expected a field named ${key}`);
+  }
+  return value[key];
+}
+
+function nth(value: unknown, index: number): unknown {
+  const items = asArray(value);
+  if (index >= items.length) throw new Error(`no element at ${index}`);
+  return items[index];
+}
+
+function at(value: unknown, ...path: readonly (string | number)[]): unknown {
+  return path.reduce<unknown>(
+    (node, step) =>
+      typeof step === 'number' ? nth(node, step) : field(node, step),
+    value
+  );
+}
+
+function pointSummary(point: unknown): unknown[] {
+  return [
+    asArray(field(point, 'attributes')).map(
+      (attribute) =>
+        `${stringOf(field(attribute, 'key'))}=${stringOf(
+          field(field(attribute, 'value'), 'stringValue')
+        )}`
+    ),
+    stringOf(field(point, 'timeUnixNano')),
+    numberOf(field(point, 'asDouble')),
+  ];
+}
+
+function liveDomainsOf(manifest: unknown): ReadonlySet<string> {
+  const domains =
+    typeof manifest === 'object' &&
+    manifest !== null &&
+    'liveDomains' in manifest
+      ? manifest.liveDomains
+      : undefined;
+  if (domains === undefined || domains === null) return new Set();
+  return new Set(asArray(domains).map(stringOf));
+}
+
 function liveFeatures(): readonly string[] {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
-  ) as { readonly liveDomains?: readonly string[] };
-  const liveDomains = new Set(manifest.liveDomains ?? []);
+  );
+  const liveDomains = liveDomainsOf(manifest);
   const specs = join(REPO_ROOT, 'specs');
   return readdirSync(specs, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -109,7 +177,9 @@ describe("a run's results", () => {
       ])
     ).toThrow('add it to SYNTHETIC_CHECKS');
   });
+});
 
+describe("a run's metrics", () => {
   test('become one gauge point per check, stamped with the environment', () => {
     const request = checkResultsRequest({
       results: [
@@ -119,30 +189,19 @@ describe("a run's results", () => {
       environment: 'prd',
       atMs: 1_790_000_000_123,
       version: 'abc',
-    }) as {
-      resourceMetrics: {
-        scopeMetrics: {
-          metrics: {
-            name: string;
-            gauge: {
-              dataPoints: {
-                attributes: { key: string; value: { stringValue: string } }[];
-                timeUnixNano: string;
-                asDouble: number;
-              }[];
-            };
-          }[];
-        }[];
-      }[];
-    };
-    const metric = request.resourceMetrics[0]?.scopeMetrics[0]?.metrics[0];
-    expect(metric?.name).toBe('synthetic.check.result');
+    });
+    const metric = at(
+      request,
+      'resourceMetrics',
+      0,
+      'scopeMetrics',
+      0,
+      'metrics',
+      0
+    );
+    expect(at(metric, 'name')).toBe('synthetic.check.result');
     expect(
-      metric?.gauge.dataPoints.map((p) => [
-        p.attributes.map((a) => `${a.key}=${a.value.stringValue}`),
-        p.timeUnixNano,
-        p.asDouble,
-      ])
+      asArray(at(metric, 'gauge', 'dataPoints')).map(pointSummary)
     ).toEqual([
       [
         ['app.synthetic.check=auth.sign-in', 'deployment.environment.name=prd'],

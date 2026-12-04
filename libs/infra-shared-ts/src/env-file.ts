@@ -21,6 +21,16 @@ export const envFileSchema = z
           .object({ source_id: id, target_id: id })
           .strict()
           .optional(),
+        adsense: z
+          .object({
+            publisher_id: z
+              .string()
+              .regex(/^ca-pub-\d{16}$/)
+              .optional(),
+            enabled: z.boolean().default(false),
+          })
+          .strict()
+          .optional(),
         admin_account_ids: z.array(id).default([]),
       })
       .strict(),
@@ -143,6 +153,12 @@ export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
     WEB_CLIENT_APEX_ORIGIN: envOrigins(env).apex,
     OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),
     BILLING_PROVIDER: env.billing.provider,
+    ADS_ENABLED: String(env.worker.adsense?.enabled ?? false),
+    ...(env.worker.adsense?.publisher_id === undefined
+      ? {}
+      : {
+          ADSENSE_CLIENT_ID: env.worker.adsense.publisher_id,
+        }),
     FEEDBACK_GITHUB_REPOSITORY: GITHUB_REPOSITORY,
     ADMIN_ACCOUNT_IDS: JSON.stringify(env.worker.admin_account_ids),
   };

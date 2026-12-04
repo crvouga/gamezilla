@@ -31,18 +31,17 @@ function useCreateLabels(): MutationButtonLabels {
   };
 }
 
-export function useContentPackEdit(props: {
+type PackEditProps = {
   documentId: string;
   writer: ReturnType<typeof useContentDraftSave>;
   onSaved: (id: string) => void;
-}) {
+};
+
+function usePackChange(props: PackEditProps) {
   const { t } = useLingui();
-  const game = useContentGame();
   const mutations = useMutationClient();
   const createId = useCreateId();
-  const [last, setLast] = createSignal<PackEdit | null>(null);
-  const [created, setCreated] = createSignal<string | null>(null);
-  const change = createAsync({
+  return createAsync({
     operation: async (_context, edit: PackEdit) => {
       await props.writer.save();
       if (props.writer.dirty())
@@ -62,18 +61,14 @@ export function useContentPackEdit(props: {
       props.onSaved(draftId);
     },
   });
-  const run = (edit: PackEdit): Promise<void> => {
-    setLast(edit);
-    return change.run(edit);
-  };
-  const execute = (edit: PackEdit): void => {
-    void run(edit).catch(() => undefined);
-  };
-  const retry = (): void => {
-    const edit = last();
-    if (edit !== null) execute(edit);
-  };
-  const create = useMutationButton({
+}
+
+function usePackCreate(props: PackEditProps, setCreated: (id: string) => void) {
+  const { t } = useLingui();
+  const game = useContentGame();
+  const mutations = useMutationClient();
+  const createId = useCreateId();
+  return useMutationButton({
     operation: async () => {
       await props.writer.save();
       const definition = game.client.authoring?.initialDefinition();
@@ -109,5 +104,23 @@ export function useContentPackEdit(props: {
     },
     labels: useCreateLabels(),
   });
+}
+
+export function useContentPackEdit(props: PackEditProps) {
+  const [last, setLast] = createSignal<PackEdit | null>(null);
+  const [created, setCreated] = createSignal<string | null>(null);
+  const change = usePackChange(props);
+  const run = (edit: PackEdit): Promise<void> => {
+    setLast(edit);
+    return change.run(edit);
+  };
+  const execute = (edit: PackEdit): void => {
+    void run(edit).catch(() => undefined);
+  };
+  const retry = (): void => {
+    const edit = last();
+    if (edit !== null) execute(edit);
+  };
+  const create = usePackCreate(props, setCreated);
   return { change, run, execute, retry, create, created };
 }

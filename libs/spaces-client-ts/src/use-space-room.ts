@@ -40,19 +40,12 @@ function resolveId(spaceId: string | Accessor<string>): string {
   return typeof spaceId === 'string' ? spaceId : spaceId();
 }
 
-export function useSpaceRoom(
-  spaceId: string | Accessor<string>
-): SpaceRoomUiState {
-  const hostsSpace = useSpaceCan(
-    () => resolveId(spaceId),
-    PERMISSION.spacesSelectGame
-  );
+function useSpaceRoomIdentity(
+  spaceId: string | Accessor<string>,
+  hostsSpace: Accessor<boolean>
+) {
   const deviceId = useMyDeviceId();
   const memberId = useMyId();
-  const configService = useConfigService();
-  const kv = useKv();
-  const sessionToken = useFreshAuthToken();
-  const getFreshToken = useGetFreshAuthToken();
   const createId = useCreateId();
   const rooms = useSpaceOpenRooms();
   const clientId = createMemo(() => {
@@ -87,6 +80,21 @@ export function useSpaceRoom(
       clientId: client,
     };
   });
+  return { clientId, bootstrap };
+}
+
+export function useSpaceRoom(
+  spaceId: string | Accessor<string>
+): SpaceRoomUiState {
+  const hostsSpace = useSpaceCan(
+    () => resolveId(spaceId),
+    PERMISSION.spacesSelectGame
+  );
+  const configService = useConfigService();
+  const kv = useKv();
+  const sessionToken = useFreshAuthToken();
+  const getFreshToken = useGetFreshAuthToken();
+  const { clientId, bootstrap } = useSpaceRoomIdentity(spaceId, hostsSpace);
 
   const { room, transport, roomIsCurrent } = useSpaceRoomConnection({
     bootstrap,

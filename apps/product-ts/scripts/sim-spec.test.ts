@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 import { reconcileAction } from './reconcile-sim';
 import { isProjectSimName, SIM_PROJECT_SLUG } from './sim-project';
@@ -47,7 +48,7 @@ describe('listProjectDevices', () => {
 });
 
 describe('reconcileAction', () => {
-  const iphone = SIM_SPEC[0]!;
+  const iphone = present(SIM_SPEC[0], 'the first project simulator spec');
 
   test('create when missing', () => {
     expect(reconcileAction(iphone, undefined)).toBe('create');

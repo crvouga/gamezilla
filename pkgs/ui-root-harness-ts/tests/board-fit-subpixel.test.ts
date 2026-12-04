@@ -4,7 +4,7 @@ import { createStageRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/roo
 import { createRoot, flush } from 'solid-js';
 
 function box(height: () => number): DOMRect {
-  return { x: 0, y: 0, width: 0, height: height() } as DOMRect;
+  return new DOMRect(0, 0, 0, height());
 }
 
 // regression: board-fit-subpixel-overflow

@@ -7,6 +7,7 @@ import {
 import { reconcileIndexes } from '@pkgs/db-indexes-root-shared-ts/reconcile';
 import type {
   DbPort,
+  ReconcileReport,
   WorkloadManifest,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
@@ -22,27 +23,87 @@ export type RunMigrateIndexReconcileArgs = {
   readonly maxRounds?: number;
 };
 
-export async function runMigrateIndexReconcile(
-  args: RunMigrateIndexReconcileArgs
-): Promise<void> {
+type RoundProgress = {
+  readonly desired: number;
+  readonly completed: number;
+  readonly deferred: number;
+  readonly remaining: number;
+  readonly notes: readonly string[];
+};
+
+const NO_PROGRESS: RoundProgress = {
+  desired: 0,
+  completed: 0,
+  deferred: 0,
+  remaining: 0,
+  notes: [],
+};
+
+function progressOf(report: ReconcileReport): RoundProgress {
+  return {
+    desired: report.plan.desired.length,
+    completed: report.completed.length,
+    deferred: report.deferred.length,
+    remaining: report.remaining.length,
+    notes: report.notes,
+  };
+}
+
+function assertNoFailures(report: ReconcileReport): void {
+  if (report.failed.length === 0) return;
+  const reasons = report.failed
+    .map((f) => `${f.action.name}: ${f.reason}`)
+    .join('; ');
+  throw new Error(
+    `autoidx reconcile failed (${String(report.failed.length)} action(s)): ${reasons}`
+  );
+}
+
+function isSettled(report: ReconcileReport): boolean {
+  return report.remaining.length === 0 && report.deferred.length === 0;
+}
+
+function assertProgressed(report: ReconcileReport): void {
+  if (report.completed.length > 0) return;
+  if (report.deferred.length > 0) {
+    const deferred = report.deferred
+      .map((a) => `${a.kind} ${a.name}`)
+      .join(', ');
+    throw new Error(
+      `autoidx reconcile stuck with deferred actions and no progress: ${deferred}`
+    );
+  }
+  throw new Error(
+    `autoidx reconcile made no progress with remaining=${String(report.remaining.length)}`
+  );
+}
+
+function assertArgs(args: RunMigrateIndexReconcileArgs): void {
   assert.ok(args.manifest !== undefined, 'manifest required');
   assert.ok(args.db !== undefined, 'db required');
   assert.ok(args.clock !== undefined, 'clock required');
+}
+
+function assertUnfinished(maxRounds: number, progress: RoundProgress): never {
+  throw new Error(
+    `autoidx reconcile did not finish after ${String(maxRounds)} rounds ` +
+      `(desired=${String(progress.desired)} remaining=${String(progress.remaining)} ` +
+      `deferred=${String(progress.deferred)})`
+  );
+}
+
+export async function runMigrateIndexReconcile(
+  args: RunMigrateIndexReconcileArgs
+): Promise<void> {
+  assertArgs(args);
   const migrateConfig = resolveConfig(MIGRATE_RECONCILE_CONFIG);
   const deadlineMs = args.deadlineMs ?? migrateConfig.defaultDeadlineMs;
   assert.ok(deadlineMs > 0, 'deadlineMs > 0');
   const maxRounds = args.maxRounds ?? MAX_MIGRATE_RECONCILE_ROUNDS;
   assert.ok(maxRounds >= 1, 'maxRounds >= 1');
 
-  let round = 0;
-  let lastDesired = 0;
-  let lastCompleted = 0;
-  let lastDeferred = 0;
-  let lastRemaining = 0;
-  let lastNotes: readonly string[] = [];
-
-  while (round < maxRounds) {
-    round += 1;
+  let progress = NO_PROGRESS;
+  for (let attempt = 0; attempt < maxRounds; attempt += 1) {
     const report = await reconcileIndexes({
       manifest: args.manifest,
       db: args.db,
@@ -50,51 +111,16 @@ export async function runMigrateIndexReconcile(
       config: MIGRATE_RECONCILE_CONFIG,
       deadlineMs,
     });
-    lastDesired = report.plan.desired.length;
-    lastCompleted = report.completed.length;
-    lastDeferred = report.deferred.length;
-    lastRemaining = report.remaining.length;
-    lastNotes = report.notes;
-
-    if (report.failed.length > 0) {
-      const reasons = report.failed
-        .map((f) => `${f.action.name}: ${f.reason}`)
-        .join('; ');
-      throw new Error(
-        `autoidx reconcile failed (${String(report.failed.length)} action(s)): ${reasons}`
-      );
-    }
-
-    if (report.remaining.length === 0 && report.deferred.length === 0) {
+    progress = progressOf(report);
+    assertNoFailures(report);
+    if (isSettled(report)) {
       args.logger.info('autoidx reconcile complete', {
-        rounds: round,
-        desired: lastDesired,
-        completed: lastCompleted,
-        deferred: lastDeferred,
-        remaining: lastRemaining,
-        notes: lastNotes,
+        rounds: attempt + 1,
+        ...progress,
       });
       return;
     }
-
-    if (report.completed.length === 0) {
-      if (report.deferred.length > 0) {
-        const deferred = report.deferred
-          .map((a) => `${a.kind} ${a.name}`)
-          .join(', ');
-        throw new Error(
-          `autoidx reconcile stuck with deferred actions and no progress: ${deferred}`
-        );
-      }
-      throw new Error(
-        `autoidx reconcile made no progress with remaining=${String(report.remaining.length)}`
-      );
-    }
+    assertProgressed(report);
   }
-
-  throw new Error(
-    `autoidx reconcile did not finish after ${String(maxRounds)} rounds ` +
-      `(desired=${String(lastDesired)} remaining=${String(lastRemaining)} ` +
-      `deferred=${String(lastDeferred)})`
-  );
+  assertUnfinished(maxRounds, progress);
 }

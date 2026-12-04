@@ -53,6 +53,66 @@ function uploadView(facts: UploadFacts): CatalogueSourceUpload | null {
   return null;
 }
 
+function abortOnCutOff(input: {
+  readonly online: () => boolean;
+  readonly uploading: () => boolean;
+  readonly name: string;
+  readonly abort: (reason: Error) => void;
+}): void {
+  createEffect(
+    () => !input.online() && input.uploading(),
+    (cutOff) => {
+      if (cutOff)
+        input.abort(
+          new Error(
+            `The ${input.name} could not finish saving without a connection.`
+          )
+        );
+    }
+  );
+}
+
+type SourceUploadPhases = {
+  readonly setStaging: (staging: boolean) => void;
+  readonly setSending: (sending: boolean) => void;
+  readonly setOutcome: (outcome: SourceUploadOutcome | null) => void;
+};
+
+async function sendSourceFile(
+  input: {
+    readonly connection: ReturnType<typeof useSyncEngine>;
+    readonly engine: ReturnType<typeof useSyncEngineInstance>;
+    readonly mutations: ReturnType<typeof useMutationClient>;
+    readonly source: PuzzleCatalogueSource;
+    readonly file: File;
+    readonly signal: AbortSignal;
+  },
+  phases: SourceUploadPhases
+): Promise<void> {
+  const { connection, engine, mutations, source, file, signal } = input;
+  phases.setStaging(true);
+  const staged = await engine.blobs.put(
+    catalogueSourceStream(file, source, signal),
+    { contentType: CATALOGUE_SOURCE_CONTENT_TYPE }
+  );
+  phases.setSending(true);
+  phases.setStaging(false);
+  const submitted = await mutations.mutate(uploadCatalogueSource, {
+    key: source.key,
+    filename: file.name,
+    file: staged,
+  });
+  if (!submitted.ok)
+    throw new Error(
+      submitted.failures.map((failure) => failure.message).join(' ')
+    );
+  await settledSourceUpload(engine, submitted.mutationId, source.name, {
+    signal,
+    onOutcome: phases.setOutcome,
+  });
+  await connection.refreshQueries();
+}
+
 export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
   const connection = useSyncEngine();
   const engine = useSyncEngineInstance();
@@ -73,17 +133,12 @@ export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
   const uploading = createMemo(() => upload() !== null);
   const blocking = createMemo(() => uploading() && connection.status().online);
   usePendingOperation(blocking, () => controller?.abort());
-  createEffect(
-    () => !connection.status().online && uploading(),
-    (cutOff) => {
-      if (cutOff)
-        controller?.abort(
-          new Error(
-            `The ${source.name} could not finish saving without a connection.`
-          )
-        );
-    }
-  );
+  abortOnCutOff({
+    online: () => connection.status().online,
+    uploading,
+    name: source.name,
+    abort: (reason) => controller?.abort(reason),
+  });
   onCleanup(() => controller?.abort());
   const save = async (): Promise<void> => {
     if (!connection.status().online)
@@ -93,28 +148,11 @@ export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
     if (uploading()) return;
     controller = new AbortController();
     const { signal } = controller;
-    setStaging(true);
     try {
-      const staged = await engine.blobs.put(
-        catalogueSourceStream(selected, source, signal),
-        { contentType: CATALOGUE_SOURCE_CONTENT_TYPE }
+      await sendSourceFile(
+        { connection, engine, mutations, source, file: selected, signal },
+        { setStaging, setSending, setOutcome }
       );
-      setSending(true);
-      setStaging(false);
-      const submitted = await mutations.mutate(uploadCatalogueSource, {
-        key: source.key,
-        filename: selected.name,
-        file: staged,
-      });
-      if (!submitted.ok)
-        throw new Error(
-          submitted.failures.map((failure) => failure.message).join(' ')
-        );
-      await settledSourceUpload(engine, submitted.mutationId, source.name, {
-        signal,
-        onOutcome: setOutcome,
-      });
-      await connection.refreshQueries();
       setFile(null);
     } catch (error) {
       if (signal.aborted) throw savingStopped(signal);

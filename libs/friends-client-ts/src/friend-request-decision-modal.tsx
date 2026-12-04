@@ -19,6 +19,9 @@ import { FriendProfileAvatar } from './friend-profile-avatar';
 import { profileFromFriendRequestNotification } from './friend-request-notification-profile';
 import { useFriendRequestDecision } from './use-friend-request-decision';
 
+type FriendRequestDecision = ReturnType<typeof useFriendRequestDecision>;
+type RequestProfile = ReturnType<typeof profileFromFriendRequestNotification>;
+
 function findAction(
   interaction: Notification,
   id: string
@@ -42,7 +45,7 @@ function AcceptButton(props: {
   interaction: Notification;
   actions: NotificationCardActions;
   onDone: () => void;
-  decision: ReturnType<typeof useFriendRequestDecision>;
+  decision: FriendRequestDecision;
 }): JSX.Element {
   const { t } = useLingui();
   const accept = createMemo(() => findAction(props.interaction, 'accept'));
@@ -90,7 +93,7 @@ function DeclineButton(props: {
   interaction: Notification;
   actions: NotificationCardActions;
   onDone: () => void;
-  decision: ReturnType<typeof useFriendRequestDecision>;
+  decision: FriendRequestDecision;
 }): JSX.Element {
   const { t } = useLingui();
   const decline = createMemo(() => findAction(props.interaction, 'decline'));
@@ -132,6 +135,68 @@ function DeclineButton(props: {
   );
 }
 
+function ViewProfileButton(props: {
+  interaction: Notification;
+  username: string;
+  decision: FriendRequestDecision;
+  onClose: () => void;
+}): JSX.Element {
+  const router = useRouter();
+  const confirmNavigation = useConfirmNavigation();
+  const onViewProfile = () => {
+    if (props.decision.pending()) return;
+    confirmNavigation(() =>
+      untrack(() => {
+        if (props.decision.pending()) return;
+        props.onClose();
+        const deepLink = props.interaction.deepLink;
+        if (deepLink === undefined) return;
+        router.push({
+          pathname: deepLink.path,
+          ...(deepLink.params !== undefined ? { params: deepLink.params } : {}),
+        });
+      })
+    );
+  };
+  return (
+    <Button
+      title={<Trans>View profile</Trans>}
+      intent="neutral"
+      variant="ghost"
+      size="md"
+      disabled={props.decision.pending()}
+      onClick={onViewProfile}
+      {...(props.username.length > 0
+        ? {
+            dataSet: {
+              testid: Handles.notificationsFriendRequestViewProfile(
+                props.username
+              ),
+            },
+          }
+        : {})}
+    />
+  );
+}
+
+function RequestSummary(props: {
+  profile: RequestProfile;
+  title: string;
+}): JSX.Element {
+  return (
+    <ModalBody>
+      <StackVertical align="center" gap="sm">
+        <Show when={props.profile.userId.length > 0}>
+          <FriendProfileAvatar profile={props.profile} size="lg" />
+        </Show>
+        <P variant="bodyBold" align="center">
+          {props.title}
+        </P>
+      </StackVertical>
+    </ModalBody>
+  );
+}
+
 export type FriendRequestDecisionModalProps = {
   readonly visible: boolean;
   readonly interaction: Notification;
@@ -143,8 +208,6 @@ export function FriendRequestDecisionModal(
   props: FriendRequestDecisionModalProps
 ): JSX.Element {
   const decision = useFriendRequestDecision();
-  const router = useRouter();
-  const confirmNavigation = useConfirmNavigation();
   const moderation = useModeration();
   const profile = createMemo(() =>
     profileFromFriendRequestNotification(props.interaction)
@@ -152,28 +215,6 @@ export function FriendRequestDecisionModal(
   const title = createMemo(
     () => displayNotification(moderation(), props.interaction).title
   );
-
-  const onViewProfile = () => {
-    if (decision.pending()) return;
-    confirmNavigation(() =>
-      untrack(() => {
-        if (decision.pending()) return;
-        props.onClose();
-        if (props.interaction.deepLink === undefined) return;
-        router.push({
-          pathname: props.interaction.deepLink.path,
-          ...(props.interaction.deepLink.params !== undefined
-            ? {
-                params: props.interaction.deepLink.params as Record<
-                  string,
-                  string | undefined
-                >,
-              }
-            : {}),
-        });
-      })
-    );
-  };
 
   return (
     <ResponsiveSurface
@@ -186,16 +227,7 @@ export function FriendRequestDecisionModal(
       presentation="modal"
       size="medium"
     >
-      <ModalBody>
-        <StackVertical align="center" gap="sm">
-          <Show when={profile().userId.length > 0}>
-            <FriendProfileAvatar profile={profile()} size="lg" />
-          </Show>
-          <P variant="bodyBold" align="center">
-            {title()}
-          </P>
-        </StackVertical>
-      </ModalBody>
+      <RequestSummary profile={profile()} title={title()} />
       <ModalFooter>
         <AcceptButton
           interaction={props.interaction}
@@ -209,22 +241,11 @@ export function FriendRequestDecisionModal(
           onDone={props.onClose}
           decision={decision}
         />
-        <Button
-          title={<Trans>View profile</Trans>}
-          intent="neutral"
-          variant="ghost"
-          size="md"
-          disabled={decision.pending()}
-          onClick={onViewProfile}
-          {...(profile().username.length > 0
-            ? {
-                dataSet: {
-                  testid: Handles.notificationsFriendRequestViewProfile(
-                    profile().username
-                  ),
-                },
-              }
-            : {})}
+        <ViewProfileButton
+          interaction={props.interaction}
+          username={profile().username}
+          decision={decision}
+          onClose={props.onClose}
         />
       </ModalFooter>
     </ResponsiveSurface>

@@ -112,10 +112,12 @@ describe('the catalogue loader places', () => {
           stage: at,
           place: opened,
         });
-        let steps = 0;
-        while (shown !== null && steps <= PLACES.screens[at].length) {
+        for (
+          let steps = 0;
+          shown !== null && steps <= PLACES.screens[at].length;
+          steps++
+        ) {
           shown = placeBehind(PLACES, at, shown);
-          steps += 1;
         }
         expect(shown).toBeNull();
       })

@@ -8,6 +8,7 @@ import type { WorkloadStep } from './offline-workload';
 import { performWorkloadStep, WORKLOAD_NOTES } from './offline-workload';
 import { addClient, online } from './regression-actions';
 import { netSet, restart } from './regression-random-faults-actions';
+import { requiredValue } from './required-value';
 import type { SyncHarness } from './scenario-system';
 
 export const MODEL_DEVICES = [
@@ -31,7 +32,10 @@ export type ConvergenceReal = {
 export type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
 
 export function deviceOf(model: ConvergenceModel, device: number): string {
-  return model.devices[device % model.devices.length]!;
+  return requiredValue(
+    model.devices[device % model.devices.length],
+    'model device'
+  );
 }
 
 async function write(
@@ -196,7 +200,8 @@ export function normalizeNotes(
 ): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const id of Object.keys(notes).sort()) {
-    out[id] = [...(notes[id]!.match(PIECE) ?? [])].sort();
+    const note = requiredValue(notes[id], `notes for ${id}`);
+    out[id] = [...(note.match(PIECE) ?? [])].sort();
   }
   return out;
 }
@@ -205,7 +210,9 @@ export function divergentNodes(
   actual: FaultSweepOutcome,
   reference: FaultSweepOutcome
 ): string[] {
-  const expected = JSON.stringify(normalizeNotes(reference.notes['server']!));
+  const expected = JSON.stringify(
+    normalizeNotes(requiredValue(reference.notes['server'], 'server notes'))
+  );
   return Object.entries(actual.notes)
     .filter(([, notes]) => JSON.stringify(normalizeNotes(notes)) !== expected)
     .map(([node]) => node)

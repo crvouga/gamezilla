@@ -32,7 +32,7 @@ export function useProductHarnessSnapshots(
     void load(current);
   });
 
-  const run = async <T>(op: () => Promise<T>): Promise<T> => {
+  const run: SnapshotRunner = async (op) => {
     setBusy(true);
     setError(null);
     try {
@@ -63,6 +63,20 @@ export function useProductHarnessSnapshots(
       return error();
     },
     refresh,
+    ...snapshotCommands({ session, snaps, run, dropLocal }),
+  };
+}
+
+type SnapshotRunner = <T>(op: () => Promise<T>) => Promise<T>;
+
+function snapshotCommands(args: {
+  readonly session: () => ProductHarnessSession;
+  readonly snaps: () => readonly ProductHarnessSnapshotInfo[];
+  readonly run: SnapshotRunner;
+  readonly dropLocal: (ids: readonly string[]) => void;
+}) {
+  const { session, snaps, run, dropLocal } = args;
+  return {
     onSave: () => run(() => session().saveSnapshot()),
     onLoad: (id: string) => run(() => session().loadSnapshot(id)),
     onDelete: (id: string) =>

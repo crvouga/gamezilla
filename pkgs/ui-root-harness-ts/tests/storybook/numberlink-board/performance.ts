@@ -9,6 +9,10 @@ type Measurements = {
   active: boolean;
 };
 
+declare global {
+  var numberlinkMeasurements: Measurements | undefined;
+}
+
 export async function startMeasurements(page: Page, cpuRate: number) {
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
@@ -20,14 +24,18 @@ export async function startMeasurements(page: Page, cpuRate: number) {
       active: true,
     };
     Object.assign(window, { numberlinkMeasurements: values });
-    let previous: number | undefined;
-    const frame = (time: number) => {
-      if (!values.active) return;
-      if (previous !== undefined) values.frameGapsMs.push(time - previous);
-      previous = time;
-      requestAnimationFrame(frame);
+    const nextFrame = () =>
+      new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    const sampleFrames = async () => {
+      let previous: number | undefined;
+      for (let frameIndex = 0; frameIndex < 1_000_000; frameIndex++) {
+        const time = await nextFrame();
+        if (!values.active) break;
+        if (previous !== undefined) values.frameGapsMs.push(time - previous);
+        previous = time;
+      }
     };
-    requestAnimationFrame(frame);
+    void sampleFrames();
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries())
         values.longTasksMs.push(entry.duration);
@@ -51,12 +59,11 @@ export async function reportMeasurements(
   cpuRate: number
 ) {
   const values = await page.evaluate(() => {
-    const measured = window as unknown as {
-      numberlinkMeasurements: Measurements;
-    };
-    measured.numberlinkMeasurements.active = false;
+    const measured = window.numberlinkMeasurements;
+    if (!measured) throw new Error('Missing numberlink measurements');
+    measured.active = false;
     return {
-      ...measured.numberlinkMeasurements,
+      ...measured,
       userAgent: navigator.userAgent,
       hardwareConcurrency: navigator.hardwareConcurrency,
     };

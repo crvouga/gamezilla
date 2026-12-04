@@ -1,26 +1,20 @@
 import { expect, test } from 'bun:test';
-import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
-import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { createOfflineClientEnv } from '@libs/app-root-client-ts/offline-client-env';
 import { createOfflineNetworkController } from '@libs/app-root-client-ts/offline-network-controller';
 import { createAppSyncLifecycle } from '@libs/app-root-shared-ts/app-sync-lifecycle';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import type { AppLifecycleEvent } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
-
-function networkEnv(): ClientEnv {
-  return {
-    ...createInMemoryClientPorts(),
-    ...createHarnessClock(),
-    kv: new KvImplInMemory(),
-  } as unknown as ClientEnv;
-}
+import { clientEnvDouble } from './client-env-double';
+import { silentOfflineLogger } from './offline-test-logger';
 
 // regression: work-offline-online-only-action-refused-locally
 test('choosing Work offline takes the sync engine offline at once, and Work online brings it back', async () => {
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await offline.ready();
-  const { env } = createOfflineClientEnv(networkEnv(), offline);
+  const { env } = createOfflineClientEnv(clientEnvDouble(), offline);
   const lifecycle = createAppSyncLifecycle(env.network);
   const events: AppLifecycleEvent[] = [];
   lifecycle.subscribe((event) => events.push(event));

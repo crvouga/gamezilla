@@ -143,7 +143,7 @@ function registerLayerTests(input: {
         id: 'bound',
         layer: 'implementation',
         status: 'fail',
-        detail: (cause as Error).message,
+        detail: cause instanceof Error ? cause.message : String(cause),
       });
     });
     return;

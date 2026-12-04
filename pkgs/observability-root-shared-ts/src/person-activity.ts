@@ -94,8 +94,9 @@ async function load(
 ): Promise<number> {
   const pending = [...candidates.values()];
   let foreign = 0;
-  for (let offset = 0; offset < pending.length; offset += LOAD_BATCH) {
-    const batch = pending.slice(offset, offset + LOAD_BATCH);
+  const batchCount = Math.ceil(pending.length / LOAD_BATCH);
+  for (let index = 0; index < batchCount; index++) {
+    const batch = pending.slice(index * LOAD_BATCH, (index + 1) * LOAD_BATCH);
     const traces = await Promise.all(
       batch.map((item) => store.getTrace(item.ref.traceId))
     );

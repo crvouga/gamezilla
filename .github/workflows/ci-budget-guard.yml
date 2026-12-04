@@ -38,7 +38,10 @@ jobs:
             libs/tools-harness-ts/scripts/ci-budgets.ts
             libs/tools-harness-ts/scripts/ci-budget-guard.ts
             libs/tools-harness-ts/scripts/ci-budget-guard-cli.ts
+            libs/tools-harness-ts/scripts/checked-shape.ts
             libs/tools-harness-ts/scripts/deployment-capacity.ts
+            libs/tools-harness-ts/scripts/json-checks.ts
+            libs/tools-harness-ts/scripts/json-fields.ts
             libs/tools-harness-ts/scripts/workflow-budget-policy.ts
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         env:

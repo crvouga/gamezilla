@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SyntheticPopulationController } from '@libs/synthetic-population-server-ts/synthetic-population-controller';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
@@ -55,9 +56,9 @@ test('a notification failure after commit cannot masquerade as a rolled-back cla
     },
   });
   try {
-    await expect(controller.claim(f.workers[0]!)).rejects.toThrow(
-      'notification failed'
-    );
+    await expect(
+      controller.claim(present(f.workers[0], 'f.workers[0]'))
+    ).rejects.toThrow('notification failed');
     expect(await f.repo.users()).toHaveLength(1);
   } finally {
     await f.db.disconnect();

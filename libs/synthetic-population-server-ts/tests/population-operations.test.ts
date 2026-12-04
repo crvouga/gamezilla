@@ -40,6 +40,36 @@ function administered<T>(body: (fixture: Fixture) => Promise<T>): Promise<T> {
   return administeredWith(1, body);
 }
 
+function eventNamed(
+  name: string
+): (event: { readonly event: string }) => boolean {
+  return (event) => event.event === name;
+}
+
+function pausedFlag(user: { readonly paused: boolean }): boolean {
+  return user.paused;
+}
+
+function phaseOf(outcome: { readonly phase: string }): string {
+  return outcome.phase;
+}
+
+function commandName(command: { readonly command: string }): string {
+  return command.command;
+}
+
+function stepKey(step: { readonly step_key: string }): string {
+  return step.step_key;
+}
+
+function otherSyntheticPopulationGrants(
+  permission: AppPermission
+): AppPermission[] {
+  return Object.values(PERMISSION).filter(
+    (key) => key !== permission && key.startsWith('synthetic-population:')
+  );
+}
+
 type Attempt = (
   engine: PopulationEngine,
   args: unknown
@@ -95,13 +125,9 @@ describe('administrative operations are refused before they run', () => {
         expect(result.outcome).toBeNull();
       }
       expect((await f.repo.config()).desired).toBe(config.desired);
-      expect((await f.repo.users()).map((user) => user.paused)).toEqual([
-        false,
-      ]);
+      expect((await f.repo.users()).map(pausedFlag)).toEqual([false]);
       expect(
-        (await f.repo.events(null)).filter(
-          (event) => event.event === 'AdministrativeCommand'
-        )
+        (await f.repo.events(null)).filter(eventNamed('AdministrativeCommand'))
       ).toEqual([]);
     }));
 
@@ -116,9 +142,7 @@ describe('administrative operations are refused before they run', () => {
           command:
             name === commandAllSyntheticUsers.name ? 'pause-all' : 'pause',
         };
-        const others = Object.values(PERMISSION).filter(
-          (key) => key !== permission && key.startsWith('synthetic-population:')
-        );
+        const others = otherSyntheticPopulationGrants(permission);
         await grantAdministration(f, [ADMIN.accountId], others);
         const refused = await attempt(populationEngine(f, ADMIN), args);
         expect(refused.refused).not.toBeNull();
@@ -177,10 +201,7 @@ describe('configuring the population', () => {
         await engine.outcomeOf(configureSyntheticPopulation, first.mutationId),
         await engine.outcomeOf(configureSyntheticPopulation, second.mutationId),
       ];
-      expect(outcomes.map((outcome) => outcome.phase).sort()).toEqual([
-        'rejected',
-        'succeeded',
-      ]);
+      expect(outcomes.map(phaseOf).sort()).toEqual(['rejected', 'succeeded']);
       expect((await f.repo.config()).revision).toBe(config.revision + 1);
     }));
 });
@@ -239,7 +260,7 @@ describe('commanding one Synthetic User', () => {
       expect((await f.sessions.renew(second.lease))?.paused).toBe(false);
       expect(
         (await f.repo.events(first.lease.userId)).filter(
-          (event) => event.event === 'AdministrativeCommand'
+          eventNamed('AdministrativeCommand')
         )
       ).toHaveLength(1);
       expect(f.notifications()).toBeGreaterThanOrEqual(0);
@@ -254,9 +275,7 @@ describe('commanding one Synthetic User', () => {
         command: 'restart',
       });
       const renewal = await f.sessions.renew(assignment.lease);
-      expect(renewal?.commands.map((command) => command.command)).toEqual([
-        'restart',
-      ]);
+      expect(renewal?.commands.map(commandName)).toEqual(['restart']);
     }));
 
   test('inspecting asks the Worker for a capture', () =>
@@ -310,7 +329,7 @@ describe('commanding one Synthetic User that is missing or already acted on', ()
       ).toMatchObject({ phase: 'succeeded' });
       expect(
         (await f.repo.events(assignment.lease.userId)).filter(
-          (event) => event.event === 'AdministrativeCommand'
+          eventNamed('AdministrativeCommand')
         )
       ).toHaveLength(1);
     }));
@@ -349,10 +368,7 @@ describe('commanding every Synthetic User', () => {
       for (const lease of [first.lease, second.lease])
         expect((await f.sessions.renew(lease))?.paused).toBe(true);
       await engine.run(commandAllSyntheticUsers, { command: 'resume-all' });
-      expect((await f.repo.users()).map((user) => user.paused)).toEqual([
-        false,
-        false,
-      ]);
+      expect((await f.repo.users()).map(pausedFlag)).toEqual([false, false]);
     }));
 
   test('a large population is reached in bounded batches', () =>
@@ -373,7 +389,7 @@ describe('commanding every Synthetic User', () => {
           step_key: string;
         }>`SELECT step_key FROM sync_engine_operation_steps ORDER BY step_key`
       );
-      expect(steps.map((step) => step.step_key)).toEqual([
+      expect(steps.map(stepKey)).toEqual([
         'batch:0',
         'batch:1',
         'batch:2',
@@ -408,9 +424,7 @@ describe('commanding every Synthetic User across interruptions', () => {
         result: { usersReached: POPULATION_BULK_BATCH_SIZE + 10 },
       });
       expect(
-        (await f.repo.events(null)).filter(
-          (event) => event.event === 'AdministrativeCommand'
-        )
+        (await f.repo.events(null)).filter(eventNamed('AdministrativeCommand'))
       ).toHaveLength(1);
     }));
 });

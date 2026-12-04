@@ -3,8 +3,8 @@ import type { GameSide, TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import { GameSessionAvailableAttr } from './game-session-availability';
 import { soloGameSession } from './game-session-local';
-import { GameSessionsAttr } from './game-session-state';
-import type { SimulationSessionView } from './simulation-session-runtime';
+import { type GameSession, GameSessionsAttr } from './game-session-state';
+import type { SimulationSessionView } from './simulation-session-view';
 
 export function projectRoomSimulation(
   state: RoomState,
@@ -22,6 +22,29 @@ export function projectRoomSimulation(
   };
 }
 
+function controllersOf(
+  current: GameSession,
+  local: boolean
+): Map<GameSide, string> {
+  const controllers = new Map<GameSide, string>();
+  for (const side of current.sides) {
+    if (current[side].kind === 'person')
+      controllers.set(side, current[side].person);
+    if (current[side].kind === 'local' && local)
+      controllers.set(side, current.creator);
+  }
+  return controllers;
+}
+
+function botsOf(current: GameSession): SimulationSessionView['bots'][number][] {
+  const bots: SimulationSessionView['bots'][number][] = [];
+  for (const side of current.sides) {
+    if (current[side].kind === 'bot')
+      bots.push({ side, difficulty: current.difficulty[side] });
+  }
+  return bots;
+}
+
 export function selectRoomSimulation(
   state: RoomState,
   rules: TurnGames,
@@ -37,24 +60,14 @@ export function selectRoomSimulation(
     (local && current.creator !== owner)
   )
     return null;
-  const controllers = new Map<GameSide, string>();
-  const bots: SimulationSessionView['bots'][number][] = [];
-  for (const side of current.sides) {
-    if (current[side].kind === 'person')
-      controllers.set(side, current[side].person);
-    if (current[side].kind === 'local' && local)
-      controllers.set(side, current.creator);
-    if (current[side].kind === 'bot')
-      bots.push({ side, difficulty: current.difficulty[side] });
-  }
   return {
     id: current.id,
     active: current.status === 'active',
     available: local || GameSessionAvailableAttr.from(state),
     position: current.fen,
     simulation,
-    controllers,
-    bots,
+    controllers: controllersOf(current, local),
+    bots: botsOf(current),
     execution: current.execution,
   };
 }

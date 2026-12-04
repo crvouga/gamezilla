@@ -1,16 +1,15 @@
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import { z } from 'zod';
 
-type FriendshipRow = {
-  readonly id: string;
-  readonly user_low: string;
-  readonly user_high: string;
-  readonly created_at: string;
-  readonly source_request_id: string | null;
-  readonly deleted_at: string | null;
-};
+const friendshipEndpointsSchema = z.object({
+  user_low: z.string(),
+  user_high: z.string(),
+});
 
-function peerId(actor: string, row: FriendshipRow): string {
+type FriendshipEndpoints = z.infer<typeof friendshipEndpointsSchema>;
+
+function peerId(actor: string, row: FriendshipEndpoints): string {
   return row.user_low === actor ? row.user_high : row.user_low;
 }
 
@@ -20,14 +19,15 @@ export const friendships = defineQuery({
   name: 'friendships',
   async run(ctx) {
     const actor = ctx.env.actorId;
-    const rows = (await ctx.db.query(sql<FriendshipRow>`
+    const rows = await ctx.db.query(sql`
       SELECT id, user_low, user_high, created_at, source_request_id, deleted_at
       FROM friends_friendships
       WHERE user_low = ${actor} OR user_high = ${actor}
-`)) as FriendshipRow[];
+`);
+    const endpoints = z.array(friendshipEndpointsSchema).parse(rows);
     const peerIds = [
       ...new Set(
-        rows
+        endpoints
           .map((row) => peerId(actor, row))
           .filter((id) => id.length > 0 && id !== actor)
       ),

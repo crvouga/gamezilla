@@ -14,6 +14,25 @@ export type SpaceScreen =
   | 'droppedOut'
   | 'elsewhere';
 
+async function isDroppedOut(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
+  if (
+    (await visible(s, actorId, [Handles.spaceHostOffline])) ||
+    (await visible(s, actorId, [Handles.spacesNeedConnection]))
+  )
+    return true;
+  const connectionMissing = await visible(s, actorId, [
+    Handles.statusConnectionMissing,
+  ]);
+  return (
+    connectionMissing &&
+    (await visible(s, actorId, [Handles.spaceClose])) &&
+    !(await endOffered(s, actorId))
+  );
+}
+
 export async function spaceScreenOf(
   s: ProductHarness,
   actorId: string
@@ -21,20 +40,7 @@ export async function spaceScreenOf(
   await bringToFront(s, actorId);
   if (await visible(s, actorId, [Handles.spaceEnded])) return 'ended';
   if (await visible(s, actorId, [Handles.spaceJoinPrompt])) return 'left';
-  if (
-    (await visible(s, actorId, [Handles.spaceHostOffline])) ||
-    (await visible(s, actorId, [Handles.spacesNeedConnection]))
-  )
-    return 'droppedOut';
-  const connectionMissing = await visible(s, actorId, [
-    Handles.statusConnectionMissing,
-  ]);
-  if (
-    connectionMissing &&
-    (await visible(s, actorId, [Handles.spaceClose])) &&
-    !(await endOffered(s, actorId))
-  )
-    return 'droppedOut';
+  if (await isDroppedOut(s, actorId)) return 'droppedOut';
   if (await visible(s, actorId, [Handles.spaceMembersClose]))
     return 'viewingPresence';
   if (await visible(s, actorId, [Handles.spaceClose])) return 'space';

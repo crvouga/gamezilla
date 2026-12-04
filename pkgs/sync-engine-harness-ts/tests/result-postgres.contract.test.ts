@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 import {
   insertNotes,
   openPostgresWorld,
@@ -22,6 +23,13 @@ const ROWS = [
     deletedAt: '2026-03-05T13:00:00.000Z',
   },
 ] as const;
+
+const leaderboardSchema = z.object({
+  entries: z.array(
+    z.object({ rank: z.number(), id: z.string(), score: z.number() })
+  ),
+  total: z.number(),
+});
 
 async function postgres() {
   const db = await openPostgresWorld();
@@ -63,9 +71,9 @@ describe('result queries on a Postgres dialect', () => {
         total: 3,
         me: { rank: 1, id: 'alice', score: 2 },
       });
-      const wide = resultValue(await ask('authorLeaderboard', { top: 3 })) as {
-        entries: { rank: number; id: string; score: number }[];
-      };
+      const wide = leaderboardSchema.parse(
+        resultValue(await ask('authorLeaderboard', { top: 3 }))
+      );
       expect(wide.entries).toEqual([
         { rank: 1, id: 'alice', score: 2 },
         { rank: 1, id: 'bob', score: 2 },
@@ -75,7 +83,9 @@ describe('result queries on a Postgres dialect', () => {
       await db.disconnect();
     }
   });
+});
 
+describe('result queries on a Postgres dialect', () => {
   test('a correction or soft delete moves a player down and a newcomer can displace another', async () => {
     const { db, ask } = await postgres();
     try {
@@ -84,10 +94,9 @@ describe('result queries on a Postgres dialect', () => {
         { id: 'n8', owner: 'dave', createdAt: '2026-03-05T15:00:00.000Z' },
         { id: 'n9', owner: 'dave', createdAt: '2026-03-05T16:00:00.000Z' },
       ]);
-      const top2 = resultValue(await ask('authorLeaderboard', { top: 2 })) as {
-        entries: { id: string }[];
-        total: number;
-      };
+      const top2 = leaderboardSchema.parse(
+        resultValue(await ask('authorLeaderboard', { top: 2 }))
+      );
       expect(top2.entries.map((entry) => entry.id)).toEqual(['dave', 'alice']);
       expect(top2.total).toBe(4);
     } finally {
@@ -119,7 +128,9 @@ describe('result queries on a Postgres dialect', () => {
       await db.disconnect();
     }
   });
+});
 
+describe('result queries on a Postgres dialect', () => {
   test('every example result agrees with the SQLite dialect', async () => {
     const { db: pg, ask: askPg } = await postgres();
     const sqlite = await openSqliteWorld();

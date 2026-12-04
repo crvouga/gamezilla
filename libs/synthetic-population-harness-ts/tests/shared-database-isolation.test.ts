@@ -7,6 +7,7 @@ import { SyntheticPopulationController } from '@libs/synthetic-population-server
 import { SyntheticPopulationRepository } from '@libs/synthetic-population-server-ts/synthetic-population-repository';
 import { DEFAULT_SYNTHETIC_POPULATION_CONFIG } from '@libs/synthetic-population-shared-ts/config';
 import { SYNTHETIC_POPULATION_TABLES } from '@libs/synthetic-population-shared-ts/tables';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -106,7 +107,7 @@ test('scenarios side by side on one database mint no common population row', asy
     }>`SELECT id FROM population_events WHERE event LIKE ${'Fixture%'}`
   );
   expect(new Set(events.map((event) => event.id)).size).toBe(4);
-  const workers = await worlds[0]!.repo.workers();
+  const workers = await present(worlds[0], 'worlds[0]').repo.workers();
   expect(new Set(workers.map((worker) => worker.id)).size).toBe(2);
 });
 
@@ -129,7 +130,7 @@ test('a scenario after another on one database starts from a fresh Synthetic Pop
   const assignment = await leaseCedar(second);
   expect(assignment).not.toBeNull();
   expect((await second.repo.users()).map((user) => user.id)).toEqual([
-    assignment!.lease.userId,
+    present(assignment, 'assignment').lease.userId,
   ]);
 });
 

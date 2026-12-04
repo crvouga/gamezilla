@@ -76,7 +76,9 @@ describe('guarding a pull request', () => {
     expect(problems).toContain(AUTHORIZATION_LABEL);
     expect(problems).toContain('exceeds the mandated 300s');
   });
+});
 
+describe('guarding a pull request: label and ruleset edits', () => {
   test('editing the enforcement code needs the label', () => {
     const problems = check({
       changedFiles: ['libs/tools-harness-ts/scripts/ci-watchdog.ts'],
@@ -117,15 +119,16 @@ describe('guarding a pull request', () => {
       stageOf(d, 'reporting').workflows = stageOf(
         d,
         'reporting'
-      ).workflows.filter(
-        (binding: { file: string }) => binding.file !== 'ci-watchdog.yml'
-      );
+      ).workflows.filter(isNotWatchdog);
     });
     const problems = check({ head, changedFiles: [BUDGET_FILE] });
     expect(problems).toContain('reporting no longer covers ci-watchdog.yml');
     expect(problems).toContain('ci-watchdog.yml: belongs to no CI stage');
   });
 });
+
+const isNotWatchdog = (binding: { file: string }): boolean =>
+  binding.file !== 'ci-watchdog.yml';
 
 function signed(
   committedAt: string,
@@ -141,14 +144,14 @@ function signed(
   };
 }
 
-describe('who may authorize', () => {
-  const admins = new Set(['owner']);
-  const label = (event: string, actor: string, at: string): LabelEvent => ({
-    event,
-    actor,
-    at,
-  });
+const admins = new Set(['owner']);
+const label = (event: string, actor: string, at: string): LabelEvent => ({
+  event,
+  actor,
+  at,
+});
 
+describe('who may authorize', () => {
   test('an administrator labeling after the head commit authorizes', () => {
     expect(
       authorizedByAdmin({
@@ -191,7 +194,9 @@ describe('who may authorize', () => {
       })
     ).toBe(false);
   });
+});
 
+describe('who may authorize: lapses and revocation', () => {
   test.each([
     ['an unsigned head commit', { verified: false, reason: 'unsigned' }],
     [

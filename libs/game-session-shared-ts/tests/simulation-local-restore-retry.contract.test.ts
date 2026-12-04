@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
@@ -19,7 +20,10 @@ test('reopening after a failed local restore retries storage and starts no orpha
   const rig = await liveSessionRoom('players');
   const storage = new UnreadableLiveStorage();
   const room = await rig.connect('alice', storage);
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   const queued = await storage.loadQueued();
   let sequence = 0;
   const errors: unknown[] = [];

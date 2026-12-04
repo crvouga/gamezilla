@@ -29,6 +29,13 @@ const COLUMNS: readonly TableColumn<Game>[] = [
   },
 ];
 
+function withSortValue(column: TableColumn<Game>) {
+  return {
+    ...column,
+    sortValue: (g: Game) => (column.key === 'moves' ? g.moves : g.opponent),
+  };
+}
+
 describe('Table', () => {
   test('wide: a captioned table with column headers and one row per record', () => {
     renderUi(() => (
@@ -81,7 +88,9 @@ describe('Table', () => {
     await user.keyboard(' ');
     expect(onRowPress.mock.calls.map(([id]) => id)).toEqual(['g1', 'g2', 'g2']);
   });
+});
 
+describe('Table compact list', () => {
   test('compact: each row is a list item of label / value pairs', async () => {
     const user = userEvent.setup();
     const onRowPress = mock((_id: string) => undefined);
@@ -113,16 +122,14 @@ describe('Table', () => {
     await user.keyboard('{Enter}');
     expect(onRowPress).toHaveBeenCalledWith('g2');
   });
+});
 
+describe('Table sorting', () => {
   test('wide: a sortable header orders the rows and flips on a second press', async () => {
     const user = userEvent.setup();
     renderUi(() => (
       <Table
-        columns={COLUMNS.map((column) => ({
-          ...column,
-          sortValue: (g: Game) =>
-            column.key === 'moves' ? g.moves : g.opponent,
-        }))}
+        columns={COLUMNS.map(withSortValue)}
         rows={[...GAMES, { id: 'g3', opponent: 'Linus', moves: 40 }]}
         rowKey={(g) => g.id}
         defaultSort={{ key: 'moves', direction: 'descending' }}
@@ -145,7 +152,9 @@ describe('Table', () => {
     expect(moves).toHaveAttribute('aria-sort', 'none');
     expect(names()).toEqual(['Ada', 'Grace', 'Linus']);
   });
+});
 
+describe('Table compact cards', () => {
   test('compact: the primary column heads each card and sort is offered as chips', async () => {
     const user = userEvent.setup();
     renderUi(
@@ -185,7 +194,9 @@ describe('Table', () => {
       'games-g1',
     ]);
   });
+});
 
+describe('Table rows and targets', () => {
   test('pressable rows say so on the row, for both layouts', () => {
     renderUi(() => (
       <Table

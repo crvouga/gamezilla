@@ -26,13 +26,15 @@ function createFakeKv(): FakeKv {
     resolveGet = resolve;
   });
   const puts: KvRecord[] = [];
-  const kv = {
+  const kv: Kv = {
     get: () => pending,
-    put: (_key: unknown, record: KvRecord) => {
+    put: (_key, record) => {
       puts.push(record);
       return Promise.resolve();
     },
-  } as unknown as Kv;
+    zap: () => Promise.resolve(),
+    tx: (fn) => fn(kv),
+  };
   return Object.assign(kv, {
     puts,
     resolveGet: (r: KvRecord | null) => resolveGet(r),
@@ -61,16 +63,18 @@ function withClock(children: () => JSX.Element): JSX.Element {
   );
 }
 
+function renderInClock(view: () => JSX.Element): void {
+  render(() => withClock(view));
+}
+
+function renderWithKv(kv: Kv, view: () => JSX.Element): void {
+  renderInClock(() => <KvProvider value={kv}>{view()}</KvProvider>);
+}
+
 describe('createKvState', () => {
   test('hydrates from kv and persists writes', async () => {
     const kv = createFakeKv();
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     const button = screen.getByRole('button');
     expect(button).toHaveTextContent('off');
 
@@ -84,13 +88,7 @@ describe('createKvState', () => {
 
   test('a late hydrate cannot clobber a local write', async () => {
     const kv = createFakeKv();
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     const button = screen.getByRole('button');
     button.click();
     expect(button).toHaveTextContent('on');
@@ -99,7 +97,9 @@ describe('createKvState', () => {
     await Promise.resolve();
     expect(button).toHaveTextContent('on');
   });
+});
 
+describe('createKvState', () => {
   test('onHydrated fires after the persisted read settles', async () => {
     const kv = createFakeKv();
     let hydrated = 0;
@@ -114,13 +114,7 @@ describe('createKvState', () => {
       });
       return <span>{flag() ? 'on' : 'off'}</span>;
     }
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     expect(hydrated).toBe(0);
     kv.resolveGet(CODEC.encode(true));
     await waitFor(() => expect(hydrated).toBe(1));
@@ -140,17 +134,19 @@ describe('createKvState', () => {
       });
       return null;
     }
-    render(() => withClock(() => <Flag />));
+    renderInClock(() => <Flag />);
     await waitFor(() => expect(hydrated).toBe(1));
   });
+});
 
+describe('createKvState', () => {
   test('falls back to in-memory state without a provider', () => {
     let ambient: Kv | undefined;
     function Probe(): JSX.Element {
       ambient = useKvOptional();
       return <Flag />;
     }
-    render(() => withClock(() => <Probe />));
+    renderInClock(() => <Probe />);
     expect(ambient).toBeUndefined();
     const button = screen.getByRole('button');
     button.click();

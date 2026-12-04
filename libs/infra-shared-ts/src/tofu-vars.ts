@@ -6,10 +6,12 @@ import {
 
 type Json = Record<string, unknown>;
 
+function isJson(value: unknown): value is Json {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function object(value: unknown): Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Json)
-    : {};
+  return isJson(value) ? value : {};
 }
 
 const EXTERNAL_KEYS: Readonly<Record<string, readonly string[]>> = {

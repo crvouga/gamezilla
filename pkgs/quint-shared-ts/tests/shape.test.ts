@@ -54,7 +54,7 @@ function codes(source: string, fileName = 'tally-shape.qnt'): ModelShapeCode[] {
   return modelShapeIssues(source, fileName).map((found) => found.code);
 }
 
-describe('modelShapeIssues', () => {
+describe('modelShapeIssues: local profile', () => {
   test('local surfaces retain structural guards without inventing connectivity', () => {
     // regression: chessboard-local-model-profile
     const source = `// @model-profile: local
@@ -74,7 +74,9 @@ module local_board {
       )
     ).toContain('trivial-invariant');
   });
+});
 
+describe('modelShapeIssues: maintenance profile', () => {
   test('maintenance profiles retain structural checks without app connectivity', () => {
     const source = `// @model-profile: maintenance
 module maintenance {
@@ -130,7 +132,9 @@ module maintenance {
       codes('// @model-profile: maintenance\n' + source, 'maintenance.qnt')
     ).toContain('model-profile');
   });
+});
 
+describe('modelShapeIssues: connectivity', () => {
   test('a model that loses and regains one device at a time passes', () => {
     expect(modelShapeIssues(SOUND, 'tally-shape.qnt')).toEqual([]);
   });
@@ -167,7 +171,9 @@ module maintenance {
       .replaceAll('_connectionReturns', '_resume');
     expect(codes(source)).toContain('no-connectivity');
   });
+});
 
+describe('modelShapeIssues: structure and output', () => {
   test('refuses an invariant that cannot fail, and a variable init never sets', () => {
     const source = SOUND.replace(
       'val invOfflineKeepsTally = PEOPLE.forall(p =>\n    _offline.contains(p) implies tally == _tallyAtCutOff\n  )',

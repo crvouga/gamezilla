@@ -11,10 +11,17 @@ function pressOn(square: Square, key: string, cursor: Square) {
   document.body.append(host);
   const pressed: Square[] = [];
   const moved: Square[] = [];
-  const session = {
-    down: (at: Square) => pressed.push(at),
-    up: (at: Square) => pressed.push(at),
-  } as unknown as PointerSession;
+  const session: PointerSession = {
+    state: () => ({ kind: 'idle' }),
+    down: (at) => {
+      if (at !== null) pressed.push(at);
+    },
+    move: () => false,
+    up: (at) => {
+      if (at !== null) pressed.push(at);
+    },
+    cancel: () => {},
+  };
   const onKeyDown = createBoardKeyHandler({
     host: () => host,
     orientation: () => 'white',

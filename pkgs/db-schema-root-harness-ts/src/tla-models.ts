@@ -1,6 +1,7 @@
 // @io-wall-ok filesystem
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { capture } from '@pkgs/os-server-ts/command';
 import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
@@ -35,7 +36,7 @@ export function interpretTlcOutput(output: string): TlcOutcome {
   if (violation !== null) {
     return {
       kind: 'violation',
-      property: (violation[1] ?? violation[2]) as string,
+      property: present(violation[1] ?? violation[2], 'violated TLC property'),
       output,
     };
   }

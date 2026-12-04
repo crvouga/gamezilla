@@ -5,6 +5,7 @@ import {
   quoridorConnected,
   quoridorNeighbor,
 } from '@libs/quoridor-shared-ts/quoridor-geometry';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const WITNESSES = ['c3h', 'f3h', 'c6h', 'f6h'];
 
@@ -18,7 +19,10 @@ function* wallLayouts(): Generator<readonly string[]> {
   for (const anchor of anchors) yield [anchor];
   for (let first = 0; first < anchors.length; first++)
     for (let second = first; second < anchors.length; second++)
-      yield [anchors[first]!, anchors[second]!];
+      yield [
+        present(anchors[first], 'anchors[first]'),
+        present(anchors[second], 'anchors[second]'),
+      ];
 }
 
 function floodComponent(
@@ -29,7 +33,7 @@ function floodComponent(
   const queue = [start];
   labels[start] = start;
   for (let head = 0; head < queue.length; head++) {
-    const cell = queue[head]!;
+    const cell = present(queue[head], 'queue[head]');
     for (const [dx, dy] of QUORIDOR_DIRECTIONS) {
       const next = quoridorNeighbor(cell, dx, dy);
       if (

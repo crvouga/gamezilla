@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { AddOne, readTally } from '@pkgs/room-root-harness-ts/game-room';
 import { MAX_PENDING_OUTBOUND_COMMANDS } from '@pkgs/room-root-shared-ts/bounds';
@@ -84,13 +85,15 @@ test('replacing a subscription during notification waits for the next room chang
   const rig = await openRoom();
   let notifications = 0;
   let unsubscribe: (() => void) | undefined;
-  const listener = () => {
+  const self: { listener: (() => void) | null } = { listener: null };
+  const listener = (): void => {
     notifications += 1;
     if (notifications < 3) {
       unsubscribe?.();
-      unsubscribe = rig.room.subscribe(listener);
+      unsubscribe = rig.room.subscribe(present(self.listener, 'listener'));
     }
   };
+  self.listener = listener;
   unsubscribe = rig.room.subscribe(listener);
   rig.transport.deliver(welcome([]));
   expect(notifications).toBe(1);
@@ -145,7 +148,9 @@ describe('room client: syncs before it sends', () => {
     rig.fireTimers();
     const outcome = await wait;
     expect(outcome).toBeInstanceOf(Error);
-    expect((outcome as Error).message).toContain('timeout');
+    expect(outcome instanceof Error ? outcome.message : '').toContain(
+      'timeout'
+    );
   });
 
   test('untilSynced resolves when the welcome arrives', async () => {

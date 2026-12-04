@@ -4,6 +4,7 @@ import {
   encodeQuoridor,
   replayQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -77,7 +78,7 @@ test('an exhausted blocked player is directed straight to the sole pass action',
   ));
   const current = session;
   if (!current) throw new Error('Missing board session');
-  expect(session!.actions()).toEqual([]);
+  expect(present(session, 'session').actions()).toEqual([]);
   for (const mode of ['move', 'h', 'v'])
     expect(view.queryByTestId(`blocked-hill-mode-${mode}`)).toBeNull();
   expect(view.queryByTestId('blocked-hill-precise-target')).toBeNull();

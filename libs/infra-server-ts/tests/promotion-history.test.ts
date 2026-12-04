@@ -7,8 +7,19 @@ import {
   type RecordedDeployment,
   sameCrons,
 } from '@libs/infra-server-ts/promotion';
+import {
+  list,
+  optional,
+  parseShape,
+  shape,
+  text,
+} from '@libs/infra-server-ts/wire-shape';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+
+const wranglerTriggers = shape({
+  triggers: optional(shape({ crons: optional(list(text)) })),
+});
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -17,11 +28,18 @@ const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
 const SHA_C = 'c'.repeat(40);
 
-let minute = 0;
+function minuteStamps(prefix: string): () => string {
+  let minute = 0;
+  return () => {
+    minute += 1;
+    return `${prefix}${String(minute).padStart(2, '0')}:00Z`;
+  };
+}
+
+const nextCreatedOn = minuteStamps('2026-12-01T00:');
 function deployed(versionId: string, message?: string): RecordedDeployment {
-  minute += 1;
   return {
-    created_on: `2026-12-01T00:${String(minute).padStart(2, '0')}:00Z`,
+    created_on: nextCreatedOn(),
     versions: [{ version_id: versionId, percentage: 100 }],
     annotations: message === undefined ? {} : { 'workers/message': message },
   };
@@ -105,8 +123,11 @@ test('the committed worker declares the crons the parser reads', () => {
     join(import.meta.dirname, '../../../apps/product-ts/wrangler.toml'),
     'utf8'
   );
-  const declared = (Bun.TOML.parse(toml) as { triggers?: { crons?: string[] } })
-    .triggers?.crons;
+  const declared = parseShape(
+    wranglerTriggers,
+    Bun.TOML.parse(toml),
+    'wrangler.toml'
+  ).triggers?.crons;
   expect(parseCrons(toml)).toEqual(declared ?? []);
 });
 

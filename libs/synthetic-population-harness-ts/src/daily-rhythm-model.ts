@@ -8,6 +8,7 @@ import {
   type Persona,
   parsePersona,
 } from '@libs/synthetic-population-shared-ts/persona';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   desiredSyntheticPopulation,
@@ -22,6 +23,7 @@ import {
 } from './population-worker';
 
 export const RHYTHM_USERS = ['Cedar', 'Maple', 'Birch'] as const;
+const RHYTHM_USERNAMES: readonly string[] = RHYTHM_USERS;
 
 type Row = {
   id: string;
@@ -116,7 +118,7 @@ export async function observeDailyRhythm(s: ProductHarness) {
   );
   const online = new Set(leased.map((row) => row.id));
   const named = (await rows(s)).filter((row) =>
-    (RHYTHM_USERS as readonly string[]).includes(row.username)
+    RHYTHM_USERNAMES.includes(row.username)
   );
   return {
     onSchedule: new Set(
@@ -131,8 +133,8 @@ export async function observeDailyRhythm(s: ProductHarness) {
       .filter((row) => row.kept_away_since !== null && !online.has(row.id))
       .sort(
         (a, b) =>
-          new Date(a.kept_away_since!).getTime() -
-          new Date(b.kept_away_since!).getTime()
+          new Date(present(a.kept_away_since, 'a.kept_away_since')).getTime() -
+          new Date(present(b.kept_away_since, 'b.kept_away_since')).getTime()
       )
       .map((row) => row.username),
     playing: new Set(

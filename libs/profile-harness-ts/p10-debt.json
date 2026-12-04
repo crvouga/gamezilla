@@ -1,7 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "libs/profile-harness-ts/src/auth.steps.ts": 2,
-    "libs/profile-harness-ts/tests/dmn/privacy-access.binding.ts": 1,
-    "libs/profile-harness-ts/tests/username-claim.property.test.ts": 5
-  }
-}

@@ -14,6 +14,7 @@ import {
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { sokobanSeedPacks } from '@libs/sokoban-shared-ts/sokoban-seed-packs';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   assertPuzzleContent,
@@ -112,7 +113,7 @@ test('a witness is no proof for a board edited after it', () => {
     if (!replay.valid) throw new Error('starter witness refused');
     const end = decodeSokobanPosition(board, replay.evidence.state);
     if (!end.valid) throw new Error('starter end unreadable');
-    const goal = end.value.crates[0]!;
+    const goal = present(end.value.crates[0], 'end.value.crates[0]');
     const spare = board.squares.indexOf('floor');
     const erased = eraseSokobanSquare(board, goal);
     if (!erased.valid) throw new Error('erase refused');
@@ -138,7 +139,10 @@ test('a witness is no proof for a board edited after it', () => {
 });
 
 test('publication needs a completed playtest of this board', () => {
-  const definition = sokobanStarterPack.puzzles[0]!.definition;
+  const definition = present(
+    sokobanStarterPack.puzzles[0],
+    'sokobanStarterPack.puzzles[0]'
+  ).definition;
   const needsPlaytest = {
     valid: false,
     issues: [
@@ -211,7 +215,10 @@ test('the opaque rules agree with the Sokoban moves, counts and completion', () 
 });
 
 test('untrusted definitions, states and actions are refused, never thrown', () => {
-  const definition = sokobanStarterPack.puzzles[2]!.definition;
+  const definition = present(
+    sokobanStarterPack.puzzles[2],
+    'sokobanStarterPack.puzzles[2]'
+  ).definition;
   const start = rules.initial(definition);
   if (!start.accepted) throw new Error('starter refused');
   assertProperty(

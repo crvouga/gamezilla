@@ -117,11 +117,11 @@ function Field(props: {
   hasAdornment: boolean;
   rest: Record<string, unknown>;
 }): JSX.Element {
-  const onKeyDown = (event: KeyboardEvent): void => {
+  const onKeyDown: JSX.EventHandler<HTMLInputElement, KeyboardEvent> = (
+    event
+  ) => {
     const handler = props.input.onKeyDown;
-    if (typeof handler === 'function') {
-      (handler as (e: KeyboardEvent) => void)(event);
-    }
+    if (typeof handler === 'function') handler(event);
     const submit = props.input.onSubmitEditing;
     if (event.key !== 'Enter' || submit === undefined) return;
     event.preventDefault();

@@ -32,10 +32,20 @@ type LegacyHandler<TState, TCtx, TOutput, P = unknown> = (
   msg: Message<P>
 ) => TOutput;
 
-type LegacyRegistered<TState, TCtx, TOutput> = {
-  validatePayload: MessagePayloadValidator<unknown>;
-  handler: LegacyHandler<TState, TCtx, TOutput, unknown>;
-};
+type LegacyRegistered<TState, TCtx, TOutput> = (
+  state: TState,
+  ctx: TCtx,
+  msg: Message
+) => TOutput;
+
+function assertLegacyPayload<P>(
+  validatePayload: MessagePayloadValidator<P>,
+  msg: Message
+): asserts msg is Message<P> {
+  if (!validatePayload(msg.payload)) {
+    legacyValidation.fail(`legacy: invalid payload ${msg.type}`);
+  }
+}
 
 class LegacyMessageRouterImpl<TState, TCtx, TOutput>
   implements MessageRouter<TState, TCtx, TOutput>
@@ -55,9 +65,9 @@ class LegacyMessageRouterImpl<TState, TCtx, TOutput>
         `legacy: tag ${tag.type} not in namespace`
       );
     }
-    this.handlers.set(tag.type, {
-      validatePayload: tag.validatePayload as MessagePayloadValidator<unknown>,
-      handler: handler as LegacyHandler<TState, TCtx, TOutput, unknown>,
+    this.handlers.set(tag.type, (state, ctx, msg) => {
+      assertLegacyPayload(tag.validatePayload, msg);
+      return handler(state, ctx, msg);
     });
     return this;
   }
@@ -76,10 +86,7 @@ class LegacyMessageRouterImpl<TState, TCtx, TOutput>
     }
     const entry = this.handlers.get(msg.type);
     if (entry === undefined) return fallback(state, ctx, msg);
-    if (!entry.validatePayload(msg.payload)) {
-      legacyValidation.fail(`legacy: invalid payload ${msg.type}`);
-    }
-    return entry.handler(state, ctx, msg as Message<unknown>);
+    return entry(state, ctx, msg);
   }
 }
 
@@ -187,9 +194,10 @@ type Ctx = { from: string };
 function buildSingle<TR extends MessageRouter<State, Ctx, number>>(
   factory: (ns: MessageNamespace) => TR
 ): TR {
-  return factory(game)
-    .on(Move, (s, _c, m) => s.count + m.payload.cell)
-    .on(Resign, (s) => s.count - 1) as TR;
+  const router = factory(game);
+  router.on(Move, (s, _c, m) => s.count + m.payload.cell);
+  router.on(Resign, (s) => s.count - 1);
+  return router;
 }
 
 function buildComposed(

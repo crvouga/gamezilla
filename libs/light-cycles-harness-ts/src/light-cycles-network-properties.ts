@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import {
   type ArenaSample,
@@ -95,25 +96,42 @@ function absenceTickBound(absence: LightCyclesAbsence): number {
   );
 }
 
-function absenceViolations(
+function emissionsWhileAway(
   world: LightCyclesWorld,
-  absence: LightCyclesAbsence
+  absence: LightCyclesAbsence,
+  end: number
+): Emission[] {
+  return world.tap.emissions.filter(
+    (emission) => emission.atMs >= absence.leftAtMs && emission.atMs < end
+  );
+}
+
+function ridingPastGraceViolations(
+  absence: LightCyclesAbsence,
+  emissions: readonly Emission[],
+  retireBy: number
 ): string[] {
-  const problems: string[] = [];
-  const end = absence.returnedAtMs ?? world.session.ports.clock.now();
-  const retireBy = absenceTickBound(absence) + GRACE_TICKS;
-  let newest = absence.tickBefore;
-  for (const emission of world.tap.emissions) {
-    if (emission.atMs < absence.leftAtMs || emission.atMs >= end) continue;
-    newest = Math.max(newest, emission.tick);
+  return emissions.flatMap((emission) => {
     const state = sampleOf(emission).state;
-    const rider = state.riders.find((item) => item.seat === absence.seat)!;
+    const rider = present(
+      state.riders.find((item) => item.seat === absence.seat),
+      'state.riders.find((item) => item.seat === absence.seat)'
+    );
     const playing = state.phase === 'countdown' || state.phase === 'running';
-    if (emission.tick >= retireBy && playing && rider.alive)
-      problems.push(
-        `${absence.seat} still rides at tick ${emission.tick} after its grace (by ${retireBy})`
-      );
-  }
+    return emission.tick >= retireBy && playing && rider.alive
+      ? [
+          `${absence.seat} still rides at tick ${emission.tick} after its grace (by ${retireBy})`,
+        ]
+      : [];
+  });
+}
+
+function stalledWhileAwayViolations(
+  world: LightCyclesWorld,
+  absence: LightCyclesAbsence,
+  end: number,
+  newest: number
+): string[] {
   const riding =
     end - absence.leftAtMs - stalledMs(world, absence.leftAtMs, end);
   const latest = world.tap.latest();
@@ -123,10 +141,27 @@ function absenceViolations(
     riding >= 300 &&
     newest < absence.tickBefore + ticksIn(riding) - 8
   )
-    problems.push(
-      `the arena stalled while ${absence.seat} was away (${newest - absence.tickBefore} ticks in ${riding} ms)`
-    );
-  return problems;
+    return [
+      `the arena stalled while ${absence.seat} was away (${newest - absence.tickBefore} ticks in ${riding} ms)`,
+    ];
+  return [];
+}
+
+function absenceViolations(
+  world: LightCyclesWorld,
+  absence: LightCyclesAbsence
+): string[] {
+  const end = absence.returnedAtMs ?? world.session.ports.clock.now();
+  const retireBy = absenceTickBound(absence) + GRACE_TICKS;
+  const away = emissionsWhileAway(world, absence, end);
+  const newest = away.reduce(
+    (latest, emission) => Math.max(latest, emission.tick),
+    absence.tickBefore
+  );
+  return [
+    ...ridingPastGraceViolations(absence, away, retireBy),
+    ...stalledWhileAwayViolations(world, absence, end, newest),
+  ];
 }
 
 function retirementViolations(world: LightCyclesWorld): string[] {

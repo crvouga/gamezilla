@@ -4,6 +4,7 @@ import {
 } from '@libs/permissions-shared-ts/matched-game-allowance';
 import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { readCurrent } from '@pkgs/matchmaking-sql-shared-ts/search-read';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -140,9 +141,10 @@ async function startRematch(
       ...(rules.forPosition(game.fen).configuration === undefined
         ? {}
         : {
-            initialPosition: rules
-              .forPosition(game.fen)
-              .configuration!.restart(game.fen),
+            initialPosition: present(
+              rules.forPosition(game.fen).configuration,
+              'rules .forPosition(game.fen) .configuration'
+            ).restart(game.fen),
           }),
     },
     rules

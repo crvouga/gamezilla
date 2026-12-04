@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -14,18 +15,17 @@ import {
 } from './simulation-interpolation';
 import {
   type SimulationSnapshotPayload,
-  SimulationStateChanged,
   SubmitSimulationInput,
 } from './simulation-messages';
 import { InputPrediction } from './simulation-prediction';
-
-type LocalControl = {
-  prediction: InputPrediction<unknown, unknown>;
-  tick: number;
-  submittedAt: number;
-  submitted: unknown;
-  base: unknown;
-};
+import {
+  type LocalControl,
+  projectionFor,
+} from './simulation-replica-prediction';
+import {
+  acceptedSnapshot,
+  startsNewPlayback,
+} from './simulation-replica-snapshots';
 
 export type SimulationReplicaSample = {
   readonly snapshotAgeMs: number;
@@ -38,6 +38,12 @@ export type SimulationReplicaSample = {
   readonly reconciled: boolean;
   readonly acknowledgmentMs: readonly number[];
   readonly predictionErrors: readonly number[];
+};
+
+type ReconcileContext = {
+  readonly snapshot: SimulationSnapshotPayload;
+  readonly state: unknown;
+  readonly previousTick: number;
 };
 
 export class SimulationReplica {
@@ -87,34 +93,13 @@ export class SimulationReplica {
   }
 
   receive(message: Message, expectedEpoch: string): boolean {
-    if (
-      !SimulationStateChanged.is(message) ||
-      message.payload.epoch !== expectedEpoch
-    )
-      return false;
-    const snapshot = message.payload;
-    const previous = this.latest;
-    if (
-      previous?.epoch === snapshot.epoch &&
-      (snapshot.revision <= previous.revision || snapshot.tick < previous.tick)
-    )
-      return false;
+    const snapshot = acceptedSnapshot(message, expectedEpoch, this.latest);
+    if (snapshot === null) return false;
     const state = this.options.simulation.codec.decode(snapshot.state);
     if (state === null) return false;
-    if (
-      previous?.epoch !== snapshot.epoch ||
-      previous.paused !== snapshot.paused
-    ) {
-      this.controls.clear();
-      this.inputTiming.clear();
-      const heldOn = previous ?? this.heldOn;
-      if (heldOn?.epoch !== snapshot.epoch || heldOn.paused !== snapshot.paused)
-        this.held.clear();
-      this.commands?.reset(snapshot.acknowledged);
-      this.interpolation.reset();
-      this.playback.reset();
-      this.presentationTick = -Infinity;
-    }
+    const previous = this.latest;
+    if (startsNewPlayback(previous, snapshot))
+      this.resetForNewPlayback(previous, snapshot);
     const arrivalMs = this.receivedAt;
     this.latest = snapshot;
     this.heldOn = null;
@@ -125,58 +110,93 @@ export class SimulationReplica {
     this.receivedAt = this.options.clock.now();
     if (!snapshot.paused) this.playback.arrive(snapshot.tick, this.receivedAt);
     this.interpolation.push({ tick: snapshot.tick, state });
-    const measures = this.reconcile(snapshot, state, previous?.tick ?? -1);
+    const measures = this.reconcile({
+      snapshot,
+      state,
+      previousTick: previous?.tick ?? -1,
+    });
     this.measure(
       previous !== null,
       measures.acknowledgmentMs,
       measures.predictionErrors,
-      previous?.epoch === snapshot.epoch && !snapshot.paused
-        ? this.receivedAt - arrivalMs
-        : null
+      this.arrivalIntervalMs(previous, snapshot, arrivalMs)
     );
     return true;
   }
 
-  private reconcile(
+  private resetForNewPlayback(
+    previous: SimulationSnapshotPayload | null,
+    snapshot: SimulationSnapshotPayload
+  ): void {
+    this.controls.clear();
+    this.inputTiming.clear();
+    const heldOn = previous ?? this.heldOn;
+    if (heldOn?.epoch !== snapshot.epoch || heldOn.paused !== snapshot.paused)
+      this.held.clear();
+    this.commands?.reset(snapshot.acknowledged);
+    this.interpolation.reset();
+    this.playback.reset();
+    this.presentationTick = -Infinity;
+  }
+
+  private arrivalIntervalMs(
+    previous: SimulationSnapshotPayload | null,
     snapshot: SimulationSnapshotPayload,
-    state: unknown,
-    previousTick: number
-  ) {
+    arrivalMs: number
+  ): number | null {
+    return previous?.epoch === snapshot.epoch && !snapshot.paused
+      ? this.receivedAt - arrivalMs
+      : null;
+  }
+
+  private reconcile(context: ReconcileContext) {
+    const { snapshot, state, previousTick } = context;
     const acknowledgmentMs: number[] = [];
     const predictionErrors: number[] = [];
     if (this.commands !== null)
       for (const side of this.commands.sides())
-        acknowledgmentMs.push(
-          ...this.inputTiming.acknowledge(
-            side,
-            snapshot.acknowledged[side] ?? 0,
-            this.receivedAt
-          )
-        );
+        acknowledgmentMs.push(...this.acknowledgeSide(side, snapshot));
     for (const [side, control] of this.controls) {
-      acknowledgmentMs.push(
-        ...this.inputTiming.acknowledge(
-          side,
-          snapshot.acknowledged[side] ?? 0,
-          this.receivedAt
-        )
-      );
-      const progress = {
-        epoch: snapshot.epoch,
-        tick: snapshot.tick,
-        acknowledged: snapshot.acknowledged[side] ?? 0,
+      acknowledgmentMs.push(...this.acknowledgeSide(side, snapshot));
+      const error = this.reconcileControl(side, control, {
+        snapshot,
         state,
-      };
-      const projected = control.prediction.projectedStateAt(progress);
-      const accepted = control.prediction.reconcile(progress);
-      if (!accepted && snapshot.tick > previousTick)
-        control.prediction.reset(progress);
-      if (accepted && projected !== null) {
-        const error = this.predictionError(projected, state, side);
-        if (error !== null) predictionErrors.push(error);
-      }
+        previousTick,
+      });
+      if (error !== null) predictionErrors.push(error);
     }
     return { acknowledgmentMs, predictionErrors };
+  }
+
+  private acknowledgeSide(
+    side: GameSide,
+    snapshot: SimulationSnapshotPayload
+  ): readonly number[] {
+    return this.inputTiming.acknowledge(
+      side,
+      snapshot.acknowledged[side] ?? 0,
+      this.receivedAt
+    );
+  }
+
+  private reconcileControl(
+    side: GameSide,
+    control: LocalControl,
+    context: ReconcileContext
+  ): number | null {
+    const { snapshot, state, previousTick } = context;
+    const progress = {
+      epoch: snapshot.epoch,
+      tick: snapshot.tick,
+      acknowledged: snapshot.acknowledged[side] ?? 0,
+      state,
+    };
+    const projected = control.prediction.projectedStateAt(progress);
+    const accepted = control.prediction.reconcile(progress);
+    if (!accepted && snapshot.tick > previousTick)
+      control.prediction.reset(progress);
+    if (!accepted || projected === null) return null;
+    return this.predictionError(projected, state, side);
   }
 
   private predictionError(
@@ -216,9 +236,12 @@ export class SimulationReplica {
   }
 
   private command(side: GameSide, value: unknown): boolean {
-    const snapshot = this.latest!;
+    const snapshot = present(this.latest, 'this.latest');
     if (this.isStale()) return false;
-    const sequence = this.commands!.next(side, snapshot.acknowledged[side]);
+    const sequence = present(this.commands, 'this.commands').next(
+      side,
+      snapshot.acknowledged[side]
+    );
     if (sequence === null) return false;
     this.inputTiming.record(side, sequence, this.options.clock.now());
     const sent = this.options.send(
@@ -245,27 +268,41 @@ export class SimulationReplica {
     const refreshMs = 1000 / Math.min(30, timing.tickRate);
     const immediate =
       this.changed.size > 0 && now - this.lastChangeSentAt >= refreshMs;
-    if (
-      this.commands !== null ||
-      snapshot === null ||
-      snapshot.paused ||
-      now - this.receivedAt > 1000 ||
-      (!immediate && now - this.lastSentAt < refreshMs - 1)
-    )
+    if (snapshot === null || !this.mayPump(snapshot, now, immediate, refreshMs))
       return;
     this.lastSentAt = now;
     if (this.changed.size > 0) this.lastChangeSentAt = now;
+    const tick = this.inputTick(snapshot, now);
+    if (tick - snapshot.tick > timing.maxInputLeadTicks) return;
+    for (const [side, value] of this.held)
+      this.submit(side, value, tick, this.changed.has(side));
+    this.changed.clear();
+  }
+
+  private mayPump(
+    snapshot: SimulationSnapshotPayload,
+    now: number,
+    immediate: boolean,
+    refreshMs: number
+  ): boolean {
+    if (
+      this.commands !== null ||
+      snapshot.paused ||
+      now - this.receivedAt > 1000
+    )
+      return false;
+    return immediate || !(now - this.lastSentAt < refreshMs - 1);
+  }
+
+  private inputTick(snapshot: SimulationSnapshotPayload, now: number): number {
+    const timing = this.options.simulation.timing;
     const current = this.playback.started()
       ? Math.max(snapshot.tick, Math.ceil(this.playback.authorityTick(now)))
       : snapshot.tick +
         Math.ceil(
           (Math.max(0, now - this.receivedAt) * timing.tickRate) / 1000
         );
-    const tick = current + 3;
-    if (tick - snapshot.tick > timing.maxInputLeadTicks) return;
-    for (const [side, value] of this.held)
-      this.submit(side, value, tick, this.changed.has(side));
-    this.changed.clear();
+    return current + 3;
   }
 
   private submit(
@@ -274,100 +311,121 @@ export class SimulationReplica {
     tick: number,
     changed: boolean
   ): void {
-    const snapshot = this.latest!;
-    let control = this.controls.get(side);
-    if (control === undefined) {
-      const project = this.options.simulation.presentation?.predict;
-      const state = this.options.simulation.codec.decode(snapshot.state)!;
-      control = {
-        tick: snapshot.tick,
-        submittedAt: this.options.clock.now(),
-        submitted: undefined,
-        base: undefined,
-        prediction: new InputPrediction<unknown, unknown>(
-          {
-            epoch: snapshot.epoch,
-            tick: snapshot.tick,
-            acknowledged: snapshot.acknowledged[side] ?? 0,
-            state,
-          },
-          (previous, input, fromTick, inForce) => {
-            if (project === undefined) return previous;
-            const tickMs = 1000 / this.options.simulation.timing.tickRate;
-            const before = Math.min(100, (input.tick - fromTick - 1) * tickMs);
-            const carried =
-              inForce === undefined || before <= 0
-                ? previous
-                : project(previous, side, inForce, before);
-            const own = this.controls.get(side);
-            if (own !== undefined) own.base = carried;
-            return project(carried, side, input.value, tickMs);
-          },
-          Math.min(64, this.options.simulation.timing.maxQueuedInputs)
-        ),
-      };
-      this.controls.set(side, control);
+    const snapshot = present(this.latest, 'this.latest');
+    const control = this.controls.get(side) ?? this.openControl(side, snapshot);
+    this.commit(side, control, { value, tick, changed });
+  }
+
+  private commit(
+    side: GameSide,
+    control: LocalControl,
+    input: {
+      readonly value: unknown;
+      readonly tick: number;
+      readonly changed: boolean;
     }
+  ): void {
+    const snapshot = present(this.latest, 'this.latest');
     const supersedes =
-      changed && tick <= control.tick && control.tick > snapshot.tick;
-    if (!supersedes && tick <= control.tick) return;
-    const at = supersedes ? control.tick : tick;
-    const input = control.prediction.submit(value, at);
-    if (input === null) return;
+      input.changed &&
+      input.tick <= control.tick &&
+      control.tick > snapshot.tick;
+    if (!supersedes && input.tick <= control.tick) return;
+    const at = supersedes ? control.tick : input.tick;
+    const submitted = control.prediction.submit(input.value, at);
+    if (submitted === null) return;
     control.tick = at;
     if (!supersedes) control.submittedAt = this.options.clock.now();
-    control.submitted = value;
-    this.inputTiming.record(side, input.sequence, this.options.clock.now());
+    control.submitted = input.value;
+    this.inputTiming.record(side, submitted.sequence, this.options.clock.now());
     const sent = this.options.send(
       SubmitSimulationInput({
         version: 1,
         epoch: snapshot.epoch,
         playerId: side,
-        sequence: input.sequence,
+        sequence: submitted.sequence,
         tick: at,
-        value,
+        value: input.value,
       })
     );
     if (sent === null) this.reset();
+  }
+
+  private openControl(
+    side: GameSide,
+    snapshot: SimulationSnapshotPayload
+  ): LocalControl {
+    const state = this.options.simulation.codec.decode(snapshot.state);
+    const control: LocalControl = {
+      tick: snapshot.tick,
+      submittedAt: this.options.clock.now(),
+      submitted: undefined,
+      base: undefined,
+      prediction: new InputPrediction<unknown, unknown>(
+        {
+          epoch: snapshot.epoch,
+          tick: snapshot.tick,
+          acknowledged: snapshot.acknowledged[side] ?? 0,
+          state,
+        },
+        projectionFor(this.options.simulation, this.controls, side),
+        Math.min(64, this.options.simulation.timing.maxQueuedInputs)
+      ),
+    };
+    this.controls.set(side, control);
+    return control;
   }
 
   sample(): unknown | null {
     const snapshot = this.latest;
     if (snapshot === null) return null;
     const now = this.options.clock.now();
-    if (now - this.measuredAt >= 1000) {
-      this.measuredAt = now;
-      this.measure(false);
-    }
-    if (this.commands !== null || snapshot.paused) {
-      const age = Math.max(0, now - this.receivedAt);
-      const tick =
-        snapshot.tick +
-        (snapshot.paused
-          ? 0
-          : (age * this.options.simulation.timing.tickRate) / 1000);
-      this.presentationTick = Math.max(
-        this.presentationTick,
-        Math.min(snapshot.tick, tick)
-      );
-    } else
-      this.presentationTick = Math.max(
-        this.presentationTick,
-        this.playback.sample(now)
-      );
+    this.measureIfDue(now);
+    this.advancePresentation(snapshot, now);
     let state = this.interpolation.sample(this.presentationTick);
     const merge = this.options.simulation.presentation?.mergeLocal;
     if (merge !== undefined && !snapshot.paused)
       for (const [side, control] of this.controls) {
         state = merge(state, this.local(control, side), side);
-        const changed = this.changedAt.get(side);
-        if (changed !== undefined) {
-          if (this.inputRenderMs.length < 256)
-            this.inputRenderMs.push(now - changed);
-          this.changedAt.delete(side);
-        }
+        this.recordInputRender(side, now);
       }
     return state;
+  }
+
+  private measureIfDue(now: number): void {
+    if (now - this.measuredAt < 1000) return;
+    this.measuredAt = now;
+    this.measure(false);
+  }
+
+  private advancePresentation(
+    snapshot: SimulationSnapshotPayload,
+    now: number
+  ): void {
+    if (this.commands === null && !snapshot.paused) {
+      this.presentationTick = Math.max(
+        this.presentationTick,
+        this.playback.sample(now)
+      );
+      return;
+    }
+    const age = Math.max(0, now - this.receivedAt);
+    const tick =
+      snapshot.tick +
+      (snapshot.paused
+        ? 0
+        : (age * this.options.simulation.timing.tickRate) / 1000);
+    this.presentationTick = Math.max(
+      this.presentationTick,
+      Math.min(snapshot.tick, tick)
+    );
+  }
+
+  private recordInputRender(side: GameSide, now: number): void {
+    const changed = this.changedAt.get(side);
+    if (changed === undefined) return;
+    if (this.inputRenderMs.length < 256) this.inputRenderMs.push(now - changed);
+    this.changedAt.delete(side);
   }
 
   private local(control: LocalControl, side: GameSide) {

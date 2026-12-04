@@ -73,13 +73,27 @@ export async function configureUsername(
   await driver.get(Handles.profileUsernameSave).expect.text('Saved');
   await driver.get(Handles.profileUsernameCancel).tap();
 }
+function avatarChoice(avatar: string): {
+  readonly style: string;
+  readonly seed: string;
+} {
+  const chosen: unknown = JSON.parse(avatar);
+  if (
+    typeof chosen !== 'object' ||
+    chosen === null ||
+    !('style' in chosen) ||
+    !('seed' in chosen) ||
+    typeof chosen.style !== 'string' ||
+    typeof chosen.seed !== 'string'
+  )
+    throw new Error('The persona has no avatar to choose');
+  return { style: chosen.style, seed: chosen.seed };
+}
 export async function configureAvatar(
   driver: Driver,
   avatar: string
 ): Promise<void> {
-  const chosen = JSON.parse(avatar) as { style?: unknown; seed?: unknown };
-  if (typeof chosen.style !== 'string' || typeof chosen.seed !== 'string')
-    throw new Error('The persona has no avatar to choose');
+  const chosen = avatarChoice(avatar);
   await driver.get(Handles.profileEditAvatar).tap({ timeoutMs: 15_000 });
   await driver.get(Handles.profileAvatarSeed).wait('visible');
   if ((await driver.get(Handles.profileAvatarSeed).text()) === chosen.seed) {

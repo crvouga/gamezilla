@@ -8,6 +8,7 @@ import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-stat
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
@@ -25,7 +26,10 @@ const rules: GameRules = {
     return {
       position: `four-seat-race:${count + 1}`,
       history: String(count + 1),
-      turn: sides[(count + 1) % sides.length]!,
+      turn: present(
+        sides[(count + 1) % sides.length],
+        'sides[(count + 1) % sides.length]'
+      ),
       label: String(count + 1),
       winner: count === 4 ? 'white' : null,
       reason: count === 4 ? 'finish line' : null,
@@ -39,7 +43,7 @@ const rules: GameRules = {
 
 export const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-export function fourSeatRoom() {
+function fourSeatModule() {
   const definition = defineGame({
     rules,
     capabilities: {
@@ -48,12 +52,15 @@ export function fourSeatRoom() {
     },
     turnAutomation: { choose: () => 'advance', perform: async () => {} },
   });
-  const module = createSpaceModule(
+  return createSpaceModule(
     assertRoomModuleName('four-seat-room'),
     [definition],
     { now: () => 0, random: () => 0, authority: true }
   );
-  let state = {
+}
+
+function fourSeatStartState(module: ReturnType<typeof fourSeatModule>) {
+  return {
     ...module.initialState(),
     ...GamesRoomAttr.selected(rules.id),
     ...SpaceMembersRoomAttr.seats(
@@ -62,8 +69,28 @@ export function fourSeatRoom() {
       )
     ),
   };
+}
+
+function fillFourSeats(
+  send: (actor: string, input: GameSessionInput) => unknown
+): void {
+  send('alice', { operation: 'create', mode: 'vs-human' });
+  for (const [index, side] of sides.entries()) {
+    if (index > 0)
+      send(present(PEOPLE[index], 'PEOPLE[index]'), {
+        operation: 'claim',
+        side,
+      });
+  }
+  for (const person of PEOPLE) send(person, { operation: 'ready' });
+}
+
+export function fourSeatRoom() {
+  const module = fourSeatModule();
+  let state = fourSeatStartState(module);
   let sequence = 0;
-  const current = () => GameSessionsAttr.from(state).current!;
+  const started = () => GameSessionsAttr.from(state).current;
+  const current = () => present(started(), 'the current game session');
   const deliver = (actor: string, payload: Message, at = 0) => {
     const result = module.handle(
       state,
@@ -82,18 +109,12 @@ export function fourSeatRoom() {
       actor,
       ChangeGameSession({
         ...input,
-        gameId: current()?.id ?? null,
-        revision: current()?.revision ?? 0,
+        gameId: started()?.id ?? null,
+        revision: started()?.revision ?? 0,
       }),
       at
     );
-  const fill = () => {
-    send('alice', { operation: 'create', mode: 'vs-human' });
-    for (const [index, side] of sides.entries()) {
-      if (index > 0) send(PEOPLE[index]!, { operation: 'claim', side });
-    }
-    for (const person of PEOPLE) send(person, { operation: 'ready' });
-  };
+  const fill = () => fillFourSeats(send);
   const expire = (at: number) =>
     deliver(
       ROOM_SCHEDULER_IDENTITY,

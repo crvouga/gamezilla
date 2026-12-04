@@ -1,5 +1,8 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import type { FriendRequest } from '@libs/friends-shared-ts/friends-types';
+import type {
+  FriendRequest,
+  FriendRequestStatus,
+} from '@libs/friends-shared-ts/friends-types';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -76,12 +79,27 @@ function pendingOutgoingSql(
   `;
 }
 
+const REQUEST_STATUSES: readonly FriendRequestStatus[] = [
+  'pending',
+  'accepted',
+  'declined',
+  'cancelled',
+];
+
+function requestStatusOf(value: string): FriendRequestStatus {
+  const status = REQUEST_STATUSES.find((known) => known === value);
+  if (status === undefined) {
+    throw new Error(`unknown friend request status: ${value}`);
+  }
+  return status;
+}
+
 function mapRequestRow(row: FriendRequestRow): FriendRequest {
   return {
     id: row.id,
     fromUserId: row.from_user_id,
     toUserId: row.to_user_id,
-    status: row.status as FriendRequest['status'],
+    status: requestStatusOf(row.status),
     message: row.message,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

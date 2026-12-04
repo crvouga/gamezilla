@@ -36,40 +36,37 @@ export function requireAttemptRules(
     );
 }
 
-export async function createContentAttempt(
+async function reopenContentAttempt(
   ctx: ContentMutationCtx,
   args: AttemptStart,
+  existing: ContentAttempt,
   source: AttemptSource
 ): Promise<void> {
-  const existing = await readContentAttempt(ctx.tx, args.attemptId);
-  if (existing !== null) {
-    if (
-      existing.owner_id !== ctx.env.actorId ||
-      existing.puzzle_id !== source.puzzleId ||
-      existing.source_id !== source.sourceId ||
-      existing.mode !== source.mode ||
-      existing.pack_revision_id !== source.packRevisionId
-    )
-      throw new MutationError(
-        'PUZZLE_ATTEMPT_ID_REUSED',
-        'This attempt identity is already used. Start a new attempt.'
-      );
-    const first = await readAttemptPosition(ctx.tx, existing, args.positionId);
-    if (first.parent_id !== null)
-      throw new MutationError(
-        'PUZZLE_POSITION_ID_REUSED',
-        'Choose a new starting position identity.'
-      );
-    return;
-  }
-  const game = contentGame(ctx.puzzleContents, source.gameId);
-  requireAttemptRules(game, source.rulesVersion);
-  const initial = game.rules.initial(source.definition);
-  if (!initial.accepted)
+  if (
+    existing.owner_id !== ctx.env.actorId ||
+    existing.puzzle_id !== source.puzzleId ||
+    existing.source_id !== source.sourceId ||
+    existing.mode !== source.mode ||
+    existing.pack_revision_id !== source.packRevisionId
+  )
     throw new MutationError(
-      'PUZZLE_DETAILS_INVALID',
-      initial.issues[0]?.message ?? 'Choose a valid puzzle.'
+      'PUZZLE_ATTEMPT_ID_REUSED',
+      'This attempt identity is already used. Start a new attempt.'
     );
+  const first = await readAttemptPosition(ctx.tx, existing, args.positionId);
+  if (first.parent_id !== null)
+    throw new MutationError(
+      'PUZZLE_POSITION_ID_REUSED',
+      'Choose a new starting position identity.'
+    );
+}
+
+async function insertContentAttempt(
+  ctx: ContentMutationCtx,
+  args: AttemptStart,
+  source: AttemptSource,
+  rulesVersion: number
+): Promise<ContentAttempt> {
   const attempt: ContentAttempt = {
     id: args.attemptId,
     owner_id: ctx.env.actorId,
@@ -80,7 +77,7 @@ export async function createContentAttempt(
     pack_revision_id: source.packRevisionId,
     current_position_id: args.positionId,
     activity_order: await nextAttemptActivity(ctx.tx, ctx.env.actorId),
-    rules_version: game.rulesVersion,
+    rules_version: rulesVersion,
     deleted_at: null,
     updated_at: ctx.env.now().toISOString(),
   };
@@ -88,14 +85,48 @@ export async function createContentAttempt(
     INSERT INTO puzzle_content_attempts (id, owner_id, puzzle_id, source_id, game_id, mode, pack_revision_id, current_position_id, activity_order, rules_version)
     VALUES (${attempt.id}, ${attempt.owner_id}, ${attempt.puzzle_id}, ${attempt.source_id}, ${attempt.game_id}, ${attempt.mode}, ${attempt.pack_revision_id}, ${args.positionId}, ${attempt.activity_order}, ${attempt.rules_version})
   `);
+  return attempt;
+}
+
+async function insertStartingPosition(
+  ctx: ContentMutationCtx,
+  attempt: ContentAttempt,
+  positionId: string,
+  state: string
+): Promise<void> {
   const history = JSON.stringify({
-    entries: [{ action: null, state: initial.state }],
+    entries: [{ action: null, state }],
     cursor: 0,
   });
   await ctx.tx.run(sql`
     INSERT INTO puzzle_content_positions (id, owner_id, attempt_id, parent_id, history, conflicted)
-    VALUES (${args.positionId}, ${attempt.owner_id}, ${attempt.id}, ${null}, ${history}, ${false})
+    VALUES (${positionId}, ${attempt.owner_id}, ${attempt.id}, ${null}, ${history}, ${false})
   `);
+}
+
+export async function createContentAttempt(
+  ctx: ContentMutationCtx,
+  args: AttemptStart,
+  source: AttemptSource
+): Promise<void> {
+  const existing = await readContentAttempt(ctx.tx, args.attemptId);
+  if (existing !== null)
+    return reopenContentAttempt(ctx, args, existing, source);
+  const game = contentGame(ctx.puzzleContents, source.gameId);
+  requireAttemptRules(game, source.rulesVersion);
+  const initial = game.rules.initial(source.definition);
+  if (!initial.accepted)
+    throw new MutationError(
+      'PUZZLE_DETAILS_INVALID',
+      initial.issues[0]?.message ?? 'Choose a valid puzzle.'
+    );
+  const attempt = await insertContentAttempt(
+    ctx,
+    args,
+    source,
+    game.rulesVersion
+  );
+  await insertStartingPosition(ctx, attempt, args.positionId, initial.state);
   await recordAttemptCompletion(ctx, {
     attempt,
     positionId: args.positionId,

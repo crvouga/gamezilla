@@ -21,13 +21,20 @@ const CATALOG = {
   turbo: '^2.11.10',
 };
 
+const ROOT_MANIFEST: ToolchainManifest = {
+  packageManager: 'bun@1.4.3',
+  engines: { node: '>=22.18.0' },
+  catalog: CATALOG,
+};
+
+const ROOT_MISE_TOOLS: Record<string, unknown> = {
+  bun: '1.4.3',
+  node: '26.12.0',
+};
+
 const ROOT = {
-  manifest: <ToolchainManifest>{
-    packageManager: 'bun@1.4.3',
-    engines: { node: '>=22.18.0' },
-    catalog: CATALOG,
-  },
-  miseTools: { bun: '1.4.3', node: '26.12.0' } as Record<string, unknown>,
+  manifest: ROOT_MANIFEST,
+  miseTools: ROOT_MISE_TOOLS,
   biomeSchema: 'https://biomejs.dev/schemas/2.5.7/schema.json',
   turboSchema: 'https://v2-11-3.turborepo.dev/schema.json',
   paths: ['bun.lock', 'package.json'],

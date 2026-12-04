@@ -11,16 +11,36 @@ export type ManifestCapability = {
   readonly 'decided by': string;
 };
 
-type Manifest = {
-  readonly product: { readonly capabilities: readonly ManifestCapability[] };
-};
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isManifestCapability(value: unknown): value is ManifestCapability {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['context'] === 'string' &&
+    typeof value['decided by'] === 'string'
+  );
+}
+
+function capabilitiesOf(manifest: unknown): readonly ManifestCapability[] {
+  const product = isRecord(manifest) ? manifest['product'] : undefined;
+  const capabilities = isRecord(product) ? product['capabilities'] : undefined;
+  if (
+    !Array.isArray(capabilities) ||
+    !capabilities.every(isManifestCapability)
+  ) {
+    throw new Error('conformance.yaml: product.capabilities is not a list');
+  }
+  return capabilities;
+}
 
 export async function manifestCapabilities(): Promise<
   readonly ManifestCapability[]
 > {
   const text = await Bun.file(join(SPECS_DIR, 'conformance.yaml')).text();
-  const manifest = Bun.YAML.parse(text) as Manifest;
-  return manifest.product.capabilities;
+  return capabilitiesOf(Bun.YAML.parse(text));
 }
 
 export async function allDecisions(): Promise<readonly DmnDecision[]> {

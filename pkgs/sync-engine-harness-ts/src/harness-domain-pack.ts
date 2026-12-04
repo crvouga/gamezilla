@@ -3,8 +3,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { InvariantViolation } from './invariant-tracker';
 

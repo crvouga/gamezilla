@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
@@ -149,9 +150,9 @@ function copyTopic(from: string, to: string): Cmd {
       }
       expect(exported?.dedup).toEqual(Object.fromEntries(src.dedup));
       r.replaceTopic(to, {
-        liveCheckpoint: exported!.liveCheckpoint,
-        entries: exported!.entries,
-        dedup: exported!.dedup!,
+        liveCheckpoint: present(exported, 'exported').liveCheckpoint,
+        entries: present(exported, 'exported').entries,
+        dedup: present(present(exported, 'exported').dedup, 'exported!.dedup'),
       });
       m.set(to, { entries: [...src.entries], dedup: new Map(src.dedup) });
       await expectAgrees(m, r, from);
@@ -203,21 +204,22 @@ const arbCommand: fc.Arbitrary<Cmd> = fc.oneof(
   }
 );
 
+function freshRoomModel(): { model: Model; real: Real } {
+  const model: Model = new Map();
+  return { model, real: new InMemoryRoomStorage() };
+}
+
+async function runRoomCommands(cmds: Iterable<Cmd>): Promise<void> {
+  await fc.asyncModelRun(freshRoomModel, cmds);
+}
+
 describe('InMemoryRoomStorage model', () => {
   test('log, dedup and topic lifecycle agree with the reference model', async () => {
     await assertProperty(
       'room storage model',
       fc.asyncProperty(
         fc.commands([arbCommand], { maxCommands: 30, size: 'large' }),
-        async (cmds) => {
-          await fc.asyncModelRun(
-            () => ({
-              model: new Map() satisfies Model,
-              real: new InMemoryRoomStorage(),
-            }),
-            cmds
-          );
-        }
+        runRoomCommands
       )
     );
   });

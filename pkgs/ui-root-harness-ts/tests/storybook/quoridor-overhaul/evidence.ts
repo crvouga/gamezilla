@@ -48,9 +48,10 @@ export async function recordQuoridorState(
   story: string
 ): Promise<void> {
   const playMilliseconds = await testStoryReady(page, story);
-  const metrics = await page.evaluate(
-    () => (window as unknown as { quoridorMetrics: unknown }).quoridorMetrics
-  );
+  const metrics: unknown = await page.evaluate(() => {
+    const value: unknown = Reflect.get(window, 'quoridorMetrics');
+    return value;
+  });
   await page.addScriptTag({ content: axe.source });
   const accessibility = await page.evaluate(auditQuoridorAccessibility);
   await info.attach(`${story}-accessibility`, {

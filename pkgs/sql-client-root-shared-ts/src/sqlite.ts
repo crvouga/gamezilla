@@ -1,5 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql, { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
-import { rowToDumpValues } from './cell-codec';
+import { rowToDumpValues, toBindValue } from './cell-codec';
 import type { SqlClient } from './interface';
 import type { SqlDataDump, SqlDataDumpOptions, SqlTableDump } from './types';
 import { SQL_DATA_DUMP_VERSION } from './types';
@@ -27,7 +28,7 @@ async function dumpSqliteTable(
     const columns = info.map((c) => c.name).sort();
     return { columns, rows: [] };
   }
-  const columns = Object.keys(rows[0]!).sort();
+  const columns = Object.keys(present(rows[0], 'rows[0]')).sort();
   return {
     columns,
     rows: rows.map((row) => rowToDumpValues(columns, row)),
@@ -83,7 +84,7 @@ async function insertTableDump(
   const { columns, rows } = slice;
   if (columns.length === 0 || rows.length === 0) return;
   for (const row of rows) {
-    const values = columns.map((_, i) => sql`${row[i] as never}`);
+    const values = columns.map((_, i) => sql`${toBindValue(row[i])}`);
     await client.run(
       sql`INSERT INTO ${ident(table)} (${join(columns.map((c) => ident(c)))}) VALUES (${join(values)})`
     );

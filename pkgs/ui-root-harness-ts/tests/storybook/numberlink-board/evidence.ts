@@ -1,16 +1,13 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 
 export async function openStory(
   page: Page,
   story = 'screens-games-numberlink-puzzle--draw-paths'
 ) {
-  await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
-  });
+  await page.addInitScript(markStorybookHighlightReady);
   await page.goto(
     `/iframe.html?id=${story}&viewMode=story&globals=motion:system`
   );
@@ -85,7 +82,7 @@ export async function capture(page: Page, info: TestInfo, name: string) {
 export async function accessibility(page: Page, info: TestInfo) {
   await page.addScriptTag({ content: axe.source });
   const results = await page.evaluate(async () => {
-    const scanner = (window as unknown as { axe: typeof axe }).axe;
+    const scanner = window.axe;
     const root = document.querySelector<HTMLElement>('#storybook-root');
     if (!root) throw new Error('Storybook canvas is missing');
     return scanner.run(root);
@@ -101,9 +98,7 @@ export async function accessibility(page: Page, info: TestInfo) {
         ...new Set(
           rule.nodes.flatMap((node) =>
             [...node.any, ...node.all, ...node.none].map(
-              (check) =>
-                (check.data as { messageKey?: string } | null)?.messageKey ??
-                check.id
+              (check) => messageKeyOf(check.data) ?? check.id
             )
           )
         ),

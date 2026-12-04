@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/product-identity-shared-ts": "workspace:*",
     "@noble/hashes": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*"
   },

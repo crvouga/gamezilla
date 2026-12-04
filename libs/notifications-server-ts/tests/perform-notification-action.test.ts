@@ -65,6 +65,10 @@ async function withWorld<T>(body: (world: World) => Promise<T>): Promise<T> {
 
 const ALICE_ITEM = notificationIdOf('alice', 'r1');
 
+function mentions(topics: readonly string[], person: string): boolean {
+  return topics.some((topic) => topic.includes(person));
+}
+
 async function perform(
   world: World,
   args: { notificationId: string; actionId: string },
@@ -123,8 +127,8 @@ describe('performNotificationAction', () => {
   test('wakes every person the handler names', () =>
     withWorld(async (w) => {
       await perform(w, { notificationId: ALICE_ITEM, actionId: 'accept' });
-      expect(w.published.some((topic) => topic.includes('alice'))).toBe(true);
-      expect(w.published.some((topic) => topic.includes('bob'))).toBe(true);
+      expect(mentions(w.published, 'alice')).toBe(true);
+      expect(mentions(w.published, 'bob')).toBe(true);
     }));
 
   test('a duplicate upload of the same operation acts once', () =>

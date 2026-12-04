@@ -20,12 +20,14 @@ function registerThrowingCrashHandlerForTests(): () => void {
   });
 }
 
-let disposeCrash: () => void;
+const crashHandlerScope: { dispose: () => void } = {
+  dispose: () => undefined,
+};
 beforeAll(() => {
-  disposeCrash = registerThrowingCrashHandlerForTests();
+  crashHandlerScope.dispose = registerThrowingCrashHandlerForTests();
 });
 afterAll(() => {
-  disposeCrash();
+  crashHandlerScope.dispose();
 });
 
 const DEV_URL =

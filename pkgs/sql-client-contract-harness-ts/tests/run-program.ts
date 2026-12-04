@@ -1,4 +1,4 @@
-import type { ProgramStep } from './program';
+import type { ProgramStep, RowValues } from './program';
 import {
   renderCount,
   renderCreateTable,
@@ -24,86 +24,138 @@ export type ProgramResult = {
   readonly lastCount: number | string | null;
 };
 
+type ProgramState = {
+  lastSelect: readonly Record<string, unknown>[];
+  lastCount: number | string | null;
+};
+
+type ReadStep = Extract<
+  ProgramStep,
+  { readonly kind: 'select' | 'prepare_select' | 'count' }
+>;
+
+type WriteStep = Exclude<ProgramStep, ReadStep>;
+
+function isReadStep(step: ProgramStep): step is ReadStep {
+  return (
+    step.kind === 'select' ||
+    step.kind === 'prepare_select' ||
+    step.kind === 'count'
+  );
+}
+
+async function createTables(
+  backend: MatrixBackend,
+  schema: LogicalSchema
+): Promise<void> {
+  for (const table of schema.tables) {
+    await backend.client.run(renderCreateTable(backend.dialect, table));
+  }
+}
+
+async function runReadStep(
+  backend: MatrixBackend,
+  table: LogicalTable,
+  step: ReadStep,
+  state: ProgramState
+): Promise<void> {
+  const label = backend.name;
+  switch (step.kind) {
+    case 'select': {
+      const rows = await backend.client.query(renderSelectAll(table));
+      assertWireSafeRows(rows, `${label}:select`);
+      state.lastSelect = rows;
+      return;
+    }
+    case 'prepare_select': {
+      const stmt = backend.client.prepare(renderSelectAll(table));
+      const rows = await stmt.query();
+      assertWireSafeRows(rows, `${label}:prepare_select`);
+      state.lastSelect = rows;
+      return;
+    }
+    case 'count': {
+      const rows = await backend.client.query(renderCount(table));
+      assertWireSafeRows(rows, `${label}:count`);
+      state.lastCount = rows[0]?.n ?? null;
+      return;
+    }
+  }
+}
+
+async function runRolledBackInsert(
+  backend: MatrixBackend,
+  table: LogicalTable,
+  row: RowValues
+): Promise<void> {
+  try {
+    await backend.client.transaction(async (tx) => {
+      await tx.run(renderInsert(table, row));
+      throw new Error('rollback');
+    });
+  } catch (err: unknown) {
+    if (!(err instanceof Error) || err.message !== 'rollback') throw err;
+  }
+}
+
+async function runWriteStep(
+  backend: MatrixBackend,
+  table: LogicalTable,
+  step: WriteStep
+): Promise<void> {
+  const label = backend.name;
+  switch (step.kind) {
+    case 'insert': {
+      const result = await backend.client.run(renderInsert(table, step.row));
+      assertWireSafeRunResult(result, `${label}:insert`);
+      return;
+    }
+    case 'update': {
+      if (Object.keys(step.patch).length === 0) return;
+      const result = await backend.client.run(
+        renderUpdate(table, step.id, step.patch)
+      );
+      assertWireSafeRunResult(result, `${label}:update`);
+      return;
+    }
+    case 'soft_delete': {
+      const result = await backend.client.run(
+        renderSoftDelete(table, step.id, step.deletedAt)
+      );
+      assertWireSafeRunResult(result, `${label}:soft_delete`);
+      return;
+    }
+    case 'tx_rollback_insert':
+      await runRolledBackInsert(backend, table, step.row);
+      return;
+  }
+}
+
+async function runStep(
+  backend: MatrixBackend,
+  schema: LogicalSchema,
+  step: ProgramStep,
+  state: ProgramState
+): Promise<void> {
+  const table = requireTable(schema, step.table);
+  if (isReadStep(step)) {
+    await runReadStep(backend, table, step, state);
+    return;
+  }
+  await runWriteStep(backend, table, step);
+}
+
 export async function runProgramOnBackend(
   backend: MatrixBackend,
   schema: LogicalSchema,
   steps: readonly ProgramStep[]
 ): Promise<ProgramResult> {
-  const label = backend.name;
-  for (const table of schema.tables) {
-    await backend.client.run(renderCreateTable(backend.dialect, table));
-  }
-
-  let lastSelect: readonly Record<string, unknown>[] = [];
-  let lastCount: number | string | null = null;
-
+  await createTables(backend, schema);
+  const state: ProgramState = { lastSelect: [], lastCount: null };
   for (const step of steps) {
-    switch (step.kind) {
-      case 'insert': {
-        const table = requireTable(schema, step.table);
-        const result = await backend.client.run(renderInsert(table, step.row));
-        assertWireSafeRunResult(result, `${label}:insert`);
-        break;
-      }
-      case 'select': {
-        const table = requireTable(schema, step.table);
-        const rows = await backend.client.query(renderSelectAll(table));
-        assertWireSafeRows(rows, `${label}:select`);
-        lastSelect = rows;
-        break;
-      }
-      case 'prepare_select': {
-        const table = requireTable(schema, step.table);
-        const stmt = backend.client.prepare(renderSelectAll(table));
-        const rows = await stmt.query();
-        assertWireSafeRows(rows, `${label}:prepare_select`);
-        lastSelect = rows;
-        break;
-      }
-      case 'update': {
-        const table = requireTable(schema, step.table);
-        if (Object.keys(step.patch).length === 0) break;
-        const result = await backend.client.run(
-          renderUpdate(table, step.id, step.patch)
-        );
-        assertWireSafeRunResult(result, `${label}:update`);
-        break;
-      }
-      case 'soft_delete': {
-        const table = requireTable(schema, step.table);
-        const result = await backend.client.run(
-          renderSoftDelete(table, step.id, step.deletedAt)
-        );
-        assertWireSafeRunResult(result, `${label}:soft_delete`);
-        break;
-      }
-      case 'count': {
-        const table = requireTable(schema, step.table);
-        const rows = await backend.client.query(renderCount(table));
-        assertWireSafeRows(rows, `${label}:count`);
-        lastCount = rows[0]?.n ?? null;
-        break;
-      }
-      case 'tx_rollback_insert': {
-        const table = requireTable(schema, step.table);
-        try {
-          await backend.client.transaction(async (tx) => {
-            await tx.run(renderInsert(table, step.row));
-            throw new Error('rollback');
-          });
-        } catch (err: unknown) {
-          if (!(err instanceof Error) || err.message !== 'rollback') throw err;
-        }
-        break;
-      }
-      default: {
-        const _exhaustive: never = step;
-        return _exhaustive;
-      }
-    }
+    await runStep(backend, schema, step, state);
   }
-
-  return { lastSelect, lastCount };
+  return { lastSelect: state.lastSelect, lastCount: state.lastCount };
 }
 
 export async function withBackendSample<T>(

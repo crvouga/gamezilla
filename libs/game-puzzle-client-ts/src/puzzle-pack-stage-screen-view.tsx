@@ -198,6 +198,7 @@ function SolvedOverlay(
       live
       titleDataSet={{ testid: 'puzzle-solved-title' }}
       dataSet={{ testid: 'puzzle-solved' }}
+      dismissOnBackdropPress={false}
       dismissLabel={t`Show the board`}
       onDismiss={props.onDismiss}
       actions={props.replay}

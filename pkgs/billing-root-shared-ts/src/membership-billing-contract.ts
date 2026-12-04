@@ -318,29 +318,41 @@ function describeAuthenticity(
   });
 }
 
+function describeSituationProjection(
+  open: () => Promise<MembershipBillingContractHarness>,
+  situation: ContractSituation,
+  reason: string | undefined
+): void {
+  if (reason !== undefined) {
+    test(`${situation} cannot arise: ${reason}`, () => {
+      expect(reason.trim().length).toBeGreaterThan(0);
+    });
+    return;
+  }
+  test(`${situation} reports ${CONTRACT_EXPECTED[situation].status}`, async () => {
+    const harness = await open();
+    const change = await changeOf(harness, { ...SUBSCRIPTION, situation });
+    expect(change.provider).toBe(harness.billing.provider);
+    expect(change.customerId).toBe(SUBSCRIPTION.customerId);
+    expect(change.subscriptionId).toBe(SUBSCRIPTION.id);
+    expect(change.offerPriceKey).toBe('subscription_monthly');
+    expect(change.membership).toEqual(CONTRACT_EXPECTED[situation]);
+  });
+}
+
 function describeProjection(
   open: () => Promise<MembershipBillingContractHarness>,
   unreachable: ContractUnreachable
 ): void {
   for (const situation of CONTRACT_SITUATIONS) {
-    const reason = unreachable[situation];
-    if (reason !== undefined) {
-      test(`${situation} cannot arise: ${reason}`, () => {
-        expect(reason.trim().length).toBeGreaterThan(0);
-      });
-      continue;
-    }
-    test(`${situation} reports ${CONTRACT_EXPECTED[situation].status}`, async () => {
-      const harness = await open();
-      const change = await changeOf(harness, { ...SUBSCRIPTION, situation });
-      expect(change.provider).toBe(harness.billing.provider);
-      expect(change.customerId).toBe(SUBSCRIPTION.customerId);
-      expect(change.subscriptionId).toBe(SUBSCRIPTION.id);
-      expect(change.offerPriceKey).toBe('subscription_monthly');
-      expect(change.membership).toEqual(CONTRACT_EXPECTED[situation]);
-    });
+    describeSituationProjection(open, situation, unreachable[situation]);
   }
+  describeCallbackProjection(open);
+}
 
+function describeCallbackProjection(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('a paused-subscription callback reports it ended', async () => {
     const harness = await open();
     const change = await changeOf(
@@ -390,6 +402,13 @@ function describeProjection(
 function describeDelivery(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
+  describeLateDelivery(open);
+  describeRetriedDelivery(open);
+}
+
+function describeLateDelivery(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('a late, stale delivery reports the current state', async () => {
     const harness = await open();
     harness.setSubscription({ ...SUBSCRIPTION, situation: 'trialing' });
@@ -420,7 +439,11 @@ function describeDelivery(
       endsAtPeriodEnd: false,
     });
   });
+}
 
+function describeRetriedDelivery(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('a callback about a subscription the provider does not know is ignored', async () => {
     const harness = await open();
     const result = await harness.billing.readCallback(

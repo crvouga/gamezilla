@@ -24,6 +24,7 @@ import {
   softDisconnectClient,
   softReconnectClient,
 } from './clients';
+import { scheduledCommandSink } from './command-views';
 import { createRoomEdgeFaultController } from './edge-faults';
 import { assembleRoomHarnessRuntime } from './facade';
 import type { RoomHarnessClient } from './handles';
@@ -65,13 +66,8 @@ function bindScheduleInjectFor<
   E extends RoomEvent,
 >(schedule: BoundSchedule): (server: RoomServer<S, C, E, string>) => void {
   return (s) => {
-    schedule.bindInject((cmd) =>
-      s.injectCommand({
-        id: cmd.id,
-        payload: cmd.payload as C,
-        identity: cmd.identity,
-      })
-    );
+    const sink = scheduledCommandSink(s);
+    schedule.bindInject((cmd) => sink.injectCommand(cmd));
   };
 }
 
@@ -136,6 +132,59 @@ function wireBoundaryCrash<
   };
 }
 
+type KernelHolder<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+> = {
+  k: RoomKernel<S, C, E> | null;
+};
+
+function createBootSchedule<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(args: {
+  readonly deps: RoomHarnessRuntimeDeps;
+  readonly topic: string;
+  readonly serverQueue: SerialQueue;
+  readonly holder: KernelHolder<S, C, E>;
+}): BoundSchedule {
+  return createTimerScheduleStack({
+    clock: args.deps.clock,
+    timers: args.deps.timers,
+    createId: args.deps.createId,
+    topic: args.topic,
+    enqueueWake: (work) => {
+      void args.serverQueue.enqueue(async () => {
+        if (args.holder.k !== null) tripScheduleWakeCrashes(args.holder.k);
+        await work();
+      });
+    },
+  });
+}
+
+function routeClientMessagesToServer<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(args: {
+  readonly network: HarnessRoomNetwork;
+  readonly serverQueue: SerialQueue;
+  readonly holder: KernelHolder<S, C, E>;
+  readonly server: RoomServer<S, C, E, string>;
+}): void {
+  args.network.registerServer(async (msg) => {
+    await args.serverQueue.enqueue(() =>
+      (args.holder.k?.server ?? args.server).handleClientMessage(
+        msg.connectionId,
+        msg.identity,
+        msg.payload
+      )
+    );
+  });
+}
+
 async function createRoomKernel<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -149,19 +198,8 @@ async function createRoomKernel<
   const storage = args.storage ?? new InMemoryRoomStorage();
   const serverQueue = new SerialQueue();
   const boundary = createRoomEdgeFaultController();
-  const holder: { k: RoomKernel<S, C, E> | null } = { k: null };
-  const schedule = createTimerScheduleStack({
-    clock: deps.clock,
-    timers: deps.timers,
-    createId: deps.createId,
-    topic,
-    enqueueWake: (work) => {
-      void serverQueue.enqueue(async () => {
-        if (holder.k !== null) tripScheduleWakeCrashes(holder.k);
-        await work();
-      });
-    },
-  });
+  const holder: KernelHolder<S, C, E> = { k: null };
+  const schedule = createBootSchedule({ deps, topic, serverQueue, holder });
   const server = createKitServer({
     topic,
     module: args.module,
@@ -173,15 +211,7 @@ async function createRoomKernel<
   const bindScheduleInject = bindScheduleInjectFor<S, C, E>(schedule);
   bindScheduleInject(server);
   await server.hydrateFromStorage();
-  network.registerServer(async (msg) => {
-    await serverQueue.enqueue(() =>
-      (holder.k?.server ?? server).handleClientMessage(
-        msg.connectionId,
-        msg.identity,
-        msg.payload
-      )
-    );
-  });
+  routeClientMessagesToServer({ network, serverQueue, holder, server });
   const k: RoomKernel<S, C, E> = {
     seed: deps.seed,
     topic,
@@ -265,9 +295,9 @@ async function serverCrashImpl<
   k.server.dispose();
   for (const slot of k.slots.values()) {
     if (slot.connectionId.length > 0) {
-      try {
+      if (k.server.hasConnection(slot.connectionId)) {
         k.server.unregisterConnection(slot.connectionId);
-      } catch {}
+      }
       slot.connectionId = '';
     }
     slot.transport?.softDisconnect();
@@ -459,7 +489,7 @@ function bindKitDispose(
   kit: { dispose: () => Promise<void> }
 ): void {
   const orig = session.dispose.bind(session);
-  const bag = session as { dispose: () => Promise<void> };
+  const bag: { dispose: () => Promise<void> } = session;
   bag.dispose = async () => {
     await kit.dispose();
     await orig();

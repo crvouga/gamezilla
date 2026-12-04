@@ -30,7 +30,7 @@ function Surface(props: {
 }
 
 describe('ResponsiveSurface', () => {
-  test('wide layout renders a centered ModalContent dialog named by the title', () => {
+  test('wide layout renders a side drawer named by the title', () => {
     const onClose = mock();
     renderUi(
       () => (
@@ -46,8 +46,10 @@ describe('ResponsiveSurface', () => {
     fireEvent.click(screen.getByTestId('close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
 
-  test('compact layout renders the centered modal at the full width inside the 16px margin', async () => {
+describe('ResponsiveSurface', () => {
+  test('compact layout opens a full-width bottom sheet', async () => {
     const user = userEvent.setup();
     const onClose = mock();
     renderUi(
@@ -61,22 +63,21 @@ describe('ResponsiveSurface', () => {
     const dialog = screen.getByRole('dialog', { name: 'Filters' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     const modal = mustQuery('[data-component="ModalContent"]');
-    expect(modal.className).toMatch(/\bself-center\b/);
+
     expect(modal.className).not.toMatch(/bottom-0/);
     const centering = mustQuery(
       '[data-component="ResponsiveSurface"] > :not([data-component="ModalScrim"])'
     );
     expect(centering.contains(modal)).toBe(true);
-    expect(centering.className).toMatch(/\bjustify-center\b/);
-    expect(centering.className).toMatch(/\bitems-center\b/);
-    expect(centering.className).toMatch(/\bp-4\b/);
+    expect(centering.className).toMatch(/\bjustify-end\b/);
+
     expect(modal.className).toMatch(/\bbg-surface-elevated\b/);
-    expect(modal.className).toMatch(/\brounded-sheet\b/);
+    expect(modal.className).toMatch(/\brounded-t-sheet\b/);
     expect(modal.className).toMatch(/\bshadow-float\b/);
     expect(modal.className).not.toMatch(/\bborder\b/);
     expect(modal.className).toMatch(/\bdialogEnter\b/);
     expect(modal).toHaveAttribute('data-size', 'fullWidth');
-    expect(cssOf(modal)).toContain('max-width:368px');
+    expect(cssOf(modal)).toContain('max-width:100%');
     expect(cssOf(modal)).toContain('max-height:768px');
     expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -86,8 +87,10 @@ describe('ResponsiveSurface', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+});
 
-  test('wide layout keeps the size bucket for the centered modal', () => {
+describe('ResponsiveSurface', () => {
+  test('wide layout keeps the size bucket for the full-height side drawer', () => {
     renderUi(
       () => (
         <SurfaceStackProvider>
@@ -106,6 +109,7 @@ describe('ResponsiveSurface', () => {
     const modal = mustQuery('[data-component="ModalContent"]');
     expect(modal).toHaveAttribute('data-size', 'small');
     expect(cssOf(modal)).toContain('max-width:360px');
+    expect(cssOf(modal)).toContain('height:100%');
   });
 
   test('compact layout keeps an inset surface narrower than a full-width one', () => {
@@ -117,6 +121,7 @@ describe('ResponsiveSurface', () => {
             onClose={() => {}}
             title="Remove?"
             size="small"
+            presentation="modal"
             inset
           >
             <p class="text">{'Surface body'}</p>
@@ -129,7 +134,9 @@ describe('ResponsiveSurface', () => {
     expect(modal).toHaveAttribute('data-size', 'small');
     expect(cssOf(modal)).toContain('max-width:318px');
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('compact layout gives a small surface without inset the whole width', () => {
     renderUi(
       () => (
@@ -148,10 +155,10 @@ describe('ResponsiveSurface', () => {
     );
     const modal = mustQuery('[data-component="ModalContent"]');
     expect(modal).toHaveAttribute('data-size', 'fullWidth');
-    expect(cssOf(modal)).toContain('max-width:358px');
+    expect(cssOf(modal)).toContain('max-width:100%');
   });
 
-  test('presentation="modal" is the same centered modal on compact layouts', () => {
+  test('presentation="modal" centers a decision on compact layouts', () => {
     renderUi(
       () => (
         <SurfaceStackProvider>
@@ -176,7 +183,9 @@ describe('ResponsiveSurface', () => {
     expect(document.querySelector('[data-component="ScrollView"]')).toBeNull();
     expect(screen.getByText('Surface body')).toBeInTheDocument();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('default scroll pins the header and scrolls only the body', () => {
     renderUi(
       () => (
@@ -209,7 +218,9 @@ describe('ResponsiveSurface', () => {
     expect(scroller.contains(header)).toBe(false);
     expect(scroller.className).toMatch(/\bh-full\b/);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('overflowing body keeps header outside the scrollport', () => {
     renderUi(
       () => (
@@ -257,7 +268,9 @@ describe('ResponsiveSurface', () => {
       document.querySelector('[data-component="ResponsiveSurfaceHeaderPad"]')
     ).toBeNull();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('closable=false hides the close icon and ignores backdrop dismiss', () => {
     const onClose = mock();
     renderUi(
@@ -297,7 +310,9 @@ describe('ResponsiveSurface', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(opener).toHaveFocus();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('a scrim tap closes the compact modal and returns focus to the opener', async () => {
     const user = userEvent.setup();
     const [open, setOpen] = createSignal(false);
@@ -335,7 +350,9 @@ describe('ResponsiveSurface', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('the compact modal unmounts when hidden', () => {
     const [open, setOpen] = createSignal(true);
     renderUi(

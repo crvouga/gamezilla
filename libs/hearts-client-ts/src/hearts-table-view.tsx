@@ -12,6 +12,7 @@ import {
   passTarget,
   type Seat,
   seatAfter,
+  seatAt,
   seatOfSide,
   sideOfSeat,
 } from '@libs/hearts-shared-ts/hearts-position';
@@ -26,6 +27,7 @@ import {
   trickWinner,
 } from '@libs/hearts-shared-ts/hearts-tricks';
 import { plural, t } from '@lingui/core/macro';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   CardTableCard,
   CardTablePosition,
@@ -146,8 +148,9 @@ function passingProgress(committed: readonly GameSide[]): string {
 
 function namedScores(scores: readonly number[]): string {
   return scores
-    .map((score, seat) => {
-      const name = heartsSeatName(sideOfSeat(seat as Seat));
+    .map((score, index) => {
+      const seat = present(seatAt(index), 'the seat of a score');
+      const name = heartsSeatName(sideOfSeat(seat));
       return t`${name} ${score}`;
     })
     .join(', ');
@@ -201,6 +204,88 @@ export function heartsWaiting(
   return t`Not your turn. ${next} plays next.`;
 }
 
+type CenterView = {
+  readonly board: Pick<GameBoardProps, 'position' | 'commitment' | 'committed'>;
+  readonly viewer: GameSide | null;
+  readonly nameOf: GamePlayerName;
+  readonly boardDetail: boolean;
+};
+
+type ShownTrick = NonNullable<ReturnType<typeof shownTrick>>;
+
+function passCenter(
+  view: CenterView,
+  position: HeartsPosition,
+  summary: string
+): string {
+  const progress = passingProgress(view.board.committed);
+  const instruction = passInstructionTo(
+    passDirection(position.deal),
+    passRecipient(view.board.position, view.viewer, view.nameOf)
+  );
+  const now =
+    view.board.commitment === null
+      ? `${instruction} ${progress}`
+      : `${passWaiting()} ${progress}`;
+  return `${summary} ${now}`.trim();
+}
+
+function trickOutcome(view: CenterView, winner: Seat, winning: Card): string {
+  const taker = playerName(sideOfSeat(winner), view.nameOf);
+  const named = cardName(winning);
+  const card = `${named.charAt(0).toLocaleLowerCase()}${named.slice(1)}`;
+  return sideOfSeat(winner) === view.viewer
+    ? t`You took the trick with the ${card} and lead.`
+    : t`${taker} took the trick with the ${card} and leads.`;
+}
+
+function trickWonCenter(
+  view: CenterView,
+  trick: ShownTrick,
+  winner: Seat,
+  winning: Card
+): string {
+  const outcome = trickOutcome(view, winner, winning);
+  if (!view.boardDetail) return outcome;
+  const detail = plural(trickPoints(trick.cards), {
+    one: 'This trick added # deal point.',
+    other: 'This trick added # deal points.',
+  });
+  return `${outcome} ${detail}`;
+}
+
+function leadCenter(
+  view: CenterView,
+  position: HeartsPosition,
+  summary: string
+): string {
+  const deciding = seatToPlay(position);
+  const next =
+    deciding === null ? '' : playerName(sideOfSeat(deciding), view.nameOf);
+  const broken = heartsBroken(position) ? t`Hearts are broken.` : '';
+  const turn =
+    deciding !== null && sideOfSeat(deciding) === view.viewer
+      ? t`Your turn.`
+      : t`${next} to play.`;
+  return `${summary} ${turn} ${broken}`.trim();
+}
+
+function playCenter(
+  view: CenterView,
+  position: HeartsPosition,
+  summary: string
+): string {
+  const trick = shownTrick(position);
+  const winner = trick?.cards.length === 4 ? trickWinner(trick) : null;
+  const winning =
+    trick === null || winner === null
+      ? undefined
+      : trick.cards[(winner - trick.leader + 4) % 4];
+  if (trick === null || winner === null || winning === undefined)
+    return leadCenter(view, position, summary);
+  return trickWonCenter(view, trick, winner, winning);
+}
+
 export function tableCenter(
   board: Pick<GameBoardProps, 'position' | 'commitment' | 'committed'>,
   viewer: GameSide | null,
@@ -210,46 +295,10 @@ export function tableCenter(
   const position = decodeHearts(board.position);
   if (position === null) return '';
   if (position.phase === 'done') return finalResult(position);
+  const view: CenterView = { board, viewer, nameOf, boardDetail };
   const summary = lastDeal(position);
-  if (position.phase === 'pass') {
-    const progress = passingProgress(board.committed);
-    const now =
-      board.commitment === null
-        ? `${passInstructionTo(passDirection(position.deal), passRecipient(board.position, viewer, nameOf))} ${progress}`
-        : `${passWaiting()} ${progress}`;
-    return `${summary} ${now}`.trim();
-  }
-  const trick = shownTrick(position);
-  const deciding = seatToPlay(position);
-  const next =
-    deciding === null ? '' : playerName(sideOfSeat(deciding), nameOf);
-  const winner = trick?.cards.length === 4 ? trickWinner(trick) : null;
-  const winning =
-    trick === null || winner === null
-      ? undefined
-      : trick.cards[(winner - trick.leader + 4) % 4];
-  if (winner !== null && winning !== undefined) {
-    const taker = playerName(sideOfSeat(winner), nameOf);
-    const named = cardName(winning);
-    const card = `${named.charAt(0).toLocaleLowerCase()}${named.slice(1)}`;
-    const outcome =
-      sideOfSeat(winner) === viewer
-        ? t`You took the trick with the ${card} and lead.`
-        : t`${taker} took the trick with the ${card} and leads.`;
-    if (!boardDetail || !trick) return outcome;
-    const points = trickPoints(trick.cards);
-    const detail = plural(points, {
-      one: 'This trick added # deal point.',
-      other: 'This trick added # deal points.',
-    });
-    return `${outcome} ${detail}`;
-  }
-  const broken = heartsBroken(position) ? t`Hearts are broken.` : '';
-  const turn =
-    deciding !== null && sideOfSeat(deciding) === viewer
-      ? t`Your turn.`
-      : t`${next} to play.`;
-  return `${summary} ${turn} ${broken}`.trim();
+  if (position.phase === 'pass') return passCenter(view, position, summary);
+  return playCenter(view, position, summary);
 }
 
 export function handCards(

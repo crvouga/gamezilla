@@ -32,6 +32,7 @@
     "@fontsource-variable/nunito-sans": "catalog:",
     "@lingui/core": "catalog:",
     "@pkgs/a11y-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/i18n-shared-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",

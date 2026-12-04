@@ -32,41 +32,89 @@ function ownersOf(subs: readonly SubManifest[]): ReadonlyMap<string, string> {
   return owners;
 }
 
+type ForeignRead = { readonly query: string; readonly table: string };
+
+function unknownForeignViolations(
+  sub: SubManifest,
+  owners: ReadonlyMap<string, string>,
+  declared: ReadonlySet<string>
+): TableBoundaryViolation[] {
+  return [...declared]
+    .filter((table) => !owners.has(table))
+    .map(
+      (table): TableBoundaryViolation => ({
+        sub: sub.name,
+        kind: 'unknown-foreign',
+        table,
+      })
+    );
+}
+
+function foreignReads(
+  sub: SubManifest,
+  owners: ReadonlyMap<string, string>,
+  byQuery: ReadonlyMap<string, Iterable<string>>
+): ForeignRead[] {
+  const own = new Set(sub.tables.map((t) => t.name));
+  const reads: ForeignRead[] = [];
+  for (const [query, tables] of byQuery) {
+    for (const table of tables) {
+      if (!own.has(table) && owners.has(table)) reads.push({ query, table });
+    }
+  }
+  return reads;
+}
+
+function undeclaredReadViolations(
+  sub: SubManifest,
+  declared: ReadonlySet<string>,
+  reads: readonly ForeignRead[]
+): TableBoundaryViolation[] {
+  return reads
+    .filter((read) => !declared.has(read.table))
+    .map(
+      (read): TableBoundaryViolation => ({
+        sub: sub.name,
+        kind: 'undeclared-read',
+        table: read.table,
+        query: read.query,
+      })
+    );
+}
+
+function unusedForeignViolations(
+  sub: SubManifest,
+  owners: ReadonlyMap<string, string>,
+  declared: ReadonlySet<string>,
+  reads: readonly ForeignRead[]
+): TableBoundaryViolation[] {
+  const touched = new Set(reads.map((read) => read.table));
+  return [...declared]
+    .filter((table) => owners.has(table) && !touched.has(table))
+    .map(
+      (table): TableBoundaryViolation => ({
+        sub: sub.name,
+        kind: 'unused-foreign',
+        table,
+      })
+    );
+}
+
 async function violationsForSub(args: {
   readonly sub: SubManifest;
   readonly owners: ReadonlyMap<string, string>;
 }): Promise<TableBoundaryViolation[]> {
   const { sub, owners } = args;
-  const out: TableBoundaryViolation[] = [];
-  const own = new Set(sub.tables.map((t) => t.name));
   const declared = new Set(sub.readsForeign ?? []);
-  for (const table of declared) {
-    if (!owners.has(table)) {
-      out.push({ sub: sub.name, kind: 'unknown-foreign', table });
-    }
-  }
-  if (sub.queries.length === 0) return out;
+  const unknown = unknownForeignViolations(sub, owners, declared);
+  if (sub.queries.length === 0) return unknown;
   const byQuery = await extractQueryTables(queryRegistry([...sub.queries]));
-  const touchedForeign = new Set<string>();
-  for (const [query, tables] of byQuery) {
-    for (const table of tables) {
-      if (own.has(table) || !owners.has(table)) continue;
-      touchedForeign.add(table);
-      if (declared.has(table)) continue;
-      out.push({
-        sub: sub.name,
-        kind: 'undeclared-read',
-        table,
-        query,
-      });
-    }
-  }
-  for (const table of declared) {
-    if (owners.has(table) && !touchedForeign.has(table)) {
-      out.push({ sub: sub.name, kind: 'unused-foreign', table });
-    }
-  }
-  return out;
+  const reads = foreignReads(sub, owners, byQuery);
+  return [
+    ...unknown,
+    ...undeclaredReadViolations(sub, declared, reads),
+    ...unusedForeignViolations(sub, owners, declared, reads),
+  ];
 }
 
 export async function findTableBoundaryViolations(

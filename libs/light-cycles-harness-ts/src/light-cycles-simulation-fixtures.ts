@@ -1,7 +1,8 @@
 import type { SimulationHarnessFixtures } from '@libs/game-session-harness-ts/simulation-fixtures';
-import type {
-  LightCyclesRiderCount,
-  LightCyclesSeat,
+import {
+  LIGHT_CYCLES_SEATS,
+  type LightCyclesRiderCount,
+  type LightCyclesSeat,
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
   lightCyclesPositionCodec,
@@ -11,25 +12,19 @@ import type {
   LightCyclesRider,
   LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const WIDTH = 40;
+
+type Codec = ReturnType<typeof lightCyclesPositionCodec>;
+type Example = SimulationHarnessFixtures['examples'][number];
 
 function mark(trails: string, x: number, y: number, owner: number): string {
   const index = y * WIDTH + x;
   return trails.slice(0, index) + String(owner) + trails.slice(index + 1);
 }
 
-export function lightCyclesSimulationFixtures(
-  count: LightCyclesRiderCount
-): SimulationHarnessFixtures {
-  const codec = lightCyclesPositionCodec(count);
-  const start = lightCyclesStart(count, 1);
-  const seats = start.seats as readonly LightCyclesSeat[];
-  const running: LightCyclesState = {
-    ...start,
-    phase: 'running',
-    phaseTick: 1,
-  };
+function turnedState(running: LightCyclesState): LightCyclesState {
   const stepped = running.riders.map((rider, index) =>
     index === 0
       ? {
@@ -40,7 +35,7 @@ export function lightCyclesSimulationFixtures(
         }
       : moved(rider)
   );
-  const turned: LightCyclesState = {
+  return {
     ...running,
     phaseTick: 5,
     riders: stepped,
@@ -49,13 +44,63 @@ export function lightCyclesSimulationFixtures(
       running.trails
     ),
   };
-  const finalStep: LightCyclesState = {
+}
+
+function finalStepState(running: LightCyclesState): LightCyclesState {
+  return {
     ...running,
     riders: running.riders.map((rider, index) =>
       index === 0
         ? rider
         : { ...rider, x: 39, y: 10 + 5 * index, heading: 'right' as const }
     ),
+  };
+}
+
+function quickTurnsExample(
+  codec: Codec,
+  running: LightCyclesState,
+  turned: LightCyclesState,
+  count: LightCyclesRiderCount
+): Example {
+  return {
+    seed: `${count}-quick-turns`,
+    initialPosition: codec.encode(running),
+    ticks: 4,
+    inputs: [
+      {
+        playerId: 'white',
+        sequence: 1,
+        tick: 1,
+        value: { round: 1, heading: 'up' },
+      },
+      {
+        playerId: 'white',
+        sequence: 2,
+        tick: 1,
+        value: { round: 1, heading: 'down' },
+      },
+      {
+        playerId: 'white',
+        sequence: 3,
+        tick: 2,
+        value: { round: 1, heading: 'left' },
+      },
+    ],
+    expectedPosition: codec.encode(turned),
+  };
+}
+
+export function lightCyclesSimulationFixtures(
+  count: LightCyclesRiderCount
+): SimulationHarnessFixtures {
+  const codec = lightCyclesPositionCodec(count);
+  const start = lightCyclesStart(count, 1);
+  const seats = LIGHT_CYCLES_SEATS[count];
+  const running: LightCyclesState = {
+    ...start,
+    phase: 'running',
+    phaseTick: 1,
   };
   return {
     refusedInputs: [
@@ -66,33 +111,8 @@ export function lightCyclesSimulationFixtures(
       { round: 1, heading: 'up', extra: true },
     ],
     examples: [
-      {
-        seed: `${count}-quick-turns`,
-        initialPosition: codec.encode(running),
-        ticks: 4,
-        inputs: [
-          {
-            playerId: 'white',
-            sequence: 1,
-            tick: 1,
-            value: { round: 1, heading: 'up' },
-          },
-          {
-            playerId: 'white',
-            sequence: 2,
-            tick: 1,
-            value: { round: 1, heading: 'down' },
-          },
-          {
-            playerId: 'white',
-            sequence: 3,
-            tick: 2,
-            value: { round: 1, heading: 'left' },
-          },
-        ],
-        expectedPosition: codec.encode(turned),
-      },
-      decisive(codec, finalStep, seats),
+      quickTurnsExample(codec, running, turnedState(running), count),
+      decisive(codec, finalStepState(running), seats),
     ],
   };
 }
@@ -104,16 +124,16 @@ function moved(rider: LightCyclesRider): LightCyclesRider {
 }
 
 function decisive(
-  codec: ReturnType<typeof lightCyclesPositionCodec>,
+  codec: Codec,
   state: LightCyclesState,
   seats: readonly LightCyclesSeat[]
-): SimulationHarnessFixtures['examples'][number] {
+): Example {
   const cells = state.riders.reduce(
     (trails, rider, index) => mark(trails, rider.x, rider.y, index),
     '.'.repeat(WIDTH * 28)
   );
   const initial = { ...state, trails: cells, phaseTick: 2 };
-  const comet = moved(state.riders[0]!);
+  const comet = moved(present(state.riders[0], 'state.riders[0]'));
   return {
     seed: `${seats.length}-decisive-step`,
     initialPosition: codec.encode(initial),

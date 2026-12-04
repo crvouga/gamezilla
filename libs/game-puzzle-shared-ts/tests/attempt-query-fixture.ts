@@ -17,11 +17,13 @@ export async function seedLargeAttemptCatalogue(
         sql`(${`attempt-${id}`}, ${'alice'}, ${'p0000'}, ${'p0000-edition'}, ${'pile'}, ${'ordinary'}, ${null}, ${`position-${id}`}, ${index}, ${1}, ${stamp}, ${stamp}, ${null})`
     )
   );
-  const positions = ids.map((id) => ({
-    id: `position-${id}`,
-    attempt: `attempt-${id}`,
-    parent: null as string | null,
-  }));
+  const positions = ids.map(
+    (id): { id: string; attempt: string; parent: string | null } => ({
+      id: `position-${id}`,
+      attempt: `attempt-${id}`,
+      parent: null,
+    })
+  );
   positions.push(
     ...ids.map((id) => ({
       id: `earlier-${id}`,

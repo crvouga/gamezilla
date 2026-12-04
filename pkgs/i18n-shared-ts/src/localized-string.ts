@@ -1,9 +1,5 @@
-declare const localizedStringBrand: unique symbol;
-
-export type LocalizedString = string & {
-  readonly [localizedStringBrand]: typeof localizedStringBrand;
-};
+export type LocalizedString = string;
 
 export function asLocalized(s: string): LocalizedString {
-  return s as LocalizedString;
+  return s;
 }

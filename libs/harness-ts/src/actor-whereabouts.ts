@@ -28,29 +28,40 @@ function pageState(html: string | null): string {
   return `screen: ${screen ?? 'none'}`;
 }
 
+const UNREADABLE_PLACE = 'an unreadable page';
+const UNKNOWN_STATE = 'screen: none';
+
+function placeOf(href: string, appOrigin: string | null): string {
+  if (!URL.canParse(href)) return UNREADABLE_PLACE;
+  const url = new URL(href);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    return url.href === 'about:blank' ? 'about:blank' : url.protocol;
+  return url.origin === appOrigin
+    ? url.pathname
+    : `${url.origin}${url.pathname}`;
+}
+
 export async function describeWhereabouts(args: {
   readonly browser: BrowserNavigation | undefined;
   readonly appOrigin: string | null;
   readonly html: () => Promise<string | null>;
   readonly timers?: Timers;
 }): Promise<string> {
-  let place = 'an unreadable page';
+  let place = UNREADABLE_PLACE;
   const read = async () => {
     if (args.browser !== undefined) {
       try {
-        const url = new URL(await args.browser.currentUrl());
-        if (url.protocol === 'http:' || url.protocol === 'https:')
-          place =
-            url.origin === args.appOrigin
-              ? url.pathname
-              : `${url.origin}${url.pathname}`;
-        else place = url.href === 'about:blank' ? 'about:blank' : url.protocol;
-      } catch {}
+        place = placeOf(await args.browser.currentUrl(), args.appOrigin);
+      } catch {
+        place = UNREADABLE_PLACE;
+      }
     }
-    let state = 'screen: none';
+    let state = UNKNOWN_STATE;
     try {
       state = pageState(await args.html());
-    } catch {}
+    } catch {
+      state = UNKNOWN_STATE;
+    }
     return `${place} (${state})`;
   };
   const timers = args.timers;

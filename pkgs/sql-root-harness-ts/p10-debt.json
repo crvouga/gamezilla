@@ -1,8 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/sql-root-harness-ts/tests/sql.test.ts": 1
-  },
-  "P10-6-MODULE-MUTABLE": {
-    "pkgs/sql-root-harness-ts/tests/sql.test.ts": 1
-  }
-}

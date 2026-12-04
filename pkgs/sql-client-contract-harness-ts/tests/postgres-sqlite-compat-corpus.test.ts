@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
@@ -11,6 +12,7 @@ import type {
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { isPostgresSqlClient } from './harness-helpers';
 
 type Backend = {
   readonly name: string;
@@ -27,13 +29,9 @@ const notesSchema = registerTables([
 ]);
 
 function postgresDbScope(client: SqlClient): PostgresSqlClient['dbScope'] {
-  if (
-    'dbScope' in client &&
-    (client as PostgresSqlClient).dbScope !== undefined
-  ) {
-    return (client as PostgresSqlClient).dbScope;
-  }
-  return createPostgresDbScope('public');
+  return isPostgresSqlClient(client)
+    ? client.dbScope
+    : createPostgresDbScope('public');
 }
 
 async function applyNotesSchema(
@@ -130,6 +128,6 @@ describe('portable SQL corpus', () => {
     expect(rows[0]?.n).toBe(42);
     expect(typeof rows[0]?.n).toBe('number');
     expect(() => JSON.stringify(rows)).not.toThrow();
-    expect(Math.max(0, rows[0]!.n)).toBe(42);
+    expect(Math.max(0, present(rows[0], 'rows[0]').n)).toBe(42);
   });
 });

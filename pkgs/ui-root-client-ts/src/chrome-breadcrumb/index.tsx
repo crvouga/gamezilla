@@ -55,6 +55,64 @@ function CrumbBody(props: {
   );
 }
 
+function CrumbItem(props: {
+  crumb: ChromeCrumb;
+  index: number;
+  last: number;
+  size: ChromeBreadcrumbSize;
+}): JSX.Element {
+  const cue = useUiCue();
+  const isCurrent = (): boolean => props.index === props.last;
+  return (
+    <li
+      class={[
+        'box flex-row items-center gap-1 min-w-0',
+        {
+          'shrink-0': isCurrent(),
+          shrink: !isCurrent(),
+        },
+      ]}
+    >
+      <Show when={props.index > 0}>
+        <span class="box shrink-0" aria-hidden="true">
+          <ChevronRightIcon size={SEPARATOR_SIZE} tone="secondary" />
+        </span>
+      </Show>
+      <Show
+        when={props.crumb.onClick}
+        fallback={
+          <span
+            class="box flex-row items-center gap-2 min-w-0 shrink"
+            aria-current={isCurrent() ? 'page' : undefined}
+          >
+            <CrumbBody
+              crumb={props.crumb}
+              size={props.size}
+              current={isCurrent()}
+            />
+          </span>
+        }
+      >
+        {(onClick) => (
+          <SdkButton
+            type="button"
+            role="link"
+            class="clickable clickableTint box flex-row items-center gap-2 min-w-0 shrink h-10 px-2 -mx-2 rounded-control"
+            data-component="ChromeBreadcrumbLink"
+            data-testid={props.crumb.linkTestId}
+            onClick={() => {
+              cue('back');
+              onClick()();
+            }}
+          >
+            <CrumbBody crumb={props.crumb} size={props.size} current={false} />
+          </SdkButton>
+        )}
+      </Show>
+    </li>
+  );
+}
+
 /**
  * `ChromeBreadcrumb` -- where a host's chrome bar is, as one line of places
  * (`Friday game night › Chess`): the bar's one navigation control. A place
@@ -74,7 +132,6 @@ function CrumbBody(props: {
 export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
   const { t } = useLingui();
   const size = (): ChromeBreadcrumbSize => props.size ?? 'navigationTitle';
-  const cue = useUiCue();
   const last = (): number => props.crumbs.length - 1;
   return (
     <nav
@@ -85,52 +142,12 @@ export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
       <ol class="box flex-row items-center gap-1 min-w-0">
         <For each={props.crumbs}>
           {(crumb, index) => (
-            <li
-              class={[
-                'box flex-row items-center gap-1 min-w-0',
-                {
-                  'shrink-0': index() === last(),
-                  shrink: index() !== last(),
-                },
-              ]}
-            >
-              <Show when={index() > 0}>
-                <span class="box shrink-0" aria-hidden="true">
-                  <ChevronRightIcon size={SEPARATOR_SIZE} tone="secondary" />
-                </span>
-              </Show>
-              <Show
-                when={crumb.onClick}
-                fallback={
-                  <span
-                    class="box flex-row items-center gap-2 min-w-0 shrink"
-                    aria-current={index() === last() ? 'page' : undefined}
-                  >
-                    <CrumbBody
-                      crumb={crumb}
-                      size={size()}
-                      current={index() === last()}
-                    />
-                  </span>
-                }
-              >
-                {(onClick) => (
-                  <SdkButton
-                    type="button"
-                    role="link"
-                    class="clickable clickableTint box flex-row items-center gap-2 min-w-0 shrink h-10 px-2 -mx-2 rounded-control"
-                    data-component="ChromeBreadcrumbLink"
-                    data-testid={crumb.linkTestId}
-                    onClick={() => {
-                      cue('back');
-                      onClick()();
-                    }}
-                  >
-                    <CrumbBody crumb={crumb} size={size()} current={false} />
-                  </SdkButton>
-                )}
-              </Show>
-            </li>
+            <CrumbItem
+              crumb={crumb}
+              index={index()}
+              last={last()}
+              size={size()}
+            />
           )}
         </For>
       </ol>

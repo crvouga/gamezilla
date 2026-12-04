@@ -3,7 +3,7 @@ import { ModerationProvider } from '@libs/moderation-client-ts/moderation-contex
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
-import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { cleanup } from '@solidjs/testing-library';
 import { useMultiplayerHand } from '../src/use-multiplayer-hand';
@@ -69,7 +69,7 @@ test('a private setup is loading, unknown and not choosable until the setup read
     return null;
   };
   renderWithI18n(() => (
-    <TurnGamesProvider rules={{} as TurnGames} presentations={[]}>
+    <TurnGamesProvider rules={createTurnGames([])} presentations={[]}>
       <IdProvider createId={() => 'id'} random={() => 0.5}>
         <local.Provider>
           <Probe />

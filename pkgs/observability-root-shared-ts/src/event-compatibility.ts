@@ -27,20 +27,30 @@ function attributeCompatibilityErrors(
   rule: AttributeRule,
   updated: AttributeRule | undefined
 ): readonly string[] {
+  if (updated === undefined || updated.type !== rule.type)
+    return [`Attribute removed or retyped: ${key}`];
   const errors: string[] = [];
-  if (updated === undefined || updated.type !== rule.type) {
-    errors.push(`Attribute removed or retyped: ${key}`);
-    return errors;
-  }
   if (rule.required === true && updated.required !== true)
     errors.push(`Required attribute weakened: ${key}`);
-  if ((updated.minimum ?? -Infinity) > (rule.minimum ?? -Infinity))
+  if (minimumNarrowed(rule, updated))
     errors.push(`Attribute minimum narrowed: ${key}`);
-  if (
-    updated.values !== undefined &&
-    (rule.values === undefined ||
-      rule.values.some((value) => !updated.values?.includes(value)))
-  )
+  if (vocabularyNarrowed(rule, updated))
     errors.push(`Attribute vocabulary narrowed: ${key}`);
   return errors;
+}
+
+function minimumNarrowed(rule: AttributeRule, updated: AttributeRule): boolean {
+  return (updated.minimum ?? -Infinity) > (rule.minimum ?? -Infinity);
+}
+
+function vocabularyNarrowed(
+  rule: AttributeRule,
+  updated: AttributeRule
+): boolean {
+  const kept = updated.values;
+  if (kept === undefined) return false;
+  return (
+    rule.values === undefined ||
+    rule.values.some((value) => !kept.includes(value))
+  );
 }

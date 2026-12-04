@@ -1,11 +1,20 @@
+// @io-wall-ok platform
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useProfileScreenSlots } from '@libs/profile-client-ts/profile-screen-slots';
+import {
+  type ProfileTabKey,
+  SocialProfileTabsView,
+} from '@libs/profile-client-ts/social-profile-tabs-view';
+import { useUserProfileView } from '@libs/profile-client-ts/use-social-profile';
+import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import type { FriendUserPresence } from './friend-user-screen-content';
 import {
   type FriendUserConfirming,
@@ -46,13 +55,35 @@ function useFriendUserDanger(userId: () => string) {
   return { confirming, setConfirming, handlers };
 }
 
+function useShareUserLink(userId: () => string) {
+  const timers = useTimers();
+  const [copied, setCopied] = createSignal(false);
+  const share = () => {
+    const url = `${window.location.origin}/profile/user/${userId()}`;
+    void navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      timers.setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return { copied, share };
+}
+
 function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   const userId = () => props.userId;
+  const slots = useProfileScreenSlots();
   const status = useFriendshipStatus(userId);
   const requestIds = useFriendRequestIdsForUser(userId);
   const userProfile = useFriendUserProfile(userId);
   const presence = useFriendUserPresence(userProfile);
   const danger = useFriendUserDanger(userId);
+  const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
+  const shareLink = useShareUserLink(userId);
+  const viewQuery = useUserProfileView(userId);
+  const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
+  const profileView = () => {
+    const r = viewRegion();
+    return r.kind === 'ready' ? r.values : null;
+  };
   const actions = useFriendActionMutations({
     userId,
     incomingRequestId: requestIds.incomingRequestId,
@@ -72,6 +103,21 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
       addFailureCode={actions.addFailureCode()}
       confirming={danger.confirming()}
       notice={<FriendsRefusedChangeNotice />}
+      profileView={profileView()}
+      shareCopied={shareLink.copied()}
+      onSelectTab={setActiveTab}
+      onShareProfile={shareLink.share}
+      tabsContent={
+        <SocialProfileTabsView
+          userId={userId()}
+          isOwnProfile={false}
+          activeTab={activeTab()}
+          onTabChange={setActiveTab}
+          profileView={profileView()}
+          matchActivity={slots.matchActivity?.(userId())}
+          leaderboard={slots.leaderboard?.(userId())}
+        />
+      }
       onRetry={userProfile.refreshProfile}
       onChanged={userProfile.refreshProfile}
       onRequestRemove={() => danger.setConfirming('remove')}

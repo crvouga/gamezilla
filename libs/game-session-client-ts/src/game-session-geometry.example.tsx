@@ -1,6 +1,19 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { textLineTops } from './game-frame-table.example';
 
+const MAX_DOM_DEPTH = 10_000;
+
+function ancestorElements(element: HTMLElement): HTMLElement[] {
+  const ancestors: HTMLElement[] = [];
+  let parent = element.parentElement;
+  for (let depth = 0; depth < MAX_DOM_DEPTH; depth++) {
+    if (parent === null) return ancestors;
+    ancestors.push(parent);
+    parent = parent.parentElement;
+  }
+  throw new Error('The board is nested deeper than the layout check reads');
+}
+
 export async function expectBoardFirst(
   canvasElement: HTMLElement,
   terminal = false
@@ -10,11 +23,8 @@ export async function expectBoardFirst(
   const view = canvasElement.ownerDocument.defaultView;
   if (!view) throw new Error('The board needs a browser viewport');
   await expect(view.scrollY).toBe(0);
-  let parent: HTMLElement | null = board.parentElement;
-  while (parent) {
-    await expect(parent.scrollTop).toBe(0);
-    parent = parent.parentElement;
-  }
+  for (const ancestor of ancestorElements(board))
+    await expect(ancestor.scrollTop).toBe(0);
   await canvasElement.ownerDocument.fonts.ready;
   if (view.innerWidth >= 880) {
     const region = board.closest('[data-game-board]');

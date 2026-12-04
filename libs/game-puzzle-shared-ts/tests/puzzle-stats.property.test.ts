@@ -79,7 +79,9 @@ describe('§15 stats figures over rated attempts', () => {
       })
     );
   });
+});
 
+describe('§15 stats figures ordering', () => {
   test('the order attempts arrive in never changes the figures', () => {
     assertProperty(
       'stats order independence',

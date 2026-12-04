@@ -120,15 +120,17 @@ describe('shipped policy matrix', () => {
     ]);
     expect(actual).toEqual(EXPECTED.map((row) => [...row]));
   });
+});
 
+describe('shipped policy matrix', () => {
   test('every plan × limit resolves as pinned', () => {
     expect(Object.values(LIMIT)).toEqual([
       LIMIT.hostedSpaces,
       LIMIT.unfinishedMultiplayerGames,
     ]);
     expect(
-      ['guest', 'free', 'paid'].map((plan) =>
-        limitCell(plan as keyof typeof PLANS, LIMIT.unfinishedMultiplayerGames)
+      (['guest', 'free', 'paid'] as const).map((plan) =>
+        limitCell(plan, LIMIT.unfinishedMultiplayerGames)
       )
     ).toEqual(['1', '1', '1']);
     expect([
@@ -160,7 +162,9 @@ describe('shipped policy matrix', () => {
       }
     }
   });
+});
 
+describe('shipped policy matrix', () => {
   test('restrictions: what each caller is told, with billing on and off', () => {
     const reason = (facts: Facts, key: string): string => {
       const decision = decide(
@@ -203,7 +207,9 @@ describe('shipped policy matrix', () => {
       [PERMISSION.puzzlesPlay, A, A, A, A, A],
     ]);
   });
+});
 
+describe('shipped policy matrix', () => {
   test('every requires_account denial has an unlock to follow', () => {
     for (const key of Object.values(PERMISSION)) {
       const decision = decide(

@@ -89,6 +89,38 @@ function expectedApiError(err: unknown, c: ApiErrorContext): Response | null {
   return null;
 }
 
+function traceIdField(
+  exposeTraceId: boolean,
+  traceId: string | undefined
+): { traceId?: string } {
+  return exposeTraceId && traceId !== undefined ? { traceId } : {};
+}
+
+function recordAssertionFailure(
+  err: { message: string; context?: Record<string, unknown> },
+  log: ReturnType<typeof createAppLogger>
+): void {
+  activeSpan()?.recordException(new Error(err.message));
+  log.error('assertion failure', {
+    error: err.message,
+    context: err.context,
+  });
+}
+
+function recordHandlerError(
+  err: unknown,
+  log: ReturnType<typeof createAppLogger>
+): string {
+  const message = err instanceof Error ? err.message : 'Internal server error';
+  const span = activeSpan();
+  span?.recordException(err instanceof Error ? err : new Error(String(err)));
+  span?.setStatus({ code: SpanStatusCode.ERROR, message });
+  log.error('handler error', {
+    error: err instanceof Error ? err.message : String(err),
+  });
+  return message;
+}
+
 function createApiErrorHandler(
   log: ReturnType<typeof createAppLogger>,
   exposeTraceId: boolean
@@ -98,34 +130,21 @@ function createApiErrorHandler(
     const expected = expectedApiError(err, c);
     if (expected !== null) return expected;
     if (isAssertionFailure(err)) {
-      activeSpan()?.recordException(new Error(err.message));
-      log.error('assertion failure', {
-        error: err.message,
-        context: err.context,
-      });
+      recordAssertionFailure(err, log);
       return c.json(
         {
           error: 'Internal server error',
-          ...(exposeTraceId && requestTraceId !== undefined
-            ? { traceId: requestTraceId }
-            : {}),
+          ...traceIdField(exposeTraceId, requestTraceId),
         },
         500
       );
     }
-    const message =
-      err instanceof Error ? err.message : 'Internal server error';
-    const span = activeSpan();
-    span?.recordException(err instanceof Error ? err : new Error(String(err)));
-    span?.setStatus({ code: SpanStatusCode.ERROR, message });
+    const message = recordHandlerError(err, log);
     const traceId = currentCorrelation().traceId ?? requestTraceId;
-    log.error('handler error', {
-      error: err instanceof Error ? err.message : String(err),
-    });
     return c.json(
       {
         error: message,
-        ...(exposeTraceId && traceId !== undefined ? { traceId } : {}),
+        ...traceIdField(exposeTraceId, traceId),
       },
       500
     );
@@ -329,11 +348,10 @@ function registerAuthConsumers(
   registerProviderTokenRevocationConsumer(servers.outboxConsumers, auth);
 }
 
-export async function createServer(env: ServerEnv, args: CreateServerArgs) {
-  const log = createAppLogger(env);
-  registerTelemetryConsumers(args.servers, env);
-  setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
-
+function installServerHosts(
+  env: ServerEnv,
+  args: CreateServerArgs
+): ServerHosts {
   setServerPubSub(env.events ?? undefined);
   const hosts = args.hosts ?? createServerHosts();
   hosts.externalEvents.install(
@@ -343,9 +361,15 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
       createId: env.createId,
     })
   );
+  return hosts;
+}
 
-  const billing = env.billing;
-  const [auth, tts, llm, sync] = await Promise.all([
+function startServerModules(
+  env: ServerEnv,
+  args: CreateServerArgs,
+  hosts: ServerHosts
+) {
+  return Promise.all([
     createAuthProvider({
       module: env.auth,
       secretStore: env.secrets,
@@ -369,19 +393,42 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
     createSyncAppMount(env, args.app, args, hosts),
     prepareTurnGames(args.app.turnGames),
   ]);
+}
+
+function resolveDesiredClientConfig(
+  env: ServerEnv,
+  args: CreateServerArgs,
+  modules: {
+    readonly auth: AuthProvider;
+    readonly tts: { readonly configured: boolean };
+    readonly llm: { readonly configured: boolean };
+  }
+): DesiredClientConfig | null {
+  if (args.clientConfigOwner === 'external') return null;
+  return buildDesiredClientConfig({
+    auth: modules.auth,
+    billingConfigured: env.billing !== null,
+    ttsConfigured: modules.tts.configured,
+    llmConfigured: modules.llm.configured,
+    adminAccountIds: env.adminAccountIds ?? [],
+    hasPublisher: env.events !== null,
+  });
+}
+
+export async function createServer(env: ServerEnv, args: CreateServerArgs) {
+  const log = createAppLogger(env);
+  registerTelemetryConsumers(args.servers, env);
+  setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
+
+  const hosts = installServerHosts(env, args);
+  const [auth, tts, llm, sync] = await startServerModules(env, args, hosts);
 
   registerAuthConsumers(args.servers, auth);
-  const desiredClientConfig =
-    args.clientConfigOwner === 'external'
-      ? null
-      : buildDesiredClientConfig({
-          auth,
-          billingConfigured: billing !== null,
-          ttsConfigured: tts.configured,
-          llmConfigured: llm.configured,
-          adminAccountIds: env.adminAccountIds ?? [],
-          hasPublisher: env.events !== null,
-        });
+  const desiredClientConfig = resolveDesiredClientConfig(env, args, {
+    auth,
+    tts,
+    llm,
+  });
 
   return new Hono().route(
     API_PATH_PREFIX,

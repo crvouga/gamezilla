@@ -25,15 +25,22 @@ export type CheckedPackage = {
   readonly files: readonly string[];
 };
 
+const MAX_PATH_DEPTH = 4096;
+
+function isWorkspaceRoot(dir: string): boolean {
+  const manifest = join(dir, 'package.json');
+  return existsSync(manifest) && 'workspaces' in readJson(manifest);
+}
+
 export function findRepoRoot(from: string): string {
   let dir = resolve(from);
-  for (;;) {
-    const manifest = join(dir, 'package.json');
-    if (existsSync(manifest) && 'workspaces' in readJson(manifest)) return dir;
+  for (let depth = 0; depth < MAX_PATH_DEPTH; depth++) {
+    if (isWorkspaceRoot(dir)) return dir;
     const parent = dirname(dir);
-    if (parent === dir) throw new Error(`no workspace root above ${from}`);
+    if (parent === dir) break;
     dir = parent;
   }
+  throw new Error(`no workspace root above ${from}`);
 }
 
 function readJson(path: string): Record<string, unknown> {

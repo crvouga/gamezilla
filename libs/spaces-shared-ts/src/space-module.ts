@@ -6,6 +6,7 @@ import { defineRoomModule } from '@pkgs/room-root-shared-ts/module';
 import type {
   HandleResult,
   RoomCommand,
+  RoomConnectionView,
   RoomEffect,
   RoomError,
   RoomModule,
@@ -70,6 +71,20 @@ export type SpaceModule = RoomModule<RoomState, Message, Message, string> & {
 
 export type SpaceModulePorts = {
   readonly now: () => number;
+  readonly random: Random;
+  readonly authority: boolean;
+};
+
+type SpaceEventReducer = (state: RoomState, event: Message) => RoomState;
+
+type AvailabilityChange = NonNullable<
+  RoomModule<RoomState, Message, Message, string>['availabilityChange']
+>;
+
+type SpaceCommandRoute = {
+  readonly games: readonly GameDefinition[];
+  readonly commandRouter: ReturnType<typeof buildCommandRouter>;
+  readonly reduce: SpaceEventReducer;
   readonly random: Random;
   readonly authority: boolean;
 };
@@ -199,6 +214,70 @@ function composedRuntime(
   return live[0] === undefined ? {} : { createRuntime: live[0] };
 }
 
+function spaceConnectionView(grants: readonly string[]): RoomConnectionView {
+  if (grants.includes(PERMISSION.spacesSelectGame))
+    return { mode: 'authority' };
+  return grants.includes(PERMISSION.spacesLeave)
+    ? { mode: 'dependent-read', reason: 'the host is offline' }
+    : { mode: 'presence', reason: 'not in the space' };
+}
+
+function availabilityChangeOf(
+  games: readonly GameDefinition[],
+  reduce: SpaceEventReducer
+): AvailabilityChange {
+  return (state, available, at) => {
+    const events: Message[] = [];
+    const effects: RoomEffect[] = [];
+    let current = state;
+    for (const game of games) {
+      const change = game.availabilityChange?.(current, available, at);
+      if (change === null || change === undefined) continue;
+      for (const event of change.events) {
+        events.push(event);
+        current = reduce(current, event);
+      }
+      effects.push(...(change.effects ?? []));
+    }
+    return events.length === 0 ? null : { events, effects };
+  };
+}
+
+function handleSpaceCommand(
+  route: SpaceCommandRoute,
+  state: RoomState,
+  command: RoomCommand,
+  identity: string
+): HandleResult {
+  const msg = isMessageEnvelope(command.payload) ? command.payload : null;
+  if (msg === null) {
+    return reject({
+      type: ROOM_ERROR_TYPE.invalidCommand,
+      reason: 'not a message envelope',
+    });
+  }
+  const ctx = {
+    identity,
+    ts: command.ts,
+    commandId: command.id,
+    random: route.random,
+    authority: route.authority,
+  };
+  const result = route.commandRouter.dispatch(state, ctx, msg, (_s, _c, m) =>
+    reject({
+      type: ROOM_ERROR_TYPE.invalidCommand,
+      reason: String(m.type),
+    })
+  );
+  return appendGameReactions({
+    state,
+    result,
+    ctx,
+    games: route.games,
+    reduce: route.reduce,
+  });
+}
+
 export function createSpaceModule(
   name: RoomModuleName,
   definitions: readonly GameDefinition[],
@@ -209,74 +288,33 @@ export function createSpaceModule(
   const games = gameModules(definitions);
   const commandRouter = buildCommandRouter(definitions, games);
   const eventReducer = buildEventReducer(now, games);
-  const reduce = (state: RoomState, event: Message): RoomState =>
+  const reduce: SpaceEventReducer = (state, event) =>
     eventReducer.dispatch(state, undefined, event, (s) => s);
+  const route: SpaceCommandRoute = {
+    games,
+    commandRouter,
+    reduce,
+    random,
+    authority,
+  };
 
   return {
     ...defineRoomModule<RoomState, Message, Message, string>({
       name,
       ...composedRuntime(games),
       ...composedAudience(games),
-      connectionView: (grants) => {
-        if (grants.includes(PERMISSION.spacesSelectGame))
-          return { mode: 'authority' };
-        return grants.includes(PERMISSION.spacesLeave)
-          ? { mode: 'dependent-read', reason: 'the host is offline' }
-          : { mode: 'presence', reason: 'not in the space' };
-      },
+      connectionView: spaceConnectionView,
       initialState: (): RoomState => buildInitialState(games),
       recoverEffects: (state) =>
         games.flatMap((game) => [...game.recoverEffects(state)]),
-      availabilityChange(state, available, at) {
-        const events: Message[] = [];
-        const effects: RoomEffect[] = [];
-        let current = state;
-        for (const game of games) {
-          const change = game.availabilityChange?.(current, available, at);
-          if (change === null || change === undefined) continue;
-          for (const event of change.events) {
-            events.push(event);
-            current = reduce(current, event);
-          }
-          effects.push(...(change.effects ?? []));
-        }
-        return events.length === 0 ? null : { events, effects };
-      },
-
-      handle(
-        state: RoomState,
-        command: RoomCommand,
-        identity: string
-      ): HandleResult {
-        const msg = isMessageEnvelope(command.payload) ? command.payload : null;
-        if (msg === null) {
-          return reject({
-            type: ROOM_ERROR_TYPE.invalidCommand,
-            reason: 'not a message envelope',
-          });
-        }
-        const ctx = {
-          identity,
-          ts: command.ts,
-          commandId: command.id,
-          random,
-          authority,
-        };
-        const result = commandRouter.dispatch(state, ctx, msg, (_s, _c, m) =>
-          reject({
-            type: ROOM_ERROR_TYPE.invalidCommand,
-            reason: String(m.type),
-          })
-        );
-        return appendGameReactions({ state, result, ctx, games, reduce });
-      },
-
+      availabilityChange: availabilityChangeOf(games, reduce),
+      handle: (state, command, identity) =>
+        handleSpaceCommand(route, state, command, identity),
       reduce(state: RoomState, event: Message): RoomState {
         const ev = isMessageEnvelope(event) ? event : null;
         if (ev === null) return state;
         return reduce(state, ev);
       },
-
       presenceCommand: spacePresenceCommand,
     }),
     recoverLocalEffects: (state) =>

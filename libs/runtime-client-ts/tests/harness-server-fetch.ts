@@ -22,12 +22,17 @@ function readJsonBody(init: RequestInit | undefined): unknown {
   }
 }
 
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readJsonField(body: unknown, field: string): unknown {
+  return isJsonRecord(body) ? body[field] : undefined;
+}
+
 function anonEnsureResponse(init: RequestInit | undefined): Response {
   const body = readJsonBody(init);
-  const proposed =
-    body !== null && typeof body === 'object' && 'userId' in body
-      ? (body as { userId?: unknown }).userId
-      : undefined;
+  const proposed = readJsonField(body, 'userId');
   return jsonResponse({
     userId: typeof proposed === 'string' ? proposed : 'harness-anon-user',
   });
@@ -35,10 +40,7 @@ function anonEnsureResponse(init: RequestInit | undefined): Response {
 
 function queryBatchResponse(init: RequestInit | undefined): Response {
   const body = readJsonBody(init);
-  const queries =
-    body !== null && typeof body === 'object' && 'queries' in body
-      ? (body as { queries?: unknown }).queries
-      : undefined;
+  const queries = readJsonField(body, 'queries');
   const count = Array.isArray(queries) ? queries.length : 0;
   return jsonResponse({
     responses: Array.from({ length: count }, () => ({

@@ -33,6 +33,7 @@
         "@libs/spaces-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/a11y-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/device-shared-ts#src",
         "@pkgs/gherkin-shared-ts#src",

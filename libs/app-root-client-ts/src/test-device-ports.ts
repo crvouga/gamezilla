@@ -36,7 +36,7 @@ export function webDevicePorts(
   kv: Kv,
   clipboard: ClipboardPort
 ) {
-  const env = import.meta.env as { VITE_TEST_HOOKS?: string };
+  const env = import.meta.env;
   if (env.VITE_TEST_HOOKS !== '1')
     return { audio, motion: wallWebMotionPreference(), clipboard };
   const recording = recordAudioPlayback(audio);

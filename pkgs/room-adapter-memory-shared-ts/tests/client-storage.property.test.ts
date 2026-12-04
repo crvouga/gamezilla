@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
@@ -14,7 +15,10 @@ type Cmd = fc.AsyncCommand<Model, Real>;
 
 async function expectAgrees(m: Model, r: Real): Promise<void> {
   const committed = await r.loadCommitted();
-  const lastSeq = m.entries.length === 0 ? 0 : m.entries.at(-1)!.seq;
+  const lastSeq =
+    m.entries.length === 0
+      ? 0
+      : present(m.entries.at(-1), 'm.entries.at(-1)').seq;
   expect(committed).toEqual({ lastSeq, entries: m.entries });
   expect(await r.loadQueued()).toEqual(m.queue);
   committed.entries.length = 0;
@@ -25,7 +29,10 @@ function append(count: number): Cmd {
   return {
     check: (): boolean => true,
     async run(m: Model, r: Real): Promise<void> {
-      const base = m.entries.length === 0 ? 0 : m.entries.at(-1)!.seq;
+      const base =
+        m.entries.length === 0
+          ? 0
+          : present(m.entries.at(-1), 'm.entries.at(-1)').seq;
       const entries: LogEntry[] = [];
       for (let i = 1; i <= count; i++) {
         entries.push({
@@ -81,21 +88,22 @@ const arbCommand: fc.Arbitrary<Cmd> = fc.oneof(
     .map(([ids, ts]): Cmd => saveQueue(ids, ts))
 );
 
+function freshClientModel(): { model: Model; real: Real } {
+  const model: Model = { entries: [], queue: [] };
+  return { model, real: new InMemoryClientStorage() };
+}
+
+async function runClientCommands(cmds: Iterable<Cmd>): Promise<void> {
+  await fc.asyncModelRun(freshClientModel, cmds);
+}
+
 describe('InMemoryClientStorage model', () => {
   test('committed log and outbound queue agree with the reference model', async () => {
     await assertProperty(
       'client storage model',
       fc.asyncProperty(
         fc.commands([arbCommand], { maxCommands: 25, size: 'large' }),
-        async (cmds) => {
-          await fc.asyncModelRun(
-            () => ({
-              model: { entries: [], queue: [] },
-              real: new InMemoryClientStorage(),
-            }),
-            cmds
-          );
-        }
+        runClientCommands
       )
     );
   });

@@ -1,7 +1,28 @@
 import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
-import { type Accessor, createContext, onCleanup, useContext } from 'solid-js';
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  onCleanup,
+  useContext,
+} from 'solid-js';
 import type { ElementHandle } from './element-handle';
 import { createElementHandle } from './element-handle';
+import { useScreenActive } from './screen-focus/index';
+
+const MAX_ANCESTOR_DEPTH = 512;
+
+export function nearestAncestor(
+  element: HTMLElement,
+  matches: (ancestor: HTMLElement) => boolean
+): HTMLElement | null {
+  let at = element.parentElement;
+  for (let depth = 0; depth < MAX_ANCESTOR_DEPTH && at !== null; depth++) {
+    if (matches(at)) return at;
+    at = at.parentElement;
+  }
+  return null;
+}
 
 export type ScrollTarget = ElementHandle<'scroll'>;
 
@@ -16,17 +37,18 @@ export type ScrollIntoViewOptions = {
 
 type Axis = 'x' | 'y';
 
+function scrollsAlong(at: HTMLElement, axis: Axis): boolean {
+  const style = getComputedStyle(at);
+  const overflow = axis === 'x' ? style.overflowX : style.overflowY;
+  const room =
+    axis === 'x'
+      ? at.scrollWidth > at.clientWidth
+      : at.scrollHeight > at.clientHeight;
+  return (overflow === 'auto' || overflow === 'scroll') && room;
+}
+
 function nearestScroller(element: HTMLElement, axis: Axis): HTMLElement | null {
-  for (let at = element.parentElement; at !== null; at = at.parentElement) {
-    const style = getComputedStyle(at);
-    const overflow = axis === 'x' ? style.overflowX : style.overflowY;
-    const room =
-      axis === 'x'
-        ? at.scrollWidth > at.clientWidth
-        : at.scrollHeight > at.clientHeight;
-    if ((overflow === 'auto' || overflow === 'scroll') && room) return at;
-  }
-  return null;
+  return nearestAncestor(element, (at) => scrollsAlong(at, axis));
 }
 
 function alignedOffset(
@@ -178,16 +200,26 @@ export function useScrollRestoration(
   enabled: Accessor<boolean>
 ): ScrollRestoration {
   const screen = useScreenKey();
+  const active = useScreenActive();
   let restoring = false;
   let key: string | undefined;
+  let scrollerEl: HTMLElement | undefined;
+  let lastTop = 0;
   let stop = (): void => undefined;
   onCleanup(() => stop());
+  createEffect(active, (isActive) => {
+    if (isActive && scrollerEl !== undefined && lastTop > 0) {
+      scrollerEl.scrollTop = lastTop;
+    }
+  });
   return {
     ref: (scroller) => {
+      scrollerEl = scroller;
       key = enabled() ? screen?.() : undefined;
       if (key === undefined) return;
       const target = screenScrollMemory.recall(key);
       if (target <= 0) return;
+      lastTop = target;
       restoring = true;
       stop = settleAt(scroller, target, () => {
         restoring = false;
@@ -195,10 +227,13 @@ export function useScrollRestoration(
       });
     },
     onScroll: (event) => {
-      if (key === undefined || restoring) return;
+      if (restoring) return;
       const scroller = event.currentTarget;
       if (scroller instanceof HTMLElement) {
-        screenScrollMemory.remember(key, scroller.scrollTop);
+        lastTop = scroller.scrollTop;
+        if (key !== undefined) {
+          screenScrollMemory.remember(key, lastTop);
+        }
       }
     },
   };

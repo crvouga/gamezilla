@@ -68,6 +68,8 @@ type SetupState = {
   readonly setChosen: (ship: ShipId | null) => void;
   readonly setOrientation: (orientation: Orientation) => void;
   readonly setRefusal: (text: string | null) => void;
+  readonly setDrag: (preview: PlacementPreview | null) => void;
+  readonly setHovered: (cell: string | null) => void;
 };
 type SetupActions = Pick<
   SetupController,
@@ -215,6 +217,59 @@ function placeDragged(
   };
 }
 
+function rotateKeyAction(
+  state: SetupState,
+  rotate: () => void,
+  cue: UiCuePort
+): SetupController['rotateKey'] {
+  return (key) => {
+    if (key.toLowerCase() !== 'r') return false;
+    if (!state.props.locked && state.selected() !== null) cue('tick');
+    rotate();
+    return true;
+  };
+}
+
+function pickupAction(
+  state: SetupState,
+  cue: UiCuePort
+): SetupController['pickup'] {
+  return (cell) =>
+    state.props.locked
+      ? undefined
+      : pickUpShip(
+          {
+            draft: state.draft(),
+            selected: state.selected(),
+            orientation: state.orientation(),
+            show: (preview) => {
+              state.setDrag(preview);
+              if (!preview) state.setHovered(null);
+            },
+            place: placeDragged(state, cue),
+          },
+          cell
+        );
+}
+
+function createSetupCells(
+  props: GameSetupBoardProps,
+  draft: Accessor<Draft>,
+  selected: Accessor<ShipId | null>,
+  preview: Accessor<PlacementPreview | null>
+): Accessor<readonly CellGridCell[]> {
+  const chart = createMemo(() =>
+    CELLS.map((cell) =>
+      setupCell(cell, {
+        draft: draft(),
+        selected: selected(),
+        enabled: !props.locked && selected() !== null,
+      })
+    )
+  );
+  return createMemo(() => previewCells(chart(), preview()));
+}
+
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
@@ -224,6 +279,7 @@ export function createSetupController(
   const [orientation, setOrientation] = createSignal<Orientation>('h');
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [refusal, setRefusal] = createSignal<string | null>(null);
+  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
   const selected = createMemo(
     () => chosen() ?? unplacedShips(draft())[0] ?? null
   );
@@ -241,46 +297,23 @@ export function createSetupController(
     setChosen,
     setOrientation,
     setRefusal,
+    setDrag,
+    setHovered,
   };
   const actions = setupActions(state);
-  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
-  const chart = createMemo(() =>
-    CELLS.map((cell) =>
-      setupCell(cell, {
-        draft: draft(),
-        selected: selected(),
-        enabled: !props.locked && selected() !== null,
-      })
-    )
+  const cells = createSetupCells(
+    props,
+    draft,
+    selected,
+    () => drag() ?? placing()
   );
-  const cells = createMemo(() => previewCells(chart(), drag() ?? placing()));
   const status = createMemo(() =>
     statusText(draft(), selected(), orientation())
   );
   return {
     ...actions,
-    rotateKey: (key) => {
-      if (key.toLowerCase() !== 'r') return false;
-      if (!props.locked && selected() !== null) cue('tick');
-      actions.rotate();
-      return true;
-    },
-    pickup: (cell) =>
-      props.locked
-        ? undefined
-        : pickUpShip(
-            {
-              draft: draft(),
-              selected: selected(),
-              orientation: orientation(),
-              show: (preview) => {
-                setDrag(preview);
-                if (!preview) setHovered(null);
-              },
-              place: placeDragged(state, cue),
-            },
-            cell
-          ),
+    rotateKey: rotateKeyAction(state, actions.rotate, cue),
+    pickup: pickupAction(state, cue),
     draft,
     selected,
     orientation,

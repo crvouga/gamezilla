@@ -1,0 +1,41 @@
+import type { ProductHarness } from '@libs/harness-ts/harness';
+
+export type FakeHarnessParts = {
+  readonly actors?: Map<string, object>;
+  readonly harness?: object;
+  readonly session?: object;
+};
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
+const OBJECT_PARTS = ['harness', 'session', 'probes', 'runtime'] as const;
+
+function hasObjectParts(candidate: object): boolean {
+  return OBJECT_PARTS.every(
+    (part) => part in candidate && isObject(Reflect.get(candidate, part))
+  );
+}
+
+function isProductHarness(candidate: unknown): candidate is ProductHarness {
+  return (
+    isObject(candidate) &&
+    'actors' in candidate &&
+    candidate.actors instanceof Map &&
+    hasObjectParts(candidate)
+  );
+}
+
+export function fakeProductHarness(parts: FakeHarnessParts): ProductHarness {
+  const candidate: unknown = {
+    actors: parts.actors ?? new Map<string, object>(),
+    harness: parts.harness ?? {},
+    session: parts.session ?? {},
+    probes: { snapshot: null },
+    runtime: {},
+  };
+  if (!isProductHarness(candidate))
+    throw new Error('the fake product harness is missing a part');
+  return candidate;
+}

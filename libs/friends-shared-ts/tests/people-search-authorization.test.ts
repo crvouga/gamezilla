@@ -1,28 +1,23 @@
 // regression: people-search-unenforced
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
-import { FRIENDS_QUERIES } from '@libs/friends-shared-ts/queries';
+import { searchProfiles } from '@libs/friends-shared-ts/search-profiles-query';
 import { CASE_NOW_MS, identityFor } from '@libs/permissions-shared-ts/people';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { queryCtxOver } from './query-context.fixture';
 
 async function authorized(person: 'guest' | 'free account'): Promise<boolean> {
-  const query = FRIENDS_QUERIES.find((q) => q.name === 'searchProfiles');
-  if (query?.authorize === undefined) return true;
+  const authorize = searchProfiles.authorize;
+  if (authorize === undefined) return true;
   const db = await openConformanceDb(BILLING_TABLES);
   try {
-    return await query.authorize(
-      {
-        db: {
-          query: (sql) => db.query(sql as Sql<Record<string, unknown>>),
-        },
-        env: {
-          ...identityFor(person),
-          deviceId: 'device',
-          now: () => new Date(CASE_NOW_MS),
-        },
-      },
-      { query: 'a' } as never
+    return await authorize(
+      queryCtxOver(db, {
+        ...identityFor(person),
+        deviceId: 'device',
+        now: () => new Date(CASE_NOW_MS),
+      }),
+      { query: 'a' }
     );
   } finally {
     await db.disconnect();

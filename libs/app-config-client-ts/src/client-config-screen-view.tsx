@@ -26,25 +26,43 @@ export type ClientConfigScreenViewProps = {
   readonly rows: readonly ClientConfigDbRow[];
 };
 
+function configSnapshotJson(
+  config: ClientRuntimeConfig,
+  rows: readonly ClientConfigDbRow[]
+): string {
+  return JSON.stringify(
+    {
+      parsed: config,
+      rows: rows
+        .filter((r) => Object.hasOwn(config, r.id))
+        .map((r) => ({
+          id: r.id,
+          value: r.value,
+        })),
+    },
+    null,
+    2
+  );
+}
+
+function ClientConfigSnapshot(props: ClientConfigScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="sm">
+      <P variant="label" tone="secondary">
+        <Trans>Snapshot (JSON)</Trans>
+      </P>
+      <CodeBlock wrap aria-label={t`Snapshot (JSON)`}>
+        {configSnapshotJson(props.config, props.rows)}
+      </CodeBlock>
+    </StackVertical>
+  );
+}
+
 function ClientConfigEntityCard(
   props: ClientConfigScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
-  const jsonPreview = () =>
-    JSON.stringify(
-      {
-        parsed: props.config,
-        rows: props.rows
-          .filter((r) => Object.hasOwn(props.config, r.id))
-          .map((r) => ({
-            id: r.id,
-            value: r.value,
-          })),
-      },
-      null,
-      2
-    );
-
   return (
     <Show
       when={props.status === 'ready'}
@@ -90,14 +108,7 @@ function ClientConfigEntityCard(
             value={props.config.pubsub_url ?? t`Not set`}
           />
         </MenuSection>
-        <StackVertical gap="sm">
-          <P variant="label" tone="secondary">
-            <Trans>Snapshot (JSON)</Trans>
-          </P>
-          <CodeBlock wrap aria-label={t`Snapshot (JSON)`}>
-            {jsonPreview()}
-          </CodeBlock>
-        </StackVertical>
+        <ClientConfigSnapshot {...props} />
       </StackVertical>
     </Show>
   );

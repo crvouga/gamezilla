@@ -81,7 +81,7 @@ export async function sameSearch(w: HarnessWorld, device: string) {
   await w.s.until(async (s) =>
     waitingAt((await multiplayerView(s, device)).search)
   );
-  expect((await w.s.read(multiplayerView, device)).search).toEqual(
-    original as MultiplayerSearchView
+  expect((await w.s.read(multiplayerView, device)).search).toEqual<unknown>(
+    original
   );
 }

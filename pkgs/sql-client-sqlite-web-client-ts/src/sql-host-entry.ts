@@ -1,4 +1,5 @@
-import { wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { spawnSqliteWorker } from '@pkgs/sql-client-sqlite-web-client-ts/spawn-sqlite-worker';
 import type { SqliteWorkerSqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
@@ -22,12 +23,34 @@ export type SqlHostApi = {
   resetStore: () => Promise<void>;
 };
 
+function isSqlValue(value: unknown): value is Value {
+  return (
+    value === undefined ||
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'object'
+  );
+}
+
+function toSqlValues(values: readonly unknown[]): Value[] {
+  return values.map((value) => {
+    if (!isSqlValue(value)) {
+      throw new Error('sql-host: unsupported bind value');
+    }
+    return value;
+  });
+}
+
 function makeSql(
   statement: string,
   values: readonly unknown[]
 ): Sql<Record<string, unknown>> {
-  return new Sql(statement.split('?'), values as Value[]);
+  return new Sql(statement.split('?'), toSqlValues(values));
 }
+
+const hostLogger = createLogger({ name: 'sql-host', now: wallClock.now });
 
 function createSqlHost(): SqlHostApi {
   let owner: SqliteWorkerSqlOwner | null = null;
@@ -53,6 +76,7 @@ function createSqlHost(): SqlHostApi {
         dbName,
         timers: wallTimers,
         spawnWorker: (name) => spawnSqliteWorker(name),
+        logger: hostLogger,
       });
       owner = next;
       client = await next.open();

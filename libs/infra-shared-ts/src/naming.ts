@@ -17,11 +17,13 @@ export function resourceNames(
   project: string,
   suffix: string
 ): Readonly<Record<keyof typeof patterns, string>> {
-  const names: Record<string, string> = {};
-  for (const [key, pattern] of Object.entries(patterns)) {
-    names[key] = pattern
-      .replaceAll('{project}', project)
-      .replaceAll('{suffix}', suffix);
-  }
-  return names as Readonly<Record<keyof typeof patterns, string>>;
+  const render = (pattern: string): string =>
+    pattern.replaceAll('{project}', project).replaceAll('{suffix}', suffix);
+  return {
+    bucket: render(patterns.bucket),
+    s3_token: render(patterns.s3_token),
+    traces_write_policy: render(patterns.traces_write_policy),
+    traces_read_policy: render(patterns.traces_read_policy),
+    hyperdrive: render(patterns.hyperdrive),
+  };
 }

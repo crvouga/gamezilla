@@ -8,6 +8,7 @@ import {
 import type { GameSessionSide } from '@libs/game-session-shared-ts/game-session-state';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import { turnGameOf } from './game-world';
 import { pairedAt } from './matched-game';
 
@@ -34,7 +35,10 @@ export async function matchedTimeLeft(
   side: GameSessionSide,
   ms: number
 ): Promise<void> {
-  if (side === 'black') await acceptedMoves(w, [cannotWinLine(w).at(-1)!]);
+  if (side === 'black')
+    await acceptedMoves(w, [
+      present(cannotWinLine(w).at(-1), 'cannotWinLine(w).at(-1)'),
+    ]);
   const game = await matchedGameOf(w, pairOf(w)[0]);
   await w.s.apply(givenMultiplayerClock, pairOf(w)[0], {
     gameId: game.id,

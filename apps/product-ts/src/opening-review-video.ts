@@ -24,6 +24,56 @@ async function screenshot(device: Device): Promise<string> {
   return frame.data;
 }
 
+type FrameStore = ReturnType<typeof createNodeFsObjectStore>;
+
+async function putFrames(
+  store: FrameStore,
+  frames: readonly ScreencastFrame[],
+  files: string[],
+  timeline: string[]
+): Promise<void> {
+  for (const [index, frame] of frames.entries()) {
+    const name = `frame-${index}.jpg`;
+    const next = frames[index + 1];
+    files.push(name);
+    await store.put(name, Buffer.from(frame.jpeg, 'base64'), 'image/jpeg');
+    timeline.push(
+      `file ${name}`,
+      'option framerate 60',
+      `duration ${next ? Math.max(0, next.timestamp - frame.timestamp) : 1}`
+    );
+  }
+}
+
+function encodeBootVideo(directory: string, profile: Profile): void {
+  if (!ffmpeg) throw new Error('The hosted video encoder is unavailable');
+  run(
+    ffmpeg,
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
+      'frames.ffconcat',
+      '-vf',
+      'fps=60,pad=ceil(iw/2)*2:ceil(ih/2)*2',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+      `${profile}-boot.mp4`,
+    ],
+    { cwd: directory, timeoutMs: 30_000 }
+  );
+}
+
 async function saveVideo(
   profile: Profile,
   frames: readonly ScreencastFrame[],
@@ -38,17 +88,7 @@ async function saveVideo(
   const files: string[] = [];
   const timeline: string[] = ['ffconcat version 1.0'];
   try {
-    for (const [index, frame] of frames.entries()) {
-      const name = `frame-${index}.jpg`;
-      const next = frames[index + 1];
-      files.push(name);
-      await store.put(name, Buffer.from(frame.jpeg, 'base64'), 'image/jpeg');
-      timeline.push(
-        `file ${name}`,
-        'option framerate 60',
-        `duration ${next ? Math.max(0, next.timestamp - frame.timestamp) : 1}`
-      );
-    }
+    await putFrames(store, frames, files, timeline);
     timeline.push(`file ${files.at(-1)}`, 'option framerate 60');
     files.push('frames.ffconcat');
     await writeUtf8(store, 'frames.ffconcat', timeline.join('\n') + '\n');
@@ -57,32 +97,7 @@ async function saveVideo(
       'measurement.json',
       JSON.stringify({ profile, ...result }, null, 2)
     );
-    if (!ffmpeg) throw new Error('The hosted video encoder is unavailable');
-    run(
-      ffmpeg,
-      [
-        '-hide_banner',
-        '-loglevel',
-        'error',
-        '-y',
-        '-f',
-        'concat',
-        '-safe',
-        '0',
-        '-i',
-        'frames.ffconcat',
-        '-vf',
-        'fps=60,pad=ceil(iw/2)*2:ceil(ih/2)*2',
-        '-c:v',
-        'libx264',
-        '-pix_fmt',
-        'yuv420p',
-        '-movflags',
-        '+faststart',
-        `${profile}-boot.mp4`,
-      ],
-      { cwd: directory, timeoutMs: 30_000 }
-    );
+    encodeBootVideo(directory, profile);
   } finally {
     await store.deleteMany(files);
   }

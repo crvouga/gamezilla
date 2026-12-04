@@ -1,6 +1,21 @@
 import { metrics } from '@opentelemetry/api';
 import { ATTR } from './attributes';
 
+export type StateCell<Value> = {
+  readonly read: () => Value;
+  readonly write: (next: Value) => void;
+};
+
+export function stateCell<Value>(initial: Value): StateCell<Value> {
+  let current = initial;
+  return {
+    read: () => current,
+    write: (next) => {
+      current = next;
+    },
+  };
+}
+
 export const METRIC_DIMENSION_KEYS = [
   ATTR.DEPLOYMENT_ENVIRONMENT_NAME,
   'telemetry.outcome',
@@ -39,20 +54,22 @@ export type MetricContract = {
 };
 
 const DIMENSION_VALUE = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/;
-let metricEnvironment = 'local';
+const metricEnvironment = stateCell('local');
 
 export function setMetricEnvironment(environment: string): void {
-  metricEnvironment = DIMENSION_VALUE.test(environment)
-    ? environment
-    : 'unknown';
+  metricEnvironment.write(
+    DIMENSION_VALUE.test(environment) ? environment : 'unknown'
+  );
+}
+
+function isApprovedDimensionKey(key: string): boolean {
+  return METRIC_DIMENSION_KEYS.some((known) => known === key);
 }
 
 export function createMetric(contract: MetricContract) {
   for (const [key, values] of Object.entries(contract.dimensions)) {
     if (
-      !METRIC_DIMENSION_KEYS.includes(
-        key as (typeof METRIC_DIMENSION_KEYS)[number]
-      ) ||
+      !isApprovedDimensionKey(key) ||
       values.some((value) => !DIMENSION_VALUE.test(value)) ||
       new Set(values).size !== values.length
     )
@@ -87,7 +104,7 @@ export function createMetric(contract: MetricContract) {
       contract.environmentScoped === true
         ? {
             ...attributes,
-            [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: metricEnvironment,
+            [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: metricEnvironment.read(),
           }
         : attributes;
     try {
@@ -236,14 +253,17 @@ export const SYNC_TARGET_METRIC: MetricContract = {
   },
 };
 
-let recorder: ReturnType<typeof createRecorder> | undefined;
+const installedRecorder = stateCell<
+  ReturnType<typeof createRecorder> | undefined
+>(undefined);
+type PendingMeasurement = { readonly finish: (success: boolean) => void };
 type MeasurementOptions = {
   readonly timers?: MeasurementTimers;
   readonly cohort?: () => SyncCohort;
 };
 function createRecorder(now: () => number, options: MeasurementOptions) {
   const target = createMetric(SYNC_TARGET_METRIC);
-  const pending = new Set<(success: boolean) => void>();
+  const pending = new Set<PendingMeasurement>();
   let closed = false;
   const unknown = (
     stage: SyncPerformanceStage,
@@ -277,12 +297,14 @@ function createRecorder(now: () => number, options: MeasurementOptions) {
       target,
       ...(options.timers === undefined ? {} : { timers: options.timers }),
     });
-    const finish = (success: boolean) => {
-      pending.delete(finish);
-      complete(success);
+    const entry: PendingMeasurement = {
+      finish: (success: boolean) => {
+        pending.delete(entry);
+        complete(success);
+      },
     };
-    pending.add(finish);
-    return finish;
+    pending.add(entry);
+    return entry.finish;
   };
   return {
     begin,
@@ -295,7 +317,7 @@ function createRecorder(now: () => number, options: MeasurementOptions) {
     },
     dispose: () => {
       closed = true;
-      for (const finish of pending) finish(false);
+      for (const entry of pending) entry.finish(false);
     },
   };
 }
@@ -304,9 +326,10 @@ export function installSyncPerformance(
   options: MeasurementOptions = {}
 ): () => void {
   const installed = createRecorder(now, options);
-  recorder = installed;
+  installedRecorder.write(installed);
   return () => {
-    if (recorder === installed) recorder = undefined;
+    if (installedRecorder.read() === installed)
+      installedRecorder.write(undefined);
     installed.dispose();
   };
 }
@@ -314,20 +337,23 @@ export function beginSyncMeasurement(
   stage: SyncPerformanceStage,
   elapsedBeforeStartMs = 0
 ): (success: boolean) => void {
-  return recorder?.begin(stage, elapsedBeforeStartMs) ?? (() => undefined);
+  return (
+    installedRecorder.read()?.begin(stage, elapsedBeforeStartMs) ??
+    (() => undefined)
+  );
 }
 
 export function captureSyncMeasurement(): (
   stage: SyncPerformanceStage
 ) => (success: boolean) => void {
-  return recorder?.capture() ?? (() => () => undefined);
+  return installedRecorder.read()?.capture() ?? (() => () => undefined);
 }
 export function recordUnknownSyncMeasurement(
   stage: SyncPerformanceStage
 ): void {
-  recorder?.unknown(stage);
+  installedRecorder.read()?.unknown(stage);
 }
 
 export function syncPerformanceEnabled(): boolean {
-  return recorder !== undefined;
+  return installedRecorder.read() !== undefined;
 }

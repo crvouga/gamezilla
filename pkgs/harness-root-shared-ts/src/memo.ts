@@ -1,24 +1,40 @@
 import { fingerprint } from './fingerprint';
 
+type MemoEntry = {
+  readonly producer: object;
+  readonly value: unknown;
+};
+
 type MemoFrame = {
-  readonly cache: Map<string, unknown>;
+  readonly cache: Map<string, MemoEntry>;
 };
 
 const stack: MemoFrame[] = [];
-const fnIds = new WeakMap<object, number>();
-let nextFnId = 1;
 
-function idOf(fn: object): number {
-  let id = fnIds.get(fn);
-  if (id === undefined) {
-    id = nextFnId++;
-    fnIds.set(fn, id);
-  }
-  return id;
+function createFunctionIds(): (fn: object) => number {
+  const ids = new WeakMap<object, number>();
+  let nextId = 1;
+  return (fn) => {
+    const known = ids.get(fn);
+    if (known !== undefined) return known;
+    const id = nextId;
+    nextId += 1;
+    ids.set(fn, id);
+    return id;
+  };
 }
 
+const idOf = createFunctionIds();
+
 function keyOf(fn: object, args: readonly unknown[]): string {
-  return `${String(idOf(fn))}:${fingerprint(args as never)}`;
+  return `${String(idOf(fn))}:${fingerprint(args)}`;
+}
+
+function isProducedBy<T>(
+  fn: object,
+  entry: MemoEntry
+): entry is MemoEntry & { readonly value: T } {
+  return entry.producer === fn;
 }
 
 export function pushMemoFrame(): void {
@@ -29,19 +45,22 @@ export function popMemoFrame(): void {
   stack.pop();
 }
 
-export async function memoRead<A extends unknown[], T>(
-  fn: (s: never, ...args: A) => T | Promise<T>,
-  surface: unknown,
+export async function memoRead<S, A extends unknown[], T>(
+  fn: (s: S, ...args: A) => T | Promise<T>,
+  surface: S,
   args: A
 ): Promise<T> {
   const frame = stack[stack.length - 1];
   if (frame === undefined) {
-    return (await fn(surface as never, ...args)) as T;
+    return await fn(surface, ...args);
   }
-  const k = keyOf(fn as object, args);
-  if (frame.cache.has(k)) return frame.cache.get(k) as T;
-  const value = (await fn(surface as never, ...args)) as T;
-  frame.cache.set(k, value);
+  const k = keyOf(fn, args);
+  const cached = frame.cache.get(k);
+  if (cached !== undefined && isProducedBy<T>(fn, cached)) {
+    return cached.value;
+  }
+  const value = await fn(surface, ...args);
+  frame.cache.set(k, { producer: fn, value });
   return value;
 }
 
@@ -49,6 +68,6 @@ export function snapshotMemo(): Record<string, unknown> {
   const frame = stack[stack.length - 1];
   if (frame === undefined) return {};
   const out: Record<string, unknown> = {};
-  for (const [k, v] of frame.cache) out[k] = v;
+  for (const [k, entry] of frame.cache) out[k] = entry.value;
   return out;
 }

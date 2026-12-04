@@ -54,9 +54,9 @@ export function isDeclaredLanguage(value: unknown): value is DeclaredLanguage {
 
 export function languageOfName(name: string): Language | undefined {
   const last = name.split('/').pop() ?? '';
-  return (Object.keys(LANGUAGES) as Language[]).find((language) =>
-    last.endsWith(`-${LANGUAGES[language].suffix}`)
-  );
+  return Object.keys(LANGUAGES)
+    .filter(isLanguage)
+    .find((language) => last.endsWith(`-${LANGUAGES[language].suffix}`));
 }
 
 export function withoutLanguageSuffix(name: string): string {

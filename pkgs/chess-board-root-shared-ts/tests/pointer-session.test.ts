@@ -1,36 +1,41 @@
 import { describe, expect, it, mock } from 'bun:test';
+import type { BoardInteractionSnapshot } from '@pkgs/chess-board-core-shared-ts/interaction';
+import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import {
   createPointerSession,
   MOUSE_DRAG_THRESHOLD_PX,
+  type PointerSessionInteraction,
   TOUCH_DRAG_THRESHOLD_PX,
 } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 
-function fakeInteraction(owns = true) {
-  let selected: string | null = null;
-  let dragFrom: string | null = null;
+function fakeInteraction(owns = true): PointerSessionInteraction {
+  let selected: Square | null = null;
+  let dragFrom: Square | null = null;
   return {
-    getSnapshot: () => ({
+    getSnapshot: (): BoardInteractionSnapshot => ({
       interactive: true,
       selected,
       dragFrom,
       pendingPromotion: null,
-      legalTargets: [] as const,
+      premove: null,
+      premves: [],
+      legalTargets: [],
     }),
-    beginDrag: (sq: string) => {
+    beginDrag: (sq: Square) => {
       if (!owns) return false;
       dragFrom = sq;
       selected = null;
       return true;
     },
-    canDrag: (_sq: string) => owns,
+    canDrag: () => owns,
     cancelDrag: () => {
       dragFrom = null;
     },
-    drop: mock((from: string, to: string) => {
+    drop: mock((_from: Square, _to: Square) => {
       dragFrom = null;
-      return { kind: 'applied' as const, result: { from, to } };
+      return { kind: 'illegal' as const };
     }),
-    tap: mock((sq: string) => {
+    tap: mock((sq: Square) => {
       selected = selected === sq ? null : sq;
     }),
   };
@@ -39,7 +44,7 @@ function fakeInteraction(owns = true) {
 describe('createPointerSession', () => {
   it('picks an owned piece up on press, before any movement', () => {
     const interaction = fakeInteraction();
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e2', 100, 100, 'mouse');
     expect(session.state().kind).toBe('drag');
     expect(interaction.getSnapshot().dragFrom).toBe('e2');
@@ -47,7 +52,7 @@ describe('createPointerSession', () => {
 
   it('a release before the threshold is a tap on the pressed square, wherever it lands', () => {
     const interaction = fakeInteraction();
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e2', 100, 100, 'mouse');
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX - 1, 100)).toBe(false);
     session.up('f2');
@@ -58,7 +63,7 @@ describe('createPointerSession', () => {
 
   it('past the mouse threshold a release drops', () => {
     const interaction = fakeInteraction();
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e2', 100, 100, 'mouse');
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX + 1, 100)).toBe(true);
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX + 9, 100)).toBe(false);
@@ -68,7 +73,7 @@ describe('createPointerSession', () => {
 
   it('uses a larger threshold for touch pointers', () => {
     const interaction = fakeInteraction();
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e2', 100, 100, 'touch');
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX + 1, 100)).toBe(false);
     session.up('e3');
@@ -82,7 +87,7 @@ describe('createPointerSession', () => {
   it('a traveled drag released on its own square abandons the move', () => {
     // regression: chessboard-abandoned-drop-selection
     const interaction = fakeInteraction();
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e2', 10, 10, 'mouse');
     session.move(10 + MOUSE_DRAG_THRESHOLD_PX + 1, 10);
     session.up('e2');
@@ -93,7 +98,7 @@ describe('createPointerSession', () => {
 
   it('taps non-owned presses on release', () => {
     const interaction = fakeInteraction(false);
-    const session = createPointerSession(interaction as never);
+    const session = createPointerSession(interaction);
     session.down('e7', 0, 0, 'mouse');
     expect(session.state().kind).toBe('press');
     session.up('e7');

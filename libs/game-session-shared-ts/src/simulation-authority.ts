@@ -5,6 +5,7 @@ import {
 import type { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import {
   RequestSimulationSnapshot,
+  type SimulationInputPayload,
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
@@ -105,7 +106,34 @@ export class SimulationAuthority<S, I> {
         type: ROOM_ERROR_TYPE.invalidCommand,
         reason: 'unknown simulation input',
       };
-    const input = command.payload.payload;
+    return this.submit(command.payload.payload, identity, receivedAt);
+  }
+
+  private submit(
+    input: SimulationInputPayload,
+    identity: string,
+    receivedAt: number
+  ): RoomError | null {
+    const admission = this.admissionRefusal(input, identity);
+    if (admission !== null) return admission;
+    const value = this.rules.parseInput(input.value);
+    if (value === null)
+      return this.refused('invalid', 'invalid game control', {
+        type: ROOM_ERROR_TYPE.invalidCommand,
+        reason: 'invalid game control',
+      });
+    if (this.simulation.seen(input.playerId, input.sequence)) return null;
+    if (this.belongsToOtherRound(value))
+      return this.refused('round', 'this input belongs to an earlier round');
+    const scheduled = this.schedule({ ...input, value });
+    if ('refusal' in scheduled) return scheduled.refusal;
+    return this.enqueued(scheduled, receivedAt);
+  }
+
+  private admissionRefusal(
+    input: SimulationInputPayload,
+    identity: string
+  ): RoomError | null {
     if (input.epoch !== this.epoch)
       return this.refused('epoch', 'this input belongs to an earlier game');
     if (this.controllers.get(input.playerId) !== identity)
@@ -114,21 +142,21 @@ export class SimulationAuthority<S, I> {
         reason: 'only the player controls this side',
       });
     if (this.paused) return this.refused('paused', 'this game is paused');
-    const value = this.rules.parseInput(input.value);
-    if (value === null)
-      return this.refused('invalid', 'invalid game control', {
-        type: ROOM_ERROR_TYPE.invalidCommand,
-        reason: 'invalid game control',
-      });
-    if (this.simulation.seen(input.playerId, input.sequence)) return null;
+    return null;
+  }
+
+  private belongsToOtherRound(value: I): boolean {
     const rounds = this.rules.rounds;
-    if (
+    return (
       rounds !== undefined &&
       rounds.ofInput(value) !== rounds.current(this.simulation.current())
-    )
-      return this.refused('round', 'this input belongs to an earlier round');
-    const scheduled = this.schedule({ ...input, value });
-    if ('refusal' in scheduled) return scheduled.refusal;
+    );
+  }
+
+  private enqueued(
+    scheduled: SimulationInput<I>,
+    receivedAt: number
+  ): RoomError | null {
     const result = this.simulation.enqueue(scheduled);
     if (result.accepted) this.inputProcessing.record(scheduled, receivedAt);
     if (result.accepted || result.reason === 'duplicate') return null;

@@ -1,21 +1,17 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import {
   CAPTURE,
   CAPTURED,
   REPLACEMENT,
 } from '@pkgs/chess-board-root-harness-ts/positions';
-import { openBrowserExample } from './browser-fixture';
+import { useBrowserExample } from './browser-fixture';
 import type { Frame } from './frame-read';
 import { frameRead } from './frame-read';
 import { observeFrameWork } from './frame-work';
 import type { BoardGeometry } from './geometry-read';
 import { geometryRead } from './geometry-read';
 
-let browser: Awaited<ReturnType<typeof openBrowserExample>>;
-beforeAll(async () => {
-  browser = await openBrowserExample();
-}, 60_000);
-afterAll(() => browser.close());
+const browser = useBrowserExample();
 
 async function act(script: string) {
   await browser.view.evaluate(
@@ -57,6 +53,25 @@ test('a raster reference uses freshly mounted piece nodes', async () => {
   expect(reference.reused).toBe(false);
 });
 
+function expectPiecesCentered(
+  pieces: BoardGeometry['pieces'],
+  width: number,
+  orientation: string,
+  scale: number
+) {
+  for (const piece of pieces) {
+    expect(
+      Math.abs(piece.dx),
+      JSON.stringify({ width, orientation, scale, piece })
+    ).toBeLessThanOrEqual(scale / 32);
+    expect(
+      Math.abs(piece.dy),
+      JSON.stringify({ width, orientation, scale, piece })
+    ).toBeLessThanOrEqual(scale / 32);
+    expect(piece.hasSvg).toBe(true);
+  }
+}
+
 test('real layout, piece centers and pointer targets agree after embedding and zoom', async () => {
   for (const width of [128, 160, 319.5, 640, 1024]) {
     for (const orientation of ['white', 'black']) {
@@ -69,17 +84,7 @@ test('real layout, piece centers and pointer targets agree after embedding and z
         expect(actual.height).toBeCloseTo(actual.width, 4);
         expect(actual.squares).toHaveLength(64);
         expect(actual.misses).toEqual([]);
-        for (const piece of actual.pieces) {
-          expect(
-            Math.abs(piece.dx),
-            JSON.stringify({ width, orientation, scale, piece })
-          ).toBeLessThanOrEqual(scale / 32);
-          expect(
-            Math.abs(piece.dy),
-            JSON.stringify({ width, orientation, scale, piece })
-          ).toBeLessThanOrEqual(scale / 32);
-          expect(piece.hasSvg).toBe(true);
-        }
+        expectPiecesCentered(actual.pieces, width, orientation, scale);
       }
     }
   }

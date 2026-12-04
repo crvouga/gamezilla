@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem environment
+// @io-wall-ok filesystem process environment
 import { appendFileSync } from 'node:fs';
 import { configuredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 
@@ -17,5 +17,5 @@ if (injected?.trim() || repository?.trim()) {
     destination,
     `PRODUCT_IDENTITY_JSON=${JSON.stringify(identity)}\nPRODUCT_IDENTITY_MODE=${mode}\n`
   );
-  console.log('Public build identity injected; values omitted.');
+  process.stdout.write('Public build identity injected; values omitted.\n');
 }

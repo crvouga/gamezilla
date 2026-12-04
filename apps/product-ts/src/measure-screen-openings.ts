@@ -16,13 +16,33 @@ const POLL_MS = 40;
 
 type View = Device['view'];
 
+function fieldHasType(
+  value: object,
+  key: string,
+  type: 'number' | 'boolean'
+): boolean {
+  return typeof Reflect.get(value, key) === type;
+}
+
+function isScreenOpeningObservation(
+  value: unknown
+): value is ScreenOpeningObservation {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    fieldHasType(value, 'documentStartedAt', 'number') &&
+    fieldHasType(value, 'layoutShift', 'number') &&
+    fieldHasType(value, 'settled', 'boolean') &&
+    Array.isArray(Reflect.get(value, 'moved'))
+  );
+}
+
 async function observation(
   view: View
 ): Promise<ScreenOpeningObservation | undefined> {
-  const value = await view
+  const value: unknown = await view
     .evaluate('globalThis.__observedScreenOpening?.()')
     .catch(() => undefined);
-  return (value as ScreenOpeningObservation | null | undefined) ?? undefined;
+  return isScreenOpeningObservation(value) ? value : undefined;
 }
 
 async function currentDocument(view: View): Promise<unknown> {
@@ -37,7 +57,12 @@ async function open(
   await view.navigate(url);
   const deadline = monotonicClock.now() + JOURNEY_WAIT_MS;
   let latest: ScreenOpeningObservation | undefined;
-  while (monotonicClock.now() < deadline) {
+  const maxPolls = Math.ceil(JOURNEY_WAIT_MS / POLL_MS);
+  for (
+    let poll = 0;
+    poll < maxPolls && monotonicClock.now() < deadline;
+    poll++
+  ) {
     latest = await observation(view);
     if (latest !== undefined && latest.documentStartedAt !== before)
       if (latest.settled) break;

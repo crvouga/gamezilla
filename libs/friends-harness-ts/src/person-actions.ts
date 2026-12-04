@@ -1,4 +1,5 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
+import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { searchUsername } from '@libs/search-harness-ts/search-actions';
@@ -10,7 +11,7 @@ const WAIT_MS = 10_000;
 const HIDDEN_MS = 5_000;
 const OVERFLOW_MENU = 'header-overflow-menu';
 
-type Surface = Parameters<typeof actorUi>[0];
+type Surface = ProductHarness;
 
 async function expectPersonScreen(
   s: Surface,

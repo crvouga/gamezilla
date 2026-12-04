@@ -15,6 +15,90 @@ import {
 
 const NOTE_RETRY_MS = 1_000;
 
+type PendingNote = {
+  readonly epoch: number;
+  readonly clientId: string;
+  readonly at: number;
+};
+
+type NoteState = {
+  sawOffline: boolean;
+  sent: boolean;
+  baseline: number | undefined;
+  baselinedEpoch: number;
+  pending: PendingNote | undefined;
+};
+
+function freshNoteState(): NoteState {
+  return {
+    sawOffline: false,
+    sent: false,
+    baseline: undefined,
+    baselinedEpoch: -1,
+    pending: undefined,
+  };
+}
+
+function pendingNoteFor(
+  state: NoteState,
+  clientId: string,
+  epoch: number,
+  now: () => number
+): PendingNote {
+  const current = state.pending;
+  if (current?.epoch === epoch && current.clientId === clientId) return current;
+  const next = { epoch, clientId, at: now() };
+  state.pending = next;
+  return next;
+}
+
+function sendPending(
+  state: NoteState,
+  dispatch: (event: ReturnType<typeof NoteActivity>) => void,
+  now: () => number,
+  due: { readonly id: string; readonly epoch: number }
+): void {
+  if (state.sent) return;
+  state.sent = true;
+  const pending = pendingNoteFor(state, due.id, due.epoch, now);
+  dispatch(NoteActivity({ clientId: due.id, at: pending.at }));
+}
+
+function alreadyNoted(
+  state: NoteState,
+  recorded: number | undefined,
+  epoch: number
+): boolean {
+  if (epoch === 0) return recorded !== undefined;
+  if (state.baselinedEpoch !== epoch) {
+    state.baselinedEpoch = epoch;
+    state.baseline = recorded;
+    state.sent = false;
+  }
+  return recorded !== undefined && recorded !== state.baseline;
+}
+
+function onOnlineChange(
+  state: NoteState,
+  online: boolean,
+  bumpEpoch: () => void
+): void {
+  if (!online) {
+    state.sawOffline = true;
+    return;
+  }
+  if (!state.sawOffline) return;
+  state.sawOffline = false;
+  state.sent = false;
+  bumpEpoch();
+}
+
+type NoteDue = {
+  readonly id: string;
+  readonly recorded: number | undefined;
+  readonly epoch: number;
+};
+
 export function useNoteSpaceActivity(): () => void {
   const dispatch = useSpaceRoomDispatch();
   const clientId = useSpaceRoomClientId();
@@ -25,23 +109,7 @@ export function useNoteSpaceActivity(): () => void {
   const clock = useClock();
   const [attempt, setAttempt] = createSignal(0);
   const [epoch, setEpoch] = createSignal(0);
-  const sawOffline = { current: false };
-  const baseline = { current: undefined as number | undefined };
-  const baselinedEpoch = { current: -1 };
-  const sent = { current: false };
-  const pending = {
-    current: undefined as
-      | { epoch: number; clientId: string; at: number }
-      | undefined,
-  };
-
-  const sendPending = (id: string, current: number): void => {
-    if (sent.current) return;
-    sent.current = true;
-    if (pending.current?.epoch !== current || pending.current.clientId !== id)
-      pending.current = { epoch: current, clientId: id, at: clock.now() };
-    dispatch(NoteActivity({ clientId: id, at: pending.current.at }));
-  };
+  const state = freshNoteState();
 
   const note = (): void => {
     const id = clientId();
@@ -51,30 +119,12 @@ export function useNoteSpaceActivity(): () => void {
 
   createEffect(
     () => engine.status().online,
-    (online) => {
-      if (!online) {
-        sawOffline.current = true;
-        return;
-      }
-      if (!sawOffline.current) return;
-      sawOffline.current = false;
-      sent.current = false;
-      setEpoch((value) => value + 1);
-    }
+    (online) =>
+      onOnlineChange(state, online, () => setEpoch((value) => value + 1))
   );
 
-  const alreadyNoted = (recorded: number | undefined, current: number) => {
-    if (current === 0) return recorded !== undefined;
-    if (baselinedEpoch.current !== current) {
-      baselinedEpoch.current = current;
-      baseline.current = recorded;
-      sent.current = false;
-    }
-    return recorded !== undefined && recorded !== baseline.current;
-  };
-
   createEffect(
-    () => {
+    (): NoteDue | null => {
       attempt();
       const id = clientId();
       const online = engine.status().online && connected();
@@ -82,10 +132,10 @@ export function useNoteSpaceActivity(): () => void {
       return { id, recorded: activity()[id], epoch: epoch() };
     },
     (due) => {
-      if (due === null || alreadyNoted(due.recorded, due.epoch)) return;
-      sendPending(due.id, due.epoch);
+      if (due === null || alreadyNoted(state, due.recorded, due.epoch)) return;
+      sendPending(state, dispatch, () => clock.now(), due);
       const handle = timers.setTimeout(() => {
-        sent.current = false;
+        state.sent = false;
         setAttempt((value) => value + 1);
       }, NOTE_RETRY_MS);
       return () => timers.clearTimeout(handle);

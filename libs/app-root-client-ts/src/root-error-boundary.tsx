@@ -1,5 +1,7 @@
 import { i18n } from '@libs/app-root-shared-ts/i18n';
+import { useClock } from '@pkgs/clock-client-ts/solid';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
+import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Errored, onSettled } from 'solid-js';
 import { OpeningContent } from './browser-opening';
@@ -11,10 +13,17 @@ type RecoveryProps = {
   readonly goToSpaces: (reset: () => void) => void;
 };
 
-function announceCrash(error: Error): void {
+function announceCrash(error: Error, logger: Logger): void {
   try {
     document.dispatchEvent(new CustomEvent('product-crash', { detail: error }));
-  } catch {}
+  } catch (announceFailure: unknown) {
+    logger.error('crash could not be announced', {
+      error:
+        announceFailure instanceof Error
+          ? announceFailure.message
+          : String(announceFailure),
+    });
+  }
 }
 
 function CrashRecovery(
@@ -26,7 +35,11 @@ function CrashRecovery(
   const normalized = createMemo(() =>
     props.error instanceof Error ? props.error : new Error(String(props.error))
   );
-  onSettled(() => announceCrash(normalized()));
+  const logger = createLogger({
+    name: 'root-error-boundary',
+    now: useClock().now,
+  });
+  onSettled(() => announceCrash(normalized(), logger));
   return (
     <OpeningContent>
       <CrashScreen

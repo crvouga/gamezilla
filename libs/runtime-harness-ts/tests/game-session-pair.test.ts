@@ -5,21 +5,19 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-function pair() {
-  let publish = () => {};
-  const frame = new Promise<void>((resolve) => {
-    publish = resolve;
-  });
-  let waiting = () => {};
-  const observed = new Promise<void>((resolve) => {
-    waiting = resolve;
-  });
-  let accepted = false;
-  const ready = new Set<string>();
-  const unused = (): never => {
-    throw new Error('unused gesture');
-  };
-  const driver = (actor: 'alice' | 'bob'): Driver => ({
+const unused = (): never => {
+  throw new Error('unused gesture');
+};
+
+type PairState = {
+  accepted: boolean;
+  readonly ready: Set<string>;
+  readonly frame: Promise<void>;
+  waiting: () => void;
+};
+
+function pairDriver(actor: 'alice' | 'bob', state: PairState): Driver {
+  return {
     kind: 'pair-example',
     launch: unused,
     close: unused,
@@ -40,11 +38,10 @@ function pair() {
       isVisible: async () => true,
       text: async () => 'TotalDonkey649',
       tap: async () => {
-        if (id === 'game-session-ready') {
-          if (actor === 'alice' && !accepted)
-            throw new Error('choices changed');
-          ready.add(actor);
-        }
+        if (id !== 'game-session-ready') return;
+        if (actor === 'alice' && !state.accepted)
+          throw new Error('choices changed');
+        state.ready.add(actor);
       },
       expect: {
         visible: async () => {},
@@ -55,25 +52,41 @@ function pair() {
             id === 'game-session-black-person' &&
             text === 'TotalDonkey649'
           ) {
-            waiting();
-            await frame;
-            accepted = true;
+            state.waiting();
+            await state.frame;
+            state.accepted = true;
           }
-          if (text === "I'm not ready" && !ready.has(actor))
+          if (text === "I'm not ready" && !state.ready.has(actor))
             throw new Error('not ready');
         },
       },
     }),
+  };
+}
+
+function pair() {
+  let publish = () => {};
+  const frame = new Promise<void>((resolve) => {
+    publish = resolve;
+  });
+  const state: PairState = {
+    accepted: false,
+    ready: new Set<string>(),
+    frame,
+    waiting: () => {},
+  };
+  const observed = new Promise<void>((resolve) => {
+    state.waiting = resolve;
   });
   return {
     publish,
     observed,
-    ready,
+    ready: state.ready,
     host: {
       act: async (_name: string, run: (ui: Driver) => Promise<void>) =>
-        run(driver('alice')),
+        run(pairDriver('alice', state)),
       actAsGuest: async (_name: string, run: (ui: Driver) => Promise<void>) =>
-        run(driver('bob')),
+        run(pairDriver('bob', state)),
     },
   };
 }

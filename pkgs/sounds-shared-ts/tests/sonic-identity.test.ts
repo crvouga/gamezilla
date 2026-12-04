@@ -46,6 +46,18 @@ describe('sonic identity: mastering', () => {
       }).toEqual({ id: entry.id, clips: false });
     }
   });
+
+  test('routine touches, controls, and game moves sit well below warnings and celebrations', () => {
+    const routineLayers = ['touch', 'control', 'play'] as const;
+    for (const layer of routineLayers) {
+      expect(SONIC_LAYERS[layer].loudnessDecibels).toBeLessThanOrEqual(
+        SONIC_LAYERS.feedback.loudnessDecibels - 6
+      );
+      expect(SONIC_LAYERS[layer].loudnessDecibels).toBeLessThanOrEqual(
+        SONIC_LAYERS.reward.loudnessDecibels - 11
+      );
+    }
+  });
 });
 
 describe('sonic identity: provenance', () => {

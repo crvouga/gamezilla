@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { multiplayerFingerprint } from '@libs/game-matchmaking-harness-ts/multiplayer-fingerprint';
+import { present } from '@libs/game-matchmaking-harness-ts/present-value';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import snapshots from './fixtures/multiplayer-replay-snapshots.json';
 
-type Snapshot = Parameters<typeof multiplayerFingerprint>[0];
-const snapshot = snapshots.once as Snapshot;
+const snapshot = snapshots.once;
 const owners = new Map([
   ['eda97a60-80fa-462b-9bff-0f8fea010019', 'alice'],
   ['f2487fa3-48fe-499f-adc0-f8b5223c698a', 'bob'],
@@ -14,10 +14,19 @@ const owners = new Map([
 
 function rename(ids: readonly string[]) {
   const people = new Map(
-    ids.map((id, index) => [id, ['alice', 'bob', 'carol'][index]!])
+    ids.map((id, index) => [
+      id,
+      present(
+        ['alice', 'bob', 'carol'][index],
+        "['alice', 'bob', 'carol'][index]"
+      ),
+    ])
   );
   const replacements = new Map(
-    [...owners.keys()].map((id, index) => [id, ids[index]!])
+    [...owners.keys()].map((id, index) => [
+      id,
+      present(ids[index], 'ids[index]'),
+    ])
   );
   const person = (id: string) => replacements.get(id) ?? id;
   return {
@@ -42,7 +51,7 @@ test('CI trace 1 compares the same people despite different account ids and SQL 
     ['45346015-f3b7-47f9-a2aa-b8c991067af9', 'bob'],
     ['130a6fa4-400b-499e-b23e-f01558961aac', 'carol'],
   ]);
-  expect(multiplayerFingerprint(snapshots.twice as Snapshot, people)).toBe(
+  expect(multiplayerFingerprint(snapshots.twice, people)).toBe(
     multiplayerFingerprint(snapshot, owners)
   );
 });

@@ -1,5 +1,9 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import type { PuzzleInteractionRow } from '@libs/game-puzzle-shared-ts/interaction-entities';
+import {
+  PUZZLE_INTERACTION_KIND,
+  type PuzzleInteractionKind,
+  type PuzzleInteractionRow,
+} from '@libs/game-puzzle-shared-ts/interaction-entities';
 import { puzzleNamespaceCondition } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -47,10 +51,17 @@ type InteractionSqlRow = {
   readonly at: string;
 };
 
+function interactionKindOf(raw: string): PuzzleInteractionKind {
+  const known = Object.values(PUZZLE_INTERACTION_KIND).find(
+    (kind) => kind === raw
+  );
+  return known ?? PUZZLE_INTERACTION_KIND.started;
+}
+
 function interactionRowFromSql(row: InteractionSqlRow): PuzzleInteractionRow {
   return {
     puzzleId: row.puzzle_id,
-    kind: row.kind as PuzzleInteractionRow['kind'],
+    kind: interactionKindOf(row.kind),
     solveIdx: row.solve_idx,
     uci: row.uci,
     correct: readNullableBoolean(row.correct),

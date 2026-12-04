@@ -1,4 +1,5 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import type { SpaceJoinSnapshot } from '@libs/spaces-shared-ts/resolve-space-join-snapshot';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { useBreadcrumbNav } from '@pkgs/ui-root-client-ts/use-breadcrumb-nav';
@@ -50,6 +51,10 @@ function useRetryConnection(): () => Promise<void> {
   };
 }
 
+function joinScreenStatus(snapshot: SpaceJoinSnapshot): SpaceJoinStatus | null {
+  return snapshot.status === 'ended' ? null : snapshot.status;
+}
+
 /** `/space/:id` for a space the viewer is not in: wires `SpaceJoinScreenView`. */
 export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
   const nav = useBreadcrumbNav();
@@ -71,26 +76,30 @@ export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
 
   return (
     <Show
-      when={snapshot().status !== 'ended'}
+      when={joinScreenStatus(snapshot())}
       fallback={<SpaceEndedScreen spaceId={props.spaceId} />}
     >
-      <SpaceProbe testId="space-join-snapshot">
-        {JSON.stringify(snapshot())}
-      </SpaceProbe>
-      <SpaceJoinScreenView
-        title={title()}
-        status={snapshot().status as SpaceJoinStatus}
-        connection={connection()}
-        needsConnection={joinOffline() || connection() === 'offline'}
-        space={space().loading ? null : space()}
-        canLeave={canLeave()}
-        joinPending={join.pending()}
-        joinDisabled={props.spaceId.length === 0}
-        onJoin={join.join}
-        onLeave={() => requestLeave(props.spaceId)}
-        onBackToSpaces={nav('/')}
-        onRetry={retry}
-      />
+      {(status) => (
+        <>
+          <SpaceProbe testId="space-join-snapshot">
+            {JSON.stringify(snapshot())}
+          </SpaceProbe>
+          <SpaceJoinScreenView
+            title={title()}
+            status={status()}
+            connection={connection()}
+            needsConnection={joinOffline() || connection() === 'offline'}
+            space={space().loading ? null : space()}
+            canLeave={canLeave()}
+            joinPending={join.pending()}
+            joinDisabled={props.spaceId.length === 0}
+            onJoin={join.join}
+            onLeave={() => requestLeave(props.spaceId)}
+            onBackToSpaces={nav('/')}
+            onRetry={retry}
+          />
+        </>
+      )}
     </Show>
   );
 }

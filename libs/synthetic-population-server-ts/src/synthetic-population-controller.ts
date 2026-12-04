@@ -175,6 +175,18 @@ export class SyntheticPopulationController {
     };
   }
 
+  private async chooseUser(
+    tx: SqlTx,
+    games: readonly string[],
+    unreachable: readonly string[],
+    config: SyntheticPopulationConfig
+  ): Promise<AssignmentRow | null> {
+    const scheduled = await this.scheduled(tx, games, unreachable);
+    if (scheduled !== null) return scheduled;
+    const personas = await populationPersonas(tx);
+    return personas.length < config.desired ? this.provision(tx, games) : null;
+  }
+
   private async claimAssignment(
     tx: SqlTx,
     workerId: string,
@@ -187,32 +199,9 @@ export class SyntheticPopulationController {
       sql`UPDATE population_config SET revision = revision WHERE id = ${'default'}`
     );
     const config = await repo.config();
-    const alive = isoAt(this.ports.clock.now() - config.leaseMs);
-    const workers = await tx.query(
-      sql<{
-        capacity: number;
-        application_version: string;
-      }>`SELECT capacity, application_version FROM population_workers WHERE id = ${workerId} AND draining = ${false} AND heartbeat_at > ${alive} AND deleted_at IS NULL`
-    );
-    const worker = workers[0];
-    if (
-      worker === undefined ||
-      (config.preferredVersion !== '' &&
-        worker.application_version !== config.preferredVersion)
-    )
-      return null;
-    const online = await onlineNow(tx, this.ports.clock.now());
-    if (
-      online.filter((user) => !user.finishing).length >= config.desired ||
-      online.filter((user) => user.worker_id === workerId).length >=
-        Math.min(worker.capacity, config.capacityPerWorker)
-    )
-      return null;
-    const user =
-      (await this.scheduled(tx, games, unreachable)) ??
-      ((await populationPersonas(tx)).length < config.desired
-        ? await this.provision(tx, games)
-        : null);
+    const worker = await admittingWorker(tx, workerId, config, this.ports);
+    if (worker === null) return null;
+    const user = await this.chooseUser(tx, games, unreachable, config);
     if (user === null) return null;
     const lease = await new LeaseRepository(tx, this.ports).acquire(
       user.id,
@@ -232,6 +221,34 @@ export class SyntheticPopulationController {
     if (persona === null) throw new Error('A leased user has no persona');
     return { user, lease, config, persona };
   }
+}
+
+type AdmittingWorker = { capacity: number; application_version: string };
+
+async function admittingWorker(
+  tx: SqlTx,
+  workerId: string,
+  config: SyntheticPopulationConfig,
+  ports: SyntheticPopulationPorts
+): Promise<AdmittingWorker | null> {
+  const alive = isoAt(ports.clock.now() - config.leaseMs);
+  const workers = await tx.query(
+    sql<AdmittingWorker>`SELECT capacity, application_version FROM population_workers WHERE id = ${workerId} AND draining = ${false} AND heartbeat_at > ${alive} AND deleted_at IS NULL`
+  );
+  const worker = workers[0];
+  if (
+    worker === undefined ||
+    (config.preferredVersion !== '' &&
+      worker.application_version !== config.preferredVersion)
+  )
+    return null;
+  const online = await onlineNow(tx, ports.clock.now());
+  const fleetFull =
+    online.filter((user) => !user.finishing).length >= config.desired;
+  const workerFull =
+    online.filter((user) => user.worker_id === workerId).length >=
+    Math.min(worker.capacity, config.capacityPerWorker);
+  return fleetFull || workerFull ? null : worker;
 }
 
 async function populationPersonas(

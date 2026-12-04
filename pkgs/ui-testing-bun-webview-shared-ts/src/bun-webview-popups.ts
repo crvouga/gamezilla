@@ -31,6 +31,19 @@ async function within<T>(
   return answer.value;
 }
 
+export type PopupLogger = {
+  warn(message: string, context?: Record<string, unknown>): void;
+};
+
+export const CONSOLE_POPUP_LOGGER: PopupLogger = {
+  warn: (message, context) => console.warn(message, context),
+};
+
+export type PopupPorts = {
+  readonly timers: Timers;
+  readonly logger: PopupLogger;
+};
+
 export type PopupViewOptions = {
   readonly dataStore?: 'ephemeral' | { readonly directory: string };
   readonly backend?: Bun.WebView.Backend;
@@ -95,7 +108,7 @@ export class BunWebviewPopups {
   private readonly open = new Map<number, OpenPopup>();
 
   constructor(
-    private readonly timers: Timers,
+    private readonly ports: PopupPorts,
     private readonly opener: BunWebView,
     private readonly onFreshDocument: () => Promise<void>,
     private readonly viewOptions: PopupViewOptions = {}
@@ -119,7 +132,7 @@ export class BunWebviewPopups {
     if (latest === null) return null;
     const popup = latest;
     const answer = await answerOf(
-      this.timers,
+      this.ports.timers,
       popup.view.evaluate(
         `document.querySelector(${JSON.stringify(selector)}) !== null`
       )
@@ -148,7 +161,7 @@ export class BunWebviewPopups {
     if (typeof href !== 'string' || !href.startsWith('http')) return;
     if (!popup.named && popup.view.loading !== true) {
       const named = await within(
-        this.timers,
+        this.ports.timers,
         popup.view.evaluate(`window.name = ${JSON.stringify(popup.name)}`),
         'naming'
       ).then(
@@ -171,7 +184,12 @@ export class BunWebviewPopups {
     this.open.delete(id);
     try {
       popup?.view.close();
-    } catch {}
+    } catch (error) {
+      this.ports.logger.warn('popup view failed to close', {
+        popupId: id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private async launch(entry: PopupEntry): Promise<void> {
@@ -184,8 +202,8 @@ export class BunWebviewPopups {
       view,
       named: false,
     });
-    await within(this.timers, view.navigate(entry.url), 'loading').catch(() =>
-      this.drop(entry.id)
+    await within(this.ports.timers, view.navigate(entry.url), 'loading').catch(
+      () => this.drop(entry.id)
     );
   }
 }

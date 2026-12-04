@@ -9,6 +9,7 @@ import {
   pongGameShared,
   pongPositionCodec,
 } from '@libs/pong-shared-ts/pong-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -29,10 +30,16 @@ type Profile = {
   readonly spectators: number;
   sample: Awaited<ReturnType<typeof readRoomSample>> | null;
 };
-const simulation = pongGameShared.registration.simulation!;
+const simulation = present(
+  pongGameShared.registration.simulation,
+  'pongGameShared.registration.simulation'
+);
 
 function addPeer(session: Session, kit: RoomHarnessRuntime, id: string): Peer {
-  const room = kit.clients.get(id)!.room()!;
+  const room = present(
+    present(kit.clients.get(id), 'kit.clients.get(id)').room(),
+    'kit.clients.get(id)!.room()'
+  );
   const replica = new SimulationReplica({
     simulation,
     clock: session.ports.clock,
@@ -90,7 +97,7 @@ async function createProfile(
     topic: 'space:profile',
   });
   session.onDispose(kit.dispose);
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
   const peers = new Map<string, Peer>();
   for (const id of ['alice', 'bob', ...viewers]) {
     await kit.addClient({ id });
@@ -111,8 +118,8 @@ async function createProfile(
 async function advanceProfile(s: Profile, ms: number): Promise<void> {
   const frames = Math.ceil((ms * simulation.timing.tickRate) / 1000);
   for (let frame = 0; frame < frames; frame++) {
-    s.peers.get('alice')!.replica.pump();
-    s.peers.get('bob')!.replica.pump();
+    present(s.peers.get('alice'), "s.peers.get('alice')").replica.pump();
+    present(s.peers.get('bob'), "s.peers.get('bob')").replica.pump();
     await s.kit.runFor(1000 / simulation.timing.tickRate);
   }
 }
@@ -121,7 +128,10 @@ async function readRoomSample(
   s: Profile,
   start: { readonly at: number; readonly tick: number; readonly events: number }
 ) {
-  const snapshot = s.peers.get('alice')!.snapshot!;
+  const snapshot = present(
+    present(s.peers.get('alice'), "s.peers.get('alice')").snapshot,
+    "s.peers.get('alice')!.snapshot"
+  );
   const recovery = await s.kit.storage.loadLiveCheckpoint(s.kit.topic);
   const events = await s.kit.storage.loadEventsAfter(s.kit.topic, 0);
   return {
@@ -142,12 +152,14 @@ export const primePongProfile = defineAction({
   name: 'primePongProfile',
   act: async (s: Profile) => {
     if (
-      !s.peers
-        .get('alice')!
-        .replica.control('white', { kind: 'target', target: 0.35 }) ||
-      !s.peers
-        .get('bob')!
-        .replica.control('black', { kind: 'target', target: 0.65 })
+      !present(s.peers.get('alice'), "s.peers .get('alice')").replica.control(
+        'white',
+        { kind: 'target', target: 0.35 }
+      ) ||
+      !present(s.peers.get('bob'), "s.peers .get('bob')").replica.control(
+        'black',
+        { kind: 'target', target: 0.65 }
+      )
     )
       throw new Error('Profile controls are not ready');
     await advanceProfile(s, 4000);
@@ -164,7 +176,10 @@ export const samplePongRoom = defineAction({
     const events = await s.kit.storage.loadEventsAfter(s.kit.topic, 0);
     const start = {
       at: s.session.ports.clock.now(),
-      tick: s.peers.get('alice')!.snapshot!.tick,
+      tick: present(
+        present(s.peers.get('alice'), "s.peers.get('alice')").snapshot,
+        "s.peers.get('alice')!.snapshot"
+      ).tick,
       events: events.length,
     };
     s.traffic.reset();

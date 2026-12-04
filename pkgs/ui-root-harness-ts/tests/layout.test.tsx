@@ -84,6 +84,11 @@ describe('TopBar', () => {
   });
 });
 
+function Override() {
+  useSetAppFrameHeader(<p class="text">{'override header'}</p>);
+  return <p class="text">{'screen'}</p>;
+}
+
 describe('AppFrame', () => {
   test.each([390, 768])(
     'AppFrame app bar is absent at compact width %d while content remains',
@@ -119,12 +124,9 @@ describe('AppFrame', () => {
     expect(screen.getByText('screen body')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveAttribute('data-mode', 'wide');
   });
+});
 
-  function Override() {
-    useSetAppFrameHeader(<p class="text">{'override header'}</p>);
-    return <p class="text">{'screen'}</p>;
-  }
-
+describe('AppFrame header and banners', () => {
   test('wide frame shows the default header, screens can override it', () => {
     renderUi(
       () => (
@@ -145,7 +147,9 @@ describe('AppFrame', () => {
     expect(header).toHaveTextContent('override header');
     expect(content).toHaveTextContent('screen');
   });
+});
 
+describe('AppFrame compact and banners', () => {
   test('compact frame ignores the header', () => {
     renderUi(
       () => (

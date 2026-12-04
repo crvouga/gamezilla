@@ -1,9 +1,20 @@
+import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
+import { createKvState, useKvOptional } from '@pkgs/kv-root-client-ts/solid';
+import { enumKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import type { ColorTokens } from '@pkgs/ui-root-shared-ts/colors-types';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type {
+  ColorScheme,
+  ColorTokens,
+  ThemePreference,
+} from '@pkgs/ui-root-shared-ts/colors-types';
 import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
+import {
+  THEME_PREFERENCE_STORAGE_KEY,
+  THEME_PREFERENCE_VALUE_ATTR,
+} from '@pkgs/ui-root-shared-ts/document-palette';
 import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
 import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
@@ -17,6 +28,7 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
+import { createMediaQuery } from '../media-query';
 import { observeElementResize } from '../observe-element-resize';
 
 export const UI_CUES = [
@@ -118,8 +130,15 @@ export type ThemeLayout = {
 
 export type ThemeTokens = {
   colors: ColorTokens;
-  palette: ColorTokens;
+  palette: Accessor<ColorTokens>;
+  colorScheme: Accessor<ColorScheme>;
   fonts: FontStacks;
+};
+
+export type ThemePreferenceValue = {
+  readonly preference: Accessor<ThemePreference>;
+  readonly colorScheme: Accessor<ColorScheme>;
+  readonly setPreference: (next: ThemePreference) => void;
 };
 
 export type ThemeLayoutValue = {
@@ -130,14 +149,28 @@ export type ThemeLayoutValue = {
 export type Theme = ThemeTokens & ThemeLayoutValue;
 
 const ThemeTokensContext = createContext<ThemeTokens | null>(null);
+const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 const ThemeLayoutContext = createContext<ThemeLayoutValue>();
 const ThemeHostContext = createContext<Accessor<HTMLElement | undefined>>(
   () => undefined
 );
 
+const LIGHT_QUERY = '(prefers-color-scheme: light)';
+const COLOR_SCHEME_ROW_KEY = asKeyword(THEME_PREFERENCE_STORAGE_KEY);
+const COLOR_SCHEME_VALUE_ATTR = asKeyword(THEME_PREFERENCE_VALUE_ATTR);
+const COLOR_SCHEME_VALUES = ['dark', 'light', 'system'] as const;
+const COLOR_SCHEME_CODEC = enumKvCodec<ThemePreference>(
+  COLOR_SCHEME_VALUE_ATTR,
+  COLOR_SCHEME_VALUES
+);
+
 export type ThemeProviderProps = {
   /** An injected device preference; browser CSS also follows the system preference. */
   reducedMotion?: boolean;
+  /** Pin light, dark, or system appearance instead of reading ambient storage. */
+  colorScheme?: ThemePreference;
+  /** Independent overlay roots may follow the document without owning it. */
+  manageDocumentTheme?: boolean;
   /** Keep overlay roots transparent while retaining theme tokens. */
   transparent?: boolean;
   /**
@@ -147,6 +180,66 @@ export type ThemeProviderProps = {
   fixedLayout?: ThemeLayout;
   children: JSX.Element;
 };
+
+function paintedScheme(): ColorScheme | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const scheme = document.documentElement.getAttribute('data-theme');
+  return scheme === 'light' || scheme === 'dark' ? scheme : undefined;
+}
+
+function mirrorDocumentTheme(scheme: ColorScheme): () => void {
+  const root = document.documentElement;
+  const previousTheme = root.getAttribute('data-theme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const previousColor = meta?.getAttribute('content') ?? null;
+  root.setAttribute('data-theme', scheme);
+  meta?.setAttribute('content', COLOR_PALETTES[scheme].background);
+  return () => {
+    if (previousTheme === null) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', previousTheme);
+    if (meta !== null) {
+      if (previousColor === null) meta.removeAttribute('content');
+      else meta.setAttribute('content', previousColor);
+    }
+  };
+}
+
+function createThemePreferenceState(
+  props: ThemeProviderProps,
+  parent: ThemePreferenceValue | null
+): {
+  readonly preference: Accessor<ThemePreference>;
+  readonly setPreference: (next: ThemePreference) => void;
+  readonly settled: Accessor<boolean>;
+} {
+  const initialExplicit = untrack(() => props.colorScheme);
+  const kv = useKvOptional();
+  if (parent === null && initialExplicit === undefined && kv !== undefined) {
+    const [settled, setSettled] = createSignal(false);
+    const [stored, setStored] = createKvState<ThemePreference>({
+      key: COLOR_SCHEME_ROW_KEY,
+      default: 'system',
+      codec: COLOR_SCHEME_CODEC,
+      onHydrated: () => setSettled(true),
+    });
+    const setPreference = (next: ThemePreference): void => {
+      setSettled(true);
+      setStored(next);
+    };
+    return { preference: stored, setPreference, settled };
+  }
+  if (parent !== null && initialExplicit === undefined) {
+    return {
+      preference: parent.preference,
+      setPreference: parent.setPreference,
+      settled: () => true,
+    };
+  }
+  const [local, setLocal] = createSignal<ThemePreference>(
+    () => props.colorScheme ?? 'system'
+  );
+  return { preference: local, setPreference: setLocal, settled: () => true };
+}
 
 function createHostLayout(
   host: () => HTMLElement | undefined,
@@ -173,47 +266,98 @@ function createHostLayout(
   return layout;
 }
 
+function useDocumentThemeSync(
+  isRoot: boolean,
+  manage: Accessor<boolean>,
+  colorScheme: Accessor<ColorScheme>
+): void {
+  if (!isRoot) return;
+  createEffect(
+    () =>
+      typeof document === 'undefined' || !manage() ? undefined : colorScheme(),
+    (scheme) => (scheme === undefined ? undefined : mirrorDocumentTheme(scheme))
+  );
+}
+
+function createResolvedScheme(
+  props: ThemeProviderProps,
+  isRoot: boolean,
+  parent: ThemePreferenceValue | null
+): {
+  readonly preference: Accessor<ThemePreference>;
+  readonly colorScheme: Accessor<ColorScheme>;
+  readonly setPreference: (next: ThemePreference) => void;
+} {
+  const painted = isRoot ? paintedScheme() : undefined;
+  const prefersLight = createMediaQuery(LIGHT_QUERY);
+  const { preference, setPreference, settled } = createThemePreferenceState(
+    props,
+    parent
+  );
+  const colorScheme = createMemo((): ColorScheme => {
+    const active = settled() ? preference() : (painted ?? preference());
+    if (active !== 'system') return active;
+    return prefersLight() ? 'light' : 'dark';
+  });
+  return { preference, colorScheme, setPreference };
+}
+
 /**
  * Supply production design tokens and responsive layout context to a component tree.
  * @summary Provide theme tokens and responsive layout context
  */
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
+  const isRoot = useContext(ThemeTokensContext) === null;
   const fixed = untrack(() => ({ layout: props.fixedLayout }));
+  const preferenceValue = createResolvedScheme(
+    props,
+    isRoot,
+    useContext(ThemePreferenceContext)
+  );
+  const { colorScheme } = preferenceValue;
+  const palette = createMemo(() => COLOR_PALETTES[colorScheme()]);
+  useDocumentThemeSync(
+    isRoot,
+    () => props.manageDocumentTheme !== false,
+    colorScheme
+  );
 
   const tokens: ThemeTokens = {
     colors: CSS_VAR_COLORS,
-    palette: COLOR_PALETTE,
+    palette,
+    colorScheme,
     fonts,
   };
-
   const [host, setHost] = createSignal<HTMLElement>();
   const layout = createHostLayout(host, fixed.layout);
   const breakpoint = createMemo(() => getBreakpoint(layout().width));
-  const layoutValue: ThemeLayoutValue = { layout, breakpoint };
 
   return (
-    <ThemeTokensContext value={tokens}>
-      <ThemeLayoutContext value={layoutValue}>
-        <ThemeHostContext value={host}>
-          <div
-            ref={setHost}
-            class={[
-              'themeHost',
-              {
-                'bg-transparent': props.transparent === true,
-                'bg-none': props.transparent === true,
-              },
-            ]}
-            data-reduced-motion={
-              props.reducedMotion === true ? 'true' : undefined
-            }
-            data-component="ThemeProvider"
-          >
-            {props.children}
-          </div>
-        </ThemeHostContext>
-      </ThemeLayoutContext>
-    </ThemeTokensContext>
+    <ThemePreferenceContext value={preferenceValue}>
+      <ThemeTokensContext value={tokens}>
+        <ThemeLayoutContext value={{ layout, breakpoint }}>
+          <ThemeHostContext value={host}>
+            <div
+              ref={setHost}
+              class={[
+                'themeHost',
+                {
+                  'bg-transparent': props.transparent === true,
+                  'bg-none': props.transparent === true,
+                },
+              ]}
+              data-theme={colorScheme()}
+              data-reduced-motion={
+                props.reducedMotion === true ? 'true' : undefined
+              }
+              data-component="ThemeProvider"
+            >
+              {props.children}
+            </div>
+          </ThemeHostContext>
+        </ThemeLayoutContext>
+      </ThemeTokensContext>
+    </ThemePreferenceContext>
   );
 }
 
@@ -222,6 +366,16 @@ export function useThemeTokens(): ThemeTokens {
   if (ctx === null) {
     throw new Error(
       'ThemeTokens: provider missing — wrap the tree with ThemeProvider'
+    );
+  }
+  return ctx;
+}
+
+export function useThemePreference(): ThemePreferenceValue {
+  const ctx = useContext(ThemePreferenceContext);
+  if (ctx === null) {
+    throw new Error(
+      'ThemePreference: provider missing — wrap the tree with ThemeProvider'
     );
   }
   return ctx;

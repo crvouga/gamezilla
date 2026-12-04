@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 
 export type ParticipantPresence = {
@@ -23,7 +24,7 @@ export function groupRosterByParticipant(
     }
   }
   return order.map((id) => {
-    const clients = byId.get(id)!;
+    const clients = present(byId.get(id), 'byId.get(id)');
     const isYou =
       selfClientId !== null && clients.some((c) => c.clientId === selfClientId);
     return {

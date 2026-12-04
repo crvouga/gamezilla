@@ -5,8 +5,9 @@ import {
   hasCommitProvenance,
 } from '@libs/app-root-shared-ts/app-metadata';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { requestBugReport } from '@pkgs/feedback-client-ts/request-bug-report';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
@@ -29,6 +30,10 @@ type CrashScreenProps = {
   readonly copyError: (text: string) => Promise<void>;
 };
 
+function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}
+
 function buildVersion(): string {
   return hasCommitProvenance()
     ? `${APP_VERSION} (${getShortCommitHash()})`
@@ -36,6 +41,7 @@ function buildVersion(): string {
 }
 
 function useCrashTrace(error: () => Error): () => string | undefined {
+  const logger = createLogger({ name: 'crash-screen', now: useClock().now });
   const [traceId, setTraceId] = createSignal<string>();
   let mounted = true;
   onCleanup(() => {
@@ -46,7 +52,11 @@ function useCrashTrace(error: () => Error): () => string | undefined {
     try {
       const id = reportSolidBoundaryError(exception);
       if (mounted && id !== undefined && !/^0+$/.test(id)) setTraceId(id);
-    } catch {}
+    } catch (reportFailure: unknown) {
+      logger.error('crash could not be reported', {
+        error: toError(reportFailure).message,
+      });
+    }
   });
   return traceId;
 }

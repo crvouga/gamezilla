@@ -209,7 +209,7 @@ export const PlaceAWall: Story = {
 
 /**
  * After e5h, a legal wall is placed, then a crossing vertical wall is
- * refused: Place wall stays off and an alert says why, with the wall tool
+ * refused: Place wall stays off and the board says why, with the wall tool
  * still chosen. Its own journey, so each stays inside the story deadline on
  * a throttled phone.
  */
@@ -219,7 +219,6 @@ export const RefuseACrossingWall: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
-    const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await canvas.findByTestId('game-session-board-mode-v')
     );
@@ -233,9 +232,11 @@ export const RefuseACrossingWall: Story = {
     await expect(
       canvas.getByTestId('game-session-board-wall-status')
     ).toHaveTextContent('crosses another wall');
-    await expect(
-      await page.findByTestId('game-session-board-wall-refusal')
-    ).toHaveTextContent('crosses another wall');
+    expect(
+      canvasElement.ownerDocument.body.querySelector(
+        '[data-component="ToastStack"]'
+      )
+    ).toBeNull();
     await expect(
       canvas.getByTestId('game-session-board-wall-commit')
     ).toBeDisabled();

@@ -3,6 +3,7 @@ import {
   simulationAbsenceWinner,
   simulationAwaitsAbsence,
 } from '@libs/game-session-shared-ts/simulation-absence';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { arenaGame } from './reference-arena-game';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -19,7 +20,10 @@ test('a three-seat match gives each seated person control and keeps running whil
       phase: 'running',
       missing: [],
     });
-    rig.transports.get('bob')!.closeFromServer();
+    present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).closeFromServer();
     await rig.settle();
     rig.clock.advance(30_000);
     await rig.settle();
@@ -40,7 +44,10 @@ test('a three-seat match everyone left is aborted once and releases its work', a
   try {
     for (const person of ['alice', 'bob', 'carol']) await rig.connect(person);
     for (const person of ['alice', 'bob', 'carol'])
-      rig.transports.get(person)!.closeFromServer();
+      present(
+        rig.transports.get(person),
+        'rig.transports.get(person)'
+      ).closeFromServer();
     await rig.settle();
     rig.clock.advance(30_000);
     await rig.settle();
@@ -48,7 +55,9 @@ test('a three-seat match everyone left is aborted once and releases its work', a
       outcome: 'aborted',
       reason: 'everyone stayed away',
     });
-    expect(rig.match().execution!.phase).toBe('abandoned');
+    expect(present(rig.match().execution, 'rig.match().execution').phase).toBe(
+      'abandoned'
+    );
     expect(rig.clock.pendingOneShotCount()).toBe(0);
     expect(rig.errors).toEqual([]);
   } finally {
@@ -91,7 +100,10 @@ test('a finished or present execution waits for no absence deadline', () => {
 });
 
 test('registration refuses unbounded commands and an infinite grace period', () => {
-  const simulation = arenaGame.registration.simulation!;
+  const simulation = present(
+    arenaGame.registration.simulation,
+    'arenaGame.registration.simulation'
+  );
   const mechanics = {
     initialize: () => 0,
     step: (state: number) => state,

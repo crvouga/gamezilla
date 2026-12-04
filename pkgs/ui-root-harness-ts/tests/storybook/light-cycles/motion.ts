@@ -3,51 +3,53 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import { finishMeasurements, startMeasurements } from './measure';
 import { logEvidence, longTasks, percentile } from './summary';
 
+async function sampleMotionTicks() {
+  const root = document.querySelector('#storybook-root');
+  if (!root) throw new Error('Missing story root');
+  const samples: {
+    updateMs: number;
+    paintOpportunityMs: number;
+    occupied: number;
+    heads: string;
+  }[] = [];
+  for (let tick = 0; tick < 240; tick++) {
+    const start = performance.now();
+    root.dispatchEvent(
+      new CustomEvent('advance-story-time', { detail: 1000 / 30 })
+    );
+    const updateMs = performance.now() - start;
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+    const heads = [...root.querySelectorAll('[data-heading][data-x]')]
+      .map(
+        (head) =>
+          `${head.getAttribute('data-x')},${head.getAttribute('data-y')}`
+      )
+      .join('|');
+    const occupied = [
+      ...root.querySelectorAll('path[data-trail-count]'),
+    ].reduce(
+      (sum, path) => sum + Number(path.getAttribute('data-trail-count')),
+      0
+    );
+    samples.push({
+      updateMs,
+      paintOpportunityMs: performance.now() - start,
+      occupied,
+      heads,
+    });
+  }
+  return samples;
+}
+
 export async function measureMotion(
   page: Page,
   info: TestInfo,
   cpuRate: number
 ) {
   await startMeasurements(page);
-  const motion = await page.evaluate(async () => {
-    const root = document.querySelector('#storybook-root');
-    if (!root) throw new Error('Missing story root');
-    const samples: {
-      updateMs: number;
-      paintOpportunityMs: number;
-      occupied: number;
-      heads: string;
-    }[] = [];
-    for (let tick = 0; tick < 240; tick++) {
-      const start = performance.now();
-      root.dispatchEvent(
-        new CustomEvent('advance-story-time', { detail: 1000 / 30 })
-      );
-      const updateMs = performance.now() - start;
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      );
-      const heads = [...root.querySelectorAll('[data-heading][data-x]')]
-        .map(
-          (head) =>
-            `${head.getAttribute('data-x')},${head.getAttribute('data-y')}`
-        )
-        .join('|');
-      const occupied = [
-        ...root.querySelectorAll('path[data-trail-count]'),
-      ].reduce(
-        (sum, path) => sum + Number(path.getAttribute('data-trail-count')),
-        0
-      );
-      samples.push({
-        updateMs,
-        paintOpportunityMs: performance.now() - start,
-        occupied,
-        heads,
-      });
-    }
-    return samples;
-  });
+  const motion = await page.evaluate(sampleMotionTicks);
   const frame = await finishMeasurements(page);
   await info.attach('sustained-motion.json', {
     body: JSON.stringify(

@@ -1,6 +1,6 @@
 @domain:numberlink
 Feature: Complete and edit Numberlink drawings
-  When Alice changes a Numberlink drawing, she wants completion to follow the puzzle's chosen rule, so partial drawings never count as complete.
+  When Alice changes a Numberlink drawing, she wants completion to follow full-board coverage, so partial drawings never count as complete.
 
   Rule: Full-board coverage needs every pair connected and every cell covered
 
@@ -22,19 +22,13 @@ Feature: Complete and edit Numberlink drawings
       When Alice draws Numberlink pair "2" through "A2 B2"
       Then Numberlink is unfinished
 
-  Rule: Endpoint-only coverage permits uncovered cells but still needs every pair connected
+  Rule: Older endpoint-only puzzles also require full-board coverage
 
-    Scenario: Connecting all pairs completes endpoint-only coverage
+    Scenario: Connecting all pairs leaves a legacy puzzle unfinished when cells are empty
       Given Alice has the Numberlink puzzle "Endpoints only"
       And Alice has drawn Numberlink pair "1" through "A1 B1 C1"
       When Alice draws Numberlink pair "2" through "A2 B2 C2"
-      Then Numberlink is complete
-
-    Scenario: Endpoint-only coverage still requires the last matching endpoint
-      Given Alice has the Numberlink puzzle "Endpoints only"
-      And Alice has drawn Numberlink pair "1" through "A1 B1 C1"
-      When Alice draws Numberlink pair "2" through "A2 B2"
-      Then Numberlink is unfinished
+      Then Numberlink is unfinished because cells remain uncovered
 
   Rule: Editing or removing one path keeps the other paths
     No counter-example: invalid replacement paths are refused under the drawing rules.

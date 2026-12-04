@@ -87,11 +87,14 @@ test('storybook integration: round18 primary backing', async ({ page }) => {
           );
         };
         let node: Element | null = element;
-        while (
-          node &&
-          getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)'
-        )
+        for (let depth = 0; depth < 1_000; depth++) {
+          if (
+            !node ||
+            getComputedStyle(node).backgroundColor !== 'rgba(0, 0, 0, 0)'
+          )
+            break;
           node = node.parentElement;
+        }
         if (!node) throw new Error('Missing painted background');
         const a = luminance(
           element.hasAttribute('stroke')
@@ -130,13 +133,14 @@ test('storybook integration: round18 image artwork opaque', async ({
   const colors = await page
     .getByRole('img', { name: 'A wide picture', exact: true })
     .evaluate((element) => {
-      const image = element as HTMLImageElement;
+      if (!(element instanceof HTMLImageElement))
+        throw new Error('Missing round image artwork');
       const canvas = document.createElement('canvas');
       canvas.width = 4;
       canvas.height = 3;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Missing canvas');
-      ctx.drawImage(image, 0, 0, 4, 3);
+      ctx.drawImage(element, 0, 0, 4, 3);
       return [...ctx.getImageData(0, 0, 4, 3).data];
     });
   expect(colors[3]).toBe(255);

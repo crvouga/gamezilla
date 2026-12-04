@@ -136,14 +136,24 @@ export function serializeSql(query: {
   };
 }
 
+function errorCode(error: Error): string | undefined {
+  return 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
+}
+
+export function withErrorCode<E extends Error>(error: E, code: string): E {
+  return Object.assign(error, { code });
+}
+
 export function serializeError(error: unknown): SerializedError {
   if (error instanceof Error) {
-    const withCode = error as Error & { code?: string };
+    const code = errorCode(error);
     return {
       name: error.name || 'Error',
       message: error.message,
       ...(error.stack !== undefined ? { stack: error.stack } : {}),
-      ...(typeof withCode.code === 'string' ? { code: withCode.code } : {}),
+      ...(code !== undefined ? { code } : {}),
     };
   }
   return {
@@ -159,40 +169,37 @@ export function rehydrateError(serialized: SerializedError): Error {
     error.stack = serialized.stack;
   }
   if (serialized.code !== undefined) {
-    (error as Error & { code?: string }).code = serialized.code;
+    withErrorCode(error, serialized.code);
   }
   return error;
 }
 
 export function isLeaderLostError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  const code = (error as Error & { code?: string }).code;
-  return code === RPC_ERROR_LEADER_LOST || error.name === 'LeaderLostError';
+  return (
+    errorCode(error) === RPC_ERROR_LEADER_LOST ||
+    error.name === 'LeaderLostError'
+  );
 }
 
 export function leaderLostError(message = 'Database owner lost'): Error {
   const error = new Error(message);
   error.name = 'LeaderLostError';
-  (error as Error & { code?: string }).code = RPC_ERROR_LEADER_LOST;
-  return error;
+  return withErrorCode(error, RPC_ERROR_LEADER_LOST);
 }
 
 export function rpcTimeoutError(op: string): Error {
   const error = new Error(`RPC timed out for op "${op}"`);
   error.name = 'RpcTimeoutError';
-  (error as Error & { code?: string }).code = RPC_ERROR_TIMEOUT;
-  return error;
+  return withErrorCode(error, RPC_ERROR_TIMEOUT);
 }
 
 export function isRpcTimeoutError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (error as Error & { code?: string }).code === RPC_ERROR_TIMEOUT
-  );
+  return error instanceof Error && errorCode(error) === RPC_ERROR_TIMEOUT;
 }
 
 export type PendingRpc = {
-  readonly resolve: (value: unknown) => void;
+  resolve(value: unknown): void;
   readonly reject: (error: unknown) => void;
   readonly timerId: unknown;
 };
@@ -219,11 +226,7 @@ export async function awaitRpcResponse<T>(args: {
       args.pending.delete(args.id);
       reject(rpcTimeoutError(args.op));
     }, timeoutMs);
-    args.pending.set(args.id, {
-      resolve: (value) => resolve(value as T),
-      reject,
-      timerId,
-    });
+    args.pending.set(args.id, { resolve, reject, timerId });
     try {
       args.send();
     } catch (error: unknown) {

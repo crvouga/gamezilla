@@ -15,6 +15,7 @@ import {
   githubArtifactsApi,
   listArtifacts,
 } from './ci-artifacts';
+import { isRecord } from './json-narrow';
 export const TASK_COSTS_PATH = join(
   import.meta.dirname,
   'verify-task-costs.json'
@@ -22,8 +23,20 @@ export const TASK_COSTS_PATH = join(
 
 export type TaskCosts = Readonly<Record<string, number>>;
 
+const MAX_DIRECTORY_ENTRIES = 1_000_000;
+
+function isTaskCosts(value: unknown): value is TaskCosts {
+  return (
+    isRecord(value) &&
+    Object.values(value).every((seconds) => typeof seconds === 'number')
+  );
+}
+
 export function readTaskCosts(): TaskCosts {
-  return JSON.parse(readFileSync(TASK_COSTS_PATH, 'utf8')) as TaskCosts;
+  const parsed: unknown = JSON.parse(readFileSync(TASK_COSTS_PATH, 'utf8'));
+  if (!isTaskCosts(parsed))
+    throw new Error(`${TASK_COSTS_PATH}: expected task ids mapped to seconds`);
+  return parsed;
 }
 
 export const MEASURED_COSTS_PATH = join(
@@ -35,9 +48,10 @@ export function readScheduleCosts(path = MEASURED_COSTS_PATH): TaskCosts {
   const committed = readTaskCosts();
   if (!existsSync(path)) return committed;
   try {
-    const measured = Object.entries(
-      JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
-    ).filter(
+    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null)
+      throw new Error('expected a JSON object of measured seconds');
+    const measured = Object.entries(parsed).filter(
       (entry): entry is [string, number] =>
         typeof entry[1] === 'number' &&
         Number.isFinite(entry[1]) &&
@@ -107,37 +121,93 @@ export function measuredCosts(
 
 type SummaryTask = {
   readonly taskId: string;
-  readonly cache?: { readonly status?: string } | string;
-  readonly execution?: {
-    readonly startTime: number;
-    readonly endTime: number;
-    readonly exitCode?: number;
-  };
-  readonly milliseconds?: number;
-  readonly passed?: boolean;
-  readonly exitCode?: number;
+  readonly cache?: { readonly status?: string } | string | undefined;
+  readonly execution?:
+    | {
+        readonly startTime: number;
+        readonly endTime: number;
+        readonly exitCode?: number | undefined;
+      }
+    | undefined;
+  readonly milliseconds?: number | undefined;
+  readonly passed?: boolean | undefined;
+  readonly exitCode?: number | undefined;
 };
 
+function numberOf(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
+
+function cacheOf(value: unknown): SummaryTask['cache'] {
+  if (typeof value === 'string') return value;
+  if (!isRecord(value)) return undefined;
+  const status = value['status'];
+  return typeof status === 'string' ? { status } : {};
+}
+
+function executionOf(value: unknown): SummaryTask['execution'] {
+  if (!isRecord(value)) return undefined;
+  const startTime = numberOf(value['startTime']);
+  const endTime = numberOf(value['endTime']);
+  if (startTime === undefined || endTime === undefined) return undefined;
+  const exitCode = numberOf(value['exitCode']);
+  return exitCode === undefined
+    ? { startTime, endTime }
+    : { startTime, endTime, exitCode };
+}
+
+function summaryTaskOf(value: unknown): SummaryTask[] {
+  if (!isRecord(value)) return [];
+  const taskId = value['taskId'];
+  if (typeof taskId !== 'string') return [];
+  const passed = value['passed'];
+  return [
+    {
+      taskId,
+      cache: cacheOf(value['cache']),
+      execution: executionOf(value['execution']),
+      milliseconds: numberOf(value['milliseconds']),
+      passed: typeof passed === 'boolean' ? passed : undefined,
+      exitCode: numberOf(value['exitCode']),
+    },
+  ];
+}
+
+function summaryTasksOf(summaryJson: string): SummaryTask[] {
+  const summary: unknown = JSON.parse(summaryJson);
+  const tasks = isRecord(summary) ? summary['tasks'] : undefined;
+  if (!Array.isArray(tasks))
+    throw new Error('turbo run summary has no tasks array');
+  return tasks.flatMap((task: unknown) => summaryTaskOf(task));
+}
+
+function failedOrCached(task: SummaryTask): boolean {
+  const exitCode = task.exitCode ?? task.execution?.exitCode ?? 0;
+  return (
+    task.passed === false ||
+    exitCode !== 0 ||
+    task.cache === 'HIT' ||
+    (typeof task.cache === 'object' && task.cache.status === 'HIT')
+  );
+}
+
+function measuredSeconds(task: SummaryTask): number | undefined {
+  if (failedOrCached(task)) return undefined;
+  const elapsed =
+    task.milliseconds ??
+    (task.execution
+      ? task.execution.endTime - task.execution.startTime
+      : undefined);
+  if (elapsed === undefined || !Number.isFinite(elapsed) || elapsed <= 0)
+    return undefined;
+  return Math.max(1, Math.round(elapsed / 1000));
+}
+
 export function costsFromSummary(summaryJson: string): Record<string, number> {
-  const summary = JSON.parse(summaryJson) as { tasks: SummaryTask[] };
   const costs: Record<string, number> = {};
-  for (const task of summary.tasks) {
-    if (
-      task.passed === false ||
-      (task.exitCode ?? task.execution?.exitCode ?? 0) !== 0 ||
-      task.cache === 'HIT' ||
-      (typeof task.cache === 'object' && task.cache.status === 'HIT')
-    )
-      continue;
-    const elapsed =
-      task.milliseconds ??
-      (task.execution
-        ? task.execution.endTime - task.execution.startTime
-        : undefined);
-    if (elapsed === undefined || !Number.isFinite(elapsed) || elapsed <= 0)
-      continue;
-    const seconds = elapsed / 1000;
-    costs[task.taskId] = Math.max(1, Math.round(seconds));
+  for (const task of summaryTasksOf(summaryJson)) {
+    const seconds = measuredSeconds(task);
+    if (seconds !== undefined) costs[task.taskId] = seconds;
   }
   return Object.fromEntries(
     Object.entries(costs).sort(([a], [b]) => a.localeCompare(b))
@@ -161,12 +231,23 @@ export function mergeCosts(
   );
 }
 
+function childPaths(dir: string): string[] {
+  return readdirSync(dir).map((name) => join(dir, name));
+}
+
 function jsonFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return jsonFiles(path);
-    return name.endsWith('.json') ? [path] : [];
-  });
+  const out: string[] = [];
+  const pending = childPaths(dir).reverse();
+  for (let steps = 0; steps < MAX_DIRECTORY_ENTRIES; steps++) {
+    const path = pending.pop();
+    if (path === undefined) return out;
+    if (statSync(path).isDirectory())
+      pending.push(...childPaths(path).reverse());
+    else if (path.endsWith('.json')) out.push(path);
+  }
+  throw new Error(
+    `verify-task-costs: ${dir} holds more than ${MAX_DIRECTORY_ENTRIES} entries`
+  );
 }
 
 async function downloadRunSummaries(runId: string): Promise<string[]> {
@@ -195,20 +276,28 @@ async function downloadRunSummaries(runId: string): Promise<string[]> {
   }
 }
 
-if (import.meta.main) {
-  const [flag, ...rest] = process.argv.slice(2);
-  let summaries: string[];
-  if (flag === '--harvest' && rest.length === 1) {
-    summaries = await downloadRunSummaries(rest[0] as string);
-  } else if (flag === '--write-costs' && rest.length > 0) {
-    summaries = rest.map((path) => readFileSync(path, 'utf8'));
-  } else {
-    console.error(
-      [
-        'usage: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/tools-harness-ts/scripts/verify-task-costs.ts --harvest <Verify run id>',
-        '       bun run libs/tools-harness-ts/scripts/verify-task-costs.ts --write-costs <turbo run summary.json>…',
-      ].join('\n')
-    );
+const USAGE = [
+  'usage: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/tools-harness-ts/scripts/verify-task-costs.ts --harvest <Verify run id>',
+  '       bun run libs/tools-harness-ts/scripts/verify-task-costs.ts --write-costs <turbo run summary.json>…',
+].join('\n');
+
+async function summariesForArguments(
+  flag: string | undefined,
+  rest: readonly string[]
+): Promise<readonly string[] | null> {
+  const [runId] = rest;
+  if (flag === '--harvest' && rest.length === 1 && runId !== undefined)
+    return downloadRunSummaries(runId);
+  if (flag === '--write-costs' && rest.length > 0)
+    return rest.map((path) => readFileSync(path, 'utf8'));
+  return null;
+}
+
+async function runCli(argv: readonly string[]): Promise<void> {
+  const [flag, ...rest] = argv;
+  const summaries = await summariesForArguments(flag, rest);
+  if (summaries === null) {
+    console.error(USAGE);
     process.exit(1);
   }
   if (summaries.length === 0) {
@@ -217,7 +306,9 @@ if (import.meta.main) {
   }
   const costs = mergeCosts(readTaskCosts(), summaries);
   writeFileSync(TASK_COSTS_PATH, `${JSON.stringify(costs, null, 2)}\n`);
-  console.log(
-    `verify-task-costs: ${String(summaries.length)} summaries → ${String(Object.keys(costs).length)} task costs in ${TASK_COSTS_PATH}`
+  process.stdout.write(
+    `verify-task-costs: ${String(summaries.length)} summaries → ${String(Object.keys(costs).length)} task costs in ${TASK_COSTS_PATH}\n`
   );
 }
+
+if (import.meta.main) await runCli(process.argv.slice(2));

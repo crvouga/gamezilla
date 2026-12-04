@@ -16,6 +16,7 @@ export const startPuzzlePlaytestMutation = (
 ) =>
   defineMutation({
     name: 'startPuzzlePlaytest',
+    retainRowsOnRejection: true,
     args: attemptStartSchema
       .extend({ documentId: contentId, draftId: contentId })
       .strict(),

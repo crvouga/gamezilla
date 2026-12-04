@@ -29,6 +29,7 @@ import type {
   RenderedApp,
 } from '@pkgs/ui-testing-root-shared-ts/render-adapter';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
+import { asElement } from './dom-query';
 import type { WaitPump } from './dom-wait';
 import { waitForDom } from './dom-wait';
 import { dispatchSettled } from './settle';
@@ -101,12 +102,10 @@ export class SolidDomDriverNode implements DriverNode {
     readonly bytes: readonly number[];
   }): Promise<void> {
     await this.waitVisible();
-    const root = this.requireElement() as Element;
-    const input = (
-      root.matches('input[type="file"]')
-        ? root
-        : root.querySelector('input[type="file"]')
-    ) as HTMLInputElement | null;
+    const root = asElement(this.requireElement());
+    const input = root.matches('input[type="file"]')
+      ? root
+      : root.querySelector('input[type="file"]');
     if (!input) throw new Error('File input not found');
     const selected = new File([new Uint8Array(file.bytes)], file.name);
     Object.defineProperty(input, 'files', {

@@ -1,13 +1,15 @@
 import { expect, test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
-import type { ActorBrowserStorage } from '@libs/harness-ts/actor-browser-storage';
 import { createHarnessAppBuilds } from '@libs/harness-ts/app-build';
-import type { Harness } from '@libs/harness-ts/create-harness';
-import { launchActor } from '@libs/harness-ts/launch-actor';
+import {
+  launchWebviewActor,
+  type WebviewBrowserStorage,
+} from '@libs/harness-ts/launch-actor';
 import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { unwired, unwiredDriver } from './unwired-driver';
 
 type Page = {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -24,6 +26,10 @@ function browserDevice() {
   });
   let page = openDocument();
   const view = {
+    documentControls: unwired,
+    readyDocument: unwired,
+    loadedUrl: unwired,
+    resize: unwired,
     navigate: () => {
       page = openDocument();
       return Promise.resolve();
@@ -35,17 +41,17 @@ function browserDevice() {
           : null
       ),
   };
-  const storage = {
+  const storage: WebviewBrowserStorage = {
     dataStore: { directory: '/devices/alice' },
     browser: {
       open: () =>
         Promise.resolve({
           view,
-          driver: { launch: () => Promise.resolve() },
+          driver: unwiredDriver({ launch: () => Promise.resolve() }),
           close: () => Promise.resolve(),
         }),
     },
-  } as unknown as ActorBrowserStorage;
+  };
   const sync = () =>
     page.fetch('https://api.test/sync/pull', {
       method: 'POST',
@@ -63,10 +69,10 @@ function browserDevice() {
 test('a browser device on an outdated build speaks the outdated protocol from its own page', async () => {
   const device = browserDevice();
   const appBuilds = createHarnessAppBuilds();
-  const { handle, closeResources } = await launchActor({
+  const { handle, closeResources } = await launchWebviewActor({
     ui: { kind: 'bun-webview', webOrigin: 'https://web.test' },
     id: 'alice',
-    harness: { appBuilds } as unknown as Harness,
+    harness: { appBuilds, clientNamespace: unwired },
     browserStorage: device.storage,
   });
   const current = String(SYNC_PROTOCOL_VERSION);
@@ -95,10 +101,10 @@ test('a browser device reopened on an outdated build speaks the outdated protoco
   const device = browserDevice();
   const appBuilds = createHarnessAppBuilds();
   await appBuilds.set('alice', 'outdated');
-  await launchActor({
+  await launchWebviewActor({
     ui: { kind: 'bun-webview', webOrigin: 'https://web.test' },
     id: 'alice',
-    harness: { appBuilds } as unknown as Harness,
+    harness: { appBuilds, clientNamespace: unwired },
     browserStorage: device.storage,
   });
   await device.sync();

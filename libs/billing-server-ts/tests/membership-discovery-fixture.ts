@@ -186,81 +186,14 @@ function crashingClient(db: SqlClient, crashAt: { remaining: number }) {
           ...tx,
           query: (query) => crashOnce(() => tx.query(query)),
           run: (query) => crashOnce(() => tx.run(query)),
-        } as SqlClient)
+        })
       ),
   };
   return client;
 }
 
-export async function openDiscoveryWorld(
-  options: {
-    readonly limits?: Partial<DiscoveryLimits>;
-    readonly seed?: number;
-  } = {}
-) {
-  const db = SqlClientImplBunSqlite.open(':memory:');
-  await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      ...OUTBOX_TABLES,
-      clientConfigFixture,
-    ])
-  );
-  const time = { now: DISCOVERY_NOW_MS };
-  const clock = { now: () => time.now };
-  const ports = createHarnessAdapters({ seed: options.seed ?? 5 });
-  const provider = new ScriptedProvider();
-  const providers = createMembershipProviders({
-    all: [provider],
-    checkout: provider.provider,
-  });
-  const registry = new OutboxConsumerRegistry();
-  registerMembershipDiscovery(registry, providers, {
-    ...DISCOVERY_LIMITS,
-    ...options.limits,
-  });
-  registerCheckoutSettlement(registry, providers);
-  registerMembershipRecheck(registry, providers);
-  await syncOutboxSubscriptions(db, { clock, registry });
-  const notified: string[] = [];
-  const drain = async (client: SqlClient = db) => {
-    const result = await drainOutbox({
-      db: client,
-      clock,
-      createId: ports.createId,
-      registry,
-    });
-    notified.push(...result.notifyUserIds);
-    return result;
-  };
-  const scheduleTick = () =>
-    ensureRecurringOutboxEvents(db, { clock, registry });
-  const tick = async (client: SqlClient = db) => {
-    await scheduleTick();
-    return await drain(client);
-  };
+function worldQueries(db: SqlClient, time: { now: number }) {
   return {
-    db,
-    time,
-    clock,
-    provider,
-    registry,
-    notified,
-    drain,
-    scheduleTick,
-    tick,
-    crashingAfter: (statements: number) =>
-      crashingClient(db, { remaining: statements }),
-    async ticksFor(ms: number, everyMs = 5 * MINUTE_MS) {
-      const end = time.now + ms;
-      while (time.now < end) {
-        time.now = Math.min(end, time.now + everyMs);
-        await tick();
-      }
-    },
     async openAccount(accountId: string, deleted = false) {
       const at = new Date(time.now).toISOString();
       await db.run(
@@ -317,6 +250,103 @@ export async function openDiscoveryWorld(
     inTransaction<T>(work: (tx: SqlTx) => Promise<T>): Promise<T> {
       return db.transaction(work);
     },
+  };
+}
+
+function outboxDrivers(args: {
+  readonly db: SqlClient;
+  readonly clock: { readonly now: () => number };
+  readonly ports: ReturnType<typeof createHarnessAdapters>;
+  readonly registry: OutboxConsumerRegistry;
+  readonly notified: string[];
+}) {
+  const { db, clock, ports, registry, notified } = args;
+  const drain = async (client: SqlClient = db) => {
+    const result = await drainOutbox({
+      db: client,
+      clock,
+      createId: ports.createId,
+      registry,
+    });
+    notified.push(...result.notifyUserIds);
+    return result;
+  };
+  const scheduleTick = () =>
+    ensureRecurringOutboxEvents(db, { clock, registry });
+  const tick = async (client: SqlClient = db) => {
+    await scheduleTick();
+    return await drain(client);
+  };
+  return { drain, scheduleTick, tick };
+}
+
+async function openDiscoverySchema(): Promise<SqlClientImplBunSqlite> {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
+  );
+  return db;
+}
+
+export async function openDiscoveryWorld(
+  options: {
+    readonly limits?: Partial<DiscoveryLimits>;
+    readonly seed?: number;
+  } = {}
+) {
+  const db = await openDiscoverySchema();
+  const time = { now: DISCOVERY_NOW_MS };
+  const clock = { now: () => time.now };
+  const ports = createHarnessAdapters({ seed: options.seed ?? 5 });
+  const provider = new ScriptedProvider();
+  const providers = createMembershipProviders({
+    all: [provider],
+    checkout: provider.provider,
+  });
+  const registry = new OutboxConsumerRegistry();
+  registerMembershipDiscovery(registry, providers, {
+    ...DISCOVERY_LIMITS,
+    ...options.limits,
+  });
+  registerCheckoutSettlement(registry, providers);
+  registerMembershipRecheck(registry, providers);
+  await syncOutboxSubscriptions(db, { clock, registry });
+  const notified: string[] = [];
+  const { drain, scheduleTick, tick } = outboxDrivers({
+    db,
+    clock,
+    ports,
+    registry,
+    notified,
+  });
+  return {
+    db,
+    time,
+    clock,
+    provider,
+    registry,
+    notified,
+    drain,
+    scheduleTick,
+    tick,
+    crashingAfter: (statements: number) =>
+      crashingClient(db, { remaining: statements }),
+    async ticksFor(ms: number, everyMs = 5 * MINUTE_MS) {
+      const end = time.now + ms;
+      const ticks = Math.ceil(ms / everyMs);
+      for (let index = 0; index < ticks; index++) {
+        time.now = Math.min(end, time.now + everyMs);
+        await tick();
+      }
+    },
+    ...worldQueries(db, time),
   };
 }
 

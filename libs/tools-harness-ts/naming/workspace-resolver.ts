@@ -21,18 +21,29 @@ function joinPath(dir: string, rel: string): string {
   return clean === '' ? dir : `${dir}/${clean}`;
 }
 
+const MAX_MANIFEST_NODES = 100_000;
+
+function childValues(value: unknown): readonly unknown[] {
+  if (Array.isArray(value)) return value;
+  if (value !== null && typeof value === 'object') return Object.values(value);
+  return [];
+}
+
 function collectStrings(value: unknown, out: string[]): void {
-  if (typeof value === 'string') {
-    out.push(value);
-    return;
+  const pending: unknown[] = [value];
+  for (
+    let visited = 0;
+    visited < MAX_MANIFEST_NODES && pending.length > 0;
+    visited++
+  ) {
+    const next: unknown = pending.pop();
+    if (typeof next === 'string') out.push(next);
+    else pending.push(...[...childValues(next)].reverse());
   }
-  if (Array.isArray(value)) {
-    for (const v of value) collectStrings(v, out);
-    return;
-  }
-  if (value !== null && typeof value === 'object') {
-    for (const v of Object.values(value)) collectStrings(v, out);
-  }
+  if (pending.length > 0)
+    throw new RangeError(
+      `collectStrings visited more than ${MAX_MANIFEST_NODES} manifest nodes`
+    );
 }
 
 function ruleFor(spec: string, target: string): AliasRule | null {
@@ -84,7 +95,7 @@ export function rulesFromManifests(
       typeof m.exports === 'object' &&
       m.exports !== null &&
       !Array.isArray(m.exports)
-        ? (m.exports as Record<string, unknown>)
+        ? m.exports
         : typeof m.exports === 'string'
           ? { '.': m.exports }
           : {};

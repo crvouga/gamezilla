@@ -62,7 +62,9 @@ describe('client-critical-path-imports', () => {
       isDeniedResolvedPath('/repo/apps/product-client-ts/src/main.tsx')
     ).toBe(false);
   });
+});
 
+describe('client-critical-path resolution', () => {
   test('resolveImport maps workspace aliases and relatives', () => {
     const root = mkdtempSync(join(tmpdir(), 'crit-path-'));
     const src = join(root, 'apps/product-client-ts/src');
@@ -112,7 +114,9 @@ describe('client-critical-path-imports', () => {
       join(REPO_ROOT, 'pkgs/object-store-opfs-shared-ts/src/impl-cache-api.ts')
     );
   });
+});
 
+describe('client-critical-path denylist', () => {
   test('keeps the puzzle-pack catalogs and seed lists out of every client graph', () => {
     for (const denied of [
       '@libs/sokoban-shared-ts/sokoban-seed-packs',
@@ -144,7 +148,9 @@ describe('client-critical-path-imports', () => {
         is: false,
       });
   });
+});
 
+describe('client-critical-path walk', () => {
   test('walkCriticalPath reports a catalog reached through any module of the opening', () => {
     const root = mkdtempSync(join(tmpdir(), 'crit-catalog-'));
     const src = join(root, 'apps/product-client-ts/src');

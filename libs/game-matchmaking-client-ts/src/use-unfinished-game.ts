@@ -13,6 +13,7 @@ import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
 
 export type DailyMatchPreview = {
@@ -49,13 +50,61 @@ type MatchedRow = Pick<
   | 'blue_id'
 >;
 
-export function useUnfinishedGame(): {
-  readonly game: Accessor<UnfinishedGame | null>;
-  readonly isLoading: Accessor<boolean>;
-} {
-  const myId = useMyId();
-  const rules = useTurnGames();
-  const presentation = useGamePresentation();
+type DailyContext = {
+  readonly me: string;
+  readonly rules: ReturnType<typeof useTurnGames>;
+  readonly presentation: ReturnType<typeof useGamePresentation>;
+};
+
+function playersOf(game: MatchedRow, me: string) {
+  const sides = multiplayerSides(game);
+  const own = sides.find((side) => multiplayerOwner(game, side) === me);
+  const other =
+    sides.length === 2 ? sides.find((side) => side !== own) : undefined;
+  return { own, other };
+}
+
+function figuresOf(
+  game: MatchedRow,
+  { own, other }: ReturnType<typeof playersOf>,
+  presentation: ReturnType<typeof useGamePresentation>
+): string | null {
+  const view = presentation(game.fen);
+  if (own === undefined || other === undefined) return null;
+  const mine = view.frame.seats.stat(game.fen, own);
+  const theirs = view.frame.seats.stat(game.fen, other);
+  return mine && theirs && mine.label === theirs.label
+    ? `${mine.label} ${mine.value} – ${theirs.value}`
+    : null;
+}
+
+function opponentIdOf(
+  game: MatchedRow,
+  other: GameSide | undefined,
+  myTurn: boolean
+): string {
+  if (other !== undefined) return multiplayerOwner(game, other);
+  return myTurn ? '' : game.turn;
+}
+
+function dailyPreview(
+  game: MatchedRow,
+  { me, rules, presentation }: DailyContext
+): DailyMatchPreview | null {
+  if (!isDailyTimeControl(game.time_control)) return null;
+  const myTurn = game.turn === me;
+  const players = playersOf(game, me);
+  const moves = rules.turnsForPosition(game.fen)?.moves(game.fen, game.pgn, []);
+  return {
+    game: presentation(game.fen).name(),
+    playerId: opponentIdOf(game, players.other, myTurn),
+    myTurn,
+    lastMove: moves?.at(-1)?.label ?? null,
+    figures: figuresOf(game, players, presentation),
+  };
+}
+
+function useSeatRows(myId: Accessor<string>) {
   const seats = createQuery(
     () => sql<SeatRow>`
       SELECT c.space_id FROM chess_game_session_seats AS c
@@ -66,6 +115,10 @@ export function useUnfinishedGame(): {
       ORDER BY c.updated_at DESC
       LIMIT 1`
   );
+  return seats;
+}
+
+function useMatchedRows(myId: Accessor<string>) {
   const matched = createQuery(
     () => sql<MatchedRow>`
       SELECT g.fen, g.pgn, g.time_control, g.turn, g.white_id, g.black_id, g.red_id, g.blue_id FROM chess_multiplayer_games AS g
@@ -74,30 +127,28 @@ export function useUnfinishedGame(): {
         AND g.deleted_at IS NULL AND g.outcome = ${'ongoing'}
       LIMIT 1`
   );
-  function dailyPreview(game: MatchedRow): DailyMatchPreview | null {
-    if (!isDailyTimeControl(game.time_control)) return null;
-    const myTurn = game.turn === myId();
-    const sides = multiplayerSides(game);
-    const own = sides.find((side) => multiplayerOwner(game, side) === myId());
-    const other =
-      sides.length === 2 ? sides.find((side) => side !== own) : undefined;
-    const view = presentation(game.fen);
-    const mine = own && view.frame.seats.stat(game.fen, own);
-    const theirs = other && view.frame.seats.stat(game.fen, other);
-    const moves = rules
-      .turnsForPosition(game.fen)
-      ?.moves(game.fen, game.pgn, []);
-    return {
-      game: view.name(),
-      playerId: other ? multiplayerOwner(game, other) : myTurn ? '' : game.turn,
-      myTurn,
-      lastMove: moves?.at(-1)?.label ?? null,
-      figures:
-        mine && theirs && mine.label === theirs.label
-          ? `${mine.label} ${mine.value} – ${theirs.value}`
-          : null,
-    };
-  }
+  return matched;
+}
+
+function matchedGame(row: MatchedRow, context: DailyContext): UnfinishedGame {
+  const gameId = context.rules.forPosition(row.fen).id;
+  return {
+    kind: 'matched',
+    gameId,
+    daily: dailyPreview(row, context),
+    href: multiplayerLinkRoute(gameId),
+  };
+}
+
+export function useUnfinishedGame(): {
+  readonly game: Accessor<UnfinishedGame | null>;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const myId = useMyId();
+  const rules = useTurnGames();
+  const presentation = useGamePresentation();
+  const seats = useSeatRows(myId);
+  const matched = useMatchedRows(myId);
   const isLoading = createMemo(
     () => myId().length > 0 && (seats.isLoading() || matched.isLoading())
   );
@@ -110,16 +161,9 @@ export function useUnfinishedGame(): {
         spaceId: seat.space_id,
         href: spaceDetailHref(seat.space_id),
       };
-    const game = matched.rows()[0];
-    if (game === undefined) return null;
-    const gameId = rules.forPosition(game.fen).id;
-
-    return {
-      kind: 'matched',
-      gameId,
-      daily: dailyPreview(game),
-      href: multiplayerLinkRoute(gameId),
-    };
+    const row = matched.rows()[0];
+    if (row === undefined) return null;
+    return matchedGame(row, { me: myId(), rules, presentation });
   });
   return { game, isLoading };
 }

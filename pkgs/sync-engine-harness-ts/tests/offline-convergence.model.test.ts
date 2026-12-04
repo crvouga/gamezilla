@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import type { FaultProfileName } from '@pkgs/sync-engine-harness-ts/fault-profiles';
 import { FAULT_PROFILE_NAMES } from '@pkgs/sync-engine-harness-ts/fault-profiles';
 import {
   arbConvergenceCommands,
@@ -25,7 +24,7 @@ for (const profile of FAULT_PROFILE_NAMES) {
         arbDevicesAndCommands,
         async (seed, [devices, commands]) => {
           const { outcome, writes } = await runConvergenceModel({
-            profile: profile as FaultProfileName,
+            profile,
             seed,
             devices,
             commands,

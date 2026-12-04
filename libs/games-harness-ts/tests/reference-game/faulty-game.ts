@@ -1,16 +1,14 @@
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import { gameBotLaws } from '@libs/game-session-harness-ts/game-bot-laws';
 import {
   gameFrameLaws,
   gamePresentationLaws,
   gameRecordLaws,
 } from '@libs/game-session-harness-ts/game-capability-laws';
+import type { GameLaw } from '@libs/game-session-harness-ts/game-law-framework';
 import { gamePuzzleLaws } from '@libs/game-session-harness-ts/game-puzzle-laws';
-import type { GameLaw } from '@libs/game-session-harness-ts/game-rules-laws';
-import {
-  gameBotLaws,
-  gameRulesLaws,
-} from '@libs/game-session-harness-ts/game-rules-laws';
+import { gameRulesLaws } from '@libs/game-session-harness-ts/game-rules-laws';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type {
   TurnGame,
@@ -19,9 +17,9 @@ import type {
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import { SETUP_RACE_GAME } from '../probes/setup-race-game';
 import { SOLO_COUNT_GAME } from '../probes/solo-count-game';
+import { COUNTING_RACE_FIXTURES } from './counting-race-fixtures';
 import {
   COUNTING_RACE_CLIENT,
-  COUNTING_RACE_FIXTURES,
   COUNTING_RACE_GAME,
   COUNTING_RACE_TURN_GAME,
 } from './counting-race-game';
@@ -70,10 +68,19 @@ function lawsOf(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
+const CAUSE_CHAIN_LIMIT = 32;
+
 function reasonOf(error: unknown): string {
   const parts: string[] = [];
-  for (let at: unknown = error; at instanceof Error; at = at.cause)
+  let at: unknown = error;
+  for (
+    let depth = 0;
+    depth < CAUSE_CHAIN_LIMIT && at instanceof Error;
+    depth++
+  ) {
     parts.push(at.message);
+    at = at.cause;
+  }
   return parts.join('\n');
 }
 

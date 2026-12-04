@@ -16,25 +16,8 @@ import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { continuousRaceGame } from './reference-continuous-game';
 import { bots, rules } from './reference-game';
 
-test('installing a simulation beside a turn game does not require simulation timers to play its turns', async () => {
-  // regression: mixed-registry-requires-simulation-timers
-  const turn = defineGame({
-    rules: { ...rules, id: 'turn-race' },
-    capabilities: { 'vs-human': {}, 'vs-bot': { bots } },
-    turnAutomation: { choose: () => 'advance-token', perform: async () => {} },
-  });
-  const time = createHarnessClock();
-  const schedules = createTimerScheduleStack({
-    ...time,
-    topic: 'space:turn-only',
-    createId: () => 'turn-wake',
-  });
-  const module = createSpaceModule(
-    assertRoomModuleName('mixed-games'),
-    [turn, continuousRaceGame],
-    { now: () => 0, random: () => 0, authority: true }
-  );
-  const current = {
+function turnOnlyCurrentSession() {
+  return {
     ...newGameSession({
       id: 'turn-only-session',
       creator: 'alice',
@@ -42,11 +25,28 @@ test('installing a simulation beside a turn game does not require simulation tim
     }),
     black: { kind: 'person' as const, person: 'bob' },
     status: 'active' as const,
-    ready: ['white', 'black'] as ('white' | 'black')[],
+    ready: ['white', 'black'],
     startedAt: 0,
     turnStartedAt: 0,
   };
-  const server = new RoomServer({
+}
+
+function turnOnlyModule(turn: ReturnType<typeof defineGame>) {
+  return createSpaceModule(
+    assertRoomModuleName('mixed-games'),
+    [turn, continuousRaceGame],
+    { now: () => 0, random: () => 0, authority: true }
+  );
+}
+
+function turnOnlyServer(
+  turn: ReturnType<typeof defineGame>,
+  time: ReturnType<typeof createHarnessClock>,
+  schedules: ReturnType<typeof createTimerScheduleStack>,
+  current: ReturnType<typeof turnOnlyCurrentSession>
+) {
+  const module = turnOnlyModule(turn);
+  return new RoomServer({
     topic: 'space:turn-only',
     storage: new InMemoryRoomStorage(),
     clock: time.clock,
@@ -64,27 +64,52 @@ test('installing a simulation beside a turn game does not require simulation tim
       }),
     },
   });
+}
+
+async function playFirstTurn(
+  server: ReturnType<typeof turnOnlyServer>,
+  time: ReturnType<typeof createHarnessClock>,
+  current: ReturnType<typeof turnOnlyCurrentSession>
+): Promise<void> {
+  await server.hydrateFromStorage();
+  await server.injectCommand({
+    id: 'first-turn',
+    identity: 'alice',
+    payload: ChangeGameSession({
+      gameId: current.id,
+      revision: 0,
+      operation: 'move',
+      uci: 'advance-token',
+      ply: 0,
+    }),
+  });
+  const played = GameSessionsAttr.from(
+    await server.readCommittedState()
+  ).current;
+  expect(played?.fen).toBe('race:1');
+  expect(played?.moves.map((move) => move.uci)).toEqual(['advance-token']);
+  expect(played?.execution).toBeUndefined();
+  expect(time.clock.pendingOneShotCount()).toBe(0);
+}
+
+test('installing a simulation beside a turn game does not require simulation timers to play its turns', async () => {
+  // regression: mixed-registry-requires-simulation-timers
+  const turn = defineGame({
+    rules: { ...rules, id: 'turn-race' },
+    capabilities: { 'vs-human': {}, 'vs-bot': { bots } },
+    turnAutomation: { choose: () => 'advance-token', perform: async () => {} },
+  });
+  const time = createHarnessClock();
+  const schedules = createTimerScheduleStack({
+    ...time,
+    topic: 'space:turn-only',
+    createId: () => 'turn-wake',
+  });
+  const current = turnOnlyCurrentSession();
+  const server = turnOnlyServer(turn, time, schedules, current);
   schedules.bindInject((command) => server.injectCommand(command));
   try {
-    await server.hydrateFromStorage();
-    await server.injectCommand({
-      id: 'first-turn',
-      identity: 'alice',
-      payload: ChangeGameSession({
-        gameId: current.id,
-        revision: 0,
-        operation: 'move',
-        uci: 'advance-token',
-        ply: 0,
-      }),
-    });
-    const played = GameSessionsAttr.from(
-      await server.readCommittedState()
-    ).current;
-    expect(played?.fen).toBe('race:1');
-    expect(played?.moves.map((move) => move.uci)).toEqual(['advance-token']);
-    expect(played?.execution).toBeUndefined();
-    expect(time.clock.pendingOneShotCount()).toBe(0);
+    await playFirstTurn(server, time, current);
   } finally {
     schedules.dispose();
     server.dispose();

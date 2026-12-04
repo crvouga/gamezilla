@@ -3,12 +3,13 @@ import type { JSX } from '@solidjs/web';
 import { untrack } from 'solid-js';
 
 export type ProfileScreenSlots = {
-  readonly matchActivity?: () => JSX.Element;
-  readonly leaderboard?: () => JSX.Element;
+  readonly matchActivity?: (userId?: string) => JSX.Element;
+  readonly leaderboard?: (userId?: string) => JSX.Element;
   readonly stats?: () => JSX.Element;
   readonly count?: () => JSX.Element;
   readonly actions?: () => JSX.Element;
   readonly playing?: () => JSX.Element;
+  readonly recommendedFriends?: () => JSX.Element;
 };
 
 const ProfileScreenSlotsContext =

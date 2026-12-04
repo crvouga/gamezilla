@@ -19,5 +19,8 @@
     "typescript": "catalog:"
   },
   "category": "harness",
-  "language": "typescript"
+  "language": "typescript",
+  "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*"
+  }
 }

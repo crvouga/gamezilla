@@ -133,30 +133,64 @@ function readRoleSpec(
   };
 }
 
+type GrantFrame = {
+  readonly role: string;
+  readonly grants: Iterator<string>;
+};
+
+function grantsOf(
+  roles: Record<string, RoleSpec>,
+  role: string
+): Iterator<string> {
+  return (roles[role]?.grants ?? []).values();
+}
+
+function grantsStepLimit(roles: Record<string, RoleSpec>): number {
+  const grantCount = Object.values(roles).reduce(
+    (sum, spec) => sum + (spec.grants?.length ?? 0),
+    0
+  );
+  return 2 * (Object.keys(roles).length + grantCount) + 1;
+}
+
+function cycleFrom(
+  start: string,
+  roles: Record<string, RoleSpec>,
+  done: Set<string>,
+  stepLimit: number
+): readonly string[] | null {
+  if (done.has(start)) return null;
+  const stack: GrantFrame[] = [{ role: start, grants: grantsOf(roles, start) }];
+  const onStack = new Set<string>([start]);
+  const cycleEndingAt = (role: string): readonly string[] => {
+    const from = stack.findIndex((frame) => frame.role === role);
+    return [...stack.slice(from).map((frame) => frame.role), role];
+  };
+  for (let step = 0; step < stepLimit; step++) {
+    const frame = stack.at(-1);
+    if (frame === undefined) return null;
+    const next = frame.grants.next();
+    if (next.done) {
+      stack.pop();
+      onStack.delete(frame.role);
+      done.add(frame.role);
+      continue;
+    }
+    if (onStack.has(next.value)) return cycleEndingAt(next.value);
+    if (done.has(next.value)) continue;
+    onStack.add(next.value);
+    stack.push({ role: next.value, grants: grantsOf(roles, next.value) });
+  }
+  throw new RangeError('role grants walk exceeded its step limit');
+}
+
 function findGrantsCycle(
   roles: Record<string, RoleSpec>
 ): readonly string[] | null {
   const done = new Set<string>();
-  const stack: string[] = [];
-  const onStack = new Set<string>();
-
-  const visit = (role: string): readonly string[] | null => {
-    if (onStack.has(role)) return [...stack.slice(stack.indexOf(role)), role];
-    if (done.has(role)) return null;
-    onStack.add(role);
-    stack.push(role);
-    for (const granted of roles[role]?.grants ?? []) {
-      const found = visit(granted);
-      if (found !== null) return found;
-    }
-    stack.pop();
-    onStack.delete(role);
-    done.add(role);
-    return null;
-  };
-
+  const stepLimit = grantsStepLimit(roles);
   for (const role of Object.keys(roles)) {
-    const found = visit(role);
+    const found = cycleFrom(role, roles, done, stepLimit);
     if (found !== null) return found;
   }
   return null;
@@ -257,10 +291,58 @@ function readHistory(
   return Object.freeze(out);
 }
 
+export type PolicyKeys<P extends string, L extends string> = {
+  readonly isPermission: (value: string) => value is P;
+  readonly isLimit: (value: string) => value is L;
+};
+
+export const ANY_POLICY_KEYS: PolicyKeys<string, string> = {
+  isPermission: (value): value is string => value.length > 0,
+  isLimit: (value): value is string => value.length > 0,
+};
+
+function narrowLimits<L extends string>(
+  limits: Readonly<Record<string, number | null | undefined>>,
+  isLimit: (value: string) => value is L
+): Readonly<Partial<Record<L, number | null>>> {
+  const out: Partial<Record<L, number | null>> = {};
+  for (const [key, cap] of Object.entries(limits)) {
+    if (isLimit(key) && cap !== undefined) out[key] = cap;
+  }
+  return Object.freeze(out);
+}
+
+function narrowRoleSpec<P extends string, L extends string>(
+  spec: RoleSpec,
+  keys: PolicyKeys<P, L>
+): RoleSpec<P, L> {
+  const { permissions, limits, ...rest } = spec;
+  return Object.freeze({
+    ...rest,
+    ...(permissions === undefined
+      ? {}
+      : { permissions: Object.freeze(permissions.filter(keys.isPermission)) }),
+    ...(limits === undefined
+      ? {}
+      : { limits: narrowLimits(limits, keys.isLimit) }),
+  });
+}
+
+function narrowVersion<P extends string, L extends string>(
+  version: PolicyVersion,
+  keys: PolicyKeys<P, L>
+): PolicyVersion<P, L> {
+  const roles: Record<string, RoleSpec<P, L>> = {};
+  for (const [role, spec] of Object.entries(version.roles)) {
+    roles[role] = narrowRoleSpec(spec, keys);
+  }
+  return { ...version, roles: Object.freeze(roles) };
+}
+
 export function parsePolicy<
   P extends string = PermissionKey,
   L extends string = LimitKey,
->(raw: unknown): PolicyParseResult<P, L> {
+>(raw: unknown, keys: PolicyKeys<P, L>): PolicyParseResult<P, L> {
   if (!isPlainObject(raw)) {
     return { ok: false, issues: ['policy must be an object'] };
   }
@@ -272,8 +354,14 @@ export function parsePolicy<
   const history = readHistory(raw['history'], issues);
   if (issues.length > 0 || current === undefined) return { ok: false, issues };
   const policy = Object.freeze({
-    ...current,
-    ...(history === undefined ? {} : { history }),
+    ...narrowVersion(current, keys),
+    ...(history === undefined
+      ? {}
+      : {
+          history: Object.freeze(
+            history.map((version) => narrowVersion(version, keys))
+          ),
+        }),
   });
-  return { ok: true, policy: policy as PermissionPolicy<P, L> };
+  return { ok: true, policy };
 }

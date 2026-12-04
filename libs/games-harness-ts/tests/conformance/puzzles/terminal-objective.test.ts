@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { judgePuzzleAction } from '@libs/game-puzzle-shared-ts/puzzle-judge';
+import { present } from '../../present-value';
 import { forEveryTurnGame } from '../game-suite';
 import { puzzleCase } from './puzzle-room';
 
@@ -10,11 +11,14 @@ forEveryTurnGame(import.meta.path, (game) => {
     expect(c.known.length).toBeGreaterThan(0);
     for (const fixture of c.known) {
       const idx = fixture.record.line.length - 1;
-      const action = fixture.record.line[idx]!;
-      const position = c.trail(fixture)[idx]!;
+      const action = present(
+        fixture.record.line[idx],
+        'fixture.record.line[idx]'
+      );
+      const position = present(c.trail(fixture)[idx], 'c.trail(fixture)[idx]');
       const played = c.rules.play(position, action, '', []);
       expect(played).not.toBeNull();
-      const wins = played!.winner === fixture.solverSide;
+      const wins = present(played, 'played').winner === fixture.solverSide;
       const continued = [...fixture.record.line, 'unreachable-reply'];
       const judgement = judgePuzzleAction({
         game: c.puzzleGame,

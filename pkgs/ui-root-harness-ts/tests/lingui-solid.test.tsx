@@ -49,7 +49,7 @@ function Welcome(props: { readonly name: string }): JSX.Element {
   );
 }
 
-describe('translations', () => {
+function registerLingui14Part1(): void {
   test('a message without a translation renders its source text', () => {
     mount(english(), () => (
       <>
@@ -84,7 +84,9 @@ describe('translations', () => {
     flush();
     expect(screen.getByTestId('unread')).toHaveTextContent('You have 5 unread');
   });
+}
 
+function registerLingui14Part2(): void {
   test('a plural picks the form for its value', () => {
     const [count, setCount] = createSignal(1);
     mount(english(), () => (
@@ -97,9 +99,14 @@ describe('translations', () => {
     flush();
     expect(screen.getByTestId('games')).toHaveTextContent('3 games');
   });
+}
+
+describe('translations', () => {
+  registerLingui14Part1();
+  registerLingui14Part2();
 });
 
-describe('Trans', () => {
+function registerLingui15Part1(): void {
   test('a value that changes updates the rendered message', () => {
     const [name, setName] = createSignal('Ada');
     mount(french(), () => <Welcome name={name()} />);
@@ -124,7 +131,9 @@ describe('Trans', () => {
     expect(link).toHaveAttribute('href', '/terms');
     expect(link).toHaveTextContent('les conditions');
   });
+}
 
+function registerLingui15Part2(): void {
   test('element children render in the source order without a translation', () => {
     mount(english(), () => (
       <p data-testid="terms">
@@ -151,7 +160,9 @@ describe('Trans', () => {
     expect(screen.getByTestId('welcome')).toHaveTextContent('Bienvenue, Ada !');
     expect(screen.getByTestId('name')).toHaveTextContent('Ada');
   });
+}
 
+function registerLingui15Part3(): void {
   test('named components wrap, nest and stand alone', () => {
     mount(french(), () => (
       <p data-testid="layered">
@@ -182,9 +193,15 @@ describe('Trans', () => {
     ));
     expect(screen.getByTestId('plain')).toHaveTextContent('Keep this text');
   });
+}
+
+describe('Trans', () => {
+  registerLingui15Part1();
+  registerLingui15Part2();
+  registerLingui15Part3();
 });
 
-describe('I18nProvider', () => {
+function registerLingui16Part1(): void {
   test('activating another locale re-renders every translation', () => {
     const i18n = french();
     i18n.load('es', SPANISH);
@@ -218,7 +235,9 @@ describe('I18nProvider', () => {
     expect(screen.getByTestId('greeting')).toHaveTextContent('Bonjour');
     expect(screen.getByTestId('welcome')).toHaveTextContent('Bienvenue, Ada !');
   });
+}
 
+function registerLingui16Part2(): void {
   test('the hook exposes the instance that is active now', () => {
     function Locale(): JSX.Element {
       const lingui = useRuntimeLingui();
@@ -248,7 +267,9 @@ describe('I18nProvider', () => {
     expect(screen.getByTestId('greeting')).toHaveTextContent('Bonjour');
     expect(mounted).toBe(1);
   });
+}
 
+function registerLingui16Part3(): void {
   test('a replaced instance takes over the tree and the old one is left alone', () => {
     const first = french();
     const second = setupI18n({ locale: 'es', messages: { es: SPANISH } });
@@ -266,7 +287,9 @@ describe('I18nProvider', () => {
     flush();
     expect(screen.getByTestId('greeting')).toHaveTextContent('Hola');
   });
+}
 
+function registerLingui16Part4(): void {
   test('an unmounted tree stops listening to its instance', () => {
     const i18n = french();
     let renders = 0;
@@ -288,15 +311,31 @@ describe('I18nProvider', () => {
     flush();
     expect(renders).toBe(before);
   });
+}
+
+describe('I18nProvider', () => {
+  registerLingui16Part1();
+  registerLingui16Part2();
+  registerLingui16Part3();
+  registerLingui16Part4();
 });
+
+function renderGreetingWithoutProvider(): unknown {
+  return render(() => <Greeting />);
+}
+
+function Runtime(): JSX.Element {
+  const lingui = useRuntimeLingui();
+  return <p>{lingui.i18n().locale}</p>;
+}
+
+function renderRuntimeWithoutProvider(): unknown {
+  return render(() => <Runtime />);
+}
 
 describe('useLingui', () => {
   test('throws without a provider', () => {
-    expect(() => render(() => <Greeting />)).toThrow();
-    function Runtime(): JSX.Element {
-      const lingui = useRuntimeLingui();
-      return <p>{lingui.i18n().locale}</p>;
-    }
-    expect(() => render(() => <Runtime />)).toThrow();
+    expect(renderGreetingWithoutProvider).toThrow();
+    expect(renderRuntimeWithoutProvider).toThrow();
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { drainAndNotifyOutbox } from '@libs/app-root-server-ts/outbox-drain';
-import { type Meter, type MeterProvider, metrics } from '@opentelemetry/api';
+import { metrics } from '@opentelemetry/api';
 import {
   createMessageNamespace,
   isPlainRecord,
@@ -11,6 +11,7 @@ import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
+import { recordingMeterProvider } from './recording-meter';
 
 afterEach(() => metrics.disable());
 
@@ -24,22 +25,13 @@ const SERVER_MS = Date.parse('2026-11-30T09:00:00.000Z');
 
 async function deliveryOutcomes(deviceSkewMs: number): Promise<string[]> {
   const outcomes: string[] = [];
-  const meter = {
-    createCounter: (name: string) => ({
-      add: (_: number, attrs: Record<string, string>) => {
-        if (
-          name === 'sync.work.target' &&
-          attrs['app.sync.target']?.startsWith('delivery-')
-        )
-          outcomes.push(`${attrs['app.sync.target']}:${attrs['app.outcome']}`);
-      },
-    }),
-    createHistogram: () => ({ record: () => {} }),
-    createUpDownCounter: () => ({ add: () => {} }),
-    createGauge: () => ({ record: () => {} }),
-    createObservableGauge: () => ({ addCallback: () => {} }),
-  } as unknown as Meter;
-  metrics.setGlobalMeterProvider({ getMeter: () => meter } as MeterProvider);
+  metrics.setGlobalMeterProvider(
+    recordingMeterProvider((instrument, attrs) => {
+      const target = attrs['app.sync.target'];
+      if (instrument === 'sync.work.target' && target?.startsWith('delivery-'))
+        outcomes.push(`${target}:${attrs['app.outcome']}`);
+    })
+  );
   const clock = { now: () => SERVER_MS };
   const stop = installSyncPerformance(clock.now, {
     cohort: () => 'server',

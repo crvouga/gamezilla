@@ -8,7 +8,7 @@ import {
   SESSION_TOKEN_KEY,
   SIGN_IN_PENDING_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
-import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   AUTH_SESSION_INITIAL,
   type AuthSessionState,
@@ -21,6 +21,7 @@ import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/se
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { authClientPortDouble } from './auth-client-port-double';
 
 export type SignInReturnOptions = {
   readonly returnedAfterMs?: number;
@@ -44,22 +45,8 @@ export async function signInReturnFixture(options: SignInReturnOptions = {}) {
     state = next;
     for (const listener of listeners) listener();
   };
-  const unused = async (): Promise<never> => {
-    throw new Error('Unexpected auth operation');
-  };
-  const port: AuthClientPort = {
+  const port = authClientPortDouble({
     provider: 'callback-fixture',
-    signIn: unused,
-    requestEmailLink: unused,
-    signInWithEmailLink: unused,
-    signOut: unused,
-    signOutEverywhere: unused,
-    listIdentities: unused,
-    prepareLink: unused,
-    linkProvider: unused,
-    unlinkProvider: unused,
-    createSeparateAccount: unused,
-    getFreshToken: unused,
     session: {
       getSnapshot: () => state,
       subscribe: (listener: () => void) => {
@@ -68,7 +55,7 @@ export async function signInReturnFixture(options: SignInReturnOptions = {}) {
       },
       refresh: async () => {},
     },
-  };
+  });
   const Router = createRouter({ routes: [], history: memoryHistory() });
   function Providers(props: { readonly children: JSX.Element }): JSX.Element {
     return (
@@ -92,10 +79,12 @@ export async function signInLifecycleFixture(
   options: SignInReturnOptions = {}
 ) {
   const world = await signInReturnFixture(options);
-  let lifecycle!: UseSignInModalLifecycleResult;
+  const probe: { lifecycle: UseSignInModalLifecycleResult | null } = {
+    lifecycle: null,
+  };
   function Probe() {
     const pending = useSignInPending();
-    lifecycle = useSignInModalLifecycle({
+    probe.lifecycle = useSignInModalLifecycle({
       resumePending: () => pending.isHydrated() && pending.pending() !== null,
     });
     return null;
@@ -109,7 +98,7 @@ export async function signInLifecycleFixture(
     time: world.time,
     store: world.store,
     publish: world.publish,
-    lifecycle,
+    lifecycle: present(probe.lifecycle, 'sign-in lifecycle'),
     dispose: view.unmount,
   };
 }

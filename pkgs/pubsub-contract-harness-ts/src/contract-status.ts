@@ -39,9 +39,9 @@ export function registerStatusContractTests(
     await disruptTransport(a);
     const dropped = (): boolean =>
       seen.some((s) => s === 'down' || s === 'connecting');
-    await waitUntil(dropped, 5000);
+    await waitUntil(env, dropped, 5000);
     expect(dropped()).toBe(true);
-    await waitUntil(() => a.status() === 'connected', 15_000);
+    await waitUntil(env, () => a.status() === 'connected', 15_000);
     expect(a.status()).toBe('connected');
     expect(seen.length).toBeGreaterThan(0);
     unsub();
@@ -54,11 +54,11 @@ export function registerStatusContractTests(
     const a = await e.make();
     const { items, unsub } = collect(a, 're');
     await a.publish('re', 1);
-    await waitUntil(() => items.length === 1);
+    await waitUntil(env, () => items.length === 1);
     await disruptTransport(a);
-    await waitUntil(() => a.status() === 'connected', 15_000);
+    await waitUntil(env, () => a.status() === 'connected', 15_000);
     await a.publish('re', 2);
-    await waitUntil(() => items.length === 2, 5000);
+    await waitUntil(env, () => items.length === 2, 5000);
     expect(items).toEqual([1, 2]);
     unsub();
     a.close();
@@ -74,9 +74,9 @@ export function registerPublishOnlyContractTests(
     const sub = await e.make();
     const pub = await e.makePublishOnly();
     const { items, unsub } = collect(sub, 'http');
-    await awaitSubscriptionLive(sub, 'http', items);
+    await awaitSubscriptionLive(env, sub, 'http', items);
     await pub.publish('http', { via: 'http' });
-    await waitUntil(() => items.length === 1, 5000);
+    await waitUntil(env, () => items.length === 1, 5000);
     expect(items[0]).toEqual({ via: 'http' });
     unsub();
     sub.close();

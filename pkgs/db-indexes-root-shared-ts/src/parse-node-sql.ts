@@ -9,6 +9,22 @@ type Dialect = 'PostgreSQL' | 'Sqlite';
 
 const parser = new Parser();
 const MAX_WALK_DEPTH = 64;
+const MAX_WALK_STEPS = 262_144;
+
+function walkInOrder<Item>(
+  roots: readonly Item[],
+  visit: (item: Item) => readonly Item[],
+  limit: number,
+  label: string
+): void {
+  const pending = [...roots].reverse();
+  for (let step = 0; step < limit; step++) {
+    const item = pending.pop();
+    if (item === undefined) return;
+    pending.push(...[...visit(item)].reverse());
+  }
+  assert.ok(pending.length === 0, `${label}: exceeds ${String(limit)} steps`);
+}
 
 function rewritePlaceholdersForDialect(sql: string, dialect: Dialect): string {
   if (dialect !== 'PostgreSQL') return sql;
@@ -58,6 +74,31 @@ function emptyPred(): PredAccum {
 
 const RANGE_OPS = new Set(['>', '>=', '<', '<=', 'BETWEEN', 'LIKE', 'ILIKE']);
 
+function recordLeftOperand(
+  op: string,
+  leftCol: string | undefined,
+  acc: PredAccum
+): boolean {
+  if (leftCol === undefined) return false;
+  if (op === '=' || op === 'IN') acc.equality.push(leftCol);
+  if (!RANGE_OPS.has(op)) return false;
+  acc.range.push(leftCol);
+  return true;
+}
+
+function recordIsNullPartial(
+  op: string,
+  leftCol: string | undefined,
+  o: AstNode,
+  acc: PredAccum
+): void {
+  if (op !== 'IS' || leftCol !== 'deleted_at') return;
+  const right = asNode(o['right']);
+  if (right?.['type'] === 'null' || right?.['value'] === null) {
+    acc.partial = 'deleted_at IS NULL';
+  }
+}
+
 function recordComparison(
   op: string,
   o: AstNode,
@@ -66,53 +107,76 @@ function recordComparison(
 ): void {
   const leftCol = scopedColumn(o['left'], scope);
   const rightCol = scopedColumn(o['right'], scope);
-  if (leftCol !== undefined && (op === '=' || op === 'IN')) {
-    acc.equality.push(leftCol);
-  }
-  if (leftCol !== undefined && RANGE_OPS.has(op)) {
-    acc.range.push(leftCol);
-    return;
-  }
-  if (op === 'IS' && leftCol === 'deleted_at') {
-    const right = asNode(o['right']);
-    if (right?.['type'] === 'null' || right?.['value'] === null) {
-      acc.partial = 'deleted_at IS NULL';
-    }
-  }
-  if (rightCol !== undefined && op === '=') {
-    acc.equality.push(rightCol);
-  }
+  if (recordLeftOperand(op, leftCol, acc)) return;
+  recordIsNullPartial(op, leftCol, o, acc);
+  if (rightCol !== undefined && op === '=') acc.equality.push(rightCol);
 }
 
-function walkWhere(
-  where: unknown,
-  acc: PredAccum,
-  scope: ColumnScope,
-  depth = 0
-): void {
-  assert.ok(depth <= MAX_WALK_DEPTH, 'where walk depth');
-  const o = asNode(where);
-  if (o === undefined) return;
+type WhereFrame = {
+  readonly node: unknown;
+  readonly acc: PredAccum;
+  readonly depth: number;
+};
+
+function whereChild(node: unknown, acc: PredAccum, depth: number): WhereFrame {
+  return { node, acc, depth: depth + 1 };
+}
+
+function orChildren(o: AstNode, acc: PredAccum, depth: number): WhereFrame[] {
+  const left = emptyPred();
+  const right = emptyPred();
+  acc.orBranches.push(left, right);
+  return [
+    whereChild(o['left'], left, depth),
+    whereChild(o['right'], right, depth),
+  ];
+}
+
+function visitWhereFrame(frame: WhereFrame, scope: ColumnScope): WhereFrame[] {
+  assert.ok(frame.depth <= MAX_WALK_DEPTH, 'where walk depth');
+  const { acc, depth } = frame;
+  const o = asNode(frame.node);
+  if (o === undefined) return [];
   if (o['type'] === 'unary_expr') {
-    walkWhere(o['expr'], acc, scope, depth + 1);
-    return;
+    return [whereChild(o['expr'], acc, depth)];
   }
-  if (o['type'] !== 'binary_expr') return;
+  if (o['type'] !== 'binary_expr') return [];
   const op = String(o['operator'] ?? '').toUpperCase();
   if (op === 'AND') {
-    walkWhere(o['left'], acc, scope, depth + 1);
-    walkWhere(o['right'], acc, scope, depth + 1);
-    return;
+    return [
+      whereChild(o['left'], acc, depth),
+      whereChild(o['right'], acc, depth),
+    ];
   }
-  if (op === 'OR') {
-    const left = emptyPred();
-    const right = emptyPred();
-    walkWhere(o['left'], left, scope, depth + 1);
-    walkWhere(o['right'], right, scope, depth + 1);
-    acc.orBranches.push(left, right);
-    return;
-  }
+  if (op === 'OR') return orChildren(o, acc, depth);
   recordComparison(op, o, acc, scope);
+  return [];
+}
+
+function walkWhere(where: unknown, acc: PredAccum, scope: ColumnScope): void {
+  walkInOrder(
+    [{ node: where, acc, depth: 0 }],
+    (frame) => visitWhereFrame(frame, scope),
+    MAX_WALK_STEPS,
+    'where walk'
+  );
+}
+
+function leafPredicates(root: PredAccum): PredAccum[] {
+  const leaves: PredAccum[] = [];
+  walkInOrder(
+    [root],
+    (pred) => {
+      if (pred.orBranches.length === 0) {
+        leaves.push(pred);
+        return [];
+      }
+      return pred.orBranches;
+    },
+    MAX_WALK_STEPS,
+    'or branch walk'
+  );
+  return leaves;
 }
 
 function pathsFromPred(
@@ -122,50 +186,49 @@ function pathsFromPred(
   orderBy: readonly string[]
 ): AccessPath[] {
   assert.ok(table.length > 0, 'table required');
-  const paths: AccessPath[] = [];
-  if (pred.orBranches.length > 0) {
-    for (let i = 0; i < pred.orBranches.length; i++) {
-      const branch = pred.orBranches[i]!;
-      paths.push(...pathsFromPred(table, branch, selectList, orderBy));
-    }
-    return paths;
-  }
-  paths.push({
+  return leafPredicates(pred).map((leaf) => ({
     table,
-    equality: pred.equality,
-    range: pred.range,
+    equality: leaf.equality,
+    range: leaf.range,
     orderBy,
     selectList,
-    partialPredicate: pred.partial,
-  });
-  return paths;
+    partialPredicate: leaf.partial,
+  }));
 }
 
 function isSelectNode(node: AstNode): boolean {
   return node['type'] === 'select';
 }
 
-function collectSelectSubqueries(
-  node: unknown,
-  out: AstNode[],
-  depth = 0
-): void {
-  assert.ok(depth <= MAX_WALK_DEPTH, 'subquery walk depth');
-  if (node === null || node === undefined) return;
+type SubqueryFrame = {
+  readonly node: unknown;
+  readonly depth: number;
+};
+
+function visitSubqueryFrame(
+  frame: SubqueryFrame,
+  out: AstNode[]
+): SubqueryFrame[] {
+  assert.ok(frame.depth <= MAX_WALK_DEPTH, 'subquery walk depth');
+  const { node, depth } = frame;
+  if (node === null || node === undefined) return [];
   if (Array.isArray(node)) {
-    for (let i = 0; i < node.length; i++) {
-      collectSelectSubqueries(node[i], out, depth + 1);
-    }
-    return;
+    const items: readonly unknown[] = node;
+    return items.map((item) => ({ node: item, depth: depth + 1 }));
   }
   const o = asNode(node);
-  if (o === undefined) return;
-  if (isSelectNode(o) && depth > 0) {
-    out.push(o);
-  }
-  for (const key of Object.keys(o)) {
-    collectSelectSubqueries(o[key], out, depth + 1);
-  }
+  if (o === undefined) return [];
+  if (isSelectNode(o) && depth > 0) out.push(o);
+  return Object.keys(o).map((key) => ({ node: o[key], depth: depth + 1 }));
+}
+
+function collectSelectSubqueries(node: unknown, out: AstNode[]): void {
+  walkInOrder(
+    [{ node, depth: 0 }],
+    (frame) => visitSubqueryFrame(frame, out),
+    MAX_WALK_STEPS,
+    'subquery walk'
+  );
 }
 
 function pathsFromSelectRoot(root: AstNode): {
@@ -186,78 +249,83 @@ function pathsFromSelectRoot(root: AstNode): {
   return { tables: relations.map((relation) => relation.table), paths };
 }
 
+function collectStatementTables(root: AstNode): {
+  readonly allTables: Set<string>;
+  readonly allPaths: AccessPath[];
+} {
+  const allTables = new Set<string>();
+  const allPaths: AccessPath[] = [];
+  const absorb = (part: {
+    readonly tables: readonly string[];
+    readonly paths: readonly AccessPath[];
+  }): void => {
+    for (const table of part.tables) allTables.add(table);
+    for (const path of part.paths) allPaths.push(path);
+  };
+  absorb(pathsFromSelectRoot(root));
+  const subselects: AstNode[] = [];
+  collectSelectSubqueries(root, subselects);
+  assertWithinLimit(
+    subselects.length + 1,
+    LIMITS.maxTablesPerStatement * 2,
+    'select nodes'
+  );
+  for (const subselect of subselects) absorb(pathsFromSelectRoot(subselect));
+  return { allTables, allPaths };
+}
+
+function astifyRoot(sql: string, dialect: Dialect): AstNode | undefined {
+  const forAst = rewritePlaceholdersForDialect(sql, dialect);
+  const ast = parser.astify(forAst, { database: dialect });
+  const stmts = Array.isArray(ast) ? ast : [ast];
+  assert.ok(stmts.length >= 1, 'at least one statement');
+  return asNode(stmts[0]);
+}
+
+function parseSelectStatement(sql: string, dialect: Dialect): ParsedStatement {
+  const root = astifyRoot(sql, dialect);
+  if (root === undefined || root['type'] !== 'select') {
+    return {
+      ok: false,
+      reason: 'not a select',
+      tables: [],
+      paths: [],
+    };
+  }
+  const { allTables, allPaths } = collectStatementTables(root);
+  const tableList = [...allTables];
+  assertWithinLimit(
+    tableList.length,
+    LIMITS.maxTablesPerStatement,
+    'parsed tables'
+  );
+  if (tableList.length === 0 || allPaths.length === 0) {
+    return {
+      ok: false,
+      reason: 'no from table',
+      tables: tableList,
+      paths: [],
+    };
+  }
+  assertWithinLimit(
+    allPaths.length,
+    LIMITS.maxCandidatesPerStatement,
+    'access paths'
+  );
+  return {
+    ok: true,
+    tables: tableList,
+    paths: allPaths,
+  };
+}
+
 export function parseWithNodeSqlParser(
   sql: string,
   dialect: Dialect
 ): ParsedStatement {
   assert.ok(sql.length > 0, 'sql required');
   try {
-    const forAst = rewritePlaceholdersForDialect(sql, dialect);
-    const ast = parser.astify(forAst, { database: dialect });
-    const stmts = Array.isArray(ast) ? ast : [ast];
-    assert.ok(stmts.length >= 1, 'at least one statement');
-    const root = asNode(stmts[0]);
-    if (root === undefined || root['type'] !== 'select') {
-      return {
-        ok: false,
-        reason: 'not a select',
-        tables: [],
-        paths: [],
-      };
-    }
-
-    const allTables = new Set<string>();
-    const allPaths: AccessPath[] = [];
-
-    const outer = pathsFromSelectRoot(root);
-    for (let i = 0; i < outer.tables.length; i++) {
-      allTables.add(outer.tables[i]!);
-    }
-    for (let i = 0; i < outer.paths.length; i++) {
-      allPaths.push(outer.paths[i]!);
-    }
-
-    const subselects: AstNode[] = [];
-    collectSelectSubqueries(root, subselects, 0);
-    assertWithinLimit(
-      subselects.length + 1,
-      LIMITS.maxTablesPerStatement * 2,
-      'select nodes'
-    );
-    for (let s = 0; s < subselects.length; s++) {
-      const inner = pathsFromSelectRoot(subselects[s]!);
-      for (let t = 0; t < inner.tables.length; t++) {
-        allTables.add(inner.tables[t]!);
-      }
-      for (let p = 0; p < inner.paths.length; p++) {
-        allPaths.push(inner.paths[p]!);
-      }
-    }
-
-    const tableList = [...allTables];
-    assertWithinLimit(
-      tableList.length,
-      LIMITS.maxTablesPerStatement,
-      'parsed tables'
-    );
-    if (tableList.length === 0 || allPaths.length === 0) {
-      return {
-        ok: false,
-        reason: 'no from table',
-        tables: tableList,
-        paths: [],
-      };
-    }
-    assertWithinLimit(
-      allPaths.length,
-      LIMITS.maxCandidatesPerStatement,
-      'access paths'
-    );
-    return {
-      ok: true,
-      tables: tableList,
-      paths: allPaths,
-    };
+    return parseSelectStatement(sql, dialect);
   } catch (err) {
     return {
       ok: false,

@@ -1,17 +1,16 @@
 import type { Plugin } from 'vite';
+import { walkDepthFirst } from './depth-first.ts';
 
 export function staticModuleClosure(
   roots: readonly string[],
   importsOf: (id: string) => readonly string[]
 ): Set<string> {
   const closure = new Set<string>();
-  const stack = [...roots];
-  while (stack.length > 0) {
-    const id = stack.pop() as string;
-    if (closure.has(id)) continue;
+  walkDepthFirst([...roots].reverse(), (id) => {
+    if (closure.has(id)) return [];
     closure.add(id);
-    stack.push(...importsOf(id));
-  }
+    return [...importsOf(id)].reverse();
+  });
   return closure;
 }
 

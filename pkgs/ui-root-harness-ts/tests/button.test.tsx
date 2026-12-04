@@ -85,7 +85,9 @@ describe('Button', () => {
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('Button surfaces', () => {
   test('variants change the surface: solid fills, outline borders', () => {
     renderUi(() => (
       <>
@@ -107,7 +109,9 @@ describe('Button', () => {
       'primary-ghost'
     );
   });
+});
 
+describe('Button interaction', () => {
   test('disabled and loading block clicks; loading is aria-busy', () => {
     const onClick = mock();
     renderUi(() => (
@@ -147,7 +151,9 @@ describe('Button', () => {
     await user.tab();
     expect(document.activeElement).toBe(cancel);
   });
+});
 
+describe('Button layout', () => {
   test('fullWidth stretches and icon renders inline', () => {
     renderUi(() => <Button title="Add" icon={PlusIcon} fullWidth />);
     const el = screen.getByRole('button', { name: 'Add' });
@@ -243,7 +249,9 @@ describe('useMutationButton', () => {
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
   });
+});
 
+describe('useMutationButton instant and error', () => {
   test('an instant action never flashes a spinner or a check', async () => {
     const onSuccess = mock();
     const phases: string[] = [];

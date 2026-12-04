@@ -9,6 +9,7 @@ import {
 } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import type { SimulationInput } from '@pkgs/turn-game-shared-ts/simulation';
@@ -89,12 +90,28 @@ function checkExample(
 
 type Recovery = Parameters<typeof RecoverSimulation.is>[0];
 
+function isRecoveryEnvelope(value: unknown): value is Recovery {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    'payload' in value
+  );
+}
+
+function jsonObject(value: unknown): object | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value
+    : null;
+}
+
 function rearranged(
-  payload: Recovery,
+  payload: unknown,
   arrange: (position: string) => string | null,
   closedDevice = false
 ): Recovery | null {
-  if (!RecoverSimulation.is(payload)) return null;
+  if (!isRecoveryEnvelope(payload) || !RecoverSimulation.is(payload))
+    return null;
   const recovery = payload.payload;
   const position = arrange(recovery.checkpoint.position);
   if (position === null) return null;
@@ -130,10 +147,8 @@ function rewriteDeviceRecord(
   const record = parsed(raw);
   if (record === null || typeof record !== 'object') return null;
   for (const [field, value] of Object.entries(record)) {
-    const checkpoint = parsed(value) as {
-      readonly payload?: Recovery;
-    } | null;
-    if (checkpoint?.payload === undefined) continue;
+    const checkpoint = jsonObject(parsed(value));
+    if (checkpoint === null || !('payload' in checkpoint)) continue;
     const payload = rearranged(checkpoint.payload, arrange, true);
     if (payload === null) continue;
     const next = { ...checkpoint, payload };
@@ -157,7 +172,7 @@ export async function restoreSharedSimulation(
     const room = node.exportTopic(topic);
     const saved = room?.liveCheckpoint;
     if (room == null || saved == null) continue;
-    const payload = rearranged(saved.payload as Recovery, arrange);
+    const payload = rearranged(saved.payload, arrange);
     if (payload === null) continue;
     await node.replaceTopic(topic, {
       entries: room.entries,
@@ -177,17 +192,12 @@ export const restoreSharedSimulationAt = scenarioAction({
 
 const deviceArrangements = new WeakMap<ProductHarness, Map<string, string>>();
 
-export async function restoreDeviceSimulation(
+async function waitForArrangedCheckpoints(
   s: ProductHarness,
-  device: { readonly actor: string; readonly gameId: string },
-  arrange: (position: string) => string | null
+  arranged: ReadonlyMap<string, string>,
+  prefix: string
 ): Promise<void> {
-  if (productExtra(s).http.kind === 'stack')
-    throw hostLimit("this host cannot rewrite a real browser's saved game");
-  const prefix = `${s.harness.clientNamespace(device.actor)}.`;
   const storage = globalThis.localStorage;
-  const arranged = deviceArrangements.get(s) ?? new Map<string, string>();
-  deviceArrangements.set(s, arranged);
   for (const [key, value] of arranged) {
     if (!key.startsWith(prefix)) continue;
     await pollUntil(
@@ -200,8 +210,14 @@ export async function restoreDeviceSimulation(
       }
     );
   }
-  await s.session.waitForIdle();
-  await s.runtime.restartActor(device.actor);
+}
+
+function rewriteLiveRecords(
+  storage: Storage,
+  prefix: string,
+  arrange: (position: string) => string | null,
+  arranged: Map<string, string>
+): boolean {
   let rewritten = false;
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
@@ -213,7 +229,23 @@ export async function restoreDeviceSimulation(
     arranged.set(key, next);
     rewritten = true;
   }
-  if (!rewritten)
+  return rewritten;
+}
+
+export async function restoreDeviceSimulation(
+  s: ProductHarness,
+  device: { readonly actor: string; readonly gameId: string },
+  arrange: (position: string) => string | null
+): Promise<void> {
+  if (productExtra(s).http.kind === 'stack')
+    throw hostLimit("this host cannot rewrite a real browser's saved game");
+  const prefix = `${s.harness.clientNamespace(device.actor)}.`;
+  const arranged = deviceArrangements.get(s) ?? new Map<string, string>();
+  deviceArrangements.set(s, arranged);
+  await waitForArrangedCheckpoints(s, arranged, prefix);
+  await s.session.waitForIdle();
+  await s.runtime.restartActor(device.actor);
+  if (!rewriteLiveRecords(globalThis.localStorage, prefix, arrange, arranged))
     throw new Error(`${device.actor}'s device saved no real-time game`);
   await ensureActor(s, device.actor);
   await showGameSessions(s, device.actor, device.gameId);
@@ -225,7 +257,10 @@ export function finishingSimulationExample(game: {
   readonly shared: GameRegistration;
   readonly simulationFixtures: SimulationHarnessFixtures;
 }) {
-  const simulation = game.shared.registration.simulation!;
+  const simulation = present(
+    game.shared.registration.simulation,
+    'game.shared.registration.simulation'
+  );
   const example = game.simulationFixtures.examples.find((item) => {
     const initial = simulation.codec.decode(item.initialPosition);
     const expected = simulation.codec.decode(item.expectedPosition);

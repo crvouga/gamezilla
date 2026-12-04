@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { cachedQuintDir } from '@pkgs/quint-server-ts/draw-cache';
 
@@ -34,17 +35,17 @@ test('a prepared artifact restored on another runner supplies the same draw with
   };
   try {
     process.env['HARNESS_REPORT_DIR'] = join(
-      roots[0]!,
+      present(roots[0], 'roots[0]'),
       '.cache/harness-report/part-0'
     );
     const first = cachedQuintDir(draw);
     cpSync(
-      join(roots[0]!, '.cache/quint-draws'),
-      join(roots[1]!, '.cache/quint-draws'),
+      join(present(roots[0], 'roots[0]'), '.cache/quint-draws'),
+      join(present(roots[1], 'roots[1]'), '.cache/quint-draws'),
       { recursive: true }
     );
     process.env['HARNESS_REPORT_DIR'] = join(
-      roots[1]!,
+      present(roots[1], 'roots[1]'),
       '.cache/harness-report/part-31'
     );
     const second = cachedQuintDir(draw);

@@ -24,14 +24,18 @@ type SeedArgs = {
 function parseArgs(argv: readonly string[]): SeedArgs {
   let env = (process.env['SECRETS_ENV'] ?? 'dev').trim();
   let force = false;
+  let awaitingEnvValue = false;
   const names: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]!;
-    if (arg === '--force') force = true;
-    else if (arg === '--env') env = argv[++i] ?? '';
+  for (const arg of argv) {
+    if (awaitingEnvValue) {
+      env = arg;
+      awaitingEnvValue = false;
+    } else if (arg === '--force') force = true;
+    else if (arg === '--env') awaitingEnvValue = true;
     else if (arg.startsWith('--env=')) env = arg.slice('--env='.length);
     else if (arg !== '--') names.push(arg);
   }
+  if (awaitingEnvValue) env = '';
   return { env: envFile(env), force, names };
 }
 
@@ -58,36 +62,49 @@ async function readPipedValue(): Promise<string> {
   return (await Bun.stdin.text()).trim();
 }
 
+type HiddenLineOutcome =
+  | { readonly kind: 'submitted'; readonly value: string }
+  | { readonly kind: 'aborted' };
+
+function createHiddenLineReader(
+  settle: (outcome: HiddenLineOutcome) => void
+): (chunk: string) => void {
+  let value = '';
+  return (chunk: string): void => {
+    for (const ch of chunk) {
+      if (ch === '\u0003') {
+        settle({ kind: 'aborted' });
+        return;
+      }
+      if (ch === '\r' || ch === '\n') {
+        settle({ kind: 'submitted', value: value.trim() });
+        return;
+      }
+      if (ch === '\u007f') value = value.slice(0, -1);
+      else value += ch;
+    }
+  };
+}
+
+function restoreHiddenInput(stdin: NodeJS.ReadStream): void {
+  stdin.setRawMode(false);
+  stdin.pause();
+  process.stdout.write('\n');
+}
+
 function readHiddenLine(label: string): Promise<string> {
   process.stdout.write(label);
   const stdin = process.stdin;
   stdin.setRawMode(true);
   stdin.resume();
   stdin.setEncoding('utf8');
-  let value = '';
   return new Promise((resolve, reject) => {
-    const onData = (chunk: string): void => {
-      for (const ch of chunk) {
-        if (ch === '\u0003') {
-          finish();
-          reject(new Error('aborted'));
-          return;
-        }
-        if (ch === '\r' || ch === '\n') {
-          finish();
-          resolve(value.trim());
-          return;
-        }
-        if (ch === '\u007f') value = value.slice(0, -1);
-        else value += ch;
-      }
-    };
-    const finish = (): void => {
+    const onData = createHiddenLineReader((outcome) => {
       stdin.off('data', onData);
-      stdin.setRawMode(false);
-      stdin.pause();
-      process.stdout.write('\n');
-    };
+      restoreHiddenInput(stdin);
+      if (outcome.kind === 'aborted') reject(new Error('aborted'));
+      else resolve(outcome.value);
+    });
     stdin.on('data', onData);
   });
 }
@@ -113,7 +130,9 @@ async function seedOne(
   }
   const interactive = process.stdin.isTTY === true;
   if (interactive) {
-    console.log(`\n${secret.name} (${args.env.env})\n${secret.hint}`);
+    process.stdout.write(
+      `\n${secret.name} (${args.env.env})\n${secret.hint}\n`
+    );
   }
   const value = interactive
     ? await readHiddenLine(`${secret.name} (empty to skip): `)
@@ -157,7 +176,9 @@ async function main(): Promise<number> {
     if (!(await seedOne(secret, args, stored))) failed++;
   }
   if (failed === 0) {
-    console.log('Run `bun run secrets:pull` to refresh the offline cache.');
+    process.stdout.write(
+      'Run `bun run secrets:pull` to refresh the offline cache.\n'
+    );
   }
   return failed === 0 ? 0 : 1;
 }

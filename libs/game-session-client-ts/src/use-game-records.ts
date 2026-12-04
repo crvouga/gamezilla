@@ -82,27 +82,11 @@ export function useGameRecords(gameId: () => string) {
       gameRules,
       myId: myId(),
     });
-    const remote = matches
-      .rows()
-      .filter((g) => gameRules.recognizes(g.fen) && g.outcome !== 'ongoing')
-      .map((g) => ({
-        id: g.id,
-        position: g.fen,
-        participants: multiplayerSides(g).map((side) => ({
-          side,
-          person: multiplayerOwner(g, side),
-          bot: false,
-          local: false,
-        })),
-        ...matchedResult(g),
-        reason: g.reason ?? '',
-        moves: isTurnRules(gameRules) ? gameRules.moves(g.fen, g.pgn, []) : [],
-        setup:
-          ownSetups.rows().find((row) => row.game_id === g.id)?.setup ?? null,
-        hand: ownHands.rows().find((row) => row.game_id === g.id)?.hand ?? null,
-        endedAt: g.updated_at ?? null,
-        matched: true,
-      }));
+    const remote = matchedRecords(matches.rows(), {
+      gameRules,
+      setups: ownSetups.rows(),
+      hands: ownHands.rows(),
+    });
     return [
       ...owned.reverse(),
       ...remote,
@@ -113,6 +97,41 @@ export function useGameRecords(gameId: () => string) {
     () => matches.isLoading() || ownSetups.isLoading() || ownHands.isLoading()
   );
   return { records, statistics, isLoading };
+}
+
+type OwnedRow = { readonly game_id: string };
+
+function matchedRecords(
+  matches: readonly FinishedMatch[],
+  context: {
+    readonly gameRules: GamePositionRules;
+    readonly setups: readonly (OwnedRow & { readonly setup: string })[];
+    readonly hands: readonly (OwnedRow & { readonly hand: string })[];
+  }
+): GameHistoryRecord[] {
+  return matches
+    .filter(
+      (g) => context.gameRules.recognizes(g.fen) && g.outcome !== 'ongoing'
+    )
+    .map((g) => ({
+      id: g.id,
+      position: g.fen,
+      participants: multiplayerSides(g).map((side) => ({
+        side,
+        person: multiplayerOwner(g, side),
+        bot: false,
+        local: false,
+      })),
+      ...matchedResult(g),
+      reason: g.reason ?? '',
+      moves: isTurnRules(context.gameRules)
+        ? context.gameRules.moves(g.fen, g.pgn, [])
+        : [],
+      setup: context.setups.find((row) => row.game_id === g.id)?.setup ?? null,
+      hand: context.hands.find((row) => row.game_id === g.id)?.hand ?? null,
+      endedAt: g.updated_at ?? null,
+      matched: true,
+    }));
 }
 
 function customRecords(

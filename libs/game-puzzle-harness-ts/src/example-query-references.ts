@@ -31,13 +31,14 @@ async function editions(
   ids: readonly string[]
 ): Promise<readonly Snapshot[]> {
   const unique = [...new Set(ids)];
+  const pages = Array.from(
+    { length: Math.ceil(unique.length / CONTENT_PAGE_SIZE) },
+    (_, page) =>
+      unique.slice(page * CONTENT_PAGE_SIZE, (page + 1) * CONTENT_PAGE_SIZE)
+  );
   const results: Snapshot[] = [];
-  for (let start = 0; start < unique.length; start += CONTENT_PAGE_SIZE)
-    results.push(
-      await puzzleContentEditions.run(ctx, {
-        ids: unique.slice(start, start + CONTENT_PAGE_SIZE),
-      })
-    );
+  for (const pageIds of pages)
+    results.push(await puzzleContentEditions.run(ctx, { ids: pageIds }));
   return results;
 }
 

@@ -46,6 +46,8 @@ type BoardProps = {
   readonly ownHand: string | null;
   readonly preparation?: JSX.Element;
   readonly information?: JSX.Element;
+  /** A refused move, drawn on the board. */
+  readonly feedback?: JSX.Element;
   /** Hears the board's own words about live play, for the status line. */
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
   readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
@@ -105,6 +107,33 @@ type StageProps = BoardProps & {
   readonly simulation: ReturnType<typeof useMatchedSimulation>;
 };
 
+const boardPosition = (props: StageProps): string =>
+  props.simulation.position() ?? props.view.earlier()?.fen ?? props.game.fen;
+
+const boardLastAction = (props: StageProps) =>
+  props.simulation.active()
+    ? null
+    : (props.view.moves()[props.view.shownPly() - 1]?.action ?? null);
+
+const boardSimulation = (props: StageProps) =>
+  props.simulation.active() ? props.simulation.controls() : undefined;
+
+const drawToAnswer = (props: StageProps): boolean =>
+  props.canMove &&
+  Boolean(props.game.draw_offer_by) &&
+  props.game.draw_offer_by !== props.myId;
+
+function stageSeats(
+  props: StageProps,
+  presentation: ReturnType<typeof useGamePresentation>
+) {
+  const frame = presentation(props.game.fen).frame;
+  return multiplayerSides(props.game).map((side) => ({
+    side,
+    look: frame.seats.look(side),
+  }));
+}
+
 function useStageBoardProps(
   props: StageProps,
   nearSide: () => MultiplayerSide
@@ -113,21 +142,13 @@ function useStageBoardProps(
   const presentation = useGamePresentation();
   return {
     get position() {
-      return (
-        props.simulation.position() ??
-        props.view.earlier()?.fen ??
-        props.game.fen
-      );
+      return boardPosition(props);
     },
     get lastAction() {
-      return props.simulation.active()
-        ? null
-        : (props.view.moves()[props.view.shownPly() - 1]?.action ?? null);
+      return boardLastAction(props);
     },
     get simulation() {
-      return props.simulation.active()
-        ? props.simulation.controls()
-        : undefined;
+      return boardSimulation(props);
     },
     get orientation() {
       return nearSide();
@@ -154,21 +175,13 @@ function useStageBoardProps(
     committed: [],
     commitment: null,
     get drawToAnswer() {
-      return (
-        props.canMove &&
-        Boolean(props.game.draw_offer_by) &&
-        props.game.draw_offer_by !== props.myId
-      );
+      return drawToAnswer(props);
     },
     get viewer() {
       return multiplayerSideOf(props.game, props.myId);
     },
     get seats() {
-      const frame = presentation(props.game.fen).frame;
-      return multiplayerSides(props.game).map((side) => ({
-        side,
-        look: frame.seats.look(side),
-      }));
+      return stageSeats(props, presentation);
     },
     onAction: (action) => {
       void props.onMove(action);
@@ -191,6 +204,7 @@ function BoardStage(props: StageProps): JSX.Element {
       viewportFit={presentation().frame.boardFit}
       align={presentation().frame.boardAlign}
       information={props.information}
+      feedback={props.feedback}
       dataSet={gameMark(props, shown())}
       others={
         <OtherSeats

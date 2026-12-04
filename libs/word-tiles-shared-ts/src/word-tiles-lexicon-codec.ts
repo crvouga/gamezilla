@@ -27,9 +27,9 @@ export function canonicalText(words: readonly string[]): string {
 }
 
 function sharedPrefix(a: string, b: string): number {
-  let n = 0;
-  while (n < a.length && n < b.length && a[n] === b[n]) n++;
-  return n;
+  const limit = Math.min(a.length, b.length);
+  for (let n = 0; n < limit; n++) if (a[n] !== b[n]) return n;
+  return limit;
 }
 
 export function encodeFrontCoded(words: readonly string[]): string {
@@ -43,28 +43,51 @@ export function encodeFrontCoded(words: readonly string[]): string {
   return parts.join('');
 }
 
+function isLowercaseCode(code: number): boolean {
+  return code >= 97 && code <= 122;
+}
+
+function wordEnd(artifact: string, from: number): number {
+  for (let end = from; end < artifact.length; end++)
+    if (!isLowercaseCode(artifact.charCodeAt(end))) return end;
+  return artifact.length;
+}
+
+type FrontCodedEntry = {
+  readonly word: string;
+  readonly shared: number;
+  readonly end: number;
+};
+
+function readEntry(
+  artifact: string,
+  at: number,
+  previous: string
+): FrontCodedEntry {
+  const shared = artifact.charCodeAt(at) - 65;
+  if (shared < 0 || shared > MAX_WORD_LENGTH || shared > previous.length)
+    throw new Error(`malformed lexicon artifact at ${at}`);
+  const end = wordEnd(artifact, at + 1);
+  const word = previous.slice(0, shared) + artifact.slice(at + 1, end);
+  if (word.length < MIN_WORD_LENGTH || word.length > MAX_WORD_LENGTH)
+    throw new Error(`malformed lexicon word at ${at}`);
+  return { word, shared, end };
+}
+
 export function forEachFrontCoded(
   artifact: string,
   visit: (word: string, shared: number) => void
 ): void {
-  let previous = '';
-  let at = 0;
-  while (at < artifact.length) {
-    const shared = artifact.charCodeAt(at) - 65;
-    if (shared < 0 || shared > MAX_WORD_LENGTH || shared > previous.length)
-      throw new Error(`malformed lexicon artifact at ${at}`);
-    let end = at + 1;
-    while (end < artifact.length) {
-      const code = artifact.charCodeAt(end);
-      if (code < 97 || code > 122) break;
-      end++;
-    }
-    const word = previous.slice(0, shared) + artifact.slice(at + 1, end);
-    if (word.length < MIN_WORD_LENGTH || word.length > MAX_WORD_LENGTH)
-      throw new Error(`malformed lexicon word at ${at}`);
-    visit(word, shared);
-    previous = word;
-    at = end;
+  const cursor = { at: 0, previous: '' };
+  for (
+    let entry = 0;
+    entry < artifact.length && cursor.at < artifact.length;
+    entry++
+  ) {
+    const next = readEntry(artifact, cursor.at, cursor.previous);
+    visit(next.word, next.shared);
+    cursor.previous = next.word;
+    cursor.at = next.end;
   }
 }
 

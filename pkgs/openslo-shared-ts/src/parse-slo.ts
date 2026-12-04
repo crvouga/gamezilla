@@ -41,18 +41,8 @@ export function readSlo(at: Cursor, from: Mapping): ReadSlo | null {
     field: 'budgetingMethod',
     allowed: BUDGETING_METHODS,
   });
-  const objectives =
-    budgetingMethod === null
-      ? null
-      : readObjectives(here, spec, budgetingMethod);
-  const alertPolicies =
-    spec['alertPolicies'] === undefined
-      ? []
-      : readRefs(here, {
-          from: spec,
-          field: 'alertPolicies',
-          refField: 'alertPolicyRef',
-        });
+  const objectives = readObjectivesFor(here, spec, budgetingMethod);
+  const alertPolicies = readAlertPolicyRefs(here, spec);
   const labels = readLabels(here, from);
   if (
     labels === null ||
@@ -101,13 +91,30 @@ function readIndicator(
   return sli === null ? null : { name: sli.name, inline: sli };
 }
 
+function readAlertPolicyRefs(
+  at: Cursor,
+  spec: Mapping
+): readonly string[] | null {
+  if (spec['alertPolicies'] === undefined) return [];
+  return readRefs(at, {
+    from: spec,
+    field: 'alertPolicies',
+    refField: 'alertPolicyRef',
+  });
+}
+
+function readObjectivesFor(
+  at: Cursor,
+  spec: Mapping,
+  method: BudgetingMethod | null
+): readonly Objective[] | null {
+  if (method === null) return null;
+  return readObjectives(at, spec, method);
+}
+
 function readTimeWindow(at: Cursor, spec: Mapping): TimeWindow | null {
-  const windows = spec['timeWindow'];
-  if (!Array.isArray(windows) || windows.length !== 1) {
-    return report(at, 'timeWindow must be a list of exactly one window');
-  }
-  const window: unknown = windows[0];
-  if (!isMapping(window)) return report(at, 'timeWindow[0] must be a mapping');
+  const window = readOnlyWindow(at, spec);
+  if (window === null) return null;
   const here: Cursor = {
     where: `${at.where} timeWindow[0]`,
     issues: at.issues,
@@ -115,30 +122,58 @@ function readTimeWindow(at: Cursor, spec: Mapping): TimeWindow | null {
   const duration = readDuration(here, window, 'duration');
   const isRolling = readBoolean(here, window, 'isRolling');
   if (duration === null || isRolling === null) return null;
-  if (isRolling) {
-    if (window['calendar'] !== undefined) {
-      return report(here, 'a rolling window has no calendar');
-    }
-    return { duration, isRolling, calendar: null };
+  if (isRolling) return readRollingWindow(here, window, duration);
+  return readCalendarWindow(here, window, duration);
+}
+
+function readOnlyWindow(at: Cursor, spec: Mapping): Mapping | null {
+  const windows = spec['timeWindow'];
+  if (!Array.isArray(windows) || windows.length !== 1) {
+    return report(at, 'timeWindow must be a list of exactly one window');
   }
-  const calendar = readMapping(here, window, 'calendar');
+  const window: unknown = windows[0];
+  if (!isMapping(window)) return report(at, 'timeWindow[0] must be a mapping');
+  return window;
+}
+
+function readRollingWindow(
+  at: Cursor,
+  window: Mapping,
+  duration: string
+): TimeWindow | null {
+  if (window['calendar'] !== undefined) {
+    return report(at, 'a rolling window has no calendar');
+  }
+  return { duration, isRolling: true, calendar: null };
+}
+
+function readCalendarWindow(
+  at: Cursor,
+  window: Mapping,
+  duration: string
+): TimeWindow | null {
+  const calendar = readMapping(at, window, 'calendar');
   if (calendar === null) return null;
-  const startTime = readString(here, calendar, 'startTime');
-  const timeZone = readString(here, calendar, 'timeZone');
+  const startTime = readString(at, calendar, 'startTime');
+  const timeZone = readString(at, calendar, 'timeZone');
   if (startTime === null || timeZone === null) return null;
   if (parseStartTime(startTime) === null) {
     return report(
-      here,
+      at,
       `calendar.startTime "${startTime}" must be YYYY-MM-DD HH:MM:SS`
     );
   }
   if (!UTC_ZONES.includes(timeZone)) {
     return report(
-      here,
+      at,
       `calendar.timeZone ${timeZone} is not supported (only UTC)`
     );
   }
-  return { duration, isRolling, calendar: { startTime, timeZone } };
+  return {
+    duration,
+    isRolling: false,
+    calendar: { startTime, timeZone },
+  };
 }
 
 function readObjectives(

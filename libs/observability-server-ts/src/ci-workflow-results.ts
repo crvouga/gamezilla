@@ -7,7 +7,7 @@ export const CI_WORKFLOWS = ['health', 'verify-nightly'] as const;
 export type CiWorkflow = (typeof CI_WORKFLOWS)[number];
 
 export function isCiWorkflow(value: string): value is CiWorkflow {
-  return (CI_WORKFLOWS as readonly string[]).includes(value);
+  return CI_WORKFLOWS.includes(value);
 }
 
 export const CI_WORKFLOW_DIMENSION = 'app.ci.workflow';

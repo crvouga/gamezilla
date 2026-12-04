@@ -1,5 +1,6 @@
 import type { Href, HrefObject } from '@pkgs/ui-root-shared-ts/href';
 import { hrefToPath, normalizePath } from '@pkgs/ui-root-shared-ts/href';
+import type { BeforeLeaveEventArgs } from '@solidjs/router';
 import {
   useBeforeLeave,
   useLocation,
@@ -12,6 +13,7 @@ import {
   type Accessor,
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   untrack,
   useContext,
@@ -105,54 +107,51 @@ export type AppRouterProviderProps = {
   readonly children: JSX.Element;
 };
 
-function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const navigation = usePendingNavigation();
-  const confirmNavigation = useConfirmNavigation();
-  let confirmed = false;
-  const go = (
-    to: string | number,
-    options?: { replace: boolean; scroll?: boolean }
-  ): void => {
-    confirmed = true;
-    try {
-      navigate(to, options);
-    } finally {
-      confirmed = false;
+type DeviceBackRegister = (handler: () => void, fallback: string) => () => void;
+
+type GoOptions = { replace: boolean; scroll?: boolean };
+
+type HistoryCursor = {
+  confirmed: boolean;
+  poppingFromApp: boolean;
+  deviceBack: (() => void) | undefined;
+  depth: number;
+};
+
+function leaveGuard(
+  event: BeforeLeaveEventArgs,
+  cursor: HistoryCursor,
+  navigation: ReturnType<typeof usePendingNavigation>
+): void {
+  if (typeof event.to === 'number' && event.to < 0) {
+    if (cursor.poppingFromApp) {
+      cursor.poppingFromApp = false;
+      return;
     }
-  };
-  let deviceBack: (() => void) | undefined;
-  let poppingFromApp = false;
-  createEffect(
-    () => location.pathname,
-    () => {
-      poppingFromApp = false;
+    if (cursor.deviceBack && !event.defaultPrevented) {
+      event.preventDefault();
+      cursor.deviceBack();
+      return;
     }
-  );
-  useBeforeLeave((event) => {
-    if (typeof event.to === 'number' && event.to < 0) {
-      if (poppingFromApp) {
-        poppingFromApp = false;
-        return;
-      }
-      if (deviceBack && !event.defaultPrevented) {
-        event.preventDefault();
-        deviceBack();
-        return;
-      }
-    }
-    if (confirmed || event.defaultPrevented || !navigation?.blocked()) return;
-    event.preventDefault();
-    navigation.request(() => event.retry(true));
-  });
-  let depth = 0;
-  const [canGoBack, setCanGoBack] = createSignal(false);
-  const moveDepth = (delta: number): void => {
-    depth += delta;
-    setCanGoBack(depth > 0);
-  };
-  const router: AppRouter = {
+  }
+  if (cursor.confirmed || event.defaultPrevented || !navigation?.blocked())
+    return;
+  event.preventDefault();
+  navigation.request(() => event.retry(true));
+}
+
+type AppRouterParts = {
+  readonly location: ReturnType<typeof useLocation>;
+  readonly go: (to: string | number, options?: GoOptions) => void;
+  readonly confirmNavigation: ReturnType<typeof useConfirmNavigation>;
+  readonly cursor: HistoryCursor;
+  readonly moveDepth: (delta: number) => void;
+  readonly canGoBack: Accessor<boolean>;
+};
+
+function createAppRouter(parts: AppRouterParts): AppRouter {
+  const { location, go, confirmNavigation, cursor, moveDepth } = parts;
+  return {
     push(href) {
       const path = normalizePath(hrefToPath(href));
       if (path === `${location.pathname}${location.search}${location.hash}`)
@@ -171,26 +170,75 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
       });
     },
     back() {
-      if (depth === 0) return;
+      if (cursor.depth === 0) return;
       confirmNavigation(() => {
         moveDepth(-1);
-        poppingFromApp = true;
+        cursor.poppingFromApp = true;
         go(-1);
       });
     },
-    canGoBack,
+    canGoBack: parts.canGoBack,
   };
-  const navigationState = createAddressNavigationState(location, go);
-  const register = (handler: () => void, fallback: string): (() => void) => {
-    if (depth === 0 && props.documentHistory) {
+}
+
+function registerDeviceBack(
+  cursor: HistoryCursor,
+  moveDepth: (delta: number) => void,
+  options: { readonly documentHistory?: boolean | undefined }
+): DeviceBackRegister {
+  return (handler, fallback) => {
+    if (cursor.depth === 0 && options.documentHistory) {
       prepareDeviceBack(fallback);
       moveDepth(1);
     }
-    deviceBack = handler;
+    cursor.deviceBack = handler;
     return () => {
-      if (deviceBack === handler) deviceBack = undefined;
+      if (cursor.deviceBack === handler) cursor.deviceBack = undefined;
     };
   };
+}
+
+function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navigation = usePendingNavigation();
+  const confirmNavigation = useConfirmNavigation();
+  const cursor: HistoryCursor = {
+    confirmed: false,
+    poppingFromApp: false,
+    deviceBack: undefined,
+    depth: 0,
+  };
+  const go = (to: string | number, options?: GoOptions): void => {
+    cursor.confirmed = true;
+    try {
+      navigate(to, options);
+    } finally {
+      cursor.confirmed = false;
+    }
+  };
+  createEffect(
+    () => location.pathname,
+    () => {
+      cursor.poppingFromApp = false;
+    }
+  );
+  useBeforeLeave((event) => leaveGuard(event, cursor, navigation));
+  const [canGoBack, setCanGoBack] = createSignal(false);
+  const moveDepth = (delta: number): void => {
+    cursor.depth += delta;
+    setCanGoBack(cursor.depth > 0);
+  };
+  const router = createAppRouter({
+    location,
+    go,
+    confirmNavigation,
+    cursor,
+    moveDepth,
+    canGoBack,
+  });
+  const navigationState = createAddressNavigationState(location, go);
+  const register = registerDeviceBack(cursor, moveDepth, props);
   return (
     <DeviceBackContext value={register}>
       <AppRouterContext value={router}>
@@ -263,7 +311,7 @@ export function useRouter(): AppRouter {
 
 export function usePathname(): Accessor<string> {
   const location = useLocation();
-  return () => normalizePath(location.pathname);
+  return createMemo(() => normalizePath(location.pathname));
 }
 
 export function useLocalSearchParams<
@@ -272,14 +320,17 @@ export function useLocalSearchParams<
     string | undefined
   >,
 >(): Accessor<T> {
-  const params = useParams();
+  const params = useParams<T>();
   const [search] = useSearchParams();
   return () => {
-    const out: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(search)) {
-      out[key] = Array.isArray(value) ? value[0] : value;
-    }
-    for (const [key, value] of Object.entries(params)) out[key] = value;
-    return out as T;
+    const firstValues: Record<string, string | undefined> = Object.fromEntries(
+      Object.entries(search).map(
+        ([key, value]): [string, string | undefined] => [
+          key,
+          Array.isArray(value) ? value[0] : value,
+        ]
+      )
+    );
+    return { ...firstValues, ...params };
   };
 }

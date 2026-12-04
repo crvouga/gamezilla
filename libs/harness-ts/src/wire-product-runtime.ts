@@ -16,89 +16,123 @@ export type WireProductRuntimeOptions = {
   readonly onDispose?: () => Promise<void>;
 };
 
+type ProductWiring = {
+  readonly surface: ProductHarness;
+  readonly options: WireProductRuntimeOptions | undefined;
+  readonly entries: Map<string, ActorEntry>;
+  readonly browserDevices: Map<string, ActorBrowserStorage>;
+  readonly damagedBrowserDevices: Set<string>;
+};
+
 export function wireProductRuntime(
   surface: ProductHarness,
   options?: WireProductRuntimeOptions
 ): { readonly entries: Map<string, ActorEntry> } {
-  const entries = new Map<string, ActorEntry>();
-  const browserDevices = new Map<string, ActorBrowserStorage>();
-  const damagedBrowserDevices = new Set<string>();
-  const extra = productExtra(surface);
+  const wiring: ProductWiring = {
+    surface,
+    options,
+    entries: new Map<string, ActorEntry>(),
+    browserDevices: new Map<string, ActorBrowserStorage>(),
+    damagedBrowserDevices: new Set<string>(),
+  };
   const runtime: ProductRuntime = {
-    async launchActor(id, initialPath) {
-      let browserStorage = browserDevices.get(id);
-      if (extra.ui.kind === 'bun-webview' && browserStorage === undefined) {
-        browserStorage = await createActorBrowserStorage(id);
-        browserDevices.set(id, browserStorage);
-      }
-      if (extra.http.kind === 'stack') {
-        await ensureStackIdpAccounts({
-          idpOrigins: extra.http.idpOrigins,
-          actorId: id,
-          email: actorEmail(surface, id),
-        });
-      }
-      const entry = await launchActor({
-        ui: extra.ui,
-        harness: surface.harness,
-        id,
-        initialPath,
-        ...(browserStorage === undefined ? {} : { browserStorage }),
-        ...(options?.snapshot !== undefined
-          ? { snapshot: options.snapshot }
-          : {}),
-      });
-      entries.set(id, entry);
-      return entry.handle;
-    },
-    async restartActor(id) {
-      const existing = entries.get(id);
-      const storage = browserDevices.get(id);
-      if (existing !== undefined) {
-        if (storage !== undefined)
-          storage.reopenPath = await existing.handle.currentPath();
-        await closeActorEntry(existing);
-        entries.delete(id);
-      }
-      surface.actors.delete(id);
-      await surface.harness.dropClient(id);
-      if (storage !== undefined && damagedBrowserDevices.delete(id)) {
-        await damageActorBrowserStorage(storage);
-      }
-    },
+    launchActor: (id, initialPath) =>
+      launchProductActor(wiring, id, initialPath),
+    restartActor: (id) => restartProductActor(wiring, id),
     damageDeviceData(id) {
       surface.harness.damageDeviceData(id);
-      if (browserDevices.has(id)) damagedBrowserDevices.add(id);
+      if (wiring.browserDevices.has(id)) wiring.damagedBrowserDevices.add(id);
       return Promise.resolve();
     },
-    async resetActor(id) {
-      const existing = entries.get(id);
-      if (existing !== undefined) {
-        await closeActorEntry(existing);
-        entries.delete(id);
-      }
-      surface.actors.delete(id);
-      await surface.harness.dropClient(id);
-      surface.harness.bumpClientEpoch();
-      await browserDevices.get(id)?.cleanup();
-      browserDevices.delete(id);
-    },
-    async disposeResources() {
-      for (const entry of entries.values()) {
-        await closeActorEntry(entry);
-      }
-      entries.clear();
-      for (const storage of browserDevices.values()) await storage.cleanup();
-      browserDevices.clear();
-      if (extra.ui.kind === 'solid-dom') {
-        extra.ui.session?.dispose();
-      }
-      await surface.harness.dispose();
-      if (options?.onDispose !== undefined) {
-        await options.onDispose();
-      }
-    },
+    resetActor: (id) => resetProductActor(wiring, id),
+    disposeResources: () => disposeProductResources(wiring),
   };
   surface.runtime = runtime;
-  return { entries };
+  return { entries: wiring.entries };
+}
+
+async function launchProductActor(
+  wiring: ProductWiring,
+  id: string,
+  initialPath: string | undefined
+) {
+  const { surface, options, entries, browserDevices } = wiring;
+  const extra = productExtra(surface);
+  let browserStorage = browserDevices.get(id);
+  if (extra.ui.kind === 'bun-webview' && browserStorage === undefined) {
+    browserStorage = await createActorBrowserStorage(id);
+    browserDevices.set(id, browserStorage);
+  }
+  if (extra.http.kind === 'stack') {
+    await ensureStackIdpAccounts({
+      idpOrigins: extra.http.idpOrigins,
+      actorId: id,
+      email: actorEmail(surface, id),
+    });
+  }
+  const entry = await launchActor({
+    ui: extra.ui,
+    harness: surface.harness,
+    id,
+    initialPath,
+    ...(browserStorage === undefined ? {} : { browserStorage }),
+    ...(options?.snapshot !== undefined ? { snapshot: options.snapshot } : {}),
+  });
+  entries.set(id, entry);
+  return entry.handle;
+}
+
+async function restartProductActor(
+  wiring: ProductWiring,
+  id: string
+): Promise<void> {
+  const { surface, entries, browserDevices, damagedBrowserDevices } = wiring;
+  const existing = entries.get(id);
+  const storage = browserDevices.get(id);
+  if (existing !== undefined) {
+    if (storage !== undefined)
+      storage.reopenPath = await existing.handle.currentPath();
+    await closeActorEntry(existing);
+    entries.delete(id);
+  }
+  surface.actors.delete(id);
+  await surface.harness.dropClient(id);
+  if (storage !== undefined && damagedBrowserDevices.delete(id)) {
+    await damageActorBrowserStorage(storage);
+  }
+}
+
+async function resetProductActor(
+  wiring: ProductWiring,
+  id: string
+): Promise<void> {
+  const { surface, entries, browserDevices } = wiring;
+  const existing = entries.get(id);
+  if (existing !== undefined) {
+    await closeActorEntry(existing);
+    entries.delete(id);
+  }
+  surface.actors.delete(id);
+  await surface.harness.dropClient(id);
+  surface.harness.bumpClientEpoch();
+  await browserDevices.get(id)?.cleanup();
+  browserDevices.delete(id);
+}
+
+async function disposeProductResources(wiring: ProductWiring): Promise<void> {
+  const { surface, options, entries, browserDevices } = wiring;
+  const extra = productExtra(surface);
+  for (const entry of entries.values()) {
+    await closeActorEntry(entry);
+  }
+  entries.clear();
+  for (const storage of browserDevices.values()) await storage.cleanup();
+  browserDevices.clear();
+  if (extra.ui.kind === 'solid-dom') {
+    extra.ui.session?.dispose();
+  }
+  await surface.harness.dispose();
+  if (options?.onDispose !== undefined) {
+    await options.onDispose();
+  }
 }

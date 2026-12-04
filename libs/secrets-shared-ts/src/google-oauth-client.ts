@@ -16,9 +16,13 @@ export type GoogleClientVerdict =
   | { readonly recognised: true }
   | { readonly recognised: false; readonly reason: string };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function field(body: unknown, key: string): string {
-  if (body === null || typeof body !== 'object') return '';
-  const value = (body as Record<string, unknown>)[key];
+  if (!isRecord(body)) return '';
+  const value = body[key];
   return typeof value === 'string' ? value : '';
 }
 

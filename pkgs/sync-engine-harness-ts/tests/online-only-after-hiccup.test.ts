@@ -20,12 +20,7 @@ async function settle(): Promise<void> {
 
 type Failure = () => Error;
 
-async function openLiveDevice() {
-  const db = SqlClientImplBunSqlite.openMemory();
-  const time = createHarnessClock();
-  const control = createControllableLifecycle({ online: true });
-  const queryFailures: Failure[] = [];
-  const uploadFailures: Failure[] = [];
+function deviceSetup(time: ReturnType<typeof createHarnessClock>) {
   const { createId } = createHarnessIds('online-only-after-hiccup');
   const env = {
     actorId: 'alice',
@@ -35,11 +30,25 @@ async function openLiveDevice() {
     now: () => new Date(time.clock.now()),
     createId,
   };
-  const engine = await createLocalSyncEngine({
+  return { env, createId };
+}
+
+type DeviceSetup = ReturnType<typeof deviceSetup>;
+
+async function createDeviceEngine(args: {
+  readonly db: SqlClientImplBunSqlite;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly control: ReturnType<typeof createControllableLifecycle>;
+  readonly queryFailures: Failure[];
+  readonly uploadFailures: Failure[];
+  readonly setup: DeviceSetup;
+}) {
+  const { db, time, control, queryFailures, uploadFailures, setup } = args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: exampleMutationRegistry,
-    getMutationEnv: () => env,
+    getMutationEnv: () => setup.env,
     getClientId: () => 'device',
     sessionQueries: [{ name: 'notes', params: {} }],
     postQueries: async (batch) => {
@@ -55,9 +64,27 @@ async function openLiveDevice() {
     deleteDatabase: async () => undefined,
     now: time.clock.now,
     timers: time.timers,
-    createId,
+    createId: setup.createId,
     lifecycle: control.lifecycle,
     reconcileIntervalMs: 0,
+  });
+}
+
+async function openLiveDevice() {
+  const db = SqlClientImplBunSqlite.openMemory();
+  const time = createHarnessClock();
+  const control = createControllableLifecycle({ online: true });
+  const queryFailures: Failure[] = [];
+  const uploadFailures: Failure[] = [];
+  const setup = deviceSetup(time);
+  const { env, createId } = setup;
+  const engine = await createDeviceEngine({
+    db,
+    time,
+    control,
+    queryFailures,
+    uploadFailures,
+    setup,
   });
   const client = createMutationClient({
     db: engine.db,

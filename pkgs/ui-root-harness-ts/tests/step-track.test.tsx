@@ -43,7 +43,9 @@ describe('StepTrack', () => {
       '3PublishLocked',
     ]);
   });
+});
 
+describe('StepTrack', () => {
   test('a step keeps its action element as its state changes', () => {
     const action = <button type="button">Validate</button>;
     const [state, setState] = createSignal<StepTrackStep['state']>('current');

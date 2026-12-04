@@ -76,7 +76,9 @@ describe('plan resolver properties', () => {
       PARAMS
     );
   });
+});
 
+describe('plan resolver properties', () => {
   test('a status outside our vocabulary reads as no membership', () => {
     const known = new Set([
       'incomplete',
@@ -119,7 +121,9 @@ describe('plan resolver properties', () => {
       PARAMS
     );
   });
+});
 
+describe('plan resolver properties', () => {
   test('delinquent and ended grant exactly through end + grace, inclusive', () => {
     assertProperty(
       'delinquent and ended grant exactly through end + grace, inclusive',
@@ -151,7 +155,9 @@ describe('plan resolver properties', () => {
       PARAMS
     );
   });
+});
 
+describe('plan resolver properties', () => {
   test('a member unconfirmed for longer than grace is free, whatever the row says', () => {
     assertProperty(
       'a member unconfirmed for longer than grace is free, whatever the row says',
@@ -182,7 +188,9 @@ describe('plan resolver properties', () => {
       PARAMS
     );
   });
+});
 
+describe('plan resolver properties', () => {
   test('the cancel flag never changes the role', () => {
     assertProperty(
       'the cancel flag never changes the role',

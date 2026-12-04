@@ -8,7 +8,11 @@ export async function runVerifyPhaseGroup<P, T>(
   let next = 0;
   let failure: T | undefined;
   const worker = async () => {
-    while (failure === undefined) {
+    for (
+      let claims = 0;
+      claims < phases.length && failure === undefined;
+      claims++
+    ) {
       const phase = phases[next++];
       if (phase === undefined) return;
       const result = await runPhase(phase);

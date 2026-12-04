@@ -9,6 +9,7 @@ import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
+import { interceptClient } from './intercept-client';
 
 const ns = createMessageNamespace('outbox', 'statements');
 
@@ -17,21 +18,10 @@ function countingClient(db: SqlClient): {
   readonly statements: () => number;
 } {
   let statements = 0;
-  const wrap = (inner: SqlClient): SqlClient => ({
-    connect: () => inner.connect(),
-    disconnect: () => inner.disconnect(),
-    prepare: (query) => inner.prepare(query),
-    query: (query) => {
-      statements += 1;
-      return inner.query(query);
-    },
-    run: (query) => {
-      statements += 1;
-      return inner.run(query);
-    },
-    transaction: (fn) => inner.transaction((tx) => fn(wrap(tx))),
+  const client = interceptClient(db, () => () => {
+    statements += 1;
   });
-  return { client: wrap(db), statements: () => statements };
+  return { client, statements: () => statements };
 }
 
 async function drainStatements(

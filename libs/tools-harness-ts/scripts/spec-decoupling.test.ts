@@ -52,7 +52,9 @@ describe('decouplingProblems (D1)', () => {
     expect(errors).toContain('payments.feature:3: D1 tag @oauth-relay');
     expect(errors).not.toContain('@domain:billing');
   });
+});
 
+describe('decouplingProblems (D1): tags', () => {
   test('@synthetic is an exact tag', () => {
     expect(
       problems(
@@ -84,7 +86,9 @@ describe('decouplingProblems (D1)', () => {
       'note-replication.qnt:2: D1 names a repo directory'
     );
   });
+});
 
+describe('decouplingProblems (D1): paths', () => {
   test('workspace packages, doc paths and source file names are reported', () => {
     const errors = problems(
       'specs/room/ubiquitous-language.yml',
@@ -104,7 +108,9 @@ describe('decouplingProblems (D1)', () => {
     );
     expect(errors).toContain(':4: D1 names a source file "room.steps.ts"');
   });
+});
 
+describe('decouplingProblems (D1): kinds and product map', () => {
   test('every spec kind and the manifest are held to D1; the rulebook is not', () => {
     for (const path of [
       'specs/billing/access.dmn',

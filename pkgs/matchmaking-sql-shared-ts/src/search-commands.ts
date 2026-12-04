@@ -23,7 +23,14 @@ import {
   primaryBucket,
   primaryRating,
 } from './matching';
-import { lockOwner, readReceipt, writeReceipt } from './owner-repository';
+import {
+  isJoinResult,
+  isLeaveResult,
+  isUpdateFormulasResult,
+  lockOwner,
+  readReceipt,
+  writeReceipt,
+} from './owner-repository';
 import { lockPartition } from './partition-lock';
 import { insertSearch } from './search-insert';
 
@@ -54,7 +61,7 @@ export class SearchCommands {
       nowMs,
     });
     const owner = await lockOwner(this.tx, input.ownerId, iso);
-    const receipt = await readReceipt<JoinResult>(this.tx, input, 'begin');
+    const receipt = await readReceipt(this.tx, input, 'begin', isJoinResult);
     if (receipt !== undefined) return receipt;
     await this.ports.authorizeBegin?.();
     let result: JoinResult;
@@ -110,7 +117,7 @@ export class SearchCommands {
     const nowMs = this.ports.now();
     const iso = new Date(nowMs).toISOString();
     await lockOwner(this.tx, input.ownerId, iso);
-    const receipt = await readReceipt<LeaveResult>(this.tx, input, 'stop');
+    const receipt = await readReceipt(this.tx, input, 'stop', isLeaveResult);
     if (receipt !== undefined) return receipt;
     const rows = await this.tx.query(sql<{
       id: string;
@@ -130,10 +137,11 @@ export class SearchCommands {
     assertWireFormulasInput(change.formulas, 'matchmaking.change');
     const iso = new Date(this.ports.now()).toISOString();
     await lockOwner(this.tx, input.ownerId, iso);
-    const receipt = await readReceipt<UpdateFormulasResult>(
+    const receipt = await readReceipt(
       this.tx,
       input,
-      'change'
+      'change',
+      isUpdateFormulasResult
     );
     if (receipt !== undefined) return receipt;
     const rows = await this.tx.query(sql<{

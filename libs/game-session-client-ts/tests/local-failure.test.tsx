@@ -23,9 +23,11 @@ test.each(['available', 'unavailable'] as const)(
           throw new Error('diagnostic sink unavailable');
       },
     };
-    let controller: ReturnType<typeof useRoomSimulation> | null = null;
+    const probe: { controller: ReturnType<typeof useRoomSimulation> | null } = {
+      controller: null,
+    };
     function Probe() {
-      controller = useRoomSimulation(
+      probe.controller = useRoomSimulation(
         () => rig.game,
         () => 'alice',
         () => true
@@ -39,11 +41,9 @@ test.each(['available', 'unavailable'] as const)(
     ));
     try {
       for (let turn = 0; turn < 100; turn++) await Promise.resolve();
-      if (controller === null)
+      if (probe.controller === null)
         throw new Error('The simulation hook did not mount');
-      expect((controller as ReturnType<typeof useRoomSimulation>).error()).toBe(
-        true
-      );
+      expect(probe.controller.error()).toBe(true);
       expect(errors).toContain(rig.failure);
       expect(
         GameSessionsAttr.from(rig.room.getSnapshot()).current?.status

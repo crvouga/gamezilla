@@ -7,24 +7,27 @@ import {
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import fc from 'fast-check';
 
+function storedRowText(row: Record<string, unknown>): string {
+  const stored: Record<string, string | null> = Object.create(null);
+  for (const key of Object.keys(row).sort()) {
+    const value = row[key];
+    if (value === undefined) continue;
+    const wire = sqliteWireValue(value);
+    stored[key] = wire === null ? null : String(wire);
+  }
+  return JSON.stringify(stored);
+}
+
 function originalHash(tables: Record<string, Record<string, unknown>[]>) {
   const parts = ['hqtv2'];
   for (const table of Object.keys(tables).sort()) {
-    const rows = [...tables[table]!].sort((a, b) => {
+    const rows = [...(tables[table] ?? [])].sort((a, b) => {
       const left = String(a['id'] ?? '');
       const right = String(b['id'] ?? '');
       return left < right ? -1 : left > right ? 1 : 0;
     });
     parts.push(table, String(rows.length));
-    for (const row of rows) {
-      const stored = Object.create(null) as Record<string, string | null>;
-      for (const key of Object.keys(row).sort()) {
-        if (row[key] === undefined) continue;
-        const value = sqliteWireValue(row[key]);
-        stored[key] = value === null ? null : String(value);
-      }
-      parts.push(JSON.stringify(stored));
-    }
+    for (const row of rows) parts.push(storedRowText(row));
   }
   return sha256Hex(parts.join('\0'));
 }

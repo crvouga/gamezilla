@@ -38,24 +38,27 @@ export const HARNESS_NODE_LABELS: Readonly<Record<HarnessNodeKind, string>> = {
   db: 'db',
 };
 
-const NODE_KIND_SET: ReadonlySet<string> = new Set(HARNESS_NODE_KINDS);
-const CHROME_KIND_SET: ReadonlySet<string> = new Set(HARNESS_CHROME_KINDS);
+function isHarnessNodeKind(value: string): value is HarnessNodeKind {
+  return HARNESS_NODE_KINDS.some((kind) => kind === value);
+}
+
+function isHarnessChromeKind(value: string): value is HarnessChromeKind {
+  return HARNESS_CHROME_KINDS.some((kind) => kind === value);
+}
 
 export function coerceHarnessNodeKind(
   raw: string | null | undefined
 ): HarnessNodeKind | null {
   if (raw === null || raw === undefined) return null;
   const aliased = HARNESS_NODE_KIND_ALIASES[raw] ?? raw;
-  return NODE_KIND_SET.has(aliased) ? (aliased as HarnessNodeKind) : null;
+  return isHarnessNodeKind(aliased) ? aliased : null;
 }
 
 export function coerceHarnessChromeKind(
   raw: string | null | undefined
 ): HarnessChromeKind {
   const kind = coerceHarnessNodeKind(raw);
-  if (kind !== null && CHROME_KIND_SET.has(kind)) {
-    return kind as HarnessChromeKind;
-  }
+  if (kind !== null && isHarnessChromeKind(kind)) return kind;
   return 'client';
 }
 

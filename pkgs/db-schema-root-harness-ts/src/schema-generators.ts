@@ -1,8 +1,8 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { fingerprintForIndexDef } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import type {
-  ColumnType,
   IntrospectedCatalog,
   IntrospectedColumn,
   IntrospectedIndex,
@@ -134,16 +134,14 @@ export function declaredOf(
         columns: Object.fromEntries(
           table.columns.map((c) => [
             c.name,
-            c.backfilled
-              ? { type: c.type as ColumnType, backfill: { sql: '0' } }
-              : c.type,
+            c.backfilled ? { type: c.type, backfill: { sql: '0' } } : c.type,
           ])
         ),
         indexes: table.indexes.map(
-          (i) => (table.columns[i] as { name: string }).name
+          (i) => present(table.columns[i], 'indexed column').name
         ),
         uniqueIndexes: table.uniques.map(
-          (i) => (table.columns[i] as { name: string }).name
+          (i) => present(table.columns[i], 'unique column').name
         ),
         retiredColumns: table.retired.map((r) => ({
           name: r.name,
@@ -169,6 +167,25 @@ const SQLITE: Readonly<Record<string, string>> = {
 function physical(engine: Engine, type: string, narrow: boolean): string {
   if (engine === 'sqlite') return SQLITE[type] ?? 'TEXT';
   return narrow && type === 'integer' ? 'int4' : (PG[type] ?? 'text');
+}
+
+function actualKind(type: ColumnKind, deviation: Deviation): ColumnKind {
+  if (deviation !== 'wrong-type') return type;
+  return type === 'text' ? 'integer' : 'text';
+}
+
+function isNarrow(
+  engine: Engine,
+  deviation: Deviation,
+  actual: ColumnKind
+): boolean {
+  return (
+    engine === 'postgres' && deviation === 'narrow' && actual === 'integer'
+  );
+}
+
+function isNullable(engine: Engine, deviation: Deviation): boolean {
+  return !(engine === 'postgres' && deviation === 'not-null');
 }
 
 function managedColumns(
@@ -206,20 +223,12 @@ function tableColumns(
     const deviation =
       catalog.deviations[slot % catalog.deviations.length] ?? 'present';
     if (deviation === 'absent' && !(retired && !catalog.missingRetired)) return;
-    const wrong = deviation === 'wrong-type';
-    const actual: ColumnKind = wrong
-      ? type === 'text'
-        ? 'integer'
-        : 'text'
-      : type;
-    const narrow =
-      engine === 'postgres' && deviation === 'narrow' && actual === 'integer';
+    const actual = actualKind(type, deviation);
     cols.push({
       name,
       type: actual,
-      physical: physical(engine, actual, narrow),
-      nullable:
-        engine === 'postgres' && deviation === 'not-null' ? false : true,
+      physical: physical(engine, actual, isNarrow(engine, deviation, actual)),
+      nullable: isNullable(engine, deviation),
       isPrimaryKey: false,
       columnDefault: null,
     });
@@ -254,7 +263,7 @@ export function catalogOf(
       columns: tableColumns(engine, spec, entry),
     });
     for (const u of spec.uniques) {
-      const col = (spec.columns[u] as { name: string }).name;
+      const col = present(spec.columns[u], 'unique column').name;
       indexes.push({
         name: fingerprintForIndexDef([spec.name, col], true),
         table: spec.name,
@@ -262,7 +271,7 @@ export function catalogOf(
       });
     }
     spec.indexes.forEach((i, position) => {
-      const col = (spec.columns[i] as { name: string }).name;
+      const col = present(spec.columns[i], 'indexed column').name;
       indexes.push({
         name: fingerprintForIndexDef([spec.name, col], false),
         table: spec.name,

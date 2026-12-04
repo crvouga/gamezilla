@@ -1,4 +1,5 @@
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
+import { z } from 'zod';
 import type { EnvFile } from './env-file';
 import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
@@ -18,8 +19,23 @@ export const HYPERDRIVE_BINDING = 'HYPERDRIVE';
 
 type Migration = {
   readonly tag: string;
-  readonly deleted_classes?: readonly string[];
+  readonly deleted_classes?: readonly string[] | undefined;
 };
+
+const Migrations = z.array(
+  z.looseObject({
+    tag: z.string(),
+    deleted_classes: z.array(z.string()).optional(),
+  })
+);
+
+function migrationsOf(base: WranglerConfig): readonly Migration[] {
+  return Migrations.parse(base['migrations'] ?? []);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 export function workerName(env: EnvFile): string {
   return env.worker.name;
@@ -30,19 +46,17 @@ function reroot(path: string): string {
 }
 
 function rerootedAssets(assets: unknown): unknown {
-  if (typeof assets !== 'object' || assets === null) return assets;
-  const record = assets as Record<string, unknown>;
-  const directory = record['directory'];
+  if (!isRecord(assets)) return assets;
+  const directory = assets['directory'];
   return typeof directory === 'string'
-    ? { ...record, directory: reroot(directory) }
-    : record;
+    ? { ...assets, directory: reroot(directory) }
+    : assets;
 }
 
 export function deletedDurableObjectClasses(
   base: WranglerConfig
 ): readonly string[] {
-  const migrations = (base['migrations'] ?? []) as readonly Migration[];
-  return migrations
+  return migrationsOf(base)
     .flatMap((m) => m.deleted_classes ?? [])
     .filter((name) => !DISPOSABLE_DURABLE_OBJECT_CLASSES.has(name));
 }
@@ -96,7 +110,7 @@ export function renderWranglerConfig(
     ...base,
     name: workerName(env),
     vars: {
-      ...((base['vars'] as Record<string, string> | undefined) ?? {}),
+      ...(isRecord(base['vars']) ? base['vars'] : {}),
       DEPLOYMENT_ENVIRONMENT: env.env,
       DEPLOYMENT_PROTECTION: env.protection,
       ...apiWorkerVars(env),
@@ -111,7 +125,7 @@ export function renderWranglerConfig(
   if (typeof base['main'] === 'string') rendered['main'] = reroot(base['main']);
   if ('assets' in base) rendered['assets'] = rerootedAssets(base['assets']);
   if (resources.roomMigrations !== undefined) {
-    const migrations = (base['migrations'] ?? []) as readonly Migration[];
+    const migrations = migrationsOf(base);
     for (const replacement of resources.roomMigrations) {
       if (!migrations.some((migration) => migration.tag === replacement.tag)) {
         throw new Error(

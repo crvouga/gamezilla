@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ItfTrace } from '@pkgs/quint-shared-ts/itf';
 import type {
   ModelParameters,
@@ -37,7 +38,9 @@ export function runsOfTrace(
   runs: readonly TraceRun[],
   cover: ReadonlySet<number>
 ): readonly TraceRun[] {
-  return runs.length <= 1 || cover.has(i) ? runs : [runs[i % runs.length]!];
+  return runs.length <= 1 || cover.has(i)
+    ? runs
+    : [present(runs[i % runs.length], 'runs[i % runs.length]')];
 }
 
 export type TraceSlice = { readonly index: number; readonly count: number };
@@ -80,9 +83,18 @@ export function sliceReplays(
 ): number {
   if ('instances' in plan)
     return plan.instances.reduce(
-      (count, instance) => count + sliceReplays(instance.plan, profile, slice),
+      (count, instance) =>
+        count + sliceDrawReplays(instance.plan, profile, slice),
       0
     );
+  return sliceDrawReplays(plan, profile, slice);
+}
+
+function sliceDrawReplays(
+  plan: ReplayDrawPlan,
+  profile: ReplayProfile,
+  slice: TraceSlice
+): number {
   const runs: readonly TraceRun[] =
     plan.variants <= 1
       ? ONCE

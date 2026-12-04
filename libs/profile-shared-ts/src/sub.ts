@@ -10,7 +10,7 @@ export const PROFILE_SUB = defineSub({
   accountPrivacy: PROFILE_PRIVACY,
   tables: PROFILE_TABLES,
   topicMap: PROFILE_TOPIC_MAP,
-  sessionQueries: ['ownProfile'],
+  sessionQueries: ['ownProfile', 'ownProfileDetails', 'ownPrivacySettings'],
   queries: PROFILE_QUERIES,
   mutations: async () => PROFILE_MUTATIONS,
 });

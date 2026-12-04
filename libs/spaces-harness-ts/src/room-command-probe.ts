@@ -4,28 +4,19 @@ import type { Message } from '@pkgs/message-shared-ts/message';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { RoomError } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import {
+  parseServerToClientWire,
+  ROOM_WIRE_KIND,
+  type ServerToClientWire,
+  WIRE_VERSION,
+} from '@pkgs/room-root-shared-ts/wire';
 
 export type RoomAnswer =
   | { readonly kind: 'committed' }
-  | { readonly kind: 'rejected'; readonly error: RoomError };
-
-type Frame = {
-  readonly kind?: unknown;
-  readonly commandId?: unknown;
-  readonly error?: RoomError;
-};
-
-function answerIn(frames: readonly Frame[], id: string): RoomAnswer | null {
-  for (const frame of frames) {
-    if (frame.commandId !== id) continue;
-    if (frame.kind === ROOM_WIRE_KIND.committed) return { kind: 'committed' };
-    if (frame.kind === ROOM_WIRE_KIND.rejected && frame.error !== undefined) {
-      return { kind: 'rejected', error: frame.error };
-    }
-  }
-  return null;
-}
+  | {
+      readonly kind: 'rejected';
+      readonly error: RoomError;
+    };
 
 export type RoomCommandProbe = {
   readonly send: (command: {
@@ -36,59 +27,134 @@ export type RoomCommandProbe = {
   readonly close: () => void;
 };
 
-export async function openRoomCommandProbe(
+const ANSWER_TURN_LIMIT = 1_000;
+const NOT_IN_SPACE = 'not in the space';
+
+type ProbeIdentity = {
+  readonly spaceId: string;
+  readonly identity: string;
+  readonly installId: string;
+  readonly clock: Clock;
+  readonly timers: Timers;
+};
+
+function frameOf(raw: unknown): ServerToClientWire | null {
+  const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  return parseServerToClientWire(value);
+}
+
+function collectFrames(transport: ClientTransport): {
+  readonly frames: ServerToClientWire[];
+  readonly unsubscribe: () => void;
+} {
+  const frames: ServerToClientWire[] = [];
+  const unsubscribe = transport.subscribe((raw) => {
+    const frame = frameOf(raw);
+    if (frame !== null) frames.push(frame);
+  });
+  return { frames, unsubscribe };
+}
+
+function createProbeTransport(
   node: HarnessRoomNode,
-  args: {
-    readonly spaceId: string;
-    readonly identity: string;
-    readonly installId: string;
-    readonly clientId: string;
-    readonly clock: Clock;
-    readonly timers: Timers;
-  }
-): Promise<RoomCommandProbe | null> {
-  const frames: Frame[] = [];
-  const transport = node.createTransport({
-    topic: `space:${args.spaceId}`,
+  identity: ProbeIdentity,
+  clientId: string
+): ClientTransport {
+  return node.createTransport({
+    topic: `space:${identity.spaceId}`,
     module: 'space',
     apiUrl: '',
-    identity: args.identity,
-    installId: args.installId,
-    clientId: `${args.clientId}-probe`,
+    identity: identity.identity,
+    installId: identity.installId,
+    clientId,
     getSessionToken: () => null,
-    clock: args.clock,
-    timers: args.timers,
+    clock: identity.clock,
+    timers: identity.timers,
     random: () => 0.5,
   });
-  transport.subscribe((raw) => {
-    frames.push((typeof raw === 'string' ? JSON.parse(raw) : raw) as Frame);
+}
+
+function sendCommand(
+  transport: ClientTransport,
+  command: {
+    readonly commandId: string;
+    readonly nowMs: number;
+    readonly payload: Message;
+  }
+): void {
+  transport.sendJson({
+    v: WIRE_VERSION,
+    kind: ROOM_WIRE_KIND.command,
+    id: command.commandId,
+    ts: command.nowMs,
+    payload: command.payload,
   });
+}
+
+function answerIn(
+  frames: readonly ServerToClientWire[],
+  id: string
+): RoomAnswer | null {
+  for (const frame of frames) {
+    if (!('commandId' in frame) || frame.commandId !== id) continue;
+    if (frame.kind === ROOM_WIRE_KIND.committed) return { kind: 'committed' };
+    if (frame.kind === ROOM_WIRE_KIND.rejected) {
+      return { kind: 'rejected', error: frame.error };
+    }
+  }
+  return null;
+}
+
+async function awaitAnswer(
+  frames: readonly ServerToClientWire[],
+  commandId: string
+): Promise<RoomAnswer> {
+  for (let turn = 0; turn < ANSWER_TURN_LIMIT; turn += 1) {
+    const answer = answerIn(frames, commandId);
+    if (answer !== null) return answer;
+    await Promise.resolve();
+  }
+  throw new Error('the space room never answered the command');
+}
+
+function isNotInSpace(cause: unknown): boolean {
+  return cause instanceof Error && cause.message === NOT_IN_SPACE;
+}
+
+async function connectOrRejection(
+  transport: ClientTransport
+): Promise<RoomAnswer | null> {
+  try {
+    if (!transport.isConnected) await transport.connect();
+    return null;
+  } catch (cause) {
+    if (!isNotInSpace(cause)) throw cause;
+    return {
+      kind: 'rejected',
+      error: { type: ROOM_ERROR_TYPE.unauthorized, reason: NOT_IN_SPACE },
+    };
+  }
+}
+
+export async function openRoomCommandProbe(
+  node: HarnessRoomNode,
+  args: ProbeIdentity & { readonly clientId: string }
+): Promise<RoomCommandProbe | null> {
+  const transport = createProbeTransport(node, args, `${args.clientId}-probe`);
+  const { frames } = collectFrames(transport);
   try {
     await transport.connect();
   } catch (cause) {
     transport.destroy();
-    if (!(cause instanceof Error) || cause.message !== 'not in the space')
-      throw cause;
+    if (!isNotInSpace(cause)) throw cause;
     return null;
   }
   return {
     send: async (command) => {
-      transport.sendJson({
-        v: WIRE_VERSION,
-        kind: ROOM_WIRE_KIND.command,
-        id: command.commandId,
-        ts: command.nowMs,
-        payload: command.payload,
-      });
-      for (let turn = 0; turn < 1_000; turn += 1) {
-        const answer = answerIn(frames, command.commandId);
-        if (answer !== null) {
-          frames.length = 0;
-          return answer;
-        }
-        await Promise.resolve();
-      }
-      throw new Error('the space room never answered the command');
+      sendCommand(transport, command);
+      const answer = await awaitAnswer(frames, command.commandId);
+      frames.length = 0;
+      return answer;
     },
     close: () => transport.destroy(),
   };
@@ -96,63 +162,28 @@ export async function openRoomCommandProbe(
 
 export async function answerOfRoomCommand(
   node: HarnessRoomNode,
-  args: {
-    readonly spaceId: string;
-    readonly identity: string;
-    readonly installId: string;
+  args: ProbeIdentity & {
     readonly payload: Message;
     readonly commandId: string;
     readonly nowMs: number;
-    readonly clock: Clock;
-    readonly timers: Timers;
     readonly transport?: ClientTransport;
     readonly beforeSend?: () => Promise<void>;
   }
 ): Promise<RoomAnswer> {
-  const commandId = args.commandId;
-  const frames: Frame[] = [];
+  const { commandId } = args;
   const transport =
-    args.transport ??
-    node.createTransport({
-      topic: `space:${args.spaceId}`,
-      module: 'space',
-      apiUrl: '',
-      identity: args.identity,
-      installId: args.installId,
-      clientId: `${commandId}-probe`,
-      getSessionToken: () => null,
-      clock: args.clock,
-      timers: args.timers,
-      random: () => 0.5,
-    });
-  const unsubscribe = transport.subscribe((raw) => {
-    frames.push((typeof raw === 'string' ? JSON.parse(raw) : raw) as Frame);
-  });
+    args.transport ?? createProbeTransport(node, args, `${commandId}-probe`);
+  const { frames, unsubscribe } = collectFrames(transport);
   try {
-    try {
-      if (!transport.isConnected) await transport.connect();
-    } catch (cause) {
-      if (!(cause instanceof Error) || cause.message !== 'not in the space')
-        throw cause;
-      return {
-        kind: 'rejected',
-        error: { type: ROOM_ERROR_TYPE.unauthorized, reason: cause.message },
-      };
-    }
+    const rejection = await connectOrRejection(transport);
+    if (rejection !== null) return rejection;
     await args.beforeSend?.();
-    transport.sendJson({
-      v: WIRE_VERSION,
-      kind: ROOM_WIRE_KIND.command,
-      id: commandId,
-      ts: args.nowMs,
+    sendCommand(transport, {
+      commandId,
+      nowMs: args.nowMs,
       payload: args.payload,
     });
-    for (let turn = 0; turn < 1_000; turn += 1) {
-      const answer = answerIn(frames, commandId);
-      if (answer !== null) return answer;
-      await Promise.resolve();
-    }
-    throw new Error('the space room never answered the command');
+    return await awaitAnswer(frames, commandId);
   } finally {
     unsubscribe();
     if (args.transport === undefined) transport.destroy();

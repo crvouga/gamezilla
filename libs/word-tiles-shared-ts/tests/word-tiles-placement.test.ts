@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { parseCell } from '../src/word-tiles-board';
 import {
   evaluatePlacement,
@@ -9,9 +10,12 @@ import { boardWith } from './word-tiles-fixtures';
 
 function placed(text: string) {
   return text.split(' ').map((entry) => {
-    const letter = entry.at(-1)!;
+    const letter = present(entry.at(-1), 'entry.at(-1)');
     return {
-      cell: parseCell(entry.slice(0, -1))!,
+      cell: present(
+        parseCell(entry.slice(0, -1)),
+        'parseCell(entry.slice(0, -1))'
+      ),
       letter: letter.toUpperCase(),
       blank: letter !== letter.toUpperCase(),
     };
@@ -125,7 +129,7 @@ describe('the committed board', () => {
       ['g8', 'across', 'CAT'],
       ['j7', 'down', 'AS'],
     ]);
-    const k = parseCell('j9')!;
+    const k = present(parseCell('j9'), "parseCell('j9')");
     const board = `${expected.slice(0, k)}k${expected.slice(k + 1)}`;
     expect(inOrder.ok && inOrder.board).toBe(board);
     expect(reversed.ok && reversed.board).toBe(board);

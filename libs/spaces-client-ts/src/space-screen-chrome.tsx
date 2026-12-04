@@ -181,13 +181,7 @@ export type SpaceScreenChromeProviderProps = {
   readonly children: JSX.Element;
 };
 
-/**
- * Provides {@link useSpaceScreenChrome} to every screen in an active space,
- * and owns everything it opens (`./space-screen-overlays`).
- */
-export function SpaceScreenChromeProvider(
-  props: SpaceScreenChromeProviderProps
-): JSX.Element {
+function useSpaceChromeSources() {
   const sessionUi = useSpaceSessionUi();
   const spaceId = (): string => sessionUi.spaceId;
   const title = useSpaceDisplayTitle(spaceId);
@@ -201,7 +195,45 @@ export function SpaceScreenChromeProvider(
   const place = useSpacesNavPlace();
   const overlays = useSpaceOverlays();
   const canLeave = useSpaceCan(spaceId, PERMISSION.spacesLeave);
-  const value: SpaceScreenChromeValue = {
+  return {
+    sessionUi,
+    spaceId,
+    title,
+    canEnd,
+    canManage,
+    hostPerson,
+    people,
+    back,
+    screenTitle,
+    place,
+    overlays,
+    canLeave,
+  };
+}
+
+type SpaceChromeSources = ReturnType<typeof useSpaceChromeSources>;
+
+function chromeTestIds(backTestId: string) {
+  return {
+    back: backTestId,
+    title: Handles.spaceTitle,
+    people: Handles.spaceMembersButton,
+    settings: Handles.spaceSettings,
+    minimize: Handles.spaceClose,
+    name: Handles.spaceName,
+    leave: Handles.spaceLeave,
+    end: Handles.spaceEnd,
+  };
+}
+
+function spaceChromeValue(
+  sources: SpaceChromeSources,
+  props: SpaceScreenChromeProviderProps
+): SpaceScreenChromeValue {
+  const { sessionUi, spaceId, title, canEnd, canManage, hostPerson, people } =
+    sources;
+  const { back, screenTitle, place, overlays, canLeave } = sources;
+  return {
     get spaceId() {
       return spaceId();
     },
@@ -244,28 +276,30 @@ export function SpaceScreenChromeProvider(
     onPersonAction: usePersonAction(people, overlays),
     personCapabilities: [],
     get testIds() {
-      return {
-        back: back.testId(),
-        title: Handles.spaceTitle,
-        people: Handles.spaceMembersButton,
-        settings: Handles.spaceSettings,
-        minimize: Handles.spaceClose,
-        name: Handles.spaceName,
-        leave: Handles.spaceLeave,
-        end: Handles.spaceEnd,
-      };
+      return chromeTestIds(back.testId());
     },
   };
+}
+
+/**
+ * Provides {@link useSpaceScreenChrome} to every screen in an active space,
+ * and owns everything it opens (`./space-screen-overlays`).
+ */
+export function SpaceScreenChromeProvider(
+  props: SpaceScreenChromeProviderProps
+): JSX.Element {
+  const sources = useSpaceChromeSources();
+  const value = spaceChromeValue(sources, props);
   return (
     <SpaceScreenChromeContext value={value}>
       <SpaceLiveNoticeContext value={true}>
         {props.children}
       </SpaceLiveNoticeContext>
       <SpaceScreenOverlays
-        spaceId={spaceId()}
-        spaceName={title()}
-        canManage={canManage()}
-        overlays={overlays}
+        spaceId={sources.spaceId()}
+        spaceName={sources.title()}
+        canManage={sources.canManage()}
+        overlays={sources.overlays}
       />
     </SpaceScreenChromeContext>
   );

@@ -138,6 +138,66 @@ function useStepperModel(props: NumberStepperProps) {
   return { step, off, bound, reason };
 }
 
+function StepperControls(props: {
+  stepper: NumberStepperProps;
+  model: ReturnType<typeof useStepperModel>;
+  controller: ReturnType<typeof createNumberInputController>;
+  controlId: string;
+  reasonId: string;
+}): JSX.Element {
+  const { t } = useLingui();
+  const describedBy = (at: 'min' | 'max'): string | undefined =>
+    props.model.bound() === at ? props.reasonId : undefined;
+  const testId = (part: 'decrease' | 'increase' | 'value') =>
+    stepperPartTestId(props.stepper.dataSet?.['testid'], part);
+  return (
+    <div class="box flex-row items-center gap-2">
+      <StepperButton
+        controlId={props.controlId}
+        disabled={props.model.off() || props.stepper.value <= props.stepper.min}
+        aria-label={t`Decrease ${props.stepper.label}`}
+        aria-describedby={describedBy('min')}
+        plus={false}
+        testId={testId('decrease')}
+      />
+      <div
+        class="text textStat min-w-12 text-center"
+        role="spinbutton"
+        id={props.controlId}
+        data-testid={testId('value')}
+        tabindex={props.model.off() ? -1 : 0}
+        aria-label={props.stepper.label}
+        aria-valuenow={props.stepper.value}
+        aria-valuemin={props.stepper.min}
+        aria-valuemax={props.stepper.max}
+        aria-describedby={describedByIds(
+          props.model.bound() === null ? undefined : props.reasonId,
+          props.stepper['aria-describedby']
+        )}
+        aria-disabled={props.model.off() ? 'true' : undefined}
+        onKeyDown={(event) =>
+          onSpinKeyDown(
+            event,
+            (delta) => props.controller.setValue(props.stepper.value + delta),
+            (at) => props.controller.setValue(props.stepper[at]),
+            props.model.step()
+          )
+        }
+      >
+        {String(props.stepper.value)}
+      </div>
+      <StepperButton
+        controlId={props.controlId}
+        disabled={props.model.off() || props.stepper.value >= props.stepper.max}
+        aria-label={t`Increase ${props.stepper.label}`}
+        aria-describedby={describedBy('max')}
+        plus
+        testId={testId('increase')}
+      />
+    </div>
+  );
+}
+
 /**
  * `NumberStepper` -- a labeled count with minus / plus controls (a player
  * count, a board size, a rating).
@@ -154,16 +214,11 @@ function useStepperModel(props: NumberStepperProps) {
  * - `disabled` fades the whole stepper and blocks every input.
  */
 export function NumberStepper(props: NumberStepperProps): JSX.Element {
-  const { t } = useLingui();
   const cue = useUiCue();
   const model = useStepperModel(props);
   const controller = createNumberInputController();
   const controlId = `stepper-value-${createUniqueId()}`;
   const reasonId = `stepper-bound-${createUniqueId()}`;
-  const describedBy = (at: 'min' | 'max'): string | undefined =>
-    model.bound() === at ? reasonId : undefined;
-  const testId = (part: 'decrease' | 'increase' | 'value') =>
-    stepperPartTestId(props.dataSet?.['testid'], part);
   return (
     <NumberInput
       value={props.value}
@@ -187,50 +242,13 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
       {...dataAttrs({ component: 'NumberStepper', ...props.dataSet })}
     >
       <span class="text textLabel flex-1">{props.label}</span>
-      <div class="box flex-row items-center gap-2">
-        <StepperButton
-          controlId={controlId}
-          disabled={model.off() || props.value <= props.min}
-          aria-label={t`Decrease ${props.label}`}
-          aria-describedby={describedBy('min')}
-          plus={false}
-          testId={testId('decrease')}
-        />
-        <div
-          class="text textStat min-w-12 text-center"
-          role="spinbutton"
-          id={controlId}
-          data-testid={testId('value')}
-          tabindex={model.off() ? -1 : 0}
-          aria-label={props.label}
-          aria-valuenow={props.value}
-          aria-valuemin={props.min}
-          aria-valuemax={props.max}
-          aria-describedby={describedByIds(
-            model.bound() === null ? undefined : reasonId,
-            props['aria-describedby']
-          )}
-          aria-disabled={model.off() ? 'true' : undefined}
-          onKeyDown={(event) =>
-            onSpinKeyDown(
-              event,
-              (delta) => controller.setValue(props.value + delta),
-              (at) => controller.setValue(props[at]),
-              model.step()
-            )
-          }
-        >
-          {String(props.value)}
-        </div>
-        <StepperButton
-          controlId={controlId}
-          disabled={model.off() || props.value >= props.max}
-          aria-label={t`Increase ${props.label}`}
-          aria-describedby={describedBy('max')}
-          plus
-          testId={testId('increase')}
-        />
-      </div>
+      <StepperControls
+        stepper={props}
+        model={model}
+        controller={controller}
+        controlId={controlId}
+        reasonId={reasonId}
+      />
       <Show when={model.reason()}>
         {(reason) => (
           <span class="sr-only" id={reasonId}>

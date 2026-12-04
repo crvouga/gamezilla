@@ -10,13 +10,11 @@ function isProductionApiHttpHostname(hostname: string): boolean {
 }
 
 function isViteDevelopmentBundle(): boolean {
-  const env = import.meta.env as { DEV?: boolean };
-  return env.DEV === true;
+  return String(import.meta.env['DEV']) === 'true';
 }
 
 export function productionApiUrlTigerExceptionEnabled(): boolean {
-  const env = import.meta.env as { VITE_ALLOW_PRODUCTION_API_URL?: string };
-  return env.VITE_ALLOW_PRODUCTION_API_URL === '1';
+  return import.meta.env['VITE_ALLOW_PRODUCTION_API_URL'] === '1';
 }
 
 export function assertTigerPolicyForResolvedApiOrigin(
@@ -66,8 +64,7 @@ function coerceDevBundleApiOrigin(origin: string): string {
 }
 
 function readViteApiUrlOrigin(): string {
-  const env = import.meta.env as { VITE_API_URL?: string };
-  const raw = env.VITE_API_URL;
+  const raw = import.meta.env['VITE_API_URL'];
   assert.nonEmptyString(
     raw,
     'VITE_API_URL is required; run `bun run dev` (with secret store) or set apps/product-client-ts/.env.local'

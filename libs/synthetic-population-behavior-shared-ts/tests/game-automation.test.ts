@@ -5,6 +5,7 @@ import {
   openMultiplayer,
 } from '@libs/synthetic-population-behavior-shared-ts/game-automation';
 import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameAutomation } from '@pkgs/turn-game-shared-ts/game-automation';
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -161,7 +162,10 @@ test('invalid suggestions and spectators cannot submit through the shared contro
     games: [
       {
         ...COUNTING,
-        turns: { ...COUNTING.turns!, choose: () => 'invented-action' },
+        turns: {
+          ...present(COUNTING.turns, 'COUNTING.turns'),
+          choose: () => 'invented-action',
+        },
       },
     ],
     emit: (event) => events.push(event.name),

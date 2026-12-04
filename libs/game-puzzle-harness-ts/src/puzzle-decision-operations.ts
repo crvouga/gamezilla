@@ -19,7 +19,7 @@ import {
   replayOperation,
   type ServerOperation,
 } from '@libs/permissions-shared-ts/server';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { exampleContentCatalog } from './example-app';
 import {
   DECISION_ATTEMPT,
@@ -34,7 +34,7 @@ const readOwn: ServerOperation = async (c) => {
   const rows = await puzzleContentOwned.run(
     {
       db: {
-        query: (query) => c.db.query(query as Sql<Record<string, unknown>>),
+        query: (query) => c.db.query(sql<Record<string, unknown>>`${query}`),
       },
       env: c.env,
     },

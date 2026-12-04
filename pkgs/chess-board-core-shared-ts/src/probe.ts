@@ -209,20 +209,38 @@ export function buildChessBoardProbe(
   return probeForBoardPosition(args)(args.interaction);
 }
 
+function isProbeScalars(v: object): boolean {
+  const orientation = Reflect.get(v, 'orientation');
+  const turn = Reflect.get(v, 'turn');
+  return (
+    typeof Reflect.get(v, 'size') === 'number' &&
+    (orientation === 'white' || orientation === 'black') &&
+    typeof Reflect.get(v, 'fen') === 'string' &&
+    (turn === 'w' || turn === 'b')
+  );
+}
+
+function isProbeLists(v: object): boolean {
+  return ['pieces', 'legalTargets', 'premoves'].every((key) =>
+    Array.isArray(Reflect.get(v, key))
+  );
+}
+
+function isChessBoardProbeShape(value: unknown): value is ChessBoardProbe {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    isProbeScalars(value) &&
+    isProbeLists(value)
+  );
+}
+
 export function parseChessBoardProbe(text: string | null): ChessBoardProbe {
   if (text === null || text.length === 0) {
     throw new Error('chess board probe: empty text');
   }
-  const parsed = JSON.parse(text) as ChessBoardProbe;
-  if (
-    typeof parsed.size !== 'number' ||
-    (parsed.orientation !== 'white' && parsed.orientation !== 'black') ||
-    typeof parsed.fen !== 'string' ||
-    (parsed.turn !== 'w' && parsed.turn !== 'b') ||
-    !Array.isArray(parsed.pieces) ||
-    !Array.isArray(parsed.legalTargets) ||
-    !Array.isArray(parsed.premoves)
-  ) {
+  const parsed: unknown = JSON.parse(text);
+  if (!isChessBoardProbeShape(parsed)) {
     throw new Error('chess board probe: invalid shape');
   }
   return parsed;

@@ -68,7 +68,9 @@ const LATER_REFUSAL: RoomError = {
   reason: 'later verdict',
 };
 
-function rejected(error: RoomError): CommandDedupOutcome {
+function rejected(
+  error: RoomError
+): Extract<CommandDedupOutcome, { kind: 'rejected' }> {
   return { kind: 'rejected', error };
 }
 
@@ -171,7 +173,7 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
       'An id with a stored refusal cannot commit: the attempt fails and changes nothing, so a refusal cannot be turned into a silent no-op that advances a caller past storage.',
     run: async (make) => {
       const { storage } = make();
-      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL) as never);
+      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL));
       must(
         await refuses(() => storage.commitCommand(TOPIC, 'r', entries(1, 1))),
         'committing a refused id must fail'
@@ -192,19 +194,15 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
       'Storing a refusal never replaces an earlier verdict, committed or refused.',
     run: async (make) => {
       const { storage } = make();
-      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL) as never);
-      await storage.putDedupOutcome(
-        TOPIC,
-        'r',
-        rejected(LATER_REFUSAL) as never
-      );
+      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL));
+      await storage.putDedupOutcome(TOPIC, 'r', rejected(LATER_REFUSAL));
       same(
         await storage.getDedupOutcome(TOPIC, 'r'),
         rejected(REFUSAL),
         'refusal'
       );
       await storage.commitCommand(TOPIC, 'c', entries(1, 1));
-      await storage.putDedupOutcome(TOPIC, 'c', rejected(REFUSAL) as never);
+      await storage.putDedupOutcome(TOPIC, 'c', rejected(REFUSAL));
       same(
         await storage.getDedupOutcome(TOPIC, 'c'),
         { kind: 'committed', entries: entries(1, 1) },
@@ -220,7 +218,7 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
     run: async (make) => {
       const { storage, reopen } = make();
       await storage.commitCommand(TOPIC, 'a', entries(1, 2));
-      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL) as never);
+      await storage.putDedupOutcome(TOPIC, 'r', rejected(REFUSAL));
       const reopened = reopen();
       same(await seqs(reopened), [1, 2], 'log');
       same(await reopened.getLastSeq(TOPIC), 2, 'tip');
@@ -313,11 +311,7 @@ export const STORAGE_CONFORMANCE_CASES: readonly StorageConformanceCase[] = [
     run: async (make) => {
       const { storage } = make();
       await storage.commitCommand(TOPIC, 'a', entries(1, 2));
-      await storage.putDedupOutcome(
-        OTHER_TOPIC,
-        'r',
-        rejected(REFUSAL) as never
-      );
+      await storage.putDedupOutcome(OTHER_TOPIC, 'r', rejected(REFUSAL));
       same(await storage.getLastSeq(OTHER_TOPIC), 0, 'other tip');
       same(await storage.loadEventsAfter(OTHER_TOPIC, 0), [], 'other events');
       same(

@@ -48,16 +48,16 @@ describe('renderJson', () => {
       other: 1,
       mcpServers: { Sentry: { url: 'https://example.test/mcp' } },
     });
-    const next = JSON.parse(renderJson(existing, target)) as {
-      other: number;
-      mcpServers: {
-        Sentry: { url: string };
-        serena: { command: string };
-      };
-    };
-    expect(next.other).toBe(1);
-    expect(next.mcpServers.Sentry).toEqual({ url: 'https://example.test/mcp' });
-    expect(next.mcpServers.serena.command).toBe('mise');
+    const next: unknown = JSON.parse(renderJson(existing, target));
+    expect(next).toEqual(
+      expect.objectContaining({
+        other: 1,
+        mcpServers: expect.objectContaining({
+          Sentry: { url: 'https://example.test/mcp' },
+          serena: expect.objectContaining({ command: 'mise' }),
+        }),
+      })
+    );
   });
 
   test('is a fixed point', () => {
@@ -86,10 +86,16 @@ test('checked-in agent MCP files match the generator', () => {
 });
 
 test('Serena is a pinned mise tool, never a hand-installed one', () => {
-  const { tools } = Bun.TOML.parse(
+  const mise: unknown = Bun.TOML.parse(
     readFileSync(join(ROOT, 'mise.toml'), 'utf8')
-  ) as { tools: Record<string, { version?: string }> };
-  expect(tools['pipx:serena-agent']?.version).toMatch(/^\d+\.\d+\.\d+$/);
+  );
+  expect(mise).toMatchObject({
+    tools: {
+      'pipx:serena-agent': {
+        version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+      },
+    },
+  });
 });
 
 test('all generated clients receive Storybook with their native HTTP transport', () => {
@@ -106,8 +112,7 @@ test('all generated clients receive Storybook with their native HTTP transport',
       storybook: { type: 'remote', url: STORYBOOK_MCP_URL, enabled: true },
     },
   });
-  const codex = Bun.TOML.parse(
-    readFileSync(join(ROOT, '.codex/config.toml'), 'utf8')
-  ) as { mcp_servers: { storybook: { url: string } } };
-  expect(codex.mcp_servers.storybook.url).toBe(STORYBOOK_MCP_URL);
+  expect(
+    Bun.TOML.parse(readFileSync(join(ROOT, '.codex/config.toml'), 'utf8'))
+  ).toMatchObject({ mcp_servers: { storybook: { url: STORYBOOK_MCP_URL } } });
 });

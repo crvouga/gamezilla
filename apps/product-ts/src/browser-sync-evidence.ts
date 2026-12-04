@@ -1,9 +1,11 @@
 import { parseHubFrame } from '@pkgs/pubsub-websocket-shared-ts/wire';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function record(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return isRecord(value) ? value : {};
 }
 
 export function syncRequestEvidence(path: string, body: string | undefined) {
@@ -59,7 +61,9 @@ export function syncResponseEvidence(path: string, body: string) {
         })),
         topics: Object.keys(record(value['topicPushSeqs'])),
       };
-  } catch {}
+  } catch {
+    return undefined;
+  }
   return undefined;
 }
 

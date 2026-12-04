@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -204,7 +205,7 @@ export const OpenRecord: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const rows = await canvas.findAllByTestId('game-history-record');
-    await userEvent.click(rows[1]!);
+    await userEvent.click(present(rows[1], 'rows[1]'));
     await expect(args.onSelect).toHaveBeenCalledWith('game-3');
   },
 };

@@ -116,68 +116,71 @@ async function openDevice(db: SqlClient) {
   return { deps, client };
 }
 
+async function refusedRebaseIsolates(
+  db: SqlClient,
+  deliver: (deps: MergeApplierDeps, rows: Rows) => Promise<unknown>
+): Promise<void> {
+  const { deps, client } = await openDevice(db);
+  await applyFullMerge(deps, {
+    scopeHash: 'alice',
+    checkpoint: '00000000000000000001',
+    hash: 'first',
+    tables: {
+      folders: [folder(null)],
+      notes: [note('earlier', ''), note('list', 'eggs'), note('later', '')],
+    },
+  });
+  expect(
+    await client.mutate(setNote, { id: 'earlier', body: 'jam' })
+  ).toMatchObject({ ok: true });
+  expect(
+    await client.mutate(editFiledNote, { id: 'list', body: 'milk' })
+  ).toMatchObject({ ok: true });
+  expect(
+    await client.mutate(setNote, { id: 'later', body: 'bread' })
+  ).toMatchObject({ ok: true });
+
+  await deliver(deps, {
+    folders: [folder(LATER)],
+    notes: [
+      note('earlier', ''),
+      note('list', 'eggs, butter', LATER),
+      note('later', ''),
+    ],
+  });
+
+  expect(
+    await db.query(
+      sql<{ id: string; body: string }>`
+          SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
+        `
+    )
+  ).toEqual([
+    { id: 'earlier', body: 'jam' },
+    { id: 'later', body: 'bread' },
+    { id: 'list', body: 'eggs, butter' },
+  ]);
+  expect(
+    await db.query(
+      sql<{ name: string }>`
+          SELECT name FROM sync_engine_mutations
+          WHERE deleted_at IS NULL ORDER BY seq
+        `
+    )
+  ).toEqual([
+    { name: 'setNote' },
+    { name: 'editFiledNote' },
+    { name: 'setNote' },
+  ]);
+}
+
 for (const adapter of adapters) {
   for (const [delivery, deliver] of Object.entries(deliveries)) {
     test(`${adapter.name} ${delivery}: a queued write refused on rebase leaves nothing behind while the writes around it stay`, async () => {
       // regression: rebase-refused-write-commits-partial-effect
       const db = adapter.open();
       try {
-        const { deps, client } = await openDevice(db);
-        await applyFullMerge(deps, {
-          scopeHash: 'alice',
-          checkpoint: '00000000000000000001',
-          hash: 'first',
-          tables: {
-            folders: [folder(null)],
-            notes: [
-              note('earlier', ''),
-              note('list', 'eggs'),
-              note('later', ''),
-            ],
-          },
-        });
-        expect(
-          await client.mutate(setNote, { id: 'earlier', body: 'jam' })
-        ).toMatchObject({ ok: true });
-        expect(
-          await client.mutate(editFiledNote, { id: 'list', body: 'milk' })
-        ).toMatchObject({ ok: true });
-        expect(
-          await client.mutate(setNote, { id: 'later', body: 'bread' })
-        ).toMatchObject({ ok: true });
-
-        await deliver(deps, {
-          folders: [folder(LATER)],
-          notes: [
-            note('earlier', ''),
-            note('list', 'eggs, butter', LATER),
-            note('later', ''),
-          ],
-        });
-
-        expect(
-          await db.query(
-            sql<{ id: string; body: string }>`
-              SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
-            `
-          )
-        ).toEqual([
-          { id: 'earlier', body: 'jam' },
-          { id: 'later', body: 'bread' },
-          { id: 'list', body: 'eggs, butter' },
-        ]);
-        expect(
-          await db.query(
-            sql<{ name: string }>`
-              SELECT name FROM sync_engine_mutations
-              WHERE deleted_at IS NULL ORDER BY seq
-            `
-          )
-        ).toEqual([
-          { name: 'setNote' },
-          { name: 'editFiledNote' },
-          { name: 'setNote' },
-        ]);
+        await refusedRebaseIsolates(db, deliver);
       } finally {
         await db.disconnect();
       }

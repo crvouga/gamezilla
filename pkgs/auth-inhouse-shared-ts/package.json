@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/auth-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*"

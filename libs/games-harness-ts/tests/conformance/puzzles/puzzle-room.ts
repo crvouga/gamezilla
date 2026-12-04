@@ -1,7 +1,7 @@
 import { StartPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
 import { PUZZLE_SESSIONS } from '@libs/game-puzzle-shared-ts/puzzle-sessions';
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
-import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-laws';
+import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-trails';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
@@ -39,7 +39,14 @@ export function idleSession(): RoomState {
   return session.initialState?.() ?? {};
 }
 
-let commandIds = 0;
+function commandIdOf(
+  state: RoomState,
+  payload: RoomCommandPayload,
+  identity: string,
+  ts: number
+): string {
+  return `cmd-${Bun.hash(JSON.stringify([state, payload, identity, ts])).toString(16)}`;
+}
 
 export function send(
   state: RoomState,
@@ -47,8 +54,11 @@ export function send(
   identity = HOST,
   ts = 1
 ): HandleResult {
-  commandIds += 1;
-  return sendAs(state, payload, { identity, ts, id: `cmd-${commandIds}` });
+  return sendAs(state, payload, {
+    identity,
+    ts,
+    id: commandIdOf(state, payload, identity, ts),
+  });
 }
 
 export function sendAs(

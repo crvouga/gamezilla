@@ -11,12 +11,9 @@ import { mixedPuzzleFile, readId } from './puzzle-file-fixtures';
 import { puzzleFileGameOf, usePuzzleFileGameOf } from './puzzle-file-game';
 import { followPuzzleImport, startPuzzleLoading } from './puzzle-import-ui';
 import { puzzleNamespaceOfGame } from './puzzle-pool';
+import { readPuzzleOnBoard } from './puzzle-probe';
 import { readCataloguePuzzles, retireCataloguePuzzle } from './puzzle-records';
-import {
-  moveOnToNextPuzzle,
-  readPuzzleOnBoard,
-  skipGamePuzzle,
-} from './puzzle-screen';
+import { moveOnToNextPuzzle, skipGamePuzzle } from './puzzle-screen';
 import { SAVED_PUZZLE_FILE_NAME } from './puzzle-source-ui';
 
 const added = new WeakMap<ProductHarness, readonly string[]>();
@@ -67,20 +64,42 @@ export function readAddedGoodPuzzles(s: ProductHarness): readonly string[] {
   return added.get(s) ?? [];
 }
 
+const MAX_FEED_PASSES = 1000;
+
+async function skipOneFeedPuzzle(
+  s: ProductHarness,
+  actor: string,
+  served: string[]
+): Promise<boolean> {
+  const id = await readPuzzleOnBoard(s, actor);
+  if (id === null || served.includes(id)) return false;
+  served.push(id);
+  await Promise.resolve(skipGamePuzzle.act(s, actor));
+  await Promise.resolve(moveOnToNextPuzzle.act(s, actor));
+  return true;
+}
+
+function recordFeedPass(
+  s: ProductHarness,
+  actor: string,
+  served: readonly string[]
+): void {
+  const actors = passes.get(s) ?? new Map<string, readonly string[]>();
+  actors.set(actor, served);
+  passes.set(s, actors);
+}
+
 export const passThroughPuzzleFeed = scenarioAction({
   name: 'passThroughPuzzleFeed',
   act: async (s, actor: string) => {
     const served: string[] = [];
-    for (;;) {
-      const id = await readPuzzleOnBoard(s, actor);
-      if (id === null || served.includes(id)) break;
-      served.push(id);
-      await Promise.resolve(skipGamePuzzle.act(s, actor));
-      await Promise.resolve(moveOnToNextPuzzle.act(s, actor));
+    for (let pass = 0; pass < MAX_FEED_PASSES; pass++) {
+      if (!(await skipOneFeedPuzzle(s, actor, served))) {
+        recordFeedPass(s, actor, served);
+        return;
+      }
     }
-    const actors = passes.get(s) ?? new Map<string, readonly string[]>();
-    actors.set(actor, served);
-    passes.set(s, actors);
+    throw new Error(`the puzzle feed for ${actor} never ends`);
   },
 });
 

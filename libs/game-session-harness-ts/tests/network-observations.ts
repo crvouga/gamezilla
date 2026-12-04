@@ -1,5 +1,6 @@
 import { expect } from 'bun:test';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { NetworkSurface } from './live-network-system';
 import { decode } from './network-race';
 
@@ -24,7 +25,9 @@ export function assertNetworkConvergence(
   expect(observation.stale).toEqual([false, false, false]);
   for (const history of observation.distances)
     for (let index = 1; index < history.length; index++)
-      expect(history[index]!).toBeGreaterThanOrEqual(history[index - 1]!);
+      expect(present(history[index], 'history[index]')).toBeGreaterThanOrEqual(
+        present(history[index - 1], 'history[index - 1]')
+      );
   const position = observation.positions[0];
   if (typeof position !== 'string') throw new Error('No presented race');
   if (typeof observation.authority !== 'string')

@@ -112,30 +112,16 @@ function createWallProposal(props: BoardViewProps) {
   };
 }
 
-export function createBoardSelection(props: BoardViewProps) {
+type WallProposal = ReturnType<typeof createWallProposal>;
+
+function createSelectionCommands(
+  props: BoardViewProps,
+  proposal: WallProposal
+) {
   const cue = useUiCue();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
-  const {
-    previewAction,
-    selected,
-    setPreview,
-    setDirectPreview,
-    setChosen,
-    cancel,
-  } = createWallProposal(props);
-  const targets = createMemo(() =>
-    quoridorBoardCells(game(), tool(), props.interactive)
-  );
-  const cells = createMemo(() => {
-    const action = previewAction();
-    return withWallPreview(
-      targets(),
-      action,
-      action !== null && wallRefusal(game(), action) !== null
-    );
-  });
-  const message = () => boardMessage(props, previewAction);
+  const { selected, setChosen, cancel } = proposal;
   const activate = (cell: string): void => {
     const action = tool() === 'move' ? cell : `${cell}${tool()}`;
     if (tool() !== 'move') {
@@ -162,7 +148,32 @@ export function createBoardSelection(props: BoardViewProps) {
       setChosen({ wall, position: props.position });
     }
   };
+  return { activate, commit, chooseWall };
+}
+
+export function createBoardSelection(props: BoardViewProps) {
+  const game = () => props.state.game();
+  const tool = () => props.state.tool();
+  const proposal = createWallProposal(props);
+  const { previewAction, selected, setPreview, setDirectPreview, cancel } =
+    proposal;
+  const targets = createMemo(() =>
+    quoridorBoardCells(game(), tool(), props.interactive)
+  );
+  const cells = createMemo(() => {
+    const action = previewAction();
+    return withWallPreview(
+      targets(),
+      action,
+      action !== null && wallRefusal(game(), action) !== null
+    );
+  });
+  const message = () => boardMessage(props, previewAction);
   const refusal = () => refusalReason(props, selected());
+  const { activate, commit, chooseWall } = createSelectionCommands(
+    props,
+    proposal
+  );
   return {
     cells,
     selected,

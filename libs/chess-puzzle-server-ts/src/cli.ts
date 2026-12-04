@@ -111,7 +111,7 @@ function resolvePrettyOutput(values: Record<string, unknown>): boolean {
   if (values['json'] === true) return false;
   if (values['no-pretty'] === true) return false;
   if (values['pretty'] === true) return true;
-  const stderr = process.stderr as NodeJS.WriteStream & { isTTY?: boolean };
+  const stderr = process.stderr;
   return (
     stderr.isTTY === true &&
     process.env['CI'] !== 'true' &&
@@ -123,7 +123,7 @@ function readStringFlag(value: unknown, fallback: string): string {
   return (typeof value === 'string' ? value.trim() : '') || fallback;
 }
 
-export function parseCli(argv: string[]): Cli {
+function parseRawFlags(argv: string[]) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -147,14 +147,18 @@ export function parseCli(argv: string[]): Cli {
     strict: false,
     allowPositionals: false,
   });
+  return values;
+}
 
+function resolveDeferIndexes(values: Record<string, unknown>): boolean {
+  if (values['no-defer-indexes'] === true) return false;
+  if (values['defer-indexes'] === true) return true;
+  return DEFAULT_DEFER_INDEXES;
+}
+
+export function parseCli(argv: string[]): Cli {
+  const values = parseRawFlags(argv);
   const explicitTuning = collectExplicitTuning(argv);
-  const deferIndexes =
-    values['no-defer-indexes'] === true
-      ? false
-      : values['defer-indexes'] === true
-        ? true
-        : DEFAULT_DEFER_INDEXES;
 
   return {
     source: readStringFlag(values.source, DEFAULT_PUZZLE_URL),
@@ -184,8 +188,8 @@ export function parseCli(argv: string[]): Cli {
       DEFAULT_PROGRESS_EVERY
     ),
     rebuildIndexes: values['rebuild-indexes'] === true,
-    deferIndexes,
-    prettyOutput: resolvePrettyOutput(values as Record<string, unknown>),
+    deferIndexes: resolveDeferIndexes(values),
+    prettyOutput: resolvePrettyOutput(values),
     explicitTuning,
   };
 }

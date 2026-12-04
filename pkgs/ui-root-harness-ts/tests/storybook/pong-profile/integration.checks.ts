@@ -1,17 +1,7 @@
 import { test } from '@playwright/test';
+import { cpuProfileOf } from '../cpu-profile';
 import { openPong } from '../pong-overhaul/evidence';
 import { logSummary } from '../pong-overhaul/log-evidence';
-
-type ProfileNode = {
-  id: number;
-  callFrame: {
-    functionName: string;
-    url: string;
-    lineNumber: number;
-    columnNumber: number;
-  };
-  children?: number[];
-};
 
 test('storybook integration: pong-overhaul live rally main-thread profile', async ({
   page,
@@ -31,9 +21,7 @@ test('storybook integration: pong-overhaul live rally main-thread profile', asyn
     await page.waitForTimeout(400);
     await page.keyboard.up(key);
   }
-  const { profile } = (await cdp.send('Profiler.stop')) as unknown as {
-    profile: { nodes: ProfileNode[]; samples: number[]; timeDeltas: number[] };
-  };
+  const profile = cpuProfileOf(await cdp.send('Profiler.stop'));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const self = new Map<number, number>();
   profile.samples.forEach((id, index) =>

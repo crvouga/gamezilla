@@ -8,6 +8,16 @@ import {
   issueAction,
   withRedHistory,
 } from './ci-failure-issue';
+import {
+  jsonField,
+  jsonString,
+  requiredNumber,
+  requiredString,
+} from './json-fields';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 export type Gh = (args: readonly string[]) => string;
 
@@ -128,23 +138,41 @@ export function nightlyAbsenceMarkdown(
   ].join('\n');
 }
 
-function jsonLines<T>(text: string): readonly T[] {
+function jsonLines(text: string): unknown[] {
   return text
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as T);
+    .map((line): unknown => JSON.parse(line));
 }
 
 const RUN_FIELDS =
   '{id, attempt: .run_attempt, name, conclusion, headSha: .head_sha, url: .html_url, updatedAt: .updated_at, createdAt: .created_at}';
 
+function completedRunFrom(value: unknown): CompletedRun {
+  return {
+    id: requiredNumber(value, 'id'),
+    attempt: requiredNumber(value, 'attempt'),
+    name: requiredString(value, 'name'),
+    conclusion: requiredString(value, 'conclusion'),
+    headSha: requiredString(value, 'headSha'),
+    url: requiredString(value, 'url'),
+    updatedAt: requiredString(value, 'updatedAt'),
+  };
+}
+
+type RunQuery = {
+  readonly repo: string;
+  readonly workflow: string;
+  readonly completedOnly: boolean;
+};
+
 function newestRun<T>(
   gh: Gh,
-  repo: string,
-  workflow: string,
-  completedOnly: boolean
+  query: RunQuery,
+  fromJson: (value: unknown) => T
 ): T | undefined {
-  return jsonLines<T>(
+  const { repo, workflow, completedOnly } = query;
+  const [first] = jsonLines(
     gh([
       'api',
       '-X',
@@ -158,11 +186,32 @@ function newestRun<T>(
       '--jq',
       `.workflow_runs[] | ${RUN_FIELDS} | tojson`,
     ])
-  )[0];
+  );
+  return first === undefined ? undefined : fromJson(first);
+}
+
+function commentBodies(comments: unknown): string[] {
+  if (!Array.isArray(comments)) return [];
+  return comments.flatMap((entry: unknown) => {
+    const body = jsonString(jsonField(entry, 'body'));
+    return body === undefined ? [] : [body];
+  });
+}
+
+function failureIssueFrom(value: unknown): FailureIssue {
+  return {
+    number: String(requiredNumber(value, 'number')),
+    title: requiredString(value, 'title'),
+    state: requiredString(value, 'state'),
+    texts: [
+      requiredString(value, 'body'),
+      ...commentBodies(jsonField(value, 'comments')),
+    ],
+  };
 }
 
 export function failureIssues(gh: Gh, repo: string): readonly FailureIssue[] {
-  const found = JSON.parse(
+  const found: unknown = JSON.parse(
     gh([
       'issue',
       'list',
@@ -177,23 +226,22 @@ export function failureIssues(gh: Gh, repo: string): readonly FailureIssue[] {
       '--json',
       'number,title,state,body,comments',
     ]) || '[]'
-  ) as readonly {
-    readonly number: number;
-    readonly title: string;
-    readonly state: string;
-    readonly body: string;
-    readonly comments?: readonly { readonly body: string }[];
-  }[];
-  return found.map((issue) => ({
-    number: String(issue.number),
-    title: issue.title,
-    state: issue.state,
-    texts: [issue.body, ...(issue.comments ?? []).map((entry) => entry.body)],
-  }));
+  );
+  if (!Array.isArray(found))
+    throw new TypeError('gh issue list did not return a JSON array');
+  return found.map((issue: unknown) => failureIssueFrom(issue));
+}
+
+function failedJobFrom(value: unknown): FailedJob {
+  return {
+    name: requiredString(value, 'name'),
+    conclusion: requiredString(value, 'conclusion'),
+    url: requiredString(value, 'url'),
+  };
 }
 
 function failedJobs(gh: Gh, repo: string, run: CompletedRun): FailedJob[] {
-  return jsonLines<FailedJob>(
+  return jsonLines(
     gh([
       'api',
       '-X',
@@ -206,7 +254,9 @@ function failedJobs(gh: Gh, repo: string, run: CompletedRun): FailedJob[] {
       '--jq',
       '.jobs[] | {name, conclusion, url: .html_url} | tojson',
     ])
-  ).filter((job) => RED_CONCLUSIONS.has(job.conclusion));
+  )
+    .map(failedJobFrom)
+    .filter((job) => RED_CONCLUSIONS.has(job.conclusion));
 }
 
 function ensureLabel(gh: Gh, repo: string): void {
@@ -269,12 +319,11 @@ function syncNightlyAbsence(
     nowMs: number;
   }
 ): string {
-  const newest = newestRun<{ readonly createdAt: string }>(
+  const newest = newestRun(
     gh,
-    options.repo,
-    NIGHTLY_WORKFLOW,
-    false
-  )?.createdAt;
+    { repo: options.repo, workflow: NIGHTLY_WORKFLOW, completedOnly: false },
+    (run) => requiredString(run, 'createdAt')
+  );
   const absent = nightlyAbsent(newest, options.nowMs);
   const open = options.issues.filter(
     (issue) => issue.state === 'OPEN' && issue.title === NIGHTLY_ABSENCE_TITLE
@@ -325,7 +374,11 @@ export function runSweep(options: {
   const { gh, repo, nowMs } = options;
   const issues = failureIssues(gh, repo);
   const lines = SWEPT_WORKFLOWS.map((workflow) => {
-    const latest = newestRun<CompletedRun>(gh, repo, workflow, true);
+    const latest = newestRun(
+      gh,
+      { repo, workflow, completedOnly: true },
+      completedRunFrom
+    );
     const report = missedFailureReport(latest, issues, nowMs);
     if (report === undefined)
       return `${workflow}: newest completed run on main ${latest?.url ?? 'none'} (${latest?.conclusion ?? 'none'}) needs no new report.`;
@@ -355,7 +408,7 @@ function main(env: NodeJS.ProcessEnv): number {
     nowMs: Date.now(),
   });
   const report = lines.map((line) => `- ${line}`).join('\n');
-  console.log(report);
+  printLine(report);
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(
       env['GITHUB_STEP_SUMMARY'],

@@ -13,28 +13,49 @@ import {
   createJourneyStepRecorder,
   type JourneyStepView,
 } from '@apps/product-ts/live-journey-step-evidence';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   readObjectBytes,
   readUtf8,
 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 
+type NetworkListener = (event: { data: unknown }) => void;
+
+function listenerFor(
+  listeners: ReadonlyMap<string, NetworkListener>,
+  name: string
+): NetworkListener {
+  return present(listeners.get(name), `a listener for ${name}`);
+}
+
+function eventName(line: string): unknown {
+  const parsed: unknown = JSON.parse(line);
+  return typeof parsed === 'object' && parsed !== null && 'event' in parsed
+    ? parsed.event
+    : undefined;
+}
+
 test('transport evidence keeps protocol failures without copying credentials or query strings', () => {
-  const listeners = new Map<string, (event: { data: unknown }) => void>();
+  const listeners = new Map<string, NetworkListener>();
   const view = {
-    addEventListener: (
-      name: string,
-      listener: (event: { data: unknown }) => void
-    ) => listeners.set(name, listener),
-  } as unknown as Bun.WebView;
+    addEventListener: (name: string, listener: NetworkListener) =>
+      listeners.set(name, listener),
+  };
   const evidence = browserNetworkEvidence(view);
-  listeners.get('Network.requestWillBeSent')!({
+  listenerFor(
+    listeners,
+    'Network.requestWillBeSent'
+  )({
     data: {
       requestId: 'one',
       request: { url: 'https://api.example/api/health?token=private-token' },
     },
   });
-  listeners.get('Network.responseReceived')!({
+  listenerFor(
+    listeners,
+    'Network.responseReceived'
+  )({
     data: {
       requestId: 'one',
       response: {
@@ -44,29 +65,28 @@ test('transport evidence keeps protocol failures without copying credentials or 
       },
     },
   });
-  listeners.get('Network.loadingFailed')!({
+  listenerFor(
+    listeners,
+    'Network.loadingFailed'
+  )({
     data: {
       requestId: 'one',
       errorText: 'net::ERR_HTTP2_PROTOCOL_ERROR',
       canceled: false,
     },
   });
-  expect(
-    evidence.map((line) => (JSON.parse(line) as { event: string }).event)
-  ).toEqual(['request', 'response', 'failed']);
+  expect(evidence.map(eventName)).toEqual(['request', 'response', 'failed']);
   expect(evidence.join('\n')).toContain('ERR_HTTP2_PROTOCOL_ERROR');
   expect(evidence.join('\n')).not.toContain('private-');
 });
 
 // regression: live-network-evidence-competes-for-cdp
 test('network observation leaves the gesture CDP channel alone until failure collection', async () => {
-  const listeners = new Map<string, (event: { data: unknown }) => void>();
+  const listeners = new Map<string, NetworkListener>();
   let calls = 0;
   const view = {
-    addEventListener: (
-      name: string,
-      listener: (event: { data: unknown }) => void
-    ) => listeners.set(name, listener),
+    addEventListener: (name: string, listener: NetworkListener) =>
+      listeners.set(name, listener),
     cdp: async () => {
       calls++;
       return {
@@ -81,15 +101,23 @@ test('network observation leaves the gesture CDP channel alone until failure col
         }),
       };
     },
-  } as unknown as Bun.WebView;
+  };
   const evidence = browserNetworkEvidence(view);
-  listeners.get('Network.requestWillBeSent')!({
+  listenerFor(
+    listeners,
+    'Network.requestWillBeSent'
+  )({
     data: {
       requestId: 'query',
       request: { url: 'https://api.example/api/query' },
     },
   });
-  listeners.get('Network.loadingFinished')!({ data: { requestId: 'query' } });
+  listenerFor(
+    listeners,
+    'Network.loadingFinished'
+  )({
+    data: { requestId: 'query' },
+  });
   expect(calls).toBe(0);
   const responses = await readSyncResponseEvidence(view, evidence);
   expect(calls).toBe(1);
@@ -107,6 +135,26 @@ test('live journey evidence lives in the package directory uploaded by CI', () =
 // regression: health-macos-offline-network
 // regression: recorded-desktop-viewport-includes-chrome-toolbar
 // regression: health-profile-deleted-between-devices
+function fakeChromeView(
+  backend: string,
+  commands: { method: string; params: unknown }[],
+  onClose: () => void
+) {
+  return Object.assign(new EventTarget(), {
+    navigate: async () => {},
+    addEventListener: () => {},
+    evaluate: async () => 'active',
+    click: async () => {},
+    press: async () => {},
+    screenshot: async () => Buffer.alloc(0),
+    cdp: async (method: string, params: unknown) => {
+      if (backend !== 'chrome') throw new Error('WebKit has no CDP');
+      commands.push({ method, params });
+    },
+    close: onClose,
+  });
+}
+
 test('a fresh live device can cut its network through Chrome', async () => {
   const commands: { method: string; params: unknown }[] = [];
   let closed = false;
@@ -119,18 +167,9 @@ test('a fresh live device can cut its network through Chrome', async () => {
         typeof options.backend === 'object'
           ? options.backend.type
           : (options.backend ?? 'webkit');
-      return {
-        navigate: async () => {},
-        addEventListener: () => {},
-        evaluate: async () => 'active',
-        cdp: async (method: string, params: unknown) => {
-          if (backend !== 'chrome') throw new Error('WebKit has no CDP');
-          commands.push({ method, params });
-        },
-        close: () => {
-          closed = true;
-        },
-      } as unknown as Bun.WebView;
+      return fakeChromeView(backend, commands, () => {
+        closed = true;
+      });
     },
     'desktop'
   );
@@ -197,7 +236,12 @@ test('a match inside one journey step records its first visible board once', asy
   await capture(view, 'drop first disc');
   await capture(view, 'drop second disc');
   expect(
-    JSON.parse((await readUtf8(store, 'connect-four.board/steps/0001.json'))!)
+    JSON.parse(
+      present(
+        await readUtf8(store, 'connect-four.board/steps/0001.json'),
+        'the first board step record'
+      )
+    )
   ).toMatchObject({
     action: 'Board after drop first disc',
     screenshot: 'connect-four.board/steps/0001.png',
@@ -220,7 +264,12 @@ test('successful journey step evidence follows completed actions and preserves o
   });
   expect(result).toBe('completed');
   expect(
-    JSON.parse((await readUtf8(store, 'space.open/steps/0001.json'))!)
+    JSON.parse(
+      present(
+        await readUtf8(store, 'space.open/steps/0001.json'),
+        'the first space step record'
+      )
+    )
   ).toEqual({
     scenarioId: 'space.open',
     index: 1,
@@ -230,7 +279,12 @@ test('successful journey step evidence follows completed actions and preserves o
     screenshot: null,
   });
   expect(
-    JSON.parse((await readUtf8(store, 'space.open/steps/0002.json'))!)
+    JSON.parse(
+      present(
+        await readUtf8(store, 'space.open/steps/0002.json'),
+        'the second space step record'
+      )
+    )
   ).toEqual({
     scenarioId: 'space.open',
     index: 2,
@@ -330,7 +384,10 @@ test.each([
     ).not.toBeNull();
     expect(
       JSON.parse(
-        (await readUtf8(store, `${scenario}.board/steps/geometry.json`))!
+        present(
+          await readUtf8(store, `${scenario}.board/steps/geometry.json`),
+          `${scenario} geometry`
+        )
       )
     ).toEqual(parts);
   }

@@ -33,20 +33,28 @@ function opens(record: string, moves: string): boolean {
   }
 }
 
-export function readGameRecord(record: string): CopiedGameRecord | null {
-  if (!record.startsWith('[')) return null;
-  const lines = record.split('\n').map((line) => line.trim());
+function readTags(lines: readonly string[]): Map<string, string> {
   const tags = new Map<string, string>();
   for (const line of lines) {
     const tag = /^\[(\w+) "(.*)"\]$/.exec(line);
     if (tag !== null) tags.set(tag[1] ?? '', tag[2] ?? '');
   }
+  return tags;
+}
+
+function movesText(text: string, result: string | null): string {
+  const trimmed = text.trim();
+  if (result === null || !trimmed.endsWith(result)) return trimmed;
+  return trimmed.slice(0, -result.length).trim();
+}
+
+export function readGameRecord(record: string): CopiedGameRecord | null {
+  if (!record.startsWith('[')) return null;
+  const lines = record.split('\n').map((line) => line.trim());
+  const tags = readTags(lines);
   const result = tags.get('Result') ?? null;
   const text = lines.filter((line) => !line.startsWith('[')).join(' ');
-  const moves =
-    result !== null && text.trim().endsWith(result)
-      ? text.trim().slice(0, -result.length).trim()
-      : text.trim();
+  const moves = movesText(text, result);
   return {
     white: tags.get('White') ?? null,
     black: tags.get('Black') ?? null,

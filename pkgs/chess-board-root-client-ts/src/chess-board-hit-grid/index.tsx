@@ -1,4 +1,7 @@
-import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
+import {
+  indexFromSquare,
+  isSquare,
+} from '@pkgs/chess-board-core-shared-ts/geometry';
 import { chessBoardSquareTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -47,6 +50,12 @@ const PIECE_NAMES: Readonly<Record<PieceType, string>> = {
   k: 'king',
 };
 
+function focusedSquare(target: EventTarget | null): Square | undefined {
+  if (!(target instanceof HTMLElement)) return undefined;
+  const square = target.dataset['square'];
+  return square !== undefined && isSquare(square) ? square : undefined;
+}
+
 export function squareName(square: Square, position: Position): string {
   const piece = position[indexFromSquare(square)];
   return piece === null || piece === undefined
@@ -64,8 +73,8 @@ export function ChessBoardHitGrid(props: ChessBoardHitGridProps): JSX.Element {
       onSquareActivate={(square) => props.onSquareActivate(square)}
       class={`box absolute inset-0 ${styles['grid']}`}
       onFocusIn={(e) => {
-        const square = (e.target as HTMLElement).dataset['square'];
-        if (square !== undefined) props.onSquareFocus(square as Square);
+        const square = focusedSquare(e.target);
+        if (square !== undefined) props.onSquareFocus(square);
       }}
     >
       <For each={SQUARES_A8_TO_H1}>

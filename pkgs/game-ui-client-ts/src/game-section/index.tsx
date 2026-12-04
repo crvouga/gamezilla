@@ -6,10 +6,7 @@ import { createUniqueId, Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 import componentStyles from './game-section.module.css';
 
-/**
- * Named game content section with optional description and footer. Compose game controls in its body; the generated heading labels the section for assistive technology.
- */
-export function GameSection(props: {
+export type GameSectionProps = {
   title: JSX.Element;
   description?: JSX.Element;
   children: JSX.Element;
@@ -34,7 +31,32 @@ export function GameSection(props: {
    */
   media?: JSX.Element | undefined;
   dataSet?: ComponentDataSet;
+};
+
+type ScreenSlot = ReturnType<typeof createScreenSlot>;
+
+function SectionMediaPair(props: {
+  media: ScreenSlot;
+  children: JSX.Element;
 }): JSX.Element {
+  return (
+    <div class={componentStyles['sectionRoom']} data-section-media="true">
+      <div
+        class={componentStyles['sectionPair']}
+        {...dataAttrs({ component: 'GameSectionPair' })}
+      >
+        <div
+          class={`${componentStyles['sectionMedia']} rounded-card border border-border bg-surface`}
+        >
+          {props.media.content()}
+        </div>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+export function GameSection(props: GameSectionProps): JSX.Element {
   const id = createUniqueId();
   const description = createScreenSlot(() => props.description);
   const footer = createScreenSlot(() => props.footer);
@@ -78,19 +100,7 @@ export function GameSection(props: {
   );
   return (
     <Show when={media.present()} fallback={card()}>
-      <div class={componentStyles['sectionRoom']} data-section-media="true">
-        <div
-          class={componentStyles['sectionPair']}
-          {...dataAttrs({ component: 'GameSectionPair' })}
-        >
-          <div
-            class={`${componentStyles['sectionMedia']} rounded-card border border-border bg-surface`}
-          >
-            {media.content()}
-          </div>
-          {card()}
-        </div>
-      </div>
+      <SectionMediaPair media={media}>{card()}</SectionMediaPair>
     </Show>
   );
 }

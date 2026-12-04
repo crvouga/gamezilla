@@ -12,6 +12,32 @@ import { assertDatabaseName } from '@pkgs/sql-root-shared-ts/assert-database-nam
 
 type SahPoolUtil = Awaited<ReturnType<Sqlite3Static['installOpfsSAHPoolVfs']>>;
 
+export type OpfsSahPool = {
+  readonly openDb: (filename: string) => WasmDatabase;
+  readonly pauseVfs: () => void;
+  readonly unpauseVfs: () => Promise<void>;
+  readonly importDb: (filename: string, bytes: Uint8Array) => Promise<unknown>;
+  readonly wipeFiles: () => Promise<void>;
+};
+
+export type InstallOpfsSahPool = (
+  opts: Parameters<Sqlite3Static['installOpfsSAHPoolVfs']>[0]
+) => Promise<OpfsSahPool>;
+
+function poolFromSahUtil(util: SahPoolUtil): OpfsSahPool {
+  return {
+    openDb: (filename) => new util.OpfsSAHPoolDb(filename),
+    pauseVfs: () => {
+      util.pauseVfs();
+    },
+    unpauseVfs: async () => {
+      await util.unpauseVfs();
+    },
+    importDb: (filename, bytes) => util.importDb(filename, bytes),
+    wipeFiles: () => util.wipeFiles(),
+  };
+}
+
 export const OPFS_SAH_POOL_ROOT = '/sqlite-web';
 
 const INITIAL_POOL_CAPACITY = 6;
@@ -31,17 +57,21 @@ function poolDbFilename(dbName: string): string {
 }
 
 export class OpfsSahPoolBackend implements SqliteWorkerBackend {
-  private pools = new Map<string, SahPoolUtil>();
+  private pools = new Map<string, OpfsSahPool>();
 
-  constructor(private readonly sqlite3: Sqlite3Static) {}
+  constructor(
+    private readonly sqlite3: Sqlite3Static,
+    private readonly installPool: InstallOpfsSahPool = (opts) =>
+      sqlite3.installOpfsSAHPoolVfs(opts).then(poolFromSahUtil)
+  ) {}
 
-  private async pool(dbName: string): Promise<SahPoolUtil> {
+  private async pool(dbName: string): Promise<OpfsSahPool> {
     const existing = this.pools.get(dbName);
     if (existing !== undefined) {
       await existing.unpauseVfs();
       return existing;
     }
-    const util = await this.sqlite3.installOpfsSAHPoolVfs({
+    const util = await this.installPool({
       directory: opfsSahPoolDirectory(dbName),
       name: opfsSahPoolVfsName(dbName),
       initialCapacity: INITIAL_POOL_CAPACITY,
@@ -56,7 +86,7 @@ export class OpfsSahPoolBackend implements SqliteWorkerBackend {
     const util = await this.pool(dbName);
     const filename = poolDbFilename(dbName);
     const openDb = (): WasmDatabase => {
-      const handle = new util.OpfsSAHPoolDb(filename);
+      const handle = util.openDb(filename);
       try {
         handle.exec('PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL');
         return handle;
