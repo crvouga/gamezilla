@@ -87,7 +87,7 @@ function StripSections(): JSX.Element {
 
 export default function AvatarGroupExample(): JSX.Element {
   const tokens = useThemeTokens();
-  const svg = (): string => sampleAvatarSvg(tokens.palette, 'success');
+  const svg = (): string => sampleAvatarSvg(tokens.palette(), 'success');
   return (
     <ExampleRoot>
       <div class="box gap-6">

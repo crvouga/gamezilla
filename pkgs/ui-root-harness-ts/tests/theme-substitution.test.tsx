@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import type { Component } from 'solid-js';
 import {
@@ -143,11 +144,21 @@ describe('under the flat theme the unmodified stylesheets draw no depth', () => 
   test('a recessed field still shows its edge at the contrast a boundary needs', () => {
     const edge = shadowLayers(flat.get('--ui-elev-inset') ?? '');
     expect(edge).toHaveLength(1);
-    for (const surface of ['background', 'surface', 'surfaceMuted'] as const) {
-      const edgeInk = parseColor(COLOR_PALETTE.textSecondary);
-      const face = parseColor(COLOR_PALETTE[surface]);
-      if (!edgeInk || !face) throw new Error(`unparsable ${surface}`);
-      expect(contrastRatio(edgeInk, face), surface).toBeGreaterThanOrEqual(3);
+    for (const scheme of ['dark', 'light'] as const) {
+      const palette = COLOR_PALETTES[scheme];
+      for (const surface of [
+        'background',
+        'surface',
+        'surfaceMuted',
+      ] as const) {
+        const edgeInk = parseColor(palette.textSecondary);
+        const face = parseColor(palette[surface]);
+        if (!edgeInk || !face) throw new Error(`unparsable ${surface}`);
+        expect(
+          contrastRatio(edgeInk, face),
+          `${scheme} ${surface}`
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 });
@@ -177,9 +188,15 @@ function applyTheme(theme: ReadonlyMap<string, string>): () => void {
 
 function structure(): string {
   return document.body.innerHTML
-    .replace(/(\s(?:id|for|aria-[a-z]+|href)=")[^"]*(")/g, '$1#$2')
+    .replace(/(\s(?:id|for|aria-[a-z]+|href|data-theme)=")[^"]*(")/g, '$1#$2')
     .replace(/\bcl-\d+/g, 'cl-#')
     .replace(/\d+(?:\.\d+)?px/g, 'Npx');
+}
+
+function structureWithoutColorValues(html: string): string {
+  return html
+    .replace(/(?:#|%23)[0-9a-fA-F]{3,8}\b/g, '#HEX')
+    .replace(/(?:rgba?|hsla?)\([^)]*\)/g, 'color(#)');
 }
 
 function isExampleModule(value: unknown): value is { default: Component } {
@@ -198,14 +215,21 @@ async function loadExample(file: string, root: URL): Promise<Component> {
   return loaded.default;
 }
 
-async function mounted(file: string, root: URL): Promise<string> {
+async function mounted(
+  file: string,
+  root: URL,
+  colorScheme: ColorScheme = 'dark'
+): Promise<string> {
   document.body.innerHTML = '';
   const Example = await loadExample(file, root);
-  const { unmount } = renderUi(() => (
-    <SurfaceStackProvider>
-      <Example />
-    </SurfaceStackProvider>
-  ));
+  const { unmount } = renderUi(
+    () => (
+      <SurfaceStackProvider>
+        <Example />
+      </SurfaceStackProvider>
+    ),
+    { colorScheme }
+  );
   const html = structure();
   unmount();
   return html;
@@ -215,12 +239,16 @@ describe('the same unmodified fixtures under both themes', () => {
   for (const { root, name } of fixtures) {
     test(`${name} renders the same structure`, async () => {
       const restoreProduction = applyTheme(production);
-      const before = await mounted(name, root);
+      const before = await mounted(name, root, 'dark');
+      const light = await mounted(name, root, 'light');
       restoreProduction();
       const restoreFlat = applyTheme(flat);
-      const after = await mounted(name, root);
+      const after = await mounted(name, root, 'dark');
       restoreFlat();
       expect(after).toBe(before);
+      expect(structureWithoutColorValues(light)).toBe(
+        structureWithoutColorValues(before)
+      );
     });
   }
 });

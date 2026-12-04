@@ -1,5 +1,5 @@
 import { breakpoint } from './breakpoints';
-import type { ColorTokens } from './colors-types';
+import type { ColorScheme, ColorTokens } from './colors-types';
 import {
   COLOR_TOKEN_NAMES,
   colorValue,
@@ -37,23 +37,25 @@ export const CSS_VAR_COLORS: ColorTokens = recordOf(COLOR_TOKEN_NAMES, (name) =>
   colorVar(name)
 );
 
-function paletteLines(): string[] {
-  const lines = ['  color-scheme: dark;'];
+function paletteLines(scheme: ColorScheme, indent = '  '): string[] {
+  const lines = [`${indent}color-scheme: ${scheme};`];
   for (const name of COLOR_TOKEN_NAMES) {
-    lines.push(`  --ui-color-${kebab(name)}: ${colorValue(name)};`);
+    lines.push(
+      `${indent}--ui-color-${kebab(name)}: ${colorValue(name, scheme)};`
+    );
   }
   for (const [name, value] of materialVariables()) {
-    lines.push(`  ${name}: ${value};`);
+    lines.push(`${indent}${name}: ${value};`);
   }
-  lines.push('  --ui-shadow-float: var(--ui-elev-overlay);');
-  lines.push('  --ui-on-fg: var(--ui-color-text);');
-  lines.push('  --ui-on-fg-muted: var(--ui-color-text-secondary);');
-  lines.push('  --ui-on-icon: var(--ui-color-icon);');
+  lines.push(`${indent}--ui-shadow-float: var(--ui-elev-overlay);`);
+  lines.push(`${indent}--ui-on-fg: var(--ui-color-text);`);
+  lines.push(`${indent}--ui-on-fg-muted: var(--ui-color-text-secondary);`);
+  lines.push(`${indent}--ui-on-icon: var(--ui-color-icon);`);
   return lines;
 }
 
 function rootBlock(): string {
-  const lines = paletteLines();
+  const lines = paletteLines('dark');
   for (const [key, value] of Object.entries(spacing)) {
     lines.push(`  --ui-space-${key.replace('.', '-')}: ${value}px;`);
   }
@@ -84,6 +86,14 @@ function rootBlock(): string {
   lines.push(...semanticScaleLines());
   lines.push(...textStyleCssLines());
   return `:root {\n${lines.join('\n')}\n}`;
+}
+
+function schemeBlock(scheme: ColorScheme): string {
+  return `[data-theme="${scheme}"] {\n${paletteLines(scheme).join('\n')}\n}`;
+}
+
+function systemLightBlock(): string {
+  return `@media (prefers-color-scheme: light) {\n  :root:not([data-theme]) {\n${paletteLines('light', '    ').join('\n')}\n  }\n}`;
 }
 
 function percent(fraction: number): string {
@@ -136,5 +146,12 @@ function accentBlock(): string {
 }
 
 export function renderTokensCss(): string {
-  return `${[rootBlock(), lipBlock(), accentBlock()].join('\n\n')}\n`;
+  return `${[
+    rootBlock(),
+    schemeBlock('light'),
+    schemeBlock('dark'),
+    systemLightBlock(),
+    lipBlock(),
+    accentBlock(),
+  ].join('\n\n')}\n`;
 }

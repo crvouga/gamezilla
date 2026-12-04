@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  documentThemeBootScript,
+  withDocumentPalette,
+} from '@pkgs/ui-root-shared-ts/document-palette';
 import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
 
 const repoRoot = join(import.meta.dirname, '../../..');
@@ -11,11 +14,13 @@ function source(path: string): string {
   return readFileSync(join(repoRoot, path), 'utf8');
 }
 
-function declaresDarkAppearanceBeforeStartup(): void {
+function declaresAppearanceBeforeStartup(): void {
   for (const app of ['product-client-ts', 'product-ts', 'harness-ts']) {
     const html = source(`apps/${app}/index.html`);
-    expect(html).toContain('<meta name="color-scheme" content="dark"');
-    expect(html).not.toMatch(/prefers-color-scheme|ui\.prefs\/color-scheme/);
+    expect(html).toContain('<meta name="color-scheme" content="dark light"');
+    expect(html).not.toMatch(
+      /prefers-color-scheme|ui\.prefs\/color-scheme|data-theme/
+    );
   }
 }
 
@@ -31,7 +36,8 @@ function paintsImmediatelyWhileVitePrepares(): void {
         'libs/app-root-client-ts/src/browser-opening.html'
       ),
     },
-    withDocumentPalette
+    withDocumentPalette,
+    { bootScript: documentThemeBootScript() }
   );
   for (const app of ['product-client-ts', 'product-ts']) {
     const html = opening.transformIndexHtml.handler(
@@ -41,7 +47,10 @@ function paintsImmediatelyWhileVitePrepares(): void {
     expect(html).toContain('startup-shell-name');
     expect(html).not.toContain('startup-shell-caption');
     expect(html).toContain('--ui-color-background:var(--ui-color-bg)');
-    expect(html).toContain(`--ui-color-bg:${COLOR_PALETTE.background}`);
+    expect(html).toContain(`--ui-color-bg:${COLOR_PALETTES.dark.background}`);
+    expect(html).toContain(`--ui-color-bg:${COLOR_PALETTES.light.background}`);
+    expect(html).toContain(':root[data-theme="light"]');
+    expect(html).toContain('<script>');
     expect(html).toContain('1000ms steps(8, end) infinite');
   }
 }
@@ -96,8 +105,8 @@ function usesWorkspaceWatcherPolicy(): void {
 describe('development client startup', () => {
   // regression: boot-theme-flash
   test(
-    'declares the dark appearance before startup independently of stored and OS preferences',
-    declaresDarkAppearanceBeforeStartup
+    'keeps theme boot logic encapsulated in the design system while supporting light and dark before first paint',
+    declaresAppearanceBeforeStartup
   );
   // regression: dev-cold-load-white-screen
   test(

@@ -13,11 +13,16 @@ test.each([false, true])(
       await migrateLocalSchema(db, exampleLocalSchema);
       if (legacy) await db.run(sql`CREATE TABLE _scope_meta (id TEXT)`);
       const writes = spyOn(db, 'run');
+      const reads = spyOn(db, 'query');
       await migrateLocalSchema(db, exampleLocalSchema);
       const ddl = writes.mock.calls
         .map(([q]) => q.sql.trim())
         .filter((s) => /^(DROP|CREATE|ALTER|PRAGMA user_version\s*=)/i.test(s));
       expect(ddl).toHaveLength(legacy ? 1 : 0);
+      if (!legacy) {
+        expect(writes.mock.calls).toHaveLength(0);
+        expect(reads.mock.calls.length).toBeLessThanOrEqual(4);
+      }
       expect(
         await db.query(
           sql<{

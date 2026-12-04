@@ -76,7 +76,8 @@ export async function verifyStoryScenario(
   );
   await waitForStoryReady(page);
   await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  const expectedScheme = globals['theme'] === 'light' ? 'light' : 'dark';
+  await expect(page.locator('html')).toHaveCSS('color-scheme', expectedScheme);
   await page.evaluate(() => document.fonts.ready);
   await expectOneIconFamilyPerList(page);
   await expectNoSeriousAxeViolations(page);

@@ -2,13 +2,19 @@
 
 import { uniqueIndexDriftTables } from '@pkgs/db-schema-root-shared-ts/compatibility';
 import { asPhysicalIdent } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
-import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
+import { planClient } from '@pkgs/db-schema-root-shared-ts/plan-client';
+import type {
+  IntrospectedCatalog,
+  Schema,
+} from '@pkgs/db-schema-root-shared-ts/types';
 import {
   readSqliteCatalog,
   readSqliteTableNames,
+  sliceSqliteCatalog,
 } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
+import { outboxSchema } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
@@ -27,14 +33,27 @@ import {
   SCHEMA_EPOCH,
 } from './local-schema';
 
+function physicalTableNames(
+  existing: ReadonlySet<string>
+): Map<string, string> {
+  return new Map(Array.from(existing, (name) => [name.toLowerCase(), name]));
+}
+
+function hasAnyRetiredTable(existing: ReadonlySet<string>): boolean {
+  const physical = physicalTableNames(existing);
+  for (const name of RETIRED_LOCAL_TABLES) {
+    const key = name.toLowerCase();
+    if (physical.has(key) || physical.has(`_old_${key}`)) return true;
+  }
+  return false;
+}
+
 async function dropSqliteTables(
   client: SqlClient,
   names: readonly string[],
   existing: ReadonlySet<string>
 ): Promise<void> {
-  const physical = new Map(
-    Array.from(existing, (name) => [name.toLowerCase(), name])
-  );
+  const physical = physicalTableNames(existing);
   for (const name of names) {
     const key = name.toLowerCase();
     for (const candidate of [key, `_old_${key}`]) {
@@ -76,27 +95,50 @@ function rebuildableTableNames(schema: LocalDomainSchema): ReadonlySet<string> {
   ]);
 }
 
-async function tablesMissingUniqueIndexes(
-  db: SqlClient,
+function tablesMissingUniqueIndexesFromCatalog(
+  catalog: IntrospectedCatalog,
   schema: LocalDomainSchema
-): Promise<readonly string[]> {
+): readonly string[] {
   const rebuildable = rebuildableTableNames(schema);
   const drifted: string[] = [];
   for (const declared of [
     syncEngineLocalSchema._declared,
     schema.domainSchema._declared,
   ]) {
-    const catalog = await readSqliteCatalog(
-      db,
+    const slice = sliceSqliteCatalog(
+      catalog,
       new Set(Object.keys(declared.tables))
     );
     drifted.push(
-      ...uniqueIndexDriftTables(declared, catalog).filter((name) =>
+      ...uniqueIndexDriftTables(declared, slice).filter((name) =>
         rebuildable.has(name)
       )
     );
   }
   return drifted;
+}
+
+function schemaUpToDate(
+  catalog: IntrospectedCatalog,
+  declared: Schema['_declared']
+): boolean {
+  const slice = sliceSqliteCatalog(
+    catalog,
+    new Set(Object.keys(declared.tables))
+  );
+  const planned = planClient(declared, slice);
+  return planned.ok && planned.plan.operations.length === 0;
+}
+
+function localSchemasCurrent(
+  catalog: IntrospectedCatalog,
+  schema: LocalDomainSchema
+): boolean {
+  return (
+    schemaUpToDate(catalog, syncEngineLocalSchema._declared) &&
+    schemaUpToDate(catalog, outboxSchema._declared) &&
+    schemaUpToDate(catalog, schema.domainSchema._declared)
+  );
 }
 
 async function readUserVersion(db: SqlClient): Promise<number> {
@@ -152,12 +194,16 @@ export type MigrateLocalSchemaOptions = {
 async function repairLocalCaches(args: {
   readonly db: SqlClient;
   readonly schema: LocalDomainSchema;
-  readonly tables: ReadonlySet<string>;
+  readonly catalog: IntrospectedCatalog;
   readonly wiped: boolean;
   readonly onPhase: MigrateLocalSchemaOptions['onLocalMigratePhase'];
 }): Promise<boolean> {
-  const { db, schema, tables, wiped, onPhase } = args;
-  const unindexed = wiped ? [] : await tablesMissingUniqueIndexes(db, schema);
+  const { db, schema, catalog, wiped, onPhase } = args;
+  const tables = catalog.allTableNames;
+  const unindexed =
+    wiped || tables.size === 0
+      ? []
+      : tablesMissingUniqueIndexesFromCatalog(catalog, schema);
   const repair =
     wiped ||
     unindexed.length > 0 ||
@@ -187,15 +233,24 @@ export async function migrateLocalSchema(
 
   try {
     await onPhase?.('before');
-    const tables = await readSqliteTableNames(db);
+    const catalog = await readSqliteCatalog(db);
+    const tables = catalog.allTableNames;
+    const wiped = previousEpoch < epoch;
     const repair = await repairLocalCaches({
       db,
       schema,
-      tables,
-      wiped: previousEpoch < epoch,
+      catalog,
+      wiped,
       onPhase,
     });
-    await createCurrentSchema(db, schema, tables);
+    const cleanWarmBoot =
+      !repair &&
+      previous >= targetVersion &&
+      !hasAnyRetiredTable(tables) &&
+      localSchemasCurrent(catalog, schema);
+    if (!cleanWarmBoot) {
+      await createCurrentSchema(db, schema, tables);
+    }
     await onPhase?.('afterEnsure');
     if (previous < targetVersion) {
       await db.run(unsafe(`PRAGMA user_version = ${targetVersion}`));
