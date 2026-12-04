@@ -4,13 +4,9 @@ import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
 export const PERF_BUDGET_MS = {
-  /** Synchronous tab-switch commit must complete well within a single frame. */
   tabSwitchSync: 50,
-  /** Visible tab switch from trigger to painted animation frame. */
   tabSwitchFrame: 100,
-  /** In-app route transition from leave to first painted frame (never blocked). */
   routeTransition: 150,
-  /** Post-opening main-thread long task ceiling while visible. */
   longTask: 250,
 } as const;
 
@@ -32,9 +28,6 @@ function isDocumentVisible(): boolean {
   );
 }
 
-/**
- * Asserts a synchronous tab-switch update stayed within budget.
- */
 export function assertTabSwitchSyncBudget(
   startedAtMs: number,
   targetPath: string,
@@ -54,9 +47,6 @@ export function assertTabSwitchSyncBudget(
   );
 }
 
-/**
- * Asserts a visible tab switch painted within budget.
- */
 export function assertTabSwitchFrameBudget(
   startedAtMs: number,
   targetPath: string,
@@ -76,10 +66,6 @@ export function assertTabSwitchFrameBudget(
   );
 }
 
-/**
- * Asserts an in-app route transition settled within budget (proving navigation
- * was never blocked on lazy chunks or async queries).
- */
 export function assertRouteTransitionBudget(
   elapsedMs: number,
   targetPath: string
@@ -97,10 +83,6 @@ export function assertRouteTransitionBudget(
   );
 }
 
-/**
- * Asserts keep-alive tab deck invariants: at most one active tab, no duplicate
- * mounts, and visited tabs are never unmounted while the layout lives.
- */
 export function assertKeepAliveDeckInvariants(state: {
   readonly mountedCount: number;
   readonly previousMountedCount: number;
@@ -127,9 +109,6 @@ export function assertKeepAliveDeckInvariants(state: {
   );
 }
 
-/**
- * Tracks commits in a sliding window and asserts no reactive render storm occurs.
- */
 export function createRenderStormGuard(
   label: string,
   now: () => number = wallNow
@@ -159,10 +138,6 @@ export function createRenderStormGuard(
   };
 }
 
-/**
- * Observes browser `longtask` entries after initial app reveal and asserts
- * no visible main-thread freeze exceeds the long-task budget.
- */
 export function installLongTaskPerfAssertion(): () => void {
   const check: Assert = hotAssert();
   if (
@@ -192,10 +167,6 @@ export function installLongTaskPerfAssertion(): () => void {
   return () => observer.disconnect();
 }
 
-/**
- * Schedules a next-turn budget assertion for a tab switch and returns a
- * disposer that cancels the pending check.
- */
 export function scheduleTabSwitchFrameCheck(
   startedAtMs: number,
   targetPath: string,

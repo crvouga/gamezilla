@@ -27,6 +27,7 @@ import { installLongTaskPerfAssertion } from './perf-assertions';
 import { RootErrorBoundary } from './root-error-boundary';
 import { ScreenExperience } from './screen-experience';
 import { SyncStatusRoot } from './sync-status-context';
+import { PersistentTabDeck } from './tabs-layout';
 import { WorkOfflineStatus } from './work-offline-status';
 
 export type ProductAppProps = {
@@ -95,7 +96,10 @@ function useOriginAvailabilityLifecycle(
 }
 
 function ProductAppBody(
-  props: ProductAppProps & { readonly onOpened: () => void }
+  props: ProductAppProps & {
+    readonly openingActive: () => boolean;
+    readonly onOpened: () => void;
+  }
 ): JSX.Element {
   const subs = useAppSubs();
   return (
@@ -126,7 +130,13 @@ function ProductAppBody(
                         onOpened={props.onOpened}
                       />
                       <DeferredFallback value={() => <BootLoadingShell />}>
-                        {props.children}
+                        <PersistentTabDeck
+                          prewarmReady={() =>
+                            !props.openingActive() && !props.embedded
+                          }
+                        >
+                          {props.children}
+                        </PersistentTabDeck>
                       </DeferredFallback>
                     </OpeningContent>
                   </Loading>
@@ -159,6 +169,7 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
             </Show>
             <ProductAppBody
               embedded={props.embedded}
+              openingActive={openingActive}
               onOpened={() => setOpeningActive(false)}
             >
               <ScreenQueryOpening

@@ -8,11 +8,6 @@ import {
   useContext,
 } from 'solid-js';
 
-/**
- * Whether the enclosing screen pane is currently visible/active (true by
- * default; false for background keep-alive tabs so they do not claim focus
- * or publish chrome while hidden).
- */
 export const ScreenActiveContext = createContext<Accessor<boolean>>(() => true);
 
 export function useScreenActive(): Accessor<boolean> {

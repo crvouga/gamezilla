@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { AppCompositionProvider } from '@libs/app-root-client-ts/app-subs-context';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { buildAppRoutes } from '@libs/app-root-client-ts/routes';
+import { PersistentTabDeck } from '@libs/app-root-client-ts/tabs-layout';
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { composeSubClients } from '@libs/sub-client-ts/compose-client';
 import { i18n } from '@lingui/core';
@@ -15,7 +16,7 @@ import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { cleanup, render, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -47,6 +48,7 @@ function createTestTabs() {
     routes: [
       { path: '/', tab: true, component: HomeTab },
       { path: '/search', tab: true, component: SearchTab },
+      { path: '/stack', component: () => <div data-testid="stack">Stack</div> },
     ],
   });
   return {
@@ -55,7 +57,10 @@ function createTestTabs() {
   };
 }
 
-function mountKeepAliveTabs() {
+function mountKeepAliveTabs(options?: {
+  readonly persistent?: boolean;
+  readonly prewarmReady?: () => boolean;
+}) {
   const { clients, mounts } = createTestTabs();
   const harness = createHarnessClock();
   const history = memoryHistory();
@@ -86,7 +91,15 @@ function mountKeepAliveTabs() {
               <Router>
                 {(route) => (
                   <AppRouterProvider documentHistory={false}>
-                    {route.children}
+                    {options?.persistent ? (
+                      <PersistentTabDeck
+                        prewarmReady={options.prewarmReady ?? (() => false)}
+                      >
+                        {route.children}
+                      </PersistentTabDeck>
+                    ) : (
+                      route.children
+                    )}
                   </AppRouterProvider>
                 )}
               </Router>
@@ -97,7 +110,11 @@ function mountKeepAliveTabs() {
     </I18nProvider>
   ));
 
-  return { open: (path: string) => history.set({ value: path }), mounts };
+  return {
+    open: (path: string) => history.set({ value: path }),
+    mounts,
+    advance: (ms: number) => harness.clock.advance(ms),
+  };
 }
 
 function paneActive(path: string): string | null {
@@ -128,6 +145,38 @@ test('switching top-level tabs keeps visited tabs mounted and preserves local st
 
   app.open('/');
   await waitFor(() => expect(paneActive('/')).toBe('true'));
+  expect(app.mounts()).toEqual({ home: 1, search: 1 });
+  expect(
+    document.querySelector('[data-testid="home-counter"]')?.textContent
+  ).toBe('Home:1');
+});
+
+test('PersistentTabDeck idle-prewarms tabs and keeps them alive across stack routes', async () => {
+  const [ready, setReady] = createSignal(false);
+  const app = mountKeepAliveTabs({ persistent: true, prewarmReady: ready });
+  await waitFor(() =>
+    expect(document.querySelector('[data-testid="home-counter"]')).toBeTruthy()
+  );
+  expect(app.mounts()).toEqual({ home: 1, search: 0 });
+
+  setReady(true);
+  flush();
+  app.advance(200);
+  flush();
+  await waitFor(() => expect(app.mounts()).toEqual({ home: 1, search: 1 }));
+  expect(paneActive('/search')).toBe('false');
+
+  document
+    .querySelector<HTMLButtonElement>('[data-testid="home-counter"]')
+    ?.click();
+  app.open('/stack');
+  await waitFor(() =>
+    expect(document.querySelector('[data-testid="stack"]')).toBeTruthy()
+  );
+  expect(paneActive('__tabs__')).toBe('false');
+
+  app.open('/');
+  await waitFor(() => expect(paneActive('__tabs__')).toBe('true'));
   expect(app.mounts()).toEqual({ home: 1, search: 1 });
   expect(
     document.querySelector('[data-testid="home-counter"]')?.textContent

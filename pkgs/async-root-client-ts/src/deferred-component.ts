@@ -10,11 +10,6 @@ import {
   useContext,
 } from 'solid-js';
 
-/**
- * When provided, `deferredComponent` never blocks a router transition while its
- * chunk downloads: navigation commits immediately and renders this fallback
- * until the module arrives (or propagates load errors to the error boundary).
- */
 export const DeferredFallback = createContext<(() => JSX.Element) | null>(null);
 
 type AnyComponent = Component<Record<string, unknown>>;

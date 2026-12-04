@@ -51,7 +51,6 @@ export type SqlWatchArgs<T extends Record<string, unknown>> = {
   readonly query: Sql<T>;
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly scheduleNotify?: ScheduleNotify;
-  /** Warm snapshot from a prior watch whose dependency tables have not changed. */
   readonly initialSnapshot?: readonly T[] | undefined;
 };
 

@@ -12,6 +12,7 @@ import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { useScreenActive } from '@pkgs/ui-root-client-ts/screen-focus';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -254,6 +255,7 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
   const trimmed = () => props.query.trim();
   const showRecent = () => trimmed().length === 0;
   const mode = useLayoutMode();
+  const active = useScreenActive();
   const aside = <SearchAside extra={props.aside} />;
   return (
     <CollectionScreen
@@ -273,7 +275,7 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
             }
             autocapitalize="none"
             autocorrect="off"
-            autofocus
+            autofocus={active()}
             dataSet={{ testid: Handles.searchInput, sensitive: 'true' }}
           />
           <Show when={mode() === 'compact'}>{props.requests}</Show>
