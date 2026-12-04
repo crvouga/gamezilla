@@ -75,7 +75,7 @@ describe('ResponsiveSurface', () => {
     expect(modal.className).toMatch(/\brounded-t-sheet\b/);
     expect(modal.className).toMatch(/\bshadow-float\b/);
     expect(modal.className).not.toMatch(/\bborder\b/);
-    expect(modal.className).toMatch(/\bdialogEnter\b/);
+    expect(modal.className).toMatch(/\bsheetBottomEnter\b/);
     expect(modal).toHaveAttribute('data-size', 'fullWidth');
     expect(cssOf(modal)).toContain('max-width:100%');
     expect(cssOf(modal)).toContain('max-height:768px');
@@ -107,6 +107,7 @@ describe('ResponsiveSurface', () => {
       { width: 1200, height: 800 }
     );
     const modal = mustQuery('[data-component="ModalContent"]');
+    expect(modal.className).toMatch(/\bsheetSideEnter\b/);
     expect(modal).toHaveAttribute('data-size', 'small');
     expect(cssOf(modal)).toContain('max-width:360px');
     expect(cssOf(modal)).toContain('height:100%');

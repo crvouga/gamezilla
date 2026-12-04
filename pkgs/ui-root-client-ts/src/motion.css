@@ -9,6 +9,16 @@
       var(--ui-easing-standard) both;
   }
 
+  .sheetBottomEnter {
+    animation: ui-sheet-bottom-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+
+  .sheetSideEnter {
+    animation: ui-sheet-side-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+
   .scrimEnter {
     animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
       both;
@@ -34,9 +44,25 @@
     }
   }
 
+  @keyframes ui-sheet-bottom-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+    }
+  }
+
+  @keyframes ui-sheet-side-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(24px, 0, 0);
+    }
+  }
+
   :is([data-ending-style], [data-ending-style] *):is(
     .surfaceEnter,
     .dialogEnter,
+    .sheetBottomEnter,
+    .sheetSideEnter,
     .scrimEnter
   ) {
     animation-duration: var(--ui-duration-fast);
@@ -49,6 +75,14 @@
 
   :is([data-ending-style], [data-ending-style] *).dialogEnter {
     animation-name: ui-dialog-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).sheetBottomEnter {
+    animation-name: ui-sheet-bottom-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).sheetSideEnter {
+    animation-name: ui-sheet-side-exit;
   }
 
   :is([data-ending-style], [data-ending-style] *).scrimEnter {
@@ -75,9 +109,25 @@
     }
   }
 
+  @keyframes ui-sheet-bottom-exit {
+    to {
+      opacity: 0;
+      transform: translate3d(0, 20px, 0);
+    }
+  }
+
+  @keyframes ui-sheet-side-exit {
+    to {
+      opacity: 0;
+      transform: translate3d(20px, 0, 0);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .surfaceEnter,
     .dialogEnter,
+    .sheetBottomEnter,
+    .sheetSideEnter,
     .scrimEnter {
       animation: none;
     }
@@ -149,23 +199,136 @@
     }
   }
 
+  :root[data-nav-transition="forward"]
+    [data-component="AppFrame"]
+    [data-region="header"],
+  :root[data-nav-transition="backward"]
+    [data-component="AppFrame"]
+    [data-region="header"] {
+    view-transition-name: app-shell-header;
+  }
+
+  :root[data-nav-transition="forward"]
+    [data-component="AppFrame"]
+    [data-region="content"],
+  :root[data-nav-transition="backward"]
+    [data-component="AppFrame"]
+    [data-region="content"] {
+    view-transition-name: app-screen;
+  }
+
+  :root[data-nav-transition="forward"]::view-transition-old(root),
+  :root[data-nav-transition="forward"]::view-transition-new(root),
+  :root[data-nav-transition="backward"]::view-transition-old(root),
+  :root[data-nav-transition="backward"]::view-transition-new(root) {
+    animation: none;
+  }
+
+  :root[data-nav-transition="forward"]::view-transition-group(app-shell-header),
+  :root[data-nav-transition="forward"]::view-transition-old(app-shell-header),
+  :root[data-nav-transition="forward"]::view-transition-new(app-shell-header),
+  :root[data-nav-transition="backward"]::view-transition-group(
+    app-shell-header
+  ),
+  :root[data-nav-transition="backward"]::view-transition-old(app-shell-header),
+  :root[data-nav-transition="backward"]::view-transition-new(app-shell-header) {
+    animation: none;
+  }
+
+  :root[data-nav-transition="forward"]::view-transition-group(app-screen),
+  :root[data-nav-transition="backward"]::view-transition-group(app-screen) {
+    overflow: clip;
+  }
+
+  :root[data-nav-transition="forward"]::view-transition-old(app-screen) {
+    animation: ui-nav-forward-out var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+    z-index: 1;
+  }
+
+  :root[data-nav-transition="forward"]::view-transition-new(app-screen) {
+    animation: ui-nav-forward-in var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+    z-index: 2;
+  }
+
+  :root[data-nav-transition="backward"]::view-transition-old(app-screen) {
+    animation: ui-nav-backward-out var(--ui-duration-fast)
+      var(--ui-easing-standard) both;
+    z-index: 2;
+  }
+
+  :root[data-nav-transition="backward"]::view-transition-new(app-screen) {
+    animation: ui-nav-backward-in var(--ui-duration-fast)
+      var(--ui-easing-standard) both;
+    z-index: 1;
+  }
+
+  @keyframes ui-nav-forward-out {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      opacity: 0.92;
+      transform: translate3d(-12px, 0, 0);
+    }
+  }
+
+  @keyframes ui-nav-forward-in {
+    from {
+      opacity: 0;
+      transform: translate3d(24px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes ui-nav-backward-out {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(20px, 0, 0);
+    }
+  }
+
+  @keyframes ui-nav-backward-in {
+    from {
+      opacity: 0.92;
+      transform: translate3d(-12px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
   ::view-transition-group(live-space) {
     animation-duration: var(--ui-duration-slow);
     animation-timing-function: var(--ui-easing-standard);
   }
 
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  :root[data-nav-transition="shell"]::view-transition-old(root),
+  :root[data-nav-transition="shell"]::view-transition-new(root) {
     animation-duration: var(--ui-duration-normal);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-group(*) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
       animation: none;
     }
   }
 
-  :root:has([data-reduced-motion="true"])::view-transition-group(*) {
+  :root:has([data-reduced-motion="true"])::view-transition-group(*),
+  :root:has([data-reduced-motion="true"])::view-transition-old(*),
+  :root:has([data-reduced-motion="true"])::view-transition-new(*) {
     animation: none;
   }
 }
