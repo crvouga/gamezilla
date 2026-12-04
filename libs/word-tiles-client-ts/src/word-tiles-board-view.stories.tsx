@@ -52,7 +52,11 @@ const MID_GAME = table({
 
 function renderTable(
   args: WordTilesBoardViewProps & { readonly moves?: readonly string[] },
-  context: { readonly parameters: Readonly<Record<string, unknown>> }
+  context: {
+    readonly parameters: Readonly<Record<string, unknown>> & {
+      readonly table?: GameTableStory;
+    };
+  }
 ) {
   const seats = decodePosition(args.position)?.seats ?? 2;
   const presentation = {
@@ -73,15 +77,12 @@ function renderTable(
     parameters: {
       ...context.parameters,
       table: {
-        ...(context.parameters['table'] as GameTableStory),
+        ...context.parameters.table,
         get turn() {
           return seatSides(seats)[decodePosition(args.position)?.turn ?? 0];
         },
         get moves() {
-          return (
-            args.moves ??
-            (context.parameters['table'] as GameTableStory | undefined)?.moves
-          );
+          return args.moves ?? context.parameters.table?.moves;
         },
       },
     },

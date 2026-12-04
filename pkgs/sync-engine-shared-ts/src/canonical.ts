@@ -12,22 +12,90 @@ export function canonicalJson(value: unknown): string {
 }
 
 function hasToJson(value: object): value is { toJSON(): unknown } {
-  return typeof (value as { toJSON?: unknown }).toJSON === 'function';
+  return 'toJSON' in value && typeof value.toJSON === 'function';
 }
 
-function sortValue(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== 'object') return value;
-  if (hasToJson(value)) return sortValue(value.toJSON());
-  if (Array.isArray(value)) return value.map(sortValue);
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  const out = Object.create(null) as Record<string, unknown>;
-  for (const key of keys) {
-    const v = obj[key];
-    if (v !== undefined) out[key] = sortValue(v);
+type SortTask = {
+  readonly input: unknown;
+  readonly place: (sorted: unknown) => void;
+};
+
+const CANONICAL_STEP_LIMIT = 10_000_000;
+
+function sortValue(root: unknown): unknown {
+  let sorted: unknown = null;
+  const pending: SortTask[] = [
+    {
+      input: root,
+      place: (value) => {
+        sorted = value;
+      },
+    },
+  ];
+  for (let step = 0; step < CANONICAL_STEP_LIMIT; step++) {
+    const task = pending.pop();
+    if (task === undefined) return sorted;
+    sortStep(task, pending);
   }
-  return out;
+  throw new RangeError('canonicalJson: value exceeds the traversal step limit');
+}
+
+function sortStep(task: SortTask, pending: SortTask[]): void {
+  const { input, place } = task;
+  if (input === undefined) {
+    place(null);
+    return;
+  }
+  if (input === null || typeof input !== 'object') {
+    place(input);
+    return;
+  }
+  if (hasToJson(input)) {
+    pending.push({ input: input.toJSON(), place });
+    return;
+  }
+  if (Array.isArray(input)) {
+    placeArray(input, place, pending);
+    return;
+  }
+  placeObject(input, place, pending);
+}
+
+function placeArray(
+  items: readonly unknown[],
+  place: (sorted: unknown) => void,
+  pending: SortTask[]
+): void {
+  const sortedItems: unknown[] = new Array<unknown>(items.length);
+  for (const [index, item] of items.entries()) {
+    pending.push({
+      input: item,
+      place: (sorted) => {
+        sortedItems[index] = sorted;
+      },
+    });
+  }
+  place(sortedItems);
+}
+
+function placeObject(
+  record: object,
+  place: (sorted: unknown) => void,
+  pending: SortTask[]
+): void {
+  const sortedRecord: Record<string, unknown> = Object.create(null);
+  for (const key of Object.keys(record).sort()) {
+    const value: unknown = Reflect.get(record, key);
+    if (value === undefined) continue;
+    sortedRecord[key] = null;
+    pending.push({
+      input: value,
+      place: (sorted) => {
+        sortedRecord[key] = sorted;
+      },
+    });
+  }
+  place(sortedRecord);
 }
 
 export function sha256Hex(text: string): string {
@@ -70,7 +138,7 @@ export function hashResultSnapshot(snapshot: {
 }
 
 function storedRow(row: Readonly<Record<string, unknown>>): string {
-  const out = Object.create(null) as Record<string, string | null>;
+  const out: Record<string, string | null> = Object.create(null);
   for (const key of Object.keys(row).sort()) {
     const v = row[key];
     if (v === undefined) continue;

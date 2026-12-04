@@ -17,8 +17,16 @@ import { parseDmn } from '@pkgs/dmn-shared-ts/model';
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
 import { parseOpenSlo } from '@pkgs/openslo-shared-ts/parse';
+import {
+  asRecord,
+  asString,
+  asStringMap,
+  optionalField,
+} from '../scripts/json-checks';
+import type { JsonRecord } from '../scripts/json-fields';
+import { REPO_ROOT, SPECS_DIR } from '../scripts/spec-constants';
 import type { SpecPackage } from '../scripts/spec-packages';
-import { REPO_ROOT, SPECS_DIR, specPackages } from '../scripts/spec-packages';
+import { specPackages } from '../scripts/spec-packages';
 import { MAIN_VERIFY_TASKS } from '../scripts/turbo-ci-run';
 import { readTurboTasks } from '../scripts/turbo-config';
 import { campaignBindings } from './campaigns';
@@ -69,10 +77,21 @@ function runsLive(
 }
 
 function scriptsOf(dir: string): readonly string[] {
-  const manifest = JSON.parse(read(`${dir}/package.json`)) as {
-    readonly scripts?: Readonly<Record<string, string>>;
-  };
-  return Object.keys(manifest.scripts ?? {});
+  return Object.keys(scriptsField(manifestAt(dir), dir));
+}
+
+function manifestAt(dir: string): JsonRecord {
+  return asRecord(
+    JSON.parse(read(`${dir}/package.json`)),
+    `${dir}/package.json`
+  );
+}
+
+function scriptsField(
+  manifest: JsonRecord,
+  what: string
+): Readonly<Record<string, string>> {
+  return optionalField(manifest, 'scripts', asStringMap, what) ?? {};
 }
 
 function unbound(pkg: SpecPackage, path: string, noun: string): boolean {
@@ -227,13 +246,10 @@ export function packageScripts(): PackageScripts {
         !existsSync(join(REPO_ROOT, dir, 'package.json'))
       )
         continue;
-      const manifest = JSON.parse(read(`${dir}/package.json`)) as {
-        readonly name?: string;
-        readonly scripts?: Readonly<Record<string, string>>;
-      };
+      const manifest = manifestAt(dir);
       out.set(
-        manifest.name ?? dir,
-        new Set(Object.keys(manifest.scripts ?? {}))
+        optionalField(manifest, 'name', asString, dir) ?? dir,
+        new Set(Object.keys(scriptsField(manifest, dir)))
       );
     }
   }

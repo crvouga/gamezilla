@@ -8,17 +8,17 @@ import {
   stockPuzzles,
 } from '@libs/chess-puzzle-harness-ts/puzzle-pool-stock';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
+import type { PuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  readPuzzleOnBoard,
+  readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   openPuzzleStatsPlace,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import type { PuzzleProbe } from '@libs/game-session-harness-ts/puzzle-screen';
-import {
-  openGamePuzzles,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
-import type { Actor } from '@libs/harness-ts/parameter-types';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
+import { ACTOR_IDS, type Actor } from '@libs/harness-ts/parameter-types';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { recall, remember } from '@libs/harness-ts/spec-world';
@@ -39,12 +39,63 @@ export function required<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-export function recalled<T>(w: HarnessWorld, key: string): T {
-  return recall(w, key) as T;
+export function isText(value: unknown): value is string {
+  return typeof value === 'string';
 }
 
-export function recalledOr<T>(w: HarnessWorld, key: string, fallback: T): T {
-  return w.memo.has(key) ? (w.memo.get(key) as T) : fallback;
+function isTextOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number';
+}
+
+const ACTORS: readonly Actor[] = Object.values(ACTOR_IDS);
+
+function isActor(value: unknown): value is Actor {
+  return ACTORS.some((actor) => actor === value);
+}
+
+export function isNamedPuzzle(value: unknown): value is NamedPuzzle {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'theme' in value &&
+    typeof value.theme === 'string' &&
+    'csv' in value &&
+    isTextOrNull(value.csv)
+  );
+}
+
+function checkedValue<T>(
+  value: unknown,
+  key: string,
+  isValue: (value: unknown) => value is T
+): T {
+  if (!isValue(value)) throw new Error(`"${key}" holds an unexpected value`);
+  return value;
+}
+
+export function recalled<T>(
+  w: HarnessWorld,
+  key: string,
+  isValue: (value: unknown) => value is T
+): T {
+  return checkedValue(recall(w, key), key, isValue);
+}
+
+export function recalledOr<T>(
+  w: HarnessWorld,
+  key: string,
+  fallback: T,
+  isValue: (value: unknown) => value is T
+): T {
+  return w.memo.has(key)
+    ? checkedValue(w.memo.get(key), key, isValue)
+    : fallback;
 }
 
 const currentKey = (actor: Actor) => `puzzle:${actor}`;
@@ -69,7 +120,7 @@ export async function trackPuzzle(
   remember(
     w,
     previousKey(actor),
-    recalledOr<string | null>(w, currentKey(actor), null)
+    recalledOr(w, currentKey(actor), null, isTextOrNull)
   );
   remember(w, currentKey(actor), id);
   remember(w, LAST_PLAYER, actor);
@@ -77,15 +128,15 @@ export async function trackPuzzle(
 }
 
 export function currentPuzzle(w: HarnessWorld, actor: Actor): string {
-  return recalled<string>(w, currentKey(actor));
+  return recalled(w, currentKey(actor), isText);
 }
 
 export function previousPuzzle(w: HarnessWorld, actor: Actor): string | null {
-  return recalledOr<string | null>(w, previousKey(actor), null);
+  return recalledOr(w, previousKey(actor), null, isTextOrNull);
 }
 
 export function lastPlayer(w: HarnessWorld): Actor {
-  return recalled<Actor>(w, LAST_PLAYER);
+  return recalled(w, LAST_PLAYER, isActor);
 }
 
 export async function enterPuzzles(
@@ -129,7 +180,7 @@ export async function stock(
   w: HarnessWorld,
   puzzles: readonly StockedPuzzle[]
 ): Promise<readonly string[]> {
-  const first = recalledOr<number>(w, STOCKED_COUNT, 0);
+  const first = recalledOr(w, STOCKED_COUNT, 0, isCount);
   await w.s.apply(stockPuzzles, puzzles, first);
   remember(w, STOCKED_COUNT, first + puzzles.length);
   return puzzles.map((_, i) => stockedPuzzleId(first + i));
@@ -149,7 +200,7 @@ export async function rememberBoard(
 }
 
 export function boardBefore(w: HarnessWorld, actor: Actor): string {
-  return recalled<string>(w, boardBeforeKey(actor));
+  return recalled(w, boardBeforeKey(actor), isText);
 }
 
 export async function waitSolverToMove(
@@ -195,17 +246,15 @@ export function uciOf(move: string): string {
   return `${match[1] ?? ''}${match[2] ?? ''}`;
 }
 
-const PROMOTION_PIECES = {
-  queen: 'q',
-  rook: 'r',
-  bishop: 'b',
-  knight: 'n',
-} as const;
+const PROMOTION_PIECES = new Map<string, 'q' | 'r' | 'b' | 'n'>([
+  ['queen', 'q'],
+  ['rook', 'r'],
+  ['bishop', 'b'],
+  ['knight', 'n'],
+]);
 
 export function promotionPiece(name: string): 'q' | 'r' | 'b' | 'n' {
-  const piece = (
-    PROMOTION_PIECES as Partial<Record<string, 'q' | 'r' | 'b' | 'n'>>
-  )[name];
+  const piece = PROMOTION_PIECES.get(name);
   if (piece === undefined) {
     throw new Error(
       `cannot promote to a ${name} (queen, rook, bishop, knight)`

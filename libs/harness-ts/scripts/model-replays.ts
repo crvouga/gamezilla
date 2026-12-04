@@ -47,7 +47,7 @@ async function writePlans(dir: string): Promise<void> {
       ...instancesReplayPlan(instances, binding),
       ...(cost === undefined ? {} : { nightlyReplayCost: cost }),
     };
-    console.log(`quint: planned ${model}`);
+    process.stdout.write(`quint: planned ${model}\n`);
   }
   writeFileSync(join(dir, REPLAY_PLAN_PATH), formatReplayPlans(plans));
 }

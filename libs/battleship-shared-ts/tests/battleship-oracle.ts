@@ -1,5 +1,6 @@
 import type { BattleshipSide } from '@libs/battleship-shared-ts/battleship-position';
 import { battleshipRules } from '@libs/battleship-shared-ts/battleship-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   GameSetups,
   PlayedPosition,
@@ -17,32 +18,39 @@ export const LENGTHS: Readonly<Record<string, number>> = {
 export const CANONICAL = Object.keys(LENGTHS);
 export type Point = { readonly c: number; readonly r: number };
 export const point = (cell: string): Point => ({
-  c: LETTERS.indexOf(cell[0]!),
+  c: LETTERS.indexOf(present(cell[0], 'cell[0]')),
   r: Number(cell.slice(1)) - 1,
 });
 export const token = (p: Point): string => `${LETTERS[p.c]}${p.r + 1}`;
 export const rules = battleshipRules;
-export const setupRules = battleshipRules.setup!;
+export const setupRules = present(
+  battleshipRules.setup,
+  'battleshipRules.setup'
+);
 
 export function occupancy(setup: string): ReadonlyMap<string, string> {
   const cells = new Map<string, string>();
   for (const entry of setup.slice('fleet:'.length).split(';')) {
-    const [ship, place] = entry.split('@') as [string, string];
-    const bow = point(place.slice(0, -1));
-    const across = place.endsWith('h');
-    for (let n = 0; n < LENGTHS[ship]!; n++)
+    const [ship, place] = entry.split('@');
+    const shipName = present(ship, 'entry ship');
+    const placement = present(place, 'entry placement');
+    const bow = point(placement.slice(0, -1));
+    const across = placement.endsWith('h');
+    for (let n = 0; n < present(LENGTHS[shipName], 'LENGTHS[ship]'); n++)
       cells.set(
         token({ c: bow.c + (across ? n : 0), r: bow.r + (across ? 0 : n) }),
-        ship
+        shipName
       );
   }
   return cells;
 }
 export function spellFleet(ships: ReadonlyMap<string, readonly Point[]>) {
   const entries = CANONICAL.map((ship) => {
-    const cells = [...ships.get(ship)!].sort((a, b) => a.r - b.r || a.c - b.c);
-    const across = cells.every((p) => p.r === cells[0]!.r);
-    return `${ship}@${token(cells[0]!)}${across ? 'h' : 'v'}`;
+    const cells = [...present(ships.get(ship), 'ships.get(ship)')].sort(
+      (a, b) => a.r - b.r || a.c - b.c
+    );
+    const across = cells.every((p) => p.r === present(cells[0], 'cells[0]').r);
+    return `${ship}@${token(present(cells[0], 'cells[0]'))}${across ? 'h' : 'v'}`;
   });
   return `fleet:${entries.join(';')}`;
 }

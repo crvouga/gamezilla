@@ -7,46 +7,59 @@ import {
 
 async function clippedFinalCells(page: Page): Promise<string[]> {
   return page.getByTestId('game-session-board').evaluate((board) => {
+    const MAX_ANCESTOR_DEPTH = 10_000;
+    type Bounds = { left: number; top: number; right: number; bottom: number };
+    const clipWithin = (bounds: Bounds, parent: HTMLElement) => {
+      const style = getComputedStyle(parent);
+      const box = parent.getBoundingClientRect();
+      if (style.overflowX !== 'visible') {
+        bounds.left = Math.max(bounds.left, box.left + parent.clientLeft);
+        bounds.right = Math.min(
+          bounds.right,
+          box.left + parent.clientLeft + parent.clientWidth
+        );
+      }
+      if (style.overflowY !== 'visible') {
+        bounds.top = Math.max(bounds.top, box.top + parent.clientTop);
+        bounds.bottom = Math.min(
+          bounds.bottom,
+          box.top + parent.clientTop + parent.clientHeight
+        );
+      }
+    };
+    const visibleBounds = (cell: HTMLElement): Bounds => {
+      const bounds: Bounds = {
+        left: 0,
+        top: 0,
+        right: window.innerWidth,
+        bottom: window.innerHeight,
+      };
+      let parent = cell.parentElement;
+      for (let depth = 0; depth < MAX_ANCESTOR_DEPTH && parent; depth++) {
+        clipWithin(bounds, parent);
+        parent = parent.parentElement;
+      }
+      return bounds;
+    };
+    const isWithin = (cell: HTMLElement, bounds: Bounds): boolean => {
+      const box = cell.getBoundingClientRect();
+      return (
+        box.width > 0 &&
+        box.height > 0 &&
+        box.left >= bounds.left - 1 &&
+        box.right <= bounds.right + 1 &&
+        box.top >= bounds.top - 1 &&
+        box.bottom <= bounds.bottom + 1
+      );
+    };
     const cells = board.querySelectorAll<HTMLElement>(
       '[data-cell="0"], [data-cell="1"], [data-cell="2"], [data-cell="3"], [data-cell="4"], [data-cell="5"], [data-cell="6"], [data-winning="true"]'
     );
-    return Array.from(cells).flatMap((cell) => {
-      let left = 0;
-      let top = 0;
-      let right = window.innerWidth;
-      let bottom = window.innerHeight;
-      for (
-        let parent = cell.parentElement;
-        parent;
-        parent = parent.parentElement
-      ) {
-        const style = getComputedStyle(parent);
-        const bounds = parent.getBoundingClientRect();
-        if (style.overflowX !== 'visible') {
-          left = Math.max(left, bounds.left + parent.clientLeft);
-          right = Math.min(
-            right,
-            bounds.left + parent.clientLeft + parent.clientWidth
-          );
-        }
-        if (style.overflowY !== 'visible') {
-          top = Math.max(top, bounds.top + parent.clientTop);
-          bottom = Math.min(
-            bottom,
-            bounds.top + parent.clientTop + parent.clientHeight
-          );
-        }
-      }
-      const box = cell.getBoundingClientRect();
-      return box.width > 0 &&
-        box.height > 0 &&
-        box.left >= left - 1 &&
-        box.right <= right + 1 &&
-        box.top >= top - 1 &&
-        box.bottom <= bottom + 1
+    return Array.from(cells).flatMap((cell) =>
+      isWithin(cell, visibleBounds(cell))
         ? []
-        : [cell.getAttribute('data-testid') ?? 'missing cell identifier'];
-    });
+        : [cell.getAttribute('data-testid') ?? 'missing cell identifier']
+    );
   });
 }
 
@@ -101,7 +114,8 @@ export async function expectActionBelowBoard(action: Locator, board: Locator) {
   if (actionBox.y >= bottom) return;
   const geometry = await board.evaluate((rack) => {
     const rows = [];
-    for (let node: Element | null = rack; node; node = node.parentElement) {
+    let node: Element | null = rack;
+    for (let depth = 0; depth < 10_000 && node; depth++) {
       const box = node.getBoundingClientRect();
       const style = getComputedStyle(node);
       rows.push({
@@ -113,6 +127,7 @@ export async function expectActionBelowBoard(action: Locator, board: Locator) {
         fitted: style.getPropertyValue('--game-stage-room'),
       });
       if (node.hasAttribute('data-game-fixed')) break;
+      node = node.parentElement;
     }
     return rows;
   });

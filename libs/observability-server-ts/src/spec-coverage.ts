@@ -122,37 +122,67 @@ export function unwatchedContexts(): readonly string[] {
     .sort();
 }
 
-export function specCoverageIssues(input: {
+type CoverageInput = {
   readonly contexts: readonly string[];
   readonly countedChecks: ReadonlySet<string>;
-}): readonly string[] {
-  const issues: string[] = [];
-  for (const context of input.contexts) {
-    const derived = derivedChecks(context);
-    if (SPEC_COVERAGE[context] === undefined && derived.length === 0)
-      issues.push(
-        `specs/${context} has behavior but no live check is named after it and it has no entry in SPEC_COVERAGE (libs/observability-server-ts/src/spec-coverage.ts): name the live checks that exercise it in production`
-      );
-    for (const check of derived.filter((c) => !input.countedChecks.has(c)))
-      issues.push(
+};
+
+export function specCoverageIssues(input: CoverageInput): readonly string[] {
+  return [
+    ...input.contexts.flatMap((context) => contextIssues(context, input)),
+    ...Object.entries(SPEC_COVERAGE).flatMap(([context, coverage]) =>
+      coverageIssues(context, coverage, input)
+    ),
+  ];
+}
+
+function uncountedIssues(
+  context: string,
+  checks: readonly string[],
+  countedChecks: ReadonlySet<string>
+): readonly string[] {
+  return checks
+    .filter((check) => !countedChecks.has(check))
+    .map(
+      (check) =>
         `${context} is watched by ${check}, which no live objective's indicator counts`
-      );
+    );
+}
+
+function contextIssues(
+  context: string,
+  input: CoverageInput
+): readonly string[] {
+  const derived = derivedChecks(context);
+  const issues: string[] = [];
+  if (SPEC_COVERAGE[context] === undefined && derived.length === 0) {
+    issues.push(
+      `specs/${context} has behavior but no live check is named after it and it has no entry in SPEC_COVERAGE (libs/observability-server-ts/src/spec-coverage.ts): name the live checks that exercise it in production`
+    );
   }
-  for (const [context, coverage] of Object.entries(SPEC_COVERAGE)) {
-    if (!input.contexts.includes(context))
-      issues.push(`SPEC_COVERAGE names ${context}, which specs/ does not have`);
-    if (coverage.kind === 'watched') {
-      if (coverage.checks.length === 0)
-        issues.push(`${context} is watched by no check`);
-      for (const check of coverage.checks.filter(
-        (c) => !input.countedChecks.has(c)
-      ))
-        issues.push(
-          `${context} is watched by ${check}, which no live objective's indicator counts`
-        );
-    } else if (coverage.why.trim() === '') {
-      issues.push(`${context} is ${coverage.kind} without saying why`);
-    }
+  issues.push(...uncountedIssues(context, derived, input.countedChecks));
+  return issues;
+}
+
+function coverageIssues(
+  context: string,
+  coverage: ContextCoverage,
+  input: CoverageInput
+): readonly string[] {
+  const issues: string[] = [];
+  if (!input.contexts.includes(context)) {
+    issues.push(`SPEC_COVERAGE names ${context}, which specs/ does not have`);
+  }
+  if (coverage.kind === 'watched') {
+    if (coverage.checks.length === 0)
+      issues.push(`${context} is watched by no check`);
+    issues.push(
+      ...uncountedIssues(context, coverage.checks, input.countedChecks)
+    );
+    return issues;
+  }
+  if (coverage.why.trim() === '') {
+    issues.push(`${context} is ${coverage.kind} without saying why`);
   }
   return issues;
 }

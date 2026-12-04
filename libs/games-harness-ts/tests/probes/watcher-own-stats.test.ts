@@ -4,12 +4,12 @@ import {
   openGameHarness,
 } from '@libs/game-session-harness-ts/game-system';
 import { writeKnownPuzzlePool } from '@libs/game-session-harness-ts/puzzle-pool';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   isPuzzleStatsShown,
   readStatsPuzzleRating,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import {
   partition,
   refreshActorConnection,

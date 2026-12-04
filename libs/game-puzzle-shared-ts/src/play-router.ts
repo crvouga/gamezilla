@@ -277,21 +277,31 @@ function handleReset(
   }
   const layoutKey = PuzzlePlayAttr.layoutKey.from(state) + 1;
 
-  if (status === PUZZLE_PLAY_STATUS.wrong) {
-    return {
-      ok: true,
-      events: [
-        PuzzlePlayResetEvt({
-          displayFen: PuzzlePlayAttr.displayPosition.from(state),
-          solveIdx: PuzzlePlayAttr.solveIdx.from(state),
-          furthestSolveIdx: PuzzlePlayAttr.furthestSolveIdx.from(state),
-          status: PUZZLE_PLAY_STATUS.solving,
-          layoutKey,
-        }),
-      ],
-    };
-  }
+  if (status === PUZZLE_PLAY_STATUS.wrong)
+    return resetWrongAttempt(state, layoutKey);
+  return resetToSetup(state, lookup, layoutKey);
+}
 
+function resetWrongAttempt(state: RoomState, layoutKey: number): HandleResult {
+  return {
+    ok: true,
+    events: [
+      PuzzlePlayResetEvt({
+        displayFen: PuzzlePlayAttr.displayPosition.from(state),
+        solveIdx: PuzzlePlayAttr.solveIdx.from(state),
+        furthestSolveIdx: PuzzlePlayAttr.furthestSolveIdx.from(state),
+        status: PUZZLE_PLAY_STATUS.solving,
+        layoutKey,
+      }),
+    ],
+  };
+}
+
+function resetToSetup(
+  state: RoomState,
+  lookup: PuzzleGameLookup,
+  layoutKey: number
+): HandleResult {
   const game = gameInPlay(state, lookup);
   const setup =
     game === null

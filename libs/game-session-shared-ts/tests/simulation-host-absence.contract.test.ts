@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { arenaCodec, arenaGame } from './reference-arena-game';
 import { liveSessionRoom } from './reference-live-session-room';
 import { requestState } from './reference-simulation-room';
@@ -12,7 +13,10 @@ test("a continuing arena keeps running for everyone when the space's host is the
     const bob = await rig.connect('bob');
     await rig.connect('carol');
     await rig.advance(2);
-    rig.transports.get('alice')!.closeFromServer();
+    present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).closeFromServer();
     await rig.settle();
     expect(rig.current().execution).toMatchObject({
       phase: 'running',
@@ -31,7 +35,10 @@ test("a continuing arena keeps running for everyone when the space's host is the
     );
     await rig.settle();
     await rig.advance(12);
-    const during = arenaCodec.decode((await requestState(bob)).state)!;
+    const during = present(
+      arenaCodec.decode((await requestState(bob)).state),
+      'arenaCodec.decode((await requestState(bob)).state)'
+    );
     expect(during.retired).toEqual(['white']);
     expect(during.log.some((entry) => entry.endsWith(':black:1:right'))).toBe(
       true

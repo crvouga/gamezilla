@@ -123,32 +123,36 @@ describe('watching a game', () => {
   });
 });
 
-describe('the game-over headline', () => {
-  const twoSeats = ['white', 'black'] as const;
-  const text = (
-    standings: Parameters<typeof frameHeadline>[0],
-    viewer: GameSide | null
-  ) => frameHeadlineText(frameHeadline(standings, viewer), nameOf, 'en');
+const twoSeats = ['white', 'black'] as const;
+const headlineText = (
+  standings: Parameters<typeof frameHeadline>[0],
+  viewer: GameSide | null
+) => frameHeadlineText(frameHeadline(standings, viewer), nameOf, 'en');
 
+describe('the game-over headline', () => {
   test('a seated winner reads "You won", a seated loser of two "You lost"', () => {
     const standings = standingsFromWinner('black', twoSeats);
-    expect(text(standings, 'black')).toBe('You won');
-    expect(text(standings, 'white')).toBe('You lost');
+    expect(headlineText(standings, 'black')).toBe('You won');
+    expect(headlineText(standings, 'white')).toBe('You lost');
   });
 
   test('a watcher reads who won, by name', () => {
-    expect(text(standingsFromWinner('white', twoSeats), null)).toBe('Erin won');
-    expect(text(standingsFromWinner(['white', 'red'], GAME_SIDES), null)).toBe(
-      'Erin and Robin won'
+    expect(headlineText(standingsFromWinner('white', twoSeats), null)).toBe(
+      'Erin won'
     );
+    expect(
+      headlineText(standingsFromWinner(['white', 'red'], GAME_SIDES), null)
+    ).toBe('Erin and Robin won');
   });
 
   test('a draw is a draw for everyone', () => {
     const standings = standingsFromWinner('draw', twoSeats);
-    expect(text(standings, 'white')).toBe('The game was drawn');
-    expect(text(standings, null)).toBe('The game was drawn');
+    expect(headlineText(standings, 'white')).toBe('The game was drawn');
+    expect(headlineText(standings, null)).toBe('The game was drawn');
   });
+});
 
+describe('the game-over headline', () => {
   test('a seated player placed third at a scored table', () => {
     const scores: Readonly<Record<GameSide, number>> = {
       white: 40,
@@ -162,7 +166,7 @@ describe('the game-over headline', () => {
       score: (side) => scores[side],
       best: 'lowest',
     });
-    expect(text(standings, 'white')).toBe('You came 3rd');
+    expect(headlineText(standings, 'white')).toBe('You came 3rd');
   });
 
   test('the result follows the stored outcome', () => {

@@ -3,6 +3,35 @@ import type { Scheduler } from './scheduler';
 
 type Handle = { readonly id: number; cancelled: boolean };
 
+function isHandle(value: unknown): value is Handle {
+  return (
+    (typeof value === 'object' || typeof value === 'function') &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number'
+  );
+}
+
+function cancelHandle(live: Map<number, Handle>, handle: unknown): void {
+  if (!isHandle(handle)) return;
+  handle.cancelled = true;
+  live.delete(handle.id);
+}
+
+const intervalSteps = {
+  arm(scheduler: Scheduler, handle: Handle, fn: () => void, ms: number): void {
+    scheduler.scheduleAfter(ms, () => {
+      intervalSteps.fire(scheduler, handle, fn, ms);
+    });
+  },
+  fire(scheduler: Scheduler, handle: Handle, fn: () => void, ms: number): void {
+    if (handle.cancelled) return;
+    fn();
+    if (handle.cancelled) return;
+    intervalSteps.arm(scheduler, handle, fn, ms);
+  },
+};
+
 export function createTimers(scheduler: Scheduler): Timers {
   let nextId = 1;
   const live = new Map<number, Handle>();
@@ -19,30 +48,16 @@ export function createTimers(scheduler: Scheduler): Timers {
       return handle;
     },
     clearTimeout: (handle: unknown): void => {
-      if (handle === null || handle === undefined) return;
-      const h = handle as Handle;
-      if (typeof h.id !== 'number') return;
-      h.cancelled = true;
-      live.delete(h.id);
+      cancelHandle(live, handle);
     },
     setInterval: (fn: () => void, ms: number): unknown => {
       const handle: Handle = { id: nextId++, cancelled: false };
       live.set(handle.id, handle);
-      const tick = (): void => {
-        if (handle.cancelled) return;
-        fn();
-        if (handle.cancelled) return;
-        scheduler.scheduleAfter(ms, tick);
-      };
-      scheduler.scheduleAfter(ms, tick);
+      intervalSteps.arm(scheduler, handle, fn, ms);
       return handle;
     },
     clearInterval: (handle: unknown): void => {
-      if (handle === null || handle === undefined) return;
-      const h = handle as Handle;
-      if (typeof h.id !== 'number') return;
-      h.cancelled = true;
-      live.delete(h.id);
+      cancelHandle(live, handle);
     },
   };
 }

@@ -13,6 +13,7 @@ import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import { Then } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
+import { present } from '../present-value';
 import { clockShown, daily } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 
@@ -48,7 +49,10 @@ async function pairedAs(
     }
   );
   const lineup = await w.s.read(shownMultiplayerLineup, viewer);
-  const game = (await w.s.read(multiplayerView, viewer)).game!;
+  const game = present(
+    (await w.s.read(multiplayerView, viewer)).game,
+    '(await w.s.read(multiplayerView, viewer)).game'
+  );
   const side = game.white_id === (await ownerOf(w, viewer)) ? 'white' : 'black';
   expect(lineup.opponent).toBe(label);
   expect(lineup.timeControl).toBe(clockShown(expected.clock));

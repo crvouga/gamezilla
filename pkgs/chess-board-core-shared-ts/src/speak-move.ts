@@ -1,4 +1,5 @@
-import type { Move, Piece, PieceType, Position, Square } from './types';
+import { squareFromIndex } from './geometry';
+import type { Move, Piece, PieceType, Position } from './types';
 
 const PIECE_NAMES: Record<PieceType, string> = {
   p: 'Pawn',
@@ -53,8 +54,7 @@ export function describePosition(position: Position, turn: 'w' | 'b'): string {
   for (let i = 0; i < 64; i += 1) {
     const p = position[i];
     if (p === null || p === undefined) continue;
-    const sq =
-      `${String.fromCharCode(97 + (i % 8))}${String.fromCharCode(49 + Math.floor(i / 8))}` as Square;
+    const sq = squareFromIndex(i);
     parts.push(
       `${p.color === 'w' ? 'White' : 'Black'} ${pieceName(p.type)} on ${sq}`
     );

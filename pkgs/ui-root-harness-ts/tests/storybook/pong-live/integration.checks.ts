@@ -1,10 +1,20 @@
 // @io-wall-ok clock timers
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary, logVideo } from '../pong-overhaul/log-evidence';
 import { finishPongMetrics, startPongMetrics } from '../pong-overhaul/metrics';
 import { startRenderingTrace } from './rendering-trace';
+
+declare global {
+  var reconnect: { clicked: number; interactive: number };
+}
 
 test.use({ video: 'on', trace: timingTrace });
 
@@ -29,16 +39,38 @@ const paddleY = (page: Page) =>
     .evaluate((element) => Number(element.getAttribute('y')));
 
 const frames = (page: Page, count: number) =>
-  page.evaluate(
-    (n) =>
-      new Promise<void>((resolve) => {
-        let left = n;
-        const next = () =>
-          --left <= 0 ? resolve() : requestAnimationFrame(next);
-        requestAnimationFrame(next);
-      }),
-    count
-  );
+  page.evaluate(async (n) => {
+    for (let frame = 0; frame < n; frame++)
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve())
+      );
+  }, count);
+
+async function trackReconnectTiming(restore: Locator): Promise<void> {
+  await restore.evaluate((button) => {
+    const court = document.querySelector('[data-component="PaddleCourt"]');
+    if (!court) throw new Error('Missing Pong court');
+    const timing = { clicked: 0, interactive: 0 };
+    window.reconnect = timing;
+    button.addEventListener(
+      'click',
+      () => {
+        timing.clicked = performance.now();
+      },
+      { capture: true }
+    );
+    new MutationObserver(() => {
+      if (
+        court.getAttribute('data-interactive') === 'true' &&
+        !timing.interactive
+      )
+        timing.interactive = performance.now();
+    }).observe(court, {
+      attributes: true,
+      attributeFilter: ['data-interactive'],
+    });
+  });
+}
 
 type RallyCondition = {
   width: number;
@@ -181,29 +213,7 @@ test('storybook integration: pong-overhaul reconnect returns control promptly', 
   );
   await page.keyboard.up('ArrowUp');
   const restore = page.getByRole('button', { name: 'Restore connection' });
-  await restore.evaluate((button) => {
-    const court = document.querySelector('[data-component="PaddleCourt"]');
-    if (!court) throw new Error('Missing Pong court');
-    const timing = { clicked: 0, interactive: 0 };
-    (window as unknown as { reconnect: typeof timing }).reconnect = timing;
-    button.addEventListener(
-      'click',
-      () => {
-        timing.clicked = performance.now();
-      },
-      { capture: true }
-    );
-    new MutationObserver(() => {
-      if (
-        court.getAttribute('data-interactive') === 'true' &&
-        !timing.interactive
-      )
-        timing.interactive = performance.now();
-    }).observe(court, {
-      attributes: true,
-      attributeFilter: ['data-interactive'],
-    });
-  });
+  await trackReconnectTiming(restore);
   const before = await paddleY(page);
   await restore.click();
   await expect(court).toHaveAttribute('data-interactive', 'true');
@@ -211,14 +221,7 @@ test('storybook integration: pong-overhaul reconnect returns control promptly', 
   await court.focus();
   await page.keyboard.press('ArrowUp');
   const after = await paddleY(page);
-  const timing = await page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          reconnect: { clicked: number; interactive: number };
-        }
-      ).reconnect
-  );
+  const timing = await page.evaluate(() => window.reconnect);
   const result = {
     restoreToControlMs: timing.interactive - timing.clicked,
     stillUntilFreshPress: held === before,

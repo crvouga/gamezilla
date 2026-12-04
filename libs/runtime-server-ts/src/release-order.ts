@@ -1,13 +1,12 @@
 import type { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
+import { releaseKvKey } from './release-kv-keys';
 
 export type ClaimOutcome = 'claimed' | 'superseded';
 
 export type SequenceStore = Pick<KvImplPostgres, 'get' | 'put'>;
 
-type KvKey = Parameters<KvImplPostgres['get']>[0];
-
-const SEQUENCE_KEY = 'release/data-sequence' as unknown as KvKey;
-const SEQUENCE_FIELD = 'release/sequence' as unknown as KvKey;
+const SEQUENCE_KEY = releaseKvKey('release/data-sequence');
+const SEQUENCE_FIELD = releaseKvKey('release/sequence');
 
 export function parseSequence(raw: string | undefined): number {
   const value = Number(raw?.trim());

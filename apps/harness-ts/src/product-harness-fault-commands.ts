@@ -103,10 +103,8 @@ function faultCommands(
       run: () => session.restart(id),
     });
   }
-  for (let i = 0; i < ids.length; i += 1) {
-    for (let j = i + 1; j < ids.length; j += 1) {
-      const a = ids[i]!;
-      const b = ids[j]!;
+  for (const [index, a] of ids.entries()) {
+    for (const b of ids.slice(index + 1)) {
       out.push({
         id: `partition:${a}:${b}`,
         title: `${a} ↛ ${b}`,

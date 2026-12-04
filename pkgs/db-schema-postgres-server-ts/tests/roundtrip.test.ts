@@ -66,84 +66,86 @@ describe('db-schema roundtrip PBT pins', () => {
   });
 });
 
-describe('db-schema data-loss pins', () => {
-  test('sqlite rebuild preserves row ids and live columns', async () => {
-    const { SqlClientImplMockingbirdSqlite } = await import(
-      '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite'
+async function sqliteRebuildPreservesRowIdsAndLiveColumns(): Promise<void> {
+  const { SqlClientImplMockingbirdSqlite } = await import(
+    '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite'
+  );
+  const client = SqlClientImplMockingbirdSqlite.open();
+  await client.connect();
+  try {
+    const v1 = registerTables([
+      defineTable({
+        domain: 'notes',
+        name: 'notes',
+        columns: { body: 'text', extra: 'text' },
+        indexes: ['body'],
+      }),
+    ]);
+    await sqlite(v1, client).reconcile();
+    await client.run(
+      raw(`INSERT INTO notes (id, body, extra) VALUES ('a', 'hello', 'x')`)
     );
-    const client = SqlClientImplMockingbirdSqlite.open();
-    await client.connect();
-    try {
-      const v1 = registerTables([
-        defineTable({
-          domain: 'notes',
-          name: 'notes',
-          columns: { body: 'text', extra: 'text' },
-          indexes: ['body'],
-        }),
-      ]);
-      await sqlite(v1, client).reconcile();
-      await client.run(
-        raw(`INSERT INTO notes (id, body, extra) VALUES ('a', 'hello', 'x')`)
-      );
-      const v2 = registerTables([
-        defineTable({
-          domain: 'notes',
-          name: 'notes',
-          columns: { body: 'text' },
-          indexes: ['body'],
-          retiredColumns: [{ name: 'extra', type: 'text', note: 'unused' }],
-        }),
-      ]);
-      await sqlite(v2, client).reconcile();
-      const rows = await client.query<{ id: string; body: string }>(
-        raw(`SELECT id, body FROM notes ORDER BY id`)
-      );
-      expect(rows).toEqual([{ id: 'a', body: 'hello' }]);
-      const catalog = await readSqliteCatalog(client);
-      expect(catalog.indexes.some((ix) => ix.name.startsWith('ix_'))).toBe(
-        true
-      );
-    } finally {
-      await client.disconnect();
-    }
-  });
+    const v2 = registerTables([
+      defineTable({
+        domain: 'notes',
+        name: 'notes',
+        columns: { body: 'text' },
+        indexes: ['body'],
+        retiredColumns: [{ name: 'extra', type: 'text', note: 'unused' }],
+      }),
+    ]);
+    await sqlite(v2, client).reconcile();
+    const rows = await client.query<{ id: string; body: string }>(
+      raw(`SELECT id, body FROM notes ORDER BY id`)
+    );
+    expect(rows).toEqual([{ id: 'a', body: 'hello' }]);
+    const catalog = await readSqliteCatalog(client);
+    expect(catalog.indexes.some((ix) => ix.name.startsWith('ix_'))).toBe(true);
+  } finally {
+    await client.disconnect();
+  }
+}
 
-  test('renamedFrom copies values without data loss', async () => {
-    const { SqlClientImplMockingbirdSqlite } = await import(
-      '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite'
+async function renamedFromCopiesValuesWithoutDataLoss(): Promise<void> {
+  const { SqlClientImplMockingbirdSqlite } = await import(
+    '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite'
+  );
+  const client = SqlClientImplMockingbirdSqlite.open();
+  await client.connect();
+  try {
+    const v1 = registerTables([
+      defineTable({
+        domain: 'notes',
+        name: 'notes',
+        columns: { name: 'text' },
+      }),
+    ]);
+    await sqlite(v1, client).reconcile();
+    await client.run(raw(`INSERT INTO notes (id, name) VALUES ('1', 'alice')`));
+    const v2 = registerTables([
+      defineTable({
+        domain: 'notes',
+        name: 'notes',
+        columns: {
+          display_name: { type: 'text', renamedFrom: 'name' },
+        },
+        retiredColumns: [{ name: 'name', type: 'text', note: 'renamed' }],
+      }),
+    ]);
+    await sqlite(v2, client).reconcile();
+    const rows = await client.query<{ display_name: string }>(
+      raw(`SELECT display_name FROM notes WHERE id = '1'`)
     );
-    const client = SqlClientImplMockingbirdSqlite.open();
-    await client.connect();
-    try {
-      const v1 = registerTables([
-        defineTable({
-          domain: 'notes',
-          name: 'notes',
-          columns: { name: 'text' },
-        }),
-      ]);
-      await sqlite(v1, client).reconcile();
-      await client.run(
-        raw(`INSERT INTO notes (id, name) VALUES ('1', 'alice')`)
-      );
-      const v2 = registerTables([
-        defineTable({
-          domain: 'notes',
-          name: 'notes',
-          columns: {
-            display_name: { type: 'text', renamedFrom: 'name' },
-          },
-          retiredColumns: [{ name: 'name', type: 'text', note: 'renamed' }],
-        }),
-      ]);
-      await sqlite(v2, client).reconcile();
-      const rows = await client.query<{ display_name: string }>(
-        raw(`SELECT display_name FROM notes WHERE id = '1'`)
-      );
-      expect(rows[0]?.display_name).toBe('alice');
-    } finally {
-      await client.disconnect();
-    }
-  });
+    expect(rows[0]?.display_name).toBe('alice');
+  } finally {
+    await client.disconnect();
+  }
+}
+
+describe('db-schema data-loss pins', () => {
+  test('sqlite rebuild preserves row ids and live columns', () =>
+    sqliteRebuildPreservesRowIdsAndLiveColumns());
+
+  test('renamedFrom copies values without data loss', () =>
+    renamedFromCopiesValuesWithoutDataLoss());
 });

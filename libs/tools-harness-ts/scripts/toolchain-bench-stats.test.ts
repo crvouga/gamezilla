@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { asRecord } from './json-checks';
 import { BENCH_CASES } from './toolchain-bench-cases';
 import {
   type BenchSample,
@@ -47,9 +48,12 @@ test('throughput is runs per minute across instances', () => {
 });
 
 test('every benchmark case has a unique id and a budget', async () => {
-  const budgets = (await Bun.file(
-    new URL('../toolchain-budgets.json', import.meta.url)
-  ).json()) as Record<string, unknown>;
+  const budgets = asRecord(
+    await Bun.file(
+      new URL('../toolchain-budgets.json', import.meta.url)
+    ).json(),
+    'toolchain-budgets.json'
+  );
   const ids = BENCH_CASES.map((benchCase) => benchCase.id);
   expect(new Set(ids).size).toBe(ids.length);
   expect(Object.keys(budgets).sort()).toEqual([...ids].sort());

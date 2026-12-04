@@ -1,10 +1,12 @@
 import { AUTH_PENDING_LINK_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { hashAuthSecret } from '@pkgs/auth-inhouse-shared-ts/token-hash';
+import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { isoFromMs } from './idp-repository';
+import { isRecordLike } from './json-record';
 import type { ProviderIdentity } from './provider-identity';
 
 export type PendingLink = {
@@ -20,9 +22,36 @@ type Row = {
   readonly expires_at: string;
 };
 
+const NULLABLE_STRING_FIELDS = [
+  'email',
+  'name',
+  'picture',
+  'accessToken',
+  'refreshToken',
+] as const;
+
+const BOOLEAN_FIELDS = ['emailVerified', 'isPrivateEmail'] as const;
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isProviderIdentity(value: unknown): value is ProviderIdentity {
+  if (!isRecordLike(value)) return false;
+  const provider = value['provider'];
+  return (
+    typeof provider === 'string' &&
+    isSignInMethodId(provider) &&
+    typeof value['providerUserId'] === 'string' &&
+    NULLABLE_STRING_FIELDS.every((field) => isNullableString(value[field])) &&
+    BOOLEAN_FIELDS.every((field) => typeof value[field] === 'boolean')
+  );
+}
+
 function parseIdentity(raw: unknown): ProviderIdentity {
-  const value = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw;
-  return value as ProviderIdentity;
+  const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (isProviderIdentity(value)) return value;
+  throw new Error('pending link identity is malformed');
 }
 
 export class PendingLinkRepository {

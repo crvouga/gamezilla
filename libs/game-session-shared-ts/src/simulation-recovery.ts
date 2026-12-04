@@ -1,8 +1,12 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { createMessageNamespace } from '@pkgs/message-shared-ts/message';
+import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import { z } from 'zod';
-import type { SimulationSessionView } from './simulation-session-runtime';
-import { simulationCheckpointSchema } from './simulation-session-state';
+import {
+  type SimulationCheckpoint,
+  simulationCheckpointSchema,
+} from './simulation-session-state';
+import type { SimulationSessionView } from './simulation-session-view';
 
 const schema = z
   .object({
@@ -29,6 +33,22 @@ export function simulationRecoverySource(view: SimulationSessionView): string {
   });
 }
 
+function checkpointFollows(
+  view: SimulationSessionView,
+  execution: SimulationExecution,
+  checkpoint: SimulationCheckpoint
+): boolean {
+  const saved = checkpoint.execution;
+  return (
+    checkpoint.gameId === view.id &&
+    checkpoint.previousEpoch === execution.epoch &&
+    saved.epoch === execution.epoch &&
+    saved.generation === execution.generation &&
+    saved.inputGeneration === execution.inputGeneration &&
+    !(saved.tick < execution.tick)
+  );
+}
+
 export function recoverSimulation(
   view: SimulationSessionView | null,
   payload: Message
@@ -40,12 +60,7 @@ export function recoverSimulation(
   if (
     execution === undefined ||
     saved.source !== simulationRecoverySource(view) ||
-    saved.checkpoint.gameId !== view.id ||
-    saved.checkpoint.previousEpoch !== execution.epoch ||
-    saved.checkpoint.execution.epoch !== execution.epoch ||
-    saved.checkpoint.execution.generation !== execution.generation ||
-    saved.checkpoint.execution.inputGeneration !== execution.inputGeneration ||
-    saved.checkpoint.execution.tick < execution.tick ||
+    !checkpointFollows(view, execution, saved.checkpoint) ||
     view.simulation.codec.decode(saved.checkpoint.position) === null
   )
     return null;

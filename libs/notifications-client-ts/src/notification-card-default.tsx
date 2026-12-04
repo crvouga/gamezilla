@@ -401,29 +401,28 @@ export type NotificationCardDefaultProps = {
   readonly openLabel?: string | undefined;
 };
 
-/**
- * The inbox's card for one notification, in one compact anatomy: the face;
- * a column whose words wrap (and open the notification) — the title, led
- * by the accent unread dot while it waits on the person, then one caption
- * line saying when and what ("1h ago · Space invite"; on a phone, at the end
- * of the answers' row when the card has answers) — and, beneath on a
- * phone or beside the words on a desktop, the card's answers (the main answer as the solid pill, other choices as
- * outlines, an unavailable answer as its reason in a neutral tag) or, when
- * it waits on the person without answers of its own, one explicit Open
- * pill; and a quiet "…" menu holding Archive at the top trailing corner. A card
- * whose every answer is unavailable (a full space) is plainly inactive:
- * its words drop to the secondary ink and lose their unread dot and
- * weight. The words take the width left beside the fixed-size menu, so
- * a long title wraps instead of pushing a control off the edge.
- *
- * A card with no answers of its own is pressed by its `testID`; a card with
- * answers is addressed by `testID` and opened by `${testID}-open`.
- */
-export function NotificationCardDefault(
-  props: NotificationCardDefaultProps
-): JSX.Element {
-  const { t } = useLingui();
-  const moderation = useModeration();
+type CardMode = ReturnType<typeof useLayoutMode>;
+
+type CardView = {
+  readonly props: NotificationCardDefaultProps;
+  readonly shown: () => Notification;
+  readonly inline: () => readonly NotificationAction[];
+  readonly inactive: () => boolean;
+  readonly open: () => (() => void) | undefined;
+  readonly idOnWords: () => boolean;
+  readonly wordsTestId: () => string | undefined;
+  readonly openLabel: () => string | undefined;
+  readonly state: () => ComponentDataSet | undefined;
+  readonly mode: CardMode;
+  readonly metaOnAnswers: () => boolean;
+};
+
+function cardView(
+  props: NotificationCardDefaultProps,
+  moderation: ReturnType<typeof useModeration>,
+  mode: CardMode,
+  defaultOpenLabel: () => string
+): CardView {
   const shown = createMemo(() =>
     displayNotification(moderation(), props.interaction)
   );
@@ -440,65 +439,92 @@ export function NotificationCardDefault(
   };
   const openLabel = (): string | undefined =>
     props.interaction.category === 'action_required'
-      ? (props.openLabel ?? t`Open`)
+      ? (props.openLabel ?? defaultOpenLabel())
       : undefined;
   const state = (): ComponentDataSet | undefined =>
     props.testID === undefined
       ? undefined
       : cardState(props.interaction.isUnread);
-
-  const mode = useLayoutMode();
   const metaOnAnswers = (): boolean =>
     mode() !== 'wide' && hasAnswerRow(inline(), openLabel(), open());
-  const headline = (): JSX.Element => (
+  return {
+    props,
+    shown,
+    inline,
+    inactive,
+    open,
+    idOnWords,
+    wordsTestId,
+    openLabel,
+    state,
+    mode,
+    metaOnAnswers,
+  };
+}
+
+function cardHeadline(view: CardView): JSX.Element {
+  return (
     <CardHeadline
-      interaction={shown()}
-      inactive={inactive()}
-      showMeta={!metaOnAnswers()}
-      onOpen={open()}
-      testId={wordsTestId()}
-      dataSet={idOnWords() ? state() : undefined}
+      interaction={view.shown()}
+      inactive={view.inactive()}
+      showMeta={!view.metaOnAnswers()}
+      onOpen={view.open()}
+      testId={view.wordsTestId()}
+      dataSet={view.idOnWords() ? view.state() : undefined}
     />
   );
-  const menu = (): JSX.Element => (
+}
+
+function cardMenu(props: NotificationCardDefaultProps): JSX.Element {
+  return (
     <CardMenu
       interaction={props.interaction}
       actions={props.actions}
       cardTestID={props.testID}
     />
   );
-  const answers = (beside: boolean): JSX.Element => (
+}
+
+function cardAnswers(view: CardView, beside: boolean): JSX.Element {
+  return (
     <CardActionsRow
-      interaction={props.interaction}
-      actions={props.actions}
-      inline={inline()}
-      openLabel={openLabel()}
-      onOpen={open()}
-      actionTestID={props.actionTestID}
+      interaction={view.props.interaction}
+      actions={view.props.actions}
+      inline={view.inline()}
+      openLabel={view.openLabel()}
+      onOpen={view.open()}
+      actionTestID={view.props.actionTestID}
       beside={beside}
       trailing={
-        <Show when={metaOnAnswers()}>
-          <CardMeta interaction={shown()} />
+        <Show when={view.metaOnAnswers()}>
+          <CardMeta interaction={view.shown()} />
         </Show>
       }
     />
   );
+}
+
+export function NotificationCardDefault(
+  props: NotificationCardDefaultProps
+): JSX.Element {
+  const { t } = useLingui();
+  const view = cardView(props, useModeration(), useLayoutMode(), () => t`Open`);
 
   return (
     <StackHorizontal
-      align={mode() === 'wide' ? 'center' : 'start'}
+      align={view.mode() === 'wide' ? 'center' : 'start'}
       gap="md"
       paddingY="md"
-      testId={idOnWords() ? undefined : props.testID}
-      dataSet={idOnWords() ? undefined : state()}
+      testId={view.idOnWords() ? undefined : props.testID}
+      dataSet={view.idOnWords() ? undefined : view.state()}
     >
-      <UnreadGutter unread={shown().isUnread && !inactive()} />
-      {props.leading ?? <DefaultLeading interaction={shown()} />}
+      <UnreadGutter unread={view.shown().isUnread && !view.inactive()} />
+      {props.leading ?? <DefaultLeading interaction={view.shown()} />}
       <CardBody
-        wide={mode() === 'wide'}
-        headline={headline}
-        answers={answers}
-        menu={menu}
+        wide={view.mode() === 'wide'}
+        headline={() => cardHeadline(view)}
+        answers={(beside) => cardAnswers(view, beside)}
+        menu={() => cardMenu(props)}
       />
     </StackHorizontal>
   );

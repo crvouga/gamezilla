@@ -4,7 +4,7 @@ import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqliteClientGetter } from './sqlite-contract-helpers';
 import { applySchema, expectQuery, setup } from './sqlite-contract-helpers';
 
-export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
+function registerLimitOffsetTest(getClient: SqliteClientGetter): void {
   test('parameterized LIMIT / OFFSET', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -29,7 +29,9 @@ export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
       [{ n: 2 }, { n: 3 }]
     );
   });
+}
 
+function registerNestedSubqueryTest(getClient: SqliteClientGetter): void {
   test('nested subquery IN (SELECT …)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -59,7 +61,9 @@ export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
       [{ id: 'su1' }]
     );
   });
+}
 
+function registerJoinOrderTest(getClient: SqliteClientGetter): void {
   test('join + ORDER BY', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -94,7 +98,9 @@ export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
       ]
     );
   });
+}
 
+function registerCountAliasTest(getClient: SqliteClientGetter): void {
   test('COUNT(*) AS count', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -125,7 +131,9 @@ export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
       [{ count: 1 }]
     );
   });
+}
 
+function registerSchemaPrefixUpsertTest(getClient: SqliteClientGetter): void {
   test('schema_ prefix columns + ON CONFLICT', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -150,4 +158,12 @@ export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
       [{ schema_fingerprint: 'fp-v1' }]
     );
   });
+}
+
+export function registerSqliteQueryTests(getClient: SqliteClientGetter): void {
+  registerLimitOffsetTest(getClient);
+  registerNestedSubqueryTest(getClient);
+  registerJoinOrderTest(getClient);
+  registerCountAliasTest(getClient);
+  registerSchemaPrefixUpsertTest(getClient);
 }

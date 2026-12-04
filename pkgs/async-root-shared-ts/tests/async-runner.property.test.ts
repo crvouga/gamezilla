@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   AsyncRunner,
   AsyncState,
@@ -61,7 +62,12 @@ function runCommand(key: string): fc.AsyncCommand<Model, Real> {
       p.catch(() => undefined);
       const existing = m.inFlight.get(key);
       if (existing !== undefined) {
-        expect(p).toBe(r.ops[existing]!.runnerPromise!);
+        expect(p).toBe(
+          present(
+            present(r.ops[existing], 'r.ops[existing]').runnerPromise,
+            'r.ops[existing]!.runnerPromise'
+          )
+        );
       } else {
         m.latestRequestId += 1;
         const op = r.ops[m.opCount];
@@ -88,7 +94,7 @@ function settleCommand(
     async run(m: Model, r: Real): Promise<void> {
       if (r.pending.length === 0) return;
       const idx = pick % r.pending.length;
-      const op = r.pending[idx]!;
+      const op = present(r.pending[idx], 'r.pending[idx]');
       r.pending.splice(idx, 1);
       op.settle(outcome);
       await op.runnerPromise?.catch(() => undefined);
@@ -237,15 +243,16 @@ const arbCommands = fc.commands([arbCommand], {
   size: 'large',
 });
 
+function freshRunnerState() {
+  return { model: createModel(), real: createReal() };
+}
+
 describe('createAsyncRunner model', () => {
   test('state machine, de-duplication and staleness agree with the model', async () => {
     await assertProperty(
       'async runner model',
       fc.asyncProperty(arbCommands, async (cmds) => {
-        await fc.asyncModelRun(
-          () => ({ model: createModel(), real: createReal() }),
-          cmds
-        );
+        await fc.asyncModelRun(freshRunnerState, cmds);
       })
     );
   });

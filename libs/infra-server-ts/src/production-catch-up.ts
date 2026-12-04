@@ -4,6 +4,7 @@ import {
   liveRelease,
   type RecordedDeployment,
 } from './promotion.ts';
+import { bool, type Guard, shape, text } from './wire-shape.ts';
 
 export type MainHead = {
   readonly sha: string;
@@ -16,6 +17,18 @@ export type ReleaseRun = {
   readonly createdAt: string;
   readonly rollback: boolean;
 };
+
+export const isMainHead: Guard<MainHead> = shape({
+  sha: text,
+  committedAt: text,
+});
+
+export const isReleaseRun: Guard<ReleaseRun> = shape({
+  headSha: text,
+  status: text,
+  createdAt: text,
+  rollback: bool,
+});
 
 export type CatchUpObservation = {
   readonly deployments: readonly RecordedDeployment[];

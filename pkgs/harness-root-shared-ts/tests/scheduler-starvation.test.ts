@@ -11,11 +11,12 @@ describe('starved advances are visible to waiters', () => {
     const scheduler = createScheduler(clock);
     const firedAt: number[] = [];
     const sleeping = scheduler.sleep(3_600_000);
-    queueMicrotask(() => {
+    function scheduleOverdue(): void {
       scheduler.scheduleAt(1718409601001, () => {
         firedAt.push(clock.now());
       });
-    });
+    }
+    queueMicrotask(scheduleOverdue);
     await sleeping;
     expect(firedAt).toEqual([start]);
     expect(clock.now()).toBe(start + 3_600_000);

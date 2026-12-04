@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import {
   NoteSealed,
@@ -8,6 +9,7 @@ import {
 import { RoomEventWithheld } from '@pkgs/room-root-shared-ts/private-events';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { committed, openClient, welcome } from './client-rig';
+import { isEntriesFrame, shapedFrames } from './frame-shapes';
 import {
   addOneCommand,
   connectPerson,
@@ -29,10 +31,16 @@ function sealCommand(id: string, to: string): Record<string, unknown> {
 }
 
 function eventsSent(frames: readonly unknown[]): readonly unknown[] {
-  return frames.flatMap((frame) => {
-    const f = frame as { kind: string; entries?: { event: unknown }[] };
-    return f.entries?.map((entry) => entry.event) ?? [];
-  });
+  return frames.flatMap((frame) => entryEvents(frame));
+}
+
+function entryEvents(frame: unknown): readonly unknown[] {
+  if (!isPlainRecord(frame)) return [];
+  const entries = frame['entries'];
+  if (!Array.isArray(entries)) return [];
+  return entries.map((entry: unknown) =>
+    isPlainRecord(entry) ? entry['event'] : undefined
+  );
 }
 
 function heard(frames: readonly unknown[]): boolean {
@@ -62,11 +70,10 @@ test('a sealed note reaches only its reader; everyone else receives the entry wi
   }
   const seqs = [alice, bob, carol].map(
     (c) =>
-      (
-        framesOfKind(c.frames, ROOM_WIRE_KIND.committed)[0] as {
-          entries: { seq: number }[];
-        }
-      ).entries[0]?.seq
+      shapedFrames(
+        framesOfKind(c.frames, ROOM_WIRE_KIND.committed),
+        isEntriesFrame
+      )[0]?.entries[0]?.seq
   );
   expect(seqs).toEqual([1, 1, 1]);
   expect(readNotes(rig.server.getCommittedState(), 'bob')).toEqual([NOTE]);

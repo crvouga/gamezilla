@@ -1,4 +1,5 @@
 import { GameSetupModeContext } from '@libs/spaces-client-ts/game-setup-mode';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -35,7 +36,7 @@ export const ChallengePerson: Story = {
     const canvas = within(canvasElement);
     const people = await canvas.findAllByTestId('play-friend-challenge');
     await expect(people).toHaveLength(2);
-    await userEvent.click(people[0] as HTMLElement);
+    await userEvent.click(present(people[0], 'first challenge row'));
     await expect(args.onChallenge).toHaveBeenCalledTimes(1);
     await expect(args.onChallenge).toHaveBeenCalledWith(PEOPLE.jordan);
     await expect(args.onChoose).not.toHaveBeenCalled();

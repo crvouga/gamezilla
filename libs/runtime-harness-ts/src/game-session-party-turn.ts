@@ -3,21 +3,32 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { PublicGameSession } from './game-session-party-journey';
 import { check, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
+const PUBLIC_SESSION_FIELD_TESTS: Readonly<
+  Record<string, (value: unknown) => boolean>
+> = {
+  position: (value) => typeof value === 'string',
+  status: (value) => typeof value === 'string',
+  turn: (value) => typeof value === 'string',
+  outcome: (value) => typeof value === 'string',
+  canMove: (value) => typeof value === 'boolean',
+  ply: (value) => Number.isInteger(value),
+};
+
+function isPublicGameSession(value: unknown): value is PublicGameSession {
+  if (typeof value !== 'object' || value === null) return false;
+  const fields: Readonly<Record<string, unknown>> = { ...value };
+  return Object.entries(PUBLIC_SESSION_FIELD_TESTS).every(([name, accepts]) =>
+    accepts(fields[name])
+  );
+}
+
 export async function readPublicGameSession(
   ui: Driver
 ): Promise<PublicGameSession> {
   const raw = await ui.get('game-session-public').attribute('data-state');
   check(raw !== null, 'The game session has no public board state');
-  const value = JSON.parse(raw) as PublicGameSession;
-  check(
-    typeof value.position === 'string' &&
-      typeof value.status === 'string' &&
-      typeof value.turn === 'string' &&
-      typeof value.outcome === 'string' &&
-      typeof value.canMove === 'boolean' &&
-      Number.isInteger(value.ply),
-    'The public game session is incomplete'
-  );
+  const value: unknown = JSON.parse(raw);
+  check(isPublicGameSession(value), 'The public game session is incomplete');
   return value;
 }
 
@@ -113,7 +124,7 @@ async function playOnSettledBoard(
   progress: PartyTurnProgress
 ): Promise<void> {
   let view = shown;
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 1; attempt <= MOVE_ATTEMPTS; attempt += 1) {
     const action = game.shared.automation.turns.choose(
       view.position,
       () => 0.25,

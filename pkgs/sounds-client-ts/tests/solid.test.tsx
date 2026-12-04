@@ -24,72 +24,80 @@ function Shell(props: { readonly children: JSX.Element }): JSX.Element {
   );
 }
 
+function reflectsPortStatusChanges(): void {
+  const port = createInMemoryAudioPlaybackPort();
+  function Probe() {
+    const player = createAudioPlayer('sfx.mp3');
+    const status = createAudioPlayerStatus(player);
+    return (
+      <button type="button" onClick={() => void player.play()}>
+        {status().playing ? 'playing' : 'paused'}
+      </button>
+    );
+  }
+  const { unmount } = render(() => (
+    <AudioPlaybackProvider value={port}>
+      <Probe />
+    </AudioPlaybackProvider>
+  ));
+  const button = screen.getByRole('button');
+  expect(button).toHaveTextContent('paused');
+  button.click();
+  expect(button).toHaveTextContent('playing');
+  unmount();
+  const [first] = port.players();
+  expect(first).toBeDefined();
+  if (first !== undefined) expect(port.getStatus(first).isLoaded).toBe(false);
+}
+
+function honoursMutePreference(): void {
+  const port = createInMemoryAudioPlaybackPort();
+  function Controls() {
+    const prefs = useSoundsPreference();
+    const engine = useSoundEngine();
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => engine.play(engine.Sounds.navigation.click)}
+        >
+          play
+        </button>
+        <button type="button" onClick={() => prefs.setMuted(true)}>
+          mute
+        </button>
+      </>
+    );
+  }
+  render(() => (
+    <Shell>
+      <AudioPlaybackProvider value={port}>
+        <SoundsPreferenceProvider>
+          <SoundEngineProvider>
+            <Controls />
+          </SoundEngineProvider>
+        </SoundsPreferenceProvider>
+      </AudioPlaybackProvider>
+    </Shell>
+  ));
+  const play = screen.getByRole('button', { name: 'play' });
+  const mute = screen.getByRole('button', { name: 'mute' });
+  play.click();
+  const playersBefore = port.players().length;
+  expect(playersBefore).toBeGreaterThan(0);
+  mute.click();
+  const created = port.players().length;
+  play.click();
+  expect(port.players().length).toBe(created);
+}
+
 describe('sounds solid bindings', () => {
   test('createAudioPlayerStatus reflects port status changes', () => {
-    const port = createInMemoryAudioPlaybackPort();
-    function Probe() {
-      const player = createAudioPlayer('sfx.mp3');
-      const status = createAudioPlayerStatus(player);
-      return (
-        <button type="button" onClick={() => void player.play()}>
-          {status().playing ? 'playing' : 'paused'}
-        </button>
-      );
-    }
-    const { unmount } = render(() => (
-      <AudioPlaybackProvider value={port}>
-        <Probe />
-      </AudioPlaybackProvider>
-    ));
-    const button = screen.getByRole('button');
-    expect(button).toHaveTextContent('paused');
-    button.click();
-    expect(button).toHaveTextContent('playing');
-    unmount();
-    const [first] = port.players();
-    expect(first).toBeDefined();
-    if (first !== undefined) expect(port.getStatus(first).isLoaded).toBe(false);
+    reflectsPortStatusChanges();
   });
 
   test('sound engine honours the mute preference', () => {
-    const port = createInMemoryAudioPlaybackPort();
-    function Controls() {
-      const prefs = useSoundsPreference();
-      const engine = useSoundEngine();
-      return (
-        <>
-          <button
-            type="button"
-            onClick={() => engine.play(engine.Sounds.navigation.click)}
-          >
-            play
-          </button>
-          <button type="button" onClick={() => prefs.setMuted(true)}>
-            mute
-          </button>
-        </>
-      );
-    }
-    render(() => (
-      <Shell>
-        <AudioPlaybackProvider value={port}>
-          <SoundsPreferenceProvider>
-            <SoundEngineProvider>
-              <Controls />
-            </SoundEngineProvider>
-          </SoundsPreferenceProvider>
-        </AudioPlaybackProvider>
-      </Shell>
-    ));
-    const play = screen.getByRole('button', { name: 'play' });
-    const mute = screen.getByRole('button', { name: 'mute' });
-    play.click();
-    const playersBefore = port.players().length;
-    expect(playersBefore).toBeGreaterThan(0);
-    mute.click();
-    const created = port.players().length;
-    play.click();
-    expect(port.players().length).toBe(created);
+    honoursMutePreference();
   });
 });
 

@@ -44,9 +44,10 @@ function makeServerNode(
 
 function routeEntry(route: HarnessLoadBalancerRoute) {
   const target = route.to ?? 'no healthy backend';
+  const level: 'error' | 'debug' = route.to === null ? 'error' : 'debug';
   return {
     at: route.at,
-    level: (route.to === null ? 'error' : 'debug') as 'error' | 'debug',
+    level,
     msg: `${route.method} ${route.path} · ${route.from} → ${target}`,
   };
 }

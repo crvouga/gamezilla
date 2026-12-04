@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Config } from './config';
 import { assertWithinLimit, LIMITS } from './limits';
@@ -22,19 +23,19 @@ function buildKeyColumns(path: AccessPath): IndexColumn[] {
   const cols: IndexColumn[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < path.equality.length; i++) {
-    const c = path.equality[i]!;
+    const c = present(path.equality[i], 'path.equality[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(colAsc(c));
   }
   for (let i = 0; i < path.range.length; i++) {
-    const c = path.range[i]!;
+    const c = present(path.range[i], 'path.range[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(colAsc(c));
   }
   for (let i = 0; i < path.orderBy.length; i++) {
-    const c = path.orderBy[i]!;
+    const c = present(path.orderBy[i], 'path.orderBy[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(colAsc(c));
@@ -51,7 +52,7 @@ function coveringInclude(
   const keySet = new Set(keyCols.map((c) => c.name));
   const include: string[] = [];
   for (let i = 0; i < path.selectList.length; i++) {
-    const c = path.selectList[i]!;
+    const c = present(path.selectList[i], 'path.selectList[i]');
     if (keySet.has(c)) continue;
     if (c === '*') continue;
     include.push(c);
@@ -61,7 +62,7 @@ function coveringInclude(
 }
 
 function isPkOnly(cols: readonly IndexColumn[]): boolean {
-  return cols.length === 1 && cols[0]!.name === PK_COL;
+  return cols.length === 1 && present(cols[0], 'cols[0]').name === PK_COL;
 }
 
 function candidateFromPath(
@@ -134,7 +135,7 @@ export function generateCandidates(
   const seen = new Set<string>();
   for (let i = 0; i < parsed.paths.length; i++) {
     if (out.length >= LIMITS.maxCandidatesPerStatement) break;
-    const path = parsed.paths[i]!;
+    const path = present(parsed.paths[i], 'parsed.paths[i]');
     assert.ok(path.table.length > 0, 'path.table required');
     const columns = buildKeyColumns(path);
     const cand = candidateFromPath(path, args);

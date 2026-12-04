@@ -34,6 +34,7 @@ jobs:
           sparse-checkout: |
             mise.toml
             libs/tools-harness-ts/ci-budgets.json
+            libs/tools-harness-ts/scripts/checked-shape.ts
             libs/tools-harness-ts/scripts/ci-budgets.ts
             libs/tools-harness-ts/scripts/ci-watchdog.ts
             libs/tools-harness-ts/scripts/ci-watchdog-cli.ts

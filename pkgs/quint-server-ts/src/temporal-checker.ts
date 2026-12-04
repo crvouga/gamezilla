@@ -9,51 +9,51 @@ import { QUINT_CLI } from './simulate';
 import type { TemporalOptions } from './temporal';
 import { temporalStep } from './temporal-step';
 
-export async function runTemporalChecker(input: {
+type TemporalCheckerInput = {
   readonly options: TemporalOptions;
   readonly apalacheHome: string;
   readonly env: Record<string, string>;
   readonly deadlineMs: number;
-}) {
-  const { options, env, deadlineMs } = input;
-  const elapsed = wallStopwatch();
-  const module = quintModuleName(options.specPath);
-  const tla = join(options.outDir, `${module}.tla`);
-  const step = temporalStep(readFileSync(options.specPath, 'utf8'), module);
-  const compiled = await runQuint({
-    args: [
-      QUINT_CLI,
-      'compile',
-      options.specPath,
-      '--main',
-      module,
-      '--target',
-      'tlaplus',
-      '--verbosity',
-      '0',
-      '--apalache-version',
-      APALACHE_VERSION,
-      '--temporal',
-      options.properties.join(','),
-      ...(step === undefined ? [] : ['--step', step]),
-      ...((options.invariants?.length ?? 0) === 0
-        ? []
-        : ['--invariant', (options.invariants ?? []).join(' and ')]),
-    ],
-    cwd: options.outDir,
-    env,
-    timeoutMs: deadlineMs,
-    apalacheHome: input.apalacheHome,
-  });
-  if (compiled.code !== 0 || compiled.timedOut) return compiled;
-  writeFileSync(tla, compiled.stdout);
-  const cfg = writeTlcConfig(options, module);
-  const args = [
+};
+
+function compileArgs(
+  options: TemporalOptions,
+  module: string,
+  step: string | undefined
+): string[] {
+  return [
+    QUINT_CLI,
+    'compile',
+    options.specPath,
+    '--main',
+    module,
+    '--target',
+    'tlaplus',
+    '--verbosity',
+    '0',
+    '--apalache-version',
+    APALACHE_VERSION,
+    '--temporal',
+    options.properties.join(','),
+    ...(step === undefined ? [] : ['--step', step]),
+    ...((options.invariants?.length ?? 0) === 0
+      ? []
+      : ['--invariant', (options.invariants ?? []).join(' and ')]),
+  ];
+}
+
+function tlcArgs(
+  apalacheHome: string,
+  cfg: string,
+  tla: string,
+  outDir: string
+): string[] {
+  return [
     '-Xmx2048m',
     '-Xms2048m',
     '-Xss8m',
     '-cp',
-    join(input.apalacheHome, 'lib/apalache.jar'),
+    join(apalacheHome, 'lib/apalache.jar'),
     'tlc2.TLC',
     '-deadlock',
     '-workers',
@@ -63,9 +63,32 @@ export async function runTemporalChecker(input: {
     '-config',
     cfg,
     '-metadir',
-    join(options.outDir, 'states'),
+    join(outDir, 'states'),
     tla,
   ];
+}
+
+function isTlcViolation(code: number | null): boolean {
+  return code !== null && code >= 10 && code <= 14;
+}
+
+export async function runTemporalChecker(input: TemporalCheckerInput) {
+  const { options, env, deadlineMs } = input;
+  const elapsed = wallStopwatch();
+  const module = quintModuleName(options.specPath);
+  const tla = join(options.outDir, `${module}.tla`);
+  const step = temporalStep(readFileSync(options.specPath, 'utf8'), module);
+  const compiled = await runQuint({
+    args: compileArgs(options, module, step),
+    cwd: options.outDir,
+    env,
+    timeoutMs: deadlineMs,
+    apalacheHome: input.apalacheHome,
+  });
+  if (compiled.code !== 0 || compiled.timedOut) return compiled;
+  writeFileSync(tla, compiled.stdout);
+  const cfg = writeTlcConfig(options, module);
+  const args = tlcArgs(input.apalacheHome, cfg, tla, options.outDir);
   writeFileSync(join(options.outDir, 'tlc-command.json'), JSON.stringify(args));
   const checked = await runQuint({
     executable: 'java',
@@ -74,8 +97,7 @@ export async function runTemporalChecker(input: {
     env,
     timeoutMs: Math.max(1, deadlineMs - elapsed()),
   });
-  const violation =
-    checked.code !== null && checked.code >= 10 && checked.code <= 14;
+  const violation = isTlcViolation(checked.code);
   return {
     ...checked,
     output: `${checked.output}${violation ? '\ncounter-example from TLC\n' : ''}`,

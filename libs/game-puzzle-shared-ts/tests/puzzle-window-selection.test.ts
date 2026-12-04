@@ -12,6 +12,7 @@ import {
   PUZZLE_RATING_DEFAULT_RD,
   PUZZLE_RATING_RD_MIN,
 } from '@libs/game-puzzle-shared-ts/rating';
+import { sqliteBindings } from './query-rows';
 
 type Stock = {
   readonly id: string;
@@ -57,8 +58,8 @@ function candidates(
     pickOffset: 0,
   });
   return db
-    .query(query.sql)
-    .all(...(query.values as (string | number)[])) as PuzzleCandidateRow[];
+    .query<PuzzleCandidateRow, (string | number | null)[]>(query.sql)
+    .all(...sqliteBindings(query.values));
 }
 
 function next(db: Database, rating: number, ratingDeviation: number) {

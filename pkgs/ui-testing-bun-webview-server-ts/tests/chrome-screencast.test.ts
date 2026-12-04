@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { fakeDriver } from './browser-driver.fixture';
 
 // regression: boot-review-frame-ack-collision
 test('Chrome can present a recorded frame while processing a navigation command', async () => {
@@ -9,7 +9,7 @@ test('Chrome can present a recorded frame while processing a navigation command'
   const commands: string[] = [];
   let busy = false;
   const view = Object.assign(events, {
-    async cdp<T>(method: string): Promise<T> {
+    async cdp(method: string): Promise<unknown> {
       if (busy) throw new Error('Invalid state: a cdp() is already pending');
       busy = true;
       commands.push(method);
@@ -22,7 +22,7 @@ test('Chrome can present a recorded frame while processing a navigation command'
       }
       await Promise.resolve();
       busy = false;
-      return {} as T;
+      return {};
     },
   });
   const messages: unknown[] = [];
@@ -30,7 +30,7 @@ test('Chrome can present a recorded frame while processing a navigation command'
     async () => ({
       view,
       screencast: chromeScreencast(view),
-      driver: {} as Driver,
+      driver: fakeDriver(),
       close: async () => {},
     }),
     (message) => messages.push(message)

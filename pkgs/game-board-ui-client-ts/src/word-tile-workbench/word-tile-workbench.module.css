@@ -60,7 +60,7 @@
 }
 
 .layout {
-  --word-tile-fitted-size: 23rem;
+  --word-tile-fitted-size: 25rem;
   --word-tile-fitted-margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -90,7 +90,7 @@
 .layout[data-layout="wide"] {
   --word-tile-fitted-size: 28rem;
   --word-tile-fitted-margin: 0;
-  grid-template-columns: 21.5rem minmax(0, 5.5rem) minmax(0, 1fr);
+  grid-template-columns: 25rem minmax(0, 5.5rem) minmax(0, 1fr);
   grid-template-areas:
     "board board side"
     "feedback feedback feedback"
@@ -100,7 +100,7 @@
   align-items: start;
 }
 .layout[data-layout="wide"][data-finished="true"] {
-  --word-tile-fitted-size: 23rem;
+  --word-tile-fitted-size: 25rem;
 }
 .layout[data-layout="wide"] .board {
   grid-area: board;

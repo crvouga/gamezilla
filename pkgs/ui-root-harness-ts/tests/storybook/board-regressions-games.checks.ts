@@ -1,0 +1,333 @@
+import { expect, test } from '@playwright/test';
+import { verifyBoardRegression } from './board-regression-verifier';
+import { verifySharedSwipeCapture } from './light-cycles-pointer';
+
+// regression: quoridor-pawn-prominence-and-identity
+test('screens-games-quoridor-classic--pawn-identity-and-keyboard regression quoridor-pawn-prominence-and-identity', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-classic--pawn-identity-and-keyboard',
+    390
+  );
+});
+
+// regression: sokoban-desktop-blocked-move-pad
+test('screens-games-sokoban-puzzle--blocked-move regression sokoban-desktop-blocked-move-pad', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-sokoban-puzzle--blocked-move',
+    1440
+  );
+});
+
+// regression: numberlink-solved-keeps-drawing-hints
+test('screens-games-numberlink-puzzle--complete-with-keyboard regression numberlink-solved-keeps-drawing-hints', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-numberlink-puzzle--complete-with-keyboard',
+    390
+  );
+});
+
+// regression: mode-card-words-squeezed-without-picture
+test('screens-game-sessions-home--no-game regression mode-card-words-squeezed-without-picture', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-game-sessions-home--no-game', 390);
+});
+
+// regression: light-cycles-player-facts-overflow
+test('screens-games-light-cycles-stage--crashed regression light-cycles-player-facts-overflow', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--crashed',
+    390
+  );
+});
+
+// regression: light-cycles-inactive-steering-guidance
+test('screens-games-light-cycles-stage--reconnecting regression light-cycles-inactive-steering-guidance', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--reconnecting',
+    390
+  );
+});
+
+// regression: hearts-phone-side-name-fragments
+test('screens-games-hearts-board--cards-on-their-way regression hearts-phone-side-name-fragments', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-hearts-board--cards-on-their-way',
+    390
+  );
+});
+
+// regression: light-cycles-desktop-steer-up
+test('screens-games-light-cycles-stage--steer-up regression desktop', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--steer-up',
+    1440
+  );
+});
+
+// regression: battleship-dark-grid-boundaries
+test('games-cellgridboard-boundary-contrast--open-water regression battleship-dark-grid-boundaries', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'games-cellgridboard-boundary-contrast--open-water',
+    390
+  );
+});
+
+// regression: battleship-victory-hides-enemy-fleet
+test('screens-games-battleship-board--won regression battleship-victory-hides-enemy-fleet', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-battleship-board--won', 390);
+});
+
+// regression: quoridor-hill-forced-pass-clipped
+test('screens-games-quoridor-hill--pass-and-continue regression quoridor-hill-forced-pass-clipped', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-hill--pass-and-continue',
+    390
+  );
+});
+
+// regression: quoridor-intrinsic-action-clipping
+test('screens-games-quoridor-classic--opening regression quoridor-intrinsic-action-clipping', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-classic--opening',
+    390
+  );
+});
+
+// regression: sokoban-history-corner-recovery
+test('screens-games-sokoban-puzzle--corner-recovery regression sokoban-history-corner-recovery', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-sokoban-puzzle--corner-recovery',
+    390
+  );
+});
+
+// regression: sokoban-zero-moves-undo-guidance
+test('screens-games-sokoban-puzzle--blocked-move regression sokoban-zero-moves-undo-guidance', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-sokoban-puzzle--blocked-move',
+    390
+  );
+});
+
+// regression: word-tiles-puzzle-completion-remains-editable
+test('screens-games-word-tiles-puzzle--reach-target regression word-tiles-puzzle-completion-remains-editable', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-word-tiles-puzzle--reach-target',
+    390
+  );
+});
+
+// regression: word-tiles-puzzle-retry-keeps-draft
+test('screens-games-word-tiles-puzzle--reach-target regression word-tiles-puzzle-retry-keeps-draft', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-word-tiles-puzzle--reach-target',
+    390
+  );
+});
+
+// regression: word-tiles-retry-retained-accepted-draft
+test('screens-games-word-tiles-board--recover-and-submit regression word-tiles-retry-retained-accepted-draft', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-word-tiles-board--recover-and-submit',
+    390
+  );
+});
+
+// regression: numberlink-phone-path-recovery-undiscoverable
+test('screens-games-numberlink-puzzle--recover-with-pointer regression numberlink-phone-path-recovery-undiscoverable', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-numberlink-puzzle--recover-with-pointer',
+    390
+  );
+});
+
+// regression: word-tiles-local-lexicon-retry-misstates-play
+test('screens-games-word-tiles-board--recover-and-submit regression word-tiles-local-lexicon-retry-misstates-play', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-word-tiles-board--recover-and-submit',
+    390
+  );
+});
+
+// regression: light-cycles-synthetic-swipe-native-capture
+test('screens-games-light-cycles-stage--shared-swipe regression light-cycles-synthetic-swipe-native-capture', async ({
+  page,
+}) => {
+  await verifySharedSwipeCapture(page);
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--shared-swipe',
+    390
+  );
+});
+
+// regression: word-tiles-score-assertion-matches-coordinates
+test('screens-games-word-tiles-board--recover-and-submit regression word-tiles-score-assertion-matches-coordinates', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-word-tiles-board--recover-and-submit',
+    390
+  );
+});
+
+// regression: battleship-enlargement-below-fold
+test('screens-games-battleship-setup--enlarged-placement regression battleship-enlargement-below-fold', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-battleship-setup--enlarged-placement',
+    390
+  );
+});
+
+// regression: chess-puzzle-guidance-clips-first-rank
+test('screens-games-chess-puzzle--solving regression chess-puzzle-guidance-clips-first-rank', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-chess-puzzle--solving', 390);
+});
+
+// regression: battleship-bounded-targets-under-touch-size
+test('screens-games-battleship-setup--enlarged-placement regression battleship-bounded-targets-under-touch-size', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-battleship-setup--enlarged-placement',
+    390
+  );
+});
+
+// regression: chess-puzzle-bounds-includes-square-layout
+test('screens-games-chess-puzzle--solving regression chess-puzzle-bounds-includes-square-layout', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-chess-puzzle--solving', 390);
+});
+
+// regression: battleship-enlarged-targets-shrink-to-toolbar
+test('screens-games-battleship-board--correct-target-before-firing regression battleship-enlarged-targets-shrink-to-toolbar', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-battleship-board--correct-target-before-firing',
+    390
+  );
+});
+
+// regression: chess-puzzle-story-pointer-target
+test('screens-games-chess-puzzle--solving regression chess-puzzle-story-pointer-target', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-chess-puzzle--solving', 390);
+});
+
+// regression: chess-puzzle-instrumented-bounds-overload
+test('storybook integration: instrumented chess geometry screens-games-chess-puzzle--wrong-move-recovery', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(
+    '/iframe.html?id=screens-games-chess-puzzle--wrong-move-recovery&viewMode=story&instrument=true'
+  );
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+  await expect(
+    page.getByText('Checkmate. Puzzle solved.', { exact: true })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// regression: quoridor-four-seat-record-split-notation
+test('screens-games-quoridor-hill--four-player-round regression quoridor-four-seat-record-split-notation', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-hill--four-player-round',
+    1440
+  );
+});
+
+// regression: light-cycles-quad-clipped-identities
+test('screens-games-light-cycles-stage--quad-steering regression light-cycles-quad-clipped-identities', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--quad-steering',
+    390
+  );
+});
+
+// regression: quoridor-hill-four-seat-confirm-below-fold
+test('screens-games-quoridor-hill--four-player-round regression quoridor-hill-four-seat-confirm-below-fold', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-hill--four-player-round',
+    390
+  );
+});

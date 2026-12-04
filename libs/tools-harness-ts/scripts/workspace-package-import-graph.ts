@@ -62,19 +62,26 @@ export function workspaceImports(root: string, scope: 'all' | 'src') {
   return workspace;
 }
 
+function packageTargets(
+  owner: string,
+  imports: FileImports,
+  workspace: ReadonlyMap<string, FileImports>
+): string[] {
+  const targets = new Set<string>();
+  for (const [file, references] of imports)
+    for (const specifier of references) {
+      const target = importedPackage(file, specifier);
+      if (target !== owner && workspace.has(target)) targets.add(target);
+    }
+  return [...targets].sort();
+}
+
 export function packageImportEdges(
   workspace: ReadonlyMap<string, FileImports>
 ): PackageEdges {
   const graph = new Map<string, string[]>();
-  for (const [owner, imports] of workspace) {
-    const targets = new Set<string>();
-    for (const [file, references] of imports)
-      for (const specifier of references) {
-        const target = importedPackage(file, specifier);
-        if (target !== owner && workspace.has(target)) targets.add(target);
-      }
-    graph.set(owner, [...targets].sort());
-  }
+  for (const [owner, imports] of workspace)
+    graph.set(owner, packageTargets(owner, imports, workspace));
   return graph;
 }
 

@@ -12,21 +12,13 @@ const atomId = fc.oneof(
 );
 
 function readBack(name: string): string {
+  const tokens = name.slice('atom_'.length).match(/__|_[0-9a-f]+_|[^_]/g) ?? [];
   let id = '';
-  let at = 'atom_'.length;
-  while (at < name.length) {
-    const char = name[at] ?? '';
-    if (char !== '_') {
-      id += char;
-      at += 1;
-    } else if (name[at + 1] === '_') {
-      id += '_';
-      at += 2;
-    } else {
-      const end = name.indexOf('_', at + 1);
-      id += String.fromCodePoint(Number.parseInt(name.slice(at + 1, end), 16));
-      at = end + 1;
-    }
+  for (const token of tokens) {
+    if (token === '__') id += '_';
+    else if (token.startsWith('_'))
+      id += String.fromCodePoint(Number.parseInt(token.slice(1, -1), 16));
+    else id += token;
   }
   return id;
 }

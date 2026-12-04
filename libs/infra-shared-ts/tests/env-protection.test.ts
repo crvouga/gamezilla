@@ -9,6 +9,9 @@ import {
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
+import { z } from 'zod';
+
+const RenderedVars = z.record(z.string(), z.unknown());
 
 function syntheticEnv(
   name: string,
@@ -63,9 +66,9 @@ describe('environment protection', () => {
 
   test('every rendered Worker carries its env file protection', () => {
     for (const env of envs) {
-      const vars = renderWranglerConfig({ main: 'src/index.ts' }, env)[
-        'vars'
-      ] as Record<string, string>;
+      const vars = RenderedVars.parse(
+        renderWranglerConfig({ main: 'src/index.ts' }, env)['vars']
+      );
       expect({
         env: env.env,
         protection: vars['DEPLOYMENT_PROTECTION'],
@@ -78,10 +81,12 @@ describe('environment protection', () => {
   });
 
   test('the committed config cannot override the rendered protection', () => {
-    const vars = renderWranglerConfig(
-      { vars: { DEPLOYMENT_PROTECTION: 'production' } },
-      staging
-    )['vars'] as Record<string, string>;
+    const vars = RenderedVars.parse(
+      renderWranglerConfig(
+        { vars: { DEPLOYMENT_PROTECTION: 'production' } },
+        staging
+      )['vars']
+    );
     expect(vars['DEPLOYMENT_PROTECTION']).toBe('standard');
   });
 });

@@ -1,17 +1,17 @@
 import { expect, test } from 'bun:test';
 import { AUTH_OAUTH_STATE_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { SYNTHETIC_MONITOR_CODE_PATH } from '@pkgs/auth-inhouse-shared-ts/synthetic-monitor';
+import { sessionUserIdOf } from './json-body';
 import {
   API,
   boot,
   CALLBACK,
   exchange,
+  monitorSignInOf,
   monitorUserRows,
   PREFIX,
   TOKEN,
 } from './synthetic-monitor-fixture';
-
-type MonitorSignIn = { redirectUrl: string; continuationToken: string };
 
 async function request(
   booted: Awaited<ReturnType<typeof boot>>,
@@ -34,39 +34,40 @@ async function signedInId(
 ): Promise<string> {
   const response = await exchange(booted, redirect);
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { user: { id: string } };
-  return body.user.id;
+  return sessionUserIdOf(await response.json());
 }
 
 // regression: live-journey-second-device-changes-account
 test('another device continues the same monitor account while the next journey starts fresh', async () => {
   const booted = await boot(TOKEN);
-  const first = (await (
-    await request(booted, { callbackUrl: CALLBACK })
-  ).json()) as MonitorSignIn;
+  const first = monitorSignInOf(
+    await (await request(booted, { callbackUrl: CALLBACK })).json()
+  );
   expect(typeof first.continuationToken).toBe('string');
   const original = await signedInId(booted, first.redirectUrl);
-  const second = (await (
-    await request(booted, {
-      callbackUrl: CALLBACK,
-      continuationToken: first.continuationToken,
-    })
-  ).json()) as MonitorSignIn;
+  const second = monitorSignInOf(
+    await (
+      await request(booted, {
+        callbackUrl: CALLBACK,
+        continuationToken: first.continuationToken,
+      })
+    ).json()
+  );
   expect(await signedInId(booted, second.redirectUrl)).toBe(original);
   expect((await exchange(booted, second.redirectUrl)).status).toBe(400);
   expect(await monitorUserRows(booted)).toBe(1);
-  const fresh = (await (
-    await request(booted, { callbackUrl: CALLBACK })
-  ).json()) as MonitorSignIn;
+  const fresh = monitorSignInOf(
+    await (await request(booted, { callbackUrl: CALLBACK })).json()
+  );
   expect(await signedInId(booted, fresh.redirectUrl)).not.toBe(original);
   expect(await monitorUserRows(booted)).toBe(2);
 });
 
 test('invalid or expired monitor continuation never silently creates another account', async () => {
   const booted = await boot(TOKEN);
-  const first = (await (
-    await request(booted, { callbackUrl: CALLBACK })
-  ).json()) as MonitorSignIn;
+  const first = monitorSignInOf(
+    await (await request(booted, { callbackUrl: CALLBACK })).json()
+  );
   for (const continuationToken of [
     '',
     'someone-else',
@@ -99,9 +100,9 @@ test('invalid or expired monitor continuation never silently creates another acc
 
 test('a monitor continuation is bound to the trusted callback it was issued for', async () => {
   const booted = await boot(TOKEN);
-  const first = (await (
-    await request(booted, { callbackUrl: CALLBACK })
-  ).json()) as MonitorSignIn;
+  const first = monitorSignInOf(
+    await (await request(booted, { callbackUrl: CALLBACK })).json()
+  );
   expect(
     (
       await request(booted, {
@@ -115,9 +116,9 @@ test('a monitor continuation is bound to the trusted callback it was issued for'
 
 test('rotating the monitoring secret invalidates a prior device continuation', async () => {
   const original = await boot(TOKEN);
-  const first = (await (
-    await request(original, { callbackUrl: CALLBACK })
-  ).json()) as MonitorSignIn;
+  const first = monitorSignInOf(
+    await (await request(original, { callbackUrl: CALLBACK })).json()
+  );
   const rotatedToken = `${TOKEN}-rotated`;
   const rotated = await boot(rotatedToken);
   expect(

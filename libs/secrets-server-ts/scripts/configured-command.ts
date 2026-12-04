@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { configuredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { configuredCommandInput } from '@libs/secrets-server-ts/configured-command-input';
+import { fieldOf } from '@libs/secrets-server-ts/json-shape';
 
 const root = join(import.meta.dirname, '../../..');
 const input = configuredCommandInput(
@@ -23,8 +24,9 @@ function repositoryIdentity(): string | undefined {
   );
   if (response.status !== 0) return undefined;
   try {
-    const data = JSON.parse(response.stdout) as { value?: unknown };
-    return typeof data.value === 'string' ? data.value : undefined;
+    const data: unknown = JSON.parse(response.stdout);
+    const value = fieldOf(data, 'value');
+    return typeof value === 'string' ? value : undefined;
   } catch {
     return undefined;
   }

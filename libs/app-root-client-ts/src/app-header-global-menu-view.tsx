@@ -16,6 +16,7 @@ import type {
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { useThemeMenuAction } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo } from 'solid-js';
 
@@ -56,12 +57,14 @@ function useGlobalMenuActions(
 ): Accessor<readonly OverflowMenuAction[]> {
   const { t } = useLingui();
   const connectivityStatusLabel = useConnectivityStatusLabel();
+  const themeAction = useThemeMenuAction();
   const go = (href: string) => () => props.onNavigate(href);
   return createMemo(() => [
     {
       id: 'account',
       label: t`Account`,
       icon: UserIcon,
+      cue: 'forward',
       onClick: go('/more/account'),
       dataSet: { testid: Handles.globalMenuAccount },
     },
@@ -69,10 +72,12 @@ function useGlobalMenuActions(
       id: 'settings',
       label: t`Settings`,
       icon: SettingsIcon,
+      cue: 'forward',
       onClick: go('/more'),
       endsGroup: true,
       dataSet: { testid: Handles.globalMenuSettings },
     },
+    themeAction(),
     {
       id: 'sound',
       label: props.muted ? t`Unmute sound effects` : t`Mute sound effects`,
@@ -80,12 +85,15 @@ function useGlobalMenuActions(
       onClick: () => props.onMutedChange(!props.muted),
       dataSet: { testid: Handles.globalMenuSound },
     },
-    connectivityMenuAction({
-      label: t`Connection status`,
-      status: props.connectivity,
-      statusLabel: connectivityStatusLabel(props.connectivity),
-      onClick: go('/more/troubleshooting'),
-    }),
+    {
+      ...connectivityMenuAction({
+        label: t`Connection status`,
+        status: props.connectivity,
+        statusLabel: connectivityStatusLabel(props.connectivity),
+        onClick: go('/more/troubleshooting'),
+      }),
+      cue: 'forward',
+    },
   ]);
 }
 

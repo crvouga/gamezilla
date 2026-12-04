@@ -16,13 +16,16 @@ type Capture = {
   append: (entries: PerformanceEntry[]) => void;
 };
 
+declare global {
+  var battleshipMetrics: Capture | undefined;
+}
+
 export async function startTimingCapture(page: Page) {
   await page.evaluate(() => {
     const samples: TimingSample[] = [];
     const append = (entries: PerformanceEntry[]) => {
       for (const entry of entries) {
-        const event = entry as PerformanceEntry &
-          Partial<PerformanceEventTiming>;
+        const event: Partial<PerformanceEventTiming> = entry;
         samples.push({
           type: entry.entryType,
           name: entry.name,
@@ -58,8 +61,8 @@ export async function startTimingCapture(page: Page) {
 
 export async function finishTimingCapture(page: Page): Promise<TimingSample[]> {
   return page.evaluate(() => {
-    const capture = (window as unknown as { battleshipMetrics: Capture })
-      .battleshipMetrics;
+    const capture = window.battleshipMetrics;
+    if (!capture) throw new Error('Missing battleship timing capture');
     for (const observer of capture.observers) {
       capture.append(observer.takeRecords());
       observer.disconnect();

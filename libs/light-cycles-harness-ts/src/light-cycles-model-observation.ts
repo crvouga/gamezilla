@@ -5,6 +5,7 @@ import {
   lightCyclesRider,
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   MODEL_RIDERS,
   type ModelArena,
@@ -12,7 +13,8 @@ import {
 } from './light-cycles-model-arena';
 
 type Cell = readonly [number, number];
-const RIDERS = Object.keys(MODEL_RIDERS) as ModelRider[];
+const isModelRider = (name: string): name is ModelRider => name in MODEL_RIDERS;
+const RIDERS = Object.keys(MODEL_RIDERS).filter(isModelRider);
 
 const STAGES = {
   countdown: 'counting down',
@@ -45,7 +47,10 @@ function absentRider(
   const state = arena.arena;
   const seat = Object.keys(MODEL_RIDERS).indexOf(rider);
   const starts = lightCyclesStarts(lightCyclesModeConfig(arena.mode));
-  const start = starts[(seat + state.round - 1) % state.seats.length]!;
+  const start = present(
+    starts[(seat + state.round - 1) % state.seats.length],
+    'starts[(seat + state.round - 1) % state.seats.length]'
+  );
   return { cell: cell(start.x, start.y), heading: start.heading };
 }
 
@@ -71,7 +76,12 @@ export function readModelArena(arena: ModelArena) {
     RIDERS.map((rider) => [rider, riderView(arena, rider)])
   );
   const of = <T>(pick: (view: ReturnType<typeof riderView>) => T) =>
-    new Map(RIDERS.map((rider) => [rider, pick(views.get(rider)!)]));
+    new Map(
+      RIDERS.map((rider) => [
+        rider,
+        pick(present(views.get(rider), 'views.get(rider)')),
+      ])
+    );
   const riders = state.seats.map(riderOfSeat);
   const ended = state.phase === 'round-over' || state.phase === 'completed';
   const winner = state.roundWinner;
@@ -83,8 +93,16 @@ export function readModelArena(arena: ModelArena) {
     heading: of((view) => view.heading),
     nextStep: of((view) => view.nextStep),
     trail: of((view) => view.trail),
-    riding: new Set(riders.filter((rider) => views.get(rider)!.riding)),
-    crashed: new Set(riders.filter((rider) => !views.get(rider)!.riding)),
+    riding: new Set(
+      riders.filter(
+        (rider) => present(views.get(rider), 'views.get(rider)').riding
+      )
+    ),
+    crashed: new Set(
+      riders.filter(
+        (rider) => !present(views.get(rider), 'views.get(rider)').riding
+      )
+    ),
     roundNumber: state.round,
     roundStage: STAGES[state.phase],
     roundWinner:
@@ -96,7 +114,10 @@ export function readModelArena(arena: ModelArena) {
     roundWins: new Map(
       RIDERS.map((rider) => {
         const index = state.seats.indexOf(MODEL_RIDERS[rider].seat);
-        return [rider, index < 0 ? 0 : state.scores[index]!];
+        return [
+          rider,
+          index < 0 ? 0 : present(state.scores[index], 'state.scores[index]'),
+        ];
       })
     ),
     targetScore: state.targetScore,

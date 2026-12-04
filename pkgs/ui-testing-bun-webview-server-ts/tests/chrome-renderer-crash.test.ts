@@ -7,7 +7,7 @@ import { crashAwareView } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-re
 function crashingView() {
   const events = new EventTarget();
   const sent: string[] = [];
-  const silent = () => new Promise<never>(() => {});
+  const silent = <T = never>() => new Promise<T>(() => {});
   const view = Object.assign(events, {
     url: 'https://accounts.test/authorize',
     title: 'App',
@@ -18,13 +18,13 @@ function crashingView() {
     press: silent,
     screenshot: silent,
     close: () => {},
-    cdp: (method: string) => {
+    cdp: <T = never>(method: string) => {
       sent.push(method);
-      return silent();
+      return silent<T>();
     },
   });
   return {
-    view: view as unknown as Parameters<typeof crashAwareView>[0],
+    view,
     sent,
     crash: () =>
       events.dispatchEvent(new MessageEvent('Inspector.targetCrashed')),

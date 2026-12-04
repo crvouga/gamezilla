@@ -4,9 +4,11 @@ import {
   knownPuzzlePreviousPoint,
 } from '@libs/game-session-harness-ts/puzzle-line-layout';
 import {
-  choosePuzzleLineMove,
   readPuzzleBoardPosition,
   readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  choosePuzzleLineMove,
   stepThroughPuzzleLine,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import { Then, When } from '@libs/harness-ts/define';

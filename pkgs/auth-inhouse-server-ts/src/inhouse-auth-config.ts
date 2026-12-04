@@ -7,6 +7,7 @@ import { IDP_PROVIDER_LABEL } from '@pkgs/auth-inhouse-shared-ts/provider-label'
 import type { AuthProviderEnv } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import { AuthProviderConfigError } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { AppleProviderConfig } from './apple-oauth';
+import { isRecordLike } from './json-record';
 import type { OauthProvidersConfig } from './registry';
 import type { SyntheticMonitorConfig } from './synthetic-monitor';
 
@@ -81,13 +82,14 @@ async function readGoogle(
 }
 
 function parseJwk(raw: string): Record<string, unknown> {
+  const message = `${INHOUSE_AUTH_SECRET.applePrivateJwk} is not a JSON JWK`;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed !== null && typeof parsed === 'object') {
-      return parsed as Record<string, unknown>;
-    }
-  } catch {}
-  throw configError(`${INHOUSE_AUTH_SECRET.applePrivateJwk} is not a JSON JWK`);
+    if (isRecordLike(parsed)) return parsed;
+  } catch {
+    throw configError(message);
+  }
+  throw configError(message);
 }
 
 async function readApple(

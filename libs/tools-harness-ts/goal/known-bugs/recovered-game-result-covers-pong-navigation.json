@@ -1,4 +1,0 @@
-{
-  "summary": "Health 46249225414 cancelled recovered Quoridor, then tried nav-back under the GameResultDialog scrim while offering Pong. Dismiss the cancellation result and wait for it to close before using the space navigation.",
-  "regressionTest": "libs/runtime-harness-ts/tests/recovered-game-result.test.ts"
-}

@@ -32,7 +32,7 @@ export function createRoomApp(roomGrants: ComposedSubServers['roomGrants']) {
     if (!isWebSocketUpgrade(c.req.raw))
       return await answerAdmission(c, roomGrants, topic);
 
-    const ns = (c.env as ApiHonoEnv['Bindings'] | undefined)?.ROOM;
+    const ns = c.env?.ROOM;
     if (ns === undefined || ns === null) {
       return c.json({ error: 'ROOM binding not configured' }, 503);
     }

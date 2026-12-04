@@ -71,11 +71,20 @@ Then(
   }
 );
 
+function rememberedSignedInAccount(w: HarnessWorld, actor: Actor): string {
+  const key = signedInAccountKey(actor);
+  const account = recall(w, key);
+  if (typeof account !== 'string') {
+    throw new Error(`"${key}" was remembered as a non-string account id`);
+  }
+  return account;
+}
+
 Then(
   '{actor} is (still )signed into the same account',
   async (w, actor: Actor) => {
     expect(await w.s.read(signedInAccountOf, actor)).toBe(
-      recall(w, signedInAccountKey(actor)) as string
+      rememberedSignedInAccount(w, actor)
     );
   }
 );
@@ -83,7 +92,7 @@ Then(
 Then('{actor} is signed into a different account', async (w, actor: Actor) => {
   const account = await w.s.read(signedInAccountOf, actor);
   expect(account).not.toBeNull();
-  expect(account).not.toBe(recall(w, signedInAccountKey(actor)) as string);
+  expect(account).not.toBe(rememberedSignedInAccount(w, actor));
 });
 
 async function signInMethodsWithin(

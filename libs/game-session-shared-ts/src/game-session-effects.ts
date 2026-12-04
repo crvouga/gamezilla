@@ -42,6 +42,32 @@ function botToDecide(game: GameSession): GameSession['turn'] | null {
   return gameSessionBotPlays(game, game.turn) ? game.turn : null;
 }
 
+function wakeOf(game: GameSession) {
+  return { gameId: game.id, ply: game.moves.length, side: game.turn };
+}
+
+function clockEffects(
+  game: GameSession,
+  startedAt: number,
+  local: boolean,
+  solo: boolean
+): RoomEffect[] {
+  const clockRuns =
+    game.minutes > 0 && solo === local && !gameSessionCommitting(game);
+  if (!clockRuns) return [];
+  const wake = wakeOf(game);
+  const at = startedAt + game.remaining[game.turn];
+  return [
+    ScheduleEffect({
+      id: CLOCK_SCHEDULE,
+      at,
+      payload: local
+        ? EndLocalGameSessionOnTime({ ...wake, at })
+        : EndGameSessionOnTime(wake),
+    }),
+  ];
+}
+
 function schedules(
   game: GameSession | null,
   rules: TurnGames,
@@ -53,28 +79,15 @@ function schedules(
   ];
   if (game?.status !== 'active' || game.turnStartedAt === null) return effects;
   if (rules.turnsForPosition(game.fen) === undefined) return effects;
-  const wake = { gameId: game.id, ply: game.moves.length, side: game.turn };
   const solo = soloGameSession(game, rules);
-  if (game.minutes > 0 && solo === local && !gameSessionCommitting(game)) {
-    const wake = { gameId: game.id, ply: game.moves.length, side: game.turn };
-    const at = game.turnStartedAt + game.remaining[game.turn];
-    effects.push(
-      ScheduleEffect({
-        id: CLOCK_SCHEDULE,
-        at,
-        payload: local
-          ? EndLocalGameSessionOnTime({ ...wake, at })
-          : EndGameSessionOnTime(wake),
-      })
-    );
-  }
+  effects.push(...clockEffects(game, game.turnStartedAt, local, solo));
   const bot = botToDecide(game);
   if ((local || !solo) && bot !== null)
     effects.push(
       ScheduleEffect({
         id: BOT_SCHEDULE,
         at: game.turnStartedAt + GAME_SESSION_BOT_DELAY_MS,
-        payload: PlayGameSessionBot({ ...wake, side: bot }),
+        payload: PlayGameSessionBot({ ...wakeOf(game), side: bot }),
       })
     );
   return effects;

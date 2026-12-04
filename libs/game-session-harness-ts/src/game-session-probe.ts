@@ -3,6 +3,7 @@ import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import { isGameSessionProbe } from './game-session-probe-shape';
 
 export type GameSessionProbe = GameSessions & {
   readonly myId: string;
@@ -30,6 +31,13 @@ export type GameSessionProbe = GameSessions & {
   };
 };
 
+function parseProbe(raw: string): GameSessionProbe {
+  const value: unknown = JSON.parse(raw.replace(/​/g, ''));
+  if (!isGameSessionProbe(value))
+    throw new Error('game-session-debug has an unexpected probe shape');
+  return value;
+}
+
 export async function readGameSessionProbe(
   s: ProductHarness,
   actor: string
@@ -38,9 +46,7 @@ export async function readGameSessionProbe(
   await bringToFront(s, actor);
   try {
     const raw = await ui.get('game-session-debug').text();
-    return raw === null || raw.trim() === ''
-      ? null
-      : (JSON.parse(raw.replace(/\u200b/g, '')) as GameSessionProbe);
+    return raw === null || raw.trim() === '' ? null : parseProbe(raw);
   } catch (cause) {
     if (cause instanceof Error && cause.name === 'ElementNotFoundError')
       return null;

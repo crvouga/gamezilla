@@ -16,55 +16,38 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+type DailyParts =
+  | { unit: 'days'; days: number; hours: number }
+  | { unit: 'hours'; hours: number; minutes: number };
+
+const daysOf = (days: number, hours: number): DailyParts => ({
+  unit: 'days',
+  days,
+  hours,
+});
+const hoursOf = (hours: number, minutes: number): DailyParts => ({
+  unit: 'hours',
+  hours,
+  minutes,
+});
+
 describe("a daily game's clock in the units people plan by", () => {
   test('whole days read as days alone', () => {
-    expect(dailyClockParts(3 * DAY)).toEqual({
-      unit: 'days',
-      days: 3,
-      hours: 0,
-    });
-    expect(dailyClockParts(2 * DAY)).toEqual({
-      unit: 'days',
-      days: 2,
-      hours: 0,
-    });
+    expect(dailyClockParts(3 * DAY)).toEqual(daysOf(3, 0));
+    expect(dailyClockParts(2 * DAY)).toEqual(daysOf(2, 0));
   });
 
   test('a day or more reads as days and hours, rounded up', () => {
-    expect(dailyClockParts(2 * DAY + 5 * HOUR)).toEqual({
-      unit: 'days',
-      days: 2,
-      hours: 5,
-    });
-    expect(dailyClockParts(2 * DAY + 4 * HOUR + 1)).toEqual({
-      unit: 'days',
-      days: 2,
-      hours: 5,
-    });
-    expect(dailyClockParts(DAY)).toEqual({ unit: 'days', days: 1, hours: 0 });
+    expect(dailyClockParts(2 * DAY + 5 * HOUR)).toEqual(daysOf(2, 5));
+    expect(dailyClockParts(2 * DAY + 4 * HOUR + 1)).toEqual(daysOf(2, 5));
+    expect(dailyClockParts(DAY)).toEqual(daysOf(1, 0));
   });
 
   test('under a day reads as hours and minutes, rounded up', () => {
-    expect(dailyClockParts(5 * HOUR + 12 * MINUTE)).toEqual({
-      unit: 'hours',
-      hours: 5,
-      minutes: 12,
-    });
-    expect(dailyClockParts(DAY - MINUTE)).toEqual({
-      unit: 'hours',
-      hours: 23,
-      minutes: 59,
-    });
-    expect(dailyClockParts(DAY - 1)).toEqual({
-      unit: 'days',
-      days: 1,
-      hours: 0,
-    });
-    expect(dailyClockParts(HOUR)).toEqual({
-      unit: 'hours',
-      hours: 1,
-      minutes: 0,
-    });
+    expect(dailyClockParts(5 * HOUR + 12 * MINUTE)).toEqual(hoursOf(5, 12));
+    expect(dailyClockParts(DAY - MINUTE)).toEqual(hoursOf(23, 59));
+    expect(dailyClockParts(DAY - 1)).toEqual(daysOf(1, 0));
+    expect(dailyClockParts(HOUR)).toEqual(hoursOf(1, 0));
   });
 
   test('under an hour hands over to the ordinary clock, never below zero', () => {

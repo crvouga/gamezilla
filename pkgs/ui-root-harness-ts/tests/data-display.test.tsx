@@ -199,7 +199,7 @@ describe('AvatarHero', () => {
         action={{
           onClick,
           icon: <span>✎</span>,
-          label: 'Edit avatar' as never,
+          label: 'Edit avatar',
         }}
       >
         <Avatar initials="Z" size="xl" />

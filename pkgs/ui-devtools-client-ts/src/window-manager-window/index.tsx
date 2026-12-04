@@ -22,7 +22,10 @@ import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import styles from '../window-manager/window-manager.module.css';
-import { useWindowManager } from '../window-manager-context';
+import {
+  useWindowManager,
+  type WindowManagerApi,
+} from '../window-manager-context';
 import { useWindowMenuActions } from '../window-manager-menu';
 import { WindowManagerTab } from '../window-manager-tab/index';
 import { useWindowManagerText } from '../window-manager-text';
@@ -108,6 +111,63 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
   );
 }
 
+function toggleWindowMaximize(api: WindowManagerApi, windowId: string): void {
+  if (api.compact() || windowGroups(api.layout()).length < 2) return;
+  api.dispatch(
+    api.layout().maximized === null
+      ? { type: 'maximize', window: windowId }
+      : { type: 'restore' }
+  );
+}
+
+function WindowManagerTabList(props: {
+  readonly windowId: string;
+  readonly position: number;
+  readonly tabs: readonly string[];
+  readonly active: string;
+  readonly focused: boolean;
+}): JSX.Element {
+  const api = useWindowManager();
+  const text = useWindowManagerText();
+  return (
+    <>
+      <div
+        class="sr-only"
+        role="tablist"
+        aria-label={text.tabsLabel(props.position)}
+        aria-owns={props.tabs.map(api.tabId).join(' ')}
+      />
+      <ScrollView
+        horizontal
+        hideScrollbar
+        grow
+        self="stretch"
+        fill
+        align="end"
+        gap="xs"
+        tabIndex={-1}
+      >
+        <For each={props.tabs}>
+          {(id) => (
+            <Show when={api.panel(id)}>
+              {(panel) => (
+                <WindowManagerTab
+                  panel={panel()}
+                  windowId={
+                    windowOfPanel(api.layout(), id)?.id ?? props.windowId
+                  }
+                  active={id === props.active}
+                  focused={props.focused}
+                />
+              )}
+            </Show>
+          )}
+        </For>
+      </ScrollView>
+    </>
+  );
+}
+
 /** One window of a `WindowManager`. Renders inside one. */
 export function WindowManagerWindow(
   props: WindowManagerWindowProps
@@ -121,14 +181,6 @@ export function WindowManagerWindow(
     api.compact() ? windowPanels(api.layout()) : (group()?.tabs ?? []);
   const focus = (): void =>
     api.dispatch({ type: 'focus', window: props.windowId });
-  const toggleMaximize = (): void => {
-    if (api.compact() || windowGroups(api.layout()).length < 2) return;
-    api.dispatch(
-      api.layout().maximized === null
-        ? { type: 'maximize', window: props.windowId }
-        : { type: 'restore' }
-    );
-  };
   return (
     <section
       role="group"
@@ -161,41 +213,15 @@ export function WindowManagerWindow(
         style={{ height: `${WINDOW_TAB_BAR_HEIGHT}px` }}
         onPointerDown={focus}
         onFocusIn={focus}
-        onDblClick={toggleMaximize}
+        onDblClick={() => toggleWindowMaximize(api, props.windowId)}
       >
-        <div
-          class="sr-only"
-          role="tablist"
-          aria-label={text.tabsLabel(props.position)}
-          aria-owns={tabs().map(api.tabId).join(' ')}
+        <WindowManagerTabList
+          windowId={props.windowId}
+          position={props.position}
+          tabs={tabs()}
+          active={active()}
+          focused={focused()}
         />
-        <ScrollView
-          horizontal
-          hideScrollbar
-          grow
-          self="stretch"
-          fill
-          align="end"
-          gap="xs"
-          tabIndex={-1}
-        >
-          <For each={tabs()}>
-            {(id) => (
-              <Show when={api.panel(id)}>
-                {(panel) => (
-                  <WindowManagerTab
-                    panel={panel()}
-                    windowId={
-                      windowOfPanel(api.layout(), id)?.id ?? props.windowId
-                    }
-                    active={id === active()}
-                    focused={focused()}
-                  />
-                )}
-              </Show>
-            )}
-          </For>
-        </ScrollView>
         <WindowControls windowId={props.windowId} />
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { SOKOBAN_ACTIONS } from './sokoban-position';
 import {
   isStandable,
@@ -71,7 +72,7 @@ function pushDistances(
     }
   });
   for (let head = 0; head < queue.length; head += 1) {
-    const at = queue[head]!;
+    const at = present(queue[head], 'queue[head]');
     for (const direction of SOKOBAN_DIRECTIONS) {
       const opposite = OPPOSITE[direction];
       const before = neighbour(grid, at, opposite);
@@ -84,7 +85,7 @@ function pushDistances(
         distance[before] !== Number.POSITIVE_INFINITY
       )
         continue;
-      distance[before] = distance[at]! + 1;
+      distance[before] = present(distance[at], 'distance[at]') + 1;
       queue.push(before);
     }
   }
@@ -121,7 +122,11 @@ function reach(
   const queue = [worker];
   for (let head = 0; head < queue.length; head += 1)
     for (const direction of SOKOBAN_DIRECTIONS) {
-      const next = neighbour(grid, queue[head]!, direction);
+      const next = neighbour(
+        grid,
+        present(queue[head], 'queue[head]'),
+        direction
+      );
       if (
         next >= 0 &&
         grid.walkable[next] &&
@@ -157,7 +162,11 @@ function frozenSquare(
 }
 
 function heuristic(grid: Grid, crates: readonly number[]): number {
-  return crates.reduce((total, crate) => total + grid.distance[crate]!, 0);
+  return crates.reduce(
+    (total, crate) =>
+      total + present(grid.distance[crate], 'grid.distance[crate]'),
+    0
+  );
 }
 
 function keyOf(crates: readonly number[], region: readonly number[]): string {
@@ -170,6 +179,8 @@ type Frontier = {
   readonly order: number;
 };
 
+const HEAP_LEVELS = 32;
+
 class MinHeap {
   readonly #items: Frontier[] = [];
 
@@ -181,10 +192,19 @@ class MinHeap {
     const items = this.#items;
     items.push(item);
     let at = items.length - 1;
-    while (at > 0) {
+    for (let level = 0; level < HEAP_LEVELS && at > 0; level += 1) {
       const up = (at - 1) >> 1;
-      if (!MinHeap.before(items[at]!, items[up]!)) break;
-      [items[at], items[up]] = [items[up]!, items[at]!];
+      if (
+        !MinHeap.before(
+          present(items[at], 'items[at]'),
+          present(items[up], 'items[up]')
+        )
+      )
+        break;
+      [items[at], items[up]] = [
+        present(items[up], 'items[up]'),
+        present(items[at], 'items[at]'),
+      ];
       at = up;
     }
   }
@@ -197,18 +217,34 @@ class MinHeap {
     if (items.length === 0) return top;
     items[0] = last;
     let at = 0;
-    for (;;) {
+    for (let level = 0; level < HEAP_LEVELS; level += 1) {
       const left = at * 2 + 1;
       const right = left + 1;
       let best = at;
-      if (left < items.length && MinHeap.before(items[left]!, items[best]!))
+      if (
+        left < items.length &&
+        MinHeap.before(
+          present(items[left], 'items[left]'),
+          present(items[best], 'items[best]')
+        )
+      )
         best = left;
-      if (right < items.length && MinHeap.before(items[right]!, items[best]!))
+      if (
+        right < items.length &&
+        MinHeap.before(
+          present(items[right], 'items[right]'),
+          present(items[best], 'items[best]')
+        )
+      )
         best = right;
       if (best === at) return top;
-      [items[at], items[best]] = [items[best]!, items[at]!];
+      [items[at], items[best]] = [
+        present(items[best], 'items[best]'),
+        present(items[at], 'items[at]'),
+      ];
       at = best;
     }
+    return top;
   }
 
   static before(a: Frontier, b: Frontier): boolean {
@@ -247,6 +283,22 @@ function successors(grid: Grid, node: Node): Node[] {
   return next;
 }
 
+function pathBack(
+  before: ReadonlyMap<number, [number, SokobanDirection] | null>,
+  to: number
+): SokobanDirection[] {
+  const path: SokobanDirection[] = [];
+  let at = to;
+  for (let link = 0; link < before.size; link += 1) {
+    const step = before.get(at);
+    if (step === null || step === undefined) break;
+    const [previous, direction] = step;
+    path.push(direction);
+    at = previous;
+  }
+  return path.reverse();
+}
+
 function walk(
   grid: Grid,
   crates: ReadonlySet<number>,
@@ -259,31 +311,39 @@ function walk(
   const queue = [from];
   for (let head = 0; head < queue.length && !before.has(to); head += 1)
     for (const direction of SOKOBAN_DIRECTIONS) {
-      const next = neighbour(grid, queue[head]!, direction);
+      const next = neighbour(
+        grid,
+        present(queue[head], 'queue[head]'),
+        direction
+      );
       if (
         next >= 0 &&
         grid.walkable[next] &&
         !crates.has(next) &&
         !before.has(next)
       ) {
-        before.set(next, [queue[head]!, direction]);
+        before.set(next, [present(queue[head], 'queue[head]'), direction]);
         queue.push(next);
       }
     }
-  const path: SokobanDirection[] = [];
-  for (let at = to; before.get(at) !== null && before.get(at) !== undefined; ) {
-    const [previous, direction] = before.get(at)!;
-    path.push(direction);
-    at = previous;
+  return pathBack(before, to);
+}
+
+function pushChain(goal: Node): Node[] {
+  const chain: Node[] = [];
+  let at: Node = goal;
+  for (let depth = goal.pushes; depth > 0; depth -= 1) {
+    chain.push(at);
+    at = present(at.parent, 'at.parent');
   }
-  return path.reverse();
+  return chain.reverse();
 }
 
 function movesOf(grid: Grid, start: SokobanBoard, goal: Node): string {
-  const chain: Node[] = [];
-  for (let at: Node | null = goal; at?.parent; at = at.parent) chain.push(at);
-  chain.reverse();
-  let worker = start.worker!.y * grid.width + start.worker!.x;
+  const chain = pushChain(goal);
+  let worker =
+    present(start.worker, 'start.worker').y * grid.width +
+    present(start.worker, 'start.worker').x;
   let crates = start.crates.map((crate) => crate.y * grid.width + crate.x);
   const moves: SokobanDirection[] = [];
   for (const push of chain) {
@@ -330,7 +390,7 @@ export function solveSokobanByPushes(
     frontier.size > 0 && expanded < options.maxExpansions;
     expanded += 1
   ) {
-    const { node } = frontier.pop()!;
+    const { node } = present(frontier.pop(), 'frontier.pop()');
     if (done(node))
       return {
         status: 'solved',

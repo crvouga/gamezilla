@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import type {
-  PostgresSqlClient,
-  SqlClient,
-} from '@pkgs/sql-client-root-shared-ts/interface';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import {
+  disconnectQuietly,
+  harnessLogger,
+  isPostgresSqlClient,
+} from './harness-helpers';
 import { assertWireSafeRows, assertWireSafeRunResult } from './wire-safety';
 
 export type PortableClientFactory = () => SqlClient | Promise<SqlClient>;
@@ -27,16 +30,28 @@ async function applySchema(
 ): Promise<void> {
   const schema = registerTables(tables);
   if (dialect === 'postgres') {
-    const dbScope =
-      'dbScope' in client && (client as PostgresSqlClient).dbScope !== undefined
-        ? (client as PostgresSqlClient).dbScope
-        : createPostgresDbScope('public');
+    const dbScope = isPostgresSqlClient(client)
+      ? client.dbScope
+      : createPostgresDbScope('public');
     await reconcilePostgresSchema(client, schema, dbScope, {
       skipAdvisoryLock: true,
     });
     return;
   }
   await reconcileSqliteSchema(client, schema);
+}
+
+async function dropFixtureTable(
+  client: SqlClient,
+  table: string
+): Promise<void> {
+  try {
+    await client.run(raw(`DROP TABLE IF EXISTS ${table}`));
+  } catch (error: unknown) {
+    harnessLogger.warn(`portable contract: could not drop ${table}`, {
+      error: String(error),
+    });
+  }
 }
 
 function registerInt8WireSafetyTest(
@@ -68,7 +83,7 @@ function registerInt8WireSafetyTest(
     expect(rows[0]?.n).toBe(42);
     expect(typeof rows[0]?.n).toBe('number');
     expect(() => JSON.stringify(rows)).not.toThrow();
-    expect(Math.max(0, rows[0]!.n)).toBe(42);
+    expect(Math.max(0, present(rows[0], 'rows[0]').n)).toBe(42);
 
     const counts = await client().query<{ n: number | string }>(
       raw(`SELECT COUNT(*) AS n FROM ${table}`)
@@ -147,13 +162,9 @@ export function runPortableContractTests(
   });
 
   afterEach(async () => {
-    try {
-      await client.run(raw(`DROP TABLE IF EXISTS ${table}`));
-    } catch {}
+    await dropFixtureTable(client, table);
     if (opts.shared === true) return;
-    try {
-      await client.disconnect();
-    } catch {}
+    await disconnectQuietly(client, `portable contract ${opts.name}`);
   });
 
   registerInt8WireSafetyTest(() => client, table, opts);

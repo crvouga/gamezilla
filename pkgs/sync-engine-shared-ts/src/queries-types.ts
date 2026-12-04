@@ -1,9 +1,12 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { QueryChannelsCtx } from './push-payload';
 import type { ResultQueryDef } from './result-query';
 import type { QueryRow } from './v2';
+
+export type QueryChannelsCtx = {
+  readonly actorId: string;
+};
 
 export const DEFAULT_QUERY_LIMIT = 2000;
 

@@ -55,7 +55,9 @@ describe('tcScopeViolations', () => {
       })
     ).toEqual([]);
   });
+});
 
+describe('tcScopeViolations: project resolution', () => {
   test('tcProject reads the -p argument', () => {
     expect(tcProject(TC)).toBe('tsconfig.tc.json');
     expect(tcProject('tsc --noEmit -p tsconfig.json')).toBe('tsconfig.json');

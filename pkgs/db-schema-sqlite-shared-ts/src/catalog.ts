@@ -3,74 +3,122 @@
 import { normalizeSqliteType } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type {
   IntrospectedCatalog,
+  IntrospectedColumn,
   IntrospectedIndex,
   IntrospectedTable,
 } from '@pkgs/db-schema-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-function quoteSqliteIdent(name: string): string {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
-    throw new Error(`unsafe sqlite identifier: ${name}`);
-  }
-  return `"${name.replace(/"/g, '""')}"`;
-}
-
-async function readTableIndexes(
-  client: SqlClient,
-  tableName: string
-): Promise<IntrospectedIndex[]> {
-  const q = quoteSqliteIdent(tableName);
-  const ixList = await client.query<{ name: string; origin: string }>(
-    raw(`PRAGMA index_list(${q})`)
-  );
-  const indexes: IntrospectedIndex[] = [];
-  for (const ix of ixList) {
-    if (ix.origin === 'pk') continue;
-    const ixInfo = await client.query<{ name: string }>(
-      raw(`PRAGMA index_info(${quoteSqliteIdent(ix.name)})`)
-    );
-    indexes.push({
-      name: ix.name,
-      table: tableName,
-      columns: ixInfo.map((r) => r.name),
-    });
-  }
-  return indexes;
-}
-
-async function introspectSqliteTable(args: {
-  readonly client: SqlClient;
+type BatchedColumnRow = {
+  readonly table_name: string;
+  readonly table_sql: string | null;
   readonly name: string;
-}): Promise<{
-  readonly table: IntrospectedTable;
-  readonly indexes: readonly IntrospectedIndex[];
-}> {
-  const { client, name } = args;
-  const q = quoteSqliteIdent(name);
-  const colRows = await client.query<{
-    name: string;
-    type: string;
-    notnull: number;
-    pk: number;
-  }>(raw(`PRAGMA table_info(${q})`));
+  readonly type: string;
+  readonly is_notnull: number;
+  readonly pk: number;
+};
 
-  const table: IntrospectedTable = {
-    name,
-    columns: colRows.map((c) => {
-      const physical = normalizeSqliteType(c.type) ?? c.type.toUpperCase();
-      return {
-        name: c.name,
-        type: physical,
-        physical,
-        nullable: c.notnull === 0,
-        isPrimaryKey: c.pk > 0,
-      };
-    }),
+type BatchedIndexRow = {
+  readonly table_name: string;
+  readonly index_name: string;
+  readonly column_name: string;
+};
+
+const ALL_COLUMNS_SQL = raw<BatchedColumnRow>(
+  `SELECT m.name AS table_name, m.sql AS table_sql, ti.name, ti.type, ti."notnull" AS is_notnull, ti.pk
+   FROM sqlite_master AS m
+   JOIN pragma_table_info(m.name) AS ti
+   WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'
+   ORDER BY m.name, ti.cid`
+);
+
+const ALL_INDEXES_SQL = raw<BatchedIndexRow>(
+  `SELECT m.name AS table_name, il.name AS index_name, ii.name AS column_name
+   FROM sqlite_master AS m
+   JOIN pragma_index_list(m.name) AS il
+   JOIN pragma_index_info(il.name) AS ii
+   WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' AND il.origin != 'pk'
+   ORDER BY m.name, il.name, ii.seqno`
+);
+
+const STRICT_TABLE = /\bSTRICT\b/i;
+
+function toIntrospectedColumn(row: BatchedColumnRow): IntrospectedColumn {
+  const physical = normalizeSqliteType(row.type) ?? row.type.toUpperCase();
+  const strictPrimaryKey =
+    row.pk > 0 && row.table_sql !== null && STRICT_TABLE.test(row.table_sql);
+  return {
+    name: row.name,
+    type: physical,
+    physical,
+    nullable: !strictPrimaryKey && row.is_notnull === 0,
+    isPrimaryKey: row.pk > 0,
   };
+}
 
-  const indexes = await readTableIndexes(client, name);
-  return { table, indexes };
+function collectTables(
+  rows: readonly BatchedColumnRow[],
+  inspect?: ReadonlySet<string>
+): {
+  readonly allTableNames: Set<string>;
+  readonly tables: Map<string, IntrospectedTable>;
+} {
+  const allTableNames = new Set<string>();
+  const columnsByTable = new Map<string, IntrospectedColumn[]>();
+  for (const row of rows) {
+    allTableNames.add(row.table_name);
+    if (inspect !== undefined && !inspect.has(row.table_name)) continue;
+    const cols = columnsByTable.get(row.table_name) ?? [];
+    cols.push(toIntrospectedColumn(row));
+    columnsByTable.set(row.table_name, cols);
+  }
+  const tables = new Map<string, IntrospectedTable>();
+  for (const [name, columns] of columnsByTable) {
+    tables.set(name, { name, columns });
+  }
+  return { allTableNames, tables };
+}
+
+function collectIndexes(
+  rows: readonly BatchedIndexRow[],
+  inspect?: ReadonlySet<string>
+): IntrospectedIndex[] {
+  const grouped = new Map<
+    string,
+    { name: string; table: string; columns: string[] }
+  >();
+  for (const row of rows) {
+    if (inspect !== undefined && !inspect.has(row.table_name)) continue;
+    const key = `${row.table_name}\0${row.index_name}`;
+    const existing = grouped.get(key);
+    if (existing !== undefined) {
+      existing.columns.push(row.column_name);
+    } else {
+      grouped.set(key, {
+        name: row.index_name,
+        table: row.table_name,
+        columns: [row.column_name],
+      });
+    }
+  }
+  return [...grouped.values()];
+}
+
+export function sliceSqliteCatalog(
+  catalog: IntrospectedCatalog,
+  inspect: ReadonlySet<string>
+): IntrospectedCatalog {
+  const tables = new Map<string, IntrospectedTable>();
+  for (const name of inspect) {
+    const table = catalog.tables.get(name);
+    if (table !== undefined) tables.set(name, table);
+  }
+  return {
+    tables,
+    indexes: catalog.indexes.filter((ix) => inspect.has(ix.table)),
+    allTableNames: catalog.allTableNames,
+  };
 }
 
 export async function readSqliteTableNames(
@@ -88,16 +136,15 @@ export async function readSqliteCatalog(
   client: SqlClient,
   inspect?: ReadonlySet<string>
 ): Promise<IntrospectedCatalog> {
-  const allTableNames = await readSqliteTableNames(client);
-  const tables = new Map<string, IntrospectedTable>();
-  const indexes: IntrospectedIndex[] = [];
-
-  for (const name of allTableNames) {
-    if (inspect !== undefined && !inspect.has(name)) continue;
-    const part = await introspectSqliteTable({ client, name });
-    tables.set(name, part.table);
-    indexes.push(...part.indexes);
+  const colRows = await client.query<BatchedColumnRow>(ALL_COLUMNS_SQL);
+  const { allTableNames, tables } = collectTables(colRows, inspect);
+  if (tables.size === 0) {
+    return { tables, indexes: [], allTableNames };
   }
-
-  return { tables, indexes, allTableNames };
+  const indexRows = await client.query<BatchedIndexRow>(ALL_INDEXES_SQL);
+  return {
+    tables,
+    indexes: collectIndexes(indexRows, inspect),
+    allTableNames,
+  };
 }

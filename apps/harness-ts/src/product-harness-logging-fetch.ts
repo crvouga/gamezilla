@@ -13,9 +13,10 @@ export function loggingFetch(
     const path = requestPath(input);
     try {
       const res = await fetchFn(input, init);
+      const level: 'info' | 'warn' = res.ok ? 'info' : 'warn';
       const entry = {
         at: now(),
-        level: (res.ok ? 'info' : 'warn') as 'info' | 'warn',
+        level,
         msg: `${method} ${path} → ${res.status}`,
       };
       logs.append(entry);

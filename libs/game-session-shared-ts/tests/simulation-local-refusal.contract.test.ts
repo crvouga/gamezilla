@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -21,7 +22,10 @@ test('a refused choice in a game against bots on this device names why it was re
   });
   try {
     await local.flush();
-    const game = GameSessionsAttr.from(alice.getSnapshot()).current!;
+    const game = present(
+      GameSessionsAttr.from(alice.getSnapshot()).current,
+      'GameSessionsAttr.from(alice.getSnapshot()).current'
+    );
     const refused = await local
       .choose({ operation: 'swap', gameId: game.id, revision: game.revision })
       .then(

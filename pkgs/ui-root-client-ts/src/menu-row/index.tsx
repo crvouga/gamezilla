@@ -196,7 +196,8 @@ function menuRowHost(
   return row.onClick === undefined ? 'static' : 'action';
 }
 
-function menuRowCue(row: Pick<MenuRowProps, 'tone'>): UiCue {
+function menuRowCue(row: Pick<MenuRowProps, 'tone' | 'expanded'>): UiCue {
+  if (row.expanded !== undefined) return row.expanded ? 'collapse' : 'expand';
   return row.tone === 'destructive' ? 'press-destructive' : 'press';
 }
 
@@ -221,9 +222,9 @@ function MenuRowLink(
           event.preventDefault();
           return;
         }
+        cue('forward');
         if (props.onClick === undefined) return;
         event.preventDefault();
-        cue(menuRowCue(props));
         props.onClick();
       }}
       aria-label={props['aria-label']}

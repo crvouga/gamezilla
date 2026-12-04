@@ -24,6 +24,7 @@ import {
   type SokobanSquare,
   type Validation,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { boardOf, draftBoardArb } from './sokoban-fixtures';
@@ -211,7 +212,11 @@ test('painting sets one square; a wall or outside removes its piece, a goal or f
 test('the painting examples', () => {
   const board = boardOf(' @$.');
   const paint = (name: string, square: SokobanSquare) => {
-    const result = paintSokobanSquare(board, parseSquareName(name)!, square);
+    const result = paintSokobanSquare(
+      board,
+      present(parseSquareName(name), 'parseSquareName(name)'),
+      square
+    );
     return result.valid ? sokobanBoardRows(result.value) : result.issues;
   };
   expect(paint('C1', 'goal')).toEqual([' @*.']);
@@ -242,7 +247,10 @@ test('erasing makes floor and removes any piece or goal there', () => {
   );
   const board = boardOf(' @*#');
   const erase = (name: string) => {
-    const result = eraseSokobanSquare(board, parseSquareName(name)!);
+    const result = eraseSokobanSquare(
+      board,
+      present(parseSquareName(name), 'parseSquareName(name)')
+    );
     return result.valid && sokobanBoardRows(result.value);
   };
   expect(erase('C1')).toEqual([' @ #']);
@@ -250,45 +258,60 @@ test('erasing makes floor and removes any piece or goal there', () => {
   expect(erase('B1')).toEqual(['  *#']);
 });
 
+function standableAt(board: SokobanBoard, cell: Cell): boolean {
+  const square = at(board, cell);
+  return square === 'floor' || square === 'goal';
+}
+
+function checkWorkerPlacement(board: SokobanBoard, cell: Cell): void {
+  const expected = !standableAt(board, cell)
+    ? 'not_standable'
+    : has(board.crates, cell)
+      ? 'occupied'
+      : null;
+  const worker = edited(board, () => placeSokobanWorker(board, cell));
+  if (worker.valid) {
+    expect(expected).toBeNull();
+    expect(worker.value.worker).toEqual(cell);
+    expect(worker.value.crates).toEqual(board.crates);
+    expect(worker.value.squares).toEqual(board.squares);
+  } else
+    expect(worker.issues[0]?.code).toBe(present(expected, 'expectedWorker'));
+}
+
+function checkCratePlacement(board: SokobanBoard, cell: Cell): void {
+  const workerHere = board.worker !== null && has([board.worker], cell);
+  const expected = !standableAt(board, cell)
+    ? 'not_standable'
+    : has(board.crates, cell) || workerHere
+      ? 'occupied'
+      : null;
+  const crate = edited(board, () => placeSokobanCrate(board, cell));
+  if (crate.valid) {
+    expect(expected).toBeNull();
+    expect(crate.value.crates).toHaveLength(board.crates.length + 1);
+    expect(has(crate.value.crates, cell)).toBe(true);
+    expect(crate.value.worker).toEqual(board.worker);
+  } else expect(crate.issues[0]?.code).toBe(present(expected, 'expectedCrate'));
+}
+
+function checkCrateRemoval(board: SokobanBoard, cell: Cell): void {
+  const removed = edited(board, () => removeSokobanCrate(board, cell));
+  if (removed.valid) {
+    expect(has(board.crates, cell)).toBe(true);
+    expect(has(removed.value.crates, cell)).toBe(false);
+    expect(removed.value.crates).toHaveLength(board.crates.length - 1);
+    expect(removed.value.squares).toEqual(board.squares);
+  } else expect(removed.issues[0]?.code).toBe('no_crate');
+}
+
 test('the worker and crates go only on empty floor or goals, and placing the worker moves it', () => {
   assertProperty(
     'placing pieces',
     fc.property(boardAndCell, ({ board, cell }) => {
-      const square = at(board, cell);
-      const standable = square === 'floor' || square === 'goal';
-      const crateHere = has(board.crates, cell);
-      const workerHere = board.worker !== null && has([board.worker], cell);
-      const worker = edited(board, () => placeSokobanWorker(board, cell));
-      const expectedWorker = !standable
-        ? 'not_standable'
-        : crateHere
-          ? 'occupied'
-          : null;
-      if (worker.valid) {
-        expect(expectedWorker).toBeNull();
-        expect(worker.value.worker).toEqual(cell);
-        expect(worker.value.crates).toEqual(board.crates);
-        expect(worker.value.squares).toEqual(board.squares);
-      } else expect(worker.issues[0]?.code).toBe(expectedWorker!);
-      const crate = edited(board, () => placeSokobanCrate(board, cell));
-      const expectedCrate = !standable
-        ? 'not_standable'
-        : crateHere || workerHere
-          ? 'occupied'
-          : null;
-      if (crate.valid) {
-        expect(expectedCrate).toBeNull();
-        expect(crate.value.crates).toHaveLength(board.crates.length + 1);
-        expect(has(crate.value.crates, cell)).toBe(true);
-        expect(crate.value.worker).toEqual(board.worker);
-      } else expect(crate.issues[0]?.code).toBe(expectedCrate!);
-      const removed = edited(board, () => removeSokobanCrate(board, cell));
-      if (removed.valid) {
-        expect(crateHere).toBe(true);
-        expect(has(removed.value.crates, cell)).toBe(false);
-        expect(removed.value.crates).toHaveLength(board.crates.length - 1);
-        expect(removed.value.squares).toEqual(board.squares);
-      } else expect(removed.issues[0]?.code).toBe('no_crate');
+      checkWorkerPlacement(board, cell);
+      checkCratePlacement(board, cell);
+      checkCrateRemoval(board, cell);
     })
   );
 });
@@ -297,7 +320,8 @@ test('the placing examples', () => {
   const rows = (result: Validation<SokobanBoard>) =>
     result.valid ? sokobanBoardRows(result.value) : result.issues;
   const board = boardOf(' @$.');
-  const square = (name: string) => parseSquareName(name)!;
+  const square = (name: string) =>
+    present(parseSquareName(name), 'parseSquareName(name)');
   expect(rows(placeSokobanWorker(board, square('A1')))).toEqual(['@ $.']);
   expect(rows(placeSokobanWorker(board, square('D1')))).toEqual(['  $+']);
   expect(rows(placeSokobanCrate(board, square('A1')))).toEqual(['$@$.']);

@@ -22,6 +22,22 @@ export type MultiplayerOwnerFacts = {
   readonly colourBalance: number;
 };
 
+function endsGame(before: MultiplayerGame, after: MultiplayerGame): boolean {
+  return before.outcome === 'ongoing' && after.outcome !== 'ongoing';
+}
+
+function updateGameRow(game: MultiplayerGame, nowMs: number) {
+  return sql`UPDATE chess_multiplayer_games SET fen = ${game.fen}, pgn = ${game.pgn},
+      revision = ${game.revision}, turn = ${game.turn}, outcome = ${game.outcome}, reason = ${game.reason},
+      white_ms = ${game.white_ms}, black_ms = ${game.black_ms}, clock_at_ms = ${game.clock_at_ms}, paused_at_ms = ${game.paused_at_ms},
+      draw_offer_by = ${game.draw_offer_by}, rematch_offer_by = ${game.rematch_offer_by},
+      white_rating_diff = ${game.white_rating_diff}, black_rating_diff = ${game.black_rating_diff},
+      red_ms = ${game.red_ms ?? null}, blue_ms = ${game.blue_ms ?? null},
+      red_rating_diff = ${game.red_rating_diff ?? null}, blue_rating_diff = ${game.blue_rating_diff ?? null},
+      draw_votes = ${game.draw_votes ?? null}, rematch_votes = ${game.rematch_votes ?? null},
+      setup_ready = ${game.setup_ready}, updated_at = ${new Date(nowMs).toISOString()} WHERE id = ${game.id}`;
+}
+
 function pairColourBalance(
   row: Pick<MultiplayerGame, 'white_id' | 'black_id'>,
   ownerId: string
@@ -139,21 +155,9 @@ export class MultiplayerGameRepository {
     }
   ): Promise<MultiplayerGame> {
     const { server, publish } = write;
-    const ended = before.outcome === 'ongoing' && after.outcome !== 'ongoing';
-    const stopped = ended ? stopMultiplayerClock(before, after, nowMs) : after;
-    const game =
-      server && ended
-        ? await rateFinishedGame(this.tx, stopped, nowMs)
-        : stopped;
-    await this.tx.run(sql`UPDATE chess_multiplayer_games SET fen = ${game.fen}, pgn = ${game.pgn},
-      revision = ${game.revision}, turn = ${game.turn}, outcome = ${game.outcome}, reason = ${game.reason},
-      white_ms = ${game.white_ms}, black_ms = ${game.black_ms}, clock_at_ms = ${game.clock_at_ms}, paused_at_ms = ${game.paused_at_ms},
-      draw_offer_by = ${game.draw_offer_by}, rematch_offer_by = ${game.rematch_offer_by},
-      white_rating_diff = ${game.white_rating_diff}, black_rating_diff = ${game.black_rating_diff},
-      red_ms = ${game.red_ms ?? null}, blue_ms = ${game.blue_ms ?? null},
-      red_rating_diff = ${game.red_rating_diff ?? null}, blue_rating_diff = ${game.blue_rating_diff ?? null},
-      draw_votes = ${game.draw_votes ?? null}, rematch_votes = ${game.rematch_votes ?? null},
-      setup_ready = ${game.setup_ready}, updated_at = ${new Date(nowMs).toISOString()} WHERE id = ${game.id}`);
+    const ended = endsGame(before, after);
+    const game = await this.finalGame(before, after, nowMs, server);
+    await this.tx.run(updateGameRow(game, nowMs));
     if (server && publish !== undefined)
       await publishMatchGame(
         {
@@ -163,20 +167,48 @@ export class MultiplayerGameRepository {
         game
       );
     if (!server) return game;
+    await this.afterServerWrite(before, game, nowMs, {
+      ended,
+      synthetic: publish?.synthetic,
+    });
+    return game;
+  }
+
+  private async finalGame(
+    before: MultiplayerGame,
+    after: MultiplayerGame,
+    nowMs: number,
+    server: boolean
+  ): Promise<MultiplayerGame> {
+    const ended = endsGame(before, after);
+    const stopped = ended ? stopMultiplayerClock(before, after, nowMs) : after;
+    return server && ended
+      ? await rateFinishedGame(this.tx, stopped, nowMs)
+      : stopped;
+  }
+
+  private async afterServerWrite(
+    before: MultiplayerGame,
+    game: MultiplayerGame,
+    nowMs: number,
+    options: {
+      readonly ended: boolean;
+      readonly synthetic?: boolean | undefined;
+    }
+  ): Promise<void> {
     await recordGameTransition(this.tx, {
       before,
       after: game,
       nowMs,
-      ...(publish?.synthetic === undefined
+      ...(options.synthetic === undefined
         ? {}
-        : { synthetic: publish.synthetic }),
+        : { synthetic: options.synthetic }),
     });
-    if (ended)
+    if (options.ended)
       for (const ownerId of multiplayerPeople(game))
         await changeAvailability(this.tx, { ownerId, available: true, nowMs });
     await scheduleMultiplayerDeadline(this.tx, game, nowMs);
     await scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs);
-    return game;
   }
 
   async repeated(

@@ -13,7 +13,7 @@ import { PuzzleShareLabel } from './puzzle-share-label';
 const COPIED_RESET_MS = 2000;
 
 function appOrigin(): string | null {
-  const location = (globalThis as { location?: { origin?: unknown } }).location;
+  const location = globalThis.location;
   const origin = location?.origin;
   return typeof origin === 'string' && origin.startsWith('http')
     ? origin

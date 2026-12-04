@@ -9,10 +9,12 @@ import { defaultMarkdownParser, schema } from 'prosemirror-markdown';
 import type { Command, Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import {
+  type Accessor,
   createEffect,
   createSignal,
   createUniqueId,
   onSettled,
+  type Setter,
   Show,
   untrack,
 } from 'solid-js';
@@ -61,13 +63,111 @@ function marked(match: EditorSuggestion): string {
   return `${match.from}:${match.query}`;
 }
 
+type EditorMemory = { lastValue: string; dismissed: string };
+
+type EditorSignals = {
+  readonly suggestion: Accessor<Suggestion>;
+  readonly setSuggestion: Setter<Suggestion>;
+  readonly setSelected: Setter<number>;
+  readonly setView: Setter<EditorView | undefined>;
+};
+
+function mountEditorView(args: {
+  readonly host: HTMLElement;
+  readonly props: MarkdownEditorProps;
+  readonly key: ReturnType<typeof suggestionKeyHandler>;
+  readonly clock: ReturnType<typeof useClock>;
+  readonly memory: EditorMemory;
+  readonly signals: EditorSignals;
+}): () => void {
+  const { props, memory, signals } = args;
+  const current = createMarkdownView({
+    host: args.host,
+    props,
+    key: args.key,
+    now: () => args.clock.now(),
+    changed: (next, value) => {
+      if (value !== undefined) {
+        memory.lastValue = value;
+        props.onChange(value);
+      }
+      const match = editorSuggestion(next.state, props.commands ?? []);
+      if (match?.query !== signals.suggestion()?.query) signals.setSelected(0);
+      signals.setSuggestion(
+        match && marked(match) !== memory.dismissed ? match : null
+      );
+    },
+  });
+  current.dom.classList.add(styles['editor'] ?? '');
+  signals.setView(current);
+  signals.setSuggestion(editorSuggestion(current.state, props.commands ?? []));
+  return () => current.destroy();
+}
+
+function syncEditorView(args: {
+  readonly current: EditorView;
+  readonly value: string;
+  readonly commands: readonly MarkdownEditorCommand[];
+  readonly props: MarkdownEditorProps;
+  readonly memory: EditorMemory;
+  readonly setSuggestion: Setter<Suggestion>;
+}): void {
+  const { current, value, commands, props, memory } = args;
+  current.setProps({ editable: () => !props.disabled });
+  if (value === memory.lastValue) return;
+  memory.lastValue = value;
+  replaceDocument(current, value);
+  memory.dismissed = '';
+  args.setSuggestion(editorSuggestion(current.state, commands));
+}
+
+function useDocumentSync(args: {
+  readonly view: Accessor<EditorView | undefined>;
+  readonly props: MarkdownEditorProps;
+  readonly memory: EditorMemory;
+  readonly setSuggestion: Setter<Suggestion>;
+}): void {
+  const { props } = args;
+  createEffect(
+    () => ({
+      current: args.view(),
+      value: props.value,
+      commands: props.commands ?? [],
+      shown: [
+        props.disabled,
+        props.invalid,
+        props.placeholder,
+        props['aria-label'],
+      ],
+    }),
+    ({ current, value, commands }) => {
+      if (!current) return;
+      untrack(() =>
+        syncEditorView({
+          current,
+          value,
+          commands,
+          props,
+          memory: args.memory,
+          setSuggestion: args.setSuggestion,
+        })
+      );
+    }
+  );
+}
+
 function useEditor(props: MarkdownEditorProps) {
   const clock = useClock();
   const [view, setView] = createSignal<EditorView>();
   const [suggestion, setSuggestion] = createSignal<Suggestion>(null);
   const [selected, setSelected] = createSignal(0);
-  let lastValue = '';
-  let dismissed = '';
+  const memory: EditorMemory = { lastValue: '', dismissed: '' };
+  const signals: EditorSignals = {
+    suggestion,
+    setSuggestion,
+    setSelected,
+    setView,
+  };
   const choose = (command: MarkdownEditorCommand) => {
     const current = view();
     const match = suggestion();
@@ -81,64 +181,17 @@ function useEditor(props: MarkdownEditorProps) {
     selected,
     setSelected,
     dismiss: (match) => {
-      dismissed = marked(match);
+      memory.dismissed = marked(match);
       setSuggestion(null);
     },
     submit: () => props.onSubmit?.(),
   });
-  const mount = (host: HTMLElement): (() => void) => {
-    const current = createMarkdownView({
-      host,
-      props,
-      key,
-      now: () => clock.now(),
-      changed: (next, value) => {
-        if (value !== undefined) {
-          lastValue = value;
-          props.onChange(value);
-        }
-        const match = editorSuggestion(next.state, props.commands ?? []);
-        if (match?.query !== suggestion()?.query) setSelected(0);
-        setSuggestion(match && marked(match) !== dismissed ? match : null);
-      },
-    });
-    current.dom.classList.add(styles['editor'] ?? '');
-    setView(current);
-    setSuggestion(editorSuggestion(current.state, props.commands ?? []));
-    return () => current.destroy();
-  };
-  const sync = (
-    current: EditorView,
-    value: string,
-    commands: readonly MarkdownEditorCommand[]
-  ): void => {
-    current.setProps({ editable: () => !props.disabled });
-    if (value === lastValue) return;
-    lastValue = value;
-    replaceDocument(current, value);
-    dismissed = '';
-    setSuggestion(editorSuggestion(current.state, commands));
-  };
-  createEffect(
-    () => ({
-      current: view(),
-      value: props.value,
-      commands: props.commands ?? [],
-      shown: [
-        props.disabled,
-        props.invalid,
-        props.placeholder,
-        props['aria-label'],
-      ],
-    }),
-    ({ current, value, commands }) => {
-      if (!current) return;
-      untrack(() => sync(current, value, commands));
-    }
-  );
+  const mount = (host: HTMLElement): (() => void) =>
+    mountEditorView({ host, props, key, clock, memory, signals });
+  useDocumentSync({ view, props, memory, setSuggestion });
   const dismiss = () => {
     const match = suggestion();
-    if (match) dismissed = marked(match);
+    if (match) memory.dismissed = marked(match);
     setSuggestion(null);
   };
   return { view, suggestion, selected, choose, mount, dismiss };
@@ -167,6 +220,41 @@ function EditorDocument(props: {
   );
 }
 
+function addLinkMark(href: string): Command {
+  return (state, dispatch) => {
+    dispatch?.(
+      state.tr.addMark(
+        state.selection.from,
+        state.selection.to,
+        schema.marks.link.create({ href })
+      )
+    );
+    return true;
+  };
+}
+
+function useSuggestionEffects(
+  editor: ReturnType<typeof useEditor>,
+  id: string
+): void {
+  createEffect(
+    () => editor.suggestion() !== null,
+    (suggesting) =>
+      suggesting ? pushEscapeDismissHandler(editor.dismiss) : undefined
+  );
+  createEffect(
+    () =>
+      [
+        editor.view()?.dom,
+        editor.suggestion() !== null,
+        editor.selected(),
+      ] as const,
+    ([field, suggesting, selected]) => {
+      if (field) describeSuggestions(field, id, suggesting ? selected : null);
+    }
+  );
+}
+
 /**
  * Controlled Markdown writing surface with formatting, safe links and command suggestions. Inject a ClockProvider; changes emit Markdown while keyboard focus and selection stay in the editor. Supply aria-label to name the writing surface; invalid marks validation failures.
  */
@@ -187,22 +275,7 @@ export function MarkdownEditor(props: MarkdownEditorProps) {
     view.focus();
     savedSelection = undefined;
   };
-  createEffect(
-    () => editor.suggestion() !== null,
-    (suggesting) =>
-      suggesting ? pushEscapeDismissHandler(editor.dismiss) : undefined
-  );
-  createEffect(
-    () =>
-      [
-        editor.view()?.dom,
-        editor.suggestion() !== null,
-        editor.selected(),
-      ] as const,
-    ([field, suggesting, selected]) => {
-      if (field) describeSuggestions(field, id, suggesting ? selected : null);
-    }
-  );
+  useSuggestionEffects(editor, id);
   return (
     <div
       class="box flex-1 min-h-0 shrink overflow-hidden"
@@ -223,16 +296,7 @@ export function MarkdownEditor(props: MarkdownEditorProps) {
             editor.view()?.focus();
           }}
           onSave={(href) => {
-            run((state, dispatch) => {
-              dispatch?.(
-                state.tr.addMark(
-                  state.selection.from,
-                  state.selection.to,
-                  schema.marks.link.create({ href })
-                )
-              );
-              return true;
-            });
+            run(addLinkMark(href));
             setLinkOpen(false);
           }}
         />

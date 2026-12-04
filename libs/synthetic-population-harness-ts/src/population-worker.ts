@@ -6,6 +6,7 @@ import { fixtureWorkerRpc } from './fixture-worker-rpc';
 import { duringWorkerWindow, workerNow } from './worker-clock';
 
 const BEAT_MS = 5_000;
+const CLAIM_BATCH = 32;
 
 type Lease = { userId: string; workerId: string; generation: number };
 type Worker = {
@@ -23,10 +24,7 @@ function games(): string[] {
   return GAME_AUTOMATIONS.map((game) => game.rules.id);
 }
 
-export async function deployedWorkerHeartbeat(
-  s: ProductHarness,
-  workerId = workerOf(s).id
-) {
+async function sendHeartbeat(s: ProductHarness, workerId: string) {
   const rpc = await fixtureWorkerRpc(s);
   const response = await rpc.heartbeat.$post({
     json: {
@@ -44,12 +42,22 @@ export async function deployedWorkerHeartbeat(
     throw new Error(`The worker heartbeat was refused (${response.status})`);
 }
 
-export async function claimSyntheticUsers(s: ProductHarness, most = 32) {
-  const worker = workerOf(s);
+export async function deployedWorkerHeartbeat(
+  s: ProductHarness,
+  workerId = workerOf(s).id
+) {
+  await sendHeartbeat(s, workerId);
+}
+
+async function claimWith(
+  s: ProductHarness,
+  worker: Worker,
+  most: number
+): Promise<void> {
   const rpc = await fixtureWorkerRpc(s);
   for (let claimed = 0; claimed < most; claimed += 1) {
     const replica = runScopedCreateId(s)();
-    await deployedWorkerHeartbeat(s, replica);
+    await sendHeartbeat(s, replica);
     const response = await rpc.claim.$post({
       json: {
         workerId: replica,
@@ -64,6 +72,13 @@ export async function claimSyntheticUsers(s: ProductHarness, most = 32) {
   }
 }
 
+export async function claimSyntheticUsers(
+  s: ProductHarness,
+  most = CLAIM_BATCH
+) {
+  await claimWith(s, workerOf(s), most);
+}
+
 export async function releaseHeldSyntheticUsers(s: ProductHarness) {
   const worker = workerOf(s);
   const rpc = await fixtureWorkerRpc(s);
@@ -74,10 +89,10 @@ export async function releaseHeldSyntheticUsers(s: ProductHarness) {
 }
 
 async function beat(s: ProductHarness, worker: Worker) {
-  await deployedWorkerHeartbeat(s);
+  await sendHeartbeat(s, worker.id);
   const rpc = await fixtureWorkerRpc(s);
   for (const [userId, lease] of worker.held) {
-    await deployedWorkerHeartbeat(s, lease.workerId);
+    await sendHeartbeat(s, lease.workerId);
     const response = await rpc.renew.$post({ json: lease });
     if (response.status !== 200) {
       worker.held.delete(userId);
@@ -88,7 +103,7 @@ async function beat(s: ProductHarness, worker: Worker) {
     await rpc.release.$post({ json: lease });
     worker.held.delete(userId);
   }
-  if (worker.claiming) await claimSyntheticUsers(s);
+  if (worker.claiming) await claimWith(s, worker, CLAIM_BATCH);
 }
 function workerOf(s: ProductHarness): Worker {
   const known = workers.get(s);
@@ -131,8 +146,13 @@ export async function observeWorkerBeats(
     await worker.running;
     await duringWorkerWindow(s.harness.clock, async (clock) => {
       const end = clock.now() + durationMs;
+      const windowSteps = Math.ceil(durationMs / BEAT_MS);
       await observe();
-      while (clock.now() < end) {
+      for (
+        let index = 0;
+        index < windowSteps && clock.now() < end;
+        index += 1
+      ) {
         const step = Math.min(BEAT_MS, end - clock.now());
         clock.advance(step);
         if (step === BEAT_MS) await beat(s, worker);

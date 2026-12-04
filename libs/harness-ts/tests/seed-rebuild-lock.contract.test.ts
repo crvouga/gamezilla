@@ -4,8 +4,11 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { withSeedRebuildLock } from '@libs/harness-ts/seed-rebuild-lock';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { spawnOwned } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+
+const SEED_LOCK_POLL_LIMIT = 10_000;
 
 // regression: harness-seed-lock-release-race
 // regression: harness-seed-release-reclaims-live-waiter
@@ -24,7 +27,8 @@ test('one process rebuilds a seed while another waits', async () => {
       await held;
       inside -= 1;
     });
-    while (inside === 0) await Bun.sleep(5);
+    for (let poll = 0; inside === 0 && poll < SEED_LOCK_POLL_LIMIT; poll++)
+      await Bun.sleep(5);
     const second = withSeedRebuildLock(dir, 'harness-seed', async () => {
       inside += 1;
       overlap = Math.max(overlap, inside);
@@ -52,7 +56,7 @@ test('a lock held by a terminated process is released by the OS', async () => {
     { stdio: ['ignore', 'pipe', 'pipe'] }
   );
   try {
-    await once(child.stdout!, 'data');
+    await once(present(child.stdout, 'child.stdout'), 'data');
     const exited = once(child, 'exit');
     child.kill('SIGKILL');
     await exited;

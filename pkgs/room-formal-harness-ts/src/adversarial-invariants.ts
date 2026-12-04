@@ -8,17 +8,35 @@ import {
   type Person,
   TOPIC,
 } from './adversarial-world';
+import { fieldOf, isRecord, shape, text } from './json-guard';
 
 export type Violation = { readonly invariant: string; readonly detail: string };
 
-type CommittedFrame = {
-  readonly kind: string;
-  readonly commandId?: string;
-  readonly entries?: readonly LogEntry[];
-};
+type Frame = Readonly<Record<string, unknown>>;
 
-function framesOf(world: AdversarialWorld, person: Person): CommittedFrame[] {
-  return (world.frames.get(person) ?? []) as CommittedFrame[];
+const sealedNoteGuard = shape({ to: text, text: text });
+
+function framesOf(world: AdversarialWorld, person: Person): Frame[] {
+  return (world.frames.get(person) ?? []).filter(isRecord);
+}
+
+function isPerson(value: unknown): value is Person {
+  return PEOPLE.some((person) => person === value);
+}
+
+function committedCommandId(frame: Frame): string | undefined {
+  const commandId = fieldOf(frame, 'commandId');
+  return fieldOf(frame, 'kind') === ROOM_WIRE_KIND.committed &&
+    typeof commandId === 'string' &&
+    commandId !== ''
+    ? commandId
+    : undefined;
+}
+
+function sealedNoteOf(
+  payload: unknown
+): { readonly to: string; readonly text: string } | undefined {
+  return sealedNoteGuard(payload) ? payload : undefined;
 }
 
 async function log(world: AdversarialWorld): Promise<readonly LogEntry[]> {
@@ -96,12 +114,14 @@ function authorityHeld(
         invariant: 'DependentCannotWriteWithoutAuthority',
         detail: `${id} committed though no submitter could write`,
       };
-    for (const entry of entries)
-      if (!submission.people.has(entry.actor?.id as Person))
+    for (const entry of entries) {
+      const actor = entry.actor?.id;
+      if (!isPerson(actor) || !submission.people.has(actor))
         return {
           invariant: 'OnlyAuthorizedActorsCommit',
-          detail: `${id} committed as ${String(entry.actor?.id)}`,
+          detail: `${id} committed as ${String(actor)}`,
         };
+    }
   }
   return null;
 }
@@ -123,15 +143,13 @@ async function acknowledgedDurable(
 ): Promise<Violation | null> {
   for (const person of PEOPLE)
     for (const frame of framesOf(world, person)) {
-      if (frame.kind !== ROOM_WIRE_KIND.committed || !frame.commandId) continue;
-      const outcome = await world.storage.getDedupOutcome(
-        TOPIC,
-        frame.commandId
-      );
+      const commandId = committedCommandId(frame);
+      if (commandId === undefined) continue;
+      const outcome = await world.storage.getDedupOutcome(TOPIC, commandId);
       if (outcome?.kind !== 'committed')
         return {
           invariant: 'AcknowledgedNeverLost',
-          detail: `${frame.commandId} was acknowledged but is not durable`,
+          detail: `${commandId} was acknowledged but is not durable`,
         };
     }
   return null;
@@ -143,10 +161,10 @@ function secretsStayPrivate(
 ): Violation | null {
   const owners = new Map<string, string>();
   for (const entry of entries) {
-    const event = entry.event as { type: string; payload: unknown };
+    const event = entry.event;
     if (event.type !== 'game-room-evt/note-sealed') continue;
-    const note = event.payload as { to: string; text: string };
-    owners.set(note.text, note.to);
+    const note = sealedNoteOf(event.payload);
+    if (note !== undefined) owners.set(note.text, note.to);
   }
   for (const person of PEOPLE) {
     const seen = JSON.stringify(world.frames.get(person) ?? []);
@@ -169,16 +187,15 @@ async function memoryMatchesStorage(
   await world.sync(probe, 0);
   const welcome = framesOf(world, probe)
     .slice(before)
-    .find((frame) => frame.kind === ROOM_WIRE_KIND.welcome) as
-    | { lastSeq: number }
-    | undefined;
+    .find((frame) => fieldOf(frame, 'kind') === ROOM_WIRE_KIND.welcome);
   if (welcome === undefined) return null;
   const durable = await world.storage.getLastSeq(TOPIC);
-  return welcome.lastSeq === durable
+  const tip = fieldOf(welcome, 'lastSeq');
+  return tip === durable
     ? null
     : {
         invariant: 'MemoryNeverAheadOfStorage',
-        detail: `server tip ${String(welcome.lastSeq)} but storage tip ${String(durable)}`,
+        detail: `server tip ${String(tip)} but storage tip ${String(durable)}`,
       };
 }
 

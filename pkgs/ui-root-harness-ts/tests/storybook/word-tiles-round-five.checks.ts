@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
+import { parseStoryIndex } from './story-index-entries';
 import { verifyStoryScenario } from './verify-story-scenario';
 
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
+const index = parseStoryIndex(
+  JSON.parse(
+    readFileSync(
+      new URL('../../.cache/storybook/index.json', import.meta.url),
+      'utf8'
+    )
   )
-) as {
-  entries: Record<string, { id: string; type: string; importPath: string }>;
-};
+);
 
 // regression: word-tiles-cramped-precision-window
 for (const id of [

@@ -21,28 +21,28 @@ function formatMs(n: number): string {
   return `${n.toFixed(2)}ms`;
 }
 
-function scrubPlies(
+function nextTask(timers: Timers): Promise<void> {
+  return new Promise<void>((resolve) => {
+    timers.setTimeout(() => resolve(), 0);
+  });
+}
+
+async function scrubPlies(
   clock: Clock,
   timers: Timers,
   setFen: (fen: string | undefined) => void,
   pushLine: PushLine
-): void {
+): Promise<void> {
   const fens = generatePlyFens(200);
-  let i = 0;
   const t0 = clock.now();
-  const step = (): void => {
-    if (i >= fens.length) {
-      pushLine(
-        'Scrub 200 plies',
-        `${fens.length} FENs in ${formatMs(clock.now() - t0)} (long-task budget ${BOARD_PERF_BUDGETS.longTaskMs}ms)`
-      );
-      return;
-    }
-    setFen(fens[i]);
-    i += 1;
-    timers.setTimeout(step, 0);
-  };
-  step();
+  for (const fen of fens) {
+    setFen(fen);
+    await nextTask(timers);
+  }
+  pushLine(
+    'Scrub 200 plies',
+    `${fens.length} FENs in ${formatMs(clock.now() - t0)} (long-task budget ${BOARD_PERF_BUDGETS.longTaskMs}ms)`
+  );
 }
 
 function mountTwenty(
@@ -90,7 +90,9 @@ export function ChessBoardBenchPage(): JSX.Element {
   return (
     <div data-component="ChessBoardBenchPage" class="flex flex-col gap-3 p-3">
       <BenchToolbar
-        onScrub={() => scrubPlies(clock, timers, setFen, pushLine)}
+        onScrub={() => {
+          void scrubPlies(clock, timers, setFen, pushLine);
+        }}
         onMountTwenty={() => mountTwenty(clock, setBoardCount, pushLine)}
         onReset={() => {
           setBoardCount(1);

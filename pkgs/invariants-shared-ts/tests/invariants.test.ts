@@ -12,6 +12,8 @@ import {
   unbindInvariantSink,
 } from '@pkgs/invariants-shared-ts/sink';
 
+const detailText = () => 'detail';
+
 describe('@pkgs/invariants-shared-ts', () => {
   test('noop sink outside harness', () => {
     always('noop.always', true, 0);
@@ -39,9 +41,7 @@ describe('@pkgs/invariants-shared-ts', () => {
 
   test('unreachable throws', () => {
     bindInvariantSink();
-    expect(() => unreachable('bad.path', 5, () => 'detail')).toThrow(
-      /bad\.path/
-    );
+    expect(() => unreachable('bad.path', 5, detailText)).toThrow(/bad\.path/);
     unbindInvariantSink();
   });
 });

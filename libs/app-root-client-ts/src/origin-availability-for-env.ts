@@ -1,16 +1,15 @@
-import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { OriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import { createAlwaysAvailableOrigin } from '@pkgs/http-client-shared-ts/origin-availability';
 
-const availabilityByEnv = new WeakMap<ClientEnv, OriginAvailability>();
+const availabilityByEnv = new WeakMap<object, OriginAvailability>();
 
 export function setOriginAvailability(
-  env: ClientEnv,
+  env: object,
   availability: OriginAvailability
 ): void {
   availabilityByEnv.set(env, availability);
 }
 
-export function originAvailabilityFor(env: ClientEnv): OriginAvailability {
+export function originAvailabilityFor(env: object): OriginAvailability {
   return availabilityByEnv.get(env) ?? createAlwaysAvailableOrigin();
 }

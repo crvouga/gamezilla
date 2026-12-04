@@ -75,11 +75,15 @@ function moduleFact(
       for (const key of readKeys(sharedFile)) sharedKeys.add(key);
     }
   }
+  const module =
+    stem(lastSegment(path)) === 'index'
+      ? path.split('/').at(-2)
+      : stem(lastSegment(path));
+  if (module === undefined) {
+    throw new Error(`expected a module name for ${path}`);
+  }
   return {
-    module:
-      stem(lastSegment(path)) === 'index'
-        ? path.split('/').at(-2)!
-        : stem(lastSegment(path)),
+    module,
     file: relative(sources.repo, path),
     components,
     markup,

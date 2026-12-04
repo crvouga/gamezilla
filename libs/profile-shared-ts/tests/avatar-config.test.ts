@@ -6,6 +6,7 @@ import {
   parseAvatarConfig,
   serializeAvatarConfig,
 } from '@libs/profile-shared-ts/avatar-config';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 describe('avatar config spec values', () => {
   test('pins the default DiceBear style', () => {
@@ -26,10 +27,7 @@ describe('avatar config canonical serialization', () => {
   test('an own `__proto__` option key survives serialization', () => {
     const wire =
       '{"style":"s","seed":"x","options":{"__proto__":{"a":1},"b":2}}';
-    const parsed = parseAvatarConfig(wire);
-    expect(parsed).not.toBeNull();
-    expect(serializeAvatarConfig(parsed as NonNullable<typeof parsed>)).toBe(
-      wire
-    );
+    const parsed = present(parseAvatarConfig(wire), 'parsed own-proto wire');
+    expect(serializeAvatarConfig(parsed)).toBe(wire);
   });
 });

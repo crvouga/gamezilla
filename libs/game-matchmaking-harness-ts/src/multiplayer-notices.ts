@@ -18,6 +18,7 @@ import { inboxListSql } from '@libs/notifications-shared-ts/notifications-querie
 import { clientRowToInteraction } from '@libs/notifications-shared-ts/row-mapper';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { multiplayerFixture } from './multiplayer-fixtures-core';
+import { present } from './present-value';
 
 export type MultiplayerNoticeKind = 'turn' | 'result';
 
@@ -76,7 +77,7 @@ async function inboxNotices(
 
 function shownAs(notice: Notification, text: string): ShownMultiplayerNotice {
   return {
-    kind: KINDS[notice.sourceType]!,
+    kind: present(KINDS[notice.sourceType], 'KINDS[notice.sourceType]'),
     gameId: notice.sourceId,
     opponentUserId: field(notice, 'opponentUserId') ?? '',
     unread: notice.isUnread,

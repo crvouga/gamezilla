@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type {
   ClientRoomStorage,
@@ -22,7 +23,8 @@ export class CountingClientStorage implements ClientRoomStorage {
   async loadCommitted(): Promise<{ lastSeq: number; entries: LogEntry[] }> {
     const n = this.entries.length;
     return {
-      lastSeq: n === 0 ? 0 : this.entries[n - 1]!.seq,
+      lastSeq:
+        n === 0 ? 0 : present(this.entries[n - 1], 'this.entries[n - 1]').seq,
       entries: this.entries.slice(),
     };
   }

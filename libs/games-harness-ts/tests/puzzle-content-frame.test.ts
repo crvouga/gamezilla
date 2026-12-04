@@ -6,6 +6,7 @@ import type {
   BundledPuzzle,
   PuzzleContent,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
+import { present } from './present-value';
 
 function solutionStates(
   content: PuzzleContent,
@@ -17,7 +18,7 @@ function solutionStates(
   for (const action of puzzle.witness) {
     const change = content.rules.apply(
       puzzle.definition,
-      states.at(-1)!,
+      present(states.at(-1), 'states.at(-1)'),
       action
     );
     if (!change.accepted) break;

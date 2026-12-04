@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function invitation(
   actor: string,
@@ -29,12 +30,14 @@ function invitation(
     }),
   };
   const device = { ui, openLink: (link: string) => links.push(link) };
+  const actors = new Map<string, object>();
+  if (!newDevice) actors.set(actor, device);
   return {
     links,
     launches,
     taps,
-    s: {
-      actors: new Map(newDevice ? [] : [[actor, device]]),
+    s: fakeProductHarness({
+      actors,
       runtime: {
         launchActor: async (_actor: string, path = '/') => {
           launches.push(path);
@@ -49,7 +52,7 @@ function invitation(
         },
         waitForIdle: () => Promise.resolve(),
       },
-    } as never,
+    }),
   };
 }
 

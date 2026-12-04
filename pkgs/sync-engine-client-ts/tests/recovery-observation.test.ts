@@ -1,38 +1,50 @@
 import { afterEach, expect, test } from 'bun:test';
-import { type Meter, type MeterProvider, metrics } from '@opentelemetry/api';
+import {
+  createNoopMeter,
+  type Meter,
+  type MetricAttributes,
+  metrics,
+} from '@opentelemetry/api';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createRecoveryObservation } from '@pkgs/sync-engine-client-ts/recovery-observation';
+import { emptySql } from './engine-doubles';
+import { fakeSqlClient } from './fake-sql-client';
+
+type BacklogRow = { readonly id: string; readonly bytes: number };
 
 afterEach(() => metrics.disable());
 function recording() {
   const targets: string[] = [];
-  const meter = {
+  const meter: Meter = {
+    ...createNoopMeter(),
     createCounter: (name: string) => ({
-      add: (_: number, attrs: Record<string, string>) => {
-        if (name === 'sync.work.target') targets.push(attrs['app.outcome']!);
+      add: (_value: number, attributes: MetricAttributes = {}) => {
+        if (name === 'sync.work.target')
+          targets.push(String(attributes['app.outcome']));
       },
     }),
     createHistogram: () => ({ record: () => {} }),
-  } as unknown as Meter;
-  metrics.setGlobalMeterProvider({ getMeter: () => meter } as MeterProvider);
+  };
+  metrics.setGlobalMeterProvider({ getMeter: () => meter });
   return targets;
 }
 
 function deferredBacklog(uploadsLocally = true) {
   const { clock, timers } = createHarnessClock();
   let queries = 0;
-  let resolve: (rows: { id: string; bytes: number }[]) => void = () => {};
-  const pending = new Promise<{ id: string; bytes: number }[]>((done) => {
+  let resolve: (rows: BacklogRow[]) => void = () => {};
+  const pending = new Promise<BacklogRow[]>((done) => {
     resolve = done;
   });
-  const db = {
+  const db = fakeSqlClient({
     query: () => {
       queries++;
       return pending;
     },
-  } as unknown as SqlClient;
+    run: emptySql().run,
+  });
   return {
     observation: createRecoveryObservation(db, () => 'client', {
       timers,
@@ -174,12 +186,13 @@ test('a rejected original write waits for the repairing snapshot before recovery
 test('disabled performance telemetry adds no backlog query', () => {
   // regression: disabled-sync-observer-queries-backlog
   let queries = 0;
-  const db = {
+  const db: SqlClient = {
+    ...emptySql(),
     query: async () => {
       queries++;
       return [];
     },
-  } as unknown as SqlClient;
+  };
   const observation = createRecoveryObservation(db, () => 'client', {
     timers: createHarnessClock().timers,
     uploadsLocally: true,

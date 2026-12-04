@@ -1,9 +1,11 @@
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
+  type GameRules,
   type GameSetups,
   type GameSide,
   type GameWinner,
   gameSides,
+  type PlayedPosition,
   plainWinner,
   type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -68,20 +70,19 @@ export type MultiplayerMove = {
   readonly hidden: string | null;
 };
 
-export function playMultiplayerMove(
-  stored: MultiplayerGame,
-  input: {
-    readonly actorId: string;
-    readonly revision: number;
-    readonly uci: string;
-    readonly nowMs: number;
-    readonly setups?: GameSetups | null;
-    readonly hidden?: string | null;
-  },
-  rules: TurnGames
-): MultiplayerMove {
-  const game = settleMultiplayerClock(stored, input.nowMs, rules);
-  requireUnfinished(game);
+type MoveInput = {
+  readonly actorId: string;
+  readonly revision: number;
+  readonly uci: string;
+  readonly nowMs: number;
+  readonly setups?: GameSetups | null;
+  readonly hidden?: string | null;
+};
+
+function requireMoveTurn(
+  game: MultiplayerGame,
+  input: Pick<MoveInput, 'actorId' | 'revision'>
+): void {
   if (input.revision !== game.revision)
     throw new MutationError(
       'CHESS_BOARD_CHANGED',
@@ -97,24 +98,25 @@ export function playMultiplayerMove(
       'CHESS_MATCHED_ONLY',
       'Only matched people can play.'
     );
-  const recorded = recordedAction(
-    game,
-    input.uci,
-    { setups: input.setups ?? null, hidden: input.hidden ?? null },
-    rules
-  );
+}
+
+function requireTurns(game: MultiplayerGame, rules: TurnGames): GameRules {
   const turns = rules.turnsForPosition(game.fen);
   if (turns === undefined)
     throw new MutationError(
       'GAME_CONTINUOUS_CONTROLS',
       'Use the game controls to play this game.'
     );
-  const played = turns.play(game.fen, recorded.action, game.pgn, []);
-  if (played === null)
-    throw new MutationError(
-      'CHESS_ILLEGAL_MOVE',
-      'That multiplayer move is illegal.'
-    );
+  return turns;
+}
+
+function movedGame(
+  game: MultiplayerGame,
+  input: Pick<MoveInput, 'actorId' | 'nowMs'>,
+  played: PlayedPosition,
+  rules: TurnGames
+): MultiplayerGame {
+  const offerWasMine = game.draw_offer_by === input.actorId;
   const moved: MultiplayerGame = {
     ...spendMultiplayerClock(game, input.nowMs),
     outcome: matchedOutcome(
@@ -125,16 +127,42 @@ export function playMultiplayerMove(
     fen: played.position,
     pgn: played.history,
     revision: game.revision + 1,
-    draw_offer_by: game.draw_offer_by === input.actorId ? input.actorId : '',
-    draw_votes:
-      game.draw_offer_by === input.actorId ? (game.draw_votes ?? null) : null,
+    draw_offer_by: offerWasMine ? input.actorId : '',
+    draw_votes: offerWasMine ? (game.draw_votes ?? null) : null,
     turn: multiplayerOwner(game, played.turn),
   };
+  return moved.outcome === 'ongoing'
+    ? moved
+    : endMultiplayerGame(moved, moved.outcome, moved.reason ?? '');
+}
+
+export function playMultiplayerMove(
+  stored: MultiplayerGame,
+  input: MoveInput,
+  rules: TurnGames
+): MultiplayerMove {
+  const game = settleMultiplayerClock(stored, input.nowMs, rules);
+  requireUnfinished(game);
+  requireMoveTurn(game, input);
+  const recorded = recordedAction(
+    game,
+    input.uci,
+    { setups: input.setups ?? null, hidden: input.hidden ?? null },
+    rules
+  );
+  const played = requireTurns(game, rules).play(
+    game.fen,
+    recorded.action,
+    game.pgn,
+    []
+  );
+  if (played === null)
+    throw new MutationError(
+      'CHESS_ILLEGAL_MOVE',
+      'That multiplayer move is illegal.'
+    );
   return {
-    game:
-      moved.outcome === 'ongoing'
-        ? moved
-        : endMultiplayerGame(moved, moved.outcome, moved.reason ?? ''),
+    game: movedGame(game, input, played, rules),
     hidden: recorded.hidden,
   };
 }

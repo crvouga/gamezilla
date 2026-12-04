@@ -1,10 +1,10 @@
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { profilesByIds } from '@libs/profile-shared-ts/profiles-by-ids-query';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { render } from '@solidjs/testing-library';
 import type { Accessor } from 'solid-js';
+import { fakeSyncEngine } from './fake-sync-engine';
 
 type ProfileSubscription = {
   readonly ids: readonly string[];
@@ -14,7 +14,7 @@ type ProfileSubscription = {
 
 function subscriptionEngine() {
   const subscriptions: ProfileSubscription[] = [];
-  const engine = {
+  const engine = fakeSyncEngine({
     watch: () => ({
       getSnapshot: () => [],
       getHydrated: () => true,
@@ -43,7 +43,7 @@ function subscriptionEngine() {
         waitForFirstSync: () => Promise.resolve(),
       };
     },
-  } as unknown as SyncEngine;
+  });
   return { engine, subscriptions };
 }
 

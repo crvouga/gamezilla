@@ -5,6 +5,7 @@ import {
   openMultiplayerPlace,
   showMultiplayerMoveList,
 } from './multiplayer-places';
+import { MAX_SHOWN_PLIES } from './multiplayer-ply-limit';
 
 export type NearestMultiplayerSeat = {
   readonly opponent: string | null;
@@ -34,11 +35,12 @@ export async function shownEarlierPosition(
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
   if (!(await ui.get('multiplayer-reviewing').isVisible())) return null;
-  for (let ply = 1; ; ply++) {
+  for (let ply = 1; ply <= MAX_SHOWN_PLIES; ply++) {
     const move = ui.get(`multiplayer-move-${String(ply)}`);
     if (!(await move.isVisible())) return 0;
     if ((await move.attribute('aria-current')) === 'step') return ply;
   }
+  throw new Error(`more than ${String(MAX_SHOWN_PLIES)} moves are shown`);
 }
 
 export async function shownReviewDescription(

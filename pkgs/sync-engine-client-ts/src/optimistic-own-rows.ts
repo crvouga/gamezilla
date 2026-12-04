@@ -16,6 +16,13 @@ function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
 }
 
+function chunksOf<Item>(items: readonly Item[], size: number): Item[][] {
+  const count = Math.ceil(items.length / size);
+  return Array.from({ length: count }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
+}
+
 export async function recordOptimisticOwnRows(
   tx: SqlClient,
   mutationId: string,
@@ -28,8 +35,7 @@ export async function recordOptimisticOwnRows(
     const unique = [...new Set(ids.filter((id) => id.length > 0))];
     if (unique.length === 0) continue;
     const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / 7));
-    for (let offset = 0; offset < unique.length; offset += maxRows) {
-      const chunk = unique.slice(offset, offset + maxRows);
+    for (const chunk of chunksOf(unique, maxRows)) {
       const data = chunk.map(
         (id) =>
           [

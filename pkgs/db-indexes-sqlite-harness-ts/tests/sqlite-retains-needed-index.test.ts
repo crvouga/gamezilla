@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/db-indexes-root-harness-ts/clock';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { reconcileIndexes } from '@pkgs/db-indexes-root-shared-ts/reconcile';
@@ -62,7 +63,9 @@ describe('sqlite maintenance keeps the index its workload needs', () => {
     expect(third.plan.actions).toEqual([]);
     expect(await port.readOwnedMeta()).toEqual([]);
     const owned = (await port.introspectIndexes()).filter((i) => i.isOwned);
-    expect(owned.map((i) => i.name)).toEqual([created[0]!.name]);
+    expect(owned.map((i) => i.name)).toEqual([
+      present(created[0], 'created[0]').name,
+    ]);
     raw.close();
   });
 });

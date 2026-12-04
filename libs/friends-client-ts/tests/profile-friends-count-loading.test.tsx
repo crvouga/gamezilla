@@ -7,11 +7,11 @@ import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { cleanup, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { fakeRowEngine, type Row } from './fake-sync-engine';
 
 afterEach(cleanup);
 
@@ -27,8 +27,8 @@ function slowFriendsRead() {
   let hydrated = false;
   let asked = false;
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: (query: Sql<Record<string, unknown>>) => {
+  const engine = fakeRowEngine(
+    (query: Sql<Row>) => {
       const disabled = query.sql.includes('WHERE false');
       if (!disabled) asked = true;
       return {
@@ -40,11 +40,13 @@ function slowFriendsRead() {
         },
       };
     },
-    status: {
-      getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, hasEverSynced: true }),
-      subscribe: () => () => undefined,
-    },
-  } as unknown as SyncEngine;
+    {
+      status: {
+        getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, hasEverSynced: true }),
+        subscribe: () => () => undefined,
+      },
+    }
+  );
   const storage = new SecureStorageStore({
     getItem: async (key: string) =>
       key === LAST_LOCAL_ACCOUNT_ID_KEY ? BOB : null,

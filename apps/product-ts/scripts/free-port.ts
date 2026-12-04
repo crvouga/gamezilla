@@ -32,30 +32,53 @@ export function plannedPort(port: number): PortReservation {
   return { port, release: () => Promise.resolve() };
 }
 
-async function waitForResponse(args: {
+const RESPONSE_POLL_MS = 150;
+
+type ResponseWait = {
   readonly url: string;
   readonly init?: RequestInit;
   readonly timeoutMs: number;
   readonly accept: (status: number) => boolean;
   readonly failOn?: (response: Response, body: string) => string | null;
-}): Promise<void> {
+};
+
+type ProbeOutcome =
+  | { readonly accepted: true }
+  | {
+      readonly accepted: false;
+      readonly detail: string;
+    };
+
+function errorDetail(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function probeResponse(args: ResponseWait): Promise<ProbeOutcome> {
+  let response: Response;
+  try {
+    response = await fetch(args.url, args.init);
+  } catch (error) {
+    return { accepted: false, detail: errorDetail(error) };
+  }
+  if (args.accept(response.status)) return { accepted: true };
+  const body = await response.text();
+  const fatal = args.failOn?.(response, body) ?? null;
+  if (fatal !== null) throw new Error(fatal);
+  return {
+    accepted: false,
+    detail: `HTTP ${String(response.status)} ${body}`,
+  };
+}
+
+async function waitForResponse(args: ResponseWait): Promise<void> {
   const deadline = Date.now() + args.timeoutMs;
+  const polls = Math.ceil(args.timeoutMs / RESPONSE_POLL_MS);
   let last = 'no response';
-  while (Date.now() < deadline) {
-    let response: Response | null = null;
-    try {
-      response = await fetch(args.url, args.init);
-    } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
-    }
-    if (response !== null) {
-      if (args.accept(response.status)) return;
-      const body = await response.text();
-      const fatal = args.failOn?.(response, body) ?? null;
-      if (fatal !== null) throw new Error(fatal);
-      last = `HTTP ${String(response.status)} ${body}`;
-    }
-    await Bun.sleep(150);
+  for (let poll = 0; poll < polls && Date.now() < deadline; poll++) {
+    const outcome = await probeResponse(args);
+    if (outcome.accepted) return;
+    last = outcome.detail;
+    await Bun.sleep(RESPONSE_POLL_MS);
   }
   throw new Error(`timed out waiting for ${args.url}: ${last}`);
 }

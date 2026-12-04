@@ -4,6 +4,28 @@ import type { Harness } from './create-harness';
 
 export const ROOM_UPGRADE_HEADER = 'x-harness-room-upgrade';
 
+function openRoomTransport(
+  harness: Harness,
+  topic: string,
+  request: Request
+): ClientTransport {
+  const url = new URL(request.url);
+  return harness.roomNode.createTransport({
+    topic,
+    module: url.searchParams.get('module') ?? '',
+    apiUrl: url.origin,
+    identity: request.headers.get('x-actor-id') ?? '',
+    installId:
+      url.searchParams.get('anonId') ?? request.headers.get('x-anon-id') ?? '',
+    clientId:
+      request.headers.get('x-actor-client-id') ?? harness.server.createId(),
+    getSessionToken: () => url.searchParams.get('token'),
+    clock: harness.server.clock,
+    timers: harness.server.timers,
+    random: harness.server.random,
+  });
+}
+
 export function localhostRoomBridge(harness: Harness) {
   const pending = new Map<string, ClientTransport>();
   const live = new Set<ClientTransport>();
@@ -23,25 +45,7 @@ export function localhostRoomBridge(harness: Harness) {
             return Promise.resolve(
               new Response('Room upgrade required', { status: 426 })
             );
-          const url = new URL(request.url);
-          const transport = harness.roomNode.createTransport({
-            topic,
-            module: url.searchParams.get('module') ?? '',
-            apiUrl: url.origin,
-            identity: request.headers.get('x-actor-id') ?? '',
-            installId:
-              url.searchParams.get('anonId') ??
-              request.headers.get('x-anon-id') ??
-              '',
-            clientId:
-              request.headers.get('x-actor-client-id') ??
-              harness.server.createId(),
-            getSessionToken: () => url.searchParams.get('token'),
-            clock: harness.server.clock,
-            timers: harness.server.timers,
-            random: harness.server.random,
-          });
-          pending.set(ticket, transport);
+          pending.set(ticket, openRoomTransport(harness, topic, request));
           return Promise.resolve(new Response(null, { status: 101 }));
         },
       };

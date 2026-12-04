@@ -109,17 +109,19 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function ancestorDirs(path: string): string[] {
+  const segments = path.split('/');
+  const dirs: string[] = [];
+  for (let depth = segments.length - 1; depth >= 1; depth--) {
+    const dir = segments.slice(0, depth).join('/');
+    if (dir !== '') dirs.push(dir);
+  }
+  return dirs;
+}
+
 function dirsOf(paths: readonly string[]): Set<string> {
   const dirs = new Set<string>();
-  for (const path of paths) {
-    let i = path.lastIndexOf('/');
-    while (i > 0) {
-      const dir = path.slice(0, i);
-      if (dirs.has(dir)) break;
-      dirs.add(dir);
-      i = dir.lastIndexOf('/');
-    }
-  }
+  for (const path of paths) for (const dir of ancestorDirs(path)) dirs.add(dir);
   return dirs;
 }
 
@@ -181,10 +183,10 @@ function probe(ctx: RewriteContext, path: string | null): Probe | null {
 }
 
 function packageRootOf(ctx: RewriteContext, file: string): string | null {
-  let dir = posix.dirname(file);
-  while (dir !== '.' && dir !== '') {
+  const segments = file.split('/');
+  for (let depth = segments.length - 1; depth >= 1; depth--) {
+    const dir = segments.slice(0, depth).join('/');
     if (ctx.packageRoots.has(dir)) return dir;
-    dir = posix.dirname(dir);
   }
   return null;
 }
@@ -224,34 +226,63 @@ function viaAlias(
   return undefined;
 }
 
+function rewriteRooted(
+  ctx: RewriteContext,
+  core: string
+): string | null | undefined {
+  const hit = probe(ctx, joinRel('', core.slice(1)));
+  const target = hit === null ? undefined : newTargetOf(ctx, hit);
+  return target === undefined || target === null ? target : `/${target}`;
+}
+
+function rebase(
+  ctx: RewriteContext,
+  hit: Probe,
+  core: string,
+  [oldBase, newBase]: readonly [string, string]
+): string | null {
+  const target = newTargetOf(ctx, hit);
+  if (target === null) return null;
+  return newBase === '' && oldBase === ''
+    ? target
+    : relativeSpec(newBase, target, core);
+}
+
+function candidateBases(
+  ctx: RewriteContext,
+  file: string,
+  relative: boolean
+): [string, string][] {
+  const bases: [string, string][] = [
+    [posix.dirname(file), posix.dirname(mapPath(ctx.plan, file))],
+  ];
+  const pkg = relative ? null : packageRootOf(ctx, file);
+  if (pkg !== null) bases.push([pkg, mapPath(ctx.plan, pkg)]);
+  if (!relative) bases.push(['', '']);
+  return bases;
+}
+
+function rewriteRelative(
+  ctx: RewriteContext,
+  file: string,
+  core: string
+): string | null | undefined {
+  const relative = core.startsWith('./') || core.startsWith('../');
+  for (const [oldBase, newBase] of candidateBases(ctx, file, relative)) {
+    const hit = probe(ctx, joinRel(oldBase, core));
+    if (hit !== null) return rebase(ctx, hit, core, [oldBase, newBase]);
+  }
+  return undefined;
+}
+
 function rewriteCore(
   ctx: RewriteContext,
   file: string,
   core: string
 ): string | null | undefined {
   if (core.startsWith('@')) return viaAlias(ctx, core);
-  const newFileDir = posix.dirname(mapPath(ctx.plan, file));
-  const fileDir = posix.dirname(file);
-  const relative = core.startsWith('./') || core.startsWith('../');
-  if (core.startsWith('/')) {
-    const hit = probe(ctx, joinRel('', core.slice(1)));
-    const target = hit === null ? undefined : newTargetOf(ctx, hit);
-    return target === undefined || target === null ? target : `/${target}`;
-  }
-  const pkg = relative ? null : packageRootOf(ctx, file);
-  const bases: [string, string][] = [[fileDir, newFileDir]];
-  if (pkg !== null) bases.push([pkg, mapPath(ctx.plan, pkg)]);
-  if (!relative) bases.push(['', '']);
-  for (const [oldBase, newBase] of bases) {
-    const hit = probe(ctx, joinRel(oldBase, core));
-    if (hit === null) continue;
-    const target = newTargetOf(ctx, hit);
-    if (target === null) return null;
-    return newBase === '' && oldBase === ''
-      ? target
-      : relativeSpec(newBase, target, core);
-  }
-  return undefined;
+  if (core.startsWith('/')) return rewriteRooted(ctx, core);
+  return rewriteRelative(ctx, file, core);
 }
 
 type TokenOutcome =
@@ -332,15 +363,25 @@ function rewritePlainToken(
   return { kind: 'resolved', value: `${next}${slash}${tail}` };
 }
 
+function tokenStartBefore(text: string, start: number): number {
+  for (let s = start; s > 0; s -= 1)
+    if (!TOKEN_CHAR.test(text[s - 1] ?? '')) return s;
+  return 0;
+}
+
+function tokenEndAfter(text: string, end: number): number {
+  for (let e = end; e < text.length; e += 1)
+    if (!TOKEN_CHAR.test(text[e] ?? '')) return e;
+  return text.length;
+}
+
 function tokenBounds(
   text: string,
   start: number,
   end: number
 ): [number, number] {
-  let s = start;
-  let e = end;
-  while (s > 0 && TOKEN_CHAR.test(text[s - 1] ?? '')) s -= 1;
-  while (e < text.length && TOKEN_CHAR.test(text[e] ?? '')) e += 1;
+  const s = tokenStartBefore(text, start);
+  const e = tokenEndAfter(text, end);
   const trimmed = text.slice(s, e).replace(TRAILING_PUNCT, '');
   return [s, s + Math.max(trimmed.length, end - s)];
 }

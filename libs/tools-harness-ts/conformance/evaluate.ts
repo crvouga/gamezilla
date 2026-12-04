@@ -72,26 +72,33 @@ function merge(into: Map<string, Obligation>, obligation: Obligation): void {
   }
 }
 
+function indexSpecRecords(
+  spec: ReportSpec,
+  records: readonly EvidenceRecord[]
+): SpecEvidence {
+  let fresh: Map<string, Obligation> | null = null;
+  let stale = 0;
+  const staleIds = new Set<string>();
+  for (const record of records) {
+    if (record.specUri !== spec.path) continue;
+    if (record.specSha256 === spec.sha256) {
+      fresh ??= new Map();
+      for (const obligation of record.obligations) merge(fresh, obligation);
+    } else {
+      stale++;
+      for (const o of record.obligations) staleIds.add(key(o.layer, o.id));
+    }
+  }
+  return { fresh, stale, staleIds };
+}
+
 export function indexEvidence(
   specs: readonly ReportSpec[],
   records: readonly EvidenceRecord[]
 ): ReadonlyMap<string, SpecEvidence> {
   const out = new Map<string, SpecEvidence>();
   for (const spec of specs) {
-    let fresh: Map<string, Obligation> | null = null;
-    let stale = 0;
-    const staleIds = new Set<string>();
-    for (const record of records) {
-      if (record.specUri !== spec.path) continue;
-      if (record.specSha256 !== spec.sha256) {
-        stale++;
-        for (const o of record.obligations) staleIds.add(key(o.layer, o.id));
-        continue;
-      }
-      fresh ??= new Map();
-      for (const obligation of record.obligations) merge(fresh, obligation);
-    }
-    out.set(spec.path, { fresh, stale, staleIds });
+    out.set(spec.path, indexSpecRecords(spec, records));
   }
   return out;
 }
@@ -122,21 +129,26 @@ function failure(path: string, obligation: Obligation): string {
   return `${path}: ${obligation.id} failed${detail === '' ? '' : ` — ${detail}`}`;
 }
 
-function selects(rule: EvidenceRule, spec: ReportSpec): boolean {
-  if (spec.kind !== rule.kind) return false;
-  const runs =
-    spec.kind === 'dynamics' && rule.layer === 'specification'
-      ? spec.bound
-      : rule.runs === 'any'
-        ? spec.harness || spec.live
-        : spec[rule.runs];
-  if (!runs) return false;
+function runsUnder(rule: EvidenceRule, spec: ReportSpec): boolean {
+  if (spec.kind === 'dynamics' && rule.layer === 'specification') {
+    return spec.bound;
+  }
+  if (rule.runs === 'any') return spec.harness || spec.live;
+  return spec[rule.runs];
+}
+
+function inSubset(rule: EvidenceRule, spec: ReportSpec): boolean {
   if (rule.subset === 'accessibility') return spec.accessibility;
   if (rule.subset === 'journeys') return spec.context === 'journeys';
   if (rule.subset === 'acceptance') {
     return !spec.accessibility && spec.context !== 'journeys';
   }
   return true;
+}
+
+function selects(rule: EvidenceRule, spec: ReportSpec): boolean {
+  if (spec.kind !== rule.kind) return false;
+  return runsUnder(rule, spec) && inSubset(rule, spec);
 }
 
 function variedProblems(
@@ -370,9 +382,15 @@ function ruleTally(rule: Rule, input: ReportInput, index: Index): Tally {
   return verificationsLine(input, index);
 }
 
+function isLineId(id: string): id is LineId {
+  return Object.hasOwn(LINES, id);
+}
+
+const LINE_IDS: readonly LineId[] = Object.keys(LINES).filter(isLineId);
+
 export function evaluateLines(input: ReportInput): readonly LineResult[] {
   const index = indexEvidence(input.specs, input.records);
-  return (Object.keys(LINES) as LineId[]).map((id) => {
+  return LINE_IDS.map((id) => {
     const definition = LINES[id];
     const counted = ruleTally(definition.rule, input, index);
     const empty = counted.total === 0;

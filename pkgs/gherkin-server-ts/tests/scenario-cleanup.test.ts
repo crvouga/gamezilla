@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 import { withScenarioCleanup } from '@pkgs/gherkin-server-ts/scenario-cleanup';
 
+function aggregateOf(value: unknown): AggregateError {
+  if (value instanceof AggregateError) return value;
+  throw new Error(`expected an AggregateError, got ${String(value)}`);
+}
+
 // regression: scenario-disposal-masks-original-failure
 test('a failed scenario and its failed final monitor both survive cleanup', async () => {
   const step = new Error('Alice could not sign out');
@@ -20,11 +25,11 @@ test('a failed scenario and its failed final monitor both survive cleanup', asyn
   } catch (error) {
     caught = error;
   }
-  expect(caught).toBeInstanceOf(AggregateError);
-  expect((caught as AggregateError).errors).toEqual([step, teardown]);
-  expect((caught as Error).cause).toBe(step);
-  expect((caught as Error).message).toContain(step.message);
-  expect((caught as Error).message).toContain(teardown.message);
+  const aggregate = aggregateOf(caught);
+  expect(aggregate.errors).toEqual([step, teardown]);
+  expect(aggregate.cause).toBe(step);
+  expect(aggregate.message).toContain(step.message);
+  expect(aggregate.message).toContain(teardown.message);
 });
 
 test('successful cleanup preserves the original failure object', async () => {

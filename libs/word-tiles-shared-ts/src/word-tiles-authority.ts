@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   formatAction,
   type PlacedLetter,
@@ -41,7 +42,7 @@ function placedLetters(proposal: Extract<Proposal, { kind: 'place' }>) {
   return proposal.tiles.map(
     (t): PlacedLetter => ({
       cell: t.cell,
-      letter: t.assigned ?? tileOf(t.tile)!.symbol,
+      letter: t.assigned ?? present(tileOf(t.tile), 'tileOf(t.tile)').symbol,
       blank: t.assigned !== null,
     })
   );
@@ -103,6 +104,36 @@ function resolvePlacement(
   );
 }
 
+function resolveExchange(
+  position: WordTilesPosition,
+  proposal: Extract<Proposal, { kind: 'exchange' }>,
+  hidden: HiddenState
+): Resolution {
+  const seat = position.turn;
+  if (hidden.bag.length < RULESET.exchangeMinimumBag)
+    return refuse('too few tiles in the bag to exchange');
+  if (proposal.tiles.length === 0 || !owns(hidden, seat, proposal.tiles))
+    return refuse('not your tiles');
+  return decided(
+    position,
+    { kind: 'exchange', count: proposal.tiles.length, end: null },
+    exchangeTiles(hidden, seat, proposal.tiles)
+  );
+}
+
+function resolveMove(
+  position: WordTilesPosition,
+  proposal: Proposal,
+  hidden: HiddenState,
+  lexicon: Lexicon
+): Resolution {
+  if (proposal.kind === 'pass')
+    return decided(position, { kind: 'pass', end: null }, hidden);
+  if (proposal.kind === 'exchange')
+    return resolveExchange(position, proposal, hidden);
+  return resolvePlacement(position, proposal, hidden, lexicon);
+}
+
 export function resolveProposal(
   positionText: string,
   proposalText: string,
@@ -119,19 +150,5 @@ export function resolveProposal(
   if (position.ended !== null) return refuse('the game is over');
   const proposal = parseProposal(proposalText);
   if (proposal === null) return refuse('not a move');
-  const seat = position.turn;
-  if (proposal.kind === 'pass')
-    return decided(position, { kind: 'pass', end: null }, hidden);
-  if (proposal.kind === 'exchange') {
-    if (hidden.bag.length < RULESET.exchangeMinimumBag)
-      return refuse('too few tiles in the bag to exchange');
-    if (proposal.tiles.length === 0 || !owns(hidden, seat, proposal.tiles))
-      return refuse('not your tiles');
-    return decided(
-      position,
-      { kind: 'exchange', count: proposal.tiles.length, end: null },
-      exchangeTiles(hidden, seat, proposal.tiles)
-    );
-  }
-  return resolvePlacement(position, proposal, hidden, lexicon);
+  return resolveMove(position, proposal, hidden, lexicon);
 }

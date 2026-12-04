@@ -149,6 +149,18 @@ const SCENARIOS: readonly Scenario[] = [
     cues: ['press'],
   },
   {
+    name: 'a closed disclosure menu row',
+    ui: () => <MenuRow title="Details" expanded={false} onClick={noop} />,
+    act: press('Details'),
+    cues: ['expand'],
+  },
+  {
+    name: 'an open disclosure menu row',
+    ui: () => <MenuRow title="Details" expanded onClick={noop} />,
+    act: press('Details'),
+    cues: ['collapse'],
+  },
+  {
     name: 'a destructive menu row',
     ui: () => <MenuRow title="Leave" tone="destructive" onClick={noop} />,
     act: press('Leave'),

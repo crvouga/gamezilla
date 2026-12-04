@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type RaceState,
   raceStep,
@@ -34,7 +35,10 @@ test('authority ingress is measured at application before the next snapshot is d
         value: 4,
       })
     );
-    await rig.transports.get('alice')!.flush();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).flush();
     expect(rig.processingMs).toEqual([]);
     rig.clock.advance(10);
     expect(rig.simulation.snapshot().tick).toBe(1);
@@ -52,11 +56,17 @@ test('reordered receipts are measured once from their first accepted receipt', a
   try {
     const alice = await rig.connect('alice');
     alice.sendSignal(input(2, 1));
-    await rig.transports.get('alice')!.flush();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).flush();
     rig.clock.advance(7);
     alice.sendSignal(input(1, 1));
     alice.sendSignal(input(2, 1));
-    await rig.transports.get('alice')!.flush();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).flush();
     rig.clock.advance(10);
     expect(rig.processingMs).toEqual([10, 17]);
     expect(rig.errors).toEqual([]);
@@ -71,7 +81,10 @@ test('catch-up does not count a later queued input discarded by a higher applied
     const alice = await rig.connect('alice');
     alice.sendSignal(input(1, 3));
     alice.sendSignal(input(2, 1));
-    await rig.transports.get('alice')!.flush();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).flush();
     rig.clock.advance(50);
     expect(rig.simulation.snapshot().tick).toBe(3);
     expect(rig.simulation.snapshot().acknowledged).toEqual({ first: 2 });
@@ -89,7 +102,10 @@ test.each(['pause', 'epoch'] as const)(
     try {
       const alice = await rig.connect('alice');
       alice.sendSignal(input(1, 2));
-      await rig.transports.get('alice')!.flush();
+      await present(
+        rig.transports.get('alice'),
+        "rig.transports.get('alice')"
+      ).flush();
       rig.clock.advance(7);
       if (fence === 'pause') {
         rig.authority.setPaused(true);
@@ -98,7 +114,10 @@ test.each(['pause', 'epoch'] as const)(
       alice.sendSignal(
         input(1, 1, fence === 'epoch' ? 'race-round-2' : 'race-round-1')
       );
-      await rig.transports.get('alice')!.flush();
+      await present(
+        rig.transports.get('alice'),
+        "rig.transports.get('alice')"
+      ).flush();
       rig.clock.advance(17);
       expect(rig.processingMs).toEqual([17]);
       expect(rig.errors).toEqual([]);
@@ -122,7 +141,10 @@ test('a failed mechanics tick emits no processing sample and detaches the failed
   try {
     const alice = await rig.connect('alice');
     alice.sendSignal(input(1, 1));
-    await rig.transports.get('alice')!.flush();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).flush();
     rig.clock.advance(17);
     expect(rig.processingMs).toEqual([]);
     expect(rig.errors).toHaveLength(1);

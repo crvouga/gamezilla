@@ -1,0 +1,4 @@
+{
+  "summary": "The fleet setup stories drew the placement board in a screen with no scroller, so the Enlarge board and Show full board toggle sat below the visible stage with no way to reach it. The stories now host the board in a ScrollView like the lobby screen does.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-regressions-follow-up.checks.ts"
+}

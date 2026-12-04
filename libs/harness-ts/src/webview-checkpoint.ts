@@ -2,6 +2,7 @@ import { TEST_LOCAL_SQL_GLOBAL } from '@libs/app-root-shared-ts/test-local-sql';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { waitUntil } from '@pkgs/ui-testing-root-shared-ts/wait';
 import type { ActorCheckpointPort } from './client-checkpoint';
+import { isStringRecord } from './json-shapes';
 
 type View = { evaluate(script: string): Promise<unknown> };
 const HOOK = `globalThis[${JSON.stringify(TEST_LOCAL_SQL_GLOBAL)}]`;
@@ -30,9 +31,12 @@ export function webviewCheckpoint(
       })`);
       if (typeof kv !== 'string')
         throw new Error('Device storage dump unavailable');
+      const storage: unknown = JSON.parse(kv);
+      if (!isStringRecord(storage))
+        throw new Error('Device storage dump is malformed');
       return {
         sql: new TextEncoder().encode(sql),
-        kv: JSON.parse(kv) as Record<string, string>,
+        kv: storage,
       };
     },
     async restore(checkpoint) {

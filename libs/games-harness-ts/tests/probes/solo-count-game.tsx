@@ -118,7 +118,7 @@ const SHARED = defineGame({
 const record = (
   id: string,
   position: string,
-  line: string[]
+  line: readonly string[]
 ): PuzzleRecord => ({
   id: `solo-count/${id}`,
   position,
@@ -160,18 +160,39 @@ const ONE_TWO: PuzzleFixture = {
   wonAnotherWay: { at: 0, action: 'three' },
 };
 
+const SOLO_ACTIONS = ['one', 'two', 'three'] as const;
+type SoloStepAction = (typeof SOLO_ACTIONS)[number];
+const SOLO_STEP: Record<SoloStepAction, number> = { one: 1, two: 2, three: 3 };
+const SOLO_LINE_WALK_LIMIT = 256;
+
+type LinePrefix = {
+  readonly count: number;
+  readonly line: readonly SoloStepAction[];
+};
+
+function continuations(prefix: LinePrefix): LinePrefix[] {
+  return SOLO_ACTIONS.filter(
+    (action) => prefix.count + SOLO_STEP[action] <= 7
+  ).map((action) => ({
+    count: prefix.count + SOLO_STEP[action],
+    line: [...prefix.line, action],
+  }));
+}
+
+function finishingLines(): (readonly SoloStepAction[])[] {
+  const lines: (readonly SoloStepAction[])[] = [];
+  const pending: LinePrefix[] = [{ count: 0, line: [] }];
+  for (let visit = 0; visit < SOLO_LINE_WALK_LIMIT; visit++) {
+    const prefix = pending.pop();
+    if (prefix === undefined) return lines;
+    if (prefix.count === 7) lines.push(prefix.line);
+    else pending.push(...continuations(prefix).reverse());
+  }
+  throw new Error('solo-count: the line walk exceeded its limit');
+}
+
 function morePuzzles(): readonly PuzzleFixture[] {
-  const steps = { one: 1, two: 2, three: 3 };
-  const lines: string[][] = [];
-  const visit = (count: number, line: readonly string[]): void => {
-    if (count === 7) {
-      lines.push([...line]);
-      return;
-    }
-    for (const [action, step] of Object.entries(steps))
-      if (count + step <= 7) visit(count + step, [...line, action]);
-  };
-  visit(0, []);
+  const lines = finishingLines();
   return lines.slice(0, 30).map((line, index) => {
     let count = 0;
     return {
@@ -182,13 +203,13 @@ function morePuzzles(): readonly PuzzleFixture[] {
       solverSide: 'white',
       solution: line,
       labels: line.map((action) => {
-        count += steps[action as keyof typeof steps];
+        count += SOLO_STEP[action];
         return `${action} to ${count}`;
       }),
       wrongMove: {
         at: 0,
         action:
-          Object.keys(steps).find(
+          SOLO_ACTIONS.find(
             (action) => action !== line[0] && action !== line[1]
           ) ?? '',
       },

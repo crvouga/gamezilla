@@ -1,9 +1,12 @@
 import type { EndpointId } from '@pkgs/harness-root-shared-ts/network-state';
+import type { MutationUploadResult } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
+import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import { corruptJsonString } from './corruption-faults';
 import type { EdgeFaultController, HarnessHttpFault } from './edge-faults';
 import { corruptVerdicts } from './hostile-responses';
 import { applyHostileNetworkFaults } from './http-bridge-hostile';
 import type {
+  HarnessHandleMutationsOpts,
   HarnessHttpRequest,
   HarnessHttpResponse,
   HarnessHttpServerHandlers,
@@ -11,9 +14,41 @@ import type {
 import type { SyncNetwork } from './network';
 import { classifyEndpoint } from './traffic';
 
+type Route = 'mutations' | 'query';
+
+type WireReply = {
+  readonly kind: Route;
+  readonly correlationId: string;
+  readonly ok: true;
+  readonly body: unknown;
+};
+
+type PreRouteArgs = {
+  readonly route: Route;
+  readonly payload: HarnessHttpRequest;
+  readonly serverId: EndpointId;
+  readonly network: SyncNetwork;
+  readonly faults?: EdgeFaultController;
+  readonly clientNode: string | undefined;
+};
+
+type RouteRejection = {
+  readonly message: string;
+  readonly retryAfterMs?: number;
+};
+
+type MutationsResponseFaults = {
+  readonly insideTxn:
+    | Extract<HarnessHttpFault, { kind: 'failMutationsInsideTxnAfter' }>
+    | undefined;
+  readonly dropResponse: boolean;
+  readonly abortBody: boolean;
+  readonly failAfterCommit: boolean;
+};
+
 function httpFaultRoute(
   fault: HarnessHttpFault | undefined
-): 'query' | 'mutations' | undefined {
+): Route | undefined {
   if (fault === undefined) return undefined;
   if ('route' in fault) return fault.route;
   return undefined;
@@ -46,7 +81,7 @@ function takeMatchingRouteFault(
   faults: EdgeFaultController | undefined,
   clientNode: string | undefined,
   kind: HarnessHttpFault['kind'],
-  route: 'mutations' | 'query'
+  route: Route
 ): HarnessHttpFault | undefined {
   if (clientNode === undefined || faults === undefined) return undefined;
   const fault = faults.peekHttpFault(clientNode, kind);
@@ -55,14 +90,54 @@ function takeMatchingRouteFault(
   return faults.takeHttpFault(clientNode, kind);
 }
 
-function applyPreRouteFaults(args: {
-  readonly route: 'mutations' | 'query';
-  readonly payload: HarnessHttpRequest;
-  readonly serverId: EndpointId;
-  readonly network: SyncNetwork;
-  readonly faults?: EdgeFaultController;
-  readonly clientNode: string | undefined;
-}): 'continue' | 'done' {
+function takeServerErrorOnNext(
+  faults: EdgeFaultController | undefined,
+  clientNode: string | undefined,
+  route: Route
+): boolean {
+  if (!clientNode) return false;
+  const fault = faults?.peekHttpFault(clientNode, 'serverErrorOnNext');
+  if (fault?.kind !== 'serverErrorOnNext' || fault.route !== route) {
+    return false;
+  }
+  faults?.takeHttpFault(clientNode, 'serverErrorOnNext');
+  return true;
+}
+
+function takeRouteRejection(args: PreRouteArgs): RouteRejection | undefined {
+  const { route, faults, clientNode } = args;
+  const rateLimited = takeMatchingRouteFault(
+    faults,
+    clientNode,
+    'rateLimited',
+    route
+  );
+  if (rateLimited?.kind === 'rateLimited') {
+    return {
+      message: `rate_limited:${rateLimited.retryAfterMs}`,
+      retryAfterMs: rateLimited.retryAfterMs,
+    };
+  }
+  const authExpired = takeMatchingRouteFault(
+    faults,
+    clientNode,
+    'authExpiredInFlight',
+    route
+  );
+  if (authExpired?.kind === 'authExpiredInFlight') {
+    return { message: 'auth:expired' };
+  }
+  if (
+    route === 'mutations' &&
+    clientNode !== undefined &&
+    faults?.takeHttpFault(clientNode, 'batchTooLarge')
+  ) {
+    return { message: 'batch_too_large' };
+  }
+  return undefined;
+}
+
+function applyPreRouteFaults(args: PreRouteArgs): 'continue' | 'done' {
   const { route, payload, serverId, network, faults, clientNode } = args;
   const replyTo = payload.replyTo;
   const correlationId = payload.correlationId;
@@ -79,58 +154,22 @@ function applyPreRouteFaults(args: {
   ) {
     return 'done';
   }
+  const rejection = takeRouteRejection(args);
+  if (rejection === undefined) return 'continue';
+  sendError({ network, serverId, replyTo, correlationId, ...rejection });
+  return 'done';
+}
 
-  const rateLimited = takeMatchingRouteFault(
-    faults,
-    clientNode,
-    'rateLimited',
-    route
-  );
-  if (rateLimited?.kind === 'rateLimited') {
-    sendError({
-      network,
-      serverId,
-      replyTo,
-      correlationId,
-      message: `rate_limited:${rateLimited.retryAfterMs}`,
-      retryAfterMs: rateLimited.retryAfterMs,
-    });
-    return 'done';
-  }
-
-  const authExpired = takeMatchingRouteFault(
-    faults,
-    clientNode,
-    'authExpiredInFlight',
-    route
-  );
-  if (authExpired?.kind === 'authExpiredInFlight') {
-    sendError({
-      network,
-      serverId,
-      replyTo,
-      correlationId,
-      message: 'auth:expired',
-    });
-    return 'done';
-  }
-
-  if (
-    route === 'mutations' &&
-    clientNode !== undefined &&
-    faults?.takeHttpFault(clientNode, 'batchTooLarge')
-  ) {
-    sendError({
-      network,
-      serverId,
-      replyTo,
-      correlationId,
-      message: 'batch_too_large',
-    });
-    return 'done';
-  }
-
-  return 'continue';
+function wireQueryBody(
+  body: readonly QueryResponse[],
+  faults: EdgeFaultController | undefined,
+  clientNode: string | undefined
+): unknown {
+  if (!clientNode) return body;
+  const corrupt = faults?.peekHttpFault(clientNode, 'corruptQueryResponse');
+  if (corrupt?.kind !== 'corruptQueryResponse') return body;
+  faults?.takeHttpFault(clientNode, 'corruptQueryResponse');
+  return corruptJsonString(JSON.stringify(body), corrupt.variant);
 }
 
 async function dispatchQuery(args: {
@@ -155,14 +194,7 @@ async function dispatchQuery(args: {
   ) {
     return;
   }
-  const queryServerErr = clientNode
-    ? faults?.peekHttpFault(clientNode, 'serverErrorOnNext')
-    : undefined;
-  if (
-    queryServerErr?.kind === 'serverErrorOnNext' &&
-    queryServerErr.route === 'query'
-  ) {
-    faults?.takeHttpFault(clientNode!, 'serverErrorOnNext');
+  if (takeServerErrorOnNext(faults, clientNode, 'query')) {
     throw new Error('harness http: injected server error on query');
   }
   if (
@@ -181,20 +213,12 @@ async function dispatchQuery(args: {
     faults?.takeHttpFault(clientNode, 'abortResponseBody');
     return;
   }
-  const corrupt = clientNode
-    ? faults?.peekHttpFault(clientNode, 'corruptQueryResponse')
-    : undefined;
-  let wireBody: unknown = body;
-  if (corrupt?.kind === 'corruptQueryResponse') {
-    faults?.takeHttpFault(clientNode!, 'corruptQueryResponse');
-    wireBody = corruptJsonString(JSON.stringify(body), corrupt.variant);
-  }
   network.send(serverId, replyTo, {
     kind: 'query',
     correlationId: payload.correlationId,
     ok: true,
-    body: wireBody as typeof body,
-  } satisfies HarnessHttpResponse);
+    body: wireQueryBody(body, faults, clientNode),
+  } satisfies WireReply);
 }
 
 function applyMutationsPreHandlerFaults(args: {
@@ -217,14 +241,7 @@ function applyMutationsPreHandlerFaults(args: {
   ) {
     return 'done';
   }
-  const mutServerErr = clientNode
-    ? faults?.peekHttpFault(clientNode, 'serverErrorOnNext')
-    : undefined;
-  if (
-    mutServerErr?.kind === 'serverErrorOnNext' &&
-    mutServerErr.route === 'mutations'
-  ) {
-    faults?.takeHttpFault(clientNode!, 'serverErrorOnNext');
+  if (takeServerErrorOnNext(faults, clientNode, 'mutations')) {
     throw new Error('harness http: injected server error on mutations');
   }
   if (
@@ -242,15 +259,6 @@ function applyMutationsPreHandlerFaults(args: {
   }
   return 'continue';
 }
-
-type MutationsResponseFaults = {
-  readonly insideTxn:
-    | Extract<HarnessHttpFault, { kind: 'failMutationsInsideTxnAfter' }>
-    | undefined;
-  readonly dropResponse: boolean;
-  readonly abortBody: boolean;
-  readonly failAfterCommit: boolean;
-};
 
 function peekMutationsResponseFaults(
   faults: EdgeFaultController | undefined,
@@ -282,27 +290,60 @@ function peekMutationsResponseFaults(
   };
 }
 
-function wireMutationsBody(
-  body: Awaited<ReturnType<HarnessHttpServerHandlers['handleMutations']>>,
+function mutationsHandlerOpts(
+  responseFaults: MutationsResponseFaults,
   faults: EdgeFaultController | undefined,
   clientNode: string | undefined
-): typeof body {
+): HarnessHandleMutationsOpts {
+  const insideTxn = responseFaults.insideTxn;
+  if (insideTxn === undefined || clientNode === undefined) return {};
+  return {
+    failInsideTxnAfter: insideTxn.after,
+    onArmed: () => {
+      faults?.takeHttpFault(clientNode, 'failMutationsInsideTxnAfter');
+    },
+  };
+}
+
+function applyPostCommitFaults(
+  responseFaults: MutationsResponseFaults,
+  faults: EdgeFaultController | undefined,
+  clientNode: string | undefined
+): 'continue' | 'done' {
+  if (clientNode === undefined) return 'continue';
+  if (responseFaults.dropResponse) {
+    faults?.takeHttpFault(clientNode, 'dropMutationsResponse');
+    return 'done';
+  }
+  if (responseFaults.abortBody) {
+    faults?.takeHttpFault(clientNode, 'abortResponseBody');
+    return 'done';
+  }
+  if (responseFaults.failAfterCommit) {
+    faults?.takeHttpFault(clientNode, 'failMutationsAfterCommit');
+    throw new Error('harness http: fail after mutations commit');
+  }
+  return 'continue';
+}
+
+function wireMutationsBody(
+  body: MutationUploadResult,
+  faults: EdgeFaultController | undefined,
+  clientNode: string | undefined
+): unknown {
   const corrupt = clientNode
     ? faults?.peekHttpFault(clientNode, 'corruptMutationsResponse')
     : undefined;
-  if (corrupt?.kind === 'corruptMutationsResponse') {
-    faults?.takeHttpFault(clientNode!, 'corruptMutationsResponse');
-    return corruptJsonString(
-      JSON.stringify(body),
-      corrupt.variant
-    ) as unknown as typeof body;
+  if (clientNode && corrupt?.kind === 'corruptMutationsResponse') {
+    faults?.takeHttpFault(clientNode, 'corruptMutationsResponse');
+    return corruptJsonString(JSON.stringify(body), corrupt.variant);
   }
   const verdicts =
     clientNode === undefined
       ? undefined
       : faults?.takeHttpFault(clientNode, 'corruptVerdicts');
   if (verdicts?.kind === 'corruptVerdicts') {
-    return corruptVerdicts(body, verdicts.variant) as typeof body;
+    return corruptVerdicts(body, verdicts.variant);
   }
   return body;
 }
@@ -330,31 +371,16 @@ async function dispatchMutations(args: {
   }
 
   const responseFaults = peekMutationsResponseFaults(faults, clientNode);
-  const body = await handlers.handleMutations(payload.mutations, {
-    ...(responseFaults.insideTxn !== undefined
-      ? {
-          failInsideTxnAfter: responseFaults.insideTxn.after,
-          onArmed: () => {
-            faults?.takeHttpFault(clientNode!, 'failMutationsInsideTxnAfter');
-          },
-        }
-      : {}),
-  });
+  const body = await handlers.handleMutations(
+    payload.mutations,
+    mutationsHandlerOpts(responseFaults, faults, clientNode)
+  );
 
   if (clientNode !== undefined) {
     await args.onMutationsAccepted?.(clientNode);
   }
-  if (clientNode !== undefined && responseFaults.dropResponse) {
-    faults?.takeHttpFault(clientNode, 'dropMutationsResponse');
+  if (applyPostCommitFaults(responseFaults, faults, clientNode) === 'done') {
     return;
-  }
-  if (clientNode !== undefined && responseFaults.abortBody) {
-    faults?.takeHttpFault(clientNode, 'abortResponseBody');
-    return;
-  }
-  if (clientNode !== undefined && responseFaults.failAfterCommit) {
-    faults?.takeHttpFault(clientNode, 'failMutationsAfterCommit');
-    throw new Error('harness http: fail after mutations commit');
   }
 
   network.send(serverId, payload.replyTo, {
@@ -362,7 +388,7 @@ async function dispatchMutations(args: {
     correlationId: payload.correlationId,
     ok: true,
     body: wireMutationsBody(body, faults, clientNode),
-  } satisfies HarnessHttpResponse);
+  } satisfies WireReply);
 }
 
 export async function dispatchHarnessHttpRequest(args: {

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { cacheWasInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type {
@@ -71,49 +72,57 @@ function welcomeSuffix(
 ): LogEntry[] {
   const out: LogEntry[] = [];
   for (let i = 0; i < entries.length; i++) {
-    const e = entries[i]!;
+    const e = present(entries[i], 'entries[i]');
     if (e.seq > lastSeq) out.push(e);
   }
   return out;
 }
 
-export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
-  if (msg.fromSeq > 0 && cacheWasInvalidated(msg.entries))
-    return invalidateCache(env);
-  const core = env.core;
-  const suffix = welcomeSuffix(msg.entries, core.lastSeq);
-  const suffixContiguous =
-    suffix.length === 0 || suffix[0]!.seq === core.lastSeq + 1;
-  const serverBehind = msg.lastSeq < core.lastSeq;
-  const behindWithoutEntries =
-    suffix.length === 0 && msg.lastSeq > core.lastSeq;
+type WelcomeDisposition =
+  | 'reset'
+  | 'redundant'
+  | 'behind-without-entries'
+  | 'append';
 
-  if (serverBehind || !suffixContiguous) {
-    resetToEmpty(env);
-    env.sendSync();
-    return;
-  }
-
-  if (
-    behindWithoutEntries &&
-    msg.fromSeq < core.lastSeq &&
+function isRedundantWelcome(msg: Welcome, lastSeq: number): boolean {
+  return (
+    msg.fromSeq < lastSeq &&
     msg.entries.length > 0 &&
-    (msg.entries.at(-1)?.seq ?? 0) <= core.lastSeq
-  )
-    return;
+    (msg.entries.at(-1)?.seq ?? 0) <= lastSeq
+  );
+}
 
-  if (behindWithoutEntries) {
-    if (msg.fromSeq === 0 && core.lastSeq === 0) {
-      assert.ok(false, 'welcome lastSeq must match last applied entry seq', {
-        lastSeq: core.lastSeq,
-        msgLastSeq: msg.lastSeq,
-      });
-    }
-    if (core.lastSeq !== 0) resetToEmpty(env);
-    env.sendSync();
-    return;
+function welcomeDisposition(
+  msg: Welcome,
+  lastSeq: number,
+  suffix: readonly LogEntry[]
+): WelcomeDisposition {
+  const suffixContiguous =
+    suffix.length === 0 || present(suffix[0], 'suffix[0]').seq === lastSeq + 1;
+  if (msg.lastSeq < lastSeq || !suffixContiguous) return 'reset';
+  if (suffix.length > 0 || msg.lastSeq <= lastSeq) return 'append';
+  if (isRedundantWelcome(msg, lastSeq)) return 'redundant';
+  return 'behind-without-entries';
+}
+
+function applyBehindWelcome(env: AnyWireEnv, msg: Welcome): void {
+  const core = env.core;
+  if (msg.fromSeq === 0 && core.lastSeq === 0) {
+    assert.ok(false, 'welcome lastSeq must match last applied entry seq', {
+      lastSeq: core.lastSeq,
+      msgLastSeq: msg.lastSeq,
+    });
   }
+  if (core.lastSeq !== 0) resetToEmpty(env);
+  env.sendSync();
+}
 
+function appendWelcome(
+  env: AnyWireEnv,
+  msg: Welcome,
+  suffix: readonly LogEntry[]
+): void {
+  const core = env.core;
   appendCommitted(core, suffix);
   env.persist.appendCommitted(suffix);
   rebase(core);
@@ -125,6 +134,25 @@ export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
   core.synced = true;
   env.notify();
   env.flushOutbound();
+}
+
+export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
+  if (msg.fromSeq > 0 && cacheWasInvalidated(msg.entries))
+    return invalidateCache(env);
+  const lastSeq = env.core.lastSeq;
+  const suffix = welcomeSuffix(msg.entries, lastSeq);
+  switch (welcomeDisposition(msg, lastSeq, suffix)) {
+    case 'reset':
+      resetToEmpty(env);
+      env.sendSync();
+      return;
+    case 'redundant':
+      return;
+    case 'behind-without-entries':
+      return applyBehindWelcome(env, msg);
+    case 'append':
+      return appendWelcome(env, msg, suffix);
+  }
 }
 
 function ackQueued(env: AnyWireEnv, commandId: string): void {

@@ -8,6 +8,7 @@ import {
   settlePongDelivery,
 } from '@libs/pong-harness-ts/pong-network-system';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RoomFaultProfile } from '@pkgs/room-root-harness-ts/network';
 
 export async function verifyRecovery(
@@ -50,11 +51,15 @@ export async function verifyRecovery(
   );
   for (const history of observation.history)
     for (let i = 1; i < history.length; i++) {
-      expect(history[i]!.score.left).toBeGreaterThanOrEqual(
-        history[i - 1]!.score.left
+      expect(
+        present(history[i], 'history[i]').score.left
+      ).toBeGreaterThanOrEqual(
+        present(history[i - 1], 'history[i - 1]').score.left
       );
-      expect(history[i]!.score.right).toBeGreaterThanOrEqual(
-        history[i - 1]!.score.right
+      expect(
+        present(history[i], 'history[i]').score.right
+      ).toBeGreaterThanOrEqual(
+        present(history[i - 1], 'history[i - 1]').score.right
       );
     }
 }

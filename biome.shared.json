@@ -18,12 +18,6 @@
       "!**/*.lock",
       "!.superset/config.json",
       "!.super.engineering/config.json",
-      "!.agents/skills/**/assets",
-      "!.agents/skills/impeccable",
-      "!.agents/skills/ui-ux-pro-max",
-      "!.agents/skills/poteto-mode/scripts",
-      "!.agents/skills/statechart/scripts",
-      "!.claude/skills",
       "!qa",
       "!!pkgs/postgres/.postgres"
     ]
@@ -77,7 +71,6 @@
       "!apps/product-client-ts/public/sql-workers/**/*.js",
       "!apps/product-ts/public/sql-workers/**/*.js",
       "!apps/harness-ts/public/sql-workers/**/*.js",
-      "!.agents/skills/**/assets",
       "!pkgs/babel-plugins/**"
     ],
     "rules": {
@@ -796,156 +789,6 @@
         "**/libs/spaces-*/src/**/*.{ts,tsx}",
         "**/pkgs/turn-game-*/src/**/*.{ts,tsx}"
       ]
-    }
-  ],
-  "overrides": [
-    {
-      "includes": [
-        "**/tests/**",
-        "**/*.test.{ts,tsx}",
-        "**/src/harness/**",
-        "**/*.spec.{ts,tsx}",
-        "**/*-harness-ts/src/**"
-      ],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off"
-          },
-          "nursery": {
-            "noExcessiveNestedCallbacks": "off"
-          },
-          "style": {
-            "noExcessiveLinesPerFile": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveCognitiveComplexity": "off",
-            "noExcessiveLinesPerFunction": "off"
-          },
-          "style": {
-            "noExcessiveClassesPerFile": "off"
-          },
-          "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "libs/stripe/src/use-cases/sync-catalog/server/sync/catalog.ts"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/scripts/**", "**/*.bench.ts", "**/*.bench.tsx"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsole": "off"
-          },
-          "complexity": {
-            "noExcessiveCognitiveComplexity": "off"
-          },
-          "style": {
-            "noExcessiveLinesPerFile": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["pkgs/room-widgets/src/pages/use-room-harness.ts"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveCognitiveComplexity": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/src/components/icons/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["**/libs/*/tests/harness/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "@pkgs/ui-testing": {
-                    "importNames": ["Driver"],
-                    "message": "Scenarios must use s.apply(defineAction) / openHarness (see libs/harness-ts/README.md)."
-                  },
-                  "@pkgs/ui-testing-solid-dom": {
-                    "message": "Scenarios must use s.apply(defineAction) / openHarness (see libs/harness-ts/README.md)."
-                  },
-                  "@pkgs/ui-testing-bun-webview": {
-                    "message": "Scenarios must use s.apply(defineAction) / openHarness (see libs/harness-ts/README.md)."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": [],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off",
-            "noExcessiveCognitiveComplexity": "off"
-          },
-          "nursery": {
-            "noExcessiveNestedCallbacks": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [],
-      "formatter": {
-        "enabled": false
-      }
     }
   ]
 }

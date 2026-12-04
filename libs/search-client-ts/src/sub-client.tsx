@@ -1,8 +1,10 @@
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
-import SearchScreen from './search';
+
+const SearchScreen = deferredComponent(() => import('./search'));
 
 function searchTabLabel(): string {
   const { t } = useLingui();

@@ -53,7 +53,7 @@ function readOrderOpts(opts: unknown): OrderOpts | undefined {
     'sqlMap: order opts must be an object',
     { opts }
   );
-  return opts as OrderOpts;
+  return opts;
 }
 
 function compileOrderExpr(expr: unknown): Sql {

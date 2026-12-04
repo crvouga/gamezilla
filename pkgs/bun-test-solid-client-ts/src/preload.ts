@@ -17,15 +17,22 @@ const { cleanup } = await import('@solidjs/testing-library');
 
 expect.extend(matchers);
 
-let draining = false;
+type DrainState = { draining: boolean; dispatchDepth: number };
+
+function createDrainState(): DrainState {
+  return { draining: false, dispatchDepth: 0 };
+}
+
+const drain = createDrainState();
+const MAX_PROTOTYPE_DEPTH = 64;
 const nativeQueueMicrotask = globalThis.queueMicrotask;
 globalThis.queueMicrotask = (callback) => {
   nativeQueueMicrotask(() => {
-    draining = true;
+    drain.draining = true;
     try {
       callback();
     } finally {
-      draining = false;
+      drain.draining = false;
     }
   });
 };
@@ -41,25 +48,28 @@ function calledBySolid(): boolean {
   }
 }
 function taskCheckpoint(): void {
-  if (draining || getOwner() !== null || calledBySolid()) return;
-  draining = true;
+  if (drain.draining || getOwner() !== null || calledBySolid()) return;
+  drain.draining = true;
   try {
     flush();
   } finally {
-    draining = false;
+    drain.draining = false;
   }
 }
 setHarnessTaskCheckpoint(taskCheckpoint);
-let dispatchDepth = 0;
 function dispatchingPrototypes(): Set<object> {
   const found = new Set<object>();
   const visit = (start: unknown): void => {
+    let prototype: unknown = start;
     for (
-      let prototype: unknown = start;
-      typeof prototype === 'object' && prototype !== null;
-      prototype = Object.getPrototypeOf(prototype)
+      let depth = 0;
+      depth < MAX_PROTOTYPE_DEPTH &&
+      typeof prototype === 'object' &&
+      prototype !== null;
+      depth++
     ) {
       if (Object.hasOwn(prototype, 'dispatchEvent')) found.add(prototype);
+      prototype = Object.getPrototypeOf(prototype);
     }
   };
   for (const name of Object.getOwnPropertyNames(window)) {
@@ -78,14 +88,14 @@ for (const prototype of dispatchingPrototypes()) {
     function dispatchEvent(this: EventTarget, event: Event): unknown {
       const outer: unknown = Reflect.get(globalThis, 'event');
       Reflect.set(globalThis, 'event', event);
-      dispatchDepth += 1;
+      drain.dispatchDepth += 1;
       try {
         const delivered: unknown = Reflect.apply(dispatch, this, [event]);
         return delivered;
       } finally {
-        dispatchDepth -= 1;
+        drain.dispatchDepth -= 1;
         Reflect.set(globalThis, 'event', outer);
-        if (dispatchDepth === 0) taskCheckpoint();
+        if (drain.dispatchDepth === 0) taskCheckpoint();
       }
     }
   );

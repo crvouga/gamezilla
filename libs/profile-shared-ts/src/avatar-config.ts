@@ -1,32 +1,37 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
 export const DEFAULT_AVATAR_STYLE = 'funEmoji';
 
-export const DEFAULT_AVATAR_OPTIONS: Readonly<Record<string, unknown>> = {
-  mouth: [
-    'plain',
-    'lilSmile',
-    'shy',
-    'cute',
-    'wideSmile',
-    'smileTeeth',
-    'smileLol',
-    'tongueOut',
-    'kissHeart',
-  ],
-  eyes: [
-    'cute',
-    'wink',
-    'wink2',
-    'plain',
-    'glasses',
-    'closed',
-    'love',
-    'stars',
-    'shades',
-    'closed2',
-  ],
-};
+const DEFAULT_MOUTH_OPTIONS = [
+  'plain',
+  'lilSmile',
+  'shy',
+  'cute',
+  'wideSmile',
+  'smileTeeth',
+  'smileLol',
+  'tongueOut',
+  'kissHeart',
+] as const;
+
+const DEFAULT_EYE_OPTIONS = [
+  'cute',
+  'wink',
+  'wink2',
+  'plain',
+  'glasses',
+  'closed',
+  'love',
+  'stars',
+  'shades',
+  'closed2',
+] as const;
+
+export const DEFAULT_AVATAR_OPTIONS = {
+  mouth: DEFAULT_MOUTH_OPTIONS,
+  eyes: DEFAULT_EYE_OPTIONS,
+} as const;
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -45,8 +50,8 @@ export function createDefaultAvatarConfig(
     style: DEFAULT_AVATAR_STYLE,
     seed: profileEntityId,
     options: {
-      mouth: [...(DEFAULT_AVATAR_OPTIONS['mouth'] as string[])],
-      eyes: [...(DEFAULT_AVATAR_OPTIONS['eyes'] as string[])],
+      mouth: [...DEFAULT_MOUTH_OPTIONS],
+      eyes: [...DEFAULT_EYE_OPTIONS],
     },
   };
 }
@@ -60,7 +65,7 @@ export class AvatarSeedGenerator {
     let out = '';
     for (let i = 0; i < length; i++) {
       const idx = Math.floor(this.random() * RANDOM_SEED_CHARS.length);
-      out += RANDOM_SEED_CHARS[idx]!;
+      out += present(RANDOM_SEED_CHARS[idx], 'RANDOM_SEED_CHARS[idx]');
     }
     return out;
   }
@@ -108,11 +113,9 @@ export function parseAvatarConfig(raw: unknown): AvatarConfig | null {
 }
 
 export function serializeAvatarConfig(config: AvatarConfig): string {
-  return JSON.stringify({
-    style: config.style,
-    seed: config.seed,
-    options: sortKeysDeep(config.options),
-  });
+  const style = JSON.stringify(config.style);
+  const seed = JSON.stringify(config.seed);
+  return `{"style":${style},"seed":${seed},"options":${canonicalJson(config.options)}}`;
 }
 
 export function serializeDefaultAvatarConfig(profileEntityId: string): string {
@@ -131,15 +134,15 @@ export function configsEqual(a: AvatarConfig, b: AvatarConfig): boolean {
   return serializeAvatarConfig(a) === serializeAvatarConfig(b);
 }
 
-function canonicalize(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(canonicalize);
-  return isPlainObject(v) && !(v instanceof Date) ? sortKeysDeep(v) : v;
+function sortObjectKeys(_key: string, value: unknown): unknown {
+  if (!isPlainObject(value) || value instanceof Date) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, value[key]])
+  );
 }
 
-function sortKeysDeep(obj: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.keys(obj)
-      .sort()
-      .map((k) => [k, canonicalize(obj[k])])
-  );
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, sortObjectKeys);
 }

@@ -8,6 +8,12 @@ import type {
   UpdateFormulasResult,
 } from '@pkgs/matchmaking-root-shared-ts/types';
 import { MatchmakingHttpError } from './client-error';
+import {
+  isJoinResult,
+  isLeaveResult,
+  isStatusResult,
+  isUpdateFormulasResult,
+} from './client-guards';
 
 export type MatchmakingClientOptions = {
   readonly baseUrl: string;
@@ -18,6 +24,18 @@ export type MatchmakingClientOptions = {
 function joinUrl(baseUrl: string, path: string): string {
   const trimmed = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   return `${trimmed}${path}`;
+}
+
+async function readBody<T>(
+  response: Response,
+  label: string,
+  isExpected: (value: unknown) => value is T
+): Promise<T> {
+  const body: unknown = await response.json();
+  if (!isExpected(body)) {
+    throw new Error(`${label} returned an unexpected response body`);
+  }
+  return body;
 }
 
 export class MatchmakingClient {
@@ -32,7 +50,7 @@ export class MatchmakingClient {
   }
 
   async join(input: Omit<JoinInputRaw, 'ownerId'>): Promise<JoinResult> {
-    return this.request<JoinResult>('POST', '/join', input);
+    return this.request('POST', '/join', input, isJoinResult);
   }
 
   async updateFormulas(
@@ -60,14 +78,16 @@ export class MatchmakingClient {
         response.status
       );
     }
-    return (await response.json()) as UpdateFormulasResult;
+    return readBody(response, 'update-formulas', isUpdateFormulasResult);
   }
 
   async leave(requestId: string, participantId: string): Promise<LeaveResult> {
-    return await this.request<LeaveResult>('POST', '/leave', {
-      requestId,
-      participantId,
-    });
+    return await this.request(
+      'POST',
+      '/leave',
+      { requestId, participantId },
+      isLeaveResult
+    );
   }
 
   async status(participantId: string): Promise<StatusResult | null> {
@@ -87,13 +107,14 @@ export class MatchmakingClient {
         response.status
       );
     }
-    return (await response.json()) as StatusResult;
+    return readBody(response, 'status', isStatusResult);
   }
 
   private async request<T>(
     method: 'POST',
     path: string,
-    body: unknown
+    body: unknown,
+    isExpected: (value: unknown) => value is T
   ): Promise<T> {
     const url = joinUrl(this.baseUrl, path);
     const token = await this.getToken();
@@ -111,6 +132,6 @@ export class MatchmakingClient {
         response.status
       );
     }
-    return (await response.json()) as T;
+    return readBody(response, `${method} ${path}`, isExpected);
   }
 }

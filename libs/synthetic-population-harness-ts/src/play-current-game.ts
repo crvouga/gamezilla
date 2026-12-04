@@ -3,6 +3,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import type { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
 import type { ApplicationEvent } from '@libs/synthetic-population-shared-ts/application-events';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   liveSyntheticUsers,
   syntheticApplication,
@@ -45,9 +46,11 @@ export async function playSyntheticCurrentGame(
   try {
     await recordMovesSeen(s);
     await bringToFront(s, 'cedar');
-    await players[0]!.app.continueCurrentGame();
+    await present(players[0], 'players[0]').app.continueCurrentGame();
     const offline = () =>
-      s.actors.get('cedar')!.ui.get('multiplayer-offline').isVisible();
+      present(s.actors.get('cedar'), "s.actors.get('cedar')")
+        .ui.get('multiplayer-offline')
+        .isVisible();
     if (await offline()) return;
     await pollUntil(
       s,

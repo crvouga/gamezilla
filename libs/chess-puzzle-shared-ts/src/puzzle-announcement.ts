@@ -1,5 +1,6 @@
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { PieceType } from '@pkgs/chess-board-core-shared-ts/types';
 import { Chess } from 'chess.js';
 
@@ -70,17 +71,24 @@ function lastMovePart(
   return { kind: 'solverMove', side: input.solverSide, from, to };
 }
 
+function pieceOnSquare(
+  fen: string,
+  square: string
+): ReturnType<Chess['get']> | null {
+  if (!isSquare(square)) return null;
+  try {
+    return new Chess(fen).get(square);
+  } catch {
+    return null;
+  }
+}
+
 function hintPart(
   input: PuzzleAnnouncementInput
 ): PuzzleAnnouncementPart | null {
   if (input.hintStage === 'none' || input.hintSquare === null) return null;
   if (input.fen === null || input.fen.length === 0) return null;
-  let piece: ReturnType<Chess['get']>;
-  try {
-    piece = new Chess(input.fen).get(input.hintSquare as never);
-  } catch {
-    return null;
-  }
+  const piece = pieceOnSquare(input.fen, input.hintSquare);
   if (!piece) return null;
   return {
     kind: 'hint',

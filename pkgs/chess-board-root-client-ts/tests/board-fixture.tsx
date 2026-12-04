@@ -20,7 +20,7 @@ import type {
   AudioPlayerStatus,
 } from '@pkgs/sounds-shared-ts/ports';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal, flush } from 'solid-js';
+import { type Accessor, createSignal, flush } from 'solid-js';
 
 export const BOARD_PX = 320;
 const CELL = BOARD_PX / 8;
@@ -86,25 +86,28 @@ export function centerOf(square: Square): { x: number; y: number } {
   return { x: (file + 0.5) * CELL, y: (7.5 - rank) * CELL };
 }
 
-export function mountBoard(props: Partial<ChessBoardProps> = {}) {
-  const { clock, timers } = createHarnessClock();
-  const [orientation, setOrientation] = createSignal<'white' | 'black'>(
-    props.orientation ?? 'white'
-  );
-  const moves: string[] = [];
-  const haptics = createRecordingHaptics();
-  const result = renderWithI18n(() => (
+type Harness = ReturnType<typeof createHarnessClock>;
+
+function renderBoard(args: {
+  readonly props: Partial<ChessBoardProps>;
+  readonly harness: Harness;
+  readonly orientation: Accessor<'white' | 'black'>;
+  readonly moves: string[];
+  readonly haptics: ReturnType<typeof createRecordingHaptics>;
+}) {
+  const { clock, timers } = args.harness;
+  return renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider>
         <AudioPlaybackProvider value={noopAudio()}>
           <BoardMotionProvider value={staticMotion()}>
-            <HapticsProvider value={haptics}>
+            <HapticsProvider value={args.haptics}>
               <ChessBoard
-                {...props}
+                {...args.props}
                 size={BOARD_PX}
-                orientation={orientation()}
+                orientation={args.orientation()}
                 dataSet={{ testid: TEST_ID }}
-                onMove={(m) => moves.push(`${m.from}${m.to}`)}
+                onMove={(m) => args.moves.push(`${m.from}${m.to}`)}
               />
             </HapticsProvider>
           </BoardMotionProvider>
@@ -112,13 +115,9 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
       </ThemeProvider>
     </ClockProvider>
   ));
-  const host = result.container.querySelector<HTMLElement>(
-    `[data-testid="${TEST_ID}"]`
-  );
-  if (host === null) throw new Error('board did not mount');
-  const rect = new DOMRect(0, 0, BOARD_PX, BOARD_PX);
-  host.getBoundingClientRect = () => rect;
+}
 
+function pointerApi(host: HTMLElement) {
   const pointer = (type: string, init: PointerInit): PointerEvent => {
     const at = init.at ?? centerOf(init.square ?? 'a1');
     const event = new PointerEvent(type, {
@@ -135,18 +134,7 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
     target.dispatchEvent(event);
     return event;
   };
-
   return {
-    host,
-    container: result.container,
-    clock,
-    moves,
-    haptics,
-    setOrientation(next: 'white' | 'black'): void {
-      setOrientation(next);
-      flush();
-    },
-    unmount: result.unmount,
     down: (init: PointerInit) => pointer('pointerdown', init),
     move: (init: PointerInit) => pointer('pointermove', init),
     up: (init: PointerInit) => pointer('pointerup', init),
@@ -162,6 +150,11 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
         })
       );
     },
+  };
+}
+
+function boardQueries(host: HTMLElement) {
+  return {
     avatar: (): HTMLElement => {
       const el = document.querySelector<HTMLElement>('[data-drag-avatar]');
       if (el === null) throw new Error('no drag avatar');
@@ -180,6 +173,37 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
       );
       return parseChessBoardPaint(node?.textContent ?? '');
     },
+  };
+}
+
+export function mountBoard(props: Partial<ChessBoardProps> = {}) {
+  const harness = createHarnessClock();
+  const [orientation, setOrientation] = createSignal<'white' | 'black'>(
+    props.orientation ?? 'white'
+  );
+  const moves: string[] = [];
+  const haptics = createRecordingHaptics();
+  const result = renderBoard({ props, harness, orientation, moves, haptics });
+  const host = result.container.querySelector<HTMLElement>(
+    `[data-testid="${TEST_ID}"]`
+  );
+  if (host === null) throw new Error('board did not mount');
+  const rect = new DOMRect(0, 0, BOARD_PX, BOARD_PX);
+  host.getBoundingClientRect = () => rect;
+
+  return {
+    host,
+    container: result.container,
+    clock: harness.clock,
+    moves,
+    haptics,
+    setOrientation(next: 'white' | 'black'): void {
+      setOrientation(next);
+      flush();
+    },
+    unmount: result.unmount,
+    ...pointerApi(host),
+    ...boardQueries(host),
   };
 }
 

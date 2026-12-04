@@ -1,5 +1,6 @@
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { runPubSubContractTests } from '@pkgs/pubsub-contract-harness-ts/contract';
+import { readHubPublish } from '@pkgs/pubsub-websocket-server-ts/hub-http';
 import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
 import { loopbackHub } from './loopback-hub';
@@ -37,10 +38,8 @@ runPubSubContractTests(
           idFromName: (name) => ({ name }),
           get: () => ({
             fetch: async (request) => {
-              const body = (await request.json()) as {
-                topic: string;
-                data: string;
-              };
+              const body = await readHubPublish(request);
+              if (body === null) return new Response(null, { status: 400 });
               await loop.hub.publish(body.topic, body.data);
               return new Response(null, { status: 204 });
             },

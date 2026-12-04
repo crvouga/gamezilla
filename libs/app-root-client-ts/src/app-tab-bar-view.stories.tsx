@@ -1,4 +1,5 @@
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { AppTabBarView } from './app-tab-bar-view';
@@ -77,18 +78,20 @@ export const SelectSearch: Story = {
  */
 export const LiveSpace: Story = {
   render: (args) => (
-    <AppTabBarView
-      {...args}
-      dock={
-        <LiveSpacePill
-          title="Chess"
-          detail="your turn"
-          label="Return to Chess, your turn"
-          placement="dock"
-          onOpen={fn()}
-        />
-      }
-    />
+    <StackVertical paddingTop="3xl">
+      <AppTabBarView
+        {...args}
+        dock={
+          <LiveSpacePill
+            title="Chess"
+            detail="your turn"
+            label="Return to Chess, your turn"
+            placement="dock"
+            onOpen={fn()}
+          />
+        }
+      />
+    </StackVertical>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

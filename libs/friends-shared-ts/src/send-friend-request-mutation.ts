@@ -95,6 +95,53 @@ async function latestDeclinedRequest(
   return rows[0];
 }
 
+async function checkFriendRequestPrivacy(
+  tx: MutationDb,
+  fromUserId: string,
+  toUserId: string
+): Promise<void> {
+  let policy = 'everyone';
+  try {
+    const rows = await tx.query(sql<{
+      readonly friend_requests_policy: string | null;
+    }>`
+      SELECT friend_requests_policy FROM profile_privacy_settings
+      WHERE owner_id = ${toUserId} AND deleted_at IS NULL LIMIT 1
+    `);
+    policy = rows[0]?.friend_requests_policy ?? 'everyone';
+  } catch (err) {
+    if (String(err).includes('no such table')) return;
+    throw err;
+  }
+  if (policy === 'nobody') {
+    throw new MutationError(
+      'FRIENDS_REQUESTS_DISABLED',
+      'This person is not accepting friend requests.'
+    );
+  }
+  if (policy === 'friends_of_friends') {
+    const mutual = await tx.query(sql<{ readonly cnt: number | string }>`
+      SELECT COUNT(*) AS cnt
+      FROM (
+        SELECT CASE WHEN user_low = ${fromUserId} THEN user_high ELSE user_low END AS fid
+        FROM friends_friendships
+        WHERE (user_low = ${fromUserId} OR user_high = ${fromUserId}) AND deleted_at IS NULL
+      ) AS f1
+      INNER JOIN (
+        SELECT CASE WHEN user_low = ${toUserId} THEN user_high ELSE user_low END AS fid
+        FROM friends_friendships
+        WHERE (user_low = ${toUserId} OR user_high = ${toUserId}) AND deleted_at IS NULL
+      ) AS f2 ON f1.fid = f2.fid
+    `);
+    if (Number(mutual[0]?.cnt ?? 0) === 0) {
+      throw new MutationError(
+        'FRIENDS_MUTUAL_REQUIRED',
+        'Only friends of friends can send a request to this person.'
+      );
+    }
+  }
+}
+
 async function validateSendFriendRequest(
   tx: MutationDb,
   fromUserId: string,
@@ -104,6 +151,7 @@ async function validateSendFriendRequest(
   if (await blockedEitherDirection(tx, fromUserId, toUserId)) {
     throw new MutationError(FRIENDS_BLOCKED, 'You cannot send this request.');
   }
+  await checkFriendRequestPrivacy(tx, fromUserId, toUserId);
   if (await new FriendshipRepository(tx).exists(fromUserId, toUserId)) {
     throw new MutationError(
       FRIENDS_ALREADY_FRIENDS,

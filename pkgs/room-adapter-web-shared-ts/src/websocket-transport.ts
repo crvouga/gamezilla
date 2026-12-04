@@ -16,6 +16,7 @@ import {
   raceWithTimeout,
   startHeartbeat,
 } from './heartbeat';
+import { ReconnectSchedule } from './reconnect-schedule';
 
 const crash: Assert = Assert.crash();
 
@@ -33,22 +34,33 @@ export type WebSocketRoomTransportOptions = {
   random: Random;
 };
 
+type CloseOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: unknown };
+
+function closeSocketBestEffort(
+  socket: WebSocket,
+  reason: string
+): CloseOutcome {
+  try {
+    closeRoomSocket(socket, reason);
+    return { ok: true };
+  } catch (error: unknown) {
+    return { ok: false, error };
+  }
+}
+
 export class WebSocketRoomTransport implements ClientTransport {
   private readonly urlOption: string | (() => string | Promise<string>);
-  private readonly reconnectBaseMs: number;
-  private readonly reconnectMaxMs: number;
-  private readonly reconnectJitterMs: number;
   private readonly heartbeatMs: number;
   private readonly heartbeatTimeoutMs: number;
   private readonly urlResolveTimeoutMs: number;
   private readonly timers: Timers;
   private readonly clock: Clock;
   private readonly onRoundTrip: (milliseconds: number) => void;
-  private readonly random: Random;
+  private readonly reconnectSchedule: ReconnectSchedule;
 
   private socket: WebSocket | null = null;
-  private reconnectAttempt = 0;
-  private reconnectTimer: unknown | null = null;
   private destroyed = false;
   private openGeneration = 0;
   private lastResolvedUrl = '';
@@ -67,16 +79,20 @@ export class WebSocketRoomTransport implements ClientTransport {
       this.lastResolvedUrl = options.url;
     }
     this.urlOption = options.url;
-    this.reconnectBaseMs = options.reconnectBaseMs ?? 500;
-    this.reconnectMaxMs = options.reconnectMaxMs ?? 30_000;
-    this.reconnectJitterMs = options.reconnectJitterMs ?? 250;
     this.heartbeatMs = options.heartbeatMs ?? 20_000;
     this.heartbeatTimeoutMs = options.heartbeatTimeoutMs ?? 8_000;
     this.urlResolveTimeoutMs = options.urlResolveTimeoutMs ?? 10_000;
     this.timers = options.timers;
     this.clock = options.clock;
     this.onRoundTrip = options.onRoundTrip;
-    this.random = options.random;
+    this.reconnectSchedule = new ReconnectSchedule({
+      baseMs: options.reconnectBaseMs ?? 500,
+      maxMs: options.reconnectMaxMs ?? 30_000,
+      jitterMs: options.reconnectJitterMs ?? 250,
+      timers: options.timers,
+      random: options.random,
+      onDue: () => this.onReconnectDue(),
+    });
   }
 
   get url(): string {
@@ -133,19 +149,11 @@ export class WebSocketRoomTransport implements ClientTransport {
 
   reconnectNow(): void {
     if (this.destroyed) return;
-    if (this.reconnectTimer !== null) {
-      this.timers.clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    this.reconnectAttempt = 0;
+    this.reconnectSchedule.cancel();
+    this.reconnectSchedule.reset();
     this.openGeneration += 1;
     clearHeartbeat(this.heartbeat, this.timers);
-    if (this.socket !== null) {
-      try {
-        closeRoomSocket(this.socket, 'reconnect now');
-      } catch {}
-      this.socket = null;
-    }
+    this.releaseSocket('reconnect now');
     this.openSocket();
   }
 
@@ -179,16 +187,32 @@ export class WebSocketRoomTransport implements ClientTransport {
     this.destroyed = true;
     this.openGeneration += 1;
     clearHeartbeat(this.heartbeat, this.timers);
-    if (this.reconnectTimer !== null) {
-      this.timers.clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
+    this.reconnectSchedule.cancel();
     if (this.socket !== null) {
       closeRoomSocket(this.socket, 'transport destroyed');
       this.socket = null;
     }
     this.messageHandlers.clear();
     this.handlerSets = [];
+  }
+
+  private releaseSocket(reason: string): void {
+    const socket = this.socket;
+    if (socket === null) return;
+    this.socket = null;
+    const outcome = closeSocketBestEffort(socket, reason);
+    if (!outcome.ok) this.reportError(outcome.error);
+  }
+
+  private reportError(error: unknown): void {
+    for (const h of this.handlerSets) {
+      h.onError?.(error);
+    }
+  }
+
+  private onReconnectDue(): void {
+    if (this.destroyed) return;
+    this.openSocket();
   }
 
   private openSocket(): void {
@@ -212,16 +236,11 @@ export class WebSocketRoomTransport implements ClientTransport {
   private onHeartbeatMissed(generation: number): void {
     if (this.destroyed || generation !== this.openGeneration) return;
     clearHeartbeat(this.heartbeat, this.timers);
-    if (this.socket !== null) {
-      try {
-        closeRoomSocket(this.socket, 'heartbeat missed');
-      } catch {}
-      this.socket = null;
-    }
+    this.releaseSocket('heartbeat missed');
     for (const h of this.handlerSets) {
       h.onClose?.();
     }
-    this.reconnectAttempt = 0;
+    this.reconnectSchedule.reset();
     this.scheduleReconnect();
   }
 
@@ -232,7 +251,7 @@ export class WebSocketRoomTransport implements ClientTransport {
 
     ws.onopen = () => {
       if (this.destroyed || generation !== this.openGeneration) return;
-      this.reconnectAttempt = 0;
+      this.reconnectSchedule.reset();
       startHeartbeat({
         handles: this.heartbeat,
         clock: this.clock,
@@ -250,9 +269,7 @@ export class WebSocketRoomTransport implements ClientTransport {
     ws.onmessage = (ev: MessageEvent<string | ArrayBuffer>) => {
       if (this.destroyed || generation !== this.openGeneration) return;
       const raw =
-        typeof ev.data === 'string'
-          ? ev.data
-          : this.decoder.decode(ev.data as ArrayBuffer);
+        typeof ev.data === 'string' ? ev.data : this.decoder.decode(ev.data);
       let parsed: unknown;
       try {
         parsed = JSON.parse(raw) as unknown;
@@ -293,21 +310,6 @@ export class WebSocketRoomTransport implements ClientTransport {
 
   private scheduleReconnect(): void {
     if (this.destroyed) return;
-    if (this.reconnectTimer !== null) return;
-    const attempt = this.reconnectAttempt++;
-    const cap = Math.min(
-      this.reconnectMaxMs,
-      this.reconnectBaseMs * 2 ** Math.min(attempt, 10)
-    );
-    const jitter =
-      this.reconnectJitterMs > 0
-        ? Math.floor(this.random() * this.reconnectJitterMs)
-        : 0;
-    const delay = cap + jitter;
-    this.reconnectTimer = this.timers.setTimeout(() => {
-      this.reconnectTimer = null;
-      if (this.destroyed) return;
-      this.openSocket();
-    }, delay);
+    this.reconnectSchedule.schedule();
   }
 }

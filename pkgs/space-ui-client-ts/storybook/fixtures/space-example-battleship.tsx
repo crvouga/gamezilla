@@ -242,69 +242,82 @@ function seat(
   };
 }
 
+type Press = (id: string) => void;
+
+function battleshipSetup(readOnly: boolean, press: Press): SpaceGame['setup'] {
+  return {
+    settings: [
+      {
+        kind: 'choice',
+        label: 'Mode',
+        readOnly,
+        options: [{ value: 'classic', label: 'Classic' }],
+        value: 'classic',
+        onChange: () => press('mode'),
+      },
+      {
+        kind: 'choice',
+        label: 'Fleet',
+        readOnly,
+        options: [{ value: 'five', label: '5 ships each' }],
+        value: 'five',
+        onChange: () => press('fleet'),
+      },
+    ],
+  };
+}
+
+function battleshipPlay(
+  moment: SpaceExampleBattleshipMoment,
+  sides: Players,
+  copy: { waters: string; shot: string; waiting: string },
+  press: Press
+): SpaceGame['play'] {
+  const aimed = moment === 'aimed';
+  return {
+    status: aimed ? `Aiming at ${AIMED}` : copy.shot,
+    detail: 'Battleship · shot 17',
+    get board(): JSX.Element {
+      return (
+        <BattleshipSpaceBoard
+          moment={moment}
+          targetHeading={copy.waters}
+          onAim={press}
+        />
+      );
+    },
+    actions: aimed
+      ? [
+          surrender(press),
+          {
+            id: 'fire',
+            label: `Fire at ${AIMED}`,
+            emphasis: 'primary',
+            onPress: () => press('fire'),
+          },
+        ]
+      : [],
+    waiting: aimed ? undefined : copy.waiting,
+    seat: (person) => seat(person, moment, sides),
+    personActions: (person) =>
+      person.id === sides.viewer ? [surrender(press)] : [],
+  };
+}
+
 export function spaceExampleBattleship(
   options?: SpaceExampleBattleshipOptions
 ): SpaceGame {
   const moment = options?.moment ?? 'aimed';
-  const press = (id: string): void => options?.onAction?.(id);
-  const aimed = moment === 'aimed';
+  const press: Press = (id) => options?.onAction?.(id);
   const role = options?.role ?? 'guest';
   const sides = players(role);
-  const copy = opponentCopy(sides);
-  const readOnly = role === 'guest';
   return {
     key: 'battleship',
     name: 'Battleship',
     motif: 'fleet',
     tagline: 'Sink the hidden fleet',
     players: { counts: [2], bots: false },
-    setup: {
-      settings: [
-        {
-          kind: 'choice',
-          label: 'Mode',
-          readOnly,
-          options: [{ value: 'classic', label: 'Classic' }],
-          value: 'classic',
-          onChange: () => press('mode'),
-        },
-        {
-          kind: 'choice',
-          label: 'Fleet',
-          readOnly,
-          options: [{ value: 'five', label: '5 ships each' }],
-          value: 'five',
-          onChange: () => press('fleet'),
-        },
-      ],
-    },
-    play: {
-      status: aimed ? `Aiming at ${AIMED}` : copy.shot,
-      detail: 'Battleship · shot 17',
-      get board(): JSX.Element {
-        return (
-          <BattleshipSpaceBoard
-            moment={moment}
-            targetHeading={copy.waters}
-            onAim={press}
-          />
-        );
-      },
-      actions: aimed
-        ? [
-            surrender(press),
-            {
-              id: 'fire',
-              label: `Fire at ${AIMED}`,
-              emphasis: 'primary',
-              onPress: () => press('fire'),
-            },
-          ]
-        : [],
-      waiting: aimed ? undefined : copy.waiting,
-      seat: (person) => seat(person, moment, sides),
-      personActions: (person) =>
-        person.id === sides.viewer ? [surrender(press)] : [],
-    },
+    setup: battleshipSetup(role === 'guest', press),
+    play: battleshipPlay(moment, sides, opponentCopy(sides), press),
   };
 }

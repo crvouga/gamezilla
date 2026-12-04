@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import {
   measuredCosts,
@@ -79,24 +80,25 @@ test('failed, killed, zero and invalid timings do not poison history', () => {
   expect(mergeCosts({ failed: 5 }, summaries)).toEqual({ failed: 5, ok: 5 });
 });
 
-describe('measured costs', () => {
-  const planned = [
-    { taskId: '@p/a#test:spec:0', seconds: 17, durationSource: 'family' },
-    { taskId: '@p/a#test:spec:1', seconds: 40, durationSource: 'history' },
-    { taskId: '@p/b#lint', seconds: 3, durationSource: 'history' },
-    { taskId: '@p/c#tc', seconds: 60, durationSource: 'fallback' },
-    { taskId: '@p/d#test', seconds: 9, durationSource: 'history' },
-  ];
-  const result = (
-    taskId: string,
-    milliseconds: number,
-    cache = 'MISS',
-    passed = true
-  ) => ({ taskId, milliseconds, cache, passed });
+const PLANNED = [
+  { taskId: '@p/a#test:spec:0', seconds: 17, durationSource: 'family' },
+  { taskId: '@p/a#test:spec:1', seconds: 40, durationSource: 'history' },
+  { taskId: '@p/b#lint', seconds: 3, durationSource: 'history' },
+  { taskId: '@p/c#tc', seconds: 60, durationSource: 'fallback' },
+  { taskId: '@p/d#test', seconds: 9, durationSource: 'history' },
+];
 
+const result = (
+  taskId: string,
+  milliseconds: number,
+  cache = 'MISS',
+  passed = true
+) => ({ taskId, milliseconds, cache, passed });
+
+describe('measured costs', () => {
   test('a run records what it executed and keeps what it only restored', () => {
     expect(
-      measuredCosts(planned, [
+      measuredCosts(PLANNED, [
         result('@p/a#test:spec:0', 208_400),
         result('@p/a#test:spec:1', 0, 'HIT'),
         result('@p/b#lint', 400),
@@ -114,7 +116,7 @@ describe('measured costs', () => {
   // regression: release-costs-erased-by-pr-profile
   test('a task killed at the deadline costs no less than it ran', () => {
     expect(
-      measuredCosts(planned, [
+      measuredCosts(PLANNED, [
         { ...result('@p/a#test:spec:0', 0, 'MISS', false), ranForMs: 497_200 },
         { ...result('@p/a#test:spec:1', 0, 'MISS', false), ranForMs: 12_000 },
         result('@p/c#tc', 0, 'MISS', false),
@@ -133,7 +135,7 @@ describe('measured costs', () => {
     try {
       const committed = readTaskCosts();
       expect(readScheduleCosts(path)).toEqual(committed);
-      const [known] = Object.keys(committed) as [string];
+      const known = present(Object.keys(committed)[0], 'a committed task cost');
       writeFileSync(
         path,
         JSON.stringify({

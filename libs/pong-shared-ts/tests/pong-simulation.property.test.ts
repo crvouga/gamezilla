@@ -17,6 +17,10 @@ import { pongSimulation } from './pong-fixture';
 const direction = fc.constantFrom(-1 as const, 0 as const, 1 as const);
 const config = pongConfig({ targetScore: 3 });
 
+function directionInput(value: -1 | 0 | 1): PongInput {
+  return { kind: 'direction', direction: value };
+}
+
 test('the scoring boundary creates one terminal result and terminal state is absorbing for every score target', () => {
   assertProperty(
     'Pong terminal scoring invariant',
@@ -95,13 +99,13 @@ test('seeded replay is independent of simultaneous input delivery order and ever
               playerId: 'left',
               sequence: tick,
               tick,
-              value: { kind: 'direction', direction: left } as PongInput,
+              value: directionInput(left),
             },
             {
               playerId: 'right',
               sequence: tick,
               tick,
-              value: { kind: 'direction', direction: right } as PongInput,
+              value: directionInput(right),
             },
           ];
           const accepted = inputs.every((input) => a.enqueue(input).accepted);

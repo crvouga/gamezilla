@@ -22,6 +22,28 @@ import fc from 'fast-check';
 
 const PUZZLE = { rating: 1500, ratingDeviation: 80 };
 
+function playUntilEstablished(): {
+  state: typeof DEFAULT_PUZZLE_RATING_STATE;
+  attempts: number;
+} {
+  let state = DEFAULT_PUZZLE_RATING_STATE;
+  for (let attempts = 0; attempts < 100; attempts += 1) {
+    if (!isProvisionalPuzzleRating(state.ratingDeviation)) {
+      return { state, attempts };
+    }
+    state = applyPuzzleAttemptRating({
+      player: state,
+      puzzleRating: state.rating,
+      puzzleRatingDeviation: PUZZLE.ratingDeviation,
+      scorePermille:
+        attempts % 2 === 0
+          ? PUZZLE_SCORE_PERMILLE.win
+          : PUZZLE_SCORE_PERMILLE.loss,
+    });
+  }
+  return { state, attempts: 100 };
+}
+
 describe('§8 puzzle rating state', () => {
   test('a new player starts at 1500 with the maximum deviation, provisional', () => {
     expect(DEFAULT_PUZZLE_RATING_STATE.rating).toBe(PUZZLE_RATING_DEFAULT);
@@ -67,22 +89,11 @@ describe('§8 puzzle rating state', () => {
     expect(failed.rating).toBeLessThan(PUZZLE_RATING_DEFAULT);
     expect(failed.ratingDeviation).toBeLessThan(PUZZLE_RATING_DEFAULT_RD);
   });
+});
 
+describe('§8 puzzle rating state after attempts', () => {
   test('RD crosses the provisional threshold after a run of attempts', () => {
-    let state = DEFAULT_PUZZLE_RATING_STATE;
-    let attempts = 0;
-    while (isProvisionalPuzzleRating(state.ratingDeviation) && attempts < 100) {
-      state = applyPuzzleAttemptRating({
-        player: state,
-        puzzleRating: state.rating,
-        puzzleRatingDeviation: PUZZLE.ratingDeviation,
-        scorePermille:
-          attempts % 2 === 0
-            ? PUZZLE_SCORE_PERMILLE.win
-            : PUZZLE_SCORE_PERMILLE.loss,
-      });
-      attempts += 1;
-    }
+    const { state, attempts } = playUntilEstablished();
     expect(attempts).toBeLessThan(100);
     expect(isProvisionalPuzzleRating(state.ratingDeviation)).toBe(false);
   });
@@ -125,13 +136,13 @@ describe('§8 puzzle rating state', () => {
   });
 });
 
-describe('§8 puzzle rating properties', () => {
-  const arbScore = fc.constantFrom(
-    PUZZLE_SCORE_PERMILLE.loss,
-    PUZZLE_SCORE_PERMILLE.half,
-    PUZZLE_SCORE_PERMILLE.win
-  );
+const arbScore = fc.constantFrom(
+  PUZZLE_SCORE_PERMILLE.loss,
+  PUZZLE_SCORE_PERMILLE.half,
+  PUZZLE_SCORE_PERMILLE.win
+);
 
+describe('§8 puzzle rating properties', () => {
   test('state stays inside the persisted clamps for any attempt sequence', () => {
     assertProperty(
       'puzzle rating clamp',
@@ -159,7 +170,9 @@ describe('§8 puzzle rating properties', () => {
       })
     );
   });
+});
 
+describe('§8 puzzle rating properties of outcomes', () => {
   test('a solve never ends below a fail on the same attempt', () => {
     assertProperty(
       'puzzle rating score order',

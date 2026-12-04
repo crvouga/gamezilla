@@ -214,7 +214,11 @@ export function createIdleWatch(options?: {
     } {
       if (spellStart === null) return { minutes: [], memory: false };
       const minutes: (readonly [number, number])[] = [];
-      while (atMs - minuteStart >= minuteMs) {
+      const completed = Math.max(
+        0,
+        Math.floor((atMs - minuteStart) / minuteMs)
+      );
+      for (let index = 0; index < completed; index++) {
         minutes.push([minuteStart, minuteStart + minuteMs]);
         minuteStart += minuteMs;
       }

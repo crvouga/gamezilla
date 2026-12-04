@@ -19,7 +19,7 @@ export type RoomReadable<
   'getSnapshot' | 'subscribe' | 'getLog' | 'getRoster' | 'dispatch'
 >;
 
-const EMPTY_LOG: readonly LogEntry[] = Object.freeze([]);
+const EMPTY_LOG: readonly never[] = Object.freeze([]);
 const EMPTY_ROSTER: readonly RoomActor[] = Object.freeze([]);
 export const EMPTY_ROOM_STATE: Readonly<RoomState> = Object.freeze({});
 
@@ -45,25 +45,19 @@ function createRoomRead<
 }
 
 export function createRoomSnapshot<
-  S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
->(room: Accessor<RoomReadable<S, C, E> | null>): Accessor<S> {
-  return createRoomRead(
-    room,
-    (r) => r.getSnapshot(),
-    EMPTY_ROOM_STATE as unknown as S
-  );
+>(room: Accessor<RoomReadable<RoomState, C, E> | null>): Accessor<RoomState> {
+  return createRoomRead(room, (r) => r.getSnapshot(), EMPTY_ROOM_STATE);
 }
 
 export function createRoomSelector<
-  S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
   R,
 >(
-  room: Accessor<RoomReadable<S, C, E> | null>,
-  selector: (state: S) => R
+  room: Accessor<RoomReadable<RoomState, C, E> | null>,
+  selector: (state: RoomState) => R
 ): Accessor<R> {
   const snapshot = createRoomSnapshot(room);
   return createMemo(() => selector(snapshot()));
@@ -76,11 +70,7 @@ export function createRoomLog<
 >(
   room: Accessor<RoomReadable<S, C, E> | null>
 ): Accessor<readonly LogEntry<E>[]> {
-  return createRoomRead(
-    room,
-    (r) => r.getLog(),
-    EMPTY_LOG as readonly LogEntry<E>[]
-  );
+  return createRoomRead(room, (r) => r.getLog(), EMPTY_LOG);
 }
 
 export function createRoomRoster<

@@ -49,7 +49,7 @@ function HintButton(props: {
       intent="neutral"
       variant="outline"
       size={props.row === true ? 'sm' : undefined}
-      flex={props.row === true ? 1 : undefined}
+      flex={props.row === true ? 'content' : undefined}
       icon={LightbulbIcon}
       disabled={props.slot.disabled}
       onClick={() => props.onHint()}
@@ -106,7 +106,7 @@ export function PuzzleActionButton(props: {
             intent="neutral"
             variant="outline"
             size={props.row === true ? 'sm' : undefined}
-            flex={props.row === true ? 1 : undefined}
+            flex={props.row === true ? 'content' : undefined}
             icon={LightbulbIcon}
             fullWidth={props.fullWidth}
             disabled={slot.type === 'action' && slot.disabled}
@@ -129,7 +129,7 @@ export function PuzzleActionButton(props: {
           title={<Trans>Next</Trans>}
           intent="primary"
           size={props.row === true ? 'sm' : undefined}
-          flex={props.row === true ? 1 : undefined}
+          flex={props.row === true ? 'content' : undefined}
           endIcon={<ChevronRightIcon />}
           onClick={() => props.model.onNext()}
           dataSet={{ testid: 'chess-puzzle-action-next' }}
@@ -146,7 +146,7 @@ export function PuzzleSkipButton(props: {
   fullWidth?: boolean | undefined;
   size?: 'sm' | undefined;
   /** Share a row equally with its neighbours. */
-  flex?: number | undefined;
+  flex?: number | 'content' | undefined;
 }): JSX.Element {
   return (
     <Button

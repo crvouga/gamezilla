@@ -13,6 +13,7 @@ import {
   readPuzzleBoardProbe,
 } from '@libs/chess-puzzle-harness-ts/chess-puzzle-solve-ui';
 import { NAMED_PUZZLES } from '@libs/chess-puzzle-harness-ts/puzzle-fixtures';
+import { squareOf } from '@libs/chess-root-harness-ts/chess-board-input';
 import {
   readShownChessBoard,
   readShownChessPromotion,
@@ -20,19 +21,21 @@ import {
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import {
   isPuzzleSolved,
+  readPuzzleHelp,
+  readPuzzleProbe,
+  readPuzzleState,
+  readPuzzleWatch,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
   leavePuzzleForGameChoices,
   moveOnToNextPuzzle,
   openGamePuzzlesNoWait,
-  readPuzzleHelp,
-  readPuzzleProbe,
-  readPuzzlePrompt,
-  readPuzzleState,
-  readPuzzleWatch,
   retryGamePuzzle,
   showPuzzleSolution,
   skipGamePuzzle,
   takePuzzleHint,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzlePrompt } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';
@@ -45,6 +48,7 @@ import {
   ensureOnPuzzle,
   enterNamedPuzzle,
   enterPuzzles,
+  isText,
   lastMoveKey,
   promotionPiece,
   recalled,
@@ -291,7 +295,7 @@ When(
   '{actor} picks up the rook on {word}',
   async (w, actor: Actor, square: string) => {
     await waitSolverToMove(w, actor);
-    await w.s.apply(pickUpPuzzlePiece, actor, square as Square);
+    await w.s.apply(pickUpPuzzlePiece, actor, squareOf(square));
   }
 );
 
@@ -299,7 +303,7 @@ Then(
   "{actor}'s board shows the rook on {word} can go to {squares}",
   async (w, actor: Actor, square: string, squares: readonly Square[]) => {
     expect(
-      await w.s.read(readPuzzleBoardPieceAt, actor, square as Square)
+      await w.s.read(readPuzzleBoardPieceAt, actor, squareOf(square))
     ).toBe('wr');
     expect(await w.s.read(readPuzzleBoardDestinations, actor)).toEqual(squares);
   }
@@ -322,7 +326,7 @@ When(
 Then(
   '{actor} is asked which piece White promotes to on {word}',
   async (w, actor: Actor, square: string) => {
-    const from = recalled<string>(w, lastMoveKey(actor)).slice(0, 2);
+    const from = recalled(w, lastMoveKey(actor), isText).slice(0, 2);
     expect(await w.s.read(readShownChessPromotion, actor)).toMatchObject({
       from,
       to: square,
@@ -334,7 +338,7 @@ Then(
 Then(
   '{actor} is asked which piece Black promotes to',
   async (w, actor: Actor) => {
-    const uci = recalled<string>(w, lastMoveKey(actor));
+    const uci = recalled(w, lastMoveKey(actor), isText);
     expect(await w.s.read(readShownChessPromotion, actor)).toMatchObject({
       from: uci.slice(0, 2),
       to: uci.slice(2, 4),

@@ -21,7 +21,7 @@ export type SimulationStep<S, I> = (
 ) => S;
 
 export type SimulationCodec<S> = {
-  readonly encode: (state: S) => string;
+  encode(state: S): string;
   readonly decode: (encoded: string) => S | null;
 };
 

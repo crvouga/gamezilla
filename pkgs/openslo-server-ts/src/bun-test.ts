@@ -86,19 +86,43 @@ export function runObjectiveSpec(options: RunObjectiveOptions): void {
   });
 }
 
+type ObjectiveScope = {
+  readonly doc: OpenSloDoc;
+  readonly binding: ObjectivesBinding | Error;
+  readonly reporting: Reporting;
+  readonly measured: Map<string, Promise<readonly ObjectiveResult[]>>;
+};
+
 function registerObjectives(input: {
   readonly doc: OpenSloDoc;
   readonly stem: string;
   readonly reporting: Reporting;
 }): void {
-  const { doc, reporting } = input;
+  const scope: ObjectiveScope = {
+    doc: input.doc,
+    binding: lookup(input.stem),
+    reporting: input.reporting,
+    measured: new Map(),
+  };
+  registerBoundTest(scope);
+  for (const slo of input.doc.slos) {
+    for (const objective of slo.objectives) {
+      registerObjectiveTest(scope, slo, objective);
+    }
+  }
+}
+
+function layerOf(binding: ObjectivesBinding | Error) {
+  return binding instanceof Error
+    ? 'implementation'
+    : (binding.layer ?? 'implementation');
+}
+
+function registerBoundTest(scope: ObjectiveScope): void {
+  const { doc, binding, reporting } = scope;
   const { record } = reporting;
   const where = failureWhere(reporting.environment, reporting.specUri);
-  const binding = lookup(input.stem);
-  const layer =
-    binding instanceof Error
-      ? 'implementation'
-      : (binding.layer ?? 'implementation');
+  const layer = layerOf(binding);
   test('measures every indicator its objectives use', () => {
     const issues =
       binding instanceof Error
@@ -116,57 +140,65 @@ function registerObjectives(input: {
     });
     if (issues.length > 0) throw new Error(`${where}: ${detail}`);
   });
-  const measured = new Map<string, Promise<readonly ObjectiveResult[]>>();
-  const resultsOf = (slo: Slo, found: ObjectivesBinding) => {
-    const earlier = measured.get(slo.name);
-    if (earlier !== undefined) return earlier;
-    const results = measureSlo({ doc, slo, binding: found });
-    measured.set(slo.name, results);
-    return results;
+}
+
+function resultsOf(
+  scope: ObjectiveScope,
+  slo: Slo,
+  found: ObjectivesBinding
+): Promise<readonly ObjectiveResult[]> {
+  const earlier = scope.measured.get(slo.name);
+  if (earlier !== undefined) return earlier;
+  const results = measureSlo({ doc: scope.doc, slo, binding: found });
+  scope.measured.set(slo.name, results);
+  return results;
+}
+
+function registerObjectiveTest(
+  scope: ObjectiveScope,
+  slo: Slo,
+  objective: Objective
+): void {
+  const { binding, reporting } = scope;
+  const layer = layerOf(binding);
+  const decide = async (): Promise<ObjectiveResult> => {
+    if (binding instanceof Error) return unbound(slo, objective, binding);
+    const results = await resultsOf(scope, slo, binding);
+    return (
+      results.find((r) => r.objective === objective.displayName) ??
+      unbound(slo, objective, new Error('not evaluated'))
+    );
   };
-  for (const slo of doc.slos) {
-    for (const objective of slo.objectives) {
-      const decide = async (): Promise<ObjectiveResult> => {
-        if (binding instanceof Error) return unbound(slo, objective, binding);
-        const results = await resultsOf(slo, binding);
-        return (
-          results.find((r) => r.objective === objective.displayName) ??
-          unbound(slo, objective, new Error('not evaluated'))
-        );
-      };
-      const body = async () => {
-        const result = await decideOrFail(decide, { slo, objective });
-        const { evaluation } = result;
-        const quiet =
-          evaluation.noEvidence === true &&
-          !(binding instanceof Error) &&
-          binding.whenNoEvidence === 'quiet';
-        const met = evaluation.met || quiet;
-        const detail = `${evaluation.detail}; ${String(evaluation.considered)} considered${quiet ? '; too quiet to judge' : ''}`;
-        if (met) {
-          record({ id: result.id, layer, status: 'pass', detail });
-          return;
-        }
-        const failure = objectiveFailure({
-          reporting,
-          slo,
-          objective,
-          evaluation,
-          detail,
-          binding,
-        });
-        const message = failureMessage(failure);
-        record({ id: result.id, layer, status: 'fail', detail: message });
-        reporting.fail(failure);
-        throw new Error(message);
-      };
-      const name = `${slo.name} meets "${objective.displayName}"`;
-      const timeoutMs =
-        binding instanceof Error ? undefined : binding.timeoutMs;
-      if (timeoutMs === undefined) test(name, body);
-      else test(name, body, timeoutMs);
+  const body = async () => {
+    const result = await decideOrFail(decide, { slo, objective });
+    const { evaluation } = result;
+    const quiet =
+      evaluation.noEvidence === true &&
+      !(binding instanceof Error) &&
+      binding.whenNoEvidence === 'quiet';
+    const met = evaluation.met || quiet;
+    const detail = `${evaluation.detail}; ${String(evaluation.considered)} considered${quiet ? '; too quiet to judge' : ''}`;
+    if (met) {
+      reporting.record({ id: result.id, layer, status: 'pass', detail });
+      return;
     }
-  }
+    const failure = objectiveFailure({
+      reporting,
+      slo,
+      objective,
+      evaluation,
+      detail,
+      binding,
+    });
+    const message = failureMessage(failure);
+    reporting.record({ id: result.id, layer, status: 'fail', detail: message });
+    reporting.fail(failure);
+    throw new Error(message);
+  };
+  const name = `${slo.name} meets "${objective.displayName}"`;
+  const timeoutMs = binding instanceof Error ? undefined : binding.timeoutMs;
+  if (timeoutMs === undefined) test(name, body);
+  else test(name, body, timeoutMs);
 }
 
 function registerAlerts(input: {

@@ -213,6 +213,25 @@ export const PassAndContinue: Story = {
   },
 };
 
+async function moveEachPawnOnce(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  for (const [square, pawn] of [
+    ['e2', 'South red circle'],
+    ['a4', 'West gold diamond'],
+    ['e8', 'North green triangle'],
+    ['i6', 'East black square'],
+  ] as const) {
+    await expectQuoridorSpatialArea(canvasElement);
+    await expectHillDestinationVisible(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId(`game-session-board-action-${square}`)
+    );
+    await expect(
+      await canvas.findByTestId(`game-session-board-action-${square}`)
+    ).toHaveAccessibleName(new RegExp(pawn));
+  }
+}
+
 /** Each of the four pawns moves, then South places a wall. */
 export const FourPlayerRound: Story = {
   render: renderHillJourney,
@@ -221,21 +240,7 @@ export const FourPlayerRound: Story = {
     await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
-    for (const [square, pawn] of [
-      ['e2', 'South red circle'],
-      ['a4', 'West gold diamond'],
-      ['e8', 'North green triangle'],
-      ['i6', 'East black square'],
-    ] as const) {
-      await expectQuoridorSpatialArea(canvasElement);
-      await expectHillDestinationVisible(canvasElement);
-      await userEvent.click(
-        await canvas.findByTestId(`game-session-board-action-${square}`)
-      );
-      await expect(
-        await canvas.findByTestId(`game-session-board-action-${square}`)
-      ).toHaveAccessibleName(new RegExp(pawn));
-    }
+    await moveEachPawnOnce(canvasElement);
     await userEvent.click(
       await canvas.findByTestId('game-session-board-mode-h')
     );

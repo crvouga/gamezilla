@@ -21,19 +21,23 @@ type Row = {
   updated_at: string | Date;
 };
 
+function isDataRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseJsonData(value: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isDataRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseData(value: unknown): Record<string, unknown> | null {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'string') {
-    try {
-      return JSON.parse(value) as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-  }
-  if (typeof value === 'object') {
-    return value as Record<string, unknown>;
-  }
-  return null;
+  if (typeof value === 'string') return parseJsonData(value);
+  return isDataRecord(value) ? value : null;
 }
 
 function toIso(value: string | Date): string {

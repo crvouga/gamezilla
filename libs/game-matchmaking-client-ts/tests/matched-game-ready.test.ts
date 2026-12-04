@@ -1,5 +1,8 @@
-import { afterEach, expect, test } from 'bun:test';
-import { createMatchedGameReady } from '@libs/game-matchmaking-client-ts/use-matched-game-ready';
+import { expect, test } from 'bun:test';
+import {
+  createMatchedGameReady,
+  type MatchedGameSeen,
+} from '@libs/game-matchmaking-client-ts/use-matched-game-ready';
 import {
   createExperienceRecorder,
   installExperience,
@@ -12,12 +15,12 @@ function listening() {
   return { heard, port: { play: (cue: string) => heard.push(cue) } };
 }
 
-let release: (() => void) | undefined;
-afterEach(() => release?.());
-
-function recorded(now: () => number): string[] {
+function recordingOutcomes(
+  now: () => number,
+  body: (outcomes: string[]) => void
+): void {
   const outcomes: string[] = [];
-  release = installExperience(
+  const release = installExperience(
     createExperienceRecorder({
       os: 'android',
       now,
@@ -27,44 +30,56 @@ function recorded(now: () => number): string[] {
       },
     })
   );
-  return outcomes;
+  try {
+    body(outcomes);
+  } finally {
+    release();
+  }
 }
 
-const seen = {
+const seen: MatchedGameSeen = {
   seeking: true,
   waiting: false,
   settled: true,
-  gameId: null as string | null,
+  gameId: null,
   playable: false,
 };
 
 test('a pairing is timed from the new game arriving until it can be played', () => {
   let now = 0;
-  const outcomes = recorded(() => now);
-  const observe = createMatchedGameReady(silent);
-  observe({ ...seen, waiting: true, gameId: 'finished-yesterday' });
-  now = 9_000;
-  observe({ ...seen, waiting: true, gameId: 'finished-yesterday' });
-  observe({ ...seen, gameId: 'new' });
-  now = 10_200;
-  observe({ ...seen, gameId: 'new', playable: true });
-  observe({ ...seen, gameId: 'new', playable: true });
-  expect(outcomes).toEqual(['good']);
-  observe({ ...seen, waiting: true, gameId: 'new' });
-  observe({ ...seen, gameId: 'next' });
-  now = 16_000;
-  observe({ ...seen, gameId: 'next', playable: true });
-  expect(outcomes).toEqual(['good', 'bad']);
+  recordingOutcomes(
+    () => now,
+    (outcomes) => {
+      const observe = createMatchedGameReady(silent);
+      observe({ ...seen, waiting: true, gameId: 'finished-yesterday' });
+      now = 9_000;
+      observe({ ...seen, waiting: true, gameId: 'finished-yesterday' });
+      observe({ ...seen, gameId: 'new' });
+      now = 10_200;
+      observe({ ...seen, gameId: 'new', playable: true });
+      observe({ ...seen, gameId: 'new', playable: true });
+      expect(outcomes).toEqual(['good']);
+      observe({ ...seen, waiting: true, gameId: 'new' });
+      observe({ ...seen, gameId: 'next' });
+      now = 16_000;
+      observe({ ...seen, gameId: 'next', playable: true });
+      expect(outcomes).toEqual(['good', 'bad']);
+    }
+  );
 });
 
 test('reopening a game, or watching someone else search, is not a pairing', () => {
-  const outcomes = recorded(() => 0);
-  const observe = createMatchedGameReady(silent);
-  observe({ ...seen, gameId: 'ongoing', playable: true });
-  const watcher = createMatchedGameReady(silent);
-  watcher({ ...seen, seeking: false, waiting: true });
-  watcher({ ...seen, seeking: false, gameId: 'theirs', playable: true });
-  expect(outcomes).toEqual([]);
+  recordingOutcomes(
+    () => 0,
+    (outcomes) => {
+      const observe = createMatchedGameReady(silent);
+      observe({ ...seen, gameId: 'ongoing', playable: true });
+      const watcher = createMatchedGameReady(silent);
+      watcher({ ...seen, seeking: false, waiting: true });
+      watcher({ ...seen, seeking: false, gameId: 'theirs', playable: true });
+      expect(outcomes).toEqual([]);
+    }
+  );
 });
 
 test('starting a search is heard once, finding the opponent is heard once', () => {

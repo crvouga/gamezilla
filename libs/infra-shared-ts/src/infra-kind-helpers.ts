@@ -41,7 +41,7 @@ export function text(
   let cur: Value | undefined = root;
   for (const step of path) {
     if (cur === undefined || isUnknown(cur)) return null;
-    if (isObject(cur)) cur = (cur as Record<string, Value>)[step];
+    if (isObject(cur)) cur = cur[step];
     else if (isList(cur)) cur = cur[Number(step)];
     else return null;
   }

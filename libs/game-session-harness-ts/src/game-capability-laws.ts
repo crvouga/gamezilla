@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { GameFrame } from '@pkgs/turn-game-shared-ts/game-frame';
 import type {
@@ -8,8 +9,9 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gameSides, winningSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
-import type { GameLaw } from './game-rules-laws';
-import { knownGamePositions, law, must, picks, walk } from './game-rules-laws';
+import type { GameLaw } from './game-law-framework';
+import { law, must } from './game-law-framework';
+import { knownGamePositions, picks, walk } from './game-rules-walks';
 import type { HarnessGame, TurnHarnessGame } from './harness-game';
 import { isTurnHarnessGame } from './harness-game';
 import { playedRulesOf, publicPosition } from './played-rules';
@@ -64,7 +66,13 @@ function endingReason(
 const SIDES = ['white', 'black'] as const;
 const sideName = (side: GameSide) => (side === 'white' ? 'first' : 'second');
 
+type GamePresentation = HarnessGame['client']['presentation'];
+
 export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
+  return [...nameLaws(game), ...endingLaws(game), ...timeoutLaws(game)];
+}
+
+function nameLaws(game: HarnessGame): readonly GameLaw[] {
   const presentation = game.client.presentation;
   return [
     law(game, 'the game and each of its sides have a name of their own', () => {
@@ -76,18 +84,26 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
       must(names.every(filled), 'a side has no name');
       must(new Set(names).size === names.length, 'seated sides share a name');
     }),
+  ];
+}
+
+function describeEnding(presentation: GamePresentation, reason: string): void {
+  must(
+    filled(presentation.endingDescription(reason)),
+    `the ending "${reason}" has no description`
+  );
+  must(
+    filled(presentation.endingLabel(reason)),
+    `the ending "${reason}" has no label`
+  );
+}
+
+function endingLaws(game: HarnessGame): readonly GameLaw[] {
+  const presentation = game.client.presentation;
+  return [
     law(game, 'every ending its rules reach is described and labelled', () => {
-      const described = (reason: string) => {
-        must(
-          filled(presentation.endingDescription(reason)),
-          `the ending "${reason}" has no description`
-        );
-        must(
-          filled(presentation.endingLabel(reason)),
-          `the ending "${reason}" has no label`
-        );
-      };
-      for (const reason of knownEndings(game)) described(reason);
+      for (const reason of knownEndings(game))
+        describeEnding(presentation, reason);
       if (isTurnHarnessGame(game))
         assertProperty(
           `${game.label}: endings`,
@@ -95,7 +111,8 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
             const reason = walk(playedRulesOf(game), drawn).steps.at(
               -1
             )?.reason;
-            if (reason !== undefined && reason !== null) described(reason);
+            if (reason !== undefined && reason !== null)
+              describeEnding(presentation, reason);
           })
         );
     }),
@@ -119,6 +136,12 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
         `the reason "${unknown}" is described as "${String(description)}"`
       );
     }),
+  ];
+}
+
+function timeoutLaws(game: HarnessGame): readonly GameLaw[] {
+  const presentation = game.client.presentation;
+  return [
     ...(game.shared.capabilities.matchmaking?.clockChoices !== true &&
     !isTurnHarnessGame(game)
       ? []
@@ -159,42 +182,57 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
 }
 
 type Finished = { readonly position: string; readonly winner: GameWinner };
+type SimulationOf = HarnessGame['shared']['registration']['simulation'];
+
+function lineFinish(
+  rules: GameRules,
+  line: readonly string[] | undefined
+): Finished | undefined {
+  if (line === undefined) return undefined;
+  const before = line.slice(0, -1);
+  const last = walkLine(rules, before);
+  const played = rules.play(
+    last.position,
+    line.at(-1) ?? '',
+    last.history,
+    before
+  );
+  if (played?.winner == null) return undefined;
+  return { position: publicPosition(played.position), winner: played.winner };
+}
+
+function turnFinishes(game: TurnHarnessGame): readonly Finished[] {
+  const rules = playedRulesOf(game);
+  return [game.fixtures.firstSideVictory, game.fixtures.drawByRules].flatMap(
+    (line) => {
+      const finish = lineFinish(rules, line);
+      return finish === undefined ? [] : [finish];
+    }
+  );
+}
+
+function simulationFinish(
+  simulation: SimulationOf,
+  expectedPosition: string
+): Finished | undefined {
+  const state = simulation?.codec.decode(expectedPosition);
+  if (state === undefined || state === null) return undefined;
+  const result = present(simulation, 'simulation').result(state);
+  if (result === null || result === undefined) return undefined;
+  return { position: expectedPosition, winner: result.winner };
+}
+
+function simulationFinishes(game: HarnessGame): readonly Finished[] {
+  const simulation = game.shared.registration.simulation;
+  return (game.simulationFixtures?.examples ?? []).flatMap((example) => {
+    const finish = simulationFinish(simulation, example.expectedPosition);
+    return finish === undefined ? [] : [finish];
+  });
+}
 
 function knownFinishes(game: HarnessGame): readonly Finished[] {
-  const finishes: Finished[] = [];
-  if (isTurnHarnessGame(game)) {
-    const rules = playedRulesOf(game);
-    for (const line of [
-      game.fixtures.firstSideVictory,
-      game.fixtures.drawByRules,
-    ]) {
-      if (line === undefined) continue;
-      const last = walkLine(rules, line.slice(0, -1));
-      const played = rules.play(
-        last.position,
-        line.at(-1) ?? '',
-        last.history,
-        line.slice(0, -1)
-      );
-      if (played?.winner != null)
-        finishes.push({
-          position: publicPosition(played.position),
-          winner: played.winner,
-        });
-    }
-  }
-  const simulation = game.shared.registration.simulation;
-  for (const example of game.simulationFixtures?.examples ?? []) {
-    const state = simulation?.codec.decode(example.expectedPosition);
-    const result =
-      state === undefined || state === null ? null : simulation!.result(state);
-    if (result !== null && result !== undefined)
-      finishes.push({
-        position: example.expectedPosition,
-        winner: result.winner,
-      });
-  }
-  return finishes;
+  const turn = isTurnHarnessGame(game) ? turnFinishes(game) : [];
+  return [...turn, ...simulationFinishes(game)];
 }
 
 function framesSeats(
@@ -270,13 +308,13 @@ export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
       () => {
         must(frame !== undefined, 'the game supplies no frame');
         for (const position of knownGamePositions(game))
-          framesSeats(frame!, sides, publicPosition(position));
+          framesSeats(frame, sides, publicPosition(position));
         if (isTurnHarnessGame(game))
           assertProperty(
             `${game.label}: frame seats`,
             fc.property(picks, (drawn) => {
               for (const step of walk(playedRulesOf(game), drawn).steps)
-                framesSeats(frame!, sides, publicPosition(step.position));
+                framesSeats(frame, sides, publicPosition(step.position));
             })
           );
       }
@@ -284,8 +322,8 @@ export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
     law(game, 'a finished game lists each seat once, its winners first', () => {
       must(frame !== undefined, 'the game supplies no frame');
       for (const finished of finishes()) {
-        framesResult(frame!, sides, finished);
-        framesResult(frame!, sides, { ...finished, winner: 'draw' });
+        framesResult(frame, sides, finished);
+        framesResult(frame, sides, { ...finished, winner: 'draw' });
       }
       if (isTurnHarnessGame(game))
         assertProperty(
@@ -293,7 +331,7 @@ export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
           fc.property(picks, (drawn) => {
             const last = walk(playedRulesOf(game), drawn).steps.at(-1);
             if (last?.winner != null)
-              framesResult(frame!, sides, {
+              framesResult(frame, sides, {
                 position: publicPosition(last.position),
                 winner: last.winner,
               });
@@ -323,13 +361,100 @@ export function gameRecordLaws(game: HarnessGame): readonly GameLaw[] {
   ];
 }
 
+type TurnHistory = NonNullable<
+  TurnHarnessGame['shared']['turnGame']['capabilities']['history']
+>;
+type RecordReader = NonNullable<TurnHarnessGame['readRecord']>;
+type Clock = (typeof CLOCKS)[number];
+type Outcome = GameSide | 'draw';
+
+type RecordSubject = {
+  readonly rules: GameRules;
+  readonly history: TurnHistory;
+  readonly read: RecordReader;
+  readonly line: readonly string[];
+  readonly labels: readonly string[];
+};
+
+function recordMetadata(
+  people: readonly string[],
+  outcome: Outcome,
+  clock: Clock
+): GameRecordMetadata {
+  return {
+    participants: people.map((name) => ({ name, rating: null })),
+    outcome,
+    reason: outcome === 'draw' ? 'agreement' : 'resignation',
+    timeControl: clock.timeControl,
+  };
+}
+
+function checkRecordPeople(
+  got: ReturnType<RecordReader>,
+  people: readonly string[]
+): void {
+  const [first, second] = people;
+  must(
+    got.firstSide === first && got.secondSide === second,
+    `the record names ${String(got.firstSide)} and ${String(got.secondSide)}, not ${first} and ${second}`
+  );
+  if (people.length > 2)
+    must(
+      JSON.stringify(got.participants) === JSON.stringify(people),
+      'the record omits a declared participant'
+    );
+}
+
+function checkRecordFacts(
+  got: ReturnType<RecordReader>,
+  outcome: Outcome,
+  clock: Clock,
+  labels: readonly string[]
+): void {
+  must(
+    got.result === outcome,
+    `the record gives ${String(got.result)}, not ${outcome}`
+  );
+  must(
+    got.clockChoice === clock.choice,
+    `the record gives the clock ${String(got.clockChoice)}, not ${clock.choice}`
+  );
+  must(
+    JSON.stringify(got.moves) === JSON.stringify(labels),
+    `the record's moves ${JSON.stringify(got.moves)} are not this game's ${JSON.stringify(labels)}`
+  );
+}
+
+function checkGameRecord(
+  subject: RecordSubject,
+  people: readonly string[],
+  outcome: Outcome,
+  clock: Clock
+): void {
+  const played = walkLine(subject.rules, subject.line);
+  const metadata = recordMetadata(people, outcome, clock);
+  const got = subject.read(
+    subject.history.record(
+      publicPosition(played.position),
+      played.history,
+      metadata
+    )
+  );
+  checkRecordPeople(got, people);
+  checkRecordFacts(got, outcome, clock, subject.labels);
+}
+
 function turnRecordLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const history = game.shared.turnGame.capabilities.history;
   const read = game.readRecord;
   if (history === undefined || read === undefined) return [];
-  const rules = playedRulesOf(game);
-  const line = game.fixtures.firstSideVictory.slice(0, -1);
-  const labels = game.fixtures.firstSideVictoryLabels.slice(0, -1);
+  const subject: RecordSubject = {
+    rules: playedRulesOf(game),
+    history,
+    read,
+    line: game.fixtures.firstSideVictory.slice(0, -1),
+    labels: game.fixtures.firstSideVictoryLabels.slice(0, -1),
+  };
   return [
     law(
       game,
@@ -339,49 +464,13 @@ function turnRecordLaws(game: TurnHarnessGame): readonly GameLaw[] {
           `${game.label}: game record`,
           fc.property(
             fc.uniqueArray(username, {
-              minLength: gameSides(rules).length,
-              maxLength: gameSides(rules).length,
+              minLength: gameSides(subject.rules).length,
+              maxLength: gameSides(subject.rules).length,
             }),
-            fc.constantFrom(...gameSides(rules), 'draw' as const),
+            fc.constantFrom(...gameSides(subject.rules), 'draw' as const),
             fc.constantFrom(...CLOCKS),
-            (people, outcome, clock) => {
-              const [first, second] = people;
-              const played = walkLine(rules, line);
-              const metadata: GameRecordMetadata = {
-                participants: people.map((name) => ({ name, rating: null })),
-                outcome,
-                reason: outcome === 'draw' ? 'agreement' : 'resignation',
-                timeControl: clock.timeControl,
-              };
-              const got = read(
-                history.record(
-                  publicPosition(played.position),
-                  played.history,
-                  metadata
-                )
-              );
-              must(
-                got.firstSide === first && got.secondSide === second,
-                `the record names ${String(got.firstSide)} and ${String(got.secondSide)}, not ${first} and ${second}`
-              );
-              if (people.length > 2)
-                must(
-                  JSON.stringify(got.participants) === JSON.stringify(people),
-                  'the record omits a declared participant'
-                );
-              must(
-                got.result === outcome,
-                `the record gives ${String(got.result)}, not ${outcome}`
-              );
-              must(
-                got.clockChoice === clock.choice,
-                `the record gives the clock ${String(got.clockChoice)}, not ${clock.choice}`
-              );
-              must(
-                JSON.stringify(got.moves) === JSON.stringify(labels),
-                `the record's moves ${JSON.stringify(got.moves)} are not this game's ${JSON.stringify(labels)}`
-              );
-            }
+            (people, outcome, clock) =>
+              checkGameRecord(subject, people, outcome, clock)
           )
         )
     ),
@@ -396,8 +485,8 @@ function walkLine(rules: GameRules, line: readonly string[]) {
     const played = rules.play(position, action, history, actions);
     must(played !== null, `the known move ${action} was refused`);
     actions.push(action);
-    position = played!.position;
-    history = played!.history;
+    position = present(played, 'played').position;
+    history = present(played, 'played').history;
   }
   return { position, history };
 }

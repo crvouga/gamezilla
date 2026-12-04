@@ -1,4 +1,5 @@
 // @io-wall-ok timers network filesystem process environment
+
 import {
   appendFileSync,
   mkdirSync,
@@ -17,6 +18,17 @@ import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import {
+  fieldOf,
+  type Guard,
+  type Infer,
+  isJsonRecord,
+  literal,
+  nullable,
+  parseShape,
+  shape,
+  text,
+} from '../src/wire-shape';
+import {
   currentVersionId,
   goLive,
   type ReleasePorts,
@@ -26,6 +38,7 @@ import {
   uploadVersion,
   type WranglerResult,
 } from '../src/worker-release';
+import { writeLine } from './stdout-line';
 
 export function activeEnvFile(): EnvFile {
   const name = (process.env['SECRETS_ENV'] ?? '').trim();
@@ -34,9 +47,11 @@ export function activeEnvFile(): EnvFile {
 }
 
 function readBaseConfig(appDir: string): WranglerConfig {
-  return Bun.TOML.parse(
-    readFileSync(join(appDir, 'wrangler.toml'), 'utf8')
-  ) as WranglerConfig;
+  return parseShape(
+    isJsonRecord,
+    Bun.TOML.parse(readFileSync(join(appDir, 'wrangler.toml'), 'utf8')),
+    'wrangler.toml'
+  );
 }
 
 function writeConfig(
@@ -72,16 +87,18 @@ function wranglerEnv(accountId: string): Record<string, string | undefined> {
 }
 
 function readOutput(path: string): WranglerResult['output'] {
-  let text = '';
+  let content = '';
   try {
-    text = readFileSync(path, 'utf8');
+    content = readFileSync(path, 'utf8');
   } catch {
     return [];
   }
-  return text
+  return content
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as Record<string, unknown>);
+    .map((line) =>
+      parseShape(isJsonRecord, JSON.parse(line), 'wrangler output line')
+    );
 }
 
 function releasePorts(accountId: string): ReleasePorts {
@@ -120,14 +137,14 @@ function releasePorts(accountId: string): ReleasePorts {
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (response.status !== 200) return false;
-        const body = (await response.json()) as { status?: unknown };
-        return body.status === 'ok';
+        const body: unknown = await response.json();
+        return fieldOf(body, 'status') === 'ok';
       } catch {
         return false;
       }
     },
     sleep: (ms) => Bun.sleep(ms),
-    log: (line) => console.log(line),
+    log: (line) => writeLine(line),
   };
 }
 
@@ -142,21 +159,34 @@ function writeSummary(lines: readonly string[]): void {
   if (summary) appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 
-type UploadRecord = {
-  readonly message: string;
-  readonly previous: string | null;
-  readonly upload: Upload;
-};
+const versionUploadShape = shape({ mode: literal('version'), versionId: text });
+const migrationUploadShape = shape({ mode: literal('migration') });
+
+const uploadShape: Guard<Upload> = (value): value is Upload =>
+  versionUploadShape(value) || migrationUploadShape(value);
+
+const uploadRecordShape = shape({
+  message: text,
+  previous: nullable(text),
+  upload: uploadShape,
+});
+
+type UploadRecord = Infer<typeof uploadRecordShape>;
 
 function uploadRecordPath(appDir: string): string {
   return join(appDir, '.cache', 'release-upload.json');
 }
 
+function readUploadRecord(appDir: string): UploadRecord {
+  return parseShape(
+    uploadRecordShape,
+    JSON.parse(readFileSync(uploadRecordPath(appDir), 'utf8')),
+    'release upload record'
+  );
+}
+
 export function uploadedRelease(appDir: string): Upload {
-  const record = JSON.parse(
-    readFileSync(uploadRecordPath(appDir), 'utf8')
-  ) as UploadRecord;
-  return record.upload;
+  return readUploadRecord(appDir).upload;
 }
 
 async function withRequest<T>(
@@ -215,9 +245,7 @@ export async function goLiveAppWorker(options: {
   readonly resources?: WorkerResources;
   readonly message: string;
 }): Promise<ReleaseResult> {
-  const record = JSON.parse(
-    readFileSync(uploadRecordPath(options.appDir), 'utf8')
-  ) as UploadRecord;
+  const record = readUploadRecord(options.appDir);
   if (record.message !== options.message) {
     throw new Error(
       `the uploaded version is for ${record.message}, not ${options.message}`

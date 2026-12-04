@@ -35,6 +35,43 @@ function installMemoryStorage(): Storage {
   };
 }
 
+function defineGlobalStorage(
+  name: 'localStorage' | 'sessionStorage',
+  value: Storage
+): void {
+  Object.defineProperty(globalThis, name, { configurable: true, value });
+}
+
+function useMemoryWebStorages(): {
+  readonly local: Storage;
+  readonly session: Storage;
+} {
+  const previousLocal = globalThis.localStorage;
+  const previousSession = globalThis.sessionStorage;
+  const current = {
+    local: installMemoryStorage(),
+    session: installMemoryStorage(),
+  };
+  beforeEach(() => {
+    current.local = installMemoryStorage();
+    current.session = installMemoryStorage();
+    defineGlobalStorage('localStorage', current.local);
+    defineGlobalStorage('sessionStorage', current.session);
+  });
+  afterEach(() => {
+    defineGlobalStorage('localStorage', previousLocal);
+    defineGlobalStorage('sessionStorage', previousSession);
+  });
+  return {
+    get local() {
+      return current.local;
+    },
+    get session() {
+      return current.session;
+    },
+  };
+}
+
 function dumpSessionPrefix(
   storage: Storage,
   namespace: string
@@ -69,34 +106,7 @@ function restoreClientDurable(
 }
 
 describe('namespaced web durable dump (product-harness clientKv)', () => {
-  const previousLocal = globalThis.localStorage;
-  const previousSession = globalThis.sessionStorage;
-  let local: Storage;
-  let session: Storage;
-
-  beforeEach(() => {
-    local = installMemoryStorage();
-    session = installMemoryStorage();
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: local,
-    });
-    Object.defineProperty(globalThis, 'sessionStorage', {
-      configurable: true,
-      value: session,
-    });
-  });
-
-  afterEach(() => {
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: previousLocal,
-    });
-    Object.defineProperty(globalThis, 'sessionStorage', {
-      configurable: true,
-      value: previousSession,
-    });
-  });
+  const storages = useMemoryWebStorages();
 
   it('round-trips session capability and kv across namespaces', async () => {
     const fromNs = 'harness_client_alice_e0';
@@ -131,8 +141,8 @@ describe('namespaced web durable dump (product-harness clientKv)', () => {
     );
     expect(await restoredSecure.getItem('deviceId')).toBe('dev-1');
     expect(await restoredSecure.getItem('lastLocalAccountId')).toBe('acct-1');
-    expect(session.getItem(`${toNs}.lastLocalAccountId`)).toBeNull();
-    expect(local.getItem(`${toNs}.lastLocalAccountId`)).toBe('acct-1');
+    expect(storages.session.getItem(`${toNs}.lastLocalAccountId`)).toBeNull();
+    expect(storages.local.getItem(`${toNs}.lastLocalAccountId`)).toBe('acct-1');
 
     const row = await restoredKv.get(asKeyword('playground.test/row'));
     expect(row?.[asKeyword('playground.test/value')]).toBe('yes');

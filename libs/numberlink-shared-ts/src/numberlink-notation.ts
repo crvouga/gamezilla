@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   formatNotationRecord,
   type NumberlinkRecord,
@@ -36,38 +37,58 @@ export function isNumberlinkNotation(text: string): boolean {
 
 type Row = { readonly width: number; readonly letters: [string, number][] };
 
-function readRun(text: string, start: number): number {
-  let end = start;
-  while (end < text.length && text[end]! >= '0' && text[end]! <= '9') end++;
-  return end;
+const ROW_TOKEN = /[1-9][0-9]*|[A-Za-z]/gu;
+const EMPTY_RUN = /^[1-9][0-9]*$/u;
+
+function notACell(text: string, index: number, row: number): Refusal {
+  const char = present(text[index], 'text[index]');
+  return refuse(
+    'notation_syntax',
+    `Row ${row + 1}: "${char}" is not a cell. Write empty runs as 1 to 20 and endpoints as letters.`
+  );
 }
 
 function parseRow(text: string, row: number): Validation<Row> {
   const letters: [string, number][] = [];
   let x = 0;
-  let index = 0;
-  while (index < text.length) {
-    const char = text[index]!;
-    if (char >= '1' && char <= '9') {
-      const end = readRun(text, index);
-      x += Number(text.slice(index, end));
-      index = end;
-    } else if (PAIR_LETTERS.includes(char)) {
-      letters.push([char, x]);
+  let cursor = 0;
+  for (const token of text.matchAll(ROW_TOKEN)) {
+    if (token.index !== cursor) return notACell(text, cursor, row);
+    const symbol = present(token[0], 'token[0]');
+    cursor = token.index + symbol.length;
+    if (EMPTY_RUN.test(symbol)) x += Number(symbol);
+    else {
+      letters.push([symbol, x]);
       x += 1;
-      index += 1;
-    } else
-      return refuse(
-        'notation_syntax',
-        `Row ${row + 1}: "${char}" is not a cell. Write empty runs as 1 to 20 and endpoints as letters.`
-      );
+    }
     if (x > MAX_SIZE)
       return refuse(
         'notation_bounds',
         `Row ${row + 1} is wider than ${MAX_SIZE} cells.`
       );
   }
+  if (cursor !== text.length) return notACell(text, cursor, row);
   return { valid: true, value: { width: x, letters } };
+}
+
+function addEndpoint(
+  found: Map<string, Cell[]>,
+  letter: string,
+  cell: Cell
+): Refusal | undefined {
+  const cells = found.get(letter);
+  if (cells !== undefined) {
+    cells.push(cell);
+    return undefined;
+  }
+  const expected = PAIR_LETTERS[found.size];
+  if (letter !== expected)
+    return refuse(
+      'notation_pairs',
+      `Name pairs in reading order: the next new pair is ${expected}, not ${letter}.`
+    );
+  found.set(letter, [cell]);
+  return undefined;
 }
 
 function parseRows(texts: readonly string[]): Validation<Row[]> {
@@ -95,16 +116,8 @@ function pairsOf(rows: readonly Row[]): Validation<NotationPair[]> {
   const found = new Map<string, Cell[]>();
   for (const [y, row] of rows.entries())
     for (const [letter, x] of row.letters) {
-      const cells = found.get(letter);
-      if (cells === undefined) {
-        const expected = PAIR_LETTERS[found.size];
-        if (letter !== expected)
-          return refuse(
-            'notation_pairs',
-            `Name pairs in reading order: the next new pair is ${expected}, not ${letter}.`
-          );
-        found.set(letter, [{ x, y }]);
-      } else cells.push({ x, y });
+      const refusal = addEndpoint(found, letter, { x, y });
+      if (refusal !== undefined) return refusal;
     }
   const pairs: NotationPair[] = [];
   for (const [letter, cells] of found) {
@@ -113,7 +126,10 @@ function pairsOf(rows: readonly Row[]): Validation<NotationPair[]> {
         'notation_pairs',
         `Pair ${letter} needs exactly two endpoints, not ${cells.length}.`
       );
-    pairs.push({ letter, endpoints: [cells[0]!, cells[1]!] });
+    pairs.push({
+      letter,
+      endpoints: [present(cells[0], 'cells[0]'), present(cells[1], 'cells[1]')],
+    });
   }
   if (pairs.length === 0)
     return refuse('notation_pairs', 'Place at least one pair of endpoints.');
@@ -150,7 +166,7 @@ export function parseNumberlinkNotation(
   if (!rows.valid) return rows;
   const pairs = pairsOf(rows.value);
   if (!pairs.valid) return pairs;
-  const width = rows.value[0]!.width;
+  const width = present(rows.value[0], 'rows.value[0]').width;
   const height = rows.value.length;
   const endpoints = new Set(
     pairs.value.flatMap((pair) =>

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { AccessPath } from './types';
 
@@ -14,19 +15,19 @@ export function pathKeyColumns(path: AccessPath): readonly string[] {
   const cols: string[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < path.equality.length; i++) {
-    const c = path.equality[i]!;
+    const c = present(path.equality[i], 'path.equality[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(c);
   }
   for (let i = 0; i < path.range.length; i++) {
-    const c = path.range[i]!;
+    const c = present(path.range[i], 'path.range[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(c);
   }
   for (let i = 0; i < path.orderBy.length; i++) {
-    const c = path.orderBy[i]!;
+    const c = present(path.orderBy[i], 'path.orderBy[i]');
     if (seen.has(c)) continue;
     seen.add(c);
     cols.push(c);
@@ -69,7 +70,7 @@ export function anySchemaCoversPath(
 ): boolean {
   assert.ok(Array.isArray(indexes), 'indexes array');
   for (let i = 0; i < indexes.length; i++) {
-    if (schemaCoversPath(indexes[i]!, path)) return true;
+    if (schemaCoversPath(present(indexes[i], 'indexes[i]'), path)) return true;
   }
   return false;
 }
@@ -86,7 +87,7 @@ export function pkSchemaIndexes(
   assert.ok(Array.isArray(tables), 'tables array');
   const out: SchemaIndex[] = [];
   for (let i = 0; i < tables.length; i++) {
-    const table = tables[i]!;
+    const table = present(tables[i], 'tables[i]');
     assertSnakeCaseTable(table, 'pkSchemaIndexes table');
     out.push({ table, columns: [PK_COL] });
   }

@@ -119,9 +119,10 @@ function PressableLink(props: PressableProps): JSX.Element {
       event.preventDefault();
       return;
     }
-    if (props.onPress === undefined || isModifiedClick(event)) return;
+    if (isModifiedClick(event)) return;
+    emitCue(cue, props.cue ?? 'forward');
+    if (props.onPress === undefined) return;
     event.preventDefault();
-    emitCue(cue, props.cue ?? 'press');
     props.onPress();
   };
   const targets = bindElementTargets(props);

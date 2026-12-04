@@ -1,3 +1,4 @@
+import { fieldOf } from './wire-shape.ts';
 import type { Upload } from './worker-release';
 
 export type DataOutcome = 'applied' | 'superseded';
@@ -13,7 +14,7 @@ export function dataOutputLines(outcome: DataOutcome): readonly string[] {
 }
 
 export function parseClaimRecord(text: string): DataOutcome {
-  const outcome = (JSON.parse(text) as { outcome?: unknown }).outcome;
+  const outcome = fieldOf(JSON.parse(text), 'outcome');
   if (outcome === 'claimed') return 'applied';
   if (outcome === 'superseded') return outcome;
   throw new Error(`release data claim has no outcome: ${text.slice(0, 120)}`);

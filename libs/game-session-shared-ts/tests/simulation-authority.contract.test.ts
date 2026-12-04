@@ -132,7 +132,7 @@ test('headless bots use bounded valid inputs and do not impersonate a person', (
     parseRaceInput
   );
   const simulation = new FixedStepSimulation(
-    { distance: 0, luck: 0, inputs: [] } as Parameters<typeof raceStep>[0],
+    { distance: 0, luck: 0, inputs: [] },
     step,
     simulationOptions
   );

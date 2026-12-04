@@ -28,6 +28,20 @@ export function defineOutboxConsumer<P>(def: {
   };
 }
 
+function eraseConsumer<P>(consumer: OutboxConsumerDef<P>): OutboxConsumerDef {
+  return {
+    ...consumer,
+    handler: (ctx, payload) => {
+      if (!consumer.on.validatePayload(payload)) {
+        assert.fail(`invalid payload for outbox consumer ${consumer.id}`, {
+          consumerId: consumer.id,
+        });
+      }
+      return consumer.handler(ctx, payload);
+    },
+  };
+}
+
 export class OutboxConsumerRegistry {
   private readonly byId = new Map<string, OutboxConsumerDef>();
   private readonly byType = new Map<string, OutboxConsumerDef[]>();
@@ -37,7 +51,7 @@ export class OutboxConsumerRegistry {
       !this.byId.has(consumer.id),
       `duplicate outbox consumer id: ${consumer.id}`
     );
-    const erased = consumer as unknown as OutboxConsumerDef;
+    const erased = eraseConsumer(consumer);
     this.byId.set(erased.id, erased);
     const list = this.byType.get(erased.on.type) ?? [];
     list.push(erased);

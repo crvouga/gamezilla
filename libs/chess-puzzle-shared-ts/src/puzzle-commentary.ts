@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   applyUci,
   hasMateInOne,
@@ -8,7 +9,7 @@ import {
   hangingPieces,
   knightForks,
 } from '@pkgs/chess-rules-shared-ts/tactics';
-import type { ObservationKind } from './observation-policy';
+import type { ObservationFacts, ObservationKind } from './observation-policy';
 import { chooseObservation } from './observation-policy';
 
 export type CommentaryInput = {
@@ -39,14 +40,47 @@ const PIECES = {
   p: 'pawn',
 } as const;
 
-function diagnosis(
-  input: CommentaryInput,
-  board: PositionStatus
-): {
+type Diagnosis = {
   kind: ObservationKind;
   text: string;
-} {
-  const fen = input.fen!;
+};
+
+function attemptedFen(fen: string, wrongUci: string | null): string | null {
+  if (wrongUci === null) return null;
+  const attempted = applyUci(fen, wrongUci);
+  return attempted.ok === true ? attempted.fen : null;
+}
+
+function hangingDiagnosis(
+  facts: ObservationFacts,
+  after: string | null
+): Diagnosis | null {
+  const piece = after === null ? undefined : hangingPieces(after)[0];
+  if (piece === undefined) return null;
+  if (chooseObservation({ ...facts, hanging: true }) !== 'hanging piece')
+    return null;
+  return {
+    kind: 'hanging piece',
+    text: `That move would leave your ${PIECES[piece.piece]} on ${piece.square} hanging: it can be captured without a recapture.`,
+  };
+}
+
+function forkDiagnosis(
+  facts: ObservationFacts,
+  after: string | null
+): Diagnosis | null {
+  const fork = after === null ? undefined : knightForks(after)[0];
+  if (fork === undefined) return null;
+  if (chooseObservation({ ...facts, fork: true }) !== 'knight fork')
+    return null;
+  return {
+    kind: 'knight fork',
+    text: `That move allows a knight fork on ${fork.square}, attacking your ${fork.targets.map((target) => `${PIECES[target.piece]} on ${target.square}`).join(' and ')}.`,
+  };
+}
+
+function diagnosis(input: CommentaryInput, board: PositionStatus): Diagnosis {
+  const fen = present(input.fen, 'input.fen');
   const facts = {
     status: 'wrong',
     check: board.isCheck,
@@ -66,33 +100,14 @@ function diagnosis(
       kind: 'missed mate',
       text: 'There is a checkmate available. Look for a move that leaves the king no escape.',
     };
-  const attempted =
-    input.wrongUci === null ? null : applyUci(fen, input.wrongUci);
-  const after = attempted?.ok === true ? attempted.fen : null;
-  const piece = after === null ? undefined : hangingPieces(after)[0];
-  if (
-    chooseObservation({ ...facts, hanging: piece !== undefined }) ===
-      'hanging piece' &&
-    piece !== undefined
-  )
-    return {
-      kind: 'hanging piece',
-      text: `That move would leave your ${PIECES[piece.piece]} on ${piece.square} hanging: it can be captured without a recapture.`,
-    };
-  const fork = after === null ? undefined : knightForks(after)[0];
-  if (
-    chooseObservation({ ...facts, fork: fork !== undefined }) ===
-      'knight fork' &&
-    fork !== undefined
-  )
-    return {
-      kind: 'knight fork',
-      text: `That move allows a knight fork on ${fork.square}, attacking your ${fork.targets.map((target) => `${PIECES[target.piece]} on ${target.square}`).join(' and ')}.`,
-    };
-  return {
-    kind: 'wrong',
-    text: 'That move does not solve the puzzle. Try another continuation, or ask for a hint.',
-  };
+  const after = attemptedFen(fen, input.wrongUci);
+  return (
+    hangingDiagnosis(facts, after) ??
+    forkDiagnosis(facts, after) ?? {
+      kind: 'wrong',
+      text: 'That move does not solve the puzzle. Try another continuation, or ask for a hint.',
+    }
+  );
 }
 
 function finished(

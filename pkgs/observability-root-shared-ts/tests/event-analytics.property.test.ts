@@ -3,6 +3,10 @@ import { logicalEvents } from '@pkgs/observability-root-shared-ts/event-analytic
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
+function replicate<T extends object>(event: T, copies: number): T[] {
+  return Array.from({ length: copies }, () => ({ ...event }));
+}
+
 test('logical business counts are invariant under retries and exclude unknown or synthetic populations', () => {
   assertProperty(
     'event population and replay invariant',
@@ -28,9 +32,7 @@ test('logical business counts are invariant under retries and exclude unknown or
         }));
         const replayed = events
           .flatMap((event, index) =>
-            Array.from({ length: facts[index]?.copies ?? 1 }, () => ({
-              ...event,
-            }))
+            replicate(event, facts[index]?.copies ?? 1)
           )
           .reverse();
         const expected = events.filter(

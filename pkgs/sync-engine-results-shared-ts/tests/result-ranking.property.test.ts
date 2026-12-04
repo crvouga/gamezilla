@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   rankEntries,
@@ -14,22 +15,37 @@ const arbEntries = fc
         minLength: ids.length,
         maxLength: ids.length,
       })
-      .map((scores) => ids.map((id, index) => ({ id, score: scores[index]! })))
+      .map((scores) =>
+        ids.map((id, index) => ({
+          id,
+          score: present(scores[index], 'score'),
+        }))
+      )
   );
+
+function byShuffleKey(seed: number) {
+  return (a: { readonly id: string }, b: { readonly id: string }) =>
+    ((a.id.length + seed) % 3) - ((b.id.length + seed) % 3);
+}
+
+function strictlyBetterCount(
+  entries: readonly { readonly score: number }[],
+  score: number
+): number {
+  return entries.filter((other) => other.score > score).length;
+}
 
 describe('rankEntries', () => {
   test('order is independent of input order and ties order by id', () => {
     assertProperty(
       'rank order',
       fc.property(arbEntries, fc.integer(), (entries, seed) => {
-        const shuffled = [...entries].sort(
-          (a, b) => ((a.id.length + seed) % 3) - ((b.id.length + seed) % 3)
-        );
+        const shuffled = [...entries].sort(byShuffleKey(seed));
         expect(rankEntries(shuffled)).toEqual(rankEntries(entries));
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          const prev = ranked[i - 1]!;
-          const next = ranked[i]!;
+          const prev = present(ranked[i - 1], 'previous entry');
+          const next = present(ranked[i], 'next entry');
           expect(prev.score >= next.score).toBe(true);
           if (prev.score === next.score) expect(prev.id < next.id).toBe(true);
         }
@@ -42,8 +58,8 @@ describe('rankEntries', () => {
       'rank formula',
       fc.property(arbEntries, (entries) => {
         for (const entry of rankEntries(entries)) {
-          const better = entries.filter((other) => other.score > entry.score);
-          expect(entry.rank).toBe(better.length + 1);
+          const better = strictlyBetterCount(entries, entry.score);
+          expect(entry.rank).toBe(better + 1);
         }
       })
     );
@@ -55,9 +71,10 @@ describe('rankEntries', () => {
       fc.property(arbEntries, (entries) => {
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          expect(ranked[i]!.rank >= ranked[i - 1]!.rank).toBe(true);
-          if (ranked[i]!.score === ranked[i - 1]!.score)
-            expect(ranked[i]!.rank).toBe(ranked[i - 1]!.rank);
+          const prev = present(ranked[i - 1], 'previous entry');
+          const next = present(ranked[i], 'next entry');
+          expect(next.rank >= prev.rank).toBe(true);
+          if (next.score === prev.score) expect(next.rank).toBe(prev.rank);
         }
       })
     );

@@ -1,5 +1,4 @@
 import { asKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';
-import type { FormulaWire } from '@pkgs/matchmaking-root-shared-ts/formula-wire';
 import type { CurrentSearch } from '@pkgs/matchmaking-root-shared-ts/identity';
 import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -8,9 +7,9 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   epochMs,
   parseJsonObject,
-  parseJsonValue,
   rowToParticipant,
 } from './matchmaker-internals';
+import { parseFormulaWires, parseMetadataRecord } from './wire-values';
 
 type SearchViewRow = {
   readonly id: string;
@@ -44,10 +43,7 @@ function standing(rows: readonly SearchViewRow[]): StatusResult | null {
     parseJsonObject(row.data, 'matchmaking status data'),
     'matchmaking status data'
   );
-  const metadata = (parseJsonValue(row.metadata) ?? null) as Record<
-    string,
-    unknown
-  > | null;
+  const metadata = parseMetadataRecord(row.metadata);
   if (row.status === 'waiting') return { status: 'waiting', data, metadata };
   if (row.match_id === null)
     throw new Error('matchmaking: matched search has no match');
@@ -88,7 +84,7 @@ export async function readCurrent(
     participantId: row.id,
     joinedAtMs: epochMs(row.joined_at),
     observedAtMs: row.ended_at === null ? nowMs : epochMs(row.ended_at),
-    formulas: parseJsonValue(row.formulas) as readonly FormulaWire[],
+    formulas: parseFormulaWires(row.formulas, 'matchmaking search formulas'),
     result: standing(rows),
   };
 }

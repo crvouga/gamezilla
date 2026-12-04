@@ -1,6 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/object-store-s3-shared-ts/src/fetch-request-handler.ts": 1,
-    "pkgs/object-store-s3-shared-ts/src/s3-dom-parser.ts": 1
-  }
-}

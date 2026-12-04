@@ -30,11 +30,36 @@ export function killGroup(
   run: RunCommand = runQuietly
 ): void {
   if (pid === undefined) return;
+  if (platform === 'win32')
+    stopTree(pid, platform, () =>
+      run('taskkill', ['/PID', String(pid), '/T', '/F'])
+    );
+  else stopTree(pid, platform, () => process.kill(-pid, 'SIGKILL'));
+}
+
+function stopTree(
+  pid: number,
+  platform: NodeJS.Platform,
+  stop: () => void
+): void {
   try {
-    if (platform === 'win32')
-      run('taskkill', ['/PID', String(pid), '/T', '/F']);
-    else process.kill(-pid, 'SIGKILL');
-  } catch {}
+    stop();
+  } catch (error) {
+    if (!hasExited(platform, error))
+      throw new Error(`could not stop process group ${String(pid)}`, {
+        cause: error,
+      });
+  }
+}
+
+function hasExited(platform: NodeJS.Platform, error: unknown): boolean {
+  return platform === 'win32' || errorCode(error) === 'ESRCH';
+}
+
+function errorCode(error: unknown): unknown {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? error.code
+    : undefined;
 }
 
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
@@ -43,17 +68,19 @@ function guardGroups(pids: () => readonly (number | undefined)[]): () => void {
   const killAll = () => {
     for (const pid of pids()) killGroup(pid);
   };
+  const listeners = new Map<string, (signal: NodeJS.Signals) => void>();
+  const release = () => {
+    for (const [event, listener] of listeners)
+      process.removeListener(event, listener);
+  };
   const onSignal = (signal: NodeJS.Signals) => {
     killAll();
     release();
     process.kill(process.pid, signal);
   };
-  const release = () => {
-    process.removeListener('exit', killAll);
-    for (const signal of SIGNALS) process.removeListener(signal, onSignal);
-  };
-  process.once('exit', killAll);
-  for (const signal of SIGNALS) process.once(signal, onSignal);
+  listeners.set('exit', killAll);
+  for (const signal of SIGNALS) listeners.set(signal, onSignal);
+  for (const [event, listener] of listeners) process.once(event, listener);
   return release;
 }
 
@@ -92,45 +119,73 @@ export function showsServerLog(args: readonly string[]): boolean {
 }
 
 const SERVER_START_MS = 60_000;
+const PROBE_RETRY_MS = 100;
+const PROBE_ATTEMPT_LIMIT = 1_000_000;
+
+type Listening = {
+  readonly listening: Promise<boolean>;
+  readonly stop: () => void;
+};
 
 function serverListening(
   server: Spawned,
   port: number,
   limitMs: number
-): { readonly listening: Promise<boolean>; readonly stop: () => void } {
-  let stop: () => void = () => {};
-  const listening = new Promise<boolean>((resolve) => {
-    let done = false;
-    let retry: () => void = () => {};
-    const finish = (result: boolean) => {
-      if (done) return;
-      done = true;
-      cancelLimit();
-      retry();
-      server.removeListener('exit', onExit);
-      server.removeListener('error', onExit);
-      resolve(result);
-    };
-    const onExit = () => finish(false);
-    stop = onExit;
-    const cancelLimit = wallDeadline(limitMs, onExit);
-    server.once('exit', onExit);
-    server.once('error', onExit);
-    const attempt = () => {
-      if (done) return;
-      const socket = connect({ host: '127.0.0.1', port });
-      socket.once('connect', () => {
-        socket.destroy();
-        finish(true);
-      });
-      socket.once('error', () => {
-        socket.destroy();
-        retry = wallDeadline(100, attempt);
-      });
-    };
-    attempt();
+): Listening {
+  let settle: (result: boolean) => void = () => {};
+  const settled = new Promise<boolean>((resolve) => {
+    settle = resolve;
   });
-  return { listening, stop };
+  const onExit = () => settle(false);
+  const cancelLimit = wallDeadline(limitMs, onExit);
+  server.once('exit', onExit);
+  server.once('error', onExit);
+  let finished = false;
+  const listening = Promise.race([
+    settled,
+    acceptsConnections(port, () => finished),
+  ]).finally(() => {
+    finished = true;
+    cancelLimit();
+    server.removeListener('exit', onExit);
+    server.removeListener('error', onExit);
+  });
+  return { listening, stop: onExit };
+}
+
+async function acceptsConnections(
+  port: number,
+  isFinished: () => boolean
+): Promise<boolean> {
+  for (
+    let attempt = 0;
+    attempt < PROBE_ATTEMPT_LIMIT && !isFinished();
+    attempt++
+  ) {
+    if (await connectOnce(port)) return true;
+    await pause(PROBE_RETRY_MS);
+  }
+  return false;
+}
+
+function connectOnce(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: '127.0.0.1', port });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => {
+      socket.destroy();
+      resolve(false);
+    });
+  });
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    wallDeadline(ms, () => resolve());
+  });
 }
 
 type Collector = {
@@ -217,83 +272,121 @@ function runToExit(
   });
 }
 
-export async function runQuint(input: {
+type RunInput = {
   readonly executable?: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly env: Record<string, string>;
   readonly timeoutMs: number;
   readonly apalacheHome?: string;
-}): Promise<QuintRun> {
+};
+
+type RunState = {
+  timedOut: boolean;
+  child?: Spawned;
+  server?: Spawned;
+  stopWaiting: () => void;
+};
+
+type RunContext = {
+  readonly env: Record<string, string>;
+  readonly temporary: string;
+  readonly into: Collector;
+  readonly state: RunState;
+};
+
+export async function runQuint(input: RunInput): Promise<QuintRun> {
   const timeoutMs = verificationTimeLimitsEnabled(input.env)
     ? input.timeoutMs
     : Number.POSITIVE_INFINITY;
   const temporary = join(resolve(input.cwd), 'tmp');
   mkdirSync(temporary, { recursive: true });
-  const env = {
-    ...input.env,
+  const context: RunContext = {
+    env: temporaryEnvironment(input.env, temporary),
+    temporary,
+    into: { chunks: [], stdout: [] },
+    state: { timedOut: false, stopWaiting: () => {} },
+  };
+  const { state } = context;
+  const release = guardGroups(() => [state.child?.pid, state.server?.pid]);
+  const cancel = wallDeadline(timeoutMs, () => {
+    state.timedOut = true;
+    killRun(state);
+    state.stopWaiting();
+  });
+  try {
+    return await executeRun(input, context);
+  } finally {
+    cancel();
+    killRun(state);
+    release();
+  }
+}
+
+function temporaryEnvironment(
+  env: Record<string, string>,
+  temporary: string
+): Record<string, string> {
+  return {
+    ...env,
     TMPDIR: temporary,
     TEMP: temporary,
     TMP: temporary,
-    JAVA_TOOL_OPTIONS: `${input.env['JAVA_TOOL_OPTIONS'] ?? ''} -Xss8m -Djava.io.tmpdir=${JSON.stringify(temporary)}`,
+    JAVA_TOOL_OPTIONS: `${env['JAVA_TOOL_OPTIONS'] ?? ''} -Xss8m -Djava.io.tmpdir=${JSON.stringify(temporary)}`,
   };
-  const into: Collector = { chunks: [], stdout: [] };
-  let server: Spawned | undefined;
-  let child: Spawned | undefined;
-  let stopWaiting: () => void = () => {};
-  const killAll = () => {
-    killGroup(child?.pid);
-    killGroup(server?.pid);
-  };
-  const release = guardGroups(() => [child?.pid, server?.pid]);
-  let timedOut = false;
-  const cancel = wallDeadline(timeoutMs, () => {
-    timedOut = true;
-    killAll();
-    stopWaiting();
-  });
-  const result = (
-    code: number | null,
-    signal: NodeJS.Signals | null = null
-  ): QuintRun => ({
+}
+
+function killRun(state: RunState): void {
+  killGroup(state.child?.pid);
+  killGroup(state.server?.pid);
+}
+
+function resultOf(
+  context: RunContext,
+  code: number | null,
+  signal: NodeJS.Signals | null = null
+): QuintRun {
+  return {
     code,
     signal,
-    timedOut,
-    output: into.chunks.join(''),
-    stdout: into.stdout.join(''),
-  });
-  try {
-    let args = input.args;
-    if (input.apalacheHome !== undefined) {
-      const port = await startServer({
-        ...input,
-        apalacheHome: input.apalacheHome,
-        env,
-        temporary,
-        into,
-        started: (started, stop) => {
-          server = started;
-          stopWaiting = stop;
-          if (timedOut) stop();
-        },
-      });
-      if (port === null) return result(timedOut ? null : 1);
-      args = [...args, '--server-endpoint', `127.0.0.1:${String(port)}`];
-    }
-    if (timedOut) return result(null);
-    child = spawnTree(
-      input.executable ?? process.execPath,
-      args,
-      input.cwd,
-      env
-    );
-    const exit = await runToExit(child, into, killAll);
-    await closed(child);
-    if (server !== undefined) await closed(server);
-    return result(exit.code, exit.signal);
-  } finally {
-    cancel();
-    killAll();
-    release();
+    timedOut: context.state.timedOut,
+    output: context.into.chunks.join(''),
+    stdout: context.into.stdout.join(''),
+  };
+}
+
+async function executeRun(
+  input: RunInput,
+  context: RunContext
+): Promise<QuintRun> {
+  const { state, into } = context;
+  let args = input.args;
+  if (input.apalacheHome !== undefined) {
+    const port = await startServer({
+      ...input,
+      apalacheHome: input.apalacheHome,
+      env: context.env,
+      temporary: context.temporary,
+      into,
+      started: (started, stop) => {
+        state.server = started;
+        state.stopWaiting = stop;
+        if (state.timedOut) stop();
+      },
+    });
+    if (port === null) return resultOf(context, state.timedOut ? null : 1);
+    args = [...args, '--server-endpoint', `127.0.0.1:${String(port)}`];
   }
+  if (state.timedOut) return resultOf(context, null);
+  const child = spawnTree(
+    input.executable ?? process.execPath,
+    args,
+    input.cwd,
+    context.env
+  );
+  state.child = child;
+  const exit = await runToExit(child, into, () => killRun(state));
+  await closed(child);
+  if (state.server !== undefined) await closed(state.server);
+  return resultOf(context, exit.code, exit.signal);
 }

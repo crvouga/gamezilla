@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   LIGHT_CYCLES_HEADINGS,
   type LightCyclesCell,
@@ -29,7 +30,7 @@ export function reachableSpace(
   const seen = new Set<number>([first]);
   const frontier: LightCyclesCell[] = [start];
   for (let next = 0; next < frontier.length && seen.size < limit; next++) {
-    const cell = frontier[next]!;
+    const cell = present(frontier[next], 'frontier[next]');
     for (const heading of LIGHT_CYCLES_HEADINGS) {
       const neighbour = stepCell(cell, heading);
       const index = openCellIndex(arena, neighbour);

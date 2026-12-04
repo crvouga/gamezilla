@@ -37,6 +37,8 @@ async function browsePage(
   }));
 }
 
+const MAX_BROWSE_PAGES = 1_000;
+
 function after(rows: readonly Row[]): PublishedPageCursor {
   const last = rows.at(-1);
   if (last?.published_at == null) throw new Error('A page ends on a row');
@@ -67,7 +69,7 @@ test('Browse pages cover every publication once, even when one is published mid-
     const { run } = contentQueryRunner(fixture);
     const seen: Row[] = [];
     let cursor: PublishedPageCursor = PUBLISHED_PAGE_START;
-    for (let pages = 0; ; pages++) {
+    for (let pages = 0; pages < MAX_BROWSE_PAGES; pages++) {
       const rows = await browsePage(run, cursor);
       expect(rows.length).toBeLessThanOrEqual(CONTENT_PAGE_SIZE);
       seen.push(...rows);

@@ -10,6 +10,8 @@ import {
   EMPTY_PERF_SNAPSHOT,
 } from '@libs/app-root-shared-ts/types';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { wallClock } from '@pkgs/clock-shared-ts/wall';
+import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
 import { recordWebVital } from '@pkgs/observability-root-shared-ts/web-vital';
 import { onCLS, onINP, onLCP } from 'web-vitals/attribution';
 
@@ -36,7 +38,7 @@ type FrameScheduler = {
 };
 
 function readFrameScheduler(): FrameScheduler | null {
-  const g = globalThis as Partial<FrameScheduler>;
+  const g = globalThis;
   if (
     typeof g.requestAnimationFrame !== 'function' ||
     typeof g.cancelAnimationFrame !== 'function'
@@ -50,10 +52,15 @@ function readFrameScheduler(): FrameScheduler | null {
 }
 
 function readHeapMb(): number | null {
-  const perf = globalThis.performance as Performance & {
-    memory?: { usedJSHeapSize: number };
-  };
-  const used = perf.memory?.usedJSHeapSize;
+  const memory: unknown = Reflect.get(globalThis.performance, 'memory');
+  if (
+    typeof memory !== 'object' ||
+    memory === null ||
+    !('usedJSHeapSize' in memory)
+  ) {
+    return null;
+  }
+  const used = memory.usedJSHeapSize;
   if (typeof used !== 'number' || !Number.isFinite(used)) return null;
   return Math.round((used / (1024 * 1024)) * 10) / 10;
 }
@@ -95,7 +102,7 @@ function flushBucket(bucket: FrameBucket, snap: MutableSnapshot): void {
   snap.heapMb = readHeapMb();
 }
 
-function attachWebVitals(snap: MutableSnapshot): void {
+function attachWebVitals(snap: MutableSnapshot, logger: Logger): void {
   try {
     onINP(
       (metric) => {
@@ -124,7 +131,9 @@ function attachWebVitals(snap: MutableSnapshot): void {
     onCLS((metric) => {
       snap.cls = Math.round(metric.value * 1000) / 1000;
     });
-  } catch {}
+  } catch (error) {
+    logger.warn('web vitals unavailable', { error: String(error) });
+  }
 }
 
 function attachLongTasks(snap: MutableSnapshot): PerformanceObserver | null {
@@ -148,6 +157,7 @@ function attachLongTasks(snap: MutableSnapshot): PerformanceObserver | null {
 
 class WallPerfSampler implements PerfSampler {
   private readonly listeners = new Set<PerfListener>();
+  private readonly frameCallback: (ts: number) => void;
   private readonly snap: MutableSnapshot = { ...EMPTY_PERF_SNAPSHOT };
   private readonly bucket: FrameBucket = {
     frames: 0,
@@ -164,19 +174,22 @@ class WallPerfSampler implements PerfSampler {
 
   constructor(
     private readonly timers: Timers,
-    private readonly frames: FrameScheduler
-  ) {}
+    private readonly frames: FrameScheduler,
+    private readonly logger: Logger
+  ) {
+    this.frameCallback = (ts) => this.onFrame(ts);
+  }
 
   readonly start = (): void => {
     if (this.running) return;
     this.running = true;
     resetBucket(this.bucket);
     if (!this.vitalsAttached) {
-      attachWebVitals(this.snap);
+      attachWebVitals(this.snap, this.logger);
       this.vitalsAttached = true;
     }
     this.longTaskObs = attachLongTasks(this.snap);
-    this.rafId = this.frames.requestAnimationFrame(this.onFrame);
+    this.rafId = this.frames.requestAnimationFrame(this.frameCallback);
     this.emitTimer = this.timers.setInterval(this.tick, EMIT_INTERVAL_MS);
   };
 
@@ -207,7 +220,7 @@ class WallPerfSampler implements PerfSampler {
   private readonly onFrame = (ts: number): void => {
     if (!this.running) return;
     countFrame(this.bucket, ts);
-    this.rafId = this.frames.requestAnimationFrame(this.onFrame);
+    this.rafId = this.frames.requestAnimationFrame(this.frameCallback);
   };
 
   private readonly tick = (): void => {
@@ -223,13 +236,15 @@ export function createWallPerfSampler(args: {
 }): PerfSampler {
   const frames = readFrameScheduler();
   if (frames === null) return createNoopPerfSampler();
-  return new WallPerfSampler(args.timers, frames);
+  const logger = createLogger({ name: 'perf', now: wallClock.now });
+  return new WallPerfSampler(args.timers, frames, logger);
 }
 
 export function installBrowserPerformanceTelemetry(
   now: () => number,
   onLayoutShift: (cumulative: number) => void = () => undefined
 ): () => void {
+  const logger = createLogger({ name: 'perf', now });
   let active = true;
   const emit = (
     name: 'inp' | 'lcp' | 'cls',
@@ -243,7 +258,9 @@ export function installBrowserPerformanceTelemetry(
     onLCP((metric) => emit('lcp', metric));
     onCLS((metric) => emit('cls', metric));
     onCLS((metric) => onLayoutShift(metric.value), { reportAllChanges: true });
-  } catch {}
+  } catch (error) {
+    logger.warn('web vitals unavailable', { error: String(error) });
+  }
   return () => {
     active = false;
   };

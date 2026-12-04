@@ -24,6 +24,8 @@ export type ProfileEditScreenViewProps = {
   readonly identity: ProfileIdentity | null;
   readonly status: ProfileScreenStatus;
   readonly onRetry: () => void;
+  readonly onOpenDetails?: (() => void) | undefined;
+  readonly onOpenSocialPrivacy?: (() => void) | undefined;
   readonly onOpenPrivacy: () => void;
   readonly onOpenUsername: () => void;
   readonly onOpenAvatar: () => void;
@@ -108,6 +110,33 @@ export function ProfileEditScreenView(
         />
       </Show>
       <IdentityChoices {...props} />
+      <Show
+        when={
+          props.onOpenDetails !== undefined ||
+          props.onOpenSocialPrivacy !== undefined
+        }
+      >
+        <MenuSection title={<Trans>Social profile & privacy</Trans>}>
+          <Show when={props.onOpenDetails !== undefined}>
+            <MenuRow
+              title={t`About, location & interests`}
+              caption={t`Bio, address, geolocation, favorite games, and languages`}
+              leading={<ProfileArt />}
+              onClick={() => props.onOpenDetails?.()}
+              dataSet={{ testid: 'profile-edit-details' }}
+            />
+          </Show>
+          <Show when={props.onOpenSocialPrivacy !== undefined}>
+            <MenuRow
+              title={t`Social privacy`}
+              caption={t`Control who can see your profile, location, activity, and send requests`}
+              leading={<ArchiveArt />}
+              onClick={() => props.onOpenSocialPrivacy?.()}
+              dataSet={{ testid: 'profile-social-privacy' }}
+            />
+          </Show>
+        </MenuSection>
+      </Show>
       <MenuSection title={<Trans>Account data</Trans>}>
         <MenuRow
           title={t`Account privacy`}

@@ -8,6 +8,7 @@ import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-stat
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import type {
@@ -35,6 +36,67 @@ function raceRoom(capabilities: TurnGameCapabilities, gameRules = rules) {
   return { module, state };
 }
 
+function raceDriver(room: ReturnType<typeof raceRoom>) {
+  let state = room.state;
+  let sequence = 0;
+  const change = (input: Record<string, unknown>, accepted = true) => {
+    const game = GameSessionsAttr.from(state).current;
+    const result = room.module.handle(
+      state,
+      {
+        id: `choice-${sequence++}`,
+        ts: 0,
+        payload: ChangeGameSession({
+          gameId: game?.id ?? null,
+          revision: game?.revision ?? 0,
+          ...input,
+        }),
+      },
+      'alice'
+    );
+    expect(result.ok).toBe(accepted);
+    if (result.ok)
+      for (const event of result.events)
+        state = room.module.reduce(state, event);
+  };
+  const current = () =>
+    present(
+      GameSessionsAttr.from(state).current,
+      'GameSessionsAttr.from(state).current'
+    );
+  const botMove = (ply: number, game: ReturnType<typeof current>) => {
+    const result = room.module.handle(
+      state,
+      {
+        id: `bot-${ply}`,
+        ts: ply * 1000,
+        payload: PlayGameSessionBot({ gameId: game.id, side: game.turn, ply }),
+      },
+      ROOM_SCHEDULER_IDENTITY
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok)
+      for (const event of result.events)
+        state = room.module.reduce(state, event);
+  };
+  const playBotGameToFinish = () => {
+    for (let ply = 0; ply < 4; ply++) {
+      const game = current();
+      if (game.turn === 'white') {
+        change({ operation: 'move', uci: 'advance-token', ply });
+        continue;
+      }
+      botMove(ply, game);
+    }
+  };
+  return {
+    change,
+    current,
+    playBotGameToFinish,
+    snapshot: () => state,
+  };
+}
+
 test('a game that declares no game sessions cannot create one', () => {
   const { module, state } = raceRoom({
     matchmaking: {
@@ -53,7 +115,7 @@ test('a game that declares no game sessions cannot create one', () => {
         gameId: null,
         revision: 0,
         operation: 'create',
-      } as Parameters<typeof ChangeGameSession>[0]),
+      }),
     },
     'alice'
   );
@@ -88,65 +150,30 @@ test('a registration accepts only the opponent type it offers', () => {
 
 // regression: game-session-action-length-coupling
 test('an unrelated game uses the same configuration, bot turns, completion and replay contracts against its creator', () => {
-  const room = raceRoom({ 'vs-human': {}, 'vs-bot': { bots } });
-  const module = room.module;
-  let state = room.state;
-  let sequence = 0;
-  const change = (input: Record<string, unknown>, accepted = true) => {
-    const game = GameSessionsAttr.from(state).current;
-    const result = module.handle(
-      state,
-      {
-        id: `choice-${sequence++}`,
-        ts: 0,
-        payload: ChangeGameSession({
-          gameId: game?.id ?? null,
-          revision: game?.revision ?? 0,
-          ...input,
-        } as Parameters<typeof ChangeGameSession>[0]),
-      },
-      'alice'
-    );
-    expect(result.ok).toBe(accepted);
-    if (result.ok)
-      for (const event of result.events) state = module.reduce(state, event);
-  };
-  change({ operation: 'create', mode: 'vs-bot' });
+  const driver = raceDriver(raceRoom({ 'vs-human': {}, 'vs-bot': { bots } }));
+  driver.change({ operation: 'create', mode: 'vs-bot' });
   // regression: game-session-cosmetic-difficulty
-  const beforeDifficulty = GameSessionsAttr.from(state).current;
-  change({ operation: 'difficulty', side: 'black', difficulty: 'hard' }, false);
-  expect(GameSessionsAttr.from(state).current).toEqual(beforeDifficulty);
-  change({ operation: 'ready' });
-  change({ operation: 'start' });
-  for (let ply = 0; ply < 4; ply++) {
-    const game = GameSessionsAttr.from(state).current!;
-    if (game.turn === 'white') {
-      change({ operation: 'move', uci: 'advance-token', ply });
-      continue;
-    }
-    const result = module.handle(
-      state,
-      {
-        id: `bot-${ply}`,
-        ts: ply * 1000,
-        payload: PlayGameSessionBot({ gameId: game.id, side: game.turn, ply }),
-      },
-      ROOM_SCHEDULER_IDENTITY
-    );
-    expect(result.ok).toBe(true);
-    if (result.ok)
-      for (const event of result.events) state = module.reduce(state, event);
-  }
-  const game = GameSessionsAttr.from(state).current!;
+  const beforeDifficulty = GameSessionsAttr.from(driver.snapshot()).current;
+  driver.change(
+    { operation: 'difficulty', side: 'black', difficulty: 'hard' },
+    false
+  );
+  expect(GameSessionsAttr.from(driver.snapshot()).current).toEqual(
+    beforeDifficulty
+  );
+  driver.change({ operation: 'ready' });
+  driver.change({ operation: 'start' });
+  driver.playBotGameToFinish();
+  const game = driver.current();
   expect(game.fen).toBe('race:4');
   expect(game.status).toBe('completed');
   expect(game.outcome).toBe('black wins by finish line');
   expect(game.moves.map((move) => move.uci)).toEqual(
     Array(4).fill('advance-token')
   );
-  change({ operation: 'rematch' });
-  expect(GameSessionsAttr.from(state).current?.fen).toBe('race:0');
-  expect(GameSessionsAttr.from(state).history).toEqual([game]);
+  driver.change({ operation: 'rematch' });
+  expect(GameSessionsAttr.from(driver.snapshot()).current?.fen).toBe('race:0');
+  expect(GameSessionsAttr.from(driver.snapshot()).history).toEqual([game]);
 });
 
 test('a game session credits the side the rules name as winner, not the mover', () => {
@@ -160,53 +187,14 @@ test('a game session credits the side the rules name as winner, not the mover', 
         : played;
     },
   };
-  const room = raceRoom({ 'vs-human': {}, 'vs-bot': { bots } }, misere);
-  let state = room.state;
-  let sequence = 0;
-  const change = (input: Record<string, unknown>) => {
-    const game = GameSessionsAttr.from(state).current;
-    const result = room.module.handle(
-      state,
-      {
-        id: `choice-${sequence++}`,
-        ts: 0,
-        payload: ChangeGameSession({
-          gameId: game?.id ?? null,
-          revision: game?.revision ?? 0,
-          ...input,
-        } as Parameters<typeof ChangeGameSession>[0]),
-      },
-      'alice'
-    );
-    expect(result.ok).toBe(true);
-    if (result.ok)
-      for (const event of result.events)
-        state = room.module.reduce(state, event);
-  };
-  change({ operation: 'create', mode: 'vs-bot' });
-  change({ operation: 'ready' });
-  change({ operation: 'start' });
-  for (let ply = 0; ply < 4; ply++) {
-    const game = GameSessionsAttr.from(state).current!;
-    if (game.turn === 'white') {
-      change({ operation: 'move', uci: 'advance-token', ply });
-      continue;
-    }
-    const result = room.module.handle(
-      state,
-      {
-        id: `bot-${ply}`,
-        ts: ply * 1000,
-        payload: PlayGameSessionBot({ gameId: game.id, side: game.turn, ply }),
-      },
-      ROOM_SCHEDULER_IDENTITY
-    );
-    expect(result.ok).toBe(true);
-    if (result.ok)
-      for (const event of result.events)
-        state = room.module.reduce(state, event);
-  }
-  const game = GameSessionsAttr.from(state).current!;
+  const driver = raceDriver(
+    raceRoom({ 'vs-human': {}, 'vs-bot': { bots } }, misere)
+  );
+  driver.change({ operation: 'create', mode: 'vs-bot' });
+  driver.change({ operation: 'ready' });
+  driver.change({ operation: 'start' });
+  driver.playBotGameToFinish();
+  const game = driver.current();
   expect(game.status).toBe('completed');
   expect(game.outcome).toBe('white wins by black counted to four');
 });
@@ -226,7 +214,7 @@ test('a finished game enters the history once, however often a new game is asked
           gameId: game?.id ?? null,
           revision: game?.revision ?? 0,
           ...input,
-        } as Parameters<typeof ChangeGameSession>[0]),
+        }),
       },
       'alice'
     );
@@ -238,7 +226,10 @@ test('a finished game enters the history once, however often a new game is asked
     true
   );
   expect(send('cancel-1', { operation: 'cancel' })).toBe(true);
-  const first = GameSessionsAttr.from(state).current!;
+  const first = present(
+    GameSessionsAttr.from(state).current,
+    'GameSessionsAttr.from(state).current'
+  );
   expect(first.status).toBe('cancelled');
 
   expect(send('rematch-1', { operation: 'rematch' })).toBe(true);
@@ -251,7 +242,10 @@ test('a finished game enters the history once, however often a new game is asked
   ]);
 
   expect(send('cancel-2', { operation: 'cancel' })).toBe(true);
-  const second = GameSessionsAttr.from(state).current!;
+  const second = present(
+    GameSessionsAttr.from(state).current,
+    'GameSessionsAttr.from(state).current'
+  );
   expect(send('create-3', { operation: 'create', mode: 'vs-human' })).toBe(
     true
   );

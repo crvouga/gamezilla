@@ -12,16 +12,20 @@ type Painted = {
 function themeOwnedNames(page: Page): Promise<string[]> {
   return page.evaluate((pattern) => {
     const owned = new RegExp(pattern);
-    const flatten = (rules: CSSRuleList): CSSRule[] =>
-      Array.from(rules).flatMap((rule) => [
-        ...(rule instanceof CSSStyleRule ? [rule] : []),
-        ...('cssRules' in rule ? flatten(rule.cssRules as CSSRuleList) : []),
-      ]);
-    const declared = Array.from(document.styleSheets)
-      .flatMap((sheet) => flatten(sheet.cssRules))
-      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
-      .flatMap((rule) => Array.from(rule.style))
-      .filter((name) => owned.test(name));
+    const pending: CSSRule[] = Array.from(document.styleSheets).flatMap(
+      (sheet) => Array.from(sheet.cssRules)
+    );
+    const declared: string[] = [];
+    for (let steps = 0; steps < 1_000_000; steps++) {
+      const rule = pending.pop();
+      if (!rule) break;
+      if (rule instanceof CSSStyleRule)
+        declared.push(
+          ...Array.from(rule.style).filter((name) => owned.test(name))
+        );
+      if (rule instanceof CSSStyleRule || rule instanceof CSSGroupingRule)
+        pending.push(...Array.from(rule.cssRules));
+    }
     return [...new Set(declared)];
   }, THEME_OWNED.source);
 }
@@ -37,7 +41,7 @@ function paintedElements(
       .join(' ')} }`;
     document.head.append(style);
     const chrome = '[class^="sb-"], [class*=" sb-"], #storybook-docs';
-    return Array.from(document.body.querySelectorAll('*'))
+    const painted = Array.from(document.body.querySelectorAll('*'))
       .filter((element) => element.closest(chrome) === null)
       .map((element) => {
         const computed = getComputedStyle(element);
@@ -51,6 +55,8 @@ function paintedElements(
           filter: computed.filter,
         };
       });
+    style.remove();
+    return painted;
   }, theme);
 }
 

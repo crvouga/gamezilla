@@ -4,6 +4,7 @@ import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-key
 import { SessionCapabilityStore } from '@libs/auth-shared-ts/session-capability';
 import { clearWebClientPersistentState } from '@pkgs/browser-client-ts/clear-web-client-state';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLogger } from '@pkgs/logger-client-ts/solid';
 import { useSecureStorageStore } from '@pkgs/secure-storage-root-client-ts/solid';
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { runWebOpfsRecoveryAndReload } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
@@ -34,6 +35,7 @@ export function SyncLocalDataActions(props: {
   const store = useSecureStorageStore();
   const engine = useSyncEngineInstance();
   const timers = useTimers();
+  const log = useLogger('local-data-actions');
 
   const deps: SyncLocalDataDeps = {
     store,
@@ -41,6 +43,7 @@ export function SyncLocalDataActions(props: {
     wipeWebOpfsAndReload: () =>
       runWebOpfsRecoveryAndReload({
         timers,
+        logger: log,
         wipeChannel: OPFS_WIPE_CHANNEL,
         returnTo: '/',
       }),

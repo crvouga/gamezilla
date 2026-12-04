@@ -187,19 +187,32 @@ const KEEP_BUN_GLOBALS = [
 
 const DEFAULT_WINDOW = { width: 1024, height: 768 };
 
-type HappyDomHandle = {
-  readonly happyDOM: {
-    setViewport(viewport: { width: number; height: number }): void;
-    setURL(url: string): void;
-  };
+type HappyDomApi = {
+  setViewport(viewport: { width: number; height: number }): void;
+  setURL(url: string): void;
 };
+
+function isHappyDomApi(value: unknown): value is HappyDomApi {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'setViewport') === 'function' &&
+    typeof Reflect.get(value, 'setURL') === 'function'
+  );
+}
+
+function happyDomApi(view: Window): HappyDomApi {
+  const api: unknown = Reflect.get(view, 'happyDOM');
+  if (isHappyDomApi(api)) return api;
+  throw new TypeError('setDomWindow needs the happy-dom window API');
+}
 
 export function setDomWindow(options: {
   readonly width: number;
   readonly height: number;
   readonly url?: string;
 }): void {
-  const { happyDOM } = window as unknown as HappyDomHandle;
+  const happyDOM = happyDomApi(window);
   happyDOM.setViewport({ width: options.width, height: options.height });
   if (options.url !== undefined) happyDOM.setURL(options.url);
 }

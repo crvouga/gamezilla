@@ -86,7 +86,9 @@ describe('Paddle signatures', () => {
       )
     );
   });
+});
 
+describe('Paddle signature headers', () => {
   test('any h1 may match, so a secret can roll', () => {
     const good = signPaddlePayload({
       secret: 'new',
@@ -123,7 +125,7 @@ describe('Paddle signatures', () => {
   });
 });
 
-describe('PaddleMembershipBilling', () => {
+describe('PaddleMembershipBilling origins', () => {
   test('keys pick their origin', () => {
     expect(paddleOriginForApiKey('pdl_sdbx_apikey_x')).toBe(
       'https://sandbox-api.paddle.com'
@@ -132,7 +134,9 @@ describe('PaddleMembershipBilling', () => {
       'https://api.paddle.com'
     );
   });
+});
 
+describe('PaddleMembershipBilling checkout', () => {
   test('checkout mints a customer with the email and stamps the account', async () => {
     const { paddle, billing } = open();
     const result = await billing.startCheckout({
@@ -184,7 +188,9 @@ describe('PaddleMembershipBilling', () => {
       )
     ).toHaveLength(1);
   });
+});
 
+describe('PaddleMembershipBilling checkout links', () => {
   test('a hosted checkout link carries the transaction', async () => {
     const { paddle, billing } = open(
       'https://pay.paddle.test/hsc_01abc?locale=en'
@@ -232,7 +238,9 @@ describe('PaddleMembershipBilling', () => {
     ).rejects.toThrow('a customer needs an email');
     expect(paddle.transactions).toEqual([]);
   });
+});
 
+describe('PaddleMembershipBilling prices and errors', () => {
   test('prices are found across pages', async () => {
     const paddle = new FakePaddle();
     for (let i = 0; i < 450; i += 1) paddle.seedPrice(`filler_${String(i)}`);

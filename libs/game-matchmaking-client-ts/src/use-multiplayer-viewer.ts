@@ -11,6 +11,10 @@ import type { Accessor } from 'solid-js';
 import type { MultiplayerViewer } from './multiplayer-seat';
 import { useShownName } from './use-shown-name';
 
+function winningSide(game: MultiplayerGame): MultiplayerSide | undefined {
+  return multiplayerSides(game).find((side) => side === game.outcome);
+}
+
 export function useMultiplayerViewer(
   game: Accessor<MultiplayerGame>,
   myId: Accessor<string>
@@ -21,11 +25,10 @@ export function useMultiplayerViewer(
   const other = (): MultiplayerSide =>
     multiplayerSides(game()).find((side) => side !== ownSide()) ?? 'black';
   const opponentName = useShownName(() => multiplayerOwner(game(), other()));
-  const winnerName = useShownName(() =>
-    multiplayerSides(game()).includes(game().outcome as MultiplayerSide)
-      ? multiplayerOwner(game(), game().outcome as MultiplayerSide)
-      : ''
-  );
+  const winnerName = useShownName(() => {
+    const winner = winningSide(game());
+    return winner === undefined ? '' : multiplayerOwner(game(), winner);
+  });
   const viewer = (): MultiplayerViewer => ({
     myId: myId(),
     participant: participant(),

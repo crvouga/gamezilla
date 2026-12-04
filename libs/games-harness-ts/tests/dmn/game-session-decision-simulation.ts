@@ -15,12 +15,13 @@ import {
 } from '@pkgs/message-shared-ts/message';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import { present } from '../present-value';
 
 type Frame = {
-  readonly commandId?: string;
-  readonly kind?: string;
-  readonly error?: { readonly type: string };
-  readonly payload?: unknown;
+  readonly commandId: string | undefined;
+  readonly kind: string | undefined;
+  readonly error: { readonly type: string } | undefined;
+  readonly payload: unknown;
 };
 type Context = HarnessClockBundle & {
   readonly game: SimulationHarnessGame;
@@ -37,6 +38,38 @@ type Connection = {
   readonly frames: Frame[];
 };
 
+function textField(
+  fields: Readonly<Record<string, unknown>>,
+  key: string
+): string | undefined {
+  const value = fields[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function errorField(
+  fields: Readonly<Record<string, unknown>>
+): { readonly type: string } | undefined {
+  const error = fields['error'];
+  if (typeof error !== 'object' || error === null || !('type' in error))
+    return undefined;
+  const { type } = error;
+  return typeof type === 'string' ? { type } : undefined;
+}
+
+function frameOf(raw: unknown): Frame {
+  const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const fields: Readonly<Record<string, unknown>> =
+    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? { ...parsed }
+      : {};
+  return {
+    commandId: textField(fields, 'commandId'),
+    kind: textField(fields, 'kind'),
+    error: errorField(fields),
+    payload: fields['payload'],
+  };
+}
+
 function connection(w: Context, identity: string): Connection {
   const transport = w.node.createTransport({
     topic: w.topic,
@@ -51,9 +84,7 @@ function connection(w: Context, identity: string): Connection {
     getSessionToken: () => null,
   });
   const frames: Frame[] = [];
-  transport.subscribe((raw) =>
-    frames.push((typeof raw === 'string' ? JSON.parse(raw) : raw) as Frame)
-  );
+  transport.subscribe((raw) => frames.push(frameOf(raw)));
   return { transport, frames };
 }
 
@@ -122,7 +153,10 @@ async function submit(
   );
   if (refusal?.error !== undefined)
     throw new OperationRefused(refusal.error.type);
-  const timing = w.game.shared.registration.simulation!.timing;
+  const timing = present(
+    w.game.shared.registration.simulation,
+    'w.game.shared.registration.simulation'
+  ).timing;
   w.clock.advance(1000 / timing.tickRate + 0.001);
   await settle(w);
   const after = await snapshot(w, owner);

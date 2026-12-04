@@ -3,8 +3,11 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 
 const PRODUCT_ROOT = join(import.meta.dirname, '..');
+const REPO_ROOT = join(import.meta.dirname, '../../..');
 const PRINT_ENTRY = join(import.meta.dirname, 'print-app-screen-paths.ts');
 const CHILD_ARGUMENTS = [
+  '--tsconfig-override',
+  join(REPO_ROOT, 'tsconfig.json'),
   '--conditions=browser',
   '--conditions=development',
   '--preload',

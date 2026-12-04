@@ -1,9 +1,18 @@
 import { PlayGameSessionBot } from '@libs/game-session-shared-ts/game-session-commands';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
+import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type { RoomServerApp } from '@libs/spaces-harness-ts/in-process-room-node';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { readGameSessionProbe } from './game-session-probe';
+
+type SchedulerHost = HarnessRoomNode & Pick<RoomServerApp, 'dispatchScheduled'>;
+
+function isSchedulerHost(node: HarnessRoomNode): node is SchedulerHost {
+  return (
+    'dispatchScheduled' in node && typeof node.dispatchScheduled === 'function'
+  );
+}
 
 export const redeliverGameSessionBotWake = scenarioAction({
   name: 'redeliverGameSessionBotWake',
@@ -12,8 +21,8 @@ export const redeliverGameSessionBotWake = scenarioAction({
     const link = await readSpaceLink(s, observer);
     if (game === null || game === undefined || link === null)
       throw new Error('No Game Session to follow');
-    const node = s.harness.roomNode as RoomServerApp;
-    if (typeof node.dispatchScheduled !== 'function')
+    const node = s.harness.roomNode;
+    if (!isSchedulerHost(node))
       throw new Error('Captured scheduler wakes need the in-process room host');
     const topic = `space:${link.split('/space/')[1]}`;
     const committed = GameSessionsAttr.from(

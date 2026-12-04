@@ -8,6 +8,46 @@ import { battleshipRecord } from '@libs/battleship-shared-ts/battleship-record';
 import type { GameRecordMetadata } from '@pkgs/turn-game-shared-ts/game-rules';
 import { rules } from './battleship-oracle';
 
+type Ui = Parameters<typeof battleshipAutomation.perform>[0];
+type UiNode = ReturnType<Ui['get']>;
+type FakeElement = Pick<UiNode, 'isVisible' | 'wait' | 'key'>;
+
+function unexpectedCall(): never {
+  throw new Error('Battleship automation made an unexpected driver call');
+}
+const unusedNode: UiNode = {
+  get: unexpectedCall,
+  attribute: unexpectedCall,
+  tap: unexpectedCall,
+  tapAt: unexpectedCall,
+  drag: unexpectedCall,
+  layout: unexpectedCall,
+  input: unexpectedCall,
+  selectFile: unexpectedCall,
+  clear: unexpectedCall,
+  key: unexpectedCall,
+  scroll: unexpectedCall,
+  wait: unexpectedCall,
+  expect: {
+    visible: unexpectedCall,
+    hidden: unexpectedCall,
+    text: unexpectedCall,
+  },
+  isVisible: unexpectedCall,
+  text: unexpectedCall,
+};
+function fakeDriver(element: (id: string) => FakeElement): Ui {
+  const node = (id: string): UiNode => ({ ...unusedNode, ...element(id) });
+  return {
+    kind: 'fake',
+    launch: unexpectedCall,
+    close: unexpectedCall,
+    get: node,
+    key: unexpectedCall,
+    snapshotHtml: unexpectedCall,
+  };
+}
+
 const METADATA: GameRecordMetadata = {
   participants: [
     { name: 'Ada', rating: '1500' },
@@ -69,17 +109,15 @@ describe('Battleship automation', () => {
   });
   test('selects an enabled target, then confirms the shot', async () => {
     const calls: string[] = [];
-    const ui = {
-      get: (id: string) => ({
-        isVisible: async () => id === 'board-region',
-        wait: async (state: string) => {
-          calls.push(`${id} wait ${state}`);
-        },
-        key: async (key: string) => {
-          calls.push(`${id} key ${key}`);
-        },
-      }),
-    } as unknown as Parameters<typeof battleshipAutomation.perform>[0];
+    const ui = fakeDriver((id) => ({
+      isVisible: async () => id === 'board-region',
+      wait: async (state) => {
+        calls.push(`${id} wait ${String(state)}`);
+      },
+      key: async (key) => {
+        calls.push(`${id} key ${key}`);
+      },
+    }));
     await battleshipAutomation.perform(ui, 'board', 'e5');
     expect(calls).toEqual([
       'board-confirmation wait visible',
@@ -101,19 +139,17 @@ test('a shot waits for its region after the opponent move arrives', async () => 
   let controlsShown = false;
   let regionReady = false;
   let fired = false;
-  const ui = {
-    get: (id: string) => ({
-      isVisible: async () => controlsShown && id === 'multiplayer-board-region',
-      wait: async () => {
-        if (id === 'multiplayer-board-confirmation') controlsShown = true;
-        if (id === 'multiplayer-board-area-1') regionReady = true;
-      },
-      key: async () => {
-        if (!regionReady) throw new Error('Keyboard target not found');
-        if (id === 'multiplayer-board-fire') fired = true;
-      },
-    }),
-  } as unknown as Parameters<typeof battleshipAutomation.perform>[0];
+  const ui = fakeDriver((id) => ({
+    isVisible: async () => controlsShown && id === 'multiplayer-board-region',
+    wait: async () => {
+      if (id === 'multiplayer-board-confirmation') controlsShown = true;
+      if (id === 'multiplayer-board-area-1') regionReady = true;
+    },
+    key: async () => {
+      if (!regionReady) throw new Error('Keyboard target not found');
+      if (id === 'multiplayer-board-fire') fired = true;
+    },
+  }));
   await battleshipAutomation.perform(ui, 'multiplayer-board', 'i2');
   expect(fired).toBe(true);
 });

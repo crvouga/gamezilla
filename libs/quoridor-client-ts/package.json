@@ -19,6 +19,7 @@
     "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/quoridor-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",

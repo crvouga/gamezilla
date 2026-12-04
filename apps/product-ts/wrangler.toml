@@ -9,7 +9,7 @@ preview_urls = false
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "none"
-run_worker_first = ["/api", "/api/*", "/robots.txt"]
+run_worker_first = ["/api", "/api/*", "/robots.txt", "/ads.txt"]
 
 [[durable_objects.bindings]]
 name = "ROOM"

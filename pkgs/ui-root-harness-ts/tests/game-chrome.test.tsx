@@ -60,7 +60,9 @@ describe('Game chrome', () => {
     expect(avatar.getAttribute('data-placeholder')).toBe('true');
     expect(avatar.querySelector('svg[viewBox="0 0 40 40"]')).not.toBeNull();
   });
+});
 
+describe('Game chrome turn', () => {
   test('the turn pill announces its words politely but not its trailing facts', () => {
     renderUi(() => (
       <GameTurnPill
@@ -105,7 +107,9 @@ describe('Game chrome', () => {
     expect(pill).toHaveAttribute('data-emphasis', 'neutral');
     expect(pill).toHaveAttribute('data-tone', 'success');
   });
+});
 
+describe('Game chrome clocks and pace', () => {
   test('the active clock is chosen and the time stays in the control', () => {
     renderUi(() => (
       <>

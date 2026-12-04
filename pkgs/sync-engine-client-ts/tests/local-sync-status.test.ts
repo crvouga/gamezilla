@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createLocalSyncStatusStore } from '@pkgs/sync-engine-client-ts/local-sync-status';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 
@@ -49,14 +50,18 @@ test('the first-sync latch, errors and identity reset still publish actual chang
 test('a listener replacing its subscription receives each status change once', () => {
   const store = createLocalSyncStatusStore();
   const seen: boolean[] = [];
+  const handoffs: (() => void)[] = [];
   let stop = () => {};
-  const listener = (): void => {
-    seen.push(store.status.getSnapshot().online);
-    if (seen.length >= 3) return;
-    stop();
-    stop = store.status.subscribe(listener);
-  };
-  stop = store.status.subscribe(listener);
+  for (let index = 0; index < 3; index += 1) {
+    handoffs.push(() => {
+      seen.push(store.status.getSnapshot().online);
+      const next = handoffs[index + 1];
+      if (next === undefined) return;
+      stop();
+      stop = store.status.subscribe(next);
+    });
+  }
+  stop = store.status.subscribe(present(handoffs[0], 'first handoff listener'));
   store.patch({ online: false });
   expect(seen).toEqual([false]);
   store.patch({ online: true });

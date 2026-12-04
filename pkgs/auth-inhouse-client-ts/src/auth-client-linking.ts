@@ -1,6 +1,6 @@
 import { AuthFlowError } from '@pkgs/auth-root-client-ts/auth-flow-error';
 import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
-import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
+import { isAuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { AuthIdentity } from '@pkgs/auth-root-shared-ts/auth-identity';
 import type {
   OauthProviderId,
@@ -8,7 +8,12 @@ import type {
 } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
-import { apiUrl, buildOauthLaunchUrl, postJson } from './auth-client-http';
+import {
+  apiUrl,
+  buildOauthLaunchUrl,
+  postJson,
+  recordOf,
+} from './auth-client-http';
 import type { SignInCtx } from './auth-client-oauth';
 import {
   codeOrThrow,
@@ -29,24 +34,20 @@ export type LinkingOps = {
 };
 
 function errorCodeOf(body: unknown): AuthErrorCode | null {
-  if (body === null || typeof body !== 'object') return null;
-  const raw = (body as Record<string, unknown>)['error'];
-  const codes: readonly string[] = Object.values(AUTH_ERROR);
-  return typeof raw === 'string' && codes.includes(raw)
-    ? (raw as AuthErrorCode)
-    : null;
+  const raw = recordOf(body)['error'];
+  return typeof raw === 'string' && isAuthErrorCode(raw) ? raw : null;
+}
+
+function isAuthIdentity(row: unknown): row is AuthIdentity {
+  const provider = recordOf(row)['provider'];
+  return typeof provider === 'string' && isSignInMethodId(provider);
 }
 
 function identitiesOf(body: unknown): readonly AuthIdentity[] {
-  if (body === null || typeof body !== 'object') return [];
-  const raw = (body as Record<string, unknown>)['identities'];
+  const raw: unknown = recordOf(body)['identities'];
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (row): row is AuthIdentity =>
-      row !== null &&
-      typeof row === 'object' &&
-      isSignInMethodId(String((row as AuthIdentity).provider))
-  );
+  const rows: readonly unknown[] = raw;
+  return rows.filter(isAuthIdentity);
 }
 
 async function requireToken(ctx: SignInCtx): Promise<string> {
@@ -68,6 +69,21 @@ type CachedTicket = {
   readonly expiresAtMs: number;
   readonly bearer: string;
 };
+
+type LinkTicketBody = {
+  readonly ticket: string;
+  readonly expiresAt: string;
+};
+
+function linkTicketOf(body: unknown): LinkTicketBody {
+  const record = recordOf(body);
+  const ticket = record['ticket'];
+  const expiresAt = record['expiresAt'];
+  if (typeof ticket !== 'string' || typeof expiresAt !== 'string') {
+    throw new Error('auth: link ticket response is malformed');
+  }
+  return { ticket, expiresAt };
+}
 
 type TicketCache = {
   fresh(bearer: string): string | null;
@@ -91,10 +107,7 @@ function createTicketCache(ctx: SignInCtx, clock: Clock): TicketCache {
         {},
         bearer
       );
-      const body = (await jsonOrThrow(res)) as {
-        ticket: string;
-        expiresAt: string;
-      };
+      const body = linkTicketOf(await jsonOrThrow(res));
       ticket = {
         value: body.ticket,
         expiresAtMs: Date.parse(body.expiresAt),
@@ -108,76 +121,100 @@ function createTicketCache(ctx: SignInCtx, clock: Clock): TicketCache {
   };
 }
 
+async function linkWith(
+  ctx: SignInCtx,
+  provider: OauthProviderId,
+  linkTicket: string
+): Promise<void> {
+  const previous = await ctx.bearerStore.read();
+  const outcome = await runOauthSession(
+    ctx,
+    buildOauthLaunchUrl({
+      baseURL: ctx.config.baseURL,
+      provider,
+      callbackUrl: ctx.callbackUrl,
+      linkTicket,
+    })
+  );
+  await exchangeCode(ctx, codeOrThrow(outcome));
+  if (previous !== null) {
+    await postJson(
+      ctx.config.fetch,
+      apiUrl(ctx.config.baseURL, '/auth/sign-out'),
+      {},
+      previous
+    );
+  }
+}
+
+async function fetchIdentities(
+  ctx: SignInCtx
+): Promise<readonly AuthIdentity[]> {
+  const token = await requireToken(ctx);
+  const res = await ctx.config.fetch(
+    apiUrl(ctx.config.baseURL, '/auth/identities'),
+    {
+      method: 'GET',
+      headers: { authorization: `Bearer ${token}` },
+    }
+  );
+  return identitiesOf(await jsonOrThrow(res));
+}
+
+async function unlinkIdentity(
+  ctx: SignInCtx,
+  provider: SignInMethodId
+): Promise<readonly AuthIdentity[]> {
+  const res = await postJson(
+    ctx.config.fetch,
+    apiUrl(ctx.config.baseURL, '/auth/identities/unlink'),
+    { provider },
+    await requireToken(ctx)
+  );
+  return identitiesOf(await jsonOrThrow(res));
+}
+
+async function moveToSeparateAccount(
+  ctx: SignInCtx,
+  pendingLinkToken: string
+): Promise<void> {
+  const res = await postJson(
+    ctx.config.fetch,
+    apiUrl(ctx.config.baseURL, '/auth/link/separate'),
+    { token: pendingLinkToken }
+  );
+  if (!res.ok) await jsonOrThrow(res);
+  await ctx.bearerStore.clear();
+  await persistSessionFromResponse(ctx, res);
+}
+
+async function signOutAllSessions(ctx: SignInCtx): Promise<void> {
+  const res = await postJson(
+    ctx.config.fetch,
+    apiUrl(ctx.config.baseURL, '/auth/sign-out-all'),
+    {},
+    await requireToken(ctx)
+  );
+  await jsonOrThrow(res);
+}
+
 export function createLinkingOps(ctx: SignInCtx, clock: Clock): LinkingOps {
   const tickets = createTicketCache(ctx, clock);
-  const url = (path: string): string => apiUrl(ctx.config.baseURL, path);
-
-  const linkWith = async (
-    provider: OauthProviderId,
-    linkTicket: string
-  ): Promise<void> => {
-    tickets.spend();
-    const previous = await ctx.bearerStore.read();
-    const outcome = await runOauthSession(
-      ctx,
-      buildOauthLaunchUrl({
-        baseURL: ctx.config.baseURL,
-        provider,
-        callbackUrl: ctx.callbackUrl,
-        linkTicket,
-      })
-    );
-    await exchangeCode(ctx, codeOrThrow(outcome));
-    if (previous !== null) {
-      await postJson(ctx.config.fetch, url('/auth/sign-out'), {}, previous);
-    }
-  };
-
   return {
-    async listIdentities() {
-      const token = await requireToken(ctx);
-      const res = await ctx.config.fetch(url('/auth/identities'), {
-        method: 'GET',
-        headers: { authorization: `Bearer ${token}` },
-      });
-      return identitiesOf(await jsonOrThrow(res));
-    },
+    listIdentities: () => fetchIdentities(ctx),
     async prepareLink() {
       const bearer = await requireToken(ctx);
       if (tickets.fresh(bearer) === null) await tickets.mint(bearer);
     },
     async linkProvider(provider) {
       const bearer = await requireToken(ctx);
-      await linkWith(
-        provider,
-        tickets.fresh(bearer) ?? (await tickets.mint(bearer))
-      );
+      const linkTicket = tickets.fresh(bearer) ?? (await tickets.mint(bearer));
+      tickets.spend();
+      await linkWith(ctx, provider, linkTicket);
     },
-    async unlinkProvider(provider) {
-      const res = await postJson(
-        ctx.config.fetch,
-        url('/auth/identities/unlink'),
-        { provider },
-        await requireToken(ctx)
-      );
-      return identitiesOf(await jsonOrThrow(res));
-    },
-    async createSeparateAccount(pendingLinkToken) {
-      const res = await postJson(ctx.config.fetch, url('/auth/link/separate'), {
-        token: pendingLinkToken,
-      });
-      if (!res.ok) await jsonOrThrow(res);
-      await ctx.bearerStore.clear();
-      await persistSessionFromResponse(ctx, res);
-    },
-    async signOutEverywhere() {
-      const res = await postJson(
-        ctx.config.fetch,
-        url('/auth/sign-out-all'),
-        {},
-        await requireToken(ctx)
-      );
-      await jsonOrThrow(res);
-    },
+    unlinkProvider: (provider) => unlinkIdentity(ctx, provider),
+    createSeparateAccount: (pendingLinkToken) =>
+      moveToSeparateAccount(ctx, pendingLinkToken),
+    signOutEverywhere: () => signOutAllSessions(ctx),
   };
 }

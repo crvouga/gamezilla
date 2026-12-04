@@ -11,7 +11,6 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
-  "dependencies": {},
   "devDependencies": {
     "@pkgs/fs-server-ts": "workspace:*",
     "@tailwindcss/cli": "catalog:",

@@ -14,13 +14,13 @@ import { startPuzzlePlaytestMutation } from '@libs/game-puzzle-shared-ts/start-p
 import { validatePuzzleContentDraftMutation as validate } from '@libs/game-puzzle-shared-ts/validate-content-mutation';
 import { withdrawPuzzleContentMutation as withdraw } from '@libs/game-puzzle-shared-ts/withdraw-content-mutation';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   CONTENT_BODY,
   createContentFixture,
   publishContentFixture,
   withContentFixture,
 } from './content-fixture';
+import { rowQuery } from './query-rows';
 
 test('the publication transaction rechecks title, game details and ownership before creating any edition', async () => {
   await withContentFixture(async (fixture) => {
@@ -193,7 +193,7 @@ test('public hydration never includes draft bodies and another actor receives no
     });
     await publishContentFixture(fixture, 'valley');
     const bobCtx = {
-      db: { query: (q: Sql<unknown>) => db.query(q as Sql<QueryRow>) },
+      db: { query: (q: Sql<unknown>) => db.query(rowQuery(q)) },
       env: { ...env, actorId: 'bob', deviceId: 'bob-phone' },
     };
     expect(

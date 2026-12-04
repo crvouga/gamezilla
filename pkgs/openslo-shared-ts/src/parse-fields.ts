@@ -96,12 +96,8 @@ export function readOneOf<T extends string>(
   }
 ): T | null {
   const value = input.from[input.field];
-  if (
-    typeof value === 'string' &&
-    (input.allowed as readonly string[]).includes(value)
-  ) {
-    return value as T;
-  }
+  const allowed = input.allowed.find((candidate) => candidate === value);
+  if (allowed !== undefined) return allowed;
   return report(
     at,
     `${input.field} must be one of ${input.allowed.join(', ')}, got ${JSON.stringify(value) ?? 'nothing'}`

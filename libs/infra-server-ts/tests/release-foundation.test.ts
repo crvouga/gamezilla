@@ -2,8 +2,18 @@ import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  list,
+  parseShape,
+  shape,
+  text,
+} from '@libs/infra-server-ts/wire-shape';
 import { releasePlanExclusions } from '@libs/infra-shared-ts/grafana-retirement';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+
+const plannedAddresses = shape({
+  resource_changes: list(shape({ address: text })),
+});
 
 const failingRule = 'module.observability_views[0].terraform_data.fast';
 const runtime = 'terraform_data.runtime';
@@ -36,9 +46,11 @@ test('the saved product plan omits Grafana views while full foundation reconcili
         '-out=saved',
         ...releasePlanExclusions('apply', 'foundation', mode),
       ]);
-      const plan = JSON.parse(run(['show', '-json', 'saved'])) as {
-        resource_changes: { address: string }[];
-      };
+      const plan = parseShape(
+        plannedAddresses,
+        JSON.parse(run(['show', '-json', 'saved'])),
+        'saved plan'
+      );
       return plan.resource_changes.map((resource) => resource.address).sort();
     };
     expect(changes('true')).toEqual([runtime]);

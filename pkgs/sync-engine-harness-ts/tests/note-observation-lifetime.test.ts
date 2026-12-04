@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
-import { matchStep, worldLifecycle } from '@pkgs/gherkin-shared-ts/registry';
+import { matchStep } from '@pkgs/gherkin-shared-ts/registry';
+import { exampleSystem } from '@pkgs/sync-engine-harness-ts/example-app-system';
 import { noteBodies } from '@pkgs/sync-engine-harness-ts/reads';
 import './steps/index';
-import type { SyncWorld } from './steps/world';
+import { OfflineDevices, type SyncWorld } from './steps/world';
 
 async function existingStep(world: SyncWorld, text: string): Promise<void> {
   const matched = matchStep(text);
@@ -10,20 +11,21 @@ async function existingStep(world: SyncWorld, text: string): Promise<void> {
   await matched.definition.body(world, ...matched.args);
 }
 
+async function openNoteWorld(): Promise<SyncWorld> {
+  return {
+    s: await exampleSystem.run({ seed: 1, args: { clientCount: 0 } }),
+    devices: new Set(),
+    spaceOf: new Map(),
+    hostOf: new Map(),
+    arrivalsMs: new Map(),
+    offline: new OfflineDevices(),
+    noteWatch: null,
+  };
+}
+
 // regression: note-observation-starts-after-fast-delivery
 test('seed 1 retains writing observations when both peers finish delivery before the Then begins', async () => {
-  const context = {
-    packageName: '@pkgs/sync-engine-harness-ts',
-    featureUri: 'specs/sync-engine/note-writing.feature',
-    featureName: 'Write a note',
-    scenarioName:
-      'However live updates are lost, repeated and delayed, nobody sees a note go back to what it said before',
-    scenarioLine: 57,
-    tags: [],
-    testId: 'note-observation-fast-delivery',
-  };
-  const lifecycle = worldLifecycle(context);
-  const world = (await lifecycle.create(context)) as SyncWorld;
+  const world = await openNoteWorld();
   try {
     await existingStep(world, 'Alice and Bob are in the shared space "Trip"');
     await existingStep(
@@ -43,6 +45,6 @@ test('seed 1 retains writing observations when both peers finish delivery before
       'neither Alice nor Bob ever sees a note go back to what it said before'
     );
   } finally {
-    await lifecycle.dispose(world);
+    await world.s[Symbol.asyncDispose]();
   }
 });

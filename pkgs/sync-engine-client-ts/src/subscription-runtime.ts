@@ -25,14 +25,23 @@ import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
 import {
-  QUERY_COALESCE_MS,
-  QUERY_RECONCILE_INTERVAL_MS,
-} from './subscription-constants';
+  type FlushWaiter,
+  mergePending,
+  type PendingSweep,
+  resolveFlushWaiters,
+  resolveWaiters,
+} from './subscription-pending';
 import type {
   SubscriptionSweepContext,
   SweepEntry,
 } from './subscription-runtime-sweep';
 import { runSubscriptionSweep } from './subscription-runtime-sweep';
+
+export const QUERY_COALESCE_MS = 0;
+
+export const QUERY_RECONCILE_INTERVAL_MS = 30_000;
+
+export const HARNESS_QUERY_RECONCILE_INTERVAL_MS = 500;
 
 export type QueryRequest = QueryRequestItem;
 
@@ -58,7 +67,6 @@ export type ActiveSubscription = {
 
 type Entry = SweepEntry;
 
-type PendingSweep = 'all' | Set<string>;
 const STOPPED_QUERY = new Error('Subscription query lifecycle stopped');
 
 export type SubscriptionRuntimeOptions = {
@@ -123,33 +131,6 @@ function resetFirst(entry: Entry): void {
   });
 }
 
-function mergePending(
-  current: PendingSweep | null,
-  next: 'all' | Iterable<string>
-): PendingSweep {
-  if (next === 'all' || current === 'all') return 'all';
-  const set = current ?? new Set<string>();
-  for (const scope of next) set.add(scope);
-  return set;
-}
-
-function resolveWaiters(waiters: Array<() => void>): void {
-  if (waiters.length === 0) return;
-  const pending = waiters.splice(0);
-  for (const resolve of pending) resolve();
-}
-
-type FlushWaiter = { readonly after: number; readonly resolve: () => void };
-
-function resolveFlushWaiters(waiters: FlushWaiter[], sweepsDone: number): void {
-  for (let i = waiters.length - 1; i >= 0; i -= 1) {
-    const waiter = waiters[i]!;
-    if (waiter.after > sweepsDone) continue;
-    waiters.splice(i, 1);
-    waiter.resolve();
-  }
-}
-
 export class SubscriptionRuntime {
   private readonly queryOutcomes: ReturnType<typeof createQueryRetryOutcomes>;
   private readonly entries = new Map<string, Entry>();
@@ -176,6 +157,7 @@ export class SubscriptionRuntime {
   private readonly cleanScopes = new Set<string>();
   private readonly resultSources = new Map<string, readonly string[]>();
   readonly activity: ScopeActivityStore = createScopeActivity();
+  private readonly runScheduledFlush: () => void;
 
   constructor(private readonly options: SubscriptionRuntimeOptions) {
     this.lifecycle = options.lifecycle ?? alwaysOnLifecycle();
@@ -193,6 +175,9 @@ export class SubscriptionRuntime {
     this.reconcileIntervalMs =
       options.reconcileIntervalMs ?? QUERY_RECONCILE_INTERVAL_MS;
     this.foregrounded = this.lifecycle.isForeground();
+    this.runScheduledFlush = () => {
+      void this.flushPending().catch(this.options.onError);
+    };
   }
 
   private sweepContext(): SubscriptionSweepContext {
@@ -446,65 +431,92 @@ export class SubscriptionRuntime {
       void Promise.resolve().then(() => {
         if (this.coalesceTimer !== 'microtask') return;
         this.coalesceTimer = null;
-        void this.flushPending().catch(this.options.onError);
+        this.runScheduledFlush();
       });
       return;
     }
     this.coalesceTimer = this.timers.setTimeout(() => {
       this.coalesceTimer = null;
-      void this.flushPending().catch(this.options.onError);
+      this.runScheduledFlush();
     }, this.coalesceMs);
   }
 
   private async flushPending(): Promise<void> {
     if (!this.running || !this.foregrounded) {
-      resolveFlushWaiters(this.flushWaiters, Number.POSITIVE_INFINITY);
+      this.settleIdleFlush();
       return;
     }
     if (this.inFlight) return;
     const pending = this.pending;
     if (pending === null) {
-      resolveFlushWaiters(this.flushWaiters, Number.POSITIVE_INFINITY);
+      this.settleIdleFlush();
       return;
     }
     this.pending = null;
-    const active =
-      pending === 'all'
-        ? this.listSweepEntries()
-        : this.listSweepEntries().filter((e) => pending.has(e.scope));
+    const active = this.sweepTargets(pending);
     if (active.length === 0) {
-      resolveFlushWaiters(this.flushWaiters, Number.POSITIVE_INFINITY);
+      this.settleIdleFlush();
       return;
     }
+    await this.runSweep(pending, active);
+  }
+
+  private settleIdleFlush(): void {
+    resolveFlushWaiters(this.flushWaiters, Number.POSITIVE_INFINITY);
+  }
+
+  private sweepTargets(pending: PendingSweep): Entry[] {
+    const active = this.listSweepEntries();
+    return pending === 'all'
+      ? active
+      : active.filter((entry) => pending.has(entry.scope));
+  }
+
+  private async runSweep(
+    pending: PendingSweep,
+    active: readonly Entry[]
+  ): Promise<void> {
     this.inFlight = true;
-    this.inFlightScopes = active.map((e) => e.scope);
+    this.inFlightScopes = active.map((entry) => entry.scope);
     const ctx = this.sweepContext();
     try {
       this.activity.begin(this.inFlightScopes);
       this.options.onSweepStarted?.(active.map((entry) => entry.scope));
       await runSubscriptionSweep(ctx, active);
-      if (ctx.isRunning()) {
-        if (pending === 'all') this.queryRetry.reset();
-        this.afterSweep?.(
-          active
-            .filter((e) => !this.queryOutcomes.failed(e.scope))
-            .map((e) => e.scope)
-        );
-      }
+      if (ctx.isRunning()) this.commitSweep(pending, active);
     } catch (error) {
-      if (error !== STOPPED_QUERY) {
-        if (ctx.isRunning()) this.markRetrying(this.queryRetry.failed(error));
-        this.options.onError(error);
-      }
+      this.handleSweepError(ctx, error);
     } finally {
-      this.activity.end(this.inFlightScopes);
-      this.inFlight = false;
-      this.inFlightScopes = [];
-      this.sweepsDone += 1;
-      resolveWaiters(this.inFlightDrain);
-      resolveFlushWaiters(this.flushWaiters, this.sweepsDone);
-      if (this.pending !== null) this.scheduleFlush();
+      this.endSweep();
     }
+  }
+
+  private commitSweep(pending: PendingSweep, active: readonly Entry[]): void {
+    if (pending === 'all') this.queryRetry.reset();
+    this.afterSweep?.(
+      active
+        .filter((entry) => !this.queryOutcomes.failed(entry.scope))
+        .map((entry) => entry.scope)
+    );
+  }
+
+  private handleSweepError(
+    ctx: { readonly isRunning: () => boolean },
+    error: unknown
+  ): void {
+    if (error === STOPPED_QUERY) return;
+    if (ctx.isRunning()) this.markRetrying(this.queryRetry.failed(error));
+    this.options.onError(error);
+  }
+
+  private endSweep(): void {
+    this.activity.end(this.inFlightScopes);
+    this.inFlight = false;
+    this.inFlightScopes = [];
+    this.sweepsDone += 1;
+    resolveWaiters(this.inFlightDrain);
+    resolveFlushWaiters(this.flushWaiters, this.sweepsDone);
+    if (this.pending !== null) this.scheduleFlush();
   }
 
   private markRetrying(retryAfterMs: number | null): void {

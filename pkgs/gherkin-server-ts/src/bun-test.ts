@@ -140,7 +140,7 @@ async function runScenario(
           if (isHostLimit(cause)) {
             const skipped = scenario.steps.length - index - 1;
             console.warn(
-              `${options.featureUri}:${String(step.line)} ${runName(scenario, ctx)}: ${(cause as Error).message} — ${String(skipped)} later step(s) skipped`
+              `${options.featureUri}:${String(step.line)} ${runName(scenario, ctx)}: ${messageOf(cause)} — ${String(skipped)} later step(s) skipped`
             );
             return false;
           }
@@ -206,12 +206,24 @@ async function scenarioTest(
   if (completed) record('pass');
 }
 
+const MAX_AGGREGATE_DEPTH = 32;
+
+function messageOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
 function failureDetail(error: unknown): string {
-  if (error instanceof AggregateError && error.cause !== undefined)
-    return failureDetail(error.cause);
+  let current = error;
+  for (let depth = 0; depth < MAX_AGGREGATE_DEPTH; depth++) {
+    if (!(current instanceof AggregateError && current.cause !== undefined))
+      break;
+    current = current.cause;
+  }
   const inner =
-    error instanceof Error && error.cause !== undefined ? error.cause : error;
-  const text = inner instanceof Error ? inner.message : String(inner);
+    current instanceof Error && current.cause !== undefined
+      ? current.cause
+      : current;
+  const text = messageOf(inner);
   return text.split('\n')[0] ?? text;
 }
 

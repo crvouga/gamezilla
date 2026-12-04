@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   DealtHandsRules,
   GameBots,
@@ -5,10 +6,15 @@ import type {
   GameSide,
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { z } from 'zod';
 
 const SIDES = ['white', 'black', 'red', 'blue'] as const;
 type Seat = 0 | 1 | 2 | 3;
+const SEATS: readonly Seat[] = [0, 1, 2, 3];
+const seatNumbered = (index: number): Seat =>
+  present(SEATS[index], `seat ${index}`);
 type Hidden = { readonly hands: readonly (readonly number[])[] };
+const hiddenSchema = z.object({ hands: z.array(z.array(z.number())) });
 type Position =
   | { readonly phase: 'pass' }
   | {
@@ -24,13 +30,13 @@ function parse(text: string): Position | null {
   if (play !== null)
     return {
       phase: 'play',
-      lead: Number(play[1]) as Seat,
-      plays: [...play[2]!].map(Number),
+      lead: seatNumbered(Number(play[1])),
+      plays: [...present(play[2], 'play[2]')].map(Number),
     };
   const done = /^token-pass:done:([1-8]{4})$/.exec(text);
   return done === null
     ? null
-    : { phase: 'done', plays: [...done[1]!].map(Number) };
+    : { phase: 'done', plays: [...present(done[1], 'done[1]')].map(Number) };
 }
 
 function write(position: Position): string {
@@ -42,7 +48,7 @@ function write(position: Position): string {
 
 const seatToPlay = (position: Position): Seat | null =>
   position.phase === 'play'
-    ? (((position.lead + position.plays.length) % 4) as Seat)
+    ? seatNumbered((position.lead + position.plays.length) % 4)
     : null;
 
 function step(text: string, action: string): PlayedPosition | null {
@@ -51,7 +57,7 @@ function step(text: string, action: string): PlayedPosition | null {
   const passed = /^passed:(white|black|red|blue)$/.exec(action);
   if (passed !== null) {
     if (position.phase !== 'pass') return null;
-    const lead = SIDES.indexOf(passed[1] as GameSide) as Seat;
+    const lead = seatNumbered(SIDES.findIndex((side) => side === passed[1]));
     return played({ phase: 'play', lead, plays: [] }, 'passed', SIDES[lead]);
   }
   const token = /^play:([1-8])$/.exec(action);
@@ -64,10 +70,14 @@ function step(text: string, action: string): PlayedPosition | null {
     return played(
       { ...position, plays },
       String(value),
-      SIDES[((seat + 1) % 4) as Seat]
+      SIDES[seatNumbered((seat + 1) % 4)]
     );
   const winners = SIDES.filter(
-    (_, at) => plays[(at - position.lead + 4) % 4]! > 4
+    (_, at) =>
+      present(
+        plays[(at - position.lead + 4) % 4],
+        'plays[(at - position.lead + 4) % 4]'
+      ) > 4
   );
   const done: PlayedPosition = played(
     { phase: 'done', plays },
@@ -96,17 +106,24 @@ function played(
   };
 }
 
-const readHidden = (text: string): Hidden => JSON.parse(text) as Hidden;
+const readHidden = (text: string): Hidden =>
+  hiddenSchema.parse(JSON.parse(text));
 const writeHidden = (hidden: Hidden): string => JSON.stringify(hidden);
 const holder8 = (hidden: Hidden): GameSide =>
-  SIDES[hidden.hands.findIndex((hand) => hand.includes(8))]!;
+  present(
+    SIDES[hidden.hands.findIndex((hand) => hand.includes(8))],
+    'SIDES[hidden.hands.findIndex((hand) => hand.includes(8))]'
+  );
 
 export const tokenPassHands: DealtHandsRules = {
   deal: (_position, random) => {
     const tokens = [1, 2, 3, 4, 5, 6, 7, 8];
     for (let i = tokens.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
-      [tokens[i], tokens[j]] = [tokens[j]!, tokens[i]!];
+      [tokens[i], tokens[j]] = [
+        present(tokens[j], 'tokens[j]'),
+        present(tokens[i], 'tokens[i]'),
+      ];
     }
     return writeHidden({
       hands: SIDES.map((_, seat) =>
@@ -115,9 +132,10 @@ export const tokenPassHands: DealtHandsRules = {
     });
   },
   hand: (hidden, side) =>
-    readHidden(hidden).hands[
-      SIDES.indexOf(side as (typeof SIDES)[number])
-    ]!.join(''),
+    present(
+      readHidden(hidden).hands[SIDES.indexOf(side)],
+      'readHidden(hidden).hands[SIDES.indexOf(side)]'
+    ).join(''),
   resolve: (text, proposal, hiddenText) => {
     const position = parse(text);
     const seat = position === null ? null : seatToPlay(position);
@@ -126,7 +144,7 @@ export const tokenPassHands: DealtHandsRules = {
     if (
       seat === null ||
       !/^[1-8]$/.test(proposal) ||
-      !hidden.hands[seat]!.includes(value)
+      !present(hidden.hands[seat], 'hidden.hands[seat]').includes(value)
     )
       return { refusal: 'that token is not yours to play' };
     return {
@@ -154,7 +172,7 @@ export const tokenPassHands: DealtHandsRules = {
       const hands = hidden.hands.map((hand, seat) =>
         [
           ...hand.filter((held) => held !== given[seat]),
-          given[(seat + 3) % 4]!,
+          present(given[(seat + 3) % 4], 'given[(seat + 3) % 4]'),
         ].sort()
       );
       const after = { hands };
@@ -194,6 +212,8 @@ export const tokenPassBots: GameBots = {
   choose: (text, _difficulty, _random, hand) => {
     const position = parse(text);
     if (position === null || hand === null || hand === '') return null;
-    return position.phase === 'pass' ? hand[0]! : hand.at(-1)!;
+    return position.phase === 'pass'
+      ? present(hand[0], 'hand[0]')
+      : present(hand.at(-1), 'hand.at(-1)');
   },
 };

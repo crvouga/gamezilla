@@ -37,6 +37,15 @@ export type CreateSpaceRoomResult = {
   transport: ClientTransport;
 };
 
+function withHostSeat(state: RoomState, myId: string, clock: Clock): RoomState {
+  const seats = SpaceMembersRoomAttr.seats.from(state);
+  const joinedAt = new Date(clock.now()).toISOString();
+  return {
+    ...state,
+    ...SpaceMembersRoomAttr.seats({ ...seats, [myId]: { joinedAt } }),
+  };
+}
+
 export class SpaceRoomFactory {
   constructor(
     private readonly clock: Clock,
@@ -46,30 +55,9 @@ export class SpaceRoomFactory {
   ) {}
 
   async create(params: CreateSpaceRoomParams): Promise<CreateSpaceRoomResult> {
-    const {
-      spaceId,
-      apiUrl,
-      module,
-      kv,
-      myId,
-      installId,
-      clientId,
-      getSessionToken,
-      createTransport,
-    } = params;
+    const { spaceId, kv, hostsSpace, module, myId } = params;
     const topic = `space:${spaceId}`;
-    const transport = createTransport({
-      topic,
-      module: module.name,
-      apiUrl,
-      identity: myId,
-      installId,
-      clientId,
-      getSessionToken,
-      clock: this.clock,
-      timers: this.timers,
-      random: this.random,
-    });
+    const transport = this.transportFor(params, topic);
     const { committed, queue } = keyValueRoomClientKeywords(spaceId);
     const clientStorage = new KeyValueClientRoomStorage(kv, committed, queue);
 
@@ -77,25 +65,7 @@ export class SpaceRoomFactory {
     const room = await RoomClient.open({
       onDestroy: () => stopSchedules(),
       topic,
-      module: {
-        ...module,
-        handle: (state, command, identity) =>
-          module.handle(
-            params.hostsSpace
-              ? {
-                  ...state,
-                  ...SpaceMembersRoomAttr.seats({
-                    ...SpaceMembersRoomAttr.seats.from(state),
-                    [myId]: {
-                      joinedAt: new Date(this.clock.now()).toISOString(),
-                    },
-                  }),
-                }
-              : state,
-            command,
-            identity
-          ),
-      },
+      module: this.seatedModule(params),
       storage: clientStorage,
       transport,
       identity: myId,
@@ -110,7 +80,7 @@ export class SpaceRoomFactory {
       ],
     });
 
-    if (params.hostsSpace)
+    if (hostsSpace)
       stopSchedules = startSpaceHostSchedules(room, module, {
         clock: this.clock,
         timers: this.timers,
@@ -118,5 +88,36 @@ export class SpaceRoomFactory {
         topic,
       });
     return { room, transport };
+  }
+
+  private transportFor(
+    params: CreateSpaceRoomParams,
+    topic: string
+  ): ClientTransport {
+    return params.createTransport({
+      topic,
+      module: params.module.name,
+      apiUrl: params.apiUrl,
+      identity: params.myId,
+      installId: params.installId,
+      clientId: params.clientId,
+      getSessionToken: params.getSessionToken,
+      clock: this.clock,
+      timers: this.timers,
+      random: this.random,
+    });
+  }
+
+  private seatedModule(params: CreateSpaceRoomParams): SpaceRoomModule {
+    const { module, hostsSpace, myId } = params;
+    return {
+      ...module,
+      handle: (state, command, identity) =>
+        module.handle(
+          hostsSpace ? withHostSeat(state, myId, this.clock) : state,
+          command,
+          identity
+        ),
+    };
   }
 }

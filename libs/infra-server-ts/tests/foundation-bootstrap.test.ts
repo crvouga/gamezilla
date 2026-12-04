@@ -106,7 +106,9 @@ describe('foundation bootstrap', () => {
     );
     expect(wiring).not.toContain('data "grafana_data_source"');
   });
+});
 
+describe('foundation bootstrap: dashboards and retention', () => {
   // regression: grafana-archived-instance-health
   // regression: grafana-quota-bootstrap-gate-count
   test('dashboards are created only while the Grafana instance is active', () => {
@@ -149,7 +151,9 @@ describe('foundation bootstrap', () => {
     }
     expect(resources).toBe(5);
   });
+});
 
+describe('foundation bootstrap: regions and clouds', () => {
   // regression: neki-aws-region-name-is-not-region-slug
   test('uses the PlanetScale region slug, not the cloud region name', () => {
     expect(GLOBAL.planetscale.region).toBe('us-east');

@@ -1,5 +1,6 @@
 import type { ConfigService } from '@libs/auth-shared-ts/config-service-types';
 import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
@@ -233,12 +234,7 @@ async function waitForSpaceAdmission(
     throw new Error('Space participation was refused');
 }
 
-export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
-  room: Accessor<SpaceRoom | null>;
-  transport: Accessor<ClientTransport | null>;
-  roomIsCurrent: () => boolean;
-} {
-  const { bootstrap, configService, kv, sessionToken, getFreshToken } = args;
+function createRoomHolder() {
   const [room, setRoom] = createSignal<SpaceRoom | null>(null);
   const [transport, setTransport] = createSignal<ClientTransport | null>(null);
   const refs: RoomRefs = {
@@ -247,24 +243,13 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
     setRoom,
     setTransport,
   };
-  const module = useSpaceModule();
-  const createTransport = useCreateRoomTransport();
-  const clock = useClock();
-  const logger = useLogger('space-room');
-  const timers = useTimers();
-  const createId = useCreateId();
-  const random = useRandom();
-  const engine = useSyncEngineInstance();
-  const admissions = useSpaceAdmissionsInFlight();
-  const connectedKeyRef = { current: null as string | null };
-  const openingKeyRef = { current: null as string | null };
+  return { room, transport, refs };
+}
 
-  const tearDown = (): void => {
-    connectedKeyRef.current = null;
-    openingKeyRef.current = null;
-    destroyRoomPair(refs);
-  };
-
+function connectionKeys(
+  bootstrap: Accessor<SpaceRoomConnectionBootstrap | null>,
+  sessionToken: Accessor<string | null>
+) {
   const bootstrapKey = createMemo((): string | null => {
     const current = bootstrap();
     if (current === null) return null;
@@ -275,18 +260,79 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
     const current = bootstrap();
     return hasBearer || (current !== null && current.myId.length > 0);
   });
+  return { bootstrapKey, hasBearerOrAnon };
+}
 
-  const getSessionToken = async (): Promise<string | null> => {
-    const spaceId = untrack(() => bootstrap())?.spaceId ?? '';
-    await waitForSpaceAdmission(engine, admissions, spaceId, timers);
+function useSpaceRoomConnectionDeps() {
+  return {
+    module: useSpaceModule(),
+    createTransport: useCreateRoomTransport(),
+    clock: useClock(),
+    logger: useLogger('space-room'),
+    timers: useTimers(),
+    createId: useCreateId(),
+    random: useRandom(),
+    engine: useSyncEngineInstance(),
+    admissions: useSpaceAdmissionsInFlight(),
+  };
+}
+
+function sessionTokenReader(args: {
+  bootstrap: Accessor<SpaceRoomConnectionBootstrap | null>;
+  sessionToken: Accessor<string | null>;
+  getFreshToken: () => Promise<string | null>;
+  engine: ReturnType<typeof useSyncEngineInstance>;
+  admissions: SpaceAdmissionsInFlight | null;
+  timers: Timers;
+}): () => Promise<string | null> {
+  return async () => {
+    const spaceId = untrack(() => args.bootstrap())?.spaceId ?? '';
+    await waitForSpaceAdmission(
+      args.engine,
+      args.admissions,
+      spaceId,
+      args.timers
+    );
     let fresh: string | null = null;
     try {
-      fresh = await raceFreshToken(timers, getFreshToken);
+      fresh = await raceFreshToken(args.timers, args.getFreshToken);
     } catch {
       fresh = null;
     }
-    return normalizeSessionToken(fresh ?? sessionToken());
+    return normalizeSessionToken(fresh ?? args.sessionToken());
   };
+}
+
+export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
+  room: Accessor<SpaceRoom | null>;
+  transport: Accessor<ClientTransport | null>;
+  roomIsCurrent: () => boolean;
+} {
+  const { bootstrap, configService, kv, sessionToken, getFreshToken } = args;
+  const { room, transport, refs } = createRoomHolder();
+  const deps = useSpaceRoomConnectionDeps();
+  const connectedKeyRef: { current: string | null } = { current: null };
+  const openingKeyRef: { current: string | null } = { current: null };
+
+  const tearDown = (): void => {
+    connectedKeyRef.current = null;
+    openingKeyRef.current = null;
+    destroyRoomPair(refs);
+  };
+
+  const { bootstrapKey, hasBearerOrAnon } = connectionKeys(
+    bootstrap,
+    sessionToken
+  );
+
+  const getSessionToken = sessionTokenReader({
+    bootstrap,
+    sessionToken,
+    getFreshToken,
+    engine: deps.engine,
+    admissions: deps.admissions,
+    timers: deps.timers,
+  });
 
   createEffect(bootstrapKey, (key) => {
     if (key === null) {
@@ -294,19 +340,22 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
       return;
     }
     return beginOpenSpaceRoom({
-      bootstrap: untrack(() => bootstrap())!,
+      bootstrap: present(
+        untrack(() => bootstrap()),
+        'untrack(() => bootstrap())'
+      ),
       bootstrapKey: key,
       configService,
       kv,
-      module,
+      module: deps.module,
       hasBearerOrAnon: untrack(() => hasBearerOrAnon()),
       getSessionToken,
-      createTransport,
-      clock,
-      timers,
-      logger,
-      createId,
-      random,
+      createTransport: deps.createTransport,
+      clock: deps.clock,
+      timers: deps.timers,
+      logger: deps.logger,
+      createId: deps.createId,
+      random: deps.random,
       refs,
       connectedKeyRef,
       openingKeyRef,

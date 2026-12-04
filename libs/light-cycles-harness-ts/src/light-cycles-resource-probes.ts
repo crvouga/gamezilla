@@ -17,6 +17,21 @@ function counted(
   };
 }
 
+function unsubscriberOf(value: unknown): () => unknown {
+  if (typeof value !== 'function')
+    throw new TypeError('a subscription must return its unsubscribe function');
+  return () => Reflect.apply(value, undefined, []);
+}
+
+function once(run: () => void): () => void {
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    run();
+  };
+}
+
 const SUBSCRIBERS = new Set<PropertyKey>([
   'subscribe',
   'subscribeSignal',
@@ -31,27 +46,27 @@ export function countingRoom<R extends object>(
     get(target, key) {
       const value: unknown = Reflect.get(target, key, target);
       if (typeof value !== 'function') return value;
-      const bound = (value as (...args: unknown[]) => unknown).bind(target);
+      const bound: (...args: unknown[]) => unknown = value.bind(target);
       if (!SUBSCRIBERS.has(key)) return bound;
       return (...args: unknown[]) =>
-        counted(ledger, bound(...args) as () => unknown);
+        counted(ledger, unsubscriberOf(bound(...args)));
     },
   });
 }
 
 const ticks: SubscriptionLedger = { active: 0 };
-let installed = false;
+
+const installTickCounting = once(() => {
+  const subscribe = FixedStepSimulation.prototype.subscribeTicks;
+  FixedStepSimulation.prototype.subscribeTicks = function (
+    this: FixedStepSimulation<unknown, unknown>,
+    listener
+  ) {
+    return counted(ticks, subscribe.call(this, listener));
+  };
+});
 
 export function activeTickSubscriptions(): number {
-  if (!installed) {
-    installed = true;
-    const subscribe = FixedStepSimulation.prototype.subscribeTicks;
-    FixedStepSimulation.prototype.subscribeTicks = function (
-      this: FixedStepSimulation<unknown, unknown>,
-      listener
-    ) {
-      return counted(ticks, subscribe.call(this, listener));
-    };
-  }
+  installTickCounting();
   return ticks.active;
 }

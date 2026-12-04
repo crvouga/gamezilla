@@ -6,6 +6,7 @@ import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { isJsonRecord, stringsOf } from './json-shape';
 import {
   prepareReleasePublic,
   releaseArtifacts,
@@ -141,22 +142,24 @@ test('private public inputs preserve static files and regenerate SQLite assets',
   }
 });
 
+function turboOutputsOf(packageDir: string, task: string): readonly string[] {
+  const turbo: unknown = JSON.parse(
+    readFileSync(join(packageDir, 'turbo.json'), 'utf8')
+  );
+  const tasks = isJsonRecord(turbo) ? turbo['tasks'] : undefined;
+  const entry = isJsonRecord(tasks) ? tasks[task] : undefined;
+  return isJsonRecord(entry) ? stringsOf(entry['outputs']) : [];
+}
+
 test('Turbo owns exactly each release task’s report and browser evidence roots', () => {
   const packageDir = resolve(import.meta.dir, '..');
-  const config = JSON.parse(
-    readFileSync(join(packageDir, 'turbo.json'), 'utf8')
-  ) as {
-    readonly tasks: Readonly<
-      Record<string, { readonly outputs: readonly string[] }>
-    >;
-  };
   for (const part of [null, 0, 1, 2]) {
     const dirs = releaseArtifacts(
       packageDir,
       part === null ? null : { part, parts: 3 }
     );
     const task = `test:release-journeys${part === null ? '' : `:${part}`}`;
-    expect(config.tasks[task]?.outputs).toEqual(
+    expect(turboOutputsOf(packageDir, task)).toEqual(
       [dirs.reportDir, dirs.evidenceDir].map(
         (dir) => `${slashPath(relative(packageDir, dir))}/**`
       )

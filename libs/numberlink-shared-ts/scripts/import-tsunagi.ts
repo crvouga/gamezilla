@@ -46,10 +46,10 @@ if (process.argv.includes('--check')) {
     throw new Error(
       'numberlink-tsunagi-catalog.json is not what the pinned files build. Run `bun run import:tsunagi` and format the result.'
     );
-  console.log(
-    'numberlink-tsunagi-catalog.json matches the pinned Tsunagi files'
+  process.stdout.write(
+    'numberlink-tsunagi-catalog.json matches the pinned Tsunagi files\n'
   );
 } else {
   await writeFile(output, built);
-  console.log(`wrote ${output}`);
+  process.stdout.write(`wrote ${output}\n`);
 }

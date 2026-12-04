@@ -11,7 +11,9 @@ import {
 } from '@pkgs/resource-naming-shared-ts/resource-name';
 import fc from 'fast-check';
 
-const KINDS = Object.keys(PROVIDER_RULES) as ResourceKind[];
+const isResourceKind = (key: string): key is ResourceKind =>
+  Object.hasOwn(PROVIDER_RULES, key);
+const KINDS = Object.keys(PROVIDER_RULES).filter(isResourceKind);
 const part = fc.stringMatching(/^[A-Za-z0-9 _.@=,+-]{1,40}$/);
 
 describe('resourceName', () => {

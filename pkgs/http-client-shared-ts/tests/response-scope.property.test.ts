@@ -21,7 +21,10 @@ test('a scope succeeds exactly when every body is consumed or canceled', async (
           if (action === 'read') await response.text();
           if (action === 'cancel') await response.body?.cancel();
           if (action === 'partial') {
-            const reader = response.body!.getReader();
+            if (response.body === null) {
+              throw new Error('expected response.body to be present');
+            }
+            const reader = response.body.getReader();
             await reader.read();
             reader.releaseLock();
           }

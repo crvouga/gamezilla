@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { isRecord, type JsonRecord } from './json-narrow';
 import { NIGHTLY_VISUAL_JOBS } from './verify-nightly-verdict';
+import { fieldOf, parseWorkflowYaml, recordEntries } from './workflow-yaml';
 
 const WORKFLOWS_DIR = join(import.meta.dirname, '../../../.github/workflows');
 const SEPARATOR = ' · ';
@@ -15,19 +18,16 @@ const TRIGGER_LABELS: Record<string, string> = {
   workflow_dispatch: "'manual'",
 };
 
+type WorkflowJob = {
+  readonly name: unknown;
+  readonly matrix: Readonly<Record<string, unknown>>;
+};
+
 type Workflow = {
-  name: string;
-  'run-name'?: string;
-  on: Record<string, unknown>;
-  jobs: Record<
-    string,
-    {
-      name?: string;
-      strategy?: {
-        matrix?: { env?: unknown; shard?: unknown; revision?: unknown };
-      };
-    }
-  >;
+  readonly name: unknown;
+  readonly runName: unknown;
+  readonly on: Readonly<Record<string, unknown>>;
+  readonly jobs: Readonly<Record<string, WorkflowJob>>;
 };
 
 const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
@@ -67,13 +67,35 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
 
 const MATRIX_ENV = '${{ matrix.env }}';
 
+function jobOf(job: unknown): WorkflowJob {
+  const matrix = fieldOf(fieldOf(job, 'strategy'), 'matrix');
+  return {
+    name: fieldOf(job, 'name'),
+    matrix: isRecord(matrix) ? matrix : {},
+  };
+}
+
+function parseWorkflow(source: JsonRecord): Workflow {
+  const on = source['on'];
+  if (!isRecord(on)) throw new TypeError('a workflow needs an on mapping');
+  const jobs = recordEntries(source['jobs'], 'jobs').map(
+    ([id, job]): [string, WorkflowJob] => [id, jobOf(job)]
+  );
+  return {
+    name: source['name'],
+    runName: source['run-name'],
+    on,
+    jobs: Object.fromEntries(jobs),
+  };
+}
+
 const workflows = readdirSync(WORKFLOWS_DIR)
   .filter((file) => file.endsWith('.yml'))
   .map((file) => ({
     file,
-    workflow: Bun.YAML.parse(
-      readFileSync(join(WORKFLOWS_DIR, file), 'utf8')
-    ) as Workflow,
+    workflow: parseWorkflow(
+      parseWorkflowYaml(readFileSync(join(WORKFLOWS_DIR, file), 'utf8'), file)
+    ),
   }));
 
 // regression: ci-provider-native-workflows-missing-auth
@@ -87,70 +109,97 @@ test('Verify PR, Verify Nightly, Release, Infra and Health have one native workf
   );
 });
 
+function expectRunName(workflow: Workflow): void {
+  if (Object.keys(workflow.on).every((event) => event === 'workflow_call')) {
+    expect(workflow.runName).toBeUndefined();
+    return;
+  }
+  const runName = typeof workflow.runName === 'string' ? workflow.runName : '';
+  const segments = runName.split(SEPARATOR);
+  expect(segments).toHaveLength(2);
+  expect(runName).not.toMatch(/github\.(head_|base_)?ref/u);
+  expect(workflow.name).toBe(segments[0]);
+  for (const event of Object.keys(workflow.on).filter(
+    (name) => name !== 'workflow_call'
+  )) {
+    const label = TRIGGER_LABELS[event];
+    expect(label, `no trigger label for event ${event}`).toBeDefined();
+    if (segments[1] === 'manual') expect(event).toBe('workflow_dispatch');
+    else expect(segments[1]).toContain(label);
+  }
+}
+
+function nameBeforeShard(name: unknown): string | undefined {
+  return typeof name === 'string' ? name.split(' (')[0] : undefined;
+}
+
+type JobSite = {
+  readonly file: string;
+  readonly prefix: string;
+  readonly stage: string;
+  readonly id: string;
+};
+
+function expectNamedByMatrix(site: JobSite, job: WorkflowJob): void {
+  const { file, prefix, stage, id } = site;
+  const matrix = job.matrix;
+  if (matrix['revision'] !== undefined) {
+    expect(job.name).toBe(`${prefix}${stage} (${'${{ matrix.revision }}'})`);
+    return;
+  }
+  if (id === 'verify-nightly-end') {
+    expect(job.name).toBe(
+      "${{ inputs.group && inputs.group != 'all' && 'verify-nightly:diagnostic' || 'verify-nightly:end' }}"
+    );
+    return;
+  }
+  if (file === 'verify-nightly.yml' && NIGHTLY_VISUAL_JOBS.includes(id)) {
+    expect(matrix['shard'] !== undefined, id).toBe(true);
+    expect(job.name, id).toBe('verify-nightly:visual (${{ matrix.shard }}/8)');
+    return;
+  }
+  if (matrix['shard'] !== undefined) {
+    expect(nameBeforeShard(job.name)).toBe(`${prefix}${stage}`);
+    return;
+  }
+  expect(job.name).toBe(
+    matrix['env'] !== undefined
+      ? `${prefix}:${MATRIX_ENV}`
+      : `${prefix}${stage}`
+  );
+}
+
+function expectJobName(
+  file: string,
+  prefix: string,
+  id: string,
+  job: WorkflowJob
+): void {
+  const described = DESCRIBED_JOBS[file];
+  if (described !== undefined) {
+    expect(job.name).toBe(described[id]);
+    return;
+  }
+  expect(id === prefix || id.startsWith(`${prefix}-`)).toBe(true);
+  const stage = id === prefix ? '' : `:${id.slice(prefix.length + 1)}`;
+  expectNamedByMatrix({ file, prefix, stage, id }, job);
+}
+
 describe.each(workflows)('$file', ({ file, workflow }) => {
   test('workflow name matches its display name', () => {
-    expect(workflow.name).toBe(WORKFLOWS[file]!.name);
+    expect(workflow.name).toBe(
+      present(WORKFLOWS[file], 'WORKFLOWS[file]').name
+    );
   });
 
   test('run-name is `<Workflow> · <trigger>`', () => {
-    if (Object.keys(workflow.on).every((event) => event === 'workflow_call')) {
-      expect(workflow['run-name']).toBeUndefined();
-      return;
-    }
-    const runName = workflow['run-name'] ?? '';
-    const segments = runName.split(SEPARATOR);
-    expect(segments).toHaveLength(2);
-    expect(runName).not.toMatch(/github\.(head_|base_)?ref/u);
-    expect(segments[0]).toBe(workflow.name);
-    for (const event of Object.keys(workflow.on).filter(
-      (name) => name !== 'workflow_call'
-    )) {
-      const label = TRIGGER_LABELS[event];
-      expect(label, `no trigger label for event ${event}`).toBeDefined();
-      if (segments[1] === 'manual') expect(event).toBe('workflow_dispatch');
-      else expect(segments[1]).toContain(label as string);
-    }
+    expectRunName(workflow);
   });
 
   // regression: visual-cohort-diagnostic-identity
   test('jobs are named `<prefix>[:<stage>]` after their id, `<prefix>:<env>` per env, or with their shard', () => {
-    const prefix = WORKFLOWS[file]!.jobs;
-    for (const [id, job] of Object.entries(workflow.jobs)) {
-      const described = DESCRIBED_JOBS[file];
-      if (described !== undefined) {
-        expect(job.name).toBe(described[id]);
-        continue;
-      }
-      const perEnv = job.strategy?.matrix?.env !== undefined;
-      const perShard = job.strategy?.matrix?.shard !== undefined;
-      expect(id === prefix || id.startsWith(`${prefix}-`)).toBe(true);
-      const stage = id === prefix ? '' : `:${id.slice(prefix.length + 1)}`;
-      if (job.strategy?.matrix?.revision !== undefined) {
-        expect(job.name).toBe(
-          `${prefix}${stage} (${'${{ matrix.revision }}'})`
-        );
-        continue;
-      }
-      if (id === 'verify-nightly-end') {
-        expect(job.name).toBe(
-          "${{ inputs.group && inputs.group != 'all' && 'verify-nightly:diagnostic' || 'verify-nightly:end' }}"
-        );
-        continue;
-      }
-      if (file === 'verify-nightly.yml' && NIGHTLY_VISUAL_JOBS.includes(id)) {
-        expect(perShard, id).toBe(true);
-        expect(job.name, id).toBe(
-          'verify-nightly:visual (${{ matrix.shard }}/8)'
-        );
-        continue;
-      }
-      if (perShard) {
-        expect(job.name?.split(' (')[0]).toBe(`${prefix}${stage}`);
-        continue;
-      }
-      expect(job.name).toBe(
-        perEnv ? `${prefix}:${MATRIX_ENV}` : `${prefix}${stage}`
-      );
-    }
+    const prefix = present(WORKFLOWS[file], 'WORKFLOWS[file]').jobs;
+    for (const [id, job] of Object.entries(workflow.jobs))
+      expectJobName(file, prefix, id, job);
   });
 });

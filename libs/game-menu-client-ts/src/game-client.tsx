@@ -123,6 +123,11 @@ export type GameClientRegistration<
     : unknown);
 
 function assertPuzzlesPart(game: GameClient): void {
+  assertPuzzleOffer(game);
+  assertPuzzleCatalogue(game);
+}
+
+function assertPuzzleOffer(game: GameClient): void {
   const id = game.shared.id;
   const offered = game.shared.registration?.capabilities.puzzles !== undefined;
   if (offered && game.puzzles === undefined)
@@ -137,6 +142,10 @@ function assertPuzzlesPart(game: GameClient): void {
     throw new Error(
       `${id}: puzzles.Board is missing — the platform's puzzle screens show the game's own board`
     );
+}
+
+function assertPuzzleCatalogue(game: GameClient): void {
+  const id = game.shared.id;
   const source =
     game.shared.registration?.capabilities.puzzles?.source !== undefined;
   const copy = game.puzzles?.catalogue !== undefined;
@@ -179,7 +188,10 @@ function assertCues(game: GameClient): void {
 
 export function defineGameClient<G extends AnyGameRegistration>(
   game: GameClient<G> & { readonly shared: G }
-): GameClientRegistration<G> {
+): GameClientRegistration<G>;
+export function defineGameClient<G extends AnyGameRegistration>(
+  game: GameClient<G> & { readonly shared: G }
+): DefinedGameClient {
   assertGameDefinitions('defineGameClient.shared', [game.shared]);
   assertContentPart(game);
   assertPuzzlesPart(game);
@@ -196,7 +208,7 @@ export function defineGameClient<G extends AnyGameRegistration>(
   assertNoOwnScreens(game);
   if (game.settings !== undefined)
     assertGameSettings(game.shared.id, game.settings);
-  return new DefinedGameClient(game) as GameClientRegistration<G>;
+  return new DefinedGameClient(game);
 }
 
 const OWN_SCREEN_PARTS = ['choices', 'screens', 'Frame', 'SessionEffects'];
@@ -240,8 +252,12 @@ export function assertGameClientDefinitions(
   registry: string,
   clients: readonly unknown[]
 ): void {
+  const made: DefinedGameClient[] = [];
   for (const [index, client] of clients.entries()) {
-    if (DefinedGameClient.made(client)) continue;
+    if (DefinedGameClient.made(client)) {
+      made.push(client);
+      continue;
+    }
     const id =
       typeof client === 'object' && client !== null && 'id' in client
         ? String(client.id)
@@ -250,7 +266,7 @@ export function assertGameClientDefinitions(
       `${registry}[${String(index)}] (${id}) was not made by defineGameClient — register the game's defineGameClient(...) value itself, never a copy or a hand-built client`
     );
   }
-  assertModesOfferedOnce(registry, clients as readonly DefinedGameClient[]);
+  assertModesOfferedOnce(registry, made);
 }
 
 function assertModesOfferedOnce(

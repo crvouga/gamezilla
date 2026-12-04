@@ -81,7 +81,7 @@ export const CHESS_PUZZLE_THEME_SET: ReadonlySet<ChessPuzzleTheme> = new Set(
 );
 
 export function isChessPuzzleTheme(s: string): s is ChessPuzzleTheme {
-  return (CHESS_PUZZLE_THEME_SET as ReadonlySet<string>).has(s);
+  return CHESS_PUZZLE_THEME_SET.has(s);
 }
 
 export function chessPuzzleThemesOf(

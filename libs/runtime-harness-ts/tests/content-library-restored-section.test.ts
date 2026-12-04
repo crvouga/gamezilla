@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { openContentLibrary } from '@libs/runtime-harness-ts/content-library-navigation';
+import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type {
   Driver,
@@ -19,7 +20,8 @@ function restoringHistory() {
   const unused = (): never => {
     throw new Error('Unexpected driver operation');
   };
-  const shown = (id: string): boolean => SCREENS[screen]!.includes(id);
+  const shown = (id: string): boolean =>
+    requirePresent(SCREENS[screen], `the ${screen} screen`).includes(id);
   const ui: Driver = {
     kind: 'script',
     launch: unused,

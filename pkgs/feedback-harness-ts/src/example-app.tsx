@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { browserDetails } from '@pkgs/feedback-client-ts/browser-details';
 import { mountBugReports } from '@pkgs/feedback-client-ts/mount-bug-reports';
 import type { BrowserPort } from '@pkgs/feedback-client-ts/ports';
@@ -32,22 +33,32 @@ const FAILURES: Partial<Record<ApplicationCondition, string>> = {
   'cannot-sign-in': 'Signing in failed',
 };
 
-let nextRow = 0;
 const ROW_PX = 48;
 
-function placed<T extends HTMLElement>(node: T): T {
-  const box = new DOMRect(16, 16 + nextRow * ROW_PX, 240, 40);
-  nextRow += 1;
-  node.getBoundingClientRect = () => box;
-  return node;
+function rowLayout() {
+  let nextRow = 0;
+  function placed<T extends HTMLElement>(node: T): T {
+    const box = new DOMRect(16, 16 + nextRow * ROW_PX, 240, 40);
+    nextRow += 1;
+    node.getBoundingClientRect = () => box;
+    return node;
+  }
+  function control(tag: string, testid: string, text: string): HTMLElement {
+    const node = placed(document.createElement(tag));
+    node.dataset['testid'] = testid;
+    node.textContent = text;
+    return node;
+  }
+  return {
+    placed,
+    control,
+    restart(): void {
+      nextRow = 0;
+    },
+  };
 }
 
-function control(tag: string, testid: string, text: string): HTMLElement {
-  const node = placed(document.createElement(tag));
-  node.dataset['testid'] = testid;
-  node.textContent = text;
-  return node;
-}
+type Layout = ReturnType<typeof rowLayout>;
 
 const exampleBrowser: BrowserPort = {
   writeText: () => Promise.resolve(true),
@@ -67,14 +78,26 @@ const exampleBrowser: BrowserPort = {
   pageUrl: () => `${EXAMPLE_ORIGIN}/`,
 };
 
-function reportOffer(): HTMLElement {
-  const button = control('button', 'example-report-bug', 'Report a bug');
+function providersOf(
+  phone: ReturnType<typeof createExamplePhone>
+): DiagnosticProvider[] {
+  return [
+    ...browserDetails(window, EXAMPLE_VERSION),
+    {
+      name: 'connection',
+      collect: () => ({ online: phone.connection.online() }),
+    },
+  ];
+}
+
+function reportOffer(layout: Layout): HTMLElement {
+  const button = layout.control('button', 'example-report-bug', 'Report a bug');
   button.addEventListener('click', () => requestBugReport(document));
   return button;
 }
 
-function workingScreen(): HTMLElement[] {
-  const note = placed(document.createElement('input'));
+function workingScreen(layout: Layout): HTMLElement[] {
+  const note = layout.placed(document.createElement('input'));
   note.dataset['testid'] = 'example-note';
   note.setAttribute('aria-label', 'Note');
   const settings = document.createElement('section');
@@ -89,82 +112,96 @@ function workingScreen(): HTMLElement[] {
       settings
     );
   return [
-    control('button', 'example-settings', 'Settings'),
+    layout.control('button', 'example-settings', 'Settings'),
     note,
     settings,
-    reportOffer(),
+    reportOffer(layout),
   ];
 }
 
-export function createExampleApp(session: Session) {
+function startApplication(
+  main: HTMLElement,
+  condition: ApplicationCondition,
+  layout: Layout
+): void {
+  const failure = FAILURES[condition];
+  if (condition === 'working') main.append(...workingScreen(layout));
+  else if (failure === undefined)
+    main.append(layout.control('p', 'example-loading', 'Loading…'));
+  else {
+    document.dispatchEvent(
+      new CustomEvent(TROUBLE_EVENT, { detail: new Error(failure) })
+    );
+    main.append(
+      layout.control('p', 'example-failure', failure),
+      reportOffer(layout)
+    );
+  }
+}
+
+type AppParts = {
+  readonly team: ReturnType<typeof createExampleTeam>;
+  readonly phone: ReturnType<typeof createExamplePhone>;
+  readonly device: ObjectStoreImplInMemory;
+};
+
+function mountApp(
+  session: Session,
+  parts: AppParts,
+  host: HTMLElement
+): ReturnType<typeof mountBugReports> {
   const { clock, timers, createId } = session.ports;
-  let device = new ObjectStoreImplInMemory();
-  const team = createExampleTeam(clock);
-  const phone = createExamplePhone(session);
-  let condition: ApplicationCondition = 'working';
-  let guest = true;
-  let mounted: ReturnType<typeof mountBugReports> | null = null;
-  let nodes: HTMLElement[] = [];
+  return mountBugReports({
+    window,
+    document,
+    host,
+    endpoint: `${EXAMPLE_ORIGIN}/api/bug-reports`,
+    http: parts.team.http,
+    store: parts.device,
+    clock,
+    timers,
+    createId,
+    screenshot: parts.phone.screenshot,
+    connection: parts.phone.connection,
+    motion: parts.phone.motion(),
+    providers: providersOf(parts.phone),
+    applicationErrorEvent: TROUBLE_EVENT,
+    browser: exampleBrowser,
+  });
+}
+
+function registerVisitContexts(hasAccount: () => boolean): () => void {
   const forgetVisit = registerFeedbackContext({
     name: 'session',
     collect: () => ({ sessionId: 'example-visit', userId: EXAMPLE_LOCAL_ID }),
   });
   const forgetAccount = registerFeedbackContext({
     name: 'account',
-    collect: () => (guest ? {} : { id: EXAMPLE_ACCOUNT }),
+    collect: () => (hasAccount() ? { id: EXAMPLE_ACCOUNT } : {}),
   });
-  const providers = (): DiagnosticProvider[] => [
-    ...browserDetails(window, EXAMPLE_VERSION),
-    {
-      name: 'connection',
-      collect: () => ({ online: phone.connection.online() }),
-    },
-  ];
+  return () => {
+    forgetVisit();
+    forgetAccount();
+  };
+}
+
+type Mounted = ReturnType<typeof mountBugReports>;
+
+function createAppLifecycle(
+  session: Session,
+  team: ReturnType<typeof createExampleTeam>,
+  phone: ReturnType<typeof createExamplePhone>,
+  layout: Layout
+) {
+  let device = new ObjectStoreImplInMemory();
+  let condition: ApplicationCondition = 'working';
+  let mounted: Mounted | null = null;
+  let nodes: HTMLElement[] = [];
   function close(): void {
     mounted?.dispose();
     mounted = null;
     for (const node of nodes) node.remove();
     nodes = [];
-  }
-  function startApplication(main: HTMLElement): void {
-    const failure = FAILURES[condition];
-    if (condition === 'working') main.append(...workingScreen());
-    else if (failure === undefined)
-      main.append(control('p', 'example-loading', 'Loading…'));
-    else {
-      document.dispatchEvent(
-        new CustomEvent(TROUBLE_EVENT, { detail: new Error(failure) })
-      );
-      main.append(control('p', 'example-failure', failure), reportOffer());
-    }
-  }
-  async function boot(next: ApplicationCondition = condition): Promise<void> {
-    close();
-    condition = next;
-    nextRow = 0;
-    const host = document.createElement('aside');
-    const main = document.createElement('main');
-    document.body.append(host, main);
-    nodes = [host, main];
-    mounted = mountBugReports({
-      window,
-      document,
-      host,
-      endpoint: `${EXAMPLE_ORIGIN}/api/bug-reports`,
-      http: team.http,
-      store: device,
-      clock,
-      timers,
-      createId,
-      screenshot: phone.screenshot,
-      connection: phone.connection,
-      motion: phone.motion(),
-      providers: providers(),
-      applicationErrorEvent: TROUBLE_EVENT,
-      browser: exampleBrowser,
-    });
-    startApplication(main);
-    await settle();
   }
   async function settle(): Promise<void> {
     await mounted?.ready;
@@ -172,27 +209,50 @@ export function createExampleApp(session: Session) {
     await mounted?.controller.settled();
     await session.waitForIdle();
   }
+  async function boot(next: ApplicationCondition = condition): Promise<void> {
+    close();
+    condition = next;
+    layout.restart();
+    const host = document.createElement('aside');
+    const main = document.createElement('main');
+    document.body.append(host, main);
+    nodes = [host, main];
+    mounted = mountApp(session, { team, phone, device }, host);
+    startApplication(main, condition, layout);
+    await settle();
+  }
   return {
-    team,
-    phone,
     boot,
     settle,
-    close(): void {
-      close();
-      forgetVisit();
-      forgetAccount();
-    },
-    reopen: () => boot(),
-    surface(): HTMLElement {
-      const main = nodes[1];
-      if (!main) throw new Error('The app is not open');
-      return main;
-    },
+    close,
+    surface: (): HTMLElement => present(nodes[1], 'the open app surface'),
     draft: () => new BugReportStorage(device, () => '').loadDraft(),
-    useAnotherDevice(): Promise<void> {
+    newDevice(): Promise<void> {
       device = new ObjectStoreImplInMemory();
       return boot();
     },
+  };
+}
+
+export function createExampleApp(session: Session) {
+  const team = createExampleTeam(session.ports.clock);
+  const phone = createExamplePhone(session);
+  const lifecycle = createAppLifecycle(session, team, phone, rowLayout());
+  let guest = true;
+  const forgetContexts = registerVisitContexts(() => !guest);
+  return {
+    team,
+    phone,
+    boot: lifecycle.boot,
+    settle: lifecycle.settle,
+    close(): void {
+      lifecycle.close();
+      forgetContexts();
+    },
+    reopen: () => lifecycle.boot(),
+    surface: lifecycle.surface,
+    draft: lifecycle.draft,
+    useAnotherDevice: lifecycle.newDevice,
     setGuest(next: boolean): void {
       guest = next;
     },

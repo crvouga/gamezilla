@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   leave,
   tick,
@@ -22,7 +23,6 @@ import {
   privateStatus,
 } from '@pkgs/matchmaking-root-harness-ts/observations';
 import type { CurrentSearch } from '@pkgs/matchmaking-root-shared-ts/identity';
-import type { JoinResult } from '@pkgs/matchmaking-root-shared-ts/types';
 import { waitsForMatch } from './matchmaking.steps';
 import type { MatchmakingWorld } from './world';
 import { Given, Then, When } from './world';
@@ -30,6 +30,14 @@ import { Given, Then, When } from './world';
 async function offline(w: MatchmakingWorld, person: string): Promise<void> {
   w.awayViews.set(person, await w.harness.read(deviceView, { person }));
   await w.harness.apply(connectDevice, { person, connected: false });
+}
+
+function awayView(w: MatchmakingWorld, person: string): CurrentSearch | null {
+  const known = w.awayViews.get(person);
+  if (known === undefined) {
+    throw new Error(`${person} has no recorded away view`);
+  }
+  return known;
 }
 
 Given("{actor}'s phone is offline", offline);
@@ -54,7 +62,10 @@ When('{actor} stops waiting on another device', async (w, person: string) =>
 When('{actor} stops her/his earlier wait', async (w, person: string) =>
   w.harness.apply(stopWaiting, {
     person,
-    participantId: w.firstWaits.get(person)!,
+    participantId: present(
+      w.firstWaits.get(person),
+      'w.firstWaits.get(person)'
+    ),
   })
 );
 When(
@@ -78,7 +89,10 @@ When(
 When(
   "{actor} asks to see {actor}'s wait",
   async (w, person: string, owner: string) => {
-    const id = (await w.harness.read(participantIds))[owner]!;
+    const id = present(
+      (await w.harness.read(participantIds))[owner],
+      '(await w.harness.read(participantIds))[owner]'
+    );
     w.privateStatus = await w.harness.read(privateStatus, person, id);
   }
 );
@@ -102,7 +116,7 @@ Then(
   "{actor}'s phone shows her/his last known wait",
   async (w, person: string) => {
     const current = await w.harness.read(deviceView, { person });
-    const known = w.awayViews.get(person) as CurrentSearch | null;
+    const known = awayView(w, person);
     expect(current?.participantId).toBe(known?.participantId);
     expect(current?.result).toEqual(known?.result);
   }
@@ -111,7 +125,7 @@ Then(
   "{actor}'s phone shows her/his last known range",
   async (w, person: string) =>
     expect(await w.harness.read(deviceView, { person })).toEqual(
-      w.awayViews.get(person) as CurrentSearch | null
+      awayView(w, person)
     )
 );
 Then('{actor} is told matchmaking needs a connection', async (w) =>
@@ -123,7 +137,7 @@ Then('{actor} can wait for a match', async (w, person: string) =>
 Then(
   '{actor} is told her/his earlier wait has ended',
   async (w, person: string) => {
-    const id = w.firstWaits.get(person)!;
+    const id = present(w.firstWaits.get(person), 'w.firstWaits.get(person)');
     expect((await w.harness.read(privateStatus, person, id))?.status).not.toBe(
       'waiting'
     );
@@ -193,7 +207,5 @@ Given(
   }
 );
 Then('{actor} is told she/he is unavailable for a match', async (w) =>
-  expect(((await w.harness.read(lastBegin)) as JoinResult)?.outcome).toBe(
-    'unavailable'
-  )
+  expect((await w.harness.read(lastBegin))?.outcome).toBe('unavailable')
 );

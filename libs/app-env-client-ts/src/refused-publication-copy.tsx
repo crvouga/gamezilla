@@ -1,21 +1,32 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 
-function publicationIssue(meta: string | null): string | null {
-  if (meta === null) return null;
+function parseMeta(meta: string): unknown {
   try {
     const value: unknown = JSON.parse(meta);
-    if (typeof value !== 'object' || value === null || !('issues' in value))
-      return null;
-    const first: unknown = Array.isArray(value.issues) ? value.issues[0] : null;
-    return typeof first === 'object' &&
-      first !== null &&
-      'code' in first &&
-      typeof first.code === 'string'
-      ? first.code
-      : null;
+    return value;
   } catch {
-    return null;
+    return undefined;
   }
+}
+
+function firstIssue(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || !('issues' in value))
+    return null;
+  return Array.isArray(value.issues) ? value.issues[0] : null;
+}
+
+function issueCode(issue: unknown): string | null {
+  return typeof issue === 'object' &&
+    issue !== null &&
+    'code' in issue &&
+    typeof issue.code === 'string'
+    ? issue.code
+    : null;
+}
+
+function publicationIssue(meta: string | null): string | null {
+  if (meta === null) return null;
+  return issueCode(firstIssue(parseMeta(meta)));
 }
 
 export function useRefusedPublicationCopy(): (

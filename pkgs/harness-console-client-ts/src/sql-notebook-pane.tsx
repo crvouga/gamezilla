@@ -38,7 +38,7 @@ import type { SqlDialect } from './sql-dialect';
 import { detectSqlDialect } from './sql-dialect';
 import { SqlNotebookToolbar } from './sql-notebook-toolbar';
 import { SqlSchemaDrawer } from './sql-schema-drawer';
-import type { NotebookDocSetter } from './use-notebook-doc';
+import type { NotebookDocSetter, NotebookDocState } from './use-notebook-doc';
 import { useNotebookDoc } from './use-notebook-doc';
 import type { SchemaIndex, SchemaWakeSubscribe } from './use-schema-index';
 import { useSchemaIndex } from './use-schema-index';
@@ -62,35 +62,11 @@ export function SqlNotebookPane(props: {
     reloadToken,
     subscribeDomainWake,
   });
-  const state = nb.state;
-  const errorMessage = () => {
-    const s = state();
-    return s.status === 'error' ? s.message : null;
-  };
-  const readyDoc = () => {
-    const s = state();
-    return s.status === 'ready' ? s.doc : null;
-  };
 
   return (
     <StackVertical grow>
-      <Switch>
-        <Match when={state().status === 'loading'}>
-          <NotebookStatus>
-            <LoadingState variant="compact" caption="Loading notebook…" />
-          </NotebookStatus>
-        </Match>
-        <Match when={errorMessage() != null}>
-          <NotebookStatus>
-            <ErrorState
-              title="Notebook error"
-              body={errorMessage() ?? ''}
-              retry={{ label: 'Reload notebook', onClick: nb.reload }}
-            />
-          </NotebookStatus>
-        </Match>
-      </Switch>
-      <Show when={readyDoc()}>
+      <NotebookLoadStatus state={nb.state} reload={nb.reload} />
+      <Show when={readyDoc(nb.state)}>
         {(doc) => (
           <ReadyNotebook
             doc={doc}
@@ -106,6 +82,40 @@ export function SqlNotebookPane(props: {
         )}
       </Show>
     </StackVertical>
+  );
+}
+
+function readyDoc(state: Accessor<NotebookDocState>): SqlNotebookDoc | null {
+  const s = state();
+  return s.status === 'ready' ? s.doc : null;
+}
+
+function errorMessageOf(state: NotebookDocState): string | null {
+  return state.status === 'error' ? state.message : null;
+}
+
+function NotebookLoadStatus(props: {
+  readonly state: Accessor<NotebookDocState>;
+  readonly reload: () => void;
+}): JSX.Element {
+  const errorMessage = () => errorMessageOf(props.state());
+  return (
+    <Switch>
+      <Match when={props.state().status === 'loading'}>
+        <NotebookStatus>
+          <LoadingState variant="compact" caption="Loading notebook…" />
+        </NotebookStatus>
+      </Match>
+      <Match when={errorMessage() != null}>
+        <NotebookStatus>
+          <ErrorState
+            title="Notebook error"
+            body={errorMessage() ?? ''}
+            retry={{ label: 'Reload notebook', onClick: props.reload }}
+          />
+        </NotebookStatus>
+      </Match>
+    </Switch>
   );
 }
 
@@ -182,7 +192,7 @@ function ReadyNotebook(props: {
 
 type ResultsMap = Readonly<Record<string, SqlCellRun>>;
 
-function useNotebookActions(args: {
+type NotebookActionArgs = {
   readonly doc: Accessor<SqlNotebookDoc>;
   readonly setDoc: NotebookDocSetter;
   readonly resetDoc: () => void;
@@ -193,61 +203,62 @@ function useNotebookActions(args: {
   readonly focusId: Accessor<string | null>;
   readonly setFocusId: Setter<string | null>;
   readonly insertApi: { current: CellInsertApi | null };
-}) {
-  const {
-    doc,
-    setDoc,
-    resetDoc,
-    sqlClient,
-    clock,
-    createId,
-    setResults,
-    focusId,
-    setFocusId,
-    insertApi,
-  } = args;
+};
+
+function useNotebookActions(args: NotebookActionArgs) {
   return {
-    toolbar: {
-      onRunAll: () =>
-        void runAllCells({ doc, sqlClient: sqlClient(), clock, setResults }),
-      onAddCell: () =>
-        setDoc((prev) =>
-          addCellAfter({
-            doc: prev,
-            afterId: prev.cells[prev.cells.length - 1]?.id ?? null,
-            cell: { id: createId(), sql: '', live: false },
-          })
-        ),
-      onClearResults: () => setResults({}),
-      onClearNotebook: resetDoc,
-      onExport: () => {
-        void writeClipboard(encodeNotebookDoc(doc()));
-      },
-    },
-    schema: {
-      onInsertTable: (table: string) => {
-        const id = createId();
-        setDoc((prev) =>
-          addCellAfter({
-            doc: prev,
-            afterId: focusId() ?? prev.cells[prev.cells.length - 1]?.id ?? null,
-            cell: {
-              id,
-              sql: `SELECT * FROM ${table} LIMIT 100;`,
-              live: false,
-            },
-          })
-        );
-        setFocusId(id);
-      },
-      onInsertColumn: (column: string) => {
-        insertApi.current?.insertAtCaret(column);
-      },
+    toolbar: toolbarActions(args),
+    schema: schemaActions(args),
+  };
+}
+
+function toolbarActions(args: NotebookActionArgs) {
+  const { doc, setDoc, resetDoc, sqlClient, clock, createId, setResults } =
+    args;
+  return {
+    onRunAll: () =>
+      void runAllCells({ doc, sqlClient: sqlClient(), clock, setResults }),
+    onAddCell: () =>
+      setDoc((prev) =>
+        addCellAfter({
+          doc: prev,
+          afterId: prev.cells[prev.cells.length - 1]?.id ?? null,
+          cell: { id: createId(), sql: '', live: false },
+        })
+      ),
+    onClearResults: () => setResults({}),
+    onClearNotebook: resetDoc,
+    onExport: () => {
+      void writeClipboard(encodeNotebookDoc(doc()));
     },
   };
 }
 
-function NotebookCells(props: {
+function schemaActions(args: NotebookActionArgs) {
+  const { setDoc, createId, focusId, setFocusId, insertApi } = args;
+  return {
+    onInsertTable: (table: string) => {
+      const id = createId();
+      setDoc((prev) =>
+        addCellAfter({
+          doc: prev,
+          afterId: focusId() ?? prev.cells[prev.cells.length - 1]?.id ?? null,
+          cell: {
+            id,
+            sql: `SELECT * FROM ${table} LIMIT 100;`,
+            live: false,
+          },
+        })
+      );
+      setFocusId(id);
+    },
+    onInsertColumn: (column: string) => {
+      insertApi.current?.insertAtCaret(column);
+    },
+  };
+}
+
+type NotebookCellsProps = {
   readonly doc: Accessor<SqlNotebookDoc>;
   readonly setDoc: NotebookDocSetter;
   readonly sqlClient: SqlClient;
@@ -259,79 +270,85 @@ function NotebookCells(props: {
   readonly setFocusId: Setter<string | null>;
   readonly createId: () => string;
   readonly insertApi: { current: CellInsertApi | null };
-}): JSX.Element {
+};
+
+function NotebookCells(props: NotebookCellsProps): JSX.Element {
   const cellIds = createMemo(() => props.doc().cells.map((c) => c.id));
   return (
     <ScrollView grow kind="canvas" gap="md" padding="sm">
-      <For each={cellIds()}>
-        {(id) => {
-          const cell = () =>
-            props.doc().cells.find((c) => c.id === id) ?? missingCell(id);
-          return (
-            <SqlCell
-              cell={cell}
-              index={() => props.doc().cells.findIndex((c) => c.id === id)}
-              total={() => props.doc().cells.length}
-              sqlClient={props.sqlClient}
-              dialect={props.dialect}
-              schema={props.schema}
-              result={() => props.results()[id] ?? null}
-              focused={() => props.focusId() === id}
-              onFocus={() => props.setFocusId(id)}
-              onChangeSql={(sql) =>
-                props.setDoc((prev) => setCellSql(prev, id, sql))
-              }
-              onToggleLive={() => props.setDoc((prev) => toggleLive(prev, id))}
-              onRun={(run) =>
-                props.setResults((prev) => ({ ...prev, [id]: run }))
-              }
-              onRunAndNext={(run) =>
-                handleRunAndNext({
-                  doc: props.doc,
-                  cellId: id,
-                  run,
-                  createId: props.createId,
-                  setDoc: props.setDoc,
-                  setResults: props.setResults,
-                  setFocusId: props.setFocusId,
-                })
-              }
-              onAddBelow={() =>
-                props.setDoc((prev) =>
-                  addCellAfter({
-                    doc: prev,
-                    afterId: id,
-                    cell: { id: props.createId(), sql: '', live: false },
-                  })
-                )
-              }
-              onRemove={() => {
-                props.setDoc((prev) => removeCell(prev, id));
-                props.setResults((prev) => {
-                  const next = { ...prev };
-                  delete next[id];
-                  return next;
-                });
-              }}
-              onMove={(dir) => props.setDoc((prev) => moveCell(prev, id, dir))}
-              onDuplicate={() =>
-                props.setDoc((prev) =>
-                  duplicateCell({
-                    doc: prev,
-                    cellId: id,
-                    newId: props.createId(),
-                  })
-                )
-              }
-              onRegisterInsert={(api) => {
-                props.insertApi.current = api;
-              }}
-            />
-          );
-        }}
-      </For>
+      <For each={cellIds()}>{(id) => <NotebookCell {...props} id={id} />}</For>
     </ScrollView>
   );
+}
+
+function NotebookCell(props: NotebookCellsProps & { readonly id: string }) {
+  const id = props.id;
+  const cell = () =>
+    props.doc().cells.find((c) => c.id === id) ?? missingCell(id);
+  return (
+    <SqlCell
+      cell={cell}
+      index={() => props.doc().cells.findIndex((c) => c.id === id)}
+      total={() => props.doc().cells.length}
+      sqlClient={props.sqlClient}
+      dialect={props.dialect}
+      schema={props.schema}
+      result={() => props.results()[id] ?? null}
+      focused={() => props.focusId() === id}
+      onFocus={() => props.setFocusId(id)}
+      {...cellHandlers(props, id)}
+    />
+  );
+}
+
+function cellHandlers(props: NotebookCellsProps, id: string) {
+  return {
+    onChangeSql: (sql: string) =>
+      props.setDoc((prev) => setCellSql(prev, id, sql)),
+    onToggleLive: () => props.setDoc((prev) => toggleLive(prev, id)),
+    onRun: (run: SqlCellRun) =>
+      props.setResults((prev) => ({ ...prev, [id]: run })),
+    onRunAndNext: (run: SqlCellRun) =>
+      handleRunAndNext({
+        doc: props.doc,
+        cellId: id,
+        run,
+        createId: props.createId,
+        setDoc: props.setDoc,
+        setResults: props.setResults,
+        setFocusId: props.setFocusId,
+      }),
+    onAddBelow: () =>
+      props.setDoc((prev) =>
+        addCellAfter({
+          doc: prev,
+          afterId: id,
+          cell: { id: props.createId(), sql: '', live: false },
+        })
+      ),
+    onRemove: () => removeCellAndResult(props, id),
+    onMove: (dir: -1 | 1) => props.setDoc((prev) => moveCell(prev, id, dir)),
+    onDuplicate: () =>
+      props.setDoc((prev) =>
+        duplicateCell({
+          doc: prev,
+          cellId: id,
+          newId: props.createId(),
+        })
+      ),
+    onRegisterInsert: (api: CellInsertApi | null) => {
+      props.insertApi.current = api;
+    },
+  };
+}
+
+function removeCellAndResult(props: NotebookCellsProps, id: string): void {
+  props.setDoc((prev) => removeCell(prev, id));
+  props.setResults((prev) => {
+    const next = { ...prev };
+    delete next[id];
+    return next;
+  });
 }
 
 function useLiveRerun(args: {

@@ -39,15 +39,41 @@ function trimToken(value: string | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function createInjectedPersistence(
-  storage: AuthClientStorage,
-  key: string
-): {
+function recordStorageFailure(operation: string, error: unknown): void {
+  console.warn(`auth bearer store: ${operation} failed`, error);
+}
+
+type InjectedPersistence = {
   peekSync(): string | null;
   read(): Promise<string | null>;
   write(token: string | null): Promise<void>;
   removeSync(): void;
-} {
+};
+
+async function writeToStorage(
+  storage: AuthClientStorage,
+  key: string,
+  token: string | null
+): Promise<void> {
+  if (token === null) {
+    if (storage.deleteItemAsync !== undefined) {
+      await storage.deleteItemAsync(key);
+    } else {
+      storage.removeItem?.(key);
+    }
+    return;
+  }
+  if (storage.setItemAsync !== undefined) {
+    await storage.setItemAsync(key, token);
+  } else {
+    storage.setItem(key, token);
+  }
+}
+
+function createInjectedPersistence(
+  storage: AuthClientStorage,
+  key: string
+): InjectedPersistence {
   return {
     peekSync() {
       try {
@@ -68,25 +94,17 @@ function createInjectedPersistence(
     },
     async write(token) {
       try {
-        if (token === null) {
-          if (storage.deleteItemAsync !== undefined) {
-            await storage.deleteItemAsync(key);
-          } else {
-            storage.removeItem?.(key);
-          }
-          return;
-        }
-        if (storage.setItemAsync !== undefined) {
-          await storage.setItemAsync(key, token);
-        } else {
-          storage.setItem(key, token);
-        }
-      } catch {}
+        await writeToStorage(storage, key, token);
+      } catch (error) {
+        recordStorageFailure('write', error);
+      }
     },
     removeSync() {
       try {
         storage.removeItem?.(key);
-      } catch {}
+      } catch (error) {
+        recordStorageFailure('remove', error);
+      }
     },
   };
 }
@@ -133,20 +151,9 @@ function createRevocationQueue(storage: AuthClientStorage, key: string) {
   };
 }
 
-export function createBearerTokenStore(options: {
-  readonly storage?: AuthClientStorage;
-  readonly storageKey: string;
-}): BearerTokenStore {
-  const storage = options.storage ?? createInMemoryAuthClientStorage();
-  const persistence = createInjectedPersistence(storage, options.storageKey);
-  const revocations = createRevocationQueue(
-    storage,
-    `${options.storageKey}.revocations`
-  );
-
+function createTokenMemory(persistence: InjectedPersistence) {
   let memoryToken: string | null | undefined;
   let explicitlyCleared = false;
-  let suppressCapture = false;
 
   function peek(): string | null {
     if (explicitlyCleared) return null;
@@ -183,26 +190,45 @@ export function createBearerTokenStore(options: {
     await persistence.write(null);
   }
 
-  function setSuppressCapture(suppress: boolean): void {
-    suppressCapture = suppress;
-  }
-
-  function captureFromResponse(response: Response): void {
-    if (suppressCapture) return;
-    const token = response.headers.get('set-auth-token')?.trim() ?? '';
-    if (token.length === 0) return;
+  function adopt(token: string): void {
     explicitlyCleared = false;
     memoryToken = token;
     void persistence.write(token);
   }
 
+  return { peek, read, write, clear, clearSync, adopt };
+}
+
+export function createBearerTokenStore(options: {
+  readonly storage?: AuthClientStorage;
+  readonly storageKey: string;
+}): BearerTokenStore {
+  const storage = options.storage ?? createInMemoryAuthClientStorage();
+  const memory = createTokenMemory(
+    createInjectedPersistence(storage, options.storageKey)
+  );
+  const revocations = createRevocationQueue(
+    storage,
+    `${options.storageKey}.revocations`
+  );
+  let suppressCapture = false;
+
+  function captureFromResponse(response: Response): void {
+    if (suppressCapture) return;
+    const token = response.headers.get('set-auth-token')?.trim() ?? '';
+    if (token.length === 0) return;
+    memory.adopt(token);
+  }
+
   return {
-    peek,
-    read,
-    write,
-    clear,
-    clearSync,
-    setSuppressCapture,
+    peek: memory.peek,
+    read: memory.read,
+    write: memory.write,
+    clear: memory.clear,
+    clearSync: memory.clearSync,
+    setSuppressCapture(suppress: boolean): void {
+      suppressCapture = suppress;
+    },
     captureFromResponse,
     ...revocations,
   };

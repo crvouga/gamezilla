@@ -1,5 +1,5 @@
-import type { FeelValue, UnaryTest } from './feel';
-import { numericEndpoints, renderFeelValue } from './feel';
+import type { CompareOp, FeelValue, UnaryTest } from './feel';
+import { leafTests, numericEndpoints, renderFeelValue } from './feel';
 import type { DmnDecision } from './model';
 
 export type InputClass = {
@@ -48,24 +48,31 @@ export function inputClasses(
 }
 
 function cutPoints(test: UnaryTest): number[] {
+  return leafTests(test).flatMap(leafCutPoints);
+}
+
+function leafCutPoints(test: UnaryTest): number[] {
   switch (test.kind) {
     case 'equal':
-      return typeof test.value === 'number' && Number.isInteger(test.value)
-        ? [test.value, test.value + 1]
-        : [];
+      return equalCutPoints(test.value);
     case 'compare':
-      return test.op === '<' || test.op === '>='
-        ? [Math.ceil(test.value)]
-        : [Math.floor(test.value) + 1];
+      return [compareCutPoint(test.op, test.value)];
     case 'interval':
       return [
         test.lowClosed ? Math.ceil(test.low) : Math.floor(test.low) + 1,
         test.highClosed ? Math.floor(test.high) + 1 : Math.ceil(test.high),
       ];
-    case 'or':
-    case 'not':
-      return test.tests.flatMap(cutPoints);
     default:
       return [];
   }
+}
+
+function equalCutPoints(value: FeelValue): number[] {
+  return typeof value === 'number' && Number.isInteger(value)
+    ? [value, value + 1]
+    : [];
+}
+
+function compareCutPoint(op: CompareOp, value: number): number {
+  return op === '<' || op === '>=' ? Math.ceil(value) : Math.floor(value) + 1;
 }

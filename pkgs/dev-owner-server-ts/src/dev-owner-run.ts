@@ -4,10 +4,9 @@ import { join } from 'node:path';
 import { gcDevOwner } from './dev-owner-gc';
 import { spawnOwned } from './dev-owner-spawn';
 import {
-  type OwnerBoot,
+  ownerBootRecords,
   ownerParents,
   ownerProcess,
-  ownerRecords,
   writeOwnerRecord,
 } from './dev-owner-state';
 
@@ -22,9 +21,7 @@ export async function openOwnerRun(rootPath: string): Promise<{
       : undefined;
   if (
     inheritedBoot &&
-    ownerRecords<OwnerBoot>(root, 'boot-').some(
-      (entry) => entry.id === inheritedBoot
-    )
+    ownerBootRecords(root).some((entry) => entry.id === inheritedBoot)
   )
     return { env: process.env, async close() {} };
   await gcDevOwner(root);

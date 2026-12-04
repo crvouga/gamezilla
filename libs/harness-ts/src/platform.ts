@@ -1,6 +1,7 @@
 import { expect } from 'bun:test';
 
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import type { Action, Read } from '@pkgs/harness-root-shared-ts/effect';
 import { ActionNotEnabled } from '@pkgs/harness-root-shared-ts/probe';
 import {
   partition,
@@ -18,11 +19,13 @@ import {
   signOut,
 } from './auth-actions';
 import { Given, Then, When } from './define';
+import type { ProductHarness } from './harness';
 import { accountIdOf, signedInAccountOf } from './identity';
 import { connectionMissing } from './network-notices';
 import { caps } from './observations';
 import { otherDevice } from './other-device';
 import type { Actor } from './parameter-types';
+import { createSlot } from './process-state';
 import { backToTabs, focusActor, openAccount } from './shell-actions';
 import type { HarnessWorld } from './spec-world';
 import { remember, rememberGuest, signedInAccountKey } from './spec-world';
@@ -30,23 +33,34 @@ import { remember, rememberGuest, signedInAccountKey } from './spec-world';
 const SECOND_MS = 1_000;
 
 type PhoneOfflineHook = (w: HarnessWorld, actor: Actor) => Promise<void>;
-let phoneOfflineHook: PhoneOfflineHook | null = null;
+const phoneOfflineHook = createSlot<PhoneOfflineHook>();
 
 export function setPhoneOfflineHook(hook: PhoneOfflineHook): void {
-  phoneOfflineHook = hook;
+  phoneOfflineHook.set(hook);
 }
 
 export async function notePhoneOffline(
   w: HarnessWorld,
   actor: Actor
 ): Promise<void> {
-  if (phoneOfflineHook !== null) await phoneOfflineHook(w, actor);
+  const hook = phoneOfflineHook.get();
+  if (hook !== null) await hook(w, actor);
 }
 
 export { otherDevice };
 
+type ConnectionRun = {
+  readonly apply: <A extends unknown[]>(
+    action: Action<ProductHarness, A>,
+    ...args: NoInfer<A | []>
+  ) => Promise<void>;
+  readonly read: (
+    read: Read<ProductHarness, [], string[]>
+  ) => Promise<string[]>;
+};
+
 export async function cutConnection(
-  w: Pick<HarnessWorld, 's'>,
+  w: { readonly s: ConnectionRun },
   actor: string
 ): Promise<void> {
   const refused = await w.s.apply(partition, actor).then(

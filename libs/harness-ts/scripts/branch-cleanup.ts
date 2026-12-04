@@ -50,6 +50,28 @@ type Disposition =
   | { kind: 'remove' }
   | { kind: 'archive' };
 
+function findMergedProof(
+  related: readonly CleanupPull[],
+  base: string,
+  sha: string
+): CleanupPull | undefined {
+  return related.find(
+    (pull) =>
+      pull.merged &&
+      pull.sha === sha &&
+      pull.baseBranch === base &&
+      pull.mergeSha !== null
+  );
+}
+
+async function activeWithinWindow(
+  port: BranchCleanupPort,
+  sha: string
+): Promise<boolean> {
+  const idleMs = port.now() - (await port.committedAt(sha));
+  return idleMs < IDLE_DAYS * DAY_MS;
+}
+
 async function disposition(
   port: BranchCleanupPort,
   branch: CleanupBranch,
@@ -61,29 +83,20 @@ async function disposition(
   const related = pulls.filter((pull) => pull.branch === branch.name);
   if (related.some((pull) => pull.state === 'open'))
     return { kind: 'retain', reason: 'open PR' };
-  const proof = related.find(
-    (pull) =>
-      pull.merged &&
-      pull.sha === branch.sha &&
-      pull.baseBranch === base &&
-      pull.mergeSha !== null
-  );
+  const mergeSha = findMergedProof(related, base, branch.sha)?.mergeSha;
   const verdict = await integration(
     port,
     base,
-    proof?.mergeSha ? [proof.mergeSha, branch.sha] : [branch.sha]
+    mergeSha ? [mergeSha, branch.sha] : [branch.sha]
   );
   if (verdict === 'unknown')
     return { kind: 'retain', reason: 'integration comparison unavailable' };
   const merged = verdict === 'merged';
-  if (!merged) {
-    const idleMs = port.now() - (await port.committedAt(branch.sha));
-    if (idleMs < IDLE_DAYS * DAY_MS)
-      return {
-        kind: 'retain',
-        reason: `unmerged, no open PR, active within ${IDLE_DAYS} day`,
-      };
-  }
+  if (!merged && (await activeWithinWindow(port, branch.sha)))
+    return {
+      kind: 'retain',
+      reason: `unmerged, no open PR, active within ${IDLE_DAYS} day`,
+    };
   if ((await port.head(branch.name)) !== branch.sha)
     return { kind: 'retain', reason: 'head advanced during inventory' };
   return { kind: merged ? 'remove' : 'archive' };

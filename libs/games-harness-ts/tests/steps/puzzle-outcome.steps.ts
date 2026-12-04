@@ -4,22 +4,24 @@ import {
   solveKnownPuzzle,
 } from '@libs/game-session-harness-ts/puzzle-moves';
 import {
-  readCataloguePuzzles,
-  readGameLogRow,
-  readGameLogTitle,
-  readStatsFigures,
-  readStatsPuzzleRating,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import type { ShownRatingChange } from '@libs/game-session-harness-ts/puzzle-screen';
+  readPuzzleOnBoard,
+  readPuzzleState,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { readCataloguePuzzles } from '@libs/game-session-harness-ts/puzzle-records';
+import { moveOnToNextPuzzle } from '@libs/game-session-harness-ts/puzzle-screen';
+import type { ShownRatingChange } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import {
   isPuzzleOwnRatingShown,
   isPuzzleThemesShown,
   isPuzzleUnratedShown,
-  moveOnToNextPuzzle,
-  readPuzzleOnBoard,
-  readPuzzleState,
   readShownRatingChange,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
+import {
+  readGameLogRow,
+  readGameLogTitle,
+  readStatsFigures,
+  readStatsPuzzleRating,
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Given, Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { otherDevice } from '@libs/harness-ts/platform';
@@ -279,7 +281,7 @@ Then(
       maxMs: SETTLE_MS,
       pred: (shown) => shown !== null,
     });
-    expect(await w.s.read(readStatsPuzzleRating, actor)).toBe(before as number);
+    expect(await w.s.read(readStatsPuzzleRating, actor)).toBe<unknown>(before);
   }
 );
 

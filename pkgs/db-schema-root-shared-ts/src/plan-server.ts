@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { resolveBackfill } from './backfill';
 import type { ClassifiedDelta } from './compatibility';
 import {
@@ -65,11 +66,16 @@ function createTableColumns(
       isPrimaryKey: name === 'id',
     });
   }
-  for (const [name, col] of Object.entries(declared.tables[table]!)) {
+  for (const [name, col] of Object.entries(
+    present(declared.tables[table], 'declared.tables[table]')
+  )) {
     columns.push(toCreateColumn(name, col));
   }
   for (const retired of retiredColumnsOf(declared, table)) {
-    if (retired.name in declared.tables[table]!) continue;
+    if (
+      retired.name in present(declared.tables[table], 'declared.tables[table]')
+    )
+      continue;
     columns.push({
       name: asSchemaIdent(retired.name),
       type: retired.type,

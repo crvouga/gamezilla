@@ -29,7 +29,16 @@ const ASKED = Date.parse('2026-10-01T00:00:00.000Z');
 const MINUTE = 60_000;
 const ACCOUNT = 'alice';
 
-const NO_ROOMS = {} as RoomServicePort;
+const roomsNotUsed = async (): Promise<never> => {
+  throw new Error('these tests never reach a room');
+};
+const NO_ROOMS: RoomServicePort = {
+  read: roomsNotUsed,
+  setAvailability: roomsNotUsed,
+  send: roomsNotUsed,
+  disconnect: roomsNotUsed,
+  eraseIdentity: roomsNotUsed,
+};
 
 type Scenario = {
   readonly request: 'deletion' | 'export';
@@ -52,11 +61,12 @@ async function judged(scenario: Scenario): Promise<boolean[]> {
     const erase: AccountPrivacyContribution['erase'] = async () => {
       if (scenario.erasing === 'fails') throw new Error('storage offline');
     };
-    const contribution = {
+    const contribution: AccountPrivacyContribution = {
       name: 'notes',
       snapshot: async () => ({}),
+      withdraw: async () => undefined,
       erase,
-    } as unknown as AccountPrivacyContribution;
+    };
     const registry = new OutboxConsumerRegistry();
     registerPrivacyConsumers(registry, [contribution], NO_ROOMS, {
       exportPreparation: scenario.preparation ?? 'automatic',

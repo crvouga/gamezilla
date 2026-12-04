@@ -72,6 +72,16 @@ export function useTooltipTrigger(): TooltipController | null {
   return useContext(TooltipContext);
 }
 
+function dismissOnEscape(
+  event: KeyboardEvent,
+  controller: TooltipController
+): void {
+  if (event.key === 'Escape' && controller.visible()) {
+    event.stopPropagation();
+    controller.hide();
+  }
+}
+
 function TooltipAnchor(props: {
   controller: TooltipController;
   enableFocus: boolean | undefined;
@@ -83,15 +93,6 @@ function TooltipAnchor(props: {
 }): JSX.Element {
   const hoverCapable = useHoverCapable();
   let anchor: HTMLElement | undefined;
-  const bubble = () => (
-    <TooltipBubble
-      controller={props.controller}
-      placement={props.placement}
-      label={props.label}
-      dataSet={props.dataSet}
-      floating={props.floating}
-    />
-  );
   return (
     <TooltipTrigger
       render={(attrs) => (
@@ -124,24 +125,48 @@ function TooltipAnchor(props: {
         if (props.enableFocus === false) return;
         props.controller.hide();
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && props.controller.visible()) {
-          event.stopPropagation();
-          props.controller.hide();
-        }
-      }}
+      onKeyDown={(event) => dismissOnEscape(event, props.controller)}
     >
       {props.children}
-      <Show when={props.floating} fallback={bubble()}>
-        <FloatingTooltip
-          anchor={() => anchor}
-          visible={props.controller.visible}
-          placement={props.placement}
-        >
-          {bubble()}
-        </FloatingTooltip>
-      </Show>
+      <TooltipSlot
+        controller={props.controller}
+        placement={props.placement}
+        label={props.label}
+        dataSet={props.dataSet}
+        floating={props.floating}
+        anchor={() => anchor}
+      />
     </TooltipTrigger>
+  );
+}
+
+function TooltipSlot(props: {
+  controller: TooltipController;
+  placement: () => TooltipPlacement;
+  label: JSX.Element;
+  dataSet: ComponentDataSet | undefined;
+  floating: boolean | undefined;
+  anchor: () => HTMLElement | undefined;
+}): JSX.Element {
+  const bubble = () => (
+    <TooltipBubble
+      controller={props.controller}
+      placement={props.placement}
+      label={props.label}
+      dataSet={props.dataSet}
+      floating={props.floating}
+    />
+  );
+  return (
+    <Show when={props.floating} fallback={bubble()}>
+      <FloatingTooltip
+        anchor={props.anchor}
+        visible={props.controller.visible}
+        placement={props.placement}
+      >
+        {bubble()}
+      </FloatingTooltip>
+    </Show>
   );
 }
 
@@ -159,6 +184,58 @@ export function tooltipEdgeShift(
   return 0;
 }
 
+function inlinePlacementClasses(
+  placement: TooltipPlacement,
+  inline: boolean
+): Record<string, boolean> {
+  const side = tooltipSide(placement);
+  const align = tooltipAlign(placement);
+  const flags = {
+    left: placement === 'left',
+    top: side === 'top',
+    bottom: side === 'bottom',
+    start: align === 'start',
+    center: align === 'center',
+    end: align === 'end',
+  };
+  return Object.fromEntries(
+    Object.entries(flags).map(([name, on]): [string, boolean] => [
+      styles[name] ?? '',
+      inline && on,
+    ])
+  );
+}
+
+function bubbleClassMap(args: {
+  floating: boolean | undefined;
+  placement: TooltipPlacement;
+  open: boolean;
+}): Record<string, boolean> {
+  const inline = args.floating !== true;
+  return {
+    [styles['bubble'] ?? '']: inline,
+    [styles['floating'] ?? '']: !inline,
+    ...inlinePlacementClasses(args.placement, inline),
+    [styles['open'] ?? '']: args.open,
+  };
+}
+
+function realignBubble(
+  bubble: HTMLDivElement | undefined,
+  currentShift: number,
+  setShift: (value: number) => void
+): void {
+  const view = bubble?.ownerDocument.defaultView;
+  if (bubble === undefined || view == null) return;
+  const rect = bubble.getBoundingClientRect();
+  if (rect.width === 0) return;
+  const placed = {
+    left: rect.left - currentShift,
+    right: rect.right - currentShift,
+  };
+  setShift(tooltipEdgeShift(placed, view.innerWidth));
+}
+
 function TooltipBubble(props: {
   controller: TooltipController;
   placement: () => TooltipPlacement;
@@ -171,14 +248,7 @@ function TooltipBubble(props: {
   createEffect(
     () => props.controller.visible() && props.floating !== true,
     (opened) => {
-      if (!opened) return;
-      const view = bubble?.ownerDocument.defaultView;
-      if (bubble === undefined || view == null) return;
-      const rect = bubble.getBoundingClientRect();
-      if (rect.width === 0) return;
-      const slid = untrack(shift);
-      const placed = { left: rect.left - slid, right: rect.right - slid };
-      setShift(tooltipEdgeShift(placed, view.innerWidth));
+      if (opened) realignBubble(bubble, untrack(shift), setShift);
     }
   );
   return (
@@ -187,23 +257,11 @@ function TooltipBubble(props: {
       style={{ translate: shift() === 0 ? undefined : `${shift()}px 0` }}
       class={[
         'box bg-surface-overlay border border-border shadow-float rounded-sm px-2 py-1 w-max max-w-60',
-        {
-          [styles['bubble'] ?? '']: !props.floating,
-          [styles['floating'] ?? '']: props.floating === true,
-          [styles['left'] ?? '']:
-            !props.floating && props.placement() === 'left',
-          [styles['top'] ?? '']:
-            !props.floating && tooltipSide(props.placement()) === 'top',
-          [styles['bottom'] ?? '']:
-            !props.floating && tooltipSide(props.placement()) === 'bottom',
-          [styles['start'] ?? '']:
-            !props.floating && tooltipAlign(props.placement()) === 'start',
-          [styles['center'] ?? '']:
-            !props.floating && tooltipAlign(props.placement()) === 'center',
-          [styles['end'] ?? '']:
-            !props.floating && tooltipAlign(props.placement()) === 'end',
-          [styles['open'] ?? '']: props.controller.visible(),
-        },
+        bubbleClassMap({
+          floating: props.floating,
+          placement: props.placement(),
+          open: props.controller.visible(),
+        }),
       ]}
       {...dataAttrs({ component: 'Tooltip', ...props.dataSet })}
       id={props.controller.id}
@@ -237,15 +295,18 @@ export function Tooltip(props: TooltipProps): JSX.Element {
   const id = `ui-tooltip-${createUniqueId()}`;
   const [visible, setVisible] = createSignal(false);
 
-  const hide = (): void => {
+  const dismiss = (): void => {
     setVisible(false);
-    releaseActiveTooltip(hide);
+  };
+  const hide = (): void => {
+    dismiss();
+    releaseActiveTooltip(dismiss);
   };
   const show = (): void => {
-    claimActiveTooltip(hide);
+    claimActiveTooltip(dismiss);
     setVisible(true);
   };
-  onCleanup(() => releaseActiveTooltip(hide));
+  onCleanup(() => releaseActiveTooltip(dismiss));
 
   const controller: TooltipController = { show, hide, id, visible };
   const placement = (): TooltipPlacement => props.placement ?? 'bottom';

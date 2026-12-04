@@ -1,9 +1,0 @@
-{
-  "P10-6-MODULE-MUTABLE": {
-    "pkgs/assert-root-shared-ts/src/hot-asserts.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/assert-root-shared-ts/src/hot-asserts.ts": 1,
-    "pkgs/assert-root-shared-ts/tests/crash-handler-throwing.test.ts": 2
-  }
-}

@@ -129,13 +129,6 @@ const IDENT = fc
   .stringMatching(/^[a-z][a-z0-9_]{0,11}$/)
   .filter((s) => !RESERVED_IDENT.has(s));
 
-let tableSeq = 0;
-
-export function nextTableName(): string {
-  tableSeq += 1;
-  return `t_${tableSeq}`;
-}
-
 export const arbColumnType = (): fc.Arbitrary<LogicalColumnType> =>
   fc.constantFrom(...COLUMN_TYPES);
 
@@ -157,7 +150,12 @@ export const arbLogicalTable = (name: string): fc.Arbitrary<LogicalTable> =>
       columns: [{ name: 'id', type: 'text' as const }, ...columns],
     }));
 
+const arbUniqueTableSuffix = (): fc.Arbitrary<string> =>
+  fc.stringMatching(/^[0-9a-f]{12}$/);
+
 export const arbLogicalSchema = (): fc.Arbitrary<LogicalSchema> =>
-  arbLogicalTable('t').map((table) => ({
-    tables: [{ ...table, name: nextTableName() }],
-  }));
+  fc
+    .tuple(arbLogicalTable('t'), arbUniqueTableSuffix())
+    .map(([table, suffix]) => ({
+      tables: [{ ...table, name: `t_${suffix}` }],
+    }));

@@ -12,14 +12,14 @@ import {
   settleRpcResponse,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 
-describe('web rpc', () => {
+describe('web rpc wire format', () => {
   test('serializeSql copies sql + values (CloneSafe wire)', () => {
     const wire = serializeSql({
       sql: 'SELECT ?',
       values: [1, 'a', null],
     });
     expect(wire).toEqual({ sql: 'SELECT ?', values: [1, 'a', null] });
-    expect(wire.values).not.toBe([1, 'a', null] as never);
+    expect(wire.values).not.toBe([1, 'a', null]);
   });
 
   test('error serialize / rehydrate preserves name, message, code, stack', () => {
@@ -31,11 +31,13 @@ describe('web rpc', () => {
     const revived = rehydrateError(wire);
     expect(revived.name).toBe('LeaderLostError');
     expect(revived.message).toBe('gone');
-    expect((revived as Error & { code?: string }).code).toBe('E_LEADER_LOST');
+    expect(revived).toMatchObject({ code: 'E_LEADER_LOST' });
     expect(revived.stack).toBe('stack-line');
     expect(isLeaderLostError(revived)).toBe(true);
   });
+});
 
+describe('web rpc pending responses', () => {
   test('settleRpcResponse resolves and rejects pending entries', async () => {
     const pending = new Map<string, PendingRpc>();
     const timers = {
@@ -70,7 +72,9 @@ describe('web rpc', () => {
     expect(next()).toBe('x_1');
     expect(next()).toBe('x_2');
   });
+});
 
+describe('web rpc timeouts', () => {
   test('awaitRpcResponse times out with E_TIMEOUT', async () => {
     const pending = new Map<string, PendingRpc>();
     const scheduled: Array<() => void> = [];

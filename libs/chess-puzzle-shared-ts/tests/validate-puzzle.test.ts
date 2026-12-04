@@ -172,7 +172,9 @@ describe('validateLichessPuzzleRow — rejection reasons (§23)', () => {
       'illegalMove'
     );
   });
+});
 
+describe('validateLichessPuzzleRow — rejection reasons, line shape (§23)', () => {
   test('illegalMove: the setup move belongs to the side to move', () => {
     expect(check({ fen: BLACK_SOLVES.fen, moves: 'd4g1 d2c3' })).toBe(
       'illegalMove'

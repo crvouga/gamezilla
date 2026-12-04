@@ -13,7 +13,6 @@ import { lightCyclesBotInput } from './light-cycles-bot';
 import {
   LIGHT_CYCLES_RIDERS,
   LIGHT_CYCLES_SEATS,
-  type LightCyclesSeat,
   lightCyclesConfig,
 } from './light-cycles-config';
 import { parseLightCyclesInput } from './light-cycles-input';
@@ -37,7 +36,7 @@ const config = lightCyclesConfig();
 export const LIGHT_CYCLES_GRACE_MS = 3000;
 
 export function lightCyclesSideLabel(side: GameSide): string {
-  return LIGHT_CYCLES_RIDERS[side as LightCyclesSeat].name;
+  return LIGHT_CYCLES_RIDERS[side].name;
 }
 
 function positionRules(mode: LightCyclesMode): GamePositionRules {

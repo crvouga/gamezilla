@@ -11,11 +11,8 @@ async function settle() {
   for (let index = 0; index < 1000; index += 1) await Promise.resolve();
 }
 
-async function schedulingFixture() {
-  const f = workerFixture();
-  const inputs: number[] = [];
-  const messages: SessionOutput[] = [];
-  const game: GameAutomation<Driver> = {
+function countingGame(): GameAutomation<Driver> {
+  return {
     rules: {
       id: 'counting',
       recognizes: (s) => s.startsWith('count:'),
@@ -29,7 +26,13 @@ async function schedulingFixture() {
         ui.get(`${board}-${side}-control`).input(String(value)),
     },
   };
-  const driver = new SolidDomDriver({
+}
+
+function countingDriver(
+  f: Pick<ReturnType<typeof workerFixture>, 'clock'>,
+  inputs: number[]
+): SolidDomDriver {
+  return new SolidDomDriver({
     clock: f.clock,
     harness: {
       createRoot: () => () => (
@@ -58,6 +61,13 @@ async function schedulingFixture() {
       ),
     },
   });
+}
+
+async function schedulingFixture() {
+  const f = workerFixture();
+  const inputs: number[] = [];
+  const messages: SessionOutput[] = [];
+  const driver = countingDriver(f, inputs);
   await driver.launch();
   const runtime = new SessionRuntime(
     { ...f.assignment, registered: false },
@@ -65,7 +75,7 @@ async function schedulingFixture() {
     {
       clock: f.clock,
       timers: f.timers,
-      games: [game],
+      games: [countingGame()],
       send: (value) => messages.push(value),
       openApplication: async (input) => ({
         driver: recordedUi(driver, f.clock, input),

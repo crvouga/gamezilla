@@ -14,11 +14,19 @@ function shouldFailLoud(): boolean {
   return true;
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function spawnDetached(cmd: string, args: readonly string[]): void {
   try {
     const child = spawn(cmd, [...args], { stdio: 'ignore', detached: true });
     child.unref();
-  } catch {}
+  } catch (error) {
+    process.stderr.write(
+      `PBT failure notice could not start ${cmd}: ${errorMessage(error)}\n`
+    );
+  }
 }
 
 function commandExists(cmd: string): boolean {

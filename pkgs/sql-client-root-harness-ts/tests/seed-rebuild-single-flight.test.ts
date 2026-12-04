@@ -43,21 +43,21 @@ function memoryStore(): ObjectStore {
   return store;
 }
 
-function queue<T>(fn: () => Promise<T>): Promise<T> {
-  const run = tail.then(fn, fn);
-  tail = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
+function createQueue(): <T>(fn: () => Promise<T>) => Promise<T> {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(fn: () => Promise<T>): Promise<T> => {
+    const run = tail.then(fn, fn);
+    tail = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  };
 }
-
-let tail = Promise.resolve();
 
 // regression: harness-seed-rebuild-stampede
 test('workers waiting on a seed rebuild reuse the dump', async () => {
   clearHarnessMockingbirdPostgresSeedProcessCache();
-  tail = Promise.resolve();
   let migrates = 0;
   let release: () => void = () => undefined;
   const firstMigrate = new Promise<void>((resolve) => {
@@ -66,7 +66,7 @@ test('workers waiting on a seed rebuild reuse the dump', async () => {
   const args = {
     store: memoryStore(),
     fingerprintSource: 'schema-v',
-    exclusive: queue,
+    exclusive: createQueue(),
     migrate: () => {
       migrates += 1;
       return migrates === 1 ? firstMigrate : Promise.resolve();

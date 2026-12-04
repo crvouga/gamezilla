@@ -9,6 +9,19 @@ import {
 import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
+const SHOWN_FIELDS: Record<keyof ShownMultiplayerBoard, true> = {
+  gameId: true,
+  facing: true,
+  pieces: true,
+  canMovePiece: true,
+  earlierPosition: true,
+  told: true,
+};
+
+function isShownField(key: string): key is keyof ShownMultiplayerBoard {
+  return Object.hasOwn(SHOWN_FIELDS, key);
+}
+
 export async function ownBoardSeen(
   w: HarnessWorld,
   person: string,
@@ -30,7 +43,7 @@ export async function ownBoardSeen(
   await w.s.until((s) => shownMultiplayerBoard(s, actor), {
     pred: (shown) =>
       Object.entries(wanted).every(
-        ([key, value]) => shown[key as keyof ShownMultiplayerBoard] === value
+        ([key, value]) => isShownField(key) && shown[key] === value
       ),
   });
   const shown = await w.s.read(shownMultiplayerBoard, actor);

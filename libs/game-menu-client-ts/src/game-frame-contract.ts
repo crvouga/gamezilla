@@ -1,4 +1,4 @@
-import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import type { PuzzleContentFrame } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import type {
   FrameBoardPaint,
   GameFrame,
@@ -21,10 +21,14 @@ const isSeatCount = (count: unknown): count is number =>
   count >= 1 &&
   count <= FRAME_SEAT_LIMIT;
 
-function assertModes(id: string, players: GamePlayers): void {
-  const modes = players.modes ?? {};
-  const named = Object.entries(modes);
-  for (const [count, mode] of named) {
+type Modes = NonNullable<GamePlayers['modes']>;
+
+function assertModeEntries(
+  id: string,
+  players: GamePlayers,
+  modes: Modes
+): void {
+  for (const [count, mode] of Object.entries(modes)) {
     const seats = Number(count);
     if (!isSeatCount(seats) || seats < players.min || seats > players.max)
       throw new Error(
@@ -33,18 +37,40 @@ function assertModes(id: string, players: GamePlayers): void {
     if (typeof mode !== 'string' || mode === '')
       throw new Error(`${id}: frame.players.modes[${count}] names no game`);
   }
-  if (new Set(named.map(([, mode]) => mode)).size !== named.length)
+}
+
+function assertModeGamesDistinct(id: string, modes: Modes): void {
+  const named = Object.values(modes);
+  if (new Set(named).size !== named.length)
     throw new Error(`${id}: frame.players.modes names one game twice`);
+}
+
+function assertOwnMode(id: string, players: GamePlayers, modes: Modes): void {
   const own = modes[players.default];
   if (own !== undefined && own !== id)
     throw new Error(
       `${id}: frame.players.modes names ${own} for its own count, ${String(players.default)} — name this game`
     );
+}
+
+function assertModesCovered(
+  id: string,
+  players: GamePlayers,
+  modes: Modes
+): void {
   for (let count = players.min; count <= players.max; count += 1)
-    if (count !== players.default && modes[count as 1] === undefined)
+    if (count !== players.default && modes[count] === undefined)
       throw new Error(
         `${id}: frame.players offers ${String(count)} players but names no mode for them — its rules seat ${String(players.default)}; name the mode registered for ${String(count)} in frame.players.modes`
       );
+}
+
+function assertModes(id: string, players: GamePlayers): void {
+  const modes = players.modes ?? {};
+  assertModeEntries(id, players, modes);
+  assertModeGamesDistinct(id, modes);
+  assertOwnMode(id, players, modes);
+  assertModesCovered(id, players, modes);
 }
 
 function assertPlayers(id: string, players: GamePlayers, seated: number): void {
@@ -69,9 +95,21 @@ function assertPlayers(id: string, players: GamePlayers, seated: number): void {
   assertModes(id, players);
 }
 
-function optionValues(option: GameOptionGroup): readonly unknown[] {
-  if (option.kind === 'choice') return option.options.map(({ value }) => value);
-  return [option.min, option.default, option.max];
+type OptionEncoding = {
+  readonly value: string | number;
+  readonly encoded: string;
+};
+
+function optionEncodings(option: GameOptionGroup): readonly OptionEncoding[] {
+  if (option.kind === 'choice')
+    return option.options.map(({ value }) => ({
+      value,
+      encoded: option.encode(value),
+    }));
+  return [option.min, option.default, option.max].map((value) => ({
+    value,
+    encoded: option.encode(value),
+  }));
 }
 
 function assertOptionShape(id: string, option: GameOptionGroup): void {
@@ -105,11 +143,7 @@ function assertOptionRoundTrip(
   const initial = rules.initial();
   if (option.read(initial) !== option.default)
     throw new Error(`${where} does not read its default in a new game`);
-  for (const value of optionValues(option)) {
-    const encoded =
-      option.kind === 'choice'
-        ? option.encode(value as string)
-        : option.encode(value as number);
+  for (const { value, encoded } of optionEncodings(option)) {
     const configured = configuration.apply(initial, encoded);
     if (configured === null || option.read(configured) !== value)
       throw new Error(
@@ -136,23 +170,40 @@ function isBoardPaint(color: unknown): color is FrameBoardPaint {
   return FRAME_BOARD_PAINTS.some((paint) => paint === color);
 }
 
+type SeatLookFields = { readonly color: unknown; readonly mark: unknown };
+
+function seatLookFields(look: unknown): SeatLookFields {
+  if (typeof look !== 'object' || look === null)
+    return { color: undefined, mark: undefined };
+  return {
+    color: 'color' in look ? look.color : undefined,
+    mark: 'mark' in look ? look.mark : undefined,
+  };
+}
+
+function assertSeatPaint(id: string, side: GameSide, color: unknown): void {
+  if (color !== null && !isSeatCount(color) && !isBoardPaint(color))
+    throw new Error(
+      `${id}: the ${side} seat's color is player1 to player${String(FRAME_SEAT_LIMIT)} or a board paint (${FRAME_BOARD_PAINTS.join(', ')})`
+    );
+}
+
+function seatLookKey(id: string, side: GameSide, look: unknown): string {
+  const fields = seatLookFields(look);
+  const color = fields.color ?? null;
+  const mark = fields.mark ?? null;
+  if (color === null && (typeof mark !== 'string' || mark.trim() === ''))
+    throw new Error(`${id}: the ${side} seat has neither a color nor a mark`);
+  assertSeatPaint(id, side, color);
+  return JSON.stringify([color, mark]);
+}
+
 function assertLooks(
   id: string,
   look: (side: GameSide) => unknown,
   sides: readonly GameSide[]
 ): void {
-  const keys = sides.map((side) => {
-    const seat = look(side) as { color?: unknown; mark?: unknown };
-    const color = seat.color === undefined ? null : seat.color;
-    const mark = seat.mark === undefined ? null : seat.mark;
-    if (color === null && (typeof mark !== 'string' || mark.trim() === ''))
-      throw new Error(`${id}: the ${side} seat has neither a color nor a mark`);
-    if (color !== null && !isSeatCount(color) && !isBoardPaint(color))
-      throw new Error(
-        `${id}: the ${side} seat's color is player1 to player${String(FRAME_SEAT_LIMIT)} or a board paint (${FRAME_BOARD_PAINTS.join(', ')})`
-      );
-    return JSON.stringify([color, mark]);
-  });
+  const keys = sides.map((side) => seatLookKey(id, side, look(side)));
   if (new Set(keys).size !== keys.length)
     throw new Error(`${id}: two seats share one look — give each its own`);
 }
@@ -174,9 +225,9 @@ export function assertFrame(
 
 export function assertContentFrame(
   id: string,
-  content: PuzzleContentClient
+  content: { readonly frame?: PuzzleContentFrame }
 ): void {
-  const frame = content.frame as PuzzleContentClient['frame'] | undefined;
+  const frame = content.frame;
   if (frame === undefined || typeof frame.turnStatus !== 'function')
     throw new Error(
       `${id}: puzzleContent.frame needs its turnStatus (null for none) and stats`

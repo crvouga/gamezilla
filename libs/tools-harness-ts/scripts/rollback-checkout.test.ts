@@ -2,25 +2,29 @@ import { expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { optionalOf, requireRecord, requireString } from './checked-json';
+import { stepsIn } from './workflow-shape';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
 test.each(['rollback', 'promote', 'recover'])(
   'the sparse %s checkout runs in Node without installed workspace dependencies',
   (script) => {
-    const workflow = Bun.YAML.parse(
-      readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8')
-    ) as {
-      jobs: {
-        'deploy-rollback': {
-          steps: { uses?: string; with?: Record<string, string> }[];
-        };
-      };
-    };
-    const checkout = workflow.jobs['deploy-rollback'].steps.find((step) =>
-      step.uses?.startsWith('actions/checkout@')
+    const jobs = requireRecord(
+      requireRecord(
+        Bun.YAML.parse(
+          readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8')
+        ),
+        'deploy workflow'
+      )['jobs'],
+      'deploy workflow jobs'
     );
-    const sparse = checkout?.with?.['sparse-checkout'];
+    const checkout = stepsIn(jobs['deploy-rollback'], 'deploy-rollback').find(
+      (step) => step.uses?.startsWith('actions/checkout@')
+    );
+    const sparse = optionalOf(checkout?.with?.['sparse-checkout'], (value) =>
+      requireString(value, 'sparse-checkout')
+    );
     expect(sparse).toBeDefined();
     const cache = join(ROOT, '.cache');
     mkdirSync(cache, { recursive: true });

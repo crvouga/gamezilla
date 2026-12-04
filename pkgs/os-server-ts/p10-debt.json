@@ -1,6 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/os-server-ts/src/process-lifecycle.ts": 1,
-    "pkgs/os-server-ts/src/wall-isolated-process.ts": 1
-  }
-}

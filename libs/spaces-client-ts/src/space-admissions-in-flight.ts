@@ -1,8 +1,8 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createContext, useContext } from 'solid-js';
 
-const LAND_MAX_MS = 4_000;
 const LAND_POLL_MS = 100;
+const LAND_POLLS = 40;
 
 export type SpaceAdmissionsInFlight = {
   readonly record: (spaceId: string, mutationId: string) => void;
@@ -48,7 +48,7 @@ export async function admissionLanded(
   args: { readonly mutationId: string; readonly timers: Timers }
 ): Promise<'pending' | 'confirmed' | 'rejected'> {
   outcomes.wakeUploads();
-  for (let waited = 0; waited < LAND_MAX_MS; waited += LAND_POLL_MS) {
+  for (let poll = 0; poll < LAND_POLLS; poll++) {
     const outcome = await outcomes.mutationOutcome(args.mutationId);
     if (outcome !== 'pending') return outcome;
     await sleep(args.timers, LAND_POLL_MS);

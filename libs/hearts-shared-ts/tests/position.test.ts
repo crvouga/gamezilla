@@ -5,6 +5,7 @@ import {
   INITIAL_HEARTS,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 // regression: hearts-unreachable-position
 test('a position play cannot reach is not a Hearts position', () => {
@@ -29,6 +30,6 @@ test('positions play reaches still read back as written', () => {
   ]) {
     const position = decodeHearts(reachable);
     expect(position).not.toBeNull();
-    expect(encodeHearts(position!)).toBe(reachable);
+    expect(encodeHearts(present(position, 'position'))).toBe(reachable);
   }
 });

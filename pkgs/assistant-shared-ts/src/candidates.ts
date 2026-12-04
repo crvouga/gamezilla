@@ -1,10 +1,11 @@
 import type { Intent } from './intents';
 import type { DialogueLookupKey } from './types';
 
-const CANDIDATE_DATA = Symbol('assistantCandidate');
+const CANDIDATE_DATA: unique symbol = Symbol('assistantCandidate');
 
 export type AssistantCandidate = {
   readonly __brand: 'AssistantCandidate';
+  readonly [CANDIDATE_DATA]: CandidateCore;
 };
 
 export type CandidateCore = {
@@ -45,16 +46,13 @@ export function defineCandidate(args: {
       ? { minFrustration: args.minFrustration }
       : {}),
   };
-  return {
+  const candidate: AssistantCandidate = {
     __brand: 'AssistantCandidate',
     [CANDIDATE_DATA]: core,
-  } as unknown as AssistantCandidate;
+  };
+  return candidate;
 }
 
 export function readCandidate(candidate: AssistantCandidate): CandidateCore {
-  return (
-    candidate as unknown as {
-      readonly [k: symbol]: CandidateCore;
-    }
-  )[CANDIDATE_DATA] as CandidateCore;
+  return candidate[CANDIDATE_DATA];
 }

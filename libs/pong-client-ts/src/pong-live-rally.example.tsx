@@ -13,18 +13,37 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup } from 'solid-js';
 import { createPongLiveInputs } from './pong-live-inputs.example';
 
-export function PongLiveRally(props: {
-  sides: readonly GameSide[];
-  children: (
-    position: () => string,
-    controls: GameSimulationControls,
-    checkpoint: () => string
-  ) => JSX.Element;
-}): JSX.Element {
-  const config = pongConfig({ targetScore: 11 });
-  const step = createPongStep(config);
-  const tickMs = 1000 / config.tickRate;
-  let rally: PongState = {
+const MAX_OWED_MS = 250;
+const MAX_TICKS_PER_FRAME = 64;
+
+type Held = ReturnType<typeof createPongLiveInputs>;
+
+type FrameLoop = {
+  readonly active: () => boolean;
+  readonly start: () => void;
+  readonly cancel: () => void;
+};
+
+function createFrameLoop(onFrame: (now: number) => boolean): FrameLoop {
+  const loop: { next: FrameRequestCallback } = { next: () => undefined };
+  let frame: number | undefined;
+  loop.next = (now) => {
+    frame = undefined;
+    if (onFrame(now)) frame = requestAnimationFrame(loop.next);
+  };
+  return {
+    active: () => frame !== undefined,
+    start: () => {
+      frame = requestAnimationFrame(loop.next);
+    },
+    cancel: () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    },
+  };
+}
+
+function openingRally(config: ReturnType<typeof pongConfig>): PongState {
+  return {
     ...initialPongState(config, () => 0),
     phase: 'playing',
     countdown: 0,
@@ -36,12 +55,65 @@ export function PongLiveRally(props: {
     },
     feedback: { walls: 0, paddles: 0, points: 0, serves: 1 },
   };
+}
+
+function catchUp(
+  from: PongState,
+  owedMs: number,
+  tickMs: number,
+  advance: (state: PongState) => PongState
+): { readonly state: PongState; readonly owedMs: number } {
+  let state = from;
+  let owed = owedMs;
+  for (
+    let ticks = 0;
+    ticks < MAX_TICKS_PER_FRAME &&
+    owed >= tickMs &&
+    state.phase !== 'completed';
+    ticks++
+  ) {
+    owed -= tickMs;
+    state = advance(state);
+  }
+  return { state, owedMs: owed };
+}
+
+function liveControls(
+  sides: readonly GameSide[],
+  held: Held,
+  start: () => void
+): GameSimulationControls {
+  return {
+    sides,
+    paused: false,
+    stale: false,
+    onInput: (side, value) => {
+      const input = parsePongInput(value);
+      if (!input) throw new Error('Invalid Pong input');
+      held.set(side, input);
+      start();
+    },
+    onRelease: held.release,
+  };
+}
+
+export function PongLiveRally(props: {
+  sides: readonly GameSide[];
+  children: (
+    position: () => string,
+    controls: GameSimulationControls,
+    checkpoint: () => string
+  ) => JSX.Element;
+}): JSX.Element {
+  const config = pongConfig({ targetScore: 11 });
+  const step = createPongStep(config);
+  const tickMs = 1000 / config.tickRate;
+  let rally: PongState = openingRally(config);
   const initial = pongPositionCodec.encode(rally);
   const [position, setPosition] = createSignal(initial);
   const [checkpoint, setCheckpoint] = createSignal(initial);
   const held = createPongLiveInputs();
   let tick = 0;
-  let frame: number | undefined;
   let last = 0;
   let owed = 0;
   const advance = (from: PongState): PongState => {
@@ -54,45 +126,32 @@ export function PongLiveRally(props: {
       random: () => 0.3,
     });
   };
-  const run = (now: number) => {
-    owed += Math.min(now - last, 250);
+  const publish = (next: PongState) => {
+    if (next === rally) return;
+    const encoded = pongPositionCodec.encode(next);
+    if (
+      next.phase !== rally.phase ||
+      next.feedback.points !== rally.feedback.points
+    )
+      setCheckpoint(encoded);
+    rally = next;
+    setPosition(encoded);
+  };
+  const playFrame = (now: number): boolean => {
+    owed += Math.min(now - last, MAX_OWED_MS);
     last = now;
-    let next = rally;
-    while (owed >= tickMs && next.phase !== 'completed') {
-      owed -= tickMs;
-      next = advance(next);
-    }
-    if (next !== rally) {
-      const encoded = pongPositionCodec.encode(next);
-      if (
-        next.phase !== rally.phase ||
-        next.feedback.points !== rally.feedback.points
-      )
-        setCheckpoint(encoded);
-      rally = next;
-      setPosition(encoded);
-    }
-    frame = next.phase === 'completed' ? undefined : requestAnimationFrame(run);
+    const caught = catchUp(rally, owed, tickMs, advance);
+    owed = caught.owedMs;
+    publish(caught.state);
+    return caught.state.phase !== 'completed';
   };
+  const loop = createFrameLoop(playFrame);
   const start = () => {
-    if (frame !== undefined) return;
+    if (loop.active()) return;
     last = performance.now();
-    frame = requestAnimationFrame(run);
+    loop.start();
   };
-  onCleanup(() => {
-    if (frame !== undefined) cancelAnimationFrame(frame);
-  });
-  const controls: GameSimulationControls = {
-    sides: props.sides,
-    paused: false,
-    stale: false,
-    onInput: (side, value) => {
-      const input = parsePongInput(value);
-      if (!input) throw new Error('Invalid Pong input');
-      held.set(side, input);
-      start();
-    },
-    onRelease: held.release,
-  };
+  onCleanup(loop.cancel);
+  const controls = liveControls(props.sides, held, start);
   return <>{props.children(position, controls, checkpoint)}</>;
 }

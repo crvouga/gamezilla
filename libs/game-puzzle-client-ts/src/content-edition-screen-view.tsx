@@ -53,6 +53,17 @@ function OwnerRows(props: ContentEditionScreenViewProps): JSX.Element {
   );
 }
 
+function WithdrawnNotice(): JSX.Element {
+  return (
+    <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
+      <Trans>
+        This publication is withdrawn. You can continue saved attempts from your
+        library.
+      </Trans>
+    </Notice>
+  );
+}
+
 /**
  * One published puzzle or pack, presentational, as one small screen: what
  * it is (its title, difficulty, description and picture), continuing or
@@ -95,12 +106,7 @@ export function ContentEditionScreenView(
           }
         >
           <Show when={!props.available}>
-            <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
-              <Trans>
-                This publication is withdrawn. You can continue saved attempts
-                from your library.
-              </Trans>
-            </Notice>
+            <WithdrawnNotice />
           </Show>
           <Show when={edition().kind === 'puzzle' && edition().description}>
             {(description) => <P>{description()}</P>}

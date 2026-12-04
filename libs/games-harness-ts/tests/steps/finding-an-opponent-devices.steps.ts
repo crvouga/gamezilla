@@ -5,7 +5,6 @@ import {
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { multiplayerSpaceId } from '@libs/game-matchmaking-harness-ts/multiplayer-spaces';
 import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
-import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { returnToTabs } from '@libs/harness-ts/auth-actions';
 import { Given, Then } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
@@ -14,6 +13,7 @@ import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { sameSearch, seeking } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 import { otherDevice, pairedAt, readyPeople, seenOn } from './matched-game';
+import { pairedGame } from './paired-game';
 
 function searchDevice(w: HarnessWorld, actor: string): string {
   return String(w.memo.get(`finding-an-opponent:search-on:${actor}`) ?? actor);
@@ -58,7 +58,7 @@ Then(
   '{actor} sees the same matched game and board on that device',
   async (w, actor: string) => {
     const device = seenOn(w, actor);
-    const paired = w.memo.get('multiplayer:game') as MultiplayerGame;
+    const paired = pairedGame(w);
     expect((await sameBoards(w, actor, device)).id).toBe(paired.id);
     expect(await matchedGameOf(w, device)).toEqual(
       await matchedGameOf(w, actor)

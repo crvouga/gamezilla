@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { temporalStep } from '@pkgs/quint-server-ts/temporal-step';
 
 const model = (
@@ -12,14 +13,17 @@ const model = (
 }`;
 
 test('each alternative keeps only its own nonempty draws', () => {
-  const step = temporalStep(
-    model(
-      'nondet actor = PEOPLE.oneOf(); nondet wait = Set(1, 2, 4).oneOf();',
-      "count' = actor, count' = wait, count' = 0",
-      'pure val PEOPLE = Set(1, 2, 3)'
+  const step = present(
+    temporalStep(
+      model(
+        'nondet actor = PEOPLE.oneOf(); nondet wait = Set(1, 2, 4).oneOf();',
+        "count' = actor, count' = wait, count' = 0",
+        'pure val PEOPLE = Set(1, 2, 3)'
+      ),
+      'sample'
     ),
-    'sample'
-  )!;
+    "temporalStep( model( 'nondet actor = PEOPLE.oneOf(); nondet wait = Set(1, 2, 4)."
+  );
   expect(step.match(/nondet actor/g)).toHaveLength(1);
   expect(step.match(/nondet wait/g)).toHaveLength(1);
   expect(step).toContain('assign(count, 0)');
@@ -34,22 +38,28 @@ test('empty, unknown and shadowed domains cannot be discarded', () => {
       'pure val DOMAIN = Set(1)',
     ],
   ]) {
-    const step = temporalStep(
-      model(bindings!, "count' = 0", globals),
-      'sample'
-    )!;
+    const step = present(
+      temporalStep(
+        model(present(bindings, 'bindings'), "count' = 0", globals),
+        'sample'
+      ),
+      "temporalStep( model(bindings!, \"count' = 0\", globals), 'sample' )"
+    );
     expect(step).toContain('nondet x');
   }
 });
 
 test('dependencies between draws stay in scope', () => {
-  const step = temporalStep(
-    model(
-      'nondet x = Set(1, 2).oneOf(); nondet y = Set(x).oneOf();',
-      "count' = y"
+  const step = present(
+    temporalStep(
+      model(
+        'nondet x = Set(1, 2).oneOf(); nondet y = Set(x).oneOf();',
+        "count' = y"
+      ),
+      'sample'
     ),
-    'sample'
-  )!;
+    "temporalStep( model( 'nondet x = Set(1, 2).oneOf(); nondet y = Set(x).oneOf();',"
+  );
   expect(step).toContain('nondet x');
   expect(step).toContain('nondet y');
 });

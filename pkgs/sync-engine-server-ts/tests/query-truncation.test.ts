@@ -6,12 +6,20 @@ import type { QueryTruncation } from '@pkgs/sync-engine-server-ts/run-query';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
-import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
+
+const EntitySnapshotBody = z.object({
+  responses: z.tuple([
+    z.object({
+      status: z.literal('ok'),
+      tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
+    }),
+  ]),
+});
 
 const notes = defineQuery({
   name: 'truncationNotes',
@@ -60,10 +68,9 @@ async function snapshotOf(rows: number) {
       queries: [{ name: 'truncationNotes', params: {} }],
     }),
   });
-  const body = (await res.json()) as { responses: QueryResponse[] };
-  const [response] = body.responses;
-  if (response?.status !== 'ok' || !('tables' in response))
-    throw new Error('expected an entity snapshot');
+  const {
+    responses: [response],
+  } = EntitySnapshotBody.parse(await res.json());
   return { ids: response.tables['notes']?.map((row) => row['id']), clips };
 }
 

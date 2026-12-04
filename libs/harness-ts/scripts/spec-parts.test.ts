@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ReplayPlan } from '@pkgs/quint-server-ts/trace-runs';
 import { sliceReplays } from '@pkgs/quint-server-ts/trace-runs';
 import type { PlannedModel, SpecUnit } from './spec-parts';
@@ -82,19 +83,23 @@ describe('specUnits', () => {
   });
 });
 
-describe('a planned model', () => {
-  const plan: ReplayPlan = {
-    seed: '0x2a',
-    traces: 10,
-    cover: [1, 4],
-    replayed: [1, 4],
-    regressions: 2,
-    determinism: true,
-    variants: 3,
-  };
-  const sum = (units: readonly SpecUnit[], profile: 'pr' | 'nightly') =>
-    units.reduce((total, unit) => total + unit.replays![profile], 0);
+const plan: ReplayPlan = {
+  seed: '0x2a',
+  traces: 10,
+  cover: [1, 4],
+  replayed: [1, 4],
+  regressions: 2,
+  determinism: true,
+  variants: 3,
+};
 
+const sum = (units: readonly SpecUnit[], profile: 'pr' | 'nightly') =>
+  units.reduce(
+    (total, unit) => total + present(unit.replays, 'unit.replays')[profile],
+    0
+  );
+
+describe('a planned model', () => {
   test('counts the replays the gate runs for every variant, not the draw', () => {
     expect(sliceReplays(plan, 'pr', { index: 0, count: 1 })).toBe(3 * 6);
     expect(sliceReplays(plan, 'nightly', { index: 0, count: 1 })).toBe(
@@ -106,9 +111,11 @@ describe('a planned model', () => {
     const units = plannedModelUnits('specs/g/m.qnt', plan);
     expect(sum(units, 'pr')).toBe(18);
     expect(sum(units, 'nightly')).toBe(26);
-    expect(units.every((unit) => unit.replays!.pr <= MODEL_FILE_REPLAYS)).toBe(
-      true
-    );
+    expect(
+      units.every(
+        (unit) => present(unit.replays, 'unit.replays').pr <= MODEL_FILE_REPLAYS
+      )
+    ).toBe(true);
     const fewer = units.length - 1;
     expect(
       Array.from({ length: fewer }, (_, index) =>
@@ -119,12 +126,14 @@ describe('a planned model', () => {
       expect(unit.weight).toBe(
         TRACE_WEIGHT *
           Math.max(
-            unit.replays!.pr,
-            unit.replays!.nightly / NIGHTLY_REPLAY_SCALE
+            present(unit.replays, 'unit.replays').pr,
+            present(unit.replays, 'unit.replays').nightly / NIGHTLY_REPLAY_SCALE
           )
       );
   });
+});
 
+describe('a planned model that overfills one file', () => {
   // regression: nightly-model-replays-overfill-one-file
   test('a model drawing far more traces than it covers splits its nightly replays to fit a part', () => {
     const wide: ReplayPlan = {
@@ -141,13 +150,17 @@ describe('a planned model', () => {
     expect(sum(units, 'nightly')).toBe(128);
     expect(units.length).toBe(2);
     for (const unit of units) {
-      expect(unit.replays!.pr).toBeLessThanOrEqual(MODEL_FILE_REPLAYS);
-      expect(unit.replays!.nightly).toBeLessThanOrEqual(
+      expect(present(unit.replays, 'unit.replays').pr).toBeLessThanOrEqual(
+        MODEL_FILE_REPLAYS
+      );
+      expect(present(unit.replays, 'unit.replays').nightly).toBeLessThanOrEqual(
         PART_REPLAYS * NIGHTLY_REPLAY_SCALE
       );
     }
   });
+});
 
+describe('a planned model measured heavier', () => {
   // regression: secret-choices-nightly-parts-overrun
   test('a model measured heavier spreads its nightly replays over more files and parts', () => {
     const wide: PlannedModel = {
@@ -167,16 +180,24 @@ describe('a planned model', () => {
     expect(sum(units, 'pr')).toBe(sum(light, 'pr'));
     expect(sum(units, 'nightly')).toBe(133);
     for (const unit of units) {
-      expect(unit.replays!.pr).toBeLessThanOrEqual(MODEL_FILE_REPLAYS);
-      expect(partLoad([unit]).nightly).toBe(4 * unit.replays!.nightly);
+      expect(present(unit.replays, 'unit.replays').pr).toBeLessThanOrEqual(
+        MODEL_FILE_REPLAYS
+      );
+      expect(partLoad([unit]).nightly).toBe(
+        4 * present(unit.replays, 'unit.replays').nightly
+      );
       expect(partLoad([unit]).nightly).toBeLessThanOrEqual(
         PART_REPLAYS * NIGHTLY_REPLAY_SCALE
       );
-      expect(partLoad([unit]).load).toBe(TRACE_WEIGHT * unit.replays!.pr);
+      expect(partLoad([unit]).load).toBe(
+        TRACE_WEIGHT * present(unit.replays, 'unit.replays').pr
+      );
     }
     expect(plannedModelFiles(heavy)).toBe(units.length);
   });
+});
 
+describe('a planned model in a part', () => {
   test('a package that plans replays sizes its models by them', () => {
     expect(specUnits('specs/g/m.qnt', '', 64, plan)).toEqual(
       plannedModelUnits('specs/g/m.qnt', plan)
@@ -196,24 +217,31 @@ describe('a planned model', () => {
   });
 });
 
-describe('partOf', () => {
-  const unit = (path: string, weight: number): SpecUnit => ({ path, weight });
-  const units = [unit('a', 10), unit('b', 6), unit('c', 5), unit('d', 1)];
-  const paths = (list: readonly SpecUnit[]) => list.map((u) => u.path);
+const unit = (path: string, weight: number): SpecUnit => ({ path, weight });
+const units = [unit('a', 10), unit('b', 6), unit('c', 5), unit('d', 1)];
+const paths = (list: readonly SpecUnit[]) => list.map((u) => u.path);
 
+function tracesOfPart(part: readonly SpecUnit[], traceCount: number): number[] {
+  return part.flatMap((unit) => {
+    const slice = present(unit.slice, 'unit.slice');
+    return Array.from({ length: traceCount }, (_, i) => i).filter(
+      (i) => i % slice.count === slice.index
+    );
+  });
+}
+
+function sliceIndexesOf(parts: readonly (readonly SpecUnit[])[]): unknown[][] {
+  return parts.map((part) => part.map((unit) => unit.slice?.index));
+}
+
+describe('partOf', () => {
   // regression: github-chess-spec-trace-batch-timeout
   test('sixty-four parts preserve all 256 matched-game traces in smaller batches', () => {
     const units = specUnits('specs/games/matched-game.qnt', '', 64);
     const parts = Array.from({ length: 64 }, (_, index) =>
       partOf(units, { index, count: 64 })
     );
-    const traces = parts.map((part) =>
-      part.flatMap((unit) =>
-        Array.from({ length: 256 }, (_, i) => i).filter(
-          (i) => i % unit.slice!.count === unit.slice!.index
-        )
-      )
-    );
+    const traces = parts.map((part) => tracesOfPart(part, 256));
     expect(traces.flat().sort((a, b) => a - b)).toEqual(
       Array.from({ length: 256 }, (_, i) => i)
     );
@@ -227,19 +255,15 @@ describe('partOf', () => {
     const parts = Array.from({ length: 8 }, (_, index) =>
       partOf(units, { index, count: 8 })
     );
-    const traces = parts.map((part) =>
-      part.flatMap((unit) =>
-        Array.from({ length: 128 }, (_, i) => i).filter(
-          (i) => i % unit.slice!.count === unit.slice!.index
-        )
-      )
-    );
+    const traces = parts.map((part) => tracesOfPart(part, 128));
     expect(traces.flat().sort((a, b) => a - b)).toEqual(
       Array.from({ length: 128 }, (_, i) => i)
     );
     expect(traces.every((part) => part.length === 16)).toBe(true);
   });
+});
 
+describe('partOf board parts', () => {
   // regression: github-chess-board-spec-single-part-timeout
   test('eight board parts retain every unit of the original seven-model suite', () => {
     const original = Array.from(
@@ -258,12 +282,16 @@ describe('partOf', () => {
         .flat()
         .sort(
           (a, b) =>
-            a.path.localeCompare(b.path) || a.slice!.index - b.slice!.index
+            a.path.localeCompare(b.path) ||
+            present(a.slice, 'a.slice').index -
+              present(b.slice, 'b.slice').index
         )
     ).toEqual(original);
     expect(Math.max(...parts.map((part) => part.length))).toBe(7);
   });
+});
 
+describe('partOf ownership', () => {
   test('every unit lands in exactly one part', () => {
     const parts = [0, 1, 2].map((index) => partOf(units, { index, count: 3 }));
     expect(paths(parts.flat()).sort()).toEqual(['a', 'b', 'c', 'd']);
@@ -289,9 +317,11 @@ describe('partOf', () => {
       weight: 5,
     }));
     const parts = [0, 1].map((index) => partOf(sliced, { index, count: 2 }));
-    expect(parts.map((p) => p.map((u) => u.slice?.index))).toEqual([[0], [1]]);
+    expect(sliceIndexesOf(parts)).toEqual([[0], [1]]);
   });
+});
 
+describe('partOf bounded batches', () => {
   test('the three friends models retain all traces in bounded batches', () => {
     // regression: spec-model-part-budget
     // regression: spec-task-batches-over-budget
@@ -350,8 +380,8 @@ test('preparation retains every draw and bounds the workers for the combined che
     [16, 8],
   ].map(([traces, maxSteps], index) => ({
     path: `model-${index}.qnt`,
-    traces: traces!,
-    maxSteps: maxSteps!,
+    traces: present(traces, 'traces'),
+    maxSteps: present(maxSteps, 'maxSteps'),
   }));
   const batches = modelDrawBatches(draws);
   expect(batches).toHaveLength(2);

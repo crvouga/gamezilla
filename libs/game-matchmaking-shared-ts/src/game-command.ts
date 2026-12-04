@@ -4,7 +4,10 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { requireTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  requireTurnGames,
+  type TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import { z } from 'zod';
 import { MultiplayerGameRepository } from './game-repository';
 import type { MultiplayerGame } from './game-state';
@@ -66,6 +69,55 @@ export type GameDecision = (
   tx: SqlTx
 ) => MultiplayerGame | Promise<MultiplayerGame>;
 
+function commandKind(args: GameCommandInput): string {
+  return args.kind === 'settle' ? 'sync' : args.kind;
+}
+
+function isLiveCommand(
+  stored: MultiplayerGame,
+  rules: TurnGames,
+  kind: string
+): boolean {
+  return (
+    rules.simulation(rules.forPosition(stored.fen).id) !== undefined &&
+    isMatchIntentKind(kind)
+  );
+}
+
+function requireGameNotPaused(stored: MultiplayerGame): void {
+  if (stored.outcome === 'ongoing' && stored.paused_at_ms !== null)
+    throw new MutationError(
+      'CHESS_PLAY_UNAVAILABLE',
+      'Multiplayer game is temporarily unavailable.'
+    );
+}
+
+async function decideCommand(
+  ctx: MutationCtx,
+  args: GameCommandInput,
+  stored: MultiplayerGame,
+  deciding: {
+    readonly nowMs: number;
+    readonly rules: TurnGames;
+    readonly decide: GameDecision;
+  }
+): Promise<MultiplayerGame> {
+  const { nowMs, rules, decide } = deciding;
+  if (!isLiveCommand(stored, rules, commandKind(args))) {
+    const game = settleMultiplayerClock(stored, nowMs, rules);
+    return decide(game, ctx.env.actorId, nowMs, ctx.tx);
+  }
+  const rooms = ctx.env.rooms;
+  if (rooms === undefined)
+    throw new Error('live matches require the injected room service');
+  return runLiveMatchCommand(
+    rooms,
+    stored,
+    await liveIntent(ctx, args, stored),
+    args.requestId
+  );
+}
+
 export async function runGameCommand(
   ctx: MutationCtx,
   args: GameCommandInput,
@@ -89,28 +141,13 @@ export async function runGameCommand(
   )
     return;
   if (args.kind === 'settle' && stored.outcome !== 'ongoing') return;
-  if (stored.outcome === 'ongoing' && stored.paused_at_ms !== null)
-    throw new MutationError(
-      'CHESS_PLAY_UNAVAILABLE',
-      'Multiplayer game is temporarily unavailable.'
-    );
+  requireGameNotPaused(stored);
   const rules = requireTurnGames(ctx.env);
-  const kind = args.kind === 'settle' ? 'sync' : args.kind;
-  const live =
-    rules.simulation(rules.forPosition(stored.fen).id) !== undefined &&
-    isMatchIntentKind(kind);
-  if (live && ctx.env.rooms === undefined)
-    throw new Error('live matches require the injected room service');
-  const game = settleMultiplayerClock(stored, nowMs, rules);
-  const decided =
-    live && ctx.env.rooms !== undefined && isMatchIntentKind(kind)
-      ? await runLiveMatchCommand(
-          ctx.env.rooms,
-          stored,
-          await liveIntent(ctx, args, stored),
-          args.requestId
-        )
-      : await decide(game, ctx.env.actorId, nowMs, ctx.tx);
+  const decided = await decideCommand(ctx, args, stored, {
+    nowMs,
+    rules,
+    decide,
+  });
   await repository.save(stored, decided, nowMs, {
     server: true,
     publish: ctx.env,

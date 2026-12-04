@@ -1,7 +1,7 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
+import type { ScreenMeasure } from '../screen-base-types';
 import styles from '../screen-layouts.module.css';
-import type { ScreenMeasure } from '../screen-measure';
 import { useScreenMeasure } from '../use-screen-measure';
 
 /**

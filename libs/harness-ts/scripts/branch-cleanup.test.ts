@@ -1,28 +1,80 @@
 import { expect, test } from 'bun:test';
-import type { BranchCleanupPort } from './branch-cleanup';
+import type { BranchCleanupPort, CleanupPull } from './branch-cleanup';
 import { cleanupBranches } from './branch-cleanup';
 import { branchComparison } from './branch-comparison';
 
-// regression: git-cleanup-closed-unmerged
-test('branch cleanup archives idle unmerged work before deleting it and keeps open, recent, protected and changed heads', async () => {
-  const removed: string[] = [];
-  const archived: string[] = [];
-  const now = Date.parse('2026-11-12T00:00:00Z');
-  const day = 24 * 60 * 60 * 1000;
-  const names = [
-    'main',
-    'protected',
-    'open',
-    'merged',
-    'abandoned',
-    'reused',
-    'integrated',
-    'unknown',
-    'orphan',
-    'moved',
-    'recent',
-  ];
-  const port: BranchCleanupPort = {
+const now = Date.parse('2026-11-12T00:00:00Z');
+const day = 24 * 60 * 60 * 1000;
+const names = [
+  'main',
+  'protected',
+  'open',
+  'merged',
+  'abandoned',
+  'reused',
+  'integrated',
+  'unknown',
+  'orphan',
+  'moved',
+  'recent',
+];
+const swept = [
+  'merged',
+  'abandoned',
+  'reused',
+  'integrated',
+  'unknown',
+  'orphan',
+];
+
+const pulls: readonly CleanupPull[] = [
+  {
+    baseBranch: 'main',
+    mergeSha: null,
+    branch: 'open',
+    sha: 'open',
+    state: 'open',
+    merged: false,
+  },
+  {
+    baseBranch: 'main',
+    mergeSha: 'merge',
+    branch: 'merged',
+    sha: 'merged',
+    state: 'closed',
+    merged: true,
+  },
+  {
+    baseBranch: 'main',
+    mergeSha: null,
+    branch: 'abandoned',
+    sha: 'abandoned',
+    state: 'closed',
+    merged: false,
+  },
+  {
+    baseBranch: 'main',
+    mergeSha: 'merge',
+    branch: 'reused',
+    sha: 'old',
+    state: 'closed',
+    merged: true,
+  },
+];
+
+async function compare(_base: string, sha: string): Promise<string> {
+  if (sha === 'orphan')
+    return branchComparison({
+      status: 1,
+      stdout: '',
+      stderr:
+        'gh: No common ancestor between main and 9cf78c38eafca8501bf779973a97d9b3e01501189. (HTTP 404)',
+    });
+  return ['integrated', 'moved', 'merge'].includes(sha) ? 'behind' : 'diverged';
+}
+
+function makePort(removed: string[], archived: string[]): BranchCleanupPort {
+  return {
     async branches() {
       return names.map((name) => ({
         name,
@@ -34,53 +86,9 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
       return 'main';
     },
     async pulls() {
-      return [
-        {
-          baseBranch: 'main',
-          mergeSha: null,
-          branch: 'open',
-          sha: 'open',
-          state: 'open',
-          merged: false,
-        },
-        {
-          baseBranch: 'main',
-          mergeSha: 'merge',
-          branch: 'merged',
-          sha: 'merged',
-          state: 'closed',
-          merged: true,
-        },
-        {
-          baseBranch: 'main',
-          mergeSha: null,
-          branch: 'abandoned',
-          sha: 'abandoned',
-          state: 'closed',
-          merged: false,
-        },
-        {
-          baseBranch: 'main',
-          mergeSha: 'merge',
-          branch: 'reused',
-          sha: 'old',
-          state: 'closed',
-          merged: true,
-        },
-      ];
+      return pulls;
     },
-    async compare(_base, sha) {
-      if (sha === 'orphan')
-        return branchComparison({
-          status: 1,
-          stdout: '',
-          stderr:
-            'gh: No common ancestor between main and 9cf78c38eafca8501bf779973a97d9b3e01501189. (HTTP 404)',
-        });
-      return ['integrated', 'moved', 'merge'].includes(sha)
-        ? 'behind'
-        : 'diverged';
-    },
+    compare,
     async head(name) {
       return name === 'moved' ? 'new-work' : name;
     },
@@ -98,15 +106,14 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
     },
     now: () => now,
   };
+}
+
+// regression: git-cleanup-closed-unmerged
+test('branch cleanup archives idle unmerged work before deleting it and keeps open, recent, protected and changed heads', async () => {
+  const removed: string[] = [];
+  const archived: string[] = [];
+  const port = makePort(removed, archived);
   const preview = await cleanupBranches(port, false);
-  const swept = [
-    'merged',
-    'abandoned',
-    'reused',
-    'integrated',
-    'unknown',
-    'orphan',
-  ];
   expect(preview.eligible).toEqual(swept);
   expect(preview.removed).toEqual([]);
   expect(preview.retained).toEqual([

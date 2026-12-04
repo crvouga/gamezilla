@@ -1,5 +1,6 @@
 import type { Pool } from '@pkgs/sql-client-postgres-shared-ts/pg-types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { createCounter } from './process-state';
 
 export type HarnessSql = {
   readonly sqlClient: SqlClient;
@@ -11,12 +12,11 @@ export type HarnessSql = {
   importBytes(bytes: Uint8Array): Promise<void>;
 };
 
-let harnessSqlSeq = 0;
+const harnessSqlSeq = createCounter();
 
 export function nextHarnessSqlDatabaseName(logicalName: string): string {
-  harnessSqlSeq += 1;
   const safe = logicalName.replace(/[^a-zA-Z0-9_]/g, '_');
-  return `${safe}_${harnessSqlSeq}`;
+  return `${safe}_${harnessSqlSeq.next()}`;
 }
 
 export function sharedSqlClient(sqlClient: SqlClient): SqlClient {

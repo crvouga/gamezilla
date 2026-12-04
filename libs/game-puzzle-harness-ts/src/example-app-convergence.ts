@@ -1,6 +1,6 @@
 import { identityFor } from '@libs/permissions-shared-ts/people';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { raw, type Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { InvariantViolation } from '@pkgs/sync-engine-harness-ts/invariant-tracker';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { contentActorId } from './content-identity';
@@ -36,7 +36,9 @@ export const contentClientsConverged =
     for (const client of args.clients) {
       const expected = await exampleContentSnapshot(
         {
-          db: { query: (query) => args.serverDb.query(query as Sql<QueryRow>) },
+          db: {
+            query: (query) => args.serverDb.query(sql<QueryRow>`${query}`),
+          },
           env: {
             ...identityFor('guest'),
             actorId: contentActorId(client.label.split(':')[0] ?? ''),

@@ -42,6 +42,7 @@ export function heartsOutline(position: string): readonly GameOutlineStep[] {
 export const heartsFrame: GameFrame<JSX.Element> = {
   drawOffers: false,
   boardSeats: true,
+  boardWorkspace: true,
   players: fixedPlayers(4),
   options: [],
   seats: {

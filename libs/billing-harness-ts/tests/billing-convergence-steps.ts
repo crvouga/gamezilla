@@ -94,17 +94,55 @@ async function returnFromCheckout(world: BillingWorld): Promise<void> {
   await ask(world, 'checkout/return', { sessionId });
 }
 
-async function atProvider(
+function periodEndMs(subscription: Stripe.Subscription): number {
+  return (subscription.items.data[0]?.current_period_end ?? 0) * 1000;
+}
+
+type ProviderChangeStep = Extract<
+  BillingStep,
+  {
+    readonly kind:
+      | 'cancel-now'
+      | 'cancel-at-period-end'
+      | 'resume'
+      | 'period-ends';
+  }
+>;
+
+type ProviderChange = (
   world: BillingWorld,
-  change: (stripe: Stripe, subscription: Stripe.Subscription) => Promise<void>
+  subscription: Stripe.Subscription
+) => Promise<void>;
+
+const PROVIDER_CHANGES: {
+  readonly [Kind in ProviderChangeStep['kind']]: ProviderChange;
+} = {
+  'cancel-now': async (world, { id }) => {
+    await world.provider.stripe.subscriptions.cancel(id);
+  },
+  'cancel-at-period-end': async (world, { id }) => {
+    await world.provider.stripe.subscriptions.update(id, {
+      cancel_at_period_end: true,
+    });
+  },
+  resume: async (world, { id }) => {
+    await world.provider.stripe.subscriptions.update(id, {
+      cancel_at_period_end: false,
+    });
+  },
+  'period-ends': async (world, subscription) => {
+    const ahead = periodEndMs(subscription) - world.provider.now() + 1000;
+    if (ahead > 0) await world.provider.advanceClock(ahead);
+  },
+};
+
+async function runProviderChange(
+  world: BillingWorld,
+  step: ProviderChangeStep
 ): Promise<void> {
   const subscription = await liveSubscription(world);
   if (subscription === null) return;
-  await change(world.provider.stripe, subscription);
-}
-
-function periodEndMs(subscription: Stripe.Subscription): number {
-  return (subscription.items.data[0]?.current_period_end ?? 0) * 1000;
+  await PROVIDER_CHANGES[step.kind](world, subscription);
 }
 
 async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
@@ -121,32 +159,14 @@ async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
     case 'app-asks':
       await ask(world, 'membership/refresh');
       return;
-    case 'cancel-now':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.cancel(id);
-      });
-      return;
-    case 'cancel-at-period-end':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.update(id, { cancel_at_period_end: true });
-      });
-      return;
-    case 'resume':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.update(id, { cancel_at_period_end: false });
-      });
-      return;
-    case 'period-ends':
-      await atProvider(world, async (_stripe, subscription) => {
-        const ahead = periodEndMs(subscription) - world.provider.now() + 1000;
-        if (ahead > 0) await world.provider.advanceClock(ahead);
-      });
-      return;
     case 'provider-fault':
       await world.provider.injectFault(step.fault);
       return;
     case 'time-passes':
       await world.session.advanceTime(step.ms);
+      return;
+    default:
+      await runProviderChange(world, step);
       return;
   }
 }

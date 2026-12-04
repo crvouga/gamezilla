@@ -116,35 +116,32 @@ describe('bun obs person', () => {
     );
     expect(result.text).toContain('--window 2h --source prod');
   });
+});
 
+describe('bun obs person: machine output and flags', () => {
   test('--json carries the typed structure and the exit code', async () => {
     const result = await person(
       [span(1, 0, 'client.error', { status: 'error', statusMessage: 'boom' })],
       '--json'
     );
     expect(result.code).toBe(0);
-    const parsed = JSON.parse(result.text) as {
-      readonly format: string;
-      readonly data: {
-        readonly schema: string;
-        readonly status: string;
-        readonly problems: readonly { readonly message: string }[];
-        readonly clock: { readonly zoneLabel: string };
-      };
-    };
-    expect(parsed.format).toBe('obs/v1');
-    expect(parsed.data.schema).toBe('obs.person/v1');
-    expect(parsed.data.status).toBe('trouble');
-    expect(parsed.data.problems[0]?.message).toBe('boom');
-    expect(parsed.data.clock.zoneLabel).toBe('MST');
+    expect(JSON.parse(result.text)).toMatchObject({
+      format: 'obs/v1',
+      data: {
+        schema: 'obs.person/v1',
+        status: 'trouble',
+        problems: [{ message: 'boom' }],
+        clock: { zoneLabel: 'MST' },
+      },
+    });
   });
 
   test('--json for a quiet account still exits 1', async () => {
     const result = await person([], '--json');
     expect(result.code).toBe(1);
-    expect(
-      (JSON.parse(result.text) as { data: { status: string } }).data.status
-    ).toBe('quiet');
+    expect(JSON.parse(result.text)).toMatchObject({
+      data: { status: 'quiet' },
+    });
   });
 
   test('--slow-ms moves the slow threshold and a bad value is usage', async () => {
@@ -155,7 +152,9 @@ describe('bun obs person', () => {
     );
     expect((await person([slow], '--slow-ms', 'soon')).code).toBe(2);
   });
+});
 
+describe('bun obs person: timeline and clock', () => {
   test('--all prints every timeline row', async () => {
     const many = Array.from({ length: 90 }, (_, index) =>
       span(index + 1, index * 1_000, 'route.change', {

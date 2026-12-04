@@ -1,33 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
-import {
-  type Span,
-  SpanStatusCode,
-  type Tracer,
-  trace,
-} from '@opentelemetry/api';
+import { trace } from '@opentelemetry/api';
 import { withMergeSingleFlight } from '@pkgs/sync-engine-client-ts/merge';
+import { RecordingTracer } from './recording-tracer';
 
 afterEach(() => trace.disable());
 
 test('merge traces separate waiting from execution and close on failure', async () => {
   const events: string[] = [];
-  const tracer = {
-    startActiveSpan(
-      name: string,
-      _options: unknown,
-      callback: (span: Span) => unknown
-    ) {
-      events.push(`start:${name}`);
-      const span = {
-        end: () => events.push(`end:${name}`),
-        recordException: () => events.push(`error:${name}`),
-        setStatus: (status: { code: number }) => {
-          expect(status.code).toBe(SpanStatusCode.ERROR);
-        },
-      } as unknown as Span;
-      return callback(span);
-    },
-  } as unknown as Tracer;
+  const tracer = new RecordingTracer(events);
   trace.setGlobalTracerProvider({ getTracer: () => tracer });
   const db = {};
   let release: () => void = () => {};

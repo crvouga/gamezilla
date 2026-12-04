@@ -130,6 +130,30 @@ describe('consistency', () => {
   });
 });
 
+function largeTableRules(games: readonly string[]) {
+  const limits = [3, 5, 10, 20, 50, 100];
+  return games.flatMap((game, g) => {
+    const limit = limits[g % limits.length] ?? 1;
+    return [
+      {
+        id: `g${String(g)}-below`,
+        in: [game, '"guest","free"', '-', `< ${String(limit)}`],
+        out: ['"allow"'],
+      },
+      {
+        id: `g${String(g)}-at`,
+        in: [game, '"guest","free"', '-', `>= ${String(limit)}`],
+        out: ['"deny"'],
+      },
+      {
+        id: `g${String(g)}-plus`,
+        in: [game, '"plus"', '-', '-'],
+        out: ['"allow"'],
+      },
+    ];
+  });
+}
+
 describe('partition', () => {
   test('a number range is cut at every threshold its rules use', () => {
     const decision = decisionOf({
@@ -154,27 +178,6 @@ describe('partition', () => {
 
   test('a large table is analyzed exactly and quickly', () => {
     const games = Array.from({ length: 25 }, (_, i) => `"game-${String(i)}"`);
-    const limits = [3, 5, 10, 20, 50, 100];
-    const rules = games.flatMap((game, g) => {
-      const limit = limits[g % limits.length] ?? 1;
-      return [
-        {
-          id: `g${String(g)}-below`,
-          in: [game, '"guest","free"', '-', `< ${String(limit)}`],
-          out: ['"allow"'],
-        },
-        {
-          id: `g${String(g)}-at`,
-          in: [game, '"guest","free"', '-', `>= ${String(limit)}`],
-          out: ['"deny"'],
-        },
-        {
-          id: `g${String(g)}-plus`,
-          in: [game, '"plus"', '-', '-'],
-          out: ['"allow"'],
-        },
-      ];
-    });
     const decision = decisionOf({
       inputs: [
         { name: 'game', typeRef: 'string', values: games.join(',') },
@@ -183,7 +186,7 @@ describe('partition', () => {
         { name: 'plays today', typeRef: 'number', values: '[0..100000]' },
       ],
       outputs: [DECISION],
-      rules,
+      rules: largeTableRules(games),
     });
     expect(gaps(decision)).toEqual([]);
     expect(overlaps(decision)).toEqual([]);

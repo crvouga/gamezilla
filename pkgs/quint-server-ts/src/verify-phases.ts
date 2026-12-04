@@ -89,36 +89,60 @@ export function verifyPhases(input: {
     ];
   return [
     { name: 'initial', invariants: [candidate], maxSteps: 0 },
-    ...groupSteps(inductionSteps(input), input.inductionCaseGroupSize).flatMap(
-      (step, index) => {
-        const invariants =
-          step === undefined
-            ? [candidate]
-            : preservationTargets({ ...input, candidate, step });
-        return invariants.length === 0
-          ? []
-          : [
-              {
-                name: 'preservation' as const,
-                invariants,
-                maxSteps: 1,
-                init: candidate,
-                ...(step === undefined ? {} : { step }),
-                case: index,
-              },
-            ];
-      }
-    ),
-    ...(targets.length === 0
-      ? []
-      : [
-          {
-            name: 'implication' as const,
-            invariants: targets,
-            maxSteps: 0,
-            init: candidate,
-          },
-        ]),
+    ...separatedPreservationPhases(input, candidate),
+    ...implicationPhases(targets, candidate),
+  ];
+}
+
+function separatedPreservationPhases(
+  input: {
+    readonly source: string;
+    readonly module: string;
+    readonly inductionCaseGroupSize?: number;
+  },
+  candidate: string
+): VerifyPhase[] {
+  return groupSteps(
+    inductionSteps(input),
+    input.inductionCaseGroupSize
+  ).flatMap((step, index) => preservationPhase(input, candidate, step, index));
+}
+
+function preservationPhase(
+  input: { readonly source: string; readonly module: string },
+  candidate: string,
+  step: string | undefined,
+  index: number
+): VerifyPhase[] {
+  const invariants =
+    step === undefined
+      ? [candidate]
+      : preservationTargets({ ...input, candidate, step });
+  if (invariants.length === 0) return [];
+  return [
+    {
+      name: 'preservation' as const,
+      invariants,
+      maxSteps: 1,
+      init: candidate,
+      ...(step === undefined ? {} : { step }),
+      case: index,
+    },
+  ];
+}
+
+function implicationPhases(
+  targets: readonly string[],
+  candidate: string
+): VerifyPhase[] {
+  if (targets.length === 0) return [];
+  return [
+    {
+      name: 'implication' as const,
+      invariants: targets,
+      maxSteps: 0,
+      init: candidate,
+    },
   ];
 }
 
@@ -137,14 +161,11 @@ function boundedPhases(input: {
     return [phase];
   const size = Math.max(1, Math.floor(requested));
   if (size >= input.invariants.length) return [phase];
-  const phases: VerifyPhase[] = [];
-  for (let index = 0; index < input.invariants.length; index += size)
-    phases.push({
-      ...phase,
-      invariants: input.invariants.slice(index, index + size),
-      case: phases.length,
-    });
-  return phases;
+  return groupsOf(input.invariants, size).map((invariants, index) => ({
+    ...phase,
+    invariants,
+    case: index,
+  }));
 }
 
 function groupSteps(
@@ -158,8 +179,13 @@ function groupSteps(
     steps.some((step) => step === undefined)
   )
     return steps;
-  const groups: string[] = [];
-  for (let index = 0; index < steps.length; index += size)
-    groups.push(`any { ${steps.slice(index, index + size).join(', ')} }`);
+  return groupsOf(steps, size).map((group) => `any { ${group.join(', ')} }`);
+}
+
+function groupsOf<T>(items: readonly T[], size: number): T[][] {
+  const count = Math.ceil(items.length / size);
+  const groups: T[][] = [];
+  for (let group = 0; group < count; group++)
+    groups.push(items.slice(group * size, (group + 1) * size));
   return groups;
 }

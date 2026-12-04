@@ -71,94 +71,106 @@ function createFakeRoom(initial: RoomState): FakeRoom {
   return room;
 }
 
+function publishesSelectorsTogether(): void {
+  const source = createFakeRoom({ [COUNT]: 1, [TITLE]: 'First' });
+  const seen: string[] = [];
+  const dispose = createRoot((cleanup) => {
+    const count = createRoomSelector(
+      () => source,
+      (s) => Number(s[COUNT])
+    );
+    const title = createRoomSelector(
+      () => source,
+      (s) => String(s[TITLE])
+    );
+    createEffect(
+      () => `${count()}:${title()}`,
+      (value) => {
+        seen.push(value);
+      }
+    );
+    return cleanup;
+  });
+  flush();
+  try {
+    source.setState({ [COUNT]: 2, [TITLE]: 'Second' });
+    flush();
+    expect(seen).toEqual(['1:First', '2:Second']);
+    expect(source.listeners()).toBe(1);
+  } finally {
+    dispose();
+  }
+  expect(source.listeners()).toBe(0);
+}
+
+function readsSynchronouslyAndSwapsRooms(): void {
+  const a = createFakeRoom({ [COUNT]: 1 });
+  const b = createFakeRoom({ [COUNT]: 10 });
+  const [room, setRoom] = createSignal<FakeRoom | null>(a);
+  const { snapshot, count, dispose } = createRoot((cleanup) => ({
+    snapshot: createRoomSnapshot(room),
+    count: createRoomSelector(room, (s) => Number(s[COUNT])),
+    dispose: cleanup,
+  }));
+
+  expect(snapshot()).toEqual({ [COUNT]: 1 });
+  a.setState({ [COUNT]: 2 });
+  flush();
+  expect(count()).toBe(2);
+  expect(a.listeners()).toBe(1);
+
+  setRoom(b);
+  flush();
+  expect(snapshot()).toEqual({ [COUNT]: 10 });
+  expect(a.listeners()).toBe(0);
+  a.setState({ [COUNT]: 3 });
+  flush();
+  expect(count()).toBe(10);
+
+  setRoom(null);
+  flush();
+  expect(snapshot()).toBe(EMPTY_ROOM_STATE);
+  expect(b.listeners()).toBe(0);
+  dispose();
+}
+
+function logRosterAndDispatchFollowRoom(): void {
+  const a = createFakeRoom({});
+  const [room, setRoom] = createSignal<FakeRoom | null>(null);
+  const { roster, log, dispatch, dispose } = createRoot((cleanup) => ({
+    roster: createRoomRoster(room),
+    log: createRoomLog(room),
+    dispatch: createRoomDispatch(room),
+    dispose: cleanup,
+  }));
+
+  expect(roster()).toEqual([]);
+  expect(log()).toEqual([]);
+  dispatch(PING);
+  expect(a.dispatched).toEqual([]);
+
+  setRoom(a);
+  flush();
+  const actor = { id: 'a1', clientId: 'c1' } satisfies RoomActor;
+  a.setRoster([actor]);
+  flush();
+  expect(roster()).toEqual([actor]);
+  dispatch(PING);
+  expect(a.dispatched).toEqual([PING]);
+  dispose();
+}
+
 describe('createRoomSnapshot', () => {
   // regression: puzzle-room-selector-fanout
   test('one room update publishes all selectors together', () => {
-    const source = createFakeRoom({ [COUNT]: 1, [TITLE]: 'First' });
-    const seen: string[] = [];
-    const dispose = createRoot((cleanup) => {
-      const count = createRoomSelector(
-        () => source,
-        (s) => Number(s[COUNT])
-      );
-      const title = createRoomSelector(
-        () => source,
-        (s) => String(s[TITLE])
-      );
-      createEffect(
-        () => `${count()}:${title()}`,
-        (value) => {
-          seen.push(value);
-        }
-      );
-      return cleanup;
-    });
-    flush();
-    try {
-      source.setState({ [COUNT]: 2, [TITLE]: 'Second' });
-      flush();
-      expect(seen).toEqual(['1:First', '2:Second']);
-      expect(source.listeners()).toBe(1);
-    } finally {
-      dispose();
-    }
-    expect(source.listeners()).toBe(0);
+    publishesSelectorsTogether();
   });
   test('reads synchronously, tracks notify, and swaps rooms', () => {
-    const a = createFakeRoom({ [COUNT]: 1 });
-    const b = createFakeRoom({ [COUNT]: 10 });
-    const [room, setRoom] = createSignal<FakeRoom | null>(a);
-    const { snapshot, count, dispose } = createRoot((cleanup) => ({
-      snapshot: createRoomSnapshot(room),
-      count: createRoomSelector(room, (s) => Number(s[COUNT])),
-      dispose: cleanup,
-    }));
-
-    expect(snapshot()).toEqual({ [COUNT]: 1 });
-    a.setState({ [COUNT]: 2 });
-    flush();
-    expect(count()).toBe(2);
-    expect(a.listeners()).toBe(1);
-
-    setRoom(b);
-    flush();
-    expect(snapshot()).toEqual({ [COUNT]: 10 });
-    expect(a.listeners()).toBe(0);
-    a.setState({ [COUNT]: 3 });
-    flush();
-    expect(count()).toBe(10);
-
-    setRoom(null);
-    flush();
-    expect(snapshot()).toBe(EMPTY_ROOM_STATE);
-    expect(b.listeners()).toBe(0);
-    dispose();
+    readsSynchronouslyAndSwapsRooms();
   });
 
   test('log, roster, and dispatch follow the room accessor', () => {
-    const a = createFakeRoom({});
-    const [room, setRoom] = createSignal<FakeRoom | null>(null);
-    const { roster, log, dispatch, dispose } = createRoot((cleanup) => ({
-      roster: createRoomRoster(room),
-      log: createRoomLog(room),
-      dispatch: createRoomDispatch(room),
-      dispose: cleanup,
-    }));
-
-    expect(roster()).toEqual([]);
-    expect(log()).toEqual([]);
-    dispatch(PING);
-    expect(a.dispatched).toEqual([]);
-
-    setRoom(a);
-    flush();
-    const actor = { clientId: 'c1' } as unknown as RoomActor;
-    a.setRoster([actor]);
-    flush();
-    expect(roster()).toEqual([actor]);
-    dispatch(PING);
-    expect(a.dispatched).toEqual([PING]);
-    dispose();
+    logRosterAndDispatchFollowRoom();
   });
 });
 

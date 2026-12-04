@@ -10,6 +10,14 @@ import {
   PADDLE_CUSTOM_DATA,
   PADDLE_SIGNATURE_HEADER,
 } from '@pkgs/billing-paddle-shared-ts/wire';
+import {
+  isCustomData,
+  isJsonRecord,
+  isString,
+  type JsonRecord,
+  priceFields,
+  productFields,
+} from './fake-paddle-bodies';
 
 export type FakePaddleSubscription = {
   readonly id: string;
@@ -36,7 +44,7 @@ export type FakePaddleFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-type Json = Record<string, unknown>;
+type Json = JsonRecord;
 
 const PAGE_DEFAULT = 50;
 
@@ -56,6 +64,13 @@ function error(status: number, code: string, detail: string): Response {
 
 function ok(data: unknown, status = 200): Response {
   return Response.json({ data, meta: { request_id: 'req_fake' } }, { status });
+}
+
+function firstPriceId(body: Json): string {
+  const items = body['items'];
+  const first: unknown = Array.isArray(items) ? items[0] : undefined;
+  const priceId = isJsonRecord(first) ? first['price_id'] : undefined;
+  return isString(priceId) ? priceId : '';
 }
 
 export class FakePaddle {
@@ -208,19 +223,18 @@ export class FakePaddle {
         `customer email conflicts with customer of id ${existing.id}`
       );
     }
+    const customData = body['custom_data'];
     const customer: PaddleCustomer = {
       id: this.nextId('ctm'),
       email,
-      custom_data:
-        (body['custom_data'] as PaddleCustomer['custom_data']) ?? null,
+      custom_data: isCustomData(customData) ? customData : null,
     };
     this.customers.set(customer.id, customer);
     return ok(customer, 201);
   }
 
   private createTransaction(body: Json): Response {
-    const items = body['items'] as readonly { price_id?: string }[] | undefined;
-    const priceId = items?.[0]?.price_id ?? '';
+    const priceId = firstPriceId(body);
     if (!this.prices.has(priceId)) {
       return error(400, 'invalid_field', `price ${priceId} not found`);
     }
@@ -230,11 +244,12 @@ export class FakePaddle {
       return error(404, 'not_found', `Entity ${customerId} not found`);
     }
     const id = this.nextId('txn');
+    const customData = body['custom_data'];
     this.transactions.push({
       id,
       customerId,
       priceId,
-      customData: (body['custom_data'] as Json | undefined) ?? null,
+      customData: isJsonRecord(customData) ? customData : null,
       status: 'ready',
     });
     return ok(this.transactionJson(id), 201);
@@ -303,132 +318,176 @@ export class FakePaddle {
     const live = store.get(id);
     if (live === undefined)
       return error(404, 'not_found', `Entity ${id} not found`);
-    const updated = { ...live, ...body } as T;
+    const updated = { ...live, ...body };
     store.set(id, updated);
     return ok(updated);
   }
 
   private catalog(method: string, url: URL, body: Json): Response | null {
     const [, collection, id] = url.pathname.split('/');
-    const status = url.searchParams.get('status');
+    const recordId = id ?? null;
     if (collection === 'products') {
-      if (method === 'GET') {
-        const all = [...this.products.values()].filter(
-          (p) => status === null || p.status === status
-        );
-        return this.page(url, all, (p) => p.id);
-      }
-      return this.upsert(this.products, id ?? null, body, (seq) => ({
-        status: 'active',
-        description: null,
-        custom_data: null,
-        tax_category: 'standard',
-        name: '',
-        ...(body as Partial<PaddleProduct>),
-        id: `pro${seq}`,
-      }));
+      return this.productCatalog(method, url, recordId, body);
     }
     if (collection === 'prices') {
-      if (method === 'GET') {
-        const productId = url.searchParams.get('product_id');
-        const all = [...this.prices.values()].filter(
-          (p) =>
-            (status === null || p.status === status) &&
-            (productId === null || p.product_id === productId)
-        );
-        return this.page(url, all, (p) => p.id);
-      }
-      return this.upsert(this.prices, id ?? null, body, (seq) => ({
-        status: 'active',
-        name: null,
-        trial_period: null,
-        billing_cycle: null,
-        unit_price_overrides: [],
-        custom_data: null,
-        description: '',
-        product_id: '',
-        unit_price: { amount: '0', currency_code: 'USD' },
-        ...(body as Partial<PaddlePrice>),
-        id: `pri${seq}`,
-      }));
+      return this.priceCatalog(method, url, recordId, body);
     }
     if (collection === 'notification-settings') {
-      if (method === 'GET') return ok([...this.notificationSettings.values()]);
-      return this.upsert(
-        this.notificationSettings,
-        id ?? null,
-        body,
-        (seq) => ({
-          active: true,
-          type: 'url' as const,
-          description: '',
-          destination: '',
-          subscribed_events: [],
-          ...(body as Partial<PaddleNotificationSetting>),
-          id: `ntfset${seq}`,
-          endpoint_secret_key: `pdl_ntfset${seq}_secret`,
-        })
-      );
+      return this.notificationCatalog(method, recordId, body);
     }
     return null;
   }
 
+  private productCatalog(
+    method: string,
+    url: URL,
+    id: string | null,
+    body: Json
+  ): Response {
+    if (method === 'GET') {
+      const status = url.searchParams.get('status');
+      const all = [...this.products.values()].filter(
+        (p) => status === null || p.status === status
+      );
+      return this.page(url, all, (p) => p.id);
+    }
+    return this.upsert(this.products, id, body, (seq) => ({
+      status: 'active',
+      description: null,
+      custom_data: null,
+      tax_category: 'standard',
+      name: '',
+      ...productFields(body),
+      id: `pro${seq}`,
+    }));
+  }
+
+  private priceCatalog(
+    method: string,
+    url: URL,
+    id: string | null,
+    body: Json
+  ): Response {
+    if (method === 'GET') {
+      const status = url.searchParams.get('status');
+      const productId = url.searchParams.get('product_id');
+      const all = [...this.prices.values()].filter(
+        (p) =>
+          (status === null || p.status === status) &&
+          (productId === null || p.product_id === productId)
+      );
+      return this.page(url, all, (p) => p.id);
+    }
+    return this.upsert(this.prices, id, body, (seq) => ({
+      status: 'active',
+      name: null,
+      trial_period: null,
+      billing_cycle: null,
+      unit_price_overrides: [],
+      custom_data: null,
+      description: '',
+      product_id: '',
+      unit_price: { amount: '0', currency_code: 'USD' },
+      ...priceFields(body),
+      id: `pri${seq}`,
+    }));
+  }
+
+  private notificationCatalog(
+    method: string,
+    id: string | null,
+    body: Json
+  ): Response {
+    if (method === 'GET') return ok([...this.notificationSettings.values()]);
+    return this.upsert(this.notificationSettings, id, body, (seq) => ({
+      active: true,
+      type: 'url' as const,
+      description: '',
+      destination: '',
+      subscribed_events: [],
+      ...body,
+      id: `ntfset${seq}`,
+      endpoint_secret_key: `pdl_ntfset${seq}_secret`,
+    }));
+  }
+
   private route(method: string, url: URL, body: Json): Response {
-    const path = url.pathname;
-    if (method === 'POST' && path === '/customers')
-      return this.createCustomer(body);
-    if (method === 'GET' && path === '/customers') {
-      const email = url.searchParams.get('email');
-      return ok(
-        [...this.customers.values()].filter(
-          (c) => email === null || c.email === email
-        )
-      );
-    }
-    if (method === 'POST' && path === '/transactions') {
-      return this.createTransaction(body);
-    }
-    const transaction = /^\/transactions\/([^/]+)$/.exec(path);
-    if (method === 'PATCH' && transaction !== null) {
-      return this.updateTransaction(
-        decodeURIComponent(transaction[1] ?? ''),
-        body
-      );
-    }
-    const portal = /^\/customers\/([^/]+)\/portal-sessions$/.exec(path);
-    if (method === 'POST' && portal !== null) {
-      const customerId = decodeURIComponent(portal[1] ?? '');
-      if (!this.customers.has(customerId)) {
-        return error(404, 'not_found', `Entity ${customerId} not found`);
-      }
-      this.portals.push(customerId);
-      const id = this.nextId('cpls');
-      return ok(
-        {
-          id,
-          urls: {
-            general: {
-              overview: `https://customer-portal.paddle.test/${id}?token=fake`,
-            },
-          },
-        },
-        201
-      );
-    }
-    const subscription = /^\/subscriptions\/([^/]+)$/.exec(path);
-    if (method === 'GET' && subscription !== null) {
-      const found = this.subscriptions.get(
-        decodeURIComponent(subscription[1] ?? '')
-      );
-      return found === undefined
-        ? error(404, 'not_found', 'Entity not found')
-        : ok(this.subscriptionJson(found));
-    }
     return (
+      this.customerRoute(method, url, body) ??
+      this.transactionRoute(method, url, body) ??
+      this.portalRoute(method, url) ??
+      this.subscriptionRoute(method, url) ??
       this.lists(method, url) ??
       this.catalog(method, url, body) ??
-      error(404, 'not_found', path)
+      error(404, 'not_found', url.pathname)
     );
+  }
+
+  private customerRoute(method: string, url: URL, body: Json): Response | null {
+    if (url.pathname !== '/customers') return null;
+    if (method === 'POST') return this.createCustomer(body);
+    if (method === 'GET') return this.findCustomers(url);
+    return null;
+  }
+
+  private findCustomers(url: URL): Response {
+    const email = url.searchParams.get('email');
+    return ok(
+      [...this.customers.values()].filter(
+        (c) => email === null || c.email === email
+      )
+    );
+  }
+
+  private transactionRoute(
+    method: string,
+    url: URL,
+    body: Json
+  ): Response | null {
+    if (method === 'POST' && url.pathname === '/transactions') {
+      return this.createTransaction(body);
+    }
+    const match = /^\/transactions\/([^/]+)$/.exec(url.pathname);
+    if (method !== 'PATCH' || match === null) return null;
+    return this.updateTransaction(decodeURIComponent(match[1] ?? ''), body);
+  }
+
+  private portalRoute(method: string, url: URL): Response | null {
+    const match = /^\/customers\/([^/]+)\/portal-sessions$/.exec(url.pathname);
+    if (method !== 'POST' || match === null) return null;
+    return this.openPortal(decodeURIComponent(match[1] ?? ''));
+  }
+
+  private openPortal(customerId: string): Response {
+    if (!this.customers.has(customerId)) {
+      return error(404, 'not_found', `Entity ${customerId} not found`);
+    }
+    this.portals.push(customerId);
+    const id = this.nextId('cpls');
+    return ok(
+      {
+        id,
+        urls: {
+          general: {
+            overview: `https://customer-portal.paddle.test/${id}?token=fake`,
+          },
+        },
+      },
+      201
+    );
+  }
+
+  private subscriptionRoute(method: string, url: URL): Response | null {
+    const match = /^\/subscriptions\/([^/]+)$/.exec(url.pathname);
+    if (method !== 'GET' || match === null) return null;
+    return this.subscriptionResponse(decodeURIComponent(match[1] ?? ''));
+  }
+
+  private subscriptionResponse(id: string): Response {
+    const found = this.subscriptions.get(id);
+    return found === undefined
+      ? error(404, 'not_found', 'Entity not found')
+      : ok(this.subscriptionJson(found));
   }
 
   readonly fetch: FakePaddleFetch = async (input, init) => {
@@ -441,7 +500,8 @@ export class FakePaddle {
       return error(403, 'forbidden', 'invalid API key');
     }
     const raw = typeof init?.body === 'string' ? init.body : '';
-    const body = (raw.length > 0 ? JSON.parse(raw) : {}) as Json;
+    const parsed: unknown = raw.length > 0 ? JSON.parse(raw) : {};
+    const body: Json = isJsonRecord(parsed) ? parsed : {};
     return this.route(init?.method ?? 'GET', url, body);
   };
 

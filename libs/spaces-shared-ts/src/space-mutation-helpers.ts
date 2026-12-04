@@ -1,5 +1,6 @@
 import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import type { AppPermission } from '@libs/permissions-shared-ts/permission-catalog';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
   MutationDb,
@@ -53,12 +54,16 @@ export async function getSpaceHost(
 }
 
 export function hostMemberId(row: SpaceHostRow): string {
-  return row.host_member_id ?? row.host_account_id ?? row.host_id!;
+  return (
+    row.host_member_id ??
+    row.host_account_id ??
+    present(row.host_id, 'row.host_id')
+  );
 }
 
 export function isHost(env: MutationEnv, row: SpaceHostRow): boolean {
   return isSpaceHostActor({
-    hostId: row.host_id!,
+    hostId: present(row.host_id, 'row.host_id'),
     hostMemberId: hostMemberId(row),
     hostAccountId: row.host_account_id,
     memberId: memberId(env),

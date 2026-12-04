@@ -3,7 +3,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { ReplayPlan } from '@pkgs/quint-server-ts/trace-runs';
+import { isJsonRecord } from '../src/json-shapes';
 import { readFeatureVariants, variantFeatureUnits } from './feature-variants';
+import { isPlannedModel } from './plan-json-guards';
 import type { PlannedModel, SpecUnit } from './spec-parts';
 import { specUnits } from './spec-parts';
 
@@ -14,7 +16,20 @@ export type ReplayPlans = Readonly<Record<string, PlannedModel>>;
 export function readReplayPlans(packageDir: string): ReplayPlans | null {
   const path = join(packageDir, REPLAY_PLAN_PATH);
   if (!existsSync(path)) return null;
-  return JSON.parse(readFileSync(path, 'utf8')) as ReplayPlans;
+  const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  return parseReplayPlans(raw, path);
+}
+
+function parseReplayPlans(raw: unknown, path: string): ReplayPlans {
+  if (!isJsonRecord(raw))
+    throw new Error(`${path}: replay plans must be a JSON object`);
+  const plans: Record<string, PlannedModel> = {};
+  for (const [model, plan] of Object.entries(raw)) {
+    if (!isPlannedModel(plan))
+      throw new Error(`${path}: ${model} is not a valid replay plan`);
+    plans[model] = plan;
+  }
+  return plans;
 }
 
 export function plannedModelFor(

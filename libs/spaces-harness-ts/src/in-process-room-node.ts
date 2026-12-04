@@ -9,7 +9,10 @@ import { composeRoomModules } from '@libs/spaces-shared-ts/load-game-plugins';
 import { createSpaceRoomAuthorizer } from '@libs/spaces-shared-ts/space-room-authorize';
 import type { EnvTime } from '@libs/sub-shared-ts/sync';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
+import {
+  type LoopbackRoomHost,
+  LoopbackRoomTransport,
+} from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
@@ -19,6 +22,8 @@ import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { RoomModule, RoomState } from '@pkgs/room-root-shared-ts/types';
 
 type SpaceModule = RoomModule<RoomState, Message, Message, string>;
+type RoomModules = ReturnType<typeof composeRoomModules>;
+type TransportArgs = Parameters<CreateRoomTransport>[0];
 
 type TopicEntry = {
   readonly server: RoomServer<RoomState, Message, Message, string>;
@@ -38,6 +43,21 @@ export type RoomServerApp = HarnessRoomNode & {
     topic: string,
     payload: Message
   ) => Promise<void>;
+};
+
+type ChangeListeners = {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly notify: () => void;
+  readonly clear: () => void;
+};
+
+type RoomNodeState = {
+  readonly env: EnvTime;
+  readonly gateway: HarnessRoomGateway;
+  readonly topics: Map<string, TopicEntry>;
+  readonly getOrCreate: (topic: string) => TopicEntry;
+  readonly listeners: ChangeListeners;
+  disposed: boolean;
 };
 
 function withReadyGate(
@@ -98,7 +118,7 @@ function createTopicEntry(
   schedule.bindInject((cmd) =>
     server.injectCommand({
       id: cmd.id,
-      payload: cmd.payload as Message,
+      payload: cmd.payload,
       identity: cmd.identity,
     })
   );
@@ -114,7 +134,102 @@ function createTopicEntry(
   };
 }
 
-type TransportArgs = Parameters<CreateRoomTransport>[0];
+type TopicRegistry = {
+  readonly topics: Map<string, TopicEntry>;
+  readonly getOrCreate: (topic: string) => TopicEntry;
+};
+
+function createTopicRegistry(args: {
+  readonly env: EnvTime;
+  readonly games: readonly GameDefinition[];
+  readonly modules: RoomModules;
+  readonly onCreated: () => void;
+}): TopicRegistry {
+  const topics = new Map<string, TopicEntry>();
+  const getOrCreate = (topic: string): TopicEntry => {
+    const existing = topics.get(topic);
+    if (existing !== undefined) return existing;
+    const module = args.modules.find((item) =>
+      topic.startsWith(`${item.name}:`)
+    );
+    if (module === undefined) throw new Error(`Unknown room topic ${topic}`);
+    const entry = createTopicEntry(topic, args.env, module, args.games);
+    topics.set(topic, entry);
+    args.onCreated();
+    return entry;
+  };
+  return { topics, getOrCreate };
+}
+
+function createChangeListeners(): ChangeListeners {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    notify() {
+      const failures: unknown[] = [];
+      for (const listener of [...listeners]) {
+        try {
+          listener();
+        } catch (cause) {
+          failures.push(cause);
+        }
+      }
+      if (failures.length > 0)
+        throw new AggregateError(
+          failures,
+          'a room change listener failed; the remaining listeners were still notified'
+        );
+    },
+    clear() {
+      listeners.clear();
+    },
+  };
+}
+
+function closeStaleConnections(
+  entry: TopicEntry,
+  actor: { readonly id: string; readonly clientId: string }
+): void {
+  for (const stale of entry.server.connectionIdsForActor(
+    actor.id,
+    actor.clientId
+  )) {
+    entry.connections.get(stale)?.close();
+    entry.server.unregisterConnection(stale);
+  }
+}
+
+function loopbackHostFor(
+  entry: TopicEntry,
+  grants: () => readonly string[],
+  closeTransport: () => void
+): LoopbackRoomHost {
+  return {
+    registerConnection(id, send, actor, options) {
+      closeStaleConnections(entry, actor);
+      entry.server.registerConnection(id, send, actor, {
+        ...options,
+        grants: grants(),
+      });
+      entry.connections.set(id, {
+        identity: actor.id,
+        close: closeTransport,
+      });
+    },
+    unregisterConnection(id) {
+      entry.connections.delete(id);
+      entry.server.unregisterConnection(id);
+    },
+    handleClientMessage(connectionId, identity, raw) {
+      return entry.server.handleClientMessage(connectionId, identity, raw);
+    },
+  };
+}
 
 function actorOf(args: TransportArgs) {
   return {
@@ -122,6 +237,20 @@ function actorOf(args: TransportArgs) {
     deviceId: args.installId,
     accountId: args.identity === args.installId ? null : args.identity,
   };
+}
+
+function admissionDenied(
+  args: TransportArgs,
+  grants: readonly string[]
+): boolean {
+  const admissionKey =
+    args.module === 'space'
+      ? PERMISSION.spacesLeave
+      : PERMISSION.gameMultiplayerWatch;
+  return (
+    !grants.includes(admissionKey) &&
+    !(args.module === 'space' && grants.includes(PERMISSION.spacesJoin))
+  );
 }
 
 function buildLoopbackTransport(
@@ -135,33 +264,12 @@ function buildLoopbackTransport(
   const { args, gateway } = admission;
   const connectionId = env.createId();
   let grants: readonly string[] = [];
-  const transport = new LoopbackRoomTransport({
-    server: {
-      registerConnection(id, send, actor, options) {
-        for (const stale of entry.server.connectionIdsForActor(
-          actor.id,
-          actor.clientId
-        )) {
-          entry.connections.get(stale)?.close();
-          entry.server.unregisterConnection(stale);
-        }
-        entry.server.registerConnection(id, send, actor, {
-          ...options,
-          grants,
-        });
-        entry.connections.set(id, {
-          identity: actor.id,
-          close: () => transport.closeFromServer(),
-        });
-      },
-      unregisterConnection(id) {
-        entry.connections.delete(id);
-        entry.server.unregisterConnection(id);
-      },
-      handleClientMessage(connectionId, identity, raw) {
-        return entry.server.handleClientMessage(connectionId, identity, raw);
-      },
-    },
+  const transport: LoopbackRoomTransport = new LoopbackRoomTransport({
+    server: loopbackHostFor(
+      entry,
+      () => grants,
+      () => transport.closeFromServer()
+    ),
     connectionId,
     identity: args.identity,
     clientId: args.clientId,
@@ -175,16 +283,87 @@ function buildLoopbackTransport(
       topic: entry.server.topic,
       actor: actorOf(args),
     });
-    const admissionKey =
-      args.module === 'space'
-        ? PERMISSION.spacesLeave
-        : PERMISSION.gameMultiplayerWatch;
-    if (
-      !grants.includes(admissionKey) &&
-      !(args.module === 'space' && grants.includes(PERMISSION.spacesJoin))
-    )
-      throw new Error('not in the space');
+    if (admissionDenied(args, grants)) throw new Error('not in the space');
   });
+}
+
+function createRoomServices(state: RoomNodeState): RoomServerApp['services'] {
+  const { getOrCreate } = state;
+  return {
+    async setAvailability(topic, available) {
+      const entry = getOrCreate(topic);
+      await entry.ready;
+      await entry.server.setAvailability(available);
+    },
+    async read(topic) {
+      const entry = getOrCreate(topic);
+      await entry.ready;
+      return entry.server.readCommittedState();
+    },
+    async send(topic, commandId, payload) {
+      const entry = getOrCreate(topic);
+      await entry.ready;
+      return entry.server.injectServiceCommand({
+        id: commandId,
+        identity: ROOM_SERVICE_IDENTITY,
+        payload,
+      });
+    },
+    async eraseIdentity(topic, identity, replacement) {
+      const entry = getOrCreate(topic);
+      await entry.ready;
+      await entry.server.eraseIdentity({ identity, replacement });
+    },
+    async disconnect(topic, identity) {
+      const entry = getOrCreate(topic);
+      await entry.ready;
+      entry.server.disconnectActor(identity);
+      for (const connection of [...entry.connections.values()]) {
+        if (identity === null || connection.identity === identity)
+          connection.close();
+      }
+    },
+  };
+}
+
+function inspectRoomTopic(state: RoomNodeState, topic: string) {
+  const entry = state.topics.get(topic);
+  if (entry === undefined) return null;
+  return {
+    topic,
+    committedState: entry.server.getCommittedState(),
+    roster: entry.server.getRoster(),
+    storage: entry.storage.snapshotTopic(topic),
+  };
+}
+
+async function replaceRoomTopic(
+  state: RoomNodeState,
+  topic: string,
+  next: Parameters<RoomServerApp['replaceTopic']>[1]
+): Promise<void> {
+  if (state.disposed) throw new Error('RoomServerApp: disposed');
+  const entry = state.getOrCreate(topic);
+  await entry.ready;
+  entry.storage.replaceTopic(topic, next);
+  await entry.server.hydrateFromStorage();
+  state.listeners.notify();
+}
+
+function dropRoomTopic(state: RoomNodeState, topic: string): void {
+  const entry = state.topics.get(topic);
+  if (entry === undefined) return;
+  entry.disposeSchedule();
+  state.topics.delete(topic);
+  state.listeners.notify();
+}
+
+function disposeRoomNode(state: RoomNodeState): void {
+  if (state.disposed) return;
+  state.disposed = true;
+  for (const entry of state.topics.values()) entry.disposeSchedule();
+  state.topics.clear();
+  state.listeners.clear();
 }
 
 export function createInProcessRoomNode(
@@ -195,34 +374,26 @@ export function createInProcessRoomNode(
   }
 ): RoomServerApp {
   const { games, gateway } = deps;
-  const topics = new Map<string, TopicEntry>();
-  const listeners = new Set<() => void>();
-  let disposed = false;
   const modules = composeRoomModules(games, () => env.clock.now(), env.random);
-
-  const notify = () => {
-    for (const listener of [...listeners]) {
-      try {
-        listener();
-      } catch {}
-    }
+  const listeners = createChangeListeners();
+  const registry = createTopicRegistry({
+    env,
+    games,
+    modules,
+    onCreated: listeners.notify,
+  });
+  const state: RoomNodeState = {
+    env,
+    gateway,
+    topics: registry.topics,
+    getOrCreate: registry.getOrCreate,
+    listeners,
+    disposed: false,
   };
-
-  const getOrCreate = (topic: string): TopicEntry => {
-    const existing = topics.get(topic);
-    if (existing !== undefined) return existing;
-    const module = modules.find((item) => topic.startsWith(`${item.name}:`));
-    if (module === undefined) throw new Error(`Unknown room topic ${topic}`);
-    const entry = createTopicEntry(topic, env, module, games);
-    topics.set(topic, entry);
-    notify();
-    return entry;
-  };
-
   return {
     env,
     async dispatchScheduled(topic, payload) {
-      const entry = getOrCreate(topic);
+      const entry = state.getOrCreate(topic);
       await entry.ready;
       await entry.server.injectCommand({
         id: env.createId(),
@@ -230,91 +401,24 @@ export function createInProcessRoomNode(
         payload,
       });
     },
-    services: {
-      async setAvailability(topic, available) {
-        const entry = getOrCreate(topic);
-        await entry.ready;
-        await entry.server.setAvailability(available);
-      },
-      async read(topic) {
-        const entry = getOrCreate(topic);
-        await entry.ready;
-        return entry.server.readCommittedState();
-      },
-      async send(topic, commandId, payload) {
-        const entry = getOrCreate(topic);
-        await entry.ready;
-        return entry.server.injectServiceCommand({
-          id: commandId,
-          identity: ROOM_SERVICE_IDENTITY,
-          payload,
-        });
-      },
-      async eraseIdentity(topic, identity, replacement) {
-        const entry = getOrCreate(topic);
-        await entry.ready;
-        await entry.server.eraseIdentity({ identity, replacement });
-      },
-      async disconnect(topic, identity) {
-        const entry = getOrCreate(topic);
-        await entry.ready;
-        entry.server.disconnectActor(identity);
-        for (const connection of [...entry.connections.values()]) {
-          if (identity === null || connection.identity === identity)
-            connection.close();
-        }
-      },
-    },
+    services: createRoomServices(state),
     createTransport: (args) => {
-      if (disposed) throw new Error('RoomServerApp: disposed');
-      return buildLoopbackTransport(env, getOrCreate(args.topic), {
+      if (state.disposed) throw new Error('RoomServerApp: disposed');
+      return buildLoopbackTransport(env, state.getOrCreate(args.topic), {
         args,
-        gateway,
+        gateway: state.gateway,
       });
     },
-    listTopics: () => [...topics.keys()],
-    inspect(topic) {
-      const entry = topics.get(topic);
-      if (entry === undefined) return null;
-      return {
-        topic,
-        committedState: entry.server.getCommittedState(),
-        roster: entry.server.getRoster(),
-        storage: entry.storage.snapshotTopic(topic),
-      };
-    },
+    listTopics: () => [...state.topics.keys()],
+    inspect: (topic) => inspectRoomTopic(state, topic),
     exportTopic(topic) {
-      const entry = topics.get(topic);
+      const entry = state.topics.get(topic);
       if (entry === undefined) return null;
       return entry.storage.exportTopic(topic);
     },
-    async replaceTopic(topic, next) {
-      if (disposed) throw new Error('RoomServerApp: disposed');
-      const entry = getOrCreate(topic);
-      await entry.ready;
-      entry.storage.replaceTopic(topic, next);
-      await entry.server.hydrateFromStorage();
-      notify();
-    },
-    dropTopic(topic) {
-      const entry = topics.get(topic);
-      if (entry === undefined) return;
-      entry.disposeSchedule();
-      topics.delete(topic);
-      notify();
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      for (const entry of topics.values()) entry.disposeSchedule();
-      topics.clear();
-      listeners.clear();
-    },
+    replaceTopic: (topic, next) => replaceRoomTopic(state, topic, next),
+    dropTopic: (topic) => dropRoomTopic(state, topic),
+    subscribe: (listener) => state.listeners.subscribe(listener),
+    dispose: () => disposeRoomNode(state),
   };
 }

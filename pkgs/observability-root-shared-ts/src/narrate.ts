@@ -50,28 +50,8 @@ export function narrate(
   const lines = [
     `trace ${ordered[0]?.traceId ?? 'unknown'} (${spans.length} spans)`,
   ];
-  const errors = ordered.filter((span) => span.status === 'error');
-  if (errors.length > 0) {
-    lines.push(`errors (${errors.length}):`);
-    for (const span of errors) {
-      lines.push(formatSpan(span, origin));
-      appendAttributes(lines, span.attributes, maxLines);
-      appendEvents(lines, span, origin, maxLines);
-      appendLinks(lines, span, origin, maxLines);
-    }
-    lines.push('timeline:');
-  }
-  let previousEnd = origin;
-  for (const span of ordered) {
-    if (lines.length >= maxLines) break;
-    const gap = span.startTimeMs - previousEnd;
-    if (gap > gapThresholdMs) lines.push(`  … gap ${formatDuration(gap)}`);
-    lines.push(formatSpan(span, origin));
-    appendAttributes(lines, span.attributes, maxLines);
-    appendEvents(lines, span, origin, maxLines);
-    appendLinks(lines, span, origin, maxLines);
-    previousEnd = Math.max(previousEnd, span.startTimeMs + span.durationMs);
-  }
+  appendErrorSection(lines, ordered, origin, maxLines);
+  appendTimeline(lines, ordered, origin, { gapThresholdMs, maxLines });
   if (lines.length >= maxLines && spans.length > 0) {
     lines.push(
       `  … output capped at ${maxLines} lines; drill into an error span`
@@ -81,6 +61,48 @@ export function narrate(
     lines.slice(0, maxLines + 1),
     options.maxChars ?? DEFAULT_MAX_CHARS
   );
+}
+
+function appendErrorSection(
+  lines: string[],
+  ordered: readonly NarrateSpan[],
+  origin: number,
+  maxLines: number
+): void {
+  const errors = ordered.filter((span) => span.status === 'error');
+  if (errors.length === 0) return;
+  lines.push(`errors (${errors.length}):`);
+  for (const span of errors) appendSpan(lines, span, origin, maxLines);
+  lines.push('timeline:');
+}
+
+function appendTimeline(
+  lines: string[],
+  ordered: readonly NarrateSpan[],
+  origin: number,
+  limits: { readonly gapThresholdMs: number; readonly maxLines: number }
+): void {
+  const { gapThresholdMs, maxLines } = limits;
+  let previousEnd = origin;
+  for (const span of ordered) {
+    if (lines.length >= maxLines) return;
+    const gap = span.startTimeMs - previousEnd;
+    if (gap > gapThresholdMs) lines.push(`  … gap ${formatDuration(gap)}`);
+    appendSpan(lines, span, origin, maxLines);
+    previousEnd = Math.max(previousEnd, span.startTimeMs + span.durationMs);
+  }
+}
+
+function appendSpan(
+  lines: string[],
+  span: NarrateSpan,
+  origin: number,
+  maxLines: number
+): void {
+  lines.push(formatSpan(span, origin));
+  appendAttributes(lines, span.attributes, maxLines);
+  appendEvents(lines, span, origin, maxLines);
+  appendLinks(lines, span, origin, maxLines);
 }
 
 function compareSpans(left: NarrateSpan, right: NarrateSpan): number {

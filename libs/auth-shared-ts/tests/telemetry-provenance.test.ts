@@ -4,6 +4,7 @@ import {
   buildAppAuthContext,
   syncActorOf,
 } from '@libs/auth-shared-ts/auth-context';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 test('trusted synthetic provenance survives the auth-to-replay boundary without assuming missing facts', () => {
   for (const synthetic of [true, false, undefined]) {
@@ -16,6 +17,6 @@ test('trusted synthetic provenance survives the auth-to-replay boundary without 
     const auth = appAuth(ctx);
     expect(auth).not.toBeNull();
     expect(auth?.synthetic).toBe(synthetic);
-    expect(syncActorOf(auth!).synthetic).toBe(synthetic);
+    expect(syncActorOf(present(auth, 'auth')).synthetic).toBe(synthetic);
   }
 });

@@ -1,4 +1,4 @@
-import type { Counter, Meter } from '@opentelemetry/api';
+import type { AttributeValue, Counter, Meter } from '@opentelemetry/api';
 import type {
   LogRecordExporter,
   ReadableLogRecord,
@@ -78,26 +78,9 @@ export class GuardedLogExporter implements LogRecordExporter {
 
   private safeAttributes(record: ReadableLogRecord) {
     if (record.eventName === undefined)
-      return allowlistedAttributes(record.attributes as never);
+      return allowlistedAttributes(attributeInput(record.attributes));
     const contract = this.#contracts.get(record.eventName);
-    if (contract === undefined) return undefined;
-    const payload = Object.fromEntries(
-      Object.entries(record.attributes).filter(
-        ([key]) => !ENVELOPE_KEYS.has(key)
-      )
-    );
-    const id = record.attributes['event.id'];
-    if (
-      !validateEvent(contract, payload) ||
-      typeof id !== 'string' ||
-      id.length === 0 ||
-      id.length > 256 ||
-      /\s|@/.test(id) ||
-      record.attributes['event.version'] !== contract.version ||
-      record.attributes['event.delivery'] !== contract.delivery ||
-      (record.attributes['event.synthetic'] !== undefined &&
-        typeof record.attributes['event.synthetic'] !== 'boolean')
-    )
+    if (contract === undefined || !isAcceptedEvent(contract, record))
       return undefined;
     return record.attributes;
   }
@@ -108,4 +91,60 @@ export class GuardedLogExporter implements LogRecordExporter {
   shutdown(): Promise<void> {
     return this.#exporter.shutdown();
   }
+}
+
+function isAcceptedEvent(
+  contract: EventContract,
+  record: ReadableLogRecord
+): boolean {
+  const { attributes } = record;
+  const payload = Object.fromEntries(
+    Object.entries(attributes).filter(([key]) => !ENVELOPE_KEYS.has(key))
+  );
+  return (
+    validateEvent(contract, payload) &&
+    isEventId(attributes['event.id']) &&
+    attributes['event.version'] === contract.version &&
+    attributes['event.delivery'] === contract.delivery &&
+    isOptionalSynthetic(attributes['event.synthetic'])
+  );
+}
+
+function isEventId(id: unknown): boolean {
+  return (
+    typeof id === 'string' &&
+    id.length > 0 &&
+    id.length <= 256 &&
+    !/\s|@/.test(id)
+  );
+}
+
+function isOptionalSynthetic(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean';
+}
+
+function attributeInput(
+  attributes: ReadableLogRecord['attributes']
+): Record<string, AttributeValue> {
+  const kept: [string, AttributeValue][] = [];
+  for (const [key, value] of Object.entries(attributes)) {
+    if (isAttributeValue(value)) kept.push([key, value]);
+  }
+  return Object.fromEntries(kept);
+}
+
+function isAttributeValue(value: unknown): value is AttributeValue {
+  if (Array.isArray(value))
+    return value.every(
+      (item) => item === null || item === undefined || isScalar(item)
+    );
+  return isScalar(value);
+}
+
+function isScalar(value: unknown): value is string | number | boolean {
+  return (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  );
 }

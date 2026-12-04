@@ -6,12 +6,37 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 
-test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
-  const raw = new Database(':memory:');
-  const db = new SqlClientImplBunSqlite(raw);
-  const time = createHarnessClock();
-  let allowed = false;
-  const engine = await createLocalSyncEngine({
+function answerQuery(allowed: boolean) {
+  if (!allowed) return { status: 'denied' as const };
+  return {
+    status: 'ok' as const,
+    checkpoint: '2',
+    hash: 'accepted-note',
+    tables: {
+      notes: [
+        {
+          id: 'note-1',
+          owner_id: 'alice',
+          title: 'Recovered',
+          body: '',
+          folder_id: null,
+          space_id: null,
+          created_at: new Date(0).toISOString(),
+          updated_at: new Date(0).toISOString(),
+          deleted_at: null,
+        },
+      ],
+    },
+  };
+}
+
+function openEngine(args: {
+  readonly db: SqlClientImplBunSqlite;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly isAllowed: () => boolean;
+}) {
+  const { db, time } = args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: {},
@@ -26,30 +51,7 @@ test('a held lookup denied before sign-in reauthorizes on reconnect without poll
     getClientId: () => 'phone',
     sessionQueries: [{ name: 'notes', params: {} }],
     postQueries: async (requests) =>
-      requests.map(() =>
-        allowed
-          ? {
-              status: 'ok' as const,
-              checkpoint: '2',
-              hash: 'accepted-note',
-              tables: {
-                notes: [
-                  {
-                    id: 'note-1',
-                    owner_id: 'alice',
-                    title: 'Recovered',
-                    body: '',
-                    folder_id: null,
-                    space_id: null,
-                    created_at: new Date(0).toISOString(),
-                    updated_at: new Date(0).toISOString(),
-                    deleted_at: null,
-                  },
-                ],
-              },
-            }
-          : { status: 'denied' as const }
-      ),
+      requests.map(() => answerQuery(args.isAllowed())),
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,
@@ -63,6 +65,18 @@ test('a held lookup denied before sign-in reauthorizes on reconnect without poll
     createId: () => 'id',
     reconcileIntervalMs: 0,
     enableMutationUpload: false,
+  });
+}
+
+test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
+  const raw = new Database(':memory:');
+  const db = new SqlClientImplBunSqlite(raw);
+  const time = createHarnessClock();
+  let allowed = false;
+  const engine = await openEngine({
+    db,
+    time,
+    isAllowed: () => allowed,
   });
   try {
     await engine.connect();

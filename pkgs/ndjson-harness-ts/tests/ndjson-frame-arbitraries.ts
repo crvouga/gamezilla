@@ -29,7 +29,7 @@ export const arbNdjsonErrorFrame = (
       status: fc.integer({ min: 400, max: 599 }),
       message: fc.string({ unit: 'binary', maxLength: 40 }),
       kind: fc.stringMatching(/^[a-z]{1,8}$/),
-      context: arbJsonObject(1) as fc.Arbitrary<Record<string, unknown>>,
+      context: arbJsonObject(1),
     },
     { requiredKeys: ['frame', 'index', 'status', 'message'] }
   );
@@ -45,16 +45,14 @@ export const arbNdjsonFrame = (maxIndex = 64): fc.Arbitrary<NdjsonFrame> =>
   );
 
 export function splitBytes(bytes: Uint8Array, cuts: number[]): Uint8Array[] {
-  const points = [
-    0,
-    ...cuts.map((c) => c % (bytes.byteLength + 1)).sort((a, b) => a - b),
-    bytes.byteLength,
-  ];
+  const sortedCuts = cuts
+    .map((c) => c % (bytes.byteLength + 1))
+    .sort((a, b) => a - b);
   const chunks: Uint8Array[] = [];
-  for (let i = 1; i < points.length; i += 1) {
-    const start = points[i - 1] as number;
-    const end = points[i] as number;
+  let start = 0;
+  for (const end of [...sortedCuts, bytes.byteLength]) {
     if (end > start) chunks.push(bytes.subarray(start, end));
+    start = end;
   }
   return chunks;
 }

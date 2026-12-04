@@ -32,7 +32,7 @@ test('a document visibility read stalled past the slow-call report sends Chrome 
   const time = createHarnessClock();
   const diagnostics = browserCallDiagnostics(time.clock, time.timers);
   const { view, methods, answer } = stallingView();
-  const read = chromeDocumentVisibility(view as never, diagnostics);
+  const read = chromeDocumentVisibility(view, diagnostics);
   const reports: string[] = [];
   const traced = diagnostics.traceCall(
     () => read('document.body !== null'),
