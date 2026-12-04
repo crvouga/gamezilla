@@ -133,10 +133,7 @@ function expandStart(
 ): OracleTask[] {
   const pair = oracle.definition.pairs[pairIndex];
   if (pair === undefined)
-    return oracle.definition.coverage === 'pairs' ||
-      occupied.size === oracle.area
-      ? [{ kind: 'solved' }]
-      : [];
+    return occupied.size === oracle.area ? [{ kind: 'solved' }] : [];
   const first = oracle.index(pair.endpoints[0]);
   return [
     {

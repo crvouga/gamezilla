@@ -117,9 +117,8 @@ export function numberlinkComplete(
   if (connectedPairs(definition, state).length !== definition.pairs.length)
     return false;
   return (
-    definition.coverage === 'pairs' ||
     state.paths.reduce((count, path) => count + path.cells.length, 0) ===
-      definition.width * definition.height
+    definition.width * definition.height
   );
 }
 

@@ -196,7 +196,8 @@ function menuRowHost(
   return row.onClick === undefined ? 'static' : 'action';
 }
 
-function menuRowCue(row: Pick<MenuRowProps, 'tone'>): UiCue {
+function menuRowCue(row: Pick<MenuRowProps, 'tone' | 'expanded'>): UiCue {
+  if (row.expanded !== undefined) return row.expanded ? 'collapse' : 'expand';
   return row.tone === 'destructive' ? 'press-destructive' : 'press';
 }
 

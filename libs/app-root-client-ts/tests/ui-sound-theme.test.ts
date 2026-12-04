@@ -5,6 +5,7 @@ import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { UI_CUES } from '@pkgs/ui-root-client-ts/theme-context';
 import {
+  cuePlaybackVolume,
   OUTCOME_QUIET_MS,
   quietMsAfter,
   TICK_QUIET_MS,
@@ -176,5 +177,87 @@ describe('one gesture, one sound', () => {
     const { heard, settle } = playedThrough();
     await settle();
     expect(heard).toEqual([]);
+  });
+});
+
+const NAVIGATION_AND_CHROME: readonly UiCue[] = [
+  'tab',
+  'forward',
+  'back',
+  'page-forward',
+  'page-back',
+  'modal-open',
+  'modal-close',
+  'menu-open',
+  'expand',
+  'collapse',
+  'picker-open',
+  'cancel',
+];
+
+const ROUTINE_CONTROLS: readonly UiCue[] = [
+  'press',
+  'press-secondary',
+  'pick',
+  'choose',
+  'picker-select',
+  'tick',
+  'commit',
+  'step-up',
+  'step-down',
+];
+
+const COMMON_OUTCOMES: readonly UiCue[] = [
+  'space-joined',
+  'space-left',
+  'success',
+  'copy',
+];
+
+const CELEBRATIONS_AND_ALERTS: readonly UiCue[] = [
+  'error',
+  'warning',
+  'friend-request-accepted',
+  'notification',
+  'connection-lost',
+  'connection-restored',
+];
+
+describe('loudness hierarchy', () => {
+  test('every cue has a positive playback volume within (0, 1]', () => {
+    for (const cue of UI_CUES) {
+      const volume = cuePlaybackVolume(cue);
+      expect(volume).toBeGreaterThan(0);
+      expect(volume).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('navigation and chrome transitions stay whisper-quiet compared to primary presses and alerts', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    const alert = cuePlaybackVolume('warning');
+    for (const cue of NAVIGATION_AND_CHROME) {
+      expect(cuePlaybackVolume(cue)).toBeLessThanOrEqual(0.2);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(primary / 2);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(alert / 4);
+    }
+  });
+
+  test('routine non-mutating controls stay quieter than deliberate primary presses', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    for (const cue of ROUTINE_CONTROLS) {
+      expect(cuePlaybackVolume(cue)).toBeLessThan(primary);
+    }
+  });
+
+  test('common everyday outcomes stay restrained below alerts and celebrations', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    const celebration = cuePlaybackVolume('friend-request-accepted');
+    for (const cue of COMMON_OUTCOMES) {
+      expect(cuePlaybackVolume(cue)).toBeGreaterThan(primary);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(celebration * 0.6);
+    }
+    for (const cue of CELEBRATIONS_AND_ALERTS) {
+      expect(cuePlaybackVolume(cue)).toBeGreaterThanOrEqual(0.9);
+    }
   });
 });

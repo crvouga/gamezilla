@@ -166,7 +166,7 @@ test('full coverage is a separate condition from joining all pairs', () => {
   expect(numberlinkComplete(definition, TWO_ROWS_SOLUTION)).toBe(false);
   expect(
     numberlinkComplete({ ...definition, coverage: 'pairs' }, TWO_ROWS_SOLUTION)
-  ).toBe(true);
+  ).toBe(false);
 });
 
 test('state decoding validates external data before trusting paths or completion', () => {
