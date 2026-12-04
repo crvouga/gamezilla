@@ -39,6 +39,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         error: t`Couldn't open`,
       },
       operation: () => props.onCreateSpace(),
+      successCue: 'space-joined',
       successHoldMs: 0,
       icon: PlusIcon,
       dataSet: { testid: Handles.spaceCreate },

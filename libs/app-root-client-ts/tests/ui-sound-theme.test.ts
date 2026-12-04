@@ -207,15 +207,20 @@ const ROUTINE_CONTROLS: readonly UiCue[] = [
   'step-down',
 ];
 
-const STATE_MUTATION_OUTCOMES: readonly UiCue[] = [
-  'success',
-  'error',
-  'warning',
+const COMMON_OUTCOMES: readonly UiCue[] = [
   'space-joined',
   'space-left',
-  'friend-request-sent',
+  'success',
+  'copy',
+];
+
+const CELEBRATIONS_AND_ALERTS: readonly UiCue[] = [
+  'error',
+  'warning',
   'friend-request-accepted',
-  'friend-request-declined',
+  'notification',
+  'connection-lost',
+  'connection-restored',
 ];
 
 describe('loudness hierarchy', () => {
@@ -227,13 +232,13 @@ describe('loudness hierarchy', () => {
     }
   });
 
-  test('navigation and chrome transitions stay whisper-quiet compared to primary presses and outcomes', () => {
+  test('navigation and chrome transitions stay whisper-quiet compared to primary presses and alerts', () => {
     const primary = cuePlaybackVolume('press-primary');
-    const success = cuePlaybackVolume('success');
+    const alert = cuePlaybackVolume('warning');
     for (const cue of NAVIGATION_AND_CHROME) {
       expect(cuePlaybackVolume(cue)).toBeLessThanOrEqual(0.2);
       expect(cuePlaybackVolume(cue)).toBeLessThan(primary / 2);
-      expect(cuePlaybackVolume(cue)).toBeLessThan(success / 4);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(alert / 4);
     }
   });
 
@@ -244,10 +249,15 @@ describe('loudness hierarchy', () => {
     }
   });
 
-  test('state-mutation outcomes play louder than routine presses and primary actions', () => {
+  test('common everyday outcomes stay restrained below alerts and celebrations', () => {
     const primary = cuePlaybackVolume('press-primary');
-    for (const cue of STATE_MUTATION_OUTCOMES) {
+    const celebration = cuePlaybackVolume('friend-request-accepted');
+    for (const cue of COMMON_OUTCOMES) {
       expect(cuePlaybackVolume(cue)).toBeGreaterThan(primary);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(celebration * 0.6);
+    }
+    for (const cue of CELEBRATIONS_AND_ALERTS) {
+      expect(cuePlaybackVolume(cue)).toBeGreaterThanOrEqual(0.9);
     }
   });
 });

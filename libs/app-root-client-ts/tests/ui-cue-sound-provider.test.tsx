@@ -199,7 +199,7 @@ test('non-mutating chrome transitions and routine presses play softly compared t
   const successVolume = playerOf(audio, SUCCESS)?.volume ?? 0;
   for (const source of [MODAL_OPEN, MENU_OPEN, EXPAND, CANCEL]) {
     expect(playerOf(audio, source)?.volume).toBeLessThan(primaryVolume / 2);
-    expect(playerOf(audio, source)?.volume).toBeLessThan(successVolume / 4);
+    expect(playerOf(audio, source)?.volume).toBeLessThan(successVolume / 2);
   }
   expect(playerOf(audio, PRESS)?.volume).toBeLessThan(primaryVolume);
   expect(primaryVolume).toBeLessThan(successVolume);

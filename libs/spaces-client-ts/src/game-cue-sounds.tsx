@@ -64,6 +64,7 @@ export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
   'puzzle-correct': 'gameplay.puzzleCorrect',
   'puzzle-wrong': 'gameplay.puzzleWrong',
   'puzzle-solved': 'gameplay.puzzleSolved',
+  'pack-completed': 'gameplay.packCompleted',
   'puzzle-hint': 'gameplay.puzzleHint',
   'rating-gain': 'gameplay.ratingGain',
   'rating-loss': 'gameplay.ratingLoss',
