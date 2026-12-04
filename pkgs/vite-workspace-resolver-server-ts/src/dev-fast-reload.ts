@@ -8,8 +8,39 @@ import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 const INLINE_SOURCEMAP_MARKER = '//# sourceMappingURL=data:';
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const DEV_CACHE_EPOCH_COOKIE = 'dev_fast_reload_cache_v=2';
 const STATIC_BINARY_ASSET_PATTERN =
   /\.(?:woff2|woff|ttf|otf|wasm|png|svg|webp|avif|jpe?g|gif|mp3|ogg|wav)(?:[?#]|$)/i;
+
+export function shouldClearStaleDevCache(req: {
+  readonly method?: string | undefined;
+  readonly headers: {
+    readonly accept?: string | undefined;
+    readonly cookie?: string | undefined;
+  };
+}): boolean {
+  if ((req.method ?? 'GET') !== 'GET') return false;
+  const accept = req.headers.accept ?? '';
+  if (!accept.includes('text/html')) return false;
+  const cookie = req.headers.cookie ?? '';
+  return !cookie.includes(DEV_CACHE_EPOCH_COOKIE);
+}
+
+export function applyStaleDevCacheRecovery(res: {
+  getHeader(name: string): number | string | string[] | undefined;
+  setHeader(name: string, value: number | string | readonly string[]): unknown;
+}): void {
+  res.setHeader('Clear-Site-Data', '"cache"');
+  const nextCookie = `${DEV_CACHE_EPOCH_COOKIE}; Path=/; SameSite=Lax`;
+  const existing = res.getHeader('set-cookie');
+  if (existing === undefined) {
+    res.setHeader('Set-Cookie', nextCookie);
+  } else if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, nextCookie]);
+  } else {
+    res.setHeader('Set-Cookie', [String(existing), nextCookie]);
+  }
+}
 
 export function stripInlineSourceMap(code: string): string {
   const index = code.lastIndexOf(INLINE_SOURCEMAP_MARKER);
@@ -252,6 +283,9 @@ export function devFastReload(options?: DevFastReloadOptions): Plugin {
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
+        if (shouldClearStaleDevCache(req)) {
+          applyStaleDevCacheRecovery(res);
+        }
         const url = req.url ?? '';
         if (isImmutableNodeModulesUrl(url) || shouldStripDevSourceMap(url)) {
           patchDevResponse(req, res);

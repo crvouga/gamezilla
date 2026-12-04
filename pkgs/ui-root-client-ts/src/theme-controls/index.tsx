@@ -75,10 +75,6 @@ export function ThemePreferenceRow(
   );
 }
 
-/**
- * `useThemeMenuAction` -- encapsulated overflow-menu action that toggles
- * between light and dark appearance inside `ThemeProvider`.
- */
 export function useThemeMenuAction(
   dataSet?: ComponentDataSet
 ): Accessor<OverflowMenuAction> {

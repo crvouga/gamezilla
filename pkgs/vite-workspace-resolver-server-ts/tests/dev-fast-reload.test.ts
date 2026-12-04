@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { OutgoingHttpHeader, OutgoingHttpHeaders } from 'node:http';
 import {
+  applyStaleDevCacheRecovery,
   type DevResponseTarget,
   devFastReload,
   devPreloadTags,
   isImmutableNodeModulesUrl,
   patchDevResponse,
+  shouldClearStaleDevCache,
   shouldStripDevSourceMap,
   stripInlineSourceMap,
 } from '../src/dev-fast-reload';
@@ -198,5 +200,48 @@ describe('patchDevResponse', () => {
     res.writeHead(304, { 'Cache-Control': 'no-cache' });
     res.end();
     expect(res.getHeader('cache-control')).toBe('no-cache');
+  });
+});
+
+describe('stale dev cache recovery', () => {
+  test('triggers once on HTML navigation lacking the current cache epoch cookie', () => {
+    expect(
+      shouldClearStaleDevCache({
+        method: 'GET',
+        headers: { accept: 'text/html,application/xhtml+xml' },
+      })
+    ).toBe(true);
+    expect(
+      shouldClearStaleDevCache({
+        method: 'GET',
+        headers: {
+          accept: 'text/html',
+          cookie: 'dev_fast_reload_cache_v=2',
+        },
+      })
+    ).toBe(false);
+    expect(
+      shouldClearStaleDevCache({
+        method: 'GET',
+        headers: { accept: 'application/javascript' },
+      })
+    ).toBe(false);
+    expect(
+      shouldClearStaleDevCache({
+        method: 'POST',
+        headers: { accept: 'text/html' },
+      })
+    ).toBe(false);
+  });
+
+  test('sets Clear-Site-Data for cache and preserves existing Set-Cookie headers', () => {
+    const res = createFakeDevResponse();
+    res.setHeader('Set-Cookie', 'session=abc');
+    applyStaleDevCacheRecovery(res);
+    expect(res.getHeader('clear-site-data')).toBe('"cache"');
+    expect(res.getHeader('set-cookie')).toEqual([
+      'session=abc',
+      'dev_fast_reload_cache_v=2; Path=/; SameSite=Lax',
+    ]);
   });
 });
