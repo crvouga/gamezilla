@@ -1,7 +1,13 @@
 import { expect, test } from 'bun:test';
-import { agentTextErrors, forbiddenPath, skillsLockErrors } from './agent-text';
+import {
+  ALLOWED_MARKDOWN_BYTES,
+  agentTextErrors,
+  byteBudgetErrors,
+  forbiddenPath,
+  skillsLockErrors,
+} from './agent-text';
 
-test('instruction files, skills and campaign docs are forbidden', () => {
+test('unstructured text, docs, skills and instruction files are forbidden by default', () => {
   for (const path of [
     'AGENTS.md',
     '.windsurf/rules/AGENTS.md',
@@ -11,39 +17,67 @@ test('instruction files, skills and campaign docs are forbidden', () => {
     '.claude/skills/graphify',
     '.agents/commands/git-sync.md',
     '.github/prompts/git-sync.prompt.md',
-    'docs/SOKOBAN_GOAL.md',
-    'docs/GAME_FRAMEWORK_AUDIT_AND_REFACTOR.md',
-    'docs/AGENT_ENVIRONMENTS.md',
-    'docs/ui-overhaul/HANDOFF.md',
+    '.github/PULL_REQUEST_TEMPLATE.md',
     '.cursor/rules/style.mdc',
-    'libs/games-shared-ts/docs/PUZZLE_LAYOUT_SPEC_AUDIT.md',
-    'pkgs/chess-board-root-harness-ts/docs/PARITY.md',
-    'libs/chess-root-client-ts/docs/POLISH_REPORT.md',
-    'libs/quoridor-client-ts/BOARD_REVIEW.md',
-  ])
-    expect(forbiddenPath(path)).toBe(true);
-  for (const path of [
-    'README.md',
     'specs/README.md',
     'docs/POWER_OF_10.md',
-    'docs/SOURCE_PROTECTION.md',
     'docs/SELF_SERVICE_READINESS.md',
+    'docs/NEW_GUIDE.md',
+    'docs/notes.txt',
+    'docs/competitor-ui-catalog/README.md',
+    'docs/social-review/round-seventeen/tile.png',
     'libs/games-shared-ts/docs/ADDING_A_GAME.md',
-    'pkgs/a/src/index.ts',
+    'libs/games-shared-ts/docs/screenshot.png',
+    'pkgs/ui-root-client-ts/README.md',
+    'pkgs/ui-root-harness-ts/storybook/introduction.mdx',
+    'pkgs/a/NOTES.txt',
+    'pkgs/a/DESIGN.rst',
+    'pkgs/a/SPEC.adoc',
   ])
-    expect(forbiddenPath(path)).toBe(false);
+    expect(forbiddenPath(path), path).toBe(true);
+
+  for (const path of [
+    'README.md',
+    'CONTRIBUTING.md',
+    'SECURITY.md',
+    'THIRD_PARTY_NOTICES.md',
+    'LICENSE',
+    'libs/sokoban-shared-ts/src/catalog/boxoban-levels-license.txt',
+    'pkgs/ui-root-client-ts/src/social-sign-in-button/license.txt',
+    'pkgs/observability-root-shared-ts/configs/production-error-alert.txt',
+    'pkgs/sync-engine-harness-ts/api-reports/shared.txt',
+    'apps/product-ts/legacy-private-imports.txt',
+    'docs/competitor-ui-catalog/screenshots.json',
+    'docs/competitor-ui-catalog/barricade-clip.png',
+    'docs/competitor-ui-catalog/chess-com-chessboard-animations.mov',
+    'pkgs/a/src/index.ts',
+    'specs/runtime/open.feature',
+  ])
+    expect(forbiddenPath(path), path).toBe(false);
 });
 
-test('the skills lock stays empty', () => {
+test('allowed root markdown files obey strict byte budgets', () => {
+  expect(
+    byteBudgetErrors(
+      new Map([['README.md', ALLOWED_MARKDOWN_BYTES['README.md'] ?? 0]])
+    )
+  ).toEqual([]);
+  expect(byteBudgetErrors(new Map([['README.md', 4096]]))).toEqual([
+    'unstructured text exceeds budget: README.md is 4096 bytes (max 2048)',
+  ]);
+});
+
+test('the skills lock stays empty and errors combine cleanly', () => {
   expect(skillsLockErrors('{"version":2,"skills":{}}')).toEqual([]);
   expect(skillsLockErrors('')).toEqual(['skills-lock.json is missing']);
   expect(skillsLockErrors('{"version":2,"skills":{"ast-grep":{}}}')).toEqual([
     'skills-lock.json lists 1 skills',
   ]);
-  expect(agentTextErrors(['pkgs/a/src/index.ts'], '{"skills":{}}')).toEqual(
-    []
-  );
-  expect(agentTextErrors(['AGENTS.md'], '{"skills":{}}')).toEqual([
-    'agent text is forbidden: AGENTS.md',
+  expect(agentTextErrors(['pkgs/a/src/index.ts'], '{"skills":{}}')).toEqual([]);
+  expect(
+    agentTextErrors(['AGENTS.md', 'pkgs/a/README.md'], '{"skills":{}}')
+  ).toEqual([
+    'unstructured text is forbidden: AGENTS.md',
+    'unstructured text is forbidden: pkgs/a/README.md',
   ]);
 });

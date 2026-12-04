@@ -168,6 +168,6 @@ export function sourceCommentViolations(
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   return forbiddenComments(file, regressionTest).map(
     ({ line, column }) =>
-      `${path}:${line}:${column}: Express this comment in code or documentation.`
+      `${path}:${line}:${column}: Express this comment in code or tests.`
   );
 }

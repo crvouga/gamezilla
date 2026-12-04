@@ -2,9 +2,9 @@
 
 // @io-wall-ok filesystem process
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { agentTextErrors } from './agent-text';
+import { ALLOWED_MARKDOWN_BYTES, agentTextErrors } from './agent-text';
 import { syncAgentMcp } from './sync-agent-mcp';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -19,6 +19,15 @@ function trackedPaths(root: string): readonly string[] | undefined {
   return listed.stdout.split('\0').filter((path) => path.length > 0);
 }
 
+function allowedMarkdownSizes(root: string): ReadonlyMap<string, number> {
+  const sizes = new Map<string, number>();
+  for (const path of Object.keys(ALLOWED_MARKDOWN_BYTES)) {
+    const full = join(root, path);
+    if (existsSync(full)) sizes.set(path, statSync(full).size);
+  }
+  return sizes;
+}
+
 export function syncAgentCommands(_verify: boolean): {
   errors: readonly string[];
   drift: readonly string[];
@@ -31,7 +40,8 @@ export function syncAgentCommands(_verify: boolean): {
   return {
     errors: agentTextErrors(
       paths,
-      existsSync(lockPath) ? readFileSync(lockPath, 'utf8') : ''
+      existsSync(lockPath) ? readFileSync(lockPath, 'utf8') : '',
+      allowedMarkdownSizes(ROOT)
     ),
     drift: [],
   };
@@ -43,14 +53,14 @@ if (import.meta.main) {
   const mcpDrift = syncAgentMcp(verify);
   const reported = [...errors, ...drift, ...mcpDrift];
   const failed =
-    errors.length > 0 ||
-    drift.length > 0 ||
-    (verify && mcpDrift.length > 0);
+    errors.length > 0 || drift.length > 0 || (verify && mcpDrift.length > 0);
   if (failed) {
-    console.error('agent-commands gate failed:');
+    console.error('unstructured-text gate failed:');
     for (const line of reported) console.error(`  ${line}`);
     process.exit(1);
   }
-  for (const line of mcpDrift) console.log(`synced: ${line}`);
-  console.log('ok: no agent instruction files; MCP servers in every harness');
+  for (const line of mcpDrift) process.stdout.write(`synced: ${line}\n`);
+  process.stdout.write(
+    'ok: no forbidden unstructured text; MCP servers in every harness\n'
+  );
 }

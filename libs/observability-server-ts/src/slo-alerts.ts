@@ -21,12 +21,12 @@ import { indicatorFor } from './slo-indicators';
 
 export const REPOSITORY_URL = `https://github.com/${PRODUCT.external.sourceRepository}/blob/main`;
 
-export const README_URL = `${REPOSITORY_URL}/libs/observability-server-ts/README.md#service-level-objectives`;
+export const ALERTS_SOURCE_PREFIX = `${REPOSITORY_URL}/libs/observability-server-ts/`;
 
-export const RUNBOOK_URL = `${REPOSITORY_URL}/docs/SLO_RUNBOOK.md`;
+export const POLICIES_URL = `${ALERTS_SOURCE_PREFIX}slo-alert-policies.openslo.yaml`;
 
 export function runbookFor(sloName: string): string {
-  return `${RUNBOOK_URL}#${sloName}`;
+  return `${POLICIES_URL}#${sloName}`;
 }
 
 const LONGEST_INVESTIGATION = '3d';

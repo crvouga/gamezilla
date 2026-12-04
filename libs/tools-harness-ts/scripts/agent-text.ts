@@ -1,10 +1,7 @@
-const FORBIDDEN: readonly RegExp[] = [
-  /(^|\/)AGENTS\.md$/,
-  /(^|\/)CLAUDE\.md$/,
-  /(^|\/)GEMINI\.md$/,
-  /(^|\/)SKILL\.md$/,
-  /(^|\/)copilot-instructions\.md$/,
-  /\.mdc$/,
+const UNSTRUCTURED_EXTENSION =
+  /\.(?:md|mdx|markdown|rst|adoc|asciidoc|txt|mdc|org)$/i;
+
+const FORBIDDEN_DIRS: readonly RegExp[] = [
   /^\.agents\/(skills|docs|commands)\//,
   /^\.claude\/(skills|agents|commands)(\/|$)/,
   /^\.cursor\//,
@@ -17,30 +14,55 @@ const FORBIDDEN: readonly RegExp[] = [
   /^\.factory\/commands(\/|$)/,
   /^\.roo\/commands(\/|$)/,
   /^\.opencode\/commands(\/|$)/,
-  /^docs\/AGENT_ENVIRONMENTS\.md$/,
-  /^docs\/CD_PRACTICES\.md$/,
-  /^docs\/CI_BUDGETS\.md$/,
-  /^docs\/CI_FIRST_ARCHITECTURE\.md$/,
-  /^docs\/MVP_DEFINITION_OF_DONE\.md$/,
-  /^docs\/NATIVE_QUALITY\.md$/,
-  /^docs\/NETWORK_RECOVERY_COVERAGE\.md$/,
-  /^docs\/NOTIFICATION_INDEPENDENCE\.md$/,
-  /^docs\/SELF_SERVICE_PRODUCT_STANDARD\.md$/,
-  /^docs\/TOOLCHAIN\.md$/,
-  /(^|\/)[^/]*_AUDIT[^/]*\.md$/,
-  /(^|\/)[^/]*_HARDENING[^/]*\.md$/,
-  /(^|\/)[^/]*_PROMPT[^/]*\.md$/,
-  /(^|\/)[^/]*_GOAL[^/]*\.md$/,
-  /(^|\/)[^/]*_IMPLEMENTATION[^/]*\.md$/,
-  /(^|\/)[^/]*_REVIEW\.md$/,
-  /(^|\/)[^/]*_REPORT\.md$/,
-  /(^|\/)PARITY\.md$/,
-  /^docs\/ui-overhaul\//,
-  /^docs\/social-review\/REVIEW\.md$/,
+  /^(?:apps|libs|pkgs)\/[^/]+\/docs\//,
 ];
 
+const ALLOWED_DOCS_ASSET =
+  /^docs\/competitor-ui-catalog\/(?:screenshots\.json|[^/]+\.(?:png|mov))$/;
+
+export const ALLOWED_MARKDOWN_BYTES: Readonly<Record<string, number>> = {
+  'README.md': 2048,
+  'CONTRIBUTING.md': 2048,
+  'SECURITY.md': 2048,
+  'THIRD_PARTY_NOTICES.md': 8192,
+};
+
+const ALLOWED_TEXT_FILES: ReadonlySet<string> = new Set([
+  'libs/sokoban-shared-ts/src/catalog/boxoban-levels-license.txt',
+  'pkgs/ui-root-client-ts/src/social-sign-in-button/license.txt',
+  'pkgs/observability-root-shared-ts/configs/production-error-alert.txt',
+  'pkgs/sync-engine-harness-ts/api-reports/client.txt',
+  'pkgs/sync-engine-harness-ts/api-reports/server.txt',
+  'pkgs/sync-engine-harness-ts/api-reports/shared.txt',
+  'pkgs/sync-engine-harness-ts/api-reports/solid.txt',
+  'pkgs/sync-engine-harness-ts/api-reports/test.txt',
+  'apps/product-ts/legacy-private-imports.txt',
+  'libs/infra-server-ts/legacy-private-imports.txt',
+  'pkgs/ui-catalog-client-ts/legacy-private-imports.txt',
+  'pkgs/ui-devtools-client-ts/legacy-private-imports.txt',
+]);
+
 export function forbiddenPath(path: string): boolean {
-  return FORBIDDEN.some((pattern) => pattern.test(path));
+  if (FORBIDDEN_DIRS.some((pattern) => pattern.test(path))) return true;
+  if (path.startsWith('docs/')) return !ALLOWED_DOCS_ASSET.test(path);
+  if (!UNSTRUCTURED_EXTENSION.test(path)) return false;
+  if (Object.hasOwn(ALLOWED_MARKDOWN_BYTES, path)) return false;
+  return !ALLOWED_TEXT_FILES.has(path);
+}
+
+export function byteBudgetErrors(
+  sizes: ReadonlyMap<string, number>
+): readonly string[] {
+  const errors: string[] = [];
+  for (const [path, maxBytes] of Object.entries(ALLOWED_MARKDOWN_BYTES)) {
+    const actual = sizes.get(path);
+    if (actual !== undefined && actual > maxBytes) {
+      errors.push(
+        `unstructured text exceeds budget: ${path} is ${String(actual)} bytes (max ${String(maxBytes)})`
+      );
+    }
+  }
+  return errors;
 }
 
 function skillsObject(text: string): unknown {
@@ -65,14 +87,22 @@ export function skillsLockErrors(text: string): readonly string[] {
   return [`skills-lock.json lists ${String(count)} skills`];
 }
 
+export function unstructuredTextPathErrors(
+  paths: readonly string[]
+): readonly string[] {
+  return paths
+    .filter(forbiddenPath)
+    .map((path) => `unstructured text is forbidden: ${path}`);
+}
+
 export function agentTextErrors(
   paths: readonly string[],
-  skillsLock: string
+  skillsLock: string,
+  sizes: ReadonlyMap<string, number> = new Map()
 ): readonly string[] {
   return [
     ...skillsLockErrors(skillsLock),
-    ...paths
-      .filter(forbiddenPath)
-      .map((path) => `agent text is forbidden: ${path}`),
+    ...unstructuredTextPathErrors(paths),
+    ...byteBudgetErrors(sizes),
   ];
 }

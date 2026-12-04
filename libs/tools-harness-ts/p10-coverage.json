@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "standard": "docs/POWER_OF_10.md",
+  "standard": "libs/tools-harness-ts/scripts/p10-rules.ts",
   "rules": {
     "1": {
       "title": "Simple control flow",
@@ -67,11 +67,11 @@
           "check": "timers and I/O are reached only through declared capabilities"
         },
         {
-          "existing": "pkgs/room-formal-harness-ts/README.md",
+          "existing": "pkgs/room-formal-harness-ts/formal/assurance-case.json",
           "check": "room storage reads and frames are bounded with proofs and mutants"
         },
         {
-          "existing": "pkgs/db-schema-root-harness-ts/README.md",
+          "existing": "pkgs/db-schema-root-harness-ts/formal/assurance-case.json",
           "check": "reconciliation is bounded with an assurance case"
         }
       ],
