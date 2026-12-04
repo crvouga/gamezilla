@@ -70,34 +70,78 @@ function OwnMark(props: {
   );
 }
 
+type SeatProps = {
+  readonly game: MultiplayerGame;
+  readonly position: string;
+  readonly side: MultiplayerSide;
+  readonly own: boolean;
+  readonly near: boolean;
+  readonly viewer: MultiplayerViewer;
+  readonly connected?: boolean | undefined;
+};
+
+function SeatTags(
+  props: SeatProps & { readonly profileId: string }
+): JSX.Element {
+  const frame = () => useGamePresentation()(props.game.fen).frame;
+  return (
+    <>
+      <Show when={!props.own}>
+        <AccountAutomationLabel profileId={props.profileId} />
+      </Show>
+      <Show
+        when={
+          props.connected === false && props.profileId === props.viewer.myId
+        }
+      >
+        <Badge intent="warning" label={<Trans>Offline</Trans>} />
+      </Show>
+      <For each={frame().seats.facts(props.position, props.side, [])}>
+        {(fact) => <Badge intent="neutral" label={fact} />}
+      </For>
+    </>
+  );
+}
+
+type SeatFrame = ReturnType<ReturnType<typeof useGamePresentation>>['frame'];
+
+function seatState(
+  frame: SeatFrame,
+  position: string,
+  side: MultiplayerSide
+): { readonly kind: 'out'; readonly label: string } | null {
+  return frame.seats.out(position, side)
+    ? { kind: 'out', label: t`Out` }
+    : null;
+}
+
+function seatActive(props: SeatProps, profileId: string): boolean {
+  return (
+    props.game.outcome === 'ongoing' &&
+    props.game.turn === profileId &&
+    !(props.connected === false && profileId === props.viewer.myId)
+  );
+}
+
+function seatTestId(props: SeatProps): string {
+  if (props.game.red_id) return `multiplayer-seat-${props.side}`;
+  return props.near ? 'multiplayer-seat-near' : 'multiplayer-seat-far';
+}
+
 /**
  * One side's seat beside the board: identity, game-specific figures and
  * public facts in the displayed position, and the live clock. `own` is the person's own seat, or White's for a watcher; `near` is
  * the seat below the board, nearest the person holding the device. They are
  * the same seat until the person flips the board.
  */
-export function MultiplayerSeat(props: {
-  readonly game: MultiplayerGame;
-  /** The position shown by the board, including review and simulation. */
-  readonly position: string;
-  readonly side: MultiplayerSide;
-  readonly own: boolean;
-  readonly near: boolean;
-  readonly viewer: MultiplayerViewer;
-  /** No connection: the person's own turn waits for it, and says so. */
-  readonly connected?: boolean | undefined;
-}): JSX.Element {
+export function MultiplayerSeat(props: SeatProps): JSX.Element {
   const presentation = useGamePresentation();
   const frame = () => presentation(props.game.fen).frame;
   const gameSideLabel = useGameSideLabel();
   const profileId = () => multiplayerOwner(props.game, props.side);
   return (
     <GamePlayerBar
-      active={
-        props.game.outcome === 'ongoing' &&
-        props.game.turn === profileId() &&
-        !(props.connected === false && profileId() === props.viewer.myId)
-      }
+      active={seatActive(props, profileId())}
       avatar={
         <UserProfileAvatar
           profileId={profileId()}
@@ -121,28 +165,8 @@ export function MultiplayerSeat(props: {
       swatchLabel={gameSideLabel(props.position, props.side)}
       tagsPlacement="line"
       stat={frame().seats.stat(props.position, props.side)}
-      state={
-        frame().seats.out(props.position, props.side)
-          ? { kind: 'out', label: t`Out` }
-          : null
-      }
-      tags={
-        <>
-          <Show when={!props.own}>
-            <AccountAutomationLabel profileId={profileId()} />
-          </Show>
-          <Show
-            when={
-              props.connected === false && profileId() === props.viewer.myId
-            }
-          >
-            <Badge intent="warning" label={<Trans>Offline</Trans>} />
-          </Show>
-          <For each={frame().seats.facts(props.position, props.side, [])}>
-            {(fact) => <Badge intent="neutral" label={fact} />}
-          </For>
-        </>
-      }
+      state={seatState(frame(), props.position, props.side)}
+      tags={<SeatTags {...props} profileId={profileId()} />}
       turnLabel={
         <Show when={profileId() !== props.viewer.myId}>
           <Trans>To move</Trans>
@@ -160,11 +184,7 @@ export function MultiplayerSeat(props: {
         </Show>
       }
       dataSet={{
-        testid: props.game.red_id
-          ? `multiplayer-seat-${props.side}`
-          : props.near
-            ? 'multiplayer-seat-near'
-            : 'multiplayer-seat-far',
+        testid: seatTestId(props),
         side: props.side,
         'profile-id': profileId(),
       }}

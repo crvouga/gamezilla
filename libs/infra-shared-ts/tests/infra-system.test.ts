@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { drainWorklist } from '@libs/infra-shared-ts/bounded-worklist';
 import {
   cronText,
   deliveryActions,
@@ -9,7 +10,9 @@ import {
 import { buildInfraModel } from '@libs/infra-shared-ts/infra-model';
 import { renderInfraMap } from '@libs/infra-shared-ts/infra-render';
 import { workerAppOf } from '@libs/infra-shared-ts/infra-worker-app';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { z } from 'zod';
 import {
   APP,
   INFRA_SCRIPTS,
@@ -22,15 +25,32 @@ import {
 const PKG = join(import.meta.dirname, '..');
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 
+type Listed = {
+  readonly path: string;
+  readonly name: string;
+  readonly directory: boolean;
+};
+
+function listing(dir: string): Listed[] {
+  return readdirSync(dir, { withFileTypes: true }).map((entry) => ({
+    path: join(dir, entry.name),
+    name: entry.name,
+    directory: entry.isDirectory(),
+  }));
+}
+
 function collect(dir: string, into: Map<string, string>): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === '.terraform' || entry.name === '.cache') continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) collect(path, into);
-    else if (SOURCE.test(entry.name)) {
-      into.set(slashPath(relative(PKG, path)), readFileSync(path, 'utf8'));
+  drainWorklist(listing(dir), (entry) => {
+    if (entry.name === '.terraform' || entry.name === '.cache') return [];
+    if (entry.directory) return listing(entry.path);
+    if (SOURCE.test(entry.name)) {
+      into.set(
+        slashPath(relative(PKG, entry.path)),
+        readFileSync(entry.path, 'utf8')
+      );
     }
-  }
+    return [];
+  });
 }
 
 const SOURCES = new Map<string, string>();
@@ -91,13 +111,15 @@ describe('delivery', () => {
     expect(cronText('41 6 * * *')).toBe('daily 06:41 UTC');
     expect(cronText('0 6 * * 1')).toBe('cron 0 6 * * 1');
   });
+});
 
+describe('delivery workflows', () => {
   test('every infra task a workflow runs resolves to a stack', () => {
     for (const [file, text] of WORKFLOW_TEXTS) {
       for (const m of text.matchAll(
         /@libs\/infra-server-ts#((?:apply|drift):[\w-]+)/g
       )) {
-        const task = m[1] as string;
+        const task = present(m[1], 'infra task name');
         expect(
           `${file}: ${task} → ${/--stack\s+([\w-]+)/.exec(INFRA_SCRIPTS[task] ?? '')?.[1]}`
         ).not.toEndWith('undefined');
@@ -124,9 +146,13 @@ describe('delivery', () => {
 
 describe('worker app', () => {
   test('lists every Durable Object binding and marks SQLite classes as holding data', () => {
-    const doc = WRANGLER_DOC as {
-      durable_objects: { bindings: { name: string }[] };
-    };
+    const doc = z
+      .looseObject({
+        durable_objects: z.looseObject({
+          bindings: z.array(z.looseObject({ name: z.string() })),
+        }),
+      })
+      .parse(WRANGLER_DOC);
     const titles = APP.features.map((f) => f.title);
     for (const binding of doc.durable_objects.bindings) {
       expect(titles).toContain(`Durable Object ${binding.name}`);

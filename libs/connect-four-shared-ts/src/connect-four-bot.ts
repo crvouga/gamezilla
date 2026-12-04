@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ConnectFour } from './connect-four';
 import { legalColumns } from './connect-four';
 import { connectFourTacticalColumns } from './connect-four-bot-tactics';
@@ -44,45 +45,104 @@ function evaluate(search: Search, player: number): number {
       if (disc === player) own++;
       else if (disc !== 0) other++;
     }
-    if (other === 0) score += weights[own]!;
-    if (own === 0) score -= weights[other]!;
+    if (other === 0) score += present(weights[own], 'weights[own]');
+    if (own === 0) score -= present(weights[other], 'weights[other]');
   }
   return score;
 }
-function wins(search: Search, cell: number, player: number): boolean {
+function runLength(
+  board: readonly number[],
+  cell: number,
+  player: number,
+  [dx, dy]: readonly [number, number]
+): number {
   const col = cell % 7;
   const row = Math.floor(cell / 7);
-  for (const [dx, dy] of DIRECTIONS) {
-    let count = 1;
-    for (const sign of [-1, 1])
-      for (let n = 1; n < 4; n++) {
-        const x = col + n * dx * sign;
-        const y = row + n * dy * sign;
-        if (
-          x < 0 ||
-          x >= 7 ||
-          y < 0 ||
-          y >= 6 ||
-          search.board[y * 7 + x] !== player
-        )
-          break;
-        count++;
-      }
-    if (count >= 4) return true;
+  let length = 0;
+  for (let n = 1; n < 4; n++) {
+    const x = col + n * dx;
+    const y = row + n * dy;
+    if (x < 0 || x >= 7 || y < 0 || y >= 6 || board[y * 7 + x] !== player)
+      break;
+    length++;
   }
-  return false;
+  return length;
+}
+function wins(search: Search, cell: number, player: number): boolean {
+  return DIRECTIONS.some(
+    ([dx, dy]) =>
+      1 +
+        runLength(search.board, cell, player, [dx, dy]) +
+        runLength(search.board, cell, player, [-dx, -dy]) >=
+      4
+  );
 }
 function place(search: Search, column: number, player: number): number {
-  const cell = search.heights[column]! * 7 + column;
+  const cell =
+    present(search.heights[column], 'search.heights[column]') * 7 + column;
   search.board[cell] = player;
-  search.heights[column] = search.heights[column]! + 1;
+  search.heights[column] =
+    present(search.heights[column], 'search.heights[column]') + 1;
   search.discs++;
   return cell;
 }
 function undo(search: Search, column: number, cell: number): void {
   search.board[cell] = 0;
-  search.heights[column] = search.heights[column]! - 1;
+  search.heights[column] =
+    present(search.heights[column], 'search.heights[column]') - 1;
   search.discs--;
+}
+type Frame = {
+  readonly depth: number;
+  readonly player: number;
+  readonly beta: number;
+  alpha: number;
+  best: number;
+  next: number;
+  pending: { readonly column: number; readonly cell: number } | null;
+};
+const STEP_LIMIT = 16 * MAX_NODES;
+function openNode(
+  searchState: Search,
+  depth: number,
+  alpha: number,
+  beta: number
+): Frame | number {
+  const player = searchState.discs % 2 === 0 ? 1 : 2;
+  searchState.nodes++;
+  if (searchState.discs === 42) return 0;
+  if (depth === 0 || searchState.nodes >= MAX_NODES)
+    return evaluate(searchState, player);
+  return {
+    depth,
+    player,
+    beta,
+    alpha,
+    best: -Infinity,
+    next: 0,
+    pending: null,
+  };
+}
+function absorb(frame: Frame, score: number): void {
+  frame.best = Math.max(frame.best, score);
+  frame.alpha = Math.max(frame.alpha, frame.best);
+  if (frame.alpha >= frame.beta) frame.next = ORDER.length;
+}
+function attemptNextColumn(
+  searchState: Search,
+  frame: Frame
+): Frame | number | undefined {
+  const column = present(ORDER[frame.next], 'ORDER[frame.next]');
+  frame.next++;
+  if (searchState.heights[column] === 6) return undefined;
+  const cell = place(searchState, column, frame.player);
+  if (wins(searchState, cell, frame.player)) {
+    undo(searchState, column, cell);
+    absorb(frame, WIN + frame.depth);
+    return undefined;
+  }
+  frame.pending = { column, cell };
+  return openNode(searchState, frame.depth - 1, -frame.beta, -frame.alpha);
 }
 function search(
   searchState: Search,
@@ -90,24 +150,27 @@ function search(
   alpha: number,
   beta: number
 ): number {
-  const player = searchState.discs % 2 === 0 ? 1 : 2;
-  searchState.nodes++;
-  if (searchState.discs === 42) return 0;
-  if (depth === 0 || searchState.nodes >= MAX_NODES)
-    return evaluate(searchState, player);
-  let best = -Infinity;
-  for (const column of ORDER) {
-    if (searchState.heights[column] === 6) continue;
-    const cell = place(searchState, column, player);
-    const score = wins(searchState, cell, player)
-      ? WIN + depth
-      : -search(searchState, depth - 1, -beta, -alpha);
-    undo(searchState, column, cell);
-    best = Math.max(best, score);
-    alpha = Math.max(alpha, best);
-    if (alpha >= beta) break;
+  const root = openNode(searchState, depth, alpha, beta);
+  if (typeof root === 'number') return root;
+  const stack: Frame[] = [root];
+  let returned = 0;
+  for (let step = 0; step < STEP_LIMIT; step++) {
+    const frame = stack.at(-1);
+    if (frame === undefined) return returned;
+    if (frame.pending !== null) {
+      undo(searchState, frame.pending.column, frame.pending.cell);
+      frame.pending = null;
+      absorb(frame, -returned);
+    } else if (frame.next >= ORDER.length) {
+      stack.pop();
+      returned = frame.best;
+    } else {
+      const child = attemptNextColumn(searchState, frame);
+      if (typeof child === 'number') returned = child;
+      else if (child !== undefined) stack.push(child);
+    }
   }
-  return best;
+  throw new RangeError('Connect Four search exceeded its step bound');
 }
 export function chooseConnectFourColumn(
   game: ConnectFour,
@@ -117,14 +180,17 @@ export function chooseConnectFourColumn(
   const legal = legalColumns(game);
   if (legal.length === 0) return null;
   if (difficulty === 'easy')
-    return legal[
-      Math.min(
-        legal.length - 1,
-        Math.max(0, Math.floor(random() * legal.length))
-      )
-    ]!;
+    return present(
+      legal[
+        Math.min(
+          legal.length - 1,
+          Math.max(0, Math.floor(random() * legal.length))
+        )
+      ],
+      'legal[ Math.min( legal.length - 1, Math.max(0, Math.floor(random() * legal.lengt'
+    );
   const candidates = connectFourTacticalColumns(game);
-  if (candidates.length === 1) return candidates[0]!;
+  if (candidates.length === 1) return present(candidates[0], 'candidates[0]');
   const state: Search = {
     board: [...game.board],
     heights: Array.from(
@@ -134,7 +200,7 @@ export function chooseConnectFourColumn(
     nodes: 0,
     discs: game.moves.length,
   };
-  let selected = candidates[0]!;
+  let selected = present(candidates[0], 'candidates[0]');
   let best = -Infinity;
   for (const column of ORDER) {
     if (!candidates.includes(column)) continue;

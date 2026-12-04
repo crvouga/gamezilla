@@ -34,6 +34,29 @@ function controlledModule() {
   };
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function renderUnderErrorBoundary(
+  load: () => Promise<{ readonly Screen: typeof Screen }>
+): void {
+  const Deferred = deferredComponent(load, 'Screen');
+  render(() => (
+    <Errored
+      fallback={(error, reset) => (
+        <button type="button" onClick={reset}>
+          {errorMessage(error())}
+        </button>
+      )}
+    >
+      <Loading fallback={<p>Loading</p>}>
+        <Deferred name="Profile" />
+      </Loading>
+    </Errored>
+  ));
+}
+
 describe('deferredComponent', () => {
   test('shows the loading state until its module arrives', async () => {
     const module = controlledModule();
@@ -70,20 +93,7 @@ describe('deferredComponent', () => {
 
   test('a failed load reaches the error boundary, and trying again reloads it', async () => {
     const module = controlledModule();
-    const Deferred = deferredComponent(module.load, 'Screen');
-    render(() => (
-      <Errored
-        fallback={(error, reset) => (
-          <button type="button" onClick={reset}>
-            {String((error() as Error).message)}
-          </button>
-        )}
-      >
-        <Loading fallback={<p>Loading</p>}>
-          <Deferred name="Profile" />
-        </Loading>
-      </Errored>
-    ));
+    renderUnderErrorBoundary(module.load);
     module.fail(new Error('Failed to fetch dynamically imported module'));
     const retry = await screen.findByRole('button', {
       name: 'Failed to fetch dynamically imported module',

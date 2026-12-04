@@ -27,29 +27,24 @@ test('simultaneous claims admit one exclusive identity within desired capacity',
 test('lease expiry fences sessions, writes, inspection and release before a replacement acts', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const first = (await f.controller.claim(f.workers[0]!))!;
+    const first = await f.claim(f.workers[0]);
     const accountId = f.createId();
     await f.db.run(
       sql`UPDATE population_users SET account_id = ${accountId} WHERE id = ${first.lease.userId}`
     );
-    await authorizeSyntheticPopulationSession({
-      db: f.db,
-      accountId,
-      deviceId: first.deviceId,
-      nowMs: f.clock.now(),
-    });
-    f.clock.advance(first.config.leaseMs);
-    expect(await f.leases.renew(first.lease, first.config.leaseMs)).toBeNull();
-    await expect(
+    const authorizeAs = (deviceId: string) =>
       authorizeSyntheticPopulationSession({
         db: f.db,
         accountId,
-        deviceId: first.deviceId,
+        deviceId,
         nowMs: f.clock.now(),
-      })
-    ).rejects.toThrow('expired');
-    await f.heartbeat(f.workers[1]!);
-    const second = (await f.controller.claim(f.workers[1]!))!;
+      });
+    await authorizeAs(first.deviceId);
+    f.clock.advance(first.config.leaseMs);
+    expect(await f.leases.renew(first.lease, first.config.leaseMs)).toBeNull();
+    await expect(authorizeAs(first.deviceId)).rejects.toThrow('expired');
+    await f.heartbeat(f.workers[1]);
+    const second = await f.claim(f.workers[1]);
     expect(second.lease.userId).toBe(first.lease.userId);
     expect(second.lease.generation).toBe(first.lease.generation + 1);
     expect(second.deviceId).not.toBe(first.deviceId);
@@ -66,20 +61,8 @@ test('lease expiry fences sessions, writes, inspection and release before a repl
         error: null,
       })
     ).toBe(false);
-    await expect(
-      authorizeSyntheticPopulationSession({
-        db: f.db,
-        accountId,
-        deviceId: first.deviceId,
-        nowMs: f.clock.now(),
-      })
-    ).rejects.toThrow('expired');
-    await authorizeSyntheticPopulationSession({
-      db: f.db,
-      accountId,
-      deviceId: second.deviceId,
-      nowMs: f.clock.now(),
-    });
+    await expect(authorizeAs(first.deviceId)).rejects.toThrow('expired');
+    await authorizeAs(second.deviceId);
     expect(await f.leases.owned(second.lease)).toBe(true);
   } finally {
     await f.db.disconnect();
@@ -89,8 +72,8 @@ test('lease expiry fences sessions, writes, inspection and release before a repl
 test('repeated administrative commands are idempotent and cannot change their subject', async () => {
   const f = await syntheticPopulationFixture(2);
   try {
-    const first = (await f.controller.claim(f.workers[0]!))!;
-    const second = (await f.controller.claim(f.workers[1]!))!;
+    const first = await f.claim(f.workers[0]);
+    const second = await f.claim(f.workers[1]);
     const actorId = f.createId();
     const value = { operationId: f.createId(), command: 'pause' as const };
     expect(await f.admin.command(first.lease.userId, value, actorId)).toBe(
@@ -147,7 +130,7 @@ test('capacity and ownership hold through generated lease replacements', async (
               if (operation === 2) f.clock.advance(60_000);
               for (const worker of f.workers) await f.heartbeat(worker);
               const assignment = await f.controller.claim(
-                f.workers[operation % 2]!
+                f.workers[operation % 2 === 1 ? 1 : 0]
               );
               if (assignment !== null) history.push(assignment);
               const authoritative = await Promise.all(

@@ -1,5 +1,6 @@
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { restoreLightCyclesArena } from './light-cycles-arena-fixture';
 import {
   arenaState,
@@ -44,26 +45,30 @@ function signature(board: LightCyclesBoardShown): string {
 }
 
 function ridByBot(s: ProductHarness, name: string): boolean {
-  const holder =
-    lightCyclesLineup(s).seats[
-      LIGHT_CYCLES_RIDER_NAMES.indexOf(name as LightCyclesRiderName)
-    ];
+  const seat = LIGHT_CYCLES_RIDER_NAMES.findIndex((rider) => rider === name);
+  const holder = lightCyclesLineup(s).seats[seat];
   return holder !== undefined && 'bot' in holder;
+}
+
+function mergedTrails(
+  plan: LightCyclesArenaPlan,
+  change: Partial<LightCyclesArenaPlan>
+): LightCyclesArenaPlan['trails'] {
+  const trails = { ...plan.trails };
+  for (const name of LIGHT_CYCLES_RIDER_NAMES) {
+    const added = change.trails?.[name];
+    if (added !== undefined) trails[name] = [...(trails[name] ?? []), ...added];
+  }
+  return trails;
 }
 
 function merged(
   plan: LightCyclesArenaPlan,
   change: Partial<LightCyclesArenaPlan>
 ): LightCyclesArenaPlan {
-  const trails = { ...plan.trails };
-  for (const [name, cells] of Object.entries(change.trails ?? {}))
-    trails[name as LightCyclesRiderName] = [
-      ...(trails[name as LightCyclesRiderName] ?? []),
-      ...cells,
-    ];
   return {
     placed: { ...plan.placed, ...change.placed },
-    trails,
+    trails: mergedTrails(plan, change),
     anyTrails: [...plan.anyTrails, ...(change.anyTrails ?? [])],
     crashedAside: [
       ...(plan.crashedAside ?? []),
@@ -172,20 +177,23 @@ async function crash(
 ): Promise<void> {
   await startedLightCycles(s);
   const board = await lightCyclesBoardShown(s, observer(s));
-  const riders = names.map(
-    (name) => board.riders.find((rider) => rider.name === name)!
+  const riders = names.map((name) =>
+    present(
+      board.riders.find((rider) => rider.name === name),
+      'board.riders.find((rider) => rider.name === name)'
+    )
   );
   const ways = riders.map((rider) => nearestEdge(rider));
   if (together && new Set(ways.map((way) => way.cells)).size > 1)
     throw new Error(`${names.join(' and ')} cannot crash at the same step`);
   for (const [index, rider] of riders.entries())
     if (
-      ways[index]!.heading !== rider.heading &&
+      present(ways[index], 'ways[index]').heading !== rider.heading &&
       steeredBySomeone(s, rider.name)
     )
       await steerWhenOffered(s, {
         rider: rider.name,
-        heading: ways[index]!.heading,
+        heading: present(ways[index], 'ways[index]').heading,
       });
   await pollUntil(
     s,
@@ -254,29 +262,59 @@ async function endRound(s: ProductHarness): Promise<void> {
   await phaseShown(s, 'round-over');
 }
 
+const MAX_ROUND_STEPS = 100;
+
+type RoundShown = NonNullable<Awaited<ReturnType<typeof lightCyclesRound>>>;
+
+function isRoundReached(
+  board: RoundShown,
+  round: number,
+  phase: 'countdown' | 'playable'
+): boolean {
+  return (
+    board.round === round &&
+    (board.phase === 'countdown' ||
+      (phase === 'playable' && board.phase === 'running'))
+  );
+}
+
+async function advanceRound(
+  s: ProductHarness,
+  board: RoundShown
+): Promise<void> {
+  if (board.phase === 'countdown') await phaseShown(s, 'running');
+  else if (board.phase === 'running') await endRound(s);
+  else await phaseShown(s, 'countdown');
+}
+
+async function stepTowardRound(
+  s: ProductHarness,
+  round: number,
+  phase: 'countdown' | 'playable'
+): Promise<boolean> {
+  const board = await lightCyclesRound(s, observer(s));
+  if (!board) throw new Error('No Light Cycles round is shown');
+  if (isRoundReached(board, round, phase)) {
+    if (!board.live) await liveShown(s);
+    return true;
+  }
+  if (board.round > round || board.phase === 'completed')
+    throw new Error(`Round ${String(round)} can no longer count down`);
+  await advanceRound(s, board);
+  return false;
+}
+
 async function reachRound(
   s: ProductHarness,
   round: number,
   phase: 'countdown' | 'playable'
-) {
+): Promise<void> {
   await startedLightCycles(s);
-  for (;;) {
-    const board = await lightCyclesRound(s, observer(s));
-    if (!board) throw new Error('No Light Cycles round is shown');
-    if (
-      board.round === round &&
-      (board.phase === 'countdown' ||
-        (phase === 'playable' && board.phase === 'running'))
-    ) {
-      if (!board.live) await liveShown(s);
-      return;
-    }
-    if (board.round > round || board.phase === 'completed')
-      throw new Error(`Round ${String(round)} can no longer count down`);
-    if (board.phase === 'countdown') await phaseShown(s, 'running');
-    else if (board.phase === 'running') await endRound(s);
-    else await phaseShown(s, 'countdown');
-  }
+  for (let step = 0; step < MAX_ROUND_STEPS; step++)
+    if (await stepTowardRound(s, round, phase)) return;
+  throw new Error(
+    `Round ${String(round)} was not reached in ${String(MAX_ROUND_STEPS)} steps`
+  );
 }
 
 export const reachRoundCountdown = scenarioAction({
@@ -381,15 +419,18 @@ export const boxInBotRiders = scenarioAction({
             name,
             {
               column: 1,
-              row: BOXES[index]!.row,
+              row: present(BOXES[index], 'BOXES[index]').row,
               heading: 'left' as const,
               riding: true,
             },
           ])
         ),
         anyTrails: bots.flatMap((_, index) => [
-          ...BOXES[index]!.trails.map((row) => ({ column: 1, row })),
-          { column: 2, row: BOXES[index]!.row },
+          ...present(BOXES[index], 'BOXES[index]').trails.map((row) => ({
+            column: 1,
+            row,
+          })),
+          { column: 2, row: present(BOXES[index], 'BOXES[index]').row },
         ]),
       })
     );

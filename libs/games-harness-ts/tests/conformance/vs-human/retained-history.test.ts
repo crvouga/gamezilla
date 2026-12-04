@@ -7,6 +7,7 @@ import {
   createTurnGames,
   gameSides,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../../present-value';
 import { forEveryTurnGame } from '../game-suite';
 
 forEveryTurnGame(import.meta.path, (game) => {
@@ -15,7 +16,7 @@ forEveryTurnGame(import.meta.path, (game) => {
     const rules = createTurnGames([game.shared.turnGame]);
     const [opening, reply] = game.fixtures.firstSideVictory;
     const afterOpening = game.shared.turnGame.rules.replay(
-      recordedLine(game, [opening!]),
+      recordedLine(game, [present(opening, 'opening')]),
       1
     );
     const retained = {
@@ -31,9 +32,9 @@ forEveryTurnGame(import.meta.path, (game) => {
     expect(() => gameSessionPositionAt(retained, 0, rules)).toThrow(
       'action history'
     );
-    expect(() => playGameSessionMove(retained, reply!, 1000, rules)).toThrow(
-      'action history'
-    );
+    expect(() =>
+      playGameSessionMove(retained, present(reply, 'reply'), 1000, rules)
+    ).toThrow('action history');
     expect(JSON.stringify(retained)).toBe(before);
   });
 
@@ -56,7 +57,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       expect(() =>
         playGameSessionMove(
           retained,
-          game.fixtures.firstSideVictory[0]!,
+          present(
+            game.fixtures.firstSideVictory[0],
+            'game.fixtures.firstSideVictory[0]'
+          ),
           1000,
           rules
         )

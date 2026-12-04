@@ -1,5 +1,6 @@
 // @io-wall-ok locale
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
+import { isJsonRecord, type JsonRecord } from './json-fields';
 
 export type FailedTestTrace = {
   readonly file?: string;
@@ -10,49 +11,57 @@ export type FailedTestTrace = {
   readonly traceId: string;
 };
 
-type UnknownRecord = Record<string, unknown>;
-
-function record(value: unknown): UnknownRecord | undefined {
-  return value !== null && typeof value === 'object'
-    ? (value as UnknownRecord)
-    : undefined;
+function record(value: unknown): JsonRecord | undefined {
+  return isJsonRecord(value) ? value : undefined;
 }
 
 function string(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-export function failedTestTracesFromNdjson(text: string): FailedTestTrace[] {
-  const failures: FailedTestTrace[] = [];
-  for (const line of text.split('\n')) {
-    if (line.trim() === '') continue;
-    try {
-      const span = record(JSON.parse(line));
-      const attributes = record(span?.['attributes']);
-      const testId = string(attributes?.[ATTR.APP_TEST_ID]);
-      const traceId = string(span?.['traceId']);
-      const spanId = string(span?.['spanId']);
-      const file = string(attributes?.[ATTR.APP_TEST_FILE]);
-      const packageName = string(attributes?.[ATTR.APP_TEST_PACKAGE]);
-      if (
-        span?.['name'] !== 'test.failure' ||
-        span?.['status'] !== 'error' ||
-        testId === undefined ||
-        traceId === undefined ||
-        spanId === undefined
-      )
-        continue;
-      failures.push({
-        testId,
-        traceId,
-        spanId,
-        summary: string(span?.['statusMessage']) ?? 'test failed',
-        ...(file === undefined ? {} : { file }),
-        ...(packageName === undefined ? {} : { packageName }),
-      });
-    } catch {}
+function parseSpan(line: string): JsonRecord | undefined {
+  try {
+    return record(JSON.parse(line));
+  } catch {
+    return undefined;
   }
-  return failures;
+}
+
+function failureFromSpan(
+  span: JsonRecord | undefined
+): FailedTestTrace | undefined {
+  const attributes = record(span?.['attributes']);
+  const testId = string(attributes?.[ATTR.APP_TEST_ID]);
+  const traceId = string(span?.['traceId']);
+  const spanId = string(span?.['spanId']);
+  if (
+    span?.['name'] !== 'test.failure' ||
+    span?.['status'] !== 'error' ||
+    testId === undefined ||
+    traceId === undefined ||
+    spanId === undefined
+  )
+    return undefined;
+  const file = string(attributes?.[ATTR.APP_TEST_FILE]);
+  const packageName = string(attributes?.[ATTR.APP_TEST_PACKAGE]);
+  return {
+    testId,
+    traceId,
+    spanId,
+    summary: string(span?.['statusMessage']) ?? 'test failed',
+    ...(file === undefined ? {} : { file }),
+    ...(packageName === undefined ? {} : { packageName }),
+  };
+}
+
+export function failedTestTracesFromNdjson(text: string): FailedTestTrace[] {
+  return text
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .flatMap((line) => {
+      const failure = failureFromSpan(parseSpan(line));
+      return failure === undefined ? [] : [failure];
+    });
 }
 
 function shellQuote(value: string): string {

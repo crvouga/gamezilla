@@ -31,6 +31,17 @@ const ROUNDING_STEP = 4;
 
 const FIT_TRIES = 8;
 
+function isRoundingStep(
+  board: { readonly width: number; readonly height: number },
+  limit: number,
+  height: number,
+  stepped: boolean
+): boolean {
+  return (
+    !stepped && height === board.height && board.width - limit < ROUNDING_STEP
+  );
+}
+
 export function boardRoomFit(
   room: Parameters<typeof boardRoomLimit>[0] & {
     heightAt: (width: number) => number;
@@ -44,11 +55,7 @@ export function boardRoomFit(
     if (limit === undefined || limit >= board.width) return limit;
     const height = room.heightAt(limit);
     if (height >= board.height && !room.allowWrappedChrome) {
-      const rounding =
-        !stepped &&
-        height === board.height &&
-        board.width - limit < ROUNDING_STEP;
-      if (!rounding) return undefined;
+      if (!isRoundingStep(board, limit, height, stepped)) return undefined;
       stepped = true;
       limit = Math.max(room.smallest ?? SMALLEST_BOARD, limit - ROUNDING_STEP);
       continue;

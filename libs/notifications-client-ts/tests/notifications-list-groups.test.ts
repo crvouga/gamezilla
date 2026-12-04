@@ -10,7 +10,22 @@ import type {
 import { NEEDS_YOU_SECTION_KEY } from '@libs/notifications-shared-ts/notifications-sections';
 
 function item(id: string): Notification {
-  return { id } as Notification;
+  return {
+    id,
+    sourceNamespace: 'test',
+    sourceType: 'test',
+    sourceId: id,
+    category: 'informational',
+    title: id,
+    createdAt: '2023-11-14T21:00:00.000Z',
+    priority: 0,
+    actions: [],
+    payload: {},
+    isUnread: false,
+    isArchived: false,
+    isDismissed: false,
+    isActive: true,
+  };
 }
 
 function section(key: string, ids: readonly string[]): NotificationSection {

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   bindingForParameters,
   validateRegressionScopes,
@@ -30,10 +31,16 @@ test('unscoped pins apply everywhere and scoped pins preserve their input case a
   const pins = [pin('all'), pin('closed', cases[0]), pin('open', cases[1])];
   validateRegressionScopes(pins, cases);
   expect(
-    bindingForParameters(binding(pins), cases[0]!).regressions?.map((p) => p.id)
+    bindingForParameters(
+      binding(pins),
+      present(cases[0], 'cases[0]')
+    ).regressions?.map((p) => p.id)
   ).toEqual(['all', 'closed']);
   expect(
-    bindingForParameters(binding(pins), cases[1]!).regressions?.map((p) => p.id)
+    bindingForParameters(
+      binding(pins),
+      present(cases[1], 'cases[1]')
+    ).regressions?.map((p) => p.id)
   ).toEqual(['all', 'open']);
   const original = binding([]);
   expect(bindingForParameters(original, {}).regressions).toEqual([]);
@@ -55,13 +62,15 @@ test('unknown, partial and non-Boolean scopes fail instead of losing replay cove
     [],
   ];
   for (const value of invalid) {
-    const pins = [pin('invalid', value as ModelParameters)];
+    const regression = pin('invalid');
+    Reflect.set(regression, 'parameters', value);
+    const pins = [regression];
     expect(() => validateRegressionScopes(pins, cases)).toThrow(
       'assign exactly'
     );
-    expect(() => bindingForParameters(binding(pins), cases[0]!)).toThrow(
-      'assign exactly'
-    );
+    expect(() =>
+      bindingForParameters(binding(pins), present(cases[0], 'cases[0]'))
+    ).toThrow('assign exactly');
   }
   expect(() =>
     validateRegressionScopes(

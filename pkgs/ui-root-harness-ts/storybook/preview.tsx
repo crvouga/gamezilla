@@ -36,20 +36,25 @@ function createStoryRouter(): AppRouter {
   };
 }
 
+type ProductShell = (props: {
+  story: () => JSX.Element;
+  id: string;
+  route: unknown;
+}) => JSX.Element;
+
+function isProductShell(annotation: unknown): annotation is ProductShell {
+  return typeof annotation === 'function';
+}
+
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
   story: () => JSX.Element
 ): JSX.Element {
   if (parameters['appRouter'] !== true) return story();
-  const Shell = parameters['productShell'] as
-    | ((props: {
-        story: () => JSX.Element;
-        id: string;
-        route: unknown;
-      }) => JSX.Element)
-    | undefined;
-  if (!Shell) throw new Error('Product shell preview annotation is missing');
+  const Shell = parameters['productShell'];
+  if (!isProductShell(Shell))
+    throw new Error('Product shell preview annotation is missing');
   return (
     <StaticAppRouterProvider router={createStoryRouter()}>
       <Show when={parameters['appFrame'] !== false} fallback={story()}>
@@ -73,7 +78,7 @@ const withProviders = createJSXDecorator((Story, context) => {
   }
   const harness = createHarnessClock({ startMs: 1_700_000_000_000 });
   const advance = (event: Event): void => {
-    const ms: unknown = (event as CustomEvent<unknown>).detail;
+    const ms: unknown = 'detail' in event ? event.detail : undefined;
     if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0)
       harness.clock.advance(ms);
   };

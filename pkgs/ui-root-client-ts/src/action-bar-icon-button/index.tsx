@@ -39,15 +39,9 @@ export type ActionBarIconButtonProps = {
   slotWidth: number;
 };
 
-/**
- * Inline icon item for `ActionBar`, with optional click feedback: the glyph
- * swaps to `pressFeedback.successIcon` (default check) in the success color
- * and the tooltip flashes `successLabel` until `resetMs` elapses.
- */
-export function ActionBarIconButton(
-  props: ActionBarIconButtonProps
-): JSX.Element {
-  const timers = useTimers();
+type ActionBarTimers = ReturnType<typeof useTimers>;
+
+function createSuccessFlash(timers: ActionBarTimers) {
   const [success, setSuccess] = createSignal(false);
   let resetHandle: unknown = null;
   const clearReset = (): void => {
@@ -55,25 +49,32 @@ export function ActionBarIconButton(
     resetHandle = null;
   };
   onCleanup(clearReset);
+  const flash = (resetMs: number): void => {
+    setSuccess(true);
+    clearReset();
+    resetHandle = timers.setTimeout(() => setSuccess(false), resetMs);
+  };
+  return { success, flash };
+}
+
+export function ActionBarIconButton(
+  props: ActionBarIconButtonProps
+): JSX.Element {
+  const flash = createSuccessFlash(useTimers());
 
   const disabled = (): boolean =>
     props.item.disabled === true || props.item.loading === true;
   const presentation = (): IconPresentation =>
-    resolveIconPresentation(props.item, success());
+    resolveIconPresentation(props.item, flash.success());
   const Glyph = dynamic(() => presentation().icon);
 
   const onClick = (): void => {
     const item = props.item;
-    if (item.disabled === true || item.loading === true) return;
+    if (disabled()) return;
     item.onClick();
     const feedback = item.pressFeedback;
     if (feedback === undefined) return;
-    setSuccess(true);
-    clearReset();
-    resetHandle = timers.setTimeout(
-      () => setSuccess(false),
-      feedback.resetMs ?? ACTION_BAR_FEEDBACK_RESET_MS
-    );
+    flash.flash(feedback.resetMs ?? ACTION_BAR_FEEDBACK_RESET_MS);
   };
 
   const glyph = (): JSX.Element => (

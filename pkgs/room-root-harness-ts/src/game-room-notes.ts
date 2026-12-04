@@ -18,10 +18,21 @@ function isNote(p: unknown): p is Note {
   );
 }
 
+type NotesByPerson = Readonly<Record<string, readonly string[]>>;
+
+function isNotesByPerson(v: unknown): v is NotesByPerson {
+  return (
+    isPlainRecord(v) &&
+    Object.values(v).every(
+      (list) =>
+        Array.isArray(list) && list.every((text) => typeof text === 'string')
+    )
+  );
+}
+
 const notesAttr = createAttrNamespace('game-room').json(
   'sealed-notes',
-  (v): Readonly<Record<string, readonly string[]>> =>
-    isPlainRecord(v) ? (v as Record<string, readonly string[]>) : {}
+  (v): NotesByPerson => (isNotesByPerson(v) ? v : {})
 );
 
 export const SealNote = createMessageNamespace('game-room-cmd')(

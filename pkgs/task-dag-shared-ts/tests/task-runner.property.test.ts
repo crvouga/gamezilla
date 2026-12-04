@@ -23,29 +23,50 @@ const arbDag = (): fc.Arbitrary<Graph> =>
     deps: g.deps.map((ds, i) => ds.filter((d) => d < i)),
   }));
 
+function entryAt<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined)
+    throw new Error(`expected an entry at index ${index}`);
+  return item;
+}
+
+function hasAnyDependency(g: Graph): boolean {
+  return g.deps.some((ds) => ds.length > 0);
+}
+
+function tasksExcept<T>(tasks: readonly T[], index: number): T[] {
+  return tasks.filter((_, i) => i !== index);
+}
+
+function countEdges(g: Graph): number {
+  return g.deps.flat().length;
+}
+
 function hasCycleModel(g: Graph): boolean {
   const remaining = new Set(Array.from({ length: g.n }, (_, i) => i));
-  let progressed = true;
-  while (progressed) {
-    progressed = false;
+  for (let pass = 0; pass <= g.n; pass++) {
+    let progressed = false;
     for (const i of remaining) {
-      if (g.deps[i]!.every((d) => !remaining.has(d))) {
+      if (entryAt(g.deps, i).every((d) => !remaining.has(d))) {
         remaining.delete(i);
         progressed = true;
       }
     }
+    if (!progressed) break;
   }
   return remaining.size > 0;
 }
 
 function ancestors(g: Graph, i: number): Set<number> {
   const out = new Set<number>();
-  const stack = [...g.deps[i]!];
-  while (stack.length > 0) {
-    const d = stack.pop()!;
+  const stack = [...entryAt(g.deps, i)];
+  const limit = 2 * countEdges(g) + 1;
+  for (let step = 0; step < limit && stack.length > 0; step++) {
+    const d = stack.pop();
+    if (d === undefined) throw new Error('expected a pending dependency');
     if (out.has(d)) continue;
     out.add(d);
-    stack.push(...g.deps[d]!);
+    stack.push(...entryAt(g.deps, d));
   }
   return out;
 }
@@ -77,7 +98,7 @@ function buildTasks(
       })
   );
   g.deps.forEach((ds, i) => {
-    tasks[i]!.dependsOn(...ds.map((d) => tasks[d]!));
+    entryAt(tasks, i).dependsOn(...ds.map((d) => entryAt(tasks, d)));
   });
   return { tasks, log };
 }
@@ -89,11 +110,106 @@ function permute<T>(items: readonly T[], keys: readonly number[]): T[] {
     .map((x) => x.item);
 }
 
+function outcomeOf(run: Promise<void>): Promise<unknown> {
+  return run.then(
+    () => null,
+    (e: unknown) => e
+  );
+}
+
+function errorMessage(outcome: unknown): string {
+  return outcome instanceof Error
+    ? outcome.message
+    : `not an Error: ${String(outcome)}`;
+}
+
 const arbDelays = fc.array(fc.nat({ max: 4 }), { minLength: 7, maxLength: 7 });
 const arbOrderKeys = fc.array(fc.nat({ max: 100 }), {
   minLength: 7,
   maxLength: 7,
 });
+
+async function checkTopologicalExecution(
+  g: Graph,
+  delays: readonly number[],
+  orderKeys: readonly number[]
+): Promise<void> {
+  const { tasks, log } = buildTasks(g, delays);
+  const wrapped: string[] = [];
+  const runner = new TaskRunner({
+    wrap: (task, fn) => {
+      wrapped.push(task.id);
+      return fn();
+    },
+  });
+  await runner.run(permute(tasks, orderKeys));
+
+  for (let i = 0; i < g.n; i++) {
+    expect(log.filter((e) => e === `start:${i}`)).toHaveLength(1);
+    expect(entryAt(tasks, i).result).toBe(i * 10);
+    expectDepsFinishedFirst(g, log, i);
+  }
+  expect([...wrapped].sort()).toEqual(tasks.map((t) => t.id).sort());
+}
+
+function expectDepsFinishedFirst(g: Graph, log: string[], i: number): void {
+  const started = log.indexOf(`start:${i}`);
+  for (const d of entryAt(g.deps, i)) {
+    expect(log.indexOf(`end:${d}`)).toBeLessThan(started);
+  }
+}
+
+async function checkCycleAgreement(
+  g: Graph,
+  orderKeys: readonly number[]
+): Promise<void> {
+  const { tasks, log } = buildTasks(g, []);
+  const outcome = await outcomeOf(
+    new TaskRunner().run(permute(tasks, orderKeys))
+  );
+  if (hasCycleModel(g)) {
+    expect(outcome).toBeInstanceOf(Error);
+    expect(errorMessage(outcome)).toStartWith('Cycle detected: ');
+    expect(log).toEqual([]);
+  } else {
+    expect(outcome).toBeNull();
+  }
+}
+
+async function checkFailurePropagation(
+  g: Graph,
+  delays: readonly number[],
+  failingRaw: readonly number[]
+): Promise<void> {
+  const failing = new Set(failingRaw.filter((i) => i < g.n));
+  const { tasks, log } = buildTasks(g, delays, failing);
+  const outcome = await outcomeOf(new TaskRunner().run(tasks));
+
+  const shouldRun = (i: number): boolean =>
+    [...ancestors(g, i)].every((a) => !failing.has(a));
+  const failedRuns: string[] = [];
+  for (let i = 0; i < g.n; i++) {
+    const ran = log.includes(`start:${i}`);
+    expect(ran).toBe(shouldRun(i));
+    if (ran && failing.has(i)) failedRuns.push(`fail:${i}`);
+  }
+  expectFailureOutcome(outcome, failedRuns);
+}
+
+function expectFailureOutcome(outcome: unknown, failedRuns: string[]): void {
+  if (failedRuns.length === 0) {
+    expect(outcome).toBeNull();
+  } else if (failedRuns.length === 1) {
+    expect(errorMessage(outcome)).toBe(entryAt(failedRuns, 0));
+  } else {
+    expect(outcome).toBeInstanceOf(AggregateError);
+    const messages =
+      outcome instanceof AggregateError
+        ? outcome.errors.map((e: unknown) => errorMessage(e))
+        : [];
+    expect(messages.sort()).toEqual(failedRuns.sort());
+  }
+}
 
 describe('TaskRunner properties', () => {
   test('DAG: every task runs exactly once, after all of its deps finished', async () => {
@@ -103,27 +219,7 @@ describe('TaskRunner properties', () => {
         arbDag(),
         arbDelays,
         arbOrderKeys,
-        async (g, delays, orderKeys) => {
-          const { tasks, log } = buildTasks(g, delays);
-          const wrapped: string[] = [];
-          const runner = new TaskRunner({
-            wrap: (task, fn) => {
-              wrapped.push(task.id);
-              return fn();
-            },
-          });
-          await runner.run(permute(tasks, orderKeys));
-
-          for (let i = 0; i < g.n; i++) {
-            expect(log.filter((e) => e === `start:${i}`)).toHaveLength(1);
-            expect(tasks[i]!.result).toBe(i * 10);
-            const started = log.indexOf(`start:${i}`);
-            for (const d of g.deps[i]!) {
-              expect(log.indexOf(`end:${d}`)).toBeLessThan(started);
-            }
-          }
-          expect([...wrapped].sort()).toEqual(tasks.map((t) => t.id).sort());
-        }
+        checkTopologicalExecution
       )
     );
   });
@@ -131,22 +227,7 @@ describe('TaskRunner properties', () => {
   test('cycle detected iff the graph has a cycle (Kahn model); nothing runs on a cycle', async () => {
     await assertProperty(
       'cycle detection agrees with model',
-      fc.asyncProperty(arbGraph(), arbOrderKeys, async (g, orderKeys) => {
-        const { tasks, log } = buildTasks(g, []);
-        const outcome = await new TaskRunner()
-          .run(permute(tasks, orderKeys))
-          .then(
-            () => null,
-            (e: unknown) => e
-          );
-        if (hasCycleModel(g)) {
-          expect(outcome).toBeInstanceOf(Error);
-          expect((outcome as Error).message).toStartWith('Cycle detected: ');
-          expect(log).toEqual([]);
-        } else {
-          expect(outcome).toBeNull();
-        }
-      })
+      fc.asyncProperty(arbGraph(), arbOrderKeys, checkCycleAgreement)
     );
   });
 
@@ -157,35 +238,7 @@ describe('TaskRunner properties', () => {
         arbDag(),
         arbDelays,
         fc.uniqueArray(fc.nat({ max: 6 }), { maxLength: 3 }),
-        async (g, delays, failingRaw) => {
-          const failing = new Set(failingRaw.filter((i) => i < g.n));
-          const { tasks, log } = buildTasks(g, delays, failing);
-          const outcome = await new TaskRunner().run(tasks).then(
-            () => null,
-            (e: unknown) => e
-          );
-
-          const shouldRun = (i: number): boolean =>
-            [...ancestors(g, i)].every((a) => !failing.has(a));
-          const failedRuns: string[] = [];
-          for (let i = 0; i < g.n; i++) {
-            const ran = log.includes(`start:${i}`);
-            expect(ran).toBe(shouldRun(i));
-            if (ran && failing.has(i)) failedRuns.push(`fail:${i}`);
-          }
-
-          if (failedRuns.length === 0) {
-            expect(outcome).toBeNull();
-          } else if (failedRuns.length === 1) {
-            expect((outcome as Error).message).toBe(failedRuns[0]!);
-          } else {
-            expect(outcome).toBeInstanceOf(AggregateError);
-            const messages = (outcome as AggregateError).errors.map(
-              (e: Error) => e.message
-            );
-            expect(messages.sort()).toEqual(failedRuns.sort());
-          }
-        }
+        checkFailurePropagation
       )
     );
   });
@@ -193,18 +246,16 @@ describe('TaskRunner properties', () => {
   test('a dependency outside the task set is rejected before anything runs', async () => {
     await assertProperty(
       'missing dependency',
-      fc.asyncProperty(
-        arbDag().filter((g) => g.deps.some((ds) => ds.length > 0)),
-        async (g) => {
-          const { tasks, log } = buildTasks(g, []);
-          const missing = g.deps.flat()[0]!;
-          const subset = tasks.filter((_, i) => i !== missing);
-          await expect(new TaskRunner().run(subset)).rejects.toThrow(
-            'which is not in the task set'
-          );
-          expect(log).toEqual([]);
-        }
-      )
+      fc.asyncProperty(arbDag().filter(hasAnyDependency), async (g) => {
+        const { tasks, log } = buildTasks(g, []);
+        const [missing] = g.deps.flat();
+        if (missing === undefined) throw new Error('expected a dependency');
+        const subset = tasksExcept(tasks, missing);
+        await expect(new TaskRunner().run(subset)).rejects.toThrow(
+          'which is not in the task set'
+        );
+        expect(log).toEqual([]);
+      })
     );
   });
 

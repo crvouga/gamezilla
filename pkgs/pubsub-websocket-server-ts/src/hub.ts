@@ -36,7 +36,8 @@ type StoredConnection = { readonly grants: readonly Topic[] | null };
 
 function isStoredConnection(value: unknown): value is StoredConnection {
   if (typeof value !== 'object' || value === null) return false;
-  const grants = (value as { grants?: unknown }).grants;
+  if (!('grants' in value)) return false;
+  const grants = value.grants;
   return (
     grants === null ||
     (Array.isArray(grants) && grants.every((t) => typeof t === 'string'))

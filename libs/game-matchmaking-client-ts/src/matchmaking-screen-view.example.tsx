@@ -129,6 +129,59 @@ function StoryAvatar(props: {
   );
 }
 
+function StoryOpponentBar(): JSX.Element {
+  return (
+    <GamePlayerBar
+      name="Bob (1487)"
+      avatar={<StoryAvatar who="bob" size={GAME_PLAYER_AVATAR_SIZE} />}
+      swatch={{ color: 'disc-two', mark: '◆' }}
+      swatchLabel="Yellow"
+      trailing={<GameClock label="Yellow" value="4:12" />}
+    />
+  );
+}
+
+function StoryOwnBar(props: {
+  readonly ownName?: string | undefined;
+  readonly watching?: boolean | undefined;
+  readonly offline?: boolean | undefined;
+  readonly active: boolean;
+}): JSX.Element {
+  const live = () => props.active && props.offline !== true;
+  return (
+    <GamePlayerBar
+      name={props.ownName ?? 'alice'}
+      plainName={props.ownName}
+      avatar={<StoryAvatar who="alice" size={GAME_PLAYER_AVATAR_SIZE} />}
+      swatch={{ color: 'disc-one', mark: '●' }}
+      swatchLabel="Red"
+      nameTag={
+        <Show when={props.watching !== true}>
+          <Badge
+            intent="brand"
+            size="sm"
+            tone="solid"
+            label={
+              <>
+                You<VisuallyHidden> play Red</VisuallyHidden>
+              </>
+            }
+          />
+        </Show>
+      }
+      tags={
+        <Show when={props.offline === true}>
+          <Badge intent="warning" label="Offline" />
+        </Show>
+      }
+      tagsPlacement="line"
+      active={live()}
+      turnLabel={props.watching === true ? 'To move' : undefined}
+      trailing={<GameClock label="Red" value="3:47" active={live()} />}
+    />
+  );
+}
+
 export function StoryStage(props: {
   readonly moves?: readonly number[] | undefined;
   readonly onDrop?: ((column: number) => void) | undefined;
@@ -147,53 +200,8 @@ export function StoryStage(props: {
     <GameBoardStage
       seatCount={2}
       information={props.information}
-      others={
-        <GamePlayerBar
-          name="Bob (1487)"
-          avatar={<StoryAvatar who="bob" size={GAME_PLAYER_AVATAR_SIZE} />}
-          swatch={{ color: 'disc-two', mark: '◆' }}
-          swatchLabel="Yellow"
-          trailing={<GameClock label="Yellow" value="4:12" />}
-        />
-      }
-      own={
-        <GamePlayerBar
-          name={props.ownName ?? 'alice'}
-          plainName={props.ownName}
-          avatar={<StoryAvatar who="alice" size={GAME_PLAYER_AVATAR_SIZE} />}
-          swatch={{ color: 'disc-one', mark: '●' }}
-          swatchLabel="Red"
-          nameTag={
-            <Show when={props.watching !== true}>
-              <Badge
-                intent="brand"
-                size="sm"
-                tone="solid"
-                label={
-                  <>
-                    You<VisuallyHidden> play Red</VisuallyHidden>
-                  </>
-                }
-              />
-            </Show>
-          }
-          tags={
-            <Show when={props.offline === true}>
-              <Badge intent="warning" label="Offline" />
-            </Show>
-          }
-          tagsPlacement="line"
-          active={props.active && props.offline !== true}
-          turnLabel={props.watching === true ? 'To move' : undefined}
-          trailing={
-            <GameClock
-              label="Red"
-              value="3:47"
-              active={props.active && props.offline !== true}
-            />
-          }
-        />
-      }
+      others={<StoryOpponentBar />}
+      own={<StoryOwnBar {...props} />}
     >
       {props.preparation}
       <ConnectFourStoryBoard

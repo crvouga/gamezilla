@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseChecked } from './checked-shape';
 import {
   BUDGETS_PATH,
   type CiBudgets,
+  ciBudgetsGuard,
   parseCiBudgets,
   type SerializedJob,
   type StageBudget,
@@ -12,18 +14,24 @@ export type Draft<T> = { -readonly [K in keyof T]: Draft<T[K]> };
 
 export const REPOSITORY_ROOT = join(import.meta.dirname, '../../..');
 
+function readBudgetsText(): string {
+  return readFileSync(join(REPOSITORY_ROOT, BUDGETS_PATH), 'utf8');
+}
+
 export function loadBudgets(): CiBudgets {
-  return parseCiBudgets(
-    readFileSync(join(REPOSITORY_ROOT, BUDGETS_PATH), 'utf8')
-  );
+  return parseCiBudgets(readBudgetsText());
 }
 
 export function editBudgets(
   change: (draft: Draft<CiBudgets>) => void
 ): CiBudgets {
-  const draft = structuredClone(loadBudgets()) as Draft<CiBudgets>;
+  const draft: Draft<CiBudgets> = parseChecked(
+    ciBudgetsGuard,
+    readBudgetsText(),
+    BUDGETS_PATH
+  );
   change(draft);
-  return draft as CiBudgets;
+  return draft;
 }
 
 export function stageOf(

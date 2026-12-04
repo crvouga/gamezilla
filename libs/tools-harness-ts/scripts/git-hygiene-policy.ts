@@ -24,30 +24,39 @@ export type HygieneDecision = {
   force: boolean;
 };
 
-export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
-  const keep = (reason: string): HygieneDecision => ({
-    reason,
-    force: false,
-  });
-  if (branch.name === 'main') return keep('default branch');
+function headBlockingReason(branch: HygieneBranch): string | undefined {
+  if (branch.name === 'main') return 'default branch';
   if (branch.worktree !== null)
-    return keep(`worktree still attached: ${branch.worktree}`);
-  if (branch.pulls.some((pull) => pull.state === 'OPEN'))
-    return keep('open PR');
+    return `worktree still attached: ${branch.worktree}`;
+  if (branch.pulls.some((pull) => pull.state === 'OPEN')) return 'open PR';
   if (branch.remoteSha !== null && branch.remoteSha !== branch.sha)
-    return keep('local and remote heads differ');
-  if (branch.integrated) return { reason: null, force: true };
-  if (branch.archived && branch.idle) return { reason: null, force: true };
-  if (branch.pulls.some((pull) => pull.state === 'CLOSED'))
-    return keep('closed unmerged PR; explicit abandonment required');
-  const proof = branch.pulls.some(
+    return 'local and remote heads differ';
+  return undefined;
+}
+
+function mergedAtHeadToMain(branch: HygieneBranch): boolean {
+  return branch.pulls.some(
     (pull) =>
       pull.state === 'MERGED' &&
       pull.headRefOid === branch.sha &&
       pull.baseRefName === 'main' &&
       pull.mergeCommit !== null
   );
-  if (!proof) return keep('no merged PR at this exact head targeting main');
+}
+
+export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
+  const keep = (reason: string): HygieneDecision => ({
+    reason,
+    force: false,
+  });
+  const blocking = headBlockingReason(branch);
+  if (blocking !== undefined) return keep(blocking);
+  if (branch.integrated) return { reason: null, force: true };
+  if (branch.archived && branch.idle) return { reason: null, force: true };
+  if (branch.pulls.some((pull) => pull.state === 'CLOSED'))
+    return keep('closed unmerged PR; explicit abandonment required');
+  if (!mergedAtHeadToMain(branch))
+    return keep('no merged PR at this exact head targeting main');
   if (!branch.mergeIncluded)
     return keep('merge commit absent from origin/main');
   return { reason: null, force: true };

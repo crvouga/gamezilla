@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ObjectStoreWithPrefix } from '@pkgs/object-store-root-shared-ts/impl-with-prefix';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
@@ -42,7 +43,7 @@ export class SharedObjectStore implements ObjectStore {
   async deleteMany(keys: readonly string[]) {
     const shared = keys.filter((key) => key.startsWith(PREFIX));
     if (shared.length > 0) {
-      const target = this.target(shared[0]!);
+      const target = this.target(present(shared[0], 'shared[0]'));
       await target.store.deleteMany(
         shared.map((key) => key.slice(PREFIX.length))
       );

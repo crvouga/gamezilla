@@ -45,12 +45,21 @@ export function lastEnabledIndex(disabled: readonly boolean[]): number | null {
   return null;
 }
 
-export function nextRovingIndex(args: RovingKeyArgs): number | null {
-  const { key, current, disabled, orientation } = args;
-  if (disabled.length === 0) return null;
-  const homeEnd = args.homeEnd ?? true;
-  if (homeEnd && key === 'Home') return firstEnabledIndex(disabled);
-  if (homeEnd && key === 'End') return lastEnabledIndex(disabled);
+function homeEndIndex(
+  key: string,
+  disabled: readonly boolean[]
+): number | null | undefined {
+  if (key === 'Home') return firstEnabledIndex(disabled);
+  if (key === 'End') return lastEnabledIndex(disabled);
+  return undefined;
+}
+
+function stepIndex(
+  key: string,
+  current: number,
+  disabled: readonly boolean[],
+  orientation: RovingOrientation
+): number | null {
   if (FORWARD[orientation].includes(key)) {
     return stepEnabled(disabled, current < 0 ? -1 : current, 1);
   }
@@ -58,6 +67,14 @@ export function nextRovingIndex(args: RovingKeyArgs): number | null {
     return stepEnabled(disabled, current < 0 ? 0 : current, -1);
   }
   return null;
+}
+
+export function nextRovingIndex(args: RovingKeyArgs): number | null {
+  const { key, current, disabled, orientation } = args;
+  if (disabled.length === 0) return null;
+  const jump = (args.homeEnd ?? true) ? homeEndIndex(key, disabled) : undefined;
+  if (jump !== undefined) return jump;
+  return stepIndex(key, current, disabled, orientation);
 }
 
 export function rovingTabStop(

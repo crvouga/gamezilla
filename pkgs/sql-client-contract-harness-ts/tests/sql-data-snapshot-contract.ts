@@ -10,6 +10,7 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { dumpData, loadData } from '@pkgs/sql-client-root-shared-ts/port';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { disconnectQuietly } from './harness-helpers';
 
 function isPostgresSqlClient(client: SqlClient): client is PostgresSqlClient {
   return 'dbScope' in client;
@@ -29,23 +30,9 @@ async function applySchema(
   await reconcileSqliteSchema(client, schema);
 }
 
-export function runSqlDataSnapshotContractTests(
-  factory: () => SqlClient | Promise<SqlClient>
-): void {
-  let client: SqlClient;
-
-  beforeEach(async () => {
-    client = await Promise.resolve(factory());
-    await client.connect();
-  });
-
-  afterEach(async () => {
-    try {
-      await client.disconnect();
-    } catch {}
-  });
-
+function registerRoundTripTest(getClient: () => SqlClient): void {
   test('dumpData → loadData round-trip preserves rows', async () => {
+    const client = getClient();
     await applySchema(client, [
       defineTable({
         domain: 'snap_demo',
@@ -77,8 +64,11 @@ export function runSqlDataSnapshotContractTests(
       { id: 'b', n: 2, body: 'world' },
     ]);
   });
+}
 
+function registerSnakeCaseTest(getClient: () => SqlClient): void {
   test('dumpData → loadData preserves snake_case column names', async () => {
+    const client = getClient();
     await applySchema(client, [
       defineTable({
         domain: 'snap_snake',
@@ -103,4 +93,23 @@ export function runSqlDataSnapshotContractTests(
     );
     expect(rows).toEqual([{ id: 'row-1', account_id: 'acct-1' }]);
   });
+}
+
+export function runSqlDataSnapshotContractTests(
+  factory: () => SqlClient | Promise<SqlClient>
+): void {
+  let client: SqlClient;
+
+  beforeEach(async () => {
+    client = await Promise.resolve(factory());
+    await client.connect();
+  });
+
+  afterEach(async () => {
+    await disconnectQuietly(client, 'sql data snapshot contract');
+  });
+
+  const getClient = (): SqlClient => client;
+  registerRoundTripTest(getClient);
+  registerSnakeCaseTest(getClient);
 }

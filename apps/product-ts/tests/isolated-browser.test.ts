@@ -7,10 +7,12 @@ import {
   openGuestDevice,
   runLiveCleanups,
 } from '@apps/product-ts/live-journey-devices';
-import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { BrowserCall } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
+import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import fc from 'fast-check';
+import { okReply, scriptedWorker } from './scripted-isolated-worker';
 
 // regression: live-guest-clears-host-storage
 test('a link guest uses an isolated process and keeps it across navigations', async () => {
@@ -59,61 +61,24 @@ function controlled(
   focus?: { activate(): void; interact(): void },
   refusal?: (call: BrowserCall) => string | undefined
 ) {
-  let reply: (value: unknown) => void = () => {};
-  let error: (message: string) => void = () => {};
   const calls: BrowserCall[] = [];
-  let terminated = false;
-  let disconnected = 0;
-  const process: IsolatedWorker = {
-    post: (raw) => {
-      const request = raw as { id: number; call?: BrowserCall };
-      if (request.call) {
-        calls.push(request.call);
-        if (request.call.target === 'node') focus?.interact();
-        if (
-          request.call.target === 'view' &&
-          request.call.args[0] === 'Page.bringToFront'
-        )
-          focus?.activate();
-      }
-      const refused =
-        request.call === undefined ? undefined : refusal?.(request.call);
-      if (refused !== undefined) reply({ id: request.id, error: refused });
-      else if (
-        request.call?.method === 'evaluate' &&
-        request.call.args[0] === 'fail'
-      )
-        error('The browser exited');
-      else
-        reply({
-          id: request.id,
-          value: request.call?.method === 'text' ? 'A real disc' : true,
-          network: [
-            '{"event":"request","url":"https://api.example/api/health"}',
-          ],
-        });
-    },
-    subscribe: (listener) => {
-      reply = listener;
-      return () => {
-        disconnected++;
-      };
-    },
-    onError: (listener) => {
-      error = listener;
-      return () => {
-        disconnected++;
-      };
-    },
-    terminate: () => {
-      terminated = true;
-    },
-  };
+  const worker = scriptedWorker(({ call }) => {
+    if (call === undefined) return okReply(call);
+    calls.push(call);
+    if (call.target === 'node') focus?.interact();
+    if (call.target === 'view' && call.args[0] === 'Page.bringToFront')
+      focus?.activate();
+    const refused = refusal?.(call);
+    if (refused !== undefined) return { reply: { error: refused } };
+    if (call.method === 'evaluate' && call.args[0] === 'fail')
+      return { fail: 'The browser exited' };
+    return okReply(call);
+  });
   return {
-    process,
+    process: worker.process,
     calls,
-    terminated: () => terminated,
-    disconnected: () => disconnected,
+    terminated: worker.terminated,
+    disconnected: worker.disconnected,
   };
 }
 
@@ -251,8 +216,14 @@ async function switchDevices(order: readonly boolean[]): Promise<number> {
     webOrigin: 'https://web.example',
     apiOrigin: 'https://api.example',
   };
-  const host = await openDevice(target, () => workers[0]!.process);
-  const peer = await openDevice(target, () => workers[1]!.process);
+  const host = await openDevice(
+    target,
+    () => present(workers[0], 'browser worker 0').process
+  );
+  const peer = await openDevice(
+    target,
+    () => present(workers[1], 'browser worker 1').process
+  );
   const devices: LiveDevices = {
     host,
     guest: peer,
@@ -288,6 +259,24 @@ test('every device switch activates the selected person before reading their pag
   );
 });
 
+function cleanupsAfterPeer(): Map<string, (ui: Driver) => Promise<void>> {
+  return new Map([
+    [
+      'first',
+      async (ui: Driver) => {
+        await ui.get('multiplayer-game').text();
+        throw new Error('first cleanup failed');
+      },
+    ],
+    [
+      'second',
+      async (ui: Driver) => {
+        await ui.get('multiplayer-game').text();
+      },
+    ],
+  ]);
+}
+
 // regression: live-cleanup-on-background-device
 test('cleanups after the peer acted last run on the activated host page', async () => {
   let active = 1;
@@ -307,8 +296,14 @@ test('cleanups after the peer acted last run on the activated host page', async 
     webOrigin: 'https://web.example',
     apiOrigin: 'https://api.example',
   };
-  const host = await openDevice(target, () => workers[0]!.process);
-  const peer = await openDevice(target, () => workers[1]!.process);
+  const host = await openDevice(
+    target,
+    () => present(workers[0], 'browser worker 0').process
+  );
+  const peer = await openDevice(
+    target,
+    () => present(workers[1], 'browser worker 1').process
+  );
   const devices: LiveDevices = {
     host,
     guest: peer,
@@ -319,21 +314,7 @@ test('cleanups after the peer acted last run on the activated host page', async 
   try {
     const failure = await runLiveCleanups(
       devices,
-      new Map([
-        [
-          'first',
-          async (ui) => {
-            await ui.get('multiplayer-game').text();
-            throw new Error('first cleanup failed');
-          },
-        ],
-        [
-          'second',
-          async (ui) => {
-            await ui.get('multiplayer-game').text();
-          },
-        ],
-      ]),
+      cleanupsAfterPeer(),
       (key) => {
         failures.push(key);
       }

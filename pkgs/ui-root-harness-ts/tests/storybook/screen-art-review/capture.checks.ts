@@ -1,15 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { supportsStoryViewport } from '../../../storybook/scenarios';
+import { readStoryIndex } from '../story-index';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
-type Entry = { id: string; type: string; tags: string[] };
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
-  )
-) as { entries: Record<string, Entry> };
+const index = readStoryIndex(
+  new URL('../../../.cache/storybook/index.json', import.meta.url)
+);
 const gameReview = process.env['STORYBOOK_PATTERN'] === 'game-art-review';
 const gameScreens = new Set([
   'space-choosing--screen',

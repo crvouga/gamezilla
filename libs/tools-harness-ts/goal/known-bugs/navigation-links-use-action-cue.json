@@ -1,4 +1,4 @@
 {
   "summary": "Linked cards and menu rows used an action cue or stayed silent instead of playing the navigation cue.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/ui-cues.test.tsx"
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/ui-cues-navigation.test.tsx"
 }

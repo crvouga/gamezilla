@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { JsonTraceSerializer } from '@opentelemetry/otlp-transformer';
 import { resourceFromAttributes } from '@opentelemetry/resources';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { HttpResponseScope } from '@pkgs/http-client-shared-ts/response-scope';
 import { HttpOtlpExporter } from '@pkgs/observability-runtime-shared-ts/http-otlp-exporter';
@@ -35,16 +36,19 @@ test('all Worker signal exports release seven concurrent HTTP 200 acknowledgemen
     timers,
     otlpHeaders: { Authorization: 'Bearer fixture-token' },
   });
+  const traces = present(configured.exporter, 'trace exporter');
+  const logs = present(configured.logExporter, 'log exporter');
+  const metrics = present(configured.metricExporter, 'metric exporter');
   const operations = Array.from(
     { length: 7 },
     (_, index) =>
       new Promise<void>((resolve, reject) => {
         const callback = (outcome: { code: number }) =>
           outcome.code === 0 ? resolve() : reject(new Error('export failed'));
-        if (index % 3 === 0) configured.exporter!.export([], callback);
-        if (index % 3 === 1) configured.logExporter!.export([], callback);
+        if (index % 3 === 0) traces.export([], callback);
+        if (index % 3 === 1) logs.export([], callback);
         if (index % 3 === 2)
-          configured.metricExporter!.export(
+          metrics.export(
             { resource: resourceFromAttributes({}), scopeMetrics: [] },
             callback
           );
@@ -52,9 +56,9 @@ test('all Worker signal exports release seven concurrent HTTP 200 acknowledgemen
   );
   await Promise.all(operations);
   await Promise.all([
-    configured.exporter!.forceFlush?.(),
-    configured.logExporter!.forceFlush?.(),
-    configured.metricExporter!.forceFlush(),
+    traces.forceFlush?.(),
+    logs.forceFlush?.(),
+    metrics.forceFlush(),
   ]);
   await scope.finish();
   expect(payloads).toHaveLength(7);
@@ -153,16 +157,13 @@ test('oversized acknowledgements cancel instead of buffering without bound', asy
 
 test('a stalled acknowledgement times out and cancels on virtual time', async () => {
   let canceled = false;
-  let started!: () => void;
-  const reading = new Promise<void>((resolve) => {
-    started = resolve;
-  });
+  const reading = Promise.withResolvers<void>();
   const { clock, scope, exporter } = traceExporter(
     async () =>
       new Response(
         new ReadableStream({
           pull() {
-            started();
+            reading.resolve();
           },
           cancel() {
             canceled = true;
@@ -173,7 +174,7 @@ test('a stalled acknowledgement times out and cancels on virtual time', async ()
   const result = new Promise<{ code: number }>((resolve) =>
     exporter.export([], resolve)
   );
-  await reading;
+  await reading.promise;
   clock.advance(5000);
   expect((await result).code).toBe(1);
   await expect(exporter.forceFlush()).rejects.toThrow(

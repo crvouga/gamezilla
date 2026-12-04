@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import type { AttributeFact, MarkupFact } from './inventory-types';
+import { walkSyntax } from './inventory-walk';
 
 export const KEY_NAMES: ReadonlySet<string> = new Set([
   'Enter',
@@ -27,23 +28,33 @@ const EQUALITY = new Set([
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 
+function isPropertyNamed(node: ts.Node, parent: ts.Node): boolean {
+  return ts.isPropertyAssignment(parent) && parent.name === node;
+}
+
+function isComparedKeyLiteral(
+  node: ts.StringLiteral,
+  parent: ts.Node
+): boolean {
+  return (
+    (ts.isBinaryExpression(parent) &&
+      EQUALITY.has(parent.operatorToken.kind)) ||
+    ts.isCaseClause(parent) ||
+    ts.isArrayLiteralExpression(parent) ||
+    isPropertyNamed(node, parent)
+  );
+}
+
 export function keyAt(node: ts.Node): string | null {
   const parent = node.parent;
   if (parent === undefined) return null;
   if (ts.isStringLiteral(node) && KEY_NAMES.has(node.text)) {
-    const compared =
-      (ts.isBinaryExpression(parent) &&
-        EQUALITY.has(parent.operatorToken.kind)) ||
-      ts.isCaseClause(parent) ||
-      ts.isArrayLiteralExpression(parent) ||
-      (ts.isPropertyAssignment(parent) && parent.name === node);
-    return compared ? node.text : null;
+    return isComparedKeyLiteral(node, parent) ? node.text : null;
   }
   if (
     ts.isIdentifier(node) &&
     KEY_NAMES.has(node.text) &&
-    ts.isPropertyAssignment(parent) &&
-    parent.name === node
+    isPropertyNamed(node, parent)
   ) {
     return node.text;
   }
@@ -108,15 +119,13 @@ function attributeValue(node: ts.JsxAttribute): string {
 
 function stringsIn(node: ts.Node): string[] {
   const out: string[] = [];
-  const visit = (n: ts.Node): void => {
+  walkSyntax(node, (n) => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
       out.push(n.text);
     } else if (ts.isTemplateExpression(n)) {
       out.push(n.head.text, ...n.templateSpans.map((s) => s.literal.text));
     }
-    ts.forEachChild(n, visit);
-  };
-  visit(node);
+  });
   return out;
 }
 
@@ -161,28 +170,39 @@ function onDataSetAttribute(
   }
 }
 
+function onClassAttribute(node: ts.JsxAttribute, c: Collector): void {
+  const init = node.initializer;
+  if (init === undefined) {
+    throw new Error('expected the class attribute initializer to be present');
+  }
+  c.classStates.push(...classStates(node));
+  addClasses(c.classes, stringsIn(init));
+}
+
+function recordAttributeFact(fact: AttributeFact, c: Collector): void {
+  const { element, name } = fact;
+  if (name.startsWith('aria-')) c.aria.push(fact);
+  else if (name === 'tabIndex' || name === 'tabindex') c.tabIndex.push(fact);
+  else if (name.startsWith('data-')) c.dataAttributes.push(fact);
+  else if (/^[a-z]/.test(element) && /^on[A-Z:]/.test(name)) {
+    c.domEvents.push(fact);
+  }
+}
+
 function onAttribute(node: ts.JsxAttribute, c: Collector): void {
   const name = node.name.getText();
   const element = tagName(node);
   const fact = { element, name, value: attributeValue(node) };
-  const intrinsic = /^[a-z]/.test(element);
   if (name === 'role') {
     c.roles.add(fact.value.replace(/^"|"$/g, ''));
-  } else if (name.startsWith('aria-')) {
-    c.aria.push(fact);
-  } else if (name === 'tabIndex' || name === 'tabindex') {
-    c.tabIndex.push(fact);
   } else if (name === 'class' && node.initializer !== undefined) {
-    c.classStates.push(...classStates(node));
-    addClasses(c.classes, stringsIn(node.initializer));
+    onClassAttribute(node, c);
   } else if (name === 'dataSet') {
     onDataSetAttribute(node, element, c);
   } else if (name === 'data-testid' || name === 'testId') {
     c.testIds.add(fact.value);
-  } else if (name.startsWith('data-')) {
-    c.dataAttributes.push(fact);
-  } else if (intrinsic && /^on[A-Z:]/.test(name)) {
-    c.domEvents.push(fact);
+  } else {
+    recordAttributeFact(fact, c);
   }
 }
 
@@ -216,34 +236,49 @@ function onDataSet(
   }
 }
 
-function onCall(node: ts.CallExpression, c: Collector): void {
-  const callee = node.expression.getText();
-  const [first, second] = node.arguments;
+function onDataAttrsCall(node: ts.CallExpression, c: Collector): void {
+  const bag = node.arguments.at(-1);
+  if (bag !== undefined && ts.isObjectLiteralExpression(bag)) {
+    onDataSet(bag, spreadTarget(node), c);
+  }
+}
+
+function onMergeCall(args: readonly ts.Expression[], c: Collector): void {
+  const [first, second] = args;
   if (
-    (callee === 'dataAttrs' || callee === 'componentDataAttrs') &&
-    node.arguments.length > 0
+    first === undefined ||
+    second === undefined ||
+    !ts.isObjectLiteralExpression(first)
   ) {
-    const bag = node.arguments[node.arguments.length - 1];
-    if (bag !== undefined && ts.isObjectLiteralExpression(bag)) {
-      onDataSet(bag, spreadTarget(node), c);
+    return;
+  }
+  for (const p of first.properties) {
+    if (ts.isPropertyAssignment(p)) {
+      c.defaults.set(p.name.getText(), oneLine(p.initializer.getText()));
     }
   }
-  if (
+}
+
+function isKeyListener(
+  callee: string,
+  first: ts.Expression | undefined
+): boolean {
+  return (
     callee.endsWith('addEventListener') &&
     first !== undefined &&
     ts.isStringLiteral(first) &&
     first.text.startsWith('key')
-  ) {
+  );
+}
+
+function onCall(node: ts.CallExpression, c: Collector): void {
+  const callee = node.expression.getText();
+  if (callee === 'dataAttrs' || callee === 'componentDataAttrs') {
+    onDataAttrsCall(node, c);
+  } else if (isKeyListener(callee, node.arguments[0])) {
     c.globalKeyListeners += 1;
-  }
-  if (callee === 'merge' && first !== undefined && second !== undefined) {
-    if (ts.isObjectLiteralExpression(first)) {
-      for (const p of first.properties) {
-        if (ts.isPropertyAssignment(p)) {
-          c.defaults.set(p.name.getText(), oneLine(p.initializer.getText()));
-        }
-      }
-    }
+  } else if (callee === 'merge') {
+    onMergeCall(node.arguments, c);
   }
 }
 
@@ -285,7 +320,6 @@ function visitNode(node: ts.Node, c: Collector): void {
   else if (ts.isPropertyAssignment(node)) onProperty(node, c);
   const key = keyAt(node);
   if (key !== null) c.keys.add(key);
-  ts.forEachChild(node, (child) => visitNode(child, c));
 }
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
@@ -299,7 +333,9 @@ export function readMarkup(source: ts.SourceFile): MarkupFact {
     true,
     ts.ScriptKind.TSX
   );
-  visitNode(syntax, c);
+  walkSyntax(syntax, (node) => {
+    visitNode(node, c);
+  });
   return {
     dataComponents: sorted(c.dataComponents),
     roles: sorted(c.roles),
@@ -319,11 +355,9 @@ export function readMarkup(source: ts.SourceFile): MarkupFact {
 
 export function readKeys(source: ts.SourceFile): string[] {
   const keys = new Set<string>();
-  const visit = (node: ts.Node): void => {
+  walkSyntax(source, (node) => {
     const key = keyAt(node);
     if (key !== null) keys.add(key);
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  });
   return sorted(keys);
 }

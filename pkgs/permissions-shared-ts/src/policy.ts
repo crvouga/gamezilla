@@ -20,14 +20,17 @@ export type RestrictionSpec = {
   readonly reason?: DenialReason;
 };
 
-export type DenialReason =
-  | 'not_granted'
-  | 'quota_exhausted'
-  | 'limit_reached'
-  | 'requires_account'
-  | 'requires_connection'
-  | 'requires_recent_proof'
-  | 'restricted';
+export const DENIAL_REASONS = [
+  'not_granted',
+  'quota_exhausted',
+  'limit_reached',
+  'requires_account',
+  'requires_connection',
+  'requires_recent_proof',
+  'restricted',
+] as const;
+
+export type DenialReason = (typeof DENIAL_REASONS)[number];
 
 export type UnlockEntry = {
   readonly titleKey: string;
@@ -36,7 +39,9 @@ export type UnlockEntry = {
   readonly secondaryCta?: string;
 };
 
-export type UiTreatment = 'hide' | 'lock' | 'soft';
+export const UI_TREATMENTS = ['hide', 'lock', 'soft'] as const;
+
+export type UiTreatment = (typeof UI_TREATMENTS)[number];
 
 export type PolicyVersionMeta = {
   readonly version?: string;
@@ -73,18 +78,33 @@ export function policyVersionOf(policy: PolicyVersionMeta): string {
   return policy.version ?? '0';
 }
 
+function latestActiveAt<P extends string, L extends string>(
+  versions: readonly PolicyVersion<P, L>[],
+  atMs: number
+): PolicyVersion<P, L> | null {
+  let best: PolicyVersion<P, L> | null = null;
+  for (const candidate of versions) {
+    const from = candidate.activeFromMs ?? 0;
+    if (from > atMs) continue;
+    if (best === null || from > (best.activeFromMs ?? 0)) best = candidate;
+  }
+  return best;
+}
+
+function earliestOf<P extends string, L extends string>(
+  versions: readonly PolicyVersion<P, L>[]
+): PolicyVersion<P, L> {
+  return versions.reduce((oldest, candidate) =>
+    (candidate.activeFromMs ?? 0) < (oldest.activeFromMs ?? 0)
+      ? candidate
+      : oldest
+  );
+}
+
 export function policyAt<P extends string, L extends string>(
   policy: PermissionPolicy<P, L>,
   atMs: number
 ): PolicyVersion<P, L> {
   const versions: PolicyVersion<P, L>[] = [policy, ...(policy.history ?? [])];
-  let best: PolicyVersion<P, L> | null = null;
-  let oldest: PolicyVersion<P, L> = policy;
-  for (const candidate of versions) {
-    const from = candidate.activeFromMs ?? 0;
-    if (from < (oldest.activeFromMs ?? 0)) oldest = candidate;
-    if (from > atMs) continue;
-    if (best === null || from > (best.activeFromMs ?? 0)) best = candidate;
-  }
-  return best ?? oldest;
+  return latestActiveAt(versions, atMs) ?? earliestOf(versions);
 }

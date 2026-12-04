@@ -28,10 +28,10 @@ function withSqlCommenter<T>(query: Sql<T>): Sql<T> {
   return new Sql<T>(strings, query.values);
 }
 
-async function runObservedSql<T>(
-  query: Sql<unknown>,
-  run: (observed: Sql<unknown>) => Promise<T>
-): Promise<T> {
+async function runObservedSql<Q, R>(
+  query: Sql<Q>,
+  run: (observed: Sql<Q>) => Promise<R>
+): Promise<R> {
   return withSpan('db.query', () => run(withSqlCommenter(query)), {
     [ATTR.DB_SYSTEM_NAME]: 'postgresql',
     [ATTR.DB_OPERATION_NAME]: sqlOperation(query.sql),
@@ -41,18 +41,23 @@ async function runObservedSql<T>(
   });
 }
 
-export function wrapSqlClientForObservability(inner: SqlClient): SqlClient {
+type SqlClientObserver = (inner: SqlClient) => SqlClient;
+
+function observeSqlClient(
+  inner: SqlClient,
+  observeNested: SqlClientObserver
+): SqlClient {
   return {
     connect: () => inner.connect(),
     disconnect: () => inner.disconnect(),
     query: <T extends Record<string, unknown>>(query: Sql<T>) =>
-      runObservedSql(query, (observed) => inner.query(observed as Sql<T>)),
+      runObservedSql(query, (observed) => inner.query(observed)),
     run: (query: Sql<unknown>) =>
       runObservedSql(query, (observed) => inner.run(observed)),
     transaction: <T>(fn: (tx: SqlClient) => Promise<T>) =>
       withSpan(
         'db.transaction',
-        () => inner.transaction((tx) => fn(wrapSqlClientForObservability(tx))),
+        () => inner.transaction((tx) => fn(observeNested(tx))),
         {
           [ATTR.DB_SYSTEM_NAME]: 'postgresql',
           [ATTR.CODE_FILE_PATH]:
@@ -64,3 +69,10 @@ export function wrapSqlClientForObservability(inner: SqlClient): SqlClient {
       inner.prepare(query),
   };
 }
+
+const sqlClientObservers: { readonly observe: SqlClientObserver } = {
+  observe: (inner) => observeSqlClient(inner, sqlClientObservers.observe),
+};
+
+export const wrapSqlClientForObservability: SqlClientObserver =
+  sqlClientObservers.observe;

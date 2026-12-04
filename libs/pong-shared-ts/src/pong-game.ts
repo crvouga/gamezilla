@@ -4,6 +4,7 @@ import type {
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { defineSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
+import type { SimulationCodec } from '@pkgs/turn-game-shared-ts/simulation';
 import { pongAutomation } from './pong-automation';
 import { pongBot } from './pong-bot';
 import { pongCodec } from './pong-codec';
@@ -16,27 +17,32 @@ import {
 import {
   initialPongState,
   PONG_NEUTRAL_INPUT,
+  type PongState,
   parsePongInput,
 } from './pong-state';
 import { createPongStep } from './pong-step';
 
 const config = pongConfig();
 const serialized = pongCodec(config);
-let lastPosition: string | undefined;
-let lastState: ReturnType<typeof serialized.decode> = null;
-export const pongPositionCodec = {
-  encode: (state: Parameters<typeof serialized.encode>[0]) =>
-    `pong:${serialized.encode(state)}`,
-  decode: (position: string) => {
-    if (position !== lastPosition) {
-      lastState = position.startsWith('pong:')
-        ? serialized.decode(position.slice(5))
-        : null;
-      lastPosition = position;
-    }
-    return lastState;
-  },
-};
+
+function createPongPositionCodec(codec: SimulationCodec<PongState>) {
+  let lastPosition: string | undefined;
+  let lastState: PongState | null = null;
+  return {
+    encode: (state: PongState) => `pong:${codec.encode(state)}`,
+    decode: (position: string) => {
+      if (position !== lastPosition) {
+        lastState = position.startsWith('pong:')
+          ? codec.decode(position.slice(5))
+          : null;
+        lastPosition = position;
+      }
+      return lastState;
+    },
+  };
+}
+
+export const pongPositionCodec = createPongPositionCodec(serialized);
 const requirePosition = (position: string) => {
   const state = pongPositionCodec.decode(position);
   if (state === null) throw new Error('invalid Pong position');

@@ -54,41 +54,82 @@ function overlapProfileReads(db: SqlClient): SqlClient {
   };
 }
 
+type ConcurrentPostgres = Awaited<ReturnType<typeof openConcurrentPostgres>>;
+
+async function reconcileSchemas({
+  admin,
+  dbScope,
+}: ConcurrentPostgres): Promise<void> {
+  await reconcilePostgresSchema(admin, syncEngineServerSchema, dbScope);
+  await reconcilePostgresSchema(
+    admin,
+    registerTables(
+      uniqueTables([...BILLING_TABLES, ...GAME_PUZZLE_SUB.tables])
+    ),
+    dbScope
+  );
+}
+
+async function seedProfile(db: SqlClient, profileId: string): Promise<void> {
+  await db.run(sql`
+    INSERT INTO chess_puzzle_profiles (id, owner_id, rating, rating_deviation,
+      volatility_micros, created_at, updated_at, deleted_at)
+    VALUES (${profileId}, ${'alice'}, ${1500}, ${350}, ${60000}, ${AT}, ${AT}, ${null})
+  `);
+}
+
+async function openSyncApp(overlap: SqlClient) {
+  let id = 0;
+  return createSyncApp({
+    resolveAuth: async () => ({
+      actorId: 'alice',
+      deviceId: 'phone',
+      accountId: 'alice',
+      isAnon: false,
+    }),
+    getSql: () => overlap,
+    queries: {},
+    mutations: mutationRegistry([...(await GAME_PUZZLE_SUB.mutations())]),
+    now: () => Date.parse(AT),
+    createId: () => `server-${++id}`,
+  });
+}
+
+function ratingBody(puzzle: string): string {
+  return JSON.stringify({
+    mutations: [
+      {
+        id: `finish-${puzzle}`,
+        name: 'ratePuzzleAttempt',
+        clientId: `device-${puzzle}`,
+        seq: 1,
+        createdAt: AT,
+        originTraceparent: null,
+        args: JSON.stringify({
+          ownerId: 'alice',
+          attemptKey: `attempt-${puzzle}`,
+          solveIdx: 1,
+          puzzleId: puzzle,
+          puzzleRating: 1500,
+          puzzleRatingDeviation: 80,
+          outcome: 'solved',
+          scorePermille: 1000,
+        }),
+      },
+    ],
+  });
+}
+
 export async function openConcurrentHost(
   driver: ConcurrentDriver,
   profileId: string
 ) {
   const postgres = await openConcurrentPostgres(driver);
   try {
-    const { db, admin, dbScope } = postgres;
-    await reconcilePostgresSchema(admin, syncEngineServerSchema, dbScope);
-    await reconcilePostgresSchema(
-      admin,
-      registerTables(
-        uniqueTables([...BILLING_TABLES, ...GAME_PUZZLE_SUB.tables])
-      ),
-      dbScope
-    );
-    await db.run(sql`
-    INSERT INTO chess_puzzle_profiles (id, owner_id, rating, rating_deviation,
-      volatility_micros, created_at, updated_at, deleted_at)
-    VALUES (${profileId}, ${'alice'}, ${1500}, ${350}, ${60000}, ${AT}, ${AT}, ${null})
-  `);
-    let id = 0;
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'alice',
-        deviceId: 'phone',
-        accountId: 'alice',
-        isAnon: false,
-      }),
-      getSql: () => overlap,
-      queries: {},
-      mutations: mutationRegistry([...(await GAME_PUZZLE_SUB.mutations())]),
-      now: () => Date.parse(AT),
-      createId: () => `server-${++id}`,
-    });
-    const overlap = overlapProfileReads(db);
+    await reconcileSchemas(postgres);
+    await seedProfile(postgres.db, profileId);
+    const overlap = overlapProfileReads(postgres.db);
+    const app = await openSyncApp(overlap);
     const send = (puzzle: string) =>
       app.request('http://test/mutations', {
         method: 'POST',
@@ -96,31 +137,10 @@ export async function openConcurrentHost(
           'content-type': 'application/json',
           [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
         },
-        body: JSON.stringify({
-          mutations: [
-            {
-              id: `finish-${puzzle}`,
-              name: 'ratePuzzleAttempt',
-              clientId: `device-${puzzle}`,
-              seq: 1,
-              createdAt: AT,
-              originTraceparent: null,
-              args: JSON.stringify({
-                ownerId: 'alice',
-                attemptKey: `attempt-${puzzle}`,
-                solveIdx: 1,
-                puzzleId: puzzle,
-                puzzleRating: 1500,
-                puzzleRatingDeviation: 80,
-                outcome: 'solved',
-                scorePermille: 1000,
-              }),
-            },
-          ],
-        }),
+        body: ratingBody(puzzle),
       });
     return {
-      db,
+      db: postgres.db,
       send,
       async [Symbol.asyncDispose]() {
         await postgres[Symbol.asyncDispose]();

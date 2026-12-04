@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   asKeyword,
   isNamespacedKeyword,
@@ -12,25 +13,29 @@ import {
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 
-let disposeTestCrashHandler: () => void;
-beforeAll(() => {
-  disposeTestCrashHandler = Assert.registerCrashHandler({
-    priority: 0,
-    match: () => true,
-    crash(message, context) {
-      throw new Error(
-        context === undefined
-          ? message
-          : `${message} ${JSON.stringify(context)}`
-      );
-    },
+function useTestCrashHandler(): void {
+  let disposeTestCrashHandler: (() => void) | undefined;
+  beforeAll(() => {
+    disposeTestCrashHandler = Assert.registerCrashHandler({
+      priority: 0,
+      match: () => true,
+      crash(message, context) {
+        throw new Error(
+          context === undefined
+            ? message
+            : `${message} ${JSON.stringify(context)}`
+        );
+      },
+    });
   });
-});
-afterAll(() => {
-  disposeTestCrashHandler();
-});
+  afterAll(() => {
+    present(disposeTestCrashHandler, 'test crash handler')();
+  });
+}
 
-describe('createMessageNamespace', () => {
+useTestCrashHandler();
+
+function registerNamespaceRejectionTests(): void {
   it('rejects zero segments', () => {
     expect(() => createMessageNamespace()).toThrow();
   });
@@ -56,7 +61,9 @@ describe('createMessageNamespace', () => {
     const ns = createMessageNamespace('tic-tac-toe');
     expect(() => ns('foo/bar', acceptUnknownPayload)).toThrow();
   });
+}
 
+function registerNamespaceTagTests(): void {
   it('joins variadic segments with dots', () => {
     const ns = createMessageNamespace('tic', 'tac', 'toe');
     expect(ns.prefix).toBe('tic.tac.toe');
@@ -89,7 +96,9 @@ describe('createMessageNamespace', () => {
     );
     expect(() => Foo({ x: 'bad' })).toThrow();
   });
+}
 
+function registerNamespaceIsTests(): void {
   it('Foo.is narrows and rejects other tags', () => {
     const ns = createMessageNamespace('tic-tac-toe');
     const Foo = ns('foo', acceptUnknownPayload);
@@ -111,7 +120,9 @@ describe('createMessageNamespace', () => {
     const msg: Message = { type: Foo.type, payload: { x: 'nope' } };
     expect(Foo.is(msg)).toBe(false);
   });
+}
 
+function registerNamespaceOwnershipTests(): void {
   it('owns returns true only for messages in that namespace', () => {
     const ns = createMessageNamespace('tic-tac-toe');
     const Foo = ns('foo', acceptUnknownPayload);
@@ -126,6 +137,13 @@ describe('createMessageNamespace', () => {
     const Foo = ns('foo', acceptUnknownPayload);
     expect(isNamespacedKeyword(Foo.type)).toBe(true);
   });
+}
+
+describe('createMessageNamespace', () => {
+  registerNamespaceRejectionTests();
+  registerNamespaceTagTests();
+  registerNamespaceIsTests();
+  registerNamespaceOwnershipTests();
 });
 
 describe('isMessageEnvelope', () => {

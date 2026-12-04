@@ -10,6 +10,7 @@ import {
 } from '@libs/game-session-shared-ts/game-session-commands';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { networkRace } from './network-race';
 
 const clock = { now: () => 0 };
@@ -31,7 +32,10 @@ function stateOf(players?: readonly (string | null)[]) {
 function current(players?: readonly (string | null)[]) {
   const state = stateOf(players);
   return {
-    game: GameSessionsAttr.from(state).current!,
+    game: present(
+      GameSessionsAttr.from(state).current,
+      'GameSessionsAttr.from(state).current'
+    ),
     members: Object.keys(SpaceMembersRoomAttr.seats.from(state)).sort(),
   };
 }

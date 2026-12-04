@@ -47,6 +47,30 @@ function crashOf(
   return (claims.get(index) ?? 0) >= 2 ? 'contested' : null;
 }
 
+function claimCounts(
+  arena: LightCyclesArena,
+  proposals: readonly LightCyclesProposal[]
+): ReadonlyMap<number, number> {
+  const claims = new Map<number, number>();
+  for (const { x, y } of proposals)
+    if (x >= 0 && y >= 0 && x < arena.width && y < arena.height) {
+      const index = y * arena.width + x;
+      claims.set(index, (claims.get(index) ?? 0) + 1);
+    }
+  return claims;
+}
+
+function paintTrails(
+  arena: LightCyclesArena,
+  outcomes: readonly LightCyclesMoveOutcome[]
+): string {
+  const cells = arena.trails.split('');
+  for (const outcome of outcomes)
+    if (outcome.crash === null)
+      cells[outcome.y * arena.width + outcome.x] = trailMark(outcome.seat);
+  return cells.join('');
+}
+
 export function resolveMovement(
   arena: LightCyclesArena,
   proposals: readonly LightCyclesProposal[]
@@ -56,21 +80,12 @@ export function resolveMovement(
   const sorted = [...proposals].sort(bySeat);
   if (new Set(sorted.map((proposal) => proposal.seat)).size !== sorted.length)
     throw new Error('one Light Cycles rider proposed twice');
-  const claims = new Map<number, number>();
-  for (const { x, y } of sorted)
-    if (x >= 0 && y >= 0 && x < arena.width && y < arena.height) {
-      const index = y * arena.width + x;
-      claims.set(index, (claims.get(index) ?? 0) + 1);
-    }
+  const claims = claimCounts(arena, sorted);
   const outcomes = sorted.map(
     (proposal): LightCyclesMoveOutcome => ({
       ...proposal,
       crash: crashOf(arena, proposal, claims),
     })
   );
-  const cells = arena.trails.split('');
-  for (const outcome of outcomes)
-    if (outcome.crash === null)
-      cells[outcome.y * arena.width + outcome.x] = trailMark(outcome.seat);
-  return { trails: cells.join(''), outcomes };
+  return { trails: paintTrails(arena, outcomes), outcomes };
 }

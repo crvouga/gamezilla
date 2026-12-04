@@ -9,12 +9,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { quintImportPaths } from '@pkgs/quint-shared-ts/imports';
+import { isJsonRecord } from '../src/json-shapes';
 import { packageSpecUnits } from './replay-plans';
 import { partsOf, type SpecUnit } from './spec-parts';
-import { packageSpecs, type SpecManifest } from './spec-sources';
+import { packageSpecs } from './spec-sources';
 
 export function specSourceClosure(path: string): Record<string, string> {
   const files: Record<string, string> = {};
@@ -87,18 +89,28 @@ export function specInputProblems(dir: string, root: string): string[] {
   );
 }
 
+function specPartsCount(manifest: {
+  readonly [key: string]: unknown;
+}): number | undefined {
+  const parts = manifest['specParts'];
+  return typeof parts === 'number' ? parts : undefined;
+}
+
 function packageInputValues(dir: string, root: string): Record<string, string> {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(dir, 'package.json'), 'utf8')
-  ) as SpecManifest;
-  const count: number | undefined = manifest.specParts;
+  );
+  const count = isJsonRecord(manifest) ? specPartsCount(manifest) : undefined;
   if (!count) return {};
   const paths = packageSpecs(dir, root);
   const units = packageSpecUnits(dir, paths, count);
   const parts = partsOf(units, count);
   const values: Record<string, string> = {};
   for (let index = 0; index < count; index++)
-    values[`part-${index}.json`] = specInputManifest(parts[index]!, root);
+    values[`part-${index}.json`] = specInputManifest(
+      present(parts[index], 'parts[index]'),
+      root
+    );
   values['models.json'] = specInputManifest(
     units.filter(
       (unit) => unit.path.endsWith('.qnt') && (unit.slice?.index ?? 0) === 0

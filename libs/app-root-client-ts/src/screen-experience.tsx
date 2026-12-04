@@ -11,9 +11,7 @@ type Frames = {
 };
 
 function displayFrames(): Frames | null {
-  const view = globalThis as Partial<
-    Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>
-  >;
+  const view = globalThis;
   const request = view.requestAnimationFrame;
   const cancel = view.cancelAnimationFrame;
   if (request === undefined || cancel === undefined) return null;

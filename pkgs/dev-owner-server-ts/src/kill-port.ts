@@ -2,8 +2,9 @@
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import {
+  attemptReporting,
   type OwnedProcess,
-  ownerRecords,
+  ownerProcessRecords,
   processSnapshot,
   sameProcess,
 } from './dev-owner-state';
@@ -31,7 +32,7 @@ export function killListenersOnPorts(ports: readonly number[]): void {
         encoding: 'utf8',
       }).trim()
     );
-  const ledger = ownerRecords<OwnedProcess>(root, 'pid-');
+  const ledger = ownerProcessRecords(root);
   const rows = processSnapshot();
   for (const port of ports) {
     let output: string;
@@ -52,9 +53,13 @@ export function killListenersOnPorts(ports: readonly number[]): void {
       process.stdout.write(
         `[gc] SIGKILL pid=${pid} boot=${row.boot ?? record?.boot ?? 'legacy'} ${row.command}\n`
       );
-      try {
-        process.kill(pid, 'SIGKILL');
-      } catch {}
+      attemptReporting(
+        (line) => process.stdout.write(line),
+        `SIGKILL pid=${pid}`,
+        () => {
+          process.kill(pid, 'SIGKILL');
+        }
+      );
     }
   }
 }

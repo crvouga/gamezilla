@@ -29,18 +29,28 @@ export function shouldDeferPuzzleAttemptPlacement(input: {
   );
 }
 
+function isSessionStartGated(input: PuzzleSessionStartInput): boolean {
+  return (
+    input.canDrive === false ||
+    !input.identityReady ||
+    input.startNonce === 0 ||
+    input.startNonce === input.lastStartedNonce ||
+    input.playGeneration !== input.readyGeneration
+  );
+}
+
+function decideWhileRoomBusy(
+  roomPuzzleId: string | null
+): PuzzleSessionStartDecision {
+  return roomPuzzleId !== null ? { kind: 'acknowledge' } : { kind: 'skip' };
+}
+
 export function decidePuzzleSessionStart(
   input: PuzzleSessionStartInput
 ): PuzzleSessionStartDecision {
-  if (input.canDrive === false) return { kind: 'skip' };
-  if (!input.identityReady) return { kind: 'skip' };
-  if (input.startNonce === 0) return { kind: 'skip' };
-  if (input.startNonce === input.lastStartedNonce) return { kind: 'skip' };
-  if (input.playGeneration !== input.readyGeneration) return { kind: 'skip' };
+  if (isSessionStartGated(input)) return { kind: 'skip' };
   if (input.roomStatus !== PUZZLE_PLAY_STATUS.idle) {
-    return input.roomPuzzleId !== null
-      ? { kind: 'acknowledge' }
-      : { kind: 'skip' };
+    return decideWhileRoomBusy(input.roomPuzzleId);
   }
   if (input.fen.length === 0 || input.moves.length === 0) {
     return { kind: 'skip' };

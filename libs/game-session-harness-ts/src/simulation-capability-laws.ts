@@ -1,11 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type {
   GameRecordMetadata,
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
-import type { GameLaw } from './game-rules-laws';
-import { law, must } from './game-rules-laws';
+import type { GameLaw } from './game-law-framework';
+import { law, must } from './game-law-framework';
 import type { HarnessGame } from './harness-game';
 
 export function simulationEndingReasons(game: HarnessGame): readonly string[] {
@@ -15,7 +16,10 @@ export function simulationEndingReasons(game: HarnessGame): readonly string[] {
     game.simulationFixtures !== undefined,
     'simulation examples are missing'
   );
-  return game.simulationFixtures!.examples.flatMap((example) => {
+  return present(
+    game.simulationFixtures,
+    'game.simulationFixtures'
+  ).examples.flatMap((example) => {
     const state = simulation.codec.decode(example.expectedPosition);
     must(state !== null, 'a simulation expected position cannot be decoded');
     const result = simulation.result(state);
@@ -46,7 +50,7 @@ export function simulationRecordLaws(game: HarnessGame): readonly GameLaw[] {
           fc.property(
             fc.tuple(name, name).filter(([first, second]) => first !== second),
             fc.constantFrom<GameSide | 'draw'>('white', 'black', 'draw'),
-            fc.constantFrom(...examples!),
+            fc.constantFrom(...present(examples, 'examples')),
             ([first, second], outcome, example) => {
               const metadata: GameRecordMetadata = {
                 participants: [

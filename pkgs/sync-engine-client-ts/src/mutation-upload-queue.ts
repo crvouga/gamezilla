@@ -1,5 +1,6 @@
 import { SpanStatusCode } from '@opentelemetry/api';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { boundedAttemptsAsync } from '@pkgs/async-root-shared-ts/bounded-iteration';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { isHttpAbortError } from '@pkgs/http-client-shared-ts/errors';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
@@ -36,6 +37,7 @@ const MAX_SQLITE_VARS = 999;
 const IDLE_DELAY_MS = 100;
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
+const QUEUE_LOOP_TURNS = Number.MAX_SAFE_INTEGER;
 
 export type MutationUploadRow = MutationRequestItem;
 
@@ -49,7 +51,7 @@ export type MutationUploadQueueOptions = {
   readonly clientId: () => string;
   readonly postBatch: (
     mutations: readonly MutationUploadRow[]
-  ) => Promise<MutationUploadResult>;
+  ) => Promise<unknown>;
   readonly onError: (error: unknown) => void;
   readonly onCommitted?: (
     ids: readonly string[],
@@ -99,23 +101,31 @@ export async function storeRejection(
   `);
 }
 
-async function applyUploadResult(
-  options: MutationUploadQueueOptions,
-  pending: readonly StoredMutation[],
-  result: MutationUploadResult,
-  now: () => number
+async function markMutationsDeleted(
+  tx: SqlClient,
+  ids: readonly string[],
+  nowIso: string
 ): Promise<void> {
-  if (!validMutationResponse(result, pending.map(toWireRow))) {
-    throw new Error('Invalid mutation upload acknowledgement');
+  const maxIds = Math.max(1, MAX_SQLITE_VARS);
+  const chunkCount = Math.ceil(ids.length / maxIds);
+  for (let index = 0; index < chunkCount; index++) {
+    const chunk = ids.slice(index * maxIds, (index + 1) * maxIds);
+    await tx.run(sql`
+      UPDATE sync_engine_mutations
+      SET deleted_at = ${nowIso}, updated_at = ${nowIso}
+      WHERE id IN (${join(chunk.map((id) => sql`${id}`))})
+        AND deleted_at IS NULL
+    `);
   }
+}
 
-  const clientId = options.clientId();
-  const nowIso = new Date(now()).toISOString();
-  const appliedAny = result.verdicts.some((v) => v.status !== 'rejected');
-  if (appliedAny) {
-    options.onAckFence?.();
-  }
-  await options.db.transaction(async (tx) => {
+async function storeVerdicts(
+  db: SqlClient,
+  clientId: string,
+  result: MutationUploadResult,
+  nowIso: string
+): Promise<void> {
+  await db.transaction(async (tx) => {
     for (const verdict of result.verdicts) {
       if (verdict.status === 'rejected') {
         await storeRejection(tx, clientId, verdict, nowIso);
@@ -123,36 +133,40 @@ async function applyUploadResult(
         await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
       }
     }
-    const ids = result.verdicts.map((v) => v.mutationId);
-    const maxIds = Math.max(1, MAX_SQLITE_VARS);
-    for (let offset = 0; offset < ids.length; offset += maxIds) {
-      const chunk = ids.slice(offset, offset + maxIds);
-      await tx.run(sql`
-        UPDATE sync_engine_mutations
-        SET deleted_at = ${nowIso}, updated_at = ${nowIso}
-        WHERE id IN (${join(chunk.map((id) => sql`${id}`))})
-          AND deleted_at IS NULL
-      `);
-    }
+    await markMutationsDeleted(
+      tx,
+      result.verdicts.map((v) => v.mutationId),
+      nowIso
+    );
   });
-  if (result.topicPushSeqs !== undefined) {
-    for (const [topic, pushSeq] of Object.entries(result.topicPushSeqs)) {
-      await recordPushApplied(options.db, topic, pushSeq, {
-        now: options.now,
-      });
-    }
-  }
-  options.onCommitted?.(
-    result.verdicts.map((verdict) => verdict.mutationId),
-    result.verdicts.some((verdict) => verdict.status === 'rejected')
-  );
-  options.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
-  if (result.verdicts.some((verdict) => verdict.status === 'rejected')) {
-    void Promise.resolve()
-      .then(() => options.onRejected?.())
-      .catch(options.onError);
-  }
+}
 
+async function recordTopicPushes(
+  options: MutationUploadQueueOptions,
+  result: MutationUploadResult
+): Promise<void> {
+  if (result.topicPushSeqs === undefined) return;
+  for (const [topic, pushSeq] of Object.entries(result.topicPushSeqs)) {
+    await recordPushApplied(options.db, topic, pushSeq, {
+      now: options.now,
+    });
+  }
+}
+
+function scheduleRejectedHook(
+  options: MutationUploadQueueOptions,
+  result: MutationUploadResult
+): void {
+  if (!result.verdicts.some((verdict) => verdict.status === 'rejected')) return;
+  void Promise.resolve()
+    .then(() => options.onRejected?.())
+    .catch(options.onError);
+}
+
+async function recordRejectionSpans(
+  pending: readonly StoredMutation[],
+  result: MutationUploadResult
+): Promise<void> {
   for (const verdict of result.verdicts) {
     if (verdict.status !== 'rejected') continue;
     const origin = pending.find((row) => row.id === verdict.mutationId);
@@ -174,6 +188,33 @@ async function applyUploadResult(
       link === undefined ? undefined : { links: [link] }
     );
   }
+}
+
+async function applyUploadResult(
+  options: MutationUploadQueueOptions,
+  pending: readonly StoredMutation[],
+  result: unknown,
+  now: () => number
+): Promise<MutationUploadResult> {
+  if (!validMutationResponse(result, pending.map(toWireRow))) {
+    throw new Error('Invalid mutation upload acknowledgement');
+  }
+
+  const clientId = options.clientId();
+  const nowIso = new Date(now()).toISOString();
+  if (result.verdicts.some((v) => v.status !== 'rejected')) {
+    options.onAckFence?.();
+  }
+  await storeVerdicts(options.db, clientId, result, nowIso);
+  await recordTopicPushes(options, result);
+  options.onCommitted?.(
+    result.verdicts.map((verdict) => verdict.mutationId),
+    result.verdicts.some((verdict) => verdict.status === 'rejected')
+  );
+  options.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
+  scheduleRejectedHook(options, result);
+  await recordRejectionSpans(pending, result);
+  return result;
 }
 
 export class MutationUploadQueue {
@@ -267,14 +308,13 @@ export class MutationUploadQueue {
   }
 
   private async waitForOnline(): Promise<void> {
-    while (this.running && !this.online) {
-      await new Promise<void>((resolve) => {
-        this.wakeWaiter = () => {
-          this.wakeWaiter = null;
-          resolve();
-        };
-      });
-    }
+    if (!this.running || this.online) return;
+    await new Promise<void>((resolve) => {
+      this.wakeWaiter = () => {
+        this.wakeWaiter = null;
+        resolve();
+      };
+    });
   }
 
   private consumePendingWake(): boolean {
@@ -407,10 +447,15 @@ export class MutationUploadQueue {
         });
         if (result === 'too_large') return this.refuseTooLarge(pending);
         if (result === null || !this.running) return false;
-        await applyUploadResult(this.options, pending, result, this.now);
-        this.waited.acknowledged(result.verdicts.map((v) => v.mutationId));
-        events.syncClockSkewObserved(span, result.serverTimeMs - this.now());
-        for (const verdict of result.verdicts) {
+        const applied = await applyUploadResult(
+          this.options,
+          pending,
+          result,
+          this.now
+        );
+        this.waited.acknowledged(applied.verdicts.map((v) => v.mutationId));
+        events.syncClockSkewObserved(span, applied.serverTimeMs - this.now());
+        for (const verdict of applied.verdicts) {
           events.mutationAcked(span, verdict.mutationId);
         }
         events.syncBatchFlushed(span, pending.length);
@@ -424,23 +469,26 @@ export class MutationUploadQueue {
   }
 
   private async runLoop(): Promise<void> {
-    while (this.running) {
-      assert.ok(this.running, 'upload queue event loop');
-      if (!this.online) {
-        await this.waitForOnline();
-        continue;
-      }
-      try {
-        this.consumePendingWake();
-        const uploaded = await this.drainOnce();
-        if (uploaded) {
-          continue;
-        }
-        await this.wait(IDLE_DELAY_MS);
-      } catch (error) {
-        if (!(await this.recoverUploadError(error))) return;
-      }
+    await boundedAttemptsAsync(QUEUE_LOOP_TURNS, async () =>
+      (await this.runTurn()) ? undefined : true
+    );
+  }
+
+  private async runTurn(): Promise<boolean> {
+    if (!this.running) return false;
+    assert.ok(this.running, 'upload queue event loop');
+    if (!this.online) {
+      await this.waitForOnline();
+      return this.running;
     }
+    try {
+      this.consumePendingWake();
+      const uploaded = await this.drainOnce();
+      if (!uploaded) await this.wait(IDLE_DELAY_MS);
+    } catch (error) {
+      await this.recoverUploadError(error);
+    }
+    return this.running;
   }
 
   private async waitForOriginRecovery(): Promise<boolean> {

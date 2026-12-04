@@ -4,6 +4,26 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 const BACK_PRESS_LIMIT = 3;
 const BACK_SETTLE_MS = 2_000;
 
+type Goal = ReturnType<Driver['get']>;
+
+async function visibleWithin(goal: Goal, timeoutMs: number): Promise<boolean> {
+  try {
+    await goal.expect.visible({ timeoutMs });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function hiddenWithin(goal: Goal, timeoutMs: number): Promise<boolean> {
+  try {
+    await goal.expect.hidden({ timeoutMs });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function pressBackUntilVisible(
   ui: Driver,
   target: string,
@@ -18,10 +38,7 @@ export async function pressBackUntilVisible(
       return;
     }
     await back.tap({ timeoutMs });
-    try {
-      await goal.expect.visible({ timeoutMs: BACK_SETTLE_MS });
-      return;
-    } catch {}
+    if (await visibleWithin(goal, BACK_SETTLE_MS)) return;
   }
   await goal.expect.visible({ timeoutMs });
 }
@@ -59,9 +76,7 @@ export async function minimizeSpace(
 ): Promise<void> {
   const minimize = ui.get(Handles.spaceClose);
   await minimize.tap({ timeoutMs });
-  try {
-    await minimize.expect.hidden({ timeoutMs: MINIMIZE_SETTLE_MS });
-  } catch {}
+  await hiddenWithin(minimize, MINIMIZE_SETTLE_MS);
 }
 
 const SPACE_DEPTH_LIMIT = 8;
@@ -102,10 +117,7 @@ export async function openGlobalMenu(
       await ui.get(Handles.bootLoading).expect.hidden({ timeoutMs });
       continue;
     }
-    try {
-      await goal.expect.visible({ timeoutMs: MENU_SETTLE_MS });
-      return;
-    } catch {}
+    if (await visibleWithin(goal, MENU_SETTLE_MS)) return;
   }
   await goal.expect.visible({ timeoutMs });
 }

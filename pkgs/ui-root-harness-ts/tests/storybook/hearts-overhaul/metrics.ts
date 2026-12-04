@@ -8,12 +8,15 @@ type Samples = {
   inputs: { event: string; milliseconds: number }[];
   longTasks: { start: number; milliseconds: number }[];
 };
-type MeasuredWindow = Window & { heartsSamples: Samples };
+
+declare global {
+  var heartsSamples: Samples | undefined;
+}
 
 export async function startHeartsMetrics(page: Page) {
   await page.evaluate(() => {
     const samples: Samples = { inputs: [], longTasks: [] };
-    (window as unknown as MeasuredWindow).heartsSamples = samples;
+    window.heartsSamples = samples;
     const observer = new PerformanceObserver((entries) => {
       for (const entry of entries.getEntries())
         samples.longTasks.push({
@@ -22,37 +25,41 @@ export async function startHeartsMetrics(page: Page) {
         });
     });
     observer.observe({ type: 'longtask', buffered: false });
+    const afterTwoFrames = (callback: () => void): void => {
+      requestAnimationFrame(() => requestAnimationFrame(callback));
+    };
     for (const event of ['pointerdown', 'keydown']) {
       document.addEventListener(event, (input) => {
         if (!input.isTrusted) return;
         const start = input.timeStamp;
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            samples.inputs.push({
-              event,
-              milliseconds: performance.now() - start,
-            });
-          })
-        );
+        afterTwoFrames(() => {
+          samples.inputs.push({
+            event,
+            milliseconds: performance.now() - start,
+          });
+        });
       });
     }
   });
 }
 
-export async function settleHeartsFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
+function waitThroughTwoFrames(): Promise<void> {
+  return new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   );
+}
+
+export async function settleHeartsFrames(page: Page) {
+  await page.evaluate(waitThroughTwoFrames);
 }
 
 export async function readHeartsMetrics(page: Page) {
   await settleHeartsFrames(page);
-  return await page.evaluate(
-    () => (window as unknown as MeasuredWindow).heartsSamples
-  );
+  return await page.evaluate(() => {
+    const samples = window.heartsSamples;
+    if (!samples) throw new Error('Missing Hearts input metrics');
+    return samples;
+  });
 }
 
 export async function saveHeartsMetrics(

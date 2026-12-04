@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { openMemServerSql } from '@libs/harness-ts/sql-backend-mem';
 import { sqlDataCheckpoint } from '@libs/harness-ts/sql-data-checkpoint';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
@@ -12,7 +13,7 @@ test('a Postgres checkpoint retains its dialect inside a transaction', async () 
   // regression: postgres-checkpoint-loses-transaction-scope
   const server = openMemServerSql('checkpoint', { now: () => 1000 });
   const scope = createPostgresDbScope('public');
-  const db = new SqlClientImplPg(server.pool!, scope);
+  const db = new SqlClientImplPg(present(server.pool, 'server.pool'), scope);
   const table = defineTable({
     domain: 'checkpoint',
     name: 'checkpoint_people',
@@ -45,7 +46,7 @@ test('a Postgres checkpoint retains its dialect inside a transaction', async () 
 test('a Postgres checkpoint loads a canonical JSON array as JSON', async () => {
   const server = openMemServerSql('json-checkpoint', { now: () => 1000 });
   const scope = createPostgresDbScope('public');
-  const db = new SqlClientImplPg(server.pool!, scope);
+  const db = new SqlClientImplPg(present(server.pool, 'server.pool'), scope);
   const table = defineTable({
     domain: 'checkpoint',
     name: 'checkpoint_choices',

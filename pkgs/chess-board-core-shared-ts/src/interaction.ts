@@ -188,36 +188,44 @@ export class BoardInteraction {
   }
 
   tap(square: Square): void {
-    const { selected, premove } = this.snapshot;
     if (!this.acceptsGestures()) return;
-    if (
-      selected === null &&
-      premove !== null &&
-      !this.ownsPiece(square) &&
-      !this.isPremovable(square)
-    ) {
+    const { selected, premove } = this.snapshot;
+    if (selected === null) {
+      this.tapWithoutSelection(square, premove);
+      return;
+    }
+    this.tapWithSelection(selected, square);
+  }
+
+  private tapWithoutSelection(
+    square: Square,
+    premove: BoardPremmove | null
+  ): void {
+    const selectable = this.ownsPiece(square) || this.isPremovable(square);
+    if (premove !== null && !selectable) {
       this.premoveCtl.clear();
       this.publishPremoves();
       return;
     }
-    if (selected === null) {
-      if (this.ownsPiece(square) || this.isPremovable(square)) {
-        this.publish({ selected: square });
-        this.hooks.onSelect?.(square);
-      }
-      return;
-    }
+    if (selectable) this.select(square);
+  }
+
+  private tapWithSelection(selected: Square, square: Square): void {
     if (square === selected) {
       this.publish({ selected: null });
       return;
     }
     if (this.reselects(square)) {
-      this.publish({ selected: square });
-      this.hooks.onSelect?.(square);
+      this.select(square);
       return;
     }
     this.publish({ selected: null });
     this.drop(selected, square);
+  }
+
+  private select(square: Square): void {
+    this.publish({ selected: square });
+    this.hooks.onSelect?.(square);
   }
 
   private reselects(square: Square): boolean {

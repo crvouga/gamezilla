@@ -15,25 +15,30 @@ import {
 
 export type SteerStyle = 'valid' | 'reversed' | 'burst';
 
+function isOpenCell(
+  state: LightCyclesState,
+  cell: { readonly x: number; readonly y: number }
+): boolean {
+  return (
+    cell.x >= 0 &&
+    cell.y >= 0 &&
+    cell.x < state.width &&
+    cell.y < state.height &&
+    state.trails[cell.y * state.width + cell.x] === EMPTY_CELL
+  );
+}
+
 function openCells(
   state: LightCyclesState,
   from: { readonly x: number; readonly y: number },
   heading: LightCyclesHeading
 ): number {
   let cell = stepCell(from, heading);
-  let count = 0;
-  while (
-    count < state.width &&
-    cell.x >= 0 &&
-    cell.y >= 0 &&
-    cell.x < state.width &&
-    cell.y < state.height &&
-    state.trails[cell.y * state.width + cell.x] === EMPTY_CELL
-  ) {
-    count++;
+  for (let count = 0; count < state.width; count++) {
+    if (!isOpenCell(state, cell)) return count;
     cell = stepCell(cell, heading);
   }
-  return count;
+  return state.width;
 }
 
 export function steeringFor(

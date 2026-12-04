@@ -133,6 +133,10 @@ describe('membershipGrantsAccess', () => {
       ).toBe(false);
     }
   });
+});
+
+describe('membershipGrantsAccess', () => {
+  const at = { nowMs: 1_000, graceMs: 100, confirmedAtMs: null };
 
   test('nothing grants once the membership went unconfirmed past grace', () => {
     for (const status of [
@@ -177,6 +181,10 @@ describe('membershipGrantsAccess', () => {
       )
     ).toBeNull();
   });
+});
+
+describe('membershipGrantsAccess', () => {
+  const at = { nowMs: 1_000, graceMs: 100, confirmedAtMs: null };
 
   test('lapse time agrees with the access answer', () => {
     assertProperty(
@@ -212,45 +220,62 @@ describe('membershipGrantsAccess', () => {
   });
 });
 
+const DAY = 86_400_000;
+const confirmationGrace = { graceMs: 7 * DAY, confirmedAtMs: null };
+const confirmationAt = (nowMs: number) => ({ ...confirmationGrace, nowMs });
+const renewing = fc.constantFrom('active' as const, 'trialing' as const);
+const liveReading = fc.record({
+  status: renewing,
+  periodEndMs: fc.option(fc.integer({ min: 0, max: 60 * DAY }), {
+    nil: null,
+  }),
+  verifiedAtMs: fc.integer({ min: 0, max: 60 * DAY }),
+});
+
 describe('membershipConfirmation', () => {
-  const DAY = 86_400_000;
-  const grace = { graceMs: 7 * DAY, confirmedAtMs: null };
-  const renewing = fc.constantFrom('active' as const, 'trialing' as const);
-  const liveReading = fc.record({
-    status: renewing,
-    periodEndMs: fc.option(fc.integer({ min: 0, max: 60 * DAY }), {
-      nil: null,
-    }),
-    verifiedAtMs: fc.integer({ min: 0, max: 60 * DAY }),
-  });
   const membership: MembershipReading = {
     status: 'active',
     periodEndMs: 10 * DAY,
     verifiedAtMs: 2 * DAY,
   };
-  const at = (nowMs: number) => ({ ...grace, nowMs });
 
   test('a short time without a provider reading keeps paid access, a long one stops it', () => {
-    expect(membershipConfirmation(membership, at(11 * DAY))).toBe('confirmed');
-    expect(membershipGrantsAccess(membership, at(11 * DAY))).toBe(true);
-    expect(membershipConfirmation(membership, at(16 * DAY))).toBe('stale');
-    expect(membershipGrantsAccess(membership, at(16 * DAY))).toBe(true);
-    expect(membershipConfirmation(membership, at(18 * DAY))).toBe('unverified');
-    expect(membershipGrantsAccess(membership, at(18 * DAY))).toBe(false);
+    expect(membershipConfirmation(membership, confirmationAt(11 * DAY))).toBe(
+      'confirmed'
+    );
+    expect(membershipGrantsAccess(membership, confirmationAt(11 * DAY))).toBe(
+      true
+    );
+    expect(membershipConfirmation(membership, confirmationAt(16 * DAY))).toBe(
+      'stale'
+    );
+    expect(membershipGrantsAccess(membership, confirmationAt(16 * DAY))).toBe(
+      true
+    );
+    expect(membershipConfirmation(membership, confirmationAt(18 * DAY))).toBe(
+      'unverified'
+    );
+    expect(membershipGrantsAccess(membership, confirmationAt(18 * DAY))).toBe(
+      false
+    );
   });
 
   test('the next provider reading gives paid access back at once', () => {
     const reread = { ...membership, verifiedAtMs: 18 * DAY };
-    expect(membershipConfirmation(reread, at(18 * DAY))).toBe('confirmed');
-    expect(membershipGrantsAccess(reread, at(18 * DAY))).toBe(true);
+    expect(membershipConfirmation(reread, confirmationAt(18 * DAY))).toBe(
+      'confirmed'
+    );
+    expect(membershipGrantsAccess(reread, confirmationAt(18 * DAY))).toBe(true);
   });
 
   test('a membership never read is unknown and grants nothing', () => {
     const never = { status: null, periodEndMs: null, verifiedAtMs: null };
-    expect(membershipConfirmation(never, at(0))).toBe('unknown');
-    expect(membershipGrantsAccess(never, at(0))).toBe(false);
+    expect(membershipConfirmation(never, confirmationAt(0))).toBe('unknown');
+    expect(membershipGrantsAccess(never, confirmationAt(0))).toBe(false);
   });
+});
 
+describe('membershipConfirmation', () => {
   test('a renewing membership grants exactly while it is not unverified', () => {
     assertProperty(
       'a renewing membership grants exactly while it is not unverified',
@@ -258,8 +283,8 @@ describe('membershipConfirmation', () => {
         liveReading,
         fc.integer({ min: 0, max: 90 * DAY }),
         (r, nowMs) => {
-          expect(membershipGrantsAccess(r, at(nowMs))).toBe(
-            membershipConfirmation(r, at(nowMs)) !== 'unverified'
+          expect(membershipGrantsAccess(r, confirmationAt(nowMs))).toBe(
+            membershipConfirmation(r, confirmationAt(nowMs)) !== 'unverified'
           );
         }
       )
@@ -274,7 +299,9 @@ describe('membershipConfirmation', () => {
         fc.integer({ min: 0, max: 7 * DAY }),
         (r, sinceMs) => {
           const through = Math.max(r.verifiedAtMs, r.periodEndMs ?? 0);
-          expect(membershipGrantsAccess(r, at(through + sinceMs))).toBe(true);
+          expect(
+            membershipGrantsAccess(r, confirmationAt(through + sinceMs))
+          ).toBe(true);
         }
       )
     );
@@ -288,13 +315,19 @@ describe('membershipConfirmation', () => {
         fc.integer({ min: 0, max: 90 * DAY }),
         (r, nowMs) => {
           const reread = { ...r, verifiedAtMs: nowMs };
-          expect(membershipConfirmation(reread, at(nowMs))).toBe('confirmed');
-          expect(membershipGrantsAccess(reread, at(nowMs))).toBe(true);
+          expect(membershipConfirmation(reread, confirmationAt(nowMs))).toBe(
+            'confirmed'
+          );
+          expect(membershipGrantsAccess(reread, confirmationAt(nowMs))).toBe(
+            true
+          );
         }
       )
     );
   });
+});
 
+describe('membershipConfirmation', () => {
   test('the state changes exactly at the announced moment', () => {
     assertProperty(
       'the state changes exactly at the announced moment',
@@ -302,16 +335,21 @@ describe('membershipConfirmation', () => {
         liveReading,
         fc.integer({ min: 0, max: 90 * DAY }),
         (r, nowMs) => {
-          const changesAt = membershipConfirmationChangesAtMs(r, at(nowMs));
+          const changesAt = membershipConfirmationChangesAtMs(
+            r,
+            confirmationAt(nowMs)
+          );
           if (changesAt === null) {
-            expect(membershipConfirmation(r, at(nowMs))).toBe('unverified');
+            expect(membershipConfirmation(r, confirmationAt(nowMs))).toBe(
+              'unverified'
+            );
             return;
           }
-          expect(membershipConfirmation(r, at(changesAt - 1))).toBe(
-            membershipConfirmation(r, at(nowMs))
+          expect(membershipConfirmation(r, confirmationAt(changesAt - 1))).toBe(
+            membershipConfirmation(r, confirmationAt(nowMs))
           );
-          expect(membershipConfirmation(r, at(changesAt))).not.toBe(
-            membershipConfirmation(r, at(nowMs))
+          expect(membershipConfirmation(r, confirmationAt(changesAt))).not.toBe(
+            membershipConfirmation(r, confirmationAt(nowMs))
           );
         }
       )
@@ -327,8 +365,12 @@ describe('membershipConfirmation', () => {
         fc.integer({ min: 0, max: 90 * DAY }),
         (status, periodEndMs, nowMs) => {
           const legacy = { status, periodEndMs, verifiedAtMs: null };
-          expect(membershipConfirmation(legacy, at(nowMs))).toBe('confirmed');
-          expect(membershipGrantsAccess(legacy, at(nowMs))).toBe(true);
+          expect(membershipConfirmation(legacy, confirmationAt(nowMs))).toBe(
+            'confirmed'
+          );
+          expect(membershipGrantsAccess(legacy, confirmationAt(nowMs))).toBe(
+            true
+          );
         }
       )
     );

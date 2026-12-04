@@ -99,46 +99,52 @@ function readFeedThemes(value: unknown): readonly string[] {
 }
 
 function readHistoryFilter(value: unknown): PuzzleFeedHistoryFilter {
-  if (value === undefined) return 'neverSeen';
-  if (
-    value === 'any' ||
-    value === 'neverSeen' ||
-    value === 'seen' ||
-    value === 'failed'
-  ) {
-    return value;
+  return isHistoryFilter(value) ? value : 'neverSeen';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
+function isFeedMode(value: unknown): value is PuzzleFeedMode {
+  return PUZZLE_FEED_MODES.some((mode) => mode === value);
+}
+
+function isHistoryFilter(value: unknown): value is PuzzleFeedHistoryFilter {
+  return PUZZLE_FEED_HISTORY_FILTERS.some((filter) => filter === value);
+}
+
+function readOptionalAutoOffset(rawOffset: unknown): number | undefined {
+  if (rawOffset === undefined) return 0;
+  if (typeof rawOffset !== 'number' || !Number.isFinite(rawOffset)) {
+    return undefined;
   }
-  return 'neverSeen';
+  return clampPuzzleFeedAutoOffset(rawOffset);
+}
+
+function isOptionalThemeList(value: unknown): boolean {
+  return value === undefined || Array.isArray(value);
+}
+
+function isOptionalHistoryFilter(value: unknown): boolean {
+  return value === undefined || isHistoryFilter(value);
 }
 
 export function readPuzzleFeedConfig(
   value: unknown
 ): PuzzleFeedConfig | undefined {
-  if (value === null || typeof value !== 'object') return undefined;
-  const record = value as Record<string, unknown>;
-  const mode = record['mode'];
-  const customRating = record['customRating'];
-  if (mode !== 'auto' && mode !== 'custom') return undefined;
+  if (!isRecord(value)) return undefined;
+  const mode = value['mode'];
+  const customRating = value['customRating'];
+  if (!isFeedMode(mode)) return undefined;
   if (typeof customRating !== 'number' || !Number.isFinite(customRating)) {
     return undefined;
   }
-  const rawOffset = record['autoOffset'];
-  const autoOffset =
-    rawOffset === undefined
-      ? 0
-      : typeof rawOffset === 'number' && Number.isFinite(rawOffset)
-        ? clampPuzzleFeedAutoOffset(rawOffset)
-        : undefined;
+  const autoOffset = readOptionalAutoOffset(value['autoOffset']);
   if (autoOffset === undefined) return undefined;
-  if (record['themes'] !== undefined && !Array.isArray(record['themes'])) {
-    return undefined;
-  }
   if (
-    record['historyFilter'] !== undefined &&
-    record['historyFilter'] !== 'any' &&
-    record['historyFilter'] !== 'neverSeen' &&
-    record['historyFilter'] !== 'seen' &&
-    record['historyFilter'] !== 'failed'
+    !isOptionalThemeList(value['themes']) ||
+    !isOptionalHistoryFilter(value['historyFilter'])
   ) {
     return undefined;
   }
@@ -146,10 +152,10 @@ export function readPuzzleFeedConfig(
     mode,
     customRating,
     autoOffset,
-    themes: readFeedThemes(record['themes']),
-    historyFilter: readHistoryFilter(record['historyFilter']),
-    autoAdvance: readAutoAdvance(record['autoAdvance']),
-    notation: readMoveNotation(record['notation']),
+    themes: readFeedThemes(value['themes']),
+    historyFilter: readHistoryFilter(value['historyFilter']),
+    autoAdvance: readAutoAdvance(value['autoAdvance']),
+    notation: readMoveNotation(value['notation']),
   };
 }
 

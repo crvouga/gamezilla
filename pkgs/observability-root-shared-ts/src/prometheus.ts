@@ -1,3 +1,5 @@
+import { isObjectValue } from './normalize';
+
 export type PrometheusFetch = (
   input: string,
   init?: RequestInit
@@ -127,29 +129,42 @@ function hintFor(status: number): string {
   return '';
 }
 
+function oversized(limit: number): PrometheusQueryError {
+  return new PrometheusQueryError(
+    `Prometheus answered more than ${String(limit)} bytes; narrow the query`
+  );
+}
+
 async function readBounded(response: Response, limit: number): Promise<string> {
   if (response.body === null) return '';
   const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
   try {
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > limit) {
-        throw new PrometheusQueryError(
-          `Prometheus answered more than ${String(limit)} bytes; narrow the query`
-        );
-      }
-      chunks.push(next.value);
-    }
+    return await readChunks(reader, limit);
   } catch (cause) {
     await reader.cancel().catch(() => undefined);
     throw cause;
   } finally {
     reader.releaseLock();
   }
+}
+
+async function readChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  limit: number
+): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let read = 0; read <= limit; read++) {
+    const next = await reader.read();
+    if (next.done) return decodeChunks(chunks, size);
+    size += next.value.byteLength;
+    if (size > limit) throw oversized(limit);
+    chunks.push(next.value);
+  }
+  throw oversized(limit);
+}
+
+function decodeChunks(chunks: readonly Uint8Array[], size: number): string {
   const joined = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -159,36 +174,34 @@ async function readBounded(response: Response, limit: number): Promise<string> {
   return new TextDecoder().decode(joined);
 }
 
-type Answer = {
-  readonly status?: unknown;
-  readonly error?: unknown;
-  readonly errorType?: unknown;
-  readonly data?: {
-    readonly resultType?: unknown;
-    readonly result?: unknown;
-  };
-};
-
-function resultOf(text: string, resultType: 'vector' | 'matrix'): unknown[] {
-  let answer: Answer;
+function jsonAnswer(text: string): unknown {
   try {
-    answer = JSON.parse(text) as Answer;
+    return JSON.parse(text);
   } catch {
     throw new PrometheusQueryError(
       `Prometheus answered something that is not JSON: ${text.slice(0, EXCERPT)}`
     );
   }
-  if (answer.status !== 'success') {
+}
+
+function objectOrEmpty(value: unknown): Record<string, unknown> {
+  return isObjectValue(value) ? value : {};
+}
+
+function resultOf(text: string, resultType: 'vector' | 'matrix'): unknown[] {
+  const answer = objectOrEmpty(jsonAnswer(text));
+  if (answer['status'] !== 'success') {
     throw new PrometheusQueryError(
-      `Prometheus reported ${String(answer.errorType ?? 'an error')}: ${String(answer.error ?? 'no detail')}`
+      `Prometheus reported ${String(answer['errorType'] ?? 'an error')}: ${String(answer['error'] ?? 'no detail')}`
     );
   }
-  if (answer.data?.resultType !== resultType) {
+  const data = objectOrEmpty(answer['data']);
+  if (data['resultType'] !== resultType) {
     throw new PrometheusQueryError(
-      `Prometheus answered a ${String(answer.data?.resultType)}, not ${resultType === 'vector' ? 'an instant vector' : 'a range of samples'}`
+      `Prometheus answered a ${String(data['resultType'])}, not ${resultType === 'vector' ? 'an instant vector' : 'a range of samples'}`
     );
   }
-  const result = answer.data.result;
+  const result = data['result'];
   if (!Array.isArray(result)) {
     throw new PrometheusQueryError(
       `Prometheus answered a ${resultType} without a list`
@@ -202,43 +215,52 @@ function samples(text: string): readonly InstantSample[] {
 }
 
 function matrix(text: string): readonly SampledSeries[] {
-  return resultOf(text, 'matrix').map((item) => {
-    const entry = item as {
-      readonly metric?: Record<string, string>;
-      readonly values?: unknown;
-    };
-    if (!Array.isArray(entry.values)) {
-      throw new PrometheusQueryError(
-        'Prometheus answered a series without its samples'
-      );
-    }
-    return {
-      labels: entry.metric ?? {},
-      points: entry.values.map((pair: unknown) => {
-        const [at, raw] = Array.isArray(pair) ? pair : [];
-        if (typeof at !== 'number' || typeof raw !== 'string') {
-          throw new PrometheusQueryError(
-            'Prometheus answered a sample without a time and a value'
-          );
-        }
-        return { atMs: Math.round(at * 1000), value: sampleNumber(raw) };
-      }),
-    };
-  });
+  return resultOf(text, 'matrix').map(readSeries);
+}
+
+function readSeries(item: unknown): SampledSeries {
+  const entry = objectOrEmpty(item);
+  const values = entry['values'];
+  if (!Array.isArray(values)) {
+    throw new PrometheusQueryError(
+      'Prometheus answered a series without its samples'
+    );
+  }
+  return {
+    labels: labelsOf(entry['metric']),
+    points: values.map(readPoint),
+  };
+}
+
+function readPoint(pair: unknown): { atMs: number; value: number } {
+  const [at, raw] = Array.isArray(pair) ? pair : [];
+  if (typeof at !== 'number' || typeof raw !== 'string') {
+    throw new PrometheusQueryError(
+      'Prometheus answered a sample without a time and a value'
+    );
+  }
+  return { atMs: Math.round(at * 1000), value: sampleNumber(raw) };
 }
 
 function readSample(item: unknown): InstantSample {
-  const entry = item as {
-    readonly metric?: Record<string, string>;
-    readonly value?: readonly unknown[];
-  };
-  const raw = entry.value?.[1];
+  const entry = objectOrEmpty(item);
+  const pair = entry['value'];
+  const raw = Array.isArray(pair) ? pair[1] : undefined;
   if (typeof raw !== 'string') {
     throw new PrometheusQueryError(
       'Prometheus answered a sample without a value'
     );
   }
-  return { labels: entry.metric ?? {}, value: sampleNumber(raw) };
+  return { labels: labelsOf(entry['metric']), value: sampleNumber(raw) };
+}
+
+function labelsOf(value: unknown): Readonly<Record<string, string>> {
+  if (!isObjectValue(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string'
+    )
+  );
 }
 
 function sampleNumber(raw: string): number {

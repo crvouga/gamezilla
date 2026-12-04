@@ -32,9 +32,7 @@ export function recordingRun(s: OpenHarness, calls: string[]): OpenHarness {
   const recorded: OpenHarness = {
     ...s,
     apply: (action, ...args) => {
-      calls.push(
-        `apply ${(action as { readonly name: string }).name}(${args.map(preview).join(', ')})`
-      );
+      calls.push(`apply ${action.name}(${args.map(preview).join(', ')})`);
       return s.apply(action, ...args);
     },
     read: (read, ...args) => {

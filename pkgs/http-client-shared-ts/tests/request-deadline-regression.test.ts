@@ -71,19 +71,22 @@ test('caller cancellation settles a transport that ignores its signal', async ()
     signal: controller.signal,
   }).catch((error: unknown) => error);
   controller.abort();
-  expect(((await result) as Error).name).toBe('HttpAbortError');
+  const outcome = await result;
+  expect(outcome instanceof Error ? outcome.name : undefined).toBe(
+    'HttpAbortError'
+  );
   expect(clock.pendingOneShotCount()).toBe(0);
 });
 
 test('a late response is disposed after the caller has stopped waiting', async () => {
   const { clock, timers } = createHarnessClock();
-  let deliver!: (response: Response) => void;
+  const transport: { deliver?: (response: Response) => void } = {};
   let cancelled = false;
   const fetch = createDeadlineFetch({
     timers,
     fetch: () =>
       new Promise((resolve) => {
-        deliver = resolve;
+        transport.deliver = resolve;
       }),
   });
   const result = fetch('http://localhost:5428/api/mutations', {
@@ -91,6 +94,8 @@ test('a late response is disposed after the caller has stopped waiting', async (
   }).catch((error: unknown) => error);
   clock.advance(10_000);
   expect(await result).toBeInstanceOf(HttpNetworkError);
+  const deliver = transport.deliver;
+  if (deliver === undefined) throw new Error('transport was never started');
   deliver(
     new Response(
       new ReadableStream({

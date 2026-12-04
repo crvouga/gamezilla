@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { unsafe } from '@pkgs/sql-root-shared-ts/sql';
@@ -85,10 +86,44 @@ export function openResultApp(args: {
       if (res.status !== 200) {
         return { status: res.status, response: { status: 'denied' } };
       }
-      const body = (await res.json()) as { responses: QueryResponse[] };
-      return { status: res.status, response: body.responses[0]! };
+      const responses = await readQueryResponses(res);
+      return {
+        status: res.status,
+        response: present(responses[0], 'the query response'),
+      };
     },
   };
+}
+
+const QUERY_RESPONSE_STATUSES: ReadonlySet<unknown> = new Set([
+  'ok',
+  'unsupported',
+  'retry_later',
+  'not_modified',
+  'denied',
+]);
+
+function isQueryResponse(value: unknown): value is QueryResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    QUERY_RESPONSE_STATUSES.has(value.status)
+  );
+}
+
+export async function readQueryResponses(
+  res: Response
+): Promise<readonly QueryResponse[]> {
+  const body: unknown = await res.json();
+  if (typeof body !== 'object' || body === null || !('responses' in body)) {
+    throw new Error('query response body has no responses');
+  }
+  const responses: unknown = body.responses;
+  if (!Array.isArray(responses) || !responses.every(isQueryResponse)) {
+    throw new Error('query response body has an entry with no known status');
+  }
+  return responses;
 }
 
 export function okResult(response: QueryResponse) {

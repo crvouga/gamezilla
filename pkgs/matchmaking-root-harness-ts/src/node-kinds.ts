@@ -30,7 +30,7 @@ export async function startReplica(
   const mm = await bootReplicaOnStore({
     store,
     clock: session.ports.clock,
-    rng: asSeededRng(session.ports.rng as never),
+    rng: asSeededRng(session.ports.rng),
     replicaId,
     config,
   });

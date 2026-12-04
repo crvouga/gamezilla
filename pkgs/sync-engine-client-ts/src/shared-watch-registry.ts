@@ -6,6 +6,16 @@ import { createSqlWatch } from './sql-watch';
 import type { WatchSubscription } from './sync-engine-port';
 import type { TableChangeBus } from './table-change-bus';
 
+function isRowObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
+}
+
+export function isRowRecords<T extends Record<string, unknown>>(
+  rows: readonly unknown[]
+): rows is T[] {
+  return rows.every(isRowObject);
+}
+
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;
 }
@@ -66,7 +76,11 @@ function createWatchSubscription<T extends Record<string, unknown>>(
   const syncCacheFromEntry = (): void => {
     const entry = entries.get(key);
     if (entry === undefined) return;
-    cachedSnapshot = entry.handle.getSnapshot() as readonly T[];
+    const snapshot = entry.handle.getSnapshot();
+    if (!isRowRecords<T>(snapshot)) {
+      throw new TypeError(`watch snapshot for ${key} holds a non-row value`);
+    }
+    cachedSnapshot = snapshot;
     cachedHydrated = entry.handle.getHydrated();
   };
 

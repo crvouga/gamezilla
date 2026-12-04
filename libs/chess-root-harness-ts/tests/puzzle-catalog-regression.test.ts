@@ -15,12 +15,12 @@ import {
   openPuzzleLink,
   puzzleLinkTo,
 } from '@libs/game-session-harness-ts/puzzle-link';
-import { retireCataloguePuzzle } from '@libs/game-session-harness-ts/puzzle-records';
 import {
   isPuzzleSolved,
-  openGamePuzzles,
   readPuzzleOnBoard,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { retireCataloguePuzzle } from '@libs/game-session-harness-ts/puzzle-records';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { openHarness } from './open-chess-harness';

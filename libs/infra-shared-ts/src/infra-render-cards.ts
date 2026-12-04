@@ -136,18 +136,25 @@ function bridged(
   return current;
 }
 
-export function overviewGraph(
-  env: string | null,
-  stack: StackModel
-): CardGraph {
-  const hidden = hiddenAddresses(stack);
+function visibleGroups(
+  stack: StackModel,
+  hidden: ReadonlySet<string>
+): Map<string, NodeModel[]> {
   const byGroup = new Map<string, NodeModel[]>();
   for (const node of stack.nodes) {
     if (hidden.has(node.address)) continue;
     byGroup.set(node.group, [...(byGroup.get(node.group) ?? []), node]);
   }
+  return byGroup;
+}
+
+function groupCards(
+  env: string | null,
+  stack: StackModel,
+  hidden: ReadonlySet<string>
+): Card[] {
   const cards: Card[] = [];
-  for (const [group, nodes] of byGroup) {
+  for (const [group, nodes] of visibleGroups(stack, hidden)) {
     if (group === '') {
       cards.push(...nodes.map((n) => rootCard(env, stack, n)));
       continue;
@@ -155,6 +162,13 @@ export function overviewGraph(
     const card = moduleCard(env, stack, group, nodes);
     if (card !== null) cards.push(card);
   }
+  return cards;
+}
+
+function ownedEdges(
+  stack: StackModel,
+  hidden: ReadonlySet<string>
+): LayoutEdge[] {
   const owner = new Map(stack.nodes.map((n) => [n.address, groupOf(n)]));
   const edges: LayoutEdge[] = [];
   for (const edge of bridged(stack.edges, hidden)) {
@@ -164,9 +178,20 @@ export function overviewGraph(
       edges.push({ from, to });
     }
   }
-  const external = externalCards(stack);
+  return edges;
+}
+
+export function overviewGraph(
+  env: string | null,
+  stack: StackModel
+): CardGraph {
+  const hidden = hiddenAddresses(stack);
+  const cards = groupCards(env, stack, hidden);
   const ids = new Set(cards.map((c) => c.id));
-  const kept = edges.filter((e) => ids.has(e.from) && ids.has(e.to));
+  const kept = ownedEdges(stack, hidden).filter(
+    (e) => ids.has(e.from) && ids.has(e.to)
+  );
+  const external = externalCards(stack);
   return {
     cards: [...cards, ...external.cards],
     edges: [...kept, ...external.edges.filter((e) => ids.has(e.from))],

@@ -44,7 +44,7 @@ export type AppAuth = {
 export function appAuth(
   ctx: Readonly<Record<string, unknown>>
 ): AppAuth | null {
-  const state = ctx as AttributeState;
+  const state: AttributeState = ctx;
   const deviceId = AuthClaimAttr.deviceId.from(state);
   if (deviceId === '') return null;
   return {

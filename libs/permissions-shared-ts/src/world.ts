@@ -102,7 +102,12 @@ export async function seedAccess(
   });
 }
 
-let mintedIds = 0;
+function conformanceIdMinter(): () => string {
+  let minted = 0;
+  return () => `conformance-id-${String(++minted)}`;
+}
+
+const mintConformanceId = conformanceIdMinter();
 
 export function mutationEnvFor(person: Person, nowMs: number): MutationEnv {
   const identity = identityFor(person);
@@ -111,7 +116,7 @@ export function mutationEnvFor(person: Person, nowMs: number): MutationEnv {
     deviceId: DEVICE_ID,
     now: () => new Date(nowMs),
     serverNow: () => new Date(nowMs),
-    createId: () => `conformance-id-${String(++mintedIds)}`,
+    createId: mintConformanceId,
     contentRules: shippedModerationRules().at(nowMs),
   };
 }

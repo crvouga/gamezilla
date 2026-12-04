@@ -8,6 +8,7 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const slow = {
   id: 'light-cycles-slow',
@@ -44,7 +45,7 @@ test('riders of a slower mode step once every movementTicks ticks', () => {
     ...lightCyclesStart(slow, 1),
     phase: 'running',
   };
-  const comet = () => state.riders[0]!;
+  const comet = () => present(state.riders[0], 'state.riders[0]');
   const context = (tick: number) => ({
     tick,
     deltaMs: 1000 / 30,
@@ -69,7 +70,10 @@ test('a rider that crashes on a turn keeps the heading it was riding', () => {
   let state: LightCyclesState = {
     ...start,
     phase: 'running',
-    riders: start.riders.with(0, { ...start.riders[0]!, turns: ['up'] }),
+    riders: start.riders.with(0, {
+      ...present(start.riders[0], 'start.riders[0]'),
+      turns: ['up'],
+    }),
   };
   for (let tick = 1; tick <= 7; tick++)
     state = step(state, [], {
@@ -78,7 +82,7 @@ test('a rider that crashes on a turn keeps the heading it was riding', () => {
       elapsedMs: (tick * 1000) / 30,
       random: () => 0,
     });
-  const comet = state.riders[0]!;
+  const comet = present(state.riders[0], 'state.riders[0]');
   expect(comet.alive).toBe(false);
   expect([comet.x, comet.y, comet.heading]).toEqual([0, 0, 'right']);
   expect(state.crashes).toEqual([{ seat: 'white', x: 0, y: 0, cause: 'wall' }]);

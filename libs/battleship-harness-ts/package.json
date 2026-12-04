@@ -26,7 +26,8 @@
     "@libs/battleship-client-ts": "workspace:*",
     "@libs/battleship-shared-ts": "workspace:*",
     "@libs/game-session-harness-ts": "workspace:*",
-    "@libs/harness-ts": "workspace:*"
+    "@libs/harness-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@libs/spaces-harness-ts": "workspace:*",

@@ -101,18 +101,11 @@ function queryRoutesDeps(
   };
 }
 
-function mutationsRouteDeps(
+function mutationsTransportDeps(
   deps: CreateSyncAppDeps,
-  registries: SyncRegistries
-): MountMutationsRouteDeps {
-  const topicMap = withFrameworkTopicMap(deps.topicMap);
+  topicMap: ReturnType<typeof withFrameworkTopicMap>
+) {
   return {
-    resolveAuth: deps.resolveAuth,
-    getSql: deps.getSql,
-    mutations: registries.mutations,
-    now: deps.now,
-    createId: deps.createId,
-    nextCheckpoint: registries.nextCheckpoint,
     ...(deps.executors === undefined ? {} : { executors: deps.executors }),
     ...(deps.onOperationsAccepted === undefined
       ? {}
@@ -123,6 +116,11 @@ function mutationsRouteDeps(
     ...(deps.authorizeMutation !== undefined
       ? { authorize: productOnly(deps.authorizeMutation) }
       : {}),
+  };
+}
+
+function mutationsDomainDeps(deps: CreateSyncAppDeps) {
+  return {
     ...(deps.turnGames === undefined ? {} : { turnGames: deps.turnGames }),
     ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
     ...(deps.contentRulesAt !== undefined
@@ -137,6 +135,23 @@ function mutationsRouteDeps(
     ...(deps.onCommitted === undefined
       ? {}
       : { onCommitted: deps.onCommitted }),
+  };
+}
+
+function mutationsRouteDeps(
+  deps: CreateSyncAppDeps,
+  registries: SyncRegistries
+): MountMutationsRouteDeps {
+  const topicMap = withFrameworkTopicMap(deps.topicMap);
+  return {
+    resolveAuth: deps.resolveAuth,
+    getSql: deps.getSql,
+    mutations: registries.mutations,
+    now: deps.now,
+    createId: deps.createId,
+    nextCheckpoint: registries.nextCheckpoint,
+    ...mutationsTransportDeps(deps, topicMap),
+    ...mutationsDomainDeps(deps),
   };
 }
 

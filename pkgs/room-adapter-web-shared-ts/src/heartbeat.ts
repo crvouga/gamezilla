@@ -1,5 +1,6 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 
 export type HeartbeatState = {
@@ -21,11 +22,8 @@ export function clearHeartbeat(handles: HeartbeatState, timers: Timers): void {
 }
 
 export function isPongWire(raw: unknown): boolean {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return false;
-  }
-  const r = raw as Record<string, unknown>;
-  return r['v'] === WIRE_VERSION && r['kind'] === ROOM_WIRE_KIND.pong;
+  if (!isPlainRecord(raw)) return false;
+  return raw['v'] === WIRE_VERSION && raw['kind'] === ROOM_WIRE_KIND.pong;
 }
 
 export function sendPing(socket: WebSocket): void {

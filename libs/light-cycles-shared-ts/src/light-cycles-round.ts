@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { LightCyclesConfig, LightCyclesSeat } from './light-cycles-config';
 import {
   type LightCyclesResult,
@@ -12,7 +13,7 @@ export function lightCyclesLeader(
   const leaders = state.seats.filter(
     (_, index) => state.scores[index] === best
   );
-  return leaders.length === 1 ? leaders[0]! : 'draw';
+  return leaders.length === 1 ? present(leaders[0], 'leaders[0]') : 'draw';
 }
 
 function matchResult(
@@ -33,7 +34,8 @@ export function finishLightCyclesRound(
 ): LightCyclesState {
   const alive = state.riders.filter((rider) => rider.alive);
   if (alive.length > 1) return state;
-  const winner = alive.length === 1 ? alive[0]!.seat : 'draw';
+  const winner =
+    alive.length === 1 ? present(alive[0], 'alive[0]').seat : 'draw';
   const scored: LightCyclesState = {
     ...state,
     phaseTick: 0,

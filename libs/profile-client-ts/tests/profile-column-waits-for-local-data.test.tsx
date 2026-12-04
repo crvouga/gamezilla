@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { profileRowSyncEngine } from './profile-row-sync-engine';
 
 afterEach(cleanup);
 
@@ -21,19 +21,17 @@ function slowProfileRead() {
   let hydrated = false;
   let asked = false;
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: () => {
-      asked = true;
-      return {
-        getSnapshot: () => (hydrated ? [PROFILE_ROW] : []),
-        getHydrated: () => hydrated,
-        subscribe: (listener: () => void) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-      };
+  const engine = profileRowSyncEngine({
+    getSnapshot: () => (hydrated ? [PROFILE_ROW] : []),
+    getHydrated: () => hydrated,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
-  } as unknown as SyncEngine;
+    onWatch: () => {
+      asked = true;
+    },
+  });
   return {
     engine,
     asked: () => asked,

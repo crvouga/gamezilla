@@ -5,6 +5,7 @@ import {
   linguiMacro,
   linguiMacroPackages,
 } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
+import type { Plugin } from 'vite';
 
 const linguiConfig = getConfig({
   configPath: resolve(import.meta.dirname, '../../../lingui.solid.config.ts'),
@@ -12,10 +13,35 @@ const linguiConfig = getConfig({
 
 type Handler = (code: string, id: string) => Promise<{ code: string } | null>;
 
+type TransformHook = {
+  readonly filter: {
+    readonly id: RegExp;
+    readonly code: { readonly include: readonly string[] };
+  };
+  readonly handler: Handler;
+};
+
+function isTransformHook(hook: unknown): hook is TransformHook {
+  return (
+    typeof hook === 'object' &&
+    hook !== null &&
+    'filter' in hook &&
+    'handler' in hook &&
+    typeof hook.handler === 'function'
+  );
+}
+
+function transformHook(plugin: Plugin): TransformHook {
+  const hook: unknown = plugin.transform;
+  if (!isTransformHook(hook))
+    throw new Error('linguiMacro exposes no object transform hook');
+  return hook;
+}
+
 function transform(code: string, id: string) {
-  const hook = linguiMacro({ descriptorFields: 'all', linguiConfig })
-    .transform as { handler: Handler };
-  return hook.handler(code, id);
+  return transformHook(
+    linguiMacro({ descriptorFields: 'all', linguiConfig })
+  ).handler(code, id);
 }
 
 test('compiles a macro in a TSX module and keeps its JSX for Solid', async () => {
@@ -80,10 +106,9 @@ test('compiles a macro in a JSX module', async () => {
 });
 
 test('hands Vite a filter that selects exactly the JSX modules naming a macro package', () => {
-  const hook = linguiMacro({ descriptorFields: 'all', linguiConfig })
-    .transform as {
-    filter: { id: RegExp; code: { include: readonly string[] } };
-  };
+  const hook = transformHook(
+    linguiMacro({ descriptorFields: 'all', linguiConfig })
+  );
   for (const id of ['/a.tsx', '/a.jsx', '/a.mtsx', '/a.tsx?import']) {
     expect(hook.filter.id.test(id)).toBe(true);
   }
@@ -99,10 +124,7 @@ test('after a transform, objects that only inherit from Error still capture stac
     "import { t } from '@lingui/core/macro';\nexport const a = t`A`;",
     '/repo/libs/x/src/a.tsx'
   );
-  function LegacyError(this: object) {
-    Error.captureStackTrace(this, LegacyError);
-  }
-  LegacyError.prototype = new Error();
-  expect(() => Reflect.construct(LegacyError, [])).not.toThrow();
+  const inheritsFromError: object = Object.create(new Error());
+  expect(() => Error.captureStackTrace(inheritsFromError)).not.toThrow();
   expect(await import('vite')).toHaveProperty('createServer');
 });

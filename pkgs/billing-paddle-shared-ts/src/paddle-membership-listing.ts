@@ -5,6 +5,7 @@ import type {
 } from '@pkgs/billing-root-shared-ts/membership';
 import { isMembershipListed } from '@pkgs/billing-root-shared-ts/precedence';
 import type { PaddleApi } from './paddle-api';
+import { arrayOf, isPaddleSubscription } from './paddle-guards';
 import { toMembership } from './paddle-subscription-fields';
 import type { PaddleSubscription } from './wire';
 import { PADDLE_CUSTOM_DATA } from './wire';
@@ -48,9 +49,10 @@ export async function listPaddleMemberships(
   });
   if (request.cursor !== null) query.set('after', request.cursor);
   if (request.customerId !== null) query.set('customer_id', request.customerId);
-  const page = await api.request<readonly PaddleSubscription[]>(
+  const page = await api.request(
     'GET',
-    `/subscriptions?${query.toString()}`
+    `/subscriptions?${query.toString()}`,
+    arrayOf(isPaddleSubscription)
   );
   const last = page.data.at(-1);
   return {

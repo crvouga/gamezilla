@@ -3,12 +3,16 @@ import type {
   PgStatsResult,
   PgStatsSource,
 } from '@pkgs/observability-root-shared-ts/pg-stats';
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 const MAX_STATEMENTS = 100;
 
-type PgStatementRow = {
+export type PgStatsDb = {
+  query(statement: Sql<PgStatementRow>): Promise<PgStatementRow[]>;
+};
+
+export type PgStatementRow = {
   readonly calls: number | string;
   readonly example_trace_id: string | null;
   readonly mean_exec_ms: number | string;
@@ -38,9 +42,9 @@ function statement(row: PgStatementRow): PgStatementStat {
 }
 
 export class SqlPgStatsSource implements PgStatsSource {
-  readonly #db: Pick<SqlTx, 'query'>;
+  readonly #db: PgStatsDb;
 
-  constructor(db: Pick<SqlTx, 'query'>) {
+  constructor(db: PgStatsDb) {
     this.#db = db;
   }
 

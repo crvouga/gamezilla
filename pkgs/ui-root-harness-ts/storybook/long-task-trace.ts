@@ -65,42 +65,53 @@ function frameLabel(frame: {
   return file ? `${name} ${file}:${(frame.lineNumber ?? 0) + 1}` : name;
 }
 
+type TraceData = NonNullable<NonNullable<TraceEvent['args']>['data']>;
+
+type CpuProfileState = {
+  pid: number;
+  tid: number;
+  time: number;
+  frames: Map<number, string>;
+  samples: { ts: number; frame: string }[];
+};
+
+function startCpuProfile(
+  event: TraceEvent,
+  startTime: number
+): CpuProfileState {
+  return {
+    pid: event.pid,
+    tid: event.tid,
+    time: startTime,
+    frames: new Map(),
+    samples: [],
+  };
+}
+
+function appendProfileChunk(profile: CpuProfileState, data: TraceData): void {
+  for (const node of data.cpuProfile?.nodes ?? []) {
+    profile.frames.set(node.id, frameLabel(node.callFrame));
+  }
+  const ids = data.cpuProfile?.samples ?? [];
+  ids.forEach((id, index) => {
+    profile.time += data.timeDeltas?.[index] ?? 0;
+    profile.samples.push({
+      ts: profile.time,
+      frame: profile.frames.get(id) ?? `node ${id}`,
+    });
+  });
+}
+
 function cpuSamples(events: readonly TraceEvent[]) {
-  const profiles = new Map<
-    string,
-    {
-      pid: number;
-      tid: number;
-      time: number;
-      frames: Map<number, string>;
-      samples: { ts: number; frame: string }[];
-    }
-  >();
+  const profiles = new Map<string, CpuProfileState>();
   for (const event of events) {
     const key = `${event.pid}:${event.id ?? ''}`;
     const data = event.args?.data;
     if (event.name === 'Profile' && data?.startTime !== undefined)
-      profiles.set(key, {
-        pid: event.pid,
-        tid: event.tid,
-        time: data.startTime,
-        frames: new Map(),
-        samples: [],
-      });
+      profiles.set(key, startCpuProfile(event, data.startTime));
     if (event.name !== 'ProfileChunk' || !data) continue;
     const profile = profiles.get(key);
-    if (!profile) continue;
-    for (const node of data.cpuProfile?.nodes ?? []) {
-      profile.frames.set(node.id, frameLabel(node.callFrame));
-    }
-    const ids = data.cpuProfile?.samples ?? [];
-    ids.forEach((id, index) => {
-      profile.time += data.timeDeltas?.[index] ?? 0;
-      profile.samples.push({
-        ts: profile.time,
-        frame: profile.frames.get(id) ?? `node ${id}`,
-      });
-    });
+    if (profile) appendProfileChunk(profile, data);
   }
   return [...profiles.values()];
 }
@@ -192,13 +203,33 @@ const CATEGORIES = [
   'blink.user_timing',
 ];
 
+function hasFieldOfType(
+  value: object,
+  field: string,
+  type: 'string' | 'number'
+): boolean {
+  return typeof Reflect.get(value, field) === type;
+}
+
+function isTraceEvent(value: unknown): value is TraceEvent {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    hasFieldOfType(value, 'name', 'string') &&
+    hasFieldOfType(value, 'ph', 'string') &&
+    hasFieldOfType(value, 'pid', 'number') &&
+    hasFieldOfType(value, 'tid', 'number') &&
+    hasFieldOfType(value, 'ts', 'number')
+  );
+}
+
 export async function traceWindow(
   cdp: CDPSession,
   run: () => Promise<void>
 ): Promise<TraceEvent[]> {
   const events: TraceEvent[] = [];
-  const collect = (payload: { value: object[] }) => {
-    events.push(...(payload.value as TraceEvent[]));
+  const collect = (payload: { value: unknown[] }) => {
+    events.push(...payload.value.filter(isTraceEvent));
   };
   cdp.on('Tracing.dataCollected', collect);
   const complete = new Promise<void>((resolve) => {

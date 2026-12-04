@@ -1,4 +1,5 @@
 // @io-wall-ok environment
+import { parsePlanJson } from '@libs/infra-server-ts/plan-json';
 import type { GrafanaRestore } from '@libs/infra-shared-ts/grafana-restore';
 import {
   grafanaRestoreAccountArgs,
@@ -14,6 +15,7 @@ import { redactInfraOutput } from '@libs/infra-shared-ts/redact-output';
 import type { Target, TofuPaths } from '@libs/infra-shared-ts/tofu-command';
 import { applyArgs, showArgs } from '@libs/infra-shared-ts/tofu-command';
 import { backupState } from './state-backup';
+import { writeLine } from './stdout-line';
 import { conftest, fail, spawnTool, tofu } from './tofu-process';
 
 export async function restoreGrafana(input: {
@@ -26,7 +28,7 @@ export async function restoreGrafana(input: {
 }): Promise<Record<string, string>> {
   const { paths, target, restore } = input;
   if (restore.untaint.length > 0) {
-    console.log(
+    writeLine(
       `[infra] Grafana created views it could not read back; keeping them: ${restore.untaint.join(', ')}`
     );
     await backupState({ target, env: input.env });
@@ -37,7 +39,7 @@ export async function restoreGrafana(input: {
   if (restore.credential) await mintManagementCredential(input);
   if (restore.account) await adoptKeptGrafanaAccount(input);
   if (restore.adopt.length === 0) return input.env;
-  console.log(
+  writeLine(
     `[infra] Grafana views missing from state: adopting any Grafana kept (${String(restore.adopt.length)})`
   );
   return grafanaRestoreEnv(input.env, 'views', restore.adopt);
@@ -52,7 +54,7 @@ type PassInput = {
 };
 
 async function mintManagementCredential(input: PassInput): Promise<void> {
-  console.log(
+  writeLine(
     '[infra] Grafana management credential missing from state: adopting its policy and minting a token'
   );
   await applyPass(input, {
@@ -77,7 +79,7 @@ async function applyPass(
   const { paths, target } = input;
   const { env, label } = pass;
   const planned = spawnTool('tofu', pass.args, { env, capture: true });
-  console.log(
+  writeLine(
     redactInfraOutput(`${planned.stdout}${planned.stderr}`, {
       ...process.env,
       ...env,
@@ -90,7 +92,7 @@ async function applyPass(
     capture: true,
   });
   if (shown.status !== 0) fail('Grafana restore: tofu show failed');
-  const plan = JSON.parse(shown.stdout) as PlanJson;
+  const plan = parsePlanJson(shown.stdout, `Grafana restore: ${label} plan`);
   const denials = [
     ...pass.denials(plan),
     ...evaluatePlanPolicy(plan, input.policyDir, conftest).denials,
@@ -102,7 +104,7 @@ async function applyPass(
 }
 
 async function adoptKeptGrafanaAccount(input: PassInput): Promise<void> {
-  console.log(
+  writeLine(
     '[infra] Grafana views account missing from state: adopting the one Grafana kept, or creating it'
   );
   await applyPass(input, {

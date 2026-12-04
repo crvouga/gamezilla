@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { SnapshotInterpolation } from '@libs/game-simulation-shared-ts/simulation-interpolation';
 import { InputPrediction } from '@libs/game-simulation-shared-ts/simulation-prediction';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -123,7 +124,10 @@ test('interpolated values stay within received endpoints for every fractional sa
         );
         frames.push({ tick: 0, state: a });
         frames.push({ tick: 1000, state: b });
-        const value = frames.sample(fraction)!;
+        const value = present(
+          frames.sample(fraction),
+          'frames.sample(fraction)'
+        );
         expect(value).toBeGreaterThanOrEqual(Math.min(a, b));
         expect(value).toBeLessThanOrEqual(Math.max(a, b));
       }

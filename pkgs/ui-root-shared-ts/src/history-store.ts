@@ -19,7 +19,12 @@ export type HistoryStoreOptions = {
   kv?: Kv | null | undefined;
   storageKey?: Keyword | undefined;
   limit?: number | undefined;
+  onPersistError?: ((error: unknown) => void) | undefined;
 };
+
+function warnPersistError(error: unknown): void {
+  console.warn('command history could not be saved', error);
+}
 
 export type HistoryListener = () => void;
 
@@ -29,6 +34,7 @@ export class HistoryStore {
   private readonly kv: Kv | null;
   private readonly storageKey: Keyword;
   private readonly limit: number;
+  private readonly onPersistError: (error: unknown) => void;
   private ids: HistorySnapshot = [];
   private hydrated = false;
   private readonly listeners = new Set<HistoryListener>();
@@ -37,6 +43,7 @@ export class HistoryStore {
     this.kv = options.kv ?? null;
     this.storageKey = options.storageKey ?? COMMAND_HISTORY_DEFAULT_KEY;
     this.limit = options.limit ?? COMMAND_HISTORY_DEFAULT_LIMIT;
+    this.onPersistError = options.onPersistError ?? warnPersistError;
   }
 
   getSnapshot(): HistorySnapshot {
@@ -94,6 +101,8 @@ export class HistoryStore {
     if (this.kv === null) return;
     try {
       await this.kv.put(this.storageKey, IDS_CODEC.encode([...this.ids]));
-    } catch {}
+    } catch (error: unknown) {
+      this.onPersistError(error);
+    }
   }
 }

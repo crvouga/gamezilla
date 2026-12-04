@@ -1,12 +1,8 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { CAPTURE } from '@pkgs/chess-board-root-harness-ts/positions';
-import { openBrowserExample } from './browser-fixture';
+import { useBrowserExample } from './browser-fixture';
 
-let browser: Awaited<ReturnType<typeof openBrowserExample>>;
-beforeAll(async () => {
-  browser = await openBrowserExample();
-}, 60_000);
-afterAll(() => browser.close());
+const browser = useBrowserExample();
 
 async function prepare(
   width: number,
@@ -58,14 +54,13 @@ test('occupied capture rings share the real target cell after fractional sizing 
 });
 
 type Label = { name: string; error: number; inset: number; edgeHalf: boolean };
-test('every file and rank label occupies its correct viewer-edge cell in either orientation', async () => {
-  // regression: chessboard-coordinate-label-descent
-  // regression: chessboard-file-label-overhang
-  for (const width of [196, 319.5, 640])
-    for (const scale of [0.5, 1, 4]) {
-      for (const orientation of ['white', 'black']) {
-        await prepare(width, scale, orientation, false);
-        const labels = await browser.view.evaluate<Label[]>(`(() => {
+async function expectEdgeLabels(
+  width: number,
+  scale: number,
+  orientation: string
+) {
+  await prepare(width, scale, orientation, false);
+  const labels = await browser.view.evaluate<Label[]>(`(() => {
         const board=document.querySelector('[data-testid="browser-board"]');
         return [...board.querySelectorAll('svg text')].map(label=>{
           const name=label.textContent;
@@ -79,42 +74,49 @@ test('every file and rank label occupies its correct viewer-edge cell in either 
             edgeHalf:file ? centerX>a.left+a.width/2&&centerY>a.top+a.height/2 : centerX<a.left+a.width/2&&centerY<a.top+a.height/2};
         });
       })()`);
-        expect(labels.map((label) => label.name).toSorted()).toEqual([
-          '1',
-          '2',
-          '3',
-          '4',
-          '5',
-          '6',
-          '7',
-          '8',
-          'a',
-          'b',
-          'c',
-          'd',
-          'e',
-          'f',
-          'g',
-          'h',
-        ]);
-        for (const label of labels) {
-          expect(
-            label.error,
-            JSON.stringify({ orientation, width, scale, label })
-          ).toBeLessThanOrEqual(scale / 32);
-          expect(label.inset).toBeGreaterThanOrEqual(-scale / 32);
-          expect(label.edgeHalf).toBe(true);
-        }
-        await browser.view.evaluate(
-          'window.boardExample.configure({showCoordinates:false})'
-        );
-        expect(
-          await browser.view.evaluate<number>(
-            'document.querySelectorAll("[data-testid=browser-board] svg text").length'
-          )
-        ).toBe(0);
-      }
-    }
+  expect(labels.map((label) => label.name).toSorted()).toEqual([
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    'a',
+    'b',
+    'c',
+    'd',
+    'e',
+    'f',
+    'g',
+    'h',
+  ]);
+  for (const label of labels) {
+    expect(
+      label.error,
+      JSON.stringify({ orientation, width, scale, label })
+    ).toBeLessThanOrEqual(scale / 32);
+    expect(label.inset).toBeGreaterThanOrEqual(-scale / 32);
+    expect(label.edgeHalf).toBe(true);
+  }
+  await browser.view.evaluate(
+    'window.boardExample.configure({showCoordinates:false})'
+  );
+  expect(
+    await browser.view.evaluate<number>(
+      'document.querySelectorAll("[data-testid=browser-board] svg text").length'
+    )
+  ).toBe(0);
+}
+
+test('every file and rank label occupies its correct viewer-edge cell in either orientation', async () => {
+  // regression: chessboard-coordinate-label-descent
+  // regression: chessboard-file-label-overhang
+  for (const width of [196, 319.5, 640])
+    for (const scale of [0.5, 1, 4])
+      for (const orientation of ['white', 'black'])
+        await expectEdgeLabels(width, scale, orientation);
 });
 
 const EDGE_ZOO = 'QBNRqbnr/K6k/B6b/N6n/R6r/Q6q/P6p/qbnrQBNK w - - 0 1';
@@ -171,11 +173,10 @@ test('no coordinate label touches the figure of the piece on its square', async 
         const overlaps =
           await browser.view.evaluate<Overlap[]>(LABEL_PIECE_OVERLAP);
         expect(overlaps.length).toBeGreaterThanOrEqual(12);
-        for (const overlap of overlaps)
-          expect(
-            overlap.ink,
-            JSON.stringify({ width, orientation, overlap })
-          ).toBe(0);
+        const inked = overlaps.filter((overlap) => overlap.ink !== 0);
+        expect(inked, JSON.stringify({ width, orientation, inked })).toEqual(
+          []
+        );
       }
 });
 

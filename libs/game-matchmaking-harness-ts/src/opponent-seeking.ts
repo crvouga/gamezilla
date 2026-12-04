@@ -37,6 +37,7 @@ import { multiplayerView } from './multiplayer-reads';
 import { clockChoiceOf, requestGameOpponent } from './multiplayer-search-ui';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
+import { present } from './present-value';
 
 export const seekGameOpponent = scenarioAction({
   name: 'seekGameOpponent',
@@ -75,7 +76,9 @@ export const givenGameSpace = scenarioAction({
   act: async (s, actor: string) => {
     const id = await multiplayerSpaceId(s, actor);
     if (id !== null) {
-      await s.actors.get(actor)!.openLink(`/space/${id}`);
+      await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+        `/space/${id}`
+      );
       return;
     }
     await Promise.resolve(createSpace.act(s, actor));
@@ -115,6 +118,23 @@ export function findingAnOpponentHandles(gameId: string): readonly string[] {
   ];
 }
 
+function joinStepOf(visible: ReadonlySet<string>): string | null {
+  return visible.has(Handles.spaceJoin) ? Handles.spaceJoin : null;
+}
+
+function wayBackIn(
+  visible: ReadonlySet<string>,
+  gameId: string
+): string | null {
+  return (
+    [
+      Handles.gameChoice('multiplayer'),
+      Handles.gameMenu(gameId),
+      Handles.navBack,
+    ].find((way) => visible.has(way)) ?? null
+  );
+}
+
 export function findingAnOpponentStep(
   visible: ReadonlySet<string>,
   gameId: string,
@@ -126,26 +146,25 @@ export function findingAnOpponentStep(
     return 'arrived';
   if (NOWHERE_TO_FIND.some((surface) => visible.has(surface)))
     return whereverItCan ? 'arrived' : 'nowhere';
-  if (visible.has(Handles.spaceJoinPrompt))
-    return visible.has(Handles.spaceJoin) ? Handles.spaceJoin : null;
+  if (visible.has(Handles.spaceJoinPrompt)) return joinStepOf(visible);
   if (visible.has(GAME_SESSION_CONTENT) && !visible.has(Handles.navBack))
     return 'arrived';
-  return (
-    [
-      Handles.gameChoice('multiplayer'),
-      Handles.gameMenu(gameId),
-      Handles.navBack,
-    ].find((way) => visible.has(way)) ?? null
-  );
+  return wayBackIn(visible, gameId);
 }
 
+type WayInNode = {
+  tap(): Promise<void>;
+  isVisible(): Promise<boolean>;
+};
+
 export async function tapWayIn(
-  ui: HarnessActor['ui'],
-  step: string
+  ui: { get(testId: string): WayInNode },
+  step: string,
+  tapNavBack: (handle: string) => Promise<void>
 ): Promise<void> {
   const node = ui.get(step);
   try {
-    if (step === Handles.navBack) await tapSpaceBarControl(ui, step, 5_000);
+    if (step === Handles.navBack) await tapNavBack(step);
     else await node.tap();
   } catch (error) {
     if (await node.isVisible()) throw error;
@@ -158,8 +177,13 @@ export type FindingAnOpponentLook = {
   readonly step: ReturnType<typeof findingAnOpponentStep>;
 };
 
+type LookNode = {
+  isVisible(): Promise<boolean>;
+  attribute(name: string): Promise<string | null>;
+};
+
 export async function lookTowardsFindingAnOpponent(
-  ui: Pick<HarnessActor['ui'], 'get'>,
+  ui: { get(testId: string): LookNode },
   gameId: string,
   whereverItCan: boolean
 ): Promise<FindingAnOpponentLook> {
@@ -177,6 +201,104 @@ export async function lookTowardsFindingAnOpponent(
   };
 }
 
+type Look = { readonly seen: string; times: number; readonly at: string };
+
+type LookLog = {
+  readonly looks: Look[];
+  saw(seen: string): void;
+  elapsed(): string;
+};
+
+function lookLogFor(s: ProductHarness): LookLog {
+  const clock = s.session.ports.clock;
+  const began = clock.now();
+  const elapsed = (): string => `${String(clock.now() - began)}ms`;
+  const looks: Look[] = [];
+  const saw = (seen: string): void => {
+    const last = looks.at(-1);
+    if (last?.seen === seen) last.times += 1;
+    else looks.push({ seen, times: 1, at: elapsed() });
+  };
+  return { looks, saw, elapsed };
+}
+
+const MAX_DESCRIBED_LOOKS = 40;
+
+function describeLooks(looks: readonly Look[]): string {
+  const shown =
+    looks.length > MAX_DESCRIBED_LOOKS
+      ? [
+          {
+            seen: '…',
+            times: looks.length - MAX_DESCRIBED_LOOKS,
+            at: '',
+          },
+          ...looks.slice(-MAX_DESCRIBED_LOOKS),
+        ]
+      : looks;
+  return shown
+    .map((look) => `${look.seen} x${String(look.times)} @${look.at}`)
+    .join(' -> ');
+}
+
+type FindingLookContext = {
+  readonly s: ProductHarness;
+  readonly actor: string;
+  readonly ui: HarnessActor['ui'];
+  readonly gameId: string;
+  readonly family: string;
+  readonly whereverItCan: boolean;
+  readonly log: LookLog;
+};
+
+async function towardsFindingStep(
+  c: FindingLookContext
+): Promise<boolean | null> {
+  await bringToFront(c.s, c.actor);
+  const look = await lookTowardsFindingAnOpponent(
+    c.ui,
+    c.family,
+    c.whereverItCan
+  );
+  const { step } = look;
+  c.log.saw(
+    `[${[...look.visible].join(', ')}] stage=${String(look.stage)} step=${String(step)}`
+  );
+  if (step === 'arrived') {
+    if (await chooseGameMode(c.ui, c.gameId)) return null;
+    return true;
+  }
+  if (step === 'nowhere')
+    throw new Error(`${c.actor}'s space has no finding an opponent left`);
+  if (step === null) return null;
+  await tapWayIn(c.ui, step, (handle) =>
+    tapSpaceBarControl(c.ui, handle, 5_000)
+  );
+  c.log.saw(`tapped ${step} until ${c.log.elapsed()}`);
+  if (step === 'game-back-stay') {
+    await c.ui.get(step).expect.hidden({ timeoutMs: 5_000 });
+    return true;
+  }
+  return null;
+}
+
+async function enterSpaceOf(
+  s: ProductHarness,
+  actor: string,
+  whereverItCan: boolean
+): Promise<boolean> {
+  const spaceId = await multiplayerSpaceId(s, actor);
+  if (spaceId === null) {
+    if (whereverItCan) return false;
+    throw new Error(`${actor} has no space to play in`);
+  }
+  const device = present(s.actors.get(actor), 's.actors.get(actor)');
+  if ((await device.currentPath()).includes(spaceId)) return true;
+  await device.openLink(`/space/${spaceId}`);
+  await waitForActorRestart(s, device);
+  return true;
+}
+
 async function reachFindingAnOpponent(
   s: ProductHarness,
   actor: string,
@@ -185,72 +307,24 @@ async function reachFindingAnOpponent(
 ): Promise<void> {
   await holdOpponentPool(s);
   await ensureActor(s, actor);
-  const spaceId = await multiplayerSpaceId(s, actor);
-  if (spaceId === null) {
-    if (whereverItCan) return;
-    throw new Error(`${actor} has no space to play in`);
-  }
-  const device = s.actors.get(actor)!;
-  if (!(await device.currentPath()).includes(spaceId)) {
-    await device.openLink(`/space/${spaceId}`);
-    await waitForActorRestart(s, device);
-  }
+  if (!(await enterSpaceOf(s, actor, whereverItCan))) return;
   await s.session.waitForIdle();
-  const ui = await actorUi(s, actor);
-  const family = gameFamilyOf(s, gameId);
-  const clock = s.session.ports.clock;
-  const began = clock.now();
-  const elapsed = (): string => `${String(clock.now() - began)}ms`;
-  const looks: { seen: string; times: number; at: string }[] = [];
-  const saw = (seen: string): void => {
-    const last = looks.at(-1);
-    if (last?.seen === seen) last.times += 1;
-    else looks.push({ seen, times: 1, at: elapsed() });
-  };
-  await pollUntil(
+  const context: FindingLookContext = {
     s,
-    async () => {
-      await bringToFront(s, actor);
-      const look = await lookTowardsFindingAnOpponent(
-        ui,
-        family,
-        whereverItCan
-      );
-      const { step } = look;
-      saw(
-        `[${[...look.visible].join(', ')}] stage=${String(look.stage)} step=${String(step)}`
-      );
-      if (step === 'arrived') {
-        if (await chooseGameMode(ui, gameId)) return null;
-        return true;
-      }
-      if (step === 'nowhere')
-        throw new Error(`${actor}'s space has no finding an opponent left`);
-      if (step === null) return null;
-      await tapWayIn(ui, step);
-      saw(`tapped ${step} until ${elapsed()}`);
-      if (step === 'game-back-stay') {
-        await ui.get(step).expect.hidden({ timeoutMs: 5_000 });
-        return true;
-      }
-      return null;
-    },
-    {
-      maxMs: 15_000,
-      stepMs: 1,
-      description: async () =>
-        `${actor} opens finding an opponent (saw ${(looks.length > 40
-          ? [
-              { seen: '…', times: looks.length - 40, at: '' },
-              ...looks.slice(-40),
-            ]
-          : looks
-        )
-          .map((look) => `${look.seen} x${String(look.times)} @${look.at}`)
-          .join(' -> ')})`,
-      actor,
-    }
-  );
+    actor,
+    ui: await actorUi(s, actor),
+    gameId,
+    family: gameFamilyOf(s, gameId),
+    whereverItCan,
+    log: lookLogFor(s),
+  };
+  await pollUntil(s, () => towardsFindingStep(context), {
+    maxMs: 15_000,
+    stepMs: 1,
+    description: async () =>
+      `${actor} opens finding an opponent (saw ${describeLooks(context.log.looks)})`,
+    actor,
+  });
 }
 
 export const openFindingAnOpponent = scenarioAction({

@@ -52,15 +52,14 @@ export function createRenderCounter(enabled: boolean): RenderCounter {
   };
 }
 
-type ChessBoardDevGlobal = typeof globalThis & {
-  __CHESS_BOARD_DEV__?: boolean;
-};
+declare global {
+  var __CHESS_BOARD_DEV__: boolean | undefined;
+}
 
 export function isChessBoardDevInstrumentation(): boolean {
-  const g = globalThis as ChessBoardDevGlobal;
-  const env = import.meta.env as { DEV?: boolean | string };
-  const isDev = env.DEV === true || env.DEV === 'true';
-  return isDev && g.__CHESS_BOARD_DEV__ === true;
+  const devMode: unknown = Reflect.get(import.meta.env, 'DEV');
+  const isDev = devMode === true || devMode === 'true';
+  return isDev && globalThis.__CHESS_BOARD_DEV__ === true;
 }
 
 const liveCounts = createRenderCounter(true);

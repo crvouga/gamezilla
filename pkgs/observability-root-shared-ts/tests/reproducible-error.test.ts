@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { ReproducibleError } from '@pkgs/observability-root-shared-ts/reproducible-error';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -32,7 +33,14 @@ test('a replay captures values once and retains the original exception cause', (
   );
   value.state.distance = 8;
   expect(error.cause).toBe(cause);
-  expect(JSON.parse(error.diagnostic[ATTR.APP_ERROR_REPRODUCTION]!)).toEqual({
+  expect(
+    JSON.parse(
+      present(
+        error.diagnostic[ATTR.APP_ERROR_REPRODUCTION],
+        'error.diagnostic[ATTR.APP_ERROR_REPRODUCTION]'
+      )
+    )
+  ).toEqual({
     seed: 'race',
     tick: 1,
     state: { distance: 4 },
@@ -125,7 +133,14 @@ test('bounded simulation-shaped values survive byte-for-byte without changing st
         const value = { seed: 'race', tick: 17, positions };
         const result = diagnostic(value);
         expect(result[ATTR.APP_ERROR_REPRODUCTION_STATUS]).toBe('available');
-        expect(JSON.parse(result[ATTR.APP_ERROR_REPRODUCTION]!)).toEqual(value);
+        expect(
+          JSON.parse(
+            present(
+              result[ATTR.APP_ERROR_REPRODUCTION],
+              'result[ATTR.APP_ERROR_REPRODUCTION]'
+            )
+          )
+        ).toEqual(value);
       }
     )
   );

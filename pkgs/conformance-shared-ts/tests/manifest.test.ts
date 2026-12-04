@@ -58,7 +58,9 @@ release gates: [lint]
       'production readiness.manual testing allowed: must be false — nothing is verified by hand (got true)',
     ]);
   });
+});
 
+describe('parseManifest: readiness', () => {
   test('fail on must name every non-pass state, and only those', () => {
     const found = issues(
       manifestText((m) => {
@@ -94,7 +96,9 @@ release gates: [lint]
       )[0]
     ).toStartWith('production readiness.require[0]: "vibes" is not one of');
   });
+});
 
+describe('parseManifest: ids and references', () => {
   test('ids are unique', () => {
     const found = issues(
       manifestText((m) => {
@@ -126,7 +130,9 @@ release gates: [lint]
       'product.capabilities[0].context: "billing" is not one of product.contexts',
     ]);
   });
+});
 
+describe('parseManifest: conformance and keys', () => {
   test('every kind of spec is required, and nothing else is a kind', () => {
     const found = issues(
       manifestText((m) => {

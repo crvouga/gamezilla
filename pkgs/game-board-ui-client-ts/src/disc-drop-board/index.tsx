@@ -84,7 +84,6 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
   const promptId = createUniqueId();
   const keyboardHelpId = createUniqueId();
   const thumbnail = useGameBoardPreview();
-  const prompting = (): boolean => (props.prompt ?? '').length > 0;
   const promptLine = (): boolean => props.prompt !== undefined && !thumbnail();
   let root: HTMLDivElement | undefined;
   const input = createBoardInput(props, () => root);
@@ -99,9 +98,11 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       role="group"
       aria-label={props.label}
       aria-keyshortcuts={props.inspection ? 'I Escape' : undefined}
-      aria-describedby={describedBy(
-        prompting() && promptLine() ? promptId : undefined,
-        !thumbnail() && props.keyboardHelp ? keyboardHelpId : undefined
+      aria-describedby={boardDescribedBy(
+        isPrompting(props.prompt) && promptLine(),
+        !thumbnail() && Boolean(props.keyboardHelp),
+        promptId,
+        keyboardHelpId
       )}
       data-board-drawing
       data-preview-cell={input.target() ?? -1}
@@ -113,48 +114,14 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       style={{ '--disc-columns': props.columns }}
     >
       <Show when={promptLine()}>
-        <p
-          id={promptId}
-          data-turn={
-            !input.inspecting() && prompting() && props.interactive
-              ? props.active
-              : undefined
-          }
-          class={`${styles['prompt']} text textCaption`}
-          data-testid={`${props.testId}-prompt`}
-        >
-          {input.promptText() || '\u00a0'}
-        </p>
+        <BoardPrompt board={props} input={input} id={promptId} />
       </Show>
       <KeyboardHelp
         id={keyboardHelpId}
         text={thumbnail() ? undefined : props.keyboardHelp}
         testId={props.testId}
       />
-      <RackViewport
-        board={props}
-        enabled={!thumbnail() && props.inspection !== undefined}
-        preview={input.setPreview}
-        inspect={input.setInspecting}
-        commit={input.drop}
-        register={input.registerInspection}
-      >
-        <For each={input.columns()}>
-          {(column) => (
-            <Column
-              board={props}
-              inspecting={input.inspecting()}
-              column={column}
-              thumbnail={thumbnail()}
-              target={input.target()}
-              preview={input.setPreview}
-              focus={input.focus}
-              navigate={input.navigate}
-              tabStop={input.tabStop() === column}
-            />
-          )}
-        </For>
-      </RackViewport>
+      <DiscColumns board={props} input={input} thumbnail={thumbnail()} />
       <Show when={!thumbnail() && props.inspection}>
         {(labels) => (
           <InspectionToggle
@@ -164,6 +131,78 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
         )}
       </Show>
     </div>
+  );
+}
+
+type BoardInput = ReturnType<typeof createBoardInput>;
+
+function DiscColumns(props: {
+  board: DiscDropBoardProps;
+  input: BoardInput;
+  thumbnail: boolean;
+}): JSX.Element {
+  return (
+    <RackViewport
+      board={props.board}
+      enabled={!props.thumbnail && props.board.inspection !== undefined}
+      preview={props.input.setPreview}
+      inspect={props.input.setInspecting}
+      commit={props.input.drop}
+      register={props.input.registerInspection}
+    >
+      <For each={props.input.columns()}>
+        {(column) => (
+          <Column
+            board={props.board}
+            inspecting={props.input.inspecting()}
+            column={column}
+            thumbnail={props.thumbnail}
+            target={props.input.target()}
+            preview={props.input.setPreview}
+            focus={props.input.focus}
+            navigate={props.input.navigate}
+            tabStop={props.input.tabStop() === column}
+          />
+        )}
+      </For>
+    </RackViewport>
+  );
+}
+
+function isPrompting(prompt: string | undefined): boolean {
+  return (prompt ?? '').length > 0;
+}
+
+function boardDescribedBy(
+  promptShown: boolean,
+  helpShown: boolean,
+  promptId: string,
+  keyboardHelpId: string
+): string | undefined {
+  return describedBy(
+    promptShown ? promptId : undefined,
+    helpShown ? keyboardHelpId : undefined
+  );
+}
+
+function BoardPrompt(props: {
+  board: DiscDropBoardProps;
+  input: BoardInput;
+  id: string;
+}): JSX.Element {
+  const turn = (): boolean =>
+    !props.input.inspecting() &&
+    isPrompting(props.board.prompt) &&
+    props.board.interactive;
+  return (
+    <p
+      id={props.id}
+      data-turn={turn() ? props.board.active : undefined}
+      class={`${styles['prompt']} text textCaption`}
+      data-testid={`${props.board.testId}-prompt`}
+    >
+      {props.input.promptText() || '\u00a0'}
+    </p>
   );
 }
 
@@ -296,17 +335,24 @@ function boardPrompt(
   at: number | null,
   column: number | null
 ): string {
-  const prompting = (props.prompt ?? '').length > 0;
   if (
     props.interactive &&
-    prompting &&
+    isPrompting(props.prompt) &&
     column !== null &&
     column >= 0 &&
     at === null
   )
-    return props.fullColumnPrompt?.(column) ?? props.prompt ?? '';
+    return fullColumnText(props, column);
+  return previewText(props, at);
+}
+
+function fullColumnText(props: DiscDropBoardProps, column: number): string {
+  return props.fullColumnPrompt?.(column) ?? props.prompt ?? '';
+}
+
+function previewText(props: DiscDropBoardProps, at: number | null): string {
   const named = props.previewPrompt;
-  return at !== null && named !== undefined && prompting
+  return at !== null && named !== undefined && isPrompting(props.prompt)
     ? named(at % props.columns)
     : (props.prompt ?? '');
 }
@@ -368,7 +414,7 @@ function DropMarker(props: {
   );
 }
 
-function Column(props: {
+type ColumnProps = {
   board: DiscDropBoardProps;
   column: number;
   inspecting: boolean;
@@ -378,87 +424,158 @@ function Column(props: {
   preview: (column: number | null) => void;
   focus: (column: number | null, fromKeyboard?: boolean) => void;
   navigate: (event: KeyboardEvent, column: number) => void;
-}): JSX.Element {
+};
+
+function Column(props: ColumnProps): JSX.Element {
   const descriptionId = createUniqueId();
-  const full = () => landing(props.board, props.column) === null;
   const rows = createMemo(() => {
     const count = props.board.rows;
     return Array.from({ length: count }, (_, n) => count - n - 1);
   });
-  const occupied = () =>
-    rows().filter(
-      (row) => props.board.cells[row * props.board.columns + props.column] !== 0
-    ).length;
+  return (
+    <>
+      <ColumnButton {...props} rows={rows} descriptionId={descriptionId} />
+      <ColumnDescription
+        board={props.board}
+        column={props.column}
+        rows={rows}
+        id={descriptionId}
+      />
+    </>
+  );
+}
+
+function occupiedCount(
+  board: DiscDropBoardProps,
+  column: number,
+  rows: readonly number[]
+): number {
+  return rows.filter((row) => board.cells[row * board.columns + column] !== 0)
+    .length;
+}
+
+function columnShortcuts(inspecting: boolean, interactive: boolean): string {
+  if (inspecting) return 'ArrowLeft ArrowRight ArrowUp ArrowDown Escape';
+  return interactive
+    ? 'ArrowLeft ArrowRight Home End Enter Space'
+    : 'ArrowLeft ArrowRight Home End';
+}
+
+function columnAriaLabel(
+  props: ColumnProps,
+  occupied: number,
+  full: boolean
+): string {
+  const label = props.inspecting
+    ? (props.board.inspection?.columnLabel ?? props.board.columnLabel)
+    : props.board.columnLabel;
+  return label(props.column, occupied, full);
+}
+
+type ColumnButtonProps = ColumnProps & {
+  rows: () => number[];
+  descriptionId: string;
+};
+
+function ColumnButton(props: ColumnButtonProps): JSX.Element {
+  const full = () => landing(props.board, props.column) === null;
+  const occupied = () => occupiedCount(props.board, props.column, props.rows());
   const previewed = () =>
     props.target !== null &&
     props.target % props.board.columns === props.column;
   return (
+    <SdkButton
+      aria-describedby={props.descriptionId}
+      tabindex={props.tabStop ? 0 : -1}
+      aria-keyshortcuts={columnShortcuts(
+        props.inspecting,
+        props.board.interactive
+      )}
+      type="button"
+      class={styles['column']}
+      data-column={props.column}
+      data-testid={props.board.columnTestId(props.column)}
+      aria-label={columnAriaLabel(props, occupied(), full())}
+      aria-disabled={ariaBoolean(
+        props.inspecting || !props.board.interactive || full()
+      )}
+      data-full={String(full())}
+      data-previewed={String(previewed())}
+      onPointerEnter={() => props.preview(props.column)}
+      onPointerLeave={() => props.preview(null)}
+      onPointerCancel={() => props.preview(null)}
+      onFocus={(event) =>
+        props.focus(props.column, focusVisible(event.currentTarget))
+      }
+      onBlur={() => props.focus(null)}
+      onKeyDown={(event) => props.navigate(event, props.column)}
+      onClick={() => {
+        if (!props.inspecting && props.board.interactive && !full())
+          props.board.onDrop(props.column);
+      }}
+    >
+      <ColumnFill
+        board={props.board}
+        column={props.column}
+        rows={props.rows}
+        thumbnail={props.thumbnail}
+        target={props.target}
+        previewed={previewed()}
+      />
+    </SdkButton>
+  );
+}
+
+function ColumnFill(props: {
+  board: DiscDropBoardProps;
+  column: number;
+  rows: () => number[];
+  thumbnail: boolean;
+  target: number | null;
+  previewed: boolean;
+}): JSX.Element {
+  return (
     <>
-      <SdkButton
-        aria-describedby={descriptionId}
-        tabindex={props.tabStop ? 0 : -1}
-        aria-keyshortcuts={
-          props.inspecting
-            ? 'ArrowLeft ArrowRight ArrowUp ArrowDown Escape'
-            : props.board.interactive
-              ? 'ArrowLeft ArrowRight Home End Enter Space'
-              : 'ArrowLeft ArrowRight Home End'
-        }
-        type="button"
-        class={styles['column']}
-        data-column={props.column}
-        data-testid={props.board.columnTestId(props.column)}
-        aria-label={(props.inspecting
-          ? (props.board.inspection?.columnLabel ?? props.board.columnLabel)
-          : props.board.columnLabel)(props.column, occupied(), full())}
-        aria-disabled={ariaBoolean(
-          props.inspecting || !props.board.interactive || full()
-        )}
-        data-full={String(full())}
-        data-previewed={String(previewed())}
-        onPointerEnter={() => props.preview(props.column)}
-        onPointerLeave={() => props.preview(null)}
-        onPointerCancel={() => props.preview(null)}
-        onFocus={(event) =>
-          props.focus(props.column, focusVisible(event.currentTarget))
-        }
-        onBlur={() => props.focus(null)}
-        onKeyDown={(event) => props.navigate(event, props.column)}
-        onClick={() => {
-          if (!props.inspecting && props.board.interactive && !full())
-            props.board.onDrop(props.column);
-        }}
-      >
-        <Show when={!props.thumbnail}>
-          <DropMarker
+      <Show when={!props.thumbnail}>
+        <DropMarker
+          board={props.board}
+          column={props.column}
+          previewed={props.previewed}
+        />
+      </Show>
+      <For each={props.rows()}>
+        {(row) => (
+          <DiscCell
             board={props.board}
             column={props.column}
-            previewed={previewed()}
+            row={row}
+            target={props.target}
           />
-        </Show>
-        <For each={rows()}>
-          {(row) => (
-            <DiscCell
-              board={props.board}
-              column={props.column}
-              row={row}
-              target={props.target}
-            />
-          )}
-        </For>
-      </SdkButton>
-      <span id={descriptionId} class={styles['hidden']}>
-        {rows()
-          .map((row) =>
-            props.board.cellLabel(
-              props.column,
-              row,
-              props.board.cells[row * props.board.columns + props.column] ?? 0
-            )
-          )
-          .join('. ')}
-      </span>
+        )}
+      </For>
     </>
+  );
+}
+
+function ColumnDescription(props: {
+  board: DiscDropBoardProps;
+  column: number;
+  rows: () => number[];
+  id: string;
+}): JSX.Element {
+  return (
+    <span id={props.id} class={styles['hidden']}>
+      {props
+        .rows()
+        .map((row) =>
+          props.board.cellLabel(
+            props.column,
+            row,
+            props.board.cells[row * props.board.columns + props.column] ?? 0
+          )
+        )
+        .join('. ')}
+    </span>
   );
 }
 

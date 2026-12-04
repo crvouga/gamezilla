@@ -5,7 +5,7 @@ import type {
   GestureOptions,
   ScrollDirection,
 } from './driver';
-import type { DriverKey } from './keys';
+import { DRIVER_KEY_TO_DOM, type DriverKey } from './keys';
 
 export type UiOp = {
   readonly actorId: string;
@@ -14,9 +14,37 @@ export type UiOp = {
   readonly extra: Readonly<Record<string, JsonValue>>;
 };
 
+const SCROLL_DIRECTIONS: Readonly<Record<ScrollDirection, true>> = {
+  up: true,
+  down: true,
+  left: true,
+  right: true,
+};
+
+function isDriverKey(value: string): value is DriverKey {
+  return Object.hasOwn(DRIVER_KEY_TO_DOM, value);
+}
+
+function isScrollDirection(value: string): value is ScrollDirection {
+  return Object.hasOwn(SCROLL_DIRECTIONS, value);
+}
+
 function keyOf(op: UiOp): DriverKey {
   const key = op.extra['key'];
-  return typeof key === 'string' ? (key as DriverKey) : 'enter';
+  if (typeof key !== 'string') return 'enter';
+  if (isDriverKey(key)) return key;
+  throw new RangeError(
+    `UiOp ${op.op} names unknown key ${JSON.stringify(key)}`
+  );
+}
+
+function directionOf(op: UiOp): ScrollDirection {
+  const direction = op.extra['direction'];
+  if (typeof direction === 'string' && isScrollDirection(direction))
+    return direction;
+  throw new RangeError(
+    `UiOp scroll needs a direction of up, down, left or right, got ${JSON.stringify(direction)}`
+  );
 }
 
 function textOf(op: UiOp): string {
@@ -67,7 +95,7 @@ async function runNodeOp(
       return;
     }
     case 'scroll':
-      await node.scroll(op.extra['direction'] as ScrollDirection);
+      await node.scroll(directionOf(op));
       return;
     case 'tapAt':
       await node.tapAt(

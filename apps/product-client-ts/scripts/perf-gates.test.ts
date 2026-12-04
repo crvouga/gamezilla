@@ -69,7 +69,9 @@ const solid = lazy(() => import('./solid-lazy'));
     expect(declared('./wrapped')).toBe(false);
     expect(declared('./solid-lazy')).toBe(false);
   });
+});
 
+describe('critical-path undeclared imports', () => {
   test('an undeclared import() on the opening path is a violation', () => {
     const root = mkdtempSync(join(tmpdir(), 'crit-deferred-'));
     const declared = join(root, 'declared.ts');

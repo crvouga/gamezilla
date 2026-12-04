@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import {
   AddOne,
   gameRoomModule,
@@ -30,6 +31,8 @@ import {
   framesOfKind,
   startServer,
 } from './server-rig';
+
+const dropMessage = (): undefined => undefined;
 
 describe('a client cannot claim an id the room mints for itself', () => {
   test.each([
@@ -101,7 +104,7 @@ describe('only the room itself can act as the room', () => {
     expect(() =>
       rig.server.registerConnection(
         'mallory',
-        () => undefined,
+        dropMessage,
         { id: identity, clientId: 'phone' },
         { grants: [] }
       )
@@ -162,11 +165,11 @@ describe('a sync request costs a bounded read', () => {
     expect(rig.storage.loadRequests).toEqual([
       { afterSeq: 0, limit: MAX_WELCOME_ENTRIES_PER_FRAME },
     ]);
-    const [welcome] = framesOfKind(alice.frames, ROOM_WIRE_KIND.welcome).slice(
-      -1
-    ) as { readonly lastSeq: number; readonly entries: unknown[] }[];
-    expect(welcome?.lastSeq).toBe(total);
-    expect(welcome?.entries).toHaveLength(MAX_WELCOME_ENTRIES_PER_FRAME);
+    const welcome = framesOfKind(alice.frames, ROOM_WIRE_KIND.welcome).at(-1);
+    expect(welcome).toMatchObject({ lastSeq: total });
+    expect(
+      isPlainRecord(welcome) ? welcome['entries'] : undefined
+    ).toHaveLength(MAX_WELCOME_ENTRIES_PER_FRAME);
   });
 });
 

@@ -186,6 +186,56 @@ function startLine(
     : t`Everyone else is ready. Get ready to play.`;
 }
 
+type StartFacts = StartProps & {
+  readonly invitedTo?: string | undefined;
+  readonly watching?: boolean | undefined;
+};
+
+function StartStatus(props: StartFacts): JSX.Element {
+  return (
+    <Show
+      when={
+        props.watching !== true &&
+        !(props.start.hostStarts && !mustGetReady(props.start))
+      }
+      fallback={
+        <>
+          <P variant="bodyBold" role="status" testId="game-session-host-starts">
+            <Trans>Waiting for the host to start.</Trans>
+          </P>
+          <P variant="caption" tone="secondary" testId="game-session-startable">
+            <Show
+              when={props.start.reason !== null}
+              fallback={<Trans>Everyone is ready.</Trans>}
+            >
+              {startLine(props.start, props.invitedTo)}
+            </Show>
+          </P>
+        </>
+      }
+    >
+      <P variant="bodyBold" role="status" testId="game-session-startable">
+        {startLine(
+          props.start,
+          props.invitedTo,
+          props.offline,
+          startsAtOnce(props)
+        )}
+      </P>
+      <Show when={props.start.hostStarts}>
+        <P variant="caption" tone="secondary" testId="game-session-host-starts">
+          <Show
+            when={mustGetReady(props.start)}
+            fallback={<Trans>Waiting for the host to start.</Trans>}
+          >
+            <Trans>The host starts the game once you're ready.</Trans>
+          </Show>
+        </P>
+      </Show>
+    </Show>
+  );
+}
+
 /**
  * Starting the game, in the lobby's dock: why it cannot start yet (or
  * "Ready to start."), then the one thing to do next as the dock's filled
@@ -209,62 +259,7 @@ export function FrameStartView(
   }
 ): JSX.Element {
   return (
-    <GameLobbyDock
-      status={
-        <Show
-          when={
-            props.watching !== true &&
-            !(props.start.hostStarts && !mustGetReady(props.start))
-          }
-          fallback={
-            <>
-              <P
-                variant="bodyBold"
-                role="status"
-                testId="game-session-host-starts"
-              >
-                <Trans>Waiting for the host to start.</Trans>
-              </P>
-              <P
-                variant="caption"
-                tone="secondary"
-                testId="game-session-startable"
-              >
-                <Show
-                  when={props.start.reason !== null}
-                  fallback={<Trans>Everyone is ready.</Trans>}
-                >
-                  {startLine(props.start, props.invitedTo)}
-                </Show>
-              </P>
-            </>
-          }
-        >
-          <P variant="bodyBold" role="status" testId="game-session-startable">
-            {startLine(
-              props.start,
-              props.invitedTo,
-              props.offline,
-              startsAtOnce(props)
-            )}
-          </P>
-          <Show when={props.start.hostStarts}>
-            <P
-              variant="caption"
-              tone="secondary"
-              testId="game-session-host-starts"
-            >
-              <Show
-                when={mustGetReady(props.start)}
-                fallback={<Trans>Waiting for the host to start.</Trans>}
-              >
-                <Trans>The host starts the game once you're ready.</Trans>
-              </Show>
-            </P>
-          </Show>
-        </Show>
-      }
-    >
+    <GameLobbyDock status={<StartStatus {...props} />}>
       {props.seat}
       <Show when={props.fillSeat}>
         {(fill) => <FillSeatButton fill={fill()} />}

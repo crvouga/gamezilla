@@ -13,31 +13,47 @@ function paintedSymbol(group: SVGGElement) {
   if (text === '!!') return 'exclamations';
   return text.length > 0 ? text : 'unrecognized';
 }
-function badgePlacement(host: HTMLElement, group: SVGGElement, square: string) {
+type Point = { readonly x: number; readonly y: number };
+
+function cellPercent(host: HTMLElement, square: string): Point | null {
   const hit = host.querySelector<HTMLElement>(`[data-square="${square}"]`);
-  const cell = hit?.style.transform.match(
+  const match = hit?.style.transform.match(
     /translate\(([\d.]+)cqw,\s*([\d.]+)cqw\)/
   );
-  const badge = group
+  if (!match) return null;
+  return { x: Number(match[1]), y: Number(match[2]) };
+}
+
+function badgeTranslate(group: SVGGElement): Point | null {
+  const match = group
     .getAttribute('transform')
     ?.match(/translate\(([\d.]+)[ ,]+([\d.]+)\)/);
-  const viewBox = group.ownerSVGElement
+  if (!match) return null;
+  return { x: Number(match[1]), y: Number(match[2]) };
+}
+
+function viewBoxSide(group: SVGGElement): number | null {
+  const side = group.ownerSVGElement
     ?.getAttribute('viewBox')
     ?.split(/\s+/)
-    .map(Number);
-  if (
-    cell === null ||
-    cell === undefined ||
-    badge === null ||
-    badge === undefined ||
-    viewBox?.[2] === undefined
-  )
-    return 'unrecognized';
-  const x = (Number(badge[1]) / viewBox[2] - Number(cell[1]) / 100) * 8;
-  const y = (Number(badge[2]) / viewBox[2] - Number(cell[2]) / 100) * 8;
+    .map(Number)[2];
+  return side ?? null;
+}
+
+function placementOf(x: number, y: number): string {
   if (Math.abs(x - 0.5) < 0.001 && Math.abs(y - 0.5) < 0.001) return 'center';
   if (x > 0.5 && x < 1 && y > 0 && y < 0.5) return 'upper-right';
   return 'unrecognized';
+}
+
+function badgePlacement(host: HTMLElement, group: SVGGElement, square: string) {
+  const cell = cellPercent(host, square);
+  const badge = badgeTranslate(group);
+  const side = viewBoxSide(group);
+  if (cell === null || badge === null || side === null) return 'unrecognized';
+  const x = (badge.x / side - cell.x / 100) * 8;
+  const y = (badge.y / side - cell.y / 100) * 8;
+  return placementOf(x, y);
 }
 export function readFeedbackAppearance(w: BoardWorld) {
   return [

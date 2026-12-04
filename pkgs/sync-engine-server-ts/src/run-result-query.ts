@@ -19,10 +19,9 @@ import { isComputedResult } from '@pkgs/sync-engine-shared-ts/result-query';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type {
   QueryResponse,
-  QueryRow,
   ResultSnapshotWire,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { enforceResultSql } from './enforce-query-sql';
+import { enforceResultSql, toRowQuery } from './enforce-query-sql';
 
 export class ResultQueryContractViolation extends Error {
   constructor(
@@ -112,8 +111,7 @@ async function authorized(
     return runner.allowAnon === true || deps.auth.actorId.length > 0;
   const ctx: QueryCtx = {
     db: {
-      query: (query: Sql<unknown>) =>
-        deps.db.query(query as Sql<QueryRow>) as Promise<QueryRow[]>,
+      query: (query: Sql<unknown>) => deps.db.query(toRowQuery(query)),
     },
     env: runtimeEnv(deps),
   };
@@ -135,7 +133,7 @@ function snapshotCtx(
       query: async (statement: Sql<unknown>) => {
         const enforced = enforceResultSql(statement, def.name, def.sources);
         for (const table of enforced.sources) sources.add(table);
-        return query(enforced.query) as Promise<QueryRow[]>;
+        return query(enforced.query);
       },
     },
     env: runtimeEnv(deps),
@@ -260,16 +258,11 @@ function sourceAsOfIso(
   return known.length === 0 ? null : new Date(Math.min(...known)).toISOString();
 }
 
-export async function runResultQuery(
+function periodKeyFor(
   deps: ResultQueryDeps,
-  runner: ResultQueryRunner<unknown, unknown>,
+  def: ResultQueryRunner<unknown, unknown>['contract'],
   input: ResultQueryInput
-): Promise<QueryResponse> {
-  const def = runner.contract;
-  const parsedParams = await parseStandardSchema(def.params, input.params);
-  if (!parsedParams.ok) return { status: 'denied' };
-  if (input.version !== undefined && input.version !== def.version)
-    return { status: 'unsupported', supportedVersion: def.version };
+): string | null {
   const period = def.period?.(deps.auth.now().getTime()) ?? null;
   if (
     period !== null &&
@@ -281,28 +274,65 @@ export async function runResultQuery(
       PERIOD_RETRY_MS,
       `Query ${def.name}: client period ${input.period} is not ${period.key}`
     );
-  if (!(await authorized(deps, runner, parsedParams.value)))
-    return { status: 'denied' };
-  const checkpoint = deps.nextCheckpoint();
-  const { output, sources, externalAsOfMs } =
-    runner.compose === undefined
-      ? await readSnapshot(deps, runner, parsedParams.value)
-      : await readComposed(deps, runner, parsedParams.value);
+  return period?.key ?? null;
+}
+
+async function readOutput(
+  deps: ResultQueryDeps,
+  runner: ResultQueryRunner<unknown, unknown>,
+  params: unknown
+) {
+  return runner.compose === undefined
+    ? readSnapshot(deps, runner, params)
+    : readComposed(deps, runner, params);
+}
+
+type ReadOutput = {
+  readonly output: unknown;
+  readonly sources: readonly string[];
+  readonly externalAsOfMs: number | null;
+};
+
+async function wireSnapshot(
+  runner: ResultQueryRunner<unknown, unknown>,
+  read: ReadOutput,
+  periodKey: string | null
+): Promise<ResultSnapshotWire> {
+  const def = runner.contract;
+  const { output, sources, externalAsOfMs } = read;
   const computed = isComputedResult(output);
   const value = await boundedValue(runner, computed ? output.value : output);
   assert.ok(
     sources.length > 0,
     `Result query ${def.name} read no source tables`
   );
-  const result: ResultSnapshotWire = {
+  return {
     value,
-    sources,
+    sources: [...sources],
     sourceAsOf: sourceAsOfIso(
       computed ? output.sourceAsOfMs : null,
       externalAsOfMs
     ),
-    period: period?.key ?? null,
+    period: periodKey,
   };
+}
+
+export async function runResultQuery(
+  deps: ResultQueryDeps,
+  runner: ResultQueryRunner<unknown, unknown>,
+  input: ResultQueryInput
+): Promise<QueryResponse> {
+  const def = runner.contract;
+  const parsedParams = await parseStandardSchema(def.params, input.params);
+  if (!parsedParams.ok) return { status: 'denied' };
+  if (input.version !== undefined && input.version !== def.version)
+    return { status: 'unsupported', supportedVersion: def.version };
+  const periodKey = periodKeyFor(deps, def, input);
+  if (!(await authorized(deps, runner, parsedParams.value)))
+    return { status: 'denied' };
+  const checkpoint = deps.nextCheckpoint();
+  const read = await readOutput(deps, runner, parsedParams.value);
+  const result = await wireSnapshot(runner, read, periodKey);
   const hash = hashResultSnapshot(result);
   if (input.lastHash !== undefined && input.lastHash === hash)
     return { status: 'not_modified' };

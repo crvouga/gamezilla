@@ -48,26 +48,42 @@ function changed(
   };
 }
 
+function committingTurn(decision: Decision, side: GameSessionSide) {
+  const { game, state, rules } = decision;
+  const hands = rules.turnsForPosition(game.fen)?.hands;
+  const commit = hands?.commit;
+  const hand = gameSessionHand(state, game, side);
+  if (
+    hands === undefined ||
+    commit === undefined ||
+    hand === null ||
+    !game.awaiting.includes(side)
+  )
+    return null;
+  return { hands, commit, hand };
+}
+
+function decidesGameSessionCommit(decision: Decision): boolean {
+  const { ctx, game, rules, state } = decision;
+  return (
+    ctx.authority ||
+    (soloGameSession(game, rules) && gameSessionHidden(state, game) !== null)
+  );
+}
+
 export function commitGameSessionSide(
   decision: Decision,
   side: GameSessionSide,
   commitment: string
 ): HandleResult {
+  const turn = committingTurn(decision, side);
+  if (turn === null) return refuseGameSession('nothing to choose now');
   const { game, ctx, rules, state } = decision;
-  const hands = rules.turnsForPosition(game.fen)?.hands;
-  const commit = hands?.commit;
-  const hand = gameSessionHand(state, game, side);
-  if (hands === undefined || commit === undefined || hand === null)
-    return refuseGameSession('nothing to choose now');
-  if (!game.awaiting.includes(side))
-    return refuseGameSession('nothing to choose now');
+  const { hands, commit, hand } = turn;
   const acceptance = commit.accept(game.fen, side, hand, commitment);
   if ('refusal' in acceptance) return refuseGameSession(acceptance.refusal);
   const accepted = acceptance.commitment;
-  const decides =
-    ctx.authority ||
-    (soloGameSession(game, rules) && gameSessionHidden(state, game) !== null);
-  if (!decides) return { ok: true, events: [] };
+  if (!decidesGameSessionCommit(decision)) return { ok: true, events: [] };
   const recorded = gameSessionCommitmentChosen(game, side, accepted);
   const committed: GameSession = {
     ...game,

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { leaveSpace } from '@libs/spaces-harness-ts/space-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 // regression: game-result-covers-departing-participant
 test.each(['already visible', 'arrives at Leave'])(
@@ -39,9 +39,7 @@ test.each(['already visible', 'arrives at Leave'])(
         },
       }),
     };
-    const s = {
-      actors: new Map([['bob', { ui }]]),
-    } as unknown as ProductHarness;
+    const s = fakeProductHarness({ actors: new Map([['bob', { ui }]]) });
     await Promise.resolve(leaveSpace.act(s, 'bob'));
     expect(left).toBe(true);
     expect(taps).toEqual([

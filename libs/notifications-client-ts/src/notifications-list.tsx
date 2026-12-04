@@ -167,6 +167,28 @@ function DayHeading(props: {
   );
 }
 
+function renderListRow(
+  row: ListRow,
+  renderCard: NotificationsListProps['renderCard']
+): JSX.Element {
+  if (row.kind === 'group') {
+    return (
+      <GroupHeading title={row.title} count={row.count} leading={row.leading} />
+    );
+  }
+  if (row.kind === 'header') {
+    return (
+      <DayHeading title={row.title} leading={row.leading} nested={row.nested} />
+    );
+  }
+  if (row.kind === 'loading') {
+    return <LoadingState variant="compact" size="sm" />;
+  }
+  return (
+    <StackVertical paddingX="lg">{renderCard(row.interaction)}</StackVertical>
+  );
+}
+
 /** The inbox's day sections, a trailing loader while more load, or its empty state. */
 export function NotificationsList(props: NotificationsListProps): JSX.Element {
   const noItems = createMemo(() =>
@@ -181,35 +203,6 @@ export function NotificationsList(props: NotificationsListProps): JSX.Element {
     return out;
   });
 
-  const renderItem = (row: ListRow): JSX.Element => {
-    if (row.kind === 'group') {
-      return (
-        <GroupHeading
-          title={row.title}
-          count={row.count}
-          leading={row.leading}
-        />
-      );
-    }
-    if (row.kind === 'header') {
-      return (
-        <DayHeading
-          title={row.title}
-          leading={row.leading}
-          nested={row.nested}
-        />
-      );
-    }
-    if (row.kind === 'loading') {
-      return <LoadingState variant="compact" size="sm" />;
-    }
-    return (
-      <StackVertical paddingX="lg">
-        {props.renderCard(row.interaction)}
-      </StackVertical>
-    );
-  };
-
   return (
     <Switch
       fallback={
@@ -217,7 +210,7 @@ export function NotificationsList(props: NotificationsListProps): JSX.Element {
           items={rows()}
           keyExtractor={(row) => row.key}
           estimateSize={72}
-          renderItem={renderItem}
+          renderItem={(row) => renderListRow(row, props.renderCard)}
           panelGroups={rowPlace}
         />
       }

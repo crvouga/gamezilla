@@ -21,10 +21,14 @@ type BootOutcome =
   | { readonly ok: false; readonly error: string }
   | null;
 
+type Boot = (
+  opts?: BootProductHarnessOptions
+) => Promise<ProductHarnessSession>;
+
+type SetSessionState = (next: ProductHarnessSessionState) => void;
+
 async function bootSession(args: {
-  readonly boot: (
-    opts?: BootProductHarnessOptions
-  ) => Promise<ProductHarnessSession>;
+  readonly boot: Boot;
   readonly skip: boolean;
   readonly isCancelled: () => boolean;
 }): Promise<BootOutcome> {
@@ -43,19 +47,82 @@ async function bootSession(args: {
   }
 }
 
+function reportCleanupFailure(what: string, err: unknown): void {
+  console.warn(`[useProductHarnessSession] ${what} failed`, err);
+}
+
+async function disposeSession(session: ProductHarnessSession): Promise<void> {
+  await session.dispose().catch((err: unknown) => {
+    reportCleanupFailure('disposing a superseded session', err);
+  });
+}
+
+function createSessionLifecycle(boot: Boot, setState: SetSessionState) {
+  let current: ProductHarnessSession | null = null;
+  let disposeGate: Promise<void> = Promise.resolve();
+  let skipSnapshotLoad = false;
+
+  function start(): () => void {
+    let cancelled = false;
+    let live: ProductHarnessSession | null = null;
+    setState({ status: 'booting' });
+    const skip = skipSnapshotLoad;
+    skipSnapshotLoad = false;
+    const isCancelled = () => cancelled;
+    const run = disposeGate.then(async () => {
+      const outcome = await bootSession({ boot, skip, isCancelled });
+      if (outcome === null) return;
+      if (!outcome.ok) {
+        setState({ status: 'error', error: outcome.error });
+        return;
+      }
+      if (isCancelled()) {
+        await disposeSession(outcome.session);
+        return;
+      }
+      live = outcome.session;
+      current = outcome.session;
+      setState({ status: 'ready', session: outcome.session });
+    });
+    return () => {
+      cancelled = true;
+      current = null;
+      disposeGate = run
+        .then(async () => {
+          if (live !== null) await live.dispose();
+        })
+        .catch((err: unknown) => {
+          reportCleanupFailure('disposing the session', err);
+        });
+    };
+  }
+
+  async function wipe(): Promise<void> {
+    skipSnapshotLoad = true;
+    const live = current;
+    current = null;
+    setState({ status: 'booting' });
+    if (live === null) return;
+    disposeGate = disposeGate
+      .then(() => live.wipe())
+      .catch((err: unknown) => {
+        reportCleanupFailure('wiping the session', err);
+      });
+    await disposeGate;
+  }
+
+  return { start, wipe };
+}
+
 export function useProductHarnessSession(
-  bootProductHarness: (
-    opts?: BootProductHarnessOptions
-  ) => Promise<ProductHarnessSession>,
+  bootProductHarness: Boot,
   active: Accessor<boolean>
 ): UseProductHarnessSessionResult {
   const [state, setState] = createSignal<ProductHarnessSessionState>({
     status: 'idle',
   });
   const [generation, setGeneration] = createSignal(0);
-  let current: ProductHarnessSession | null = null;
-  let disposeGate = Promise.resolve();
-  let skipSnapshotLoad = false;
+  const lifecycle = createSessionLifecycle(bootProductHarness, setState);
   createEffect(
     () => ({ generation: generation(), active: active() }),
     (wanted) => {
@@ -63,56 +130,14 @@ export function useProductHarnessSession(
         setState({ status: 'idle' });
         return;
       }
-      let cancelled = false;
-      let live: ProductHarnessSession | null = null;
-      setState({ status: 'booting' });
-      const skip = skipSnapshotLoad;
-      skipSnapshotLoad = false;
-      const isCancelled = () => cancelled;
-      const run = disposeGate.then(async () => {
-        const outcome = await bootSession({
-          boot: bootProductHarness,
-          skip,
-          isCancelled,
-        });
-        if (outcome === null) return;
-        if (!outcome.ok) {
-          setState({ status: 'error', error: outcome.error });
-          return;
-        }
-        if (isCancelled()) {
-          await outcome.session.dispose().catch(() => {});
-          return;
-        }
-        live = outcome.session;
-        current = outcome.session;
-        setState({ status: 'ready', session: outcome.session });
-      });
-      return () => {
-        cancelled = true;
-        current = null;
-        disposeGate = run
-          .then(async () => {
-            if (live !== null) await live.dispose();
-          })
-          .catch(() => {});
-      };
+      return lifecycle.start();
     }
   );
   return {
     get state() {
       return state();
     },
-    async wipe() {
-      skipSnapshotLoad = true;
-      const live = current;
-      current = null;
-      setState({ status: 'booting' });
-      if (live !== null) {
-        disposeGate = disposeGate.then(() => live.wipe()).catch(() => {});
-        await disposeGate;
-      }
-    },
+    wipe: lifecycle.wipe,
     reboot() {
       setGeneration((n) => n + 1);
     },

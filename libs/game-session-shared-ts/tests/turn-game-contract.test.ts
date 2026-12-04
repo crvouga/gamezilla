@@ -55,8 +55,7 @@ test('clockless matchmaking requires no turn-clock notice copy', () => {
   ).not.toThrow();
 });
 
-const unchecked = (capabilities: object) =>
-  capabilities as TurnGameCapabilities;
+const unchecked = (capabilities: object) => capabilities;
 
 const content: PuzzleContent = {
   rulesVersion: 1,
@@ -92,10 +91,9 @@ test('one registry accepts standalone puzzles and a turn game offering authored 
 });
 
 test('both constructors refuse incomplete advertised puzzle capabilities', () => {
-  const invalid = {
-    ...content,
+  const invalid: PuzzleContent = Object.assign({}, content, {
     rules: { ...content.rules, apply: undefined },
-  } as unknown as PuzzleContent;
+  });
   expect(() => defineGame({ id: 'solo', puzzleContent: invalid })).toThrow(
     'rules.apply'
   );

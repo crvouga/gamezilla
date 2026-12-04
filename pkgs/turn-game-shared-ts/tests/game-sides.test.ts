@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
   assertGameSides,
-  type GameSide,
   gameSides,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
@@ -20,7 +19,7 @@ test.each([
   [['white', 'black', 'blue']],
   [['white', 'black', 'red', 'red']],
   [['white', 'black', 'red', 'blue', 'white']],
-] as readonly (readonly GameSide[])[][])('%p is refused', (sides) => {
+] as const)('%p is refused', (sides) => {
   expect(() => assertGameSides({ id: 'race', sides })).toThrow(
     'declare two to four ordered seats'
   );

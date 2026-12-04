@@ -2,11 +2,10 @@ import { expect } from 'bun:test';
 import { returnToTabs } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { accountIdOf, signedInAccountOf } from '@libs/harness-ts/identity';
+import { signedInAccountOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
-import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { openInbox } from '@libs/notifications-harness-ts/notifications-actions';
 import { standInNameOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { rememberedUsername } from '@libs/profile-harness-ts/remembered-username';
@@ -15,11 +14,13 @@ import {
   peopleSearchOpen,
   searchNeedsAccount,
 } from '@libs/search-harness-ts/search-ui-reads';
+import { joinFromPrompt } from '@libs/spaces-harness-ts/space-actions';
 import {
-  closeSpaceScreen,
-  joinFromPrompt,
-} from '@libs/spaces-harness-ts/space-actions';
-import { activeSpaceVisible } from '@libs/spaces-harness-ts/spaces-ui-reads';
+  accountId,
+  block,
+  sameActor,
+  untilShownLive,
+} from './friend-step-sequences';
 import {
   acceptFriendRequest,
   cancelFriendRequest,
@@ -64,18 +65,6 @@ import { setupFriendsPair } from './setup-friends-pair';
 
 const SECOND_MS = 1_000;
 const DECLINE_REACHES_MS = 15_000;
-
-function sameActor(expected: Actor, given: Actor, step: string): void {
-  if (expected !== given) {
-    throw new Error(`${step}: expected ${expected}'s profile, got ${given}'s`);
-  }
-}
-
-async function accountId(w: HarnessWorld, actor: Actor): Promise<string> {
-  const id = await w.s.read(accountIdOf, actor);
-  if (id === null) throw new Error(`${actor} has no account`);
-  return id;
-}
 
 Given('{actor} and {actor} are friends', async (w, a: Actor, b: Actor) => {
   await setupFriendsPair(w.s, a, b);
@@ -421,20 +410,6 @@ When(
   }
 );
 
-async function block(
-  w: HarnessWorld,
-  actor: Actor,
-  other: Actor
-): Promise<void> {
-  await w.s.apply(focusActor, actor);
-  if (await w.s.read(activeSpaceVisible, actor))
-    await w.s.apply(closeSpaceScreen, actor);
-  await w.s.apply(backToTabs, actor);
-  const username = rememberedUsername(w, other);
-  await w.s.apply(openPersonFromSearch, actor, username);
-  await w.s.apply(blockPerson, actor, username);
-}
-
 When('{actor} blocks {actor}', async (w, actor: Actor, other: Actor) => {
   await block(w, actor, other);
 });
@@ -513,21 +488,6 @@ When('{actor} chooses to find friends', async (w, actor: Actor) => {
 Then('{actor} can search for people', async (w, actor: Actor) => {
   expect(await w.s.read(peopleSearchOpen, actor)).toBe(true);
 });
-
-async function untilShownLive(
-  w: HarnessWorld,
-  actor: Actor,
-  host: Actor,
-  maxMs?: number
-): Promise<void> {
-  const hostId = await accountId(w, host);
-  await w.s.apply(focusActor, actor);
-  await w.s.apply(openFriendsList, actor);
-  await w.s.until(
-    (surf: ProductHarness) => friendLiveBadgeVisible(surf, actor, hostId),
-    maxMs === undefined ? undefined : { maxMs }
-  );
-}
 
 Given(
   "{actor}'s friends list shows {actor} as live",

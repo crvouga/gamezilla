@@ -159,6 +159,18 @@
         "$TURBO_ROOT$/pkgs/ui-root-client-ts/src/hosts.css",
         "$TURBO_ROOT$/libs/tools-harness-ts/port/*.json",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-inputs.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-runners.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-shapes.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-source-rules.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/platform-syntax.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-game-rules.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-manifest.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/bounded-walk.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-loop-bounds.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-syntax.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-path-resolver.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-value-uses.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/argument-batches.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/behavior-tests.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/source-imports.ts",
@@ -1724,9 +1736,6 @@
       "cache": false
     },
     "//#task:p10:coverage": {
-      "cache": false
-    },
-    "//#task:p10:debt": {
       "cache": false
     },
     "//#task:deps:unused": {

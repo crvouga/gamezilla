@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Trans } from '@pkgs/lingui-solid-client-ts/runtime';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
-import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
+import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { fireEvent } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';

@@ -12,6 +12,8 @@ import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { insertOutboxEvent, Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
@@ -57,17 +59,21 @@ function deliveryPorts() {
     },
   });
   const publications: { topic: string; payload: unknown }[] = [];
-  const pubsub = {
-    publish: async (topic: string, payload: unknown) => {
+  const pubsub: PubSub = {
+    publish: async (topic, payload) => {
       publications.push({ topic, payload });
     },
+    subscribe: () => () => undefined,
+    status: () => 'connected',
+    onStatus: () => () => undefined,
+    close: () => undefined,
   };
   const ports = {
     clock,
     createId,
     consumerRegistry,
     objectStore: new ObjectStoreImplInMemory(),
-    pubsub: pubsub as never,
+    pubsub,
   };
   return { ports, seen, publications, failure };
 }
@@ -132,23 +138,27 @@ function upload(
   });
 }
 
-export async function openForegroundOutbox() {
-  const { db, statements } = observeForegroundSql(
-    SqlClientImplBunSqlite.open(':memory:')
-  );
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
-  await reconcileOutbox(db);
-  const { ports, seen, publications, failure } = deliveryPorts();
-  const { clock, createId } = ports;
-  const drain = (batch: CommittedMutations, maxPasses?: number) =>
-    drainCommittedMutationOutbox({
-      batch,
-      ...ports,
-      ...(maxPasses === undefined ? {} : { maxPasses }),
-    });
-  let onCommitted = (batch: CommittedMutations) => drain(batch);
-  const recorded = recordedMutations();
+type DeliveryPorts = ReturnType<typeof deliveryPorts>['ports'];
+type RecordedMutations = ReturnType<typeof recordedMutations>['mutations'];
+
+function drainBatch(
+  ports: DeliveryPorts,
+  batch: CommittedMutations,
+  maxPasses?: number
+) {
+  return drainCommittedMutationOutbox({
+    batch,
+    ...ports,
+    ...(maxPasses === undefined ? {} : { maxPasses }),
+  });
+}
+
+function foregroundSyncApp(
+  db: SqlClient,
+  ports: DeliveryPorts,
+  mutations: RecordedMutations,
+  onCommitted: (batch: CommittedMutations) => ReturnType<typeof drainBatch>
+) {
   const app = createSyncApp({
     resolveAuth: async (request) => ({
       actorId: request.headers.get('x-test-actor') ?? 'alice',
@@ -158,16 +168,35 @@ export async function openForegroundOutbox() {
     }),
     getSql: () => db,
     queries: {},
-    mutations: recorded.mutations,
+    mutations,
     pubsub: ports.pubsub,
     topicMap: { outbox_events: { topics: () => ['example:mutation'] } },
-    now: clock.now,
-    createId,
+    now: ports.clock.now,
+    createId: ports.createId,
     wrapMutationTx: scopeMutationOutbox,
     onCommittedMutations: (batch) => onCommitted(batch),
   });
   app.onError(
     () => new Response('Interrupted before acknowledgement', { status: 503 })
+  );
+  return app;
+}
+
+export async function openForegroundOutbox() {
+  const { db, statements } = observeForegroundSql(
+    SqlClientImplBunSqlite.open(':memory:')
+  );
+  await db.connect();
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
+  await reconcileOutbox(db);
+  const { ports, seen, publications, failure } = deliveryPorts();
+  const { createId } = ports;
+  const drain = (batch: CommittedMutations, maxPasses?: number) =>
+    drainBatch(ports, batch, maxPasses);
+  let onCommitted = (batch: CommittedMutations) => drain(batch);
+  const recorded = recordedMutations();
+  const app = foregroundSyncApp(db, ports, recorded.mutations, (batch) =>
+    onCommitted(batch)
   );
   return {
     db,

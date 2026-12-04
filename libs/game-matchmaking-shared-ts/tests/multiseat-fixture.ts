@@ -1,4 +1,5 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   createTurnGames,
   type GameRules,
@@ -21,7 +22,7 @@ export const MULTISEAT_RULES: GameRules = {
       position: `four-seat-reference:${ply}`,
       history: String(ply),
       label: 'Step',
-      turn: sides[ply % sides.length]!,
+      turn: present(sides[ply % sides.length], 'sides[ply % sides.length]'),
       winner: ply === 7 ? 'red' : null,
       reason: ply === 7 ? 'race finished' : null,
     };

@@ -24,9 +24,7 @@ export function seatSides(seats: WordTilesSeatCount): readonly GameSide[] {
 }
 
 export function seatOf(side: GameSide, seats: number): number | null {
-  const index = WORD_TILES_SEATS.indexOf(
-    side as (typeof WORD_TILES_SEATS)[number]
-  );
+  const index = WORD_TILES_SEATS.indexOf(side);
   return index === -1 || index >= seats ? null : index;
 }
 

@@ -8,14 +8,16 @@ import {
   puzzleNamespaceOfGame,
   stockMorePuzzles,
 } from '@libs/game-session-harness-ts/puzzle-pool';
+import {
+  readPuzzleOnBoard,
+  readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
 import { readPuzzleResultShown } from '@libs/game-session-harness-ts/puzzle-result-recovery';
 import {
   isEmptyFeedShown,
   isPuzzleExitOffered,
   isPuzzleOfflineNoticeShown,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { restoreActorConnection } from '@libs/harness-ts/actions';
 import { Given, Then } from '@libs/harness-ts/define';
 import type { Actor, PuzzleFinishName } from '@libs/harness-ts/parameter-types';

@@ -1,6 +1,6 @@
 import type { Chess } from 'chess.js';
-import { indexFromSquare } from './geometry';
-import type { Piece, Position, Square } from './types';
+import { fileAt, indexFromSquare, rankAt, squareOf } from './geometry';
+import type { Piece, Position } from './types';
 
 type ChessJsPiece = {
   type: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
@@ -17,10 +17,8 @@ export function positionFromChess(chess: Chess): Position {
   const out: (Piece | null)[] = Array.from({ length: 64 }, () => null);
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
-      const piece = (board[row]?.[col] ?? null) as ChessJsPiece | null;
-      const file = String.fromCharCode('a'.charCodeAt(0) + col);
-      const rank = String(8 - row);
-      const square = `${file}${rank}` as Square;
+      const piece = board[row]?.[col] ?? null;
+      const square = squareOf(fileAt(col), rankAt(7 - row));
       out[indexFromSquare(square)] = pieceFromChessJs(piece);
     }
   }

@@ -29,6 +29,6 @@ export function isRuntimeDef(v: unknown): v is RuntimeDef {
     typeof v === 'object' &&
     v !== null &&
     RUNTIME_TAG in v &&
-    (v as { [RUNTIME_TAG]?: boolean })[RUNTIME_TAG] === true
+    v[RUNTIME_TAG] === true
   );
 }

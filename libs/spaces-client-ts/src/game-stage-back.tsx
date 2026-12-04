@@ -17,12 +17,43 @@ export type GameStageBackProps = {
   readonly submit: (action: GameLeaveAction) => Promise<void>;
 };
 
-/** The board's Back and device Back share this confirmation, bound to the game the person saw. */
-export function GameStageBack(props: GameStageBackProps): JSX.Element {
+type LeaveChoice = { id: string; action: GameLeaveAction; message: string };
+
+type LeaveConfirmProps = {
+  readonly choice: LeaveChoice;
+  readonly open: boolean;
+  readonly onClose: () => void;
+  readonly onConfirm: () => Promise<void>;
+};
+
+function LeaveConfirmModal(props: LeaveConfirmProps): JSX.Element {
   const { t } = useLingui();
-  type Choice = { id: string; action: GameLeaveAction; message: string };
+  return (
+    <MutationModal
+      visible={props.open}
+      onClose={props.onClose}
+      title={
+        props.choice.action === 'abort'
+          ? t`Abort game and go back?`
+          : t`Resign and go back?`
+      }
+      message={props.choice.message}
+      submitLabel={
+        props.choice.action === 'abort' ? t`Abort game` : t`Resign game`
+      }
+      cancelLabel={t`Keep playing`}
+      variant="destructive"
+      operation={props.onConfirm}
+      successTitle={t`Game finished`}
+      submitDataSet={{ testid: 'game-back-confirm' }}
+      cancelDataSet={{ testid: 'game-back-stay' }}
+    />
+  );
+}
+
+function useLeaveChoice(props: GameStageBackProps) {
   const round = createMemo(() => props.gameId);
-  const [choice, setChoice] = createSignal<Choice | null>(() => {
+  const [choice, setChoice] = createSignal<LeaveChoice | null>(() => {
     round();
     return null;
   });
@@ -31,7 +62,7 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
   onCleanup(() => {
     mounted = false;
   });
-  const asked = (): Choice | null => {
+  const asked = (): LeaveChoice | null => {
     const selected = choice();
     return selected?.id === props.gameId ? selected : null;
   };
@@ -51,7 +82,7 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
       message: props.message,
     });
   };
-  const confirm = async (selected: Choice): Promise<void> => {
+  const confirm = async (selected: LeaveChoice): Promise<void> => {
     if (sending || asked() !== selected) return;
     if (selected.action !== props.action) {
       setChoice(null);
@@ -68,29 +99,22 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
       sending = false;
     }
   };
+  return { asked, held, close, back, confirm };
+}
+
+/** The board's Back and device Back share this confirmation, bound to the game the person saw. */
+export function GameStageBack(props: GameStageBackProps): JSX.Element {
+  const leave = useLeaveChoice(props);
   return (
     <>
-      <DefineBackButton onPress={back} label={props.label} />
-      <Show when={held()} keyed>
+      <DefineBackButton onPress={leave.back} label={props.label} />
+      <Show when={leave.held()} keyed>
         {(selected) => (
-          <MutationModal
-            visible={asked() !== null}
-            onClose={close}
-            title={
-              selected.action === 'abort'
-                ? t`Abort game and go back?`
-                : t`Resign and go back?`
-            }
-            message={selected.message}
-            submitLabel={
-              selected.action === 'abort' ? t`Abort game` : t`Resign game`
-            }
-            cancelLabel={t`Keep playing`}
-            variant="destructive"
-            operation={() => confirm(selected)}
-            successTitle={t`Game finished`}
-            submitDataSet={{ testid: 'game-back-confirm' }}
-            cancelDataSet={{ testid: 'game-back-stay' }}
+          <LeaveConfirmModal
+            choice={selected}
+            open={leave.asked() !== null}
+            onClose={leave.close}
+            onConfirm={() => leave.confirm(selected)}
           />
         )}
       </Show>

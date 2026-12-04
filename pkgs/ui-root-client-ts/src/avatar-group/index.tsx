@@ -81,6 +81,52 @@ function DefaultOverflowPill(props: {
   );
 }
 
+function ringMetricsFor(
+  props: AvatarGroupProps,
+  colors: ReturnType<typeof useThemeTokens>['colors']
+): RingMetrics {
+  const size = avatarSizePx(props.size);
+  const ringToken = props.ringColor ?? DEFAULT_RING_COLOR;
+  return {
+    size,
+    overlap: props.overlap ?? Math.round(size * 0.25),
+    ringBorderWidth: props.ringBorderWidth ?? DEFAULT_RING_WIDTH,
+    ringColor: resolveColor(ringToken, colors) ?? colorVar('background'),
+  };
+}
+
+function AvatarOverflow(props: {
+  visibleCount: number;
+  hiddenCount: number;
+  metrics: RingMetrics;
+  renderOverflow: AvatarGroupProps['renderOverflow'];
+}): JSX.Element {
+  return (
+    <Show when={props.hiddenCount > 0}>
+      <div
+        class="box"
+        style={{
+          'margin-left':
+            props.visibleCount === 0 ? '0' : `-${props.metrics.overlap}px`,
+          'z-index': props.visibleCount + 2,
+        }}
+      >
+        <Show
+          when={props.renderOverflow}
+          fallback={
+            <DefaultOverflowPill
+              count={props.hiddenCount}
+              metrics={props.metrics}
+            />
+          }
+        >
+          {(render) => render()(props.hiddenCount)}
+        </Show>
+      </div>
+    </Show>
+  );
+}
+
 /**
  * `AvatarGroup` -- horizontally stacked avatars with overlap (e.g. presence strip).
  *
@@ -99,17 +145,7 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
       .toArray()
       .filter((node) => node !== null && node !== undefined && node !== false)
   );
-  const metrics = createMemo((): RingMetrics => {
-    const size = avatarSizePx(props.size);
-    const ringToken = props.ringColor ?? DEFAULT_RING_COLOR;
-    return {
-      size,
-      overlap: props.overlap ?? Math.round(size * 0.25),
-      ringBorderWidth: props.ringBorderWidth ?? DEFAULT_RING_WIDTH,
-      ringColor:
-        resolveColor(ringToken, tokens.colors) ?? colorVar('background'),
-    };
-  });
+  const metrics = createMemo(() => ringMetricsFor(props, tokens.colors));
   const visible = createMemo(() =>
     items().slice(0, props.maxVisible ?? items().length)
   );
@@ -131,25 +167,12 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
           </div>
         )}
       </For>
-      <Show when={hiddenCount() > 0}>
-        <div
-          class="box"
-          style={{
-            'margin-left':
-              visible().length === 0 ? '0' : `-${metrics().overlap}px`,
-            'z-index': visible().length + 2,
-          }}
-        >
-          <Show
-            when={props.renderOverflow}
-            fallback={
-              <DefaultOverflowPill count={hiddenCount()} metrics={metrics()} />
-            }
-          >
-            {(render) => render()(hiddenCount())}
-          </Show>
-        </div>
-      </Show>
+      <AvatarOverflow
+        visibleCount={visible().length}
+        hiddenCount={hiddenCount()}
+        metrics={metrics()}
+        renderOverflow={props.renderOverflow}
+      />
     </div>
   );
 

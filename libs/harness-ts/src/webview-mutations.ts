@@ -4,6 +4,7 @@ import {
 } from '@libs/app-root-shared-ts/test-mutations';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { waitUntil } from '@pkgs/ui-testing-root-shared-ts/wait';
+import { isTestMutationVerdict } from './json-shapes';
 
 type Evaluate = { evaluate(script: string): Promise<unknown> };
 
@@ -39,9 +40,11 @@ export function webviewMutations(view: Evaluate): DeviceMutations {
       const raw = await view.evaluate(
         `${HOOK} ? ${HOOK}.verdict(${JSON.stringify(ticket)}) : null`
       );
-      return typeof raw === 'string'
-        ? (JSON.parse(raw) as TestMutationVerdict)
-        : null;
+      if (typeof raw !== 'string') return null;
+      const verdict: unknown = JSON.parse(raw);
+      if (!isTestMutationVerdict(verdict))
+        throw new Error('The device returned a malformed mutation verdict');
+      return verdict;
     },
   };
 }

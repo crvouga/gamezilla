@@ -18,6 +18,7 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { createSignal } from 'solid-js';
 import { practiceControls, previewWallWithKeyboard } from './lesson-controls';
+import { present } from './present-value';
 
 function mountMenu(game: GameClientRegistration) {
   const { clock, timers } = createHarnessClock();
@@ -89,7 +90,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       await ui.get('practice-prompt').wait('visible');
       const first = await ui.get('practice-prompt').text();
       expect(first).toBeTruthy();
-      for (const action of actions!) {
+      for (const action of present(actions, 'actions')) {
         expect(await ui.get('practice-next').isVisible()).toBe(false);
         await action(ui);
         await ui.get('practice-next').tap();
@@ -107,9 +108,10 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
 
 // regression: quoridor-lesson-wall-controls
 test('retrying a Quoridor wall discards the preview and lets the player place it', async () => {
-  const game = GAME_CLIENT_DEFINITIONS.find(
-    (client) => client.id === 'quoridor'
-  )!;
+  const game = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'quoridor'),
+    "GAME_CLIENT_DEFINITIONS.find( (client) => client.id === 'quoridor' )"
+  );
   const ui = mountMenu(game);
   try {
     await ui.launch();

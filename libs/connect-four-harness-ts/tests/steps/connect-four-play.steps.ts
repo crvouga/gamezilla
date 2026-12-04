@@ -2,7 +2,13 @@ import { expect } from 'bun:test';
 import { dropConnectFour } from '@libs/connect-four-harness-ts/connect-four-actions';
 import { CONNECT_FOUR_FIXTURES } from '@libs/connect-four-harness-ts/connect-four-fixtures';
 import { Given, Then, When } from '@libs/harness-ts/define';
-import { four, setupFour } from './connect-four-world';
+import { four, isFourView, setupFour } from './connect-four-world';
+
+function isFixtureName(
+  name: string
+): name is keyof typeof CONNECT_FOUR_FIXTURES {
+  return Object.hasOwn(CONNECT_FOUR_FIXTURES, name);
+}
 
 Given('{actor} has a new Connect Four game', async (w) => setupFour(w));
 Given('{actor} has a Connect Four game with column 4 full', async (w) =>
@@ -11,8 +17,9 @@ Given('{actor} has a Connect Four game with column 4 full', async (w) =>
 Given(
   '{actor} has a Connect Four game one drop before a {fourDirection} winning alignment',
   async (w, _actor: string, direction: string) => {
-    const moves =
-      CONNECT_FOUR_FIXTURES[direction as keyof typeof CONNECT_FOUR_FIXTURES];
+    const moves = isFixtureName(direction)
+      ? CONNECT_FOUR_FIXTURES[direction]
+      : undefined;
     if (moves === undefined) throw new Error('Unknown winning direction');
     await setupFour(w, { moves: moves.slice(0, -1) });
     w.memo.set('connect-four-next', moves.at(-1));
@@ -69,9 +76,9 @@ Then(
   }
 );
 Then('the Connect Four board and turn are unchanged', async (w) => {
-  const before = w.memo.get('connect-four-before') as Awaited<
-    ReturnType<typeof four>
-  >;
+  const before = w.memo.get('connect-four-before');
+  if (!isFourView(before))
+    throw new Error('No Connect Four view was recorded before the drop');
   const now = await four(w);
   expect(now.current).toEqual(before.current);
   expect(now.board).toEqual(before.board);

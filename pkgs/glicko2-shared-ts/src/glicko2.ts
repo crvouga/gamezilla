@@ -105,11 +105,12 @@ function volatilityF(args: VolatilityArgs, x: number): number {
 }
 
 function lowerBound(args: VolatilityArgs, a: number): number {
-  let k = 1;
-  while (volatilityF(args, a - k * args.tau) < 0 && k < MAX_BRACKET_STEPS) {
-    k += 1;
+  for (let k = 1; k < MAX_BRACKET_STEPS; k += 1) {
+    const bound = a - k * args.tau;
+    if (volatilityF(args, bound) < 0) continue;
+    return bound;
   }
-  return a - k * args.tau;
+  return a - MAX_BRACKET_STEPS * args.tau;
 }
 
 function solveVolatility(args: VolatilityArgs): number {
@@ -123,8 +124,8 @@ function solveVolatility(args: VolatilityArgs): number {
       : lowerBound(args, a);
   let fLo = volatilityF(args, lo);
   let fHi = volatilityF(args, hi);
-  let steps = 0;
-  while (Math.abs(hi - lo) > args.epsilon && steps < MAX_ILLINOIS_STEPS) {
+  for (let steps = 0; steps < MAX_ILLINOIS_STEPS; steps += 1) {
+    if (Math.abs(hi - lo) <= args.epsilon) break;
     const mid = lo + ((lo - hi) * fLo) / (fHi - fLo);
     const fMid = volatilityF(args, mid);
     if (fMid * fHi <= 0) {
@@ -135,7 +136,6 @@ function solveVolatility(args: VolatilityArgs): number {
     }
     hi = mid;
     fHi = fMid;
-    steps += 1;
   }
   return Math.exp(hi / 2);
 }

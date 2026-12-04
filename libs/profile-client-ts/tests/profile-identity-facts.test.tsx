@@ -105,18 +105,18 @@ test('without a friends sub only the facts it knows: when they joined', () => {
 // regression: profile-phone-avatar-echoes-header
 test('on a phone the picture is small, beside the name, not a hero', () => {
   const container = mountProfile(true);
-  const avatar = container.querySelector(
+  const avatar = container.querySelector<HTMLElement>(
     '[data-component="ProfileIdentity"] [data-component="Avatar"]'
-  ) as HTMLElement | null;
+  );
   expect(avatar).not.toBeNull();
   expect(avatar?.style.width).toBe('56px');
 });
 
 test('on a desktop the picture is large, overlapping the identity banner', () => {
   const container = mountProfile(true, () => {}, DESKTOP);
-  const avatar = container.querySelector(
+  const avatar = container.querySelector<HTMLElement>(
     '[data-component="ProfileIdentity"] [data-component="Avatar"]'
-  ) as HTMLElement | null;
+  );
   expect(avatar?.style.width).toBe('96px');
 });
 

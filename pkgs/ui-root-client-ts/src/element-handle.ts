@@ -3,7 +3,7 @@ import { type Accessor, createSignal } from 'solid-js';
 declare const HANDLE_KIND: unique symbol;
 
 export type ElementHandle<Kind extends string> = {
-  readonly [HANDLE_KIND]: Kind;
+  readonly [HANDLE_KIND]?: Kind;
 };
 
 type Attachment = {
@@ -24,7 +24,7 @@ export function createElementHandle<
 >(): ElementHandleSource<Kind> {
   let current: HTMLElement | undefined;
   const [attached, setAttached] = createSignal<HTMLElement>();
-  const handle = Object.freeze({}) as ElementHandle<Kind>;
+  const handle: ElementHandle<Kind> = Object.freeze({});
   ATTACHMENTS.set(handle, {
     attach: (element) => {
       current = element;

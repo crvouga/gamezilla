@@ -28,10 +28,18 @@ import {
 
 type InteractionOutcome = 'navigation' | 'mutation' | 'request' | 'no_op';
 
-let flushTraces: (() => Promise<void>) | undefined;
+type BoundaryState = {
+  flushTraces: (() => Promise<void>) | undefined;
+  startupDatabaseCounted: boolean;
+};
+
+const boundaryState: BoundaryState = {
+  flushTraces: undefined,
+  startupDatabaseCounted: false,
+};
 
 export function setBrowserTraceFlush(flush: () => Promise<void>): void {
-  flushTraces = flush;
+  boundaryState.flushTraces = flush;
 }
 
 function asError(value: unknown): Error {
@@ -55,7 +63,7 @@ function reportError(error: unknown, source: string): string | undefined {
   recordRecentTraceId(traceId);
   span.setAttribute(ATTR.APP_ERROR_TRACE_ID, traceId);
   span.end();
-  const pending = flushTraces?.();
+  const pending = boundaryState.flushTraces?.();
   if (pending !== undefined)
     void pending.then(
       () => undefined,
@@ -81,14 +89,12 @@ export function traceBrowserStartup<T>(
   );
 }
 
-let startupDatabaseCounted = false;
-
 export function recordLocalDatabaseOpen(
   system: (typeof LOCAL_DATABASE)[keyof typeof LOCAL_DATABASE],
   failure?: unknown
 ): void {
-  if (!startupDatabaseCounted) {
-    startupDatabaseCounted = true;
+  if (!boundaryState.startupDatabaseCounted) {
+    boundaryState.startupDatabaseCounted = true;
     recordExperience('local-database', failure === undefined);
   }
   const span = startSpan('db.open', {

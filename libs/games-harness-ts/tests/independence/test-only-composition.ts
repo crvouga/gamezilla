@@ -1,7 +1,8 @@
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { plugin } from 'bun';
+import { readPackageManifest } from '../package-manifest';
 import { pathPattern } from './path-pattern';
 
 const ROOT = realpathSync(join(import.meta.dir, '../../../..'));
@@ -26,14 +27,11 @@ plugin({
     for (const path of new Bun.Glob('{libs,pkgs,apps}/*/package.json').scanSync(
       ROOT
     )) {
-      const owner = JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as {
-        readonly name: string;
-        readonly game?: string;
-      };
+      const owner = readPackageManifest(join(ROOT, path));
       if (owner.game === undefined) continue;
       const directory = slashPath(path).slice(0, -'package.json'.length);
       build.onLoad({ filter: new RegExp(pathPattern(`/${directory}`)) }, () => {
-        throw new Error(`ISOLATION_BLOCKED_GAME: ${owner.name}`);
+        throw new Error(`ISOLATION_BLOCKED_GAME: ${owner.name ?? path}`);
       });
     }
   },

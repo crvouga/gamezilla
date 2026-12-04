@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { InfisicalSecretStore } from '@pkgs/secret-provider-shared-ts/http-secret-store';
 import { SecretStoreRequestError } from '@pkgs/secret-store-shared-ts/secret-store-request-error';
 
@@ -165,9 +166,11 @@ describe('InfisicalSecretStore imports', () => {
       'ONLY_FIRST',
       'ABSENT',
     ]);
-    expect(new URL(calls[0]!.url).searchParams.get('include_imports')).toBe(
-      'true'
-    );
+    expect(
+      new URL(present(calls[0], 'calls[0]').url).searchParams.get(
+        'include_imports'
+      )
+    ).toBe('true');
     expect(values['OWN']?.readSecretValue()).toBe('own');
     expect(values['SHARED']?.readSecretValue()).toBe('last');
     expect(values['ONLY_FIRST']?.readSecretValue()).toBe('only-first');

@@ -3,17 +3,19 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { EngineBlobRuntime } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
-import {
-  createEngineBlobs,
-  STAGED_BLOB_TABLES,
-} from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
 import { withFrameworkOptions } from './framework-options';
+import {
+  createBlobServices,
+  createReadServices,
+  recoveryFor,
+  relayCacheChanges,
+  type ServiceErrorSink,
+} from './local-sync-engine-services';
 import { createTableChangeBus } from './table-change-bus';
 import { openOperationsOf, writeOutcomeReads } from './write-outcome-reads';
 import '@pkgs/sync-engine-shared-ts/tiger-invariants';
 import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
-import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
 import { bindSyncConnectivity } from './bind-sync-connectivity';
 import { mutationCanceller } from './cancel-unaccepted-mutation';
@@ -32,9 +34,9 @@ import {
 } from './optimistic-fanout';
 import {
   bindRecoveryScopes,
-  createRecoveryObservation,
+  type createRecoveryObservation,
 } from './recovery-observation';
-import { createSqlWatchRegistry } from './shared-watch-registry';
+import type { createSqlWatchRegistry } from './shared-watch-registry';
 import { createSubscribeQueries } from './subscribe-queries';
 import type { QuerySubscription } from './subscription-runtime';
 import { SubscriptionRuntime } from './subscription-runtime';
@@ -47,10 +49,7 @@ import {
   createSyncReachability,
   type SyncReachability,
 } from './sync-reachability';
-import {
-  createTableChangeSqlClient,
-  relayExternalDbChanges,
-} from './table-change-sql-client';
+import { createTableChangeSqlClient } from './table-change-sql-client';
 
 type LocalEngineState = {
   readonly options: CreateLocalSyncEngineOptions;
@@ -75,6 +74,7 @@ type LocalEngineState = {
   disposeConnectivity: (() => void) | null;
   pushPubSub: PubSub | null;
   readonly mutationDrains: Set<() => Promise<void>>;
+  readonly reportError: (error: unknown) => void;
 };
 
 type LocalEngineStateRef = { current: LocalEngineState | null };
@@ -97,7 +97,7 @@ function mergeDeps(state: Pick<LocalEngineState, 'options' | 'bus'>) {
 function handleError(state: LocalEngineState, error: unknown): void {
   if (state.options.isAuthRevoked(error)) {
     state.revokePromise ??= revokeDatabase(state)
-      .catch((error) => handleError(state, error))
+      .catch((revokeError: unknown) => state.reportError(revokeError))
       .finally(() => {
         state.revokePromise = null;
       });
@@ -214,44 +214,21 @@ function createState(
   const stateRef: LocalEngineStateRef = { current: null };
   const reachability = openReachability(options, bus, stateRef, status);
   const runtime = createRuntime(options, stateRef, reachability);
-  const watches = createSqlWatchRegistry({
-    db: appDb,
+  const onError: ServiceErrorSink = (error) =>
+    handleError(readState(stateRef), error);
+  const { watches, observers } = createReadServices(options, {
     bus,
-    timers: options.timers,
-    scheduleNotify: options.scheduleNotify,
-  });
-  const observers = createEngineObservers({
-    db: options.db,
+    appDb,
+    status,
     runtime,
-    watch: (query) => watches.watch(query),
-    status: status.status,
-    now: options.now,
-    timers: options.timers,
-    actorId: () => options.getMutationEnv().actorId,
-    onError: (error) => handleError(readState(stateRef), error),
+    onError,
   });
   const sessionHandles = options.sessionQueries.map((spec) =>
     runtime.subscribe({ ...spec, settleOnNetworkError: true })
   );
   const uploadQueue = createUploadQueue(options, bus, stateRef);
-  const blobs = createEngineBlobs({
-    ...options,
-    transport: options.blobs,
-    bus,
-    uploadQueue,
-    onError: (error) => handleError(readState(stateRef), error),
-  });
-  const disposeExternalDbChanged = relayExternalDbChanges({
-    subscribe: options.subscribeExternalDbChanged,
-    bus,
-    tables: [
-      ...options.localSchema.cacheTableNames,
-      'sync_engine_mutations',
-      'sync_engine_scope_meta',
-      'sync_engine_write_rejections',
-      ...STAGED_BLOB_TABLES,
-    ],
-  });
+  const blobs = createBlobServices(options, { bus, uploadQueue, onError });
+  const disposeExternalDbChanged = relayCacheChanges(options, bus);
   const state: LocalEngineState = {
     options,
     bus,
@@ -259,10 +236,7 @@ function createState(
     mutationDrains: new Set(),
     status,
     reachability,
-    recovery: createRecoveryObservation(options.db, options.getClientId, {
-      timers: options.timers,
-      uploadsLocally: options.enableMutationUpload !== false,
-    }),
+    recovery: recoveryFor(options),
     runtime,
     uploadQueue,
     blobs,
@@ -281,6 +255,7 @@ function createState(
     pushPubSub: null,
     disposeExternalDbChanged,
     disposeConnectivity: null,
+    reportError: (error) => handleError(state, error),
   };
   stateRef.current = state;
   bindRecoveryScopes(state.runtime, state.recovery);
@@ -388,17 +363,55 @@ async function clearState(
     await connectState(state);
 }
 
-function toEngine(state: LocalEngineState): SyncEngine {
-  const subscribeQuery: SyncEngine['subscribeQuery'] = (
-    name,
-    params,
-    options
-  ) =>
+function subscribeQueryFor(
+  state: LocalEngineState
+): SyncEngine['subscribeQuery'] {
+  return (name, params, options) =>
     state.runtime.subscribe({
       name,
       params,
       ...options,
     });
+}
+
+function registerDrainFor(
+  state: LocalEngineState
+): SyncEngine['registerMutationDrain'] {
+  return (drain) => {
+    state.mutationDrains.add(drain);
+    return () => {
+      state.mutationDrains.delete(drain);
+    };
+  };
+}
+
+function ensurePushFor(state: LocalEngineState): SyncEngine['ensurePush'] {
+  return () => {
+    if (!state.connected) return;
+    void attachPushIfConfigured(state, () => mergeDeps(state)).catch((error) =>
+      handleError(state, error)
+    );
+  };
+}
+
+function notifyLocalMutationFor(
+  state: LocalEngineState
+): SyncEngine['notifyLocalMutation'] {
+  return (mutation, _args, capture) =>
+    relayLocalMutationFanout({
+      mutation,
+      capture,
+      push: state.options.push,
+      db: state.options.db,
+      env: state.options.getMutationEnv(),
+      pubsub: state.pushPubSub,
+      outbound: state.outboundLive,
+      onError: (error) => handleError(state, error),
+    });
+}
+
+function toEngine(state: LocalEngineState): SyncEngine {
+  const subscribeQuery = subscribeQueryFor(state);
   const outcomeReads = writeOutcomeReads({
     db: state.options.db,
     watch: (query) => state.watches.watch(query),
@@ -435,29 +448,9 @@ function toEngine(state: LocalEngineState): SyncEngine {
     blobs: state.blobs.api,
     cancelUnacceptedMutation: mutationCanceller(state),
     wakeUploads: () => wakeUploads(state),
-    notifyLocalMutation: (mutation, _args, capture) =>
-      relayLocalMutationFanout({
-        mutation,
-        capture,
-        push: state.options.push,
-        db: state.options.db,
-        env: state.options.getMutationEnv(),
-        pubsub: state.pushPubSub,
-        outbound: state.outboundLive,
-        onError: (error) => handleError(state, error),
-      }),
-    registerMutationDrain: (drain) => {
-      state.mutationDrains.add(drain);
-      return () => {
-        state.mutationDrains.delete(drain);
-      };
-    },
-    ensurePush: () => {
-      if (!state.connected) return;
-      void attachPushIfConfigured(state, () => mergeDeps(state)).catch(
-        (error) => handleError(state, error)
-      );
-    },
+    notifyLocalMutation: notifyLocalMutationFor(state),
+    registerMutationDrain: registerDrainFor(state),
+    ensurePush: ensurePushFor(state),
   };
 }
 

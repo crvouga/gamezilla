@@ -1,4 +1,5 @@
 import type { LightCyclesSeat } from '@libs/light-cycles-shared-ts/light-cycles-config';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
   type ForgeryKind,
@@ -20,7 +21,10 @@ export const steerRider = defineAction({
     seat: LightCyclesSeat,
     style: SteerStyle
   ) => {
-    const peer = world.peers.get(LIGHT_CYCLES_RIDERS[seat])!;
+    const peer = present(
+      world.peers.get(LIGHT_CYCLES_RIDERS[seat]),
+      'world.peers.get(LIGHT_CYCLES_RIDERS[seat])'
+    );
     const state =
       peer.processed === null ? null : decodeArena(peer.processed.state);
     if (state !== null)

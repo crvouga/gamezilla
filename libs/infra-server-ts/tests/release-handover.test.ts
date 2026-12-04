@@ -1,33 +1,18 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { workflowJobs } from './workflow-jobs.ts';
 
-type Step = {
-  readonly uses?: string;
-  readonly name?: string;
-  readonly env?: Record<string, string>;
-};
-type Job = {
-  readonly outputs?: Record<string, string>;
-  readonly steps: readonly Step[];
-};
-
-const deploy = Bun.YAML.parse(
-  readFileSync(
-    join(import.meta.dirname, '../../../.github/workflows/deploy.yml'),
-    'utf8'
-  )
-) as { jobs: Record<string, Job> };
+const jobs = workflowJobs('deploy.yml');
 
 // regression: release-version-id-masked-output
 test('the uploaded version id reaches promotion as an artifact, never as a job output', () => {
-  const build = deploy.jobs['release-build']!;
+  const build = present(jobs['release-build'], "jobs['release-build']");
   expect(Object.keys(build.outputs ?? {})).toEqual(['mode']);
   const handOver = build.steps.find((step) =>
     step.name?.startsWith('Hand the')
   );
   expect(handOver?.uses).toMatch(/^actions\/upload-artifact@/);
-  const promote = deploy.jobs['release-promote']!;
+  const promote = present(jobs['release-promote'], "jobs['release-promote']");
   const fetched = promote.steps.findIndex((step) =>
     step.uses?.startsWith('actions/download-artifact@')
   );

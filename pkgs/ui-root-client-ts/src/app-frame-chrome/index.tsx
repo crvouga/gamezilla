@@ -196,12 +196,22 @@ export function useAppFrameHeaderOverridden(): Accessor<boolean> {
 }
 
 type TransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => unknown;
+  startViewTransition: (update: () => void) => unknown;
 };
 
+function supportsViewTransition(
+  doc: Document | undefined
+): doc is TransitionDocument {
+  return (
+    doc !== undefined &&
+    'startViewTransition' in doc &&
+    typeof doc.startViewTransition === 'function'
+  );
+}
+
 export function runShellTransition(change: () => void): void {
-  const doc = globalThis.document as TransitionDocument | undefined;
-  if (doc?.startViewTransition === undefined) {
+  const doc = globalThis.document;
+  if (!supportsViewTransition(doc)) {
     change();
     return;
   }

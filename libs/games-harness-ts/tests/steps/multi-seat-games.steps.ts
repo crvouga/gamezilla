@@ -3,13 +3,13 @@ import { gameSessionView } from '@libs/game-session-harness-ts/game-session-prob
 import { Given, Then } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import {
   chosen,
   current,
   identityOf,
   toldOf,
 } from './game-session-set-up-world';
-
 import { hostOf, setupGameSession, turnGameOf } from './game-world';
 import { followsKnownLine, plyWithMover } from './known-line';
 import { gameShownToOthers } from './secret-choices-world';
@@ -19,7 +19,10 @@ const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 async function toMove(w: HarnessWorld, seat: number): Promise<void> {
   const game = turnGameOf(w);
   const line = game.fixtures.firstSideVictory;
-  const side = gameSides(game.shared.turnGame.rules)[seat]!;
+  const side = present(
+    gameSides(game.shared.turnGame.rules)[seat],
+    'gameSides(game.shared.turnGame.rules)[seat]'
+  );
   followsKnownLine(w, line);
   await setupGameSession(w, {
     third: 'carol',
@@ -95,7 +98,12 @@ Then("the four sides follow the game's declared turn order", async (w) => {
   ]);
   for (const [index, person] of PEOPLE.entries()) {
     const seen = await w.s.read(gameSessionView, person);
-    expect(seen.mySide).toBe((await current(w)).sides[index]!);
+    expect(seen.mySide).toBe(
+      present(
+        (await current(w)).sides[index],
+        '(await current(w)).sides[index]'
+      )
+    );
   }
 });
 Then(

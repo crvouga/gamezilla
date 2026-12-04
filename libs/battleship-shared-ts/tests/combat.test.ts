@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { decodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSetups } from '@pkgs/turn-game-shared-ts/game-rules';
 import { rules, setupRules } from './battleship-oracle';
 
@@ -109,7 +110,7 @@ describe('resolving shots against the hidden fleet', () => {
         const last = index === cells.length - 1;
         const action = resolve(actions, cell);
         expect(action).toBe(last ? `${cell}:sunk:${ship}` : `${cell}:hit`);
-        actions.push(action!, `j${index + 1}:miss`);
+        actions.push(present(action, 'action'), `j${index + 1}:miss`);
       }
     }
   });
@@ -117,7 +118,12 @@ describe('resolving shots against the hidden fleet', () => {
     const actions = ['a1:hit', 'j1:miss', 'b1:hit', 'j2:miss', 'c1:hit'];
     actions.push('j3:miss', 'd1:hit', 'j4:miss');
     actions.forEach((action, ply) =>
-      expect(resolve(actions.slice(0, ply), action.split(':')[0]!)).toBe(action)
+      expect(
+        resolve(
+          actions.slice(0, ply),
+          present(action.split(':')[0], "action.split(':')[0]")
+        )
+      ).toBe(action)
     );
     const battle = decodeBattleshipPosition(at(actions));
     expect(battle.shots.white.every((shot) => shot.outcome === 'hit')).toBe(
@@ -145,29 +151,44 @@ describe('resolving shots against the hidden fleet', () => {
 
 describe('playing resolved shots', () => {
   test('the turn passes after a miss and after a hit', () => {
-    const miss = rules.play(rules.initial(), 'j10:miss', '', [])!;
+    const miss = present(
+      rules.play(rules.initial(), 'j10:miss', '', []),
+      "rules.play(rules.initial(), 'j10:miss', '', [])"
+    );
     expect([miss.turn, miss.label, miss.winner]).toEqual([
       'black',
       'J10 miss',
       null,
     ]);
-    const hit = rules.play(miss.position, 'e5:hit', '', ['j10:miss'])!;
+    const hit = present(
+      rules.play(miss.position, 'e5:hit', '', ['j10:miss']),
+      "rules.play(miss.position, 'e5:hit', '', ['j10:miss'])"
+    );
     expect([hit.turn, hit.label]).toEqual(['white', 'E5 hit']);
-    const sinks = rules.play(
-      at(['j1:hit', 'a1:hit']),
-      'j2:sunk:destroyer',
-      '',
-      []
-    )!;
+    const sinks = present(
+      rules.play(at(['j1:hit', 'a1:hit']), 'j2:sunk:destroyer', '', []),
+      "rules.play( at(['j1:hit', 'a1:hit']), 'j2:sunk:destroyer', '', [] )"
+    );
     expect([sinks.turn, sinks.label]).toEqual(['black', 'J2 sunk']);
   });
+});
+
+describe('playing resolved shots', () => {
   test('the 17th hit sinks the fifth ship and wins at once', () => {
     VICTORY.forEach((action, ply) =>
-      expect(resolve(VICTORY.slice(0, ply), action.split(':')[0]!)).toBe(action)
+      expect(
+        resolve(
+          VICTORY.slice(0, ply),
+          present(action.split(':')[0], "action.split(':')[0]")
+        )
+      ).toBe(action)
     );
     let position = rules.initial();
     for (const [ply, action] of VICTORY.entries()) {
-      const played = rules.play(position, action, '', VICTORY.slice(0, ply))!;
+      const played = present(
+        rules.play(position, action, '', VICTORY.slice(0, ply)),
+        "rules.play(position, action, '', VICTORY.slice(0, ply))"
+      );
       const last = ply === VICTORY.length - 1;
       expect(played.winner).toBe(last ? 'white' : null);
       expect(played.reason).toBe(last ? 'fleet sunk' : null);
@@ -186,6 +207,9 @@ describe('playing resolved shots', () => {
     expect(setupRules.resolve(won, 'h1', FLEETS)).toBeNull();
     expect(setupRules.resolve(won, 'j10', FLEETS)).toBeNull();
   });
+});
+
+describe('playing resolved shots', () => {
   test('a refused action leaves the position as it was', () => {
     const before = at(['a1:hit', 'j1:miss']);
     const legal = rules.legal(before);
@@ -219,6 +243,9 @@ describe('playing resolved shots', () => {
     expect(rules.play(at(sixteen), 'c9:hit', '', [])).toBeNull();
     expect(rules.play(at(sixteen), 'c9:miss', '', [])).not.toBeNull();
   });
+});
+
+describe('playing resolved shots', () => {
   test('the move list labels every shot with its positions', () => {
     const actions = ['e5:miss', 'a1:hit', 'c3:hit'];
     expect(rules.moves(at(actions), '', actions)).toEqual([

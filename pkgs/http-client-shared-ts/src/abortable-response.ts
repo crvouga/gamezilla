@@ -12,21 +12,19 @@ export function trackAbortableResponse(
   const finish = (): void => {
     if (finished) return;
     finished = true;
-    signal.removeEventListener('abort', abort);
     release();
-  };
-  let streamController: ReadableStreamDefaultController<Uint8Array>;
-  const abort = (): void => {
-    if (finished) return;
-    streamController.error(
-      signal.reason ?? new DOMException('The request was aborted', 'AbortError')
-    );
-    finish();
-    void reader.cancel().catch(() => undefined);
   };
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      streamController = controller;
+      const abort = (): void => {
+        if (finished) return;
+        controller.error(
+          signal.reason ??
+            new DOMException('The request was aborted', 'AbortError')
+        );
+        finish();
+        void reader.cancel().catch(() => undefined);
+      };
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) abort();
     },
@@ -49,6 +47,13 @@ export function trackAbortableResponse(
       await reader.cancel(reason);
     },
   });
+  return copyResponseHead(response, body);
+}
+
+function copyResponseHead(
+  response: Response,
+  body: ReadableStream<Uint8Array>
+): Response {
   const tracked = new Response(body, {
     status: response.status,
     statusText: response.statusText,

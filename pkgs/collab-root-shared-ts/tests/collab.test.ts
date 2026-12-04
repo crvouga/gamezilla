@@ -20,7 +20,8 @@ const Renamed = demoNs('renamed', (p): p is { title: string } => {
   return (
     typeof p === 'object' &&
     p !== null &&
-    typeof (p as { title?: unknown }).title === 'string'
+    'title' in p &&
+    typeof p.title === 'string'
   );
 });
 const Ignored = demoNs('ignored', (_p): _p is Record<string, never> => true);

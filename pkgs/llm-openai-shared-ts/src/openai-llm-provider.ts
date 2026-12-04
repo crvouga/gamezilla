@@ -31,6 +31,10 @@ type OpenAiChatCompletionBody = {
   };
 };
 
+function isObjectLike(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 function trimTrailingSlashes(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -65,19 +69,18 @@ function upstreamFromHttpError(
 }
 
 function readContentFromChoice(choice: unknown): string {
-  if (choice === null || typeof choice !== 'object') {
+  if (!isObjectLike(choice)) {
     throw new LlmProviderError(
       'openai: invalid choice shape',
       'openai',
       undefined
     );
   }
-  const c = choice as Record<string, unknown>;
-  const msg = c['message'];
-  if (msg === null || typeof msg !== 'object') {
+  const msg = choice['message'];
+  if (!isObjectLike(msg)) {
     throw new LlmProviderError('openai: missing message', 'openai', undefined);
   }
-  const content = (msg as Record<string, unknown>)['content'];
+  const content = msg['content'];
   if (typeof content !== 'string' || content.length === 0) {
     throw new LlmProviderError(
       'openai: empty message content',
@@ -99,14 +102,59 @@ function parseJsonObject(content: string): Readonly<Record<string, unknown>> {
       undefined
     );
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+  if (!isObjectLike(parsed) || Array.isArray(parsed)) {
     throw new LlmProviderError(
       'openai: assistant JSON must be object',
       'openai',
       undefined
     );
   }
-  return parsed as Readonly<Record<string, unknown>>;
+  return parsed;
+}
+
+function extractAssistantJson(raw: unknown): Readonly<Record<string, unknown>> {
+  if (!isObjectLike(raw)) {
+    throw new LlmProviderError(
+      'openai: invalid JSON body',
+      'openai',
+      undefined
+    );
+  }
+  const choices = raw['choices'];
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new LlmProviderError('openai: missing choices', 'openai', undefined);
+  }
+  return parseJsonObject(readContentFromChoice(choices[0]));
+}
+
+function buildChatCompletionBody(
+  input: LlmStructuredRequest
+): OpenAiChatCompletionBody {
+  return {
+    model: input.model,
+    temperature: input.temperature ?? 0,
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You output JSON only. The JSON must validate against the provided JSON Schema.',
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          input: input.input,
+          schemaVersion: input.schemaVersion,
+        }),
+      },
+    ],
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'llm_structured_output',
+        schema: input.schema,
+      },
+    },
+  };
 }
 
 export class OpenAiLlmProvider implements LlmProvider {
@@ -116,34 +164,9 @@ export class OpenAiLlmProvider implements LlmProvider {
 
   async structured(input: LlmStructuredRequest): Promise<LlmStructuredResult> {
     const url = buildUrl(this.options.baseUrl);
-    const body: OpenAiChatCompletionBody = {
-      model: input.model,
-      temperature: input.temperature ?? 0,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You output JSON only. The JSON must validate against the provided JSON Schema.',
-        },
-        {
-          role: 'user',
-          content: JSON.stringify({
-            input: input.input,
-            schemaVersion: input.schemaVersion,
-          }),
-        },
-      ],
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'llm_structured_output',
-          schema: input.schema,
-        },
-      },
-    };
+    const body = buildChatCompletionBody(input);
 
-    const http = this.options.http;
-    const response = await http.fetch(url, {
+    const response = await this.options.http.fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.options.apiKey}`,
@@ -162,25 +185,6 @@ export class OpenAiLlmProvider implements LlmProvider {
     }
 
     const raw = (await response.json()) as unknown;
-    if (raw === null || typeof raw !== 'object') {
-      throw new LlmProviderError(
-        'openai: invalid JSON body',
-        'openai',
-        undefined
-      );
-    }
-    const root = raw as Record<string, unknown>;
-    const choices = root['choices'];
-    if (!Array.isArray(choices) || choices.length === 0) {
-      throw new LlmProviderError(
-        'openai: missing choices',
-        'openai',
-        undefined
-      );
-    }
-    const first = choices[0];
-    const content = readContentFromChoice(first);
-    const json = parseJsonObject(content);
-    return { json };
+    return { json: extractAssistantJson(raw) };
   }
 }

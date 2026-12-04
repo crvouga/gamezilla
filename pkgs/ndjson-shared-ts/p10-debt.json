@@ -1,8 +1,0 @@
-{
-  "P10-2-UNBOUNDED-LOOP": {
-    "pkgs/ndjson-shared-ts/src/decode.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/ndjson-shared-ts/src/decode.ts": 1
-  }
-}

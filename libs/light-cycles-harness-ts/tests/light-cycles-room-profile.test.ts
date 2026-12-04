@@ -7,6 +7,7 @@ import {
   readLightCyclesRoomProfile,
   sampleLightCyclesRoom,
 } from '@libs/light-cycles-harness-ts/light-cycles-room-profile';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const W = LIGHT_CYCLES_PROFILE_WORKLOAD;
 const TICK_MS = 1000 / LIGHT_CYCLES_TIMING.tickRate;
@@ -67,8 +68,10 @@ test('the room profile measures four riders and spectators over one fixed virtua
   }
   expect(watched.snapshots.published).toBe(riders.snapshots.published);
   expect(watched.ticks).toEqual(riders.ticks);
-  expect(watched.connections['carol']!.up).toEqual(
-    riders.connections['carol']!.up
+  expect(
+    present(watched.connections['carol'], "watched.connections['carol']").up
+  ).toEqual(
+    present(riders.connections['carol'], "riders.connections['carol']").up
   );
   expect(watched.snapshots.deliveries).toBeGreaterThan(
     riders.snapshots.deliveries + riders.snapshots.published

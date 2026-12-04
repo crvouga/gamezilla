@@ -27,7 +27,7 @@ function partWords(part: PuzzleResultPart): string {
 }
 
 export function PuzzleResultAnnouncement(props: {
-  readonly attempt: PuzzleAttempt;
+  readonly attempt: Pick<PuzzleAttempt, 'status' | 'completion'>;
 }): JSX.Element {
   const words = createMemo(() =>
     puzzleResultAnnouncement({

@@ -1,6 +1,28 @@
 import { expect, type Page, test } from '@playwright/test';
 import axe from 'axe-core';
 
+function describeSeatFact(fact: Element, plate: DOMRect): string {
+  const box = fact.getBoundingClientRect();
+  return `${fact.textContent}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
+}
+
+function overflowingSeatFacts(nodes: Element[]): string[] {
+  return nodes.flatMap((seat) => {
+    const plate = seat.getBoundingClientRect();
+    return [...seat.querySelectorAll(':scope > span > span')]
+      .filter((fact) => {
+        const box = fact.getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          (box.left < plate.left - 0.5 ||
+            box.right > plate.right + 0.5 ||
+            box.bottom > plate.bottom + 0.5)
+        );
+      })
+      .map((fact) => describeSeatFact(fact, plate));
+  });
+}
+
 async function open(page: Page, story: string) {
   await page.goto(`/iframe.html?id=${story}&viewMode=story`);
   await expect(page.locator('#storybook-root')).toHaveAttribute(
@@ -10,8 +32,7 @@ async function open(page: Page, story: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.addScriptTag({ content: axe.source });
   const violations = await page.evaluate(async () => {
-    const browser = window as unknown as { axe: typeof axe };
-    const result = await browser.axe.run('#storybook-root');
+    const result = await window.axe.run('#storybook-root');
     return result.violations.filter(
       (item) => item.impact === 'serious' || item.impact === 'critical'
     );
@@ -72,25 +93,7 @@ for (const viewport of [
       }
       const seats = page.locator('[data-table-felt] section[data-position]');
       await expect(seats).toHaveCount(4);
-      const overflow = await seats.evaluateAll((nodes) =>
-        nodes.flatMap((seat) => {
-          const plate = seat.getBoundingClientRect();
-          return [...seat.querySelectorAll(':scope > span > span')]
-            .filter((fact) => {
-              const box = fact.getBoundingClientRect();
-              return (
-                box.width > 0 &&
-                (box.left < plate.left - 0.5 ||
-                  box.right > plate.right + 0.5 ||
-                  box.bottom > plate.bottom + 0.5)
-              );
-            })
-            .map((fact) => {
-              const box = fact.getBoundingClientRect();
-              return `${fact.textContent}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
-            });
-        })
-      );
+      const overflow = await seats.evaluateAll(overflowingSeatFacts);
       expect(overflow, await describeTable(page)).toEqual([]);
       await info.attach('compact-phone', {
         body: await page.screenshot(),

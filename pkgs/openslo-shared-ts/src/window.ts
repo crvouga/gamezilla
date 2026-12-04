@@ -1,12 +1,12 @@
 import type { Slo, TimeWindow } from './model';
 
-const UNIT_MS = {
-  s: 1000,
-  m: 60_000,
-  h: 3_600_000,
-  d: 86_400_000,
-  w: 604_800_000,
-} as const;
+const UNIT_MS: ReadonlyMap<string, number> = new Map([
+  ['s', 1000],
+  ['m', 60_000],
+  ['h', 3_600_000],
+  ['d', 86_400_000],
+  ['w', 604_800_000],
+]);
 
 const DURATION = /^(\d+)([smhdw])$/;
 const START_TIME =
@@ -18,17 +18,21 @@ export function parseDuration(text: string): number | null {
   const match = DURATION.exec(text);
   if (match === null) return null;
   const count = Number(match[1]);
-  const unit = match[2] as keyof typeof UNIT_MS;
-  const ms = count * UNIT_MS[unit];
+  const unitMs = UNIT_MS.get(String(match[2]));
+  if (unitMs === undefined) return null;
+  const ms = count * unitMs;
   return count > 0 && Number.isSafeInteger(ms) ? ms : null;
 }
 
 export function parseStartTime(text: string): number | null {
   const match = START_TIME.exec(text);
   if (match === null) return null;
-  const [year, month, day, hour, minute, second] = match
-    .slice(1, 7)
-    .map(Number) as [number, number, number, number, number, number];
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
   const ms = Date.UTC(year, month - 1, day, hour, minute, second);
   const back = new Date(ms);
   const exact =

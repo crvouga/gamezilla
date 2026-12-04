@@ -1,3 +1,4 @@
+import { isRecord } from '@libs/game-session-harness-ts/json-shape';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import { defineSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 
@@ -8,16 +9,26 @@ export type RaceState = {
 };
 const initial = (): RaceState => ({ distance: 0, luck: 0, inputs: [] });
 const encode = (state: RaceState) => `race-live:${JSON.stringify(state)}`;
+function isFiniteNumber(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isRaceState(value: unknown): value is RaceState {
+  if (!isRecord(value)) return false;
+  const { distance, luck, inputs } = value;
+  return (
+    isFiniteNumber(distance) &&
+    isFiniteNumber(luck) &&
+    Array.isArray(inputs) &&
+    inputs.every((input) => typeof input === 'string')
+  );
+}
+
 export function decode(position: string): RaceState | null {
   if (!position.startsWith('race-live:')) return null;
   try {
-    const value = JSON.parse(position.slice(10)) as RaceState;
-    return Number.isFinite(value.distance) &&
-      Number.isFinite(value.luck) &&
-      Array.isArray(value.inputs) &&
-      value.inputs.every((input) => typeof input === 'string')
-      ? value
-      : null;
+    const value: unknown = JSON.parse(position.slice(10));
+    return isRaceState(value) ? value : null;
   } catch {
     return null;
   }

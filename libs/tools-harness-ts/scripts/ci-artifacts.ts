@@ -3,7 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { jsonField } from './json-fields';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 export interface RunArtifact {
   readonly id: number;
@@ -16,6 +22,8 @@ export interface ArtifactsApi {
   readonly download: (id: number, directory: string) => Promise<void>;
   readonly remove: (id: number) => Promise<void>;
 }
+
+const ZIP_READ_ATTEMPTS = 4;
 
 function assertName(name: string): void {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name))
@@ -102,23 +110,25 @@ function gh(args: readonly string[]): Buffer {
   return result.stdout;
 }
 
+function isRetryableGatewayFailure(error: unknown): boolean {
+  return (
+    error instanceof Error && /\bHTTP (?:502|503|504)\b/.test(error.message)
+  );
+}
+
 export async function readArtifactZip(
   read: () => Buffer,
   sleep: (ms: number) => Promise<unknown> = Bun.sleep
 ): Promise<Buffer> {
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 0; attempt < ZIP_READ_ATTEMPTS - 1; attempt++) {
     try {
       return read();
     } catch (error) {
-      if (
-        attempt >= 3 ||
-        !(error instanceof Error) ||
-        !/\bHTTP (?:502|503|504)\b/.test(error.message)
-      )
-        throw error;
+      if (!isRetryableGatewayFailure(error)) throw error;
       await sleep(1000 * 2 ** attempt);
     }
   }
+  return read();
 }
 
 function repository(env: Readonly<Record<string, string | undefined>>): string {
@@ -127,6 +137,48 @@ function repository(env: Readonly<Record<string, string | undefined>>): string {
     env['GITHUB_REPOSITORY']?.trim() ||
     '{owner}/{repo}'
   );
+}
+
+function isRunArtifact(value: unknown): value is RunArtifact {
+  return (
+    typeof jsonField(value, 'id') === 'number' &&
+    typeof jsonField(value, 'name') === 'string' &&
+    typeof jsonField(value, 'expired') === 'boolean'
+  );
+}
+
+function parseRunArtifact(line: string): RunArtifact {
+  const value: unknown = JSON.parse(line);
+  if (isRunArtifact(value)) return value;
+  throw new Error(`Malformed artifact listing: ${line}`);
+}
+
+function unzipArtifact(zip: string, directory: string, id: number): void {
+  const unzip = spawnSync('unzip', ['-q', '-o', zip, '-d', directory], {
+    stdio: 'inherit',
+  });
+  if (unzip.status !== 0)
+    throw new Error(`unzip of artifact ${String(id)} failed`);
+}
+
+async function downloadZip(
+  repo: string,
+  id: number,
+  directory: string
+): Promise<void> {
+  const scratch = mkdtempSync(join(tmpdir(), 'ci-artifact-'));
+  try {
+    const zip = join(scratch, 'artifact.zip');
+    writeFileSync(
+      zip,
+      await readArtifactZip(() =>
+        gh(['api', `repos/${repo}/actions/artifacts/${String(id)}/zip`])
+      )
+    );
+    unzipArtifact(zip, directory, id);
+  } finally {
+    removeTree(scratch, { whenLocked: 'leave' });
+  }
 }
 
 export function githubArtifactsApi(
@@ -146,27 +198,9 @@ export function githubArtifactsApi(
       return out
         .split('\n')
         .filter((line) => line.trim())
-        .map((line) => JSON.parse(line) as RunArtifact);
+        .map(parseRunArtifact);
     },
-    download: async (id, directory) => {
-      const scratch = mkdtempSync(join(tmpdir(), 'ci-artifact-'));
-      try {
-        const zip = join(scratch, 'artifact.zip');
-        writeFileSync(
-          zip,
-          await readArtifactZip(() =>
-            gh(['api', `repos/${repo}/actions/artifacts/${String(id)}/zip`])
-          )
-        );
-        const unzip = spawnSync('unzip', ['-q', '-o', zip, '-d', directory], {
-          stdio: 'inherit',
-        });
-        if (unzip.status !== 0)
-          throw new Error(`unzip of artifact ${String(id)} failed`);
-      } finally {
-        removeTree(scratch, { whenLocked: 'leave' });
-      }
-    },
+    download: (id, directory) => downloadZip(repo, id, directory),
     remove: async (id) => {
       gh([
         'api',
@@ -178,42 +212,79 @@ export function githubArtifactsApi(
   };
 }
 
+function splitRunOption(argv: readonly string[]): {
+  readonly runId: string;
+  readonly args: readonly string[];
+} {
+  if (argv[0] !== '--run') {
+    return { runId: process.env['GITHUB_RUN_ID'] ?? '', args: argv };
+  }
+  return { runId: argv[1] ?? '', args: argv.slice(2) };
+}
+
+async function downloadOne(
+  api: ArtifactsApi,
+  runId: string,
+  name: string,
+  destination: string
+): Promise<void> {
+  const directory = resolve(destination);
+  if (!(await downloadArtifact({ api, runId, name, directory })))
+    throw new Error(`No CI artifact ${name} in run ${runId}`);
+  printLine(
+    `Downloaded CI artifact ${name} (${countFiles(directory)} entries)`
+  );
+}
+
+async function downloadAll(
+  api: ArtifactsApi,
+  runId: string,
+  prefix: string,
+  destination: string
+): Promise<void> {
+  const names = await listArtifacts({ api, runId, prefix });
+  if (!names.length)
+    throw new Error(`No ${prefix}* CI artifacts in run ${runId}`);
+  const root = resolve(destination);
+  for (const name of names)
+    await downloadArtifact({
+      api,
+      runId,
+      name,
+      directory: join(root, name),
+    });
+  printLine(`Downloaded ${names.length} CI artifacts: ${names.join(', ')}`);
+}
+
+async function deleteByPrefix(
+  api: ArtifactsApi,
+  runId: string,
+  prefix: string
+): Promise<void> {
+  const count = await deleteArtifacts({ api, runId, prefix });
+  printLine(`Deleted ${count} ${prefix}* CI artifacts`);
+}
+
+function usageError(): Error {
+  return new Error(
+    'usage: ci-artifacts.ts [--run <id>] download <name> <dir> | download-all <prefix> <dir> | delete <prefix>'
+  );
+}
+
 async function main(argv: readonly string[]): Promise<void> {
-  let args = [...argv];
-  let runId = process.env['GITHUB_RUN_ID'] ?? '';
-  if (args[0] === '--run') {
-    runId = args[1] ?? '';
-    args = args.slice(2);
-  }
+  const { runId, args } = splitRunOption(argv);
   const [command, target, ...rest] = args;
+  if (!target) throw usageError();
   const api = githubArtifactsApi();
-  if (command === 'download' && target && rest.length === 1) {
-    const directory = resolve(rest[0]!);
-    if (!(await downloadArtifact({ api, runId, name: target, directory })))
-      throw new Error(`No CI artifact ${target} in run ${runId}`);
-    console.log(
-      `Downloaded CI artifact ${target} (${countFiles(directory)} entries)`
-    );
-  } else if (command === 'download-all' && target && rest.length === 1) {
-    const names = await listArtifacts({ api, runId, prefix: target });
-    if (!names.length)
-      throw new Error(`No ${target}* CI artifacts in run ${runId}`);
-    for (const name of names)
-      await downloadArtifact({
-        api,
-        runId,
-        name,
-        directory: join(resolve(rest[0]!), name),
-      });
-    console.log(`Downloaded ${names.length} CI artifacts: ${names.join(', ')}`);
-  } else if (command === 'delete' && target && !rest.length) {
-    const count = await deleteArtifacts({ api, runId, prefix: target });
-    console.log(`Deleted ${count} ${target}* CI artifacts`);
-  } else {
-    throw new Error(
-      'usage: ci-artifacts.ts [--run <id>] download <name> <dir> | download-all <prefix> <dir> | delete <prefix>'
-    );
-  }
+  const destination =
+    rest.length === 1 ? present(rest[0], 'rest[0]') : undefined;
+  if (command === 'download' && destination !== undefined)
+    return downloadOne(api, runId, target, destination);
+  if (command === 'download-all' && destination !== undefined)
+    return downloadAll(api, runId, target, destination);
+  if (command === 'delete' && rest.length === 0)
+    return deleteByPrefix(api, runId, target);
+  throw usageError();
 }
 
 if (import.meta.main) await main(process.argv.slice(2));

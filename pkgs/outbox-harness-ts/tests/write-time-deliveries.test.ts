@@ -19,6 +19,19 @@ async function pairs(h: Awaited<ReturnType<typeof openDueWork>>) {
   return rows.map((row) => `${row.event_id}:${row.consumer_id}`);
 }
 
+type Kind = 'ping' | 'pong';
+
+function expectedDeliveries(
+  consumers: readonly string[],
+  kinds: readonly Kind[]
+): string[] {
+  return kinds.flatMap((kind, index) =>
+    consumers
+      .filter((consumer) => (consumer === 'pong-worker') === (kind === 'pong'))
+      .map((consumer) => `event-${index}:${consumer}`)
+  );
+}
+
 test('every event is written with a delivery for each consumer of its type, before any drain', async () => {
   await assertProperty(
     'write-time deliveries match the subscriptions',
@@ -32,17 +45,14 @@ test('every event is written with a delivery for each consumer of its type, befo
         try {
           h.register(consumers);
           await syncOutboxSubscriptions(h.db, h.deps);
-          const expected: string[] = [];
-          for (const [index, kind] of kinds.entries()) {
-            const id = `event-${index}`;
-            await h.db.transaction((tx) => h.append({ id, kind }, tx));
-            for (const consumer of consumers)
-              if ((consumer === 'pong-worker') === (kind === 'pong'))
-                expected.push(`${id}:${consumer}`);
-          }
-          expect(await pairs(h)).toEqual(expected.sort());
+          for (const [index, kind] of kinds.entries())
+            await h.db.transaction((tx) =>
+              h.append({ id: `event-${index}`, kind }, tx)
+            );
+          const expected = expectedDeliveries(consumers, kinds).sort();
+          expect(await pairs(h)).toEqual(expected);
           expect((await drainOutbox(h.deps)).processed).toBe(expected.length);
-          expect(await pairs(h)).toEqual(expected.sort());
+          expect(await pairs(h)).toEqual(expected);
         } finally {
           await h.db.disconnect();
         }

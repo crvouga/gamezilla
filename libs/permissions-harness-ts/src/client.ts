@@ -68,7 +68,7 @@ function tracked(engine: SyncEngine, watches: Watches): SyncEngine {
     ...engine,
     watch: (query) => {
       const subscription = engine.watch(query);
-      watches.all.push(subscription as WatchSubscription<unknown>);
+      watches.all.push(subscription);
       return subscription;
     },
   };

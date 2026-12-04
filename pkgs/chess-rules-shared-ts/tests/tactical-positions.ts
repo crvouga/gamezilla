@@ -1,4 +1,5 @@
-import { Chess, type Square } from 'chess.js';
+import { isSquare } from '@pkgs/chess-rules-shared-ts/squares';
+import { Chess } from 'chess.js';
 import fc from 'fast-check';
 
 const cell = fc.record({
@@ -22,10 +23,9 @@ export const tacticalPosition = fc
       const file = piece.square % 8;
       const rank = Math.floor(piece.square / 8) + 1;
       if (piece.type === 'p' && (rank === 1 || rank === 8)) continue;
-      oracle.put(
-        { type: piece.type, color: piece.color },
-        `${'abcdefgh'[file]}${rank}` as Square
-      );
+      const square = `${'abcdefgh'[file]}${rank}`;
+      if (!isSquare(square)) throw new RangeError(`invalid square ${square}`);
+      oracle.put({ type: piece.type, color: piece.color }, square);
     }
     const fields = oracle.fen().split(' ');
     fields[1] = turn;

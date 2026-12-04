@@ -23,7 +23,20 @@ const QUERY =
   /^\(\(sum\(increase\(([a-z_:0-9]+)\{(.*?)\}\[(\d+)(s|m|h|d)\]\)\) \+ sum\(min_over_time\(\1\{\2\}\[\3\4\]\) unless min_over_time\(\1\{\2\}\[\3\4\] offset \3\4\)\)\) or sum\(increase\(\1\{\2\}\[\3\4\]\)\) or sum\(min_over_time\(\1\{\2\}\[\3\4\]\) unless min_over_time\(\1\{\2\}\[\3\4\] offset \3\4\)\)\)$/;
 const RANGE = /^([a-z_:0-9]+)\{(.*?)\}\[(\d+)(s|m|h|d)\]$/;
 const CLAUSE = /([a-z_]+)(=~|!~|!=|=)"([^"]*)"/g;
-const UNIT_SECONDS = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
+const UNIT_SECONDS: ReadonlyMap<string, number> = new Map([
+  ['s', 1],
+  ['m', 60],
+  ['h', 3600],
+  ['d', 86_400],
+]);
+
+function secondsPerUnit(unit: string): number {
+  const seconds = UNIT_SECONDS.get(unit);
+  if (seconds === undefined) {
+    throw new Error(`the fake metrics backend cannot read the unit ${unit}`);
+  }
+  return seconds;
+}
 
 function holds(
   op: string,
@@ -83,9 +96,7 @@ export function fakeMetrics(
         throw new Error(`the fake metrics backend cannot read: ${query}`);
       }
       const [, name = '', body = '', count = '0', unit = 's'] = match;
-      const fromMs =
-        atMs -
-        Number(count) * UNIT_SECONDS[unit as keyof typeof UNIT_SECONDS] * 1000;
+      const fromMs = atMs - Number(count) * secondsPerUnit(unit) * 1000;
       const clauses = clausesOf(body);
       return samples
         .filter((row) => row.name === name && matches(row, clauses))
@@ -102,8 +113,7 @@ export function fakeMetrics(
         throw new Error(`the fake metrics backend cannot read: ${query}`);
       }
       const [, name = '', body = '', count = '0', unit = 's'] = match;
-      const seconds =
-        Number(count) * UNIT_SECONDS[unit as keyof typeof UNIT_SECONDS];
+      const seconds = Number(count) * secondsPerUnit(unit);
       const clauses = clausesOf(body);
       const chosen = series.filter(
         (row) => row.name === name && matches(row, clauses)

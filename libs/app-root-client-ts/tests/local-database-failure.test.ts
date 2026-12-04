@@ -14,6 +14,7 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createSyncEnginePool } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { STORAGE_FAULT_NAMES } from './storage-fault-names';
 
 const PROBE_TABLE = defineTable({
   domain: 'probe',
@@ -42,8 +43,8 @@ const opened: SqlClient[] = [];
 const engines: SyncEngine[] = [];
 
 afterEach(async () => {
-  while (engines.length > 0) await engines.pop()?.disconnect();
-  while (opened.length > 0) await opened.pop()?.disconnect();
+  for (const engine of engines.splice(0).reverse()) await engine.disconnect();
+  for (const client of opened.splice(0).reverse()) await client.disconnect();
 });
 
 async function openMockingbird(): Promise<SqlClient> {
@@ -171,7 +172,7 @@ describe('an unavailable durable database', () => {
     ).rejects.toThrow('no worker could start');
   });
 
-  test.each(Object.keys(STORAGE_FAULTS) as (keyof typeof STORAGE_FAULTS)[])(
+  test.each(STORAGE_FAULT_NAMES)(
     'reports a failed database call without discarding the saved rows (%s)',
     async (name) => {
       const db = await openMockingbird();

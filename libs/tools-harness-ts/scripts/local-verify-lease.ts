@@ -10,6 +10,15 @@ export function localVerifyLeasePath(home: string = homedir()): string {
   return join(home, '.cache', NAMESPACE, 'local-verify.sqlite');
 }
 
+function isSqliteBusy(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'SQLITE_BUSY'
+  );
+}
+
 export function openLocalVerifyLease(path: string): VerifyLease {
   mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path, { create: true });
@@ -20,7 +29,7 @@ export function openLocalVerifyLease(path: string): VerifyLease {
         db.run('BEGIN EXCLUSIVE');
         return true;
       } catch (error) {
-        if ((error as { code?: string }).code === 'SQLITE_BUSY') return false;
+        if (isSqliteBusy(error)) return false;
         throw error;
       }
     },

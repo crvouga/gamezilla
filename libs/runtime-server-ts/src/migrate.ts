@@ -43,6 +43,9 @@ const MIGRATE_RETRY_DELAYS_MS = [
 ] as const;
 const WAIT_FOR_POSTGRES_MS = 60_000;
 const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
+const WAIT_FOR_POSTGRES_MAX_ATTEMPTS = Math.ceil(
+  WAIT_FOR_POSTGRES_MS / WAIT_FOR_POSTGRES_RETRY_MS
+);
 
 export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
 
@@ -87,18 +90,26 @@ async function resolveSecretsEnvForMigrate(): Promise<string> {
   return (await resolveSecretsScope(configStore)).env;
 }
 
+async function fetchLiveDatabaseUrl(): Promise<string | undefined> {
+  if (preferLocalSecretsOnly()) return undefined;
+  try {
+    return await fetchSecret('DATABASE_URL');
+  } catch (error: unknown) {
+    createLogger({ name: 'api:db:migrate', now }).info(
+      'live DATABASE_URL unavailable; falling back to local configuration',
+      { error: error instanceof Error ? error.message : String(error) }
+    );
+    return undefined;
+  }
+}
+
 async function resolveDatabaseUrlForMigrate(
   override: string | undefined
 ): Promise<string> {
   const explicit = selectMigrateDatabaseUrl({ override });
   if (explicit !== undefined) return explicit;
 
-  let live: string | undefined;
-  if (!preferLocalSecretsOnly()) {
-    try {
-      live = await fetchSecret('DATABASE_URL');
-    } catch {}
-  }
+  const live = await fetchLiveDatabaseUrl();
   const selected = selectMigrateDatabaseUrl({
     live,
     injected: process.env['DATABASE_URL'],
@@ -122,42 +133,65 @@ async function assertMigrateDatabasePolicy(databaseUrl: string): Promise<void> {
   });
 }
 
+type PostgresReachWait = {
+  readonly started: number;
+  lastError: unknown;
+};
+
+type PostgresReachOutcome = 'reached' | 'timed-out';
+
+async function attemptPostgresReach(
+  databaseUrl: string,
+  log: Logger,
+  wait: PostgresReachWait,
+  attempt: number
+): Promise<PostgresReachOutcome | undefined> {
+  if (now() - wait.started >= WAIT_FOR_POSTGRES_MS) return 'timed-out';
+  try {
+    await pingPostgres(databaseUrl, timers);
+    if (attempt > 1) {
+      log.info('postgres reachable for migrate', {
+        attempt,
+        elapsedMs: now() - wait.started,
+      });
+    }
+    return 'reached';
+  } catch (error) {
+    wait.lastError = error;
+    if (attempt === 1 || attempt % 5 === 0) {
+      log.info('waiting for postgres before migrate', {
+        attempt,
+        elapsedMs: now() - wait.started,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    await sleep(WAIT_FOR_POSTGRES_RETRY_MS);
+    return undefined;
+  }
+}
+
 async function waitForPostgresReachable(
   databaseUrl: string,
   log: Logger
 ): Promise<void> {
-  const started = now();
-  let attempt = 0;
-  let lastError: unknown = null;
-
-  while (now() - started < WAIT_FOR_POSTGRES_MS) {
-    attempt += 1;
-    try {
-      await pingPostgres(databaseUrl, timers);
-      if (attempt > 1) {
-        log.info('postgres reachable for migrate', {
-          attempt,
-          elapsedMs: now() - started,
-        });
-      }
-      return;
-    } catch (error) {
-      lastError = error;
-      if (attempt === 1 || attempt % 5 === 0) {
-        log.info('waiting for postgres before migrate', {
-          attempt,
-          elapsedMs: now() - started,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-      await sleep(WAIT_FOR_POSTGRES_RETRY_MS);
-    }
+  const wait: PostgresReachWait = { started: now(), lastError: null };
+  for (let index = 0; index < WAIT_FOR_POSTGRES_MAX_ATTEMPTS; index++) {
+    const outcome = await attemptPostgresReach(
+      databaseUrl,
+      log,
+      wait,
+      index + 1
+    );
+    if (outcome === 'reached') return;
+    if (outcome === 'timed-out') break;
   }
 
   assert.fail('postgres did not become reachable before reconcile', {
     timeoutMs: WAIT_FOR_POSTGRES_MS,
     lastError:
-      lastError instanceof Error ? lastError.message : String(lastError),
+      wait.lastError instanceof Error
+        ? wait.lastError.message
+        : String(wait.lastError),
   });
 }
 

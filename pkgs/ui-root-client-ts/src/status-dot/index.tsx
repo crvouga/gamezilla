@@ -39,8 +39,13 @@ declare const dotPixelBrand: unique symbol;
 
 export type StatusDotPixels = number & { readonly [dotPixelBrand]: true };
 
+function isStatusDotPixels(value: number): value is StatusDotPixels {
+  return Number.isFinite(value);
+}
+
 export function statusDotPixels(value: number): StatusDotPixels {
-  return value as StatusDotPixels;
+  if (isStatusDotPixels(value)) return value;
+  throw new RangeError(`status dot diameter must be finite, got ${value}`);
 }
 
 function dotEdge(size: StatusDotProps['size']): number {

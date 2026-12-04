@@ -86,7 +86,7 @@ function indexIn(doc: Document, element: Element): number {
 }
 
 function isChecked(element: Element): boolean {
-  return (element as Partial<HTMLInputElement>).checked === true;
+  return 'checked' in element && element.checked === true;
 }
 
 function collapseRadioGroups(order: readonly Element[]): Element[] {
@@ -130,6 +130,31 @@ function follows(element: Element, anchor: Element): boolean {
   return (anchor.compareDocumentPosition(element) & FOLLOWING) !== 0;
 }
 
+function neighbourInOrder(
+  order: readonly Element[],
+  at: number,
+  backwards: boolean
+): Element | null {
+  return order[backwards ? at - 1 : at + 1] ?? null;
+}
+
+function edgeOfOrder(
+  order: readonly Element[],
+  backwards: boolean
+): Element | null {
+  return (backwards ? order.at(-1) : order[0]) ?? null;
+}
+
+function neighbourOutside(
+  order: readonly Element[],
+  current: Element,
+  backwards: boolean
+): Element | null {
+  const after = order.filter((element) => follows(element, current));
+  const before = order.filter((element) => !follows(element, current));
+  return (backwards ? before.at(-1) : after[0]) ?? null;
+}
+
 export function nextInFocusOrder(
   root: Element,
   current: Element | null,
@@ -137,10 +162,9 @@ export function nextInFocusOrder(
 ): Element | null {
   const order = sequentialFocusOrder(root);
   const at = current === null ? -1 : order.indexOf(current);
-  if (at >= 0) return order[backwards ? at - 1 : at + 1] ?? null;
-  const inside = current !== null && current !== root && root.contains(current);
-  if (!inside) return (backwards ? order.at(-1) : order[0]) ?? null;
-  const after = order.filter((element) => follows(element, current));
-  const before = order.filter((element) => !follows(element, current));
-  return (backwards ? before.at(-1) : after[0]) ?? null;
+  if (at >= 0) return neighbourInOrder(order, at, backwards);
+  if (current === null || current === root || !root.contains(current)) {
+    return edgeOfOrder(order, backwards);
+  }
+  return neighbourOutside(order, current, backwards);
 }

@@ -32,14 +32,14 @@ export function customHost(w: CustomWorld): string {
 }
 function customMembers(w: CustomWorld): Set<string> {
   const members = w.memo.get('custom-members');
-  if (members instanceof Set) return members as Set<string>;
+  if (members instanceof Set) return members;
   const created = new Set<string>();
   w.memo.set('custom-members', created);
   return created;
 }
 export function customPeople(w: CustomWorld): Map<string, string> {
   const people = w.memo.get('custom-people');
-  if (people instanceof Map) return people as Map<string, string>;
+  if (people instanceof Map) return people;
   const created = new Map<string, string>();
   w.memo.set('custom-people', created);
   return created;

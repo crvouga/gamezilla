@@ -13,8 +13,7 @@ import { uniqueTables } from '@libs/permissions-shared-ts/world';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import { rowQuery } from './query-rows';
 
 const OWNER = 'user_1';
 const AT = new Date(1_700_000_000_000);
@@ -55,7 +54,7 @@ test('the synced puzzle profile carries rating, deviation and volatility', async
   expect(PUZZLE_QUERIES).toContain(query);
   expect(query.name).toBe('chessPuzzleProfile');
   const tables = await query.run(
-    { db: { query: (q) => db.query(q as Sql<QueryRow>) }, env },
+    { db: { query: (q) => db.query(rowQuery(q)) }, env },
     {}
   );
   const expected = applyPuzzleAttemptRating({

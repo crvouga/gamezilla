@@ -1,7 +1,30 @@
 // @io-wall-ok process
-import { fork } from 'node:child_process';
+import { type ChildProcess, fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { IsolatedWorker } from './wall-isolated-worker';
+
+type Serializable = Parameters<ChildProcess['send']>[0];
+function isSerializable(value: unknown): value is Serializable {
+  switch (typeof value) {
+    case 'string':
+    case 'number':
+    case 'boolean':
+    case 'bigint':
+      return true;
+    case 'object':
+      return value !== null;
+    default:
+      return false;
+  }
+}
+function assertSerializable(value: unknown): Serializable {
+  if (!isSerializable(value)) {
+    throw new TypeError(
+      `Cannot post a ${value === null ? 'null' : typeof value} value to the isolated process`
+    );
+  }
+  return value;
+}
 export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
   const child = fork(fileURLToPath(moduleUrl), [], {
     execPath: process.execPath,
@@ -13,7 +36,7 @@ export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
   );
   return {
     post: (value) => {
-      child.send(value as Parameters<typeof child.send>[0]);
+      child.send(assertSerializable(value));
     },
     subscribe: (listener) => {
       child.on('message', listener);

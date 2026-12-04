@@ -165,10 +165,10 @@ globalThis.fetch = Object.assign(localHttp.fetch, {
 
 async function runWorkerRequest(request: Request): Promise<Response> {
   return runHttpInvocation(localHttp, (waitUntil) => {
-    const executionContext = {
+    const executionContext: ExecutionContext = {
       waitUntil,
       passThroughOnException: () => undefined,
-    } as unknown as ExecutionContext;
+    };
     return workerHandler.fetch(request, workerEnv(), executionContext);
   });
 }
@@ -193,6 +193,56 @@ async function routeUpgrade(
   return { routed };
 }
 
+function roomServiceAuthorized(request: Request): boolean {
+  const token = process.env['LOCAL_ROOM_SERVICE_TOKEN'];
+  return (
+    Boolean(token) && request.headers.get('x-room-service-token') === token
+  );
+}
+
+async function roomServiceResponse(
+  request: Request,
+  url: URL
+): Promise<Response> {
+  if (!roomServiceAuthorized(request)) {
+    return new Response(null, { status: 403 });
+  }
+  const topic = url.searchParams.get('topic') ?? '';
+  const moduleName = url.searchParams.get('module') ?? '';
+  return observeRoomCall(
+    'room.service',
+    {
+      [ATTR.APP_ROOM_TOPIC]: topic,
+      [ATTR.APP_ROOM_MODULE]: moduleName,
+    },
+    () => rooms.service(topic, moduleName, request)
+  );
+}
+
+function upgradeToSocket(
+  request: Request,
+  data: SocketData
+): Response | undefined {
+  if (server.upgrade(request, { data })) return undefined;
+  return new Response('websocket upgrade failed', { status: 500 });
+}
+
+function pubsubServiceUpgrade(request: Request): Response | undefined {
+  const pubsub = pubsubHub.admitService(request);
+  if (pubsub === null) return new Response(null, { status: 403 });
+  return upgradeToSocket(request, { kind: 'pubsub', pubsub });
+}
+
+async function socketUpgrade(request: Request): Promise<Response | undefined> {
+  const { routed, data } = await routeUpgrade(request);
+  if (data === undefined) return routed;
+  return upgradeToSocket(request, data);
+}
+
+function isSocketPath(pathname: string): boolean {
+  return pathname === '/api/room' || pathname === '/api/pubsub';
+}
+
 const server = Bun.serve<SocketData>({
   port: PORT,
   hostname: '127.0.0.1',
@@ -200,43 +250,18 @@ const server = Bun.serve<SocketData>({
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/__room-service') {
-      const token = process.env['LOCAL_ROOM_SERVICE_TOKEN'];
-      if (!token || request.headers.get('x-room-service-token') !== token)
-        return new Response(null, { status: 403 });
-      return observeRoomCall(
-        'room.service',
-        {
-          [ATTR.APP_ROOM_TOPIC]: url.searchParams.get('topic') ?? '',
-          [ATTR.APP_ROOM_MODULE]: url.searchParams.get('module') ?? '',
-        },
-        () =>
-          rooms.service(
-            url.searchParams.get('topic') ?? '',
-            url.searchParams.get('module') ?? '',
-            request
-          )
-      );
+      return roomServiceResponse(request, url);
     }
     if (url.pathname === LOCAL_PUBSUB_PUBLISH_PATH) {
       return await pubsubHub.publish(request);
     }
     if (url.pathname === LOCAL_PUBSUB_SERVICE_PATH && isUpgrade(request)) {
-      const pubsub = pubsubHub.admitService(request);
-      if (pubsub === null) return new Response(null, { status: 403 });
-      if (server.upgrade(request, { data: { kind: 'pubsub', pubsub } }))
-        return undefined as never;
-      return new Response('websocket upgrade failed', { status: 500 });
+      return pubsubServiceUpgrade(request);
     }
-    const wantsSocket =
-      (url.pathname === '/api/room' || url.pathname === '/api/pubsub') &&
-      isUpgrade(request);
-    if (!wantsSocket) {
+    if (!isSocketPath(url.pathname) || !isUpgrade(request)) {
       return await runWorkerRequest(request);
     }
-    const { routed, data } = await routeUpgrade(request);
-    if (data === undefined) return routed;
-    if (server.upgrade(request, { data })) return undefined as never;
-    return new Response('websocket upgrade failed', { status: 500 });
+    return await socketUpgrade(request);
   },
   websocket: {
     async open(ws) {

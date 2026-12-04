@@ -13,13 +13,9 @@ function node(args: {
   readonly onTap: (id: string) => void;
 }): DriverNode {
   const self: DriverNode = {
-    get: (child) =>
-      node({
-        id: child,
-        visible: args.visible,
-        onVisible: args.onVisible,
-        onTap: args.onTap,
-      }),
+    get: () => {
+      throw new Error('unused');
+    },
     tap: async () => {
       if (!args.visible()) throw new Error(`${args.id} is not visible`);
       args.onTap(args.id);

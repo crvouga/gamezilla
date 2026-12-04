@@ -1,4 +1,5 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
+import { walkDepthFirst } from './depth-first.ts';
 
 export type PreloadChunk = {
   readonly type: 'chunk';
@@ -24,16 +25,14 @@ function staticClosure(
 ): PreloadChunk[] {
   const seen = new Set<string>([root.fileName]);
   const closure: PreloadChunk[] = [];
-  const stack = [...root.imports];
-  while (stack.length > 0) {
-    const name = stack.pop() as string;
-    if (seen.has(name)) continue;
+  walkDepthFirst([...root.imports].reverse(), (name) => {
+    if (seen.has(name)) return [];
     seen.add(name);
     const chunk = bundle[name];
-    if (!isChunk(chunk) || chunk.isEntry) continue;
+    if (!isChunk(chunk) || chunk.isEntry) return [];
     closure.push(chunk);
-    stack.push(...chunk.imports);
-  }
+    return [...chunk.imports].reverse();
+  });
   return closure;
 }
 

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Cell, NumberlinkIssue, Validation } from './numberlink-types';
 
 export type NotationItem = { readonly kind: string; readonly cell: Cell };
@@ -39,7 +40,10 @@ export function formatNotationCell(cell: Cell): string {
 function parseCell(text: string, board: RecordBoard): Cell | null {
   const match = CELL.exec(text);
   if (match === null) return null;
-  const cell = { x: match[1]!.charCodeAt(0) - 65, y: Number(match[2]) - 1 };
+  const cell = {
+    x: present(match[1], 'match[1]').charCodeAt(0) - 65,
+    y: Number(match[2]) - 1,
+  };
   return cell.x < board.width && cell.y < board.height ? cell : null;
 }
 
@@ -85,16 +89,23 @@ function parseItems(
   board: RecordBoard
 ): Validation<NumberlinkRecord> {
   const entries = value.split(',').map((entry) => entry.split('@'));
-  if (entries.some((entry) => entry.length !== 2 || !KIND.test(entry[0]!)))
+  if (
+    entries.some(
+      (entry) => entry.length !== 2 || !KIND.test(present(entry[0], 'entry[0]'))
+    )
+  )
     return refuse('item: write each item as kind@cell, such as key@C3.');
   const cells = freeCells(
     'item',
-    entries.map((entry) => entry[1]!),
+    entries.map((entry) => present(entry[1], 'entry[1]')),
     board
   );
   if (!cells.valid) return cells;
   const items = cells.value.map((cell, index) => ({
-    kind: entries[index]![0]!,
+    kind: present(
+      present(entries[index], 'entries[index]')[0],
+      'entries[index]![0]'
+    ),
     cell,
   }));
   return { valid: true, value: { kind: 'item', items } };
@@ -114,10 +125,39 @@ function parseTeleports(
   const links = Array.from(
     { length: texts.length / 2 },
     (_, index) =>
-      [cells.value[index * 2]!, cells.value[index * 2 + 1]!] as const
+      [
+        present(cells.value[index * 2], 'cells.value[index * 2]'),
+        present(cells.value[index * 2 + 1], 'cells.value[index * 2 + 1]'),
+      ] as const
   );
   return { valid: true, value: { kind: 'teleport', links } };
 }
+
+function parseBridge(
+  value: string,
+  board: RecordBoard
+): Validation<NumberlinkRecord> {
+  const cells = freeCells('bridge', value.split(','), board);
+  return cells.valid
+    ? { valid: true, value: { kind: 'bridge', cells: cells.value } }
+    : cells;
+}
+
+type RecordParser = (
+  value: string,
+  board: RecordBoard
+) => Validation<NumberlinkRecord>;
+
+const RECORD_PARSERS: ReadonlyMap<string, RecordParser> = new Map<
+  string,
+  RecordParser
+>([
+  ['cover', parseCover],
+  ['players', parsePlayers],
+  ['item', parseItems],
+  ['teleport', parseTeleports],
+  ['bridge', parseBridge],
+]);
 
 function parseRecord(
   text: string,
@@ -130,17 +170,10 @@ function parseRecord(
     return refuse(
       `Write each record as name=value, a lower-case name and a value of letters, digits and @ . , : + _ ~ -: ${text.slice(0, 40)}`
     );
-  if (tag === 'cover') return parseCover(value);
-  if (tag === 'players') return parsePlayers(value);
-  if (tag === 'item') return parseItems(value, board);
-  if (tag === 'teleport') return parseTeleports(value, board);
-  if (tag === 'bridge') {
-    const cells = freeCells('bridge', value.split(','), board);
-    return cells.valid
-      ? { valid: true, value: { kind: 'bridge', cells: cells.value } }
-      : cells;
-  }
-  return { valid: true, value: { kind: 'unknown', tag, value } };
+  const parser = RECORD_PARSERS.get(tag);
+  if (parser === undefined)
+    return { valid: true, value: { kind: 'unknown', tag, value } };
+  return parser(value, board);
 }
 
 export function parseNotationRecords(

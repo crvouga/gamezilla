@@ -5,6 +5,7 @@ import { defineSub } from '@libs/sub-shared-ts/manifest';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import type { TopicMapEntry } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { z } from 'zod';
 
 const widget = defineTable({
@@ -113,12 +114,17 @@ describe('composeSubs', () => {
     const once = widgetSub();
     expect(() => composeSubs([once, once])).toThrow(/duplicate sub 'widget'/);
   });
+});
 
+describe('composeSubs topic maps', () => {
   test('a sub cannot map topics for a table it does not declare', () => {
-    const reacher = {
+    const reacherTopicMap: Record<string, TopicMapEntry> = {
+      widget: { topics: () => ['user:a'] },
+    };
+    const reacher: SubManifest = {
       ...gadgetSub,
-      topicMap: { widget: { topics: () => ['user:a'] } },
-    } as unknown as SubManifest;
+      topicMap: reacherTopicMap,
+    };
     expect(() => composeSubs([widgetSub(), reacher])).toThrow(
       /maps topics for table 'widget', which it does not declare/
     );

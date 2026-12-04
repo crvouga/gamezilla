@@ -62,6 +62,56 @@ function HostChoosesNotice(): JSX.Element {
   );
 }
 
+type GamesProps = {
+  readonly games: readonly GameClientDefinition[];
+  readonly canSelectGame: boolean;
+  readonly chooseGame: (game: SelectedGameId) => void;
+};
+
+function GameChoice(props: GamesProps): JSX.Element {
+  return (
+    <>
+      <OpenLinkedGame
+        games={props.games}
+        canSelectGame={props.canSelectGame}
+        onSelectGame={props.chooseGame}
+      />
+      <SpaceHomeScreenView
+        games={props.games}
+        canSelectGame={props.canSelectGame}
+        onSelectGame={props.chooseGame}
+      />
+    </>
+  );
+}
+
+function SelectedGameMenu(
+  props: GamesProps & {
+    readonly game: GameClientDefinition;
+    readonly hostChooses: boolean;
+    readonly onBackToGames: () => void;
+  }
+): JSX.Element {
+  return (
+    <>
+      <Show when={props.hostChooses}>
+        <HostChoosesNotice />
+      </Show>
+      <GameSetupModeContext
+        value={{
+          segments: gameModes(props.games, props.game),
+          selected: props.game.id,
+          get onSelect() {
+            return props.canSelectGame ? props.chooseGame : undefined;
+          },
+        }}
+      >
+        <props.game.MainMenu onBackToGames={props.onBackToGames} />
+      </GameSetupModeContext>
+    </>
+  );
+}
+
 /**
  * The body of `/space/:id`: the game choice ({@link SpaceHomeScreenView})
  * until the host picks a game, then that game's own menu. Wired to the
@@ -98,37 +148,22 @@ export function GamesMainMenu(): JSX.Element {
       when={selectedMenu()}
       keyed
       fallback={
-        <>
-          <OpenLinkedGame
-            games={games}
-            canSelectGame={canSelectGame()}
-            onSelectGame={chooseGame}
-          />
-          <SpaceHomeScreenView
-            games={games}
-            canSelectGame={canSelectGame()}
-            onSelectGame={chooseGame}
-          />
-        </>
+        <GameChoice
+          games={games}
+          canSelectGame={canSelectGame()}
+          chooseGame={chooseGame}
+        />
       }
     >
       {(game) => (
-        <>
-          <Show when={hostChooses()}>
-            <HostChoosesNotice />
-          </Show>
-          <GameSetupModeContext
-            value={{
-              segments: gameModes(games, game),
-              selected: game.id,
-              get onSelect() {
-                return canSelectGame() ? chooseGame : undefined;
-              },
-            }}
-          >
-            <game.MainMenu onBackToGames={onBackToGames} />
-          </GameSetupModeContext>
-        </>
+        <SelectedGameMenu
+          games={games}
+          game={game}
+          canSelectGame={canSelectGame()}
+          chooseGame={chooseGame}
+          hostChooses={hostChooses()}
+          onBackToGames={onBackToGames}
+        />
       )}
     </Show>
   );

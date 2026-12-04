@@ -92,6 +92,23 @@ async function queryIds(
   return rows.map((r) => r.id);
 }
 
+function sharedSpaceIds(db: SqlClient): Promise<string[]> {
+  return queryIds(
+    db,
+    sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
+  );
+}
+
+async function seedFriendship(
+  db: SqlClient,
+  args: { readonly id: string; readonly otherAccountId: string }
+): Promise<void> {
+  await db.run(sql<void>`
+    INSERT INTO friends_friendships (id, user_low, user_high, deleted_at, created_at)
+    VALUES (${args.id}, ${ACCOUNT_ID}, ${args.otherAccountId}, ${null}, ${'2026-01-01T00:00:00.000Z'})
+  `);
+}
+
 describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
   let db: SqlClientImplBunSqlite;
 
@@ -124,11 +141,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       createdAt: '2026-01-02T00:00:00.000Z',
     });
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
-    );
-    expect(sharedIds).not.toContain(HOST_SPACE);
+    expect(await sharedSpaceIds(db)).not.toContain(HOST_SPACE);
   });
 
   // regression: ghost-space-lobby-tombstones
@@ -145,11 +158,16 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       WHERE id = ${HOST_SPACE}
     `);
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
-    );
-    expect(sharedIds).not.toContain(HOST_SPACE);
+    expect(await sharedSpaceIds(db)).not.toContain(HOST_SPACE);
+  });
+});
+
+describe('my-live-space-seat-sql — shared seats and friends', () => {
+  let db: SqlClientImplBunSqlite;
+
+  beforeEach(async () => {
+    db = openSql();
+    await migrate(db);
   });
 
   test('spaces_users ACL private space appears in shared list', async () => {
@@ -162,11 +180,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
     });
     await seedSpaceUser(db, SHARED_SPACE, ACCOUNT_ID);
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
-    );
-    expect(sharedIds).toContain(SHARED_SPACE);
+    expect(await sharedSpaceIds(db)).toContain(SHARED_SPACE);
   });
 
   test('friend-hosted live private space appears in shared list', async () => {
@@ -177,19 +191,15 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       endedAt: null,
       createdAt: '2026-01-04T00:00:00.000Z',
     });
-    await db.run(sql<void>`
-      INSERT INTO friends_friendships (id, user_low, user_high, deleted_at, created_at)
-      VALUES ('friendship-1', ${ACCOUNT_ID}, ${OTHER_ACCOUNT}, ${null}, ${'2026-01-01T00:00:00.000Z'})
-    `);
+    await seedFriendship(db, {
+      id: 'friendship-1',
+      otherAccountId: OTHER_ACCOUNT,
+    });
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
-    );
-    expect(sharedIds).toContain(FRIEND_HOST_SPACE);
+    expect(await sharedSpaceIds(db)).toContain(FRIEND_HOST_SPACE);
   });
 
-  test('a friend seated in someone else\u2019s live space appears in shared list', async () => {
+  test('a friend seated in someone else’s live space appears in shared list', async () => {
     await seedSpace(db, {
       id: SHARED_SPACE,
       hostAccountId: OTHER_ACCOUNT,
@@ -198,17 +208,16 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       createdAt: '2026-01-05T00:00:00.000Z',
     });
     await seedSpaceUser(db, SHARED_SPACE, FRIEND_GUEST);
-    await db.run(sql<void>`
-      INSERT INTO friends_friendships (id, user_low, user_high, deleted_at, created_at)
-      VALUES ('friendship-2', ${ACCOUNT_ID}, ${FRIEND_GUEST}, ${null}, ${'2026-01-01T00:00:00.000Z'})
-    `);
+    await seedFriendship(db, {
+      id: 'friendship-2',
+      otherAccountId: FRIEND_GUEST,
+    });
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
-    );
-    expect(sharedIds).toContain(SHARED_SPACE);
+    expect(await sharedSpaceIds(db)).toContain(SHARED_SPACE);
   });
+});
+
+describe('my-live-space-seat-sql — current space entries', () => {
   test('buildCurrentSpaceEntries uses live joined rows', () => {
     expect(
       buildCurrentSpaceEntries(

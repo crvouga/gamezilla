@@ -52,26 +52,46 @@ type IndexedStory = {
   importPath: string;
   name: string;
 };
-const index = JSON.parse(
-  readFileSync(resolve(root, harness, '.cache/storybook/index.json'), 'utf8')
-) as { entries: Record<string, IndexedStory> };
-const indexedStories = Object.values(index.entries).filter(
-  (entry) => entry.type === 'story'
-);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isIndexedStory(value: unknown): value is IndexedStory {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['type'] === 'string' &&
+    typeof value['title'] === 'string' &&
+    typeof value['importPath'] === 'string' &&
+    typeof value['name'] === 'string'
+  );
+}
+
+function readIndexedEntries(indexPath: string): IndexedStory[] {
+  const parsed: unknown = JSON.parse(readFileSync(indexPath, 'utf8'));
+  if (!isRecord(parsed) || !isRecord(parsed['entries']))
+    throw new TypeError(`${indexPath} has no entries object`);
+  const values = Object.values(parsed['entries']);
+  const entries = values.filter(isIndexedStory);
+  if (entries.length !== values.length)
+    throw new TypeError(`${indexPath} has malformed story entries`);
+  return entries;
+}
+
+const indexedStories = readIndexedEntries(
+  resolve(root, harness, '.cache/storybook/index.json')
+).filter((entry) => entry.type === 'story');
 const errors = manifestErrors(resolve(root, harness, '.cache/storybook'));
 const edges = parsed.flatMap(({ path, ast }) =>
   imports(ast).map((i) => ({
-    from: componentModule(path)!,
+    from: requireComponentModule(path),
     to: resolveComponentImport(path, i.module),
   }))
 );
-function indirectCoverage(
-  module: string,
-  visited = new Set<string>()
-): string[] {
-  if (visited.has(module)) return [];
-  visited.add(module);
-  const result = references
+const MAX_COVERAGE_STEPS = 100_000;
+
+function directStories(module: string): string[] {
+  return references
     .filter(
       (r) =>
         r.module === module &&
@@ -87,9 +107,27 @@ function indirectCoverage(
           )
       )
     );
-  for (const edge of edges.filter((e) => e.to === module))
-    result.push(...indirectCoverage(edge.from, visited));
-  return result;
+}
+
+function importersOf(module: string): string[] {
+  return edges.filter((e) => e.to === module).map((e) => e.from);
+}
+
+function indirectCoverage(module: string): string[] {
+  const visited = new Set<string>();
+  const pending = [module];
+  const result: string[] = [];
+  for (let step = 0; step < MAX_COVERAGE_STEPS; step++) {
+    const current = pending.pop();
+    if (current === undefined) return result;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    result.push(...directStories(current));
+    pending.push(...importersOf(current).reverse());
+  }
+  throw new RangeError(
+    `indirect coverage of ${module} exceeds ${MAX_COVERAGE_STEPS} steps`
+  );
 }
 type Reference = (typeof references)[number];
 function storyCoverage(module: string, refs: Reference[]) {
@@ -131,16 +169,14 @@ function indexedCoverage(coverage: string[]) {
     )
   );
 }
-function componentEntry(path: string, ast: ts.SourceFile, name: string) {
-  const module = componentModule(path)!;
-  const refs = references.filter(
-    (ref) => ref.module === module && ref.name === name
-  );
-  const { fixtures, coverage } = storyCoverage(module, refs);
-  const tests = refs
+function componentTests(refs: Reference[]): string[] {
+  return refs
     .filter((ref) => ref.path.includes('/tests/'))
     .map((ref) => ref.path);
-  const consumers = refs
+}
+
+function componentConsumers(refs: Reference[]): string[] {
+  return refs
     .filter(
       (ref) =>
         !ref.path.endsWith('.stories.tsx') &&
@@ -149,24 +185,58 @@ function componentEntry(path: string, ast: ts.SourceFile, name: string) {
         !ref.path.includes('/tests/')
     )
     .map((ref) => ref.path);
+}
+
+type ComponentCoverageState = {
+  coverage: string[];
+  indexed: IndexedStory[];
+  documented: boolean;
+};
+
+function reportComponentGaps(
+  path: string,
+  name: string,
+  state: ComponentCoverageState
+): void {
+  const required = path.startsWith('pkgs/') || name.endsWith('ScreenView');
+  const provider = name.endsWith('Provider');
+  if (required && !state.coverage.length && !provider)
+    errors.push(
+      `${path}: ${name} is exported but has no story. Import the production component in a CSF story or fixture.`
+    );
+  if (state.coverage.length && !state.indexed.length)
+    errors.push(
+      `${path}: ${name} has source stories but no usable Storybook index entry. Rebuild Storybook and fix the CSF exports.`
+    );
+  if (required && !state.documented && !provider)
+    errors.push(
+      `${path}: document ${name}'s purpose and contract with source JSDoc.`
+    );
+}
+
+function requireComponentModule(path: string): string {
+  const module = componentModule(path);
+  if (module === null) throw new Error(`No component module for ${path}`);
+  return module;
+}
+
+function componentEntry(path: string, ast: ts.SourceFile, name: string) {
+  const module = requireComponentModule(path);
+  const refs = references.filter(
+    (ref) => ref.module === module && ref.name === name
+  );
+  const { fixtures, coverage } = storyCoverage(module, refs);
+  const tests = componentTests(refs);
   const declaration = ast.statements.find(
     (node) => ts.isFunctionDeclaration(node) && node.name?.text === name
   );
   const docs = documentation(ast, declaration);
-  const required = path.startsWith('pkgs/') || name.endsWith('ScreenView');
-  if (required && !coverage.length && !name.endsWith('Provider'))
-    errors.push(
-      `${path}: ${name} is exported but has no story. Import the production component in a CSF story or fixture.`
-    );
   const indexed = indexedCoverage(coverage);
-  if (coverage.length && !indexed.length)
-    errors.push(
-      `${path}: ${name} has source stories but no usable Storybook index entry. Rebuild Storybook and fix the CSF exports.`
-    );
-  if (required && !docs && !name.endsWith('Provider'))
-    errors.push(
-      `${path}: document ${name}'s purpose and contract with source JSDoc.`
-    );
+  reportComponentGaps(path, name, {
+    coverage,
+    indexed,
+    documented: docs,
+  });
   return {
     name,
     category: indexed[0]?.title.split('/')[0] ?? 'Context',
@@ -178,42 +248,55 @@ function componentEntry(path: string, ast: ts.SourceFile, name: string) {
     tests: coverage.length
       ? [...new Set([...tests, `${harness}tests/storybook/stories.checks.ts`])]
       : tests,
-    consumers,
+    consumers: componentConsumers(refs),
     documented: docs,
   };
 }
-function documentation(
+
+function isDocumentationComment(comment: string): boolean {
+  return (
+    comment.startsWith('/**') &&
+    !comment.includes('@jsxImportSource') &&
+    comment.length > 20
+  );
+}
+
+function hasDeclarationJsDoc(
   ast: ts.SourceFile,
   declaration: ts.Node | undefined
 ): boolean {
   const comments = declaration ? ts.getJSDocCommentsAndTags(declaration) : [];
-  if (
-    comments.some(
-      (comment) => comment.getText(ast).replace(/\s/g, '').length > 12
-    )
-  )
-    return true;
+  return comments.some(
+    (comment) => comment.getText(ast).replace(/\s/g, '').length > 12
+  );
+}
+
+function hasDocumentationComment(text: string): boolean {
   const scanner = ts.createScanner(
     ts.ScriptTarget.Latest,
     false,
     ts.LanguageVariant.JSX,
-    ast.text
+    text
   );
-  for (
-    let token = scanner.scan();
-    token !== ts.SyntaxKind.EndOfFileToken;
-    token = scanner.scan()
-  ) {
-    if (token !== ts.SyntaxKind.MultiLineCommentTrivia) continue;
-    const comment = scanner.getTokenText();
+  for (let scanned = 0; scanned <= text.length; scanned++) {
+    const token = scanner.scan();
+    if (token === ts.SyntaxKind.EndOfFileToken) return false;
     if (
-      comment.startsWith('/**') &&
-      !comment.includes('@jsxImportSource') &&
-      comment.length > 20
+      token === ts.SyntaxKind.MultiLineCommentTrivia &&
+      isDocumentationComment(scanner.getTokenText())
     )
       return true;
   }
-  return false;
+  throw new RangeError('documentation scan exceeded the source length');
+}
+
+function documentation(
+  ast: ts.SourceFile,
+  declaration: ts.Node | undefined
+): boolean {
+  return (
+    hasDeclarationJsDoc(ast, declaration) || hasDocumentationComment(ast.text)
+  );
 }
 const entries = parsed.flatMap(({ path, ast }) =>
   components(ast).map((name) => componentEntry(path, ast, name))
@@ -290,8 +373,8 @@ writeFileSync(
   resolve(out, 'storybook-coverage.md'),
   `# Storybook coverage\n\n${entries.length} component exports; ${stories.length} story files.\n\n| Category | Component | Implementation | Stories | Tests | Source JSDoc |\n| --- | --- | --- | --- | --- | --- |\n${entries.map((entry) => `| ${entry.category} | ${entry.name} | ${entry.implementation} | ${entry.storyIds.length} | ${entry.tests.length} | ${entry.documented ? 'yes' : 'no'} |`).join('\n')}\n\n${errors.join('\n')}\n`
 );
-console.log(
-  `${entries.length} UI exports, ${stories.length} story files, ${errors.length} violations`
+process.stdout.write(
+  `${entries.length} UI exports, ${stories.length} story files, ${errors.length} violations\n`
 );
 for (const error of errors) console.error(error);
 if (errors.length) process.exitCode = 1;

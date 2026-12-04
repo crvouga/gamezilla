@@ -4,18 +4,19 @@ export type VariantRequirements = {
   readonly required: Readonly<Record<string, readonly string[]>>;
 };
 
+import { isRecord } from './records';
+
 const isStrings = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 export function isVariantRequirements(
   value: unknown
 ): value is VariantRequirements {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  const required = record['required'];
+  if (!isRecord(value)) return false;
+  const required = value['required'];
   return (
-    typeof record['packageName'] === 'string' &&
-    isStrings(record['variants']) &&
+    typeof value['packageName'] === 'string' &&
+    isStrings(value['variants']) &&
     typeof required === 'object' &&
     required !== null &&
     !Array.isArray(required) &&

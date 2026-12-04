@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type PlanJson = {
   readonly resource_changes?: readonly {
     readonly address: string;
@@ -24,9 +26,11 @@ export type PolicyVerdict = {
   readonly denials: readonly string[];
 };
 
-type ConftestResult = {
-  readonly failures?: readonly { readonly msg: string }[];
-};
+const ConftestResults = z.array(
+  z.looseObject({
+    failures: z.array(z.looseObject({ msg: z.string() })).nullish(),
+  })
+);
 
 export function evaluatePlanPolicy(
   plan: PlanJson,
@@ -46,9 +50,9 @@ export function evaluatePlanPolicy(
     ],
     stdin: JSON.stringify(plan),
   });
-  let parsed: readonly ConftestResult[];
+  let parsed: z.infer<typeof ConftestResults>;
   try {
-    parsed = JSON.parse(result.stdout) as readonly ConftestResult[];
+    parsed = ConftestResults.parse(JSON.parse(result.stdout));
   } catch {
     throw new Error(
       `conftest produced no verdict (exit ${String(result.status)}): ${result.stderr}`

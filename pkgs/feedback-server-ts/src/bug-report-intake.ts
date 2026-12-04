@@ -19,6 +19,7 @@ import type {
   BugReportSubmission,
   Screenshot,
 } from '@pkgs/feedback-shared-ts/types';
+import { isRecord } from './json-records';
 
 export const DAILY_BUG_REPORT_CEILING = 500;
 
@@ -91,8 +92,13 @@ async function keptSender(
 ): Promise<string | null> {
   const kept = await store.attachments.get(id, 'report.json');
   if (!kept) return null;
-  const text = await new Response(kept.body).text();
-  return (JSON.parse(text) as BugReport).reporterId;
+  const keptReport: unknown = JSON.parse(await new Response(kept.body).text());
+  const reporterId = isRecord(keptReport)
+    ? keptReport['reporterId']
+    : undefined;
+  if (typeof reporterId !== 'string')
+    throw new Error('Kept bug report has no reporter');
+  return reporterId;
 }
 
 async function alreadyReceived(

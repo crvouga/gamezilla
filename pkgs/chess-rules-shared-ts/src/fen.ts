@@ -55,53 +55,72 @@ function placementError(placement: string): string | null {
   return null;
 }
 
-function structuralError(parts: readonly string[]): FenError | null {
-  const [placement, side, castling, ep, half, full] = parts;
-  const placementProblem = placementError(placement ?? '');
-  if (placementProblem !== null) {
-    return { field: 'placement', message: placementProblem };
-  }
-  if (side !== 'w' && side !== 'b') {
-    return {
-      field: 'sideToMove',
-      message: `expected 'w' or 'b', got '${side}'`,
-    };
-  }
-  if (
-    castling === undefined ||
-    castling === '' ||
-    !CASTLING_RE.test(castling)
-  ) {
-    return {
-      field: 'castling',
-      message: `expected '-' or a subset of 'KQkq' in order, got '${castling}'`,
-    };
-  }
+function placementStructuralError(placement: string): FenError | null {
+  const problem = placementError(placement);
+  return problem === null ? null : { field: 'placement', message: problem };
+}
+
+function sideError(side: string | undefined): FenError | null {
+  if (side === 'w' || side === 'b') return null;
+  return {
+    field: 'sideToMove',
+    message: `expected 'w' or 'b', got '${side}'`,
+  };
+}
+
+function castlingError(castling: string | undefined): FenError | null {
+  if (castling !== undefined && castling !== '' && CASTLING_RE.test(castling))
+    return null;
+  return {
+    field: 'castling',
+    message: `expected '-' or a subset of 'KQkq' in order, got '${castling}'`,
+  };
+}
+
+function enPassantError(
+  side: string | undefined,
+  ep: string | undefined
+): FenError | null {
   if (ep === undefined || !EN_PASSANT_RE.test(ep)) {
     return {
       field: 'enPassant',
       message: `expected '-' or a rank-3/6 square, got '${ep}'`,
     };
   }
-  if (ep !== '-' && (side === 'w') !== (ep[1] === '6')) {
-    return {
-      field: 'enPassant',
-      message: `en-passant square ${ep} does not match side to move '${side}'`,
-    };
-  }
-  if (half === undefined || !COUNTER_RE.test(half)) {
-    return {
-      field: 'halfmoveClock',
-      message: `expected a non-negative integer, got '${half}'`,
-    };
-  }
-  if (full === undefined || !COUNTER_RE.test(full) || Number(full) < 1) {
-    return {
-      field: 'fullmoveNumber',
-      message: `expected a positive integer, got '${full}'`,
-    };
-  }
-  return null;
+  if (ep === '-' || (side === 'w') === (ep[1] === '6')) return null;
+  return {
+    field: 'enPassant',
+    message: `en-passant square ${ep} does not match side to move '${side}'`,
+  };
+}
+
+function halfmoveError(half: string | undefined): FenError | null {
+  if (half !== undefined && COUNTER_RE.test(half)) return null;
+  return {
+    field: 'halfmoveClock',
+    message: `expected a non-negative integer, got '${half}'`,
+  };
+}
+
+function fullmoveError(full: string | undefined): FenError | null {
+  if (full !== undefined && COUNTER_RE.test(full) && Number(full) >= 1)
+    return null;
+  return {
+    field: 'fullmoveNumber',
+    message: `expected a positive integer, got '${full}'`,
+  };
+}
+
+function structuralError(parts: readonly string[]): FenError | null {
+  const [placement, side, castling, ep, half, full] = parts;
+  return (
+    placementStructuralError(placement ?? '') ??
+    sideError(side) ??
+    castlingError(castling) ??
+    enPassantError(side, ep) ??
+    halfmoveError(half) ??
+    fullmoveError(full)
+  );
 }
 
 export function parseFen(fen: string): FenParseResult {
@@ -117,21 +136,14 @@ export function parseFen(fen: string): FenParseResult {
   const semantic = validateFen(parts.join(' '));
   if (!semantic.ok)
     return fail('position', semantic.error ?? 'illegal position');
-  const [placement, side, castling, enPassant, half, full] = parts as [
-    string,
-    Color,
-    string,
-    string,
-    string,
-    string,
-  ];
+  const [placement, side, castling, enPassant, half, full] = parts;
   return {
     ok: true,
     fields: {
-      placement,
-      sideToMove: side,
-      castling,
-      enPassant,
+      placement: placement ?? '',
+      sideToMove: side === 'b' ? 'b' : 'w',
+      castling: castling ?? '',
+      enPassant: enPassant ?? '',
       halfmoveClock: Number(half),
       fullmoveNumber: Number(full),
     },

@@ -4,7 +4,7 @@ import { fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { renderUi as render } from './render';
 
-function fixture() {
+function mountPathGrid() {
   const log: string[] = [];
   const view = render(() => (
     <PathGridBoard
@@ -28,6 +28,10 @@ function fixture() {
   ));
   const root = view.getByRole('group', { name: 'Path grid' });
   const held = new Set([1]);
+  return { view, root, log, held };
+}
+
+function stubPointerCapture(root: HTMLElement, held: Set<number>) {
   const holds = (id: number) => {
     if (!held.has(id))
       throw new DOMException(
@@ -48,6 +52,11 @@ function fixture() {
     height: 320,
     toJSON: () => ({}),
   });
+}
+
+function fixture() {
+  const { view, root, log, held } = mountPathGrid();
+  stubPointerCapture(root, held);
   const at = (cell: number) => ({
     x: 8 + ((cell % 4) + 0.5) * 80,
     y: 176 + (Math.floor(cell / 4) + 0.5) * 80,

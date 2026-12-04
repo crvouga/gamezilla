@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
-import type { ProductHarness } from '@libs/harness-ts/harness';
-import { winPongPoint } from '@libs/pong-harness-ts/pong-actions';
+import type { PollHarness } from '@libs/harness-ts/actor-ui';
+import type { HarnessActor } from '@libs/harness-ts/harness';
+import { playPongPoint } from '@libs/pong-harness-ts/pong-actions';
+import type { PongPlayNode, PongPlayUi } from '@libs/pong-harness-ts/pong-view';
 
-function courtWhoseFinalPointLandsMidGuide(): ProductHarness {
+function courtWhoseFinalPointLandsMidGuide(): PongPlayUi {
   let finished = false;
   const attributes: Record<string, Record<string, string>> = {
     'game-session-board-ball': {
@@ -14,19 +16,15 @@ function courtWhoseFinalPointLandsMidGuide(): ProductHarness {
     'game-session-board-first-paddle': { x: '20', width: '10' },
     'game-session-board-second-paddle': { x: '970', width: '10' },
   };
-  const node = (id: string) => ({
+  const texts = (): Record<string, string> => ({
+    'game-session-board-status': finished ? 'Left wins' : 'Playing',
+    'game-session-board-score-left': `Left ${finished ? 2 : 1}`,
+    'game-session-board-score-right': 'Right 0',
+    'game-session-board-target': 'First to 2',
+  });
+  const node = (id: string): PongPlayNode => ({
     expect: { visible: () => Promise.resolve() },
-    isVisible: () => Promise.resolve(!(finished && id.endsWith('-control'))),
-    layout: () => Promise.resolve(null),
-    text: () =>
-      Promise.resolve(
-        {
-          'game-session-board-status': finished ? 'Left wins' : 'Playing',
-          'game-session-board-score-left': `Left ${finished ? 2 : 1}`,
-          'game-session-board-score-right': 'Right 0',
-          'game-session-board-target': 'First to 2',
-        }[id] ?? ''
-      ),
+    text: () => Promise.resolve(texts()[id] ?? ''),
     attribute: (name: string) =>
       Promise.resolve(
         id === 'game-session-board-status'
@@ -49,21 +47,40 @@ function courtWhoseFinalPointLandsMidGuide(): ProductHarness {
       );
     },
   });
+  return { get: node };
+}
+
+function virtualPollingSession(): PollHarness {
+  const clock = {
+    now: () => 0,
+    advance: () => undefined,
+    set: () => undefined,
+    reset: () => undefined,
+  };
+  const timers = {
+    setTimeout: () => 0,
+    clearTimeout: () => undefined,
+    setInterval: () => 0,
+    clearInterval: () => undefined,
+  };
   return {
-    actors: new Map([['alice', { ui: { get: node } }]]),
+    actors: new Map<string, HarnessActor>(),
     session: {
-      scheduler: { virtual: true, starvedAdvances: () => 0 },
+      scheduler: { virtual: true, clock, starvedAdvances: () => 0 },
+      ports: { timers },
       advanceTime: () => Promise.resolve(),
       waitForIdle: () => Promise.resolve(),
     },
-  } as never;
+  };
 }
 
 // regression: pong-final-point-removes-paddle-controls
 test('the final point taking the paddle controls away is that point, not a failure', async () => {
   await expect(
-    Promise.resolve(
-      winPongPoint.act(courtWhoseFinalPointLandsMidGuide(), 'left')
+    playPongPoint(
+      virtualPollingSession(),
+      courtWhoseFinalPointLandsMidGuide(),
+      'left'
     )
   ).resolves.toBeUndefined();
 });

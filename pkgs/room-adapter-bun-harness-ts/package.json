@@ -7,7 +7,6 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
-  "dependencies": {},
   "devDependencies": {
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/room-adapter-bun-server-ts": "workspace:*",

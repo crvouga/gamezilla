@@ -1,5 +1,12 @@
 // @io-wall-ok process
 import { spawnSync } from 'node:child_process';
+import {
+  arrayOf,
+  isSafeInteger,
+  isString,
+  objectOf,
+  parseChecked,
+} from './checked-shape';
 
 export const CI_FAILURE_LABEL = 'ci-failure';
 
@@ -70,7 +77,14 @@ export function ghIssues(args: readonly string[]): string {
 }
 
 export function openFailureIssues(repository: string): readonly OpenIssue[] {
-  const found = JSON.parse(
+  const found = parseChecked(
+    arrayOf(
+      objectOf({
+        number: isSafeInteger,
+        title: isString,
+        body: isString,
+      })
+    ),
     ghIssues([
       'issue',
       'list',
@@ -84,8 +98,9 @@ export function openFailureIssues(repository: string): readonly OpenIssue[] {
       '500',
       '--json',
       'number,title,body',
-    ]) || '[]'
-  ) as readonly { number: number; title: string; body: string }[];
+    ]) || '[]',
+    'open CI failure issues'
+  );
   return found.map((issue) => ({
     number: String(issue.number),
     title: issue.title,

@@ -8,9 +8,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { asArrayOf, asRecord, asString, requiredField } from './json-checks';
 
-type Summary = { tasks: { taskId: string; hash: string }[] };
 const repo = join(import.meta.dir, '../../..');
 
 function fixture(dir: string) {
@@ -74,13 +75,18 @@ test('a cold build can generate a file before verification while Turbo records t
         ],
         { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
       );
-    const hashes = (json: string) =>
-      Object.fromEntries(
-        (JSON.parse(json) as Summary).tasks.map((task) => [
-          task.taskId,
-          task.hash,
+    const hashes = (json: string) => {
+      const tasks = asArrayOf(asRecord)(
+        asRecord(JSON.parse(json), 'turbo summary')['tasks'],
+        'turbo summary tasks'
+      );
+      return Object.fromEntries(
+        tasks.map((task) => [
+          requiredField(task, 'taskId', asString, 'turbo summary task'),
+          requiredField(task, 'hash', asString, 'turbo summary task'),
         ])
       );
+    };
     const planned = hashes(run('--dry=json'));
     run('--summarize');
     expect(readFileSync(join(dir, 'apps/admin/generated.txt'), 'utf8')).toBe(
@@ -88,7 +94,9 @@ test('a cold build can generate a file before verification while Turbo records t
     );
     const runs = join(dir, '.turbo/runs');
     const [report] = readdirSync(runs);
-    expect(hashes(readFileSync(join(runs, report!), 'utf8'))).toEqual(planned);
+    expect(
+      hashes(readFileSync(join(runs, present(report, 'report')), 'utf8'))
+    ).toEqual(planned);
     expect(
       hashes(run('--dry=json'))['@apps/admin-api-ts#verify:worker-bundle']
     ).not.toBe(planned['@apps/admin-api-ts#verify:worker-bundle']);

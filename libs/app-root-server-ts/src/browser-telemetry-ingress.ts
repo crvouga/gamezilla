@@ -90,33 +90,65 @@ async function readBoundedBody(
   if (Number.isFinite(declared) && declared > maxBytes) return null;
   if (request.body === null) return new ArrayBuffer(0);
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
   try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      total += next.value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel('observability payload too large');
-        return null;
-      }
-      chunks.push(next.value);
-    }
+    const chunks = await readChunksWithin(reader, maxBytes);
+    return chunks === null ? null : concatChunks(chunks);
   } finally {
     reader.releaseLock();
   }
+}
+
+async function readChunksWithin(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  maxBytes: number
+): Promise<Uint8Array[] | null> {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (let read = 0; read <= maxBytes; read++) {
+    const next = await reader.read();
+    if (next.done) return chunks;
+    total += next.value.byteLength;
+    if (total > maxBytes) break;
+    chunks.push(next.value);
+  }
+  await reader.cancel('observability payload too large');
+  return null;
+}
+
+function concatChunks(chunks: readonly Uint8Array[]): ArrayBuffer {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
   const body = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return body.buffer as ArrayBuffer;
+  return body.buffer;
 }
 
 function isSignal(value: string): value is Signal {
   return ['traces', 'logs', 'metrics'].includes(value);
+}
+
+function originDenied(c: IngressContext, env: BrowserTelemetryEnv): boolean {
+  const expectedOrigin =
+    env.serverUrl === null ? null : resolveWebClientOrigin(env.serverUrl);
+  const requestOrigin = c.req.header('origin')?.replace(/\/$/, '');
+  return (
+    env.protection === 'production' &&
+    (expectedOrigin === null || requestOrigin !== expectedOrigin)
+  );
+}
+
+function contentTypeDenied(c: IngressContext, signal: Signal): boolean {
+  const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
+  const isJson = contentType.startsWith('application/json');
+  const isProtobuf = contentType.startsWith('application/x-protobuf');
+  if (!isProtobuf && !isJson) return true;
+  return (
+    signal !== 'traces' &&
+    (!isJson || Boolean(c.req.header('content-encoding')))
+  );
 }
 
 function preflightDenied(
@@ -124,25 +156,9 @@ function preflightDenied(
   env: BrowserTelemetryEnv,
   signal: Signal
 ): Response | undefined {
-  const expectedOrigin =
-    env.serverUrl === null ? null : resolveWebClientOrigin(env.serverUrl);
-  const requestOrigin = c.req.header('origin')?.replace(/\/$/, '');
-  if (
-    env.protection === 'production' &&
-    (expectedOrigin === null || requestOrigin !== expectedOrigin)
-  )
+  if (originDenied(c, env))
     return c.json({ error: 'observability_origin_denied' }, 403);
-  const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
-  if (
-    !contentType.startsWith('application/x-protobuf') &&
-    !contentType.startsWith('application/json')
-  )
-    return c.json({ error: 'observability_content_type_denied' }, 415);
-  if (
-    signal !== 'traces' &&
-    (!contentType.startsWith('application/json') ||
-      c.req.header('content-encoding'))
-  )
+  if (contentTypeDenied(c, signal))
     return c.json({ error: 'observability_content_type_denied' }, 415);
   return undefined;
 }

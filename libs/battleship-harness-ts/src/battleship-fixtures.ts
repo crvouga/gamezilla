@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export const BLUE_FLEET =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 export const RED_FLEET =
@@ -50,7 +51,7 @@ const SINKS: Readonly<Record<string, string>> = {
 };
 
 export const BLUE_VICTORY: readonly string[] = BLUE_SHOTS.flatMap((shot, i) =>
-  i < RED_SHOTS.length ? [shot, RED_SHOTS[i]!] : [shot]
+  i < RED_SHOTS.length ? [shot, present(RED_SHOTS[i], 'RED_SHOTS[i]')] : [shot]
 );
 
 const label = (cell: string, outcome: string) =>
@@ -62,7 +63,9 @@ export const BLUE_VICTORY_LABELS: readonly string[] = BLUE_SHOTS.flatMap(
       SINKS[shot] === undefined
         ? label(shot, 'hit')
         : `${shot.toUpperCase()} sunk`;
-    return i < RED_SHOTS.length ? [blue, label(RED_SHOTS[i]!, 'miss')] : [blue];
+    return i < RED_SHOTS.length
+      ? [blue, label(present(RED_SHOTS[i], 'RED_SHOTS[i]'), 'miss')]
+      : [blue];
   }
 );
 
@@ -94,7 +97,10 @@ export const BLUE_FOUR_SHIPS = [
 export function answeredShots(shots: readonly string[]): readonly string[] {
   if (shots.length > RED_SHOTS.length)
     throw new Error('More shots than known replies');
-  return shots.flatMap((shot, i) => [shot, RED_SHOTS[i]!]);
+  return shots.flatMap((shot, i) => [
+    shot,
+    present(RED_SHOTS[i], 'RED_SHOTS[i]'),
+  ]);
 }
 
 export const SIDE_NAMES = { white: 'Blue fleet', black: 'Red fleet' } as const;

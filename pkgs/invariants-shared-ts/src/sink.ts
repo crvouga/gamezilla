@@ -61,27 +61,51 @@ function createRecordingSink(): InvariantSink {
   };
 }
 
-let activeSink: InvariantSink = NOOP_SINK;
-let bound = false;
+type SinkBinding = {
+  readonly bind: (sink?: InvariantSink) => InvariantSink;
+  readonly unbind: () => void;
+  readonly current: () => InvariantSink;
+  readonly isBound: () => boolean;
+};
+
+function createSinkBinding(): SinkBinding {
+  const state: { activeSink: InvariantSink; bound: boolean } = {
+    activeSink: NOOP_SINK,
+    bound: false,
+  };
+
+  return {
+    bind(sink) {
+      if (state.bound) {
+        throw new Error('bindInvariantSink: sink already bound');
+      }
+      state.bound = true;
+      state.activeSink = sink ?? createRecordingSink();
+      return state.activeSink;
+    },
+    unbind() {
+      state.activeSink = NOOP_SINK;
+      state.bound = false;
+    },
+    current: () => state.activeSink,
+    isBound: () => state.bound,
+  };
+}
+
+const binding = createSinkBinding();
 
 export function bindInvariantSink(sink?: InvariantSink): InvariantSink {
-  if (bound) {
-    throw new Error('bindInvariantSink: sink already bound');
-  }
-  bound = true;
-  activeSink = sink ?? createRecordingSink();
-  return activeSink;
+  return binding.bind(sink);
 }
 
 export function unbindInvariantSink(): void {
-  activeSink = NOOP_SINK;
-  bound = false;
+  binding.unbind();
 }
 
 export function currentInvariantSink(): InvariantSink {
-  return activeSink;
+  return binding.current();
 }
 
 export function isInvariantSinkBound(): boolean {
-  return bound;
+  return binding.isBound();
 }

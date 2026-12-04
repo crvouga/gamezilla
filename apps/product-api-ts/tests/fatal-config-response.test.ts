@@ -1,22 +1,26 @@
 import { expect, test } from 'bun:test';
 import productServer from '@apps/product-api-ts/product-server';
+import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
+import type { ExecutionContext } from '@libs/app-root-shared-ts/worker-handler';
 
-const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
+const ctx: ExecutionContext = {
+  waitUntil: () => {},
+  passThroughOnException: () => {},
+};
 
 async function boot(protection: 'production') {
+  const env: ApiWorkerEnv = { DEPLOYMENT_PROTECTION: protection };
   const response = await productServer.fetch(
     new Request('https://api.example/api/query', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ queries: [] }),
     }),
-    { DEPLOYMENT_PROTECTION: protection } as never,
-    ctx as never
+    env,
+    ctx
   );
-  return {
-    status: response.status,
-    body: (await response.json()) as Record<string, unknown>,
-  };
+  const body: unknown = await response.json();
+  return { status: response.status, body };
 }
 
 // regression: misconfiguration-reason-public-in-production

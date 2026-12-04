@@ -4,34 +4,42 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { openDueWork, Ping } from './due-work-fixture';
 
 // regression: outbox-drain-holds-whole-pass-transaction
-test('each delivery releases its transaction before the next consumer runs', async () => {
-  const h = await openDueWork();
-  let transaction = 0;
-  let insideTransaction = false;
-  const notifiedIn: number[] = [];
-  const deliveredIn: number[] = [];
-  const db: SqlClient = {
-    connect: () => h.db.connect(),
-    disconnect: () => h.db.disconnect(),
-    query: (q) => h.db.query(q),
-    run: (q) => h.db.run(q),
-    prepare: (q) => h.db.prepare(q),
+type TransactionTrace = { transactions: number; insideTransaction: boolean };
+
+function traceTransactions(
+  inner: SqlClient,
+  trace: TransactionTrace
+): SqlClient {
+  return {
+    connect: () => inner.connect(),
+    disconnect: () => inner.disconnect(),
+    query: (q) => inner.query(q),
+    run: (q) => inner.run(q),
+    prepare: (q) => inner.prepare(q),
     transaction: async (fn) => {
-      insideTransaction = true;
-      transaction += 1;
+      trace.insideTransaction = true;
+      trace.transactions += 1;
       try {
-        return await h.db.transaction(fn);
+        return await inner.transaction(fn);
       } finally {
-        insideTransaction = false;
+        trace.insideTransaction = false;
       }
     },
   };
+}
+
+test('each delivery releases its transaction before the next consumer runs', async () => {
+  const h = await openDueWork();
+  const trace: TransactionTrace = { transactions: 0, insideTransaction: false };
+  const notifiedIn: number[] = [];
+  const deliveredIn: number[] = [];
+  const db = traceTransactions(h.db, trace);
   try {
     h.registerConsumer({
       id: 'consumer',
       on: Ping,
       handler: async () => {
-        deliveredIn.push(transaction);
+        deliveredIn.push(trace.transactions);
       },
     });
     for (let i = 0; i < 30; i += 1) await h.append({ id: `event-${i}` });
@@ -41,8 +49,8 @@ test('each delivery releases its transaction before the next consumer runs', asy
           ...h.deps,
           db,
           afterDelivery: async () => {
-            expect(insideTransaction).toBe(false);
-            notifiedIn.push(transaction);
+            expect(trace.insideTransaction).toBe(false);
+            notifiedIn.push(trace.transactions);
           },
         })
       ).processed
@@ -55,8 +63,8 @@ test('each delivery releases its transaction before the next consumer runs', asy
           ...h.deps,
           db,
           afterDelivery: async () => {
-            expect(insideTransaction).toBe(false);
-            notifiedIn.push(transaction);
+            expect(trace.insideTransaction).toBe(false);
+            notifiedIn.push(trace.transactions);
           },
         })
       ).processed

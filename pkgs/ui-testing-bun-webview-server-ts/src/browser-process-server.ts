@@ -1,21 +1,28 @@
 // @io-wall-ok process
+
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { TraceBrowserCall } from './browser-call-diagnostics';
-import type { Screencast } from './chrome-screencast';
+import type { CdpCommands, Screencast } from './chrome-screencast';
 import {
   documentMarker,
   type RegionMarkers,
   visibleDocumentRegion,
 } from './document-region';
-import { type BrowserCall, runsNoPageCode } from './remote-browser-driver';
+import {
+  type BrowserCall,
+  isRecord,
+  parseBrowserCall,
+  runsNoPageCode,
+} from './remote-browser-driver';
 
 export type BrowserDevice = {
   readonly driver: Driver & { get(id: string, scope?: 'document'): DriverNode };
   readonly view: object;
-  readonly screencast?: Screencast & Pick<Bun.WebView, 'cdp'>;
+  readonly screencast?: Screencast & CdpCommands;
   readonly console?: readonly string[];
   readonly network?: readonly string[];
   readonly traceCall?: TraceBrowserCall;
@@ -28,10 +35,48 @@ export type BrowserDevice = {
   close(): Promise<void>;
 };
 
+type BrowserRequest = {
+  readonly id: number;
+  readonly open?: unknown;
+  readonly call?: BrowserCall | undefined;
+};
+
+const NATIVE_VIEW_READS = new Set([
+  'loadedUrl',
+  'readyDocument',
+  'visibleRegion',
+  'exposedControl',
+]);
+
+function invalidRequest(): Error {
+  return new Error('Invalid browser request');
+}
+
+function parseBrowserRequest(raw: unknown): BrowserRequest {
+  if (!isRecord(raw)) throw invalidRequest();
+  const id: unknown = Reflect.get(raw, 'id');
+  if (typeof id !== 'number') throw invalidRequest();
+  const call: unknown = Reflect.get(raw, 'call');
+  return {
+    id,
+    open: Reflect.get(raw, 'open'),
+    call: call === undefined ? undefined : parseBrowserCall(call),
+  };
+}
+
+function requestId(raw: unknown): unknown {
+  return isRecord(raw) ? Reflect.get(raw, 'id') : undefined;
+}
+
+function viewUrl(view: object): string {
+  const url: unknown = Reflect.get(view, 'url');
+  return typeof url === 'string' ? url : '';
+}
+
 function documentState(device: BrowserDevice) {
   const load = device.documentLoad?.();
   return {
-    url: Reflect.get(device.view, 'url') as string,
+    url: viewUrl(device.view),
     loading: Boolean(load?.loading || Reflect.get(device.view, 'loading')),
     navigation: load?.navigation ?? 0,
   };
@@ -47,28 +92,44 @@ function readyDocument(device: BrowserDevice) {
     : null;
 }
 
-const NATIVE_VIEW_READS = new Set([
-  'loadedUrl',
-  'readyDocument',
-  'visibleRegion',
-  'exposedControl',
-]);
+function stringArgument(args: readonly unknown[], index: number): string {
+  const value = args[index];
+  if (typeof value === 'string') return value;
+  throw new Error(`Browser call argument ${index} must be a string`);
+}
 
-async function readNativeView(
+function regionMarkersArgument(
+  args: readonly unknown[],
+  index: number
+): RegionMarkers {
+  const value = args[index];
+  if (!isRecord(value))
+    throw new Error('Browser call markers must be an object');
+  const entries = Object.entries(value);
+  if (!entries.every(([, id]) => typeof id === 'string'))
+    throw new Error('Browser call markers must map to strings');
+  return Object.fromEntries(entries);
+}
+
+function readVisibleRegion(
   device: BrowserDevice,
-  call: BrowserCall
-): Promise<unknown> {
-  if (call.method === 'loadedUrl') return Reflect.get(device.view, 'url');
-  if (call.method === 'readyDocument') return readyDocument(device);
-  if (call.method === 'visibleRegion') {
-    const [origin, markers] = call.args as readonly [string, RegionMarkers];
-    const read = documentMarker((id) => device.driver.get(id, 'document'));
-    return visibleDocumentRegion(() => documentState(device), read)(
-      origin,
-      markers
-    );
-  }
-  const [origin, testId] = call.args as readonly [string, string];
+  args: readonly unknown[]
+): Promise<string | null> {
+  const origin = stringArgument(args, 0);
+  const markers = regionMarkersArgument(args, 1);
+  const read = documentMarker((id) => device.driver.get(id, 'document'));
+  return visibleDocumentRegion(() => documentState(device), read)(
+    origin,
+    markers
+  );
+}
+
+async function readExposedControl(
+  device: BrowserDevice,
+  args: readonly unknown[]
+): Promise<boolean> {
+  const origin = stringArgument(args, 0);
+  const testId = stringArgument(args, 1);
   const read =
     device.readExposedControl ??
     (async (id: string) => device.driver.get(id, 'document').isVisible());
@@ -79,7 +140,21 @@ async function readNativeView(
   return found === testId;
 }
 
-function invokeScreencast(screencast: Screencast | undefined, method: string) {
+async function readNativeView(
+  device: BrowserDevice,
+  call: BrowserCall
+): Promise<unknown> {
+  if (call.method === 'loadedUrl') return Reflect.get(device.view, 'url');
+  if (call.method === 'readyDocument') return readyDocument(device);
+  if (call.method === 'visibleRegion')
+    return readVisibleRegion(device, call.args);
+  return readExposedControl(device, call.args);
+}
+
+function invokeScreencast(
+  screencast: (Screencast & CdpCommands) | undefined,
+  method: string
+) {
   if (!screencast) throw new Error('This device cannot record a screencast');
   if (method === 'start') return screencast.start();
   if (method === 'stop') return screencast.stop();
@@ -92,118 +167,181 @@ function viewReceiver(device: BrowserDevice, method: string): object {
     : device.view;
 }
 
+function methodOwner(device: BrowserDevice, call: BrowserCall): object {
+  if (call.target === 'driver') return device.driver;
+  if (call.target === 'view') return viewReceiver(device, call.method);
+  const root: Pick<Driver, 'get'> =
+    call.target === 'document-node'
+      ? { get: (id) => device.driver.get(id, 'document') }
+      : device.driver;
+  return call.path.reduce<Pick<Driver, 'get'>>(
+    (value, id) => value.get(id),
+    root
+  );
+}
+
+function encodeScreenshot(result: unknown): string {
+  if (result instanceof Uint8Array)
+    return Buffer.from(result).toString('base64');
+  throw new Error('The browser did not return screenshot bytes');
+}
+
+async function invokeMethod(
+  device: BrowserDevice,
+  call: BrowserCall
+): Promise<unknown> {
+  const names = call.method.split('.');
+  const owner = names
+    .slice(0, -1)
+    .reduce<object>(
+      (value, name) => Reflect.get(value, name),
+      methodOwner(device, call)
+    );
+  const method = Reflect.get(owner, present(names.at(-1), 'names.at(-1)'));
+  const result: unknown = await Reflect.apply(method, owner, [...call.args]);
+  return call.method === 'screenshot' ? encodeScreenshot(result) : result;
+}
+
+async function invokeView(
+  device: BrowserDevice,
+  call: BrowserCall
+): Promise<unknown> {
+  if (call.method === 'navigate') await device.activateBeforeNavigate?.();
+  if (NATIVE_VIEW_READS.has(call.method)) return readNativeView(device, call);
+  return invokeMethod(device, call);
+}
+
 async function invoke(
   device: BrowserDevice,
   call: BrowserCall
 ): Promise<unknown> {
   if (call.target === 'screencast')
     return invokeScreencast(device.screencast, call.method);
-  if (call.target === 'view' && call.method === 'navigate')
-    await device.activateBeforeNavigate?.();
-  if (call.target === 'view' && NATIVE_VIEW_READS.has(call.method))
-    return readNativeView(device, call);
+  if (call.target === 'view') return invokeView(device, call);
   if (call.target === 'driver' && call.method === 'close')
     return device.close();
-  let target: unknown =
-    call.target === 'driver'
-      ? device.driver
-      : call.target === 'view'
-        ? viewReceiver(device, call.method)
-        : call.path.reduce<Pick<Driver, 'get'>>(
-            (value, id) => value.get(id),
-            call.target === 'document-node'
-              ? {
-                  get: (id: string) => device.driver.get(id, 'document'),
-                }
-              : device.driver
-          );
-  const parts = call.method.split('.');
-  for (const part of parts.slice(0, -1))
-    target = Reflect.get(target as object, part);
-  const result = await Reflect.apply(
-    Reflect.get(target as object, parts.at(-1)!),
-    target,
-    [...call.args]
-  );
-  return call.method === 'screenshot'
-    ? Buffer.from(result as Uint8Array).toString('base64')
-    : result;
+  return invokeMethod(device, call);
 }
 
-type BrowserRequest<Open> = {
-  readonly id: number;
-  readonly open?: Open;
-  readonly call?: BrowserCall;
+function isTracedCall(call: BrowserCall): boolean {
+  if (call.target === 'node' || call.target === 'document-node')
+    return call.method === 'tap' || call.method === 'isVisible';
+  return (
+    call.target === 'view' &&
+    (call.method === 'visibleRegion' || call.method === 'exposedControl')
+  );
+}
+
+type HandlerContext = {
+  readonly open: (options: unknown) => Promise<BrowserDevice>;
+  readonly send: (message: unknown) => void;
+  device: BrowserDevice | null;
+  queue: Promise<unknown>;
 };
 
-export function createBrowserRequestHandler<Open>(
-  open: (options: Open) => Promise<BrowserDevice>,
-  send: (message: unknown) => void
-) {
-  let device: BrowserDevice | null = null;
-  let queue: Promise<unknown> = Promise.resolve();
-  const run = async (request: BrowserRequest<Open>, call: BrowserCall) => {
-    const current = device;
-    if (current === null) throw new Error('Invalid browser request');
-    send({ id: request.id, stage: 'executing' });
-    const value =
-      (((call.target === 'node' || call.target === 'document-node') &&
-        (call.method === 'tap' || call.method === 'isVisible')) ||
-        (call.target === 'view' &&
-          (call.method === 'visibleRegion' ||
-            call.method === 'exposedControl'))) &&
-      current.traceCall
-        ? await current.traceCall(
-            () => invoke(current, call),
-            (operation) =>
-              send({ id: request.id, stage: 'executing', operation })
-          )
-        : await invoke(current, call);
-    if (call.target === 'driver' && call.method === 'close') device = null;
-    return value;
-  };
-  const handle = async (request: BrowserRequest<Open>): Promise<void> => {
-    try {
-      let value: unknown;
-      if (request.open !== undefined) {
-        if (device !== null) throw new Error('The browser is already open');
-        send({ id: request.id, stage: 'opening' });
-        device = await open(request.open);
-        value = true;
-      } else if (request.call !== undefined && device !== null) {
-        const call = request.call;
-        if (runsNoPageCode(call)) value = await run(request, call);
-        else {
-          const turn = queue.then(() => run(request, call));
-          queue = turn.catch(() => undefined);
-          value = await turn;
-        }
-      } else throw new Error('Invalid browser request');
-      send({
-        id: request.id,
-        value,
-        console: device?.console,
-        network: device?.network,
-      });
-    } catch (cause) {
-      send({
-        id: request.id,
-        error: cause instanceof Error ? cause.message : String(cause),
-        errorName: cause instanceof Error ? cause.name : 'Error',
-      });
-    }
-  };
-  return { handle, device: () => device };
+async function runRequest(
+  context: HandlerContext,
+  request: BrowserRequest,
+  call: BrowserCall
+): Promise<unknown> {
+  const current = context.device;
+  if (current === null) throw invalidRequest();
+  context.send({ id: request.id, stage: 'executing' });
+  const value =
+    isTracedCall(call) && current.traceCall
+      ? await current.traceCall(
+          () => invoke(current, call),
+          (operation) =>
+            context.send({ id: request.id, stage: 'executing', operation })
+        )
+      : await invoke(current, call);
+  if (call.target === 'driver' && call.method === 'close')
+    context.device = null;
+  return value;
 }
 
-export function serveBrowserProcess<Open>(
-  open: (options: Open) => Promise<BrowserDevice>
+function enqueueRequest(
+  context: HandlerContext,
+  request: BrowserRequest,
+  call: BrowserCall
+): Promise<unknown> {
+  const turn = context.queue.then(() => runRequest(context, request, call));
+  context.queue = turn.catch(() => undefined);
+  return turn;
+}
+
+async function openDevice(
+  context: HandlerContext,
+  request: BrowserRequest,
+  options: unknown
+): Promise<boolean> {
+  if (context.device !== null) throw new Error('The browser is already open');
+  context.send({ id: request.id, stage: 'opening' });
+  context.device = await context.open(options);
+  return true;
+}
+
+function answerRequest(
+  context: HandlerContext,
+  request: BrowserRequest
+): Promise<unknown> {
+  if (request.open !== undefined)
+    return openDevice(context, request, request.open);
+  if (request.call !== undefined && context.device !== null) {
+    const call = request.call;
+    return runsNoPageCode(call)
+      ? runRequest(context, request, call)
+      : enqueueRequest(context, request, call);
+  }
+  throw invalidRequest();
+}
+
+async function handleRequest(
+  context: HandlerContext,
+  raw: unknown
+): Promise<void> {
+  try {
+    const request = parseBrowserRequest(raw);
+    const value = await answerRequest(context, request);
+    context.send({
+      id: request.id,
+      value,
+      console: context.device?.console,
+      network: context.device?.network,
+    });
+  } catch (cause) {
+    context.send({
+      id: requestId(raw),
+      error: cause instanceof Error ? cause.message : String(cause),
+      errorName: cause instanceof Error ? cause.name : 'Error',
+    });
+  }
+}
+
+export function createBrowserRequestHandler(
+  open: (options: unknown) => Promise<BrowserDevice>,
+  send: (message: unknown) => void
+) {
+  const context: HandlerContext = {
+    open,
+    send,
+    device: null,
+    queue: Promise.resolve(),
+  };
+  return {
+    handle: (raw: unknown): Promise<void> => handleRequest(context, raw),
+    device: () => context.device,
+  };
+}
+
+export function serveBrowserProcess(
+  open: (options: unknown) => Promise<BrowserDevice>
 ): void {
   const handler = createBrowserRequestHandler(open, (message) =>
     process.send?.(message)
   );
   process.on('message', (raw: unknown) => {
-    void handler.handle(raw as BrowserRequest<Open>);
+    void handler.handle(raw);
   });
   let closing = false;
   function close(): void {

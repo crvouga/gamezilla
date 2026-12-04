@@ -10,6 +10,7 @@ import {
   payloadOf,
 } from './adversarial-world';
 import type { CommitFault } from './faulty-room-storage';
+import { required } from './required';
 
 export type Action =
   | { readonly k: 'send'; person: Person; kind: PayloadKind; tag: number }
@@ -114,13 +115,80 @@ const RESERVED = ['room:scheduler', 'room:presence', ROOM_SERVICE_IDENTITY];
 
 export function replayableIds(world: AdversarialWorld): readonly string[] {
   return [...world.submissions.keys()].filter(
-    (id) => !(HOSTILE_IDS as readonly string[]).includes(id)
+    (id) => !HOSTILE_IDS.includes(id)
   );
 }
 
-export async function apply(
+type PeerKind =
+  | 'send'
+  | 'replay'
+  | 'hostile'
+  | 'forge'
+  | 'sync'
+  | 'connect'
+  | 'disconnect';
+
+type PeerAction = Extract<Action, { k: PeerKind }>;
+
+const PEER_KINDS: readonly Action['k'][] = [
+  'send',
+  'replay',
+  'hostile',
+  'forge',
+  'sync',
+  'connect',
+  'disconnect',
+];
+
+function isPeerAction(action: Action): action is PeerAction {
+  return PEER_KINDS.includes(action.k);
+}
+
+function hostileIdAt(which: number): string {
+  return required(
+    HOSTILE_IDS[which % HOSTILE_IDS.length],
+    'HOSTILE_IDS[action.which % HOSTILE_IDS.length]'
+  );
+}
+
+function reservedIdAt(which: number): string {
+  return required(
+    RESERVED[which % RESERVED.length],
+    'RESERVED[action.which % RESERVED.length]'
+  );
+}
+
+async function replayCommand(
   world: AdversarialWorld,
-  action: Action
+  action: Extract<Action, { k: 'replay' }>
+): Promise<void> {
+  const ids = replayableIds(world);
+  const id = ids[action.pick % Math.max(ids.length, 1)];
+  if (id !== undefined)
+    await world.send(action.person, id, payloadOf(action.kind, action.pick));
+}
+
+function registerReserved(
+  world: AdversarialWorld,
+  which: number
+): string | null {
+  const identity = reservedIdAt(which);
+  try {
+    world.server.registerConnection(
+      'intruder',
+      () => undefined,
+      { id: identity, clientId: 'x' },
+      { grants: [] }
+    );
+  } catch {
+    return null;
+  }
+  return `reserved identity ${identity} registered`;
+}
+
+async function applyPeer(
+  world: AdversarialWorld,
+  action: PeerAction
 ): Promise<string | null> {
   switch (action.k) {
     case 'send':
@@ -130,21 +198,13 @@ export async function apply(
         payloadOf(action.kind, action.tag)
       );
       return null;
-    case 'replay': {
-      const ids = replayableIds(world);
-      const id = ids[action.pick % Math.max(ids.length, 1)];
-      if (id !== undefined)
-        await world.send(
-          action.person,
-          id,
-          payloadOf(action.kind, action.pick)
-        );
+    case 'replay':
+      await replayCommand(world, action);
       return null;
-    }
     case 'hostile':
       await world.send(
         action.person,
-        HOSTILE_IDS[action.which % HOSTILE_IDS.length]!,
+        hostileIdAt(action.which),
         payloadOf('add', 0)
       );
       return null;
@@ -161,6 +221,14 @@ export async function apply(
     case 'disconnect':
       world.disconnect(action.person);
       return null;
+  }
+}
+
+async function applyCluster(
+  world: AdversarialWorld,
+  action: Exclude<Action, PeerAction>
+): Promise<string | null> {
+  switch (action.k) {
     case 'restart':
       await world.restart();
       return null;
@@ -174,16 +242,15 @@ export async function apply(
       await world.setAvailability(action.available);
       return null;
     case 'register-reserved':
-      try {
-        world.server.registerConnection(
-          'intruder',
-          () => undefined,
-          { id: RESERVED[action.which % RESERVED.length]!, clientId: 'x' },
-          { grants: [] }
-        );
-      } catch {
-        return null;
-      }
-      return `reserved identity ${RESERVED[action.which % RESERVED.length]!} registered`;
+      return registerReserved(world, action.which);
   }
+}
+
+export async function apply(
+  world: AdversarialWorld,
+  action: Action
+): Promise<string | null> {
+  return isPeerAction(action)
+    ? applyPeer(world, action)
+    : applyCluster(world, action);
 }

@@ -45,8 +45,8 @@ async function publishData(): Promise<void> {
   );
   if (outcome === 'superseded') {
     const lines = dataOutputLines(outcome);
-    console.log(
-      'A newer commit already claimed the release data; this commit publishes none.'
+    process.stdout.write(
+      'A newer commit already claimed the release data; this commit publishes none.\n'
     );
     const output = process.env['GITHUB_OUTPUT'];
     if (output) appendFileSync(output, `${lines.join('\n')}\n`);

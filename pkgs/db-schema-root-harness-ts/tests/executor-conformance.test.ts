@@ -13,6 +13,7 @@ import {
   type VectorFile,
 } from '@pkgs/db-schema-root-harness-ts/conformance';
 import { FORMAL_ROOT } from '@pkgs/db-schema-root-harness-ts/toolchain';
+import { parseVectorFile } from '@pkgs/db-schema-root-harness-ts/vector-file-parse';
 import { fingerprintForIndexDef } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type {
   PostgresSqlClient,
@@ -20,23 +21,21 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-const file = JSON.parse(
+const file = parseVectorFile(
   readFileSync(join(FORMAL_ROOT, 'vectors', 'server-plan.json'), 'utf8')
-) as VectorFile;
+);
+
+const PG_TYPE: Readonly<Record<string, string>> = {
+  text: 'text',
+  integer: 'bigint',
+  json: 'jsonb',
+  timestamp: 'timestamptz',
+};
 
 function columnSql(col: ColJson): string {
   const type =
-    col.ty === 'integer' && col.narrow
-      ? 'integer'
-      : (
-          {
-            text: 'text',
-            integer: 'bigint',
-            json: 'jsonb',
-            timestamp: 'timestamptz',
-          } as Record<string, string>
-        )[col.ty];
-  const parts = [`"${nameOf(col.name)}"`, type as string];
+    col.ty === 'integer' && col.narrow ? 'integer' : (PG_TYPE[col.ty] ?? '');
+  const parts = [`"${nameOf(col.name)}"`, type];
   if (col.name === 0) parts.push('PRIMARY KEY');
   else if (!col.nullable) parts.push('NOT NULL');
   if (col.hasDefault) parts.push('DEFAULT now()');

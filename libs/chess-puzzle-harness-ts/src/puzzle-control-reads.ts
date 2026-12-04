@@ -1,8 +1,6 @@
 import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
-import {
-  readPuzzleView as readGamePuzzleView,
-  readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
+import { readPuzzleView as readGamePuzzleView } from '@libs/game-session-harness-ts/puzzle-screen';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { readPuzzleAssistant } from './puzzle-assistant-ui';
 

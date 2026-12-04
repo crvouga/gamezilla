@@ -26,10 +26,10 @@ export async function searchRating(
       ORDER BY w.joined_at, w.id LIMIT 1`
   );
   const raw = waiting[0]?.data;
-  const data = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw;
-  const rating =
-    typeof data === 'object' && data !== null
-      ? (data as Record<string, unknown>)[OPPONENT_RATING_KEY]
+  const data: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const rating: unknown =
+    typeof data === 'object' && data !== null && OPPONENT_RATING_KEY in data
+      ? data[OPPONENT_RATING_KEY]
       : undefined;
   return typeof rating === 'number' ? rating : args.ownRating;
 }

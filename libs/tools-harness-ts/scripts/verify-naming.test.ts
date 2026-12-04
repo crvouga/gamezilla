@@ -56,7 +56,9 @@ describe('naming rules', () => {
   ])('%s → ok=%p', (path, ok) => {
     expect(findNamingViolations([path]).length === 0).toBe(ok);
   });
+});
 
+describe('naming converters', () => {
   test('converters', () => {
     expect(toKebab('impactBell_heavy_000')).toBe('impact-bell-heavy-000');
     expect(toKebab('marimba a3 80')).toBe('marimba-a3-80');
@@ -90,13 +92,16 @@ describe('naming rules', () => {
       { path: 'a/_internal', kind: 'dir', suggested: 'internal' },
     ]);
   });
+});
 
+describe('naming classifier cost', () => {
   const LOADED_MACHINE_TIMEOUT_MS = 60_000;
+  const MIN_SAMPLE_CPU_MS = 100;
+  const MAX_SAMPLE_PASSES = 100_000;
 
   test(
     'classifier cost stays linear in the number of paths',
     () => {
-      const MIN_SAMPLE_CPU_MS = 100;
       const makePaths = (count: number): string[] =>
         Array.from(
           { length: count },
@@ -107,11 +112,12 @@ describe('naming rules', () => {
         const started = process.cpuUsage();
         let passes = 0;
         let spentMs = 0;
-        while (spentMs < MIN_SAMPLE_CPU_MS) {
+        for (let pass = 0; pass < MAX_SAMPLE_PASSES; pass++) {
           findNamingViolations(paths);
           passes += 1;
           const spent = process.cpuUsage(started);
           spentMs = (spent.user + spent.system) / 1000;
+          if (spentMs >= MIN_SAMPLE_CPU_MS) break;
         }
         return spentMs / (count * passes);
       };
@@ -221,8 +227,10 @@ function rewriteFixture(): {
   return { out, manual, heuristic };
 }
 
+const FIXTURE_REWRITE = rewriteFixture();
+
 describe('reference rewriting', () => {
-  const { out, manual, heuristic } = rewriteFixture();
+  const { out, heuristic } = FIXTURE_REWRITE;
 
   test('relative imports (extensionless, index, dir) follow the move', () => {
     expect(out['pkgs/a/src/client/use.ts']).toContain(
@@ -269,6 +277,10 @@ describe('reference rewriting', () => {
     );
     expect(heuristic).toContain('depcruise.cjs:/_internal/');
   });
+});
+
+describe('reference rewriting exclusions', () => {
+  const { out, manual } = FIXTURE_REWRITE;
 
   test('bare identifiers and prose words are never touched', () => {
     expect(out['pkgs/a/src/client/use.ts']).toContain(

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   ObjectStore,
   StoredObject,
@@ -166,7 +167,10 @@ test('an existing artifact is added to, and segments keep the extension', async 
   await runtime.forceFlush();
   await runtime.shutdown();
   const text = await new Response(
-    (await store.get('spans.ndjson'))!.body
+    present(
+      await store.get('spans.ndjson'),
+      "(await store.get('spans.ndjson'))"
+    ).body
   ).text();
   expect(text.startsWith(earlier)).toBe(true);
   expect(text).toContain('"name":"later"');

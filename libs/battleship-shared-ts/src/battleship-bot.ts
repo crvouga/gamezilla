@@ -1,9 +1,11 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   BotDifficulty,
   GameBots,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { BOT_DIFFICULTIES } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
+  BOARD_SIZE,
   cellCoordinates,
   offsetCell,
   orthogonalNeighbours,
@@ -20,10 +22,27 @@ const AXES = [
 type Axis = (typeof AXES)[number];
 
 function pick(cells: readonly string[], random: () => number): string | null {
-  return cells.length === 0 ? null : cells[drawIndex(random, cells.length)]!;
+  return cells.length === 0
+    ? null
+    : present(
+        cells[drawIndex(random, cells.length)],
+        'cells[drawIndex(random, cells.length)]'
+      );
 }
 function distinct(cells: readonly string[]): readonly string[] {
   return [...new Set(cells)];
+}
+function runEnd(
+  cell: string,
+  axis: Axis,
+  direction: number,
+  hits: ReadonlySet<string>
+): string | null {
+  for (let step = 1; step <= BOARD_SIZE; step++) {
+    const next = offsetCell(cell, axis, direction * step);
+    if (next === null || !hits.has(next)) return next;
+  }
+  return null;
 }
 function runEnds(
   cell: string,
@@ -32,11 +51,8 @@ function runEnds(
 ): readonly string[] {
   const ends: string[] = [];
   for (const direction of [1, -1]) {
-    let step = 1;
-    let next = offsetCell(cell, axis, direction * step);
-    while (next !== null && hits.has(next))
-      next = offsetCell(cell, axis, direction * ++step);
-    if (next !== null) ends.push(next);
+    const end = runEnd(cell, axis, direction, hits);
+    if (end !== null) ends.push(end);
   }
   return ends;
 }
@@ -55,7 +71,7 @@ function targetCells(intel: ShotIntel): readonly string[] {
 }
 function huntCells(intel: ShotIntel): readonly string[] {
   const parity = intel.legal.filter((cell) => {
-    const at = cellCoordinates(cell)!;
+    const at = present(cellCoordinates(cell), 'cellCoordinates(cell)');
     return (at.column + at.row) % 2 === 0;
   });
   return parity.length > 0 ? parity : intel.legal;

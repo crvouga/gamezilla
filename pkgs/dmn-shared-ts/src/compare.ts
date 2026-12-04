@@ -4,7 +4,11 @@ import { renderInput, renderOutput } from './evaluate';
 import type { FeelValue } from './feel';
 import type { DmnDecision, DmnDefinitions } from './model';
 import { findDecision } from './model';
-import type { DecisionBinding, DecisionLayer } from './registry';
+import type {
+  DecisionBinding,
+  DecisionContext,
+  DecisionLayer,
+} from './registry';
 
 export type Mismatch = {
   readonly caseId: string;
@@ -41,7 +45,7 @@ export async function compareLayer<World = undefined>(
       context: {
         decisionId: decision.id,
         caseId: c.id,
-        world: options.world as World,
+        world: options.world,
       },
     });
     const mismatch = compareCase(c, { observed, actual });
@@ -70,7 +74,7 @@ export function bindingProblems<World>(
       try {
         observedOutputs(decision, layer);
       } catch (cause) {
-        problems.push(`layer "${name}": ${(cause as Error).message}`);
+        problems.push(`layer "${name}": ${messageOf(cause)}`);
       }
     }
   }
@@ -111,21 +115,22 @@ type Answer =
   | { readonly ok: true; readonly output: DecisionOutput }
   | { readonly ok: false; readonly error: string };
 
-async function answerOf<World>(
-  layer: DecisionLayer<World>,
+async function answerOf(
+  layer: DecisionLayer<unknown>,
   call: {
     input: DecisionInput;
-    context: Parameters<DecisionLayer<World>['decide']>[1];
+    context: DecisionContext<unknown>;
   }
 ): Promise<Answer> {
   try {
     return { ok: true, output: await layer.decide(call.input, call.context) };
   } catch (cause) {
-    return {
-      ok: false,
-      error: cause instanceof Error ? cause.message : String(cause),
-    };
+    return { ok: false, error: messageOf(cause) };
   }
+}
+
+function messageOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 function compareCase(

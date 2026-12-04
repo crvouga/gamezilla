@@ -20,25 +20,50 @@ import {
   type GitHubBugReportRecordsOptions,
 } from '@pkgs/feedback-server-ts/github-bug-report-records';
 import { objectStoreBugReportAttachments } from '@pkgs/feedback-server-ts/object-store-bug-reports';
+import { createOnceCell } from './once-cell';
 
 class NotConfigured extends Error {}
 
 const CHECK_EVERY_MS = 5 * 60_000;
-let destinationCheckedAt = 0;
+const BUG_REPORT_HTTP_TIMEOUT_MS = 8000;
 
 type Notes = NonNullable<GitHubBugReportRecordsOptions['notes']>;
+type SendRecorder = (sent: {
+  readonly status: number;
+  readonly durationMs: number;
+}) => void;
 
 const SESSION = /^[a-zA-Z0-9_-]{8,64}$/;
 
-const agentNotes: Notes = (report) => {
+function createThrottle(everyMs: number) {
+  let lastRunAt = 0;
+  return async (run: () => Promise<unknown>): Promise<void> => {
+    if (wallClock.now() - lastRunAt < everyMs) return;
+    await run();
+    lastRunAt = wallClock.now();
+  };
+}
+
+const throttledDestinationCheck = createThrottle(CHECK_EVERY_MS);
+const sendRecorder = createOnceCell<SendRecorder>();
+
+function sessionIdField(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && 'sessionId' in value
+    ? value.sessionId
+    : undefined;
+}
+
+function sessionIdOf(report: Parameters<Notes>[0]): unknown {
   const session = report.debugInfo.details.find(
     (detail) => detail.name === 'session'
   );
-  const value =
-    session?.status === 'available'
-      ? (session.value as { sessionId?: unknown } | null)
-      : null;
-  const sessionId = value?.sessionId;
+  return session?.status === 'available'
+    ? sessionIdField(session.value)
+    : undefined;
+}
+
+const agentNotes: Notes = (report) => {
+  const sessionId = sessionIdOf(report);
   return [
     ...(typeof sessionId === 'string' && SESSION.test(sessionId)
       ? [
@@ -64,14 +89,14 @@ function appOrigins(env: ApiWorkerEnv, origin: string): readonly string[] {
   ];
 }
 
-export async function handleRootBugReport(
-  request: Request,
-  env: ApiWorkerEnv
-): Promise<Response> {
-  const http = {
+function createTimeoutHttp() {
+  return {
     async fetch(input: RequestInfo | URL, init?: RequestInit) {
       const controller = new AbortController();
-      const handle = wallTimers.setTimeout(() => controller.abort(), 8000);
+      const handle = wallTimers.setTimeout(
+        () => controller.abort(),
+        BUG_REPORT_HTTP_TIMEOUT_MS
+      );
       const abort = () => controller.abort();
       init?.signal?.addEventListener('abort', abort, { once: true });
       try {
@@ -85,43 +110,73 @@ export async function handleRootBugReport(
       }
     },
   };
-  try {
-    const secretStore = createApiSecretStore(
-      workerEnvToSecretRecord(env),
-      wallClock.now
-    );
-    const store = (
-      await createApiObjectStore(secretStore, {
-        now: wallClock.now,
-        http,
-        requireCredentials: true,
-      })
-    ).withPrefix('bug-reports');
-    const token = env.GITHUB_ADMIN_TOKEN?.trim();
-    const repository = env.FEEDBACK_GITHUB_REPOSITORY?.trim();
-    const apiOrigin = env.FEEDBACK_GITHUB_API_ORIGIN?.trim();
-    const origin = new URL(request.url).origin;
-    if (!token || !repository) throw new NotConfigured();
-    const github = new GitHubBugReportRecords({
-      token,
-      repository,
-      environment: env.DEPLOYMENT_ENVIRONMENT?.trim() || 'local',
+}
+
+async function openBugReportStore(
+  env: ApiWorkerEnv,
+  http: ReturnType<typeof createTimeoutHttp>
+) {
+  const secretStore = createApiSecretStore(
+    workerEnvToSecretRecord(env),
+    wallClock.now
+  );
+  return (
+    await createApiObjectStore(secretStore, {
+      now: wallClock.now,
       http,
-      ...(apiOrigin ? { apiOrigin } : {}),
-      reportBaseUrl: `${origin}${BUG_REPORT_PATH}/reports`,
-      notes: agentNotes,
-    });
+      requireCredentials: true,
+    })
+  ).withPrefix('bug-reports');
+}
+
+function createGitHubRecords(
+  env: ApiWorkerEnv,
+  origin: string,
+  http: ReturnType<typeof createTimeoutHttp>
+): GitHubBugReportRecords {
+  const token = env.GITHUB_ADMIN_TOKEN?.trim();
+  const repository = env.FEEDBACK_GITHUB_REPOSITORY?.trim();
+  const apiOrigin = env.FEEDBACK_GITHUB_API_ORIGIN?.trim();
+  if (!token || !repository) throw new NotConfigured();
+  return new GitHubBugReportRecords({
+    token,
+    repository,
+    environment: env.DEPLOYMENT_ENVIRONMENT?.trim() || 'local',
+    http,
+    ...(apiOrigin ? { apiOrigin } : {}),
+    reportBaseUrl: `${origin}${BUG_REPORT_PATH}/reports`,
+    notes: agentNotes,
+  });
+}
+
+function bugReportUnavailable(error: unknown): Response {
+  const reason =
+    error instanceof NotConfigured
+      ? 'GITHUB_ADMIN_TOKEN or FEEDBACK_GITHUB_REPOSITORY is not set'
+      : 'storage is unavailable';
+  console.error('bug reports cannot be received', reason, error);
+  return Response.json(
+    { error: 'Bug reports cannot be received right now', reason },
+    { status: 503 }
+  );
+}
+
+export async function handleRootBugReport(
+  request: Request,
+  env: ApiWorkerEnv
+): Promise<Response> {
+  const http = createTimeoutHttp();
+  try {
+    const store = await openBugReportStore(env, http);
+    const origin = new URL(request.url).origin;
+    const github = createGitHubRecords(env, origin, http);
     return await createBugReportHttpApp({
       store: {
         records: {
           find: (id) => github.find(id),
           countOnDay: (day, reporterId) => github.countOnDay(day, reporterId),
           record: (report) => github.record(report),
-          async check() {
-            if (wallClock.now() - destinationCheckedAt < CHECK_EVERY_MS) return;
-            await github.check();
-            destinationCheckedAt = wallClock.now();
-          },
+          check: () => throttledDestinationCheck(() => github.check()),
         },
         attachments: objectStoreBugReportAttachments(store),
       },
@@ -130,21 +185,9 @@ export async function handleRootBugReport(
       onFailure: (error) => console.error('bug report not received', error),
     })(request);
   } catch (error) {
-    const reason =
-      error instanceof NotConfigured
-        ? 'GITHUB_ADMIN_TOKEN or FEEDBACK_GITHUB_REPOSITORY is not set'
-        : 'storage is unavailable';
-    console.error('bug reports cannot be received', reason, error);
-    return Response.json(
-      { error: 'Bug reports cannot be received right now', reason },
-      { status: 503 }
-    );
+    return bugReportUnavailable(error);
   }
 }
-
-let recordSend:
-  | ((sent: { readonly status: number; readonly durationMs: number }) => void)
-  | null = null;
 
 export async function countedBugReportSend(
   request: Request,
@@ -166,7 +209,9 @@ export async function countedBugReportSend(
       () => crypto.randomUUID(),
       createGlobalHttpClient()
     );
-    recordSend ??= metrics.createBugReportSendMetrics();
+    const recordSend = sendRecorder.get(() =>
+      metrics.createBugReportSendMetrics()
+    );
     recordSend({ status: response.status, durationMs });
     telemetry.flushWith(ctx.waitUntil.bind(ctx));
   } catch (error) {

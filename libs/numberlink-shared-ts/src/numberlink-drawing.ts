@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { endpointOwners } from './numberlink-path-validation';
 import {
   type Cell,
@@ -110,14 +111,16 @@ export function extendNumberlinkDrawing(
 }
 
 function sharedPrefix(a: readonly Cell[], b: readonly Cell[]): number {
-  let length = 0;
-  while (
-    length < a.length &&
-    length < b.length &&
-    sameCell(a[length]!, b[length]!)
-  )
-    length++;
-  return length;
+  const limit = Math.min(a.length, b.length);
+  for (let length = 0; length < limit; length++)
+    if (
+      !sameCell(
+        present(a[length], 'a[length]'),
+        present(b[length], 'b[length]')
+      )
+    )
+      return length;
+  return limit;
 }
 
 export function severedTails(

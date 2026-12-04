@@ -12,16 +12,19 @@ import type { ResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-let world: ResultWorld | undefined;
+const openWorlds = new Set<ResultWorld>();
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const opened of [...openWorlds]) {
+    openWorlds.delete(opened);
+    await opened.dispose();
+  }
 });
 
 async function open() {
-  world = await openResultWorld();
-  return world;
+  const opened = await openResultWorld();
+  openWorlds.add(opened);
+  return opened;
 }
 
 function valueOf<R>(state: QueryState<R>): R {
@@ -178,9 +181,9 @@ test('an offline write waits beside an unchanged authoritative result and is nev
     throw new Error('expected available');
   expect(settled.value).toBe(1);
   expect(settled.pendingWrites).toBe(0);
-  const rows = (await w.server.db.query(
+  const rows = await w.server.db.query(
     sql<{ id: string }>`SELECT id FROM notes WHERE deleted_at IS NULL`
-  )) as readonly { readonly id: string }[];
+  );
   expect(rows).toHaveLength(1);
   total.stop();
 });
@@ -300,8 +303,12 @@ class FailingReplacement {
   armed = true;
 }
 
-function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
-  const wrap = (target: SqlClient): SqlClient => ({
+function failingClient(
+  target: SqlClient,
+  trip: FailingReplacement,
+  transaction: SqlClient['transaction']
+): SqlClient {
+  return {
     connect: () => target.connect(),
     disconnect: () => target.disconnect(),
     query: (query) => target.query(query),
@@ -316,9 +323,18 @@ function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
       }
       return target.run(query);
     },
-    transaction: (fn) => target.transaction((tx) => fn(wrap(tx))),
-  });
-  return wrap(base);
+    transaction,
+  };
+}
+
+function failingTx(tx: SqlClient, trip: FailingReplacement): SqlClient {
+  return failingClient(tx, trip, (fn) => tx.transaction(fn));
+}
+
+function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
+  return failingClient(base, trip, (fn) =>
+    base.transaction((tx) => fn(failingTx(tx, trip)))
+  );
 }
 
 test('a storage failure while replacing a snapshot leaves the previous complete snapshot readable', async () => {

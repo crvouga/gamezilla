@@ -1,5 +1,8 @@
 import { ownedIndexName } from '@pkgs/db-indexes-root-shared-ts/naming';
-import type { IndexInfo } from '@pkgs/db-indexes-root-shared-ts/types';
+import type {
+  IndexDefinition,
+  IndexInfo,
+} from '@pkgs/db-indexes-root-shared-ts/types';
 import type { SafetyFixture } from './index-safety-fixtures';
 import {
   SAFETY_CONFIG,
@@ -7,13 +10,17 @@ import {
   safetyManifest,
 } from './index-safety-fixtures';
 
-function ordinaryIndex(field: string): IndexInfo {
-  const definition = {
+function ordinaryDefinition(field: string): IndexDefinition {
+  return {
     table: 'notes',
-    columns: [{ name: field, order: 'asc' as const }],
+    columns: [{ name: field, order: 'asc' }],
     include: ['id'],
     predicate: null,
   };
+}
+
+function ordinaryIndex(field: string): IndexInfo {
+  const definition = ordinaryDefinition(field);
   return {
     name: ownedIndexName(definition),
     table: 'notes',
@@ -30,6 +37,7 @@ function ordinaryIndex(field: string): IndexInfo {
 export function mixedSafetyFixture(): SafetyFixture {
   const author = ordinaryIndex('user_id');
   const title = ordinaryIndex('title');
+  const titleName = ownedIndexName(ordinaryDefinition('title'));
   const body = ordinaryIndex('body');
   const protectedIndex = {
     ...ordinaryIndex('title'),
@@ -43,8 +51,8 @@ export function mixedSafetyFixture(): SafetyFixture {
         info,
         scans: 0,
       })),
-      metas: [SAFETY_INDEX, title.name].map((name) => ({
-        name: name as typeof SAFETY_INDEX,
+      metas: [SAFETY_INDEX, titleName].map((name) => ({
+        name,
         deprecatedAt: 0,
         usageAtDeprecation: 0,
         payload: '{}',

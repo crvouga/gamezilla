@@ -51,7 +51,7 @@ const FIRST_MOVES = ['e2e4', 'g8f6'] as const;
 function offline(s: ProductHarness, person: string): boolean {
   return s.session.network
     .partitions()
-    .some((pair) => (pair as readonly string[]).includes(person));
+    .some(([from, to]) => from === person || to === person);
 }
 
 async function peopleMakeTheirFirstMove(s: ProductHarness): Promise<void> {

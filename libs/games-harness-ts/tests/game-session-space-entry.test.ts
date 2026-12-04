@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { joinGameSessionsAsGuest } from '@libs/game-session-harness-ts/game-session-lineup';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function wordTilesSpace(joined: boolean) {
   const link = '/space/alice';
@@ -37,7 +38,7 @@ function wordTilesSpace(joined: boolean) {
     browser: { currentUrl: async () => 'https://game.test/space/alice' },
   };
   const alice = { currentPath: async () => link };
-  const s = {
+  const s = fakeProductHarness({
     actors: new Map<string, typeof alice | typeof bob>([
       ['alice', alice],
       ['bob', bob],
@@ -48,7 +49,7 @@ function wordTilesSpace(joined: boolean) {
       advanceTime: async () => {},
       waitForIdle: async () => {},
     },
-  } as never;
+  });
   return {
     enter: () =>
       Promise.resolve(

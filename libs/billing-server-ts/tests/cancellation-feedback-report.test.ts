@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { cancellationFeedbackReportCommand } from '@libs/billing-server-ts/cancellation-feedback-report';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
@@ -25,7 +26,7 @@ test('operator reporting bounds pages and excludes withdrawn answers and the upp
     const second = await cancellationFeedbackReportCommand(db, [
       from,
       until,
-      first.nextAfterId!,
+      present(first.nextAfterId, 'first.nextAfterId'),
     ]);
     expect(second.feedback.map((row) => row.id)).toEqual(['answer-100']);
     expect(second.nextAfterId).toBeNull();

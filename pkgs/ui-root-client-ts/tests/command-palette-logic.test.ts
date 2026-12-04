@@ -103,7 +103,9 @@ describe('fuzzyMatch', () => {
       [5, 8],
     ]);
   });
+});
 
+describe('fuzzyMatch', () => {
   test('highlightSegments splits text around merged ranges', () => {
     expect(
       highlightSegments('abcdef', [

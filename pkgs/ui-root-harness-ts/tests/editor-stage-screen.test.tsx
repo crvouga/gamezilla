@@ -120,7 +120,9 @@ describe('EditorStageScreen', () => {
     expect(screen.getByTestId('redo').hasAttribute('disabled')).toBe(true);
     expect(commands.contains(screen.getByTestId('redo'))).toBe(true);
   });
+});
 
+describe('EditorStageScreen empty slots and phone', () => {
   test('empty notices and commands take no room', () => {
     mount({ notices: undefined, commands: undefined });
     expect(

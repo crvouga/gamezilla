@@ -26,11 +26,13 @@ import {
   createSpaceModule,
   type SpaceModule,
 } from '@libs/spaces-shared-ts/space-module';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { commandSequence } from './command-sequence';
 import { handDrawBots, handDrawRules } from './hand-draw';
 
 const handDraw = defineGame({
@@ -49,24 +51,30 @@ function spaceModule(authority: boolean): SpaceModule {
 const ROOM = spaceModule(true);
 const DEVICE = spaceModule(false);
 
-let commands = 0;
+const nextCommandId = commandSequence('h');
 function handle(
   module: SpaceModule,
   state: RoomState,
   as: string,
   payload: Message
 ): HandleResult {
-  commands += 1;
-  return module.handle(state, { id: `h${commands}`, ts: 1000, payload }, as);
+  return module.handle(state, { id: nextCommandId(), ts: 1000, payload }, as);
 }
 
-function command(state: RoomState, input: GameSessionInput): Message {
+function gameChoice(
+  state: RoomState,
+  input: GameSessionInput
+): GameSessionChoice {
   const game = GameSessionsAttr.from(state).current;
-  return ChangeGameSession({
+  return {
     ...input,
     gameId: game?.id ?? null,
     revision: game?.revision ?? 0,
-  } as Parameters<typeof ChangeGameSession>[0]);
+  };
+}
+
+function command(state: RoomState, input: GameSessionInput): Message {
+  return ChangeGameSession(gameChoice(state, input));
 }
 
 function events(state: RoomState, as: string, input: GameSessionInput) {
@@ -124,7 +132,7 @@ test('the room deals as the game starts: the hidden state for nobody, each hand 
   const hidden = dealt.filter((e) => GameSessionHiddenDealt.is(e));
   const hands = dealt.filter((e) => GameSessionHandShown.is(e));
   expect(hidden).toHaveLength(1);
-  expect(ROOM.audience?.(hidden[0]!)).toEqual([]);
+  expect(ROOM.audience?.(present(hidden[0], 'hidden[0]'))).toEqual([]);
   expect(hands.map((e) => ROOM.audience?.(e))).toEqual([['alice'], ['bob']]);
   const room = reduce(before, dealt);
   const alice = seenBy('alice', before, dealt);
@@ -182,9 +190,10 @@ test('a bot proposes from its own hand, which only a solo game’s creator reads
   );
   state = reduce(state, events(state, 'alice', { operation: 'ready' }));
   const dealt = events(state, 'alice', { operation: 'start' });
-  const botHand = dealt.find(
-    (e) => GameSessionHandShown.is(e) && e.payload.side === 'black'
-  )!;
+  const botHand = present(
+    dealt.find((e) => GameSessionHandShown.is(e) && e.payload.side === 'black'),
+    "dealt.find( (e) => GameSessionHandShown.is(e) && e.payload.side === 'black' )"
+  );
   expect(ROOM.audience?.(botHand)).toEqual(['alice']);
   state = reduce(state, dealt);
   state = reduce(
@@ -225,15 +234,14 @@ function againstBot(): RoomState {
 
 function local(state: RoomState, input: GameSessionInput): Message {
   return ChangeLocalGameSession({
-    choice: command(state, input).payload as GameSessionChoice,
+    choice: gameChoice(state, input),
     at: 1000,
   });
 }
 
 function bothDecide(device: SpaceModule, state: RoomState, payload: Message) {
   const prepared = device.prepareLocalCommand(state, payload, 1000);
-  commands += 1;
-  const sent = { id: `h${commands}`, ts: 1000, payload: prepared };
+  const sent = { id: nextCommandId(), ts: 1000, payload: prepared };
   const onDevice = device.handle(state, sent, 'alice');
   const inRoom = ROOM.handle(state, sent, 'alice');
   if (!onDevice.ok || !inRoom.ok) throw new Error('refused');

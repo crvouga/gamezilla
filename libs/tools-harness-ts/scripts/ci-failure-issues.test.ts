@@ -1,20 +1,48 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  arrayOf,
+  checked,
+  isAny,
+  isString,
+  objectOf,
+  optional,
+  recordOf,
+} from './checked-shape';
 
-const workflow = Bun.YAML.parse(
-  readFileSync(
-    new URL(
-      '../../../.github/workflows/ci-failure-issues.yml',
-      import.meta.url
+const workflow = checked(
+  objectOf({
+    on: objectOf({
+      workflow_run: objectOf({ workflows: arrayOf(isString) }),
+    }),
+    jobs: recordOf(
+      objectOf({
+        steps: optional(arrayOf(objectOf({ with: optional(recordOf(isAny)) }))),
+      })
     ),
-    'utf8'
-  )
-) as {
-  on: { workflow_run: { workflows: string[] } };
-  jobs: Record<string, { steps: { with: { script: string } }[] }>;
-};
-const script = workflow.jobs['ci-failure-issues']!.steps[0]!.with.script;
+  }),
+  Bun.YAML.parse(
+    readFileSync(
+      new URL(
+        '../../../.github/workflows/ci-failure-issues.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  ),
+  'ci-failure-issues.yml'
+);
+const ciFailureJob = present(
+  workflow.jobs['ci-failure-issues'],
+  "workflow.jobs['ci-failure-issues']"
+);
+const { script: scriptField } = present(
+  present(ciFailureJob.steps?.[0], "ci-failure-issues job's steps[0]").with,
+  "ci-failure-issues job's steps[0].with"
+);
+const script = checked(isString, scriptField, 'the ci-failure-issues script');
 function execute(
   github: unknown,
   context: unknown,
@@ -89,8 +117,10 @@ test('Infra failure creates a queued issue with evidence and repeat delivery is 
   await report.run();
   expect(report.issues).toHaveLength(1);
   expect(report.comments).toHaveLength(0);
-  expect(report.issues[0]!.title).toBe('Infra is failing on main');
-  expect(report.issues[0]!.body).toContain(
+  expect(present(report.issues[0], 'report.issues[0]').title).toBe(
+    'Infra is failing on main'
+  );
+  expect(present(report.issues[0], 'report.issues[0]').body).toContain(
     '[Foundation](https://example.test/job)'
   );
   report.context.payload.workflow_run.run_attempt = 2;

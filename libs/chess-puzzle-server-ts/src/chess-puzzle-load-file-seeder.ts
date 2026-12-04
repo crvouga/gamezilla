@@ -29,6 +29,13 @@ export type PuzzleIngestSummary = {
   readonly skipped: Readonly<Record<PuzzleSkipReason, number>>;
 };
 
+function batchesOf<T>(items: readonly T[], size: number): T[][] {
+  const batchCount = Math.ceil(items.length / size);
+  return Array.from({ length: batchCount }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
+}
+
 export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
   readonly #loadFileStore: ObjectStore;
   readonly #loadFileKey: string;
@@ -55,12 +62,12 @@ export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
     if (text === null) {
       throw new Error(`chess puzzle load file not found: ${this.#loadFileKey}`);
     }
-    const records = parse(text, {
+    const records = parse<Record<string, unknown>>(text, {
       columns: true,
       skip_empty_lines: true,
       relax_column_count: true,
       trim: true,
-    }) as Record<string, unknown>[];
+    });
 
     const tally = new PuzzleIngestTally();
     const rows: CatalogueRow[] = [];
@@ -70,11 +77,11 @@ export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
     }
 
     const fastPath = new PuzzleSeedFastPath(ctx.sqlClient);
-    for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-      const outcome = await fastPath.insertPuzzleTableRows(
-        rows.slice(i, i + BATCH_SIZE),
-        { createId: this.#createId, now: this.#now }
-      );
+    for (const batch of batchesOf(rows, BATCH_SIZE)) {
+      const outcome = await fastPath.insertPuzzleTableRows(batch, {
+        createId: this.#createId,
+        now: this.#now,
+      });
       tally.recordInsert(outcome);
     }
     return {

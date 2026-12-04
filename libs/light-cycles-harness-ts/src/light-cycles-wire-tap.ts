@@ -8,9 +8,11 @@ import {
   ROOM_SERVER_ENDPOINT,
   type RoomServerIngress,
 } from '@pkgs/room-root-harness-ts/network';
-import type {
-  ClientToServerWire,
-  ServerToClientWire,
+import {
+  type ClientToServerWire,
+  parseClientToServerWire,
+  parseServerToClientWire,
+  type ServerToClientWire,
 } from '@pkgs/room-root-shared-ts/wire';
 
 export type WireTally = {
@@ -49,6 +51,26 @@ function add(tally: WireTally, bytes: number): void {
   tally.maxFrameBytes = Math.max(tally.maxFrameBytes, bytes);
 }
 
+function isIngress(value: unknown): value is RoomServerIngress {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'connectionId' in value &&
+    typeof value.connectionId === 'string' &&
+    'identity' in value &&
+    typeof value.identity === 'string' &&
+    'payload' in value
+  );
+}
+
+function isServerWire(value: unknown): value is ServerToClientWire {
+  return parseServerToClientWire(value) !== null;
+}
+
+function isClientWire(value: unknown): value is ClientToServerWire {
+  return parseClientToServerWire(value) !== null;
+}
+
 export class LightCyclesWireTap {
   readonly emissions: Emission[] = [];
   readonly inputs: SentInput[] = [];
@@ -66,19 +88,22 @@ export class LightCyclesWireTap {
   record(from: string, to: string, raw: unknown): void {
     const server = from === ROOM_SERVER_ENDPOINT;
     const client = (server ? to : from).slice(CLIENT_PREFIX.length);
-    const wire = (server ? raw : (raw as RoomServerIngress).payload) as
-      | ClientToServerWire
-      | ServerToClientWire;
+    if (server) this.recordDownFrame(client, raw);
+    else this.recordUpFrame(client, raw);
+  }
+
+  private recordDownFrame(client: string, wire: unknown): void {
     const bytes = this.bytesOf(wire);
-    const traffic = this.trafficOf(client);
-    add(server ? traffic.down : traffic.up, bytes);
-    if (server) this.recordDown(client, wire as ServerToClientWire, bytes);
-    else
-      this.recordUp(
-        client,
-        raw as RoomServerIngress,
-        wire as ClientToServerWire
-      );
+    add(this.trafficOf(client).down, bytes);
+    if (isServerWire(wire)) this.recordDown(client, wire, bytes);
+  }
+
+  private recordUpFrame(client: string, raw: unknown): void {
+    if (!isIngress(raw))
+      throw new Error('a client frame must arrive as a room ingress');
+    const bytes = this.bytesOf(raw.payload);
+    add(this.trafficOf(client).up, bytes);
+    this.recordUp(client, raw);
   }
 
   private recordDown(
@@ -117,15 +142,16 @@ export class LightCyclesWireTap {
     this.lastSent.set(client, emission);
   }
 
-  private recordUp(
-    client: string,
-    ingress: RoomServerIngress,
-    wire: ClientToServerWire
-  ): void {
+  private recordUp(client: string, ingress: RoomServerIngress): void {
     const ids = this.connectionIds.get(client) ?? new Set<string>();
     ids.add(ingress.connectionId);
     this.connectionIds.set(client, ids);
-    if (wire.kind !== 'signal' || !SubmitSimulationInput.is(wire.payload))
+    const wire = ingress.payload;
+    if (
+      !isClientWire(wire) ||
+      wire.kind !== 'signal' ||
+      !SubmitSimulationInput.is(wire.payload)
+    )
       return;
     this.inputs.push({
       client,
@@ -135,7 +161,9 @@ export class LightCyclesWireTap {
     });
   }
 
-  private bytesOf(wire: object): number {
+  private bytesOf(wire: unknown): number {
+    if (typeof wire !== 'object' || wire === null)
+      throw new Error('a room frame must be an object');
     const known = this.byWire.get(wire);
     if (typeof known === 'number') return known;
     if (known !== undefined) return known.bytes;

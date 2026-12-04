@@ -22,10 +22,11 @@ describe('managedInsertColumns', () => {
             mintCalls += 1;
             return minted;
           };
-          const cols = managedInsertColumns(createId, () => nowMs, explicit);
+          const clock = () => nowMs;
+          const cols = managedInsertColumns(createId, clock, explicit);
           expect(cols.created_at).toBe(cols.updated_at);
           expect(Date.parse(cols.created_at)).toBe(nowMs);
-          expect(cols.created_at).toBe(managedUpdatedAtIso(() => nowMs));
+          expect(cols.created_at).toBe(managedUpdatedAtIso(clock));
           expect(cols.id).toBe(explicit ?? minted);
           expect(mintCalls).toBe(explicit === undefined ? 1 : 0);
         }

@@ -1,6 +1,7 @@
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { writeSecureStorageItem } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SIGNED_OUT_NOTICE_KEY } from './auth-storage-keys';
+import { isJsonRecord } from './linked-account-providers';
 
 export type SignedOutNotice = {
   readonly unshared: number;
@@ -12,8 +13,8 @@ export function parseSignedOutNotice(
   if (raw === null || raw.length === 0) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object') return null;
-    const unshared = (parsed as Record<string, unknown>)['unshared'];
+    if (!isJsonRecord(parsed)) return null;
+    const unshared = parsed['unshared'];
     if (typeof unshared !== 'number' || !Number.isInteger(unshared)) {
       return null;
     }

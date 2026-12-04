@@ -1,3 +1,4 @@
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { BoardWorld } from './board-world';
@@ -60,8 +61,8 @@ export const finishPersonalArrow = defineAction({
     const token = w.app
       .layer('arrows')
       .find((t) => t.startsWith('arrow-preview'));
-    const end = token?.split('-').at(-1) as Square | undefined;
-    w.app.pointer('pointerup', end ?? 'e4', 'mouse', 2);
+    const end = token?.split('-').at(-1) ?? '';
+    w.app.pointer('pointerup', isSquare(end) ? end : 'e4', 'mouse', 2);
   },
 });
 export const cancelPersonalArrow = defineAction({

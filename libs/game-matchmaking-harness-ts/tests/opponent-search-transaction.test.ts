@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { givenOpponentSearch } from '@libs/game-matchmaking-harness-ts/multiplayer-fixtures';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
+import { partialProductHarness } from './partial-harness-fixture';
 
 // regression: matchmaking-fixture-nested-connection-read
 test('search setup resolves the actor and space before opening its write transaction', async () => {
@@ -22,13 +22,13 @@ test('search setup resolves the actor and space before opening its write transac
     transaction: async (run: (tx: SqlTx) => Promise<unknown>) => {
       writing = true;
       try {
-        return await run({ query: stop, run: stop } as unknown as SqlTx);
+        return await run({ query: stop, run: stop });
       } finally {
         writing = false;
       }
     },
   };
-  const s = {
+  const s = partialProductHarness({
     actors: new Map([
       [
         'alice',
@@ -47,7 +47,7 @@ test('search setup resolves the actor and space before opening its write transac
         app: { turnGames: { forControl: () => ({ id: 'counting' }) } },
       },
     },
-  } as unknown as ProductHarness;
+  });
   await expect(
     Promise.resolve(
       givenOpponentSearch.act(s, 'alice', 'counting/5+0', 'search')

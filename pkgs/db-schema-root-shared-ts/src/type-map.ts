@@ -40,26 +40,34 @@ export const PG_UDT_TO_TOKEN: Readonly<Record<string, ColumnType>> = {
   date: 'date',
 };
 
+const PG_DATA_TYPE_TO_TOKEN: Readonly<Record<string, ColumnType>> = {
+  uuid: 'uuid',
+  text: 'text',
+  bigint: 'integer',
+  integer: 'integer',
+  boolean: 'boolean',
+  'timestamp with time zone': 'timestamp',
+  jsonb: 'json',
+  'double precision': 'real',
+  real: 'real',
+  bytea: 'blob',
+  numeric: 'numeric',
+  decimal: 'numeric',
+  date: 'date',
+};
+
+function tokenForDataType(dataType: string): ColumnType | null {
+  if (!Object.hasOwn(PG_DATA_TYPE_TO_TOKEN, dataType)) return null;
+  return PG_DATA_TYPE_TO_TOKEN[dataType] ?? null;
+}
+
 export function pgTypeToToken(
   udtName: string,
   dataType: string
 ): ColumnType | null {
-  const u = udtName.toLowerCase();
-  const d = dataType.toLowerCase();
-  const fromUdt = PG_UDT_TO_TOKEN[u];
+  const fromUdt = PG_UDT_TO_TOKEN[udtName.toLowerCase()];
   if (fromUdt) return fromUdt;
-  if (d === 'uuid') return 'uuid';
-  if (d === 'text') return 'text';
-  if (d === 'bigint') return 'integer';
-  if (d === 'integer') return 'integer';
-  if (d === 'boolean') return 'boolean';
-  if (d === 'timestamp with time zone') return 'timestamp';
-  if (d === 'jsonb') return 'json';
-  if (d === 'double precision' || d === 'real') return 'real';
-  if (d === 'bytea') return 'blob';
-  if (d === 'numeric' || d === 'decimal') return 'numeric';
-  if (d === 'date') return 'date';
-  return null;
+  return tokenForDataType(dataType.toLowerCase());
 }
 
 export function sqlitePhysicalOf(token: ColumnType): SqlitePhysicalType {

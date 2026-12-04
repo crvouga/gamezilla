@@ -6,14 +6,12 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { disconnectAll } from './harness-helpers';
 
 const openClients: SqlClientImplMockingbirdSqlite[] = [];
 
 afterEach(async () => {
-  while (openClients.length > 0) {
-    const client = openClients.pop();
-    if (client) await client.disconnect();
-  }
+  await disconnectAll(openClients);
 });
 
 async function openMem(): Promise<SqlClientImplMockingbirdSqlite> {
@@ -30,7 +28,7 @@ async function applyTables(
   await reconcileSqliteSchema(client, registerTables(tables));
 }
 
-describe('SqlClientImplMockingbirdSqlite lifecycle', () => {
+function registerIsolationTests(): void {
   test('instances are isolated', async () => {
     const alice = await openMem();
     const bob = await openMem();
@@ -75,24 +73,23 @@ describe('SqlClientImplMockingbirdSqlite lifecycle', () => {
       []
     );
   });
+}
 
+function registerTransactionAndSnapshotTests(): void {
   test('overlapping transactions serialize without nested BEGIN', async () => {
     const client = await openMem();
     await applyTables(client, [
       defineTable({ domain: 't', name: 't', columns: { n: 'integer' } }),
     ]);
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const held = Promise.withResolvers<void>();
     const first = client.transaction(async (tx) => {
       await tx.run(sql<void>`INSERT INTO t (id, n) VALUES (${'1'}, ${1})`);
-      await held;
+      await held.promise;
     });
     const second = client.transaction(async (tx) => {
       await tx.run(sql<void>`INSERT INTO t (id, n) VALUES (${'2'}, ${2})`);
     });
-    release();
+    held.resolve();
     await Promise.all([first, second]);
     const rows = await client.query(
       raw<{ id: string }>('SELECT id FROM t ORDER BY id')
@@ -118,4 +115,9 @@ describe('SqlClientImplMockingbirdSqlite lifecycle', () => {
       await dest.query(raw<{ user_version: number }>('PRAGMA user_version'))
     ).toEqual([{ user_version: 42 }]);
   });
+}
+
+describe('SqlClientImplMockingbirdSqlite lifecycle', () => {
+  registerIsolationTests();
+  registerTransactionAndSnapshotTests();
 });

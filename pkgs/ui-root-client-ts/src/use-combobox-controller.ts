@@ -138,6 +138,71 @@ function createSelection<T extends ComboboxValue>(props: ComboboxProps<T>) {
   };
 }
 
+function createMultiValueActions<T extends ComboboxValue>(
+  props: ComboboxProps<T>,
+  selection: ReturnType<typeof createSelection<T>>
+) {
+  const handleClear = (): void => {
+    if (isMultipleComboboxProps(props)) props.onValueChange([]);
+  };
+  const removeMultiValue = (value: T): void => {
+    if (isMultipleComboboxProps(props)) {
+      props.onValueChange(removeSelectedValue(selection.multiValues(), value));
+    }
+  };
+  return { handleClear, removeMultiValue };
+}
+
+function createKeyHandler<T extends ComboboxValue>(args: {
+  open: Accessor<boolean>;
+  query: Accessor<string>;
+  filtered: Accessor<ComboboxOption<T>[]>;
+  highlightedIndex: Accessor<number>;
+  setHighlightedIndex: (updater: (prev: number) => number) => void;
+  selection: ReturnType<typeof createSelection<T>>;
+  handlePick: (next: T) => void;
+  removeMultiValue: (value: T) => void;
+}): (event: ComboboxKeyEvent) => void {
+  return (event) => {
+    if (!args.open()) return;
+    handleComboboxKeyNav({
+      event,
+      optionCount: args.filtered().length,
+      highlightedIndex: args.highlightedIndex(),
+      setHighlightedIndex: args.setHighlightedIndex,
+      onActivate: () => {
+        const option = args.filtered()[args.highlightedIndex()];
+        if (option !== undefined) args.handlePick(option.value);
+      },
+      onBackspaceEmpty: () => {
+        if (!args.selection.multiple()) return;
+        const values = args.selection.multiValues();
+        const last = values[values.length - 1];
+        if (last !== undefined) args.removeMultiValue(last);
+      },
+      query: args.query(),
+    });
+  };
+}
+
+function createPickHandler<T extends ComboboxValue>(args: {
+  props: ComboboxProps<T>;
+  cue: ReturnType<typeof useUiCue>;
+  selection: ReturnType<typeof createSelection<T>>;
+  handleClose: () => void;
+}): (next: T) => void {
+  const { props, cue, selection, handleClose } = args;
+  return (next) => {
+    cue(isMultipleComboboxProps(props) ? 'pick' : 'picker-select');
+    if (isMultipleComboboxProps(props)) {
+      props.onValueChange(toggleSelectedValue(selection.multiValues(), next));
+      return;
+    }
+    props.onValueChange(next);
+    handleClose();
+  };
+}
+
 export function useComboboxController<T extends ComboboxValue>(
   props: ComboboxProps<T>
 ): ComboboxController<T> {
@@ -162,43 +227,21 @@ export function useComboboxController<T extends ComboboxValue>(
     resetInternal();
     setOpen(true);
   };
-  const handlePick = (next: T): void => {
-    cue(isMultipleComboboxProps(props) ? 'pick' : 'picker-select');
-    if (isMultipleComboboxProps(props)) {
-      props.onValueChange(toggleSelectedValue(selection.multiValues(), next));
-      return;
-    }
-    props.onValueChange(next);
-    handleClose();
-  };
-  const handleClear = (): void => {
-    if (isMultipleComboboxProps(props)) props.onValueChange([]);
-  };
-  const removeMultiValue = (value: T): void => {
-    if (isMultipleComboboxProps(props)) {
-      props.onValueChange(removeSelectedValue(selection.multiValues(), value));
-    }
-  };
-  const onKey = (event: ComboboxKeyEvent): void => {
-    if (!open()) return;
-    handleComboboxKeyNav({
-      event,
-      optionCount: filtered().length,
-      highlightedIndex: highlightedIndex(),
-      setHighlightedIndex,
-      onActivate: () => {
-        const option = filtered()[highlightedIndex()];
-        if (option !== undefined) handlePick(option.value);
-      },
-      onBackspaceEmpty: () => {
-        if (!selection.multiple()) return;
-        const values = selection.multiValues();
-        const last = values[values.length - 1];
-        if (last !== undefined) removeMultiValue(last);
-      },
-      query: query(),
-    });
-  };
+  const handlePick = createPickHandler({ props, cue, selection, handleClose });
+  const { handleClear, removeMultiValue } = createMultiValueActions(
+    props,
+    selection
+  );
+  const onKey = createKeyHandler({
+    open,
+    query,
+    filtered,
+    highlightedIndex,
+    setHighlightedIndex,
+    selection,
+    handlePick,
+    removeMultiValue,
+  });
 
   return {
     ...selection,

@@ -1,15 +1,14 @@
 import { expect, test } from 'bun:test';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { healOptimisticPeerOrphans } from '@pkgs/sync-engine-client-ts/optimistic-peer-rows';
+import { fakeSqlClient } from './fake-sql-client';
 
 // regression: sync-peer-healing-repeated-pending-scan
 for (const size of [1, 10, 100]) {
   test(`healing ${size} tables scans pending writes once and preserves their rows`, async () => {
     let pendingReads = 0;
     let writes = 0;
-    const db = {
-      query: async (statement: Sql<unknown>) => {
+    const db = fakeSqlClient({
+      query: async (statement) => {
         if (statement.text.includes('COUNT(*)')) return [{ c: size }];
         if (statement.text.includes('FROM sync_engine_mutations')) {
           pendingReads += 1;
@@ -19,9 +18,9 @@ for (const size of [1, 10, 100]) {
       },
       run: async () => {
         writes += 1;
-        return { changes: 1 };
+        return { changes: 1, lastInsertRowid: 0 };
       },
-    } as unknown as SqlClient;
+    });
     const tables = Object.fromEntries(
       Array.from({ length: size }, (_, i) => [`notes_${i}`, []])
     );

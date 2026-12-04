@@ -1,4 +1,6 @@
+import { afterAll, beforeAll } from 'bun:test';
 import { resolve } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { build, preview } from 'vite';
 
 export async function openBrowserExample() {
@@ -34,6 +36,23 @@ export async function openBrowserExample() {
     close() {
       view.close();
       server.httpServer.close();
+    },
+  };
+}
+
+type OpenedBrowserExample = Awaited<ReturnType<typeof openBrowserExample>>;
+
+export function useBrowserExample(): {
+  readonly view: OpenedBrowserExample['view'];
+} {
+  const opened: { current?: OpenedBrowserExample } = {};
+  beforeAll(async () => {
+    opened.current = await openBrowserExample();
+  }, 60_000);
+  afterAll(() => opened.current?.close());
+  return {
+    get view() {
+      return present(opened.current, 'browser example').view;
     },
   };
 }

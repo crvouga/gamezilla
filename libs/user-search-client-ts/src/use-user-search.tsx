@@ -116,6 +116,80 @@ function useDebouncedSearchQuery(
   return debouncedQuery;
 }
 
+type SearchSubscriptionOptions = {
+  readonly debouncedQuery: Accessor<string>;
+  readonly canSearch: Accessor<boolean>;
+  readonly sync: ReturnType<typeof useSyncEngineInstance>;
+  readonly setAwaitingSync: (value: boolean) => void;
+  readonly setRateLimited: (value: boolean) => void;
+  readonly onCompleted: ((query: string) => void) | undefined;
+};
+
+function subscribeSearchOnce(
+  options: SearchSubscriptionOptions,
+  initialQuery: string
+): () => void {
+  const { sync, setAwaitingSync, setRateLimited, onCompleted } = options;
+  let cancelled = false;
+  setAwaitingSync(true);
+  const sub = sync.subscribeQuery(
+    'searchProfiles',
+    {
+      query: initialQuery,
+    },
+    {
+      onQueryNotice: (notice) => {
+        if (!cancelled)
+          setRateLimited(notice?.code === 'people_search_rate_limited');
+      },
+    }
+  );
+  void sub.waitForFirstSync().then(() => {
+    if (cancelled) return;
+    setAwaitingSync(false);
+    onCompleted?.(initialQuery);
+  });
+
+  return () => {
+    cancelled = true;
+    sub.unsubscribe();
+  };
+}
+
+function useSearchSubscription(options: SearchSubscriptionOptions): void {
+  const { debouncedQuery, canSearch, setAwaitingSync, setRateLimited } =
+    options;
+  createEffect(
+    () => ({ initialQuery: debouncedQuery(), allowed: canSearch() }),
+    ({ initialQuery, allowed }) => {
+      setRateLimited(false);
+      if (!allowed || initialQuery.length === 0) {
+        setAwaitingSync(false);
+        return;
+      }
+      return subscribeSearchOnce(options, initialQuery);
+    }
+  );
+}
+
+function createSearchResults(
+  myId: Accessor<string>,
+  debouncedQuery: Accessor<string>,
+  moderation: ReturnType<typeof useModeration>
+) {
+  const local = createQuery(() => searchHitsSql(myId(), debouncedQuery()));
+  const rows = local.rows;
+  const results = createMemo(() =>
+    rows()
+      .filter((row) => row.id.length > 0)
+      .filter(
+        (row) => !displayUsername(moderation(), row.username, row.id).masked
+      )
+      .map(mapSearchHit)
+  );
+  return { local, results };
+}
+
 export function useDebouncedUserSearchEffect(
   query: Accessor<string>,
   onCompleted?: (query: string) => void
@@ -133,51 +207,19 @@ export function useDebouncedUserSearchEffect(
     setAwaitingSync
   );
 
-  createEffect(
-    () => ({ initialQuery: debouncedQuery(), allowed: canSearch() }),
-    ({ initialQuery, allowed }) => {
-      setRateLimited(false);
-      if (!allowed || initialQuery.length === 0) {
-        setAwaitingSync(false);
-        return;
-      }
+  useSearchSubscription({
+    debouncedQuery,
+    canSearch,
+    sync,
+    setAwaitingSync,
+    setRateLimited,
+    onCompleted,
+  });
 
-      let cancelled = false;
-      setAwaitingSync(true);
-      const sub = sync.subscribeQuery(
-        'searchProfiles',
-        {
-          query: initialQuery,
-        },
-        {
-          onQueryNotice: (notice) => {
-            if (!cancelled)
-              setRateLimited(notice?.code === 'people_search_rate_limited');
-          },
-        }
-      );
-      void sub.waitForFirstSync().then(() => {
-        if (cancelled) return;
-        setAwaitingSync(false);
-        onCompleted?.(initialQuery);
-      });
-
-      return () => {
-        cancelled = true;
-        sub.unsubscribe();
-      };
-    }
-  );
-
-  const local = createQuery(() => searchHitsSql(myId(), debouncedQuery()));
-  const rows = local.rows;
-  const results = createMemo(() =>
-    rows()
-      .filter((row) => row.id.length > 0)
-      .filter(
-        (row) => !displayUsername(moderation(), row.username, row.id).masked
-      )
-      .map(mapSearchHit)
+  const { local, results } = createSearchResults(
+    myId,
+    debouncedQuery,
+    moderation
   );
 
   const online = createMemo(() => engine.status().online);

@@ -10,6 +10,7 @@ import {
   STAND_IN_FIRST_TWO_TRICKS,
   TRICK_TABLE,
 } from '@libs/hearts-harness-ts/hearts-tables';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   held,
@@ -19,7 +20,8 @@ import {
   seated,
   sees,
   seesOnce,
-  table,
+  setUpTable,
+  sideNamed,
 } from './hearts-world';
 
 const SECOND_MS = 1000;
@@ -27,7 +29,7 @@ const SECOND_MS = 1000;
 Given(
   "{actor}'s phone has been offline for {int} seconds",
   async (w, actor: string, seconds: number) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(stayOffline, actor, seconds * SECOND_MS);
   }
 );
@@ -58,19 +60,19 @@ Given('{actor} is back online', (w) => plan(w, { back: true }));
 When(
   "{actor}'s stand-in passes for {heartsSeat}",
   async (w, _actor: string, side: GameSide) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(letStandInPass, seated(w).white, side);
   }
 );
 When(
   "{actor}'s stand-in plays for {heartsSeat}",
   async (w, _actor: string, side: GameSide) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(letStandInPlay, seated(w).white, side);
   }
 );
 When('{actor} takes back his/her side', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(takeBackHeartsSide, actor);
 });
 
@@ -91,8 +93,8 @@ Then(
 Then(
   '{actor}, {actor} and {actor} see a stand-in playing {heartsSeat} for {actor}',
   async (w, ...named: string[]) => {
-    const side = named[3] as GameSide;
-    const person = named[4]!;
+    const side = sideNamed(named[3]);
+    const person = present(named[4], 'named[4]');
     const id = (await sees(w, person)).screen.me;
     for (const actor of named.slice(0, 3)) {
       const view = await seesOnce(w, actor, (v) => v.standIns.includes(side));

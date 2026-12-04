@@ -16,8 +16,20 @@ type HibernatableWebSocket = WebSocket & {
   deserializeAttachment(): unknown;
 };
 
+function isHibernatable(ws: WebSocket): ws is HibernatableWebSocket {
+  return (
+    'serializeAttachment' in ws &&
+    'deserializeAttachment' in ws &&
+    typeof ws.serializeAttachment === 'function' &&
+    typeof ws.deserializeAttachment === 'function'
+  );
+}
+
 function asHibernatable(ws: WebSocket): HibernatableWebSocket {
-  return ws as HibernatableWebSocket;
+  if (!isHibernatable(ws)) {
+    throw new Error('WebSocket does not support hibernatable attachments');
+  }
+  return ws;
 }
 
 export function writeRoomSocketAttachment(

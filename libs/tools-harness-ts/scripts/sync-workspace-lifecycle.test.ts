@@ -1,11 +1,74 @@
 import { describe, expect, test } from 'bun:test';
-
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { jsonField } from './json-fields';
 import {
   HOOKS,
   hookCommand,
   ORCHESTRATORS,
   renderConfigs,
 } from './sync-workspace-lifecycle';
+
+type RenderedFile = { readonly path: string; readonly content: string };
+
+function hasNoExtraHookFlags(config: unknown): boolean {
+  const scripts = jsonField(config, 'scripts');
+  return (
+    Array.isArray(scripts) &&
+    scripts.every(
+      (script) =>
+        !jsonField(script, 'runOnWorktreeCreate') &&
+        !jsonField(script, 'runOnSettle') &&
+        jsonField(script, 'previewUrl') === undefined
+    )
+  );
+}
+
+function expectVscodeTasks(content: string): void {
+  expect(JSON.parse(content)).toMatchObject({
+    tasks: HOOKS.map((hook) => ({ args: [hookCommand(hook)] })),
+  });
+}
+
+function expectTomlScripts(content: string): void {
+  expect(Bun.TOML.parse(content)).toMatchObject({
+    scripts: {
+      run: hookCommand('run'),
+      archive: hookCommand('teardown'),
+      run_mode: 'nonconcurrent',
+    },
+  });
+}
+
+function expectEmdashScripts(content: string): void {
+  expect(jsonField(JSON.parse(content), 'scripts')).toEqual({
+    run: hookCommand('run'),
+    teardown: hookCommand('teardown'),
+  });
+}
+
+function expectCmuxCommands(content: string): void {
+  expect(JSON.parse(content)).toMatchObject({
+    commands: HOOKS.map((hook) => ({
+      command: `cd "$(git rev-parse --show-toplevel)" && ${hookCommand(hook)}`,
+    })),
+  });
+}
+
+function expectRecordHooks(content: string): void {
+  const config = JSON.parse(content);
+  for (const hook of HOOKS)
+    expect(jsonField(config, hook)).toEqual([hookCommand(hook)]);
+}
+
+function expectHooksWired(file: RenderedFile): void {
+  if (file.path === 't3.json') return;
+  if (file.path === '.vscode/tasks.json')
+    return expectVscodeTasks(file.content);
+  if (file.path.endsWith('.toml')) return expectTomlScripts(file.content);
+  if (file.path === '.emdash.json') return expectEmdashScripts(file.content);
+  if (file.path === '.cmux/cmux.json') return expectCmuxCommands(file.content);
+  expectRecordHooks(file.content);
+}
 
 describe('renderConfigs', () => {
   const files = renderConfigs();
@@ -20,76 +83,15 @@ describe('renderConfigs', () => {
   test('T3 exposes only the Localhost action', () => {
     const file = files.find((entry) => entry.path === 't3.json');
     expect(file).toBeDefined();
-    const config = JSON.parse(file!.content) as {
-      defaultThreadEnvMode: string;
-      scripts: {
-        name: string;
-        command: string;
-        runOnWorktreeCreate?: boolean;
-        runOnSettle?: boolean;
-        previewUrl?: string;
-      }[];
-    };
-    expect(config.defaultThreadEnvMode).toBe('worktree');
-    expect(
-      config.scripts.map((script) => [script.name, script.command])
-    ).toEqual([['Localhost', hookCommand('run')]]);
-    expect(
-      config.scripts.some(
-        (script) =>
-          script.runOnWorktreeCreate ||
-          script.runOnSettle ||
-          script.previewUrl !== undefined
-      )
-    ).toBe(false);
+    const config: unknown = JSON.parse(present(file, 'file').content);
+    expect(config).toMatchObject({
+      defaultThreadEnvMode: 'worktree',
+      scripts: [{ name: 'Localhost', command: hookCommand('run') }],
+    });
+    expect(hasNoExtraHookFlags(config)).toBe(true);
   });
 
   test('every orchestrator runs the same script for every hook', () => {
-    for (const file of files) {
-      if (file.path === 't3.json') continue;
-      if (file.path === '.vscode/tasks.json') {
-        const config = JSON.parse(file.content) as {
-          tasks: { args: string[] }[];
-        };
-        expect(config.tasks.map((task) => task.args)).toEqual(
-          HOOKS.map((hook) => [hookCommand(hook)])
-        );
-        continue;
-      }
-      if (file.path.endsWith('.toml')) {
-        const config = Bun.TOML.parse(file.content) as {
-          scripts: { run: string; archive: string; run_mode: string };
-        };
-        expect(config.scripts.run).toBe(hookCommand('run'));
-        expect(config.scripts.archive).toBe(hookCommand('teardown'));
-        expect(config.scripts.run_mode).toBe('nonconcurrent');
-        continue;
-      }
-      if (file.path === '.emdash.json') {
-        const config = JSON.parse(file.content) as {
-          scripts: Record<string, string>;
-        };
-        expect(config.scripts).toEqual({
-          run: hookCommand('run'),
-          teardown: hookCommand('teardown'),
-        });
-        continue;
-      }
-      if (file.path === '.cmux/cmux.json') {
-        const { commands } = JSON.parse(file.content) as {
-          commands: { command: string }[];
-        };
-        expect(commands.map((entry) => entry.command)).toEqual(
-          HOOKS.map(
-            (hook) =>
-              `cd "$(git rev-parse --show-toplevel)" && ${hookCommand(hook)}`
-          )
-        );
-        continue;
-      }
-      const config = JSON.parse(file.content) as Record<string, string[]>;
-      for (const hook of HOOKS)
-        expect(config[hook]).toEqual([hookCommand(hook)]);
-    }
+    for (const file of files) expectHooksWired(file);
   });
 });

@@ -20,6 +20,12 @@ import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope'
 import { Client as PgClient, Pool as PgPool } from 'pg';
 import { type ObservePgOpen, openSession } from './open-session';
 import { createPgClientSession } from './pg-client-session';
+import {
+  completeQuery,
+  connectPoolSync,
+  type PinnedQuery,
+  type QueryCallback,
+} from './pool-adapter';
 
 export type PgClientOptions = {
   readonly connectionTimeoutMillis?: number;
@@ -88,9 +94,9 @@ export async function openPgClient(
     },
   });
   return {
-    client: client as unknown as Client,
+    client,
     sqlClient: new SqlClientImplPgClient(
-      client as unknown as Client,
+      client,
       args.dbScope,
       pinSearchPathEachQuery
     ),
@@ -104,8 +110,8 @@ export function adaptPgClientAsPool(
 ): Pool {
   const pinSearchPathEachQuery =
     postgresRejectsStartupSearchPathOption(connectionString);
-  const execQuery = client.query.bind(client) as PgExecutor['query'];
-  const runPinnedQuery = (text: string, values?: unknown[]) =>
+  const execQuery: PgExecutor['query'] = client.query.bind(client);
+  const runPinnedQuery: PinnedQuery = (text, values) =>
     pgRawQueryWithSearchPathPin({
       queryable: { query: execQuery },
       execQuery,
@@ -114,60 +120,44 @@ export function adaptPgClientAsPool(
       text,
       ...(values !== undefined && values.length > 0 ? { values } : {}),
     });
-  const checkoutClient = (): PoolClient => {
-    const poolClient = client as unknown as PoolClient;
-    poolClient.query = ((text: string, values?: unknown[]) =>
-      runPinnedQuery(text, values)) as typeof poolClient.query;
-    poolClient.release = () => undefined;
-    return poolClient;
-  };
+  const checkoutClient = (): PoolClient =>
+    pinClientQueries(client, runPinnedQuery);
   let ended = false;
-  const poolAdapter = {
-    connect: (
-      callback?: (
-        err: Error | undefined,
-        client: PoolClient | undefined,
-        done: (release?: boolean | (() => void)) => void
-      ) => void
-    ) => {
-      if (typeof callback === 'function') {
-        callback(undefined, checkoutClient(), () => undefined);
-        return undefined;
-      }
-      return Promise.resolve(checkoutClient());
-    },
-    query: (
-      text: string,
-      values?: unknown[],
-      callback?: (err: Error | undefined, result: unknown) => void
-    ) => {
-      const run = runPinnedQuery(text, values);
-      if (typeof callback === 'function') {
-        void run
-          .then((result) => callback(undefined, result))
-          .catch((err: unknown) => {
-            callback(
-              err instanceof Error ? err : new Error(String(err)),
-              undefined
-            );
-          });
-        return undefined;
-      }
-      return run;
-    },
+  const adapter = {
+    connect: connectPoolSync(checkoutClient),
+    query: (text: string, values?: unknown[], callback?: QueryCallback) =>
+      completeQuery(runPinnedQuery(text, values), callback),
     end: async () => {
       if (ended) return;
       ended = true;
-      try {
-        await client.end();
-      } catch {}
+      await endPgClient(client);
     },
-    on: () => poolAdapter,
+    on: () => adapter,
     totalCount: 1,
     idleCount: 0,
     waitingCount: 0,
   };
-  return poolAdapter as unknown as Pool;
+  return adapter;
+}
+
+function pinClientQueries(
+  client: Client,
+  runPinnedQuery: PinnedQuery
+): PoolClient {
+  return Object.assign(client, {
+    query: (text: string, values?: unknown[]) => runPinnedQuery(text, values),
+    release: () => undefined,
+  });
+}
+
+async function endPgClient(client: Client): Promise<void> {
+  try {
+    await client.end();
+  } catch (error: unknown) {
+    throw new Error('Postgres pool failed to close its client', {
+      cause: error,
+    });
+  }
 }
 
 export type CreatePgPoolArgs = {
@@ -198,11 +188,7 @@ export function createPgPool(args: CreatePgPoolArgs): CreatePgPoolResult {
     onConnect: (client) => setPgSessionSchema(client, args.dbScope),
   });
   return {
-    pool: pool as unknown as Pool,
-    sqlClient: new SqlClientImplPg(
-      pool as unknown as Pool,
-      args.dbScope,
-      pinSearchPathEachQuery
-    ),
+    pool,
+    sqlClient: new SqlClientImplPg(pool, args.dbScope, pinSearchPathEachQuery),
   };
 }

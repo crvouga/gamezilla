@@ -8,6 +8,46 @@ import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
+function RefusalNotice(props: {
+  readonly error: string;
+  readonly searching: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.searching === true}
+      fallback={
+        <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+          <Trans>That didn't go through.</Trans> {props.error}
+        </Notice>
+      }
+    >
+      <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+        <Trans>
+          Couldn't stop the search. You're still looking for an opponent. Press
+          Stop to try again.
+        </Trans>
+      </Notice>
+    </Show>
+  );
+}
+
+function OfflineNotice(): JSX.Element {
+  return (
+    <Notice
+      tone="warning"
+      icon={WifiOffIcon}
+      dataSet={{ testid: 'multiplayer-offline' }}
+    >
+      <Text variant="inherit" role="status">
+        <Trans>
+          You're offline. Matchmaking picks up where it was when the connection
+          returns.
+        </Trans>
+      </Text>
+    </Notice>
+  );
+}
+
 /**
  * Above the game: a command the person may not give (finishing the current
  * game first, signing in), a refused command, and being offline.
@@ -37,21 +77,7 @@ export function MultiplayerNotices(props: {
       <ToastStack>
         <Show when={props.error}>
           {(error) => (
-            <Show
-              when={props.searching === true}
-              fallback={
-                <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
-                  <Trans>That didn't go through.</Trans> {error()}
-                </Notice>
-              }
-            >
-              <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
-                <Trans>
-                  Couldn't stop the search. You're still looking for an
-                  opponent. Press Stop to try again.
-                </Trans>
-              </Notice>
-            </Show>
+            <RefusalNotice error={error()} searching={props.searching} />
           )}
         </Show>
         <Show
@@ -62,18 +88,7 @@ export function MultiplayerNotices(props: {
             props.docked !== true
           }
         >
-          <Notice
-            tone="warning"
-            icon={WifiOffIcon}
-            dataSet={{ testid: 'multiplayer-offline' }}
-          >
-            <Text variant="inherit" role="status">
-              <Trans>
-                You're offline. Matchmaking picks up where it was when the
-                connection returns.
-              </Trans>
-            </Text>
-          </Notice>
+          <OfflineNotice />
         </Show>
       </ToastStack>
     </>

@@ -1,4 +1,5 @@
 import type { ActRule } from './act-rule';
+import { ancestorsOf, visitTree } from './dom-access';
 import { isSequentiallyFocusable, treeOrder } from './focus';
 import {
   ARIA_ROLES,
@@ -41,13 +42,19 @@ const REQUIRED_OWNED: Readonly<Record<string, readonly string[]>> = {
   treegrid: ['row', 'rowgroup'],
 };
 
+function visibleChildren(element: Element): Element[] {
+  return Array.from(element.children).filter((child) => !isHiddenFromAt(child));
+}
+
+function transparentChildren(element: Element): Element[] {
+  return isTransparentRole(roleOf(element)) ? visibleChildren(element) : [];
+}
+
 function ownedElements(element: Element): Element[] {
   const owned: Element[] = [];
-  for (const child of element.children) {
-    if (isHiddenFromAt(child)) continue;
-    if (isTransparentRole(roleOf(child))) owned.push(...ownedElements(child));
-    else owned.push(child);
-  }
+  visitTree(visibleChildren(element), transparentChildren, (node) => {
+    if (!isTransparentRole(roleOf(node))) owned.push(node);
+  });
   return owned;
 }
 
@@ -91,11 +98,11 @@ const REQUIRED_CONTEXT: Readonly<Record<string, readonly string[]>> = {
 };
 
 function accessibleParent(element: Element): Element | null {
-  let current = element.parentElement;
-  while (current !== null && isTransparentRole(roleOf(current))) {
-    current = current.parentElement;
-  }
-  return current;
+  return (
+    ancestorsOf(element).find(
+      (ancestor) => !isTransparentRole(roleOf(ancestor))
+    ) ?? null
+  );
 }
 
 export const requiredContext: ActRule = {

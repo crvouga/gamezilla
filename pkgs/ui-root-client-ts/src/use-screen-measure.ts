@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { SCREEN_MAX_WIDTH, type ScreenMeasure } from './screen-measure';
+import { SCREEN_MAX_WIDTH, type ScreenMeasure } from './screen-base-types';
 import { useLayoutMode } from './use-layout-mode';
 
 export type ResolvedScreenMeasure = {

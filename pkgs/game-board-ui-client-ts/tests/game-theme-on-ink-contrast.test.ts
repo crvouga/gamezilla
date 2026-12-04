@@ -8,13 +8,10 @@ const src = join(import.meta.dir, '../src');
 const camel = (token: string) =>
   token.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
+const palette: Readonly<Partial<Record<string, string>>> = COLOR_PALETTE;
+
 function tokenHex(token: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[camel(token)]?.slice(
-      0,
-      7
-    ) ?? ''
-  );
+  return palette[camel(token)]?.slice(0, 7) ?? '';
 }
 
 function luminance(hex: string): number {
@@ -35,33 +32,39 @@ const PAIRS = {
   success: 'on-success',
 } as const;
 
-function boardThemes(): { at: string; tokens: Map<string, string> }[] {
-  const themes: { at: string; tokens: Map<string, string> }[] = [];
-  for (const slice of readdirSync(src, { withFileTypes: true })) {
-    if (!slice.isDirectory()) continue;
-    const dir = join(src, slice.name);
-    for (const file of readdirSync(dir)) {
-      if (!file.endsWith('.css')) continue;
-      const sheet = readFileSync(join(dir, file), 'utf8');
-      for (const [, selector, body] of sheet.matchAll(
-        /([^{}]+)\{([^{}]*)\}/g
-      )) {
-        const tokens = new Map(
-          [
-            ...(body ?? '').matchAll(
-              /--ui-color-([a-z-]+): var\(--ui-color-([a-z-]+)\);/g
-            ),
-          ].map((match) => [match[1] ?? '', match[2] ?? ''])
-        );
-        const fills = Object.keys(PAIRS).filter((fill) =>
-          tokens.get(fill)?.startsWith('game-')
-        );
-        if (fills.length > 0)
-          themes.push({ at: `${file} ${selector?.trim()}`, tokens });
-      }
-    }
+type BoardTheme = { at: string; tokens: Map<string, string> };
+
+function themesInSheet(file: string, sheet: string): BoardTheme[] {
+  const themes: BoardTheme[] = [];
+  for (const [, selector, body] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const tokens = new Map(
+      [
+        ...(body ?? '').matchAll(
+          /--ui-color-([a-z-]+): var\(--ui-color-([a-z-]+)\);/g
+        ),
+      ].map((match) => [match[1] ?? '', match[2] ?? ''])
+    );
+    const fills = Object.keys(PAIRS).filter((fill) =>
+      tokens.get(fill)?.startsWith('game-')
+    );
+    if (fills.length > 0)
+      themes.push({ at: `${file} ${selector?.trim()}`, tokens });
   }
   return themes;
+}
+
+function themesInDir(dir: string): BoardTheme[] {
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.css'))
+    .flatMap((file) =>
+      themesInSheet(file, readFileSync(join(dir, file), 'utf8'))
+    );
+}
+
+function boardThemes(): BoardTheme[] {
+  return readdirSync(src, { withFileTypes: true })
+    .filter((slice) => slice.isDirectory())
+    .flatMap((slice) => themesInDir(join(src, slice.name)));
 }
 
 // regression: game-theme-white-on-light-accent

@@ -5,26 +5,35 @@ import {
   assuranceViolations,
   CLASSIFICATIONS,
   type Context,
+  type Invariant,
   loadAssuranceCase,
   REQUIRED_INVARIANTS,
   strongest,
-  type TlaCheck,
+  tlaCheckGuard,
   wallSource,
 } from '@pkgs/room-formal-harness-ts/assurance-case';
 import { FORMAL_DIR } from '@pkgs/room-formal-harness-ts/formal-tools';
+import {
+  list,
+  parseWith,
+  shape,
+  text,
+} from '@pkgs/room-formal-harness-ts/json-guard';
+import { required } from '@pkgs/room-formal-harness-ts/required';
 
 const leanDir = join(FORMAL_DIR, 'lean');
 const proofDir = join(leanDir, 'roomproofs');
-const leanManifest = JSON.parse(
-  readFileSync(join(leanDir, 'manifest.json'), 'utf8')
-) as { readonly theorems: readonly { readonly name: string }[] };
+const leanManifest = parseWith(
+  shape({ theorems: list(shape({ name: text })) }),
+  JSON.parse(readFileSync(join(leanDir, 'manifest.json'), 'utf8')),
+  'the Lean manifest'
+);
 const tlaDir = join(FORMAL_DIR, 'tla');
-const tlaManifest = JSON.parse(
-  readFileSync(join(tlaDir, 'manifest.json'), 'utf8')
-) as {
-  readonly checks: readonly TlaCheck[];
-  readonly nightly: readonly TlaCheck[];
-};
+const tlaManifest = parseWith(
+  shape({ checks: list(tlaCheckGuard), nightly: list(tlaCheckGuard) }),
+  JSON.parse(readFileSync(join(tlaDir, 'manifest.json'), 'utf8')),
+  'the TLA manifest'
+);
 
 const context: Context = {
   source: wallSource,
@@ -42,9 +51,9 @@ const context: Context = {
   ),
 };
 
-describe('the machine-readable assurance case', () => {
-  const assurance = loadAssuranceCase();
+const assurance = loadAssuranceCase();
 
+describe('the machine-readable assurance case', () => {
   test('every invariant is backed by evidence that exists and is classified honestly', () => {
     expect(assuranceViolations(assurance, context)).toEqual([]);
   });
@@ -69,7 +78,9 @@ describe('the machine-readable assurance case', () => {
       expect(strongest(invariant.evidence)).toBe(invariant.claim);
     }
   });
+});
 
+describe('the machine-readable assurance case: claims against evidence', () => {
   test('a claim stronger than its evidence is reported', () => {
     const weak = assurance.invariants.find(
       (invariant) => invariant.claim !== 'machine-checked-proof'
@@ -94,9 +105,9 @@ describe('the machine-readable assurance case', () => {
       ...assurance,
       invariants: [
         {
-          ...first!,
+          ...required(first, 'first'),
           evidence: [
-            ...first!.evidence,
+            ...required(first, 'first').evidence,
             {
               kind: 'lean-theorem' as const,
               name: 'roomproofs.no_such_theorem',
@@ -118,11 +129,15 @@ describe('the machine-readable assurance case', () => {
     expect(text).toContain('no_such_theorem');
     expect(text).toContain('9f3b');
   });
+});
 
+function hasUnverifiedEvidence(invariant: Invariant): boolean {
+  return invariant.evidence.some((item) => item.kind === 'unverified');
+}
+
+describe('the machine-readable assurance case: open items and threats', () => {
   test('an unverified item must be written down as a limitation', () => {
-    const open = assurance.invariants.filter((invariant) =>
-      invariant.evidence.some((item) => item.kind === 'unverified')
-    );
+    const open = assurance.invariants.filter(hasUnverifiedEvidence);
     expect(open.length).toBeGreaterThan(0);
     for (const invariant of open)
       expect(invariant.limitations.length).toBeGreaterThan(0);

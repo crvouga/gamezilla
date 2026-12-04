@@ -26,6 +26,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  type Setter,
   untrack,
 } from 'solid-js';
 import { BillingScreenView } from './billing-screen-view';
@@ -107,22 +108,11 @@ function useCheckoutReturnTracking(): CheckoutReturn {
   return checkoutReturn;
 }
 
-/** `/more/billing`: wires `BillingScreenView` to membership, permissions and checkout. */
-export function BillingScreen(): JSX.Element {
-  const subscribeDecision = useDecision(PERMISSION.billingSubscribe);
-  const checkoutReturn = useCheckoutReturnTracking();
-  const view = useBillingView(subscribeDecision, checkoutReturn);
-  const checkWithProvider = useProviderMembershipCheck(view);
-  const { i18n } = useLinguiRuntime();
-  const subscribe = useSubscribe();
-  const manage = useManageSubscription();
-  const unlock = useUnlock();
-  const openExternalUrl = useOpenExternalUrl();
-  const invite = useHostingInvite();
-  const engine = useSyncEngine();
-  const clock = useClock();
+function useAwaitingPlusClear(
+  view: Accessor<BillingView>,
+  invite: ReturnType<typeof useHostingInvite>
+): Setter<boolean> {
   const [awaitingPlus, setAwaitingPlus] = createSignal(false);
-  const welcome = usePlusWelcome();
   createEffect(
     () => awaitingPlus() && view().tier === 'paid',
     (paid) => {
@@ -131,6 +121,13 @@ export function BillingScreen(): JSX.Element {
       setAwaitingPlus(false);
     }
   );
+  return setAwaitingPlus;
+}
+
+function useClearShownCheckoutReturn(
+  view: Accessor<BillingView>,
+  checkoutReturn: CheckoutReturn
+): void {
   createEffect(
     () => {
       const state = view().state;
@@ -141,13 +138,31 @@ export function BillingScreen(): JSX.Element {
       if (membershipShown) checkoutReturn.clear();
     }
   );
-  const formatDate = (ms: number): string =>
-    new Intl.DateTimeFormat(i18n().locale, {
+}
+
+function dateFormatterFor(readLocale: () => string): (ms: number) => string {
+  return (ms) =>
+    new Intl.DateTimeFormat(readLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
     }).format(new Date(ms));
+}
 
+type CheckoutActions = {
+  readonly startCheckout: (allowDeparture: () => void) => Promise<void>;
+  readonly checkAgain: () => void;
+};
+
+function useCheckoutActions(
+  setAwaitingPlus: Setter<boolean>,
+  checkoutReturn: CheckoutReturn,
+  checkWithProvider: ReturnType<typeof useProviderMembershipCheck>
+): CheckoutActions {
+  const subscribe = useSubscribe();
+  const openExternalUrl = useOpenExternalUrl();
+  const engine = useSyncEngine();
+  const clock = useClock();
   const startCheckout = (allowDeparture: () => void): Promise<void> =>
     openCheckout({
       setAwaiting: setAwaitingPlus,
@@ -161,12 +176,32 @@ export function BillingScreen(): JSX.Element {
       },
       refresh: () => void engine.refreshQueries(),
     });
-
   const checkAgain = (): void => {
     checkoutReturn.mark(clock.now());
     void engine.refreshQueries();
     void checkWithProvider();
   };
+  return { startCheckout, checkAgain };
+}
+
+/** `/more/billing`: wires `BillingScreenView` to membership, permissions and checkout. */
+export function BillingScreen(): JSX.Element {
+  const subscribeDecision = useDecision(PERMISSION.billingSubscribe);
+  const checkoutReturn = useCheckoutReturnTracking();
+  const view = useBillingView(subscribeDecision, checkoutReturn);
+  const checkWithProvider = useProviderMembershipCheck(view);
+  const { i18n } = useLinguiRuntime();
+  const manage = useManageSubscription();
+  const unlock = useUnlock();
+  const invite = useHostingInvite();
+  const welcome = usePlusWelcome();
+  const setAwaitingPlus = useAwaitingPlusClear(view, invite);
+  const { startCheckout, checkAgain } = useCheckoutActions(
+    setAwaitingPlus,
+    checkoutReturn,
+    checkWithProvider
+  );
+  useClearShownCheckoutReturn(view, checkoutReturn);
 
   return (
     <BillingScreenView
@@ -174,7 +209,7 @@ export function BillingScreen(): JSX.Element {
       view={view()}
       offer={PLUS_MEMBERSHIP_OFFER}
       locale={i18n().locale}
-      formatDate={formatDate}
+      formatDate={dateFormatterFor(() => i18n().locale)}
       actions={{
         subscribe: startCheckout,
         manage,

@@ -11,9 +11,18 @@ import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  Show,
+  untrack,
+} from 'solid-js';
 
 export type CancellationFeedbackFormProps = {
   readonly saved: CancellationFeedback | null;
@@ -26,7 +35,6 @@ export type CancellationFeedbackFormProps = {
 export function CancellationFeedbackForm(
   props: CancellationFeedbackFormProps
 ): JSX.Element {
-  const { t } = useLingui();
   const [reason, setReason] = createSignal<CancellationReason>('');
   const [comment, setComment] = createSignal('');
   const [dirty, setDirty] = createSignal(false);
@@ -38,7 +46,56 @@ export function CancellationFeedbackForm(
       setComment(saved.comment);
     }
   );
-  const save = useMutationButton({
+  const save = useSaveFeedbackButton(props, reason, comment, setDirty);
+  createEffect(
+    () => props.delivery === 'rejected',
+    (rejected) => {
+      if (rejected) save.reset();
+    }
+  );
+  const markEdited = (): void => {
+    save.reset();
+    setDirty(true);
+  };
+  return (
+    <StackVertical gap="md" testId="billing-cancellation-feedback">
+      <CancellationFeedbackIntro />
+      <CancellationAnswerFields
+        reason={reason()}
+        comment={comment()}
+        disabled={save.feedback() === 'loading'}
+        onReasonChange={(value) => {
+          markEdited();
+          setReason(value);
+        }}
+        onCommentChange={(value) => {
+          markEdited();
+          setComment(value);
+        }}
+      />
+      <Button
+        {...save.buttonProps}
+        dataSet={{ testid: 'billing-feedback-save' }}
+      />
+      <CancellationFeedbackMessages
+        saveError={save.error()}
+        saved={props.saved}
+        dirty={dirty()}
+        delivery={props.delivery}
+        online={props.online}
+      />
+    </StackVertical>
+  );
+}
+
+function useSaveFeedbackButton(
+  props: CancellationFeedbackFormProps,
+  reason: Accessor<CancellationReason>,
+  comment: Accessor<string>,
+  setDirty: (dirty: boolean) => void
+): UseMutationButtonResult {
+  const { t } = useLingui();
+  return useMutationButton({
     operation: async () => {
       await props.onSave({ reason: reason(), comment: comment() });
       setDirty(false);
@@ -52,14 +109,11 @@ export function CancellationFeedbackForm(
       };
     },
   });
-  createEffect(
-    () => props.delivery === 'rejected',
-    (rejected) => {
-      if (rejected) save.reset();
-    }
-  );
+}
+
+function CancellationFeedbackIntro(): JSX.Element {
   return (
-    <StackVertical gap="md" testId="billing-cancellation-feedback">
+    <>
       <H2>
         <Trans>Help us improve Plus</Trans>
       </H2>
@@ -69,39 +123,20 @@ export function CancellationFeedbackForm(
           optional and will not change it.
         </Trans>
       </P>
-      <CancellationReasonSelect
-        value={reason()}
-        disabled={save.feedback() === 'loading'}
-        onChange={(value) => {
-          save.reset();
-          setDirty(true);
-          setReason(value);
-        }}
-      />
-      <FormField
-        label={t`Comment (optional)`}
-        help={t`Please leave out payment details or other sensitive information.`}
-      >
-        {() => (
-          <Textarea
-            value={comment()}
-            onValueChange={(value) => {
-              save.reset();
-              setDirty(true);
-              setComment(value);
-            }}
-            disabled={save.feedback() === 'loading'}
-            maxLength={CANCELLATION_COMMENT_LIMIT}
-            showCount
-            testId="billing-feedback-comment"
-          />
-        )}
-      </FormField>
-      <Button
-        {...save.buttonProps}
-        dataSet={{ testid: 'billing-feedback-save' }}
-      />
-      <Show when={save.error() || props.delivery === 'rejected'}>
+    </>
+  );
+}
+
+function CancellationFeedbackMessages(props: {
+  readonly saveError: Error | null;
+  readonly saved: CancellationFeedback | null;
+  readonly dirty: boolean;
+  readonly delivery: CancellationFeedbackFormProps['delivery'];
+  readonly online: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <Show when={props.saveError !== null || props.delivery === 'rejected'}>
         <P role="alert">
           <Trans>
             Your feedback could not be saved. Your answer is still here. Try
@@ -110,7 +145,9 @@ export function CancellationFeedbackForm(
         </P>
       </Show>
       <Show
-        when={props.saved !== null && !dirty() && props.delivery !== 'rejected'}
+        when={
+          props.saved !== null && !props.dirty && props.delivery !== 'rejected'
+        }
       >
         <P role="status" testId="billing-feedback-saved">
           <Show
@@ -133,7 +170,41 @@ export function CancellationFeedbackForm(
           </Trans>
         </P>
       </Show>
-    </StackVertical>
+    </>
+  );
+}
+
+function CancellationAnswerFields(props: {
+  readonly reason: CancellationReason;
+  readonly comment: string;
+  readonly disabled: boolean;
+  readonly onReasonChange: (value: CancellationReason) => void;
+  readonly onCommentChange: (value: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <CancellationReasonSelect
+        value={props.reason}
+        disabled={props.disabled}
+        onChange={props.onReasonChange}
+      />
+      <FormField
+        label={t`Comment (optional)`}
+        help={t`Please leave out payment details or other sensitive information.`}
+      >
+        {() => (
+          <Textarea
+            value={props.comment}
+            onValueChange={props.onCommentChange}
+            disabled={props.disabled}
+            maxLength={CANCELLATION_COMMENT_LIMIT}
+            showCount
+            testId="billing-feedback-comment"
+          />
+        )}
+      </FormField>
+    </>
   );
 }
 

@@ -51,17 +51,38 @@ export type LiveHeartbeatAnswer = { readonly watched: boolean };
 export const OBSERVATORY_TOPIC = 'observatory:live';
 export const OBSERVATORY_FRAME_SOURCE = 'observatory:frame';
 
+interface RouteRule {
+  readonly place: LivePlace;
+  readonly exact: readonly string[];
+  readonly prefixes: readonly string[];
+}
+
+const ROUTE_RULES: readonly RouteRule[] = [
+  { place: 'spaces', exact: ['/', ''], prefixes: [] },
+  { place: 'space', exact: [], prefixes: ['/space/'] },
+  { place: 'people-search', exact: ['/search'], prefixes: ['/search/'] },
+  {
+    place: 'sign-in-methods',
+    exact: ['/more/account', '/more/account/providers'],
+    prefixes: [],
+  },
+  { place: 'settings', exact: ['/more'], prefixes: ['/more/'] },
+  { place: 'profile', exact: ['/profile'], prefixes: ['/profile/'] },
+  { place: 'notifications', exact: [], prefixes: ['/notifications'] },
+  { place: 'observatory', exact: [], prefixes: ['/admin/'] },
+];
+
+function routeMatchesRule(route: string, rule: RouteRule): boolean {
+  return (
+    rule.exact.includes(route) ||
+    rule.prefixes.some((prefix) => route.startsWith(prefix))
+  );
+}
+
 export function placeOfRoute(path: string): LivePlace {
   const route = path.split(/[?#]/)[0] ?? '';
-  if (route === '/' || route === '') return 'spaces';
-  if (route.startsWith('/space/')) return 'space';
-  if (route === '/search' || route.startsWith('/search/'))
-    return 'people-search';
-  if (route === '/more/account' || route === '/more/account/providers')
-    return 'sign-in-methods';
-  if (route === '/more' || route.startsWith('/more/')) return 'settings';
-  if (route === '/profile' || route.startsWith('/profile/')) return 'profile';
-  if (route.startsWith('/notifications')) return 'notifications';
-  if (route.startsWith('/admin/')) return 'observatory';
-  return 'other';
+  const rule = ROUTE_RULES.find((candidate) =>
+    routeMatchesRule(route, candidate)
+  );
+  return rule?.place ?? 'other';
 }

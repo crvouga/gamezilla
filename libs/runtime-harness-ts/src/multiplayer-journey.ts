@@ -6,6 +6,7 @@ import {
   check,
   hostSpace,
   JOURNEY_WAIT_MS,
+  settlesWithin,
   tap,
 } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
@@ -46,7 +47,7 @@ export async function openMultiplayerJourney(ui: Driver): Promise<void> {
 const FIND_ATTEMPTS = 3;
 
 export async function tapFindOpponent(ui: Driver): Promise<void> {
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 1; attempt <= FIND_ATTEMPTS; attempt += 1) {
     await ui.get('multiplayer-find').expect.visible({
       timeoutMs: JOURNEY_WAIT_MS,
     });
@@ -123,13 +124,15 @@ function tapMove(
       await board.layout();
       await board.tapAt({ xRatio: from.x / 8, yRatio: from.y / 8 });
       await board.tapAt({ xRatio: to.x / 8, yRatio: to.y / 8 });
-      try {
-        await moveList.expect.text(expectedMoves, {
-          exact: false,
-          timeoutMs: MOVE_SETTLE_MS,
-        });
+      if (
+        await settlesWithin(() =>
+          moveList.expect.text(expectedMoves, {
+            exact: false,
+            timeoutMs: MOVE_SETTLE_MS,
+          })
+        )
+      )
         return;
-      } catch {}
     }
     await moveList.expect.text(expectedMoves, {
       exact: false,

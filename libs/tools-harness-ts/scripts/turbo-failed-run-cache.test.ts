@@ -3,9 +3,28 @@ import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { jsonField } from './json-fields';
 
 const repo = join(import.meta.dirname, '../../..');
+
+type PlanTask = { readonly taskId: string; readonly hash: string };
+
+function isPlanTask(value: unknown): value is PlanTask {
+  return (
+    typeof jsonField(value, 'taskId') === 'string' &&
+    typeof jsonField(value, 'hash') === 'string'
+  );
+}
+
+function planTasks(stdout: string): PlanTask[] {
+  const plan: unknown = JSON.parse(stdout);
+  const tasks = jsonField(plan, 'tasks');
+  if (!Array.isArray(tasks) || !tasks.every(isPlanTask))
+    throw new TypeError('turbo dry run listed no tasks with hashes');
+  return tasks;
+}
 
 function fixture(root: string): void {
   writeFileSync(join(root, '.gitignore'), '.turbo/\nnode_modules/\n');
@@ -96,11 +115,14 @@ test('a fresh runner restores a successful task from a failed run, without cachi
       NO_COLOR: '1',
       FORCE_COLOR: '0',
     };
-    const plan = JSON.parse((await invoke(root, env, true)).out) as {
-      tasks: { taskId: string; hash: string }[];
-    };
+    const plan = planTasks((await invoke(root, env, true)).out);
     const key = (id: string) =>
-      `/v8/artifacts/${plan.tasks.find((task) => task.taskId === id)!.hash}`;
+      `/v8/artifacts/${
+        present(
+          plan.find((task) => task.taskId === id),
+          `plan task ${id}`
+        ).hash
+      }`;
     const first = await invoke(root, env);
     expect(first.code, first.err).toBe(7);
     expect(artifacts.has(key('good#test'))).toBe(true);

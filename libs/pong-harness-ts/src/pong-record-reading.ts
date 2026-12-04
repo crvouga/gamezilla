@@ -9,8 +9,8 @@ export function readPongRecord(record: string): Omit<ReadGameRecord, 'moves'> {
     value.game !== 'pong'
   )
     throw new Error('not a Pong game record');
-  const data = value as Record<string, unknown>;
-  const participants = data['participants'];
+  const participants: unknown =
+    'participants' in value ? value.participants : undefined;
   const name = (index: number): string | null => {
     const person: unknown = Array.isArray(participants)
       ? participants[index]
@@ -22,7 +22,7 @@ export function readPongRecord(record: string): Omit<ReadGameRecord, 'moves'> {
       ? person.name
       : null;
   };
-  const outcome = data['outcome'];
+  const outcome: unknown = 'outcome' in value ? value.outcome : undefined;
   return {
     firstSide: name(0),
     secondSide: name(1),

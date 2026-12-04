@@ -26,60 +26,70 @@ function installMemoryStorage(): Storage {
   };
 }
 
-describe('createWebSecureStorage', () => {
+function defineGlobalStorage(
+  name: 'localStorage' | 'sessionStorage',
+  value: Storage
+): void {
+  Object.defineProperty(globalThis, name, { configurable: true, value });
+}
+
+function useMemoryWebStorages(): {
+  readonly local: Storage;
+  readonly session: Storage;
+} {
   const previousLocal = globalThis.localStorage;
   const previousSession = globalThis.sessionStorage;
-  let local: Storage;
-  let session: Storage;
-
+  const current = {
+    local: installMemoryStorage(),
+    session: installMemoryStorage(),
+  };
   beforeEach(() => {
-    local = installMemoryStorage();
-    session = installMemoryStorage();
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: local,
-    });
-    Object.defineProperty(globalThis, 'sessionStorage', {
-      configurable: true,
-      value: session,
-    });
+    current.local = installMemoryStorage();
+    current.session = installMemoryStorage();
+    defineGlobalStorage('localStorage', current.local);
+    defineGlobalStorage('sessionStorage', current.session);
   });
-
   afterEach(() => {
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      value: previousLocal,
-    });
-    Object.defineProperty(globalThis, 'sessionStorage', {
-      configurable: true,
-      value: previousSession,
-    });
+    defineGlobalStorage('localStorage', previousLocal);
+    defineGlobalStorage('sessionStorage', previousSession);
   });
+  return {
+    get local() {
+      return current.local;
+    },
+    get session() {
+      return current.session;
+    },
+  };
+}
+
+describe('createWebSecureStorage', () => {
+  const tabs = useMemoryWebStorages();
 
   // regression: new-tab-loses-local-account
   it('keeps the account alongside the session when a new tab opens', async () => {
     const storage = createWebSecureStorage();
     await storage.setItem('lastLocalAccountId', 'acct-tab-a');
     await storage.setItem('sessionToken', 'saved-session');
-    session.clear();
+    tabs.session.clear();
     const nextTab = createWebSecureStorage();
     expect(await nextTab.getItem('lastLocalAccountId')).toBe('acct-tab-a');
     expect(await nextTab.getItem('sessionToken')).toBe('saved-session');
   });
 
   it('moves an existing tab account to persistent storage', async () => {
-    session.setItem('lastLocalAccountId', 'existing-account');
+    tabs.session.setItem('lastLocalAccountId', 'existing-account');
     const storage = createWebSecureStorage();
     expect(await storage.getItem('lastLocalAccountId')).toBe(
       'existing-account'
     );
-    expect(local.getItem('lastLocalAccountId')).toBe('existing-account');
-    expect(session.getItem('lastLocalAccountId')).toBeNull();
+    expect(tabs.local.getItem('lastLocalAccountId')).toBe('existing-account');
+    expect(tabs.session.getItem('lastLocalAccountId')).toBeNull();
   });
 
   it('keeps the current persistent account over an older tab account', async () => {
-    session.setItem('lastLocalAccountId', 'old-account');
-    local.setItem('lastLocalAccountId', 'current-account');
+    tabs.session.setItem('lastLocalAccountId', 'old-account');
+    tabs.local.setItem('lastLocalAccountId', 'current-account');
     const storage = createWebSecureStorage();
     expect(await storage.getItem('lastLocalAccountId')).toBe('current-account');
     await storage.deleteItem('lastLocalAccountId');
@@ -89,9 +99,13 @@ describe('createWebSecureStorage', () => {
   it('stores other keys in localStorage', async () => {
     const storage = createWebSecureStorage();
     await storage.setItem('deviceId', 'dev-1');
-    expect(local.getItem('deviceId')).toBe('dev-1');
-    expect(session.getItem('deviceId')).toBeNull();
+    expect(tabs.local.getItem('deviceId')).toBe('dev-1');
+    expect(tabs.session.getItem('deviceId')).toBeNull();
   });
+});
+
+describe('createWebSecureStorage cross-tab events', () => {
+  useMemoryWebStorages();
 
   it('reports the keys another tab changed, and only those it owns', () => {
     const storage = createWebSecureStorage();
@@ -101,12 +115,12 @@ describe('createWebSecureStorage', () => {
       globalThis.dispatchEvent(
         Object.assign(new Event('storage'), { key, storageArea })
       );
-    fromOtherTab('sessionToken', local);
-    fromOtherTab('sessionToken', session);
-    fromOtherTab(null, local);
+    fromOtherTab('sessionToken', globalThis.localStorage);
+    fromOtherTab('sessionToken', globalThis.sessionStorage);
+    fromOtherTab(null, globalThis.localStorage);
     expect(changed).toEqual(['sessionToken']);
     stop?.();
-    fromOtherTab('sessionToken', local);
+    fromOtherTab('sessionToken', globalThis.localStorage);
     expect(changed).toEqual(['sessionToken']);
   });
 });

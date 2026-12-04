@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { parseLocalClock } from '@pkgs/observability-root-shared-ts/local-clock';
 import { findPersonTrouble } from '@pkgs/observability-root-shared-ts/person-trouble';
 import type { PersonData } from '@pkgs/observability-root-shared-ts/person-types';
@@ -44,6 +45,10 @@ function rowKinds(data: PersonData): string[] {
   return data.timeline.rows.flatMap((row) =>
     row.kind === 'elided' ? [] : [row.kind]
   );
+}
+
+function recordOf(value: unknown): Readonly<Record<string, unknown>> {
+  return isPlainRecord(value) ? value : {};
 }
 
 describe('an identity pivot joins what the account did without its user id', () => {
@@ -123,7 +128,9 @@ describe('the report leads with problems and then tells the evening', () => {
     expect(report.text).toContain('room message chess:abc accepted 120B');
     expect(report.text).toContain('SLOW outbox.drain');
   });
+});
 
+describe('the report reads times and database noise', () => {
   test('times read on the person clock and in UTC', async () => {
     const { data, report } = await ask(adaEvening());
     expect(report.text).toContain('18:55:00 MST  01:55:00Z');
@@ -143,7 +150,9 @@ describe('the report leads with problems and then tells the evening', () => {
     const request = data.traces.find((trace) => trace.traceId === traceIdOf(3));
     expect(request).toMatchObject({ spanCount: 3, dbQueries: 2, dbMs: 60 });
   });
+});
 
+describe('the report header and its details', () => {
   test('the header names account, window, counts, builds, devices, sessions and place', async () => {
     const { data, report } = await ask(adaEvening(), {
       place: 'Gilbert, Arizona',
@@ -331,35 +340,35 @@ describe('a window with nothing in it looks outward', () => {
   });
 });
 
-describe('several people who share a name', () => {
-  const grace = { userId: 'user-grace', matchedAs: 'name' } as const;
-  const people = [ADA_ID, grace];
-  const spans: FixtureSpan[] = [
-    {
-      trace: 1,
-      atMs: ASKED_MS,
-      name: 'http.server.request',
-      attributes: {
-        'user.id': ADA,
-        'app.client.city': 'Gilbert',
-        'app.client.region': 'Arizona',
-      },
+const grace = { userId: 'user-grace', matchedAs: 'name' } as const;
+const people = [ADA_ID, grace];
+const sharedNameSpans: FixtureSpan[] = [
+  {
+    trace: 1,
+    atMs: ASKED_MS,
+    name: 'http.server.request',
+    attributes: {
+      'user.id': ADA,
+      'app.client.city': 'Gilbert',
+      'app.client.region': 'Arizona',
     },
-    {
-      trace: 2,
-      atMs: ASKED_MS,
-      name: 'http.server.request',
-      attributes: {
-        'user.id': 'user-grace',
-        'app.client.city': 'Reno',
-        'app.client.region': 'Nevada',
-      },
+  },
+  {
+    trace: 2,
+    atMs: ASKED_MS,
+    name: 'http.server.request',
+    attributes: {
+      'user.id': 'user-grace',
+      'app.client.city': 'Reno',
+      'app.client.region': 'Nevada',
     },
-  ];
+  },
+];
 
+describe('several people who share a name', () => {
   test('a place chosen from ordinary requests, not only errors, says who matched and why', async () => {
     const report = await findPersonTrouble(
-      storeOf(spans),
+      storeOf(sharedNameSpans),
       directoryOf(NAME, people),
       {
         name: NAME,
@@ -382,7 +391,7 @@ describe('several people who share a name', () => {
 
   test('without a place every account is kept and listed', async () => {
     const report = await findPersonTrouble(
-      storeOf(spans),
+      storeOf(sharedNameSpans),
       directoryOf(NAME, people),
       {
         name: NAME,
@@ -398,9 +407,11 @@ describe('several people who share a name', () => {
 describe('the structured report', () => {
   test('--json carries the same facts in a stable, typed shape', async () => {
     const { data, report } = await ask(adaEvening(), { sourceFlag: 'prod' });
-    const parsed = JSON.parse(JSON.stringify(data)) as PersonData;
-    expect(parsed.schema).toBe('obs.person/v1');
-    expect(Object.keys(parsed).sort()).toEqual(
+    const json: Readonly<Record<string, unknown>> = recordOf(
+      JSON.parse(JSON.stringify(data))
+    );
+    expect(json['schema']).toBe('obs.person/v1');
+    expect(Object.keys(json).sort()).toEqual(
       [
         'accounts',
         'clock',
@@ -418,14 +429,17 @@ describe('the structured report', () => {
         'window',
       ].sort()
     );
-    expect(parsed.clock).toMatchObject({
+    expect(json['clock']).toMatchObject({
       zone: 'America/Phoenix',
       zoneLabel: 'MST',
       offsetMinutes: -420,
       instantUtc: '2026-10-21T02:00:00.000Z',
     });
-    expect(parsed.problems).toHaveLength(parsed.summary?.errors ?? -1);
-    expect(parsed.next[0]).toBe(report.data?.problems[0]?.drill.span);
+    expect(json['problems']).toHaveLength(data.summary?.errors ?? -1);
+    const next = json['next'];
+    expect(Array.isArray(next) ? next[0] : undefined).toBe(
+      report.data?.problems[0]?.drill.span
+    );
   });
 });
 

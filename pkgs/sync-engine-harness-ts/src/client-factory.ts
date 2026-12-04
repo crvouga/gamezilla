@@ -11,10 +11,16 @@ import type {
   MutationEnv,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
-import type { HarnessClient, HarnessClientLifecycle } from './client';
+import type {
+  HarnessClient,
+  HarnessClientDbBundle,
+  HarnessClientLifecycle,
+} from './client';
 import type { HarnessAuthControl } from './client-factory-parts';
 import {
   createEngineFromParts,
@@ -65,7 +71,7 @@ export type BuildHarnessClientArgs = {
   readonly schemaEpoch?: number;
   readonly faults?: EdgeFaultController;
   readonly storagePressure?: import('./storage-pressure').StoragePressureController;
-  readonly durableCrashPoints?: DurableCrashPointController;
+  readonly durableCrashPoints?: DurableCrashPointController<HarnessClientDbBundle>;
   readonly existingDb?: {
     readonly raw: SqlClient;
     readonly serial: SqlClient;

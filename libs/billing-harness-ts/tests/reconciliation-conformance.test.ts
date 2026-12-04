@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test';
-import {
-  simulateTraces,
-  type TlcRun,
-} from '@libs/billing-harness-ts/reconciliation-tlc';
+import { simulateTraces } from '@libs/billing-harness-ts/reconciliation-tlc';
 import {
   parseCounterexample,
   parseSimulationTrace,
@@ -30,7 +27,8 @@ test('every TLC witness trace, replayed against the real projection, keeps it wi
       'error' in run ? run.error : '',
       manifest.conformance.witnesses[index]
     ).toBe('');
-    const states = parseCounterexample((run as TlcRun).output);
+    if ('error' in run) throw new Error(run.error);
+    const states = parseCounterexample(run.output);
     expect(states.length).toBeGreaterThan(2);
     return states;
   });
@@ -44,8 +42,8 @@ test('every TLC witness trace, replayed against the real projection, keeps it wi
 
 test('seeded TLC simulation traces, replayed against the real projection, conform at every step and converge when the model does', async () => {
   const modules = await simulated;
-  expect('error' in modules ? modules.error : '').toBe('');
-  const traces = (modules as readonly string[]).map(parseSimulationTrace);
+  if ('error' in modules) throw new Error(modules.error);
+  const traces = modules.map(parseSimulationTrace);
   expect(traces.length).toBe(manifest.conformance.simulation.traces);
   const reports = await replayAll(traces);
   for (const report of reports) expect(report.findings).toEqual([]);

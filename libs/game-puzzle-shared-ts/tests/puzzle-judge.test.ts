@@ -28,7 +28,9 @@ describe('a puzzle of a game the platform knows nothing about', () => {
     expect(positionAt(game, 'pile:9:black', line, 3)).toBe('pile:5:white');
     expect(positionAt(game, 'pile:9:black', line, 0)).toBeNull();
   });
+});
 
+describe('a puzzle of an unknown game: line', () => {
   test('the line move follows the line, spelled as the game spells it', () => {
     const verdict = judgePuzzleAction({
       game,
@@ -47,7 +49,9 @@ describe('a puzzle of a game the platform knows nothing about', () => {
       ends: false,
     });
   });
+});
 
+describe('a puzzle of an unknown game: outcomes', () => {
   test('a move that wins for the solver solves the puzzle, off the line too', () => {
     expect(
       judgePuzzleAction({

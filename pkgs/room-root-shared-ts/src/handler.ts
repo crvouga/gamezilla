@@ -36,9 +36,7 @@ export async function applyRoomEffects(
     }
     if (!handled) {
       throw new Error(
-        `Tiger: no RoomEffectHandler for effect type=${String(
-          (effect as { type?: unknown }).type
-        )}`
+        `Tiger: no RoomEffectHandler for effect type=${String(effect.type)}`
       );
     }
   }

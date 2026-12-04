@@ -31,10 +31,10 @@ export function startActor(args: {
     storageKey: 'myapp.auth.bearer',
   });
   const jar = createAuthCookieJar();
-  const state = {
+  const state: Pick<ActorState, 'online' | 'answers'> = {
     online: true,
     answers: { email: '', consent: 'allow', emailChoice: 'share' },
-  } as Pick<ActorState, 'online' | 'answers'>;
+  };
   const fetch = async (
     input: RequestInfo | URL,
     init?: RequestInit

@@ -50,6 +50,10 @@ async function seedSpace(db: SqlClient, joined: string | null): Promise<void> {
   }
 }
 
+function mutationErrorCode(value: unknown): string | undefined {
+  return value instanceof MutationError ? value.code : undefined;
+}
+
 async function leave(db: SqlClient, env: MutationEnv): Promise<unknown> {
   try {
     await db.transaction(async (txc) => {
@@ -70,7 +74,7 @@ describe('leaving a space', () => {
       await seedSpace(db, null);
       const refusal = await leave(db, guestEnv('outsider-device'));
       expect(refusal).toBeInstanceOf(MutationError);
-      expect((refusal as MutationError).code).toBe('SPACE_PERMISSION_DENIED');
+      expect(mutationErrorCode(refusal)).toBe('SPACE_PERMISSION_DENIED');
     } finally {
       await db.disconnect();
     }

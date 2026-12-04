@@ -60,7 +60,9 @@ describe('resolveMotionPolicy', () => {
       })
     );
   });
+});
 
+describe('resolveMotionPolicy effects and defaults', () => {
   test('low-end devices keep slides but drop paint-heavy effects', () => {
     assertProperty(
       'motion-low-end',

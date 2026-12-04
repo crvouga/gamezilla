@@ -16,8 +16,10 @@ function target(value: unknown, part: string, style: string): string {
   return name;
 }
 
+const typographyGroup: Readonly<Record<string, unknown>> = typography;
+
 function readStyle(style: string): TypographyParts {
-  const token: unknown = (typography as Record<string, unknown>)[style];
+  const token: unknown = typographyGroup[style];
   const value = isTokenTree(token) ? token['$value'] : undefined;
   if (!isTokenTree(value)) throw new Error(`typography ${style} has no value`);
   return {

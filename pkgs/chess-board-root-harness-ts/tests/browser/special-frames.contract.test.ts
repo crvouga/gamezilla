@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { Chess, type Move, SQUARES } from 'chess.js';
-import { openBrowserExample } from './browser-fixture';
+import { useBrowserExample } from './browser-fixture';
 import { observeFrameWork } from './frame-work';
 import type {
   MovingFrame,
@@ -9,11 +9,7 @@ import type {
 } from './special-frame-fixtures';
 import { SPECIAL_FRAMES, specialFrameRead } from './special-frame-fixtures';
 
-let browser: Awaited<ReturnType<typeof openBrowserExample>>;
-beforeAll(async () => {
-  browser = await openBrowserExample();
-}, 60_000);
-afterAll(() => browser.close());
+const browser = useBrowserExample();
 
 async function act(script: string) {
   await browser.view.evaluate(
@@ -54,6 +50,30 @@ function assertMoving(
   }
 }
 
+function victimSquare(move: Move): string {
+  return move.isEnPassant() ? `${move.to[0]}${move.from[1]}` : move.to;
+}
+
+function checkCapturedGhost(
+  frame: SpecialFrame,
+  time: number,
+  previous: SpecialFrame | undefined,
+  move: Move
+) {
+  const ghost = frame.ghosts[0];
+  const target = frame.squares[victimSquare(move)];
+  if (ghost === undefined || target === undefined)
+    throw new Error('Missing captured piece geometry');
+  aligned(ghost.center, target);
+  expect(ghost.code).toBe(`${move.color === 'w' ? 'b' : 'w'}${move.captured}`);
+  expect(ghost.opacity).toBeGreaterThanOrEqual(0);
+  expect(ghost.opacity).toBeLessThanOrEqual(1);
+  if (time === 0) expect(ghost.opacity).toBe(1);
+  if (time === 150) expect(ghost.opacity).toBe(0);
+  if (previous?.ghosts[0] !== undefined)
+    expect(ghost.opacity).toBeLessThanOrEqual(previous.ghosts[0].opacity);
+}
+
 function checkFrame(
   frame: SpecialFrame,
   time: number,
@@ -62,25 +82,7 @@ function checkFrame(
 ) {
   const capture = move.isCapture() || move.isEnPassant();
   expect(frame.ghosts).toHaveLength(capture ? 1 : 0);
-  if (capture) {
-    const victim = move.isEnPassant()
-      ? `${move.to[0]}${move.from[1]}`
-      : move.to;
-    const ghost = frame.ghosts[0];
-    const target = frame.squares[victim];
-    if (ghost === undefined || target === undefined)
-      throw new Error('Missing captured piece geometry');
-    aligned(ghost.center, target);
-    expect(ghost.code).toBe(
-      `${move.color === 'w' ? 'b' : 'w'}${move.captured}`
-    );
-    expect(ghost.opacity).toBeGreaterThanOrEqual(0);
-    expect(ghost.opacity).toBeLessThanOrEqual(1);
-    if (time === 0) expect(ghost.opacity).toBe(1);
-    if (time === 150) expect(ghost.opacity).toBe(0);
-    if (previous?.ghosts[0] !== undefined)
-      expect(ghost.opacity).toBeLessThanOrEqual(previous.ghosts[0].opacity);
-  }
+  if (capture) checkCapturedGhost(frame, time, previous, move);
   for (const [index, piece] of frame.moving.entries())
     assertMoving(piece, time, previous?.moving[index]);
 }

@@ -27,6 +27,19 @@ export function resolveParticipantColor(key: string): ParticipantColor {
   return colorAt(hashKey(key));
 }
 
+function findFreeSlot(preferred: number, used: ReadonlySet<number>): number {
+  if (!used.has(preferred) || used.size >= PARTICIPANT_SLOTS) {
+    return preferred;
+  }
+  for (let step = 1; step < PARTICIPANT_SLOTS; step++) {
+    const candidate = (preferred + step) % PARTICIPANT_SLOTS;
+    if (!used.has(candidate)) {
+      return candidate;
+    }
+  }
+  return preferred;
+}
+
 export function assignParticipantColors(
   keys: readonly string[]
 ): ReadonlyMap<string, ParticipantColor> {
@@ -34,17 +47,7 @@ export function assignParticipantColors(
   const used = new Set<number>();
   const out = new Map<string, ParticipantColor>();
   for (const key of unique) {
-    const preferred = hashKey(key) % PARTICIPANT_SLOTS;
-    let idx = preferred;
-    if (used.has(idx) && used.size < PARTICIPANT_SLOTS) {
-      for (let step = 1; step < PARTICIPANT_SLOTS; step++) {
-        const candidate = (preferred + step) % PARTICIPANT_SLOTS;
-        if (!used.has(candidate)) {
-          idx = candidate;
-          break;
-        }
-      }
-    }
+    const idx = findFreeSlot(hashKey(key) % PARTICIPANT_SLOTS, used);
     used.add(idx);
     out.set(key, colorAt(idx));
   }

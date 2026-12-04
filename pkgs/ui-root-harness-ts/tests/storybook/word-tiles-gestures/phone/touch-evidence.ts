@@ -38,11 +38,20 @@ export async function observeTouches(page: Page) {
 
 export async function expectRackRelease(page: Page) {
   const events = await page.evaluate(() => {
-    const path = (
-      window as unknown as {
-        wordTileTouches: { target: string | null; type: string }[];
-      }
-    ).wordTileTouches;
+    function isTouch(
+      value: unknown
+    ): value is { target: string | null; type: string } {
+      return (
+        typeof value === 'object' &&
+        value !== null &&
+        'type' in value &&
+        typeof value.type === 'string' &&
+        'target' in value &&
+        (typeof value.target === 'string' || value.target === null)
+      );
+    }
+    const touches: unknown = Reflect.get(window, 'wordTileTouches');
+    const path = Array.isArray(touches) ? touches.filter(isTouch) : [];
     const rack = path.filter((e) => e.target === 'game-session-board-rack-11');
     const types = rack.map((e) => e.type);
     return types.slice(types.lastIndexOf('pointerdown'));

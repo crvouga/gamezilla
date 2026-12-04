@@ -273,7 +273,9 @@ describe('billing screen: the last day of paid access', () => {
 
   test('a refunded membership with no period end says only that it ended', () => {
     const view = buildBillingView(
-      account({ row: row('ended', false, null as unknown as string) })
+      account({
+        row: { ...row('ended', false), current_period_end: null },
+      })
     );
     renderView(view);
     expect(statusText()).toBe('Membership ended');

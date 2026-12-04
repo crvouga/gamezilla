@@ -43,7 +43,16 @@ function lens() {
 }
 
 type Lens = ReturnType<typeof lens>;
-function contactsOnFelt(contacts: Map<number, Contact>) {
+type Pair = { a: Point; b: Point };
+function within(rect: DOMRect, at: Point) {
+  return (
+    at.x >= rect.left &&
+    at.x < rect.right &&
+    at.y >= rect.top &&
+    at.y < rect.bottom
+  );
+}
+function contactsOnFelt(contacts: Map<number, Contact>): Pair | null {
   const [a, b] = contacts.values();
   return contacts.size === 2 && a?.felt && b?.felt
     ? { a: a.at, b: b.at }
@@ -74,32 +83,32 @@ class TableContacts {
   }
   down(e: PointerEvent) {
     if (e.button !== 0 || !(e.target instanceof Element)) return;
-    if (!this.contacts.size && !this.root.contains(e.target)) return;
+    const target = e.target;
+    if (!this.contacts.size && !this.root.contains(target)) return;
     const at = point(e);
-    if (this.camera.view().scale > 1 && this.viewport()?.contains(e.target))
-      e.target.setPointerCapture(e.pointerId);
-    this.contacts.set(e.pointerId, {
-      at,
-      felt: !!this.viewport()?.contains(e.target),
-    });
+    this.captureIfZoomed(e, target);
+    this.contacts.set(e.pointerId, { at, felt: this.onFelt(target) });
     if (this.contacts.size > 1 || !e.isPrimary) {
       this.restore();
       this.suppress = true;
       return;
     }
     this.suppress = false;
-    const card = e.target.closest<HTMLButtonElement>('button[data-card]');
-    if (
-      card &&
-      this.root.contains(card) &&
-      card.getAttribute('aria-disabled') !== 'true'
-    ) {
-      this.pickup = {
-        card,
-        start: at,
-        position: this.root.dataset['position'],
-      };
-    }
+    const pickup = this.pickupAt(target, at);
+    if (pickup) this.pickup = pickup;
+  }
+  private onFelt(target: Element) {
+    return !!this.viewport()?.contains(target);
+  }
+  private captureIfZoomed(e: PointerEvent, target: Element) {
+    if (this.camera.view().scale > 1 && this.onFelt(target))
+      target.setPointerCapture(e.pointerId);
+  }
+  private pickupAt(target: Element, at: Point): Pickup | undefined {
+    const card = target.closest<HTMLButtonElement>('button[data-card]');
+    if (!card || !this.root.contains(card)) return undefined;
+    if (card.getAttribute('aria-disabled') === 'true') return undefined;
+    return { card, start: at, position: this.root.dataset['position'] };
   }
   move(e: PointerEvent) {
     const contact = this.contacts.get(e.pointerId);
@@ -111,59 +120,65 @@ class TableContacts {
     const rect = contact.felt
       ? this.viewport()?.getBoundingClientRect()
       : undefined;
-    if (rect && pair && next) {
-      const span = distance(pair.a, pair.b);
-      if (span > 0)
-        this.camera.move(
-          rect,
-          middle(pair.a, pair.b),
-          middle(next.a, next.b),
-          distance(next.a, next.b) / span
-        );
-    } else if (
-      rect &&
-      this.contacts.size === 1 &&
-      contact.felt &&
-      this.camera.view().scale > 1
-    ) {
-      this.camera.move(rect, old, contact.at, 1);
-      this.suppress = true;
-    } else if (
-      this.pickup &&
-      (this.suppress || distance(this.pickup.start, contact.at) >= 8)
-    ) {
-      if (!this.suppress) this.pickup.card.setPointerCapture(e.pointerId);
-      this.suppress = true;
-      this.pickup.card.dataset['pickedUp'] = 'true';
-      this.root.dataset['dragging'] = 'true';
-      this.pickup.card.style.translate = `${contact.at.x - this.pickup.start.x}px ${contact.at.y - this.pickup.start.y}px`;
+    if (rect && this.zoom(rect, contact, { old, pair, next })) return;
+    this.drag(e, contact);
+  }
+  private zoom(
+    rect: DOMRect,
+    contact: Contact,
+    { old, pair, next }: { old: Point; pair: Pair | null; next: Pair | null }
+  ): boolean {
+    if (pair && next) {
+      this.pinch(rect, pair, next);
+      return true;
     }
+    const panning =
+      this.contacts.size === 1 && contact.felt && this.camera.view().scale > 1;
+    if (!panning) return false;
+    this.camera.move(rect, old, contact.at, 1);
+    this.suppress = true;
+    return true;
+  }
+  private pinch(rect: DOMRect, pair: Pair, next: Pair) {
+    const span = distance(pair.a, pair.b);
+    if (span > 0)
+      this.camera.move(
+        rect,
+        middle(pair.a, pair.b),
+        middle(next.a, next.b),
+        distance(next.a, next.b) / span
+      );
+  }
+  private drag(e: PointerEvent, contact: Contact) {
+    const pickup = this.pickup;
+    if (!pickup) return;
+    if (!(this.suppress || distance(pickup.start, contact.at) >= 8)) return;
+    if (!this.suppress) pickup.card.setPointerCapture(e.pointerId);
+    this.suppress = true;
+    pickup.card.dataset['pickedUp'] = 'true';
+    this.root.dataset['dragging'] = 'true';
+    pickup.card.style.translate = `${contact.at.x - pickup.start.x}px ${contact.at.y - pickup.start.y}px`;
   }
   up(e: PointerEvent) {
     if (!this.contacts.delete(e.pointerId)) return;
     const card = this.pickup?.card;
-    const rect =
-      card && this.suppress
-        ? this.viewport()?.getBoundingClientRect()
-        : undefined;
-    const drop =
-      card &&
-      this.pickup &&
-      this.suppress &&
-      this.pickup.position === this.root.dataset['position'] &&
-      rect &&
-      e.clientX >= rect.left &&
-      e.clientX < rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY < rect.bottom;
+    const dropped = this.droppedOnFelt(e);
     this.restore();
-    if (
-      drop &&
+    if (dropped && card && this.canActivate(card)) card.click();
+  }
+  private droppedOnFelt(e: PointerEvent): boolean {
+    const pickup = this.pickup;
+    if (!pickup || !this.suppress) return false;
+    if (pickup.position !== this.root.dataset['position']) return false;
+    const rect = this.viewport()?.getBoundingClientRect();
+    return !!rect && within(rect, point(e));
+  }
+  private canActivate(card: HTMLButtonElement) {
+    return (
       this.root.contains(card) &&
       card.getAttribute('aria-pressed') !== 'true' &&
       card.getAttribute('aria-disabled') !== 'true'
-    )
-      card.click();
+    );
   }
 }
 

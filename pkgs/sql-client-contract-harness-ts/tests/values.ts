@@ -34,57 +34,61 @@ const ISO_TIMESTAMPS = [
 
 const DATES = ['2020-01-01', '1970-01-01', '2099-12-31'] as const;
 
+function nullable<Value>(arb: fc.Arbitrary<Value>): fc.Arbitrary<unknown> {
+  return fc.oneof(fc.constant(null), arb);
+}
+
+const arbText = (): fc.Arbitrary<unknown> =>
+  fc.oneof(
+    fc.constant(null),
+    fc.string({ minLength: 1, maxLength: 24 }),
+    fc.constantFrom('hello', 'ユニコード', 'a'.repeat(40))
+  );
+
+const arbJson = (): fc.Arbitrary<unknown> =>
+  fc.oneof(
+    fc.constant(null),
+    arbJsonValue(2),
+    fc.constant({ n: 42, nested: { k: [1, 2] } })
+  );
+
+const arbReal = (): fc.Arbitrary<unknown> =>
+  nullable(
+    fc
+      .double({
+        min: -1e6,
+        max: 1e6,
+        noNaN: true,
+        noDefaultInfinity: true,
+      })
+      .filter((n) => n === 0 || (Number.isFinite(n) && Math.abs(n) >= 1e-3))
+  );
+
+const arbNumeric = (): fc.Arbitrary<unknown> =>
+  fc.oneof(
+    fc.constant(null),
+    arbSafeInteger().map(String),
+    fc.constantFrom('0.5', '999999999999999999')
+  );
+
+const ARBITRARY_BY_TYPE: Record<
+  LogicalColumnType,
+  () => fc.Arbitrary<unknown>
+> = {
+  uuid: arbText,
+  text: arbText,
+  integer: () => nullable(arbIntegerBind()),
+  boolean: () => nullable(fc.boolean()),
+  timestamp: () => nullable(fc.constantFrom(...ISO_TIMESTAMPS)),
+  date: () => nullable(fc.constantFrom(...DATES)),
+  json: arbJson,
+  real: arbReal,
+  numeric: arbNumeric,
+  blob: () => nullable(fc.uint8Array({ minLength: 0, maxLength: 16 })),
+};
+
 export function arbValueForType(
   type: LogicalColumnType
 ): fc.Arbitrary<unknown> {
-  switch (type) {
-    case 'uuid':
-    case 'text':
-      return fc.oneof(
-        fc.constant(null),
-        fc.string({ minLength: 1, maxLength: 24 }),
-        fc.constantFrom('hello', 'ユニコード', 'a'.repeat(40))
-      );
-    case 'integer':
-      return fc.oneof(fc.constant(null), arbIntegerBind());
-    case 'boolean':
-      return fc.oneof(fc.constant(null), fc.boolean());
-    case 'timestamp':
-      return fc.oneof(fc.constant(null), fc.constantFrom(...ISO_TIMESTAMPS));
-    case 'date':
-      return fc.oneof(fc.constant(null), fc.constantFrom(...DATES));
-    case 'json':
-      return fc.oneof(
-        fc.constant(null),
-        arbJsonValue(2),
-        fc.constant({ n: 42, nested: { k: [1, 2] } })
-      );
-    case 'real':
-      return fc.oneof(
-        fc.constant(null),
-        fc
-          .double({
-            min: -1e6,
-            max: 1e6,
-            noNaN: true,
-            noDefaultInfinity: true,
-          })
-          .filter((n) => n === 0 || (Number.isFinite(n) && Math.abs(n) >= 1e-3))
-      );
-    case 'numeric':
-      return fc.oneof(
-        fc.constant(null),
-        arbSafeInteger().map(String),
-        fc.constantFrom('0.5', '999999999999999999')
-      );
-    case 'blob':
-      return fc.oneof(
-        fc.constant(null),
-        fc.uint8Array({ minLength: 0, maxLength: 16 })
-      );
-    default: {
-      const _exhaustive: never = type;
-      return _exhaustive;
-    }
-  }
+  return ARBITRARY_BY_TYPE[type]();
 }

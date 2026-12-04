@@ -283,8 +283,50 @@ function DockDenial(props: { readonly denial: DenialView }): JSX.Element {
   );
 }
 
-function FindDock(props: FindProps): JSX.Element {
+function DockOfflineLine(): JSX.Element {
+  return (
+    <P
+      variant="caption"
+      tone="warning"
+      align="center"
+      role="status"
+      lines={2}
+      testId="multiplayer-offline"
+    >
+      <Trans>
+        You're offline. Find an opponent comes back with the connection.
+      </Trans>
+    </P>
+  );
+}
+
+function DockFindButton(props: FindProps): JSX.Element {
   const many = () => props.find.players > 2;
+  return (
+    <GameActionButton
+      title={
+        <Show when={many()} fallback={<Trans>Find an opponent</Trans>}>
+          <Trans>Find players</Trans>
+        </Show>
+      }
+      successLabel={
+        <Show when={many()} fallback={<Trans>Opponent search accepted</Trans>}>
+          <Trans>Player search accepted</Trans>
+        </Show>
+      }
+      operation={() =>
+        props.onFind(props.find.timed ? props.find.timeControl : undefined)
+      }
+      variant="solid"
+      size="lg"
+      fullWidth
+      disabled={props.findRefused === true}
+      dataSet={{ testid: 'multiplayer-find' }}
+    />
+  );
+}
+
+function FindDock(props: FindProps): JSX.Element {
   return (
     <GameLobbyDock
       status={
@@ -293,18 +335,7 @@ function FindDock(props: FindProps): JSX.Element {
             {(denial) => <DockDenial denial={denial()} />}
           </Show>
           <Show when={props.offline === true}>
-            <P
-              variant="caption"
-              tone="warning"
-              align="center"
-              role="status"
-              lines={2}
-              testId="multiplayer-offline"
-            >
-              <Trans>
-                You're offline. Find an opponent comes back with the connection.
-              </Trans>
-            </P>
+            <DockOfflineLine />
           </Show>
         </>
       }
@@ -322,29 +353,7 @@ function FindDock(props: FindProps): JSX.Element {
         )}
       </Show>
       <Show when={props.forward === undefined}>
-        <GameActionButton
-          title={
-            <Show when={many()} fallback={<Trans>Find an opponent</Trans>}>
-              <Trans>Find players</Trans>
-            </Show>
-          }
-          successLabel={
-            <Show
-              when={many()}
-              fallback={<Trans>Opponent search accepted</Trans>}
-            >
-              <Trans>Player search accepted</Trans>
-            </Show>
-          }
-          operation={() =>
-            props.onFind(props.find.timed ? props.find.timeControl : undefined)
-          }
-          variant="solid"
-          size="lg"
-          fullWidth
-          disabled={props.findRefused === true}
-          dataSet={{ testid: 'multiplayer-find' }}
-        />
+        <DockFindButton {...props} />
       </Show>
     </GameLobbyDock>
   );

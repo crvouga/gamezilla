@@ -69,6 +69,31 @@ export function ContentAttemptNextButton(props: {
   );
 }
 
+function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  return (
+    <Show when={props.attempt.pack_revision_id}>
+      {(id) => (
+        <Button
+          title={t`Pack overview`}
+          dataSet={{ testid: 'content-return-pack' }}
+          variant="outline"
+          intent="neutral"
+          size="sm"
+          onClick={() =>
+            game.open({
+              kind: 'edition',
+              revisionId: id(),
+              packRevisionId: null,
+            })
+          }
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
  * puzzle (once this one is solved, the one filled command) and its
@@ -114,24 +139,7 @@ export function ContentAttemptNext(props: {
           />
         )}
       </Show>
-      <Show when={props.attempt.pack_revision_id}>
-        {(id) => (
-          <Button
-            title={t`Pack overview`}
-            dataSet={{ testid: 'content-return-pack' }}
-            variant="outline"
-            intent="neutral"
-            size="sm"
-            onClick={() =>
-              game.open({
-                kind: 'edition',
-                revisionId: id(),
-                packRevisionId: null,
-              })
-            }
-          />
-        )}
-      </Show>
+      <PackOverviewButton attempt={props.attempt} />
     </>
   );
 }

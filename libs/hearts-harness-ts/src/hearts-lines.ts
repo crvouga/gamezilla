@@ -7,6 +7,7 @@ import {
 } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { seatToPlay } from '@libs/hearts-shared-ts/hearts-tricks';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { heartsDealDraws } from './hearts-deal-draws';
 
@@ -46,8 +47,8 @@ export type HeartsReached = {
 };
 
 const RULES = heartsRules;
-const HANDS = RULES.hands!;
-const COMMIT = HANDS.commit!;
+const HANDS = present(RULES.hands, 'RULES.hands');
+const COMMIT = present(HANDS.commit, 'HANDS.commit');
 
 export function heartsLineDraws(line: HeartsLine): readonly number[] {
   return heartsDealDraws(line.hands, line.seed);
@@ -132,18 +133,23 @@ function policyProposal(at: HeartsReached): string {
   return card;
 }
 
+function unreachedLine(): Error {
+  return new Error('the line never reaches what it is continued to');
+}
+
 export function heartsLineUntil(
   line: HeartsLine,
   done: (at: HeartsReached) => boolean
 ): HeartsLine {
   const history = [...line.history];
   let at = heartsReached(line);
-  for (let turn = 0; !done(at); turn += 1) {
-    if (turn > 2000 || at.position.phase === 'done')
-      throw new Error('the line never reaches what it is continued to');
+  for (let turn = 0; turn <= 2000; turn += 1) {
+    if (done(at)) return { ...line, history };
+    if (at.position.phase === 'done') throw unreachedLine();
     const proposal = policyProposal(at);
     history.push(proposal);
     at = step(at, proposal);
   }
-  return { ...line, history };
+  if (done(at)) return { ...line, history };
+  throw unreachedLine();
 }

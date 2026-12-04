@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem environment
+// @io-wall-ok filesystem environment process
 // @api-wall-ok
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,4 +13,4 @@ writeFileSync(
   join(cacheDir, 'release-data.json'),
   JSON.stringify({ sequence, outcome })
 );
-console.log(`release data sequence ${String(sequence)}: ${outcome}`);
+process.stdout.write(`release data sequence ${String(sequence)}: ${outcome}\n`);

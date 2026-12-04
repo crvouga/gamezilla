@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { z } from 'zod';
 import { validateNumberlinkDefinition } from './numberlink-definition';
 import { endpointOwners, pathIssues } from './numberlink-path-validation';
@@ -38,8 +39,8 @@ export function validateNumberlinkState(
 ): Validation<NumberlinkState> {
   const board = validateNumberlinkDefinition(definition);
   if (!board.valid) return board;
-  if (wasAccepted(input, board.value))
-    return { valid: true, value: input as NumberlinkState };
+  if (wasAccepted<NumberlinkState>(input, board.value))
+    return { valid: true, value: input };
   const parsed = numberlinkStateSchema.safeParse(input);
   if (!parsed.success)
     return {
@@ -94,8 +95,11 @@ export function connectedPairs(
     .filter((pair) => {
       const path = state.paths.find((entry) => entry.pairId === pair.id);
       if (path === undefined || path.cells.length < 2) return false;
-      const first = path.cells[0]!;
-      const last = path.cells[path.cells.length - 1]!;
+      const first = present(path.cells[0], 'path.cells[0]');
+      const last = present(
+        path.cells[path.cells.length - 1],
+        'path.cells[path.cells.length - 1]'
+      );
       return (
         pair.endpoints.some((cell) => sameCell(cell, first)) &&
         pair.endpoints.some((cell) => sameCell(cell, last)) &&

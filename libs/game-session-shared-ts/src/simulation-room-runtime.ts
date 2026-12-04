@@ -31,12 +31,11 @@ import {
   simulationMeasures,
 } from './simulation-telemetry';
 
-export function createRoomSimulationRuntime(
+function sharedRoomSession(
   ports: RoomRuntimePorts<Message>,
   rules: TurnGames
-): RoomRuntime<RoomState, Message, string> {
-  const relay = new LocalSimulationRelay(ports, rules);
-  const shared = new SessionSimulation(
+): SessionSimulation {
+  return new SessionSimulation(
     {
       clock: ports.clock,
       get timers() {
@@ -60,6 +59,14 @@ export function createRoomSimulationRuntime(
       inputProcessed: simulationInputProcessingMeasures('room'),
     }
   );
+}
+
+export function createRoomSimulationRuntime(
+  ports: RoomRuntimePorts<Message>,
+  rules: TurnGames
+): RoomRuntime<RoomState, Message, string> {
+  const relay = new LocalSimulationRelay(ports, rules);
+  const shared = sharedRoomSession(ports, rules);
   const steering = new SimulationSteering();
   let controllers: ReadonlyMap<GameSide, string> = new Map<GameSide, string>();
   let actors: readonly RoomActor[] = [];

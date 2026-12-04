@@ -1,6 +1,7 @@
 import type { Domain, TypeRef } from './domain';
 import type { FeelValue, UnaryTest } from './feel';
-import type { Issues } from './model-table';
+import { walkTree } from './feel';
+import type { Issues, Table } from './model-table';
 import { readTable } from './model-table';
 import type { XmlElement } from './xml';
 import { childElements, locate, parseXml, textOf, XmlError } from './xml';
@@ -107,6 +108,22 @@ function readDecision(element: XmlElement, issues: Issues): DmnDecision | null {
     issues.add(element, 'a decision needs an id');
     return null;
   }
+  reportRequiredDecisions(element, id, issues);
+  const read = readDecisionTable(element, id, issues);
+  if (read === null) return null;
+  return {
+    id,
+    name: element.attributes.get('name') ?? id,
+    description: descriptionOf(element),
+    ...read,
+  };
+}
+
+function reportRequiredDecisions(
+  element: XmlElement,
+  id: string,
+  issues: Issues
+): void {
   for (const requirement of childElements(element, 'informationRequirement')) {
     if (childElements(requirement, 'requiredDecision').length > 0) {
       issues.add(
@@ -115,33 +132,38 @@ function readDecision(element: XmlElement, issues: Issues): DmnDecision | null {
       );
     }
   }
+}
+
+function readDecisionTable(
+  element: XmlElement,
+  id: string,
+  issues: Issues
+): Table | null {
   const tables = childElements(element, 'decisionTable');
   const [table] = tables;
   if (tables.length !== 1 || table === undefined) {
     issues.add(element, `decision ${id}: needs exactly one <decisionTable>`);
     return null;
   }
-  const read = readTable(table, { decisionId: id, issues });
-  if (read === null) return null;
-  const description = childElements(element, 'description')[0];
-  return {
-    id,
-    name: element.attributes.get('name') ?? id,
-    description:
-      description === undefined ? null : textOf(description).trim() || null,
-    ...read,
-  };
+  return readTable(table, { decisionId: id, issues });
+}
+
+function descriptionOf(element: XmlElement): string | null {
+  const [description] = childElements(element, 'description');
+  if (description === undefined) return null;
+  return textOf(description).trim() || null;
 }
 
 function checkUniqueIds(root: XmlElement, issues: Issues): void {
   const seen = new Map<string, XmlElement>();
-  const visit = (element: XmlElement): void => {
-    const id = element.attributes.get('id');
-    if (id !== undefined) {
+  walkTree(
+    [root],
+    (element) => childElements(element),
+    (element) => {
+      const id = element.attributes.get('id');
+      if (id === undefined) return;
       if (seen.has(id)) issues.add(element, `id "${id}" is used twice`);
       else seen.set(id, element);
     }
-    for (const child of childElements(element)) visit(child);
-  };
-  visit(root);
+  );
 }

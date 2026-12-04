@@ -11,12 +11,14 @@ import {
 import type { LightCyclesSeat } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesQuadShared } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomHarnessRuntime } from '@pkgs/room-root-harness-ts/api';
 import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room-harness';
 import type { RoomNetEffect } from '@pkgs/room-root-harness-ts/network';
 import {
   type OrderedNetwork,
+  type OrderedNetworkTap,
   orderedNetwork,
 } from './light-cycles-ordered-network';
 import {
@@ -111,8 +113,16 @@ function progressOf(state: LightCyclesState): readonly number[] {
 
 function rewound(before: readonly number[], after: readonly number[]) {
   for (let index = 0; index < before.length; index++) {
-    if (after[index]! > before[index]!) return false;
-    if (after[index]! < before[index]!) return true;
+    if (
+      present(after[index], 'after[index]') >
+      present(before[index], 'before[index]')
+    )
+      return false;
+    if (
+      present(after[index], 'after[index]') <
+      present(before[index], 'before[index]')
+    )
+      return true;
   }
   return false;
 }
@@ -146,7 +156,7 @@ export async function addLightCyclesPeer(
   const { kit, session } = world;
   const client = await kit.addClient({ id });
   await kit.drain();
-  const room = client.room()!;
+  const room = present(client.room(), 'the room client');
   const peer: LightCyclesPeer = {
     id,
     seat: seatOf(id),
@@ -159,7 +169,7 @@ export async function addLightCyclesPeer(
   session.onDispose(
     room.subscribeSignal((message) => observeProcessed(world, peer, message))
   );
-  const present = () => {
+  const syncScreen = () => {
     const snapshot = room.getSnapshot();
     if (simulationRoomGame(snapshot)?.status !== 'active') {
       peer.connection?.dispose();
@@ -184,19 +194,18 @@ export async function addLightCyclesPeer(
       failed: (error) => world.errors.push(`${id} failed: ${String(error)}`),
     });
   };
-  present();
-  session.onDispose(room.subscribe(present));
+  syncScreen();
+  session.onDispose(room.subscribe(syncScreen));
   session.onDispose(() => peer.connection?.dispose());
   world.peers.set(id, peer);
   return peer;
 }
 
-export async function createLightCyclesWorld(
-  session: Session
-): Promise<LightCyclesWorld> {
-  const tap = new LightCyclesWireTap(session.ports.clock.now);
-  const injected = new WeakSet<object>();
-  const network = orderedNetwork(session, (from, to, payload) => {
+function unforgedTap(
+  tap: LightCyclesWireTap,
+  injected: WeakSet<object>
+): OrderedNetworkTap {
+  return (from, to, payload) => {
     if (
       typeof payload === 'object' &&
       payload !== null &&
@@ -204,13 +213,13 @@ export async function createLightCyclesWorld(
     )
       return;
     tap.record(from, to, payload);
-  });
-  const probe = timerProbe(session.ports.clock, session.ports.timers);
-  const host: Session = {
-    ...session,
-    network,
-    ports: { ...session.ports, timers: probe.timers },
   };
+}
+
+async function openNetworkRoom(
+  session: Session,
+  host: Session
+): Promise<RoomHarnessRuntime> {
   const kit = await createRoomHarnessRuntime({
     session: host,
     module: simulationRoomFixture(
@@ -227,7 +236,22 @@ export async function createLightCyclesWorld(
     topic: 'space:light-cycles-network',
   });
   session.onDispose(kit.dispose);
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
+  return kit;
+}
+
+export async function createLightCyclesWorld(
+  session: Session
+): Promise<LightCyclesWorld> {
+  const tap = new LightCyclesWireTap(session.ports.clock.now);
+  const injected = new WeakSet<object>();
+  const network = orderedNetwork(session, unforgedTap(tap, injected));
+  const probe = timerProbe(session.ports.clock, session.ports.timers);
+  const kit = await openNetworkRoom(session, {
+    ...session,
+    network,
+    ports: { ...session.ports, timers: probe.timers },
+  });
   const world: LightCyclesWorld = {
     session,
     kit,

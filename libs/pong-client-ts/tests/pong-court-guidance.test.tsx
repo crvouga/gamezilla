@@ -19,12 +19,16 @@ afterEach(() => {
 });
 
 function pointer(hover: boolean): void {
-  window.matchMedia = ((query: string) => ({
+  window.matchMedia = (query: string): MediaQueryList => ({
     matches: hover && query.includes('hover: hover'),
     media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
-  })) as unknown as typeof window.matchMedia;
+    dispatchEvent: () => false,
+  });
 }
 
 const start = initialPongState(pongConfig(), () => 0);

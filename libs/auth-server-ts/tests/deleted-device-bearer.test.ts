@@ -3,12 +3,44 @@ import { AnonUserService } from '@libs/auth-shared-ts/anon-user-service';
 import { appAuth } from '@libs/auth-shared-ts/auth-context';
 import { SessionAuth } from '@libs/auth-shared-ts/session-middleware';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
+import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+
+function freshProofAuthServer(): AuthServerPort {
+  return {
+    provider: 'idp',
+    verifySessionToken: (token) =>
+      Promise.resolve(
+        token === 'fresh-proof'
+          ? {
+              externalUserId: 'new-alice-identity',
+              accountId: null,
+              email: null,
+              expiresAt: null,
+              authenticatedAt: new Date('2026-10-01T00:00:00.000Z'),
+            }
+          : null
+      ),
+    getUser: async () => null,
+    deleteUser: async () => {},
+  };
+}
+
+function bearerRequest(
+  device: string,
+  token: string,
+  path = 'mutations'
+): Request {
+  return new Request(`http://test/api/${path}`, {
+    method: 'POST',
+    headers: { 'x-anon-id': device, Authorization: `Bearer ${token}` },
+  });
+}
 
 test('stale deletion proof is rejected after the install gains a new anonymous owner; fresh proof works', async () => {
   // regression: deleted-device-bearer-rebound
@@ -35,41 +67,22 @@ test('stale deletion proof is rejected after the install gains a new anonymous o
     );
     const replacement = await users.ensureForDevice({ deviceId: device });
     expect(replacement.userId).not.toBe(original.userId);
-    const auth = new SessionAuth(
-      {
-        provider: 'idp',
-        verifySessionToken: (token) =>
-          Promise.resolve(
-            token === 'fresh-proof'
-              ? {
-                  externalUserId: 'new-alice-identity',
-                  accountId: null,
-                  email: null,
-                  expiresAt: null,
-                  authenticatedAt: new Date('2026-10-01T00:00:00.000Z'),
-                }
-              : null
-          ),
-        getUser: async () => null,
-        deleteUser: async () => {},
-      },
-      ports
-    );
-    const request = (token: string, path = 'mutations') =>
-      new Request(`http://test/api/${path}`, {
-        method: 'POST',
-        headers: { 'x-anon-id': device, Authorization: `Bearer ${token}` },
-      });
-    expect(await auth.resolveAuthContext(db, request('deleted-proof'))).toEqual(
-      { accountDeleted: true }
-    );
+    const auth = new SessionAuth(freshProofAuthServer(), ports);
+    expect(
+      await auth.resolveAuthContext(db, bearerRequest(device, 'deleted-proof'))
+    ).toEqual({ accountDeleted: true });
     expect(
       appAuth(
-        await auth.resolveAuthContext(db, request('deleted-proof', 'query'))
+        await auth.resolveAuthContext(
+          db,
+          bearerRequest(device, 'deleted-proof', 'query')
+        )
       )
     ).toMatchObject({ accountId: replacement.userId });
     expect(
-      appAuth(await auth.resolveAuthContext(db, request('fresh-proof')))
+      appAuth(
+        await auth.resolveAuthContext(db, bearerRequest(device, 'fresh-proof'))
+      )
     ).toMatchObject({ accountId: replacement.userId });
   } finally {
     await db.disconnect();

@@ -6,6 +6,13 @@ import type { SyncNetwork } from './network';
 
 type Route = 'mutations' | 'query';
 
+type CaptivePortalReply = {
+  readonly kind: Route;
+  readonly correlationId: string;
+  readonly ok: true;
+  readonly body: string;
+};
+
 type HostileArgs = {
   readonly route: Route;
   readonly replyTo: EndpointId;
@@ -37,14 +44,14 @@ export function applyHostileNetworkFaults(
   const fault = takeHostile(args);
   if (fault === undefined) return 'continue';
   if (fault.kind === 'dropRequest') return 'done';
-  const reply: HarnessHttpResponse =
+  const reply: HarnessHttpResponse | CaptivePortalReply =
     fault.kind === 'captivePortal'
-      ? ({
+      ? {
           kind: args.route,
           correlationId: args.correlationId,
           ok: true,
           body: CAPTIVE_PORTAL_HTML,
-        } as unknown as HarnessHttpResponse)
+        }
       : {
           kind: 'error',
           correlationId: args.correlationId,

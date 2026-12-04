@@ -78,7 +78,9 @@ describe('Stack', () => {
       'gap-ui-sm',
     ]);
   });
+});
 
+describe('Stack', () => {
   test('direction and spacing follow breakpoint tokens', () => {
     render(() => (
       <Stack
@@ -130,7 +132,9 @@ describe('Stack', () => {
     ]);
     expect(classes('shrink')).toEqual(['box', 'shrink']);
   });
+});
 
+describe('Stack', () => {
   test('props stay reactive after mount', () => {
     const [wide, setWide] = createSignal(false);
     render(() => (

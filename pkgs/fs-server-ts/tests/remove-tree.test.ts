@@ -9,7 +9,9 @@ function failure(code: string): Error {
 }
 
 function ports(failures: number, code = 'EBUSY') {
-  const calls = { removed: 0, slept: [] as number[], warned: [] as string[] };
+  const slept: number[] = [];
+  const warned: string[] = [];
+  const calls = { removed: 0, slept, warned };
   return {
     calls,
     ports: {

@@ -49,7 +49,7 @@ export function runningTasks(
   const tasks: RunningTask[] = [];
   const root = rows.find((row) => row.pid === rootPid);
   const queue: PsRow[] = root === undefined ? [] : [root];
-  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+  for (const next of queue) {
     const kids = children.get(next.pid) ?? [];
     const innermostTurbo =
       isTurboRun(next.command) && !kids.some((kid) => isTurboRun(kid.command));

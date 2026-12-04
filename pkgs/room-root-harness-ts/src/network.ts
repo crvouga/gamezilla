@@ -6,6 +6,7 @@ import type {
 } from '@pkgs/harness-root-shared-ts/network-state';
 import { RELIABLE_NETWORK } from '@pkgs/harness-root-shared-ts/network-state';
 import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import type { NetEffect } from './net-effect';
 import { createNetEffect } from './net-effect';
 
@@ -318,17 +319,34 @@ function isDown(ctx: RoomNetCtx, clientKey: string): boolean {
   );
 }
 
-function buildRoomNetworkApi(args: {
-  readonly scheduler: VirtualScheduler;
-  readonly ctx: RoomNetCtx;
-}): HarnessRoomNetwork {
-  const { scheduler, ctx } = args;
+function isRoomServerIngress(value: unknown): value is RoomServerIngress {
+  return (
+    isPlainRecord(value) &&
+    typeof value['connectionId'] === 'string' &&
+    typeof value['identity'] === 'string' &&
+    'payload' in value
+  );
+}
+
+function buildRoomSendApi(
+  ctx: RoomNetCtx
+): Pick<
+  HarnessRoomNetwork,
+  | 'registerServer'
+  | 'registerClient'
+  | 'unregisterClient'
+  | 'sendToServer'
+  | 'sendToClient'
+> {
   const { kernel } = ctx;
   return {
     registerServer(deliver) {
-      kernel.register(ROOM_SERVER_ENDPOINT, (payload) =>
-        deliver(payload as RoomServerIngress)
-      );
+      kernel.register(ROOM_SERVER_ENDPOINT, (payload) => {
+        if (!isRoomServerIngress(payload)) {
+          throw new TypeError('room server received a non-ingress payload');
+        }
+        return deliver(payload);
+      });
     },
     registerClient(clientKey, deliver) {
       kernel.register(roomClientEndpoint(clientKey), deliver);
@@ -361,6 +379,22 @@ function buildRoomNetworkApi(args: {
         }
       );
     },
+  };
+}
+
+function buildRoomLinkApi(
+  ctx: RoomNetCtx
+): Pick<
+  HarnessRoomNetwork,
+  | 'setDefaultFaults'
+  | 'set'
+  | 'restoreAllNetwork'
+  | 'linkState'
+  | 'impaired'
+  | 'down'
+> {
+  const { kernel } = ctx;
+  return {
     setDefaultFaults(faults) {
       kernel.setFaults(toKernelFaults(faults));
     },
@@ -391,6 +425,18 @@ function buildRoomNetworkApi(args: {
     linkState: (clientKey) => linkStateOf(ctx, clientKey),
     impaired: (clientKey) => isImpaired(ctx, clientKey),
     down: (clientKey) => isDown(ctx, clientKey),
+  };
+}
+
+function buildRoomNetworkApi(args: {
+  readonly scheduler: VirtualScheduler;
+  readonly ctx: RoomNetCtx;
+}): HarnessRoomNetwork {
+  const { scheduler, ctx } = args;
+  const { kernel } = ctx;
+  return {
+    ...buildRoomSendApi(ctx),
+    ...buildRoomLinkApi(ctx),
     heldSummary() {
       return kernel
         .held()

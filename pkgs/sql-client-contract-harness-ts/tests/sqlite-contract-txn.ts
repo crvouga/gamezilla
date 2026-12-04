@@ -9,7 +9,7 @@ import {
   setup,
 } from './sqlite-contract-helpers';
 
-export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
+function registerCommitTest(getClient: SqliteClientGetter): void {
   test('transaction commit persists', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -28,7 +28,9 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
       [{ id: '1' }]
     );
   });
+}
 
+function registerRollbackTest(getClient: SqliteClientGetter): void {
   test('transaction rollback restores rows', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -55,7 +57,9 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
       [{ id: '1' }]
     );
   });
+}
 
+function registerPreparedStatementTest(getClient: SqliteClientGetter): void {
   test('prepare + repeated query/run', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -79,7 +83,9 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
     expect(await preparedSelect.query(['1'])).toEqual([{ id: '1', name: 'a' }]);
     expect(await preparedSelect.query(['2'])).toEqual([{ id: '2', name: 'b' }]);
   });
+}
 
+function registerSoftDeleteFilterTest(getClient: SqliteClientGetter): void {
   test('NULL / soft-delete IS NULL filter', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -113,7 +119,9 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
       []
     );
   });
+}
 
+function registerUniqueConflictTest(getClient: SqliteClientGetter): void {
   test('UNIQUE conflict in transaction leaves prior state', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -139,7 +147,9 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
       [{ id: 'k', v: 'v1' }]
     );
   });
+}
 
+function registerUpdateChangesCountTest(getClient: SqliteClientGetter): void {
   test('UPDATE changes count matches', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -167,4 +177,13 @@ export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
       ]
     );
   });
+}
+
+export function registerSqliteTxnTests(getClient: SqliteClientGetter): void {
+  registerCommitTest(getClient);
+  registerRollbackTest(getClient);
+  registerPreparedStatementTest(getClient);
+  registerSoftDeleteFilterTest(getClient);
+  registerUniqueConflictTest(getClient);
+  registerUpdateChangesCountTest(getClient);
 }

@@ -34,12 +34,7 @@ export class Task<T = void> implements ITask<T> {
 
   async execute(wrap?: TaskWrapper): Promise<void> {
     const fn = this._fn;
-    const value = wrap
-      ? await (wrap as <U>(t: ITask<U>, f: () => Promise<U>) => Promise<U>)(
-          this,
-          fn
-        )
-      : await fn();
+    const value = wrap ? await wrap(this, fn) : await fn();
     this._result = { value };
   }
 }

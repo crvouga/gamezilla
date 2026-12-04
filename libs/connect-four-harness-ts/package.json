@@ -21,7 +21,8 @@
     "@libs/connect-four-client-ts": "workspace:*",
     "@libs/connect-four-shared-ts": "workspace:*",
     "@libs/game-session-harness-ts": "workspace:*",
-    "@libs/harness-ts": "workspace:*"
+    "@libs/harness-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/bun-test-solid-client-ts": "workspace:*",

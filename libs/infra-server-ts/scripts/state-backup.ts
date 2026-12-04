@@ -1,4 +1,5 @@
 // @io-wall-ok clock
+
 import {
   CopyObjectCommand,
   HeadObjectCommand,
@@ -7,6 +8,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import type { Target } from '@libs/infra-shared-ts/tofu-command';
+import { writeLine } from './stdout-line';
 
 export async function backupState(input: {
   readonly target: Target;
@@ -29,7 +31,7 @@ export async function backupState(input: {
     await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
   } catch (error) {
     if (error instanceof NotFound) {
-      console.log(`[infra] ${key}: no state yet, nothing to back up`);
+      writeLine(`[infra] ${key}: no state yet, nothing to back up`);
       return;
     }
     throw error;
@@ -43,5 +45,5 @@ export async function backupState(input: {
       CopySource: `${bucket}/${key}`,
     })
   );
-  console.log(`[infra] state backed up to ${bucket}/${backupKey}`);
+  writeLine(`[infra] state backed up to ${bucket}/${backupKey}`);
 }

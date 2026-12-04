@@ -91,7 +91,7 @@ function renderSending(
       setSending(true);
     },
   });
-  const table = (context.parameters['table'] ?? {}) as GameTableStory;
+  const table = context.parameters['table'] ?? {};
   return renderGameTable(battleshipPresentation, TWO_PLAYER_SIDES, board, {
     parameters: {
       ...context.parameters,
@@ -204,6 +204,25 @@ export const Lost: Story = {
   },
 };
 
+async function assertShotOutcome(
+  canvasElement: HTMLElement,
+  target: string,
+  outcome: string,
+  wins: boolean
+): Promise<void> {
+  const canvas = within(canvasElement);
+  const cell = canvas.getByTestId(`game-session-board-target-${target}`);
+  await expect(cell).toHaveAccessibleName(outcome);
+  await expect(cell).toHaveAttribute('aria-disabled', 'true');
+  await userEvent.click(cell);
+  await expect(cell).toHaveAccessibleName(outcome);
+  if (wins)
+    await expect(canvas.getByText('You won', { exact: true })).toBeVisible();
+  await expect(
+    canvas.getByTestId('game-session-board-target-e6')
+  ).toHaveAccessibleName('E6: not fired at');
+}
+
 function shotJourney(
   cells: readonly string[],
   target: string,
@@ -247,25 +266,15 @@ function shotJourney(
       });
     },
     play: async ({ canvasElement }) => {
-      const canvas = within(canvasElement);
       await assertTargetWorkbench(canvasElement);
       await showCell(canvasElement, target);
       const aim = aimCell(canvasElement, target);
       await assertTargetViewport(canvasElement, [aim]);
       await userEvent.click(aim);
-      await userEvent.click(canvas.getByTestId('game-session-board-fire'));
-      const cell = canvas.getByTestId(`game-session-board-target-${target}`);
-      await expect(cell).toHaveAccessibleName(outcome);
-      await expect(cell).toHaveAttribute('aria-disabled', 'true');
-      await userEvent.click(cell);
-      await expect(cell).toHaveAccessibleName(outcome);
-      if (wins)
-        await expect(
-          canvas.getByText('You won', { exact: true })
-        ).toBeVisible();
-      await expect(
-        canvas.getByTestId('game-session-board-target-e6')
-      ).toHaveAccessibleName('E6: not fired at');
+      await userEvent.click(
+        within(canvasElement).getByTestId('game-session-board-fire')
+      );
+      await assertShotOutcome(canvasElement, target, outcome, wins);
     },
   };
 }

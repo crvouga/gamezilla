@@ -74,6 +74,9 @@ describe('self-service readiness gate', () => {
     ]);
   });
 
+});
+
+describe('product copy and legal contact', () => {
   test('product copy that sends a person to support fails', () => {
     const files = {
       ...VALID,

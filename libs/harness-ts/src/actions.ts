@@ -3,11 +3,12 @@ import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { UiOp } from '@pkgs/ui-testing-root-shared-ts/ui-op';
 import { performUiOp } from '@pkgs/ui-testing-root-shared-ts/ui-op';
-import { ensureActor, pollUntil } from './actor-ui';
-import type { ProductHarness } from './harness';
+import { type ActorHarness, ensureActor, pollUntil } from './actor-ui';
+import type { Harness } from './create-harness';
+import type { ProductHarness, ProductSession } from './harness';
 import { productExtra } from './harness';
 import { deviceMemberIdOf } from './identity';
-import { caps, partitioned } from './observations';
+import { caps } from './observations';
 import { chooseOfflineCommand } from './offline-gestures';
 import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 
@@ -60,13 +61,32 @@ export const partition = defineAction({
   },
 });
 
+type RestoreHarness = ActorHarness & {
+  readonly session: ActorHarness['session'] & {
+    readonly caps: ProductSession['caps'];
+    readonly network: Pick<
+      ProductSession['network'],
+      'heal' | 'healAll' | 'partitions'
+    >;
+  };
+  readonly harness: Pick<Harness, 'heal'> & {
+    readonly client: (id: string) => Promise<object>;
+  };
+};
+
+function restoreEnabled(s: RestoreHarness): boolean {
+  return (
+    (s.session.caps.has('partition') &&
+      s.session.network.partitions().length > 0) ||
+    s.session.ports.ui.kind === 'bun-webview'
+  );
+}
+
 export const restoreNetwork = defineAction({
   name: 'restoreNetwork',
-  enabled: (s: ProductHarness) =>
-    (caps(s).includes('partition') && partitioned(s).length > 0) ||
-    productExtra(s).ui.kind === 'bun-webview',
-  act: async (s: ProductHarness) => {
-    if (!caps(s).includes('partition')) {
+  enabled: restoreEnabled,
+  act: async (s: RestoreHarness) => {
+    if (!s.session.caps.has('partition')) {
       for (const id of s.actors.keys())
         await chooseOfflineCommand(s, id, false);
       return;
@@ -79,11 +99,9 @@ export const restoreNetwork = defineAction({
 
 export const restoreActorConnection = defineAction({
   name: 'restoreActorConnection',
-  enabled: (s: ProductHarness) =>
-    (caps(s).includes('partition') && partitioned(s).length > 0) ||
-    productExtra(s).ui.kind === 'bun-webview',
-  act: async (s: ProductHarness, id: string) => {
-    if (!caps(s).includes('partition')) {
+  enabled: restoreEnabled,
+  act: async (s: RestoreHarness, id: string) => {
+    if (!s.session.caps.has('partition')) {
       await chooseOfflineCommand(s, id.replace(/:events$/, ''), false);
       return;
     }
@@ -123,7 +141,10 @@ export const refreshActorQueries = defineAction({
   },
 });
 
-async function refreshOrigin(s: ProductHarness, id: string): Promise<void> {
+async function refreshOrigin(
+  s: Pick<RestoreHarness, 'actors' | 'harness'>,
+  id: string
+): Promise<void> {
   if (!s.actors.has(id)) return;
   const env = await s.harness.client(id);
   await originAvailabilityFor(env).refresh();
@@ -131,16 +152,36 @@ async function refreshOrigin(s: ProductHarness, id: string): Promise<void> {
 
 const TIME_PASS_HOP_MS = 60 * 60 * 1000;
 const TIME_PASS_SETTLE_MS = 2_000;
+const TIME_PASS_MAX_HOPS = 100_000;
+
+export type TimeHarness = {
+  readonly session: Pick<
+    ProductSession,
+    'caps' | 'waitForIdle' | 'advanceTime'
+  > & {
+    readonly ports: {
+      readonly clock: Pick<ProductSession['ports']['clock'], 'now'>;
+    };
+    readonly scheduler: {
+      readonly underlying: Pick<
+        ProductSession['scheduler']['underlying'],
+        'sleep'
+      >;
+    };
+  };
+};
 
 export async function sleepThroughTime(
-  s: ProductHarness,
+  s: TimeHarness,
   ms: number
 ): Promise<void> {
   requireVirtualTime(s);
   await s.session.scheduler.underlying.sleep(ms);
 }
 
-export function requireVirtualTime(s: Pick<ProductHarness, 'session'>): void {
+export function requireVirtualTime(s: {
+  readonly session: Pick<ProductSession, 'caps'>;
+}): void {
   if (!s.session.caps.has('virtualTime'))
     throw hostLimit(
       'this host runs on the wall clock and cannot let time pass'
@@ -150,21 +191,28 @@ export function requireVirtualTime(s: Pick<ProductHarness, 'session'>): void {
 export const letTimePass = defineAction({
   name: 'letTimePass',
   pool: false,
-  act: async (s: ProductHarness, ms: number) => {
+  act: async (s: TimeHarness, ms: number) => {
     requireVirtualTime(s);
     const end = s.session.ports.clock.now() + ms;
-    for (;;) {
-      await s.session.waitForIdle();
-      const left = end - s.session.ports.clock.now();
-      if (left <= TIME_PASS_SETTLE_MS) break;
-      const hop = Math.min(TIME_PASS_HOP_MS, left - TIME_PASS_SETTLE_MS);
-      await sleepThroughTime(s, hop);
-      await s.session.advanceTime(TIME_PASS_SETTLE_MS);
-    }
+    await passTimeInHops(s, end);
     const left = end - s.session.ports.clock.now();
     if (left > 0) await s.session.advanceTime(left);
   },
 });
+
+async function passTimeInHops(s: TimeHarness, end: number): Promise<void> {
+  for (let index = 0; index < TIME_PASS_MAX_HOPS; index++) {
+    await s.session.waitForIdle();
+    const left = end - s.session.ports.clock.now();
+    if (left <= TIME_PASS_SETTLE_MS) return;
+    const hop = Math.min(TIME_PASS_HOP_MS, left - TIME_PASS_SETTLE_MS);
+    await sleepThroughTime(s, hop);
+    await s.session.advanceTime(TIME_PASS_SETTLE_MS);
+  }
+  throw new RangeError(
+    `letTimePass needs more than ${String(TIME_PASS_MAX_HOPS)} hops to reach its end`
+  );
+}
 
 export const uiOp = defineAction({
   name: 'uiOp',

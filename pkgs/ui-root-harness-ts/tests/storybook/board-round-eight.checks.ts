@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
+import { readStoryIndex } from './story-index';
 import { verifyStoryScenario } from './verify-story-scenario';
 
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
-  )
-) as {
-  entries: Record<string, { id: string; type: string; importPath: string }>;
-};
+const index = readStoryIndex(
+  new URL('../../.cache/storybook/index.json', import.meta.url)
+);
 async function verify(page: Page, id: string, width: number) {
   const story = index.entries[id];
   if (!story) throw new Error(`Missing story: ${id}`);

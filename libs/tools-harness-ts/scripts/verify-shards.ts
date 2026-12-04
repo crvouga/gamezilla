@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PlannedTask } from './turbo-preflight';
 import { transferable, verifyStages } from './verify-stages';
 
@@ -23,15 +24,22 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function rootIn(parent: Map<string, string>, id: string): string {
+  const path: string[] = [];
+  let current = id;
+  for (let hops = 0; hops <= parent.size; hops++) {
+    const next = present(parent.get(current), 'parent.get(id)');
+    if (next === current) break;
+    path.push(current);
+    current = next;
+  }
+  for (const node of path) parent.set(node, current);
+  return current;
+}
+
 function groups(tasks: readonly VerifyTask[]): VerifyTask[][] {
   const parent = new Map(tasks.map((task) => [task.taskId, task.taskId]));
-  function root(id: string): string {
-    const next = parent.get(id)!;
-    if (next === id) return id;
-    const result = root(next);
-    parent.set(id, result);
-    return result;
-  }
+  const root = (id: string): string => rootIn(parent, id);
   for (const task of tasks)
     for (const dep of task.dependencies)
       if (parent.has(dep)) parent.set(root(dep), root(task.taskId));
@@ -156,12 +164,14 @@ export function adaptiveShardTarget(
   };
 }
 
-export function balanceShards(
-  tasks: readonly VerifyTask[],
-  count: number,
-  targetSeconds?: number,
-  capacity?: ShardCapacity
-): VerifyPlan {
+type Bin = {
+  index: number;
+  stage: 'verifications';
+  seconds: number;
+  tasks: VerifyTask[];
+};
+
+function assertShardInputs(count: number, capacity?: ShardCapacity): void {
   if (!Number.isSafeInteger(count) || count < 1 || count > 64)
     throw new Error('VERIFY_SHARDS must be an integer in 1..64');
   if (
@@ -171,52 +181,89 @@ export function balanceShards(
       !(capacity.fillSeconds > 0))
   )
     throw new Error('Shard capacity needs positive runners and fill seconds');
-  const every = Array.from({ length: count }, (_, index) => ({
-    index,
-    stage: 'verifications' as const,
-    seconds: 0,
-    tasks: [] as VerifyTask[],
-  }));
-  const canonical = [...tasks].sort((a, b) => compare(a.taskId, b.taskId));
-  const stages = verifyStages(canonical);
-  const ordered = groups(
-    [...stages.verifications].sort((a, b) => compare(a.taskId, b.taskId))
-  ).sort((a, b) => cost(b) - cost(a) || compare(a[0]!.taskId, b[0]!.taskId));
-  const cap =
-    capacity === undefined
-      ? count
-      : Math.min(
-          count,
-          Math.max(
-            capacity.runners,
-            deadlineWidth(ordered, capacity.fillSeconds)
-          )
-        );
-  const bins = every.slice(0, shardWidth(ordered, cap, targetSeconds));
-  const isolate =
-    targetSeconds !== undefined &&
-    preferredWidth(ordered, targetSeconds) <= cap;
-  const placement =
-    targetSeconds !== undefined
-      ? [
-          ...ordered.filter((group) => modelCount(group) > 0),
-          ...ordered.filter((group) => modelCount(group) === 0),
-        ]
-      : ordered;
+}
+
+function emptyBins(count: number): Bin[] {
+  return Array.from(
+    { length: count },
+    (_, index): Bin => ({
+      index,
+      stage: 'verifications',
+      seconds: 0,
+      tasks: [],
+    })
+  );
+}
+
+function orderedGroups(verifications: readonly VerifyTask[]): VerifyTask[][] {
+  return groups(
+    [...verifications].sort((a, b) => compare(a.taskId, b.taskId))
+  ).sort(
+    (a, b) =>
+      cost(b) - cost(a) ||
+      compare(present(a[0], 'a[0]').taskId, present(b[0], 'b[0]').taskId)
+  );
+}
+
+function capacityCap(
+  count: number,
+  ordered: readonly (readonly VerifyTask[])[],
+  capacity: ShardCapacity | undefined
+): number {
+  if (capacity === undefined) return count;
+  return Math.min(
+    count,
+    Math.max(capacity.runners, deadlineWidth(ordered, capacity.fillSeconds))
+  );
+}
+
+function placementOf(
+  ordered: VerifyTask[][],
+  targetSeconds: number | undefined
+): VerifyTask[][] {
+  if (targetSeconds === undefined) return ordered;
+  return [
+    ...ordered.filter((group) => modelCount(group) > 0),
+    ...ordered.filter((group) => modelCount(group) === 0),
+  ];
+}
+
+function chooseBin(
+  group: readonly VerifyTask[],
+  bins: Bin[],
+  isolate: boolean
+): Bin {
+  const leastModels = Math.min(...bins.map((bin) => modelCount(bin.tasks)));
+  const free = bins.filter((bin) => modelCount(bin.tasks) === 0);
+  const candidates = modelCount(group)
+    ? bins.filter((bin) => modelCount(bin.tasks) === leastModels)
+    : isolate && free.length > 0
+      ? free
+      : bins;
+  return candidates.reduce((best, candidate) =>
+    lighter(candidate, best) ? candidate : best
+  );
+}
+
+function placeGroups(
+  placement: readonly (readonly VerifyTask[])[],
+  bins: Bin[],
+  isolate: boolean
+): void {
   for (const group of placement) {
-    const leastModels = Math.min(...bins.map((bin) => modelCount(bin.tasks)));
-    const free = bins.filter((bin) => modelCount(bin.tasks) === 0);
-    const candidates = modelCount(group)
-      ? bins.filter((bin) => modelCount(bin.tasks) === leastModels)
-      : isolate && free.length > 0
-        ? free
-        : bins;
-    const bin = candidates.reduce((best, candidate) =>
-      lighter(candidate, best) ? candidate : best
-    );
+    const bin = chooseBin(group, bins, isolate);
     bin.tasks.push(...group);
     bin.seconds += cost(group);
   }
+}
+
+function shardList(
+  every: readonly Bin[],
+  stages: {
+    readonly prerequisites: readonly VerifyTask[];
+    readonly consumers: readonly VerifyTask[];
+  }
+): VerifyShard[] {
   const shards: VerifyShard[] = [...every];
   for (const stage of ['prerequisites', 'consumers'] as const)
     shards.push({
@@ -225,17 +272,45 @@ export function balanceShards(
       tasks: stages[stage],
       seconds: cost(stages[stage]),
     });
-  const plan: VerifyPlan = { version: 2, tasks: canonical, shards };
+  return shards;
+}
+
+export function balanceShards(
+  tasks: readonly VerifyTask[],
+  count: number,
+  targetSeconds?: number,
+  capacity?: ShardCapacity
+): VerifyPlan {
+  assertShardInputs(count, capacity);
+  const every = emptyBins(count);
+  const canonical = [...tasks].sort((a, b) => compare(a.taskId, b.taskId));
+  const stages = verifyStages(canonical);
+  const ordered = orderedGroups(stages.verifications);
+  const cap = capacityCap(count, ordered, capacity);
+  const bins = every.slice(0, shardWidth(ordered, cap, targetSeconds));
+  const isolate =
+    targetSeconds !== undefined &&
+    preferredWidth(ordered, targetSeconds) <= cap;
+  placeGroups(placementOf(ordered, targetSeconds), bins, isolate);
+  const plan: VerifyPlan = {
+    version: 2,
+    tasks: canonical,
+    shards: shardList(every, stages),
+  };
   validatePlan(plan);
   return plan;
 }
 
-export function validatePlan(plan: VerifyPlan): void {
-  if (plan.version !== 2 || plan.shards.length < 1)
-    throw new Error('Invalid Verify plan');
-  const expected = new Map(plan.tasks.map((task) => [task.taskId, task.hash]));
-  if (expected.size !== plan.tasks.length)
-    throw new Error('Duplicate discovered task');
+const STAGE_RANK: Readonly<Record<VerifyShard['stage'], number>> = {
+  prerequisites: 0,
+  verifications: 1,
+  consumers: 2,
+};
+
+function shardOwners(
+  plan: VerifyPlan,
+  expected: ReadonlyMap<string, string>
+): Map<string, number> {
   const owners = new Map<string, number>();
   for (const [index, shard] of plan.shards.entries()) {
     if (shard.index !== index) throw new Error('Invalid shard index');
@@ -245,24 +320,66 @@ export function validatePlan(plan: VerifyPlan): void {
       owners.set(task.taskId, index);
     }
   }
+  return owners;
+}
+
+function assertEstimates(plan: VerifyPlan): void {
   for (const task of plan.tasks)
     if (!Number.isFinite(task.seconds) || task.seconds <= 0)
       throw new Error(`Invalid task estimate: ${task.taskId}`);
+}
+
+type DependencyContext = {
+  readonly owners: ReadonlyMap<string, number>;
+  readonly plan: VerifyPlan;
+  readonly byId: ReadonlyMap<string, VerifyTask>;
+};
+
+function isCrossShardDependency(
+  dep: string,
+  shard: VerifyShard,
+  context: DependencyContext
+): boolean {
+  const owner = context.owners.get(dep);
+  if (owner === undefined || owner === shard.index) return false;
+  const ownerShard = present(
+    context.plan.shards[owner],
+    'plan.shards[owners.get(dep)]'
+  );
+  return (
+    !transferable(dep, context.byId) ||
+    STAGE_RANK[ownerShard.stage] >= STAGE_RANK[shard.stage]
+  );
+}
+
+function assertShardDependencies(
+  shard: VerifyShard,
+  owners: ReadonlyMap<string, number>,
+  plan: VerifyPlan,
+  byId: ReadonlyMap<string, VerifyTask>
+): void {
+  const context: DependencyContext = { owners, plan, byId };
+  for (const task of shard.tasks)
+    for (const dep of task.dependencies)
+      if (isCrossShardDependency(dep, shard, context))
+        throw new Error(`Cross-shard dependency: ${task.taskId} -> ${dep}`);
+}
+
+export function validatePlan(plan: VerifyPlan): void {
+  if (plan.version !== 2 || plan.shards.length < 1)
+    throw new Error('Invalid Verify plan');
+  const expected = new Map(plan.tasks.map((task) => [task.taskId, task.hash]));
+  if (expected.size !== plan.tasks.length)
+    throw new Error('Duplicate discovered task');
+  const owners = shardOwners(plan, expected);
+  assertEstimates(plan);
   if (owners.size !== expected.size) throw new Error('Omitted Verify task');
-  const rank = { prerequisites: 0, verifications: 1, consumers: 2 };
+  for (const shard of plan.shards)
+    if (!(shard.stage in STAGE_RANK))
+      throw new Error('Unknown Verification stage');
   const byId = new Map(plan.tasks.map((task) => [task.taskId, task]));
   for (const shard of plan.shards)
-    if (!(shard.stage in rank)) throw new Error('Unknown Verification stage');
-  for (const shard of plan.shards)
-    for (const task of shard.tasks)
-      for (const dep of task.dependencies)
-        if (
-          owners.has(dep) &&
-          owners.get(dep) !== shard.index &&
-          (!transferable(dep, byId) ||
-            rank[plan.shards[owners.get(dep)!]!.stage] >= rank[shard.stage])
-        )
-          throw new Error(`Cross-shard dependency: ${task.taskId} -> ${dep}`);
+    assertShardDependencies(shard, owners, plan, byId);
 }
 
 export function imbalance(values: readonly number[]): number {

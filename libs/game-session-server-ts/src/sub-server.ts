@@ -43,6 +43,48 @@ async function gameSessionRoomGrants(
   });
 }
 
+function formOpponentMatchConsumer(rules: TurnGames) {
+  return defineOutboxConsumer({
+    id: 'chess.form-opponent-match',
+    on: OpponentRequested,
+    async handler(ctx) {
+      const ids = await formGameMatches(
+        ctx.tx,
+        {
+          nowMs: ctx.clock.now(),
+          createId: ctx.createId,
+        },
+        rules
+      );
+      await scheduleFormationRetry(ctx.tx, ctx.clock.now());
+      return { notifyUserIds: ids };
+    },
+  });
+}
+
+function settleMultiplayerDeadlineConsumer(
+  rules: TurnGames,
+  rooms: RoomServicePort
+) {
+  return defineOutboxConsumer({
+    id: 'chess.settle-multiplayer-deadline',
+    on: MultiplayerDeadline,
+    async handler(ctx, payload) {
+      const ids = await settleDueGame(
+        ctx.tx,
+        {
+          gameId: payload.gameId,
+          nowMs: ctx.clock.now(),
+          createId: ctx.createId,
+        },
+        rules,
+        rooms
+      );
+      return { notifyUserIds: ids };
+    },
+  });
+}
+
 export function createGameSessionServer(
   rooms: RoomServicePort,
   rules: TurnGames
@@ -65,43 +107,8 @@ export function createGameSessionServer(
       registry.register(createMultiplayerNoticesConsumer(rules));
       registry.register(createMultiplayerTurnReminderConsumer(rules));
       registry.register(createMultiplayerAvailabilityConsumer(rules));
-      registry.register(
-        defineOutboxConsumer({
-          id: 'chess.form-opponent-match',
-          on: OpponentRequested,
-          async handler(ctx) {
-            const ids = await formGameMatches(
-              ctx.tx,
-              {
-                nowMs: ctx.clock.now(),
-                createId: ctx.createId,
-              },
-              rules
-            );
-            await scheduleFormationRetry(ctx.tx, ctx.clock.now());
-            return { notifyUserIds: ids };
-          },
-        })
-      );
-      registry.register(
-        defineOutboxConsumer({
-          id: 'chess.settle-multiplayer-deadline',
-          on: MultiplayerDeadline,
-          async handler(ctx, payload) {
-            const ids = await settleDueGame(
-              ctx.tx,
-              {
-                gameId: payload.gameId,
-                nowMs: ctx.clock.now(),
-                createId: ctx.createId,
-              },
-              rules,
-              rooms
-            );
-            return { notifyUserIds: ids };
-          },
-        })
-      );
+      registry.register(formOpponentMatchConsumer(rules));
+      registry.register(settleMultiplayerDeadlineConsumer(rules, rooms));
     },
   });
 }

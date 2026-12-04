@@ -71,13 +71,12 @@ const testIdInput = objectSchema<TestIdInput>(
   ['testId']
 );
 
-export function createObservabilityMcpServer(store: TraceStore): McpServer {
-  const tools = createObservabilityMcpTools(store);
-  const server = new McpServer({
-    name: 'observability',
-    version: '1.0.0',
-  });
+type ObservabilityMcpTools = ReturnType<typeof createObservabilityMcpTools>;
 
+function registerActivityTools(
+  server: McpServer,
+  tools: ObservabilityMcpTools
+): void {
   server.registerTool(
     'find_user_activity',
     {
@@ -128,6 +127,12 @@ export function createObservabilityMcpServer(store: TraceStore): McpServer {
     },
     (input) => tools.person_timeline(input)
   );
+}
+
+function registerTraceTools(
+  server: McpServer,
+  tools: ObservabilityMcpTools
+): void {
   server.registerTool(
     'get_trace',
     {
@@ -155,5 +160,15 @@ export function createObservabilityMcpServer(store: TraceStore): McpServer {
     },
     (input) => tools.find_failing_test_trace(input)
   );
+}
+
+export function createObservabilityMcpServer(store: TraceStore): McpServer {
+  const tools = createObservabilityMcpTools(store);
+  const server = new McpServer({
+    name: 'observability',
+    version: '1.0.0',
+  });
+  registerActivityTools(server, tools);
+  registerTraceTools(server, tools);
   return server;
 }

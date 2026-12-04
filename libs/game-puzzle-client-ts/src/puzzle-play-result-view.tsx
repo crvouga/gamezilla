@@ -156,24 +156,19 @@ function ResultCommandLayout(props: {
   );
 }
 
-function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
-  const slots = createMemo(() =>
-    buildPuzzleActionBarPlan({
-      status: props.status,
-      hintStage: props.hintStage,
-      canGoForward: props.canGoForward,
-    })
-  );
-  const offers = (id: 'next' | 'retry'): boolean =>
-    slots().some((slot) => slot.id === id);
-  const retryLeads = (): boolean =>
-    offers('retry') && finishedAfterFailing(props);
-  const glyphs = (): JSX.Element => (
+function ResultGlyphs(
+  props: PuzzleStageScreenViewProps & {
+    readonly retryLeads: boolean;
+    readonly offersNext: boolean;
+    readonly offersRetry: boolean;
+  }
+): JSX.Element {
+  return (
     <>
       <Show
-        when={retryLeads()}
+        when={props.retryLeads}
         fallback={
-          <Show when={offers('retry')}>
+          <Show when={props.offersRetry}>
             <LabeledGlyph
               label={<Trans>Retry</Trans>}
               icon={RotateCcwIcon}
@@ -183,7 +178,7 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
           </Show>
         }
       >
-        <Show when={offers('next')}>
+        <Show when={props.offersNext}>
           <LabeledGlyph
             label={<Trans>Next</Trans>}
             icon={ChevronsRightIcon}
@@ -210,9 +205,30 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
       </Show>
     </>
   );
+}
+
+function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
+  const slots = createMemo(() =>
+    buildPuzzleActionBarPlan({
+      status: props.status,
+      hintStage: props.hintStage,
+      canGoForward: props.canGoForward,
+    })
+  );
+  const offers = (id: 'next' | 'retry'): boolean =>
+    slots().some((slot) => slot.id === id);
+  const retryLeads = (): boolean =>
+    offers('retry') && finishedAfterFailing(props);
   return (
     <ResultCommandLayout
-      glyphs={glyphs()}
+      glyphs={
+        <ResultGlyphs
+          {...props}
+          retryLeads={retryLeads()}
+          offersNext={offers('next')}
+          offersRetry={offers('retry')}
+        />
+      }
       wide={
         <WideResultCommand
           {...props}

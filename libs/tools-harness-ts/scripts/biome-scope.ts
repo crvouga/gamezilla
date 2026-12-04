@@ -10,7 +10,7 @@ export function dependencyClosure(
   const byDir = new Map([...packages.values()].map((p) => [p.dir, p]));
   const seen = new Set<string>([dir]);
   const queue = [...(byDir.get(dir)?.deps ?? [])];
-  for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
+  for (const name of queue) {
     const pkg = packages.get(name);
     if (pkg === undefined || seen.has(pkg.dir)) continue;
     seen.add(pkg.dir);

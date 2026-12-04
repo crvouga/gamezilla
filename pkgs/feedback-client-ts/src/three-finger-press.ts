@@ -17,6 +17,21 @@ export type ThreeFingerPress = {
   dispose(): void;
 };
 
+function moved(from: readonly Finger[], now: readonly Finger[]): boolean {
+  return now.some((finger) => {
+    const origin = from.find((other) => other.id === finger.id);
+    return (
+      origin !== undefined &&
+      Math.hypot(finger.x - origin.x, finger.y - origin.y) >
+        THREE_FINGER_WOBBLE_PX
+    );
+  });
+}
+
+function same(from: readonly Finger[], now: readonly Finger[]): boolean {
+  return now.every((finger) => from.some((other) => other.id === finger.id));
+}
+
 export function createThreeFingerPress(options: {
   readonly timers: Timers;
   readonly onPress: () => void;
@@ -43,20 +58,6 @@ export function createThreeFingerPress(options: {
       options.onPress();
     }, THREE_FINGER_PRESS_MS);
   }
-  function moved(from: readonly Finger[], now: readonly Finger[]): boolean {
-    return now.some((finger) => {
-      const origin = from.find((other) => other.id === finger.id);
-      return (
-        origin !== undefined &&
-        Math.hypot(finger.x - origin.x, finger.y - origin.y) >
-          THREE_FINGER_WOBBLE_PX
-      );
-    });
-  }
-  function same(from: readonly Finger[], now: readonly Finger[]): boolean {
-    return now.every((finger) => from.some((other) => other.id === finger.id));
-  }
-
   return {
     fingers(now) {
       if (now.length === 0) {
@@ -81,6 +82,19 @@ export function createThreeFingerPress(options: {
   };
 }
 
+function fingersOn(target: Node, event: Event): Finger[] {
+  if (!(event instanceof TouchEvent)) return [];
+  return Array.from(event.touches)
+    .filter(
+      (touch) => touch.target instanceof Node && target.contains(touch.target)
+    )
+    .map((touch) => ({
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+    }));
+}
+
 export function installThreeFingerPress(options: {
   readonly target: Node;
   readonly timers: Timers;
@@ -89,16 +103,8 @@ export function installThreeFingerPress(options: {
   const { target } = options;
   const press = createThreeFingerPress(options);
   const tell = (event: Event): void => {
-    const fingers: Finger[] = [];
-    for (const touch of Array.from((event as TouchEvent).touches))
-      if (target.contains(touch.target as Node))
-        fingers.push({
-          id: touch.identifier,
-          x: touch.clientX,
-          y: touch.clientY,
-        });
     if (event.type === 'touchcancel') press.cancel();
-    press.fingers(fingers);
+    press.fingers(fingersOn(target, event));
   };
   const onMenu = (event: Event): void => {
     if (press.holding()) event.preventDefault();

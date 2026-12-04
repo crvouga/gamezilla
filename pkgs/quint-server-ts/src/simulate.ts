@@ -141,17 +141,28 @@ function runQuint(
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function itfMeta(trace: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(trace)) return undefined;
+  const meta: unknown = trace['#meta'];
+  if (meta === undefined) return undefined;
+  if (!isRecord(meta)) throw new Error('ITF trace #meta must be an object');
+  return meta;
+}
+
 function copyItf(from: string, to: string, specPath: string): void {
   for (const file of readdirSync(from)) {
     if (!file.endsWith('.itf.json')) continue;
-    const trace = JSON.parse(readFileSync(join(from, file), 'utf8')) as {
-      '#meta'?: Record<string, unknown>;
-    };
-    if (trace['#meta'] === undefined) {
+    const trace: unknown = JSON.parse(readFileSync(join(from, file), 'utf8'));
+    const meta = itfMeta(trace);
+    if (meta === undefined) {
       copyFileSync(join(from, file), join(to, file));
       continue;
     }
-    trace['#meta']['source'] = basename(specPath);
+    meta['source'] = basename(specPath);
     writeFileSync(join(to, file), `${JSON.stringify(trace, null, 2)}\n`);
   }
 }

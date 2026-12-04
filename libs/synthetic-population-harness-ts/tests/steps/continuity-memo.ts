@@ -1,15 +1,19 @@
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { recall, remember } from '@libs/harness-ts/spec-world';
 import { syntheticContinuity } from '@libs/synthetic-population-harness-ts/continuity-actions';
 
 export type Continuity = Awaited<ReturnType<typeof syntheticContinuity>>;
 
-const CONTINUITY = 'synthetic-population:continuity';
+const continuityByMemo = new WeakMap<HarnessWorld['memo'], Continuity>();
 
 export async function rememberContinuity(w: HarnessWorld): Promise<Continuity> {
-  return remember(w, CONTINUITY, await w.s.read(syntheticContinuity));
+  const continuity = await w.s.read(syntheticContinuity);
+  continuityByMemo.set(w.memo, continuity);
+  return continuity;
 }
 
 export function recallContinuity(w: HarnessWorld): Continuity {
-  return recall(w, CONTINUITY) as Continuity;
+  const continuity = continuityByMemo.get(w.memo);
+  if (continuity === undefined)
+    throw new Error('no earlier step remembered the synthetic continuity');
+  return continuity;
 }

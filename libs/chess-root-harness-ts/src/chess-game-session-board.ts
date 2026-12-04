@@ -10,12 +10,9 @@ import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { ChessBoardFlows } from '@pkgs/chess-board-core-shared-ts/flows';
-import type {
-  ChessBoardProbe,
-  ChessBoardPromotionChoice,
-} from '@pkgs/chess-board-core-shared-ts/probe';
+import type { ChessBoardProbe } from '@pkgs/chess-board-core-shared-ts/probe';
 import { chessBoardPromotionTestId } from '@pkgs/chess-board-core-shared-ts/probe';
-import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
+import { promotionChoiceOf, squareOf } from './chess-board-input';
 
 type MoveInput = Extract<GameSessionAction, { operation: 'move' }>;
 
@@ -27,16 +24,13 @@ async function enterMove(
   const ui = await actorUi(s, actor);
   await ui.get(GAME_SESSION_BOARD).layout();
   const board = new ChessBoardFlows(ui, GAME_SESSION_BOARD);
-  await board.tapSquare(input.uci.slice(0, 2) as Square);
-  await board.tapSquare(input.uci.slice(2, 4) as Square);
+  await board.tapSquare(squareOf(input.uci.slice(0, 2)));
+  await board.tapSquare(squareOf(input.uci.slice(2, 4)));
   const piece = input.uci[4];
   if (piece !== undefined)
     await ui
       .get(
-        chessBoardPromotionTestId(
-          GAME_SESSION_BOARD,
-          piece as ChessBoardPromotionChoice
-        )
+        chessBoardPromotionTestId(GAME_SESSION_BOARD, promotionChoiceOf(piece))
       )
       .tap();
 }

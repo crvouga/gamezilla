@@ -23,8 +23,52 @@ export type ContextMenuControl = {
 
 const CLOSED: ContextMenuState = { open: false, at: null, groups: [] };
 
+type MenuStore = {
+  readonly state: () => ContextMenuState;
+  readonly set: (next: ContextMenuState) => void;
+  readonly close: () => void;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly clear: () => void;
+};
+
+function createMenuStore(): MenuStore {
+  const listeners = new Set<() => void>();
+  let current = CLOSED;
+  const set = (next: ContextMenuState): void => {
+    current = next;
+    for (const listener of listeners) listener();
+  };
+  return {
+    state: () => current,
+    set,
+    close: () => {
+      if (current.open) set({ ...current, open: false, notice: undefined });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    clear: () => listeners.clear(),
+  };
+}
+
+type MenuSession = {
+  lastPointer: string | null;
+  keyboardOpened: boolean;
+};
+
+type MenuHost = {
+  readonly document: Document;
+  readonly browser: BrowserPort;
+  readonly onReport: (subject: BugReportSubject) => void;
+  readonly menu: MenuStore;
+  readonly session: MenuSession;
+};
+
+type Binding = readonly [EventTarget | null, string, EventListener, boolean];
+
 function pointerTypeOf(event: Event): string | null {
-  const type = (event as Partial<PointerEvent>).pointerType;
+  const type: unknown = 'pointerType' in event ? event.pointerType : undefined;
   return typeof type === 'string' && type !== '' ? type : null;
 }
 
@@ -42,94 +86,102 @@ function underFocus(element: Element): ContextMenuPoint {
   };
 }
 
+function showMenu(
+  host: MenuHost,
+  element: Element,
+  at: ContextMenuPoint,
+  pointer: ContextMenuPoint | null
+): boolean {
+  const target = readMenuTarget(element);
+  if (!target) return false;
+  const subject = describeSubject(target, pointer);
+  const groups = contextMenuGroups(target, {
+    browser: host.browser,
+    report: () => host.onReport(subject),
+    refused: (notice) => host.menu.set({ open: true, at, groups, notice }),
+  });
+  host.menu.set({ open: true, at, groups });
+  return true;
+}
+
+function openFromMouse(host: MenuHost, event: MouseEvent): void {
+  if (event.shiftKey) return;
+  if ((pointerTypeOf(event) ?? host.session.lastPointer) !== 'mouse') return;
+  if (!(event.target instanceof Element)) return;
+  const at = { x: event.clientX, y: event.clientY };
+  if (showMenu(host, event.target, at, at)) event.preventDefault();
+}
+
+function onContextMenu(host: MenuHost, event: Event): void {
+  const { menu, session } = host;
+  if (session.keyboardOpened) {
+    session.keyboardOpened = false;
+    if (menu.state().open) event.preventDefault();
+    return;
+  }
+  if (event.defaultPrevented) return;
+  if (menu.state().open) {
+    menu.close();
+    return;
+  }
+  if (event instanceof MouseEvent) openFromMouse(host, event);
+}
+
+function onKeyDown(host: MenuHost, event: Event): void {
+  if (!(event instanceof KeyboardEvent)) return;
+  if (event.defaultPrevented || !asksForMenu(event) || host.menu.state().open)
+    return;
+  const focused = host.document.activeElement ?? host.document.body;
+  if (!showMenu(host, focused, underFocus(focused), null)) return;
+  event.preventDefault();
+  host.session.keyboardOpened = true;
+}
+
+function bindingsFor(host: MenuHost): Binding[] {
+  const { document, menu, session } = host;
+  const view = document.defaultView;
+  return [
+    [
+      document,
+      'pointerdown',
+      (event) => {
+        session.lastPointer = pointerTypeOf(event);
+        session.keyboardOpened = false;
+      },
+      true,
+    ],
+    [document, 'contextmenu', (event) => onContextMenu(host, event), false],
+    [document, 'keydown', (event) => onKeyDown(host, event), false],
+    [document, 'scroll', menu.close, true],
+    [view, 'resize', menu.close, false],
+    [view, 'blur', menu.close, false],
+  ];
+}
+
 export function installContextMenu(options: {
   readonly document: Document;
   readonly browser: BrowserPort;
   readonly onReport: (subject: BugReportSubject) => void;
 }): ContextMenuControl {
-  const { document, browser } = options;
-  const listeners = new Set<() => void>();
-  let current = CLOSED;
-  let lastPointer: string | null = null;
-  let keyboardOpened = false;
-
-  function set(next: ContextMenuState): void {
-    current = next;
-    for (const listener of listeners) listener();
-  }
-  function close(): void {
-    if (current.open) set({ ...current, open: false, notice: undefined });
-  }
-  function show(
-    element: Element,
-    at: ContextMenuPoint,
-    pointer: ContextMenuPoint | null
-  ): boolean {
-    const target = readMenuTarget(element);
-    if (!target) return false;
-    const subject = describeSubject(target, pointer);
-    const groups = contextMenuGroups(target, {
-      browser,
-      report: () => options.onReport(subject),
-      refused: (notice) => set({ open: true, at, groups, notice }),
-    });
-    set({ open: true, at, groups });
-    return true;
-  }
-
-  const onPointerDown = (event: Event): void => {
-    lastPointer = pointerTypeOf(event);
-    keyboardOpened = false;
+  const menu = createMenuStore();
+  const host: MenuHost = {
+    document: options.document,
+    browser: options.browser,
+    onReport: options.onReport,
+    menu,
+    session: { lastPointer: null, keyboardOpened: false },
   };
-  const onContextMenu = (event: Event): void => {
-    const menu = event as MouseEvent;
-    if (keyboardOpened) {
-      keyboardOpened = false;
-      if (current.open) menu.preventDefault();
-      return;
-    }
-    if (menu.defaultPrevented) return;
-    if (current.open) {
-      close();
-      return;
-    }
-    if (menu.shiftKey) return;
-    if ((pointerTypeOf(menu) ?? lastPointer) !== 'mouse') return;
-    if (!(menu.target instanceof Element)) return;
-    const at = { x: menu.clientX, y: menu.clientY };
-    if (show(menu.target, at, at)) menu.preventDefault();
-  };
-  const onKeyDown = (event: Event): void => {
-    const key = event as KeyboardEvent;
-    if (key.defaultPrevented || !asksForMenu(key) || current.open) return;
-    const focused = document.activeElement ?? document.body;
-    if (show(focused, underFocus(focused), null)) {
-      key.preventDefault();
-      keyboardOpened = true;
-    }
-  };
-  const view = document.defaultView;
-  const bindings: [EventTarget | null, string, EventListener, boolean][] = [
-    [document, 'pointerdown', onPointerDown, true],
-    [document, 'contextmenu', onContextMenu, false],
-    [document, 'keydown', onKeyDown, false],
-    [document, 'scroll', close, true],
-    [view, 'resize', close, false],
-    [view, 'blur', close, false],
-  ];
+  const bindings = bindingsFor(host);
   for (const [target, type, listener, capture] of bindings)
     target?.addEventListener(type, listener, capture);
   return {
-    state: () => current,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    close,
+    state: menu.state,
+    subscribe: menu.subscribe,
+    close: menu.close,
     dispose(): void {
       for (const [target, type, listener, capture] of bindings)
         target?.removeEventListener(type, listener, capture);
-      listeners.clear();
+      menu.clear();
     },
   };
 }
