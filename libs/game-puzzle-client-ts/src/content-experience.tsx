@@ -35,6 +35,7 @@ import {
   contentPreloadPlan,
   contentSubscriptionPlan,
 } from './content-subscription-plan';
+import { isTransientConnectionError } from './content-sync-error';
 import type { PuzzleContentClient } from './puzzle-content-client';
 import { useContentAttempts } from './use-content-attempts';
 import { useContentLibrary } from './use-content-library';
@@ -181,6 +182,10 @@ function useContentStart(input: {
     contentSubscriptionPlan(selection())
   );
   useContentSubscriptions(() => contentPreloadPlan(selection()));
+  const syncError = (): string | null => {
+    const error = engine.status().lastError;
+    return isTransientConnectionError(error) ? null : error;
+  };
   const started = createMemo<boolean>(
     (was) =>
       was === true ||
@@ -188,10 +193,10 @@ function useContentStart(input: {
       content.library().documents.length > 0 ||
       play.library().attempts.length > 0 ||
       !engine.status().online ||
-      engine.status().lastError !== null
+      syncError() !== null
   );
   const fetching = () =>
-    !ready() && engine.status().online && engine.status().lastError === null;
+    !ready() && engine.status().online && syncError() === null;
   return { started, fetching };
 }
 

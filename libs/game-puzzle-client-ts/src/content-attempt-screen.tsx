@@ -35,6 +35,7 @@ import {
 } from './content-kept-positions';
 import { useContentLibraryState } from './content-library-context';
 import { contentPlaceOf } from './content-places';
+import { isTransientConnectionError } from './content-sync-error';
 import {
   type AttemptFigure,
   type ContentAttemptPack,
@@ -488,6 +489,9 @@ export function ContentAttemptScreen(props: {
       sourceOnDevice: source() !== undefined,
       fetching: data.isFetching(),
       online: engine.status().online,
+      connectionInterrupted: isTransientConnectionError(
+        engine.status().lastError
+      ),
     });
   return (
     <Show

@@ -30,6 +30,8 @@ import { useSokobanWords } from './use-sokoban-words';
 type Props = {
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
+  readonly focusOnEntry?: boolean | undefined;
+  readonly feedback?: JSX.Element;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
 };
@@ -177,6 +179,7 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
     <TileBoard
       boardTheme="warehouse"
       bindPointerInput={gestures.bind}
+      focusOnEntry={props.focusOnEntry}
       boardTool={
         <>
           <WarehouseFit label={t`Fit board`} onFit={gestures.fit} />
@@ -191,6 +194,7 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
           </Show>
         </>
       }
+      feedback={props.feedback}
       inputDescription={t`Swipe to step. Pinch or hold to zoom. Drag to pan when zoomed. Hold again to fit. Use + or - to zoom, Shift and arrow keys to pan, and 0 to fit.`}
       label={
         closeView()

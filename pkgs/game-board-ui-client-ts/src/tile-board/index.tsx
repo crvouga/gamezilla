@@ -1,6 +1,12 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, For, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+} from 'solid-js';
 import { useTileBoardActions } from './actions';
 import styles from './tile-board.module.css';
 
@@ -21,6 +27,8 @@ export type TileBoardPiece = {
 export type TileBoardDirection = 'up' | 'down' | 'left' | 'right';
 export type TileBoardProps = {
   readonly bindPointerInput?: (board: HTMLElement) => void;
+  readonly focusOnEntry?: boolean | undefined;
+  readonly feedback?: JSX.Element;
   readonly boardTool?: JSX.Element;
   readonly inputDescription?: string;
   readonly boardTheme?: 'warehouse';
@@ -196,11 +204,20 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
   const instructionsId = createUniqueId();
   const input = createTileBoardInput(props);
   const actions = useTileBoardActions(props);
+  const [board, setBoard] = createSignal<HTMLDivElement>();
+  createEffect(board, (element) => {
+    if (props.focusOnEntry && input.interactive()) {
+      element?.focus({ preventScroll: true });
+    }
+  });
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       {...actions}
-      ref={(board) => props.bindPointerInput?.(board)}
+      ref={(element) => {
+        setBoard(element);
+        props.bindPointerInput?.(element);
+      }}
       title={props.inputDescription}
       aria-details={props.inputDescription ? instructionsId : undefined}
       class={styles['board']}
@@ -236,6 +253,9 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
       <TerrainLayer tiles={props.tiles} testId={props.testId} />
       <PieceLayer pieces={props.pieces} />
       {props.boardTool}
+      <Show when={props.feedback}>
+        <div class={styles['feedback']}>{props.feedback}</div>
+      </Show>
     </div>
   );
 }

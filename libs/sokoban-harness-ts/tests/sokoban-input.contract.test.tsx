@@ -62,6 +62,15 @@ function player(width = 390, definition = CORRIDOR) {
   };
 }
 
+// regression: sokoban-keyboard-needs-click
+test('the first arrow key moves when the player opens', () => {
+  const { actions, board } = player();
+  flush();
+  expect(board.ownerDocument.activeElement).toBe(board);
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  expect(actions).toEqual(['r']);
+});
+
 test('arrow keys, W A S D and the buttons send only moves the rules accept', () => {
   const { view, actions, board } = player();
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
@@ -339,14 +348,12 @@ test('changing from a close maximum board to a small board restores every square
 });
 
 // regression: sokoban-feedback-moves-controls
-test('a blocked move is told in the alerts over the screen, never in the page above the controls', () => {
+test('a blocked move is explained on the board', () => {
   const { board } = player();
-  const page = board.closest('[data-component="ThemeProvider"]');
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
   flush();
   const refusal = screen.getByTestId('sokoban-refusal');
-  expect(refusal.closest('[data-component="ToastStack"]')).not.toBeNull();
-  expect(page?.contains(refusal)).toBe(false);
+  expect(board.contains(refusal)).toBe(true);
   expect(refusal.textContent).toBe("The worker's way is blocked.");
 });
 
