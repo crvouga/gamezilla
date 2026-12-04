@@ -99,7 +99,8 @@ function recordSolution(
   paths: readonly NumberlinkPath[]
 ): void {
   if (
-    search.occupied.size === search.definition.width * search.definition.height
+    search.occupied.size ===
+    search.definition.width * search.definition.height
   )
     search.solutions.push({
       paths: paths.map((path) => ({ ...path, cells: [...path.cells] })),

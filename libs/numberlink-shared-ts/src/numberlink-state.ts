@@ -118,7 +118,7 @@ export function numberlinkComplete(
     return false;
   return (
     state.paths.reduce((count, path) => count + path.cells.length, 0) ===
-      definition.width * definition.height
+    definition.width * definition.height
   );
 }
 
