@@ -1,0 +1,4 @@
+{
+  "summary": "The flat-theme check left its forced flat theme in the page after measuring, so every later assertion of a story ran against a theme with no finish, and the space bar looked unpainted (background-image none). The check now removes its style once it has read the page.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/space-regressions/integration.checks.ts"
+}
