@@ -984,16 +984,8 @@ built, so it stays true through any rewrite. Everything else (units,
 algorithms, wire shapes, storage, performance) is a code test under
 [`README.md`](../README.md#correctness-machinery).
 
-This is the one rulebook for specs, step definitions and spec commits. The
-skills are the procedure; they cite these rule IDs and never restate them.
+This is the one rulebook for specs, step definitions and spec commits.
 Change a rule here, and only here.
-
-| Skill | Role | Use for |
-| --- | --- | --- |
-| [`spec-upsert`](../.agents/skills/spec-upsert/SKILL.md) | spec writer | discovering and writing new or changed behavior, with a coverage map of the aggregate it touches |
-| [`spec-implement`](../.agents/skills/spec-implement/SKILL.md) | implementer | red first, then thin step definitions and model bindings over the harness, then the product change; demotions to code tests |
-| [`spec-audit`](../.agents/skills/spec-audit/SKILL.md) | spec auditor | checking specs and steps against this standard: findings with evidence, coverage maps, a verdict, safe mechanical fixes |
-| [`port-bdd-to-gherkin`](../.agents/skills/port-bdd-to-gherkin/SKILL.md) | porter | moving legacy `@pkgs/harness-root-shared-ts` tests into features and Quint models with a parity ledger, then deleting them |
 
 Every rule has an ID, a **severity**, and a one-line **why**. Before deleting
 or softening a rule, answer its why.
