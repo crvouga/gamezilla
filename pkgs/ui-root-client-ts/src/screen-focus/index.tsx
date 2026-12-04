@@ -1,6 +1,50 @@
 import { sequentialFocusOrder } from '@pkgs/a11y-shared-ts/focus';
 import type { JSX } from '@solidjs/web';
-import { createContext, onSettled, useContext } from 'solid-js';
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  createMemo,
+  useContext,
+} from 'solid-js';
+
+export const ScreenActiveContext = createContext<Accessor<boolean>>(() => true);
+
+export function useScreenActive(): Accessor<boolean> {
+  return useContext(ScreenActiveContext);
+}
+
+export type KeepAlivePaneProps = {
+  readonly active: Accessor<boolean>;
+  readonly paneId: string;
+  readonly children: JSX.Element;
+};
+
+/**
+ * Keeps a top-level screen mounted in the DOM when inactive so switching back
+ * is a single visibility toggle without tearing down DOM or subscriptions.
+ */
+export function KeepAlivePane(props: KeepAlivePaneProps): JSX.Element {
+  const isActive = createMemo(() => props.active());
+  return (
+    <div
+      class="box flex-1 min-h-0"
+      style={{
+        display: isActive() ? 'flex' : 'none',
+        contain: 'layout style',
+      }}
+      hidden={!isActive()}
+      inert={!isActive()}
+      aria-hidden={isActive() ? undefined : 'true'}
+      data-tab-pane={props.paneId}
+      data-tab-active={isActive() ? 'true' : 'false'}
+    >
+      <ScreenActiveContext value={isActive}>
+        {props.children}
+      </ScreenActiveContext>
+    </div>
+  );
+}
 
 type LiveScreen = { readonly root: HTMLElement; readonly id: () => string };
 
@@ -106,23 +150,27 @@ export function useScreenFocus(
 ): void {
   const memory = useContext(ScreenFocusContext);
   if (memory === null) return;
-  onSettled(() => {
-    const element = root();
-    if (element === undefined) return undefined;
-    const tracked: Tracked = { last: undefined, holding: false };
-    const detach = trackKeyboard(element, tracked);
-    const screen: LiveScreen = { root: element, id: screenId };
-    memory.live.push(screen);
-    queueMicrotask(() => handOver(memory));
-    return () => {
-      detach();
-      memory.live.splice(memory.live.indexOf(screen), 1);
-      if (tracked.last === undefined) memory.places.delete(screenId());
-      else memory.places.set(screenId(), tracked.last);
-      const inApp = !keyboardLost(element.ownerDocument);
-      if (!tracked.holding && !inApp) return;
-      memory.pending = true;
+  const active = useScreenActive();
+  createEffect(
+    () => ({ isActive: active(), element: root() }),
+    ({ isActive, element }) => {
+      if (!isActive || element === undefined) return undefined;
+      const tracked: Tracked = { last: undefined, holding: false };
+      const detach = trackKeyboard(element, tracked);
+      const screen: LiveScreen = { root: element, id: screenId };
+      memory.live.push(screen);
       queueMicrotask(() => handOver(memory));
-    };
-  });
+      return () => {
+        detach();
+        const index = memory.live.indexOf(screen);
+        if (index >= 0) memory.live.splice(index, 1);
+        if (tracked.last === undefined) memory.places.delete(screenId());
+        else memory.places.set(screenId(), tracked.last);
+        const inApp = !keyboardLost(element.ownerDocument);
+        if (!tracked.holding && !inApp) return;
+        memory.pending = true;
+        queueMicrotask(() => handOver(memory));
+      };
+    }
+  );
 }

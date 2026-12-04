@@ -325,6 +325,7 @@ async function disconnectState(state: LocalEngineState): Promise<void> {
 
 async function revokeDatabase(state: LocalEngineState): Promise<void> {
   state.disconnectGeneration += 1;
+  state.watches.clearWarm();
   state.disposeExternalDbChanged?.();
   state.disposeExternalDbChanged = null;
   await stopSyncWork(state);
@@ -355,6 +356,7 @@ async function clearState(
     }
   }
   state.runtime.reset();
+  state.watches.clearWarm();
   state.bus.emit([
     ...state.options.localSchema.cacheTableNames,
     'sync_engine_scope_meta',
