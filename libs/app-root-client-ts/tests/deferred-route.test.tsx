@@ -1,6 +1,7 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
+import { installDeferredModuleRecovery } from '@libs/app-root-client-ts/crash-recovery';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -128,37 +129,54 @@ test('an ordinary screen load error can be retried in place', async () => {
 });
 
 // regression: lazy-route-retry-stale-module
-test('a failed production module reloads the current route instead of retrying its stale URL', async () => {
+test('a missing Chess board chunk reloads the current route once and keeps saved data', async () => {
   const reload = spyOn(globalThis.location, 'reload').mockImplementation(
     () => undefined
   );
   const route = globalThis.location.href;
   const saved = '{"pendingMoves":[{"cell":7,"value":3}]}';
   localStorage.setItem('lazy-route-regression-work', saved);
+  sessionStorage.clear();
+  const removeRecovery = installDeferredModuleRecovery({
+    document,
+    storage: () => sessionStorage,
+    reload: () => globalThis.location.reload(),
+  });
   try {
-    const space = deferredSpace();
-    const app = mountApp(space);
-    await waitFor(() => expect(visible()).toBe('Spaces'));
-    app.open('/space/s1');
-    await waitFor(() => expect(space.attempts()).toBe(1));
-    space.fail(
-      new TypeError(
-        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/space-BtVpUQ6M.js`
-      )
-    );
+    const failBoardLoad = async () => {
+      const space = deferredSpace();
+      const app = mountApp(space);
+      await waitFor(() => expect(visible()).toBe('Spaces'));
+      app.open('/space/s1');
+      await waitFor(() => expect(space.attempts()).toBe(1));
+      space.fail(
+        new TypeError(
+          `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/chess-board-B11ikE-J.js`
+        )
+      );
+      return space;
+    };
+
+    await failBoardLoad();
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    cleanup();
+
+    const space = await failBoardLoad();
     const primary = await screen.findByRole('button', { name: 'Reload app' });
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain(
       'Check your connection'
     );
-    expect(reload).not.toHaveBeenCalled();
-    primary.click();
     expect(reload).toHaveBeenCalledTimes(1);
+    primary.click();
+    expect(reload).toHaveBeenCalledTimes(2);
     expect(space.attempts()).toBe(1);
     expect(globalThis.location.href).toBe(route);
     expect(localStorage.getItem('lazy-route-regression-work')).toBe(saved);
   } finally {
+    removeRecovery();
     reload.mockRestore();
+    sessionStorage.clear();
     localStorage.removeItem('lazy-route-regression-work');
   }
 });
