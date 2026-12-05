@@ -131,6 +131,15 @@ function holdConfirmationLookups(s: ProductHarness): void {
   }
 }
 
+export function releaseConfirmationLookups(s: ProductHarness): void {
+  for (const provider of billingProviders(s).all()) {
+    for (const server of serverIds(s)) {
+      s.session.network.heal(server, provider.netNode);
+      s.harness.heal(server, provider.netNode);
+    }
+  }
+}
+
 export async function payOnCheckoutPage(
   s: ProductHarness,
   actorId: string

@@ -1,15 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import type { ContractSituation } from './contract-fixtures';
 import {
   CONTRACT_EXPECTED,
   CONTRACT_PERIOD_END_MS,
   CONTRACT_SITUATIONS,
+  type ContractSituation,
 } from './contract-fixtures';
 import type { StartCheckoutResult } from './membership';
 import type {
   ContractCallbackKind,
   ContractSignature,
   ContractSubscription,
+  ContractUnreachable,
   MembershipBillingContractHarness,
 } from './membership-contract-harness';
 import { describeListing } from './membership-listing-contract';
@@ -512,10 +513,6 @@ function describeRecheck(
   });
 }
 
-export type ContractUnreachable = Readonly<
-  Partial<Record<ContractSituation, string>>
->;
-
 export function describeMembershipBillingContract(
   name: string,
   open: () => Promise<MembershipBillingContractHarness>,
@@ -532,6 +529,7 @@ export function describeMembershipBillingContract(
       describeProjection(open, options.unreachable ?? {}));
     describe('delivery', () => describeDelivery(open));
     describe('re-check', () => describeRecheck(open));
-    describe('listing live memberships', () => describeListing(open));
+    describe('listing live memberships', () =>
+      describeListing(open, options.unreachable ?? {}));
   });
 }

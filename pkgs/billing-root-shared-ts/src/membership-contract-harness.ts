@@ -9,6 +9,10 @@ export type ContractSubscription = {
   readonly accountId?: string;
 };
 
+export type ContractUnreachable = Readonly<
+  Partial<Record<ContractSituation, string>>
+>;
+
 export type ContractSignature =
   | 'valid'
   | 'missing'

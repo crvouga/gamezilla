@@ -234,3 +234,49 @@ describe('StripeMembershipBilling', () => {
     expect(result.kind).toBe('ignored');
   });
 });
+
+describe('StripeTestMode', () => {
+  test('a pinned subscription is listed under the customer it was pinned for', async () => {
+    // regression: billing-stripe-test-mode-pins-subscription-without-customer
+    const stripe = new StripeTestMode({ nowMs: 1_800_000_000_000 });
+    await stripe.putSubscription({
+      id: 'sub_mine',
+      customer: 'cus_mine',
+      status: 'active',
+      cancelAtPeriodEnd: false,
+      currentPeriodEndS: 1_800_086_400,
+      endedAtS: null,
+      lookupKey: 'subscription_monthly',
+    });
+    const listed = await stripe.stripe.subscriptions.list({
+      customer: 'cus_mine',
+      status: 'all',
+    });
+    expect(listed.data.map((subscription) => subscription.id)).toEqual([
+      'sub_mine',
+    ]);
+  });
+});
+
+describe('StripeMembershipBilling without network retries', () => {
+  test('a connection that fails is asked once and the failure surfaces at once', async () => {
+    // regression: billing-stripe-sdk-retries-sleep-on-the-wall-clock
+    let asked = 0;
+    const billing = createStripeMembershipBilling({
+      secretKey: 'sk_test_no_retries',
+      webhookSecret: null,
+      offer,
+      now: () => 1_800_000_000_000,
+      transport: {
+        origin: 'http://stripe.test',
+        maxNetworkRetries: 0,
+        fetch: () => {
+          asked += 1;
+          return Promise.reject(new Error('connection reset'));
+        },
+      },
+    });
+    await expect(billing.readMembership('sub_gone')).rejects.toThrow();
+    expect(asked).toBe(1);
+  });
+});

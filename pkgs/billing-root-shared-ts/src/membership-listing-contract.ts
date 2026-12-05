@@ -6,6 +6,7 @@ import {
 } from './contract-fixtures';
 import type {
   ContractSubscription,
+  ContractUnreachable,
   MembershipBillingContractHarness,
 } from './membership-contract-harness';
 
@@ -78,7 +79,8 @@ function describeEndedListing(
 }
 
 function describeScopedListing(
-  open: () => Promise<MembershipBillingContractHarness>
+  open: () => Promise<MembershipBillingContractHarness>,
+  unreachable: ContractUnreachable
 ): void {
   test('listing for one customer reports only that customer’s memberships', async () => {
     const harness = await open();
@@ -103,6 +105,13 @@ function describeScopedListing(
     expect(listed.map((entry) => entry.subscriptionId)).toEqual(['sub_mine']);
   });
 
+  const unpaidReason = unreachable.first_payment_incomplete;
+  if (unpaidReason !== undefined) {
+    test(`listing leaves out a first payment that never completed: it cannot arise: ${unpaidReason}`, () => {
+      expect(unpaidReason.trim().length).toBeGreaterThan(0);
+    });
+    return;
+  }
   test('listing leaves out a first payment that never completed even when asked for ended memberships', async () => {
     const harness = await open();
     harness.setSubscription({
@@ -117,10 +126,11 @@ function describeScopedListing(
 }
 
 export function describeListing(
-  open: () => Promise<MembershipBillingContractHarness>
+  open: () => Promise<MembershipBillingContractHarness>,
+  unreachable: ContractUnreachable
 ): void {
   describeEndedListing(open);
-  describeScopedListing(open);
+  describeScopedListing(open, unreachable);
   describeLiveListing(open);
   describePagedListing(open);
 }

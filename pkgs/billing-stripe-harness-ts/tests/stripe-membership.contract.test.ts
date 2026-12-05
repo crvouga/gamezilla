@@ -86,7 +86,10 @@ async function openStripeHarness(): Promise<MembershipBillingContractHarness> {
       },
     }),
     setSubscription: (subscription) => {
-      pinned = stripe.putSubscription(stripeSubscription(subscription));
+      const previous = pinned;
+      pinned = previous.then(() =>
+        stripe.putSubscription(stripeSubscription(subscription))
+      );
     },
     setUnavailable: (unavailable) => {
       stripe.down = unavailable;

@@ -168,37 +168,8 @@ export class StripeTestMode {
       quantity: 1,
       subscription: subscription.id,
     };
-    const status = subscriptionStatusOf(subscription.status);
-    const record = {
-      id: subscription.id,
-      cancel_at: subscription.cancelAtPeriodEnd
-        ? subscription.currentPeriodEndS
-        : null,
-      cancel_at_period_end: subscription.cancelAtPeriodEnd,
-      canceled_at: subscription.endedAtS,
-      collection_method: 'charge_automatically' as const,
-      created: nowS,
-      currency: 'usd',
-      customer: subscription.customer,
-      days_until_due: null,
-      default_payment_method: null,
-      discount_ids: [],
-      ended_at: subscription.endedAtS,
-      item_ids: [itemId],
-      latest_invoice: null,
-      metadata:
-        subscription.accountId === undefined
-          ? {}
-          : { accountId: subscription.accountId },
-      pause_collection: null,
-      schedule: null,
-      start_date: nowS,
-      status,
-      trial_end: null,
-      trial_start: null,
-      current_period_start: nowS,
-      current_period_end: subscription.currentPeriodEndS,
-    };
+    const record = buildSubscriptionRecord(subscription, itemId, nowS);
+    this.ensureCustomer(subscription.customer);
     if (account.subscriptionItems.has(itemId)) {
       account.subscriptionItems.update(itemId, item);
     } else {
@@ -209,6 +180,37 @@ export class StripeTestMode {
     } else {
       account.subscriptions.insert(subscription.id, record);
     }
+  }
+
+  private ensureCustomer(id: string): void {
+    const account = this.runtime.instance().scopeFor(ACCOUNT).account;
+    if (account.customers.has(id)) return;
+    account.customers.insert(id, {
+      kind: 'live',
+      customer: {
+        id,
+        address: null,
+        balance: 0,
+        created: Math.floor(this.now() / 1000),
+        currency: null,
+        description: null,
+        email: null,
+        invoice_prefix: id.slice(4, 12).toUpperCase(),
+        invoice_settings: {
+          custom_fields: null,
+          default_payment_method: null,
+          footer: null,
+          rendering_options: null,
+        },
+        metadata: {},
+        name: null,
+        phone: null,
+        preferred_locales: [],
+        shipping: null,
+        tax_exempt: 'none',
+        test_clock: null,
+      },
+    });
   }
 
   private async createPrice(lookupKey: string): Promise<Stripe.Price> {
@@ -270,4 +272,41 @@ export class StripeTestMode {
     });
     return await this.signed({ ...args, rawBody });
   }
+}
+
+function buildSubscriptionRecord(
+  subscription: PinnedSubscription,
+  itemId: string,
+  nowS: number
+) {
+  return {
+    id: subscription.id,
+    cancel_at: subscription.cancelAtPeriodEnd
+      ? subscription.currentPeriodEndS
+      : null,
+    cancel_at_period_end: subscription.cancelAtPeriodEnd,
+    canceled_at: subscription.endedAtS,
+    collection_method: 'charge_automatically' as const,
+    created: nowS,
+    currency: 'usd',
+    customer: subscription.customer,
+    days_until_due: null,
+    default_payment_method: null,
+    discount_ids: [],
+    ended_at: subscription.endedAtS,
+    item_ids: [itemId],
+    latest_invoice: null,
+    metadata:
+      subscription.accountId === undefined
+        ? {}
+        : { accountId: subscription.accountId },
+    pause_collection: null,
+    schedule: null,
+    start_date: nowS,
+    status: subscriptionStatusOf(subscription.status),
+    trial_end: null,
+    trial_start: null,
+    current_period_start: nowS,
+    current_period_end: subscription.currentPeriodEndS,
+  };
 }

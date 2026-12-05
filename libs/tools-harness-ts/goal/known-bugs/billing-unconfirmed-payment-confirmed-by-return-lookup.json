@@ -1,0 +1,4 @@
+{
+  "summary": "A payment the harness called unconfirmed was confirmed by the return-time lookup, so an unconfirmed payment kept paid access eight days later while the provider could not be reached.",
+  "regressionTest": "libs/billing-harness-ts/tests/unconfirmed-payment.test.ts"
+}

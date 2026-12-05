@@ -44,8 +44,8 @@ function checkoutDriver(state: CheckoutState) {
         },
         hidden: async () => {},
       },
-      text: async () => 'paid',
       isVisible: async () => false,
+      text: async () => 'paid',
     }),
   };
 }
@@ -85,6 +85,7 @@ function checkoutWorld(state: CheckoutState): ProductHarness {
 
 // regression: checkout-input-during-document-replacement
 // regression: billing-resubscribe-completes-on-grace-access
+// regression: billing-checkout-navigation-fake-lacks-node-visibility
 test('a returning subscriber reaches Stripe before typing and waits for the new membership', async () => {
   const state: CheckoutState = {
     destination: app,
