@@ -21,6 +21,7 @@ import { GameScreenHistory } from './game-screen-history';
 type SpaceRoom = RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>;
 
 export type SpaceOpenRoomEntry = {
+  readonly admitted: boolean;
   readonly room: SpaceRoom;
   readonly clientId: string;
   readonly isCurrent: () => boolean;
@@ -97,7 +98,9 @@ function createRegistryWriter(
     const unchanged =
       entry === null
         ? current === null
-        : current?.room === entry.room && current.clientId === entry.clientId;
+        : current?.room === entry.room &&
+          current.clientId === entry.clientId &&
+          current.admitted === entry.admitted;
     if (!unchanged) {
       const next = new Map(committed.current);
       if (entry === null) next.delete(spaceId);

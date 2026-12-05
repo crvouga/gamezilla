@@ -2,6 +2,7 @@ import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { isNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';
+import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type { QueuedCommand } from '@pkgs/room-root-shared-ts/core-storage';
 import { plainDeepEqual } from '@pkgs/room-root-shared-ts/plain-deep-equal';
@@ -35,6 +36,7 @@ export type ClientCore<
   lastSeq: number;
   queue: QueuedCommand[];
   synced: boolean;
+  hasSyncedState: boolean;
   logView: readonly LogEntry<E>[] | null;
 };
 
@@ -61,6 +63,7 @@ export function createClientCore<
     lastSeq: 0,
     queue: [],
     synced: false,
+    hasSyncedState: false,
     logView: null,
   };
   validateStateKeys(core, initial);
@@ -118,6 +121,21 @@ function reduceAll<S extends RoomState, E extends RoomEvent>(
   return s;
 }
 
+export function assertHydratable(entries: readonly LogEntry[]): void {
+  for (const [index, entry] of entries.entries()) {
+    if (!isMessageEnvelope(entry.event)) {
+      throw new Error(
+        `persisted committed entry must carry a valid message envelope (seq=${String(entry.seq)})`
+      );
+    }
+    if (entry.seq !== index + 1) {
+      throw new Error(
+        `persisted committed log must be contiguous from seq 1 (index=${String(index)} seq=${String(entry.seq)})`
+      );
+    }
+  }
+}
+
 export function appendCommitted<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -156,6 +174,7 @@ export function resetCommitted<
   core.entries = [];
   core.lastSeq = 0;
   core.synced = false;
+  core.hasSyncedState = false;
   core.logView = null;
 }
 

@@ -1,44 +1,35 @@
-import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import { shouldEnterOwnLiveSpace } from '@libs/spaces-shared-ts/reopen-lost-host-session';
-import { isViewerSpaceHost } from '@libs/spaces-shared-ts/resolve-space-presence';
-import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
-import { type Accessor, createEffect, createMemo } from 'solid-js';
-import { useSpacePresence } from './public-use-space-presence';
+import type { SpacePresence } from '@libs/spaces-shared-ts/resolve-space-presence';
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+} from 'solid-js';
+import { useSpacePresenceState } from './public-use-space-presence';
 import { useJoinSpace } from './use-join-space';
 
-type HostRow = {
-  readonly host_member_id: string | null;
-  readonly host_account_id: string | null;
-  readonly ended_at: string | null;
-  readonly deleted_at: string | null;
-};
-
-export function useReopenLostHostSession(spaceId: Accessor<string>): void {
-  const presence = useSpacePresence(spaceId);
-  const myId = useMyId();
+export function useReopenLostHostSession(
+  spaceId: Accessor<string>
+): Accessor<SpacePresence> {
+  const { presence, joinFeedback, hostCanReopen } =
+    useSpacePresenceState(spaceId);
   const joinSpace = useJoinSpace();
-  let attemptedId = '';
-  const host = createQuery(
-    () => sql<HostRow>`
-      SELECT host_member_id, host_account_id, ended_at, deleted_at
-      FROM spaces WHERE id = ${spaceId()}
-      LIMIT 1
-    `
+  const [recoveryMutation, setRecoveryMutation] = createSignal<string | null>(
+    null
   );
-
+  let attemptedId = '';
+  const [failedId, setFailedId] = createSignal<string | null>(null);
   const standing = createMemo((): 'active' | 'enter' | 'wait' => {
     const current = presence();
     if (current.status === 'active') return 'active';
     if (current.status !== 'join' || current.ended) return 'wait';
-    if (host.isLoading()) return 'wait';
-    const space = host.rows()[0];
-    if (space === undefined || space.deleted_at !== null) return 'wait';
-    const enter = shouldEnterOwnLiveSpace({
-      isHost: isViewerSpaceHost(space, myId()),
-      spaceEnded: space.ended_at !== null,
-    });
-    return enter ? 'enter' : 'wait';
+    const feedback = joinFeedback();
+    if (
+      feedback?.status === 'rejected' &&
+      feedback.mutationId === recoveryMutation()
+    )
+      return 'wait';
+    return hostCanReopen() ? 'enter' : 'wait';
   });
 
   createEffect(
@@ -46,11 +37,20 @@ export function useReopenLostHostSession(spaceId: Accessor<string>): void {
     (now) => {
       if (now.standing === 'active') {
         attemptedId = '';
+        setFailedId(null);
         return;
       }
       if (now.standing !== 'enter' || attemptedId === now.id) return;
       attemptedId = now.id;
-      void joinSpace(now.id).catch(() => undefined);
+      void joinSpace(now.id).then(
+        (mutationId) => setRecoveryMutation(mutationId),
+        () => setFailedId(now.id)
+      );
     }
   );
+  return createMemo(() => {
+    if (standing() === 'enter' && failedId() !== spaceId())
+      return { status: 'loading' } as const;
+    return presence();
+  });
 }

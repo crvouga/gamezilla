@@ -23,7 +23,8 @@ type SpaceRoom = SpaceOpenRoomEntry['room'];
 
 export async function openSpaceRoom(
   spaceId: string,
-  overrides: Partial<SpaceRoom> = {}
+  overrides: Partial<SpaceRoom> = {},
+  transport: ClientTransport = offlineTransport()
 ): Promise<SpaceRoom> {
   const time = createHarnessClock();
   const { committed, queue } = keyValueRoomClientKeywords(spaceId);
@@ -40,7 +41,7 @@ export async function openSpaceRoom(
       committed,
       queue
     ),
-    transport: offlineTransport(),
+    transport,
     identity: 'alice',
     ...time,
     createId: () => `stub-${String(++ids)}`,

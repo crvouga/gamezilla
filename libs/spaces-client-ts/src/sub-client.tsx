@@ -1,13 +1,13 @@
 import type { SubClient } from '@libs/sub-client-ts/client';
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import type { GameRegistry } from './games-provider';
 import { AppGamesProvider } from './games-provider';
 import SessionProvider from './session-provider';
+import SpaceScreen from './space';
 import {
   createSpaceAdmissionsInFlight,
   SpaceAdmissionsInFlightContext,
@@ -19,8 +19,6 @@ function spacesTabLabel(): string {
   const { t } = useLingui();
   return t`Spaces`;
 }
-
-const SpaceScreen = deferredComponent(() => import('./space'));
 
 export function createSpacesClient(options: {
   readonly registry: GameRegistry;

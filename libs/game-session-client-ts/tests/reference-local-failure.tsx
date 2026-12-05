@@ -109,6 +109,7 @@ function RegisteredRoom(props: {
     register('race', {
       room: props.rig.room,
       clientId: 'alice-tab',
+      admitted: true,
       isCurrent: () => true,
     });
     return () => register('race', null);

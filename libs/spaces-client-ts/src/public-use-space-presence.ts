@@ -1,5 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
+import { shouldEnterOwnLiveSpace } from '@libs/spaces-shared-ts/reopen-lost-host-session';
 import type { SpacePresence } from '@libs/spaces-shared-ts/resolve-space-presence';
 import {
   isViewerSpaceHost,
@@ -16,6 +17,7 @@ type PresenceRow = {
   readonly host_member_id: string | null;
   readonly host_account_id: string | null;
   readonly ended_at: string | null;
+  readonly deleted_at: string | null;
   readonly is_open: number | null;
   readonly is_member: number | null;
 };
@@ -32,6 +34,7 @@ function presenceSql(
         CAST(NULL AS TEXT) AS host_member_id,
         CAST(NULL AS TEXT) AS host_account_id,
         CAST(NULL AS TEXT) AS ended_at,
+        CAST(NULL AS TEXT) AS deleted_at,
         CAST(NULL AS INTEGER) AS is_open,
         CAST(NULL AS INTEGER) AS is_member
       WHERE false
@@ -42,6 +45,7 @@ function presenceSql(
       s.host_member_id,
       s.host_account_id,
       s.ended_at,
+      s.deleted_at,
       CASE WHEN o.space_id IS NOT NULL THEN 1 ELSE 0 END AS is_open,
       CASE
         WHEN s.host_member_id = ${memberId}
@@ -63,9 +67,7 @@ function presenceSql(
   `;
 }
 
-export function useSpacePresence(
-  spaceId: string | Accessor<string>
-): Accessor<SpacePresence> {
+export function useSpacePresenceState(spaceId: string | Accessor<string>) {
   const memberId = useMyId();
   const deviceId = useDeviceId();
   const { paintReady } = useSyncEngine();
@@ -79,7 +81,7 @@ export function useSpacePresence(
   const joinFeedback = useMutationFeedback('joinSpace', () => ({
     spaceId: resolveId(),
   }));
-  return createMemo<SpacePresence>(() => {
+  const presence = createMemo<SpacePresence>(() => {
     if (!paintReady()) {
       return { status: 'loading' };
     }
@@ -105,4 +107,21 @@ export function useSpacePresence(
       myId: memberId(),
     });
   });
+  const hostCanReopen = () => {
+    const space = row();
+    return (
+      space?.deleted_at === null &&
+      shouldEnterOwnLiveSpace({
+        isHost: isViewerSpaceHost(space, memberId()),
+        spaceEnded: space.ended_at !== null,
+      })
+    );
+  };
+  return { presence, joinFeedback, hostCanReopen };
+}
+
+export function useSpacePresence(
+  spaceId: string | Accessor<string>
+): Accessor<SpacePresence> {
+  return useSpacePresenceState(spaceId).presence;
 }

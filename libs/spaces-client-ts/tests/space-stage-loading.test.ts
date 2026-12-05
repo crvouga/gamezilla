@@ -7,82 +7,45 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 const settled: SpaceStageLoadingFacts = {
-  hasLocalRoomState: false,
   live: true,
   online: true,
-  hostConnection: 'ready',
-  menuKept: true,
-  roomSynced: true,
-  roomEverSynced: true,
+  roomHydrated: true,
+  hasSyncedState: true,
+  browseReady: true,
 };
 
-const facts = fc.record({
-  hasLocalRoomState: fc.boolean(),
-  live: fc.boolean(),
-  online: fc.boolean(),
-  hostConnection: fc.constantFrom(
-    'ready',
-    'loading',
-    'offline',
-    'host-offline'
-  ),
-  menuKept: fc.boolean(),
-  roomSynced: fc.boolean(),
-  roomEverSynced: fc.boolean(),
-});
-
 // regression: space-stage-shows-game-picker-before-chosen-game
-test('a host reloading a space waits for the room instead of showing the game picker', () => {
-  expect(
-    spaceStageLoading({
-      ...settled,
-      menuKept: true,
-      roomSynced: false,
-      roomEverSynced: false,
-    })
-  ).toBe(true);
+test('opening a restored online room waits for a complete room state', () => {
+  expect(spaceStageLoading({ ...settled, hasSyncedState: false })).toBe(true);
   expect(spaceStageLoading(settled)).toBe(false);
 });
 
-test('a host can use a locally created or restored room before the server answers', () => {
-  expect(
-    spaceStageLoading({
-      ...settled,
-      hasLocalRoomState: true,
-      menuKept: false,
-      roomSynced: false,
-      roomEverSynced: false,
-    })
-  ).toBe(false);
+test('offline play starts after the room and the device’s game choice are read', () => {
+  const offline = { ...settled, online: false, hasSyncedState: false };
+  expect(spaceStageLoading({ ...offline, roomHydrated: false })).toBe(true);
+  expect(spaceStageLoading({ ...offline, browseReady: false })).toBe(true);
+  expect(spaceStageLoading(offline)).toBe(false);
 });
 
-test('once the room has answered, a brief reconnect keeps the stage', () => {
-  expect(
-    spaceStageLoading({ ...settled, roomSynced: false, roomEverSynced: true })
-  ).toBe(false);
-});
-
-test('an offline device or an absent host shows what it has', () => {
-  const unsynced = { ...settled, roomSynced: false, roomEverSynced: false };
-  expect(spaceStageLoading({ ...unsynced, online: false })).toBe(false);
-  expect(
-    spaceStageLoading({ ...unsynced, hostConnection: 'host-offline' })
-  ).toBe(false);
-});
-
-test('the stage never shows a chosen-game-less picker while the room is unanswered and online', () => {
+test('membership and both sources of the game choice must resolve before the stage opens', () => {
   assertProperty(
-    'waits while the room is unanswered',
-    fc.property(facts, (each) => {
-      const answered = each.roomSynced || each.roomEverSynced;
-      const waiting = each.live && each.online && !answered;
-      if (
-        waiting &&
-        each.hostConnection !== 'host-offline' &&
-        !(each.hasLocalRoomState && each.hostConnection === 'ready')
-      )
-        expect(spaceStageLoading(each)).toBe(true);
-      if (!each.live) expect(spaceStageLoading(each)).toBe(true);
-    })
+    'an incomplete entry never opens a game screen',
+    fc.property(
+      fc.record({
+        live: fc.boolean(),
+        online: fc.boolean(),
+        roomHydrated: fc.boolean(),
+        hasSyncedState: fc.boolean(),
+        browseReady: fc.boolean(),
+      }),
+      (facts) => {
+        if (!spaceStageLoading(facts)) {
+          expect(facts.live && facts.roomHydrated && facts.browseReady).toBe(
+            true
+          );
+          if (facts.online) expect(facts.hasSyncedState).toBe(true);
+        }
+      }
+    )
   );
 });

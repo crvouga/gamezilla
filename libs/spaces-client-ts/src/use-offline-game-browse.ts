@@ -19,13 +19,13 @@ function readBrowse(value: string | null): LocalBrowse {
   return { kind: 'game', game: value };
 }
 
-type StoredBrowse = {
+export type StoredBrowse = {
   readonly local: () => LocalBrowse;
   readonly ready: () => boolean;
   readonly choose: (choice: LocalBrowse) => void;
 };
 
-function useStoredBrowse(): StoredBrowse {
+export function useStoredBrowse(): StoredBrowse {
   const store = useSecureStorageStore();
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
@@ -91,11 +91,11 @@ function usePromoteStoredBrowse(
 }
 
 export function useOfflineGameBrowse(
-  selectedGame: () => SelectedGameId | null
+  selectedGame: () => SelectedGameId | null,
+  stored: StoredBrowse
 ) {
   const dispatch = useSpaceRoomDispatch();
   const engine = useSyncEngine();
-  const stored = useStoredBrowse();
   const { local, choose } = stored;
   usePromoteStoredBrowse(stored, selectedGame);
   return {

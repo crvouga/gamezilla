@@ -19,7 +19,10 @@ import { useGamesRegistry } from './games-registry-context';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { SPACE_GAME_PARAM } from './space-routes';
 import { useSpaceSessionUi } from './space-session-ui-context';
-import { useOfflineGameBrowse } from './use-offline-game-browse';
+import {
+  type StoredBrowse,
+  useOfflineGameBrowse,
+} from './use-offline-game-browse';
 import { useSpaceCan } from './use-space-can';
 import { useSpaceRoomSelector } from './use-space-room-selector';
 
@@ -118,11 +121,15 @@ function SelectedGameMenu(
  * space room's selected game and the registry the composition root provides
  * via {@link GamesRegistryProvider}.
  */
-export function GamesMainMenu(): JSX.Element {
+export function GamesMainMenu(props: {
+  readonly browse: StoredBrowse;
+}): JSX.Element {
   const games = useGamesRegistry();
   const selectedGame = useSpaceRoomSelector(GamesRoomAttr.selected.from);
-  const { shownGame, chooseGame, showList } =
-    useOfflineGameBrowse(selectedGame);
+  const { shownGame, chooseGame, showList } = useOfflineGameBrowse(
+    selectedGame,
+    props.browse
+  );
   const sessionUi = useSpaceSessionUi();
   const canSelectGame = useSpaceCan(
     () => sessionUi.spaceId,
