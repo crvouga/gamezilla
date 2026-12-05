@@ -42,25 +42,37 @@ test('a two-core Verification runner never starts twenty concurrent test process
 // regression: ci-provider-native-ci-runner-routing
 test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', () => {
   expect(readdirSync(join(ROOT, '.github/workflows')).sort()).toEqual([
+    'aw.json',
     'ci-budget-guard.yml',
     'ci-failure-issues.yml',
     'ci-watchdog.yml',
     'deploy.yml',
     'health.yml',
     'infra.yml',
+    'issue-factory.yml',
+    'issue-solver-claude.lock.yml',
+    'issue-solver-claude.md',
+    'issue-solver-codex.lock.yml',
+    'issue-solver-codex.md',
     'populate.yml',
     'verify-full.yml',
     'verify-nightly.yml',
     'verify-pr.yml',
   ]);
+  const allowedReusable = new Set([
+    './.github/workflows/verify-full.yml',
+    './.github/workflows/issue-solver-codex.lock.yml',
+    './.github/workflows/issue-solver-claude.lock.yml',
+  ]);
   const runners: unknown[] = [];
-  for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+  for (const file of readdirSync(join(ROOT, '.github/workflows')).filter(
+    (entry) => /\.ya?ml$/.test(entry)
+  )) {
     const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
     for (const job of Object.values(jsonRecordField(workflow, 'jobs') ?? {})) {
-      if (jsonField(job, 'uses') !== undefined) {
-        expect(jsonField(job, 'uses')).toBe(
-          './.github/workflows/verify-full.yml'
-        );
+      const uses = jsonField(job, 'uses');
+      if (uses !== undefined) {
+        expect(allowedReusable.has(String(uses)), String(uses)).toBe(true);
         continue;
       }
       runners.push(jsonField(job, 'runs-on') ?? '');
@@ -74,9 +86,9 @@ test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', 
 
 // regression: ci-provider-native-ci-missing-local-action
 test('every native local action reference has a committed manifest, including nested actions', () => {
-  const pending = readdirSync(join(ROOT, '.github/workflows')).map((file) =>
-    join(ROOT, '.github/workflows', file)
-  );
+  const pending = readdirSync(join(ROOT, '.github/workflows'))
+    .filter((file) => /\.ya?ml$/.test(file))
+    .map((file) => join(ROOT, '.github/workflows', file));
   const visited = new Set<string>();
   for (const file of pending) {
     if (visited.has(file)) continue;

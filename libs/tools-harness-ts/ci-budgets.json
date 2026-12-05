@@ -176,6 +176,27 @@
         }
       ]
     },
+    "factory": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 1800
+      },
+      "ceilingSeconds": 3600,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "issue-factory.yml"
+        },
+        {
+          "file": "issue-solver-codex.lock.yml",
+          "reusable": true
+        },
+        {
+          "file": "issue-solver-claude.lock.yml",
+          "reusable": true
+        }
+      ]
+    },
     "scanning": {
       "targetSeconds": {
         "min": 60,

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "node"]
+  },
+  "include": [
+    "../../pkgs/ts-reset-shared-ts/src/ts-reset.ts",
+    "./src/**/*.ts",
+    "./scripts/**/*.ts",
+    "./tests/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

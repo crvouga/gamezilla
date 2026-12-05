@@ -1488,6 +1488,15 @@
         "typescript": "catalog:",
       },
     },
+    "libs/factory-security-gate-harness-ts": {
+      "name": "@libs/factory-security-gate-harness-ts",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/friends-client-ts": {
       "name": "@libs/friends-client-ts",
       "version": "0.0.0",
@@ -1608,6 +1617,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/permissions-shared-ts": "workspace:*",
+        "@libs/profile-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
         "@libs/user-search-shared-ts": "workspace:*",
         "@pkgs/assert-root-shared-ts": "workspace:*",
@@ -1625,7 +1635,6 @@
       },
       "devDependencies": {
         "@libs/billing-shared-ts": "workspace:*",
-        "@libs/profile-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -4070,7 +4079,6 @@
         "@pkgs/room-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
-        "@pkgs/sync-engine-results-shared-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
       },
       "devDependencies": {
@@ -4110,6 +4118,17 @@
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
         "typescript": "catalog:",
+      },
+    },
+    "libs/srp-lint-harness-ts": {
+      "name": "@libs/srp-lint-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "typescript": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
       },
     },
     "libs/sub-client-ts": {
@@ -4342,6 +4361,7 @@
         "@libs/harness-ts": "workspace:*",
         "@libs/secrets-server-ts": "workspace:*",
         "@libs/secrets-shared-ts": "workspace:*",
+        "@libs/srp-lint-harness-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/conformance-server-ts": "workspace:*",
         "@pkgs/conformance-shared-ts": "workspace:*",
@@ -9052,6 +9072,8 @@
 
     "@libs/db-shared-ts": ["@libs/db-shared-ts@workspace:libs/db-shared-ts"],
 
+    "@libs/factory-security-gate-harness-ts": ["@libs/factory-security-gate-harness-ts@workspace:libs/factory-security-gate-harness-ts"],
+
     "@libs/friends-client-ts": ["@libs/friends-client-ts@workspace:libs/friends-client-ts"],
 
     "@libs/friends-harness-ts": ["@libs/friends-harness-ts@workspace:libs/friends-harness-ts"],
@@ -9219,6 +9241,8 @@
     "@libs/spaces-server-ts": ["@libs/spaces-server-ts@workspace:libs/spaces-server-ts"],
 
     "@libs/spaces-shared-ts": ["@libs/spaces-shared-ts@workspace:libs/spaces-shared-ts"],
+
+    "@libs/srp-lint-harness-ts": ["@libs/srp-lint-harness-ts@workspace:libs/srp-lint-harness-ts"],
 
     "@libs/sub-client-ts": ["@libs/sub-client-ts@workspace:libs/sub-client-ts"],
 
