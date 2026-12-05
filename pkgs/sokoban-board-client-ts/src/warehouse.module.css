@@ -56,6 +56,7 @@
 }
 
 [data-board-theme="warehouse"][data-size] {
+  isolation: isolate;
   --tile-unit: calc(100cqw / var(--tile-board-columns));
   --tile-board-actor: var(--ui-color-game-sokoban-ink);
   --tile-board-object: var(--ui-color-game-sokoban-one);
