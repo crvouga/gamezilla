@@ -5,7 +5,7 @@ import {
   STORY_LINE,
   storyLine,
 } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
-import { createSignal } from 'solid-js';
+import { type Accessor, createSignal } from 'solid-js';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
 
 const STEPS = [
@@ -73,7 +73,7 @@ function journeyCoach(journey: Journey): string {
     : 'Find the forcing move.';
 }
 
-function journeyBoard(journey: Journey, size: number) {
+function journeyBoard(journey: Journey, size: Accessor<number>) {
   return (
     <ChessPuzzleBoard
       mode="play"
@@ -92,7 +92,7 @@ function journeyBoard(journey: Journey, size: number) {
       hand={null}
       committed={[]}
       commitment={null}
-      size={size}
+      size={size()}
       animated={false}
       moveMs={0}
       marks={{
@@ -124,7 +124,7 @@ export function ChessPuzzleJourney() {
       coach={{ message: journeyCoach(journey) }}
       onHint={journey.showHint}
       onRetry={journey.retry}
-      board={(size) => journeyBoard(journey, size())}
+      board={(size) => journeyBoard(journey, size)}
     />
   );
 }
