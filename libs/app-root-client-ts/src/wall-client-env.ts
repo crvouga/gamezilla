@@ -56,7 +56,10 @@ import { refreshStartupModules } from './refresh-startup-modules';
 import { wallStartupProgress } from './startup-progress';
 import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
-import { createWallOpenAuthSession, type OpenAuthSession } from './wall-open-auth-session';
+import {
+  createWallOpenAuthSession,
+  type OpenAuthSession,
+} from './wall-open-auth-session';
 
 const OBJECT_STORE_BASE_DIR = 'object-store';
 
@@ -105,8 +108,15 @@ export function refreshStartupModulesOnWall(document: Document): Promise<void> {
 
 export const wallCreateId = (): string => crypto.randomUUID();
 
-export type PlatformPorts = Pick<ClientEnv,
-  'network' | 'lifecycle' | 'haptics' | 'secureStorage' | 'openExternalUrl' | 'shareLink' | 'hostedBillingAvailable'
+export type PlatformPorts = Pick<
+  ClientEnv,
+  | 'network'
+  | 'lifecycle'
+  | 'haptics'
+  | 'secureStorage'
+  | 'openExternalUrl'
+  | 'shareLink'
+  | 'hostedBillingAvailable'
 > & {
   readonly openAuthSession: OpenAuthSession;
   readonly callbackUrl: string;
@@ -199,10 +209,12 @@ function wallAuthClientFactory(
         createSecureStoreAuthClientStorage(secureStorage)
       ),
       openAuthSession: wallOpenAuthSession(args),
-      callbackUrl: args.platform?.callbackUrl ?? oauthClientCallbackUrl(
-        readBrowserOrigin(),
-        PRODUCT.external.deepLinkScheme
-      ),
+      callbackUrl:
+        args.platform?.callbackUrl ??
+        oauthClientCallbackUrl(
+          readBrowserOrigin(),
+          PRODUCT.external.deepLinkScheme
+        ),
     });
 }
 
@@ -216,7 +228,9 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     clock: wallClock,
   });
   const server = createOriginAwareFetch({ fetch: innerFetch, availability });
-  const secureStorage = args.platform?.secureStorage ?? createSecureStorageStore(createWebSecureStorage());
+  const secureStorage =
+    args.platform?.secureStorage ??
+    createSecureStorageStore(createWebSecureStorage());
   const pubsubLogger = createLogger({ name: 'pubsub', now: wallClock.now });
   const kv = new KvImplWeb();
 
@@ -249,17 +263,22 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     room: args.room,
     network: args.platform?.network ?? wallWebNetworkStatePort(),
     lifecycle: args.platform?.lifecycle ?? wallWebAppLifecycle(),
-    haptics: createPolicedHaptics(args.platform?.haptics ?? wallWebHaptics(), wallClock),
+    haptics: createPolicedHaptics(
+      args.platform?.haptics ?? wallWebHaptics(),
+      wallClock
+    ),
     devMenu: createNoopDevMenuPort(),
     objectStore:
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
     createAuthClient: wallAuthClientFactory(args, serverUrl, secureStorage),
-    openExternalUrl: args.platform?.openExternalUrl ?? ((url) => {
-      window.location.assign(url);
-      return Promise.resolve();
-    }),
+    openExternalUrl:
+      args.platform?.openExternalUrl ??
+      ((url) => {
+        window.location.assign(url);
+        return Promise.resolve();
+      }),
     resolveDatabaseName: ({ userId }) => getMainSqliteDbName(userId),
     mutationSuccessHoldMs: 900,
     moderation: shippedModerationRules(),

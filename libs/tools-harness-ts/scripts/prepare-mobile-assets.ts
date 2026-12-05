@@ -10,21 +10,43 @@ for (const path of ['pwa', 'sw.js', 'unregister.html', '.vite']) {
   await rm(resolve(bundle, path), { recursive: true, force: true });
 }
 const html = await readFile(resolve(bundle, 'index.html'), 'utf8');
-if (!html.includes('Content-Security-Policy')) throw new Error('Expected mobile document policy');
-for (const path of ['sql-workers/sqlite-worker.js', 'sql-workers/sqlite3.wasm']) {
-  if (!(await readFile(resolve(bundle, path))).length) throw new Error('Empty ' + path);
+if (!html.includes('Content-Security-Policy'))
+  throw new Error('Expected mobile document policy');
+for (const path of [
+  'sql-workers/sqlite-worker.js',
+  'sql-workers/sqlite3.wasm',
+]) {
+  if (!(await readFile(resolve(bundle, path))).length)
+    throw new Error('Empty ' + path);
 }
 
-async function icon(path: string, size: number, splash = false, transparent = false) {
+async function icon(
+  path: string,
+  size: number,
+  splash = false,
+  transparent = false
+) {
   const dest = resolve(client, path);
   await mkdir(dirname(dest), { recursive: true });
-  await writeFile(dest, await renderBrandImage({ path, width: size, height: size, splash, transparent }, PRODUCT));
+  await writeFile(
+    dest,
+    await renderBrandImage(
+      { path, width: size, height: size, splash, transparent },
+      PRODUCT
+    )
+  );
 }
 
 const catalog = 'ios/App/App/Assets.xcassets';
 await icon(catalog + '/AppIcon.appiconset/AppIcon-512@2x.png', 1024);
 await icon(catalog + '/Splash.imageset/splash.png', 1024, true);
-for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
+for (const [density, size] of Object.entries({
+  mdpi: 48,
+  hdpi: 72,
+  xhdpi: 96,
+  xxhdpi: 144,
+  xxxhdpi: 192,
+})) {
   const dir = 'android/app/src/main/res/mipmap-' + density;
   await icon(dir + '/ic_launcher.png', size);
   await icon(dir + '/ic_launcher_round.png', size);
@@ -33,14 +55,22 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
 
 const pkg = JSON.parse(await readFile(resolve(client, 'package.json'), 'utf8'));
 const build = process.env['MOBILE_BUILD_NUMBER'] ?? '1';
-if (!/^[1-9]\d*$/.test(build) || Number(build) > 2100000000) throw new Error('Invalid mobile build number');
+if (!/^[1-9]\d*$/.test(build) || Number(build) > 2100000000)
+  throw new Error('Invalid mobile build number');
 const settings = {
-  MOBILE_DISPLAY_NAME: PRODUCT.brand.name, MOBILE_WEB_HOST: 'www.' + PRODUCT.brand.domain,
+  MOBILE_DISPLAY_NAME: PRODUCT.brand.name,
+  MOBILE_WEB_HOST: 'www.' + PRODUCT.brand.domain,
   PRODUCT_BUNDLE_IDENTIFIER: PRODUCT.external.appleBundleId,
-  MARKETING_VERSION: String(pkg.version), CURRENT_PROJECT_VERSION: build,
+  MARKETING_VERSION: String(pkg.version),
+  CURRENT_PROJECT_VERSION: build,
 };
 for (const value of Object.values(settings)) {
-  if (!/^[\p{L}\p{N} ._-]+$/u.test(value)) throw new Error('Invalid xcconfig value');
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(value))
+    throw new Error('Invalid xcconfig value');
 }
-await writeFile(resolve(client, 'ios/App/Mobile.xcconfig'),
-  Object.entries(settings).map(([key, value]) => key + ' = ' + value + '\n').join(''));
+await writeFile(
+  resolve(client, 'ios/App/Mobile.xcconfig'),
+  Object.entries(settings)
+    .map(([key, value]) => key + ' = ' + value + '\n')
+    .join('')
+);

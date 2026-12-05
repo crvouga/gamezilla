@@ -6,6 +6,7 @@ on:
       - 'apps/product-client-ts/android/**'
       - 'apps/product-client-ts/ios/**'
       - 'apps/product-client-ts/src/wall-capacitor.ts'
+      - 'pkgs/device-client-ts/src/wall-capacitor*.ts'
       - 'apps/product-client-ts/src/mobile-links.ts'
       - 'apps/product-client-ts/scripts/mobile-html.mts'
       - 'apps/product-client-ts/package.json'

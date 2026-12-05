@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process environment
-import { readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
 import {
@@ -12,6 +12,8 @@ import {
   assertRoomNamespacePreserved,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
+import { mobileAssociations } from '@libs/product-identity-shared-ts/mobile-identity';
+import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { ok } from '@libs/secrets-server-ts/fmt';
 import { REPO_ROOT } from '@libs/secrets-server-ts/paths';
 import { runAsync, runCapture } from '@libs/secrets-server-ts/subprocess';
@@ -45,6 +47,16 @@ function cleanupProductDist(): void {
 
 function writeDistHeaders(): void {
   const dist = join(productDir, 'dist');
+  const associations = mobileAssociations(
+    PRODUCT,
+    process.env['APPLE_APP_ID_PREFIX'],
+    process.env['PLAY_APP_SIGNING_CERTIFICATES']
+  );
+  const directory = join(dist, '.well-known');
+  mkdirSync(directory, { recursive: true });
+  for (const [name, document] of Object.entries(associations)) {
+    writeFileSync(join(directory, name), JSON.stringify(document), 'utf8');
+  }
   const files = readdirSync(dist, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) =>

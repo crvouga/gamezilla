@@ -14,10 +14,19 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
   },
   "dependencies": {
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/network": "9.0.2",
+    "@capacitor/share": "9.0.2",
+    "@pkgs/auth-root-shared-ts": "workspace:*",
     "@pkgs/device-shared-ts": "workspace:*",
+    "@pkgs/secure-storage-root-shared-ts": "workspace:*",
     "@pkgs/solid-context-client-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@solidjs/web": "catalog:",
+    "capacitor-secure-storage-plugin": "0.15.0",
     "solid-js": "catalog:"
   },
   "devDependencies": {

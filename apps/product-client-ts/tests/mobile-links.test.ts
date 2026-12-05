@@ -8,8 +8,14 @@ test('verified product links keep callback parameters and puzzle routes', () => 
   }
 });
 test('foreign origins, credentials and unsupported paths cannot navigate the bridge', () => {
-  for (const url of ['javascript:void(0)', 'invalid', 'https://www.example.com.evil.test/sso-callback',
-    'https://other@www.example.com/sso-callback', origin + '//evil.test', origin + '/assets/app.js']) {
+  for (const url of [
+    'javascript:void(0)',
+    'invalid',
+    'https://www.example.com.evil.test/sso-callback',
+    'https://other@www.example.com/sso-callback',
+    origin + '//evil.test',
+    origin + '/assets/app.js',
+  ]) {
     expect(localLink(url, origin)).toBeNull();
   }
 });

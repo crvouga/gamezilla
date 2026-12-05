@@ -53,9 +53,21 @@ export function platformLoadViolation(
     readonly category: Category;
   }
 ): string | undefined {
-  if (/^(?:@capacitor\/|capacitor-secure-storage-plugin$)/.test(reference.specifier) &&
-    !(context.packageName === '@apps/product-client-ts' && context.path === 'src/wall-capacitor.ts') &&
-    !(reference.typeOnly && reference.specifier === '@capacitor/cli' && context.path === 'capacitor.config.ts' && context.packageName === '@apps/product-client-ts'))
+  if (
+    /^(?:@capacitor\/|capacitor-secure-storage-plugin$)/.test(
+      reference.specifier
+    ) &&
+    !(
+      context.packageName === '@pkgs/device-client-ts' &&
+      /^src\/wall-capacitor(?:-navigation|-storage)?\.ts$/.test(context.path)
+    ) &&
+    !(
+      reference.typeOnly &&
+      reference.specifier === '@capacitor/cli' &&
+      context.path === 'capacitor.config.ts' &&
+      context.packageName === '@apps/product-client-ts'
+    )
+  )
     return `${context.path}: inject a ClientEnv port instead of importing ${reference.specifier}`;
   if (reference.typeOnly) return undefined;
   const spec = reference.specifier;

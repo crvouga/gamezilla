@@ -223,7 +223,8 @@ function isNativeDirective(
       SHELL_SOURCE_DIRECTIVE.test(comment)) ||
     isTerraformLockNotice(name, line, comment) ||
     (path === 'apps/product-client-ts/ios/App/CapApp-SPM/Package.swift' &&
-      comment === '// DO NOT MODIFY THIS FILE - managed by Capacitor CLI commands') ||
+      comment ===
+        '// DO NOT MODIFY THIS FILE - managed by Capacitor CLI commands') ||
     isSwiftToolsVersion(name, line, comment)
   );
 }

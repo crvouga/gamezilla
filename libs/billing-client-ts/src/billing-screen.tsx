@@ -57,7 +57,8 @@ function useBillingView(
   const { config } = useClientConfig();
   const engine = useSyncEngine();
   const unlock = useUnlock();
-  const hostedBilling = useOptionalClientEnv()?.hostedBillingAvailable !== false;
+  const hostedBilling =
+    useOptionalClientEnv()?.hostedBillingAvailable !== false;
   const canView = useCan(PERMISSION.billingView);
   const canManage = useCan(PERMISSION.billingManage);
   const input = createTimedValue(
@@ -65,7 +66,9 @@ function useBillingView(
       canView: canView(),
       canSubscribe: hostedBilling && subscribe().allowed,
       canManage: hostedBilling && canManage(),
-      subscribeUnlockLabel: hostedBilling ? unlock.label(subscribe()) ?? null : null,
+      subscribeUnlockLabel: hostedBilling
+        ? (unlock.label(subscribe()) ?? null)
+        : null,
       hasCustomer: currentUser.billingCustomerId !== null,
       row: membership.row(),
       nowMs,

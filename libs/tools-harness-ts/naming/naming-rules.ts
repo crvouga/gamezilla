@@ -129,24 +129,39 @@ function convertFileSegment(name: string): string {
 }
 
 const CAPACITOR_IOS_SEGMENTS = new Set([
-  'App', 'App/App', 'App/App.xcodeproj', 'App/CapApp-SPM',
-  'App/CapApp-SPM/Sources', 'App/CapApp-SPM/Sources/CapApp-SPM',
+  'App',
+  'App/App',
+  'App/App.xcodeproj',
+  'App/CapApp-SPM',
+  'App/CapApp-SPM/Sources',
+  'App/CapApp-SPM/Sources/CapApp-SPM',
   'App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift',
-  ...['App.entitlements', 'App.swift', 'AppDelegate.swift', 'SceneDelegate.swift',
-    'CapacitorView.swift', 'Assets.xcassets', 'Assets.xcassets/AppIcon.appiconset',
-    'Assets.xcassets/Splash.imageset', 'Base.lproj', 'Base.lproj/LaunchScreen.storyboard'
-  ].map(segment => 'App/App/' + segment),
+  ...[
+    'App.entitlements',
+    'App.swift',
+    'AppDelegate.swift',
+    'SceneDelegate.swift',
+    'CapacitorView.swift',
+    'Assets.xcassets',
+    'Assets.xcassets/AppIcon.appiconset',
+    'Assets.xcassets/Splash.imageset',
+    'Base.lproj',
+    'Base.lproj/LaunchScreen.storyboard',
+  ].map((segment) => 'App/App/' + segment),
 ]);
 
 function isNativeHostSegment(path: string): boolean {
   const host = 'apps/product-client-ts/';
-  if (path.startsWith(host + 'ios/')) return CAPACITOR_IOS_SEGMENTS.has(path.slice(host.length + 4));
+  if (path.startsWith(host + 'ios/'))
+    return CAPACITOR_IOS_SEGMENTS.has(path.slice(host.length + 4));
   const android = host + 'android/app/src/main/';
   if (!path.startsWith(android)) return false;
   const segment = path.slice(android.length);
-  return segment === 'AndroidManifest.xml' ||
+  return (
+    segment === 'AndroidManifest.xml' ||
     /^java\/(?:[a-z]+\/)+[A-Z][A-Za-z0-9]*\.java$/.test(segment) ||
-    /^res\/[a-z0-9-]+\/[a-z][a-z0-9_]*\.xml$/.test(segment);
+    /^res\/[a-z0-9-]+\/[a-z][a-z0-9_]*\.xml$/.test(segment)
+  );
 }
 
 export function convertSegment(
@@ -154,7 +169,11 @@ export function convertSegment(
   kind: SegmentKind,
   path: string
 ): string {
-  if (isNativeHostSegment(path) || NAMING_EXEMPT.basenames.has(name) || isBundleBasename(name, path)) {
+  if (
+    isNativeHostSegment(path) ||
+    NAMING_EXEMPT.basenames.has(name) ||
+    isBundleBasename(name, path)
+  ) {
     return name;
   }
   return kind === 'dir' ? convertDirSegment(name) : convertFileSegment(name);
