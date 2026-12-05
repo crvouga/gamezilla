@@ -23,6 +23,7 @@
     "ci:storybook:9": "STORYBOOK_TEST_PORT=6119 playwright test -c storybook/playwright.config.ts --grep 'storybook integration|primitives-|button--|checkbox--|components-overlay-mutationmodal--|product-game-arena--searching|templates-form-editor|templates-search-and-collections' --grep-invert 'storybook integration: quoridor overhaul (classic|hill) ' --shard=10/12",
     "dev:storybook": "bun scripts/storybook-dev.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "perf:nav-transitions": "bun run scripts/nav-transition-perf.ts",
     "storybook:build": "NODE_OPTIONS=\"$NODE_OPTIONS --max-old-space-size=8192\" storybook build -c storybook -o .cache/storybook",
     "storybook:competitor-comparison": "bun scripts/competitor-screen-comparison.ts",
     "storybook:coverage": "bun scripts/storybook-coverage.ts",
