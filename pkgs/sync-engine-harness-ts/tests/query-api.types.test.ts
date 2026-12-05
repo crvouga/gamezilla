@@ -94,7 +94,9 @@ function consumerExamples(): void {
   assertType<
     Equals<AcceptsParams<typeof folderSummary, { folderId: number }>, false>
   >();
-  assertType<Equals<AcceptsParams<typeof folderSummary, {}>, false>>();
+  assertType<
+    Equals<AcceptsParams<typeof folderSummary, Record<string, never>>, false>
+  >();
   assertType<
     Equals<AcceptsParams<typeof folderSummary, { folderId: string }>, true>
   >();

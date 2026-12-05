@@ -115,9 +115,13 @@ function convertDirSegment(name: string): string {
   return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
 }
 
-function convertFileSegment(name: string): string {
+function isGhAwWorkflow(path: string): boolean {
+  return /^\.github\/workflows\/[a-z0-9][a-z0-9-]*\.md$/.test(path);
+}
+
+function convertFileSegment(name: string, path: string): string {
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts);
+  const screaming = isMarkdown(parts) && !isGhAwWorkflow(path);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);
@@ -136,7 +140,9 @@ export function convertSegment(
   if (NAMING_EXEMPT.basenames.has(name) || isBundleBasename(name, path)) {
     return name;
   }
-  return kind === 'dir' ? convertDirSegment(name) : convertFileSegment(name);
+  return kind === 'dir'
+    ? convertDirSegment(name)
+    : convertFileSegment(name, path);
 }
 
 export function isExemptPath(path: string): boolean {

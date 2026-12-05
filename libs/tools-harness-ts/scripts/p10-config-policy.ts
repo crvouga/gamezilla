@@ -14,6 +14,8 @@ export const REQUIRED_COMPILER_OPTIONS: Readonly<Record<string, boolean>> = {
   forceConsistentCasingInFileNames: true,
   noUnusedLocals: true,
   noUnusedParameters: true,
+  verbatimModuleSyntax: true,
+  noUncheckedSideEffectImports: true,
 };
 
 const WEAKENING_OPTIONS: Readonly<Record<string, boolean>> = {
@@ -182,7 +184,13 @@ export function oxlintViolations(configSource: string): string[] {
   return issues;
 }
 
-const BLOCKING_WORKFLOWS = ['verify-pr.yml', 'deploy.yml'];
+export const BLOCKING_WORKFLOWS = [
+  'verify-pr.yml',
+  'deploy.yml',
+  'verify-nightly.yml',
+  'infra.yml',
+  'issue-factory.yml',
+] as const;
 const EVASIONS = [
   /continue-on-error:\s*(?!false\b)\S+/,
   /\|\|\s*true\b/,
@@ -224,6 +232,7 @@ export const P10_ENFORCEMENT_FILES: readonly string[] = [
   'libs/tools-harness-ts/scripts/p10-fixtures-state-and-types.ts',
   'libs/tools-harness-ts/scripts/p10-loop-bounds.ts',
   'libs/tools-harness-ts/scripts/p10-syntax.ts',
+  'libs/tools-harness-ts/scripts/p10-syntax-bans.ts',
   'libs/tools-harness-ts/scripts/lint-package.ts',
   'libs/tools-harness-ts/p10-coverage.json',
   'biome.json',
@@ -232,10 +241,17 @@ export const P10_ENFORCEMENT_FILES: readonly string[] = [
 ];
 
 export function wiringViolations(lintPackageSource: string): string[] {
-  const calls = lintPackageSource.match(/powerOfTenOk\(/g)?.length ?? 0;
-  return calls >= 3
-    ? []
-    : [
-        'libs/tools-harness-ts/scripts/lint-package.ts: the Power of 10 check must run in every package lint and in the root lint',
-      ];
+  const issues: string[] = [];
+  const p10Calls = lintPackageSource.match(/powerOfTenOk\(/g)?.length ?? 0;
+  if (p10Calls < 3)
+    issues.push(
+      'libs/tools-harness-ts/scripts/lint-package.ts: the Power of 10 check must run in every package lint and in the root lint'
+    );
+  const commentCalls =
+    lintPackageSource.match(/sourceCommentsOk\(/g)?.length ?? 0;
+  if (commentCalls < 2)
+    issues.push(
+      'libs/tools-harness-ts/scripts/lint-package.ts: source comment verification must run in every package lint and in the root lint'
+    );
+  return issues;
 }

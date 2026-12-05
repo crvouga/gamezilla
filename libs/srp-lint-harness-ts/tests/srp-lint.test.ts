@@ -144,6 +144,16 @@ test('rejects exported src functions that branch on a boolean control-flag param
       ],
     })
   );
+  const badArrow = measurePackageSrpFindings(
+    makePackage({
+      modules: [
+        {
+          path: 'src/arrow-worker.ts',
+          text: 'export const run = (name: string, isRepair: boolean): string => (isRepair ? `fix ${name}` : name);',
+        },
+      ],
+    })
+  );
   const good = measurePackageSrpFindings(
     makePackage({
       modules: [
@@ -155,7 +165,17 @@ test('rejects exported src functions that branch on a boolean control-flag param
     })
   );
   expect(bad.map((entry) => entry.rule)).toContain('SRP-FN-BOOL-FLAG');
+  expect(badArrow.map((entry) => entry.rule)).toContain('SRP-FN-BOOL-FLAG');
   expect(good).toEqual([]);
+});
+
+test('rejects wildcard re-exports as unbounded value export surfaces', () => {
+  const findings = measurePackageSrpFindings(
+    makePackage({
+      modules: [{ path: 'src/barrel.ts', text: "export * from './a';" }],
+    })
+  );
+  expect(findings.map((entry) => entry.rule)).toContain('SRP-MOD-EXPORTS');
 });
 
 test('enforces exact ratchet: blocks regressions and requires tightening when debt shrinks', () => {

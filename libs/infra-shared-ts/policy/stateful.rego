@@ -83,7 +83,7 @@ deny contains msg if {
 	)
 }
 
-protection := input.variables.protection.value
+protection := object.get(object.get(object.get(input, "variables", {}), "protection", {}), "value", "production")
 
 retired_types := {"grafana_slo"}
 

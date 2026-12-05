@@ -37,20 +37,33 @@ const ALLOWED: Readonly<Record<Category, readonly Category[]>> = {
 const CLIENT_ONLY =
   /^(solid-js|@solidjs\/|prosemirror-|web-vitals|workbox-window|happy-dom|@happy-dom\/|@testing-library\/)/;
 const SERVER_ONLY =
-  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
+  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono(?:$|\/(?!client$))|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
+
+const CLIENT_TEST_PRELOAD_PACKAGES: ReadonlySet<string> = new Set([
+  '@pkgs/bun-test-solid-client-ts',
+]);
 
 const PLATFORM = ['auth', 'app-config', 'permissions', 'test-ids'] as const;
 
 const SUBS = [
+  'battleship',
   'billing',
   'chess',
+  'connect-four',
   'friends',
   'games',
+  'hearts',
+  'light-cycles',
   'notifications',
+  'numberlink',
+  'pong',
   'profile',
+  'quoridor',
   'search',
+  'sokoban',
   'spaces',
   'user-search',
+  'word-tiles',
 ] as const;
 
 const COMPOSITION_ROOT = 'runtime';
@@ -107,6 +120,7 @@ export function familyMayDependOn(family: string, dependency: string): boolean {
 const MAX_PACKAGE_ENTRIES = 1_000_000;
 
 type ImportContext = {
+  readonly packageName: string;
   readonly path: string;
   readonly category: Category;
   readonly rule: Rule | undefined;
@@ -156,19 +170,52 @@ function categoryImportViolation(
     : `${context.path}: ${context.category} source imports ${depCategory} ${dep}`;
 }
 
+function isClientPreload(context: ImportContext): boolean {
+  return (
+    CLIENT_TEST_PRELOAD_PACKAGES.has(context.packageName) ||
+    /-preload\.[cm]?[jt]sx?$/.test(context.path)
+  );
+}
+
+function isNodeBuiltinSpecifier(spec: string): boolean {
+  return !spec.includes(':') && isBuiltin(spec);
+}
+
+function isomorphicLoadViolation(
+  path: string,
+  spec: string
+): string | undefined {
+  const loadsPlatform =
+    isNodeBuiltinSpecifier(spec) ||
+    CLIENT_ONLY.test(spec) ||
+    SERVER_ONLY.test(spec);
+  return loadsPlatform
+    ? `${path} loads ${spec}, which does not run everywhere`
+    : undefined;
+}
+
+function clientLoadViolation(
+  spec: string,
+  context: ImportContext
+): string | undefined {
+  if (isClientPreload(context)) return undefined;
+  return isNodeBuiltinSpecifier(spec) || SERVER_ONLY.test(spec)
+    ? `${context.path}: client source loads server-only ${spec}`
+    : undefined;
+}
+
 function platformLoadViolation(
   reference: SourceImport,
   context: ImportContext
 ): string | undefined {
+  if (reference.typeOnly) return undefined;
   const spec = reference.specifier;
-  if (context.category !== 'isomorphic' || reference.typeOnly) return undefined;
-  const loadsPlatformModule =
-    (!spec.includes(':') && isBuiltin(spec)) ||
-    CLIENT_ONLY.test(spec) ||
-    SERVER_ONLY.test(spec);
-  return loadsPlatformModule
-    ? `${context.path} loads ${spec}, which does not run everywhere`
-    : undefined;
+  if (context.category === 'isomorphic')
+    return isomorphicLoadViolation(context.path, spec);
+  if (context.category === 'client') return clientLoadViolation(spec, context);
+  if (context.category === 'server' && CLIENT_ONLY.test(spec))
+    return `${context.path}: server source loads client-only ${spec}`;
+  return undefined;
 }
 
 function sourceImportViolation(
@@ -307,6 +354,7 @@ export function categoryViolations(
       ...sourceImports(file.text, file.path).flatMap((reference) =>
         compact([
           sourceImportViolation(reference, {
+            packageName: manifest.name ?? '',
             path: file.path,
             category,
             rule: context.rule,

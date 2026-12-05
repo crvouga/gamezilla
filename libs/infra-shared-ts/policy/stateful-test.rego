@@ -147,3 +147,12 @@ test_import_in_place_allowed if {
 test_import_replace_denied_even_for_deletable_type if {
 	count(deny) == 1 with input as plan([importing("grafana_cloud_access_policy", ["delete", "create"])], "standard")
 }
+
+test_missing_protection_defaults_to_production_mass_delete_denied if {
+	changes := [
+		change("cloudflare_dns_record", ["delete"]),
+		change("cloudflare_dns_record", ["delete"]),
+		change("cloudflare_dns_record", ["no-op"]),
+	]
+	count(deny) == 1 with input as {"resource_changes": changes}
+}

@@ -167,7 +167,7 @@ export function filter(
   input: Samples,
   kind: FilterKind,
   cutoffHz: number,
-  quality = 0.7071
+  quality = Math.SQRT1_2
 ): Samples {
   const { b0, b1, b2, a1, a2 } = biquadCoefficients(kind, cutoffHz, quality);
   const output = new Float32Array(input.length);

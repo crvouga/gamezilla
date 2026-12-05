@@ -44,7 +44,12 @@ export function recordEvidence(
 }
 
 function readRecord(file: string): EvidenceRecord | null {
-  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    parsed = null;
+  }
   return isEvidenceRecord(parsed) ? parsed : null;
 }
 

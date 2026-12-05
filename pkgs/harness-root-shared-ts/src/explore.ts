@@ -199,6 +199,15 @@ async function concludeEpisode<S, Args>(
   walk: RandomActionsReport
 ): Promise<'ok' | 'fail'> {
   mergeCoverage(input.acc, walk);
+  for (const monitor of handle.internal.monitors) {
+    if (monitor.checks === 0) {
+      const name = monitor.property.name;
+      input.acc.obligationMisses.set(
+        name,
+        (input.acc.obligationMisses.get(name) ?? 0) + 1
+      );
+    }
+  }
   const endViolations = await disposeMonitors(
     handle.internal.monitors,
     handle.internal.surface

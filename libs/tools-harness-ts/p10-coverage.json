@@ -37,6 +37,7 @@
       "title": "Bounded computation",
       "mechanisms": [
         { "analyzer": "P10-2-UNBOUNDED-LOOP" },
+        { "analyzer": "P10-2-FOR-IN" },
         {
           "existing": "pkgs/async-root-shared-ts/src/bounded-iteration.ts",
           "check": "boundedWalk, boundedAttempts and boundedAttemptsAsync are the shared bounded primitives"
@@ -145,6 +146,7 @@
       "title": "Minimum scope and mutability",
       "mechanisms": [
         { "analyzer": "P10-6-MODULE-MUTABLE" },
+        { "analyzer": "P10-6-EXPORT-STAR" },
         {
           "existing": "biome.json",
           "check": "style/useConst and suspicious/noVar"
@@ -206,6 +208,8 @@
       "mechanisms": [
         { "analyzer": "P10-1-DYNAMIC-CODE" },
         { "analyzer": "P10-8-PROTOTYPE-MUTATION" },
+        { "analyzer": "P10-8-ENUM" },
+        { "analyzer": "P10-8-NAMESPACE" },
         {
           "existing": "libs/tools-harness-ts/scripts/determinism-uses.ts",
           "check": "computed module specifiers and computed global access need a declared dynamic capability"

@@ -25,7 +25,7 @@ function preorderNodes(root: Node): Node[] {
     const next = pending.pop();
     if (next === undefined) return order;
     order.push(next);
-    next.content.forEach((child) => pending.push(child));
+    for (const child of next.content.content) pending.push(child);
   }
   if (pending.length === 0) return order;
   throw new RangeError(`markdown document exceeds ${MAX_MARKDOWN_NODES} nodes`);
@@ -37,12 +37,12 @@ function cleanNodeShallow(node: Node, cleaned: ReadonlyMap<Node, Node>): Node {
   if (isUnsafeImage(node))
     return node.type.schema.text(String(node.attrs['alt'] ?? 'Image'));
   const children: Node[] = [];
-  node.content.forEach((child) => {
+  for (const child of node.content.content) {
     const cleanChild = cleaned.get(child);
     if (cleanChild === undefined)
       throw new Error('markdown child was not cleaned before its parent');
     children.push(cleanChild);
-  });
+  }
   return node.copy(Fragment.from(children)).mark(marks);
 }
 

@@ -1,8 +1,7 @@
 // @io-wall-ok process environment
 
 import { afterAll, afterEach } from 'bun:test';
-import type { AsyncLocalStorage as NodeAsyncLocalStorage } from 'node:async_hooks';
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { AsyncLocalStorage as NodeAsyncLocalStorage } from 'node:async_hooks';
 import { setDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { setDefaultLogLevel } from '@pkgs/logger-shared-ts/logger';
@@ -18,7 +17,7 @@ declare global {
 }
 
 if (typeof globalThis.AsyncLocalStorage !== 'function')
-  globalThis.AsyncLocalStorage = AsyncLocalStorage;
+  globalThis.AsyncLocalStorage = NodeAsyncLocalStorage;
 
 process.env['VITE_TEST_HOOKS'] = '1';
 process.env['HARNESS_WITH_DOM'] = process.env['HARNESS_WITH_DOM'] ?? '1';

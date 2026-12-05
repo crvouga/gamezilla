@@ -25,6 +25,8 @@ function countValueExports(sourceFile: ts.SourceFile): number {
         count += stmt.exportClause.elements.filter(
           (el) => !el.isTypeOnly
         ).length;
+      } else if (stmt.exportClause === undefined) {
+        count += SRP_THRESHOLDS.maxModuleValueExports + 1;
       }
       continue;
     }
@@ -62,15 +64,50 @@ function checkIoCapabilities(file: SrpSourceFile): SrpFinding[] {
   ];
 }
 
-function booleanParameterNames(fn: ts.FunctionDeclaration): readonly string[] {
+type ExportedCallable = {
+  readonly name: string;
+  readonly parameters: ts.NodeArray<ts.ParameterDeclaration>;
+  readonly body: ts.ConciseBody;
+};
+
+function booleanParameterNames(
+  parameters: ts.NodeArray<ts.ParameterDeclaration>
+): readonly string[] {
   const names: string[] = [];
-  for (const param of fn.parameters) {
+  for (const param of parameters) {
     if (!ts.isIdentifier(param.name)) continue;
     if (param.type?.kind === ts.SyntaxKind.BooleanKeyword) {
       names.push(param.name.text);
     }
   }
   return names;
+}
+
+function exportedCallables(stmt: ts.Statement): readonly ExportedCallable[] {
+  if (!hasExportModifier(stmt)) return [];
+  if (
+    ts.isFunctionDeclaration(stmt) &&
+    stmt.body !== undefined &&
+    stmt.name !== undefined
+  ) {
+    return [
+      { name: stmt.name.text, parameters: stmt.parameters, body: stmt.body },
+    ];
+  }
+  if (!ts.isVariableStatement(stmt)) return [];
+  const out: ExportedCallable[] = [];
+  for (const decl of stmt.declarationList.declarations) {
+    if (!ts.isIdentifier(decl.name) || decl.initializer === undefined) continue;
+    const init = decl.initializer;
+    if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+      out.push({
+        name: decl.name.text,
+        parameters: init.parameters,
+        body: init.body,
+      });
+    }
+  }
+  return out;
 }
 
 function expressionContainsIdentifier(
@@ -89,7 +126,7 @@ function expressionContainsIdentifier(
   return false;
 }
 
-function bodyBranchesOn(body: ts.Block, paramName: string): boolean {
+function bodyBranchesOn(body: ts.ConciseBody, paramName: string): boolean {
   const stack: ts.Node[] = [body];
   for (let steps = 0; steps < MAX_AST_NODES && stack.length > 0; steps += 1) {
     const node = stack.pop();
@@ -111,6 +148,24 @@ function bodyBranchesOn(body: ts.Block, paramName: string): boolean {
   return false;
 }
 
+function callableBoolFindings(
+  path: string,
+  callable: ExportedCallable
+): SrpFinding[] {
+  const findings: SrpFinding[] = [];
+  for (const paramName of booleanParameterNames(callable.parameters)) {
+    if (!bodyBranchesOn(callable.body, paramName)) continue;
+    findings.push({
+      rule: 'SRP-FN-BOOL-FLAG',
+      target: `${path}:${callable.name}`,
+      message: `exported function "${callable.name}" branches on boolean control flag "${paramName}"`,
+      remedy:
+        'split into two focused named functions instead of switching behavior with a boolean flag',
+    });
+  }
+  return findings;
+}
+
 function checkBooleanControlFlags(
   path: string,
   sourceFile: ts.SourceFile
@@ -118,18 +173,8 @@ function checkBooleanControlFlags(
   if (!path.startsWith('src/')) return [];
   const findings: SrpFinding[] = [];
   for (const stmt of sourceFile.statements) {
-    if (!ts.isFunctionDeclaration(stmt) || !hasExportModifier(stmt)) continue;
-    if (stmt.body === undefined || stmt.name === undefined) continue;
-    const boolParams = booleanParameterNames(stmt);
-    for (const paramName of boolParams) {
-      if (!bodyBranchesOn(stmt.body, paramName)) continue;
-      findings.push({
-        rule: 'SRP-FN-BOOL-FLAG',
-        target: `${path}:${stmt.name.text}`,
-        message: `exported function "${stmt.name.text}" branches on boolean control flag "${paramName}"`,
-        remedy:
-          'split into two focused named functions instead of switching behavior with a boolean flag',
-      });
+    for (const callable of exportedCallables(stmt)) {
+      findings.push(...callableBoolFindings(path, callable));
     }
   }
   return findings;

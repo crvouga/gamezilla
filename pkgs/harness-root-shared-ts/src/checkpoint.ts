@@ -19,6 +19,7 @@ export type MonitorState<S> = {
   readonly property: Property<S>;
   model: unknown;
   closed: boolean;
+  checks: number;
 };
 
 export type Transition = {
@@ -42,7 +43,7 @@ export async function bootMonitors<S>(
   for (const property of properties) {
     const model =
       property.setup !== undefined ? await property.setup(surface) : undefined;
-    monitors.push({ property, model, closed: false });
+    monitors.push({ property, model, closed: false, checks: 0 });
   }
   return monitors;
 }
@@ -57,6 +58,7 @@ export async function resumeMonitors<S>(
   for (const m of monitors) {
     if (m.closed) continue;
     try {
+      if (action !== null) m.checks += 1;
       const next = await m.property.check(surface, m.model, action);
       if (next !== undefined) m.model = next;
     } catch (e) {

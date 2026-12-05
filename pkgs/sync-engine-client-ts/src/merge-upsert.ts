@@ -69,9 +69,7 @@ function intersectCols(
   filled: QueryRow,
   localCols: readonly string[]
 ): readonly string[] {
-  return localCols.filter((c) =>
-    Object.prototype.hasOwnProperty.call(filled, c)
-  );
+  return localCols.filter((c) => Object.hasOwn(filled, c));
 }
 
 function columnSignature(cols: readonly string[]): string {
@@ -190,9 +188,7 @@ export async function assertCompleteNewRowImages(
   const partial = rows.filter(
     (row) =>
       isValidRowId(row['id']) &&
-      required.some(
-        (column) => !Object.prototype.hasOwnProperty.call(row, column)
-      )
+      required.some((column) => !Object.hasOwn(row, column))
   );
   const ids = [...new Set(partial.flatMap(validRowIdOf))];
   if (ids.length === 0) return;
@@ -207,9 +203,7 @@ export async function assertCompleteNewRowImages(
   for (const row of partial) {
     const id = row['id'];
     if (!isValidRowId(id) || held.has(id)) continue;
-    const missing = required.filter(
-      (c) => !Object.prototype.hasOwnProperty.call(row, c)
-    );
+    const missing = required.filter((c) => !Object.hasOwn(row, c));
     if (missing.length > 0) {
       throw new IncompleteRowImageError(
         `${table} ${id}: new row image lacks ${missing.join(', ')}`

@@ -1,8 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readEvidence } from '@pkgs/conformance-server-ts/evidence-store';
+import {
+  evidenceDir,
+  readEvidence,
+} from '@pkgs/conformance-server-ts/evidence-store';
 import { sha256 } from '@pkgs/conformance-shared-ts/evidence';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { runFeature } from '@pkgs/gherkin-server-ts/bun-test';
@@ -80,4 +83,27 @@ test('a failed scenario is recorded as failing, beside the others', () => {
     },
     { id: 'scenario:A scenario that passes', layer: 'release', status: 'pass' },
   ]);
+});
+
+test('corrupted evidence JSON is reported as malformed instead of throwing', () => {
+  const brokenDir = mkdtempSync(join(tmpdir(), 'gherkin-malformed-'));
+  try {
+    const dir = evidenceDir(brokenDir);
+    recordScenario({
+      reportDir: brokenDir,
+      packageName: '@pkgs/gherkin',
+      featureUri: 'specs/gherkin/evidence.feature',
+      featureSource: feature,
+      layer: 'release',
+      scenarioName: 'A scenario that passes',
+      status: 'pass',
+    });
+    const brokenFile = join(dir, 'truncated.json');
+    writeFileSync(brokenFile, '{"specUri":');
+    const result = readEvidence(brokenDir);
+    expect(result.malformed).toEqual([brokenFile]);
+    expect(result.records).toHaveLength(1);
+  } finally {
+    removeTree(brokenDir, { whenLocked: 'leave' });
+  }
 });

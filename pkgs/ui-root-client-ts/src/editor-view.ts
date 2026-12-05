@@ -41,7 +41,8 @@ export function createMarkdownView(options: {
     handleKeyDown: (_view, event) => options.key(event),
     transformPasted: (slice) => {
       const nodes: Node[] = [];
-      slice.content.forEach((node) => nodes.push(cleanMarkdownNode(node)));
+      for (const node of slice.content.content)
+        nodes.push(cleanMarkdownNode(node));
       return new Slice(Fragment.from(nodes), slice.openStart, slice.openEnd);
     },
     dispatchTransaction(transaction) {

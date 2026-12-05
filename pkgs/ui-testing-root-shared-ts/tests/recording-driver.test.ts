@@ -64,7 +64,9 @@ function fakeNode(log: string[], path: string[], tree: FakeTree): DriverNode {
   return node;
 }
 
-function fakeDriver(log: string[]): Driver & { inventory: () => Promise<{}> } {
+function fakeDriver(
+  log: string[]
+): Driver & { inventory: () => Promise<Record<string, never>> } {
   const tree = fakeTree(log);
   return {
     kind: 'fake',

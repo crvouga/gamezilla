@@ -48,6 +48,8 @@ import {
   namingOk,
   notificationIndependenceOk,
   platformBoundaryOk,
+  solidScopeOk,
+  sourceCommentsOk,
   toolchainOk,
   tsconfigsOk,
   unsettledQueriesOk,
@@ -55,6 +57,7 @@ import {
   wordsOk,
 } from './lint-package-source-rules';
 import {
+  BLOCKING_WORKFLOWS,
   biomeViolations,
   oxlintViolations,
   wiringViolations,
@@ -64,7 +67,7 @@ import { p10Violations } from './p10-lint';
 import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
 import { spawnedCliViolations } from './spawned-clis';
-import { swiftFormatOk as _s, swiftFormatOk } from './swift-format';
+import { swiftFormatOk } from './swift-format';
 import {
   packageScriptViolations,
   rootScriptViolations,
@@ -83,7 +86,7 @@ function dataBoundaryOk(
 ): boolean {
   return clean(
     pkg,
-    `data access is a query or a mutation, never a network call from a feature (docs/DATA_ACCESS.md); a file that must keep a network client is an entry with a category and a reason in ${DATA_TRANSPORT_REGISTRY}`,
+    `data access is a query or a mutation, never a network call from a feature (libs/tools-harness-ts/scripts/data-boundaries.ts); a file that must keep a network client is an entry with a category and a reason in ${DATA_TRANSPORT_REGISTRY}`,
     isDataGoverned(pkg)
       ? dataBoundaryViolations({
           pkgDir: pkg,
@@ -126,7 +129,7 @@ function powerOfTenOk(
 ): boolean {
   return clean(
     pkg === '' ? '(root)' : pkg,
-    'Power of 10 engineering standard — simple control flow, small functions, explicit failure handling (docs/POWER_OF_10.md)',
+    'Power of 10 engineering standard — simple control flow, small functions, explicit failure handling (libs/tools-harness-ts/scripts/p10-rules.ts)',
     p10Violations({
       sources: sources.map((source) => ({
         path: pkg === '' ? source.path : `${pkg}/${source.path}`,
@@ -147,7 +150,7 @@ function engineeringStandardOk(
 
 function enforcementConfigOk(): boolean {
   const workflows = new Map(
-    ['verify-pr.yml', 'deploy.yml'].map((name) => [
+    BLOCKING_WORKFLOWS.map((name) => [
       name,
       readFileSync(join(REPO_ROOT, '.github/workflows', name), 'utf8'),
     ])
@@ -200,14 +203,23 @@ function unstructuredTextOk(
   );
 }
 
-function sourceRules({
-  pkg,
-  files,
-  pkgFiles,
-  manifest,
-  sources,
-  stylesheets,
-}: PackageInput): boolean[] {
+function packageCommentsOk(input: PackageInput): boolean {
+  const { pkg, pkgFiles, modules, stylesheets } = input;
+  const configs = readSources(
+    pkg,
+    pkgFiles.filter((path) => /\.ya?ml$/.test(path))
+  );
+  return sourceCommentsOk(
+    pkg,
+    [...modules, ...stylesheets, ...configs].map((file) => ({
+      path: `${pkg}/${file.path}`,
+      text: file.text,
+    }))
+  );
+}
+
+function sourceRules(input: PackageInput): boolean[] {
+  const { pkg, files, pkgFiles, manifest, sources, stylesheets } = input;
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
   return [
@@ -252,6 +264,7 @@ function sourceRules({
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
     platformBoundaryOk(pkg, sources),
     dataBoundaryOk(pkg, sources),
+    packageCommentsOk(input),
   ];
 }
 
@@ -330,6 +343,8 @@ const TASK_RUNNER_RULE =
 const COMMAND_FILE =
   /^(\.github\/(workflows|actions)\/.+\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
 
+const GENERATED_WORKFLOW_LOCK = /^\.github\/workflows\/[^/]+\.lock\.yml$/;
+
 function rootToolchainOk(files: readonly string[]): boolean {
   const mise: unknown = Bun.TOML.parse(
     readFileSync(join(REPO_ROOT, 'mise.toml'), 'utf8')
@@ -347,7 +362,10 @@ function rootToolchainOk(files: readonly string[]): boolean {
       turboSchema: schemaOf(readJsonValue('turbo.json')),
       paths: files,
       commandFiles: files
-        .filter((path) => COMMAND_FILE.test(path))
+        .filter(
+          (path) =>
+            COMMAND_FILE.test(path) && !GENERATED_WORKFLOW_LOCK.test(path)
+        )
         .map((path) => ({ path, text: text(path) })),
     })
   );
@@ -366,6 +384,16 @@ function lintRoot(): Promise<boolean> {
     rootToolchainOk(files),
     tsconfigsOk('', files),
     enforcementConfigOk(),
+    solidScopeOk(),
+    sourceCommentsOk(
+      '(root)',
+      files
+        .filter((path) => /\.(?:[cm]?[jt]sx?|css|ya?ml)$/.test(path))
+        .map((path) => ({
+          path,
+          text: readFileSync(join(REPO_ROOT, path), 'utf8'),
+        }))
+    ),
     powerOfTenOk(
       '',
       files
