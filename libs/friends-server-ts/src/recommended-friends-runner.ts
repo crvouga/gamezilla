@@ -7,9 +7,10 @@ import {
   formatVisibleLocation,
   type LocationVisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { type SqlFragment } from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isMissingRelation } from './missing-relation';
 import { haversineKm, parseStringList } from './social-privacy-db';
 
 type ViewerSignal = {
@@ -166,7 +167,18 @@ function scoreCandidate(
   };
 }
 
-function queryCandidates(db: QueryCtx['db'], viewerId: string) {
+function sharedMatchCount(viewerId: string): SqlFragment {
+  return sql`(SELECT COUNT(*) FROM chess_multiplayer_games AS g
+    WHERE g.deleted_at IS NULL
+      AND (g.white_id = ${viewerId} OR g.black_id = ${viewerId} OR g.red_id = ${viewerId} OR g.blue_id = ${viewerId})
+      AND (g.white_id = p.id OR g.black_id = p.id OR g.red_id = p.id OR g.blue_id = p.id))`;
+}
+
+function queryCandidates(
+  db: QueryCtx['db'],
+  viewerId: string,
+  sharedMatches: SqlFragment
+) {
   return db.query(sql`
     SELECT
       p.id, p.username, p.avatar_config,
@@ -184,10 +196,7 @@ function queryCandidates(db: QueryCtx['db'], viewerId: string) {
         INNER JOIN spaces_users AS su2 ON su1.space_id = su2.space_id
         WHERE su1.user_id = ${viewerId} AND su2.user_id = p.id
           AND su1.deleted_at IS NULL AND su2.deleted_at IS NULL) AS shared_spaces,
-      (SELECT COUNT(*) FROM chess_multiplayer_games AS g
-        WHERE g.deleted_at IS NULL
-          AND (g.white_id = ${viewerId} OR g.black_id = ${viewerId} OR g.red_id = ${viewerId} OR g.blue_id = ${viewerId})
-          AND (g.white_id = p.id OR g.black_id = p.id OR g.red_id = p.id OR g.blue_id = p.id)) AS shared_matches
+      ${sharedMatches} AS shared_matches
     FROM profile AS p
     LEFT JOIN profile_details AS d ON d.owner_id = p.id AND d.deleted_at IS NULL
     LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = p.id AND ps.deleted_at IS NULL
@@ -202,6 +211,15 @@ function queryCandidates(db: QueryCtx['db'], viewerId: string) {
         (fb.blocker_id = ${viewerId} AND fb.blocked_id = p.id) OR (fb.blocker_id = p.id AND fb.blocked_id = ${viewerId})))
     LIMIT 60
   `);
+}
+
+async function loadCandidates(db: QueryCtx['db'], viewerId: string) {
+  try {
+    return await queryCandidates(db, viewerId, sharedMatchCount(viewerId));
+  } catch (err) {
+    if (!isMissingRelation(err)) throw err;
+    return queryCandidates(db, viewerId, sql`0`);
+  }
 }
 
 function buildViewerSignal(
@@ -229,7 +247,7 @@ export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
           favorite_games, interests, play_style
         FROM profile_details WHERE owner_id = ${viewerId} AND deleted_at IS NULL LIMIT 1
       `),
-      queryCandidates(db, viewerId),
+      loadCandidates(db, viewerId),
     ]);
     const viewer = buildViewerSignal(viewerRows[0]);
     const scored = candidates

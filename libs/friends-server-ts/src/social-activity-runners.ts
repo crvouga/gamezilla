@@ -16,6 +16,7 @@ import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { rowsOrEmpty } from './missing-relation';
 import {
   isBlockedEitherWay,
   loadPrivacySettings,
@@ -208,13 +209,16 @@ async function fetchActivitySources(
       ORDER BY created_at DESC LIMIT 15
     `),
     flags.canMatches
-      ? db.query(sql`
-          SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-          FROM chess_multiplayer_games
-          WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
-            AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-          ORDER BY created_at DESC LIMIT 10
-        `)
+      ? rowsOrEmpty(
+          db,
+          sql`
+            SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+            FROM chess_multiplayer_games
+            WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
+              AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+            ORDER BY created_at DESC LIMIT 10
+          `
+        )
       : Promise.resolve([]),
     flags.canFriends
       ? db.query(sql`
