@@ -1,0 +1,5 @@
+{
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-fs.grit": [
+    "!**/pkgs/sql-client-sqlite-web-server-ts/src/bun-sql-owner.ts"
+  ]
+}

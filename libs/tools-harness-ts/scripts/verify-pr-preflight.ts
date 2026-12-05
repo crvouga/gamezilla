@@ -41,7 +41,7 @@ function untrackedPaths(root: string): readonly string[] {
   return listed.stdout.split('\0').filter((path) => path.length > 0);
 }
 
-function readChangedFiles(
+export function readChangedFiles(
   base: string | undefined,
   head: string | undefined,
   root: string
@@ -100,19 +100,32 @@ function formatNamingErrors(paths: readonly string[]): readonly string[] {
   });
 }
 
-async function nonDocsErrors(
-  amtChanged: readonly string[],
+export type BrandCollector = (
+  paths: readonly string[],
+  identityJson: string | undefined
+) => Promise<readonly string[]>;
+
+async function defaultBrandErrors(
+  paths: readonly string[],
   identityJson: string | undefined
 ): Promise<readonly string[]> {
+  const { collectBrandPolicyErrors } = await import('./verify-brand-policy');
+  return collectBrandPolicyErrors(paths, identityJson).errors;
+}
+
+export async function nonDocsErrors(
+  amtChanged: readonly string[],
+  identityJson: string | undefined,
+  collectBrand: BrandCollector = defaultBrandErrors,
+  root = ROOT
+): Promise<readonly string[]> {
   if (amtChanged.length === 0) return [];
-  const [{ collectBrandPolicyErrors }, { sourceCommentViolationsForPaths }] =
-    await Promise.all([
-      import('./verify-brand-policy'),
-      import('./verify-source-comments'),
-    ]);
-  const brand = collectBrandPolicyErrors(amtChanged, identityJson);
-  const comments = sourceCommentViolationsForPaths(amtChanged, ROOT);
-  return [...brand.errors, ...comments];
+  const { sourceCommentViolationsForPaths } = await import(
+    './verify-source-comments'
+  );
+  const brandErrors = await collectBrand(amtChanged, identityJson);
+  const comments = sourceCommentViolationsForPaths(amtChanged, root);
+  return [...brandErrors, ...comments];
 }
 
 export async function runPrPreflight(): Promise<number> {

@@ -93,7 +93,7 @@ processPort.onTermination(
           );
       },
       (code) => {
-        server.stop(true);
+        void server.stop(true);
         processPort.exit(code);
       }
     );

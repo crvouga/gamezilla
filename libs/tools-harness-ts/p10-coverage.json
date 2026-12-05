@@ -181,6 +181,7 @@
         { "analyzer": "P10-7-TYPE-ASSERTION" },
         { "analyzer": "P10-7-NON-NULL" },
         { "analyzer": "P10-7-ANY" },
+        { "analyzer": "P10-7-UNSAFE-PREDICATE" },
         {
           "existing": "biome.json",
           "check": "nursery/noFloatingPromises and nursery/noMisusedPromises at error"
@@ -189,12 +190,12 @@
       "gaps": [
         {
           "id": "GAP-7-TYPE-AWARE-LINT-SCOPE",
-          "description": "The type-aware oxlint rules (no-unsafe-*, no-unnecessary-condition, only-throw-error and others) run only over the Solid scope, not over every first-party package.",
+          "description": "High-safety promise and eval type-aware rules run across all first-party packages, while full strict type-aware oxlint rules run over the Solid scope.",
           "next": "Extend the oxlint scope package by package as each reaches zero violations."
         },
         {
           "id": "GAP-7-USER-PREDICATES",
-          "description": "User-defined type predicates are unchecked assertions in disguise and are not rejected.",
+          "description": "Constant-boolean and unused-parameter type predicates are rejected by P10-7-UNSAFE-PREDICATE; general multi-statement predicates are still not proven sound against the type.",
           "next": "Require predicates to be generated from schemas."
         },
         {

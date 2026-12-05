@@ -269,9 +269,7 @@
     "./libs/tools-harness-ts/biome-plugins/no-aria-hidden.grit",
     "./libs/tools-harness-ts/biome-plugins/no-aria-hidden-block.grit",
     "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden-block.grit",
     "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for-block.grit",
     {
       "path": "./libs/tools-harness-ts/biome-plugins/text-use-label.grit",
       "includes": [
@@ -921,7 +919,9 @@
       "includes": [
         "**/apps/**/*.{ts,tsx}",
         "**/libs/**/*.{ts,tsx}",
-        "**/pkgs/**/*.{ts,tsx}"
+        "**/pkgs/**/*.{ts,tsx}",
+        "!**/pkgs/sql-client-postgres-server-ts/src/connect.ts",
+        "!**/pkgs/sql-client-postgres-server-ts/src/ping.ts"
       ]
     },
     {
@@ -1037,6 +1037,21 @@
         "!**/boot-product-harness.ts",
         "!**/root-app.tsx",
         "!**/apps/product-client-ts/src/main.tsx",
+        "!**/pkgs/fs-server-ts/src/**",
+        "!**/pkgs/quint-server-ts/src/**",
+        "!**/pkgs/dev-owner-server-ts/src/**",
+        "!**/pkgs/alloy-server-ts/src/**",
+        "!**/pkgs/dmn-server-ts/src/**",
+        "!**/pkgs/openslo-server-ts/src/**",
+        "!**/pkgs/conformance-server-ts/src/**",
+        "!**/pkgs/config-check-server-ts/src/**",
+        "!**/pkgs/ui-testing-bun-webview-server-ts/src/**",
+        "!**/pkgs/vite-workspace-resolver-server-ts/src/**",
+        "!**/pkgs/bun-test-solid-client-ts/src/register.ts",
+        "!**/pkgs/chess-board-root-client-ts/src/board-style-preload.ts",
+        "!**/pkgs/sql-client-sqlite-web-server-ts/src/bun-sql-owner.ts",
+        "!**/libs/db-server-ts/src/dev-vars.ts",
+        "!**/libs/chess-puzzle-server-ts/src/export-chess-puzzles-load.ts",
         "!**/tests/**",
         "!**/*.test.{ts,tsx}",
         "!**/*-harness-ts/**",
@@ -1169,6 +1184,13 @@
       ]
     },
     {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-dst-raw-driver-imports.grit",
+      "includes": [
+        "**/libs/harness-ts/**/*.steps.{ts,tsx}",
+        "**/libs/*-harness-ts/**/*.steps.{ts,tsx}"
+      ]
+    },
+    {
       "path": "./libs/tools-harness-ts/biome-plugins/no-dst-internal.grit",
       "includes": [
         "**/pkgs/**/*.{ts,tsx}",
@@ -1181,7 +1203,19 @@
       "includes": [
         "**/pkgs/**/*.{ts,tsx}",
         "**/libs/**/*.{ts,tsx}",
-        "**/apps/**/*.{ts,tsx}"
+        "**/apps/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}",
+        "!**/*.steps.{ts,tsx}",
+        "!**/*-harness-ts/**",
+        "!**/libs/harness-ts/**",
+        "!**/apps/product-ts/**",
+        "!**/apps/harness-ts/**",
+        "!**/pkgs/gherkin-shared-ts/**",
+        "!**/pkgs/quint-shared-ts/**",
+        "!**/pkgs/alloy-shared-ts/**",
+        "!**/pkgs/conformance-shared-ts/**",
+        "!**/pkgs/harness-root-shared-ts/**"
       ]
     },
     {

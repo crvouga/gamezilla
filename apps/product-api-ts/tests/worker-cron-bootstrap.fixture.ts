@@ -19,7 +19,7 @@ const db: SqlClient = {
     throw new Error('unexpected prepared statement');
   },
 };
-mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
+await mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
   openRequestDb: async () => ({
     kind: 'postgres',
     sqlClient: db,
@@ -30,10 +30,10 @@ mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
     },
   }),
 }));
-mock.module('@libs/app-root-server-ts/object-store', () => ({
+await mock.module('@libs/app-root-server-ts/object-store', () => ({
   createApiObjectStore: async () => ({}),
 }));
-mock.module('@libs/app-root-server-ts/create-server', () => ({
+await mock.module('@libs/app-root-server-ts/create-server', () => ({
   createServer: async (
     _env: unknown,
     args: Parameters<typeof createServer>[1]

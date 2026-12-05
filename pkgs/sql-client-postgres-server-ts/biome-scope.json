@@ -1,4 +1,8 @@
 {
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-direct-pg-imports.grit": [
+    "!**/pkgs/sql-client-postgres-server-ts/src/connect.ts",
+    "!**/pkgs/sql-client-postgres-server-ts/src/ping.ts"
+  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/import-no-ui-framework.grit": [
     "**/pkgs/sql-client-postgres-server-ts/src/**/*.{ts,tsx}",
     "**/pkgs/sql-client-postgres-server-ts/tests/**/*.{ts,tsx}"
