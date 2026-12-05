@@ -23,6 +23,7 @@ export type BillingActions = {
   readonly manage: (allowDeparture: () => void) => Promise<void>;
   readonly unlock: () => void;
   readonly checkAgain: () => void;
+  readonly restore?: () => Promise<void>;
 };
 
 function useSubscribeButton(props: {
@@ -91,6 +92,49 @@ function useManageButton(props: {
   return button;
 }
 
+function useRestoreButton(props: {
+  readonly view: BillingView;
+  readonly restore: () => Promise<void>;
+}): UseMutationButtonResult {
+  const { t } = useLingui();
+  return useMutationButton({
+    operation: () => props.restore(),
+    get disabled() {
+      return props.view.notice === 'offline';
+    },
+    labels: {
+      get idle() {
+        return t`Restore purchases`;
+      },
+      get loading() {
+        return t`Restoring…`;
+      },
+      get success() {
+        return t`Restored`;
+      },
+      get error() {
+        return t`Couldn't restore purchases`;
+      },
+    },
+  });
+}
+
+function RestoreButton(props: {
+  readonly view: BillingView;
+  readonly restore: () => Promise<void>;
+}): JSX.Element {
+  const button = useRestoreButton(props);
+  return (
+    <Button
+      {...button.buttonProps}
+      icon={RefreshCwIcon}
+      intent="neutral"
+      variant="outline"
+      fullWidth
+    />
+  );
+}
+
 export function BillingPlanActions(props: {
   readonly view: BillingView;
   readonly trialDays: number;
@@ -118,6 +162,13 @@ export function BillingPlanActions(props: {
           dataSet={{ testid: Handles.billingSubscribe }}
         />
         <BillingDeparture button={subscribe} opening="checkout" />
+      </Show>
+      <Show when={props.actions.restore && props.view.tier === 'free'}>
+        {(_) =>
+          props.actions.restore ? (
+            <RestoreButton view={props.view} restore={props.actions.restore} />
+          ) : null
+        }
       </Show>
       <Show when={props.view.primary === 'unlock' && props.view.unlockLabel}>
         {(label) => (

@@ -11,6 +11,7 @@ import {
   CHECKOUT_RETURN_PARAM,
   isPaidCheckoutReturn,
 } from '@pkgs/billing-root-shared-ts/checkout-return';
+import type { StoreBillingPort } from '@pkgs/billing-root-shared-ts/store-billing-port';
 import { createTimedValue, useClock } from '@pkgs/clock-client-ts/solid';
 import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
@@ -57,19 +58,23 @@ function useBillingView(
   const { config } = useClientConfig();
   const engine = useSyncEngine();
   const unlock = useUnlock();
-  const hostedBilling =
-    useOptionalClientEnv()?.hostedBillingAvailable !== false;
+  const env = useOptionalClientEnv();
+  const storeBilling = env?.storeBilling;
+  const billingAvailable =
+    storeBilling !== undefined || env?.hostedBillingAvailable !== false;
   const canView = useCan(PERMISSION.billingView);
   const canManage = useCan(PERMISSION.billingManage);
   const input = createTimedValue(
     (nowMs): BillingViewInput => ({
       canView: canView(),
-      canSubscribe: hostedBilling && subscribe().allowed,
-      canManage: hostedBilling && canManage(),
-      subscribeUnlockLabel: hostedBilling
+      canSubscribe: billingAvailable && subscribe().allowed,
+      canManage: billingAvailable && canManage(),
+      subscribeUnlockLabel: billingAvailable
         ? (unlock.label(subscribe()) ?? null)
         : null,
-      hasCustomer: currentUser.billingCustomerId !== null,
+      hasCustomer:
+        currentUser.billingCustomerId !== null ||
+        (storeBilling !== undefined && membership.row() !== null),
       row: membership.row(),
       nowMs,
       graceMs: config().billing_grace_period_ms,
@@ -85,7 +90,7 @@ function useBillingView(
   );
   return createMemo(() => {
     const view = buildBillingView(input());
-    return hostedBilling ? view : { ...view, showPricing: false };
+    return billingAvailable ? view : { ...view, showPricing: false };
   });
 }
 
@@ -159,37 +164,131 @@ function dateFormatterFor(readLocale: () => string): (ms: number) => string {
 
 type CheckoutActions = {
   readonly startCheckout: (allowDeparture: () => void) => Promise<void>;
+  readonly manage: (allowDeparture: () => void) => Promise<void>;
   readonly checkAgain: () => void;
+  readonly restore?: () => Promise<void>;
 };
+
+async function verifyStorePurchase(args: {
+  readonly storeBilling: StoreBillingPort;
+  readonly confirm: (sessionId: string, provider?: string) => Promise<boolean>;
+  readonly refresh: () => void;
+  readonly setAwaitingPlus: Setter<boolean>;
+  readonly accountId: string;
+}): Promise<void> {
+  const proof = await args.storeBilling.purchase({
+    priceKey: PLUS_MEMBERSHIP_OFFER.defaultPriceKey,
+    accountId: args.accountId,
+  });
+  if (proof === null) return;
+  args.setAwaitingPlus(true);
+  const confirmed = await args.confirm(proof.token, args.storeBilling.provider);
+  if (confirmed) await args.storeBilling.finishTransaction(proof);
+  args.refresh();
+}
+
+async function restoreStorePurchases(args: {
+  readonly storeBilling: StoreBillingPort;
+  readonly confirm: (sessionId: string, provider?: string) => Promise<boolean>;
+  readonly refresh: () => void;
+}): Promise<void> {
+  const purchases = await args.storeBilling.restore();
+  for (const proof of purchases) {
+    const confirmed = await args.confirm(
+      proof.token,
+      args.storeBilling.provider
+    );
+    if (confirmed) await args.storeBilling.finishTransaction(proof);
+  }
+  args.refresh();
+}
+
+function runSubscribeAction(args: {
+  readonly storeBilling: StoreBillingPort | undefined;
+  readonly accountId: string;
+  readonly confirm: (sessionId: string, provider?: string) => Promise<boolean>;
+  readonly subscribe: (input: {
+    readonly returnUrl: string;
+  }) => Promise<string>;
+  readonly openExternalUrl: (url: string) => Promise<void>;
+  readonly refresh: () => void;
+  readonly setAwaitingPlus: Setter<boolean>;
+  readonly allowDeparture: () => void;
+}): Promise<void> {
+  if (args.storeBilling !== undefined) {
+    if (args.accountId.length === 0) {
+      return Promise.reject(new Error('Sign in to subscribe'));
+    }
+    return verifyStorePurchase({
+      storeBilling: args.storeBilling,
+      confirm: args.confirm,
+      refresh: args.refresh,
+      setAwaitingPlus: args.setAwaitingPlus,
+      accountId: args.accountId,
+    });
+  }
+  return openCheckout({
+    setAwaiting: args.setAwaitingPlus,
+    start: () =>
+      args.subscribe({
+        returnUrl: `${window.location.origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
+      }),
+    open: (url) => {
+      args.allowDeparture();
+      return args.openExternalUrl(url);
+    },
+    refresh: args.refresh,
+  });
+}
 
 function useCheckoutActions(
   setAwaitingPlus: Setter<boolean>,
   checkoutReturn: CheckoutReturn,
   checkWithProvider: ReturnType<typeof useProviderMembershipCheck>
 ): CheckoutActions {
+  const env = useOptionalClientEnv();
+  const storeBilling = env?.storeBilling;
+  const currentUser = useCurrentUser();
   const subscribe = useSubscribe();
+  const confirm = useConfirmCheckout();
+  const hostedManage = useManageSubscription();
   const openExternalUrl = useOpenExternalUrl();
   const engine = useSyncEngine();
   const clock = useClock();
+  const refresh = (): void => {
+    void engine.refreshQueries();
+  };
   const startCheckout = (allowDeparture: () => void): Promise<void> =>
-    openCheckout({
-      setAwaiting: setAwaitingPlus,
-      start: () =>
-        subscribe({
-          returnUrl: `${window.location.origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
-        }),
-      open: (url) => {
-        allowDeparture();
-        return openExternalUrl(url);
-      },
-      refresh: () => void engine.refreshQueries(),
+    runSubscribeAction({
+      storeBilling,
+      accountId: currentUser.id,
+      confirm,
+      subscribe,
+      openExternalUrl,
+      refresh,
+      setAwaitingPlus,
+      allowDeparture,
     });
+  const manage = (allowDeparture: () => void): Promise<void> =>
+    storeBilling !== undefined && env?.hostedBillingAvailable === false
+      ? storeBilling.openManagement()
+      : hostedManage(allowDeparture);
   const checkAgain = (): void => {
     checkoutReturn.mark(clock.now());
-    void engine.refreshQueries();
+    refresh();
     void checkWithProvider();
   };
-  return { startCheckout, checkAgain };
+  return {
+    startCheckout,
+    manage,
+    checkAgain,
+    ...(storeBilling !== undefined
+      ? {
+          restore: () =>
+            restoreStorePurchases({ storeBilling, confirm, refresh }),
+        }
+      : {}),
+  };
 }
 
 /** `/more/billing`: wires `BillingScreenView` to membership, permissions and checkout. */
@@ -199,12 +298,11 @@ export function BillingScreen(): JSX.Element {
   const view = useBillingView(subscribeDecision, checkoutReturn);
   const checkWithProvider = useProviderMembershipCheck(view);
   const { i18n } = useLinguiRuntime();
-  const manage = useManageSubscription();
   const unlock = useUnlock();
   const invite = useHostingInvite();
   const welcome = usePlusWelcome();
   const setAwaitingPlus = useAwaitingPlusClear(view, invite);
-  const { startCheckout, checkAgain } = useCheckoutActions(
+  const { startCheckout, manage, checkAgain, restore } = useCheckoutActions(
     setAwaitingPlus,
     checkoutReturn,
     checkWithProvider
@@ -223,6 +321,7 @@ export function BillingScreen(): JSX.Element {
         manage,
         unlock: () => unlock.run(subscribeDecision()),
         checkAgain,
+        ...(restore !== undefined ? { restore } : {}),
       }}
       welcome={
         <PlusWelcomeModal

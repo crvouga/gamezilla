@@ -34,7 +34,10 @@ export const openBillingPortal = defineMutation({
 export const confirmCheckoutReturn = defineMutation({
   name: 'confirmCheckoutReturn',
   execution: 'server',
-  args: z.object({ sessionId: z.string().min(1).max(255) }),
+  args: z.object({
+    sessionId: z.string().min(1).max(4096),
+    provider: z.string().min(1).max(32).optional(),
+  }),
   result: z.object({ confirmed: z.boolean() }),
   requiresOnline: true,
   expiresAfterMs: BILLING_REQUEST_EXPIRY_MS,

@@ -11,6 +11,10 @@ import type {
   MembershipProviderModule,
 } from '@pkgs/billing-root-shared-ts/provider-module';
 import { isMembershipProviderId } from '@pkgs/billing-root-shared-ts/providers';
+import {
+  AppleSecretKeys,
+  GoogleSecretKeys,
+} from '@pkgs/billing-store-server-ts/provider-modules';
 import { StripeSecretKeys } from '@pkgs/billing-stripe-shared-ts/secret-keys';
 
 type ReconcileLog = Parameters<
@@ -39,6 +43,21 @@ function env(secrets: Readonly<Record<string, string>>): MembershipProviderEnv {
 const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   stripe: { [StripeSecretKeys.secretKey]: 'sk_test_x' },
   paddle: { [PaddleSecretKeys.apiKey]: 'pdl_sdbx_apikey_x' },
+  apple: {
+    [AppleSecretKeys.keyId]: 'KEY1234567',
+    [AppleSecretKeys.issuerId]: 'issuer-id',
+    [AppleSecretKeys.privateKey]:
+      '-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----',
+    [AppleSecretKeys.bundleId]: 'app.gamezilla.mobile',
+  },
+  google: {
+    [GoogleSecretKeys.serviceAccountJson]: JSON.stringify({
+      client_email: 'billing@test.iam.gserviceaccount.com',
+      private_key:
+        '-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----',
+    }),
+    [GoogleSecretKeys.packageName]: 'app.gamezilla.mobile',
+  },
 };
 
 function secretNames(): string[] {

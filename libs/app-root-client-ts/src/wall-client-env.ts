@@ -44,7 +44,10 @@ import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
-import { warmWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
+import {
+  createWebSqlClient,
+  warmWebSqlClient,
+} from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
@@ -117,6 +120,7 @@ export type PlatformPorts = Pick<
   | 'openExternalUrl'
   | 'shareLink'
   | 'hostedBillingAvailable'
+  | 'storeBilling'
 > & {
   readonly openAuthSession: OpenAuthSession;
   readonly callbackUrl: string;
@@ -236,6 +240,9 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
 
   const env: ClientEnv = {
     ...(args.platform?.shareLink && { shareLink: args.platform.shareLink }),
+    ...(args.platform?.storeBilling && {
+      storeBilling: args.platform.storeBilling,
+    }),
     hostedBillingAvailable: args.platform?.hostedBillingAvailable ?? true,
     ...webDevicePorts(
       createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
@@ -255,7 +262,11 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
       return openMainSqlClient(
         openArgs?.userId ?? 'pending',
         wallTimers,
-        createLogger({ name: 'sqlite-web', now: wallClock.now })
+        createLogger({ name: 'sqlite-web', now: wallClock.now }),
+        args.platform === undefined
+          ? undefined
+          : (dbName, opts) =>
+              createWebSqlClient(dbName, { ...opts, forceLeaderElection: true })
       );
     },
     kv,

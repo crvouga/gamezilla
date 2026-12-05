@@ -142,6 +142,7 @@ const CAPACITOR_IOS_SEGMENTS = new Set([
     'AppDelegate.swift',
     'SceneDelegate.swift',
     'CapacitorView.swift',
+    'PrivacyInfo.xcprivacy',
     'Assets.xcassets',
     'Assets.xcassets/AppIcon.appiconset',
     'Assets.xcassets/Splash.imageset',

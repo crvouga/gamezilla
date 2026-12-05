@@ -25,6 +25,7 @@
     "@opentelemetry/api": "catalog:",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/auth-root-shared-ts": "workspace:*",
+    "@pkgs/billing-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/device-shared-ts": "workspace:*",

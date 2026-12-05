@@ -21,6 +21,9 @@ final class OfflineStartupTests: XCTestCase {
         detail.tap()
         let saved = app.webViews.staticTexts["Hosting 1 space"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
         app.terminate()
         app.launch()
         XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)

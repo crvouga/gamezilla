@@ -468,11 +468,24 @@ export function createSharedWorkerTransport(args: {
   return new SharedWorkerTransport(args);
 }
 
+export function canUseSharedWorker(
+  scope: {
+    readonly SharedWorker?: unknown;
+    readonly location?: { readonly protocol?: string };
+  } = globalThis
+): boolean {
+  if (typeof scope.SharedWorker === 'undefined') return false;
+  const protocol = scope.location?.protocol;
+  return (
+    protocol === undefined || protocol === 'http:' || protocol === 'https:'
+  );
+}
+
 export function warmSharedWorkerHost(
   workerUrl: string,
   protocolVersion: number = SQL_DB_HOST_PROTOCOL_VERSION
 ): void {
-  if (typeof SharedWorker === 'undefined') return;
+  if (!canUseSharedWorker()) return;
   try {
     new SharedWorker(workerUrl, {
       name: sqlDbHostSharedWorkerName(protocolVersion),

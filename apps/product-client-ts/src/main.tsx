@@ -1,4 +1,4 @@
-// @io-wall-ok clock network build
+// @io-wall-ok clock network
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
 import { BrowserOpening } from '@libs/app-root-client-ts/browser-opening';
@@ -15,12 +15,10 @@ import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
+import { loadPlatformPorts } from './load-platform-ports';
 
 const offline = wallOfflineNetworkController();
-const platform =
-  import.meta.env.MODE === 'mobile'
-    ? await (await import('./wall-capacitor')).createPlatformPorts()
-    : undefined;
+const platform = await loadPlatformPorts();
 const clientEnv = wallClientEnv({
   http: { fetch: (input, init) => globalThis.fetch(input, init) },
   ...(platform && { platform }),
