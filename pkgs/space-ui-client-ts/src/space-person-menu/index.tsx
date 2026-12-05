@@ -130,6 +130,7 @@ function gameRow(entry: GameEntry, person: SpacePerson): FloatingMenuItemRow {
   };
 }
 
+/** Shows a space member’s status and the actions available to the viewer for that member. */
 export function SpacePersonMenu(props: SpacePersonMenuProps): JSX.Element {
   const { t } = useLingui();
   const words = useSpacePersonWords();

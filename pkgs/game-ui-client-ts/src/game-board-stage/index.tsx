@@ -113,6 +113,7 @@ function StageSeats(props: {
   );
 }
 
+/** Fits the board and player information into the available play area. */
 export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
   const others = createScreenSlot(() => props.others);
   const turn = createScreenSlot(() => props.turn);

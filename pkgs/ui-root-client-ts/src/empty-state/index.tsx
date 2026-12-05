@@ -95,6 +95,7 @@ function EmptyStateActions(
   );
 }
 
+/** Explains why a collection is empty and what the user can do next. */
 export function EmptyState(props: EmptyStateProps): JSX.Element {
   const variant = (): StateBlockVariant => props.variant ?? 'fill';
   const isFill = (): boolean => variant() === 'fill';

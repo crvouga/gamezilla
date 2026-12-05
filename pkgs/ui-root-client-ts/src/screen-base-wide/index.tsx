@@ -1,6 +1,6 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, Show } from 'solid-js';
+import { createMemo, createSignal, createUniqueId, Show } from 'solid-js';
 import { ActionBar } from '../action-bar/index';
 import { useActionBarChrome } from '../action-bar-chrome';
 import { usePublishScreenNavigation } from '../app-frame-chrome/index';
@@ -180,14 +180,11 @@ function WideShell(
     (props.actions?.length ?? 0) > 0 ||
     props.leading !== undefined ||
     primaryActionVisible(props.primary);
-  let root: HTMLDivElement | undefined;
-  useScreenFocus(
-    () => root,
-    () => props.screenId
-  );
+  const [root, setRoot] = createSignal<HTMLDivElement>();
+  useScreenFocus(root, () => props.screenId);
   return (
     <div
-      ref={root}
+      ref={setRoot}
       class="box flex-1 min-h-0 gap-2"
       role={labelledByBar() ? 'region' : undefined}
       aria-labelledby={labelledByBar() ? titleId : undefined}

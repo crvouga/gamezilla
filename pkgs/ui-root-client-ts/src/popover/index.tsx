@@ -324,6 +324,7 @@ function PopoverAnchor(props: {
   );
 }
 
+/** Opens a labelled panel next to the control that triggered it. */
 export function Popover(props: PopoverProps): JSX.Element {
   const id = `popover-${createUniqueId()}`;
   const hostFrame = useSurfaceStackHostFrame();
