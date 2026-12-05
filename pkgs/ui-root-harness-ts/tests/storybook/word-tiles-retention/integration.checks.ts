@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { retainEvidence } from '../word-tiles/retained-evidence';
 
 // regression: word-tiles-evidence-body-not-retained
-test('storybook integration: word-tiles evidence survives the list reporter', async ({}, info) => {
+test('storybook integration: word-tiles evidence survives the list reporter', async () => {
+  const info = test.info();
   await retainEvidence(info, 'input-and-long-tasks.json', {
     body: '{"samples":[{"kind":"pointerup-to-frame","duration":16}]}',
     contentType: 'application/json',

@@ -54,19 +54,17 @@ export function frameExpression(module: QuintModule) {
   };
 }
 
-function openExpansion(request: ExpandRequest, state: Expansion): ExpandStep {
+function* openExpansion(request: ExpandRequest, state: Expansion): ExpandStep {
   if (++state.visits > 500_000) throw new Error('frame expansion limit');
   const { expression, scope } = request;
-  if (expression.kind === 'name') return expandName(expression, scope, state);
-  if (expression.kind === 'let') return expandLet(expression, scope, state);
+  if (expression.kind === 'name')
+    return yield* expandName(expression, scope, state);
+  if (expression.kind === 'let')
+    return yield* expandLet(expression, scope, state);
   if (expression.kind === 'lambda')
-    return expandLambda(expression, scope, state);
+    return yield* expandLambda(expression, scope, state);
   if (expression.kind === 'app')
-    return expandApplication(expression, scope, state);
-  return returnExpression(expression);
-}
-
-function* returnExpression(expression: QuintEx): ExpandStep {
+    return yield* expandApplication(expression, scope, state);
   return expression;
 }
 

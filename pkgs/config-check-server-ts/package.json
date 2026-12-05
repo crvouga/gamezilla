@@ -7,7 +7,10 @@
   "exports": {
     "./*": "./src/*.ts"
   },
-  "scripts": {},
+  "scripts": {
+    "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
+  },
   "dependencies": {
     "@pkgs/os-shared-ts": "workspace:*",
     "typescript": "catalog:"

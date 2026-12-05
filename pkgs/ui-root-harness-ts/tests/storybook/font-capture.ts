@@ -42,7 +42,7 @@ export async function captureFontSchedule(
       { waitUntil: 'commit' }
     );
     const reached = await boundary;
-    let pending;
+    let pending: { ready: boolean; focusCount: number } | undefined;
     if (held) {
       await gate.requested;
       pending = await page.evaluate(() => ({

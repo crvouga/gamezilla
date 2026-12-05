@@ -1,6 +1,6 @@
-import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 // @io-wall-ok build storage
 
+import './polyfill-entry';
 import {
   showBrowserStartupFailure,
   startBrowserApplication,
@@ -17,6 +17,7 @@ import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offl
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
+import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 
 warmLocalDatabase();
 

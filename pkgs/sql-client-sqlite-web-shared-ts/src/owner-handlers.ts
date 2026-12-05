@@ -364,11 +364,12 @@ async function dispatchDatabaseRequest(
       const bytes = await deps.runExclusive(() => deps.exportBytes());
       return { id: request.id, ok: true, result: bytes };
     }
-    case 'importBytes':
+    case 'importBytes': {
       const { bytes } = checkedPayload(request, isBytesPayload);
       await deps.runExclusive(() => deps.importBytes(bytes));
       deps.emitChanged();
       return { id: request.id, ok: true, result: null };
+    }
     case 'becomeOwner':
     case 'releaseOwner':
     case 'connect':

@@ -1,11 +1,10 @@
 // @io-wall-ok process
 
-import { APP_QUERIES } from '@libs/runtime-shared-ts/app-queries';
+import { extractAppWorkload } from '@libs/runtime-server-ts/app-workload';
 import { renderPlanMarkdown } from '@pkgs/db-indexes-root-shared-ts/render';
-import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 
 async function main(): Promise<void> {
-  const manifest = await extractWorkload(APP_QUERIES);
+  const manifest = await extractAppWorkload();
   const mode = (process.argv[2] ?? 'json').trim();
   if (mode === 'markdown') {
     const fakePlan = {

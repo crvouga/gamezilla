@@ -33,6 +33,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C0C000000000000000000022"
+               BuildableName = "apple-client-unit-tests.xctest"
+               BlueprintName = "apple-client-unit-tests"
+               ReferencedContainer = "container:apple-client.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "C0C000000000000000000020"
                BuildableName = "apple-client-ui-tests.xctest"
                BlueprintName = "apple-client-ui-tests"

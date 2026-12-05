@@ -372,7 +372,9 @@ describe('wrangler.toml', () => {
       );
     }
   });
+});
 
+describe('wrangler.toml AdSense bindings', () => {
   test('can publish an AdSense publisher before enabling ads', () => {
     const production = ENV_FILES['prd'];
     if (production === undefined)

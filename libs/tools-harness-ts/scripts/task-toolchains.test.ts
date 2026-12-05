@@ -26,3 +26,16 @@ test('every toolchain directory pins its tools', () => {
   for (const entry of TASK_TOOLCHAINS)
     expect(existsSync(join(ROOT, entry.directory, 'mise.toml'))).toBe(true);
 });
+
+test.each([
+  ['@pkgs/sync-engine-harness-ts#test', ['http:lean', 'http:apalache', 'java']],
+  ['@pkgs/sync-engine-harness-ts#formal-nightly', ['http:apalache', 'java']],
+  ['@pkgs/quint-server-ts#test', ['http:apalache', 'java']],
+  ['//#task:verify:coverage', ['http:lean', 'http:apalache', 'java']],
+])('%s installs its required tools from the root pins', (taskId, tools) => {
+  expect(toolchainsFor([taskId])).toEqual([{ taskId, directory: '.', tools }]);
+});
+
+test('the Alloy launcher unit test uses fake Java paths', () => {
+  expect(toolchainsFor(['@pkgs/alloy-server-ts#test'])).toEqual([]);
+});

@@ -21,6 +21,9 @@
     "apply:edge": {
       "cache": false
     },
+    "lint:tofu": {
+      "cache": false
+    },
     "test": {
       "dependsOn": ["^src"],
       "inputs": [

@@ -16,28 +16,30 @@ function hasExportModifier(node: ts.Node): boolean {
   );
 }
 
+function exportDeclarationCount(stmt: ts.ExportDeclaration): number {
+  if (stmt.isTypeOnly) return 0;
+  if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+    return stmt.exportClause.elements.filter((el) => !el.isTypeOnly).length;
+  }
+  return stmt.exportClause === undefined
+    ? SRP_THRESHOLDS.maxModuleValueExports + 1
+    : 0;
+}
+
+function statementExportCount(stmt: ts.Statement): number {
+  if (ts.isExportDeclaration(stmt)) return exportDeclarationCount(stmt);
+  if (!hasExportModifier(stmt)) return 0;
+  if (ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt))
+    return 0;
+  return ts.isVariableStatement(stmt)
+    ? stmt.declarationList.declarations.length
+    : 1;
+}
+
 function countValueExports(sourceFile: ts.SourceFile): number {
   let count = 0;
   for (const stmt of sourceFile.statements) {
-    if (ts.isExportDeclaration(stmt)) {
-      if (stmt.isTypeOnly) continue;
-      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
-        count += stmt.exportClause.elements.filter(
-          (el) => !el.isTypeOnly
-        ).length;
-      } else if (stmt.exportClause === undefined) {
-        count += SRP_THRESHOLDS.maxModuleValueExports + 1;
-      }
-      continue;
-    }
-    if (!hasExportModifier(stmt)) continue;
-    if (ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt))
-      continue;
-    if (ts.isVariableStatement(stmt)) {
-      count += stmt.declarationList.declarations.length;
-      continue;
-    }
-    count += 1;
+    count += statementExportCount(stmt);
   }
   return count;
 }
@@ -83,31 +85,28 @@ function booleanParameterNames(
   return names;
 }
 
+function callableFromDeclaration(
+  decl: ts.VariableDeclaration
+): ExportedCallable | undefined {
+  if (!ts.isIdentifier(decl.name) || decl.initializer === undefined)
+    return undefined;
+  const init = decl.initializer;
+  if (!ts.isArrowFunction(init) && !ts.isFunctionExpression(init))
+    return undefined;
+  return { name: decl.name.text, parameters: init.parameters, body: init.body };
+}
+
 function exportedCallables(stmt: ts.Statement): readonly ExportedCallable[] {
   if (!hasExportModifier(stmt)) return [];
-  if (
-    ts.isFunctionDeclaration(stmt) &&
-    stmt.body !== undefined &&
-    stmt.name !== undefined
-  ) {
-    return [
-      { name: stmt.name.text, parameters: stmt.parameters, body: stmt.body },
-    ];
+  if (ts.isFunctionDeclaration(stmt)) {
+    return stmt.body !== undefined && stmt.name !== undefined
+      ? [{ name: stmt.name.text, parameters: stmt.parameters, body: stmt.body }]
+      : [];
   }
   if (!ts.isVariableStatement(stmt)) return [];
-  const out: ExportedCallable[] = [];
-  for (const decl of stmt.declarationList.declarations) {
-    if (!ts.isIdentifier(decl.name) || decl.initializer === undefined) continue;
-    const init = decl.initializer;
-    if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
-      out.push({
-        name: decl.name.text,
-        parameters: init.parameters,
-        body: init.body,
-      });
-    }
-  }
-  return out;
+  return stmt.declarationList.declarations
+    .map(callableFromDeclaration)
+    .filter((entry): entry is ExportedCallable => entry !== undefined);
 }
 
 function expressionContainsIdentifier(

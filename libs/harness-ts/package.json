@@ -113,7 +113,6 @@
   },
   "devDependencies": {
     "@pkgs/alloy-server-ts": "workspace:*",
-    "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
     "@pkgs/dmn-server-ts": "workspace:*",

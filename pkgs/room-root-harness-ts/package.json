@@ -54,7 +54,6 @@
     "@pkgs/room-adapter-web-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
-    "fast-check": "catalog:",
     "typescript": "catalog:"
   },
   "category": "harness",

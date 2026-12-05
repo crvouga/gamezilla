@@ -97,7 +97,7 @@ const violations = brandViolations(files, tokens, exempt);
 if (problems.length > 0 || violations.length > 0) {
   console.error(
     [
-      `brand policy (docs/BRANDING.md): ${String(violations.length)} spelling(s) outside @libs/product-identity`,
+      `brand policy (libs/tools-harness-ts/scripts/brand-policy.ts): ${String(violations.length)} spelling(s) outside @libs/product-identity`,
       ...problems.map((problem) => `  registry: ${problem}`),
       ...violations.slice(0, shown).map((v) => `  ${renderViolation(v)}`),
       violations.length > shown

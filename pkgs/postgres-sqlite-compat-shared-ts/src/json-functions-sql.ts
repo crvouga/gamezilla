@@ -8,7 +8,7 @@ AS $fn$
   SELECT CASE
     WHEN v IS NULL THEN NULL
     WHEN jsonb_typeof(v) = 'null' THEN NULL
-    WHEN jsonb_typeof(v) = 'string' THEN trim(both '"' from v::text)
+    WHEN jsonb_typeof(v) = 'string' THEN v #>> '{}'
     ELSE v::text
   END
 $fn$
@@ -57,21 +57,23 @@ RETURNS text
 LANGUAGE sql
 IMMUTABLE
 AS $fn$
-  SELECT CASE jsonb_typeof(
-    CASE
-      WHEN p_text IS NULL THEN NULL
+  WITH target AS (
+    SELECT CASE
+      WHEN p_text IS NULL THEN NULL::jsonb
       WHEN COALESCE(NULLIF(p_path, ''), '$') = '$' THEN p_text::jsonb
       ELSE p_text::jsonb #> sqlite_json_path_to_text_array(p_path)
-    END
+    END AS v
   )
+  SELECT CASE jsonb_typeof(v)
     WHEN 'object' THEN 'object'
     WHEN 'array' THEN 'array'
     WHEN 'string' THEN 'text'
-    WHEN 'number' THEN 'real'
-    WHEN 'boolean' THEN 'true'
+    WHEN 'number' THEN CASE WHEN v::text ~ '^-?[0-9]+$' THEN 'integer' ELSE 'real' END
+    WHEN 'boolean' THEN CASE WHEN v = 'true'::jsonb THEN 'true' ELSE 'false' END
     WHEN 'null' THEN 'null'
     ELSE NULL
   END
+  FROM target
 $fn$
 `.trim(),
   `
@@ -279,8 +281,8 @@ AS $fn$
       WHEN 'object' THEN 'object'
       WHEN 'array' THEN 'array'
       WHEN 'string' THEN 'text'
-      WHEN 'number' THEN 'real'
-      WHEN 'boolean' THEN 'true'
+      WHEN 'number' THEN CASE WHEN el::text ~ '^-?[0-9]+$' THEN 'integer' ELSE 'real' END
+      WHEN 'boolean' THEN CASE WHEN el = 'true'::jsonb THEN 'true' ELSE 'false' END
       WHEN 'null' THEN 'null'
       ELSE jsonb_typeof(el)
     END AS type,

@@ -1,7 +1,6 @@
 // @io-wall-ok filesystem
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import {
@@ -23,6 +22,7 @@ import {
   readManifest,
 } from './package-manifest';
 import { CATEGORIES, type Category, categoryOfName } from './package-names';
+import { platformLoadViolation } from './package-platform-loads';
 import { privatePackageImports } from './private-package-imports';
 import { isProductionSource } from './production-source';
 import { type SourceImport, sourceImports } from './source-imports';
@@ -33,15 +33,6 @@ const ALLOWED: Readonly<Record<Category, readonly Category[]>> = {
   server: ['server', 'isomorphic'],
   harness: ['harness', 'client', 'server', 'isomorphic'],
 };
-
-const CLIENT_ONLY =
-  /^(solid-js|@solidjs\/|prosemirror-|web-vitals|workbox-window|happy-dom|@happy-dom\/|@testing-library\/)/;
-const SERVER_ONLY =
-  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono(?:$|\/(?!client$))|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
-
-const CLIENT_TEST_PRELOAD_PACKAGES: ReadonlySet<string> = new Set([
-  '@pkgs/bun-test-solid-client-ts',
-]);
 
 const PLATFORM = ['auth', 'app-config', 'permissions', 'test-ids'] as const;
 
@@ -168,54 +159,6 @@ function categoryImportViolation(
   return rpcType
     ? undefined
     : `${context.path}: ${context.category} source imports ${depCategory} ${dep}`;
-}
-
-function isClientPreload(context: ImportContext): boolean {
-  return (
-    CLIENT_TEST_PRELOAD_PACKAGES.has(context.packageName) ||
-    /-preload\.[cm]?[jt]sx?$/.test(context.path)
-  );
-}
-
-function isNodeBuiltinSpecifier(spec: string): boolean {
-  return !spec.includes(':') && isBuiltin(spec);
-}
-
-function isomorphicLoadViolation(
-  path: string,
-  spec: string
-): string | undefined {
-  const loadsPlatform =
-    isNodeBuiltinSpecifier(spec) ||
-    CLIENT_ONLY.test(spec) ||
-    SERVER_ONLY.test(spec);
-  return loadsPlatform
-    ? `${path} loads ${spec}, which does not run everywhere`
-    : undefined;
-}
-
-function clientLoadViolation(
-  spec: string,
-  context: ImportContext
-): string | undefined {
-  if (isClientPreload(context)) return undefined;
-  return isNodeBuiltinSpecifier(spec) || SERVER_ONLY.test(spec)
-    ? `${context.path}: client source loads server-only ${spec}`
-    : undefined;
-}
-
-function platformLoadViolation(
-  reference: SourceImport,
-  context: ImportContext
-): string | undefined {
-  if (reference.typeOnly) return undefined;
-  const spec = reference.specifier;
-  if (context.category === 'isomorphic')
-    return isomorphicLoadViolation(context.path, spec);
-  if (context.category === 'client') return clientLoadViolation(spec, context);
-  if (context.category === 'server' && CLIENT_ONLY.test(spec))
-    return `${context.path}: server source loads client-only ${spec}`;
-  return undefined;
 }
 
 function sourceImportViolation(

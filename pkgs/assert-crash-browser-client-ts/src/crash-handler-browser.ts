@@ -133,7 +133,12 @@ export class BrowserCrashHandler implements CrashHandler {
     return isBrowser();
   }
   crash(message: string, context?: Record<string, unknown>): void {
-    console.error('Assertion failed:', message, context, new Error().stack);
+    console.error(
+      'Assertion failed:',
+      message,
+      context,
+      new Error(`Assertion failed: ${message}`).stack
+    );
     this.overlay(message, context);
   }
 }

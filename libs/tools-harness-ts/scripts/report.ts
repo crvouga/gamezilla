@@ -1,17 +1,26 @@
 import type { FileCoverage } from './lcov';
-import { countFunctions, countLines, isReached } from './lcov';
+import { countBranches, countFunctions, countLines, isReached } from './lcov';
 import type { PackagePlan } from './packages';
 import { listSourceFiles, WORKSPACE_ROOTS } from './packages';
 
-export type PackageCoverage = {
+function emptyCounts() {
+  return {
+    linesFound: 0,
+    linesHit: 0,
+    functionsFound: 0,
+    functionsHit: 0,
+    branchesFound: 0,
+    branchesHit: 0,
+    filesTotal: 0,
+    filesReached: 0,
+  };
+}
+
+type CoverageCounts = ReturnType<typeof emptyCounts>;
+
+export type PackageCoverage = Readonly<CoverageCounts> & {
   readonly name: string;
   readonly tier: string;
-  readonly linesFound: number;
-  readonly linesHit: number;
-  readonly functionsFound: number;
-  readonly functionsHit: number;
-  readonly filesTotal: number;
-  readonly filesReached: number;
 };
 
 export type CoverageSummary = {
@@ -37,48 +46,35 @@ export function summarizePackage(
   index: ReadonlyMap<string, FileCoverage>
 ): PackageCoverage {
   const files = listSourceFiles(plan.dir);
-  let linesFound = 0;
-  let linesHit = 0;
-  let functionsFound = 0;
-  let functionsHit = 0;
-  let filesReached = 0;
+  const counts = emptyCounts();
   for (const file of files) {
     const coverage = index.get(file);
     const lines = countLines(coverage);
     const functions = countFunctions(coverage);
-    linesFound += lines.found;
-    linesHit += lines.hit;
-    functionsFound += functions.found;
-    functionsHit += functions.hit;
-    if (isReached(coverage)) filesReached += 1;
+    const branches = countBranches(coverage);
+    counts.linesFound += lines.found;
+    counts.linesHit += lines.hit;
+    counts.functionsFound += functions.found;
+    counts.functionsHit += functions.hit;
+    counts.branchesFound += branches.found;
+    counts.branchesHit += branches.hit;
+    if (isReached(coverage)) counts.filesReached += 1;
   }
   return {
     name: plan.name,
     tier: plan.tier,
-    linesFound,
-    linesHit,
-    functionsFound,
-    functionsHit,
+    ...counts,
     filesTotal: files.length,
-    filesReached,
   };
 }
 
-function addCoverage(
-  into: {
-    linesFound: number;
-    linesHit: number;
-    functionsFound: number;
-    functionsHit: number;
-    filesTotal: number;
-    filesReached: number;
-  },
-  item: PackageCoverage
-): void {
+function addCoverage(into: CoverageCounts, item: PackageCoverage): void {
   into.linesFound += item.linesFound;
   into.linesHit += item.linesHit;
   into.functionsFound += item.functionsFound;
   into.functionsHit += item.functionsHit;
+  into.branchesFound += item.branchesFound;
+  into.branchesHit += item.branchesHit;
   into.filesTotal += item.filesTotal;
   into.filesReached += item.filesReached;
 }
@@ -88,14 +84,7 @@ export function summarize(
   index: ReadonlyMap<string, FileCoverage>
 ): CoverageSummary {
   const packages = plans.map((plan) => summarizePackage(plan, index));
-  const zero = {
-    linesFound: 0,
-    linesHit: 0,
-    functionsFound: 0,
-    functionsHit: 0,
-    filesTotal: 0,
-    filesReached: 0,
-  };
+  const zero = emptyCounts();
   const totals = { name: 'all', tier: 'all', ...zero };
   const tiers = WORKSPACE_ROOTS.map((tier) => ({
     name: tier,
@@ -214,6 +203,7 @@ export function renderReport(
     '',
     `  line coverage      ${formatPercent(totals.linesHit, totals.linesFound).padStart(7)}   ${formatCount(totals.linesHit)} / ${formatCount(totals.linesFound)} lines executed`,
     `  function coverage  ${formatPercent(totals.functionsHit, totals.functionsFound).padStart(7)}   ${formatCount(totals.functionsHit)} / ${formatCount(totals.functionsFound)} functions`,
+    `  branch coverage    ${formatPercent(totals.branchesHit, totals.branchesFound).padStart(7)}   ${formatCount(totals.branchesHit)} / ${formatCount(totals.branchesFound)} branches`,
     `  file reachability  ${formatPercent(totals.filesReached, totals.filesTotal).padStart(7)}   ${formatCount(totals.filesReached)} / ${formatCount(totals.filesTotal)} src files`,
     '',
     ...tierRows(summary).map((row) => `  ${row}`),

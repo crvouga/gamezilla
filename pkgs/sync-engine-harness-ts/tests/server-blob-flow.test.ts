@@ -14,7 +14,7 @@ afterEach(worlds.disposeAll);
 
 const SECOND = 1000;
 
-export function fileBytes(size: number): Uint8Array {
+function fileBytes(size: number): Uint8Array {
   const bytes = new Uint8Array(size);
   for (let index = 0; index < size; index += 1)
     bytes[index] = (index * 31 + 7) % 251;

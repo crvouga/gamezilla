@@ -11,8 +11,8 @@ final class AppSmokeTests: XCTestCase {
     app.launch()
 
     XCTAssertEqual(app.state, .runningForeground)
-    XCTAssertTrue(app.otherElements["root-view"].waitForExistence(timeout: 30))
-    let title = app.staticTexts["root-title"]
+    XCTAssertTrue(app.otherElements[AccessibilityID.root].waitForExistence(timeout: 30))
+    let title = app.staticTexts[AccessibilityID.title]
     XCTAssertTrue(title.exists)
     XCTAssertEqual(title.label, ProductIdentity.displayName)
     let screenshot = XCTAttachment(screenshot: app.screenshot())

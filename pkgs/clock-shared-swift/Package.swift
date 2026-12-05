@@ -10,5 +10,6 @@ let package = Package(
   targets: [
     .target(name: "ClockShared", path: "src"),
     .testTarget(name: "ClockSharedTests", dependencies: ["ClockShared"], path: "tests"),
-  ]
+  ],
+  swiftLanguageModes: [.v6]
 )

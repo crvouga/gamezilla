@@ -4,7 +4,7 @@ export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
   ultrawide: { width: 2560, height: 1440 },
-} as const;
+};
 
 export type Viewport = keyof typeof VIEWPORTS;
 
@@ -119,7 +119,7 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     viewports: BOTH,
   },
   {
-    name: 'shell-a-app-bar',
+    name: 'shell-a-header-island',
     story: 'screens-shell-header-island--sidebar-spaces-current',
     viewports: BOTH,
   },
@@ -134,7 +134,7 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     viewports: BOTH,
   },
   {
-    name: 'shell-c-live-pill',
+    name: 'shell-c-miniplayer-dock',
     story: 'layouts-miniplayerdock--states',
     viewports: BOTH,
   },

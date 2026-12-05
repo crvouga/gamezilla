@@ -10,6 +10,11 @@ export type TaskToolchain = {
 
 export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
   {
+    taskId: '//#task:verify:coverage',
+    directory: '.',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
     taskId: '@pkgs/db-schema-root-harness-ts#test',
     directory: 'pkgs/db-schema-root-harness-ts',
     tools: ['http:lean', 'http:apalache', 'java'],
@@ -22,6 +27,21 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
   {
     taskId: '@pkgs/room-formal-harness-ts#formal-nightly',
     directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/sync-engine-harness-ts#test',
+    directory: '.',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/sync-engine-harness-ts#formal-nightly',
+    directory: '.',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/quint-server-ts#test',
+    directory: '.',
     tools: ['http:apalache', 'java'],
   },
   {

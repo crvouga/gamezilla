@@ -185,7 +185,7 @@ function check(): void {
   const violations = cacheHygieneViolations();
   if (violations.length > 0) {
     console.error(
-      `cache hygiene (docs/CI_REQUIREMENTS.md#cache-friendly-structure):\n\n${violations
+      `cache hygiene (${POLICY_FILE}):\n\n${violations
         .map((v) => `[${v.rule}] ${v.message}`)
         .join('\n\n')}`
     );

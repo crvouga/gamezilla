@@ -136,12 +136,13 @@ test('Infra failure creates a queued issue with evidence and repeat delivery is 
 
 test('completion reporting covers all important workflows without running failed source', () => {
   expect(workflow.on.workflow_run.workflows).toEqual([
-    'Verify PR',
+    'Verify Full',
     'Verify Nightly',
     'Release',
     'Infra',
     'Health',
     'CI Watchdog',
+    'Issue Factory',
   ]);
   expect(workflow.on.workflow_run.branches).toEqual(['main']);
   expect(ciFailureJob.if).toContain(

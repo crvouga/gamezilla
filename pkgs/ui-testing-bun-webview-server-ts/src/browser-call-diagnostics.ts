@@ -54,7 +54,7 @@ function beginObservation(
   const observation: Observation = {
     index,
     offset: clock.now() - trace.start,
-    stack: new Error(),
+    stack: new Error('browser call observation'),
     outcome: 'pending',
   };
   trace.latest = () => trace.report(observedOperation(name, observation));

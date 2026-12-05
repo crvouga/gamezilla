@@ -1,7 +1,10 @@
 // @io-wall-ok process
 import { dirname, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { NodeFs } from '@pkgs/object-store-node-fs-shared-ts/node-fs';
+import type {
+  NodeFs,
+  NodeFsDirent,
+} from '@pkgs/object-store-node-fs-shared-ts/node-fs';
 import { ObjectStoreWithPrefix } from '@pkgs/object-store-root-shared-ts/impl-with-prefix';
 import type {
   ObjectStore,
@@ -288,7 +291,7 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
   ): Promise<void> {
     const abs =
       relDir.length === 0 ? this.rootDir : resolve(this.rootDir, relDir);
-    let entries;
+    let entries: readonly NodeFsDirent[];
     try {
       entries = await this.fs.readdir(abs, { withFileTypes: true });
     } catch {

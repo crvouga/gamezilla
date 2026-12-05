@@ -18,18 +18,27 @@
 			remoteGlobalIDString = C0C000000000000000000010;
 			remoteInfo = "apple-client";
 		};
+		C0C0000000000000000000E2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0C000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0C000000000000000000010;
+			remoteInfo = "apple-client";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		C0C000000000000000000011 /* AppleClient.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AppleClient.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0C000000000000000000012 /* product-identity.generated.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "product-identity.generated.xcconfig"; sourceTree = "<group>"; };
 		C0C000000000000000000021 /* apple-client-ui-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "apple-client-ui-tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0C000000000000000000023 /* apple-client-unit-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "apple-client-unit-tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		C0C000000000000000000033 /* Exceptions for "src" folder in "apple-client-ui-tests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"accessibility-id.swift",
 				"product-identity.generated.swift",
 			);
 			target = C0C000000000000000000020 /* apple-client-ui-tests */;
@@ -50,6 +59,11 @@
 			path = tests;
 			sourceTree = "<group>";
 		};
+		C0C000000000000000000034 /* unit-tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "unit-tests";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +82,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0C000000000000000000043 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -76,6 +97,7 @@
 			children = (
 				C0C000000000000000000031 /* src */,
 				C0C000000000000000000032 /* tests */,
+				C0C000000000000000000034 /* unit-tests */,
 				C0C000000000000000000004 /* config */,
 				C0C000000000000000000003 /* Products */,
 			);
@@ -86,6 +108,7 @@
 			children = (
 				C0C000000000000000000011 /* AppleClient.app */,
 				C0C000000000000000000021 /* apple-client-ui-tests.xctest */,
+				C0C000000000000000000023 /* apple-client-unit-tests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -147,6 +170,27 @@
 			productReference = C0C000000000000000000021 /* apple-client-ui-tests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C0C000000000000000000022 /* apple-client-unit-tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0C0000000000000000000A0 /* Build configuration list for PBXNativeTarget "apple-client-unit-tests" */;
+			buildPhases = (
+				C0C000000000000000000053 /* Sources */,
+				C0C000000000000000000043 /* Frameworks */,
+				C0C000000000000000000063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0C0000000000000000000F2 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0C000000000000000000034 /* unit-tests */,
+			);
+			name = "apple-client-unit-tests";
+			productName = "apple-client-unit-tests";
+			productReference = C0C000000000000000000023 /* apple-client-unit-tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -161,6 +205,10 @@
 						CreatedOnToolsVersion = 27.1;
 					};
 					C0C000000000000000000020 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = C0C000000000000000000010;
+					};
+					C0C000000000000000000022 = {
 						CreatedOnToolsVersion = 27.1;
 						TestTargetID = C0C000000000000000000010;
 					};
@@ -185,6 +233,7 @@
 			targets = (
 				C0C000000000000000000010 /* apple-client */,
 				C0C000000000000000000020 /* apple-client-ui-tests */,
+				C0C000000000000000000022 /* apple-client-unit-tests */,
 			);
 		};
 /* End PBXProject section */
@@ -198,6 +247,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0C000000000000000000062 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0C000000000000000000063 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -221,6 +277,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0C000000000000000000053 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -228,6 +291,11 @@
 			isa = PBXTargetDependency;
 			target = C0C000000000000000000010 /* apple-client */;
 			targetProxy = C0C0000000000000000000E1 /* PBXContainerItemProxy */;
+		};
+		C0C0000000000000000000F2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0C000000000000000000010 /* apple-client */;
+			targetProxy = C0C0000000000000000000E2 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -384,6 +452,34 @@
 			};
 			name = Release;
 		};
+		C0C0000000000000000000A1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_IDENTITY_BUNDLE_ID).unit-tests";
+				PRODUCT_MODULE_NAME = AppleClientUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppleClient.app/AppleClient";
+			};
+			name = Debug;
+		};
+		C0C0000000000000000000A2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_IDENTITY_BUNDLE_ID).unit-tests";
+				PRODUCT_MODULE_NAME = AppleClientUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppleClient.app/AppleClient";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -410,6 +506,15 @@
 			buildConfigurations = (
 				C0C000000000000000000091 /* Debug */,
 				C0C000000000000000000092 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0C0000000000000000000A0 /* Build configuration list for PBXNativeTarget "apple-client-unit-tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0C0000000000000000000A1 /* Debug */,
+				C0C0000000000000000000A2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

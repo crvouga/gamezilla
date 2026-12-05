@@ -169,7 +169,7 @@ export function defineParameterType(spec: ParameterTypeSpec): void {
 
 function define(kind: StepKind, text: string, body: AnyStepBody): void {
   const reg = registry();
-  const at = new Error();
+  const at = new Error('step definition location');
   let location: string | null = null;
   reg.definitions.push({
     kind,

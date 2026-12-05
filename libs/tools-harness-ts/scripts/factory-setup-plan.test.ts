@@ -1,19 +1,21 @@
 import { expect, test } from 'bun:test';
 import {
   buildPatGuide,
-  detectBillingMode,
   evaluateCiTriggerResponses,
   evaluateCopilotModelsResponse,
+  formatPatGuide,
+  validateTokenFormat,
+} from './factory-setup-pat';
+import {
+  detectBillingMode,
   evaluateProviderStatuses,
   evaluateReadiness,
   FACTORY_SETUP_CONFIG,
-  formatPatGuide,
   formatProviderStatusReport,
   formatReadinessReport,
   formatRepoLinks,
   parseSetupArgs,
   setWorkflowBillingMode,
-  validateTokenFormat,
 } from './factory-setup-plan';
 
 test('parseSetupArgs supports --check, --repo, and rejects invalid arguments', () => {
@@ -114,7 +116,9 @@ test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable
   expect(copilot.url).toContain('target_name=octo');
   expect(copilot.url).toContain('user_copilot_requests=read');
   const copilotText = formatPatGuide(copilot);
-  expect(copilotText).toContain('Token name:        example-repo-factory-copilot');
+  expect(copilotText).toContain(
+    'Token name:        example-repo-factory-copilot'
+  );
   expect(copilotText).toContain(
     'Account permissions -> Copilot Requests: Read-only'
   );
@@ -141,7 +145,9 @@ test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable
   expect(rotated.url).toContain('name=example-repo-factory-copilot-1205-0512');
 
   const links = formatRepoLinks('octo/example-repo');
-  expect(links).toContain('https://github.com/octo/example-repo/settings/actions');
+  expect(links).toContain(
+    'https://github.com/octo/example-repo/settings/actions'
+  );
   expect(links).toContain(
     'https://github.com/octo/example-repo/settings/secrets/actions'
   );
@@ -152,16 +158,24 @@ test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable
 
 test('validateTokenFormat rejects empty, classic, oauth, and malformed tokens', () => {
   expect(validateTokenFormat('copilot', '   ').ok).toBe(false);
-  const classic = validateTokenFormat('copilot', 'ghp_123456789012345678901234567890');
+  const classic = validateTokenFormat(
+    'copilot',
+    'ghp_123456789012345678901234567890'
+  );
   expect(classic.ok).toBe(false);
   if (!classic.ok) expect(classic.error).toContain('Classic PATs');
-  const oauth = validateTokenFormat('copilot', 'gho_123456789012345678901234567890');
+  const oauth = validateTokenFormat(
+    'copilot',
+    'gho_123456789012345678901234567890'
+  );
   expect(oauth.ok).toBe(false);
   if (!oauth.ok) expect(oauth.error).toContain('OAuth tokens');
   expect(validateTokenFormat('copilot', 'github_pat_short').ok).toBe(false);
   expect(
-    validateTokenFormat('copilot', 'github_pat_11ABCDEF0123456789_abcdef0123456789')
-      .ok
+    validateTokenFormat(
+      'copilot',
+      'github_pat_11ABCDEF0123456789_abcdef0123456789'
+    ).ok
   ).toBe(true);
 });
 
@@ -185,7 +199,8 @@ test('evaluateCopilotModelsResponse classifies valid, missing-permission, and re
 
   const badToken = evaluateCopilotModelsResponse(401, 'bad credentials');
   expect(badToken.ok).toBe(false);
-  if (!badToken.ok) expect(badToken.error).toContain('invalid, revoked, or expired');
+  if (!badToken.ok)
+    expect(badToken.error).toContain('invalid, revoked, or expired');
 
   const forbidden = evaluateCopilotModelsResponse(403, 'forbidden');
   expect(forbidden.ok).toBe(false);
@@ -217,7 +232,9 @@ test('evaluateCiTriggerResponses checks repository access, contents write, and p
   });
   expect(noRepoAccess.ok).toBe(false);
   if (!noRepoAccess.ok) {
-    expect(noRepoAccess.error).toContain('Only select repositories -> octo/repo');
+    expect(noRepoAccess.error).toContain(
+      'Only select repositories -> octo/repo'
+    );
   }
 
   const noPush = evaluateCiTriggerResponses({

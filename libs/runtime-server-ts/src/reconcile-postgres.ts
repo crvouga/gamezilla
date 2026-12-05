@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { APP_QUERIES } from '@libs/runtime-shared-ts/app-queries';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createPostgresPort } from '@pkgs/db-indexes-postgres-shared-ts/create-postgres-port';
 import {
@@ -13,8 +12,8 @@ import { installPostgresSqliteCompat } from '@pkgs/postgres-sqlite-compat-shared
 import { ensurePostgresSchema } from '@pkgs/sql-client-postgres-shared-ts/ensure-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 import { APP_AUTH_PROVIDER } from './app-auth-provider';
+import { extractAppWorkload } from './app-workload';
 
 import { grantObsRead } from './grant-obs-read';
 import { reconcileIndexesWhenDue } from './index-reconcile-record';
@@ -41,7 +40,7 @@ export async function reconcileWorkloadIndexes(
     );
   }
   const migrateConfig = resolveConfig(MIGRATE_RECONCILE_CONFIG);
-  const manifest = await extractWorkload(APP_QUERIES);
+  const manifest = await extractAppWorkload();
   const db = createPostgresPort(deps.sqlClient, { clock: deps.clock });
   await runMigrateIndexReconcile({
     manifest,
@@ -59,7 +58,7 @@ export async function reconcileWorkloadIndexesWhenDue(
   if (clock === undefined) {
     throw new Error('reconcileWorkloadIndexesWhenDue: clock required');
   }
-  const manifest = await extractWorkload(APP_QUERIES);
+  const manifest = await extractAppWorkload();
   const fingerprint = createHash('sha256')
     .update(JSON.stringify(manifest))
     .digest('hex');

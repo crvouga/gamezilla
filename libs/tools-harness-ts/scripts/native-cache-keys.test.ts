@@ -41,8 +41,15 @@ function writeRootFiles(root: string): void {
     JSON.stringify({
       name: '@libs/tools-harness-ts',
       private: true,
-      scripts: { 'generate:identity': 'bun identity.ts' },
+      scripts: {
+        'generate:brand-artifacts': 'bun brand.ts',
+        'generate:identity': 'bun identity.ts',
+      },
     })
+  );
+  write(
+    'pkgs/ui-root-shared-ts/package.json',
+    JSON.stringify({ name: '@pkgs/ui-root-shared-ts', private: true })
   );
   write(
     'libs/tools-harness-ts/turbo.json',

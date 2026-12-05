@@ -30,7 +30,7 @@ const packages = workspacePackages();
 const violations = packageNameViolations(packages);
 if (violations.length > 0) {
   console.error(
-    `package names (docs/POLYGLOT.md#names):\n  ${violations.join('\n  ')}`
+    `package names (libs/tools-harness-ts/scripts/package-names.ts):\n  ${violations.join('\n  ')}`
   );
   process.exit(1);
 }

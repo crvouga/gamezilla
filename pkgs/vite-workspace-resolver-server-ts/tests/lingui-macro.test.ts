@@ -124,7 +124,7 @@ test('after a transform, objects that only inherit from Error still capture stac
     "import { t } from '@lingui/core/macro';\nexport const a = t`A`;",
     '/repo/libs/x/src/a.tsx'
   );
-  const inheritsFromError: object = Object.create(new Error());
+  const inheritsFromError: object = Object.create(new Error('prototype error'));
   expect(() => Error.captureStackTrace(inheritsFromError)).not.toThrow();
   expect(await import('vite')).toHaveProperty('createServer');
 });
