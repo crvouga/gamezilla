@@ -10,7 +10,7 @@ export const FRIENDS_SUB = defineSub({
   accountPrivacy: FRIENDS_PRIVACY,
   tables: FRIENDS_TABLES,
   topicMap: FRIENDS_TOPIC_MAP,
-  readsForeign: ['profile'],
+  readsForeign: ['profile', 'profile_privacy_settings'],
   sessionQueries: ['friendships', 'friendRequests', 'userBlocks'],
   queries: FRIENDS_QUERIES,
   mutations: async () => FRIENDS_MUTATIONS,

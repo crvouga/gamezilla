@@ -79,16 +79,22 @@ export const searchProfiles = defineQuery({
       LEFT JOIN profile_privacy_settings AS ps
         ON ps.owner_id = p.id
           AND ps.deleted_at IS NULL
-      LEFT JOIN friends_friendships AS ff
-        ON ff.deleted_at IS NULL AND (
-          (ff.user_low = ${viewerId} AND ff.user_high = p.id)
-          OR (ff.user_low = p.id AND ff.user_high = ${viewerId})
-        )
+      LEFT JOIN friends_friendships AS ff_low
+        ON ff_low.user_low = ${viewerId}
+          AND ff_low.user_high = p.id
+          AND ff_low.deleted_at IS NULL
+      LEFT JOIN friends_friendships AS ff_high
+        ON ff_high.user_low = p.id
+          AND ff_high.user_high = ${viewerId}
+          AND ff_high.deleted_at IS NULL
       WHERE p.id <> ${viewerId}
         AND p.username_norm <> ''
         AND p.username_norm LIKE ${likeQuery} ESCAPE '!'
         AND block.id IS NULL
-        AND (ff.id IS NOT NULL OR COALESCE(ps.discoverable_in_search, TRUE) = TRUE)
+        AND CASE
+          WHEN COALESCE(ff_low.id, ff_high.id) IS NOT NULL THEN TRUE
+          ELSE COALESCE(ps.discoverable_in_search, TRUE)
+        END = TRUE
       ORDER BY p.username_norm ASC
     `);
     return { profile: rows };

@@ -26,6 +26,7 @@ const PROFILE_SLOTS = {
   actions: () => <ProfileFriendsActions />,
   playing: () => <ProfileFriendsPlaying />,
   recommendedFriends: () => <RecommendedFriendsSection />,
+  socialEnabled: true,
 };
 
 const SEARCH_SLOTS = {
