@@ -97,7 +97,7 @@ function applyFixtureProposal(
   state.setPosition(next.position);
   state.setLastAction(resolution.action);
   state.setMoves([...state.moves(), next.played.label]);
-  const nextRack = decodeHidden(state.hidden(), seats)?.racks[0];
+  const nextRack = decodeHidden(resolution.hidden, seats)?.racks[0];
   if (!nextRack) throw new Error('Accepted action has no local rack');
   state.setHand(nextRack.join(','));
   state.setInteractive(false);
