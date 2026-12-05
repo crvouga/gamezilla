@@ -45,7 +45,9 @@ export const SaveFailed: Story = {
       await canvas.findByTestId(Handles.spaceRenameConfirm)
     );
     await expect(
-      await canvas.findByText("Couldn't rename space")
+      await canvas.findByText(
+        "Couldn't rename space. You are offline. Try again when connected."
+      )
     ).toBeVisible();
   },
 };

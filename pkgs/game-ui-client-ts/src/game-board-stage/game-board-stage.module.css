@@ -22,7 +22,8 @@
   margin-inline: auto;
   padding-inline: var(--ui-space-2);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-surface) var(--ui-color-surface);
+  box-shadow: var(--ui-elev-overlay);
   text-align: center;
   pointer-events: none;
 }
