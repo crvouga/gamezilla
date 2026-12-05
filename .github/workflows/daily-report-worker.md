@@ -3,6 +3,7 @@ name: Daily Report Worker
 description: Work-queue worker for the reports pool that generates a single profile-scoped daily or weekly rolling factory-report issue
 on:
   workflow_dispatch:
+  roles: all
 permissions:
   actions: read
   contents: read

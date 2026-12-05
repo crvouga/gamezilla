@@ -3,6 +3,7 @@ name: Linter Miner
 description: Work-queue worker that mines recent merged PRs and defect issues for one recurring pattern in its assigned focus domain and creates a regression-test PR or lint-rule proposal issue
 on:
   workflow_dispatch:
+  roles: all
 permissions:
   contents: read
   issues: read

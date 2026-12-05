@@ -3,6 +3,7 @@ name: Linter Refiner
 description: Work-queue worker that audits existing lint rules, SRP ratchet entries, and diagnostic precision in its assigned focus domain and files actionable refinement issues
 on:
   workflow_dispatch:
+  roles: all
 permissions:
   contents: read
   issues: read

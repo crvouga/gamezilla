@@ -1,7 +1,9 @@
 ---
 name: Issue Solver
 description: Autonomously resolve an assigned coding work-queue issue claim with regression tests and a verified pull request
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  roles: all
 permissions:
   actions: read
   contents: read
