@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
 import {
+  buildPatGuide,
   detectBillingMode,
   evaluateProviderStatuses,
   evaluateReadiness,
   FACTORY_SETUP_CONFIG,
+  formatPatGuide,
   formatProviderStatusReport,
   formatReadinessReport,
   parseSetupArgs,
@@ -96,4 +98,27 @@ test('evaluateProviderStatuses reports all 4 providers in priority order', () =>
   expect(report).toContain('2. [warn] Claude Code:');
   expect(report).toContain('3. [unsupported] Google Antigravity:');
   expect(report).toContain('4. [unsupported] Grok:');
+});
+
+test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable form values', () => {
+  const copilot = buildPatGuide('crvouga/gamezilla', 'copilot');
+  expect(copilot.secretName).toBe('COPILOT_GITHUB_TOKEN');
+  expect(copilot.tokenName).toBe('gamezilla-factory-copilot');
+  expect(copilot.resourceOwner).toBe('crvouga');
+  expect(copilot.url).toContain('name=gamezilla-factory-copilot');
+  expect(copilot.url).toContain('target_name=crvouga');
+  expect(copilot.url).toContain('copilot_requests=read');
+  const copilotText = formatPatGuide(copilot);
+  expect(copilotText).toContain('Token name:        gamezilla-factory-copilot');
+  expect(copilotText).toContain('Account -> Copilot Requests: Read-only');
+
+  const ci = buildPatGuide('crvouga/gamezilla', 'ci-trigger');
+  expect(ci.secretName).toBe('GH_AW_CI_TRIGGER_TOKEN');
+  expect(ci.tokenName).toBe('gamezilla-factory-ci-trigger');
+  expect(ci.url).toContain('contents=write');
+  expect(ci.url).toContain('pull_requests=write');
+  const ciText = formatPatGuide(ci);
+  expect(ciText).toContain('Only select repositories -> crvouga/gamezilla');
+  expect(ciText).toContain('Repository -> Contents: Read and write');
+  expect(ciText).toContain('Repository -> Pull requests: Read and write');
 });
