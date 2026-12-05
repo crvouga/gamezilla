@@ -1,9 +1,11 @@
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
 
 import { GamesMainMenu } from './games-main-menu';
+import { useSpaceOpenRoomEntry } from './space-open-rooms-store';
 import { SpaceScreenChromeProvider } from './space-screen-chrome';
 import { SpaceScreenFrame } from './space-screen-frame';
 import type { SpaceSessionUiValue } from './space-session-ui-context';
@@ -15,6 +17,24 @@ import { SpaceQuietHost } from './use-space-device-quiet';
 import { useSpaceHostConnection } from './use-space-host-connection';
 import { useSpaceRoomSelector } from './use-space-room-selector';
 
+function useLocalRoomState(spaceId: () => string): () => boolean {
+  const entry = useSpaceOpenRoomEntry(spaceId);
+  const creation = useMutationFeedback('createSpace', () => ({
+    spaceId: spaceId(),
+  }));
+  return () => {
+    const current = entry();
+    if (!current?.isCurrent()) return false;
+    const status = creation()?.status;
+    return (
+      status === 'pending' ||
+      status === 'confirmed' ||
+      current.room.getLastSeq() > 0 ||
+      current.room.getPendingQueueIds().length > 0
+    );
+  };
+}
+
 export type ActiveSpaceBodyProps = {
   spaceId: string;
   live: boolean;
@@ -22,6 +42,23 @@ export type ActiveSpaceBodyProps = {
   onRequestLeave: () => void;
   onPressHome: () => void;
 };
+
+function spaceSessionUi(props: ActiveSpaceBodyProps): SpaceSessionUiValue {
+  return {
+    get spaceId() {
+      return props.spaceId;
+    },
+    get onRequestEnd() {
+      return () => props.onRequestEnd();
+    },
+    get onRequestLeave() {
+      return () => props.onRequestLeave();
+    },
+    get onPressHome() {
+      return () => props.onPressHome();
+    },
+  };
+}
 
 function ActiveSpaceEffects(props: { spaceId: string }): JSX.Element {
   useAnnounceJoinedOnSync(() => props.spaceId);
@@ -41,6 +78,7 @@ function ActiveSpaceEffects(props: { spaceId: string }): JSX.Element {
 export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
   const connection = useSpaceHostConnection();
   const engine = useSyncEngine();
+  const hasLocalRoomState = useLocalRoomState(() => props.spaceId);
   const [keptMenu, setKeptMenu] = createSignal(false);
   createEffect(
     () => connection() !== 'loading',
@@ -53,24 +91,12 @@ export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
   createEffect(roomSynced, (synced) => {
     if (synced) setRoomEverSynced(true);
   });
-  const sessionUi: SpaceSessionUiValue = {
-    get spaceId() {
-      return props.spaceId;
-    },
-    get onRequestEnd() {
-      return () => props.onRequestEnd();
-    },
-    get onRequestLeave() {
-      return () => props.onRequestLeave();
-    },
-    get onPressHome() {
-      return () => props.onPressHome();
-    },
-  };
+  const sessionUi = spaceSessionUi(props);
 
   const status = () =>
     spaceStageLoading({
       live: props.live,
+      hasLocalRoomState: hasLocalRoomState(),
       online: engine.status().online,
       hostConnection: connection(),
       menuKept: keptMenu(),
