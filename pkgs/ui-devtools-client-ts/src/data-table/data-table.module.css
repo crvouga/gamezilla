@@ -48,7 +48,7 @@
   white-space: nowrap;
 }
 
-.cell:first-child > * {
+.cell:first-child:not(.selectionCell) > * {
   padding-left: var(--ui-space-md);
 }
 
@@ -57,5 +57,5 @@
 }
 
 .selectionCell {
-  width: 40px;
+  width: 1%;
 }

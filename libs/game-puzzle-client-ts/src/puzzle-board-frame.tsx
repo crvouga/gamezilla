@@ -60,6 +60,7 @@ export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
       info={props.info ?? true}
       legend={props.view.legend}
       actions={props.actions}
+      stickyActions={props.view.place.screen !== 'result'}
       timeline={props.timeline}
     >
       <Show
