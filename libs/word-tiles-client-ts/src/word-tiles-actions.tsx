@@ -22,6 +22,7 @@ function exchangeActions(draft: WordTilesDraft): readonly GameFrameAction[] {
       {
         id: 'exchange',
         label: t`Exchange tiles`,
+        icon: 'exchange',
         enabled: interactive && (draft.position()?.bag ?? 0) >= 7,
         run: () => draft.update(toggleExchange),
       },
@@ -30,6 +31,7 @@ function exchangeActions(draft: WordTilesDraft): readonly GameFrameAction[] {
     {
       id: 'exchange-confirm',
       label: t`Exchange chosen tiles`,
+      icon: 'check',
       enabled: interactive && candidateProposal(draft.candidate()) !== null,
       emphasis: 'primary',
       run: () => propose(draft),
@@ -37,6 +39,7 @@ function exchangeActions(draft: WordTilesDraft): readonly GameFrameAction[] {
     {
       id: 'exchange-cancel',
       label: t`Cancel exchange`,
+      icon: 'cancel',
       enabled: true,
       run: () => draft.update(toggleExchange),
     },
@@ -54,6 +57,7 @@ export function wordTilesActions(
     {
       id: 'submit',
       label: t`Play word`,
+      icon: 'check',
       enabled:
         interactive &&
         candidate.exchange === null &&
@@ -65,30 +69,35 @@ export function wordTilesActions(
     {
       id: 'recall',
       label: t`Recall tiles`,
+      icon: 'cancel',
       enabled: candidate.placed.length > 0,
       run: () => draft.update(recallAll),
     },
     {
       id: 'undo',
       label: t`Undo`,
+      icon: 'undo',
       enabled: candidate.undo.length > 0,
       run: () => draft.update(undoEdit),
     },
     {
       id: 'redo',
       label: t`Redo`,
+      icon: 'redo',
       enabled: candidate.redo.length > 0,
       run: () => draft.update(redoEdit),
     },
     {
       id: 'shuffle',
       label: t`Shuffle rack`,
+      icon: 'shuffle',
       enabled: true,
       run: () => draft.update((c) => shuffleRack(c, random)),
     },
     {
       id: 'pass',
       label: t`Pass`,
+      icon: 'skip',
       enabled: interactive,
       run: () => draft.props.onAction('pass'),
     },

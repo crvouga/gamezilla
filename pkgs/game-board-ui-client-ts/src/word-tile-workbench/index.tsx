@@ -3,6 +3,7 @@ import {
   type GameActionItem,
 } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
@@ -75,6 +76,7 @@ export function WordTileActions(props: {
           <Show when={secondary().length > 0}>
             <Button
               title={props.moreLabel}
+              icon={EllipsisIcon}
               intent="neutral"
               variant="outline"
               aria-expanded={open()}

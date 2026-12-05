@@ -2,8 +2,10 @@ import { PUZZLE_NAV_INTENT } from '@libs/game-puzzle-shared-ts/puzzle-nav';
 import { MoveStrip, MoveStripSlot } from '@pkgs/game-ui-client-ts/move-strip';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { ChevronsRightIcon, HistoryIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { PuzzleActionBar } from './puzzle-action-bar';
@@ -38,8 +40,9 @@ export function SpectatorAllowance(props: { label: string }): JSX.Element {
 export function PuzzleSolveActions(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
+  const mode = useLayoutMode();
   return (
-    <StackVertical paddingX="lg" gap="sm">
+    <StackVertical paddingX={mode() === 'wide' ? 'lg' : 'none'} gap="sm">
       <PuzzleActionBar
         status={props.status}
         hintStage={props.hintStage}
@@ -53,6 +56,7 @@ export function PuzzleSolveActions(
           <Show when={props.line.plies.length > 0}>
             <Button
               title={<Trans>Look back</Trans>}
+              icon={HistoryIcon}
               intent="neutral"
               variant="outline"
               size="sm"
@@ -65,6 +69,7 @@ export function PuzzleSolveActions(
         settings={
           <Show when={!props.spectator}>
             <PuzzleSettingsRow
+              compact={mode() === 'compact'}
               feed={props.feed}
               allowanceLabel={props.allowanceLabel}
               onOpen={() => props.onOpen({ screen: 'feed' })}
@@ -87,6 +92,7 @@ export function EarlierPosition(
         </P>
         <Button
           title={<Trans>Back to the latest move</Trans>}
+          icon={ChevronsRightIcon}
           intent="neutral"
           variant="ghost"
           size="sm"

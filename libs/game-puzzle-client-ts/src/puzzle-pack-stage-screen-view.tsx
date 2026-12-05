@@ -3,12 +3,13 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
-import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
+import { GameResultCard } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { ListChecksIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';
@@ -61,6 +62,8 @@ export type PuzzlePackStageScreenViewProps = {
   /** Why the last change was not saved; the earlier position is kept. */
   readonly changeError: string | null;
   readonly complete: boolean;
+  /** True when completing this attempt finishes every puzzle in the pack. */
+  readonly packComplete?: boolean | undefined;
   /**
    * A completion of this puzzle is already saved. Once the board is played
    * away from solved (a restart, an undo), the panel says so quietly
@@ -185,23 +188,17 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-function SolvedOverlay(
-  props: PuzzlePackStageScreenViewProps & { readonly onDismiss: () => void }
-): JSX.Element {
+function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  const title = () =>
+    props.packComplete === true ? t`Pack complete!` : t`Puzzle solved!`;
   return (
-    <GameResultOverlay
+    <GameResultCard
       tone="won"
-      eyebrow={t`Solved`}
-      title={t`Puzzle solved!`}
-      caption={figuresText(props) === '' ? undefined : figuresText(props)}
+      title={title()}
       live
       titleDataSet={{ testid: 'puzzle-solved-title' }}
       dataSet={{ testid: 'puzzle-solved' }}
-      dismissOnBackdropPress={false}
-      dismissLabel={t`Show the board`}
-      onDismiss={props.onDismiss}
-      actions={props.replay}
     />
   );
 }
@@ -212,6 +209,7 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <Button
       title={lead() ? t`What next` : t`Progress`}
+      icon={ListChecksIcon}
       intent={lead() ? 'primary' : 'neutral'}
       variant={lead() ? 'solid' : 'outline'}
       size="md"
@@ -256,14 +254,72 @@ function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   };
 }
 
-function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
-  const [dismissed, setDismissed] = createSignal(false);
-  createEffect(
-    () => props.complete,
-    (complete) => {
-      if (!complete) setDismissed(false);
-    }
+function AttemptStageSession(
+  props: PuzzlePackStageScreenViewProps & {
+    readonly resultDismissed: boolean;
+    readonly onResultDismissedChange: (dismissed: boolean) => void;
+  }
+): JSX.Element {
+  const { t } = useLingui();
+  const solved = () => props.complete && !props.unopenable;
+  return (
+    <FixedGameSession
+      dataSet={{ 'puzzle-attempt': 'true' }}
+      notices={<ChangeNotSaved {...props} />}
+      dismissOnBackdrop={false}
+      initialResultDismissed={props.resultDismissed}
+      onResultDismissedChange={props.onResultDismissedChange}
+      dialogLabel={
+        props.packComplete === true ? t`Pack complete` : t`Puzzle solved`
+      }
+      sheet={
+        <Show when={solved()}>
+          <SolvedCard {...props} />
+        </Show>
+      }
+      primaryAction={
+        <Show when={solved()}>{props.next ?? <OpenProgress {...props} />}</Show>
+      }
+      actions={
+        <>
+          {props.controls}
+          <Show when={!props.complete || props.next !== undefined}>
+            <OpenProgress {...props} />
+          </Show>
+          <Show when={!props.complete}>{props.next}</Show>
+        </>
+      }
+      sheetActions={
+        <>
+          {props.replay}
+          <Show when={props.next !== undefined}>
+            <OpenProgress {...props} />
+          </Show>
+        </>
+      }
+    >
+      {(information) => (
+        <GameBoardStage
+          information={information}
+          others={<RulesChangedNotice {...props} />}
+          workspace
+        >
+          <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
+            {props.player}
+            {props.support}
+          </Show>
+        </GameBoardStage>
+      )}
+    </FixedGameSession>
   );
+}
+
+function AttemptStage(
+  props: PuzzlePackStageScreenViewProps & {
+    readonly resultDismissed: boolean;
+    readonly onResultDismissedChange: (dismissed: boolean) => void;
+  }
+): JSX.Element {
   return (
     <GameScreen
       screenId="puzzle-pack-stage"
@@ -272,38 +328,7 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
       keepTitle
       facts={<AttemptFacts {...props} />}
     >
-      <FixedGameSession
-        dataSet={{ 'puzzle-attempt': 'true' }}
-        notices={<ChangeNotSaved {...props} />}
-        actions={
-          <>
-            {props.controls}
-            <OpenProgress {...props} />
-            {props.next}
-          </>
-        }
-      >
-        {(information) => (
-          <GameBoardStage
-            information={information}
-            others={<RulesChangedNotice {...props} />}
-            workspace
-            overlay={
-              <Show when={props.complete && !props.unopenable && !dismissed()}>
-                <SolvedOverlay
-                  {...props}
-                  onDismiss={() => setDismissed(true)}
-                />
-              </Show>
-            }
-          >
-            <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
-              {props.player}
-              {props.support}
-            </Show>
-          </GameBoardStage>
-        )}
-      </FixedGameSession>
+      <AttemptStageSession {...props} />
     </GameScreen>
   );
 }
@@ -348,6 +373,29 @@ function AttemptUnavailable(props: {
   );
 }
 
+function useSolvedDialogMemory(props: PuzzlePackStageScreenViewProps) {
+  const [dismissed, setDismissed] = createSignal(false);
+  createEffect(
+    () => props.attempt.id,
+    (_id, previousId) => {
+      if (previousId !== undefined) setDismissed(false);
+    }
+  );
+  createEffect(
+    () => props.complete,
+    (complete) => {
+      if (!complete) setDismissed(false);
+    }
+  );
+  createEffect(
+    () => props.place.screen === 'progress' && props.complete,
+    (viewedProgress) => {
+      if (viewedProgress) setDismissed(true);
+    }
+  );
+  return [dismissed, setDismissed] as const;
+}
+
 /**
  * A saved attempt at a published puzzle or a private playtest,
  * presentational, as two small screens. `attempt` is the stage: the
@@ -362,6 +410,7 @@ function AttemptUnavailable(props: {
 export function PuzzlePackStageScreenView(
   props: PuzzlePackStageScreenViewProps
 ): JSX.Element {
+  const [resultDismissed, setResultDismissed] = useSolvedDialogMemory(props);
   return (
     <Switch>
       <Match when={props.status === 'loading'}>
@@ -373,7 +422,11 @@ export function PuzzlePackStageScreenView(
       <Match when={props.status === 'ready'}>
         <Switch>
           <Match when={props.place.screen === 'attempt'}>
-            <AttemptStage {...props} />
+            <AttemptStage
+              {...props}
+              resultDismissed={resultDismissed()}
+              onResultDismissedChange={setResultDismissed}
+            />
           </Match>
           <Match when={props.place.screen === 'progress'}>
             <AttemptProgress {...props} />

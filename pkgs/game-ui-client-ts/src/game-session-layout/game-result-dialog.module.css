@@ -1,23 +1,29 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-space-4);
+  gap: var(--ui-space-3);
   min-width: 0;
   margin-inline: calc(-1 * var(--ui-space-1));
   padding-inline: var(--ui-space-1);
 }
 .body > [data-component="GameResultCard"] {
-  gap: var(--ui-space-3);
-  max-width: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  display: contents;
+}
+.body > [data-component="GameResultCard"] > :first-child {
+  order: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--ui-space-2);
+}
+.body > [data-component="GameResultCard"] > :first-child > div {
+  align-items: center;
 }
 .body
   > [data-component="GameResultCard"]
   > :first-child
-  > :first-child
+  > div
   > span:first-child {
   position: static;
   width: auto;
@@ -30,11 +36,32 @@
 .body > [data-component="GameResultCard"] > :first-child h2 {
   min-height: 0;
   padding-inline-end: 0;
+  text-align: center;
 }
 .body > [data-component="GameResultCard"] > :first-child p {
   display: block;
   overflow: visible;
   -webkit-line-clamp: unset;
+  text-align: center;
+}
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  order: 1;
+}
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  order: 2;
+}
+.primary :global(.btn) {
+  width: 100%;
+}
+.actions {
+  order: 3;
 }
 .actions,
 .actions [data-component="GameActions"] {
@@ -44,7 +71,8 @@
   gap: var(--ui-space-2);
   width: 100%;
 }
-.actions [data-component="GameActionBar"] {
+.actions [data-component="GameActionBar"],
+.actions [data-component="GameCommandBar"] [data-component="GameActionBar"] {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -52,27 +80,42 @@
   gap: var(--ui-space-2);
   width: 100%;
 }
-.actions [data-component="GameActionBar"] > * {
+.actions [data-component="GameActionBar"] > *,
+.actions
+  [data-component="GameCommandBar"]
+  [data-component="GameActionBar"]
+  > * {
   flex: 1 1 auto;
   align-self: stretch;
   width: auto;
+  min-width: max-content;
   max-width: none;
 }
-.actions [data-component="GameActionBar"] > :first-child {
+.actions [data-component="GameActionBar"] > :has([data-variant="solid"]),
+.actions [data-component="GameActionBar"] > [data-variant="solid"] {
   flex-basis: 100%;
 }
 .body li[data-place] > div {
   min-height: 44px;
   padding-block: var(--ui-space-1);
 }
-
 .body [data-component="GameStandings"]:not(:has(> :nth-child(3))) {
   display: none;
 }
+.body > [data-component="GameResultCard"] > :not(:first-child) {
+  order: 4;
+}
+.footer {
+  order: 5;
+}
+.alerts:empty,
+.primary:empty,
+.actions:empty,
+.actions [data-component="GameActions"]:empty,
+.footer:empty {
+  display: none;
+}
 @media (max-width: 767px) {
-  .body {
-    gap: var(--ui-space-3);
-  }
   .body li[data-place] > div {
     min-height: 40px;
     padding-block: 0;
@@ -82,42 +125,22 @@
   }
 }
 :global([data-component="GameResultDialog"])
+  :global(
+    [data-component="ModalContent"]:has(
+      [data-component="GameResultCard"][data-tone="won"]
+    )
+  ) {
+  border-top: 4px solid var(--ui-color-reward);
+}
+:global([data-component="GameResultDialog"])
+  :global(
+    [data-component="ModalContent"]:has(
+      [data-component="GameResultCard"][data-tone="lost"]
+    )
+  ) {
+  border-top: 4px solid var(--ui-color-destructive);
+}
+:global([data-component="GameResultDialog"])
   :global([data-component="ResponsiveSurfaceHeader"]) {
   margin: 0;
-}
-
-.body > [data-component="GameResultCard"] > :first-child > :first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--ui-space-2);
-}
-.body > [data-component="GameResultCard"] > :first-child > :first-child > p {
-  flex-basis: 100%;
-}
-
-.body > [data-component="GameResultCard"] {
-  display: contents;
-}
-.body > [data-component="GameResultCard"] > :first-child {
-  order: 0;
-}
-.alerts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-2);
-  order: 1;
-}
-.alerts:empty,
-.footer:empty {
-  display: none;
-}
-.actions {
-  order: 2;
-}
-.body > [data-component="GameResultCard"] > :not(:first-child) {
-  order: 4;
-}
-.footer {
-  order: 5;
 }

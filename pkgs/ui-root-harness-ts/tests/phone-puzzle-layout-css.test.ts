@@ -65,14 +65,14 @@ test('a phone puzzle keeps its actions docked in view while the board scrolls', 
   const dock = ruleAfter(
     PUZZLE_SCREEN,
     portrait,
-    '.workspace[data-board-sizing="width"] > .dock'
+    '.workspace[data-board-sizing="width"] > .dock[data-sticky="true"]'
   );
   expect(dock).toContain('position: sticky;');
   expect(dock).toContain('bottom: 0;');
   const short = ruleAfter(
     PUZZLE_SCREEN,
     '@media (max-height: 700px)',
-    '.workspace[data-board-sizing="width"] > .dock'
+    '.workspace[data-board-sizing="width"] > .dock[data-sticky="true"]'
   );
   expect(short).toContain('position: sticky;');
 });

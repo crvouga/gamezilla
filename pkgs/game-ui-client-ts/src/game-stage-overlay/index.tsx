@@ -1,4 +1,5 @@
-import { ChevronDownIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
+import { CloseIconButton } from '@pkgs/ui-root-client-ts/close-icon-button';
+import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
@@ -93,73 +94,6 @@ function ResultDetails(props: {
   );
 }
 
-const COLORS = [
-  'amber',
-  'primary-glow',
-  'mint',
-  'coral',
-  'sky',
-  'amber-top',
-] as const;
-
-const PIECES = 28;
-
-function piece(index: number): JSX.CSSProperties {
-  const lane = (index * 37) % 100;
-  const drift = ((index * 29) % 9) - 4;
-  const turn = (index % 2 === 0 ? 1 : -1) * (360 + ((index * 47) % 360));
-  return {
-    left: `${lane}%`,
-    '--confetti-drift': `calc(var(--ui-space-3) * ${drift})`,
-    '--confetti-spin': `${turn}deg`,
-    'animation-delay': `calc(var(--ui-duration-fast) * ${index % 5})`,
-    'background-color': `var(--ui-color-${COLORS[index % COLORS.length]})`,
-  };
-}
-
-export type ConfettiProps = {
-  /**
-   * Fall behind the host's own content (a card's words), inside its
-   * stacking context, instead of over it.
-   */
-  behind?: boolean | undefined;
-  /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
-  dataSet?: ComponentDataSet | undefined;
-};
-
-/**
- * `Confetti` -- one shower of paper over a won game, then nothing. It fills
- * its positioned host, takes no input and says nothing to a listener (the
- * headline says who won). Pieces move on the compositor only, in the reward,
- * brand and status colors; under reduced motion it never renders a piece.
- * Mount it when the win happens; it plays once.
- *
- * @example
- * ```tsx
- * <Show when={won()}><Confetti /></Show>
- * ```
- */
-export function Confetti(props: ConfettiProps): JSX.Element {
-  return (
-    <span
-      class={card['confettiShower']}
-      data-behind={props.behind === true ? 'true' : undefined}
-      aria-hidden="true"
-      {...dataAttrs({ component: 'Confetti', ...props.dataSet })}
-    >
-      <For each={Array.from({ length: PIECES }, (_, index) => index)}>
-        {(index) => (
-          <span
-            class={card['confettiPiece']}
-            data-shape={index % 3 === 0 ? 'round' : 'strip'}
-            style={piece(index)}
-          />
-        )}
-      </For>
-    </span>
-  );
-}
-
 function ResultCardHead(
   props: GameResultCardProps & { dismiss?: JSX.Element | undefined }
 ): JSX.Element {
@@ -215,9 +149,6 @@ function ResultCard(
           : undefined
       )}
     >
-      <Show when={props.tone === 'won' && props.docked}>
-        <Confetti behind />
-      </Show>
       <ResultCardHead {...props} />
       <Show when={details.present()}>
         <ResultDetails label={props.detailsLabel}>
@@ -293,22 +224,19 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
           onClick={dismiss}
         />
       </Show>
-      <Show when={props.tone === 'won'}>
-        <Confetti />
-      </Show>
       <ResultCard
         {...props}
         docked={false}
         dismiss={
-          <SdkButton
-            type="button"
-            class={`text textCaption ${styles['dismiss']}`}
-            onClick={dismiss}
-            data-testid="game-result-overlay-dismiss"
-          >
-            <span class={styles['dismissWords']}>{props.dismissLabel}</span>
-            <XIcon size="sm" tone="secondary" />
-          </SdkButton>
+          <span class={styles['dismiss']}>
+            <CloseIconButton
+              size={36}
+              background="surfaceMuted"
+              label={props.dismissLabel}
+              onClick={dismiss}
+              dataSet={{ testid: 'game-result-overlay-dismiss' }}
+            />
+          </span>
         }
       />
     </div>

@@ -20,6 +20,12 @@
   background: var(--ui-finish-battleship-water) var(--color-background);
   box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
 }
+@media (max-width: 879px) {
+  .board[data-board-theme="battleship"] {
+    border-radius: 0;
+    border-inline: 0;
+  }
+}
 .board[data-board-theme="battleship"] .cell[data-tone="open"] {
   border-color: var(--ui-color-game-battleship-muted);
   background-color: var(--ui-color-game-battleship-water-top);

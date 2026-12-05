@@ -1,13 +1,63 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
+import {
+  ArrowLeftRightIcon,
+  ArrowUpDownIcon,
+  CheckIcon,
+  ChevronsRightIcon,
+  CompassIcon,
+  PlayIcon,
+  RedoIcon,
+  ShuffleIcon,
+  UndoIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 
+export type GameActionIconName =
+  | 'check'
+  | 'cancel'
+  | 'undo'
+  | 'redo'
+  | 'shuffle'
+  | 'skip'
+  | 'exchange'
+  | 'move'
+  | 'wall-h'
+  | 'wall-v'
+  | 'play';
+
+const GAME_ACTION_ICONS: Readonly<Record<GameActionIconName, IconComponent>> = {
+  check: CheckIcon,
+  cancel: XIcon,
+  undo: UndoIcon,
+  redo: RedoIcon,
+  shuffle: ShuffleIcon,
+  skip: ChevronsRightIcon,
+  exchange: ArrowLeftRightIcon,
+  move: CompassIcon,
+  'wall-h': ArrowLeftRightIcon,
+  'wall-v': ArrowUpDownIcon,
+  play: PlayIcon,
+};
+
+const ACTION_ICON_LOOKUP: Readonly<Record<string, IconComponent>> =
+  GAME_ACTION_ICONS;
+
+function resolveActionIcon(item: GameActionItem): IconComponent | undefined {
+  if (typeof item.icon === 'string') return ACTION_ICON_LOOKUP[item.icon];
+  if (item.icon !== undefined) return item.icon;
+  return ACTION_ICON_LOOKUP[item.id];
+}
+
 export type GameActionItem = {
   id: string;
   label: JSX.Element;
+  icon?: IconComponent | GameActionIconName | undefined;
   testId: string;
   onPress: () => void;
   disabled?: boolean | undefined;
@@ -41,6 +91,7 @@ function ActionButton(props: {
       {(item) => (
         <Button
           title={item().label}
+          icon={resolveActionIcon(item())}
           intent={primary() ? 'primary' : 'neutral'}
           variant={primary() ? 'solid' : 'outline'}
           disabled={item().disabled}

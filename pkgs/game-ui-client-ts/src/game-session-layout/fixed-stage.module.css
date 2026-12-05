@@ -77,6 +77,17 @@
   --game-board-workspace-inset: var(--ui-space-2);
   padding-inline: var(--game-board-workspace-inset);
 }
+.stage
+  [data-board-workspace]:has([data-measure="compact"])
+  [data-game-board-content] {
+  --game-board-workspace-inset: 0px;
+}
+.stage [data-game-board-content]:has([data-component="PadPlayfield"]) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin-block: 0;
+}
 .stage [data-game-board-stage] > [data-component="GameActionBar"] {
   justify-content: safe center;
   padding-block: var(--ui-space-1);
@@ -178,54 +189,39 @@
   display: flex;
   flex: none;
   align-items: center;
-  margin: var(--ui-space-xs) var(--ui-space-xs)
-    calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-bar);
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-2)
+    calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
+  border-radius: 0;
+  border-block-start: 1px solid var(--ui-color-border);
   background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-bar-accent);
-  box-shadow: var(--ui-elev-bar);
-  overflow: auto hidden;
-  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
+  background-image: var(--ui-finish-surface);
+  box-shadow: none;
+  overflow: visible;
+  min-height: calc(
+    48px +
+    2 *
+    var(--ui-space-1) +
+    var(--ui-space-hairline) +
+    env(safe-area-inset-bottom, 0px)
+  );
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .commands {
-  margin: var(--ui-space-sm) var(--ui-space-none) var(--ui-space-none);
+  margin: 0;
   padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
   min-height: max(
     var(--ui-bar-height),
-    calc(var(--ui-control-size-md) + var(--ui-space-sm) + var(--ui-space-md))
+    calc(
+      var(--ui-control-size-md) +
+      var(--ui-space-sm) +
+      var(--ui-space-md) +
+      var(--ui-space-hairline)
+    )
   );
 }
 .commands > * {
   flex: 1 1 auto;
   min-width: 0;
-  flex-wrap: wrap;
-  justify-content: safe center;
-}
-.commands > * > button {
-  flex-basis: max-content;
-}
-.commands [data-component="GameActionBar"] {
-  flex: 1 0 auto;
-  flex-wrap: nowrap;
-  justify-content: safe center;
-}
-.commands [data-component="GameActionBar"] > * {
-  flex: 1 0 0;
-  min-width: max-content;
-  white-space: nowrap;
-}
-@container game-column (max-width: 30rem) {
-  .commands [data-component="GameActionBar"] > button {
-    padding-inline: var(--ui-space-3);
-  }
-}
-@media (min-width: 360px) {
-  .stage
-    [data-board-workspace]:has([data-measure="compact"])
-    [data-game-board-content] {
-    --game-board-workspace-inset: var(--ui-space-4);
-  }
 }
 
 @container game-column (max-width: 30rem) {
@@ -292,14 +288,6 @@
     min-width: 0;
   }
 }
-@media (max-width: 359px) {
-  .stage
-    [data-board-workspace]:has([data-word-tile-workspace])
-    [data-game-board-content] {
-    --game-board-workspace-inset: var(--ui-space-1);
-  }
-}
-
 @container game-column (min-width: 880px) {
   .stage:has([data-board-drawing][data-board-sizing="width"]) {
     --game-stage-room: 1;
@@ -350,6 +338,9 @@
     align-self: start;
     margin: 0;
     padding: var(--ui-space-md);
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-card);
+    box-shadow: var(--ui-elev-card);
     overflow: visible;
   }
   .fixed[data-puzzle-attempt] > .commands > * {

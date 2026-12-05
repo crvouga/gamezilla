@@ -69,8 +69,11 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-[data-board-workspace="true"] [data-game-board-content]:has(.board) {
-  margin-block-start: 0;
+@media (max-width: 879px) {
+  .board {
+    border-radius: 0;
+    border-inline: 0;
+  }
 }
 .board[data-tracing="true"] {
   touch-action: none;
