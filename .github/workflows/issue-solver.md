@@ -3,6 +3,7 @@ name: Issue Solver
 description: Autonomously resolve an assigned coding work-queue issue claim with regression tests and a verified pull request
 on: workflow_dispatch
 permissions:
+  actions: read
   contents: read
   issues: read
   pull-requests: read
@@ -23,11 +24,103 @@ network:
 imports:
   - .github/aw/shared/bun-workspace.md
   - .github/aw/shared/automerge.md
+steps:
+  - name: Fetch assigned issue context
+    uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+    with:
+      script: |
+        const fs = require("node:fs");
+        const snapshotPath = "/tmp/gh-aw/work-queue.snapshot.json";
+        if (!fs.existsSync(snapshotPath)) {
+          throw new Error("Missing /tmp/gh-aw/work-queue.snapshot.json");
+        }
+        const snapshot = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
+        const claims = snapshot?.worker?.claims || [];
+        if (claims.length !== 1) {
+          throw new Error(`Expected exactly 1 assigned claim, found ${claims.length}`);
+        }
+        const claim = claims[0];
+        const issueNumber = Number(claim?.work?.issue_number);
+        if (!Number.isInteger(issueNumber) || issueNumber < 1) {
+          throw new Error(`Invalid assigned issue_number: ${String(claim?.work?.issue_number)}`);
+        }
+        const { data: issue } = await github.rest.issues.get({
+          ...context.repo,
+          issue_number: issueNumber,
+        });
+        const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+        const authorLogin = issue.user?.login || "";
+        const trustedAuthor = trustedAssociations.has(issue.author_association) || authorLogin === "github-actions[bot]";
+        const { data: comments } = await github.rest.issues.listComments({
+          ...context.repo,
+          issue_number: issueNumber,
+          per_page: 30,
+        });
+        const trustedComments = comments
+          .filter((c) => trustedAssociations.has(c.author_association) || c.user?.login === "github-actions[bot]")
+          .map((c) => ({ author: c.user?.login || "", created_at: c.created_at, body: (c.body || "").slice(0, 4000) }));
+        const pulls = await github.paginate(github.rest.pulls.list, {
+          ...context.repo,
+          state: "open",
+          per_page: 100,
+        });
+        const openPulls = pulls.map((pr) => ({
+          number: pr.number,
+          title: pr.title,
+          head_ref: pr.head?.ref || "",
+          body_excerpt: (pr.body || "").slice(0, 500),
+        }));
+        const runMatch = (issue.body || "").match(/\/actions\/runs\/(\d+)/);
+        let failedJobs = [];
+        if (runMatch) {
+          try {
+            const runId = Number(runMatch[1]);
+            const { data: jobsData } = await github.rest.actions.listJobsForWorkflowRun({
+              ...context.repo,
+              run_id: runId,
+              per_page: 50,
+            });
+            failedJobs = (jobsData.jobs || [])
+              .filter((j) => j.conclusion === "failure")
+              .map((j) => ({
+                id: j.id,
+                name: j.name,
+                conclusion: j.conclusion,
+                failed_steps: (j.steps || []).filter((s) => s.conclusion === "failure").map((s) => s.name),
+              }));
+          } catch (err) {
+            core.warning(`Could not load failed run jobs: ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }
+        fs.mkdirSync("/tmp/gh-aw/agent", { recursive: true });
+        fs.writeFileSync(
+          "/tmp/gh-aw/agent/issue-context.json",
+          JSON.stringify(
+            {
+              claim_handle: claim.handle,
+              issue_number: issueNumber,
+              trusted_author: trustedAuthor,
+              issue: {
+                number: issue.number,
+                state: issue.state,
+                title: issue.title,
+                author: authorLogin,
+                labels: (issue.labels || []).map((l) => (typeof l === "string" ? l : l.name || "")).filter(Boolean),
+                body: trustedAuthor ? (issue.body || "").slice(0, 16000) : "[untrusted author body omitted]",
+              },
+              comments: trustedComments,
+              failed_jobs: failedJobs,
+              open_pulls: openPulls,
+            },
+            null,
+            2
+          )
+        );
+        core.info(`Prepared issue context for #${issueNumber} (trusted=${trustedAuthor}, failedJobs=${failedJobs.length})`);
 tools:
+  github: false
   edit:
   bash: ["*"]
-  github:
-    toolsets: [repos, issues, pull_requests]
   work-queue:
     worker: true
     require-assignment: true
@@ -63,13 +156,13 @@ Solve **only** the single Claim assigned to this run from the `coding` work-queu
 
 ### 1. Read & Validate the Assigned Claim
 
-1. Read the authenticated assignment from `/tmp/gh-aw/work-queue.snapshot.json`. Require exactly one member in `worker.claims` and profile `issue-solver`. Use that member’s `handle` as `claim_handle` and its `work.issue_number` as the issue number. Do not pick up any other issue or Claim.
-2. Inspect issue `#<N>` via `issue_read` and check open PRs in `${{ github.repository }}`.
-3. Verify the issue is still eligible:
-   - Still open and NOT labeled `agentic-workflows`, `factory-report`, `duplicate`, `invalid`, `wontfix`, `needs-human`, `do-not-merge`, or `question`.
-   - Has NO open PR referencing `#<N>` or using branch `factory/issue-<N>-*`.
+1. Read `/tmp/gh-aw/work-queue.snapshot.json` and `/tmp/gh-aw/agent/issue-context.json`. Require exactly one member in `worker.claims` and profile `issue-solver`. Use that member's `handle` as `claim_handle` and its `work.issue_number` as the issue number. Do not pick up any other issue or Claim.
+2. Verify the issue in `/tmp/gh-aw/agent/issue-context.json` is still eligible:
+   - `trusted_author` is `true`.
+   - `issue.state` is `"open"` and NOT labeled `agentic-workflows`, `factory-report`, `duplicate`, `invalid`, `wontfix`, `needs-human`, `do-not-merge`, or `question`.
+   - No entry in `open_pulls` references `#<N>` or uses head branch `factory/issue-<N>-*`.
    - Can be fixed cleanly without modifying protected control-plane files.
-4. If the issue is already fixed, closed, invalid, already has an open PR, underspecified, or requires protected-file changes, summarize the concrete blocker in the run and call `work_queue_claim_finish` with the original `claim_handle` and `outcome: "cancelled"`. A completed Claim requires a verified PR.
+3. If the issue is already fixed, closed, invalid, untrusted, already has an open PR, underspecified, or requires protected-file changes, summarize the concrete blocker in the run and call `work_queue_claim_finish` with the original `claim_handle` and `outcome: "cancelled"`. A completed Claim requires a verified PR.
 
 ### 2. Reproduce & Implement the Minimal Fix
 

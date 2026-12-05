@@ -42,6 +42,8 @@ tools:
   edit:
   bash: ["*"]
   github:
+    min-integrity: approved
+    trusted-users: ["github-actions[bot]"]
     toolsets: [repos, issues, pull_requests, actions]
 safe-outputs:
   threat-detection:
