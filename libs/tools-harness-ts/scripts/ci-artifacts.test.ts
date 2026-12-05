@@ -180,10 +180,6 @@ function githubVisibility(global: JsonRecord): unknown {
 }
 
 function expectUploadStep({ file, step }: { file: string; step: Step }): void {
-  if (file.endsWith('.lock.yml')) {
-    expect({ file, uses: step.uses }).toEqual({ file, uses: UPLOAD });
-    return;
-  }
   const name = String(step.with?.['name']);
   const transfer =
     /^(verify-(plan|results|evidence)|release-verdict|release-version)/.test(
