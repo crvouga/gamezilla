@@ -67,7 +67,6 @@ test('fleet manages every existing shared-data address without deleting it', () 
   });
 });
 
-// regression: fleet-shared-data-sensitive-for-each
 test('fleet secret for_each marks the token null check nonsensitive', () => {
   const secret = blocks.find(
     (entry) =>
