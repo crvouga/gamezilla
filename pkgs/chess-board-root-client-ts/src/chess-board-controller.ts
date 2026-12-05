@@ -22,6 +22,7 @@ import { createPointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-s
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { useOptionalColorScheme } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type Accessor,
   createEffect,
@@ -283,7 +284,11 @@ function createInput(args: InputArgs): Input {
 function createBoardTheme(
   props: ChessBoardProps
 ): Accessor<ReturnType<typeof mergeBoardTheme>> {
-  return createMemo(() => mergeBoardTheme(defaultBoardTheme(), props.theme));
+  const colorScheme = useOptionalColorScheme();
+  return createMemo(() => {
+    const scheme = colorScheme?.() ?? 'dark';
+    return mergeBoardTheme(defaultBoardTheme(scheme), props.theme, scheme);
+  });
 }
 
 function createBoardArrows(

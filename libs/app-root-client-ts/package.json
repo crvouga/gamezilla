@@ -39,6 +39,7 @@
     "@pkgs/browser-client-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/design-system-client-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/device-shared-ts": "workspace:*",
     "@pkgs/feedback-client-ts": "workspace:*",

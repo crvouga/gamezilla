@@ -127,7 +127,7 @@ function AppBarStateSections(): JSX.Element {
     <>
       <ExampleSection title="State A: the app bar">
         <AppBar
-          leading={<AppLogo name="acme" size={32} />}
+          leading={<AppLogo name="acme" size="lg" />}
           items={NAV}
           trailing={<P variant="bodyBold">{'CV'}</P>}
         />
@@ -139,7 +139,7 @@ function AppBarStateSections(): JSX.Element {
       </ExampleSection>
       <ExampleSection title="State C: the app bar with a minimized space's live pill inside it">
         <AppBar
-          leading={<AppLogo name="acme" size={32} />}
+          leading={<AppLogo name="acme" size="lg" />}
           items={NAV}
           live={
             <LiveSpacePill

@@ -25,7 +25,7 @@
     repeating-linear-gradient(
       92deg,
       transparent 0 12px,
-      var(--ui-color-highlight-faint) 12px 13px,
+      var(--ui-color-sheen) 12px 13px,
       transparent 13px 28px
     ),
     repeating-conic-gradient(

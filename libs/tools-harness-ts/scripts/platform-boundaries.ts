@@ -242,7 +242,8 @@ const DESIGN_SYSTEM = [...DESIGN_SYSTEM_PACKAGES];
 const MEASUREMENT = ['pkgs/observability-root-client-ts'];
 const SOUND_OWNERS = [
   'pkgs/sounds-client-ts',
-  'libs/app-root-client-ts',
+  'pkgs/design-system-client-ts',
+  'pkgs/game-sensory-client-ts',
   'pkgs/chess-board-root-client-ts',
   'pkgs/tts-root-client-ts',
 ];

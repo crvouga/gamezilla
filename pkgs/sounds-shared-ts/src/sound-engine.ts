@@ -11,6 +11,7 @@ export type SoundEngineOptions = {
   readonly muted?: () => boolean;
   readonly masterVolume?: () => number;
   readonly respectReducedMotion?: boolean;
+  readonly reducedMotion?: () => boolean;
   readonly audio: AudioPlaybackPort;
 };
 
@@ -91,6 +92,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   const isMuted = options.muted ?? (() => false);
   const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
+  const reducedMotion = options.reducedMotion ?? isReducedMotionEnabled;
   const players = new Map<SoundId, AudioPlayerLike>();
 
   function getPlayer(id: SoundId): AudioPlayerLike {
@@ -112,7 +114,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
 
   function play(id: SoundId, playOptions?: PlaySoundOptions): void {
     if (isMuted()) return;
-    if (respectReducedMotion && isReducedMotionEnabled()) return;
+    if (respectReducedMotion && reducedMotion()) return;
 
     const manifestVolume = getManifestVolume(id);
     const volume = (playOptions?.volume ?? manifestVolume) * masterVolume();

@@ -1,4 +1,5 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
+import type { HapticKind, HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { SONIC_LAYER_NAMES } from '@pkgs/sounds-shared-ts/sonic-identity';
 import type { PlaySoundOptions } from '@pkgs/sounds-shared-ts/sound-engine';
 import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
@@ -63,6 +64,23 @@ export const UI_SOUND_THEME: Readonly<Record<UiCue, SoundId>> = {
   'friend-offline': Sounds.social.friendOffline,
 };
 
+export const UI_HAPTIC_THEME: Readonly<Partial<Record<UiCue, HapticKind>>> = {
+  'press-primary': 'selection',
+  pick: 'selection',
+  choose: 'selection',
+  'toggle-on': 'selection',
+  'check-on': 'selection',
+  commit: 'selection',
+  'picker-select': 'selection',
+  success: 'success',
+  'validation-success': 'success',
+  confirm: 'success',
+  'friend-request-accepted': 'success',
+  error: 'error',
+  'validation-error': 'error',
+  'press-destructive': 'error',
+};
+
 function cueWeight(cue: UiCue): number {
   const layer = getSoundLayer(UI_SOUND_THEME[cue]);
   return layer === undefined ? 0 : SONIC_LAYER_NAMES.indexOf(layer);
@@ -70,11 +88,18 @@ function cueWeight(cue: UiCue): number {
 
 export function createPolicedCuePort(
   play: (sound: SoundId, options?: PlaySoundOptions) => void,
-  clock: Clock
+  clock: Clock,
+  haptics?: HapticsPort | undefined
 ): UiCuePort {
   return createUiCuePort({
     now: () => clock.now(),
-    play: (cue, options) => play(UI_SOUND_THEME[cue], options),
+    play: (cue, options) => {
+      play(UI_SOUND_THEME[cue], options);
+      const haptic = UI_HAPTIC_THEME[cue];
+      if (haptic !== undefined && haptics !== undefined) {
+        haptics[haptic]();
+      }
+    },
     weight: cueWeight,
   });
 }

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import {
   finishOpeningAfterFonts,
   OPENING_FONT_WAIT_MS,
-} from '@libs/app-root-client-ts/finish-opening-after-fonts';
+} from '@pkgs/ui-root-shared-ts/fonts';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 
 const flush = async () => {

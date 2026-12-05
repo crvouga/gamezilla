@@ -3,7 +3,6 @@ import { PUZZLE_PIECE_MOVE_MS } from '@libs/game-puzzle-shared-ts/opponent-stage
 import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import { lineActions } from '@libs/game-puzzle-shared-ts/step';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
@@ -52,7 +51,6 @@ function PuzzlePlayerBoardSlot(props: {
   live: boolean;
   timing: PuzzleReadinessTiming | undefined;
 }): JSX.Element {
-  const sounds = useSoundsPreference();
   const { client } = usePuzzleGame();
   const Board = dynamic(() => client.Board);
   const p = props.p;
@@ -83,7 +81,6 @@ function PuzzlePlayerBoardSlot(props: {
           p.atFrontier() &&
           !p.opponentAnimating()
         }
-        sound={!sounds.muted()}
         setup={null}
         hand={null}
         committed={[]}

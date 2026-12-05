@@ -3,7 +3,6 @@ import { puzzleSwipeHandlers } from '@libs/game-puzzle-shared-ts/puzzle-swipe-ha
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { registerFeedbackContext } from '@pkgs/feedback-shared-ts/context';
 import { BoardFit } from '@pkgs/game-ui-client-ts/board-fit';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { useDocumentShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -27,7 +26,6 @@ function ReviewBoardSurface(props: {
   model: PuzzleReviewBoardModel;
   size: number;
 }): JSX.Element {
-  const sounds = useSoundsPreference();
   const { client } = usePuzzleGame();
   const Board = dynamic(() => client.Board);
   const model = props.model;
@@ -40,7 +38,6 @@ function ReviewBoardSurface(props: {
         position={model.displayPosition()}
         orientation={model.orientation()}
         interactive={false}
-        sound={!sounds.muted()}
         setup={null}
         hand={null}
         committed={[]}

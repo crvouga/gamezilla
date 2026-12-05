@@ -1,4 +1,4 @@
-import { UI_SOUND_THEME } from '@libs/app-root-client-ts/ui-sound-theme';
+import { UI_SOUND_THEME } from '@pkgs/design-system-client-ts/ui-sound-theme';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';

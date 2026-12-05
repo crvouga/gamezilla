@@ -4,7 +4,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
+import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 

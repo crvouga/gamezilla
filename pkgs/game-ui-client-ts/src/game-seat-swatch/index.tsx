@@ -130,8 +130,8 @@ export function GameSeatSwatch(props: GameSeatSwatchProps): JSX.Element {
                   !discPaint() &&
                   !trailPaint() &&
                   pawnInk() === undefined,
-                'text-game-connect-four-ink': color() === 'disc-one',
-                'text-game-connect-four-canvas': color() === 'disc-two',
+                'text-game-connect-four-on-one': color() === 'disc-one',
+                'text-game-connect-four-on-two': color() === 'disc-two',
                 'text-game-light-cycles-canvas': trailPaint(),
                 'text-text': color() === undefined,
                 [styles['pieceMark'] ?? '']:

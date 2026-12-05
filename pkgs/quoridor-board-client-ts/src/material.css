@@ -1,5 +1,5 @@
 [data-board-theme="quoridor"][data-fill] {
-  background-color: var(--ui-color-game-quoridor-muted);
+  background-color: var(--ui-color-game-quoridor-timber);
   background-image: var(--ui-finish-quoridor-timber);
   box-shadow: var(--ui-elev-bevel), var(--ui-elev-card);
 }

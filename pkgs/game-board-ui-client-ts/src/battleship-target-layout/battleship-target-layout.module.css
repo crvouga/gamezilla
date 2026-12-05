@@ -75,18 +75,18 @@
   min-height: var(--ui-control-size-md);
   padding: 0;
   background: transparent;
-  border: 2px solid var(--ui-color-text-secondary);
+  border: 2px solid var(--ui-color-game-battleship-muted);
   border-radius: var(--ui-radius-sm);
   cursor: pointer;
   touch-action: manipulation;
 }
 .region[aria-pressed="true"] {
-  border-color: var(--ui-color-tint);
-  outline: 2px solid var(--ui-color-tint);
+  border-color: var(--ui-color-game-battleship-accent);
+  outline: 2px solid var(--ui-color-game-battleship-accent);
   outline-offset: -4px;
 }
 .region:focus-visible {
-  outline: var(--ui-space-1) solid var(--ui-color-tint);
+  outline: var(--ui-space-1) solid var(--ui-color-game-battleship-accent);
   outline-offset: var(--ui-space-1);
   z-index: 1;
 }
