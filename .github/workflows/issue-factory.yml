@@ -70,5 +70,6 @@ jobs:
         env:
           FACTORY_PASS: ${{ github.event_name == 'pull_request' && 'merge' || 'solve' }}
           GH_TOKEN: ${{ github.token }}
+          # zizmor: ignore[secrets-outside-env]
           ISSUE_FACTORY_WEBHOOK: ${{ github.event_name != 'pull_request' && secrets.ISSUE_FACTORY_WEBHOOK || '' }}
         run: bun libs/tools-harness-ts/scripts/issue-factory-cli.ts

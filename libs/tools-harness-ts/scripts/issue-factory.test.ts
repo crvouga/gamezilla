@@ -357,6 +357,7 @@ test('individual factory work starts from GitHub events and withholds the webhoo
   expect(workflow).toContain(
     "github.event_name != 'pull_request' && secrets.ISSUE_FACTORY_WEBHOOK"
   );
+  expect(workflow).toContain('# zizmor: ignore[secrets-outside-env]');
   expect(
     readFileSync(
       join(import.meta.dirname, 'issue-factory-cli.ts'),
