@@ -16,14 +16,13 @@ type RestartRequest = {
   readonly positionId: string;
 };
 
-export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
-  const { t } = useLingui();
+function useContentAttemptReplay(
+  newRequest: () => RestartRequest,
+  save: (args: RestartRequest) => Promise<void>,
+  onFailure: (args: RestartRequest) => void
+) {
   const game = useContentGame();
   const library = useContentLibraryState();
-  const mutations = useMutationClient();
-  const createId = useCreateId();
-  const [request, setRequest] = createSignal<RestartRequest | null>(null);
-  const [created, setCreated] = createSignal<string | null>(null);
   const [replay, setReplay] = createSignal<RestartRequest | null>(null);
   const [replaySaved, setReplaySaved] = createSignal(false);
   const openableReplay = (): RestartRequest | null => {
@@ -43,6 +42,30 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
     setReplaySaved(false);
     game.open({ kind: 'attempt', attemptId: args.attemptId });
   });
+  return {
+    replaying: () => replay() !== null,
+    playAgain: async (): Promise<void> => {
+      if (replay() !== null) return;
+      const args = newRequest();
+      setReplay(args);
+      try {
+        await save(args);
+        setReplaySaved(true);
+      } catch {
+        setReplay(null);
+        onFailure(args);
+      }
+    },
+  };
+}
+
+export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
+  const { t } = useLingui();
+  const game = useContentGame();
+  const mutations = useMutationClient();
+  const createId = useCreateId();
+  const [request, setRequest] = createSignal<RestartRequest | null>(null);
+  const [created, setCreated] = createSignal<string | null>(null);
   const newRequest = (): RestartRequest => ({
     earlierAttemptId: attempt().id,
     attemptId: createId(),
@@ -78,19 +101,7 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
       const id = created();
       if (id !== null) game.open({ kind: 'attempt', attemptId: id });
     },
-    replaying: () => replay() !== null,
-    playAgain: async (): Promise<void> => {
-      if (replay() !== null) return;
-      const args = newRequest();
-      setReplay(args);
-      try {
-        await save(args);
-        setReplaySaved(true);
-      } catch {
-        setReplay(null);
-        setRequest(args);
-      }
-    },
+    ...useContentAttemptReplay(newRequest, save, setRequest),
   };
 }
 

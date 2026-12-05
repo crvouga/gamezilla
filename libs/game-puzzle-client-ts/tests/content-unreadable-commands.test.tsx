@@ -154,24 +154,25 @@ const restart: ControlsProps['restart'] = {
   playAgain: unusedMember,
 };
 
+const solvedAttempt = {
+  id: 'solved',
+  owner_id: 'alice',
+  game_id: 'puzzle-game',
+  puzzle_id: 'puzzle',
+  source_id: 'edition',
+  mode: 'ordinary' as const,
+  pack_revision_id: null,
+  current_position_id: 'solved-position',
+  activity_order: 1,
+  rules_version: 1,
+  updated_at: '',
+  deleted_at: null,
+};
+
 test('Play again opens the new attempt after the local reads show its board', async () => {
-  const attempt = {
-    id: 'solved',
-    owner_id: 'alice',
-    game_id: 'puzzle-game',
-    puzzle_id: 'puzzle',
-    source_id: 'edition',
-    mode: 'ordinary' as const,
-    pack_revision_id: null,
-    current_position_id: 'solved-position',
-    activity_order: 1,
-    rules_version: 1,
-    updated_at: '',
-    deleted_at: null,
-  };
   const opened: unknown[] = [];
   const [play, setPlay] = createSignal<AttemptLibrary>({
-    attempts: [attempt],
+    attempts: [solvedAttempt],
     positions: [],
     completions: [],
   });
@@ -180,7 +181,7 @@ test('Play again opens the new attempt after the local reads show its board', as
   mount(
     { ...game(), open: (subject) => opened.push(subject) },
     () => {
-      controls = useContentAttemptRestart(() => attempt);
+      controls = useContentAttemptRestart(() => solvedAttempt);
       return null;
     },
     {
@@ -199,7 +200,7 @@ test('Play again opens the new attempt after the local reads show its board', as
     ...rows,
     attempts: [
       ...rows.attempts,
-      { ...attempt, id: '1', current_position_id: '2' },
+      { ...solvedAttempt, id: '1', current_position_id: '2' },
     ],
   }));
   flush();

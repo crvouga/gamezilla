@@ -301,6 +301,14 @@ function useDocumentThemeSync(
   );
 }
 
+function followsDocumentTheme(props: ThemeProviderProps, isRoot: boolean) {
+  return (
+    isRoot &&
+    props.manageDocumentTheme === false &&
+    props.colorScheme === undefined
+  );
+}
+
 function createResolvedScheme(
   props: ThemeProviderProps,
   isRoot: boolean,
@@ -311,12 +319,19 @@ function createResolvedScheme(
   readonly setPreference: (next: ThemePreference) => void;
 } {
   const painted = isRoot ? paintedScheme() : undefined;
+  const documentScheme = observeDocumentScheme(() =>
+    followsDocumentTheme(props, isRoot)
+  );
   const prefersLight = createMediaQuery(LIGHT_QUERY);
   const { preference, setPreference, settled } = createThemePreferenceState(
     props,
     parent
   );
   const colorScheme = createMemo((): ColorScheme => {
+    const inherited = followsDocumentTheme(props, isRoot)
+      ? documentScheme()
+      : undefined;
+    if (inherited !== undefined) return inherited;
     const active = settled() ? preference() : (painted ?? preference());
     if (active !== 'system') return active;
     return prefersLight() ? 'light' : 'dark';
@@ -330,22 +345,12 @@ function createResolvedScheme(
  */
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
   const isRoot = useContext(ThemeTokensContext) === null;
-  const followsDocument = (): boolean =>
-    isRoot &&
-    props.manageDocumentTheme === false &&
-    props.colorScheme === undefined;
   const fixed = untrack(() => ({ layout: props.fixedLayout }));
-  const local = createResolvedScheme(
+  const preferenceValue = createResolvedScheme(
     props,
     isRoot,
     useContext(ThemePreferenceContext)
   );
-  const documentScheme = observeDocumentScheme(followsDocument);
-  const preferenceValue: ThemePreferenceValue = {
-    ...local,
-    colorScheme: () =>
-      (followsDocument() ? documentScheme() : undefined) ?? local.colorScheme(),
-  };
   const { colorScheme } = preferenceValue;
   const palette = createMemo(() => COLOR_PALETTES[colorScheme()]);
   useDocumentThemeSync(
@@ -378,7 +383,9 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
                   'bg-none': props.transparent === true,
                 },
               ]}
-              data-theme={followsDocument() ? undefined : colorScheme()}
+              data-theme={
+                followsDocumentTheme(props, isRoot) ? undefined : colorScheme()
+              }
               data-reduced-motion={
                 props.reducedMotion === true ? 'true' : undefined
               }
