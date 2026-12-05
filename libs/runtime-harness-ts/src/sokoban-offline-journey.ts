@@ -12,6 +12,7 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-playing';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
@@ -63,7 +64,7 @@ export async function keepSokobanWorkOffline(
   const title = `Cellar ${host.runId}`;
   let documentId = '';
   await host.act('buildAndPlaytestSokobanWithoutConnection', async (ui) => {
-    await ui.get('content-offline').expect.visible(device(ui));
+    await ui.get(Handles.statusConnectionMissing).expect.visible(device(ui));
     documentId = await createJourneyDraft(device(ui), 'puzzle', title);
     owned.push(documentId);
     await openContentPlace(device(ui), 'board');
@@ -76,7 +77,7 @@ export async function keepSokobanWorkOffline(
     await ui.get('content-author').expect.visible(device(ui));
   });
   await host.actAsGuest('playSokobanStarterWithoutConnection', async (ui) => {
-    await ui.get('content-offline').expect.visible(device(ui));
+    await ui.get(Handles.statusConnectionMissing).expect.visible(device(ui));
     await contentTap(device(ui), STARTER_PACK);
     await contentTap(device(ui), 'content-pack-next');
     await startJourneyAttempt(device(ui));
