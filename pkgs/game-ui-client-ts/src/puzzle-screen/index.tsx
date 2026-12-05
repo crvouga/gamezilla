@@ -163,7 +163,7 @@ export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
           </PuzzleFixedRegion>
           <div class={styles['overlay']}>{props.overlay}</div>
         </div>
-        <div class={own['dock']} data-sticky={props.stickyActions !== false}>
+        <div class={own['dock']} data-sticky={String(props.stickyActions !== false)}>
           <PuzzleFixedRegion name="PuzzleActions" area="actions">
             {props.actions}
           </PuzzleFixedRegion>

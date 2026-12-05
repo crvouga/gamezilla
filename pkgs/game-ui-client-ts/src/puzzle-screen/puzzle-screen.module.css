@@ -90,6 +90,9 @@
 }
 @media (orientation: portrait) {
   @container puzzle-frame (width < 480px) {
+    .workspace[data-board-sizing="width"]:has(> .dock[data-sticky="false"]) {
+      overflow-y: auto;
+    }
     .workspace[data-board-sizing="width"] > .root {
       flex: none;
     }
