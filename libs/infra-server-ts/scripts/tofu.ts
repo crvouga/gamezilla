@@ -13,12 +13,6 @@ import {
   alertingDeploymentPlanArgs,
   validateAlertingDeployment,
 } from '@libs/infra-shared-ts/alerting-deployment';
-import {
-  ciIdentityRecoveryDenials,
-  ciIdentityRecoveryEnvironment,
-  ciIdentityRecoveryPlanArgs,
-  validateCiIdentityRecovery,
-} from '@libs/infra-shared-ts/ci-identity-recovery';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import {
   grafanaRestore,
@@ -64,8 +58,6 @@ import {
 } from './bootstrap-backend';
 import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
-import { resolveInfisicalToken } from './infisical-token';
-import { infraOperation } from './infra-operation';
 import { applyRetirements, stackRetirementSources } from './retirement';
 import { backupState } from './state-backup';
 // @io-wall-ok clock timers filesystem process environment
@@ -83,7 +75,6 @@ const { paths: PATHS, policyDir: POLICY_DIR } = tofuLayout(PKG_DIR);
 type Cli = {
   readonly command: Command;
   readonly stack: Stack;
-  readonly recoverCiIdentity: boolean;
   readonly repositoryPolicy: boolean;
   readonly alerting: boolean;
   readonly alertingStage: AlertingStage;
@@ -104,20 +95,15 @@ function parseCli(argv: readonly string[]): Cli {
   }
   const stack = STACKS.find((name) => name === flag(argv, '--stack'));
   if (stack === undefined) fail(`--stack must be one of ${STACKS.join(', ')}`);
-  const recoverCiIdentity = argv.includes('--recover-ci-identity');
-  if (recoverCiIdentity) validateCiIdentityRecovery(command, stack);
   const repositoryPolicy = argv.includes('--repository-policy');
   if (repositoryPolicy) validateRepositoryPolicy(command, stack);
   const alerting = argv.includes('--alerting');
   if (alerting) validateAlertingDeployment(command, stack);
-  if (
-    [repositoryPolicy, recoverCiIdentity, alerting].filter(Boolean).length > 1
-  )
+  if ([repositoryPolicy, alerting].filter(Boolean).length > 1)
     fail('Choose one bootstrap scope');
   return {
     command,
     stack,
-    recoverCiIdentity,
     repositoryPolicy,
     alerting,
     alertingStage: ALERTING_SCOPE,
@@ -138,10 +124,7 @@ function targetFor(stack: Stack): Target {
   return { stack, env };
 }
 
-async function toolEnvironment(
-  target: Target,
-  cli: Cli
-): Promise<Record<string, string>> {
+function toolEnvironment(target: Target, cli: Cli): Record<string, string> {
   if (cli.repositoryPolicy || cli.alerting) {
     const result = cli.alerting
       ? alertingDeploymentEnvironment(process.env, PATHS)
@@ -150,20 +133,9 @@ async function toolEnvironment(
       fail(missingSecretsMessage(target.stack, result.missing));
     return result.env;
   }
-  const label = `${target.stack}/${target.env ?? 'global'}`;
-  const { env, missing } = cli.recoverCiIdentity
-    ? ciIdentityRecoveryEnvironment(process.env, PATHS)
-    : tofuEnvironment(process.env, PATHS, target);
+  const { env, missing } = tofuEnvironment(process.env, PATHS, target);
   if (missing.length > 0) fail(missingSecretsMessage(target.stack, missing));
-  if (target.stack === 'edge' || target.stack === 'restore-drill')
-    return { ...env };
-  return {
-    ...env,
-    TF_VAR_infisical_token: await infraOperation(
-      `${label}: Infisical credentials`,
-      () => resolveInfisicalToken()
-    ),
-  };
+  return { ...env };
 }
 
 const PLAN_ATTEMPTS = 3;
@@ -176,7 +148,6 @@ function planOptionsFor(cli: Cli) {
 
 function planArgsFor(target: Target, cli: Cli): readonly string[] {
   const lock = planOptionsFor(cli);
-  if (cli.recoverCiIdentity) return ciIdentityRecoveryPlanArgs(PATHS, lock);
   if (cli.repositoryPolicy) return repositoryPolicyPlanArgs(PATHS, lock);
   if (cli.alerting)
     return alertingDeploymentPlanArgs(PATHS, lock, cli.alertingStage);
@@ -242,7 +213,6 @@ function checkPolicy(
   const verdict = evaluatePlanPolicy(marked, POLICY_DIR, conftest);
   const denials = [
     ...verdict.denials,
-    ...(cli.recoverCiIdentity ? ciIdentityRecoveryDenials(plan) : []),
     ...(cli.repositoryPolicy ? repositoryPolicyDenials(plan) : []),
     ...(cli.alerting ? alertingDeploymentDenials(plan) : []),
   ];
@@ -265,7 +235,7 @@ async function retire(
   env: Record<string, string>,
   label: string
 ): Promise<'done' | 'continue'> {
-  if (cli.recoverCiIdentity || cli.alerting) return 'continue';
+  if (cli.alerting) return 'continue';
   if (cli.repositoryPolicy) {
     const denials = repositoryPolicyRetirementDenials(
       movedSources(stackRetirementSources(PATHS, target))
@@ -374,7 +344,7 @@ async function runOnce(
   target: Target,
   firstRun: boolean
 ): Promise<'done' | 'retry'> {
-  let env = await toolEnvironment(target, cli);
+  let env = toolEnvironment(target, cli);
   const label = labelOf(target);
   if (planOptionsFor(cli).lock && !firstRun)
     await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
@@ -414,7 +384,7 @@ function isFirstRun(stack: Stack): boolean {
 }
 
 function isScopedBootstrap(cli: Cli): boolean {
-  return cli.recoverCiIdentity || cli.repositoryPolicy || cli.alerting;
+  return cli.repositoryPolicy || cli.alerting;
 }
 
 async function applyAlertingStages(cli: Cli, target: Target): Promise<void> {

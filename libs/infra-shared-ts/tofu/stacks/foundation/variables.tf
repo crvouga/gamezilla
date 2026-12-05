@@ -15,14 +15,6 @@ variable "state" {
   description = "Where encrypted state lives (the bootstrap stack owns this bucket)."
 }
 
-variable "infisical" {
-  type = object({
-    org_id       = string
-    project_id   = string
-    project_slug = string
-  })
-}
-
 variable "planetscale" {
   type = object({
     organization = string
@@ -32,7 +24,10 @@ variable "planetscale" {
 }
 
 variable "github" {
-  type = any
+  type = object({
+    owner = string
+    repo  = string
+  })
 }
 
 variable "global_imports" {
@@ -42,7 +37,7 @@ variable "global_imports" {
 
 variable "env" {
   type        = string
-  description = "Secrets-store environment slug (Infisical env) — also the state key."
+  description = "Environment slug — also the state key."
 }
 
 variable "suffix" {
@@ -140,11 +135,6 @@ variable "grafana_adopt" {
 }
 
 variable "state_passphrase" {
-  type      = string
-  sensitive = true
-}
-
-variable "infisical_token" {
   type      = string
   sensitive = true
 }

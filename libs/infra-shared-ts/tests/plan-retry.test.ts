@@ -52,8 +52,8 @@ describe('plan retry', () => {
 
   test('a provider download gateway timeout during init is transient', () => {
     const output = [
-      'Error while installing infisical/infisical v0.19.36: could not query',
-      'provider registry for registry.opentofu.org/infisical/infisical: failed to',
+      'Error while installing integrations/github v6.13.0: could not query',
+      'provider registry for registry.opentofu.org/integrations/github: failed to',
       'retrieve authentication checksums for provider: request failed after 2',
       'attempts: 504 Gateway Timeout returned from',
     ].join('\n');

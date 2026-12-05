@@ -435,7 +435,6 @@
   "libs/secrets-server-ts": {
     "SRP-MOD-EXPORTS": 3,
     "SRP-PKG-COHESION": 1,
-    "SRP-PKG-DEPS": 1,
     "SRP-PKG-FILES": 1
   },
   "libs/secrets-shared-ts": {
@@ -757,13 +756,6 @@
   "pkgs/room-root-shared-ts": {
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-FILES": 1
-  },
-  "pkgs/secret-provider-server-ts": {
-    "SRP-PKG-COHESION": 1
-  },
-  "pkgs/secret-provider-shared-ts": {
-    "SRP-MOD-EXPORTS": 1,
-    "SRP-PKG-COHESION": 1
   },
   "pkgs/sokoban-board-client-ts": {
     "SRP-PKG-COHESION": 1

@@ -5,7 +5,7 @@ terraform {
     cloudflare  = { source = "cloudflare/cloudflare", version = "~> 5.25" }
     grafana     = { source = "grafana/grafana", version = "~> 4.46" }
     planetscale = { source = "planetscale/planetscale", version = "~> 1.11" }
-    infisical   = { source = "infisical/infisical", version = "~> 0.19" }
+    github      = { source = "integrations/github", version = "~> 6.0" }
     random      = { source = "hashicorp/random", version = "~> 3.9" }
     http        = { source = "hashicorp/http", version = "~> 3.5" }
   }
@@ -50,10 +50,8 @@ provider "grafana" {}
 
 provider "planetscale" {}
 
-provider "infisical" {
-  auth = {
-    token = var.infisical_token
-  }
+provider "github" {
+  owner = var.github.owner
 }
 
 provider "random" {}

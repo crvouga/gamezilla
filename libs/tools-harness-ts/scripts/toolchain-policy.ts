@@ -159,7 +159,6 @@ export const APPROVED_MISE_TOOLS: Readonly<Record<string, string>> = {
   'http:apalache': 'symbolic model checker',
   'http:lean': 'machine-checked proofs',
   'http:chrome-for-testing': 'hosted browser verification',
-  infisical: 'secret store',
 };
 
 export function forbiddenDependencyViolations(

@@ -23,7 +23,6 @@ function byKey(a: [string, unknown], b: [string, unknown]): number {
 
 type Entry = { readonly label: string; readonly value: unknown };
 
-
 type CanonicalTask =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'value'; readonly value: unknown };
@@ -72,7 +71,6 @@ function wrapEntries(
   tasks.push({ kind: 'text', text: close });
   return tasks;
 }
-
 
 type Place = (copy: unknown) => void;
 type Store = (

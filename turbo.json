@@ -36,8 +36,6 @@
     "ELEVEN_LABS_*",
     "PS_*",
     "SECRETS_*",
-    "INFISICAL_*",
-    "ACTIONS_ID_TOKEN_*",
     "GOOGLE_IDP_ORIGIN",
     "APPLE_*",
     "WEB_CLIENT_*",
@@ -1818,10 +1816,6 @@
       "passThroughEnv": ["*"]
     },
     "//#task:naming:fix": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
-    "//#task:secrets:pull": {
       "cache": false,
       "passThroughEnv": ["*"]
     },

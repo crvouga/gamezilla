@@ -1,39 +1,23 @@
 terraform {
   required_providers {
-    infisical = { source = "infisical/infisical" }
-    random    = { source = "hashicorp/random" }
+    github = { source = "integrations/github" }
+    random = { source = "hashicorp/random" }
   }
 }
 
-variable "workspace_id" {
+variable "repository" {
   type        = string
-  description = "Infisical project id."
+  description = "GitHub repository name."
 }
 
-variable "env_slug" {
-  type = string
-}
-
-variable "human" {
-  type        = list(string)
-  description = "Secret names a person must have entered; the plan fails if any is empty."
+variable "environment" {
+  type        = string
+  description = "GitHub Actions environment name (e.g. production or development)."
 }
 
 variable "generated" {
   type        = list(string)
-  description = "Secret names minted once and never rotated."
-}
-
-variable "regenerate" {
-  type        = list(string)
-  default     = []
-  description = "Generated names whose stored value is never adopted (it came from another environment)."
-}
-
-variable "placeholders" {
-  type        = list(string)
-  default     = []
-  description = "Values committed to git (local sidecar credentials); a stored generated secret equal to one is never adopted."
+  description = "Secret names minted once and stored in encrypted OpenTofu state."
 }
 
 variable "derived_names" {
@@ -41,25 +25,16 @@ variable "derived_names" {
   description = "The exact set of names `derived` must provide (secrets.json)."
 }
 
+variable "variable_names" {
+  type        = list(string)
+  default     = []
+  description = "Subset of derived names stored as non-sensitive GitHub Actions environment variables."
+}
+
 variable "derived" {
   type        = map(string)
   sensitive   = true
-  description = "Secret name → value produced by another resource."
-}
-
-data "infisical_secrets" "current" {
-  workspace_id = var.workspace_id
-  env_slug     = var.env_slug
-  folder_path  = "/"
-
-  lifecycle {
-    postcondition {
-      condition = alltrue([
-        for name in var.human : length(trimspace(try(self.secrets[name].value, ""))) > 0
-      ])
-      error_message = "A required human secret is missing in Infisical env '${var.env_slug}'. Run `bun run secrets:seed` (required: ${join(", ", var.human)})."
-    }
-  }
+  description = "Name → value produced by another resource."
 }
 
 resource "terraform_data" "derived_names" {
@@ -68,7 +43,7 @@ resource "terraform_data" "derived_names" {
   lifecycle {
     precondition {
       condition     = toset(nonsensitive(keys(var.derived))) == toset(var.derived_names)
-      error_message = "The derived secret map does not match secrets.json `derived`."
+      error_message = "The derived map does not match secrets.json `derived`."
     }
   }
 }
@@ -81,45 +56,32 @@ resource "random_password" "generated_value" {
 }
 
 locals {
-  stored = data.infisical_secrets.current.secrets
-
-  stored_generated = {
-    for name in var.generated : name => trimspace(try(local.stored[name].value, ""))
-  }
-
   generated_values = {
-    for name in var.generated : name => (
-      !contains(var.regenerate, name)
-      && length(local.stored_generated[name]) > 0
-      && !contains(var.placeholders, local.stored_generated[name])
-      ? local.stored[name].value
-      : random_password.generated_value[name].result
-    )
+    for name in var.generated : name => random_password.generated_value[name].result
   }
 
-  managed = merge(local.generated_values, var.derived)
+  managed          = merge(local.generated_values, var.derived)
+  variable_set     = toset(var.variable_names)
+  secret_key_set   = setsubtract(nonsensitive(toset(keys(local.managed))), local.variable_set)
+  variable_key_set = setintersection(nonsensitive(toset(keys(local.managed))), local.variable_set)
 }
 
-resource "terraform_data" "version" {
-  for_each = nonsensitive(toset(keys(local.managed)))
+resource "github_actions_environment_secret" "managed" {
+  for_each = local.secret_key_set
 
-  triggers_replace = sha256(local.managed[each.key])
-  input            = parseint("${formatdate("YYYYMMDDhhmmss", plantimestamp())}0000", 10)
-
-  lifecycle {
-    ignore_changes = [input]
-  }
+  repository      = var.repository
+  environment     = var.environment
+  secret_name     = each.key
+  plaintext_value = local.managed[each.key]
 }
 
-resource "infisical_secret" "managed" {
-  for_each = nonsensitive(toset(keys(local.managed)))
+resource "github_actions_environment_variable" "managed" {
+  for_each = local.variable_key_set
 
-  workspace_id     = var.workspace_id
-  env_slug         = var.env_slug
-  folder_path      = "/"
-  name             = each.key
-  value_wo         = local.managed[each.key]
-  value_wo_version = terraform_data.version[each.key].output
+  repository    = var.repository
+  environment   = var.environment
+  variable_name = each.key
+  value         = nonsensitive(local.managed[each.key])
 }
 
 output "generated" {

@@ -57,8 +57,8 @@ test('saved plans cannot escape the repository scope or destroy configuration', 
       )
     ).toHaveLength(1);
   for (const address of [
-    'module.ci_identity.infisical_identity.ci',
-    'module.repository.github_actions_variable.this["SECRETS_PROJECT_ID"]',
+    'github_actions_environment_secret.state["TOFU_STATE_ACCESS_KEY_ID"]',
+    'module.repository.github_actions_variable.this["PRODUCT_IDENTITY_JSON"]',
     'module.repository.github_repository.this_other',
   ])
     expect(repositoryPolicyDenials(plan(address, ['update']))).toHaveLength(1);

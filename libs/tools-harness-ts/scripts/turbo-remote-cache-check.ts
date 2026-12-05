@@ -34,7 +34,7 @@ export function configChecks(
     detail:
       token !== ''
         ? 'present'
-        : 'missing: run `bun run secrets:pull`, or `bun run secrets:turbo-token` to mint one',
+        : 'missing: export TURBO_TOKEN or run `bun run secrets:turbo-token` to mint one',
   });
   checks.push(
     pinned('turbo.json remoteCache.teamSlug', remoteCache.teamSlug, TURBO_TEAM),
@@ -88,7 +88,7 @@ function notOverridden(
         : value === configured
           ? value
           : `${value} overrides turbo.json's ${configured} for every bare \`turbo run\`; ` +
-            'delete it from Infisical (a local .turbo/config.json teamId can hide this)',
+            'unset TURBO_TEAM (a local .turbo/config.json teamId can hide this)',
   };
 }
 

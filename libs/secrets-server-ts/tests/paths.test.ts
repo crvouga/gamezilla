@@ -11,7 +11,7 @@ describe('secrets paths', () => {
     expect(existsSync(join(SECRETS_PKG_ROOT, 'package.json'))).toBe(true);
   });
 
-  test('the repo root holds the secrets config every script reads', () => {
-    expect(existsSync(join(REPO_ROOT, '.secrets.json'))).toBe(true);
+  test('the repo root holds package.json', () => {
+    expect(existsSync(join(REPO_ROOT, 'package.json'))).toBe(true);
   });
 });

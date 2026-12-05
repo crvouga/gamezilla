@@ -22,9 +22,6 @@
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-postgres-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
-    "@pkgs/object-store-node-fs-server-ts": "workspace:*",
-    "@pkgs/secret-provider-server-ts": "workspace:*",
-    "@pkgs/secret-store-shared-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*"
   },

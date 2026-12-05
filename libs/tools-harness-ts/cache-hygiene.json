@@ -104,7 +104,6 @@
     "@pkgs/room-adapter-web-shared-ts": 51,
     "@pkgs/room-root-client-ts": 53,
     "@pkgs/room-root-shared-ts": 146,
-    "@pkgs/secret-provider-shared-ts": 50,
     "@pkgs/secret-store-shared-ts": 121,
     "@pkgs/secret-string-shared-ts": 123,
     "@pkgs/secrets-config-shared-ts": 52,

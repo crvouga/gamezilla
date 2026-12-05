@@ -15,21 +15,11 @@ else
   gh auth login --hostname github.com --git-protocol https --web || failed+=(GitHub)
 fi
 
-echo "==> Infisical: pulling secrets"
-if ! bun run secrets:pull </dev/null; then
-  echo "==> Infisical: signing in"
-  if bun run secrets:login && bun run secrets:pull </dev/null; then
-    :
-  else
-    failed+=(Infisical)
-  fi
-fi
-
 turbo_config="${XDG_CONFIG_HOME:-$HOME/.config}/turborepo/config.json"
 if [ -f "$turbo_config" ] && grep -q '"token"' "$turbo_config"; then
   echo "==> Turborepo remote cache: signed in"
-elif TURBO_CONFIG_PATH="$turbo_config" bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- \
-  bun -e '
+elif [ -n "${TURBO_TOKEN:-}" ]; then
+  TURBO_CONFIG_PATH="$turbo_config" bun -e '
     const fs = require("node:fs");
     const path = require("node:path");
     const file = process.env.TURBO_CONFIG_PATH;
@@ -38,10 +28,10 @@ elif TURBO_CONFIG_PATH="$turbo_config" bun run libs/secrets-server-ts/scripts/se
     const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ ...config, token }, null, 2) + "\n", { mode: 0o600 });
-  ' </dev/null; then
+  ' </dev/null
   echo "==> Turborepo remote cache: signed in"
 else
-  failed+=("Turborepo remote cache (TURBO_TOKEN from Infisical)")
+  echo "==> Turborepo remote cache: optional (run 'turbo login' or export TURBO_TOKEN to enable)"
 fi
 
 if [ "${#failed[@]}" -gt 0 ]; then

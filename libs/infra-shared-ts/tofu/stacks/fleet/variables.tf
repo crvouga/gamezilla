@@ -17,15 +17,6 @@ variable "state" {
   })
 }
 
-variable "infisical" {
-  type = object({
-    org_id       = string
-    project_id   = string
-    project_slug = string
-    shared_env   = string
-  })
-}
-
 variable "planetscale" {
   type = any
 }
@@ -35,23 +26,20 @@ variable "grafana" {
 }
 
 variable "github" {
-  type = any
+  type = object({
+    owner = string
+    repo  = string
+  })
 }
 
 variable "global_imports" {
   type = object({
-    infisical_environments = optional(map(string), {})
-    shared_data            = optional(bool, false)
+    shared_data = optional(bool, false)
   })
   default = {}
 }
 
 variable "state_passphrase" {
-  type      = string
-  sensitive = true
-}
-
-variable "infisical_token" {
   type      = string
   sensitive = true
 }

@@ -10,7 +10,6 @@ import type {
   PaddleTransaction,
 } from './wire';
 
-
 export type Guard<T> = (value: unknown) => value is T;
 
 export type PaddlePaidTransaction = {

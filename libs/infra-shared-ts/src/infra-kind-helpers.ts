@@ -96,23 +96,6 @@ export const planetscale = (
     : `https://app.planetscale.com/${org}/${database}`;
 };
 
-export const infisical = (c: LinkContext, path = ''): string | null => {
-  const org = text(c.vars, 'infisical', 'org_id');
-  const project = text(c.vars, 'infisical', 'project_id');
-  if (org === null || project === null) return null;
-  return `https://app.infisical.com/organizations/${org}/projects/secret-management/${project}${path}`;
-};
-
-export const infisicalOrg = (c: LinkContext, path: string): string | null => {
-  const org = text(c.vars, 'infisical', 'org_id');
-  return org === null
-    ? null
-    : `https://app.infisical.com/organizations/${org}${path}`;
-};
-
-export const secretsEnv = (c: LinkContext): readonly Link[] =>
-  link('Secrets', infisical(c, '/overview'));
-
 export const settings = (label: string, path: string) => (c: LinkContext) =>
   link(label, gh(c, path));
 

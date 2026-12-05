@@ -172,19 +172,12 @@ describe('foundation bootstrap: regions and clouds', () => {
   });
 });
 
-// regression: repository-policy-retirement-pulls-infisical
 test("bootstrap's retirements stay inside the Repository policy job's GitHub-only graph", () => {
   const dir = dirname(BOOTSTRAP);
   const sources = readdirSync(dir)
     .filter((file) => RETIREMENT_FILE.test(file))
     .map((file) => readFileSync(join(dir, file), 'utf8'));
   expect(repositoryPolicyRetirementDenials(movedSources(sources))).toEqual([]);
-});
-
-test('bootstrap declares all CI coordinates as GitHub Actions variables', () => {
-  const bootstrap = readFileSync(BOOTSTRAP, 'utf8');
-  for (const name of ['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
-    expect(bootstrap).toContain(`${name} `);
 });
 
 // regression: grafana-adoption-conditional-tuple-types

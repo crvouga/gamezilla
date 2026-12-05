@@ -1,4 +1,0 @@
-{
-  "summary": "Infra run 46404190818 failed in Repository policy after #1279: bootstrap's retired-aws.tf moved the AWS Actions variables out of module.repository.github_actions_variable.this, and the retirement plan's -target on that move source pulled the resource's configuration dependencies (module.ci_identity) into the plan, so the GitHub-only job had to configure the Infisical provider with no token. The variables are left to a person's bootstrap apply, and tofu.ts refuses a repository-policy retirement whose moves leave the scope's targets.",
-  "regressionTest": "libs/infra-server-ts/tests/foundation-bootstrap.test.ts"
-}

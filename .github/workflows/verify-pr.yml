@@ -21,7 +21,7 @@ env:
   VERIFY_TEST_CONCURRENCY: 1
   GOMAXPROCS: 1
   SECRETS_ENV: dev
-  SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   GH_EVENT: ${{ github.event_name }}
   PR_BASE: ${{ github.event.pull_request.base.sha }}
   PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -40,7 +40,6 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow deadline
-      id-token: write # authenticate to the dev verification secret store
     steps:
       - name: Check remaining workflow time
         id: budget
@@ -102,9 +101,6 @@ jobs:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           workspace: ${{ steps.scope.outputs.docs != 'true' }}
           tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint zizmor' }}
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Reject forbidden unstructured text
         run: bun libs/tools-harness-ts/scripts/sync-agent-commands.ts --check
       - name: Verify gh-aw workflow lockfiles match sources

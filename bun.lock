@@ -1096,6 +1096,7 @@
       "devDependencies": {
         "@libs/db-shared-ts": "workspace:*",
         "@libs/infra-shared-ts": "workspace:*",
+        "@libs/secrets-server-ts": "workspace:*",
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
         "@opentelemetry/sdk-trace-base": "catalog:",
@@ -1103,10 +1104,8 @@
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/observability-root-server-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
-        "@pkgs/secret-provider-server-ts": "workspace:*",
         "@pkgs/secret-store-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
@@ -1457,9 +1456,6 @@
         "@pkgs/keyword-shared-ts": "workspace:*",
         "@pkgs/kv-postgres-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
-        "@pkgs/secret-provider-server-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
       },
@@ -2626,9 +2622,7 @@
         "@libs/infra-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/fs-server-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
-        "@pkgs/secret-provider-server-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
@@ -3842,16 +3836,10 @@
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/billing-providers-server-ts": "workspace:*",
         "@pkgs/billing-root-shared-ts": "workspace:*",
-        "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/database-url-policy-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/observability-cli-server-ts": "workspace:*",
         "@pkgs/os-server-ts": "workspace:*",
-        "@pkgs/secret-provider-server-ts": "workspace:*",
-        "@pkgs/secret-provider-shared-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
-        "@pkgs/secrets-config-server-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "picocolors": "catalog:",
       },
@@ -3873,7 +3861,6 @@
         "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/secret-provider-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -5263,8 +5250,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/database-url-policy-shared-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
-        "@pkgs/secret-provider-server-ts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -7229,43 +7214,6 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/secret-provider-server-ts": {
-      "name": "@pkgs/secret-provider-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/clock-shared-ts": "workspace:*",
-        "@pkgs/fs-server-ts": "workspace:*",
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/object-store-root-shared-ts": "workspace:*",
-        "@pkgs/os-server-ts": "workspace:*",
-        "@pkgs/secret-provider-shared-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
-        "@pkgs/secrets-config-server-ts": "workspace:*",
-        "@pkgs/secrets-config-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/secret-provider-shared-ts": {
-      "name": "@pkgs/secret-provider-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/object-store-root-shared-ts": "workspace:*",
-        "@pkgs/secret-store-shared-ts": "workspace:*",
-        "@pkgs/secret-string-shared-ts": "workspace:*",
-        "@pkgs/secrets-config-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/secret-store-shared-ts": {
       "name": "@pkgs/secret-store-shared-ts",
       "version": "0.0.0",
@@ -7305,8 +7253,6 @@
         "@pkgs/secrets-config-shared-ts": "workspace:*",
       },
       "devDependencies": {
-        "@pkgs/fs-server-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -9840,10 +9786,6 @@
     "@pkgs/room-root-shared-ts": ["@pkgs/room-root-shared-ts@workspace:pkgs/room-root-shared-ts"],
 
     "@pkgs/s3-server-ts": ["@pkgs/s3-server-ts@workspace:pkgs/s3-server-ts"],
-
-    "@pkgs/secret-provider-server-ts": ["@pkgs/secret-provider-server-ts@workspace:pkgs/secret-provider-server-ts"],
-
-    "@pkgs/secret-provider-shared-ts": ["@pkgs/secret-provider-shared-ts@workspace:pkgs/secret-provider-shared-ts"],
 
     "@pkgs/secret-store-shared-ts": ["@pkgs/secret-store-shared-ts@workspace:pkgs/secret-store-shared-ts"],
 
