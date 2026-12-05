@@ -10,7 +10,6 @@ export const SPACES_SUB = defineSub({
   accountPrivacy: SPACES_PRIVACY,
   tables: SPACES_TABLES,
   topicMap: SPACES_TOPIC_MAP,
-  readsForeign: ['profile', 'friends'],
   sessionQueries: ['openSpaceSessions', 'mySpaces', 'mySpaceUsers'],
   queries: SPACE_QUERIES,
   mutations: async () => SPACE_MUTATIONS,

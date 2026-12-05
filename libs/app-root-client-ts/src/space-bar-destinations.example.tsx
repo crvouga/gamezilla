@@ -1,6 +1,7 @@
 import type { ComposedSubClients } from '@libs/sub-client-ts/compose-client';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { SpaceBarDestinations } from './app-bar-host';
 import { AppCompositionProvider } from './app-subs-context';
@@ -47,7 +48,9 @@ export function SpaceBarDestinationsExample(props: {
           canGoBack: () => false,
         }}
       >
-        <SpaceBarDestinations />
+        <StackVertical minHeight="screen" paddingX="md" paddingTop="sm">
+          <SpaceBarDestinations />
+        </StackVertical>
       </StaticAppRouterProvider>
     </AppCompositionProvider>
   );

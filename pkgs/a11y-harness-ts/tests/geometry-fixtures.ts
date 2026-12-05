@@ -37,6 +37,8 @@ export function node(
     inline: false,
     disabled: false,
     pressable: true,
+    pannable: false,
+    viewControl: false,
     layers: [],
     modal: false,
     waiting: false,

@@ -34,9 +34,8 @@ const MUTANTS: readonly Mutant[] = [
   {
     id: 'offline-app-keeps-polling',
     file: 'pkgs/sync-engine-client-ts/src/subscription-runtime.ts',
-    find: 'if (!this.running || !this.foregrounded || !this.lifecycle.isOnline())\n      return;\n    this.enqueue',
-    replace:
-      'if (!this.running || !this.foregrounded) return;\n    this.enqueue',
+    find: 'return this.running && visible && this.foregrounded && online;',
+    replace: 'return this.running && visible && this.foregrounded;',
     test: 'tests/offline-quiet.test.ts',
   },
 ];

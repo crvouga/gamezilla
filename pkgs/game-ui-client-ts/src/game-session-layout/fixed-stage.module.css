@@ -121,11 +121,13 @@
   text-align: center;
 }
 .fixed[data-puzzle-attempt] .status,
-.status:has([role="timer"]) {
+.status:has([role="timer"]),
+.status:has([data-component="Notice"]) {
   height: auto;
   min-height: var(--ui-space-8);
 }
-.fixed[data-puzzle-attempt] .statusLine {
+.fixed[data-puzzle-attempt] .statusLine,
+.statusLine:has(> [data-component="Notice"]) {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
@@ -133,6 +135,10 @@
   padding: var(--ui-space-1) var(--ui-space-3);
   text-align: start;
   overflow-wrap: anywhere;
+}
+.statusLine > [data-component="Notice"] {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 .strip:empty {
   display: none;

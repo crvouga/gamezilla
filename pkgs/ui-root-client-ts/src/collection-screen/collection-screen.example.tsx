@@ -6,7 +6,7 @@ import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For } from 'solid-js';
-import { ScreenExampleFrame } from '../../storybook/fixtures/screen-example-frame';
+import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const PEOPLE = [
   'Alex',
@@ -23,7 +23,7 @@ export default function CollectionScreenExample(): JSX.Element {
   const people = () =>
     PEOPLE.filter((name) => name.toLowerCase().includes(query().toLowerCase()));
   return (
-    <ScreenExampleFrame>
+    <ExampleRoot>
       <CollectionScreen
         screenId="example-collection"
         breadcrumbs={[{ name: 'People' }]}
@@ -48,6 +48,6 @@ export default function CollectionScreenExample(): JSX.Element {
           </MenuList>
         </ScreenBodyScrollView>
       </CollectionScreen>
-    </ScreenExampleFrame>
+    </ExampleRoot>
   );
 }

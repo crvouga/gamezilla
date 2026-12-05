@@ -165,3 +165,76 @@ test('a sent bug report is said by the shared success state, not a banner', () =
   );
   expect(view.container.querySelector('[data-component="Notice"]')).toBeNull();
 });
+
+test('the bug report file input enables multi-select and forwards all chosen files together', async () => {
+  const added =
+    mock<(files: readonly { name: string; contentType: string }[]) => void>();
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <EditableBugReport
+        description=""
+        screenshots={[]}
+        attachments={[]}
+        adding={0}
+        phase="draft"
+        notice={null}
+        waiting={0}
+        onDescribe={() => {}}
+        onSend={() => {}}
+        onAddFiles={added}
+        onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
+        onDiscard={() => {}}
+        onClose={() => {}}
+      />
+    </ThemeProvider>
+  ));
+  const input = view.getByTestId('bug-report-files');
+  if (!(input instanceof HTMLInputElement))
+    throw new Error('bug-report-files is not an input element');
+  expect(input.multiple).toBe(true);
+  expect(input.hasAttribute('multiple')).toBe(true);
+  const first = new File(['a'], 'screen-1.png', { type: 'image/png' });
+  const second = new File(['b'], 'screen-2.png', { type: 'image/png' });
+  const third = new File(['c'], 'trace.log', { type: 'text/plain' });
+  Object.defineProperty(input, 'files', {
+    configurable: true,
+    value: [first, second, third],
+  });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await Promise.resolve();
+  expect(added).toHaveBeenCalledTimes(1);
+  const [files = []] = added.mock.calls[0] ?? [];
+  expect(files.map(({ name }) => name)).toEqual([
+    'screen-1.png',
+    'screen-2.png',
+    'trace.log',
+  ]);
+});
+
+test('opening while a screenshot is still being captured shows an immediate loading status', () => {
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <EditableBugReport
+        description=""
+        screenshots={[]}
+        attachments={[]}
+        adding={1}
+        phase="draft"
+        notice={null}
+        waiting={0}
+        onDescribe={() => {}}
+        onSend={() => {}}
+        onAddFiles={() => {}}
+        onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
+        onDiscard={() => {}}
+        onClose={() => {}}
+      />
+    </ThemeProvider>
+  ));
+  expect(view.getByTestId('bug-report-capturing')).toHaveTextContent(
+    'Taking screenshot…'
+  );
+  expect(view.queryByText('No screenshot will be sent.')).toBeNull();
+});

@@ -1,4 +1,13 @@
 import { IDP_PROVIDER_LABEL } from '@pkgs/auth-inhouse-shared-ts/provider-label';
+import {
+  idpAccounts,
+  idpEmailLinks,
+  idpLinkTickets,
+  idpOauthStates,
+  idpPendingLinks,
+  idpSessions,
+  idpUsers,
+} from '@pkgs/auth-inhouse-shared-ts/tables';
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import type { AuthUser } from '@pkgs/auth-root-shared-ts/auth-user';
 import type { VerifiedSession } from '@pkgs/auth-root-shared-ts/verified-session';
@@ -17,6 +26,16 @@ import {
   monitorTokenMatches,
   type SyntheticMonitorConfig,
 } from './synthetic-monitor';
+
+const ERASED_WITH_AN_ACCOUNT = [
+  idpEmailLinks,
+  idpSessions,
+  idpAccounts,
+  idpLinkTickets,
+  idpPendingLinks,
+  idpOauthStates,
+  idpUsers,
+].map((table) => table.name);
 
 export type CreateAuthServerAdapterDeps = {
   readonly getSql: () => SqlClient;
@@ -76,6 +95,7 @@ export function createAuthServerAdapter(
 ): AuthServerPort {
   return {
     provider: IDP_PROVIDER_LABEL,
+    erasableTables: ERASED_WITH_AN_ACCOUNT,
     verifySessionToken: (token) => verifySessionToken(deps, token),
     getUser: (externalUserId, tx) => getUser(deps, externalUserId, tx),
     ...(deps.syntheticMonitor === undefined

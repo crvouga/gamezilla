@@ -46,7 +46,7 @@ test("a solved pack puzzle's way on sits in its pack card, not the command row",
   const row = screen
     .getByTestId('controls')
     .closest('[data-component="GameActions"]');
-  expect(row?.textContent).toBe('Undo Redo RestartSolved: what next');
+  expect(row?.textContent).toBe('Undo Redo RestartWhat next');
   expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
     'Puzzle solved!'
   );
