@@ -1,28 +1,28 @@
-type Point = { readonly x: number; readonly y: number };
-
-function centerOf(control: HTMLElement): Point {
-  const box = control.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-}
-
-function isInside(point: Point, bounds: DOMRect): boolean {
-  return (
-    point.x >= Math.max(0, bounds.left) &&
-    point.x < Math.min(window.innerWidth, bounds.right) &&
-    point.y >= Math.max(0, bounds.top) &&
-    point.y < Math.min(window.innerHeight, bounds.bottom)
-  );
-}
-
-function controlName(control: HTMLElement): string {
-  return (
-    control.getAttribute('data-testid') ??
-    control.getAttribute('aria-label') ??
-    control.textContent.trim()
-  );
-}
-
 export function builderControlsUncovered() {
+  type Point = { readonly x: number; readonly y: number };
+
+  function centerOf(control: HTMLElement): Point {
+    const box = control.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+
+  function isInside(point: Point, bounds: DOMRect): boolean {
+    return (
+      point.x >= Math.max(0, bounds.left) &&
+      point.x < Math.min(window.innerWidth, bounds.right) &&
+      point.y >= Math.max(0, bounds.top) &&
+      point.y < Math.min(window.innerHeight, bounds.bottom)
+    );
+  }
+
+  function controlName(control: HTMLElement): string {
+    return (
+      control.getAttribute('data-testid') ??
+      control.getAttribute('aria-label') ??
+      control.textContent.trim()
+    );
+  }
+
   const scroller = document.querySelector<HTMLElement>(
     '[data-screen="puzzle-pack-builder-board"]'
   );
