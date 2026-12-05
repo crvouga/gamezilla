@@ -32,6 +32,8 @@ network:
     - cli-proxy.chrisvouga.dev
 tools:
   github:
+    min-integrity: approved
+    trusted-users: ["github-actions[bot]"]
     toolsets: [repos, issues]
 safe-outputs:
   threat-detection:
