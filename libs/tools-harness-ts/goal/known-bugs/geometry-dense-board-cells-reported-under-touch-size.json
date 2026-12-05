@@ -1,0 +1,4 @@
+{
+  "summary": "A fitted board of 225 to 400 cells (Word Tiles 15x15 and Numberlink 20x20 on a phone) cannot give each cell 24px; the story geometry check reported every cell as a touch target under 24px. A hundred or more controls of the same size are one board: the people reach its cells through the board's own enlarge or zoom step, so the rule judges the board's size by that step and no longer reports each cell.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-audit.test.ts"
+}
