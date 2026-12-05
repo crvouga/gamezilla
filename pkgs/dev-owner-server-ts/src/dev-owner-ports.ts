@@ -3,34 +3,59 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ownerDir, writeOwnerRecord } from './dev-owner-state';
 
-let index = 0;
-export function nextOwnerPort(): number {
-  const root = process.env['DEV_OWNER_ROOT'];
-  if (!root || process.env['DEV_OWNER_PORTS'] !== '1') return 0;
+function isPortList(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) && value.every((port) => typeof port === 'number')
+  );
+}
+
+function readPortList(root: string): number[] {
   try {
-    const ports = JSON.parse(
+    const value: unknown = JSON.parse(
       readFileSync(join(ownerDir(root), 'ports.json'), 'utf8')
-    ) as number[];
-    return ports[index] ?? 0;
+    );
+    return isPortList(value) ? value : [];
   } catch {
-    return 0;
+    return [];
   }
 }
-export function recordOwnerPort(port: number): void {
+
+function enabledOwnerRoot(): string | undefined {
   const root = process.env['DEV_OWNER_ROOT'];
-  if (!root || process.env['DEV_OWNER_PORTS'] !== '1') return;
-  let ports: number[] = [];
-  try {
-    ports = JSON.parse(
-      readFileSync(join(ownerDir(root), 'ports.json'), 'utf8')
-    ) as number[];
-  } catch {}
-  ports[index++] = port;
-  writeOwnerRecord(root, 'ports.json', ports);
-  writeOwnerRecord(root, `listen-${port}.json`, {
-    port,
-    pid: process.pid,
-    root,
-    boot: process.env['DEV_OWNER_BOOT'],
-  });
+  return root && process.env['DEV_OWNER_PORTS'] === '1' ? root : undefined;
+}
+
+function createOwnerPortCursor() {
+  let index = 0;
+  return {
+    next(): number {
+      const root = enabledOwnerRoot();
+      if (root === undefined) return 0;
+      return readPortList(root)[index] ?? 0;
+    },
+    record(port: number): void {
+      const root = enabledOwnerRoot();
+      if (root === undefined) return;
+      const ports = readPortList(root);
+      ports[index] = port;
+      index += 1;
+      writeOwnerRecord(root, 'ports.json', ports);
+      writeOwnerRecord(root, `listen-${port}.json`, {
+        port,
+        pid: process.pid,
+        root,
+        boot: process.env['DEV_OWNER_BOOT'],
+      });
+    },
+  };
+}
+
+const ownerPortCursor = createOwnerPortCursor();
+
+export function nextOwnerPort(): number {
+  return ownerPortCursor.next();
+}
+
+export function recordOwnerPort(port: number): void {
+  ownerPortCursor.record(port);
 }

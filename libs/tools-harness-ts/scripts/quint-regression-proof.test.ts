@@ -94,6 +94,9 @@ describe('canonical Quint regression proof', () => {
   test('commented registration cannot satisfy the marker', () => {
     expect(gate(`/* ${binding} */`)).not.toEqual([]);
   });
+});
+
+describe('canonical Quint regression proof: fixtures and histories', () => {
   test('missing or malformed fixtures fail the proof', () => {
     expect(gate(binding, null)).not.toEqual([]);
     expect(gate(binding, '{broken')).not.toEqual([]);
@@ -145,6 +148,9 @@ describe('canonical Quint regression proof', () => {
       gate(binding, history.replace('"_loseConnection"', '"init"'))
     ).not.toEqual([]);
   });
+});
+
+describe('canonical Quint regression proof: imports', () => {
   test('mixed named imports retain the unaliased runtime registration', () => {
     // regression: known-bug-gate-rejects-pinned-quint
     const mixed = binding.replace(

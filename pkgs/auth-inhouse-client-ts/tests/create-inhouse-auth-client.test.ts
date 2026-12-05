@@ -71,7 +71,9 @@ describe('createInhouseAuthClient / oauth', () => {
       AUTH_SSO_POPUP_BLOCKED_ERROR
     );
   });
+});
 
+describe('createInhouseAuthClient / oauth', () => {
   test('cancel maps to AUTH_SSO_CANCELLED_ERROR', async () => {
     const port = createInhouseAuthClient({
       baseURL: BASE_URL,

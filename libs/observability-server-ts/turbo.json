@@ -21,9 +21,7 @@
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/specs/**",
         "$TURBO_ROOT$/apps/product-ts/package.json",
-        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**",
-        "$TURBO_ROOT$/docs/SLO_COVERAGE.md",
-        "$TURBO_ROOT$/docs/SLO_RUNBOOK.md"
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**"
       ]
     },
     "generate:slo": {

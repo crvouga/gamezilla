@@ -17,6 +17,12 @@ export type SyntheticMonitorSignIn = {
   readonly continuationToken: string;
 };
 
+function readStringField(body: unknown, key: string): string | undefined {
+  if (body === null || typeof body !== 'object') return undefined;
+  const value: unknown = Reflect.get(body, key);
+  return typeof value === 'string' ? value : undefined;
+}
+
 export async function requestSyntheticMonitorSignIn(
   args: SyntheticMonitorSignInArgs
 ): Promise<SyntheticMonitorSignIn> {
@@ -38,14 +44,8 @@ export async function requestSyntheticMonitorSignIn(
     }),
   });
   const body: unknown = await res.json().catch(() => null);
-  const redirectUrl =
-    body !== null && typeof body === 'object'
-      ? (body as Record<string, unknown>)['redirectUrl']
-      : undefined;
-  const continuationToken =
-    body !== null && typeof body === 'object'
-      ? (body as Record<string, unknown>)['continuationToken']
-      : undefined;
+  const redirectUrl = readStringField(body, 'redirectUrl');
+  const continuationToken = readStringField(body, 'continuationToken');
   if (
     !res.ok ||
     typeof redirectUrl !== 'string' ||

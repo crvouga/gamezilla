@@ -1,4 +1,4 @@
-import { indexFromSquare } from './geometry';
+import { fileOf, indexFromSquare, rankOf, squareOf } from './geometry';
 import { inferLastMoveFromPositionDiff } from './infer-move';
 import { pieceCode } from './piece-code';
 import { positionsEqual } from './position';
@@ -12,7 +12,9 @@ export type CaptureGhost = {
 export function captureVictimSquare(
   move: Pick<Move, 'from' | 'to' | 'enPassant'>
 ): Square {
-  return move.enPassant ? (`${move.to[0]}${move.from[1]}` as Square) : move.to;
+  return move.enPassant
+    ? squareOf(fileOf(move.to), rankOf(move.from))
+    : move.to;
 }
 
 export function resolveCaptureMove(

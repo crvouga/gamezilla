@@ -1,15 +1,24 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   DealtHandsRules,
   GameBots,
   GameRules,
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { z } from 'zod';
 
 type Hidden = {
   readonly pile: readonly number[];
   readonly white: number;
   readonly black: number;
 };
+const hiddenSchema = z.object({
+  pile: z.array(z.number()),
+  white: z.number(),
+  black: z.number(),
+});
+const readHidden = (text: string): Hidden =>
+  hiddenSchema.parse(JSON.parse(text));
 const LAST_PLY = 4;
 
 function parse(position: string): { ply: number; end: string | null } | null {
@@ -20,12 +29,20 @@ function parse(position: string): { ply: number; end: string | null } | null {
   return (end === null) === ply < LAST_PLY ? { ply, end } : null;
 }
 
-function sideAt(ply: number): GameSide {
+function sideAt(ply: number): 'white' | 'black' {
   return ply % 2 === 0 ? 'white' : 'black';
 }
 
-function winnerOf(white: number, black: number): string {
+function winnerOf(white: number, black: number): 'draw' | 'white' | 'black' {
   return white === black ? 'draw' : white > black ? 'white' : 'black';
+}
+
+function handValue(hidden: Hidden, side: GameSide): number | undefined {
+  return side === 'white'
+    ? hidden.white
+    : side === 'black'
+      ? hidden.black
+      : undefined;
 }
 
 function playAction(position: string, action: string) {
@@ -39,7 +56,7 @@ function playAction(position: string, action: string) {
   return {
     position: end === null ? `hand-draw:${ply}` : `hand-draw:${ply}:${end}`,
     end,
-    label: match[1]!,
+    label: present(match[1], 'match[1]'),
   };
 }
 
@@ -48,7 +65,10 @@ export const handDrawHands: DealtHandsRules = {
     const pile = [1, 2, 3, 4, 5, 6];
     for (let i = pile.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
-      [pile[i], pile[j]] = [pile[j]!, pile[i]!];
+      [pile[i], pile[j]] = [
+        present(pile[j], 'pile[j]'),
+        present(pile[i], 'pile[i]'),
+      ];
     }
     return JSON.stringify({
       pile: pile.slice(2),
@@ -56,22 +76,21 @@ export const handDrawHands: DealtHandsRules = {
       black: pile[1],
     });
   },
-  hand: (hidden, side) =>
-    String((JSON.parse(hidden) as Hidden)[side as 'white' | 'black']),
+  hand: (hidden, side) => String(handValue(readHidden(hidden), side)),
   resolve: (position, proposal, hiddenText) => {
     const at = parse(position);
     if (at === null || at.end !== null) return { refusal: 'the game is over' };
     if (proposal !== 'keep' && proposal !== 'swap')
       return { refusal: 'not a move' };
-    const hidden = JSON.parse(hiddenText) as Hidden;
-    const side = sideAt(at.ply) as 'white' | 'black';
+    const hidden = readHidden(hiddenText);
+    const side = sideAt(at.ply);
     const next: Hidden =
       proposal === 'keep'
         ? hidden
         : {
             ...hidden,
             pile: [...hidden.pile.slice(1), hidden[side]],
-            [side]: hidden.pile[0]!,
+            [side]: present(hidden.pile[0], 'hidden.pile[0]'),
           };
     const end =
       at.ply + 1 === LAST_PLY ? `:end:${next.white},${next.black}` : '';
@@ -94,7 +113,7 @@ export const handDrawRules: GameRules = {
       history: '',
       turn: sideAt(at.ply + 1),
       label: played.label,
-      winner: played.end as GameSide | 'draw' | null,
+      winner: played.end,
       reason:
         played.end === null || played.end === 'draw' ? null : 'higher card',
     };
@@ -111,7 +130,11 @@ export const handDrawRules: GameRules = {
     let before = 'hand-draw:0';
     return actions.map((action) => {
       const after = playAction(before, action)?.position ?? before;
-      const move = { label: action.split(':')[0]!, before, after };
+      const move = {
+        label: present(action.split(':')[0], "action.split(':')[0]"),
+        before,
+        after,
+      };
       before = after;
       return move;
     });

@@ -23,7 +23,7 @@ if (problems.length > 0 || manifest === null) {
 }
 
 const count = (n: number, noun: string): string => `${String(n)} ${noun}`;
-console.log(
+process.stdout.write(
   `ok: conformance world is closed (${[
     count(manifest.product.contexts.length, 'contexts'),
     count(manifest.product.capabilities.length, 'capabilities'),
@@ -35,5 +35,5 @@ console.log(
       manifest['production readiness'].require.length,
       'readiness requirements'
     ),
-  ].join(', ')})`
+  ].join(', ')})\n`
 );

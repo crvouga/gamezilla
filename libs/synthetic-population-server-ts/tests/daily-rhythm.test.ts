@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { renewSyntheticUser } from '@libs/synthetic-population-server-ts/synthetic-user-renewal';
 import { localHourAt } from '@libs/synthetic-population-shared-ts/daily-schedule';
 import { parsePersona } from '@libs/synthetic-population-shared-ts/persona';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
@@ -19,7 +20,10 @@ async function setDay(f: Fixture, userId: string, on: boolean) {
       personality: string;
     }>`SELECT personality FROM population_users WHERE id = ${userId}`
   );
-  const persona = parsePersona(rows[0]?.personality ?? null)!;
+  const persona = present(
+    parsePersona(rows[0]?.personality ?? null),
+    'parsePersona(rows[0]?.personality ?? null)'
+  );
   const hour = Math.floor(
     localHourAt(persona.dailySchedule.timeZone, f.clock.now())
   );
@@ -43,7 +47,7 @@ test('a Synthetic User whose day is over drains, and no longer counts towards th
   try {
     await f.controller.heartbeat(
       {
-        workerId: f.workers[0]!,
+        workerId: present(f.workers[0], 'f.workers[0]'),
         version: 'v1',
         capacity: 2,
         draining: false,
@@ -53,16 +57,24 @@ test('a Synthetic User whose day is over drains, and no longer counts towards th
       },
       GAMES
     );
-    const first = (await f.controller.claim(f.workers[0]!, GAMES))!;
+    const first = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]'), GAMES),
+      '(await f.controller.claim(f.workers[0]!, GAMES))'
+    );
     await f.admin.configure(
       { ...(await f.repo.config()), desired: 1 },
       f.createId()
     );
-    expect(await f.controller.claim(f.workers[1]!, GAMES)).toBeNull();
+    expect(
+      await f.controller.claim(present(f.workers[1], 'f.workers[1]'), GAMES)
+    ).toBeNull();
     await endDay(f, first.lease.userId);
     const renewal = await renewSyntheticUser(f.db, f.ports, first.lease);
     expect(renewal?.draining).toBe(true);
-    const second = await f.controller.claim(f.workers[1]!, GAMES);
+    const second = await f.controller.claim(
+      present(f.workers[1], 'f.workers[1]'),
+      GAMES
+    );
     expect(second).not.toBeNull();
     expect(second?.lease.userId).not.toBe(first.lease.userId);
     expect(second?.persona.favoriteGames.length).toBeGreaterThan(0);
@@ -76,7 +88,7 @@ test('a heartbeat that offers games keeps the population as large as desired', a
   try {
     await f.controller.heartbeat(
       {
-        workerId: f.workers[0]!,
+        workerId: present(f.workers[0], 'f.workers[0]'),
         version: 'v1',
         capacity: 2,
         draining: false,
@@ -99,7 +111,7 @@ test('a place that frees up goes to the Synthetic User kept away longest, not th
   try {
     await f.controller.heartbeat(
       {
-        workerId: f.workers[0]!,
+        workerId: present(f.workers[0], 'f.workers[0]'),
         version: 'v1',
         capacity: 2,
         draining: false,
@@ -114,19 +126,29 @@ test('a place that frees up goes to the Synthetic User kept away longest, not th
       f.createId()
     );
     const [oldest, middle, newest] = await idsByAge(f);
-    await setDay(f, oldest!, true);
-    await setDay(f, middle!, false);
-    await setDay(f, newest!, false);
-    const online = (await f.controller.claim(f.workers[0]!, GAMES))!;
-    expect(online.lease.userId).toBe(oldest!);
-    await setDay(f, newest!, true);
-    expect(await f.controller.claim(f.workers[1]!, GAMES)).toBeNull();
+    await setDay(f, present(oldest, 'oldest'), true);
+    await setDay(f, present(middle, 'middle'), false);
+    await setDay(f, present(newest, 'newest'), false);
+    const online = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]'), GAMES),
+      '(await f.controller.claim(f.workers[0]!, GAMES))'
+    );
+    expect(online.lease.userId).toBe(present(oldest, 'oldest'));
+    await setDay(f, present(newest, 'newest'), true);
+    expect(
+      await f.controller.claim(present(f.workers[1], 'f.workers[1]'), GAMES)
+    ).toBeNull();
     f.clock.set(f.clock.now() + 1000);
-    await setDay(f, middle!, true);
-    expect(await f.controller.claim(f.workers[1]!, GAMES)).toBeNull();
-    await endDay(f, oldest!);
-    const next = await f.controller.claim(f.workers[1]!, GAMES);
-    expect(next?.lease.userId).toBe(newest!);
+    await setDay(f, present(middle, 'middle'), true);
+    expect(
+      await f.controller.claim(present(f.workers[1], 'f.workers[1]'), GAMES)
+    ).toBeNull();
+    await endDay(f, present(oldest, 'oldest'));
+    const next = await f.controller.claim(
+      present(f.workers[1], 'f.workers[1]'),
+      GAMES
+    );
+    expect(next?.lease.userId).toBe(present(newest, 'newest'));
   } finally {
     await f.db.disconnect();
   }
@@ -137,7 +159,7 @@ test('a Synthetic User whose device cannot connect is passed over, keeping its p
   try {
     await f.controller.heartbeat(
       {
-        workerId: f.workers[0]!,
+        workerId: present(f.workers[0], 'f.workers[0]'),
         version: 'v1',
         capacity: 2,
         draining: false,
@@ -152,13 +174,23 @@ test('a Synthetic User whose device cannot connect is passed over, keeping its p
       f.createId()
     );
     const [oldest, middle, newest] = await idsByAge(f);
-    for (const id of [oldest!, middle!, newest!]) await setDay(f, id, true);
-    expect((await f.controller.claim(f.workers[0]!, GAMES))?.lease.userId).toBe(
-      oldest!
+    for (const id of [
+      present(oldest, 'oldest'),
+      present(middle, 'middle'),
+      present(newest, 'newest'),
+    ])
+      await setDay(f, id, true);
+    expect(
+      (await f.controller.claim(present(f.workers[0], 'f.workers[0]'), GAMES))
+        ?.lease.userId
+    ).toBe(present(oldest, 'oldest'));
+    await endDay(f, present(oldest, 'oldest'));
+    const next = await f.controller.claim(
+      present(f.workers[1], 'f.workers[1]'),
+      GAMES,
+      [present(middle, 'middle')]
     );
-    await endDay(f, oldest!);
-    const next = await f.controller.claim(f.workers[1]!, GAMES, [middle!]);
-    expect(next?.lease.userId).toBe(newest!);
+    expect(next?.lease.userId).toBe(present(newest, 'newest'));
   } finally {
     await f.db.disconnect();
   }

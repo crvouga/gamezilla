@@ -2,6 +2,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import {
+  arrayOf,
+  isRecord,
+  isString,
+  optional,
+  parseJson,
+  recordOf,
+} from './json-narrow';
 
 export type SpecCampaign = {
   readonly dir: string;
@@ -36,6 +44,30 @@ type CampaignManifest = {
 type CampaignTurbo = { readonly tasks?: CampaignTasks['tasks'] };
 
 const CONTRACT_PART = /^test:contract:\d+$/;
+
+const isStringArray = arrayOf(isString);
+const isOptionalStringArray = optional(isStringArray);
+const isStringRecord = recordOf(isString);
+
+function isCampaignManifest(value: unknown): value is CampaignManifest {
+  return (
+    isRecord(value) &&
+    isOptionalStringArray(value['quintCampaignDomains']) &&
+    optional(isStringRecord)(value['scripts'])
+  );
+}
+
+function isTurboTaskInputs(
+  value: unknown
+): value is { readonly inputs?: readonly string[] } {
+  return isRecord(value) && isOptionalStringArray(value['inputs']);
+}
+
+const isTurboTaskTable = recordOf(isTurboTaskInputs);
+
+function isCampaignTurbo(value: unknown): value is CampaignTurbo {
+  return isRecord(value) && optional(isTurboTaskTable)(value['tasks']);
+}
 
 export function contractPartNames(
   scripts: Readonly<Record<string, string>>
@@ -118,9 +150,11 @@ export function specCampaigns(root: string): readonly SpecCampaign[] {
     )
       .sort()
       .flatMap((path) => {
-        const manifest = JSON.parse(
-          readFileSync(join(root, path), 'utf8')
-        ) as CampaignManifest;
+        const manifest = parseJson(
+          readFileSync(join(root, path), 'utf8'),
+          isCampaignManifest,
+          path
+        );
         return (manifest.quintCampaignDomains ?? []).map((domain: string) => ({
           dir: path.slice(0, -'/package.json'.length),
           domain,
@@ -129,62 +163,84 @@ export function specCampaigns(root: string): readonly SpecCampaign[] {
   );
 }
 
+function readCampaignTasks(turboPath: string): CampaignTasks['tasks'] {
+  if (!existsSync(turboPath)) return {};
+  const turbo = parseJson(
+    readFileSync(turboPath, 'utf8'),
+    isCampaignTurbo,
+    turboPath
+  );
+  return turbo.tasks ?? {};
+}
+
+function nonQuintProblems(root: string, domain: string): string[] {
+  return Array.from(
+    new Bun.Glob(`specs/${domain}/*`).scanSync({ cwd: root }),
+    slashPath
+  )
+    .filter(
+      (file) =>
+        !file.endsWith('.qnt') && !file.endsWith('/ubiquitous-language.yml')
+    )
+    .map((file) => `${file}: a Quint campaign runs only .qnt modules`);
+}
+
+function quintModuleProblems(
+  root: string,
+  paths: readonly string[]
+): { readonly problems: string[]; readonly sources: string[] } {
+  const problems: string[] = [];
+  const sources = new Set<string>();
+  for (const path of paths) {
+    const text = readFileSync(join(root, path), 'utf8');
+    const declared = /^\/\/ Sources: (.+)$/m.exec(text)?.[1]?.split(', ') ?? [];
+    for (const source of declared) sources.add(source);
+    if (!/^\/\/ @spec-(?:meta|interpretation)(?:\s|$)/.test(text)) {
+      problems.push(
+        `${path}: campaign modules must declare @spec-interpretation or @spec-meta`
+      );
+    }
+  }
+  return { problems, sources: [...sources] };
+}
+
+function campaignProblemsFor(
+  root: string,
+  { dir, domain }: SpecCampaign
+): readonly string[] {
+  const manifest = parseJson(
+    readFileSync(join(root, dir, 'package.json'), 'utf8'),
+    isCampaignManifest,
+    `${dir}/package.json`
+  );
+  const tasks = readCampaignTasks(join(root, dir, 'turbo.json'));
+  const moduleFiles = Array.from(
+    new Bun.Glob(`specs/${domain}/*.qnt`).scanSync({ cwd: root }),
+    slashPath
+  );
+  const modules = quintModuleProblems(root, moduleFiles);
+  return [
+    ...nonQuintProblems(root, domain),
+    ...(moduleFiles.length === 0
+      ? [`specs/${domain}/: campaign has no Quint modules`]
+      : []),
+    ...modules.problems,
+    ...(modules.sources.length === 0
+      ? [`specs/${domain}/: campaign must compose declared source domains`]
+      : []),
+    ...campaignTaskProblems({
+      dir,
+      domain,
+      scripts: manifest.scripts ?? {},
+      tasks,
+      sources: modules.sources,
+    }),
+  ];
+}
+
 export function campaignProblems(
   root: string,
   campaigns: readonly SpecCampaign[]
 ): readonly string[] {
-  const problems: string[] = [];
-  for (const { dir, domain } of campaigns) {
-    const manifest = JSON.parse(
-      readFileSync(join(root, dir, 'package.json'), 'utf8')
-    ) as CampaignManifest;
-    const turboPath = join(root, dir, 'turbo.json');
-    const tasks = existsSync(turboPath)
-      ? ((JSON.parse(readFileSync(turboPath, 'utf8')) as CampaignTurbo).tasks ??
-        {})
-      : {};
-    const files = Array.from(
-      new Bun.Glob(`specs/${domain}/*.qnt`).scanSync({ cwd: root }),
-      slashPath
-    );
-    for (const file of Array.from(
-      new Bun.Glob(`specs/${domain}/*`).scanSync({ cwd: root }),
-      slashPath
-    )) {
-      if (
-        !file.endsWith('.qnt') &&
-        !file.endsWith('/ubiquitous-language.yml')
-      ) {
-        problems.push(`${file}: a Quint campaign runs only .qnt modules`);
-      }
-    }
-    if (files.length === 0)
-      problems.push(`specs/${domain}/: campaign has no Quint modules`);
-    const sources = new Set<string>();
-    for (const path of files) {
-      const text = readFileSync(join(root, path), 'utf8');
-      const declared =
-        /^\/\/ Sources: (.+)$/m.exec(text)?.[1]?.split(', ') ?? [];
-      for (const source of declared) sources.add(source);
-      if (!/^\/\/ @spec-(?:meta|interpretation)(?:\s|$)/.test(text)) {
-        problems.push(
-          `${path}: campaign modules must declare @spec-interpretation or @spec-meta`
-        );
-      }
-    }
-    if (sources.size === 0)
-      problems.push(
-        `specs/${domain}/: campaign must compose declared source domains`
-      );
-    problems.push(
-      ...campaignTaskProblems({
-        dir,
-        domain,
-        scripts: manifest.scripts ?? {},
-        tasks,
-        sources: [...sources],
-      })
-    );
-  }
-  return problems;
+  return campaigns.flatMap((campaign) => campaignProblemsFor(root, campaign));
 }

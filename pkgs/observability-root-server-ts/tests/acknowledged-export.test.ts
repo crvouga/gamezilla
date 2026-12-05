@@ -120,11 +120,14 @@ test('an unresponsive transport times out on injected virtual time', async () =>
     resourceAttributes: {},
   });
   const delivery = consumer.handler(ctx, pending);
-  void delivery.catch(() => {});
+  const outcome = delivery.then(
+    () => undefined,
+    (error: unknown) => error
+  );
   for (let turn = 0; turn < 10 && !ports.hasDeadline(); turn++)
     await Promise.resolve();
   expect(ports.hasDeadline()).toBe(true);
   ports.expire();
-  await expect(delivery).rejects.toThrow('Telemetry export failed');
+  expect(await outcome).toEqual(new Error('Telemetry export failed'));
   expect(ports.hasDeadline()).toBe(false);
 });

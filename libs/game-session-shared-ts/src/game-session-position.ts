@@ -20,8 +20,10 @@ export function rememberGameSessionPosition(
   const known = VERIFIED.get(played) ?? new Set<string>();
   VERIFIED.set(played, known);
   known.add(retainedKey(game));
-  if (known.size > VERIFIED_LIMIT)
-    known.delete(known.values().next().value as string);
+  if (known.size > VERIFIED_LIMIT) {
+    const oldest = known.values().next();
+    if (oldest.done !== true) known.delete(oldest.value);
+  }
 }
 
 import { simulationCommandKey } from './simulation-command-state';

@@ -50,11 +50,124 @@ type OpenModal =
   | 'submitting'
   | 'error';
 
+type ModalControls = {
+  readonly open: () => OpenModal | null;
+  readonly setOpen: (next: OpenModal | null) => void;
+  readonly close: () => void;
+};
+
+function TryButtons(props: ModalControls): JSX.Element {
+  return (
+    <div class="box flex-col gap-2">
+      <Button title="Open options" onClick={() => props.setOpen('options')} />
+      <Button
+        title="Open dialog"
+        intent="neutral"
+        onClick={() => props.setOpen('dialog')}
+      />
+      <Button
+        title="Open confirmation"
+        onClick={() => props.setOpen('default')}
+      />
+      <Button
+        title="Open destructive"
+        intent="danger"
+        onClick={() => props.setOpen('destructive')}
+      />
+      <Button
+        title="Open submitting"
+        intent="neutral"
+        onClick={() => props.setOpen('submitting')}
+      />
+      <Button
+        title="Open with error"
+        intent="neutral"
+        onClick={() => props.setOpen('error')}
+      />
+    </div>
+  );
+}
+
+function SurfaceModals(props: ModalControls): JSX.Element {
+  return (
+    <>
+      <ResponsiveSurface
+        visible={props.open() === 'options'}
+        onClose={props.close}
+        title="Game options"
+      >
+        <div class="box gap-4">
+          <p class="text textBody text-text-secondary">
+            {'Pick a time control. You can change it before the game starts.'}
+          </p>
+          <Button title="Start game" onClick={props.close} fullWidth />
+        </div>
+      </ResponsiveSurface>
+      <ResponsiveSurface
+        visible={props.open() === 'dialog'}
+        onClose={props.close}
+        title="Rematch?"
+        presentation="modal"
+        size="small"
+      >
+        <ModalBody message="Your opponent gets the first move this time." />
+        <ModalFooter>
+          <ModalButton label="Play again" onClick={props.close} />
+          <ModalButton label="Not now" variant="cancel" onClick={props.close} />
+        </ModalFooter>
+      </ResponsiveSurface>
+    </>
+  );
+}
+
+function ConfirmationModals(props: ModalControls): JSX.Element {
+  return (
+    <>
+      <ConfirmationModal
+        visible={props.open() === 'default'}
+        title="Leave this space?"
+        message="You can join again later while the space is live."
+        confirmLabel="Leave"
+        onConfirm={props.close}
+        onCancel={props.close}
+      />
+      <ConfirmationModal
+        visible={props.open() === 'destructive'}
+        title="Delete item?"
+        message="This action cannot be undone. The item will be permanently removed."
+        variant="destructive"
+        confirmLabel="Delete"
+        onConfirm={props.close}
+        onCancel={props.close}
+      />
+      <ConfirmationModal
+        visible={props.open() === 'submitting'}
+        title="Saving"
+        message="Both actions wait while the request is in flight."
+        submitting
+        onConfirm={props.close}
+        onCancel={props.close}
+      />
+      <ConfirmationModal
+        visible={props.open() === 'error'}
+        title="Remove friend?"
+        message="They will not be told."
+        variant="destructive"
+        confirmLabel="Remove"
+        confirmError="Couldn't remove them. Check your connection and try again."
+        onConfirm={props.close}
+        onCancel={props.close}
+      />
+    </>
+  );
+}
+
 export default function ModalExample(): JSX.Element {
   const [open, setOpen] = createSignal<OpenModal | null>(null);
   const close = (): void => {
     setOpen(null);
   };
+  const controls: ModalControls = { open, setOpen, close };
 
   return (
     <ExampleRoot>
@@ -71,91 +184,9 @@ export default function ModalExample(): JSX.Element {
       </p>
       <DialogAnatomy />
       <p class="text textSectionLabel">{'Try them'}</p>
-      <div class="box flex-col gap-2">
-        <Button title="Open options" onClick={() => setOpen('options')} />
-        <Button
-          title="Open dialog"
-          intent="neutral"
-          onClick={() => setOpen('dialog')}
-        />
-        <Button title="Open confirmation" onClick={() => setOpen('default')} />
-        <Button
-          title="Open destructive"
-          intent="danger"
-          onClick={() => setOpen('destructive')}
-        />
-        <Button
-          title="Open submitting"
-          intent="neutral"
-          onClick={() => setOpen('submitting')}
-        />
-        <Button
-          title="Open with error"
-          intent="neutral"
-          onClick={() => setOpen('error')}
-        />
-      </div>
-
-      <ResponsiveSurface
-        visible={open() === 'options'}
-        onClose={close}
-        title="Game options"
-      >
-        <div class="box gap-4">
-          <p class="text textBody text-text-secondary">
-            {'Pick a time control. You can change it before the game starts.'}
-          </p>
-          <Button title="Start game" onClick={close} fullWidth />
-        </div>
-      </ResponsiveSurface>
-      <ResponsiveSurface
-        visible={open() === 'dialog'}
-        onClose={close}
-        title="Rematch?"
-        presentation="modal"
-        size="small"
-      >
-        <ModalBody message="Your opponent gets the first move this time." />
-        <ModalFooter>
-          <ModalButton label="Play again" onClick={close} />
-          <ModalButton label="Not now" variant="cancel" onClick={close} />
-        </ModalFooter>
-      </ResponsiveSurface>
-      <ConfirmationModal
-        visible={open() === 'default'}
-        title="Leave this space?"
-        message="You can join again later while the space is live."
-        confirmLabel="Leave"
-        onConfirm={close}
-        onCancel={close}
-      />
-      <ConfirmationModal
-        visible={open() === 'destructive'}
-        title="Delete item?"
-        message="This action cannot be undone. The item will be permanently removed."
-        variant="destructive"
-        confirmLabel="Delete"
-        onConfirm={close}
-        onCancel={close}
-      />
-      <ConfirmationModal
-        visible={open() === 'submitting'}
-        title="Saving"
-        message="Both actions wait while the request is in flight."
-        submitting
-        onConfirm={close}
-        onCancel={close}
-      />
-      <ConfirmationModal
-        visible={open() === 'error'}
-        title="Remove friend?"
-        message="They will not be told."
-        variant="destructive"
-        confirmLabel="Remove"
-        confirmError="Couldn't remove them. Check your connection and try again."
-        onConfirm={close}
-        onCancel={close}
-      />
+      <TryButtons {...controls} />
+      <SurfaceModals {...controls} />
+      <ConfirmationModals {...controls} />
     </ExampleRoot>
   );
 }

@@ -19,11 +19,8 @@ export type SpacesScreenViewProps = {
   readonly spaces: readonly SpaceCardData[];
   /** A refused create / end / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
-  /**
-   * Starts a space. The header action shows its progress; a hosting-limit
-   * refusal resolves (the invitation opens elsewhere) rather than failing.
-   */
-  readonly onCreateSpace: () => Promise<void>;
+  readonly recommended?: JSX.Element | undefined;
+  readonly onCreateSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
 };
 
@@ -43,6 +40,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         error: t`Couldn't open`,
       },
       operation: () => props.onCreateSpace(),
+      successCue: 'space-joined',
       successHoldMs: 0,
       icon: PlusIcon,
       dataSet: { testid: Handles.spaceCreate },
@@ -59,6 +57,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         status={props.status}
         hostedCount={props.hostedCount}
         spaces={props.spaces}
+        recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
       />
     </CollectionScreen>

@@ -54,6 +54,14 @@ export default function ErrorStateExample(): JSX.Element {
 
       <div class="divider" role="separator" />
 
+      <CompactErrorStateExamples />
+    </ExampleRoot>
+  );
+}
+
+function CompactErrorStateExamples(): JSX.Element {
+  return (
+    <>
       <SectionLabel label="Compact, with retry (default label)" />
 
       <ErrorState
@@ -86,6 +94,6 @@ export default function ErrorStateExample(): JSX.Element {
           retry={{ label: 'Try again', onClick: noop }}
         />
       </div>
-    </ExampleRoot>
+    </>
   );
 }

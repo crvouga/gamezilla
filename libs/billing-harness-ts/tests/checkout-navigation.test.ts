@@ -3,40 +3,44 @@ import { subscribeToPlus } from '@libs/billing-harness-ts/billing-actions';
 import { TEST_CARD } from '@libs/billing-harness-ts/billing-gestures';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { productHarnessDouble } from './product-harness-double';
 
 const app = 'http://127.0.0.1:34305';
 const stripe = 'http://127.0.0.1:34310';
 
-// regression: checkout-input-during-document-replacement
-// regression: billing-resubscribe-completes-on-grace-access
-// regression: billing-checkout-navigation-fake-lacks-node-visibility
-test('a returning subscriber reaches Stripe before typing and waits for the new membership', async () => {
-  let destination = app;
-  let loaded = app;
-  let membership = 'ended';
-  const values: string[] = [];
-  const driver = {
+type CheckoutState = {
+  destination: string;
+  loaded: string;
+  membership: string;
+  readonly values: string[];
+};
+
+function checkoutDriver(state: CheckoutState) {
+  return {
     snapshotHtml: async () =>
       `<button data-testid="${Handles.billingSubscribe}"></button>
-       <p data-testid="${Handles.billingStatus}" data-state="${membership}"></p>`,
+       <p data-testid="${Handles.billingStatus}" data-state="${state.membership}"></p>`,
     get: (id: string) => ({
       tap: async () => {
-        destination =
+        state.destination =
           id === Handles.billingSubscribe
             ? stripe + '/c/pay/cs_test_person'
             : app + '/more/billing';
       },
       input: async (value: string) => {
-        if (loaded !== destination || !loaded.startsWith(stripe + '/')) {
+        if (
+          state.loaded !== state.destination ||
+          !state.loaded.startsWith(stripe + '/')
+        ) {
           throw new Error(
             `node ${id} input: the checkout document is unavailable`
           );
         }
-        values.push(value);
+        state.values.push(value);
       },
       expect: {
         visible: async () => {
-          expect(loaded).toBe(destination);
+          expect(state.loaded).toBe(state.destination);
         },
         hidden: async () => {},
       },
@@ -44,16 +48,24 @@ test('a returning subscriber reaches Stripe before typing and waits for the new 
       text: async () => 'paid',
     }),
   };
-  const browser = {
+}
+
+function checkoutBrowser(state: CheckoutState) {
+  return {
     waitForNavigation: async (match: (url: string) => boolean) => {
-      expect(match(loaded)).toBe(false);
-      expect(match(destination)).toBe(true);
-      loaded = destination;
-      return loaded;
+      expect(match(state.loaded)).toBe(false);
+      expect(match(state.destination)).toBe(true);
+      state.loaded = state.destination;
+      return state.loaded;
     },
   };
-  const world = {
-    actors: new Map([['alice', { ui: driver, browser }]]),
+}
+
+function checkoutWorld(state: CheckoutState): ProductHarness {
+  return productHarnessDouble({
+    actors: new Map([
+      ['alice', { ui: checkoutDriver(state), browser: checkoutBrowser(state) }],
+    ]),
     session: {
       ports: {
         http: { kind: 'stack', billingOrigin: stripe },
@@ -61,21 +73,33 @@ test('a returning subscriber reaches Stripe before typing and waits for the new 
       },
       scheduler: { virtual: true, starvedAdvances: () => 0 },
       advanceTime: async () => {
-        expect(loaded).toBe(app + '/more/billing');
-        membership = 'trialing';
+        expect(state.loaded).toBe(app + '/more/billing');
+        state.membership = 'trialing';
       },
       waitForIdle: async () => {},
       network: { partitions: () => [] },
     },
     harness: { billing: { all: () => [] } },
-  } as unknown as ProductHarness;
-  await Promise.resolve(subscribeToPlus.act(world, 'alice'));
-  expect(membership).toBe('trialing');
-  expect(values).toEqual([
+  });
+}
+
+// regression: checkout-input-during-document-replacement
+// regression: billing-resubscribe-completes-on-grace-access
+// regression: billing-checkout-navigation-fake-lacks-node-visibility
+test('a returning subscriber reaches Stripe before typing and waits for the new membership', async () => {
+  const state: CheckoutState = {
+    destination: app,
+    loaded: app,
+    membership: 'ended',
+    values: [],
+  };
+  await Promise.resolve(subscribeToPlus.act(checkoutWorld(state), 'alice'));
+  expect(state.membership).toBe('trialing');
+  expect(state.values).toEqual([
     TEST_CARD.number,
     TEST_CARD.expiry,
     TEST_CARD.cvc,
     TEST_CARD.zip,
   ]);
-  expect(loaded).toBe(app + '/more/billing');
+  expect(state.loaded).toBe(app + '/more/billing');
 });

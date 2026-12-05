@@ -133,8 +133,12 @@ function highestPriority(
     decision.outputs.map((output, i) =>
       (output.values ?? []).indexOf(rule.outputEntries[i] ?? null)
     );
-  let best = hits[0] as DmnRule;
-  for (const rule of hits.slice(1)) {
+  const [first, ...rest] = hits;
+  if (first === undefined) {
+    throw new Error('expected a rule that matches the input to be present');
+  }
+  let best = first;
+  for (const rule of rest) {
     if (compareRanks(rank(rule), rank(best)) < 0) best = rule;
   }
   return best;

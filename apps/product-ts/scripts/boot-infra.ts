@@ -6,6 +6,7 @@ import { runLocalSeed } from '@apps/product-api-ts/scripts/run-local-postgres-se
 import { createServer as createGitHubServer } from '@crvouga/mockingbird-service-github/server';
 import { DEFAULT_TOKEN } from '@crvouga/mockingbird-service-openai';
 import { createServer as createOpenAiServer } from '@crvouga/mockingbird-service-openai/server';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import {
   S3_ACCESS_KEY_ID,
@@ -145,6 +146,65 @@ export function infraEnv(infra: InfraAddresses): Record<string, string> {
   };
 }
 
+type OutsideServices = Awaited<ReturnType<typeof startOutsideServices>>;
+type S3Services = Awaited<ReturnType<typeof startS3>>;
+type ObservabilityServices = Awaited<
+  ReturnType<typeof startObservabilityStack>
+>;
+
+type StartedInfra = {
+  databaseLink: DatabaseLink | null;
+  outside: OutsideServices | null;
+  s3: S3Services | null;
+  observability: ObservabilityServices | null;
+};
+
+async function startDatabaseLinkFor(
+  options: StackOptions,
+  postgresUrl: string
+): Promise<DatabaseLink | null> {
+  if (!options.productionDatabase) return null;
+  return startDatabaseLink({
+    upstreamUrl: postgresUrl,
+    ...PRODUCTION_DATABASE,
+    ...(process.env['STACK_DATABASE_PROFILE'] === '1'
+      ? { statementSample: 1000 }
+      : {}),
+  });
+}
+
+async function startDependentInfra(
+  args: { readonly options: StackOptions; readonly dataDir: string },
+  postgresUrl: string,
+  started: StartedInfra
+): Promise<void> {
+  started.databaseLink = await startDatabaseLinkFor(args.options, postgresUrl);
+  started.outside = await startOutsideServices();
+  started.s3 = args.options.withS3
+    ? await startS3({ port: await freshPort() })
+    : null;
+  started.observability =
+    args.options.observabilityBackend !== 'off'
+      ? await startObservabilityStack({
+          backend: args.options.observabilityBackend,
+          dataDir: join(args.dataDir, 'observability'),
+          instanceId: args.options.instanceId,
+        })
+      : null;
+}
+
+async function stopAfterFailedBoot(
+  started: StartedInfra,
+  postgres: { stop(): Promise<void> }
+): Promise<void> {
+  await Promise.allSettled([
+    started.databaseLink?.stop(),
+    started.s3?.stop(),
+    started.outside?.close(),
+    postgres.stop(),
+  ]);
+}
+
 export async function bootInfra(args: {
   readonly options: StackOptions;
   readonly dataDir: string;
@@ -154,43 +214,20 @@ export async function bootInfra(args: {
     dataDir: args.dataDir,
     skipLocalSeed: args.options.skipLocalSeed,
   });
-  let outside: Awaited<ReturnType<typeof startOutsideServices>> | null = null;
-  let s3: Awaited<ReturnType<typeof startS3>> | null = null;
-  let observability: Awaited<
-    ReturnType<typeof startObservabilityStack>
-  > | null = null;
-  let databaseLink: DatabaseLink | null = null;
+  const started: StartedInfra = {
+    databaseLink: null,
+    outside: null,
+    s3: null,
+    observability: null,
+  };
   try {
-    databaseLink = args.options.productionDatabase
-      ? await startDatabaseLink({
-          upstreamUrl: postgres.url,
-          ...PRODUCTION_DATABASE,
-          ...(process.env['STACK_DATABASE_PROFILE'] === '1'
-            ? { statementSample: 1000 }
-            : {}),
-        })
-      : null;
-    outside = await startOutsideServices();
-    s3 = args.options.withS3
-      ? await startS3({ port: await freshPort() })
-      : null;
-    observability =
-      args.options.observabilityBackend !== 'off'
-        ? await startObservabilityStack({
-            backend: args.options.observabilityBackend,
-            dataDir: join(args.dataDir, 'observability'),
-            instanceId: args.options.instanceId,
-          })
-        : null;
+    await startDependentInfra(args, postgres.url, started);
   } catch (error) {
-    await Promise.allSettled([
-      databaseLink?.stop(),
-      s3?.stop(),
-      outside?.close(),
-      postgres.stop(),
-    ]);
+    await stopAfterFailedBoot(started, postgres);
     throw error;
   }
+  const outside = present(started.outside, 'outside services');
+  const { s3, observability, databaseLink } = started;
 
   return {
     databaseUrl: postgres.url,
@@ -210,7 +247,7 @@ export async function bootInfra(args: {
     async stop() {
       await observability?.stop();
       await s3?.stop();
-      await outside?.close();
+      await outside.close();
       await databaseLink?.stop();
       await postgres.stop();
     },

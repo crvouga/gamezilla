@@ -107,7 +107,7 @@ function catalogStory(packIndex: number, position: number, solved = false) {
 /** The first five-by-five board of the first pack, ready to draw. */
 export const FirstThreads: Story = { ...catalogStory(0, 9) };
 
-/** A shipped open-field board, joined by its witness: empty cells may stay. */
+/** A shipped open-field board, filled by its witness. */
 export const OpenFieldsSolved: Story = {
   ...catalogStory(9, 1, true),
 };

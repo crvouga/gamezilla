@@ -42,29 +42,30 @@ function parseJson(text: string): unknown {
   }
 }
 
-export function decodeSokobanBoard(text: unknown): Validation<SokobanBoard> {
-  if (typeof text !== 'string') return { valid: false, issues: [UNREADABLE] };
-  if (text.length > SOKOBAN_DEFINITION_TEXT_LIMIT)
-    return { valid: false, issues: [TOO_LARGE] };
-  if (text.startsWith('SK')) {
-    const parsed = readSokobanNotation(text);
-    if (!parsed.valid) return parsed;
-    if (parsed.value.extensions.length > 0)
-      return refuse(
-        'unsupported_extension',
-        `This board needs ${parsed.value.extensions.map(([key]) => key).join(', ')}. Choose a classic Sokoban board to play.`
-      );
-    return { valid: true, value: parsed.value.board };
-  }
-  const input = parseJson(text);
-  const rowCount =
-    typeof input === 'object' &&
+function decodeNotationBoard(text: string): Validation<SokobanBoard> {
+  const parsed = readSokobanNotation(text);
+  if (!parsed.valid) return parsed;
+  if (parsed.value.extensions.length > 0)
+    return refuse(
+      'unsupported_extension',
+      `This board needs ${parsed.value.extensions.map(([key]) => key).join(', ')}. Choose a classic Sokoban board to play.`
+    );
+  return { valid: true, value: parsed.value.board };
+}
+
+function rowCountOf(input: unknown): number {
+  return typeof input === 'object' &&
     input !== null &&
     'rows' in input &&
     Array.isArray(input.rows)
-      ? input.rows.length
-      : 0;
-  if (rowCount > SOKOBAN_MAX_SIZE) return { valid: false, issues: [TOO_LARGE] };
+    ? input.rows.length
+    : 0;
+}
+
+function decodeJsonBoard(text: string): Validation<SokobanBoard> {
+  const input = parseJson(text);
+  if (rowCountOf(input) > SOKOBAN_MAX_SIZE)
+    return { valid: false, issues: [TOO_LARGE] };
   const parsed = definitionSchema.safeParse(input);
   if (!parsed.success) return { valid: false, issues: [UNREADABLE] };
   const board = boardFromRows(parsed.data.rows);
@@ -72,6 +73,14 @@ export function decodeSokobanBoard(text: unknown): Validation<SokobanBoard> {
   return encodeSokobanBoard(board.value) === text
     ? board
     : { valid: false, issues: [UNREADABLE] };
+}
+
+export function decodeSokobanBoard(text: unknown): Validation<SokobanBoard> {
+  if (typeof text !== 'string') return { valid: false, issues: [UNREADABLE] };
+  if (text.length > SOKOBAN_DEFINITION_TEXT_LIMIT)
+    return { valid: false, issues: [TOO_LARGE] };
+  if (text.startsWith('SK')) return decodeNotationBoard(text);
+  return decodeJsonBoard(text);
 }
 
 export function sokobanGoalCount(board: SokobanBoard): number {

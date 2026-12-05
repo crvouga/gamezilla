@@ -1,6 +1,7 @@
 // @io-wall-ok filesystem environment
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { capture } from '@pkgs/os-server-ts/command';
 import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
@@ -18,13 +19,21 @@ export type LeanRun = {
   readonly output: string;
 };
 
+const MODULE_WALK_LIMIT = 10_000;
+
+type ModuleFrame = {
+  readonly module: string;
+  readonly dependencies: readonly string[];
+  next: number;
+};
+
 function moduleFile(module: string): string {
   return join(LEAN_ROOT, `${module.replaceAll('.', '/')}.lean`);
 }
 
 export function moduleImports(source: string): readonly string[] {
-  return [...source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(
-    (match) => match[1] as string
+  return [...source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map((match) =>
+    present(match[1], 'imported module')
   );
 }
 
@@ -35,17 +44,31 @@ export function modulesInBuildOrder(
 ): readonly string[] {
   const order: string[] = [];
   const visiting = new Set<string>();
-  const visit = (module: string): void => {
+  const stack: ModuleFrame[] = [];
+  const enter = (module: string): void => {
     if (order.includes(module)) return;
     if (visiting.has(module)) throw new Error(`import cycle at ${module}`);
     visiting.add(module);
-    for (const dependency of moduleImports(read(module))) {
-      if (dependency.startsWith(ROOT_MODULE)) visit(dependency);
-    }
-    visiting.delete(module);
-    order.push(module);
+    const dependencies = moduleImports(read(module)).filter((dependency) =>
+      dependency.startsWith(ROOT_MODULE)
+    );
+    stack.push({ module, dependencies, next: 0 });
   };
-  visit(root);
+  enter(root);
+  for (let step = 0; step < MODULE_WALK_LIMIT && stack.length > 0; step++) {
+    const frame = present(stack.at(-1), 'module import frame');
+    const dependency = frame.dependencies[frame.next];
+    if (dependency !== undefined) {
+      frame.next += 1;
+      enter(dependency);
+      continue;
+    }
+    stack.pop();
+    visiting.delete(frame.module);
+    order.push(frame.module);
+  }
+  if (stack.length > 0)
+    throw new Error(`module imports exceed ${String(MODULE_WALK_LIMIT)} steps`);
   return order;
 }
 
@@ -131,8 +154,8 @@ export function printAxioms(
     const withList = /^'([^']+)' depends on axioms: \[(.*)\]$/.exec(line);
     if (withList !== null) {
       axioms.set(
-        withList[1] as string,
-        (withList[2] as string)
+        present(withList[1], 'theorem name'),
+        present(withList[2], 'axiom list')
           .split(',')
           .map((axiom) => axiom.trim())
           .filter((axiom) => axiom.length > 0)
@@ -140,7 +163,7 @@ export function printAxioms(
       continue;
     }
     const none = /^'([^']+)' does not depend on any axioms$/.exec(line);
-    if (none !== null) axioms.set(none[1] as string, []);
+    if (none !== null) axioms.set(present(none[1], 'theorem name'), []);
   }
   return axioms;
 }

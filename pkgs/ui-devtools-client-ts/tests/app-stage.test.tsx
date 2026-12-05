@@ -35,7 +35,7 @@ const shownViews = (): (string | null)[] =>
     element.getAttribute('data-view-id')
   );
 
-describe('AppStage', () => {
+describe('AppStage views', () => {
   test('shows one view, keeps live views mounted and mounts the rest when shown', () => {
     const { mounts, setShown } = mount();
     expect(shownViews()).toEqual(['alice']);
@@ -54,6 +54,21 @@ describe('AppStage', () => {
     expect(screen.getByText('alice app')).toBeInTheDocument();
   });
 
+  test('with no handle given there is none: one view, edge to edge, and nothing over it', () => {
+    renderUi(() => (
+      <AppStage
+        aria-label="Devices"
+        shown="only"
+        views={[{ id: 'only', title: 'only', content: () => <p>only app</p> }]}
+      />
+    ));
+    expect(shownViews()).toEqual(['only']);
+    expect(document.querySelector('[data-stage-part="handle"]')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('AppStage switcher through an agent', () => {
   test('an agent can press the device switcher once', async () => {
     const { onTap } = mount();
     const result = await createAgent().act({
@@ -89,7 +104,9 @@ describe('AppStage', () => {
     expect(handle.style.right).toBe('10px');
     expect(onTap).not.toHaveBeenCalled();
   });
+});
 
+describe('AppStage switcher gestures', () => {
   test('a press switches, however long it is held: it is a switcher and nothing else', () => {
     const { handle, onTap, clock } = mount();
     fireEvent.pointerDown(handle, { button: 0, pointerId: 1 });
@@ -129,18 +146,5 @@ describe('AppStage', () => {
     fireEvent.keyDown(handle, { key: 'Enter', repeat: true });
     fireEvent.click(handle);
     expect(onTap).toHaveBeenCalledTimes(2);
-  });
-
-  test('with no handle given there is none: one view, edge to edge, and nothing over it', () => {
-    renderUi(() => (
-      <AppStage
-        aria-label="Devices"
-        shown="only"
-        views={[{ id: 'only', title: 'only', content: () => <p>only app</p> }]}
-      />
-    ));
-    expect(shownViews()).toEqual(['only']);
-    expect(document.querySelector('[data-stage-part="handle"]')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
   });
 });

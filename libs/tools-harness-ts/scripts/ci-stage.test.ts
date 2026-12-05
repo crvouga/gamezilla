@@ -1,8 +1,19 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import {
+  arrayOf,
+  checked,
+  type GuardedType,
+  isAny,
+  isString,
+  objectOf,
+  optional,
+  recordOf,
+} from './checked-shape';
 import {
   ciStageTasks,
   deploymentTasks,
@@ -11,21 +22,33 @@ import {
 } from './ci-stage';
 import { MAIN_VERIFY_TASKS, RELEASE_JOURNEY_TASKS } from './turbo-ci-run';
 
-type Workflow = {
-  env: Record<string, string>;
-  jobs: Record<
-    string,
-    { steps: { uses?: string; with?: Record<string, unknown> }[] }
-  >;
-};
+const workflowShape = objectOf({
+  env: recordOf(isAny),
+  jobs: recordOf(
+    objectOf({
+      steps: arrayOf(
+        objectOf({
+          uses: optional(isString),
+          with: optional(recordOf(isAny)),
+        })
+      ),
+    })
+  ),
+});
+
+type Workflow = GuardedType<typeof workflowShape>;
 
 function verifyWorkflow(file = 'verify-full.yml'): Workflow {
-  return Bun.YAML.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../../.github/workflows', file),
-      'utf8'
-    )
-  ) as Workflow;
+  return checked(
+    workflowShape,
+    Bun.YAML.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../.github/workflows', file),
+        'utf8'
+      )
+    ),
+    file
+  );
 }
 
 test('nightly and local verification retain the complete catalog', () => {
@@ -121,20 +144,21 @@ test('Release retains integration and safety checks while Nightly exercises the 
 
 // regression: pr-gate-narrower-than-nightly
 test('gate shards install every toolchain the gate catalog needs', () => {
-  const setup = verifyWorkflow('verify-pr.yml').jobs['verify-end']!.steps.find(
-    (step) => step.uses === './.github/actions/setup'
-  );
+  const setup = present(
+    verifyWorkflow('verify-pr.yml').jobs['verify-end'],
+    "verifyWorkflow('verify-pr.yml').jobs['verify-end']"
+  ).steps.find((step) => step.uses === './.github/actions/setup');
   expect(setup?.with?.['tools']).toBe(
     "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint' }}"
   );
   const full = verifyWorkflow().jobs;
   expect(
-    full['verify-shards']!.steps.find(
+    present(full['verify-shards'], "full['verify-shards']").steps.find(
       (step) => step.uses === './.github/actions/setup'
     )?.with?.['tools']
   ).toBe("${{ steps.tools.outputs.install || '' }}");
   expect(
-    full['verify-end']!.steps.find(
+    present(full['verify-end'], "full['verify-end']").steps.find(
       (step) => step.uses === './.github/actions/setup'
     )?.with?.['tools']
   ).toContain('needs.verify-start.outputs.consumers');

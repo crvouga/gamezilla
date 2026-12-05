@@ -9,5 +9,6 @@
     "./fixtures/verification-identity.json": "./fixtures/verification-identity.json"
   },
   "category": "isomorphic",
-  "language": "neutral"
+  "language": "neutral",
+  "dependencies": {}
 }

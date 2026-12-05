@@ -1,18 +1,14 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import {
   assertProperty,
   propertyNumRuns,
 } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
-import { openBrowserExample } from './browser-fixture';
+import { useBrowserExample } from './browser-fixture';
 import type { BoardGeometry } from './geometry-read';
 import { geometryRead } from './geometry-read';
 
-let browser: Awaited<ReturnType<typeof openBrowserExample>>;
-beforeAll(async () => {
-  browser = await openBrowserExample();
-}, 60_000);
-afterAll(() => browser.close());
+const browser = useBrowserExample();
 
 function assertGeometry(actual: BoardGeometry, width: number, scale: number) {
   expect(Math.abs(actual.width - width * scale)).toBeLessThanOrEqual(

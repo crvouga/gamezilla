@@ -81,74 +81,87 @@ async function checkWideDrawing(surface: Locator, board: string) {
   }
 }
 
+type Screen = (typeof screens)[number];
+
+async function checkTabletopBoard(
+  canvas: Locator,
+  board: string,
+  { story, width }: { story: Screen; width: number }
+) {
+  const surface = canvas.locator(`[data-component="${board}"]:visible`).first();
+  await expect(surface).toBeInViewport();
+  if (width === 1280) await checkWideDrawing(surface, board);
+  const window = canvas.getByRole('region', {
+    name: 'Scrollable word board',
+  });
+  const bounds = await (board === 'WordTileBoard'
+    ? window.first()
+    : surface
+  ).boundingBox();
+  if (!bounds) throw new Error(`Missing ${board} in ${story}`);
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+}
+
+async function reviewStoryDark(
+  page: Page,
+  info: TestInfo,
+  { story, width, height }: { story: Screen; width: number; height: number }
+) {
+  try {
+    await verifyStoryScenario(page, story, {
+      width,
+      height,
+      globals: {},
+      suffix: '',
+    });
+    const canvas = page.locator('#storybook-root');
+    const board = tabletopBoards[story];
+    if (board) await checkTabletopBoard(canvas, board, { story, width });
+    if (story === 'components-inputs-button--interactive') {
+      await checkButtonPress(page, info);
+    }
+    if (story === 'components-data-display-menurow--states') {
+      await expect(
+        canvas.locator('[data-component="MenuRow"]').first()
+      ).toHaveCSS('background-image', 'none');
+    }
+    if (story === 'components-feedback-spinner--states') {
+      await expect(
+        canvas.locator('[data-component="Spinner"]').first()
+      ).toBeVisible();
+      const busy = canvas.locator('button[aria-busy="true"]').first();
+      await expect(busy.locator('[data-component="Spinner"]')).toHaveCSS(
+        'color',
+        await busy.evaluate((el) => getComputedStyle(el).color)
+      );
+    }
+    await canvas.evaluate((root) =>
+      Promise.all(
+        Array.from(root.querySelectorAll('img'), (image) => image.decode())
+      )
+    );
+    expect(
+      await canvas.evaluate((root) => root.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  } finally {
+    await page.screenshot({
+      path: info.outputPath(`${story}--${width}-dark.png`),
+      fullPage:
+        story === 'components-illustration--catalog' ||
+        story === 'games-shared-game-tile--motifs',
+      animations: 'disabled',
+    });
+  }
+}
+
 for (const width of [390, 768, 1280]) {
   const height = width === 390 ? 844 : 800;
 
   for (const story of screens) {
     if (width === 768 && tabletopBoards[story]) continue;
-    test(`tabletop-review ${story} ${width} dark`, async ({ page }, info) => {
-      try {
-        await verifyStoryScenario(page, story, {
-          width,
-          height,
-          globals: {},
-          suffix: '',
-        });
-        const canvas = page.locator('#storybook-root');
-        const board = tabletopBoards[story];
-        if (board) {
-          const surface = canvas
-            .locator(`[data-component="${board}"]:visible`)
-            .first();
-          await expect(surface).toBeInViewport();
-          if (width === 1280) await checkWideDrawing(surface, board);
-          const window = canvas.getByRole('region', {
-            name: 'Scrollable word board',
-          });
-          const bounds = await (board === 'WordTileBoard'
-            ? window.first()
-            : surface
-          ).boundingBox();
-          if (!bounds) throw new Error(`Missing ${board} in ${story}`);
-          expect(bounds.x).toBeGreaterThanOrEqual(-1);
-          expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
-        }
-        if (story === 'components-inputs-button--interactive') {
-          await checkButtonPress(page, info);
-        }
-        if (story === 'components-data-display-menurow--states') {
-          await expect(
-            canvas.locator('[data-component="MenuRow"]').first()
-          ).toHaveCSS('background-image', 'none');
-        }
-        if (story === 'components-feedback-spinner--states') {
-          await expect(
-            canvas.locator('[data-component="Spinner"]').first()
-          ).toBeVisible();
-          const busy = canvas.locator('button[aria-busy="true"]').first();
-          await expect(busy.locator('[data-component="Spinner"]')).toHaveCSS(
-            'color',
-            await busy.evaluate((el) => getComputedStyle(el).color)
-          );
-        }
-        await canvas.evaluate((root) =>
-          Promise.all(
-            Array.from(root.querySelectorAll('img'), (image) => image.decode())
-          )
-        );
-        expect(
-          await canvas.evaluate((root) => root.scrollWidth)
-        ).toBeLessThanOrEqual(width);
-      } finally {
-        await page.screenshot({
-          path: info.outputPath(`${story}--${width}-dark.png`),
-          fullPage:
-            story === 'components-illustration--catalog' ||
-            story === 'games-shared-game-tile--motifs',
-          animations: 'disabled',
-        });
-      }
-    });
+    test(`tabletop-review ${story} ${width} dark`, async ({ page }, info) =>
+      reviewStoryDark(page, info, { story, width, height }));
   }
 }
 
@@ -190,11 +203,13 @@ test('tabletop-review all five replay controls fit at 390px and 320px and return
         const text = document.createRange();
         text.selectNodeContents(el);
         const ink = text.getBoundingClientRect();
-        for (let clip = el.parentElement; clip; clip = clip.parentElement) {
+        let clip = el.parentElement;
+        for (let depth = 0; clip && depth < 10_000; depth++) {
           const bounds = clip.getBoundingClientRect();
           if (ink.left < bounds.left - 1 || ink.right > bounds.right + 1)
             return false;
           if (clip.tagName === 'BUTTON') break;
+          clip = clip.parentElement;
         }
         return ink.width > 0;
       })

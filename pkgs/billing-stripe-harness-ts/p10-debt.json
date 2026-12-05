@@ -1,9 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/billing-stripe-harness-ts/tests/offer-reconcile.test.ts": 1,
-    "pkgs/billing-stripe-harness-ts/tests/stripe-membership.test.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/billing-stripe-harness-ts/src/stripe-test-mode.ts": 2
-  }
-}

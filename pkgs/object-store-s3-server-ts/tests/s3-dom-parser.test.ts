@@ -19,39 +19,48 @@ const LIST_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </Contents>
 </ListBucketResult>`;
 
-type DomScope = {
-  DOMParser?: unknown;
-  Node?: unknown;
-};
+const MAX_STRING_WALK_STEPS = 10_000;
 
 type XmlParser = {
   parseXML: (xml: string) => unknown;
 };
 
-function collectStrings(value: unknown, out: string[]): void {
-  if (typeof value === 'string') {
-    out.push(value);
-    return;
+function childValues(value: unknown): readonly unknown[] {
+  if (Array.isArray(value)) return value;
+  if (value !== null && typeof value === 'object') return Object.values(value);
+  return [];
+}
+
+function collectStrings(value: unknown): string[] {
+  const out: string[] = [];
+  const pending: unknown[] = [value];
+  for (let step = 0; step < MAX_STRING_WALK_STEPS; step++) {
+    if (pending.length === 0) return out;
+    const node = pending.pop();
+    if (typeof node === 'string') out.push(node);
+    for (const child of childValues(node)) pending.push(child);
   }
-  if (Array.isArray(value)) {
-    for (const item of value) collectStrings(item, out);
-    return;
-  }
-  if (value !== null && typeof value === 'object') {
-    for (const item of Object.values(value)) collectStrings(item, out);
-  }
+  throw new Error('parsed XML exceeded the string walk limit');
 }
 
 function hideDomGlobals(): () => void {
-  const scope = globalThis as DomScope;
   const parser = Object.getOwnPropertyDescriptor(globalThis, 'DOMParser');
   const node = Object.getOwnPropertyDescriptor(globalThis, 'Node');
-  Reflect.deleteProperty(scope, 'DOMParser');
-  Reflect.deleteProperty(scope, 'Node');
+  Reflect.deleteProperty(globalThis, 'DOMParser');
+  Reflect.deleteProperty(globalThis, 'Node');
   return () => {
     defineBack('DOMParser', parser);
     defineBack('Node', node);
   };
+}
+
+function isXmlParser(value: unknown): value is XmlParser {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'parseXML' in value &&
+    typeof value.parseXML === 'function'
+  );
 }
 
 async function loadBrowserParser(): Promise<XmlParser> {
@@ -59,7 +68,10 @@ async function loadBrowserParser(): Promise<XmlParser> {
   const require = createRequire(clientPkg);
   const xmlPkg = require.resolve('@aws-sdk/xml-builder/package.json');
   const file = join(dirname(xmlPkg), 'dist-es/xml-parser.browser.js');
-  return (await import(pathToFileURL(file).href)) as XmlParser;
+  const loaded: unknown = await import(pathToFileURL(file).href);
+  if (!isXmlParser(loaded))
+    throw new Error('xml-parser.browser.js does not export parseXML');
+  return loaded;
 }
 
 function defineBack(
@@ -81,8 +93,7 @@ describe('S3 XML on a DOM-less runtime', () => {
       const browser = await loadBrowserParser();
       expect(() => browser.parseXML(LIST_XML)).toThrow(/DOMParser/);
       installS3DomParser();
-      const strings: string[] = [];
-      collectStrings(browser.parseXML(LIST_XML), strings);
+      const strings = collectStrings(browser.parseXML(LIST_XML));
       expect(strings).toContain(INDEX_KEY);
     } finally {
       restore();

@@ -150,10 +150,10 @@ export async function previewWords(
     return terrain === 'goal' ? `${piece} on goal` : piece;
   });
   await showContentHome((ready) => waitFor(s, ready), view, 'builder');
-  const rows: string[][] = [];
-  for (let index = 0; index < words.length; index += columns)
-    rows.push(words.slice(index, index + columns));
-  return rows;
+  const rowCount = Math.ceil(words.length / columns);
+  return Array.from({ length: rowCount }, (_, row) =>
+    words.slice(row * columns, (row + 1) * columns)
+  );
 }
 
 export const SOKOBAN_BUILDING_ACTIONS = [

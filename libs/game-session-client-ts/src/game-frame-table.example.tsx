@@ -136,6 +136,35 @@ function playSeat(props: TableProps, side: GameSide): FramePlaySeat {
   };
 }
 
+function tableLineup(props: TableProps): string {
+  return props.sides
+    .map(
+      (side) => `${props.presentation.sideLabel(side)}: ${HOLDERS[side].name}.`
+    )
+    .join(' ');
+}
+
+function tableDescription(props: TableProps, own: string | null): string {
+  const ending = props.ending;
+  if (ending !== undefined)
+    return props.presentation.endingDescription(ending.reason) ?? '';
+  const turn = props.turn ?? null;
+  return (
+    own ??
+    (turn === null ? '' : `${props.presentation.sideLabel(turn)} to move.`)
+  );
+}
+
+function tableEmphasis(
+  props: TableProps,
+  viewer: GameSide | null
+): FrameStatus['emphasis'] {
+  const turn = props.turn ?? null;
+  return props.ending === undefined && turn === viewer && props.sending !== true
+    ? 'yours'
+    : 'neutral';
+}
+
 function tableStatus(props: TableProps): FrameStatus {
   const viewer = viewerOf(props);
   const own = props.presentation.frame.turnStatus(
@@ -144,26 +173,14 @@ function tableStatus(props: TableProps): FrameStatus {
     props.board.committed,
     (side) => HOLDERS[side].name
   );
-  const turn = props.turn ?? null;
-  const ending = props.ending;
-  const description =
-    ending === undefined
-      ? (own ??
-        (turn === null ? '' : `${props.presentation.sideLabel(turn)} to move.`))
-      : (props.presentation.endingDescription(ending.reason) ?? '');
   return {
-    lineup: props.sides
-      .map(
-        (side) =>
-          `${props.presentation.sideLabel(side)}: ${HOLDERS[side].name}.`
-      )
-      .join(' '),
-    description,
-    plainTurn: ending === undefined && own === null && turn !== null,
-    emphasis:
-      ending === undefined && turn === viewer && props.sending !== true
-        ? 'yours'
-        : 'neutral',
+    lineup: tableLineup(props),
+    description: tableDescription(props, own),
+    plainTurn:
+      props.ending === undefined &&
+      own === null &&
+      (props.turn ?? null) !== null,
+    emphasis: tableEmphasis(props, viewer),
     tone: 'neutral',
     sending: props.sending === true || props.connection === 'waiting',
     minutes: props.timed?.minutes ?? 0,
@@ -241,9 +258,8 @@ function tableShape(props: TableProps): FrameTable['shape'] {
   return props.sides.length > 2 ? 'rail' : 'strip';
 }
 
-function GameFrameTable(props: TableProps): JSX.Element {
-  const viewer = (): GameSide | null => viewerOf(props);
-  const session = untrack(() => {
+function sessionBoard(props: TableProps, viewer: () => GameSide | null) {
+  return untrack(() => {
     const board: GameFrameBoardProps = merge(props.board, {
       get position() {
         return props.board.livePosition ?? props.board.position;
@@ -261,6 +277,11 @@ function GameFrameTable(props: TableProps): JSX.Element {
     });
     return props.presentation.frame.createBoard(board);
   });
+}
+
+function GameFrameTable(props: TableProps): JSX.Element {
+  const viewer = (): GameSide | null => viewerOf(props);
+  const session = sessionBoard(props, viewer);
   const near = (): GameSide => viewer() ?? props.board.orientation;
   const over = (): boolean => props.ending !== undefined;
   const seated = (): boolean => viewer() !== null && !over();
@@ -323,7 +344,7 @@ export function renderGameTable(
   args: StoryBoardProps,
   context: { readonly parameters: Readonly<Record<string, unknown>> }
 ): JSX.Element {
-  const table = (context.parameters['table'] ?? {}) as GameTableStory;
+  const table = context.parameters['table'] ?? {};
   return (
     <GameFrameTable
       presentation={presentation}
@@ -358,15 +379,25 @@ export function GameSetupPlace(props: {
   );
 }
 
+const MAX_LABEL_TEXT_NODES = 10_000;
+
+function addTextLineTops(doc: Document, node: Node, tops: Set<number>): void {
+  const range = doc.createRange();
+  range.selectNodeContents(node);
+  for (const rect of range.getClientRects())
+    if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
+}
+
 export function textLineTops(label: Element): Set<number> {
   const doc = label.ownerDocument;
   const walker = doc.createTreeWalker(label, NodeFilter.SHOW_TEXT);
   const tops = new Set<number>();
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const range = doc.createRange();
-    range.selectNodeContents(node);
-    for (const rect of range.getClientRects())
-      if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
+  for (let visited = 0; visited < MAX_LABEL_TEXT_NODES; visited++) {
+    const node = walker.nextNode();
+    if (node === null) return tops;
+    addTextLineTops(doc, node, tops);
   }
-  return tops;
+  throw new RangeError(
+    `label has more than ${MAX_LABEL_TEXT_NODES} text nodes`
+  );
 }

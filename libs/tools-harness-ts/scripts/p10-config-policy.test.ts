@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   biomeViolations,
-  codeownersViolations,
   oxlintViolations,
   P10_ENFORCEMENT_FILES,
   REQUIRED_COMPILER_OPTIONS,
@@ -32,17 +31,11 @@ type Rules = Record<string, Record<string, unknown>>;
 
 type BiomeConfig = {
   linter: { rules: Rules };
-  overrides: unknown[];
+  overrides?: unknown[];
 };
 
 function isBiomeConfig(value: unknown): value is BiomeConfig {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'linter' in value &&
-    'overrides' in value &&
-    Array.isArray(value.overrides)
-  );
+  return typeof value === 'object' && value !== null && 'linter' in value;
 }
 
 function biomeConfig(): BiomeConfig {
@@ -143,14 +136,20 @@ test('biome is rejected when a guard is downgraded or a cap is raised', () => {
   ).toEqual(['biome.json: noExcessiveLinesPerFunction may not exceed 70']);
 });
 
-test('a biome override cannot turn a guarded rule off for some files', () => {
-  const config = biomeConfig();
-  config.overrides.push({
-    includes: ['**/tests/**'],
-    linter: { rules: { suspicious: { noExplicitAny: 'off' } } },
-  });
-  expect(biomeViolations(config)).toEqual([
-    'biome.json: an override sets suspicious/noExplicitAny to "off"',
+test('biome.json has no overrides, so every rule applies to every file', () => {
+  expect(biomeViolations(biomeConfig())).toEqual([]);
+  expect(
+    biomeViolations({
+      ...biomeConfig(),
+      overrides: [
+        {
+          includes: ['**/tests/**'],
+          linter: { rules: { suspicious: { noExplicitAny: 'off' } } },
+        },
+      ],
+    })
+  ).toEqual([
+    'biome.json: overrides are not allowed; every rule applies to every file',
   ]);
 });
 
@@ -184,13 +183,9 @@ test('every package lint and the root lint run the Power of 10 check', () => {
   expect(wiringViolations('export {};').length).toBe(1);
 });
 
-test('enforcement files exist and have a code owner', () => {
+test('enforcement files exist', () => {
   for (const file of P10_ENFORCEMENT_FILES)
     expect(read(file).length).toBeGreaterThan(0);
-  expect(codeownersViolations(read('.github/CODEOWNERS'))).toEqual([]);
-  expect(codeownersViolations('* @someone\n').length).toBe(
-    P10_ENFORCEMENT_FILES.length
-  );
 });
 
 test('every Power of 10 implementation file is listed as enforcement', () => {

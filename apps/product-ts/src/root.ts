@@ -9,12 +9,15 @@ import {
   createWallOfflineHttp,
   refreshStartupModulesOnWall,
   wallCreateId,
+  warmLocalDatabase,
   watchStartupStallOnWall,
 } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
+
+warmLocalDatabase();
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');

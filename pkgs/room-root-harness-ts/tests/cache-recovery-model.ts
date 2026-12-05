@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { readTally } from '@pkgs/room-root-harness-ts/game-room';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 import type { AsyncCommand } from 'fast-check';
@@ -71,7 +72,7 @@ export function acknowledgePending(): Command {
     check: (model) => model.synced && model.pending.length > 0,
     toString: () => 'acknowledge one original command',
     async run(model, real) {
-      const pending = model.pending.shift()!;
+      const pending = present(model.pending.shift(), 'model.pending.shift()');
       const entry = tallyEntry(model.server.length + 1, 'alice', pending.by);
       real.rig.transport.deliver(committed([entry], pending.id));
       model.server.push(pending.by);
@@ -87,7 +88,7 @@ export function repeatAcknowledgment(): Command {
     check: (model) => model.synced && model.lastAck !== null,
     toString: () => 'repeat an acknowledged frame',
     async run(model, real) {
-      const ack = model.lastAck!;
+      const ack = present(model.lastAck, 'model.lastAck');
       real.rig.transport.deliver(committed([ack.entry], ack.id));
       await assertRecoveryState(model, real);
     },

@@ -1,35 +1,21 @@
 import ts from 'typescript';
 import type { PackageKind } from './package-kind';
 import { isComposer } from './package-kind';
+import { checkComposerNode } from './pattern-composer';
+import { checkJsx } from './pattern-jsx';
+import type { Report } from './pattern-shared';
+import { checkUiNode } from './pattern-ui';
+import { checkLiteral } from './pattern-visual';
 import {
-  AMBIGUOUS_HEX,
-  COLOR_FUNCTION,
-  COMBINED_COMPONENT,
-  CSS_IN_JS_TAGS,
   DEEP_WORKSPACE_IMPORT,
-  DURATION,
-  EASING,
-  FONT_NAME,
-  GENERIC_FONT,
-  GLOBAL_OBJECTS,
-  HEX_COLOR,
-  LENGTH,
-  MARGIN_CLASS,
   MARGIN_DECLARATION,
   MEDIA_QUERY,
-  OPEN_STYLE_PROP,
-  PERCENT,
-  PLATFORM_GLOBALS,
   PLATFORM_IMPORT,
-  STYLE_ATTRIBUTES,
   STYLE_IMPORT,
   SUPPRESSION,
   THIRD_PARTY_UI,
-  UTILITY_CLASS,
-  UTILITY_COMPANION,
-  VISUAL_PROP,
-  Z_INDEX_NAMES,
 } from './pattern-vocabulary';
+import { walkPreorder } from './tree-walk';
 
 export type PatternSource = { readonly path: string; readonly text: string };
 
@@ -44,8 +30,49 @@ export type PatternViolation = {
 const SCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const STYLE_FILE = /\.(css|scss|sass|less|styl|pcss)$/;
 const MARKUP_FILE = /\.(html|htm|svg)$/;
+const RELATIVE_SPECIFIER = /^\.\.?\//;
+const MAX_BISECTION_STEPS = 64;
 
-type Report = (pos: number, rule: string, message: string) => void;
+type NamedDeclaration =
+  | ts.VariableDeclaration
+  | ts.ParameterDeclaration
+  | ts.FunctionDeclaration
+  | ts.FunctionExpression
+  | ts.ClassDeclaration
+  | ts.ClassExpression
+  | ts.TypeAliasDeclaration
+  | ts.InterfaceDeclaration
+  | ts.EnumDeclaration
+  | ts.ModuleDeclaration
+  | ts.TypeParameterDeclaration
+  | ts.ImportClause
+  | ts.ImportSpecifier
+  | ts.NamespaceImport
+  | ts.ImportEqualsDeclaration
+  | ts.BindingElement;
+
+const DECLARATION_TESTS: readonly ((node: ts.Node) => boolean)[] = [
+  ts.isVariableDeclaration,
+  ts.isParameter,
+  ts.isFunctionDeclaration,
+  ts.isFunctionExpression,
+  ts.isClassDeclaration,
+  ts.isClassExpression,
+  ts.isTypeAliasDeclaration,
+  ts.isInterfaceDeclaration,
+  ts.isEnumDeclaration,
+  ts.isModuleDeclaration,
+  ts.isTypeParameterDeclaration,
+  ts.isImportClause,
+  ts.isImportSpecifier,
+  ts.isNamespaceImport,
+  ts.isImportEqualsDeclaration,
+  ts.isBindingElement,
+];
+
+function isNamedDeclaration(node: ts.Node): node is NamedDeclaration {
+  return DECLARATION_TESTS.some((test) => test(node));
+}
 
 function scriptKind(path: string): ts.ScriptKind {
   if (/\.(tsx|jsx)$/.test(path)) return ts.ScriptKind.TSX;
@@ -53,127 +80,34 @@ function scriptKind(path: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
+function childNodes(node: ts.Node): readonly ts.Node[] {
+  const children: ts.Node[] = [];
+  ts.forEachChild(node, (child) => {
+    children.push(child);
+  });
+  return children;
+}
+
+function bindingChildren(name: ts.Node): readonly ts.Node[] {
+  if (!ts.isObjectBindingPattern(name) && !ts.isArrayBindingPattern(name))
+    return [];
+  const elements: readonly ts.Node[] = name.elements;
+  return elements.filter(ts.isBindingElement).map((element) => element.name);
+}
+
+function bindNames(name: ts.Node | undefined, names: Set<string>): void {
+  if (name === undefined) return;
+  walkPreorder<ts.Node>([name], bindingChildren, (part) => {
+    if (ts.isIdentifier(part)) names.add(part.text);
+  });
+}
+
 function declaredNames(file: ts.SourceFile): ReadonlySet<string> {
   const names = new Set<string>();
-  function bind(name: ts.Node | undefined): void {
-    if (name === undefined) return;
-    if (ts.isIdentifier(name)) names.add(name.text);
-    else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name))
-      for (const element of name.elements)
-        if (ts.isBindingElement(element)) bind(element.name);
-  }
-  function visit(node: ts.Node): void {
-    if (
-      ts.isVariableDeclaration(node) ||
-      ts.isParameter(node) ||
-      ts.isFunctionDeclaration(node) ||
-      ts.isFunctionExpression(node) ||
-      ts.isClassDeclaration(node) ||
-      ts.isClassExpression(node) ||
-      ts.isTypeAliasDeclaration(node) ||
-      ts.isInterfaceDeclaration(node) ||
-      ts.isEnumDeclaration(node) ||
-      ts.isModuleDeclaration(node) ||
-      ts.isTypeParameterDeclaration(node) ||
-      ts.isImportClause(node) ||
-      ts.isImportSpecifier(node) ||
-      ts.isNamespaceImport(node) ||
-      ts.isImportEqualsDeclaration(node) ||
-      ts.isBindingElement(node)
-    )
-      bind(node.name);
-    ts.forEachChild(node, visit);
-  }
-  visit(file);
+  walkPreorder<ts.Node>([file], childNodes, (node) => {
+    if (isNamedDeclaration(node)) bindNames(node.name, names);
+  });
   return names;
-}
-
-function isReference(node: ts.Identifier): boolean {
-  const parent = node.parent;
-  if (ts.isPropertyAccessExpression(parent)) return parent.expression === node;
-  if (ts.isQualifiedName(parent)) return parent.left === node;
-  if (ts.isLabeledStatement(parent) || ts.isBreakOrContinueStatement(parent))
-    return false;
-  if (
-    ts.isPropertyAssignment(parent) ||
-    ts.isPropertySignature(parent) ||
-    ts.isPropertyDeclaration(parent) ||
-    ts.isMethodDeclaration(parent) ||
-    ts.isMethodSignature(parent) ||
-    ts.isGetAccessorDeclaration(parent) ||
-    ts.isSetAccessorDeclaration(parent) ||
-    ts.isEnumMember(parent) ||
-    ts.isJsxAttribute(parent) ||
-    ts.isNamedTupleMember(parent)
-  )
-    return parent.name !== node;
-  if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent))
-    return false;
-  if (ts.isBindingElement(parent)) return parent.propertyName !== node;
-  return true;
-}
-
-function jsxName(name: ts.JsxAttributeName): {
-  readonly namespace: string | undefined;
-  readonly local: string;
-} {
-  if (ts.isJsxNamespacedName(name))
-    return { namespace: name.namespace.text, local: name.name.text };
-  return { namespace: undefined, local: name.text };
-}
-
-function isIntrinsicTag(tag: ts.JsxTagNameExpression): boolean {
-  if (ts.isIdentifier(tag)) return /^[a-z]/.test(tag.text);
-  return ts.isJsxNamespacedName(tag);
-}
-
-function tagText(tag: ts.JsxTagNameExpression): string {
-  return tag.getText();
-}
-
-function words(text: string): readonly string[] {
-  return text.split(/[\s,;()'"`]+/).filter((word) => word.length > 0);
-}
-
-function rawVisualValue(text: string): string | undefined {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) return undefined;
-  if (COLOR_FUNCTION.test(trimmed)) return 'a color function';
-  if (EASING.test(trimmed)) return 'an easing curve';
-  if (FONT_NAME.test(trimmed) || GENERIC_FONT.test(trimmed))
-    return 'a font name';
-  const tokens = words(trimmed);
-  const whole = tokens.length === 1;
-  const cssOnly = tokens.every(
-    (token) =>
-      LENGTH.test(token) ||
-      PERCENT.test(token) ||
-      DURATION.test(token) ||
-      HEX_COLOR.test(token) ||
-      /^(0|auto|solid|dashed|none|calc|var|min|max|clamp|[-+*/])$/.test(token)
-  );
-  for (const token of tokens) {
-    if (LENGTH.test(token)) return `the length \`${token}\``;
-    if (HEX_COLOR.test(token) && (whole || !AMBIGUOUS_HEX.test(token)))
-      return `the color \`${token}\``;
-    if (PERCENT.test(token) && cssOnly) return `the size \`${token}\``;
-    if (DURATION.test(token) && cssOnly) return `the duration \`${token}\``;
-  }
-  return undefined;
-}
-
-function utilityClass(text: string): string | undefined {
-  const tokens = text.split(/\s+/).filter((token) => token.length > 0);
-  const hit = tokens.find((token) => UTILITY_CLASS.test(token));
-  if (hit !== undefined) return hit;
-  const bare = tokens.filter((token) => UTILITY_COMPANION.test(token));
-  return tokens.length > 1 && bare.length === tokens.length
-    ? bare[0]
-    : undefined;
-}
-
-function marginClass(text: string): string | undefined {
-  return text.split(/\s+/).find((token) => MARGIN_CLASS.test(token));
 }
 
 function isModuleSpecifier(node: ts.Node): boolean {
@@ -202,25 +136,6 @@ function literalText(node: ts.Node): string | undefined {
   return undefined;
 }
 
-function hasPrimitiveType(type: ts.TypeNode | undefined): boolean {
-  if (type === undefined) return false;
-  if (
-    type.kind === ts.SyntaxKind.StringKeyword ||
-    type.kind === ts.SyntaxKind.NumberKeyword
-  )
-    return true;
-  if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type))
-    return type.types.some(hasPrimitiveType);
-  if (ts.isParenthesizedTypeNode(type)) return hasPrimitiveType(type.type);
-  return false;
-}
-
-function memberName(name: ts.PropertyName | undefined): string | undefined {
-  if (name === undefined) return undefined;
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
-  return undefined;
-}
-
 function isTypeOnlyImport(specifier: ts.Node): boolean {
   const declaration = specifier.parent;
   return (
@@ -246,206 +161,55 @@ function checkImport(specifier: string, at: number, report: Report): void {
     );
 }
 
-function checkJsx(
-  node: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
-  kind: PackageKind,
-  report: Report
-): void {
-  const intrinsic = isIntrinsicTag(node.tagName);
-  if (intrinsic && isComposer(kind))
-    report(
-      node.getStart(),
-      'intrinsic-element',
-      `intrinsic element <${tagText(node.tagName)}>; compose a design-system component`
-    );
-  for (const attribute of node.attributes.properties) {
-    if (ts.isJsxSpreadAttribute(attribute)) {
-      if (intrinsic && kind === 'ui')
-        report(
-          attribute.getStart(),
-          'rest-spread',
-          `spread onto <${tagText(node.tagName)}>; pass each allowed attribute by name`
-        );
-      continue;
-    }
-    if (!isComposer(kind)) continue;
-    const name = jsxName(attribute.name);
-    const styled = name.namespace ?? name.local;
-    if (STYLE_ATTRIBUTES.has(styled))
-      report(
-        attribute.getStart(),
-        'style-attribute',
-        `styling attribute \`${attribute.name.getText()}\``
-      );
-    if (name.namespace === undefined && name.local === 'ref')
-      report(
-        attribute.getStart(),
-        'dom-ref',
-        'DOM `ref`; use a focus, scroll or measure API of the design system'
-      );
-    if (name.namespace === 'use')
-      report(
-        attribute.getStart(),
-        'dom-ref',
-        `directive \`${attribute.name.getText()}\` reaches the DOM element`
-      );
-    if (
-      name.namespace === undefined &&
-      Z_INDEX_NAMES.has(name.local) &&
-      attribute.initializer !== undefined &&
-      ts.isJsxExpression(attribute.initializer) &&
-      attribute.initializer.expression !== undefined &&
-      ts.isNumericLiteral(attribute.initializer.expression)
-    )
-      report(attribute.getStart(), 'raw-visual-value', 'numeric z-index');
-  }
-}
+type ScriptScope = {
+  readonly source: PatternSource;
+  readonly kind: PackageKind;
+  readonly declared: ReadonlySet<string>;
+  readonly uiSource: boolean;
+  readonly report: Report;
+};
 
-function checkLiteral(
+function checkModuleSpecifier(
   node: ts.Node,
   text: string,
-  kind: PackageKind,
-  report: Report
+  scope: ScriptScope
 ): void {
-  if (kind !== 'ui' && MEDIA_QUERY.test(text))
+  const { source, kind, report } = scope;
+  if (DEEP_WORKSPACE_IMPORT.test(text))
     report(
       node.getStart(),
-      'media-query',
-      'media query outside the design system; use breakpoint tokens'
+      'deep-import',
+      `\`${text}\` reaches past a package's public entry points`
     );
-  if (kind === 'ui') {
-    const margin = marginClass(text);
-    if (margin !== undefined)
-      report(
-        node.getStart(),
-        'outer-margin',
-        `margin utility \`${margin}\`; spacing between siblings is the parent layout's gap`
-      );
-  }
-  if (!isComposer(kind)) return;
-  const raw = rawVisualValue(text);
-  if (raw !== undefined)
+  if (RELATIVE_SPECIFIER.test(text) && escapesPackage(source.path, text))
     report(
       node.getStart(),
-      'raw-visual-value',
-      `${raw} is a raw visual value; use a design token`
+      'deep-import',
+      `\`${text}\` leaves the package; import the other package's public entry point`
     );
-  const utility = utilityClass(text);
-  if (utility !== undefined)
-    report(
-      node.getStart(),
-      'utility-class',
-      `utility class \`${utility}\`; layout and paint come from design-system props`
-    );
+  if (isComposer(kind) && !isTypeOnlyImport(node))
+    checkImport(text, node.getStart(), report);
 }
 
-function checkUiMember(
-  node: ts.PropertySignature | ts.PropertyDeclaration,
-  report: Report
-): void {
-  const name = memberName(node.name);
-  if (name === undefined) return;
-  if (OPEN_STYLE_PROP.test(name))
-    report(
-      node.getStart(),
-      'open-style-prop',
-      `prop \`${name}\` hands styling to the caller`
-    );
-  else if (VISUAL_PROP.test(name) && hasPrimitiveType(node.type))
-    report(
-      node.getStart(),
-      'untyped-visual-prop',
-      `visual prop \`${name}\` accepts string or number; type it as a union of token names`
-    );
-}
-
-function checkUiNode(node: ts.Node, report: Report): void {
-  if (ts.isPropertySignature(node) || ts.isPropertyDeclaration(node))
-    checkUiMember(node, report);
-  if (
-    ts.isTypeReferenceNode(node) &&
-    /^(JSX\.[A-Za-z]*Attributes(<|$)|ComponentProps<\s*['"])/.test(
-      node.getText()
-    )
-  )
-    report(
-      node.getStart(),
-      'open-props',
-      `\`${node.typeName.getText()}\` opens the prop allowlist to every DOM attribute`
-    );
-  if (
-    (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) &&
-    node.name !== undefined &&
-    ts.isIdentifier(node.name) &&
-    COMBINED_COMPONENT.test(node.name.text)
-  )
-    report(
-      node.getStart(),
-      'combined-component',
-      `\`${node.name.text}\` welds semantics to layout; compose the two components`
-    );
-}
-
-function checkComposerNode(
+function checkLiteralNode(
   node: ts.Node,
-  declared: ReadonlySet<string>,
-  report: Report
+  text: string,
+  scope: ScriptScope
 ): void {
-  if (
-    ts.isTaggedTemplateExpression(node) ||
-    (ts.isCallExpression(node) && ts.isIdentifier(node.expression))
-  ) {
-    const callee = ts.isTaggedTemplateExpression(node)
-      ? node.tag
-      : node.expression;
-    const root = ts.isPropertyAccessExpression(callee)
-      ? callee.expression
-      : callee;
-    if (
-      ts.isIdentifier(root) &&
-      CSS_IN_JS_TAGS.has(root.text) &&
-      (ts.isTaggedTemplateExpression(node) || !declared.has(root.text))
-    )
-      report(node.getStart(), 'css-in-js', `CSS-in-JS \`${root.text}\``);
-  }
-  if (ts.isAsExpression(node) && node.type.getText() !== 'const')
-    report(
-      node.getStart(),
-      'type-assertion',
-      `\`as ${node.type.getText().slice(0, 40)}\`; narrow with a guard or annotate the declaration`
-    );
-  if (ts.isTypeAssertionExpression(node) && node.type.getText() !== 'const')
-    report(node.getStart(), 'type-assertion', 'angle-bracket type assertion');
-  if (
-    ts.isPropertyAssignment(node) &&
-    Z_INDEX_NAMES.has(memberName(node.name) ?? '') &&
-    ts.isNumericLiteral(node.initializer)
-  )
-    report(node.getStart(), 'raw-visual-value', 'numeric z-index');
-  if (
-    ts.isIdentifier(node) &&
-    PLATFORM_GLOBALS.has(node.text) &&
-    !declared.has(node.text) &&
-    isReference(node)
-  )
-    report(
-      node.getStart(),
-      'platform-global',
-      `platform global \`${node.text}\`; use a design-system or port API`
-    );
-  if (
-    ts.isPropertyAccessExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    GLOBAL_OBJECTS.has(node.expression.text) &&
-    node.expression.text !== 'window' &&
-    !declared.has(node.expression.text) &&
-    PLATFORM_GLOBALS.has(node.name.text)
-  )
-    report(
-      node.getStart(),
-      'platform-global',
-      `platform global \`${node.expression.text}.${node.name.text}\``
-    );
+  if (isModuleSpecifier(node)) checkModuleSpecifier(node, text, scope);
+  else checkLiteral(node, text, scope.kind, scope.report);
+}
+
+function checkScriptNode(node: ts.Node, scope: ScriptScope): void {
+  const { kind, declared, report } = scope;
+  if (node.kind === ts.SyntaxKind.AnyKeyword)
+    report(node.getStart(), 'explicit-any', '`any` switches type checking off');
+  if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+    checkJsx(node, kind, report);
+  const text = literalText(node);
+  if (text !== undefined) checkLiteralNode(node, text, scope);
+  if (isComposer(kind)) checkComposerNode(node, declared, report);
+  if (scope.uiSource) checkUiNode(node, report);
 }
 
 function checkScript(
@@ -460,41 +224,16 @@ function checkScript(
     true,
     scriptKind(source.path)
   );
-  const declared = isComposer(kind) ? declaredNames(file) : new Set<string>();
-  const uiSource = kind === 'ui' && source.path.startsWith('src/');
-  function visit(node: ts.Node): void {
-    if (node.kind === ts.SyntaxKind.AnyKeyword)
-      report(
-        node.getStart(),
-        'explicit-any',
-        '`any` switches type checking off'
-      );
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
-      checkJsx(node, kind, report);
-    const text = literalText(node);
-    if (text !== undefined) {
-      if (isModuleSpecifier(node)) {
-        if (DEEP_WORKSPACE_IMPORT.test(text))
-          report(
-            node.getStart(),
-            'deep-import',
-            `\`${text}\` reaches past a package's public entry points`
-          );
-        if (/^\.\.?\//.test(text) && escapesPackage(source.path, text))
-          report(
-            node.getStart(),
-            'deep-import',
-            `\`${text}\` leaves the package; import the other package's public entry point`
-          );
-        if (isComposer(kind) && !isTypeOnlyImport(node))
-          checkImport(text, node.getStart(), report);
-      } else checkLiteral(node, text, kind, report);
-    }
-    if (isComposer(kind)) checkComposerNode(node, declared, report);
-    if (uiSource) checkUiNode(node, report);
-    ts.forEachChild(node, visit);
-  }
-  visit(file);
+  const scope: ScriptScope = {
+    source,
+    kind,
+    declared: isComposer(kind) ? declaredNames(file) : new Set<string>(),
+    uiSource: kind === 'ui' && source.path.startsWith('src/'),
+    report,
+  };
+  walkPreorder<ts.Node>([file], childNodes, (node) =>
+    checkScriptNode(node, scope)
+  );
   for (const comment of comments(source.text, scriptKind(source.path)))
     if (SUPPRESSION.test(comment.text))
       report(
@@ -529,7 +268,11 @@ function comments(text: string, kind: ts.ScriptKind): readonly Comment[] {
   );
   const out: Comment[] = [];
   let token = scanner.scan();
-  while (token !== ts.SyntaxKind.EndOfFileToken) {
+  for (
+    let index = 0;
+    index < text.length && token !== ts.SyntaxKind.EndOfFileToken;
+    index++
+  ) {
     if (
       token === ts.SyntaxKind.SingleLineCommentTrivia ||
       token === ts.SyntaxKind.MultiLineCommentTrivia
@@ -628,7 +371,7 @@ function lineStarts(text: string): readonly number[] {
 function lineOf(starts: readonly number[], pos: number): number {
   let low = 0;
   let high = starts.length - 1;
-  while (low < high) {
+  for (let step = 0; step < MAX_BISECTION_STEPS && low < high; step++) {
     const mid = (low + high + 1) >> 1;
     if ((starts[mid] ?? 0) <= pos) low = mid;
     else high = mid - 1;

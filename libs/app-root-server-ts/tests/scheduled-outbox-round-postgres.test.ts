@@ -29,7 +29,29 @@ const Ping = createMessageNamespace('outbox', 'scheduled-round')(
     isPlainRecord(value) && typeof value['n'] === 'number'
 );
 
+function pingRegistry(seen: string[]): OutboxConsumerRegistry {
+  const registry = new OutboxConsumerRegistry();
+  registry.register({
+    id: 'work',
+    on: Ping,
+    handler: async (_ctx, event) => {
+      seen.push(`ping-${event.n}`);
+    },
+  });
+  return registry;
+}
+
+function countedService(counted: string[]) {
+  return createServiceRecorder((_value, dimensions) => {
+    counted.push(
+      `${dimensions['app.service.target']}:${dimensions['app.outcome']}`
+    );
+    return true;
+  });
+}
+
 async function openScheduledOutbox() {
+  const seen: string[] = [];
   let now = Date.parse('2026-11-29T12:00:00.000Z');
   const clock = { now: () => now };
   const db = SqlClientImplMockingbirdPostgres.open({
@@ -46,15 +68,7 @@ async function openScheduledOutbox() {
     alreadyInTransaction: false,
   });
   const counted: string[] = [];
-  const registry = new OutboxConsumerRegistry();
-  const seen: string[] = [];
-  registry.register({
-    id: 'work',
-    on: Ping,
-    handler: async (_ctx, event) => {
-      seen.push(`ping-${event.n}`);
-    },
-  });
+  const registry = pingRegistry(seen);
   let nextId = 0;
   const createId = () => `generated-${++nextId}`;
   const env = { now: () => new Date(now), createId };
@@ -82,19 +96,16 @@ async function openScheduledOutbox() {
         consumerRegistry: registry,
         objectStore: new ObjectStoreImplInMemory(),
         pubsub: null,
-        service: createServiceRecorder((_value, dimensions) => {
-          counted.push(
-            `${dimensions['app.service.target']}:${dimensions['app.outcome']}`
-          );
-          return true;
-        }),
+        service: countedService(counted),
       }),
   };
 }
 
 const isWrite = (query: Sql<unknown>) =>
   /^\s*(INSERT|UPDATE|DELETE)\b/i.test(query.text);
-const readsEvents = (query: Sql<unknown>) =>
+const readsEvents = (
+  query: Sql<unknown>
+): query is Sql<Record<string, unknown>> =>
   /^\s*SELECT\b/i.test(query.text) && query.text.includes('outbox_events');
 
 function withConcurrentAppends(
@@ -113,19 +124,16 @@ function withConcurrentAppends(
       db.transaction(async (tx) => {
         const reads: Sql<Record<string, unknown>>[] = [];
         let wrote = false;
-        const observe = (query: Sql<unknown>) => {
-          if (isWrite(query)) wrote = true;
-          if (readsEvents(query))
-            reads.push(query as Sql<Record<string, unknown>>);
-        };
         const result = await fn({
           ...tx,
           query: (query) => {
-            observe(query);
+            if (isWrite(query)) wrote = true;
+            if (readsEvents(query)) reads.push(query);
             return tx.query(query);
           },
           run: (query) => {
-            observe(query);
+            if (isWrite(query)) wrote = true;
+            if (readsEvents(query)) reads.push(query);
             return tx.run(query);
           },
         });

@@ -38,6 +38,52 @@ function gridColumns(count: number, tiles: boolean): 2 | 3 | 4 {
   return 3;
 }
 
+function MenuList(props: { items: readonly MainMenuItem[] }): JSX.Element {
+  return (
+    <div class="panel self-stretch" role="list">
+      <For each={props.items}>
+        {(item) => (
+          <div class="panelItem" role="listitem">
+            <MainMenuItemRow item={item} />
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function MenuGrid(props: {
+  items: readonly MainMenuItem[];
+  columns: 2 | 3 | 4;
+  tiles: boolean;
+}): JSX.Element {
+  return (
+    <div
+      class={[
+        'grid gap-3 self-stretch',
+        {
+          'grid-cols-2': props.columns === 2,
+          'grid-cols-3': props.columns === 3,
+          'grid-cols-4': props.columns === 4,
+        },
+      ]}
+      role="list"
+      data-layout={props.tiles ? 'tiles' : 'grid'}
+    >
+      <For each={props.items}>
+        {(item) => (
+          <div class="panel" role="listitem">
+            <MainMenuItemRow
+              item={item}
+              layout={props.tiles ? 'tile' : 'row'}
+            />
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
 /**
  * `MainMenuScreen` -- a menu of destinations inside a host's chrome: optional
  * title / subtitle / helper, one panel of rows (the same `.panel` every list
@@ -77,43 +123,8 @@ export function MainMenuScreen(props: MainMenuScreenProps): JSX.Element {
       <Show when={helper.present()}>
         <div class="text textCaption">{helper.content()}</div>
       </Show>
-      <Show
-        when={grid()}
-        fallback={
-          <div class="panel self-stretch" role="list">
-            <For each={props.items}>
-              {(item) => (
-                <div class="panelItem" role="listitem">
-                  <MainMenuItemRow item={item} />
-                </div>
-              )}
-            </For>
-          </div>
-        }
-      >
-        <div
-          class={[
-            'grid gap-3 self-stretch',
-            {
-              'grid-cols-2': columns() === 2,
-              'grid-cols-3': columns() === 3,
-              'grid-cols-4': columns() === 4,
-            },
-          ]}
-          role="list"
-          data-layout={tiles() ? 'tiles' : 'grid'}
-        >
-          <For each={props.items}>
-            {(item) => (
-              <div class="panel" role="listitem">
-                <MainMenuItemRow
-                  item={item}
-                  layout={tiles() ? 'tile' : 'row'}
-                />
-              </div>
-            )}
-          </For>
-        </div>
+      <Show when={grid()} fallback={<MenuList items={props.items} />}>
+        <MenuGrid items={props.items} columns={columns()} tiles={tiles()} />
       </Show>
       <Show when={footer.present()}>
         <div class="box mt-2">{footer.content()}</div>

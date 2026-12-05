@@ -1,5 +1,8 @@
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameSessionChoice } from './game-session-choice';
+import type {
+  GameSessionChoice,
+  GameSessionOperation,
+} from './game-session-choice';
 import type {
   GameSession,
   GameSessionParticipant,
@@ -55,6 +58,57 @@ function setGameSessionReady(
   return { ...game, ready: next };
 }
 
+const FIXED_SEAT_PARTICIPANTS: Partial<
+  Record<GameSessionOperation, GameSessionParticipant>
+> = {
+  local: LOCAL_GAME_SESSION_SIDE,
+  open: OPEN_GAME_SESSION_SIDE,
+  revoke: OPEN_GAME_SESSION_SIDE,
+  decline: OPEN_GAME_SESSION_SIDE,
+  release: OPEN_GAME_SESSION_SIDE,
+  close: CLOSED_GAME_SESSION_SIDE,
+};
+
+function seatParticipant(
+  choice: GameSessionChoice,
+  actor: string
+): GameSessionParticipant | undefined {
+  if (choice.operation === 'invite')
+    return { kind: 'invitation', person: choice.person };
+  if (
+    choice.operation === 'take' ||
+    choice.operation === 'accept' ||
+    choice.operation === 'claim'
+  )
+    return { kind: 'person', person: actor };
+  return FIXED_SEAT_PARTICIPANTS[choice.operation];
+}
+
+function configureGameSeat(
+  game: GameSession,
+  choice: GameSessionChoice,
+  actor: string
+): GameSession {
+  if (!('side' in choice)) return game;
+  const participant = seatParticipant(choice, actor);
+  return participant === undefined
+    ? game
+    : replaceGameSessionSide(game, choice.side, participant);
+}
+
+function swapGameSessionSides(game: GameSession): GameSession {
+  const rotated = { ...game, ready: [], revision: game.revision + 1 };
+  for (const side of game.sides)
+    rotated[side] = game[rotatedGameSessionSide(game, side)];
+  return game.sides.every(
+    (side) =>
+      rotated[side].kind === game[side].kind &&
+      rotated[side].person === game[side].person
+  )
+    ? game
+    : rotated;
+}
+
 export function configureGameSession(
   game: GameSession,
   choice: GameSessionChoice,
@@ -68,53 +122,18 @@ export function configureGameSession(
         ready: [],
         revision: game.revision + 1,
       };
-    case 'take':
-    case 'accept':
-    case 'claim':
-      return replaceGameSessionSide(game, choice.side, {
-        kind: 'person',
-        person: actor,
-      });
-    case 'local':
-      return replaceGameSessionSide(game, choice.side, LOCAL_GAME_SESSION_SIDE);
-    case 'open':
-    case 'revoke':
-    case 'decline':
-    case 'release':
-      return replaceGameSessionSide(game, choice.side, OPEN_GAME_SESSION_SIDE);
-    case 'close':
-      return replaceGameSessionSide(
-        game,
-        choice.side,
-        CLOSED_GAME_SESSION_SIDE
-      );
-    case 'invite':
-      return replaceGameSessionSide(game, choice.side, {
-        kind: 'invitation',
-        person: choice.person,
-      });
     case 'ready':
       return setGameSessionReady(game, actor, true);
     case 'unready':
       return setGameSessionReady(game, actor, false);
-    case 'swap': {
-      const rotated = { ...game, ready: [], revision: game.revision + 1 };
-      for (const side of game.sides)
-        rotated[side] = game[rotatedGameSessionSide(game, side)];
-      return game.sides.every(
-        (side) =>
-          rotated[side].kind === game[side].kind &&
-          rotated[side].person === game[side].person
-      )
-        ? game
-        : rotated;
-    }
+    case 'swap':
+      return swapGameSessionSides(game);
     case 'clock':
       return setGameSessionClock(game, choice.minutes, choice.increment);
     case 'untimed':
       return setGameSessionClock(game, 0, 0);
     default:
-      return game;
+      return configureGameSeat(game, choice, actor);
   }
 }
 

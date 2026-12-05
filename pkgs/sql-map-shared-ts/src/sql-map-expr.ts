@@ -9,7 +9,7 @@ import {
   lookupSqlMapFn,
   lookupSqlMapOp,
 } from './sql-map-registry';
-import type { ColRef, OpCall, Query, Scalar } from './sql-map-types';
+import type { ColRef, Query, Scalar } from './sql-map-types';
 
 ensureSqlMapBuiltins();
 
@@ -26,7 +26,7 @@ export function isColRef(x: unknown): x is ColRef {
     x !== null &&
     !Array.isArray(x) &&
     'col' in x &&
-    typeof (x as ColRef).col === 'string' &&
+    typeof x.col === 'string' &&
     Object.keys(x).length === 1
   );
 }
@@ -61,15 +61,15 @@ function isScalar(x: unknown): x is Scalar {
   );
 }
 
-let compileQueryFn: ((q: Query) => Sql) | undefined;
+const compileQueryHook: { compile?: (q: Query) => Sql } = {};
 
 export function wireCompileQuery(fn: (q: Query) => Sql): void {
-  compileQueryFn = fn;
+  compileQueryHook.compile = fn;
 }
 
 function compileSubquery(q: Query): Sql {
-  assert.defined(compileQueryFn, 'sqlMap: compileQuery not wired');
-  return compileQueryFn(q);
+  assert.defined(compileQueryHook.compile, 'sqlMap: compileQuery not wired');
+  return compileQueryHook.compile(q);
 }
 
 const compileCtx: SqlMapCompileCtx = {
@@ -86,7 +86,7 @@ export function compileExpr(e: unknown, columnPos = false): Sql {
   if (Array.isArray(e)) {
     assert.ok(e.length >= 1, 'sqlMap: op call needs an operator', { e });
     assert.string(e[0], 'sqlMap: operator must be a string', { op: e[0] });
-    return compileOpCall(e as unknown as OpCall);
+    return compileOpCall(e);
   }
   if (typeof e === 'string' && columnPos) {
     return columnIdent(e);
@@ -97,7 +97,7 @@ export function compileExpr(e: unknown, columnPos = false): Sql {
   assert.fail('sqlMap: cannot compile expression', { e });
 }
 
-function compileOpCall(call: OpCall): Sql {
+function compileOpCall(call: readonly unknown[]): Sql {
   assert.ok(call.length >= 1, 'sqlMap: op call needs an operator', { call });
   const op = call[0];
   assert.string(op, 'sqlMap: operator must be a string', { op });

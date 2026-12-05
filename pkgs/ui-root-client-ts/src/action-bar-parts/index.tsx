@@ -68,6 +68,58 @@ function ActionBarAvatarItemButton(props: {
   );
 }
 
+function EllipsisGlyph(props: { readonly buttonSize: number }): JSX.Element {
+  return (
+    <EllipsisIcon size={iconPixels(actionBarGlyphSize(props.buttonSize))} />
+  );
+}
+
+function MoreIconButton(props: {
+  readonly buttonSize: number;
+  readonly onOpen: () => void;
+  readonly open: boolean;
+  readonly label: string;
+  readonly dataSet: Record<string, string> | undefined;
+}): JSX.Element {
+  return (
+    <IconButton
+      size={iconButtonPixels(props.buttonSize)}
+      onClick={props.onOpen}
+      label={props.label}
+      tooltip="hover"
+      aria-haspopup="menu"
+      aria-expanded={props.open}
+      dataSet={props.dataSet}
+    >
+      <EllipsisGlyph buttonSize={props.buttonSize} />
+    </IconButton>
+  );
+}
+
+function TriggerAvatarButton(props: {
+  readonly trigger: Exclude<ActionBarOverflowTriggerSpec, undefined>;
+  readonly buttonSize: number;
+  readonly onOpen: () => void;
+  readonly open: boolean;
+  readonly dataSet: Record<string, string> | undefined;
+}): JSX.Element {
+  return (
+    <IconButton
+      variant="avatar"
+      size={iconButtonPixels(props.buttonSize)}
+      onClick={props.onOpen}
+      label={props.trigger.label}
+      aria-label={props.trigger.label}
+      aria-haspopup="menu"
+      aria-expanded={props.open}
+      tooltip="hover"
+      dataSet={{ ...props.dataSet, ...props.trigger.dataSet }}
+    >
+      {props.trigger.children}
+    </IconButton>
+  );
+}
+
 /**
  * Inline building blocks for `ActionBar`: icon / avatar items, compact text
  * buttons, and the "More" overflow trigger.
@@ -87,10 +139,6 @@ export function ActionBarOverflowTrigger(props: {
   const { t } = useLingui();
   const moreLabel = (): string => t`More`;
   const slotWidth = (): number => props.slotWidth ?? props.buttonSize;
-  const iconSize = (): number => actionBarGlyphSize(props.buttonSize);
-  const menuIcon = (): JSX.Element => (
-    <EllipsisIcon size={iconPixels(iconSize())} />
-  );
   return (
     <div
       class="box"
@@ -99,34 +147,24 @@ export function ActionBarOverflowTrigger(props: {
     >
       <Switch
         fallback={
-          <IconButton
-            size={iconButtonPixels(props.buttonSize)}
-            onClick={props.onOpen}
+          <MoreIconButton
+            buttonSize={props.buttonSize}
+            onOpen={props.onOpen}
+            open={props.open}
             label={moreLabel()}
-            tooltip="hover"
-            aria-haspopup="menu"
-            aria-expanded={props.open}
             dataSet={props.dataSet}
-          >
-            {menuIcon()}
-          </IconButton>
+          />
         }
       >
         <Match when={props.overflowTrigger}>
           {(trigger) => (
-            <IconButton
-              variant="avatar"
-              size={iconButtonPixels(props.buttonSize)}
-              onClick={props.onOpen}
-              label={trigger().label}
-              aria-label={trigger().label}
-              aria-haspopup="menu"
-              aria-expanded={props.open}
-              tooltip="hover"
-              dataSet={{ ...props.dataSet, ...trigger().dataSet }}
-            >
-              {trigger().children}
-            </IconButton>
+            <TriggerAvatarButton
+              trigger={trigger()}
+              buttonSize={props.buttonSize}
+              onOpen={props.onOpen}
+              open={props.open}
+              dataSet={props.dataSet}
+            />
           )}
         </Match>
         <Match when={props.showInlineLabels === true}>
@@ -138,7 +176,7 @@ export function ActionBarOverflowTrigger(props: {
             onClick={props.onOpen}
             dataSet={props.dataSet}
           >
-            {menuIcon()}
+            <EllipsisGlyph buttonSize={props.buttonSize} />
           </ActionBarLabeledControl>
         </Match>
       </Switch>
@@ -152,16 +190,24 @@ function ActionBarInlineItem(props: {
   showInlineLabel: boolean;
   slotWidth: number;
 }): JSX.Element {
+  const avatarItem = (): ActionBarAvatarItem | undefined =>
+    isActionBarAvatarItem(props.item) ? props.item : undefined;
+  const iconItem = (): ActionBarIconItem | undefined =>
+    isActionBarAvatarItem(props.item) ? undefined : props.item;
   return (
     <Show
-      when={isActionBarAvatarItem(props.item) ? props.item : undefined}
+      when={avatarItem()}
       fallback={
-        <ActionBarIconButton
-          item={props.item as ActionBarIconItem}
-          buttonSize={props.buttonSize}
-          showInlineLabel={props.showInlineLabel}
-          slotWidth={props.slotWidth}
-        />
+        <Show when={iconItem()}>
+          {(icon) => (
+            <ActionBarIconButton
+              item={icon()}
+              buttonSize={props.buttonSize}
+              showInlineLabel={props.showInlineLabel}
+              slotWidth={props.slotWidth}
+            />
+          )}
+        </Show>
       }
     >
       {(avatar) => (

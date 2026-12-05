@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type {
   BotDifficulty,
@@ -41,7 +42,9 @@ function boardAgrees(board: string, hidden: HiddenState): boolean {
   const onBoard = [...board].filter((c) => c !== '.');
   const letters = (s: string) =>
     [...s].map((c) => (c === c.toLowerCase() ? BLANK : c)).sort();
-  const symbols = hidden.board.map((id) => TILES[id]!.symbol).sort();
+  const symbols = hidden.board
+    .map((id) => present(TILES[id], 'tile').symbol)
+    .sort();
   return JSON.stringify(letters(onBoard.join(''))) === JSON.stringify(symbols);
 }
 
@@ -63,11 +66,17 @@ function botGame(
   let history = '';
   const steps: Step[] = [];
   for (let ply = 0; ply < 400; ply++) {
-    const decoded = decodePosition(position)!;
+    const decoded = present(decodePosition(position), 'position');
     if (decoded.ended !== null) return steps;
-    const side = rules.sides![decoded.turn] as GameSide;
+    const side: GameSide = present(
+      present(rules.sides, 'rules.sides')[decoded.turn],
+      'side'
+    );
     const hand = wordTilesHands.hand(hidden, side);
-    const proposal = wordTilesBots.choose(position, difficulty, random, hand)!;
+    const proposal = present(
+      wordTilesBots.choose(position, difficulty, random, hand),
+      'proposal'
+    );
     const resolution = wordTilesHands.resolve(position, proposal, hidden);
     if ('refusal' in resolution)
       throw new Error(`${proposal}: ${resolution.refusal}`);
@@ -81,24 +90,44 @@ function botGame(
   throw new Error('the game did not finish in 400 turns');
 }
 
+function unseenDeal(
+  state: HiddenState,
+  mover: number,
+  seed: number
+): HiddenState {
+  const unseen = [
+    ...state.bag,
+    ...state.racks.filter((_, s) => s !== mover).flat(),
+  ];
+  const mixed = shuffled(unseen, [seed >>> 0, 5, 6, 7]).ids;
+  let cursor = 0;
+  const take = (n: number) => mixed.slice(cursor, (cursor += n));
+  return {
+    ...state,
+    racks: state.racks.map((r, s) => (s === mover ? r : take(r.length))),
+    bag: take(state.bag.length),
+  };
+}
+
 describe('whole games', () => {
   for (const seats of [2, 3, 4] as const)
     test(`bots finish a ${seats}-seat game, every tile always in exactly one place`, () => {
       const steps = botGame(seats, 1234 + seats, 'easy');
       for (const step of steps) {
-        const hidden = decodeHidden(step.hidden, seats)!;
+        const hidden = present(decodeHidden(step.hidden, seats), 'hidden');
         expect(conserves(hidden)).toBe(true);
-        const position = decodePosition(step.position)!;
+        const position = present(decodePosition(step.position), 'position');
         expect(boardAgrees(position.board, hidden)).toBe(true);
         expect(hidden.bag.length).toBe(position.bag);
         expect(hidden.racks.map((r) => r.length)).toEqual([...position.racks]);
       }
-      expect(decodePosition(steps.at(-1)!.position)!.ended).not.toBeNull();
+      const last = present(steps.at(-1), 'last step');
+      expect(
+        present(decodePosition(last.position), 'last position').ended
+      ).not.toBeNull();
       const rules = WORD_TILES_RULES[seats];
       const actions = steps.map((s) => s.action);
-      expect(rules.replay(actions, actions.length)).toBe(
-        steps.at(-1)!.position
-      );
+      expect(rules.replay(actions, actions.length)).toBe(last.position);
     }, 60_000);
 
   test('the same deal and the same proposals decide alike', () => {
@@ -111,8 +140,9 @@ describe('the authority', () => {
     const rules = WORD_TILES_RULES[2];
     const position = rules.initial();
     const hidden = wordTilesHands.deal(position, seeded(5));
-    const rack = decodeHidden(hidden, 2)!.racks[0]!;
-    const foreign = decodeHidden(hidden, 2)!.racks[1]![0]!;
+    const racks = present(decodeHidden(hidden, 2), 'hidden').racks;
+    const rack = present(racks[0], 'rack 0');
+    const foreign = present(present(racks[1], 'rack 1')[0], 'foreign tile');
     assertProperty(
       'refusals are atomic',
       fc.property(
@@ -132,7 +162,9 @@ describe('the authority', () => {
       )
     );
   });
+});
 
+describe('hidden information', () => {
   test('what others see does not depend on tiles they cannot see', () => {
     const rules = WORD_TILES_RULES[3];
     const steps = botGame(3, 77, 'easy');
@@ -142,31 +174,26 @@ describe('the authority', () => {
         fc.integer({ min: 0, max: steps.length - 2 }),
         fc.integer({ min: 0, max: 0xffffffff }),
         (at, seed) => {
-          const { position, hidden } = steps[at]!;
-          const decoded = decodePosition(position)!;
-          const state = decodeHidden(hidden, 3)!;
-          const mover = decoded.turn;
-          const unseen = [
-            ...state.bag,
-            ...state.racks.filter((_, s) => s !== mover).flat(),
-          ];
-          const mixed = shuffled(unseen, [seed >>> 0, 5, 6, 7]).ids;
-          let cursor = 0;
-          const take = (n: number) => mixed.slice(cursor, (cursor += n));
-          const other: HiddenState = {
-            ...state,
-            racks: state.racks.map((r, s) =>
-              s === mover ? r : take(r.length)
-            ),
-            bag: take(state.bag.length),
-          };
-          const proposal = steps[at + 1]!.action.startsWith('play:')
-            ? wordTilesBots.choose(
-                position,
-                'easy',
-                seeded(seed),
-                wordTilesHands.hand(hidden, rules.sides![mover]!)
-              )!
+          const { position, hidden } = present(steps[at], 'step');
+          const mover = present(decodePosition(position), 'position').turn;
+          const state = present(decodeHidden(hidden, 3), 'hidden');
+          const other = unseenDeal(state, mover, seed);
+          const proposal = present(
+            steps[at + 1],
+            'next step'
+          ).action.startsWith('play:')
+            ? present(
+                wordTilesBots.choose(
+                  position,
+                  'easy',
+                  seeded(seed),
+                  wordTilesHands.hand(
+                    hidden,
+                    present(present(rules.sides, 'rules.sides')[mover], 'side')
+                  )
+                ),
+                'proposal'
+              )
             : 'pass';
           const a = wordTilesHands.resolve(position, proposal, hidden);
           const b = wordTilesHands.resolve(

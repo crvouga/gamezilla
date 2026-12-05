@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
+import type { ActorHandle, ActorHarness } from '@libs/harness-ts/actor-ui';
 import { returnToTabs } from '@libs/harness-ts/auth-actions';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { shownText } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createVirtualClock } from '@pkgs/harness-root-shared-ts/clock';
 import type {
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
+import { unwired } from './unwired-driver';
 
 const unused = (): never => {
   throw new Error('Unexpected gesture');
@@ -45,16 +47,23 @@ function scriptedUi(script: {
   };
 }
 
-function harnessWith(actorId: string, ui: Driver): ProductHarness {
+function harnessWith(actorId: string, ui: Driver): ActorHarness {
   const clock = createVirtualClock();
   return {
-    actors: new Map([[actorId, { ui }]]),
+    actors: new Map<string, ActorHandle>([
+      [actorId, { id: actorId, ui, currentPath: async () => '/' }],
+    ]),
+    runtime: { launchActor: unwired },
     session: {
       scheduler: { virtual: true, clock, starvedAdvances: () => 0 },
       advanceTime: (ms: number) => Promise.resolve(clock.advance(ms)),
       waitForIdle: () => Promise.resolve(),
+      ports: {
+        timers: createHarnessClock().timers,
+        ui: { kind: 'bun-webview', webOrigin: 'http://app.test' },
+      },
     },
-  } as unknown as ProductHarness;
+  };
 }
 
 // regression: return-to-tabs-compact-account-stack

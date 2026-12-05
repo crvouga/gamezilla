@@ -18,7 +18,7 @@ function panelText(): string {
   return screen.getByRole('tabpanel').textContent;
 }
 
-describe('Tabs', () => {
+function registerTabs10Part1(): void {
   test('wires tabs to panels with roles, names and one tab stop', () => {
     renderUi(() => (
       <Tabs aria-label="Profile" items={ITEMS} testId="profile">
@@ -52,7 +52,9 @@ describe('Tabs', () => {
     expect(count?.textContent).toBe('12');
     expect(auditTree(list).map(formatFailure)).toEqual([]);
   });
+}
 
+function registerTabs10Part2(): void {
   test('arrow keys, Home and End move and select, skipping disabled tabs', async () => {
     const user = userEvent.setup();
     const onValueChange = mock((_value: string) => undefined);
@@ -88,7 +90,9 @@ describe('Tabs', () => {
       'about',
     ]);
   });
+}
 
+function registerTabs10Part3(): void {
   test('controlled value wins and follows the owner', async () => {
     const user = userEvent.setup();
     const [value, setValue] = createSignal('friends');
@@ -113,7 +117,9 @@ describe('Tabs', () => {
     );
     expect(panelText()).toBe('games panel');
   });
+}
 
+function registerTabs10Part4(): void {
   test('defaultValue picks the first tab; unselected panels are hidden', () => {
     renderUi(() => (
       <Tabs aria-label="Profile" items={ITEMS} defaultValue="about">
@@ -127,7 +133,9 @@ describe('Tabs', () => {
       Array.from(panels).filter((p) => !p.hasAttribute('hidden'))
     ).toHaveLength(1);
   });
+}
 
+function registerTabs10Part5(): void {
   test('underline tabs share the width on compact layouts; pill is a track', () => {
     const { unmount } = renderUi(
       () => (
@@ -152,4 +160,12 @@ describe('Tabs', () => {
     expect(mustQuery('[role="tablist"]').className).toMatch(/\brounded-full\b/);
     expect(screen.getAllByRole('tab')[0]?.className).not.toMatch(/\bflex-1\b/);
   });
+}
+
+describe('Tabs', () => {
+  registerTabs10Part1();
+  registerTabs10Part2();
+  registerTabs10Part3();
+  registerTabs10Part4();
+  registerTabs10Part5();
 });

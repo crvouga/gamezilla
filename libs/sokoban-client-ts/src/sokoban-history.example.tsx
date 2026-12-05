@@ -85,7 +85,107 @@ const TWO_CRATES_PUZZLE = {
   pack: { title: 'Warehouse basics', position: 3, total: 4 },
 } satisfies StoryPackPuzzle;
 
-export function SokobanHistory(props: {
+type HistorySource = { readonly definition: string; readonly state: string };
+
+function startingHistory(source: HistorySource): string[] {
+  const start = sokobanPuzzleContent.rules.initial(source.definition);
+  return start.accepted && start.state !== source.state
+    ? [start.state, source.state]
+    : [source.state];
+}
+
+function restartState(definition: string): string {
+  const initial = sokobanPuzzleContent.rules.initial(definition);
+  if (!initial.accepted) throw new Error('Invalid restart');
+  return initial.state;
+}
+
+function createHistoryStack(source: HistorySource) {
+  const [history, setHistory] = createSignal(
+    untrack(() => startingHistory(source))
+  );
+  const [cursor, setCursor] = createSignal(untrack(() => history().length - 1));
+  return {
+    state: () => history()[cursor()] ?? source.state,
+    canUndo: () => cursor() > 0,
+    canRedo: () => cursor() < history().length - 1,
+    undo: () => setCursor((value) => value - 1),
+    redo: () => setCursor((value) => value + 1),
+    record: (next: string) => {
+      setHistory((values) => [...values.slice(0, cursor() + 1), next]);
+      setCursor((value) => value + 1);
+    },
+    restart: () => {
+      setHistory([restartState(source.definition)]);
+      setCursor(0);
+    },
+  };
+}
+
+type HistoryStack = ReturnType<typeof createHistoryStack>;
+
+function HistoryControls(props: {
+  readonly definition: string;
+  readonly disabled: boolean;
+  readonly stack: HistoryStack;
+}): JSX.Element {
+  return (
+    <StoryControls
+      disabled={props.disabled}
+      readable={
+        sokobanPuzzleContent.rules.validateDefinition(props.definition).valid
+      }
+      canUndo={props.stack.canUndo()}
+      canRedo={props.stack.canRedo()}
+      onUndo={props.stack.undo}
+      onRedo={props.stack.redo}
+      onRestart={props.stack.restart}
+    />
+  );
+}
+
+function HistoryWayOn(props: {
+  readonly opened: string;
+  readonly nextTitle: string | undefined;
+  readonly complete: boolean;
+  readonly onOpen: (destination: string) => void;
+}): JSX.Element {
+  return (
+    <StoryWayOn
+      opened={props.opened}
+      nextTitle={props.nextTitle ?? 'Lift'}
+      complete={props.complete}
+      onOpen={props.onOpen}
+    />
+  );
+}
+
+function HistoryPlayer(props: {
+  readonly definition: string;
+  readonly disabled: boolean;
+  readonly opened: string;
+  readonly stack: HistoryStack;
+  readonly onAction: (action: string) => void;
+  readonly onOpenLibrary: () => void;
+}): JSX.Element {
+  return (
+    <>
+      <VisuallyHidden testId="story-way-on-opened">
+        {props.opened}
+      </VisuallyHidden>
+      <SokobanPlayerView
+        onReturnToLibrary={props.onOpenLibrary}
+        context={{ kind: 'pack', shellOffersWayOn: true }}
+        definition={props.definition}
+        state={props.stack.state()}
+        disabled={props.disabled}
+        onAction={props.onAction}
+      />
+    </>
+  );
+}
+
+type HistoryProps = {
   definition: string;
   state: string;
   disabled: boolean;
@@ -93,19 +193,14 @@ export function SokobanHistory(props: {
   onOpenLibrary: () => void;
   puzzle?: StoryPackPuzzle;
   nextTitle?: string;
-}) {
+};
+
+function createHistoryRun(props: HistoryProps) {
   const rules = sokobanPuzzleContent.rules;
-  const [history, setHistory] = createSignal(
-    untrack(() => {
-      const start = rules.initial(props.definition);
-      return start.accepted && start.state !== props.state
-        ? [start.state, props.state]
-        : [props.state];
-    })
+  const stack = createHistoryStack(props);
+  const complete = createMemo(() =>
+    rules.complete(props.definition, stack.state())
   );
-  const [cursor, setCursor] = createSignal(untrack(() => history().length - 1));
-  const state = () => history()[cursor()] ?? props.state;
-  const complete = createMemo(() => rules.complete(props.definition, state()));
   const [completionSaved, setCompletionSaved] = createSignal(
     untrack(() => complete())
   );
@@ -114,60 +209,47 @@ export function SokobanHistory(props: {
     setOpened(destination);
     props.onOpenLibrary();
   };
+  const onAction = (action: string) => {
+    const next = rules.apply(props.definition, stack.state(), action);
+    if (!next.accepted) throw new Error('Player sent a refused move');
+    props.onAction(action);
+    if (rules.complete(props.definition, next.state)) setCompletionSaved(true);
+    stack.record(next.state);
+  };
+  return { stack, complete, completionSaved, opened, open, onAction };
+}
+
+export function SokobanHistory(props: HistoryProps) {
+  const run = createHistoryRun(props);
   return (
     <StoryPackAttempt
       puzzle={props.puzzle ?? TWO_CRATES_PUZZLE}
-      complete={complete()}
-      solvedBefore={completionSaved()}
+      complete={run.complete()}
+      solvedBefore={run.completionSaved()}
       wayOn={
-        <StoryWayOn
-          opened={opened()}
-          nextTitle={props.nextTitle ?? 'Lift'}
-          complete={complete()}
-          onOpen={open}
+        <HistoryWayOn
+          opened={run.opened()}
+          nextTitle={props.nextTitle}
+          complete={run.complete()}
+          onOpen={run.open}
         />
       }
       disabled={props.disabled}
       player={
-        <>
-          <VisuallyHidden testId="story-way-on-opened">
-            {opened()}
-          </VisuallyHidden>
-          <SokobanPlayerView
-            onReturnToLibrary={props.onOpenLibrary}
-            context={{ kind: 'pack', shellOffersWayOn: true }}
-            definition={props.definition}
-            state={state()}
-            disabled={props.disabled}
-            onAction={(action) => {
-              const next = rules.apply(props.definition, state(), action);
-              if (!next.accepted) throw new Error('Player sent a refused move');
-              props.onAction(action);
-              if (rules.complete(props.definition, next.state))
-                setCompletionSaved(true);
-              setHistory((values) => [
-                ...values.slice(0, cursor() + 1),
-                next.state,
-              ]);
-              setCursor((value) => value + 1);
-            }}
-          />
-        </>
+        <HistoryPlayer
+          definition={props.definition}
+          disabled={props.disabled}
+          opened={run.opened()}
+          stack={run.stack}
+          onAction={run.onAction}
+          onOpenLibrary={props.onOpenLibrary}
+        />
       }
       controls={
-        <StoryControls
+        <HistoryControls
+          definition={props.definition}
           disabled={props.disabled}
-          readable={rules.validateDefinition(props.definition).valid}
-          canUndo={cursor() > 0}
-          canRedo={cursor() < history().length - 1}
-          onUndo={() => setCursor((value) => value - 1)}
-          onRedo={() => setCursor((value) => value + 1)}
-          onRestart={() => {
-            const initial = rules.initial(props.definition);
-            if (!initial.accepted) throw new Error('Invalid restart');
-            setHistory([initial.state]);
-            setCursor(0);
-          }}
+          stack={run.stack}
         />
       }
     />

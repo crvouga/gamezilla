@@ -60,8 +60,9 @@ export async function bootRoomHarness(
   for (let i = 0; i < args.clientCount; i += 1) {
     await kit.addClient({ id: `c${String(i)}` });
   }
-  const mutable = session as { waitForIdle: () => Promise<void> };
-  mutable.waitForIdle = () => kit.drain();
+  if (!Reflect.set(session, 'waitForIdle', () => kit.drain())) {
+    throw new TypeError('bootRoomHarness: session.waitForIdle is not writable');
+  }
   return {
     session,
     app,

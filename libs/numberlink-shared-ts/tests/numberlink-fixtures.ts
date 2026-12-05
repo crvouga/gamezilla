@@ -85,45 +85,130 @@ export function rowBoard(
   };
 }
 
-export function oracleSolutions(definition: NumberlinkDefinition): number {
-  let count = 0;
-  const area = definition.width * definition.height;
-  const index = (cell: Cell) => cell.y * definition.width + cell.x;
-  const endpoints = new Map(
-    definition.pairs.flatMap((pair) =>
-      pair.endpoints.map((cell) => [index(cell), pair.id] as const)
-    )
+type OracleExtend = {
+  readonly kind: 'extend';
+  readonly pairIndex: number;
+  readonly pairId: string;
+  readonly target: number;
+  readonly current: number;
+  readonly visited: ReadonlySet<number>;
+};
+
+type OracleTask =
+  | { readonly kind: 'solved' }
+  | {
+      readonly kind: 'start';
+      readonly pairIndex: number;
+      readonly occupied: ReadonlySet<number>;
+    }
+  | OracleExtend;
+
+type Oracle = {
+  readonly definition: NumberlinkDefinition;
+  readonly area: number;
+  readonly index: (cell: Cell) => number;
+  readonly endpoints: ReadonlyMap<number, string>;
+};
+
+const ORACLE_TASK_LIMIT = 100_000_000;
+
+function createOracle(definition: NumberlinkDefinition): Oracle {
+  const index = (cell: Cell): number => cell.y * definition.width + cell.x;
+  return {
+    definition,
+    area: definition.width * definition.height,
+    index,
+    endpoints: new Map(
+      definition.pairs.flatMap((pair) =>
+        pair.endpoints.map((cell) => [index(cell), pair.id] as const)
+      )
+    ),
+  };
+}
+
+function expandStart(
+  oracle: Oracle,
+  pairIndex: number,
+  occupied: ReadonlySet<number>
+): OracleTask[] {
+  const pair = oracle.definition.pairs[pairIndex];
+  if (pair === undefined)
+    return occupied.size === oracle.area ? [{ kind: 'solved' }] : [];
+  const first = oracle.index(pair.endpoints[0]);
+  return [
+    {
+      kind: 'extend',
+      pairIndex,
+      pairId: pair.id,
+      target: oracle.index(pair.endpoints[1]),
+      current: first,
+      visited: new Set([...occupied, first]),
+    },
+  ];
+}
+
+function isNeighbor(
+  definition: NumberlinkDefinition,
+  a: number,
+  b: number
+): boolean {
+  const dx = Math.abs((a % definition.width) - (b % definition.width));
+  const dy = Math.abs(
+    Math.floor(a / definition.width) - Math.floor(b / definition.width)
   );
-  function nextPair(pairIndex: number, occupied: ReadonlySet<number>): void {
-    const pair = definition.pairs[pairIndex];
-    if (pair === undefined) {
-      if (definition.coverage === 'pairs' || occupied.size === area) count++;
-      return;
-    }
-    const target = index(pair.endpoints[1]);
-    const pairId = pair.id;
-    function extend(current: number, visited: ReadonlySet<number>): void {
-      if (current === target) {
-        nextPair(pairIndex + 1, visited);
-        return;
-      }
-      for (let candidate = 0; candidate < area; candidate++) {
-        const dx = Math.abs(
-          (current % definition.width) - (candidate % definition.width)
-        );
-        const dy = Math.abs(
-          Math.floor(current / definition.width) -
-            Math.floor(candidate / definition.width)
-        );
-        if (dx + dy !== 1 || visited.has(candidate)) continue;
-        const owner = endpoints.get(candidate);
-        if (owner !== undefined && owner !== pairId) continue;
-        extend(candidate, new Set([...visited, candidate]));
-      }
-    }
-    const first = index(pair.endpoints[0]);
-    extend(first, new Set([...occupied, first]));
+  return dx + dy === 1;
+}
+
+function expandExtend(oracle: Oracle, task: OracleExtend): OracleTask[] {
+  if (task.current === task.target)
+    return [
+      {
+        kind: 'start',
+        pairIndex: task.pairIndex + 1,
+        occupied: task.visited,
+      },
+    ];
+  const next: OracleTask[] = [];
+  for (let candidate = 0; candidate < oracle.area; candidate++) {
+    if (
+      !isNeighbor(oracle.definition, task.current, candidate) ||
+      task.visited.has(candidate)
+    )
+      continue;
+    const owner = oracle.endpoints.get(candidate);
+    if (owner !== undefined && owner !== task.pairId) continue;
+    next.push({
+      ...task,
+      current: candidate,
+      visited: new Set([...task.visited, candidate]),
+    });
   }
-  nextPair(0, new Set());
+  return next;
+}
+
+function expandOracleTask(oracle: Oracle, task: OracleTask): OracleTask[] {
+  switch (task.kind) {
+    case 'solved':
+      return [];
+    case 'start':
+      return expandStart(oracle, task.pairIndex, task.occupied);
+    case 'extend':
+      return expandExtend(oracle, task);
+  }
+}
+
+export function oracleSolutions(definition: NumberlinkDefinition): number {
+  const oracle = createOracle(definition);
+  const pending: OracleTask[] = [
+    { kind: 'start', pairIndex: 0, occupied: new Set() },
+  ];
+  let count = 0;
+  for (let step = 0; step < ORACLE_TASK_LIMIT && pending.length > 0; step++) {
+    const task = pending.pop();
+    if (task === undefined) continue;
+    if (task.kind === 'solved') count++;
+    else pending.push(...expandOracleTask(oracle, task));
+  }
+  if (pending.length > 0) throw new Error('Oracle exceeded its task limit');
   return count;
 }

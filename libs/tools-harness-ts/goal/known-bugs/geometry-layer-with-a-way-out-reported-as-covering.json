@@ -1,0 +1,4 @@
+{
+  "summary": "A result overlay, an open menu and a floating alert are deliberate layers over the page: each says something, holds a control that dismisses it and is dismissed from the dimmed page behind it. The story geometry check reported every control under or beside such a layer as covered or overlapping (hundreds of story failures). A layer that holds words and a pressable control, or a menu or dialog, now floats over the page; two layers over each other, a layer with nothing to press and an invisible cover are still reported.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-script.test.ts"
+}

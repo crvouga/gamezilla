@@ -16,6 +16,7 @@ import {
 import { southVictory } from '@libs/hearts-harness-ts/hearts-later-deals';
 import { DEAL_POINTS } from '@libs/hearts-shared-ts/hearts-cards';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   cardsHeldBy,
@@ -28,24 +29,25 @@ import {
   score,
   sees,
   seesOnce,
-  table,
+  setUpTable,
+  sideNamed,
 } from './hearts-world';
-
-type Four<T> = [T, T, T, T];
 
 function seatsNamed(
   named: readonly (string | GameSide)[]
 ): Partial<Record<GameSide, string>> {
-  const persons = named.slice(0, 4) as Four<string>;
-  const sides = named.slice(4) as Four<GameSide>;
-  return Object.fromEntries(sides.map((side, at) => [side, persons[at]!]));
+  const persons = named.slice(0, 4);
+  const sides = named.slice(4).map((side) => sideNamed(side));
+  return Object.fromEntries(
+    sides.map((side, at) => [side, present(persons[at], 'persons[at]')])
+  );
 }
 
 Given(
   '{actor}, {actor}, {actor} and {actor} are ready for a game session of Hearts as {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat}',
   async (w, ...named: string[]) => {
     plan(w, { seats: seatsNamed(named), active: false });
-    await table(w);
+    await setUpTable(w);
   }
 );
 Given(
@@ -61,7 +63,7 @@ Given(
       ),
       active: false,
     });
-    await table(w);
+    await setUpTable(w);
   }
 );
 Given(
@@ -72,20 +74,20 @@ Given(
         SIDES.map((each) => [each, each === side ? actor : 'bot'])
       ),
     });
-    await table(w);
+    await setUpTable(w);
   }
 );
 Given(
   '{actor}, {actor}, {actor} and {actor} are {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat} in a Hearts game that is over',
   async (w, ...named: string[]) => {
     plan(w, { seats: seatsNamed(named), line: southVictory() });
-    await table(w);
+    await setUpTable(w);
   }
 );
 Given(
   '{actor} has passed and played every card of the first deal but her/his last',
   async (w, actor: string) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(playHeartsUntilLastCard, actor);
     await remember(w);
   }
@@ -93,7 +95,7 @@ Given(
 Given(
   '{actor} has asked for a rematch and all four people are ready for the game session',
   async (w, actor: string) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(configureGameSessionChoice, actor, {
       operation: 'rematch',
     });
@@ -112,15 +114,15 @@ Given("Hearts is the game of {actor}'s space", async (w, actor: string) => {
 });
 
 When('{actor} starts the game session', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(operateGameSession, actor, { operation: 'start' });
 });
 When('{actor} plays her/his last card', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(playLastHeartsCard, actor);
 });
 When('{actor} asks for a rematch', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(operateGameSession, actor, { operation: 'rematch' });
 });
 When("{actor} opens the game's choices", async (w, actor: string) => {
@@ -156,10 +158,11 @@ Then(
 Then(
   'every player has played 13 cards and the first deal is scored',
   async (w) => {
-    const before = remembered(w, people(w)[0]!).screen.current?.moves.length;
+    const before = remembered(w, present(people(w)[0], 'people(w)[0]')).screen
+      .current?.moves.length;
     const view = await seesOnce(
       w,
-      people(w)[0]!,
+      present(people(w)[0], 'people(w)[0]'),
       (v) => (v.screen.current?.moves.length ?? 0) >= 53 && v.hand.length === 13
     );
     expect(before).toBeLessThan(53);
@@ -169,7 +172,7 @@ Then(
   }
 );
 Then('the second deal is dealt, passing to the right', async (w) => {
-  const view = await seesOnce(w, people(w)[0]!, (v) =>
+  const view = await seesOnce(w, present(people(w)[0], 'people(w)[0]'), (v) =>
     v.center.includes('to the right')
   );
   expect(held(view)).toHaveLength(13);
@@ -194,8 +197,8 @@ Then(
       )
     ).screen.current;
     for (let at = 0; at < 8; at += 2) {
-      const person = named[at]!;
-      const side = named[at + 1] as GameSide;
+      const person = present(named[at], 'named[at]');
+      const side = sideNamed(named[at + 1]);
       expect(game?.[side].person).toBe((await sees(w, person)).screen.me);
     }
   }

@@ -1,6 +1,6 @@
 import { IndexedTraceStore } from './indexed';
 import type { NarrateSpan } from './narrate';
-import { spansFromDocument } from './normalize';
+import { isObjectValue, spansFromDocument } from './normalize';
 
 export type QueryFetch = (
   input: string,
@@ -8,6 +8,7 @@ export type QueryFetch = (
 ) => Promise<Response>;
 
 const API_PATH = '/cdn-cgi/local/explorer/api';
+const STRING_SEARCH_STEPS = 100_000;
 
 type ExplorerQuery = {
   readonly bodyKey: string;
@@ -101,16 +102,25 @@ function requestSchema(
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
+  return isObjectValue(value) && !Array.isArray(value) ? value : undefined;
 }
 
 function strings(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
-  if (Array.isArray(value)) return value.flatMap(strings);
-  const item = record(value);
-  return item === undefined ? [] : Object.values(item).flatMap(strings);
+  const found: string[] = [];
+  const pending: unknown[] = [value];
+  for (let step = 0; step < STRING_SEARCH_STEPS; step++) {
+    if (pending.length === 0) return found;
+    const node = pending.pop();
+    if (typeof node === 'string') found.push(node);
+    else for (const child of childrenOf(node).reverse()) pending.push(child);
+  }
+  throw new Error('Local Explorer document is too large to search');
+}
+
+function childrenOf(node: unknown): unknown[] {
+  if (Array.isArray(node)) return [...node];
+  const item = record(node);
+  return item === undefined ? [] : Object.values(item);
 }
 
 function sqlTable(value: string): string | null {
@@ -127,15 +137,13 @@ function quoteTable(value: string): string {
 }
 
 function explorerSpans(document: unknown): NarrateSpan[] {
-  if (document === null || typeof document !== 'object') return [];
-  const result = (document as Record<string, unknown>)['result'];
-  if (result === null || typeof result !== 'object')
-    return spansFromDocument(document);
-  const value = result as Record<string, unknown>;
-  const columns = Array.isArray(value['columns'])
-    ? value['columns'].map(columnName)
+  if (!isObjectValue(document)) return [];
+  const result = document['result'];
+  if (!isObjectValue(result)) return spansFromDocument(document);
+  const columns = Array.isArray(result['columns'])
+    ? result['columns'].map(columnName)
     : [];
-  const rows = Array.isArray(value['rows']) ? value['rows'] : [];
+  const rows = Array.isArray(result['rows']) ? result['rows'] : [];
   return rows.flatMap((row) => {
     const record = Array.isArray(row)
       ? Object.fromEntries(columns.map((column, index) => [column, row[index]]))
@@ -147,28 +155,27 @@ function explorerSpans(document: unknown): NarrateSpan[] {
 
 function columnName(value: unknown): string {
   if (typeof value === 'string') return value;
-  if (value !== null && typeof value === 'object') {
-    const name = (value as Record<string, unknown>)['name'];
+  if (isObjectValue(value)) {
+    const name = value['name'];
     if (typeof name === 'string') return name;
   }
   return '';
 }
 
 function normalizeExplorerRow(value: unknown): NarrateSpan | undefined {
-  if (value === null || typeof value !== 'object') return undefined;
-  const row = value as Record<string, unknown>;
+  if (!isObjectValue(value)) return undefined;
   return spansFromDocument({
-    traceId: row['trace_id'] ?? row['traceId'],
-    spanId: row['span_id'] ?? row['spanId'],
-    parentSpanId: row['parent_span_id'] ?? row['parentSpanId'],
-    name: row['name'] ?? row['span_name'],
+    traceId: value['trace_id'] ?? value['traceId'],
+    spanId: value['span_id'] ?? value['spanId'],
+    parentSpanId: value['parent_span_id'] ?? value['parentSpanId'],
+    name: value['name'] ?? value['span_name'],
     startTimeMs:
-      row['start_time_ms'] ?? row['startTimeMs'] ?? row['start_time'],
-    durationMs: row['duration_ms'] ?? row['durationMs'],
-    status: row['status'],
-    statusMessage: row['status_message'],
-    attributes: row['attributes'],
-    events: row['events'],
-    links: row['links'],
+      value['start_time_ms'] ?? value['startTimeMs'] ?? value['start_time'],
+    durationMs: value['duration_ms'] ?? value['durationMs'],
+    status: value['status'],
+    statusMessage: value['status_message'],
+    attributes: value['attributes'],
+    events: value['events'],
+    links: value['links'],
   })[0];
 }

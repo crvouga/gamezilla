@@ -24,6 +24,7 @@ import {
 } from '@libs/sokoban-shared-ts/sokoban-notation';
 import { solveSokobanByPushes } from '@libs/sokoban-shared-ts/sokoban-push-solver';
 import { sokobanSeedPacks } from '@libs/sokoban-shared-ts/sokoban-seed-packs';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const FILE = `; 0
 ##########
@@ -69,14 +70,21 @@ test('a level becomes the one canonical SK1 spelling the game reads back', () =>
   expect(notation).toBe(
     'SK1:10#/8#-#/7#--#/7#$-#/7#--#/6#.-.#/6#-$.#/5#--#$#/5#.-$@#/10#'
   );
-  const parsed = readSokobanNotation(notation!);
+  const parsed = readSokobanNotation(present(notation, 'notation'));
   if (!parsed.valid) throw new Error('refused');
-  expect(writeSokobanNotation(parsed.value)).toBe(notation!);
-  expect(validateSokobanDefinition(notation!).valid).toBe(true);
+  expect(writeSokobanNotation(parsed.value)).toBe(
+    present(notation, 'notation')
+  );
+  expect(validateSokobanDefinition(present(notation, 'notation')).valid).toBe(
+    true
+  );
 });
 
 test('the push solver wins a real level and the game replays its moves', () => {
-  const notation = boxobanNotation(level(0))!;
+  const notation = present(
+    boxobanNotation(level(0)),
+    'boxobanNotation(level(0))'
+  );
   const board = validateSokobanDefinition(notation);
   if (!board.valid) throw new Error('refused');
   const solved = solveSokobanByPushes(board.value, { maxExpansions: 100_000 });
@@ -88,7 +96,9 @@ test('the push solver wins a real level and the game replays its moves', () => {
 });
 
 test('a level the search cannot finish is never claimed solved', () => {
-  const board = validateSokobanDefinition(boxobanNotation(level(1))!);
+  const board = validateSokobanDefinition(
+    present(boxobanNotation(level(1)), 'boxobanNotation(level(1))')
+  );
   if (!board.valid) throw new Error('refused');
   expect(solveSokobanByPushes(board.value, { maxExpansions: 1 })).toEqual({
     status: 'unsolved',
@@ -105,7 +115,7 @@ test('a scan keeps proven levels once and skips boards another pack holds', () =
   const scan = { pool: 10, examine: 10, maxExpansions: 100_000 };
   const first = scanBoxobanLevels(levels, new Set(), scan);
   expect(first.solved.map((entry) => entry.number)).toEqual([0, 1]);
-  const held = new Set([first.solved[0]!.board]);
+  const held = new Set([present(first.solved[0], 'first.solved[0]').board]);
   expect(
     scanBoxobanLevels(levels, held, scan).solved.map((entry) => entry.number)
   ).toEqual([1]);

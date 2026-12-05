@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'bun:test';
+import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
+const EVENT_TYPE = asKeyword('evt/event');
+const COMMAND_TYPE = asKeyword('cmd/command');
+
 function entry(seq: number): LogEntry {
-  return { seq, event: { type: 'evt/x' as never, payload: seq } };
+  return { seq, event: { type: EVENT_TYPE, payload: seq } };
 }
 
 describe('InMemoryClientStorage', () => {
@@ -17,13 +21,13 @@ describe('InMemoryClientStorage', () => {
     loaded.entries.push(entry(99));
     expect((await s.loadCommitted()).entries).toHaveLength(3);
     const queue = [
-      { id: 'q', ts: 1, payload: { type: 'cmd/x' as never, payload: 1 } },
+      { id: 'q', ts: 1, payload: { type: COMMAND_TYPE, payload: 1 } },
     ];
     await s.saveQueued(queue);
     queue.push({
       id: 'z',
       ts: 2,
-      payload: { type: 'cmd/x' as never, payload: 2 },
+      payload: { type: COMMAND_TYPE, payload: 2 },
     });
     expect(await s.loadQueued()).toHaveLength(1);
     await s.resetCommitted();

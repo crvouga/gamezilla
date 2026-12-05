@@ -1,4 +1,6 @@
 // @io-wall-ok locale
+
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ReplayPlan } from '@pkgs/quint-server-ts/trace-runs';
 import { sliceReplays } from '@pkgs/quint-server-ts/trace-runs';
 
@@ -39,30 +41,50 @@ function isFeature(path: string): boolean {
   return path.endsWith('.feature');
 }
 
+type LineKind = 'scenario' | 'outline' | 'examples' | 'row' | 'inert' | 'text';
+
+type WeightCount = {
+  weight: number;
+  inExamples: boolean;
+  headerSeen: boolean;
+};
+
+function lineKind(line: string): LineKind {
+  if (/^(Scenario|Example):/.test(line)) return 'scenario';
+  if (/^(Scenario Outline|Scenario Template):/.test(line)) return 'outline';
+  if (/^(Examples|Scenarios):/.test(line)) return 'examples';
+  if (line.startsWith('|')) return 'row';
+  const inert = line === '' || line.startsWith('#') || line.startsWith('@');
+  return inert ? 'inert' : 'text';
+}
+
+function countLine(count: WeightCount, kind: LineKind): void {
+  if (kind === 'scenario') {
+    count.weight += 1;
+    count.inExamples = false;
+  } else if (kind === 'outline' || kind === 'text') {
+    count.inExamples = false;
+  } else if (kind === 'examples') {
+    count.inExamples = true;
+    count.headerSeen = false;
+  } else if (kind === 'row' && count.inExamples) {
+    if (count.headerSeen) count.weight += 1;
+    count.headerSeen = true;
+  }
+}
+
 export function specWeight(path: string, source: string): number {
   if (path.endsWith('.qnt')) return MODEL_WEIGHT;
   if (!isFeature(path)) return VERIFY_WEIGHT;
-  let weight = 0;
-  let inExamples = false;
-  let headerSeen = false;
+  const count: WeightCount = {
+    weight: 0,
+    inExamples: false,
+    headerSeen: false,
+  };
   for (const raw of source.split('\n')) {
-    const line = raw.trim();
-    if (/^(Scenario|Example):/.test(line)) {
-      weight++;
-      inExamples = false;
-    } else if (/^(Scenario Outline|Scenario Template):/.test(line)) {
-      inExamples = false;
-    } else if (/^(Examples|Scenarios):/.test(line)) {
-      inExamples = true;
-      headerSeen = false;
-    } else if (inExamples && line.startsWith('|')) {
-      if (headerSeen) weight++;
-      headerSeen = true;
-    } else if (line !== '' && !line.startsWith('#') && !line.startsWith('@')) {
-      inExamples = false;
-    }
+    countLine(count, lineKind(raw.trim()));
   }
-  return Math.max(1, weight);
+  return Math.max(1, count.weight);
 }
 
 export function specUnits(
@@ -188,7 +210,7 @@ export function partsOf(
   placeOnLightest(loads, models);
   for (const unit of rest) {
     const index = specOwner(unit.path, count, unit.slice?.index ?? 0);
-    loads[index]!.units.push(unit);
+    present(loads[index], 'loads[index]').units.push(unit);
   }
   fillEmptyParts(loads);
   return Object.freeze(
@@ -240,12 +262,18 @@ function placeOnLightest(
     (a, b) => b.weight - a.weight || unitKey(a).localeCompare(unitKey(b))
   );
   for (const unit of ordered) {
-    let lightest = loads[0] as PartLoad;
-    for (const candidate of loads)
-      if (candidate.load < lightest.load) lightest = candidate;
+    const lightest = lightestPart(loads);
     lightest.units.push(unit);
     lightest.load += unit.weight;
   }
+}
+
+function lightestPart(loads: readonly PartLoad[]): PartLoad {
+  return loads.reduce(
+    (lightest, candidate) =>
+      candidate.load < lightest.load ? candidate : lightest,
+    present(loads[0], 'loads[0]')
+  );
 }
 
 export type ModelDraw = {
@@ -253,6 +281,31 @@ export type ModelDraw = {
   readonly traces: number;
   readonly maxSteps: number;
 };
+
+function isModelDraw(value: unknown): value is ModelDraw {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'path' in value &&
+    typeof value.path === 'string' &&
+    'traces' in value &&
+    typeof value.traces === 'number' &&
+    'maxSteps' in value &&
+    typeof value.maxSteps === 'number'
+  );
+}
+
+export function parseModelDraws(text: string): ModelDraw[] {
+  const parsed: unknown = JSON.parse(text);
+  if (!Array.isArray(parsed)) throw new Error('quint draw batch is not a list');
+  const draws: ModelDraw[] = [];
+  for (const entry of parsed) {
+    if (!isModelDraw(entry))
+      throw new Error('quint draw batch entry is malformed');
+    draws.push(entry);
+  }
+  return draws;
+}
 
 export function modelDrawBatches(
   draws: readonly ModelDraw[]
@@ -264,7 +317,10 @@ export function modelDrawBatches(
   const cost = (draw: ModelDraw) => draw.traces * draw.maxSteps;
   for (const draw of [...draws].sort((a, b) => cost(b) - cost(a))) {
     const batch =
-      batches[0]!.cost <= batches[1]!.cost ? batches[0]! : batches[1]!;
+      present(batches[0], 'batches[0]').cost <=
+      present(batches[1], 'batches[1]').cost
+        ? present(batches[0], 'batches[0]')
+        : present(batches[1], 'batches[1]');
     batch.draws.push(draw);
     batch.cost += cost(draw);
   }
@@ -289,8 +345,8 @@ function boundedSpecParts(
     const cost = partLoad([unit]);
     const owner = specOwner(unit.path, count, unit.slice?.index ?? 0);
     const index = boundedOwner(loads, owner, cost);
-    parts[index]!.push(unit);
-    const load = loads[index]!;
+    present(parts[index], 'parts[index]').push(unit);
+    const load = present(loads[index], 'loads[index]');
     load.load += cost.load;
     load.pr += cost.pr;
     load.nightly += cost.nightly;
@@ -314,14 +370,15 @@ function boundedOwner(
   let lightest = owner;
   for (let offset = 0; offset < loads.length; offset++) {
     const index = (owner + offset) % loads.length;
-    const load = loads[index]!;
+    const load = present(loads[index], 'loads[index]');
     if (
       load.load + cost.load <= PART_LOAD &&
       load.pr + cost.pr <= PART_REPLAYS &&
       load.nightly + cost.nightly <= PART_REPLAYS * NIGHTLY_REPLAY_SCALE
     )
       return index;
-    if (load.load < loads[lightest]!.load) lightest = index;
+    if (load.load < present(loads[lightest], 'loads[lightest]').load)
+      lightest = index;
   }
   return lightest;
 }

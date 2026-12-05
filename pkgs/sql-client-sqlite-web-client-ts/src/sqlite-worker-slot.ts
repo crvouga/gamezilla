@@ -1,7 +1,9 @@
 import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
 
+export type WarmFailure = { readonly error: unknown };
+
 export type SqliteWorkerSlot = {
-  warm: () => void;
+  warm: () => WarmFailure | null;
   spawn: (dbName: string) => SqliteWorkerHandle;
   discard: () => void;
 };
@@ -22,8 +24,8 @@ export function createSqliteWorkerSlot(
   };
 
   return {
-    warm: () => {
-      if (warmed) return;
+    warm: (): WarmFailure | null => {
+      if (warmed) return null;
       warmed = true;
       try {
         const entry: WarmWorker = { handle: start('sqlite'), failed: false };
@@ -31,7 +33,10 @@ export function createSqliteWorkerSlot(
           entry.failed = true;
         };
         warm = entry;
-      } catch {}
+        return null;
+      } catch (error: unknown) {
+        return { error };
+      }
     },
     spawn: (dbName) => {
       const entry = take();

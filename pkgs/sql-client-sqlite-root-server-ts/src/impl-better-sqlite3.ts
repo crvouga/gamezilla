@@ -5,6 +5,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { applySqliteConnectionPragmas } from '@pkgs/sql-client-sqlite-root-shared-ts/connection-pragmas';
+import { createSerializedSqliteClient } from '@pkgs/sql-client-sqlite-root-shared-ts/serialized-sqlite-client';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import BetterSqlite3 from 'better-sqlite3';
 
@@ -15,8 +16,6 @@ function toBetterSqliteBinds(values: readonly Value[]): unknown[] {
     return value;
   });
 }
-
-import { createSerializedSqliteClient } from '@pkgs/sql-client-sqlite-root-shared-ts/serialized-sqlite-client';
 
 export class SqlClientImplBetterSqlite implements SqlClient {
   private readonly connection: SqlClient = {
@@ -78,8 +77,8 @@ export class SqlClientImplBetterSqlite implements SqlClient {
     query: Sql<T>
   ): Promise<T[]> {
     const rows = this.db
-      .prepare(query.sql)
-      .all(...toBetterSqliteBinds(query.values)) as T[];
+      .prepare<unknown[], T>(query.sql)
+      .all(...toBetterSqliteBinds(query.values));
     return Promise.resolve(rows);
   }
 
@@ -96,12 +95,10 @@ export class SqlClientImplBetterSqlite implements SqlClient {
   private prepareInConnection<T extends Record<string, unknown>>(
     query: Sql<T>
   ): PreparedStatement<T> {
-    const stmt = this.db.prepare(query.sql);
+    const stmt = this.db.prepare<unknown[], T>(query.sql);
     return {
-      query: <R = Record<string, unknown>>(params?: Value[]) => {
-        return Promise.resolve(
-          stmt.all(...toBetterSqliteBinds(params ?? [])) as R[]
-        );
+      query: (params?: Value[]) => {
+        return Promise.resolve(stmt.all(...toBetterSqliteBinds(params ?? [])));
       },
       run: (params?: Value[]) => {
         const result = stmt.run(...toBetterSqliteBinds(params ?? []));

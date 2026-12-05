@@ -13,9 +13,6 @@ import {
 
 const openLibrary = fn();
 
-const alerts = (canvasElement: HTMLElement) =>
-  within(canvasElement.ownerDocument.body);
-
 const meta = {
   id: 'screens-games-sokoban-puzzle',
   title: 'Screens/Space/Boards/Sokoban/Puzzle',
@@ -137,12 +134,12 @@ export const BlockedMove: Story = {
     (await canvas.findByTestId('sokoban-board')).focus();
     await userEvent.keyboard('{ArrowLeft}');
     await expect(
-      await alerts(canvasElement).findByTestId('sokoban-refusal')
+      await canvas.findByTestId('sokoban-refusal')
     ).toHaveTextContent("The worker's way is blocked.");
     await expect(args.onAction).not.toHaveBeenCalled();
-    await expect(
-      alerts(canvasElement).getByTestId('sokoban-refusal')
-    ).not.toHaveTextContent('undo');
+    await expect(canvas.getByTestId('sokoban-refusal')).not.toHaveTextContent(
+      'undo'
+    );
   },
 };
 
@@ -152,9 +149,7 @@ export const SolveWithKeyboard: Story = {
     const canvas = within(canvasElement);
     (await canvas.findByTestId('sokoban-board')).focus();
     await userEvent.keyboard('{ArrowLeft}');
-    await expect(
-      await alerts(canvasElement).findByTestId('sokoban-refusal')
-    ).toBeVisible();
+    await expect(await canvas.findByTestId('sokoban-refusal')).toBeVisible();
     for (const key of [
       'ArrowRight',
       'ArrowRight',
@@ -178,7 +173,7 @@ export const SolveWithKeyboard: Story = {
       'All crates are on goals'
     );
     await expect(
-      alerts(canvasElement).queryByTestId('sokoban-refusal')
+      canvas.queryByTestId('sokoban-refusal')
     ).not.toBeInTheDocument();
   },
 };
@@ -190,9 +185,7 @@ export const LetterKeyRecovery: Story = {
     const board = canvas.getByTestId('sokoban-board');
     board.focus();
     await userEvent.keyboard('a');
-    await expect(
-      alerts(canvasElement).getByTestId('sokoban-refusal')
-    ).toBeVisible();
+    await expect(canvas.getByTestId('sokoban-refusal')).toBeVisible();
     await userEvent.keyboard('dd');
     await expect(canvas.getByTestId('sokoban-counts')).toHaveAttribute(
       'data-pushes',
@@ -237,9 +230,7 @@ export const CornerRecovery: Story = {
     const board = canvas.getByTestId('sokoban-board');
     board.focus();
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
-    await expect(
-      alerts(canvasElement).getByTestId('sokoban-refusal')
-    ).toBeVisible();
+    await expect(canvas.getByTestId('sokoban-refusal')).toBeVisible();
     await expect(canvas.getByTestId('sokoban-counts')).toHaveAttribute(
       'data-moves',
       '1'
@@ -250,11 +241,11 @@ export const CornerRecovery: Story = {
       '0'
     );
     await expect(
-      alerts(canvasElement).queryByTestId('sokoban-refusal')
+      canvas.queryByTestId('sokoban-refusal')
     ).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Redo' }));
     await expect(
-      alerts(canvasElement).queryByTestId('sokoban-refusal')
+      canvas.queryByTestId('sokoban-refusal')
     ).not.toBeInTheDocument();
     await expect(canvas.getByTestId('sokoban-counts')).toHaveAttribute(
       'data-pushes',

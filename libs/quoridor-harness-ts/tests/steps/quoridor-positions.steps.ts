@@ -1,7 +1,7 @@
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { moveQuoridorPawn } from '@libs/quoridor-harness-ts/quoridor-actions';
-import { setupQuoridor, viewQuoridor } from './quoridor-world';
+import { quoridorBefore, setupQuoridor, viewQuoridor } from './quoridor-world';
 
 Given('{actor} has a new Classic Quoridor game', (w) => setupQuoridor(w));
 Given('{actor} and {actor} have a new Classic Quoridor game', (w) =>
@@ -103,9 +103,7 @@ Then("{actor} is told it is South's Quoridor turn", async (w, actor: string) =>
 Then(
   'the Quoridor board, remaining walls and turn are unchanged',
   async (w) => {
-    const before = w.memo.get('quoridor-before') as Awaited<
-      ReturnType<typeof viewQuoridor>
-    >;
+    const before = quoridorBefore(w);
     const now = await viewQuoridor(w);
     expect(now.current).toEqual(before.current);
     expect(now.game).toEqual(before.game);

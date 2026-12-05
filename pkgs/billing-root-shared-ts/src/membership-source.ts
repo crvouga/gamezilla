@@ -25,6 +25,17 @@ type MembershipCursor = {
   readonly cursor: string | null;
 };
 
+function isMembershipCursor(value: unknown): value is MembershipCursor {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'provider' in value &&
+    typeof value.provider === 'string' &&
+    'cursor' in value &&
+    (typeof value.cursor === 'string' || value.cursor === null)
+  );
+}
+
 function readMembershipCursor(
   providers: readonly string[],
   cursor: string | null
@@ -33,7 +44,10 @@ function readMembershipCursor(
     const first = providers[0];
     return first === undefined ? null : { provider: first, cursor: null };
   }
-  const parsed = JSON.parse(cursor) as MembershipCursor;
+  const parsed: unknown = JSON.parse(cursor);
+  if (!isMembershipCursor(parsed)) {
+    throw new Error('billing: discovery cursor is malformed');
+  }
   if (!providers.includes(parsed.provider)) {
     throw new Error(`billing: discovery cursor names '${parsed.provider}'`);
   }

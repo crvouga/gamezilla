@@ -1,4 +1,5 @@
 import type { SimulationGame } from '@libs/game-session-shared-ts/game-definition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { pongReactionTicks } from './pong-bot';
 import { pongConfig } from './pong-config';
@@ -18,12 +19,17 @@ export function pongAutomation(
       if (state === null || simulation.result(state) !== null) return null;
       const tick =
         1 + Math.floor(context.elapsedMs / intervalMs) * reactionTicks;
-      return simulation.bots!.input(state, side, context.strength ?? 'medium', {
-        tick,
-        deltaMs,
-        elapsedMs: (tick - 1) * deltaMs,
-        random: context.random,
-      });
+      return present(simulation.bots, 'simulation.bots').input(
+        state,
+        side,
+        context.strength ?? 'medium',
+        {
+          tick,
+          deltaMs,
+          elapsedMs: (tick - 1) * deltaMs,
+          random: context.random,
+        }
+      );
     },
     async perform(ui, board, side, value) {
       const input = parsePongInput(value);

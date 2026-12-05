@@ -5,16 +5,17 @@ export type ContentAttemptAvailability = {
   readonly sourceOnDevice: boolean;
   readonly fetching: boolean;
   readonly online: boolean;
+  readonly connectionInterrupted?: boolean | undefined;
 };
 
 export function contentAttemptStatus(
   availability: ContentAttemptAvailability
 ): ContentAttemptStatus {
-  if (!availability.attemptOnDevice)
-    return availability.fetching
-      ? 'loading'
-      : availability.online
-        ? 'gone'
-        : 'missing';
+  if (!availability.attemptOnDevice) {
+    if (availability.fetching) return 'loading';
+    if (!availability.online || availability.connectionInterrupted === true)
+      return 'missing';
+    return 'gone';
+  }
   return availability.sourceOnDevice ? 'ready' : 'missing';
 }

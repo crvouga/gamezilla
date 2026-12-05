@@ -86,10 +86,14 @@ function createGesture(ports: DrawingPorts) {
   return { current: () => current, shown, set, preview, severed };
 }
 
-export function createNumberlinkDrawing(ports: DrawingPorts) {
-  const cue = useUiCue();
-  const drawing = createGesture(ports);
-  const rejection = createRejection();
+type Gesture = ReturnType<typeof createGesture>;
+type Rejection = ReturnType<typeof createRejection>;
+
+function createDrawingCommands(
+  ports: DrawingPorts,
+  drawing: Gesture,
+  rejection: Rejection
+) {
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
   const cancel = (): void => {
     drawing.set(null);
@@ -113,8 +117,7 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
       cell(index)
     );
     if (move.outcome === 'blocked') rejection.reject(index);
-    if (move.outcome !== 'unchanged' && move.outcome !== 'blocked')
-      drawing.set(move.drawing);
+    if (move.drawing !== current) drawing.set(move.drawing);
   };
   const finish = (): void => {
     const action = drawing.current();
@@ -131,36 +134,56 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
     )
       ports.onAction(action);
   };
+  return { cell, cancel, begin, extend, finish };
+}
+
+type DrawingCommands = ReturnType<typeof createDrawingCommands>;
+
+function createDrawingInput(
+  ports: DrawingPorts,
+  drawing: Gesture,
+  commands: DrawingCommands,
+  cue: ReturnType<typeof useUiCue>
+) {
   const activate = (index: number): void => {
-    if (drawing.current() === null) begin(index);
+    if (drawing.current() === null) commands.begin(index);
     else {
-      extend(index);
-      finish();
+      commands.extend(index);
+      commands.finish();
     }
   };
   const key = (name: string, index: number): boolean => {
     if (name === 'Escape') {
       if (drawing.current() !== null) cue('cancel');
-      cancel();
+      commands.cancel();
       return true;
     }
     if (name !== 'Backspace' && name !== 'Delete') return false;
-    const id = pairAt(ports.definition(), ports.state(), cell(index));
-    cancel();
+    const id = pairAt(ports.definition(), ports.state(), commands.cell(index));
+    commands.cancel();
     if (id !== undefined && !ports.disabled())
       ports.onAction({ pairId: id, cells: [] });
     return true;
   };
+  return { activate, key };
+}
+
+export function createNumberlinkDrawing(ports: DrawingPorts) {
+  const cue = useUiCue();
+  const drawing = createGesture(ports);
+  const rejection = createRejection();
+  const commands = createDrawingCommands(ports, drawing, rejection);
+  const input = createDrawingInput(ports, drawing, commands, cue);
   return {
     gesture: drawing.shown,
     preview: drawing.preview,
     severed: drawing.severed,
     rejected: () => rejection.rejected() ?? undefined,
-    begin,
-    extend,
-    finish,
-    cancel,
-    activate,
-    key,
+    begin: commands.begin,
+    extend: commands.extend,
+    finish: commands.finish,
+    cancel: commands.cancel,
+    activate: input.activate,
+    key: input.key,
   };
 }

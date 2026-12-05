@@ -52,9 +52,21 @@ async function requestAcknowledgement(
   }
   const text = await response.text();
   if (text.length === 0) return;
-  const ack = JSON.parse(text) as { partialSuccess?: Record<string, unknown> };
-  for (const [name, value] of Object.entries(ack.partialSuccess ?? {})) {
+  assertRecordsAccepted(text);
+}
+
+function assertRecordsAccepted(text: string): void {
+  const ack: unknown = JSON.parse(text);
+  if (ack === null) throw new Error('Telemetry acknowledgement is malformed');
+  if (!isRecord(ack) || !('partialSuccess' in ack)) return;
+  const { partialSuccess } = ack;
+  if (!isRecord(partialSuccess)) return;
+  for (const [name, value] of Object.entries(partialSuccess)) {
     if (name.startsWith('rejected') && Number(value) !== 0)
       throw new Error('Telemetry records rejected');
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

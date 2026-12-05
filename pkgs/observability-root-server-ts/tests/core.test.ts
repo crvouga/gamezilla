@@ -35,6 +35,8 @@ afterEach(() => {
   propagation.disable();
 });
 
+const childSpanBody = async () => Promise.resolve();
+
 describe('OTel core', () => {
   test('span status descriptions cannot bypass exception redaction', async () => {
     // regression: otel-status-message-privacy
@@ -76,7 +78,7 @@ describe('OTel core', () => {
     await withSpan('test.parent', async (parent) => {
       parent.setAttribute('secret.token', 'must-not-export');
       events.mutationEnqueued(parent, 'mutation-1');
-      await withSpan('test.child', async () => Promise.resolve());
+      await withSpan('test.child', childSpanBody);
     });
     await runtime.forceFlush();
 
@@ -89,7 +91,9 @@ describe('OTel core', () => {
     expect(child?.parentSpanContext?.spanId).toBe(parent?.spanContext().spanId);
     await runtime.shutdown();
   });
+});
 
+describe('OTel core', () => {
   test('redaction is final and bounds credential-bearing allowed text', async () => {
     const exporter = new InMemorySpanExporter();
     const lateProcessor: SpanProcessor = {
@@ -124,7 +128,9 @@ describe('OTel core', () => {
     );
     await runtime.shutdown();
   });
+});
 
+describe('OTel core', () => {
   test('records callback failures and preserves exception details', async () => {
     const exporter = new InMemorySpanExporter();
     const runtime = createNodeTelemetry({
@@ -174,7 +180,9 @@ describe('OTel core', () => {
     expect(currentCorrelation()).toEqual({});
     await runtime.shutdown();
   });
+});
 
+describe('OTel core', () => {
   test('records correlated logs only on the active span', async () => {
     const exporter = new InMemorySpanExporter();
     const runtime = createNodeTelemetry({
@@ -225,7 +233,9 @@ describe('OTel core', () => {
       })
     ).toEqual({ [ATTR.APP_LOG_MESSAGE]: 'Bearer [redacted]' });
   });
+});
 
+describe('OTel core', () => {
   test('disposable form closes a leaf span', async () => {
     const exporter = new InMemorySpanExporter();
     const runtime = createNodeTelemetry({
@@ -245,7 +255,9 @@ describe('OTel core', () => {
     ]);
     await runtime.shutdown();
   });
+});
 
+describe('OTel core', () => {
   test('records the complete typed mutation and sync event vocabulary', async () => {
     const exporter = new InMemorySpanExporter();
     const runtime = createNodeTelemetry({
@@ -292,7 +304,9 @@ describe('OTel core', () => {
     expect(recorded[10]?.attributes?.[ATTR.APP_CLOCK_SKEW_MS]).toBe(42);
     await runtime.shutdown();
   });
+});
 
+describe('OTel core', () => {
   test('flush scope closes, flushes, and activeSpan follows callback context', async () => {
     const exporter = new InMemorySpanExporter();
     const runtime = createNodeTelemetry({

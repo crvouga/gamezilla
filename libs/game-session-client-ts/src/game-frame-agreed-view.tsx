@@ -12,7 +12,11 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
-import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
+import {
+  createFrameChoices,
+  FrameChoiceRow,
+  type FrameChoices,
+} from './game-frame-choice';
 import { GameFrameOptions } from './game-frame-options';
 import { FrameLobbyPage, FramePlacePage } from './game-frame-shell';
 import type { FrameOptions } from './game-frame-view-types';
@@ -106,13 +110,86 @@ function ClockTimeFields(props: {
   );
 }
 
+type FrameClock = NonNullable<FrameOptions['clock']>;
+
+function ClockSubtitle(props: { readonly clock: FrameClock }): JSX.Element {
+  return (
+    <Show
+      when={props.clock.minutes > 0}
+      fallback={<Trans>This game is untimed.</Trans>}
+    >
+      <Trans>
+        Each side has {props.clock.minutes} minutes, plus{' '}
+        {props.clock.increment} seconds a move.
+      </Trans>
+    </Show>
+  );
+}
+
+function ClockModeSection(props: {
+  readonly clock: FrameClock;
+  readonly choices: FrameChoices;
+  readonly minutes: string;
+  readonly increment: string;
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
+  return (
+    <MenuSection title={<Trans>Clock</Trans>}>
+      <FrameChoiceRow
+        choices={props.choices}
+        id="game-session-untimed"
+        title={<Trans>Play untimed</Trans>}
+        caption={<Trans>No clock for either side</Trans>}
+        selected={props.clock.minutes === 0}
+        operation={() => props.onChoose({ operation: 'untimed' })}
+      />
+      <FrameChoiceRow
+        choices={props.choices}
+        id="game-session-timed"
+        title={<Trans>Timed</Trans>}
+        caption={
+          <Trans>
+            {props.minutes} minutes a side, plus {props.increment} seconds a
+            move
+          </Trans>
+        }
+        selected={props.clock.minutes > 0}
+        operation={() =>
+          props.onChoose({
+            operation: 'clock',
+            minutes: Number(props.minutes),
+            increment: Number(props.increment),
+          })
+        }
+      />
+    </MenuSection>
+  );
+}
+
+function SidesSection(props: {
+  readonly choices: FrameChoices;
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
+  return (
+    <MenuSection title={<Trans>Sides</Trans>}>
+      <FrameChoiceRow
+        choices={props.choices}
+        id="game-session-swap"
+        title={<Trans>Swap sides</Trans>}
+        caption={<Trans>Everyone moves to the next side</Trans>}
+        operation={() => props.onChoose({ operation: 'swap' })}
+      />
+    </MenuSection>
+  );
+}
+
 /**
  * The clock, which the platform owns for every game played by turns: set
  * minutes and added seconds (saved as they are left), or play untimed. Swapping who
  * plays which side is agreed here too. Each returns to the lobby.
  */
 export function FrameClockPlace(
-  props: Props & { readonly clock: NonNullable<FrameOptions['clock']> }
+  props: Props & { readonly clock: FrameClock }
 ): JSX.Element {
   const [minutes, setMinutes] = createSignal(
     untrack(() => String(props.clock.minutes || 5))
@@ -141,46 +218,15 @@ export function FrameClockPlace(
       screenId="game-session-setup-clock"
       back={<Trans>Back to setup</Trans>}
       title={<Trans>Clock and sides</Trans>}
-      subtitle={
-        <Show
-          when={props.clock.minutes > 0}
-          fallback={<Trans>This game is untimed.</Trans>}
-        >
-          <Trans>
-            Each side has {props.clock.minutes} minutes, plus{' '}
-            {props.clock.increment} seconds a move.
-          </Trans>
-        </Show>
-      }
+      subtitle={<ClockSubtitle clock={props.clock} />}
     >
-      <MenuSection title={<Trans>Clock</Trans>}>
-        <FrameChoiceRow
-          choices={choices}
-          id="game-session-untimed"
-          title={<Trans>Play untimed</Trans>}
-          caption={<Trans>No clock for either side</Trans>}
-          selected={props.clock.minutes === 0}
-          operation={() => props.onChoose({ operation: 'untimed' })}
-        />
-        <FrameChoiceRow
-          choices={choices}
-          id="game-session-timed"
-          title={<Trans>Timed</Trans>}
-          caption={
-            <Trans>
-              {minutes()} minutes a side, plus {increment()} seconds a move
-            </Trans>
-          }
-          selected={props.clock.minutes > 0}
-          operation={() =>
-            props.onChoose({
-              operation: 'clock',
-              minutes: Number(minutes()),
-              increment: Number(increment()),
-            })
-          }
-        />
-      </MenuSection>
+      <ClockModeSection
+        clock={props.clock}
+        choices={choices}
+        minutes={minutes()}
+        increment={increment()}
+        onChoose={props.onChoose}
+      />
       <ClockTimeFields
         minutes={minutes()}
         increment={increment()}
@@ -188,15 +234,7 @@ export function FrameClockPlace(
         onIncrement={setIncrement}
         onSave={() => void save()}
       />
-      <MenuSection title={<Trans>Sides</Trans>}>
-        <FrameChoiceRow
-          choices={choices}
-          id="game-session-swap"
-          title={<Trans>Swap sides</Trans>}
-          caption={<Trans>Everyone moves to the next side</Trans>}
-          operation={() => props.onChoose({ operation: 'swap' })}
-        />
-      </MenuSection>
+      <SidesSection choices={choices} onChoose={props.onChoose} />
     </FramePlacePage>
   );
 }

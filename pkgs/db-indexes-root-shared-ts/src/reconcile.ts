@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Config } from './config';
@@ -40,7 +41,7 @@ function appendTail(
   from: number
 ): void {
   for (let j = from; j < actions.length; j++) {
-    remaining.push(actions[j]!);
+    remaining.push(present(actions[j], 'actions[j]'));
   }
 }
 
@@ -58,7 +59,7 @@ async function refreshUsageHolds(
   const metas = await db.readOwnedMeta();
   const usage = await db.readIndexUsage();
   for (let i = 0; i < metas.length; i++) {
-    const m = metas[i]!;
+    const m = present(metas[i], 'metas[i]');
     if (m.deprecatedAt == null) continue;
     const u = usage.find((x) => x.name === m.name);
     const scans = u?.scans ?? 0;
@@ -84,7 +85,7 @@ function withoutStaleDrops(
 ): PlanAction[] {
   const live: PlanAction[] = [];
   for (let i = 0; i < actions.length; i++) {
-    const action = actions[i]!;
+    const action = present(actions[i], 'actions[i]');
     if (action.kind === 'drop' && refreshed.has(action.name)) {
       notes.push(`drop cancelled ${action.name}: used during retirement`);
       continue;
@@ -181,7 +182,7 @@ async function runPlanActions(args: {
   readonly state: ExecState;
 }): Promise<void> {
   for (let i = 0; i < args.actions.length; i++) {
-    const action = args.actions[i]!;
+    const action = present(args.actions[i], 'args.actions[i]');
     assertActionOwned(action);
 
     if (args.clock.now() + action.estimatedMs > args.deadline) {

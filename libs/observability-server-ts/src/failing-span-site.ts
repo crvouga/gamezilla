@@ -24,7 +24,7 @@ function path(span: SiteSpan, spans: readonly SiteSpan[]): string {
   const names = [span.name];
   const seen = new Set<string>();
   let parent = span.parentSpanId;
-  while (parent !== undefined && names.length <= ANCESTORS) {
+  for (let hop = 0; hop < ANCESTORS && parent !== undefined; hop++) {
     if (seen.has(parent)) break;
     seen.add(parent);
     const found = byId.get(parent);

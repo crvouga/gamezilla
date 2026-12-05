@@ -1,4 +1,5 @@
 import { opponentRestrictions } from '@libs/friends-shared-ts/opponent-restrictions';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type {
@@ -36,8 +37,9 @@ export function coinFromId(id: string): boolean {
 }
 
 function timeControlOf(fact: MatchFormation): string {
-  const control =
-    fact.participants[0]!.data[asKeyword(OPPONENT_TIME_CONTROL_KEY)];
+  const control = present(fact.participants[0], 'fact.participants[0]').data[
+    asKeyword(OPPONENT_TIME_CONTROL_KEY)
+  ];
   assert.ok(typeof control === 'string', 'a game match has a time control');
   return control;
 }
@@ -47,9 +49,12 @@ function colours(
   players: ReadonlyMap<string, MultiplayerOwnerFacts>,
   tieBreak: ColourTieBreak
 ): readonly [string, string] {
-  const [first, second] = [people[0]!.ownerId, people[1]!.ownerId];
-  const a = players.get(first)!.colourBalance;
-  const b = players.get(second)!.colourBalance;
+  const [first, second] = [
+    present(people[0], 'people[0]').ownerId,
+    present(people[1], 'people[1]').ownerId,
+  ];
+  const a = present(players.get(first), 'players.get(first)').colourBalance;
+  const b = present(players.get(second), 'players.get(second)').colourBalance;
   const firstIsWhite = a === b ? tieBreak() : a < b;
   return firstIsWhite ? [first, second] : [second, first];
 }

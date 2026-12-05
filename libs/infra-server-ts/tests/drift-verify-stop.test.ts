@@ -9,9 +9,12 @@ test('declared-environment drift interrupts before force-killing the process gro
   const text = readFileSync(SCRIPT, 'utf8');
   const processGroupSignals = [
     ...text.matchAll(
-      /process\.kill\(-child\.pid!, DRIFT_STOP_SIGNALS\[([01])\]\)/g
+      /signalProcessGroup\(child\.pid, DRIFT_STOP_SIGNALS\[([01])\]\)/g
     ),
   ].map((match) => DRIFT_STOP_SIGNALS[Number(match[1])]);
   expect(processGroupSignals).toEqual(['SIGINT', 'SIGKILL']);
+  expect(text).toMatch(
+    /process\.kill\(-present\(pid, 'drift process id'\), signal\)/
+  );
   expect(text).not.toMatch(/process\.kill\([^)]*['"]SIGKILL['"]\s*\)/);
 });

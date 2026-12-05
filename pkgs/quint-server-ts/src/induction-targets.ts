@@ -4,14 +4,17 @@ import {
   type QuintEx,
 } from '@informalsystems/quint';
 
+const CONJUNCTION_OPCODES: ReadonlySet<string> = new Set(['and', 'actionAll']);
+
 function conjuncts(expression: QuintEx): readonly string[] {
-  if (expression.kind === 'name') return [expression.name];
-  if (
-    expression.kind === 'app' &&
-    (expression.opcode === 'and' || expression.opcode === 'actionAll')
-  )
-    return expression.args.flatMap(conjuncts);
-  return [];
+  const names: string[] = [];
+  const pending: QuintEx[] = [expression];
+  for (const next of pending) {
+    if (next.kind === 'name') names.push(next.name);
+    else if (next.kind === 'app' && CONJUNCTION_OPCODES.has(next.opcode))
+      pending.push(...next.args);
+  }
+  return names;
 }
 
 export function inductionTargets(input: {

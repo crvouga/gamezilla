@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem locale
+// @io-wall-ok filesystem locale process
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -42,5 +42,5 @@ if (import.meta.main) {
     join(REPO_ROOT, POLICIES_FILE),
     renderAlertDocuments(sloAlertBundle(docs))
   );
-  console.log(`wrote ${RULES_FILE} and ${POLICIES_FILE}`);
+  process.stdout.write(`wrote ${RULES_FILE} and ${POLICIES_FILE}\n`);
 }

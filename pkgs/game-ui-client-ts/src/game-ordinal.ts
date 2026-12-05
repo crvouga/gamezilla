@@ -11,15 +11,18 @@ const SUFFIXES: Readonly<Record<string, OrdinalSuffixes>> = {
 
 const rules = createBoundedCache<string, Intl.PluralRules>(RULES_CAPACITY);
 
+function createRules(locale: string): Intl.PluralRules {
+  try {
+    return new Intl.PluralRules(locale, { type: 'ordinal' });
+  } catch {
+    return new Intl.PluralRules(FALLBACK_LOCALE, { type: 'ordinal' });
+  }
+}
+
 function rulesFor(locale: string): Intl.PluralRules {
   const cached = rules.get(locale);
   if (cached !== undefined) return cached;
-  let created: Intl.PluralRules;
-  try {
-    created = new Intl.PluralRules(locale, { type: 'ordinal' });
-  } catch {
-    created = rulesFor(FALLBACK_LOCALE);
-  }
+  const created = createRules(locale);
   rules.set(locale, created);
   return created;
 }

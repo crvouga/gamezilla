@@ -1,0 +1,4 @@
+{
+  "summary": "A follow-up tap on the right movement control dismissed the result of the Two crates puzzle.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-solved-celebration.test.tsx"
+}

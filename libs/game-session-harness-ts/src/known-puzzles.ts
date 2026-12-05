@@ -4,7 +4,7 @@ import {
   type PuzzlesCapability,
   puzzleLineLayout,
 } from '@pkgs/turn-game-shared-ts/game-puzzles';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { GameRules, GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
 export function extraPuzzleRating(index: number): number {
   return 1300 + (index % 21) * 20;
@@ -57,20 +57,28 @@ export function fixtureMovesOf(
   );
 }
 
-function assertShape(
+function assertNamed(
   game: PuzzleGame,
   fixture: PuzzleFixture,
   fail: Fail
 ): void {
-  const { id, line } = fixture.record;
+  const { id } = fixture.record;
   const { namespace } = game.puzzles;
-  const layout = puzzleLineLayout(game.puzzles);
   const named =
     namespace === ''
       ? id !== '' && !id.includes('/')
       : id.startsWith(namespace) && id.length > namespace.length;
   if (!named)
     fail(`the known puzzle ${id} is not in the namespace "${namespace}"`);
+}
+
+function assertSolverLine(
+  game: PuzzleGame,
+  fixture: PuzzleFixture,
+  fail: Fail
+): void {
+  const { id, line } = fixture.record;
+  const layout = puzzleLineLayout(game.puzzles);
   if (line.length <= layout.start)
     fail(
       `the known puzzle ${id} has no solver move${layout.start === 1 ? ' after its setup move' : ''}`
@@ -84,10 +92,28 @@ function assertShape(
     fail(
       `the known puzzle ${id} names ${fixture.labels.length} of its ${line.length} line moves`
     );
+}
+
+function assertOpponentMove(
+  game: PuzzleGame,
+  fixture: PuzzleFixture,
+  fail: Fail
+): void {
+  const { id } = fixture.record;
+  const layout = puzzleLineLayout(game.puzzles);
   if (layout.solverStep === 2 && fixture.opponentMove === undefined)
     fail(`the known puzzle ${id} has no opponent move`);
   if (layout.solverStep === 1 && fixture.opponentMove !== undefined)
     fail(`the known puzzle ${id} has an opponent move without an opponent`);
+}
+
+function assertMoveSlots(
+  game: PuzzleGame,
+  fixture: PuzzleFixture,
+  fail: Fail
+): void {
+  const { id, line } = fixture.record;
+  const layout = puzzleLineLayout(game.puzzles);
   for (const [name, move] of fixtureMovesOf(fixture))
     if (
       move.at < layout.start ||
@@ -97,6 +123,17 @@ function assertShape(
       fail(
         `the known puzzle ${id}'s ${name} is not at a solver move of its line`
       );
+}
+
+function assertShape(
+  game: PuzzleGame,
+  fixture: PuzzleFixture,
+  fail: Fail
+): void {
+  assertNamed(game, fixture, fail);
+  assertSolverLine(game, fixture, fail);
+  assertOpponentMove(game, fixture, fail);
+  assertMoveSlots(game, fixture, fail);
 }
 
 function assertLine(
@@ -129,15 +166,16 @@ function assertLine(
   return positions;
 }
 
-function assertMoves(
-  game: PuzzleGame,
+type PlayFixtureMove = (
+  move: PuzzleFixtureMove
+) => ReturnType<GameRules['play']>;
+
+function assertRefusedMoves(
   fixture: PuzzleFixture,
-  positions: readonly string[],
+  play: PlayFixtureMove,
   fail: Fail
 ): void {
   const id = fixture.record.id;
-  const play = (move: PuzzleFixtureMove) =>
-    game.rules.play(positions[move.at] ?? '', move.action, '', []);
   if (play(fixture.refusedMove) !== null)
     fail(
       `the known puzzle ${id}'s refused move ${fixture.refusedMove.action} is accepted`
@@ -146,6 +184,14 @@ function assertMoves(
     fail(
       `the known puzzle ${id}'s opponent's move ${fixture.opponentMove.action} is accepted`
     );
+}
+
+function assertAlternateMoves(
+  fixture: PuzzleFixture,
+  play: PlayFixtureMove,
+  fail: Fail
+): void {
+  const id = fixture.record.id;
   const wrong = play(fixture.wrongMove);
   if (wrong === null || wrong.winner === fixture.solverSide)
     fail(
@@ -157,6 +203,18 @@ function assertMoves(
   const swapped = fixture.transposition;
   if (swapped !== undefined && play(swapped) === null)
     fail(`the known puzzle ${id}'s transposition ${swapped.action} is refused`);
+}
+
+function assertMoves(
+  game: PuzzleGame,
+  fixture: PuzzleFixture,
+  positions: readonly string[],
+  fail: Fail
+): void {
+  const play: PlayFixtureMove = (move) =>
+    game.rules.play(positions[move.at] ?? '', move.action, '', []);
+  assertRefusedMoves(fixture, play, fail);
+  assertAlternateMoves(fixture, play, fail);
 }
 
 export function assertKnownPuzzles(

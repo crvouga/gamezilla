@@ -25,6 +25,22 @@ const SOLO_CASE: ReviewCase = {
   lineMode: 'solver-only',
 };
 
+function flushingModel(
+  mounted: PuzzleReviewBoardModel
+): PuzzleReviewBoardModel {
+  return {
+    ...mounted,
+    onNavigate: (...args: Parameters<PuzzleReviewBoardModel['onNavigate']>) => {
+      mounted.onNavigate(...args);
+      flush();
+    },
+    onSeek: (...args: Parameters<PuzzleReviewBoardModel['onSeek']>) => {
+      mounted.onSeek(...args);
+      flush();
+    },
+  };
+}
+
 function openReview(initial: number | null = 2, probe: ReviewCase = SOLO_CASE) {
   const registered = probe.game.shared.turnGame;
   const puzzles = registered.capabilities.puzzles;
@@ -68,21 +84,8 @@ function openReview(initial: number | null = 2, probe: ReviewCase = SOLO_CASE) {
   );
   flush();
   if (model === undefined) throw new Error('Review controller did not mount');
-  const mounted = model;
   return {
-    model: {
-      ...mounted,
-      onNavigate: (
-        ...args: Parameters<PuzzleReviewBoardModel['onNavigate']>
-      ) => {
-        mounted.onNavigate(...args);
-        flush();
-      },
-      onSeek: (...args: Parameters<PuzzleReviewBoardModel['onSeek']>) => {
-        mounted.onSeek(...args);
-        flush();
-      },
-    },
+    model: flushingModel(model),
     seek,
     solveIdx,
     dispose,

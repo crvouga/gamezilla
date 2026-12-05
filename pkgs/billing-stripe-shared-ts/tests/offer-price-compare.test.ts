@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { OfferPriceSpec } from '@pkgs/billing-root-shared-ts/offer';
 import {
   decidePriceReconcile,
+  type LivePriceSnapshot,
   normalizeCurrencyOptions,
   normalizeSnakeCurrencyOptions,
   priceMatchesSpec,
@@ -20,6 +21,24 @@ const monthlySpec: OfferPriceSpec = {
 };
 
 const prodId = 'prod_catalog_subscription';
+
+function matchingLive(
+  overrides: Partial<LivePriceSnapshot> = {}
+): LivePriceSnapshot {
+  return {
+    unitAmount: 700,
+    currency: 'usd',
+    interval: 'month',
+    trialPeriodDays: null,
+    active: true,
+    product: prodId,
+    currencyOptions: {
+      inr: { unitAmount: 29_900 },
+      brl: { unitAmount: 1990 },
+    },
+    ...overrides,
+  };
+}
 
 describe('normalizeCurrencyOptions', () => {
   it('lowercases keys and extracts unitAmount', () => {
@@ -45,129 +64,44 @@ describe('normalizeSnakeCurrencyOptions', () => {
 
 describe('priceMatchesSpec', () => {
   it('returns true when live matches spec', () => {
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: null,
-          active: true,
-          product: prodId,
-          currencyOptions: {
-            inr: { unitAmount: 29_900 },
-            brl: { unitAmount: 1990 },
-          },
-        },
-        monthlySpec,
-        prodId
-      )
-    ).toBe(true);
+    expect(priceMatchesSpec(matchingLive(), monthlySpec, prodId)).toBe(true);
   });
 
   it('tolerates provider-only extra currency options', () => {
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: null,
-          active: true,
-          product: prodId,
-          currencyOptions: {
-            inr: { unitAmount: 29_900 },
-            brl: { unitAmount: 1990 },
-            jpy: { unitAmount: 900 },
-          },
-        },
-        monthlySpec,
-        prodId
-      )
-    ).toBe(true);
+    const live = matchingLive({
+      currencyOptions: {
+        inr: { unitAmount: 29_900 },
+        brl: { unitAmount: 1990 },
+        jpy: { unitAmount: 900 },
+      },
+    });
+    expect(priceMatchesSpec(live, monthlySpec, prodId)).toBe(true);
   });
 
   it('returns false when a spec currency drifts', () => {
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: null,
-          active: true,
-          product: prodId,
-          currencyOptions: {
-            inr: { unitAmount: 1 },
-            brl: { unitAmount: 1990 },
-          },
-        },
-        monthlySpec,
-        prodId
-      )
-    ).toBe(false);
+    const live = matchingLive({
+      currencyOptions: {
+        inr: { unitAmount: 1 },
+        brl: { unitAmount: 1990 },
+      },
+    });
+    expect(priceMatchesSpec(live, monthlySpec, prodId)).toBe(false);
   });
 
   it('returns false when the product differs', () => {
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: null,
-          active: true,
-          product: 'prod_other',
-          currencyOptions: {},
-        },
-        monthlySpec,
-        prodId
-      )
-    ).toBe(false);
+    const live = matchingLive({ product: 'prod_other', currencyOptions: {} });
+    expect(priceMatchesSpec(live, monthlySpec, prodId)).toBe(false);
   });
 
   it('matches a declared trial period', () => {
     const withTrial: OfferPriceSpec = { ...monthlySpec, trialPeriodDays: 7 };
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: 7,
-          active: true,
-          product: prodId,
-          currencyOptions: {
-            inr: { unitAmount: 29_900 },
-            brl: { unitAmount: 1990 },
-          },
-        },
-        withTrial,
-        prodId
-      )
-    ).toBe(true);
+    const live = matchingLive({ trialPeriodDays: 7 });
+    expect(priceMatchesSpec(live, withTrial, prodId)).toBe(true);
   });
 
   it('returns false when a declared trial is absent live', () => {
     const withTrial: OfferPriceSpec = { ...monthlySpec, trialPeriodDays: 7 };
-    expect(
-      priceMatchesSpec(
-        {
-          unitAmount: 700,
-          currency: 'usd',
-          interval: 'month',
-          trialPeriodDays: null,
-          active: true,
-          product: prodId,
-          currencyOptions: {
-            inr: { unitAmount: 29_900 },
-            brl: { unitAmount: 1990 },
-          },
-        },
-        withTrial,
-        prodId
-      )
-    ).toBe(false);
+    expect(priceMatchesSpec(matchingLive(), withTrial, prodId)).toBe(false);
   });
 });
 

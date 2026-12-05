@@ -44,14 +44,36 @@ export async function waitActiveSpace(
   );
 }
 
-type Ui = Awaited<ReturnType<typeof actorUi>>;
+type Visibility = {
+  readonly get: (handle: string) => {
+    readonly isVisible: () => Promise<boolean>;
+  };
+};
 
-async function outcomeShown(ui: Ui, handle: string): Promise<boolean> {
+async function outcomeShown(ui: Visibility, handle: string): Promise<boolean> {
   if (handle !== Handles.spaceClose) return ui.get(handle).isVisible();
   return (
     (await ui.get(Handles.spaceActive).isVisible()) &&
     !(await ui.get(Handles.spaceLoading).isVisible())
   );
+}
+
+export async function returnedToSpace(ui: Visibility): Promise<boolean> {
+  return (
+    (await outcomeShown(ui, Handles.spaceClose)) ||
+    (await outcomeShown(ui, Handles.spaceUnreachable))
+  );
+}
+
+export async function waitReturnedToSpace(
+  s: ProductHarness,
+  actorId: string
+): Promise<void> {
+  const ui = await actorUi(s, actorId);
+  await pollUntil(s, async () => ((await returnedToSpace(ui)) ? true : null), {
+    maxMs: SPACE_WAIT_MS,
+    description: `${actorId} back in the space or told it can't be reached`,
+  });
 }
 
 export async function waitForLobbyCard(
@@ -141,7 +163,7 @@ export async function reenterOwnSpace(
     });
     await ui.get(card).tap({ timeoutMs: OWN_SPACE_WAIT_MS });
   }
-  await waitActiveSpace(s, actorId);
+  await waitReturnedToSpace(s, actorId);
 }
 
 const TRY_RETURN_MS = 2_000;
@@ -159,7 +181,7 @@ export async function tryReenterOwnSpace(
   }).catch(() => null);
   if (card === null) return;
   await ui.get(card).tap({ timeoutMs: SPACE_WAIT_MS });
-  await waitActiveSpace(s, actorId);
+  await waitReturnedToSpace(s, actorId);
 }
 
 export async function reenterSpace(

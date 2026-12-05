@@ -12,6 +12,7 @@ import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-sh
 import { SyntheticPopulationAdministration } from '@libs/synthetic-population-server-ts/synthetic-population-administration';
 import { SyntheticPopulationSession } from '@libs/synthetic-population-server-ts/synthetic-population-session';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { openSyntheticUserDirectory } from './observatory-actions';
 import { openSyntheticGame, syntheticGameView } from './synthetic-game-actions';
@@ -143,7 +144,9 @@ async function openControlPanel(
 ): Promise<boolean> {
   const user = await syntheticUserNamed(s, name);
   const ui = await actorUi(s, actor);
-  await s.actors.get(actor)!.openLink(syntheticUserPath(user.id));
+  await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+    syntheticUserPath(user.id)
+  );
   await s.session.waitForIdle();
   return !(await ui.get('synthetic-population-inspect-denied').isVisible());
 }
@@ -209,11 +212,14 @@ export const reopenSyntheticUserApp = scenarioAction({
   name: 'reopenSyntheticUserApp',
   act: async (s, name: string) => {
     const actor = syntheticUserActor(name);
-    const path = await s.actors.get(actor)!.currentPath();
+    const path = await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).currentPath();
     const board = await syntheticGameView(s, actor);
     await Promise.resolve(restartApp.act(s, actor));
     if (board.gameId === null) return;
-    await s.actors.get(actor)!.openLink(path);
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(path);
     await Promise.resolve(openSyntheticGame.act(s, actor));
   },
 });
@@ -278,7 +284,9 @@ async function directoryRow(
 ): Promise<string> {
   const user = await syntheticUserNamed(s, name);
   const ui = await actorUi(s, observer);
-  await s.actors.get(observer)!.openLink(SYNTHETIC_USER_DIRECTORY_PATH);
+  await present(s.actors.get(observer), 's.actors.get(observer)').openLink(
+    SYNTHETIC_USER_DIRECTORY_PATH
+  );
   await s.session.waitForIdle();
   return (await ui.get(`synthetic-population-user-${user.id}`).text()) ?? '';
 }

@@ -90,7 +90,7 @@ jobs:
         id: scope
         run: |
           result=0
-          git diff --quiet --no-renames "$PR_BASE...$PR_HEAD" -- . ':!README.md' ':!AGENTS.md' ':(exclude,glob)docs/**/*.md' || result=$?
+          git diff --quiet --no-renames "$PR_BASE...$PR_HEAD" -- . ':!README.md' ':!CONTRIBUTING.md' ':!SECURITY.md' ':!THIRD_PARTY_NOTICES.md' || result=$?
           case "$result" in
             0) echo "docs=true" >> "$GITHUB_OUTPUT" ;;
             1) echo "docs=false" >> "$GITHUB_OUTPUT" ;;
@@ -105,6 +105,8 @@ jobs:
           secrets-environment: dev
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Reject forbidden unstructured text
+        run: bun libs/tools-harness-ts/scripts/sync-agent-commands.ts --check
       - name: Check branding in changed workspace files
         if: steps.scope.outputs.docs != 'true'
         run: |

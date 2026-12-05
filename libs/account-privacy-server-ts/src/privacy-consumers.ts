@@ -131,6 +131,38 @@ async function eraseAccountData(
     ports.judged(true);
 }
 
+async function expireReadyExport(ctx: OutboxConsumerCtx, accountId: string) {
+  const cutoff = new Date(ctx.clock.now() - 7 * 86_400_000).toISOString();
+  const rows = await ctx.tx.query(
+    sql<{
+      ready_at: string | null;
+    }>`SELECT ready_at FROM profile_account_privacy WHERE owner_id = ${accountId}`
+  );
+  if (
+    rows[0]?.ready_at == null ||
+    Date.parse(String(rows[0].ready_at)) > Date.parse(cutoff)
+  )
+    return;
+  if (ctx.objectStore === undefined)
+    throw new Error('Privacy storage port missing');
+  await ctx.objectStore.delete(`privacy/exports/${accountId}.json`);
+  await ctx.tx.run(
+    sql`UPDATE profile_account_privacy SET export_status = ${'Expired'}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${accountId}`
+  );
+  return { notifyUserIds: [accountId] };
+}
+
+async function withdrawWithExportDelete(
+  ctx: OutboxConsumerCtx,
+  accountId: string,
+  contributions: readonly AccountPrivacyContribution[]
+) {
+  if (ctx.objectStore === undefined)
+    throw new Error('Privacy storage port missing');
+  await ctx.objectStore.delete(`privacy/exports/${accountId}.json`);
+  return updateWithdrawalStatus(ctx, accountId, contributions);
+}
+
 export function registerPrivacyConsumers(
   registry: OutboxConsumerRegistry,
   contributions: readonly AccountPrivacyContribution[],
@@ -151,26 +183,7 @@ export function registerPrivacyConsumers(
   registry.register({
     id: 'profile-expire-export',
     on: expireExport,
-    handler: async (ctx, payload) => {
-      const cutoff = new Date(ctx.clock.now() - 7 * 86_400_000).toISOString();
-      const rows = await ctx.tx.query(
-        sql<{
-          ready_at: string | null;
-        }>`SELECT ready_at FROM profile_account_privacy WHERE owner_id = ${payload.accountId}`
-      );
-      if (
-        rows[0]?.ready_at == null ||
-        Date.parse(String(rows[0].ready_at)) > Date.parse(cutoff)
-      )
-        return;
-      if (ctx.objectStore === undefined)
-        throw new Error('Privacy storage port missing');
-      await ctx.objectStore.delete(`privacy/exports/${payload.accountId}.json`);
-      await ctx.tx.run(
-        sql`UPDATE profile_account_privacy SET export_status = ${'Expired'}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${payload.accountId}`
-      );
-      return { notifyUserIds: [payload.accountId] };
-    },
+    handler: (ctx, payload) => expireReadyExport(ctx, payload.accountId),
   });
   if (exportPreparation === 'automatic')
     registry.register(exportPreparationConsumer(contributions, rooms, judged));
@@ -188,12 +201,8 @@ export function registerPrivacyConsumers(
   registry.register({
     id: 'profile-withdraw-account',
     on: withdrawAccount,
-    handler: async (ctx, payload) => {
-      if (ctx.objectStore === undefined)
-        throw new Error('Privacy storage port missing');
-      await ctx.objectStore.delete(`privacy/exports/${payload.accountId}.json`);
-      return updateWithdrawalStatus(ctx, payload.accountId, contributions);
-    },
+    handler: (ctx, payload) =>
+      withdrawWithExportDelete(ctx, payload.accountId, contributions),
   });
 }
 

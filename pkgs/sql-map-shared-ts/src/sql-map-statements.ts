@@ -119,7 +119,7 @@ function compileInsertValues(q: Query): Sql {
   const data = rows.map((row, rowIndex) =>
     cols.map((c) => {
       assert.ok(c in row, 'sqlMap: row missing column', { c, rowIndex });
-      return compileExpr(row[c as keyof typeof row]);
+      return compileExpr(row[c]);
     })
   );
 
@@ -182,10 +182,16 @@ function normalizeInsertRows(values: Query['values']): readonly InsertRow[] {
   if (values === undefined) {
     return [];
   }
-  if (Array.isArray(values)) {
-    return values as readonly InsertRow[];
+  if (isInsertRowList(values)) {
+    return values;
   }
-  return [values as InsertRow];
+  return [values];
+}
+
+function isInsertRowList(
+  values: NonNullable<Query['values']>
+): values is readonly InsertRow[] {
+  return Array.isArray(values);
 }
 
 function compileUpdate(q: Query): Sql {

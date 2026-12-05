@@ -129,6 +129,32 @@ function PlayActions(props: Props): JSX.Element {
   );
 }
 
+function DrawAnswerActions(props: Props): JSX.Element {
+  return (
+    <Show when={props.play.canAnswerDraw}>
+      <GameActionButton
+        title={
+          <Trans>
+            Accept<VisuallyHidden> draw</VisuallyHidden>
+          </Trans>
+        }
+        variant="solid"
+        dataSet={{ testid: 'game-session-agree' }}
+        operation={() => props.onChoose({ operation: 'agree' })}
+      />
+      <GameActionButton
+        title={
+          <Trans>
+            Decline<VisuallyHidden> draw</VisuallyHidden>
+          </Trans>
+        }
+        dataSet={{ testid: 'game-session-reject' }}
+        operation={() => props.onChoose({ operation: 'reject' })}
+      />
+    </Show>
+  );
+}
+
 function LiveActions(props: Props): JSX.Element {
   return (
     <GameActionBar
@@ -137,27 +163,7 @@ function LiveActions(props: Props): JSX.Element {
       width="content"
       dataSet={{ answering: String(props.play.canAnswerDraw) }}
     >
-      <Show when={props.play.canAnswerDraw}>
-        <GameActionButton
-          title={
-            <Trans>
-              Accept<VisuallyHidden> draw</VisuallyHidden>
-            </Trans>
-          }
-          variant="solid"
-          dataSet={{ testid: 'game-session-agree' }}
-          operation={() => props.onChoose({ operation: 'agree' })}
-        />
-        <GameActionButton
-          title={
-            <Trans>
-              Decline<VisuallyHidden> draw</VisuallyHidden>
-            </Trans>
-          }
-          dataSet={{ testid: 'game-session-reject' }}
-          operation={() => props.onChoose({ operation: 'reject' })}
-        />
-      </Show>
+      <DrawAnswerActions {...props} />
       <Show when={props.play.canClaimWin}>
         <GameActionButton
           title={<Trans>Claim the win</Trans>}
@@ -203,70 +209,63 @@ function LiveActions(props: Props): JSX.Element {
   );
 }
 
-/** The way from the line of moves to every move, once one is played. */
-/**
- * Play a Friend's board: the live position and what playing people needs
- * now. A bot game has its own play screen.
- */
+function StageStatusLine(props: Props): JSX.Element {
+  return (
+    <>
+      <Show when={props.connection === 'offline-local'}>
+        <P variant="caption" tone="default" role="status">
+          <Trans>You're offline. Your local game can continue.</Trans>
+        </P>
+      </Show>
+      <Show
+        when={props.phase === 'active' && props.viewerSide === null}
+        fallback={
+          <Show
+            when={!frameStageHeldUp(props)}
+            fallback={<FrameStageConditionLine {...props} />}
+          >
+            <Show
+              when={props.play.drawOffered}
+              fallback={<PlayLine {...props} />}
+            >
+              <FrameDrawOfferLine play={props.play} people={props.people} />
+            </Show>
+          </Show>
+        }
+      >
+        <P
+          variant="caption"
+          tone="secondary"
+          align="center"
+          testId="game-session-watching"
+        >
+          <Show
+            when={props.status?.plainTurn ? props.status : null}
+            fallback={
+              <Trans>You're watching. Moves appear as they're played.</Trans>
+            }
+          >
+            {(line) => (
+              <Show
+                when={moverName(props)}
+                fallback={<Trans>You're watching. {line().description}</Trans>}
+              >
+                {(name) => <Trans>You're watching. {name()} to move.</Trans>}
+              </Show>
+            )}
+          </Show>
+        </P>
+      </Show>
+    </>
+  );
+}
+
 export function PlayFriendStagePlace(props: Props): JSX.Element {
   return (
     <GameSessionBoardLayout
       {...props}
       facts={<FrameFacts {...props} />}
-      statusLine={
-        <>
-          <Show when={props.connection === 'offline-local'}>
-            <P variant="caption" tone="default" role="status">
-              <Trans>You're offline. Your local game can continue.</Trans>
-            </P>
-          </Show>
-          <Show
-            when={props.phase === 'active' && props.viewerSide === null}
-            fallback={
-              <Show
-                when={!frameStageHeldUp(props)}
-                fallback={<FrameStageConditionLine {...props} />}
-              >
-                <Show
-                  when={props.play.drawOffered}
-                  fallback={<PlayLine {...props} />}
-                >
-                  <FrameDrawOfferLine play={props.play} people={props.people} />
-                </Show>
-              </Show>
-            }
-          >
-            <P
-              variant="caption"
-              tone="secondary"
-              align="center"
-              testId="game-session-watching"
-            >
-              <Show
-                when={props.status?.plainTurn ? props.status : null}
-                fallback={
-                  <Trans>
-                    You're watching. Moves appear as they're played.
-                  </Trans>
-                }
-              >
-                {(line) => (
-                  <Show
-                    when={moverName(props)}
-                    fallback={
-                      <Trans>You're watching. {line().description}</Trans>
-                    }
-                  >
-                    {(name) => (
-                      <Trans>You're watching. {name()} to move.</Trans>
-                    )}
-                  </Show>
-                )}
-              </Show>
-            </P>
-          </Show>
-        </>
-      }
+      statusLine={<StageStatusLine {...props} />}
       actions={<PlayActions {...props} />}
     />
   );

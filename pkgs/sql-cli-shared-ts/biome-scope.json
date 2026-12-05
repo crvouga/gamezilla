@@ -1,8 +1,4 @@
 {
-  "overrides[3]": [
-    "pkgs/sql-cli-shared-ts/src/**",
-    "pkgs/sql-cli-shared-ts/tests/**"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-locale-apis.grit": [
     "!**/pkgs/sql-cli-shared-ts/src/summary.ts"
   ],

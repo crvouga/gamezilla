@@ -152,20 +152,18 @@ async function untilSeen(
 
 function isPlant(value: unknown): value is PersonPlant {
   if (value === null || typeof value !== 'object') return false;
-  const item = value as Record<string, unknown>;
   return (
-    typeof item['userId'] === 'string' &&
-    typeof item['nowMs'] === 'number' &&
-    typeof item['at'] === 'string'
+    typeof Reflect.get(value, 'userId') === 'string' &&
+    typeof Reflect.get(value, 'nowMs') === 'number' &&
+    typeof Reflect.get(value, 'at') === 'string'
   );
 }
 
 function isQuestion(value: unknown): value is Question {
   if (value === null || typeof value !== 'object') return false;
-  const item = value as Record<string, unknown>;
   return (
-    typeof item['name'] === 'string' &&
-    typeof item['place'] === 'string' &&
-    typeof item['at'] === 'string'
+    typeof Reflect.get(value, 'name') === 'string' &&
+    typeof Reflect.get(value, 'place') === 'string' &&
+    typeof Reflect.get(value, 'at') === 'string'
   );
 }

@@ -35,6 +35,71 @@ export type CopyToClipboardFieldProps = {
   triggerDataSet?: ComponentDataSet | undefined;
 };
 
+function CopyTrigger(props: {
+  value: string;
+  copied: boolean;
+  ariaLabel: string;
+  selectable: boolean | undefined;
+  triggerDataSet: ComponentDataSet | undefined;
+  onCopy: () => void;
+}): JSX.Element {
+  return (
+    <SdkButton
+      class="clickable clickableTint flex-row items-center gap-2 border border-outline rounded-control bg-surface-muted py-3 px-3 text-left"
+      data-copied={String(props.copied)}
+      {...dataAttrs({
+        component: 'CopyToClipboardTrigger',
+        ...props.triggerDataSet,
+      })}
+      type="button"
+      aria-label={props.ariaLabel}
+      onClick={() => {
+        props.onCopy();
+      }}
+    >
+      <div class="box flex-1 min-w-0">
+        <p
+          class={[
+            'text',
+            {
+              'select-none': props.selectable === false,
+              'select-text': props.selectable !== false,
+            },
+          ]}
+        >
+          {props.value}
+        </p>
+      </div>
+      <div class="box items-center justify-center">
+        <Show when={props.copied} fallback={<CopyIcon size={ICON_SIZE} />}>
+          <CircleCheckIcon size={ICON_SIZE} tone="tint" />
+        </Show>
+      </div>
+    </SdkButton>
+  );
+}
+
+function CopyStatus(props: {
+  copied: boolean;
+  copiedLabel: LocalizedString;
+  helperText: LocalizedString | undefined;
+}): JSX.Element {
+  return (
+    <div class="box min-h-5" role="status" aria-live="polite">
+      <Show
+        when={props.copied}
+        fallback={
+          <Show when={props.helperText !== undefined}>
+            <p class="text textCaption">{props.helperText}</p>
+          </Show>
+        }
+      >
+        <p class="text textCaption">{props.copiedLabel}</p>
+      </Show>
+    </div>
+  );
+}
+
 /**
  * Read-only "text field" that copies `value` to the clipboard when clicked.
  * The clipboard sink is injected (`copy` prop) — never a bare
@@ -81,50 +146,19 @@ export function CopyToClipboardField(
       <Show when={props.label !== undefined}>
         <label class="text textLabel">{props.label}</label>
       </Show>
-      <SdkButton
-        class="clickable clickableTint flex-row items-center gap-2 border border-outline rounded-control bg-surface-muted py-3 px-3 text-left"
-        data-copied={String(copied())}
-        {...dataAttrs({
-          component: 'CopyToClipboardTrigger',
-          ...props.triggerDataSet,
-        })}
-        type="button"
-        aria-label={copied() ? copiedLabel() : t`Copy to clipboard`}
-        onClick={() => {
-          void onCopy();
-        }}
-      >
-        <div class="box flex-1 min-w-0">
-          <p
-            class={[
-              'text',
-              {
-                'select-none': props.selectable === false,
-                'select-text': props.selectable !== false,
-              },
-            ]}
-          >
-            {props.value}
-          </p>
-        </div>
-        <div class="box items-center justify-center">
-          <Show when={copied()} fallback={<CopyIcon size={ICON_SIZE} />}>
-            <CircleCheckIcon size={ICON_SIZE} tone="tint" />
-          </Show>
-        </div>
-      </SdkButton>
-      <div class="box min-h-5" role="status" aria-live="polite">
-        <Show
-          when={copied()}
-          fallback={
-            <Show when={props.helperText !== undefined}>
-              <p class="text textCaption">{props.helperText}</p>
-            </Show>
-          }
-        >
-          <p class="text textCaption">{copiedLabel()}</p>
-        </Show>
-      </div>
+      <CopyTrigger
+        value={props.value}
+        copied={copied()}
+        ariaLabel={copied() ? copiedLabel() : t`Copy to clipboard`}
+        selectable={props.selectable}
+        triggerDataSet={props.triggerDataSet}
+        onCopy={() => void onCopy()}
+      />
+      <CopyStatus
+        copied={copied()}
+        copiedLabel={copiedLabel()}
+        helperText={props.helperText}
+      />
     </div>
   );
 }

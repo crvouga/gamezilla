@@ -92,55 +92,61 @@ function Attachments(props: BugReportFormViewProps) {
   );
 }
 
-function Files(props: BugReportFormViewProps & { open: () => void }) {
+function Screenshots(props: BugReportFormViewProps & { open: () => void }) {
   const busy = () => props.phase === 'sending';
   return (
-    <StackVertical gap="xs">
-      <StackHorizontal
-        wrap
-        align="center"
-        gap="sm"
-        testId="bug-report-screenshots"
-      >
-        <For each={props.screenshots}>
-          {(screenshot, index) => (
-            <StackHorizontal
-              align="start"
-              gap="none"
-              testId="bug-report-screenshot"
+    <StackHorizontal
+      wrap
+      align="center"
+      gap="sm"
+      testId="bug-report-screenshots"
+    >
+      <For each={props.screenshots}>
+        {(screenshot, index) => (
+          <StackHorizontal
+            align="start"
+            gap="none"
+            testId="bug-report-screenshot"
+          >
+            <Image
+              src={screenshot.url ?? ''}
+              alt={`Screenshot ${index() + 1}`}
+              ratio="square"
+              fit="cover"
+              shape="control"
+              size="sm"
+            />
+            <IconButton
+              label={`Remove screenshot ${index() + 1}`}
+              tooltip="none"
+              size="sm"
+              disabled={busy()}
+              onClick={() => props.onRemoveScreenshot(screenshot.id)}
+              dataSet={{ testid: 'bug-report-remove-screenshot' }}
             >
-              <Image
-                src={screenshot.url ?? ''}
-                alt={`Screenshot ${index() + 1}`}
-                ratio="square"
-                fit="cover"
-                shape="control"
-                size="sm"
-              />
-              <IconButton
-                label={`Remove screenshot ${index() + 1}`}
-                tooltip="none"
-                size="sm"
-                disabled={busy()}
-                onClick={() => props.onRemoveScreenshot(screenshot.id)}
-                dataSet={{ testid: 'bug-report-remove-screenshot' }}
-              >
-                <XIcon size="sm" />
-              </IconButton>
-            </StackHorizontal>
-          )}
-        </For>
-        <Button
-          title={DROP.add}
-          icon={PlusIcon}
-          variant="outline"
-          size="sm"
-          disabled={busy()}
-          loading={props.adding > 0}
-          onClick={props.open}
-          dataSet={{ testid: 'bug-report-add-files' }}
-        />
-      </StackHorizontal>
+              <XIcon size="sm" />
+            </IconButton>
+          </StackHorizontal>
+        )}
+      </For>
+      <Button
+        title={DROP.add}
+        icon={PlusIcon}
+        variant="outline"
+        size="sm"
+        disabled={busy()}
+        loading={props.adding > 0}
+        onClick={props.open}
+        dataSet={{ testid: 'bug-report-add-files' }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function Files(props: BugReportFormViewProps & { open: () => void }) {
+  return (
+    <StackVertical gap="xs">
+      <Screenshots {...props} />
       <Attachments {...props} />
       <P variant="caption" tone="secondary" testId="bug-report-drop-hint">
         {DROP.hint}
@@ -186,19 +192,14 @@ function Discard(props: BugReportFormViewProps) {
   );
 }
 
-function Draft(props: BugReportFormViewProps & { open: () => void }) {
+function Description(props: BugReportFormViewProps) {
   const full = () => props.description.length >= MAX_DESCRIPTION_LENGTH;
   const describedBy = () =>
     [full() ? FULL_ID : null, props.notice === 'describe' ? NOTICE_ID : null]
       .filter((id) => id !== null)
       .join(' ') || undefined;
   return (
-    <Form
-      gap="md"
-      aria-label="Report a bug"
-      testId="bug-report-form"
-      onSubmit={() => props.onSend()}
-    >
+    <>
       <Textarea
         rows={5}
         autoGrow
@@ -225,7 +226,13 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
           {DESCRIPTION_FULL}
         </P>
       </Show>
-      <Files {...props} />
+    </>
+  );
+}
+
+function Notices(props: BugReportFormViewProps) {
+  return (
+    <>
       <Show when={props.notice}>
         {(notice) => (
           <Notice
@@ -245,6 +252,21 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
       <Notice dataSet={{ testid: 'bug-report-debug-info' }}>
         {DEBUG_INFO_NOTE}
       </Notice>
+    </>
+  );
+}
+
+function Draft(props: BugReportFormViewProps & { open: () => void }) {
+  return (
+    <Form
+      gap="md"
+      aria-label="Report a bug"
+      testId="bug-report-form"
+      onSubmit={() => props.onSend()}
+    >
+      <Description {...props} />
+      <Files {...props} />
+      <Notices {...props} />
       <Button
         title="Send bug report"
         loadingLabel="Sending…"

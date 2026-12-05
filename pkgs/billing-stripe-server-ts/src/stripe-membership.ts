@@ -232,6 +232,18 @@ export class StripeMembershipBilling implements MembershipBilling {
     return readString(object, 'id');
   }
 
+  private paymentCallback(event: Stripe.Event): CallbackResult {
+    const charge = asRecord(event.data.object);
+    const customerId = charge === null ? null : readId(charge, 'customer');
+    if (customerId === null) return { kind: 'ignored' };
+    return {
+      kind: 'payments',
+      provider: this.provider,
+      customerId,
+      paidAtMs: event.created * 1000,
+    };
+  }
+
   async readCallback(input: ReadCallbackInput): Promise<CallbackResult> {
     if (this.webhookSecret === null) return { kind: 'unverified' };
     const signature = input.headers.get('stripe-signature');
@@ -255,16 +267,7 @@ export class StripeMembershipBilling implements MembershipBilling {
       return { kind: 'ignored' };
     }
     if (event.type === 'charge.succeeded') {
-      const charge = asRecord(event.data.object);
-      const customerId = charge === null ? null : readId(charge, 'customer');
-      return customerId === null
-        ? { kind: 'ignored' }
-        : {
-            kind: 'payments',
-            provider: this.provider,
-            customerId,
-            paidAtMs: event.created * 1000,
-          };
+      return this.paymentCallback(event);
     }
     const id = await this.subscriptionIdOf(event);
     if (id === null) return { kind: 'ignored' };

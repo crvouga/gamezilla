@@ -15,7 +15,7 @@ import {
   buildSqlWorkers,
   sqliteWebAssets,
 } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
-import { createServer, type UserConfig } from 'vite';
+import { createServer } from 'vite';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -104,7 +104,7 @@ test('the dev server ignores the emitted Windows directories', () => {
     sqlWorkersDir: win32.join(publicDir, 'sql-workers'),
     sqliteWasmDir: win32.join(publicDir, 'generated', 'sqlite-wasm'),
   });
-  const config = (plugin.config as () => UserConfig)();
+  const config = plugin.config();
   expect(config.server?.watch?.ignored).toEqual([
     'C:/app/public/sql-workers/**',
     'C:/app/public/generated/sqlite-wasm/**',

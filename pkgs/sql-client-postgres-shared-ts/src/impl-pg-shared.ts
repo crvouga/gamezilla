@@ -9,7 +9,13 @@ import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-d
 import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import { bigintToJsonSafe, normalizePgInt8Rows } from './normalize-pg-int8';
-import type { Pool, PoolClient, QueryResult } from './pg-types';
+import type {
+  Pool,
+  PoolClient,
+  PoolConnectCallback,
+  QueryResult,
+  QueryResultRow,
+} from './pg-types';
 
 export function readLastInsertRowid(
   rows: readonly Record<string, unknown>[] | undefined | null
@@ -27,22 +33,29 @@ export function readLastInsertRowid(
   return 0;
 }
 
-export function pgQueryRows<T = Record<string, unknown>>(
-  res: QueryResult
+export function pgQueryRows<T extends QueryResultRow = QueryResultRow>(
+  res: QueryResult<T>
 ): T[] {
   const integerColumns =
     res.fields?.filter((field) => field.dataTypeID === 20) ?? [];
-  const rows = (res.rows ?? []).map((row) => {
-    const normalized = { ...row };
-    for (const field of integerColumns) {
-      const value = normalized[field.name];
-      if (typeof value === 'string' && /^-?\d+$/.test(value)) {
-        normalized[field.name] = bigintToJsonSafe(BigInt(value));
-      }
+  const rows = (res.rows ?? []).map((row) =>
+    withInt8FieldsNormalized(row, integerColumns)
+  );
+  return normalizePgInt8Rows(rows);
+}
+
+function withInt8FieldsNormalized<T extends QueryResultRow>(
+  row: T,
+  integerColumns: readonly { readonly name: string }[]
+): T {
+  const overrides: QueryResultRow = {};
+  for (const field of integerColumns) {
+    const value = row[field.name];
+    if (typeof value === 'string' && /^-?\d+$/.test(value)) {
+      overrides[field.name] = bigintToJsonSafe(BigInt(value));
     }
-    return normalized;
-  });
-  return normalizePgInt8Rows(rows) as T[];
+  }
+  return { ...row, ...overrides };
 }
 
 export function pgRunResultFromQuery(res: QueryResult): RunResult {
@@ -63,19 +76,20 @@ export type PgSearchPathPinQueryArgs = {
 };
 
 function isPgPool(queryable: PgExecutor): queryable is Pool {
-  const candidate = queryable as Pool;
   return (
-    typeof candidate.connect === 'function' &&
-    typeof candidate.totalCount === 'number'
+    'connect' in queryable &&
+    typeof queryable.connect === 'function' &&
+    'totalCount' in queryable &&
+    typeof queryable.totalCount === 'number'
   );
 }
 
-async function pgQueryOnPinnedSession(
+async function pgQueryOnPinnedSession<T extends QueryResultRow>(
   executor: PgExecutor,
   dbScope: PostgresDbScope,
   text: string,
   vals: readonly unknown[]
-): Promise<QueryResult> {
+): Promise<QueryResult<T>> {
   await executor.query('BEGIN');
   try {
     await executor.query(
@@ -100,9 +114,9 @@ async function pgQueryOnPinnedSession(
   }
 }
 
-export async function pgQueryWithOptionalSearchPathPin(
-  args: PgSearchPathPinQueryArgs
-): Promise<QueryResult> {
+export async function pgQueryWithOptionalSearchPathPin<
+  T extends QueryResultRow = QueryResultRow,
+>(args: PgSearchPathPinQueryArgs): Promise<QueryResult<T>> {
   const { queryable, dbScope, pinSearchPathEachQuery, sql, params } = args;
   const [text, vals] = questionMarkParamsToDollarParams(sql, params);
   if (!pinSearchPathEachQuery) {
@@ -114,12 +128,12 @@ export async function pgQueryWithOptionalSearchPathPin(
   if (isPgPool(queryable)) {
     const client = await queryable.connect();
     try {
-      return await pgQueryOnPinnedSession(client, dbScope, text, vals);
+      return await pgQueryOnPinnedSession<T>(client, dbScope, text, vals);
     } finally {
       client.release();
     }
   }
-  return pgQueryOnPinnedSession(queryable, dbScope, text, vals);
+  return pgQueryOnPinnedSession<T>(queryable, dbScope, text, vals);
 }
 
 export type PgRawSearchPathPinQueryArgs = {
@@ -149,12 +163,25 @@ export async function pgRawQueryWithSearchPathPin(
   );
 }
 
+type PgQueryConfig = { readonly text: string; readonly values?: unknown[] };
+
+function readPgQueryConfig(value: unknown): PgQueryConfig | undefined {
+  if (value === null || typeof value !== 'object' || !('text' in value)) {
+    return undefined;
+  }
+  const { text } = value;
+  if (typeof text !== 'string') return undefined;
+  const values = 'values' in value ? value.values : undefined;
+  if (values === undefined) return { text };
+  return Array.isArray(values) ? { text, values } : undefined;
+}
+
 function pinPgExecutorQuery(
   executor: PgExecutor,
   dbScope: PostgresDbScope
 ): PgExecutor['query'] {
   const execQuery = executor.query.bind(executor);
-  return ((...args: unknown[]) => {
+  return (...args: unknown[]) => {
     const first = args[0];
     if (typeof first === 'string') {
       const values = args[1];
@@ -167,8 +194,8 @@ function pinPgExecutorQuery(
         ...(Array.isArray(values) ? { values } : {}),
       });
     }
-    if (first !== null && typeof first === 'object' && 'text' in first) {
-      const config = first as { text: string; values?: unknown[] };
+    const config = readPgQueryConfig(first);
+    if (config !== undefined) {
       return pgRawQueryWithSearchPathPin({
         queryable: executor,
         execQuery,
@@ -178,8 +205,8 @@ function pinPgExecutorQuery(
         ...(config.values !== undefined ? { values: config.values } : {}),
       });
     }
-    return execQuery(...(args as Parameters<PgExecutor['query']>));
-  }) as PgExecutor['query'];
+    return execQuery(...args);
+  };
 }
 
 export function wrapPgPoolWithSearchPathPin(
@@ -188,23 +215,24 @@ export function wrapPgPoolWithSearchPathPin(
 ): Pool {
   const baseConnect = pool.connect.bind(pool);
   const wrapClient = (client: PoolClient): PoolClient => {
-    client.query = pinPgExecutorQuery(client, dbScope) as typeof client.query;
+    client.query = pinPgExecutorQuery(client, dbScope);
     return client;
   };
-  pool.connect = ((...args: unknown[]) => {
-    if (typeof args[0] === 'function') {
-      const cb = args[0] as (
-        err: Error | undefined,
-        client: PoolClient | undefined,
-        done: (release?: boolean | (() => void)) => void
-      ) => void;
-      return baseConnect((err, client, done) => {
-        if (client !== undefined) wrapClient(client);
-        cb(err, client, done);
-      });
+  function connect(): Promise<PoolClient>;
+  function connect(callback: PoolConnectCallback): void;
+  function connect(
+    callback?: PoolConnectCallback
+  ): Promise<PoolClient> | undefined {
+    if (callback === undefined) {
+      return Promise.resolve(baseConnect()).then(wrapClient);
     }
-    return Promise.resolve(baseConnect()).then(wrapClient);
-  }) as typeof pool.connect;
+    baseConnect((err, client, done) => {
+      if (client !== undefined) wrapClient(client);
+      callback(err, client, done);
+    });
+    return undefined;
+  }
+  pool.connect = connect;
   return pool;
 }
 

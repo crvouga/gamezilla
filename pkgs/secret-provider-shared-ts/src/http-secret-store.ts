@@ -1,3 +1,4 @@
+import { isJsonRecord } from '@pkgs/secret-provider-shared-ts/json-record';
 import type {
   SecretStore,
   SecretStoreGetInit,
@@ -48,44 +49,53 @@ function parseSecretValue(raw: unknown): string | null {
 }
 
 function readSecretEntry(item: unknown): [string, string] | null {
-  if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-    return null;
-  }
-  const entry = item as Record<string, unknown>;
-  const key = entry['secretKey'];
-  const value = parseSecretValue(entry['secretValue']);
+  if (!isJsonRecord(item)) return null;
+  const key = item['secretKey'];
+  const value = parseSecretValue(item['secretValue']);
   if (typeof key !== 'string' || value === null) return null;
   return [key, value];
 }
 
+function readSecretEntries(items: unknown): [string, string][] {
+  if (!Array.isArray(items)) return [];
+  const entries: [string, string][] = [];
+  for (const item of items) {
+    const entry = readSecretEntry(item);
+    if (entry !== null) entries.push(entry);
+  }
+  return entries;
+}
+
+function readImportedSecretEntries(
+  json: Record<string, unknown>
+): [string, string][] {
+  const imports = json['imports'];
+  if (!Array.isArray(imports)) return [];
+  return imports
+    .toReversed()
+    .flatMap((imported: unknown) =>
+      isJsonRecord(imported) ? readSecretEntries(imported['secrets']) : []
+    );
+}
+
 function parseSecretsListBody(json: unknown): SecretRow {
-  if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+  if (!isJsonRecord(json)) {
     throw new SecretStoreParseError(
       'Infisical secrets list: expected JSON object body'
     );
   }
-  const secrets = (json as Record<string, unknown>)['secrets'];
+  const secrets = json['secrets'];
   if (!Array.isArray(secrets)) {
     throw new SecretStoreParseError(
       'Infisical secrets list: expected secrets array'
     );
   }
   const row: SecretRow = {};
-  for (const item of secrets) {
-    const entry = readSecretEntry(item);
-    if (entry === null) continue;
-    row[entry[0]] = entry[1];
+  for (const [key, value] of readSecretEntries(secrets)) {
+    row[key] = value;
   }
-  const imports = (json as Record<string, unknown>)['imports'];
-  for (const imported of Array.isArray(imports) ? imports.toReversed() : []) {
-    const importedSecrets =
-      imported !== null && typeof imported === 'object'
-        ? (imported as Record<string, unknown>)['secrets']
-        : null;
-    for (const item of Array.isArray(importedSecrets) ? importedSecrets : []) {
-      const entry = readSecretEntry(item);
-      if (entry !== null) row[entry[0]] ??= entry[1];
-    }
+  for (const [key, value] of readImportedSecretEntries(json)) {
+    row[key] ??= value;
   }
   return row;
 }

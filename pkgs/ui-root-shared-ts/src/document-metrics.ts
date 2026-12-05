@@ -7,6 +7,43 @@ import {
   resolveTokenValue,
 } from './design-tokens.ts';
 
+type DeclarationFrame = {
+  readonly source: string;
+  readonly remaining: Iterator<string>;
+};
+
+function selectDeclarations(
+  css: string,
+  declarations: readonly string[]
+): Set<string> {
+  const selected = new Set<string>();
+  const frames: DeclarationFrame[] = [
+    { source: css, remaining: declarations.values() },
+  ];
+  const iterationBound = (declarations.length + 1) ** 2;
+  for (let iteration = 0; iteration < iterationBound; iteration++) {
+    const frame = frames.at(-1);
+    if (frame === undefined) return selected;
+    const next = frame.remaining.next();
+    if (next.done === true) {
+      frames.pop();
+      continue;
+    }
+    const declaration = next.value;
+    const colon = declaration.indexOf(':');
+    const name = declaration.slice(0, colon);
+    if (selected.has(declaration) || !frame.source.includes(`var(${name}`)) {
+      continue;
+    }
+    selected.add(declaration);
+    frames.push({
+      source: declaration.slice(colon + 1),
+      remaining: declarations.values(),
+    });
+  }
+  throw new Error('document metrics did not settle');
+}
+
 export function documentMetrics(css: string): string {
   const groups = [
     ['font', readGroup(tokens, tokens.font.family, readFontStack)],
@@ -46,16 +83,6 @@ export function documentMetrics(css: string): string {
       `--ui-text-${name}-leading:${readPx(resolveTokenValue(tokens, value.lineHeight))}px`
     );
   }
-  const selected = new Set<string>();
-  const include = (source: string): void => {
-    for (const declaration of declarations) {
-      const name = declaration.slice(0, declaration.indexOf(':'));
-      if (selected.has(declaration) || !source.includes(`var(${name}`))
-        continue;
-      selected.add(declaration);
-      include(declaration.slice(declaration.indexOf(':') + 1));
-    }
-  };
-  include(css);
+  const selected = selectDeclarations(css, declarations);
   return `:root{${[...selected].join(';')}}`;
 }

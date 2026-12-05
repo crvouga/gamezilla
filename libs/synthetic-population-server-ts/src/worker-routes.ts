@@ -39,14 +39,19 @@ const claimSchema = z.object({
 });
 
 export function createSyntheticPopulationWorkerRoutes(deps: WorkerRouteDeps) {
-  const sessions = () =>
-    new SyntheticPopulationSession(deps.getDb(), deps.ports);
   return new Hono()
     .use('*', bodyLimit({ maxSize: 300_000 }))
     .use('*', async (c, next) => {
       await deps.authorize(c.req.raw);
       await next();
     })
+    .route('/', createWorkerLeaseRoutes(deps))
+    .route('/', createSignInRoutes(deps))
+    .route('/', createSessionRecordingRoutes(deps));
+}
+
+function createWorkerLeaseRoutes(deps: WorkerRouteDeps) {
+  return new Hono()
     .post(
       '/heartbeat',
       zValidator(
@@ -87,6 +92,13 @@ export function createSyntheticPopulationWorkerRoutes(deps: WorkerRouteDeps) {
         ? c.json({ error: 'Worker Lease expired or replaced' }, 409)
         : c.json({ renewal });
     })
+    .route('/', createBindingRoutes(deps));
+}
+
+function createBindingRoutes(deps: WorkerRouteDeps) {
+  const sessions = () =>
+    new SyntheticPopulationSession(deps.getDb(), deps.ports);
+  return new Hono()
     .post(
       '/bind-account',
       zValidator(
@@ -107,9 +119,7 @@ export function createSyntheticPopulationWorkerRoutes(deps: WorkerRouteDeps) {
       return accepted
         ? c.json({ accepted: true as const })
         : c.json({ error: 'Worker Lease expired or replaced' }, 409);
-    })
-    .route('/', createSignInRoutes(deps))
-    .route('/', createSessionRecordingRoutes(deps));
+    });
 }
 function createSignInRoutes(deps: WorkerRouteDeps) {
   return new Hono().post(

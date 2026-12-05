@@ -21,19 +21,18 @@ export class SyntheticPopulationRepository extends SyntheticPopulationReads {
     );
   }
 
-  async event(input: {
-    userId?: string;
-    workerId?: string;
-    generation?: number;
-    version?: string;
-    name: string;
-    context?: Record<string, unknown>;
-    correlationId?: string;
-  }): Promise<void> {
+  async event(input: PopulationEventInput): Promise<void> {
     const now = isoAt(this.ports.clock.now());
+    const id = this.ports.createId();
+    const correlationId =
+      input.correlationId ?? input.userId ?? this.ports.createId();
     await this.tx.run(
-      sql`INSERT INTO population_events (id, created_at, updated_at, user_id, worker_id, generation, application_version, correlation_id, event, context) VALUES (${this.ports.createId()}, ${now}, ${now}, ${input.userId ?? null}, ${input.workerId ?? null}, ${input.generation ?? 0}, ${input.version ?? null}, ${input.correlationId ?? input.userId ?? this.ports.createId()}, ${input.name}, ${JSON.stringify(input.context ?? {})})`
+      sql`INSERT INTO population_events (id, created_at, updated_at, user_id, worker_id, generation, application_version, correlation_id, event, context) VALUES (${id}, ${now}, ${now}, ${input.userId ?? null}, ${input.workerId ?? null}, ${input.generation ?? 0}, ${input.version ?? null}, ${correlationId}, ${input.name}, ${JSON.stringify(input.context ?? {})})`
     );
+    this.logEvent(input);
+  }
+
+  private logEvent(input: PopulationEventInput): void {
     createLogger({
       name: 'synthetic-population',
       now: this.ports.clock.now,
@@ -43,8 +42,25 @@ export class SyntheticPopulationRepository extends SyntheticPopulationReads {
       generation: input.generation ?? 0,
       version: input.version ?? null,
       correlationId: input.correlationId ?? input.userId ?? null,
-      action: input.context?.['action'] ?? null,
-      outcome: input.context?.['outcome'] ?? null,
+      action: contextField(input.context, 'action'),
+      outcome: contextField(input.context, 'outcome'),
     });
   }
+}
+
+type PopulationEventInput = {
+  userId?: string;
+  workerId?: string;
+  generation?: number;
+  version?: string;
+  name: string;
+  context?: Record<string, unknown>;
+  correlationId?: string;
+};
+
+function contextField(
+  context: Record<string, unknown> | undefined,
+  key: string
+): unknown {
+  return context?.[key] ?? null;
 }

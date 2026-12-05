@@ -67,16 +67,19 @@ export function SyncedMatchLeaderboard(props: {
 }
 
 /** Only the matched games the current person can see contribute to their board. */
-export function ProfileMatchLeaderboard(): JSX.Element {
+export function ProfileMatchLeaderboard(props: {
+  readonly userId?: string | undefined;
+}): JSX.Element {
   const permission = useDecisionRead(PERMISSION.matchmakingView);
   const myId = useMyId();
+  const targetId = () => props.userId ?? myId();
   return (
     <Switch>
       <Match when={permission.isLoading()}>
         <MatchLeaderboardSectionPlaceholder />
       </Match>
-      <Match when={permission.decision().allowed && myId() !== ''}>
-        <SyncedMatchLeaderboard userId={myId()} />
+      <Match when={permission.decision().allowed && targetId() !== ''}>
+        <SyncedMatchLeaderboard userId={targetId()} />
       </Match>
     </Switch>
   );

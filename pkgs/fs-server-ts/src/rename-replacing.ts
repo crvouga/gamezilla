@@ -21,7 +21,7 @@ export function renameReplacing(
   to: string,
   ports: RenamePorts = WALL_PORTS
 ): void {
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= RENAME_ATTEMPTS; attempt++) {
     try {
       ports.rename(from, to);
       return;

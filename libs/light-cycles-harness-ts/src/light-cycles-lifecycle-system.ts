@@ -13,6 +13,7 @@ import {
   lightCyclesPositionCodec,
   lightCyclesStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -71,6 +72,10 @@ export type LifecycleWorld = {
   readonly records: LifecycleRecord[];
 };
 
+function seatCountOf(players: readonly unknown[]): 2 | 4 {
+  return players.length === 4 ? 4 : 2;
+}
+
 function current(client: RoomHarnessClient) {
   const room = client.room();
   return room === null ? null : simulationRoomGame(room.getSnapshot());
@@ -112,8 +117,8 @@ async function openRoom(
         id: session.ports.createId(),
         players,
         viewers: [],
-        position: lightCyclesPositionCodec(players.length as 2 | 4).encode(
-          lightCyclesStart(players.length as 2 | 4, 1)
+        position: lightCyclesPositionCodec(seatCountOf(players)).encode(
+          lightCyclesStart(seatCountOf(players), 1)
         ),
       },
       session.ports.clock,
@@ -122,7 +127,7 @@ async function openRoom(
     topic: `space:light-cycles-lifecycle-${index}`,
   });
   session.onDispose(kit.dispose);
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
   const people: RoomHarnessClient[] = [];
   for (const person of players)
     if (person !== null) people.push(await kit.addClient({ id: person }));
@@ -151,7 +156,10 @@ function mountScreens(world: LifecycleWorld, room: Room) {
   return room.people.map((person) =>
     connectSimulationRoomFixture(MODES[room.record.mode].game, {
       owner: person.id,
-      room: countingRoom(person.room()!, room.subscriptions),
+      room: countingRoom(
+        present(person.room(), 'person.room()'),
+        room.subscriptions
+      ),
       clock: world.session.ports.clock,
       timers: room.device.timers,
       createId: world.session.ports.createId,
@@ -162,7 +170,7 @@ function mountScreens(world: LifecycleWorld, room: Room) {
 }
 
 async function playToCompletion(room: Room): Promise<void> {
-  const host = room.people[0]!;
+  const host = present(room.people[0], 'room.people[0]');
   for (let elapsed = 0; elapsed <= 300_000; elapsed += 1000) {
     if (current(host)?.status === 'completed') return;
     await room.kit.runFor(1000);
@@ -180,7 +188,7 @@ async function choose(
   person.dispatch(
     simulationRoomChoice(
       MODES[room.record.mode].game,
-      person.room()!.getSnapshot(),
+      present(person.room(), 'person.room()').getSnapshot(),
       operation,
       Math.floor(room.kit.clock.now())
     )
@@ -190,10 +198,10 @@ async function choose(
 
 async function rematch(room: Room): Promise<void> {
   const [host] = room.people;
-  await choose(room, host!, 'rematch');
+  await choose(room, present(host, 'host'), 'rematch');
   for (const person of room.people) await choose(room, person, 'ready');
-  await choose(room, host!, 'start');
-  if (current(host!)?.status !== 'active')
+  await choose(room, present(host, 'host'), 'start');
+  if (current(present(host, 'host'))?.status !== 'active')
     throw new Error(`the ${room.record.mode} rematch did not start`);
 }
 
@@ -203,7 +211,12 @@ export const playRoomLifecycle = defineAction({
     const room = await openRoom(world, mode, world.records.length);
     for (let game = 0; game < games; game++) {
       if (game > 0) await rematch(room);
-      room.record.games.push(current(room.people[0]!)!.id);
+      room.record.games.push(
+        present(
+          current(present(room.people[0], 'room.people[0]')),
+          'current(room.people[0]!)'
+        ).id
+      );
       const screens = mountScreens(world, room);
       await room.kit.runFor(100);
       await playToCompletion(room);
@@ -213,8 +226,7 @@ export const playRoomLifecycle = defineAction({
     }
     await room.kit.dispose();
     const scheduler = world.session.scheduler.underlying;
-    (world.session as { waitForIdle: () => Promise<void> }).waitForIdle = () =>
-      scheduler.runFor(0);
+    Object.assign(world.session, { waitForIdle: () => scheduler.runFor(0) });
     await scheduler.runFor(1000);
     room.record.after = sample(room);
   },

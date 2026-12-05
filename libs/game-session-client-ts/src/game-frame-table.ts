@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameFrameSeatLayout } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
@@ -25,7 +26,10 @@ export function frameTable(
   viewer: GameSide | null
 ): FrameTable {
   if (sides.length < 2) return { near: null, others: [], shape: 'none' };
-  const near = viewer !== null && sides.includes(viewer) ? viewer : sides[0]!;
+  const near =
+    viewer !== null && sides.includes(viewer)
+      ? viewer
+      : present(sides[0], 'sides[0]');
   const others = sides.filter((side) => side !== near);
   return { near, others, shape: others.length === 1 ? 'strip' : 'rail' };
 }

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import {
@@ -24,8 +25,8 @@ function appendedMoves(
     return null;
   const base = before.moves.length;
   if (base > 0) {
-    const last = before.moves[base - 1]!;
-    const kept = after.moves[base - 1]!;
+    const last = present(before.moves[base - 1], 'before.moves[base - 1]');
+    const kept = present(after.moves[base - 1], 'after.moves[base - 1]');
     if (last.uci !== kept.uci || last.san !== kept.san) return null;
   }
   return after.moves.slice(base);
@@ -45,7 +46,7 @@ export function compactGameSessionEvents(
     if (appended === null || next.current === null) return event;
     return GameSessionProgressed({
       game: { ...next.current, moves: [] },
-      base: previous.current!.moves.length,
+      base: present(previous.current, 'previous.current').moves.length,
       moves: [...appended],
       commandId: event.payload.commandId,
       reason: event.payload.reason,

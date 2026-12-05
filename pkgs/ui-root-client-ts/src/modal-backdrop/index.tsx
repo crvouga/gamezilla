@@ -9,6 +9,7 @@ export type ModalBackdropProps = {
   dismissOnBackdrop?: boolean | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
+  edge?: 'side' | 'bottom' | undefined;
   children?: JSX.Element | undefined;
 };
 
@@ -44,7 +45,12 @@ export function ModalBackdrop(props: ModalBackdropProps): JSX.Element {
       />
       <div
         class={[
-          'box flex-1 w-full h-full justify-center items-center p-4',
+          'box flex-1 w-full h-full',
+          props.edge === 'side'
+            ? 'items-end'
+            : props.edge === 'bottom'
+              ? 'justify-end'
+              : 'justify-center items-center p-4',
           { boxNone: true },
         ]}
       >

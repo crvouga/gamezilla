@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/synthetic-population-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-testing-root-shared-ts": "workspace:*",

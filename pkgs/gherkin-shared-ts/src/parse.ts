@@ -41,11 +41,33 @@ export type SpecFeature = {
 
 type StepAst = { readonly keyword: string; readonly line: number };
 
+type ScenarioNode = NonNullable<FeatureChild['scenario']>;
+
+const MAX_FEATURE_NODES = 100_000;
+
+function walkFeatureChildren(
+  children: readonly FeatureChild[],
+  visit: (child: FeatureChild) => void
+): void {
+  const pending: FeatureChild[] = [...children].reverse();
+  for (let visited = 0; visited < MAX_FEATURE_NODES; visited++) {
+    const next = pending.pop();
+    if (next === undefined) return;
+    visit(next);
+    pending.push(...[...(next.rule?.children ?? [])].reverse());
+  }
+  if (pending.length > 0) {
+    throw new Error(
+      `feature has more than ${String(MAX_FEATURE_NODES)} nested elements`
+    );
+  }
+}
+
 function collectSteps(
   children: readonly FeatureChild[],
   into: Map<string, StepAst>
 ): void {
-  for (const child of children) {
+  walkFeatureChildren(children, (child) => {
     const steps: readonly Step[] =
       child.background?.steps ?? child.scenario?.steps ?? [];
     for (const step of steps) {
@@ -54,8 +76,20 @@ function collectSteps(
         line: step.location.line,
       });
     }
-    if (child.rule !== undefined) {
-      collectSteps(child.rule.children, into);
+  });
+}
+
+function recordScenarioRows(
+  scenario: ScenarioNode,
+  into: Map<string, number>,
+  names: Map<string, string>
+): void {
+  into.set(scenario.id, scenario.location.line);
+  names.set(scenario.id, scenario.name);
+  for (const examples of scenario.examples) {
+    for (const row of examples.tableBody) {
+      into.set(row.id, row.location.line);
+      names.set(row.id, row.cells.map((cell) => cell.value).join(', '));
     }
   }
 }
@@ -65,21 +99,11 @@ function scenarioLines(
   into: Map<string, number>,
   names: Map<string, string>
 ): void {
-  for (const child of children) {
+  walkFeatureChildren(children, (child) => {
     if (child.scenario !== undefined) {
-      into.set(child.scenario.id, child.scenario.location.line);
-      names.set(child.scenario.id, child.scenario.name);
-      for (const examples of child.scenario.examples) {
-        for (const row of examples.tableBody) {
-          into.set(row.id, row.location.line);
-          names.set(row.id, row.cells.map((cell) => cell.value).join(', '));
-        }
-      }
+      recordScenarioRows(child.scenario, into, names);
     }
-    if (child.rule !== undefined) {
-      scenarioLines(child.rule.children, into, names);
-    }
-  }
+  });
 }
 
 function toScenario(
@@ -105,7 +129,7 @@ function toScenario(
       const ast = stepAst.get(step.astNodeIds[0] ?? '');
       return {
         keyword: ast?.keyword ?? '*',
-        type: (step.type ?? 'Unknown') as StepType,
+        type: step.type ?? 'Unknown',
         text: step.text,
         line: ast?.line ?? 0,
         docString: step.argument?.docString?.content,

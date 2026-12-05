@@ -4,6 +4,7 @@ import {
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { LightCyclesWireTap } from '@libs/light-cycles-harness-ts/light-cycles-wire-tap';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { ROOM_SERVER_ENDPOINT } from '@pkgs/room-root-harness-ts/network';
 import { WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
@@ -57,13 +58,23 @@ test('per-connection accounting counts complete UTF-8 envelopes, excluding harne
             connectionId: `connection-${i % 2}`,
             payload: wire,
           });
-        expect(tap.read().connections['alice']!.up).toEqual({
+        expect(
+          present(
+            tap.read().connections['alice'],
+            "tap.read().connections['alice']"
+          ).up
+        ).toEqual({
           frames: copies,
           bytes: bytesOf(wire) * copies,
           maxFrameBytes: bytesOf(wire),
         });
         expect(tap.inputs).toHaveLength(copies);
-        expect(tap.connectionIds.get('alice')!.size).toBe(Math.min(2, copies));
+        expect(
+          present(
+            tap.connectionIds.get('alice'),
+            "tap.connectionIds.get('alice')"
+          ).size
+        ).toBe(Math.min(2, copies));
         tap.resetTraffic();
         expect(tap.read().connections).toEqual({});
         expect(tap.inputs).toHaveLength(copies);

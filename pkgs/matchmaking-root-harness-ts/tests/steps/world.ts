@@ -8,6 +8,7 @@ import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { registerTestCrashHandler } from '@pkgs/matchmaking-root-harness-ts/crash-handler';
 import type { MatchmakingHarness } from '@pkgs/matchmaking-root-harness-ts/facade';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
+import type { CurrentSearch } from '@pkgs/matchmaking-root-shared-ts/identity';
 
 export type MatchmakingWorld = {
   readonly ctx: ScenarioContext;
@@ -15,7 +16,7 @@ export type MatchmakingWorld = {
   readonly disposeCrash: () => void;
   readonly firstWaits: Map<string, string>;
   readonly firstMatches: Map<string, string>;
-  readonly awayViews: Map<string, unknown>;
+  readonly awayViews: Map<string, CurrentSearch | null>;
   privateStatus: unknown;
   phase: 'Given' | 'When' | 'Then';
 };

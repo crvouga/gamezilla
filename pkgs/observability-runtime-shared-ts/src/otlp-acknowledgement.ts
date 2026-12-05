@@ -1,3 +1,7 @@
+const MAX_ACKNOWLEDGEMENT_BYTES = 65_536;
+const MAX_ACKNOWLEDGEMENT_READS = MAX_ACKNOWLEDGEMENT_BYTES + 1;
+const TOO_LARGE = 'OTLP acknowledgement too large';
+
 export async function acknowledgementBytes(
   response: Response,
   signal?: AbortSignal
@@ -8,19 +12,8 @@ export async function acknowledgementBytes(
     void reader.cancel().catch(() => undefined);
   };
   signal?.addEventListener('abort', abort, { once: true });
-  const chunks: Uint8Array[] = [];
-  let size = 0;
   try {
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > 65_536) {
-        await reader.cancel();
-        throw new Error('OTLP acknowledgement too large');
-      }
-      chunks.push(next.value);
-    }
+    return concatenate(await readChunks(reader));
   } catch (error) {
     await reader.cancel();
     throw error;
@@ -28,7 +21,31 @@ export async function acknowledgementBytes(
     signal?.removeEventListener('abort', abort);
     reader.releaseLock();
   }
-  const result = new Uint8Array(size);
+}
+
+async function readChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>
+): Promise<Uint8Array[]> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let read = 0; read < MAX_ACKNOWLEDGEMENT_READS; read++) {
+    const next = await reader.read();
+    if (next.done) return chunks;
+    size += next.value.byteLength;
+    if (size > MAX_ACKNOWLEDGEMENT_BYTES) {
+      await reader.cancel();
+      throw new Error(TOO_LARGE);
+    }
+    chunks.push(next.value);
+  }
+  await reader.cancel();
+  throw new Error(TOO_LARGE);
+}
+
+function concatenate(chunks: readonly Uint8Array[]): Uint8Array {
+  const result = new Uint8Array(
+    chunks.reduce((total, chunk) => total + chunk.byteLength, 0)
+  );
   let offset = 0;
   for (const chunk of chunks) {
     result.set(chunk, offset);

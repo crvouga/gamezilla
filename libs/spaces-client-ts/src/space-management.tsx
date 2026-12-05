@@ -30,17 +30,7 @@ function spaceShareUrl(spaceId: string): string {
   return `/space/${spaceId}`;
 }
 
-/** The shared People and Settings pages with live space data. */
-export function SpaceManagement(props: Props): JSX.Element {
-  const myId = useMyId();
-  const canManageMembers = useSpaceCan(
-    () => props.spaceId,
-    PERMISSION.spacesManageMembers
-  );
-  const { entries, isLoading } = useSpaceUserEntries(() => props.spaceId);
-  const people = useSpacePeople(() => entries().map((e) => e.userId));
-  const listedIds = createMemo(() => new Set(entries().map((e) => e.userId)));
-  const host = useSpaceHostMembershipDisplay(() => props.spaceId);
+function useRemovePersonFlow(spaceId: () => string) {
   const [removing, setRemoving] = createSignal<SpacePerson | null>(null);
   const remove = useRemoveSpaceUser();
   const removal = useRemoveSpacePersonStep({
@@ -50,16 +40,52 @@ export function SpaceManagement(props: Props): JSX.Element {
     onClose: () => setRemoving(null),
     operation: () => {
       const person = removing();
-      return person === null
-        ? Promise.resolve()
-        : remove(props.spaceId, person.id);
+      return person === null ? Promise.resolve() : remove(spaceId(), person.id);
     },
   });
-
   const requestRemove = (person: SpacePerson): void => {
     removal.reset();
     setRemoving(person);
   };
+  return { removing, removal, requestRemove };
+}
+
+function SpaceSharingTab(props: {
+  readonly spaceId: string;
+  readonly onRemovePerson: (person: SpacePerson) => void;
+}): JSX.Element {
+  const myId = useMyId();
+  const canManageMembers = useSpaceCan(
+    () => props.spaceId,
+    PERMISSION.spacesManageMembers
+  );
+  const { entries, isLoading } = useSpaceUserEntries(() => props.spaceId);
+  const people = useSpacePeople(() => entries().map((e) => e.userId));
+  const listedIds = createMemo(() => new Set(entries().map((e) => e.userId)));
+  const host = useSpaceHostMembershipDisplay(() => props.spaceId);
+  return (
+    <SpaceSharingPanel
+      onCopyLink={async () => {
+        await navigator.clipboard.writeText(spaceShareUrl(props.spaceId));
+      }}
+      canManage={canManageMembers()}
+      addPeople={
+        <SpaceShareAddPeople spaceId={props.spaceId} listedIds={listedIds()} />
+      }
+      peopleStatus={isLoading() ? 'loading' : 'ready'}
+      people={people()}
+      hostId={host()?.profileId ?? null}
+      viewerId={myId() === '' ? undefined : myId()}
+      onRemovePerson={props.onRemovePerson}
+    />
+  );
+}
+
+/** The shared People and Settings pages with live space data. */
+export function SpaceManagement(props: Props): JSX.Element {
+  const { removing, removal, requestRemove } = useRemovePersonFlow(
+    () => props.spaceId
+  );
   return (
     <SpaceManagementView
       {...props}
@@ -74,21 +100,8 @@ export function SpaceManagement(props: Props): JSX.Element {
         />
       }
       sharing={
-        <SpaceSharingPanel
-          onCopyLink={async () => {
-            await navigator.clipboard.writeText(spaceShareUrl(props.spaceId));
-          }}
-          canManage={canManageMembers()}
-          addPeople={
-            <SpaceShareAddPeople
-              spaceId={props.spaceId}
-              listedIds={listedIds()}
-            />
-          }
-          peopleStatus={isLoading() ? 'loading' : 'ready'}
-          people={people()}
-          hostId={host()?.profileId ?? null}
-          viewerId={myId() === '' ? undefined : myId()}
+        <SpaceSharingTab
+          spaceId={props.spaceId}
           onRemovePerson={requestRemove}
         />
       }

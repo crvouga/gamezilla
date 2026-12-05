@@ -2,6 +2,7 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PUZZLE_PIECE_MOVE_MS } from '@libs/game-puzzle-shared-ts/opponent-stage';
 import type { PuzzlePickState } from '@libs/game-puzzle-shared-ts/pick-state';
 import { lineActions } from '@libs/game-puzzle-shared-ts/step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
@@ -67,7 +68,7 @@ function PuzzlePlayerBoardSlot(props: {
   }));
   return (
     <Show
-      when={p.boardPosition() !== null && p.boardPosition()!.length > 0}
+      when={(p.boardPosition()?.length ?? 0) > 0}
       fallback={<LoadingState size="lg" />}
     >
       <Board
@@ -102,6 +103,16 @@ function PuzzlePlayerBoardSlot(props: {
         }
       />
     </Show>
+  );
+}
+
+function boardSlotFor(
+  p: PuzzlePlayerChromeModel,
+  timing: PuzzleReadinessTiming | undefined,
+  live: () => boolean
+) {
+  return (size: Accessor<number>): JSX.Element => (
+    <PuzzlePlayerBoardSlot size={size()} p={p} timing={timing} live={live()} />
   );
 }
 
@@ -145,6 +156,52 @@ function coachOf(p: PuzzlePlayerChromeModel) {
   };
 }
 
+function PuzzleLegend(props: {
+  p: PuzzlePlayerChromeModel;
+  myId: string;
+}): JSX.Element {
+  return (
+    <PuzzleRecommendationLegend
+      entries={props.p.recommendationEntries}
+      colorFor={props.p.recommendationColorFor}
+      myId={props.myId}
+      onClearMine={props.p.onClearMyRecommendation}
+    />
+  );
+}
+
+function PuzzleOverlay(props: {
+  p: PuzzlePlayerChromeModel;
+  share: ReturnType<typeof usePuzzleShare>;
+}): JSX.Element {
+  return (
+    <>
+      <PuzzleCompanion p={props.p} />
+      <PuzzleResultFeedback model={props.p} />
+      <PuzzleShareAnnouncement share={props.share()} />
+    </>
+  );
+}
+
+function usePlayerPlaces(
+  p: PuzzlePlayerChromeModel,
+  onFeedConfigApplied: () => void
+) {
+  const stage = createMemo<PuzzlePlayStage>(() =>
+    puzzlePlayStageOf({
+      pick: 'playing',
+      status: p.status(),
+      spectator: p.isSpectator(),
+    })
+  );
+  const places = usePuzzlePlayPlaces({
+    stage,
+    leave: p.backToRoot,
+    onFeedConfigApplied,
+  });
+  return { stage, places };
+}
+
 function PuzzlePlayerChrome(props: {
   model: PuzzlePlayerChromeModel;
   timing: PuzzleReadinessTiming | undefined;
@@ -156,18 +213,7 @@ function PuzzlePlayerChrome(props: {
   const myId = useMyId();
   const allowance = usePuzzleAllowance();
   const line = usePuzzleLine();
-  const stage = createMemo<PuzzlePlayStage>(() =>
-    puzzlePlayStageOf({
-      pick: 'playing',
-      status: p.status(),
-      spectator: p.isSpectator(),
-    })
-  );
-  const places = usePuzzlePlayPlaces({
-    stage,
-    leave: p.backToRoot,
-    onFeedConfigApplied: props.onFeedConfigApplied,
-  });
+  const { stage, places } = usePlayerPlaces(p, props.onFeedConfigApplied);
   const result = usePuzzleResult(p);
   const share = usePuzzleShare(() => (p.isSpectator() ? null : p.puzzleId()));
   const correct = useCorrectSoFar(p);
@@ -190,21 +236,11 @@ function PuzzlePlayerChrome(props: {
         spectator={p.isSpectator()}
         allowanceLabel={allowance.label()}
         ratingChange={result.ratingChange()}
-        legend={
-          <PuzzleRecommendationLegend
-            entries={p.recommendationEntries}
-            colorFor={p.recommendationColorFor}
-            myId={myId()}
-            onClearMine={p.onClearMyRecommendation}
-          />
-        }
-        board={(size) => (
-          <PuzzlePlayerBoardSlot
-            size={size()}
-            p={p}
-            timing={props.timing}
-            live={places.nav.place().screen !== 'line'}
-          />
+        legend={<PuzzleLegend p={p} myId={myId()} />}
+        board={boardSlotFor(
+          p,
+          props.timing,
+          () => places.nav.place().screen !== 'line'
         )}
         line={line()}
         status={p.status()}
@@ -221,13 +257,7 @@ function PuzzlePlayerChrome(props: {
         share={share()}
         notices={<PuzzleFeedRefusedChangeNotice />}
         probe={props.probe}
-        overlay={
-          <>
-            <PuzzleCompanion p={p} />
-            <PuzzleResultFeedback model={p} />
-            <PuzzleShareAnnouncement share={share()} />
-          </>
-        }
+        overlay={<PuzzleOverlay p={p} share={share} />}
       />
     </>
   );
@@ -264,15 +294,14 @@ function PuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
 
 type ShellPick = Exclude<PuzzlePlayPick, 'playing'>;
 
-function PuzzlePlayShell(props: {
+type ShellProps = {
   backToRoot: () => void;
   pick: Accessor<ShellPick>;
-  testLoadingStatus: JSX.Element;
   onFeedConfigApplied: () => void;
-  includeAllPuzzles: () => void;
   startDenial: ReturnType<typeof usePuzzlePlayScreenState>['startDenial'];
-}): JSX.Element {
-  const allowance = usePuzzleAllowance();
+};
+
+function useShellPlaces(props: ShellProps) {
   const stage = createMemo<PuzzlePlayStage>(() =>
     puzzlePlayStageOf({
       pick: props.pick(),
@@ -291,6 +320,17 @@ function PuzzlePlayShell(props: {
     },
     testId: 'chess-puzzle-limit',
   });
+  return { stage, places, denial };
+}
+
+function PuzzlePlayShell(
+  props: ShellProps & {
+    testLoadingStatus: JSX.Element;
+    includeAllPuzzles: () => void;
+  }
+): JSX.Element {
+  const allowance = usePuzzleAllowance();
+  const { stage, places, denial } = useShellPlaces(props);
   return (
     <>
       <PuzzlePlaceBack places={places} />
@@ -381,7 +421,7 @@ export function PuzzlePlayScreen(): JSX.Element {
     >
       <PuzzlePlayer
         timing={timing}
-        puzzleId={activePuzzleId()!}
+        puzzleId={present(activePuzzleId(), 'activePuzzleId()')}
         playGeneration={attemptSeed()}
         readyGeneration={readyGeneration()}
         startNonce={startNonce()}

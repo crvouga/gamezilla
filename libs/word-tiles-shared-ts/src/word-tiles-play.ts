@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type PublicAction, parseAction } from './word-tiles-action';
 import { cellName } from './word-tiles-board';
 import { evaluatePlacement, type PlacementScore } from './word-tiles-placement';
@@ -33,7 +34,9 @@ export function settledScores(
 ): readonly number[] {
   const left = values.reduce((sum, v) => sum + v, 0);
   return scores.map((score, seat) =>
-    ending === 'out' && seat === mover ? score + left : score - values[seat]!
+    ending === 'out' && seat === mover
+      ? score + left
+      : score - present(values[seat], 'values[seat]')
   );
 }
 
@@ -44,7 +47,9 @@ function plausibleEnd(
   return (
     values.length === racks.length &&
     values.every((v, seat) =>
-      racks[seat] === 0 ? v === 0 : v <= racks[seat]! * 10
+      racks[seat] === 0
+        ? v === 0
+        : v <= present(racks[seat], 'racks[seat]') * 10
     )
   );
 }
@@ -64,7 +69,11 @@ function finishTurn(turn: Turn): PlayedAction | null {
   const { position, action, racks, bag } = turn;
   const mover = position.turn;
   const scoreless = turn.gained > 0 ? 0 : position.scoreless + 1;
-  const ending = endingAfter(racks[mover]!, bag, scoreless);
+  const ending = endingAfter(
+    present(racks[mover], 'racks[mover]'),
+    bag,
+    scoreless
+  );
   if ((ending === null) !== (action.end === null)) return null;
   if (action.end !== null && !plausibleEnd(action.end, racks)) return null;
   const scores = position.scores.map((s, seat) =>
@@ -100,7 +109,7 @@ export function playAction(
 ): PlayedAction | null {
   if (position.ended !== null) return null;
   const mover = position.turn;
-  const rack = position.racks[mover]!;
+  const rack = present(position.racks[mover], 'position.racks[mover]');
   const base = { position, action, board: position.board, score: null };
   if (action.kind === 'pass')
     return finishTurn({
@@ -134,7 +143,10 @@ export function playAction(
       seat === mover ? r - action.placed.length + drawn : r
     ),
     bag: position.bag - drawn,
-    label: placementLabel(evaluation.score, action.placed[0]!.cell),
+    label: placementLabel(
+      evaluation.score,
+      present(action.placed[0], 'action.placed[0]').cell
+    ),
   });
 }
 

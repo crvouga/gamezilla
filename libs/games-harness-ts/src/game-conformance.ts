@@ -85,9 +85,14 @@ export function capabilitiesOf(
   return needs.filter((need): need is GameCapability => !isTrait(need));
 }
 
+function isNeedName(value: string): value is ConformanceNeed {
+  const capabilityNames: readonly string[] = GAME_CAPABILITIES;
+  return capabilityNames.includes(value) || Object.hasOwn(GAME_TRAITS, value);
+}
+
 export const SHARED_SPECIFICATIONS: Readonly<
   Record<string, readonly ConformanceNeed[]>
-> = await loadSpecificationNeeds();
+> = await loadSpecificationNeeds(isNeedName);
 
 export const SHARED_SPECIFICATION_KINDS = [
   '.feature',
@@ -194,10 +199,18 @@ export function specificationConformanceSuites(
   });
 }
 
+const GAME_CAPABILITY_NAMES: readonly string[] = GAME_CAPABILITIES;
+
+function cellAt<T>(cells: readonly T[], index: number): T {
+  const cell = cells[index];
+  if (cell === undefined) {
+    throw new Error(`expected table cell ${index} to be present`);
+  }
+  return cell;
+}
+
 function isNeed(need: string): need is ConformanceNeed {
-  return (
-    (GAME_CAPABILITIES as readonly string[]).includes(need) || isTrait(need)
-  );
+  return GAME_CAPABILITY_NAMES.includes(need) || isTrait(need);
 }
 
 export type ConformanceCell =
@@ -226,11 +239,23 @@ export function conformanceMatrix(
     };
     return {
       game: game.label,
-      cells: Object.fromEntries(
-        CONFORMANCE_AREAS.map((area) => [area, cell(area)])
-      ) as Record<ConformanceArea, ConformanceCell>,
+      cells: conformanceCells(cell),
     };
   });
+}
+
+function conformanceCells(
+  cell: (area: ConformanceArea) => ConformanceCell
+): Record<ConformanceArea, ConformanceCell> {
+  return {
+    rules: cell('rules'),
+    simulation: cell('simulation'),
+    'vs-human': cell('vs-human'),
+    'vs-bot': cell('vs-bot'),
+    matchmaking: cell('matchmaking'),
+    history: cell('history'),
+    puzzles: cell('puzzles'),
+  };
 }
 
 export function enrollmentProblems(
@@ -385,10 +410,10 @@ export function formatConformanceMatrix(
     }),
   ]);
   const widths = header.map((_, column) =>
-    Math.max(...[header, ...lines].map((line) => line[column]!.length))
+    Math.max(...[header, ...lines].map((line) => cellAt(line, column).length))
   );
   const render = (line: readonly string[]) =>
-    `| ${line.map((text, column) => text.padEnd(widths[column]!)).join(' | ')} |`;
+    `| ${line.map((text, column) => text.padEnd(cellAt(widths, column))).join(' | ')} |`;
   return [
     render(header),
     render(widths.map((width) => '-'.repeat(width))),

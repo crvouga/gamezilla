@@ -31,7 +31,8 @@
     "@libs/moderation-shared-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",
-    "@libs/test-ids-shared-ts": "workspace:*"
+    "@libs/test-ids-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@libs/account-privacy-harness-ts": "workspace:*",

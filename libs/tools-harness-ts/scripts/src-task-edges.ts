@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import {
+  type Dirent,
   existsSync,
   readdirSync,
   readFileSync,
@@ -8,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { isProductionSource } from './production-source';
 
 export type SrcPackage = {
@@ -65,25 +67,44 @@ const TIERS = ['apps', 'libs', 'pkgs'] as const;
 const NAMED_WORKSPACE_PACKAGE =
   /['"](@(?:apps|libs|pkgs)\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g;
 
+const MAX_WALK_NODES = 100_000;
+
+function collectEntry(
+  file: string,
+  entry: Dirent,
+  directories: string[],
+  files: string[]
+): void {
+  if (entry.isDirectory()) {
+    if (isProductionSource(`${file}/`)) directories.push(file);
+  } else if (entry.isFile() && isProductionSource(file)) files.push(file);
+}
+
 export function productionFilesUnder(directory: string): string[] {
   if (!existsSync(directory)) return [];
   const files: string[] = [];
   const directories = [directory];
   for (const current of directories)
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      const file = join(current, entry.name);
-      if (entry.isDirectory()) {
-        if (isProductionSource(`${file}/`)) directories.push(file);
-      } else if (entry.isFile() && isProductionSource(file)) files.push(file);
-    }
+    for (const entry of readdirSync(current, { withFileTypes: true }))
+      collectEntry(join(current, entry.name), entry, directories, files);
   return files;
 }
 
 function exportTargets(exports: unknown): string[] {
-  if (typeof exports === 'string') return [exports];
-  if (Array.isArray(exports)) return exports.flatMap(exportTargets);
-  if (typeof exports === 'object' && exports !== null)
-    return Object.values(exports).flatMap(exportTargets);
+  const targets: string[] = [];
+  const pending: unknown[] = [exports];
+  for (let step = 0; step < MAX_WALK_NODES && pending.length > 0; step++) {
+    const node = pending.pop();
+    if (typeof node === 'string') targets.push(node);
+    else pending.push(...children(node).reverse());
+  }
+  if (pending.length > 0) throw new RangeError('export map is too large');
+  return targets;
+}
+
+function children(node: unknown): unknown[] {
+  if (Array.isArray(node)) return node;
+  if (typeof node === 'object' && node !== null) return Object.values(node);
   return [];
 }
 
@@ -108,8 +129,33 @@ function importedBySource(dir: string, exports: unknown): Set<string> {
       for (const [, name] of readFileSync(file, 'utf8').matchAll(
         NAMED_WORKSPACE_PACKAGE
       ))
-        names.add(name!);
+        names.add(present(name, 'name'));
   return names;
+}
+
+type Manifest = {
+  name: string;
+  exports?: unknown;
+  [section: string]: unknown;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isManifest(value: unknown): value is Manifest {
+  return isRecord(value) && typeof value['name'] === 'string';
+}
+
+function keysOf(section: unknown): string[] {
+  return isRecord(section) ? Object.keys(section) : [];
+}
+
+function readManifest(file: string): Manifest {
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isManifest(parsed))
+    throw new Error(`${file}: package.json needs a string name`);
+  return parsed;
 }
 
 export function readWorkspace(root = ROOT): SrcPackage[] {
@@ -118,13 +164,7 @@ export function readWorkspace(root = ROOT): SrcPackage[] {
     for (const entry of readdirSync(join(root, tier)).sort()) {
       const file = join(root, tier, entry, 'package.json');
       if (!existsSync(file)) continue;
-      const manifest = JSON.parse(readFileSync(file, 'utf8')) as {
-        name: string;
-        exports?: unknown;
-        [section: string]: unknown;
-      };
-      const keys = (section: string): string[] =>
-        Object.keys((manifest[section] as object | undefined) ?? {});
+      const manifest = readManifest(file);
       packages.push({
         name: manifest.name,
         dir: `${tier}/${entry}`,
@@ -134,7 +174,7 @@ export function readWorkspace(root = ROOT): SrcPackage[] {
             'devDependencies',
             'optionalDependencies',
             'peerDependencies',
-          ].flatMap(keys)
+          ].flatMap((section) => keysOf(manifest[section]))
         ),
         imported: importedBySource(`${tier}/${entry}`, manifest.exports),
       });
@@ -152,11 +192,42 @@ function turboConfigPath(dir: string): string {
   return join(ROOT, dir, 'turbo.json');
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isOptional(
+  value: unknown,
+  check: (item: unknown) => boolean
+): boolean {
+  return value === undefined || check(value);
+}
+
+function isTask(value: unknown): boolean {
+  return isRecord(value) && isOptional(value['dependsOn'], isStringArray);
+}
+
+function isTurboConfig(value: unknown): value is TurboConfig {
+  return (
+    isRecord(value) &&
+    isOptional(value['$schema'], (item) => typeof item === 'string') &&
+    isOptional(value['extends'], isStringArray) &&
+    isOptional(
+      value['tasks'],
+      (tasks) => isRecord(tasks) && Object.values(tasks).every(isTask)
+    )
+  );
+}
+
 function readTurboConfig(dir: string): TurboConfig | undefined {
   const file = turboConfigPath(dir);
-  return existsSync(file)
-    ? (JSON.parse(readFileSync(file, 'utf8')) as TurboConfig)
-    : undefined;
+  if (!existsSync(file)) return undefined;
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isTurboConfig(parsed))
+    throw new Error(`${file}: not a turbo.json configuration`);
+  return parsed;
 }
 
 export function srcEdgeDrift(
@@ -187,5 +258,7 @@ export function syncSrcEdges(): number {
 }
 
 if (import.meta.main) {
-  console.log(`src task edges: ${syncSrcEdges()} turbo.json files rewritten`);
+  process.stdout.write(
+    `src task edges: ${syncSrcEdges()} turbo.json files rewritten\n`
+  );
 }

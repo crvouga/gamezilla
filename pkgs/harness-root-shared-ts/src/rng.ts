@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
@@ -13,7 +14,9 @@ export function createRng(seed: number | bigint | string): Rng {
 export function wrapSeeded(seeded: SeededRng): Rng {
   return {
     next: () => seeded.random(),
-    fork: (name) => wrapSeeded(seeded.fork(name)),
+    fork(name) {
+      return wrapSeeded(seeded.fork(name));
+    },
   };
 }
 
@@ -33,7 +36,9 @@ export function createRngInternal(seed: number | bigint | string): RngInternal {
   const wrap = (s: SeededRng): RngInternal => ({
     _seeded: s,
     next: () => s.random(),
-    fork: (name) => wrap(s.fork(name)),
+    fork(name) {
+      return wrap(s.fork(name));
+    },
   });
   return wrap(seeded);
 }
@@ -74,7 +79,7 @@ export function createReplayingRng(draws: readonly number[]): ReplayingRng {
         `ReplayingRng: exhausted after ${String(draws.length)} draws`
       );
     }
-    return draws[i++]!;
+    return present(draws[i++], 'draws[i++]');
   };
   const self: ReplayingRng = {
     next,

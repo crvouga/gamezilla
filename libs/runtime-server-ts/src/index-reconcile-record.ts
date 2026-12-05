@@ -1,4 +1,5 @@
 import type { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
+import { releaseKvKey } from './release-kv-keys';
 
 export const INDEX_RECONCILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -9,11 +10,9 @@ export type IndexReconcileRecord = {
   readonly at: number;
 };
 
-type KvKey = Parameters<KvImplPostgres['get']>[0];
-
-const RECORD_KEY = 'release/index-reconcile' as unknown as KvKey;
-const FINGERPRINT_FIELD = 'release/index-fingerprint' as unknown as KvKey;
-const AT_FIELD = 'release/index-at' as unknown as KvKey;
+const RECORD_KEY = releaseKvKey('release/index-reconcile');
+const FINGERPRINT_FIELD = releaseKvKey('release/index-fingerprint');
+const AT_FIELD = releaseKvKey('release/index-at');
 
 export function indexReconcileDue(options: {
   readonly recorded: IndexReconcileRecord | undefined;

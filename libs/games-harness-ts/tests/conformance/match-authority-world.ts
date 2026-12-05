@@ -14,6 +14,7 @@ import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'];
 
@@ -24,10 +25,13 @@ export async function matched(s: OpenHarness, game: TurnHarnessGame) {
     await s.apply(seekGameOpponent, person, game.shared.id);
     await s.advanceTime(1);
   }
-  await s.apply(pairGameOpponents, people[0]!, true);
-  await s.until((world) => opponentSearchView(world, people[0]!), {
-    pred: (view) => view.game !== null,
-  });
+  await s.apply(pairGameOpponents, present(people[0], 'people[0]'), true);
+  await s.until(
+    (world) => opponentSearchView(world, present(people[0], 'people[0]')),
+    {
+      pred: (view) => view.game !== null,
+    }
+  );
   const match = await agreed(s, people);
   const identities = await Promise.all(
     people.map(
@@ -52,7 +56,10 @@ export async function command(
   name = 'playMultiplayerMove'
 ) {
   await s.apply(sendMultiplayerCommand, actor, { name, args });
-  return (await s.read(multiplayerCommandReply, actor))!.result.ok;
+  return present(
+    await s.read(multiplayerCommandReply, actor),
+    '(await s.read(multiplayerCommandReply, actor))'
+  ).result.ok;
 }
 
 export async function agreed(
@@ -60,11 +67,17 @@ export async function agreed(
   people: readonly string[],
   predicate: (game: MultiplayerGame) => boolean = () => true
 ) {
-  const first = (
-    await s.until((world) => opponentSearchView(world, people[0]!), {
-      pred: (view) => view.game !== null && predicate(view.game),
-    })
-  ).game!;
+  const first = present(
+    (
+      await s.until(
+        (world) => opponentSearchView(world, present(people[0], 'people[0]')),
+        {
+          pred: (view) => view.game !== null && predicate(view.game),
+        }
+      )
+    ).game,
+    '( await s.until((world) => opponentSearchView(world, people[0]!), { pred: (view)'
+  );
   for (const person of people.slice(1)) {
     const view = await s.until((world) => opponentSearchView(world, person), {
       pred: (value) => JSON.stringify(value.game) === JSON.stringify(first),
@@ -96,8 +109,14 @@ export async function rematched(
   const sides = gameSides(game.shared.turnGame.rules);
   expect(rematch.id).not.toBe(finished.id);
   for (const [index, side] of sides.entries())
-    expect(multiplayerOwner(rematch, sides[(index + 1) % sides.length]!)).toBe(
-      multiplayerOwner(finished, side)
-    );
+    expect(
+      multiplayerOwner(
+        rematch,
+        present(
+          sides[(index + 1) % sides.length],
+          'sides[(index + 1) % sides.length]'
+        )
+      )
+    ).toBe(multiplayerOwner(finished, side));
   return rematch;
 }

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 import { nativeClick } from '@pkgs/ui-testing-bun-webview-shared-ts/native-click';
 import { Window } from 'happy-dom';
@@ -8,15 +9,27 @@ test('a trusted nested-target click remains acknowledged after its handler remov
   const window = new Window();
   window.document.body.innerHTML =
     '<section data-testid="edition"><button data-testid="content-start-attempt"><span>Start a new attempt</span></button></section>';
-  const button = window.document.querySelector('button')!;
-  const label = window.document.querySelector('span')!;
+  const button = present(
+    window.document.querySelector('button'),
+    "window.document.querySelector('button')"
+  );
+  const label = present(
+    window.document.querySelector('span'),
+    "window.document.querySelector('span')"
+  );
   let clicks = 0;
   button.addEventListener('click', () => {
     clicks++;
-    button.parentElement!.removeAttribute('data-testid');
-    button.parentElement!.remove();
+    present(button.parentElement, 'button.parentElement').removeAttribute(
+      'data-testid'
+    );
+    present(button.parentElement, 'button.parentElement').remove();
   });
-  const view = {
+  const view: BunWebView = {
+    navigate: async () => undefined,
+    press: async () => undefined,
+    screenshot: async () => new Uint8Array(),
+    close: () => undefined,
     evaluate: async (script: string) => window.eval(script),
     click: async () => {
       const event = new window.MouseEvent('click', {
@@ -26,7 +39,7 @@ test('a trusted nested-target click remains acknowledged after its handler remov
       Object.defineProperty(event, 'isTrusted', { value: true });
       label.dispatchEvent(event);
     },
-  } as unknown as BunWebView;
+  };
   try {
     await nativeClick(
       view,
@@ -47,13 +60,14 @@ test('a press still queued in a busy page is awaited, not sent a second time', a
   window.document.body.innerHTML =
     '<button data-testid="content-draft-1">Draft</button>';
   let opened = 0;
-  window.document.body
-    .querySelector('button')!
-    .addEventListener('click', () => {
-      opened++;
-      window.document.body.innerHTML =
-        '<section data-testid=""><h3>Draft details</h3></section>';
-    });
+  present(
+    window.document.body.querySelector('button'),
+    "window.document.body .querySelector('button')"
+  ).addEventListener('click', () => {
+    opened++;
+    window.document.body.innerHTML =
+      '<section data-testid=""><h3>Draft details</h3></section>';
+  });
   const trusted = (type: string) => {
     const event = new window.MouseEvent(type, {
       bubbles: true,
@@ -63,12 +77,16 @@ test('a press still queued in a busy page is awaited, not sent a second time', a
     return event;
   };
   let sends = 0;
-  const view = {
+  const view: BunWebView = {
+    navigate: async () => undefined,
+    press: async () => undefined,
+    screenshot: async () => new Uint8Array(),
+    close: () => undefined,
     evaluate: async (script: string) => window.eval(script),
     click: async () => {
       sends++;
       window.setTimeout(() => {
-        const under = window.document.body.firstElementChild!;
+        const under = window.document.body.firstElementChild;
         for (const type of [
           'pointerdown',
           'mousedown',
@@ -79,7 +97,7 @@ test('a press still queued in a busy page is awaited, not sent a second time', a
           under.dispatchEvent(trusted(type));
       }, 150);
     },
-  } as unknown as BunWebView;
+  };
   try {
     await nativeClick(
       view,

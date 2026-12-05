@@ -9,5 +9,5 @@ export function isSignInMethodId(raw: string): raw is SignInMethodId {
 }
 
 export function isOauthProviderId(raw: string): raw is OauthProviderId {
-  return (OAUTH_PROVIDER_IDS as readonly string[]).includes(raw);
+  return OAUTH_PROVIDER_IDS.some((providerId) => providerId === raw);
 }

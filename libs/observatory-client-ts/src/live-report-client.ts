@@ -19,8 +19,7 @@ function captureScreen(
   options: LiveReportOptions,
   capturedAtMs: number
 ): { html: string; capturedAtMs: number } | null {
-  const source =
-    options.root?.() ?? (globalThis as { document?: Document }).document;
+  const source = options.root?.() ?? globalThis.document;
   if (source === undefined) return null;
   return {
     html: sanitizeDomSnapshot(source, options.secrets(), 'screen').html,
@@ -52,10 +51,13 @@ export function createLiveReport(options: LiveReportOptions) {
         return null;
       }
     },
-    async end(): Promise<void> {
+    async end(): Promise<boolean> {
       try {
         await rpc.end.$post();
-      } catch {}
+        return true;
+      } catch {
+        return false;
+      }
     },
   };
 }

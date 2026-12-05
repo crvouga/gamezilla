@@ -1,16 +1,13 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { asKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';
 import { pairMatch } from '@pkgs/matchmaking-root-shared-ts/compatibility';
-import type { FormulaWire } from '@pkgs/matchmaking-root-shared-ts/formula-wire';
 import type { RadiusOptions } from '@pkgs/matchmaking-root-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { FormationPorts } from './match-pass';
-import {
-  epochMs,
-  parseJsonObject,
-  parseJsonValue,
-} from './matchmaker-internals';
+import { epochMs, parseJsonObject } from './matchmaker-internals';
 import { lockOwners } from './owner-repository';
+import { parseFormulaWires } from './wire-values';
 
 type PairRow = {
   owner_id: string;
@@ -51,8 +48,8 @@ export async function canPair(
     JOIN matchmaking_owners AS o ON o.current_id = w.id AND o.id = w.owner_id
     WHERE (o.id = ${args.ownerA} OR o.id = ${args.ownerB}) AND o.available = ${true} AND w.deleted_at IS NULL`);
   if (rows.length !== 2) return false;
-  const a = rows[0]!;
-  const b = rows[1]!;
+  const a = present(rows[0], 'rows[0]');
+  const b = present(rows[1], 'rows[1]');
   if (
     a.partition_signature !== b.partition_signature ||
     epochMs(a.group_size) !== epochMs(b.group_size)
@@ -68,7 +65,7 @@ export async function canPair(
       parseJsonObject(row.data, 'matchmaking pair data'),
       'matchmaking pair data'
     ),
-    formulas: parseJsonValue(row.formulas) as readonly FormulaWire[],
+    formulas: parseFormulaWires(row.formulas, 'matchmaking pair formulas'),
     joinedAtMs: epochMs(row.joined_at),
   });
   return pairMatch({

@@ -1,4 +1,5 @@
 import type { Inspection } from '@libs/synthetic-population-shared-ts/inspection';
+import { present } from './present';
 
 const WINDOW_MS = 5000;
 const MAX_ACTIONS = 100;
@@ -17,7 +18,12 @@ export class UiActionSampling {
     }
     this.actions.set(key, { atMs: action.atMs, count: 0 });
     if (this.actions.size > MAX_ACTIONS)
-      this.actions.delete(this.actions.keys().next().value!);
+      this.actions.delete(
+        present(
+          this.actions.keys().next().value,
+          'this.actions.keys().next().value'
+        )
+      );
     return (previous?.count ?? 0) + 1;
   }
 }

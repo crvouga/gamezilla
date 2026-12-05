@@ -8,19 +8,16 @@ import type {
   ButtonIntent,
   ButtonRenderInput,
 } from '../button-face';
-import {
-  buttonInteraction,
-  buttonPressCue,
-  MUTATION_FEEDBACK_ICONS,
-} from '../button-face';
+import { buttonInteraction, MUTATION_FEEDBACK_ICONS } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { PlusIcon } from '../icons';
 import { Spinner } from '../spinner/index';
-import { emitCue, useUiCue } from '../theme-context/index';
+import { emitCue, type UiCueChoice, useUiCue } from '../theme-context/index';
 
 const FAB_ICON_SIZE = 'lg';
 
 export type FloatingActionButtonProps = {
+  cue?: UiCueChoice | undefined;
   onClick?: (() => void) | undefined;
   onRetry?: (() => void) | undefined;
   disabled?: boolean | undefined;
@@ -119,6 +116,7 @@ export function FloatingActionButton(
   const cue = useUiCue();
   const extended = (): boolean => props.label !== undefined;
   const input = (): ButtonRenderInput => ({
+    cue: props.cue,
     intent: props.intent ?? 'primary',
     variant: 'solid',
     disabled: props.disabled,
@@ -141,7 +139,7 @@ export function FloatingActionButton(
       })}
       type="button"
       onClick={() => {
-        emitCue(cue, buttonPressCue(input()));
+        emitCue(cue, state().pressCue);
         state().handleClick?.();
       }}
       disabled={state().nonInteractive}

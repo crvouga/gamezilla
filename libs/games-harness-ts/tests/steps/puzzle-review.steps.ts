@@ -1,20 +1,22 @@
 import { expect } from 'bun:test';
 import { knownPuzzleLinePoint } from '@libs/game-session-harness-ts/puzzle-line-layout';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
-import type { ReviewControl } from '@libs/game-session-harness-ts/puzzle-records';
+import {
+  isPuzzleRetiredOnDevice,
+  retireCataloguePuzzle,
+} from '@libs/game-session-harness-ts/puzzle-records';
+import type { ReviewControl } from '@libs/game-session-harness-ts/puzzle-review-records';
 import {
   chooseReviewMove,
   flickReview,
-  isPuzzleRetiredOnDevice,
   openPuzzleReviewFromLog,
   pressReviewKey,
   readPuzzleReview,
   readPuzzleReviewHighlight,
   readPuzzleReviewMoves,
   readPuzzleReviewPosition,
-  retireCataloguePuzzle,
   useReviewControl,
-} from '@libs/game-session-harness-ts/puzzle-records';
+} from '@libs/game-session-harness-ts/puzzle-review-records';
 import { showPuzzleLine } from '@libs/game-session-harness-ts/puzzle-screen';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor, PuzzleLinePoint } from '@libs/harness-ts/parameter-types';

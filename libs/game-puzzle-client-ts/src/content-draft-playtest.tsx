@@ -4,19 +4,17 @@ import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-c
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type MutationButtonLabels,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import type { useContentDraftSave } from './use-content-draft-save';
 
-/**
- * Starting a private playtest of the working copy, then the way into it.
- * The builder keeps the started playtest (`attemptId`), so "Open playtest"
- * is still offered when the publish screen is opened again.
- */
-export function ContentDraftPlaytest(props: {
+type DraftPlaytestProps = {
   documentId: string;
   writer: ReturnType<typeof useContentDraftSave>;
   /** The playtest is the draft's one next step: filled. */
@@ -27,12 +25,34 @@ export function ContentDraftPlaytest(props: {
   /** The playtest started in this builder, if any. */
   attemptId: string | null;
   onStarted: (attemptId: string) => void;
-}): JSX.Element {
+};
+
+function usePlaytestLabels(props: DraftPlaytestProps): MutationButtonLabels {
+  const { t } = useLingui();
+  return {
+    get idle() {
+      return props.again === true && props.next !== true
+        ? t`Playtest again`
+        : t`Start playtest`;
+    },
+    get loading() {
+      return t`Preparing…`;
+    },
+    get success() {
+      return t`Playtest ready`;
+    },
+    get error() {
+      return t`Try playtesting again`;
+    },
+  };
+}
+
+function usePlaytestStart(props: DraftPlaytestProps) {
   const { t } = useLingui();
   const game = useContentGame();
   const mutations = useMutationClient();
   const createId = useCreateId();
-  const start = useMutationButton({
+  return useMutationButton({
     operation: async () => {
       await props.writer.save();
       if (props.writer.dirty())
@@ -56,22 +76,7 @@ export function ContentDraftPlaytest(props: {
         );
       props.onStarted(id);
     },
-    labels: {
-      get idle() {
-        return props.again === true && props.next !== true
-          ? t`Playtest again`
-          : t`Start playtest`;
-      },
-      get loading() {
-        return t`Preparing…`;
-      },
-      get success() {
-        return t`Playtest ready`;
-      },
-      get error() {
-        return t`Try playtesting again`;
-      },
-    },
+    labels: usePlaytestLabels(props),
     get disabled() {
       return (
         props.disabled ||
@@ -80,6 +85,56 @@ export function ContentDraftPlaytest(props: {
       );
     },
   });
+}
+
+function PlaytestError(props: {
+  error: () => Error | null | undefined;
+  retry: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show when={props.error()}>
+      {(error) => (
+        <ErrorState
+          variant="compact"
+          title={t`The playtest could not start`}
+          body={error().message}
+          retry={{
+            onClick: () => {
+              props.retry();
+            },
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function OpenPlaytestButton(props: { attemptId: string | null }): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  return (
+    <Show when={props.attemptId}>
+      {(id) => (
+        <Button
+          title={t`Open playtest`}
+          intent="neutral"
+          variant="outline"
+          onClick={() => game.open({ kind: 'attempt', attemptId: id() })}
+          dataSet={{ testid: 'content-open-playtest' }}
+        />
+      )}
+    </Show>
+  );
+}
+
+/**
+ * Starting a private playtest of the working copy, then the way into it.
+ * The builder keeps the started playtest (`attemptId`), so "Open playtest"
+ * is still offered when the publish screen is opened again.
+ */
+export function ContentDraftPlaytest(props: DraftPlaytestProps): JSX.Element {
+  const start = usePlaytestStart(props);
   return (
     <StackVertical gap="sm">
       <Button
@@ -89,31 +144,8 @@ export function ContentDraftPlaytest(props: {
         size={props.next === true ? 'md' : 'sm'}
         dataSet={{ testid: 'content-start-playtest' }}
       />
-      <Show when={start.error()}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`The playtest could not start`}
-            body={error().message}
-            retry={{
-              onClick: () => {
-                void start.run();
-              },
-            }}
-          />
-        )}
-      </Show>
-      <Show when={props.attemptId}>
-        {(id) => (
-          <Button
-            title={t`Open playtest`}
-            intent="neutral"
-            variant="outline"
-            onClick={() => game.open({ kind: 'attempt', attemptId: id() })}
-            dataSet={{ testid: 'content-open-playtest' }}
-          />
-        )}
-      </Show>
+      <PlaytestError error={start.error} retry={() => void start.run()} />
+      <OpenPlaytestButton attemptId={props.attemptId} />
     </StackVertical>
   );
 }

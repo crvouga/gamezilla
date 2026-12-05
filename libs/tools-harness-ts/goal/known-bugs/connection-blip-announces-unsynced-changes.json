@@ -1,0 +1,4 @@
+{
+  "summary": "One missed request while a puzzle was still playable announced that changes had not reached other devices. A brief miss no longer raises that notice.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-connection-status.test.tsx"
+}

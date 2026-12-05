@@ -1,21 +1,24 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Action, ActionDef } from '@pkgs/harness-root-shared-ts/effect';
+import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { TimeoutError } from '@pkgs/ui-testing-root-shared-ts/timeout-error';
 
 import { describeWhereabouts } from './actor-whereabouts';
+import type { BrowserNavigation } from './browser-navigation';
 import { expectShellShown, shellShown } from './driver-gestures';
 import type { HarnessActor, ProductHarness } from './harness';
-import { productExtra } from './harness';
+import type { ProductExtra } from './ports';
 
 const DEFAULT_STEP_MS = 100;
 const ACTOR_READY_MAX_MS = 15_000;
 
-export function scenarioAction<const A extends unknown[] = []>(
-  def: ActionDef<ProductHarness, A>
-): Action<ProductHarness, A> {
-  return defineAction<ProductHarness, A>({
+export function scenarioAction<
+  const A extends unknown[] = [],
+  S = ProductHarness,
+>(def: ActionDef<S, A>): Action<S, A> {
+  return defineAction<S, A>({
     ...def,
     pool: false,
   });
@@ -30,7 +33,7 @@ async function chromeSettled(ui: Driver): Promise<boolean> {
 }
 
 async function waitForWallChromeSettled(
-  s: ProductHarness,
+  s: PollHarness,
   ui: Driver
 ): Promise<void> {
   let settled = 0;
@@ -44,7 +47,7 @@ async function waitForWallChromeSettled(
   );
 }
 
-async function waitForFirstShell(s: ProductHarness, handle: HarnessActor) {
+async function waitForFirstShell(s: ActorHarness, handle: ActorHandle) {
   try {
     await expectShellShown(handle.ui, ACTOR_READY_MAX_MS);
   } catch (cause) {
@@ -64,7 +67,7 @@ async function waitForFirstShell(s: ProductHarness, handle: HarnessActor) {
 }
 
 export async function ensureActor(
-  s: ProductHarness,
+  s: ActorHarness,
   actorId: string,
   initialPath?: string
 ): Promise<void> {
@@ -72,7 +75,7 @@ export async function ensureActor(
   const handle = await s.runtime.launchActor(actorId, initialPath);
   await s.session.waitForIdle();
   await waitForFirstShell(s, handle);
-  if (productExtra(s).ui.kind === 'bun-webview') {
+  if (s.session.ports.ui.kind === 'bun-webview') {
     if ((await handle.currentPath()) === '/')
       await handle.ui.get(Handles.spacesListReady).expect.visible({
         timeoutMs: ACTOR_READY_MAX_MS,
@@ -83,10 +86,10 @@ export async function ensureActor(
 }
 
 export async function waitForActorRestart(
-  s: ProductHarness,
-  handle: HarnessActor
+  s: ActorHarness,
+  handle: ActorHandle
 ): Promise<number> {
-  if (productExtra(s).ui.kind !== 'bun-webview') return 0;
+  if (s.session.ports.ui.kind !== 'bun-webview') return 0;
   const clock = s.session.scheduler.clock;
   const start = clock.now();
   await waitForFirstShell(s, handle);
@@ -95,7 +98,7 @@ export async function waitForActorRestart(
 }
 
 export async function actorUi(
-  s: ProductHarness,
+  s: ActorHarness,
   actorId: string
 ): Promise<Driver> {
   await ensureActor(s, actorId);
@@ -114,7 +117,7 @@ export type PollUntilOptions = {
 };
 
 async function pollTimeout(
-  s: ProductHarness,
+  s: PollHarness,
   opts: PollUntilOptions
 ): Promise<Error> {
   const description =
@@ -133,8 +136,40 @@ async function pollTimeout(
   return new Error(`${prefix} at ${place}`);
 }
 
+const MAX_POLL_STEPS = 1_000_000;
+
+export type ActorHandle = Pick<HarnessActor, 'id' | 'ui' | 'currentPath'> & {
+  readonly browser?: BrowserNavigation;
+};
+
+export type PollHarness = {
+  readonly actors: ReadonlyMap<string, Pick<ActorHandle, 'browser' | 'ui'>>;
+  readonly session: {
+    readonly scheduler: Pick<
+      Session['scheduler'],
+      'virtual' | 'clock' | 'starvedAdvances'
+    >;
+    readonly ports: Pick<Session['ports'], 'timers'>;
+    readonly advanceTime: Session['advanceTime'];
+    readonly waitForIdle: Session['waitForIdle'];
+  };
+};
+
+export type ActorHarness = {
+  readonly actors: Map<string, ActorHandle>;
+  readonly runtime: {
+    readonly launchActor: (
+      id: string,
+      initialPath?: string
+    ) => Promise<ActorHandle>;
+  };
+  readonly session: PollHarness['session'] & {
+    readonly ports: PollHarness['session']['ports'] & Pick<ProductExtra, 'ui'>;
+  };
+};
+
 export async function pollUntil<T>(
-  s: ProductHarness,
+  s: PollHarness,
   probe: (remainingMs: () => number) => Promise<T | null>,
   opts: PollUntilOptions
 ): Promise<T> {
@@ -149,7 +184,7 @@ export async function pollUntil<T>(
       opts.maxMs -
         (wallStart === null ? waited : scheduler.clock.now() - wallStart)
     );
-  for (;;) {
+  for (let step = 0; step < MAX_POLL_STEPS; step++) {
     const found = await probe(remainingMs);
     if (found !== null) return found;
     if (remainingMs() === 0) {
@@ -167,4 +202,5 @@ export async function pollUntil<T>(
     }
     waited += stepMs;
   }
+  throw await pollTimeout(s, opts);
 }

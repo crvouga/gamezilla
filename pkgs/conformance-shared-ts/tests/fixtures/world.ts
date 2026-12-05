@@ -4,7 +4,6 @@ import type {
 } from '@pkgs/conformance-shared-ts/closure';
 import type { Capability } from '@pkgs/conformance-shared-ts/manifest';
 import {
-  CONFORMANCE_KINDS,
   FAIL_STATES,
   REQUIREMENTS,
 } from '@pkgs/conformance-shared-ts/manifest';
@@ -92,9 +91,12 @@ export function closedWorld(shape: WorldShape): ClosureWorld {
           { id: 'the link', context: home, promise: 'It works.' },
         ],
       },
-      conformance: Object.fromEntries(
-        CONFORMANCE_KINDS.map((k) => [k, 'required'])
-      ) as never,
+      conformance: {
+        behavior: 'required',
+        decisions: 'required',
+        objectives: 'required',
+        accessibility: 'required',
+      },
       environments: shape.environments.map((id) => ({ id, promise: 'There.' })),
       'production readiness': {
         'manual testing allowed': false,

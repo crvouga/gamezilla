@@ -243,6 +243,10 @@ describe('a deterministic (isomorphic) package', () => {
       })
     ).toEqual([expect.stringContaining('only isomorphic packages')]);
   });
+});
+
+describe('an isomorphic package imports and enters only what it declares', () => {
+  const core = { category: 'isomorphic' } as const;
 
   test('may not import a listed wall module without being one', () => {
     const imports = () => [

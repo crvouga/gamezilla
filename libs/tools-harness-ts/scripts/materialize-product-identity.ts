@@ -15,4 +15,6 @@ const mode =
   fixture || (development && raw === undefined) ? 'fixture' : 'configured';
 const identity = materializedIdentity(raw, mode === 'fixture');
 writeFileSync(path, `${JSON.stringify(identity, null, 2)}\n`);
-console.log(`identity: materialized ${mode} configuration (values omitted)`);
+process.stdout.write(
+  `identity: materialized ${mode} configuration (values omitted)\n`
+);

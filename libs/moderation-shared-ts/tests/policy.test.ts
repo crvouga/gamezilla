@@ -59,7 +59,9 @@ describe('username policy', () => {
       }
     }
   });
+});
 
+describe('username acceptance and display', () => {
   test('accepts ordinary names', () => {
     for (const name of [
       'alice_one',

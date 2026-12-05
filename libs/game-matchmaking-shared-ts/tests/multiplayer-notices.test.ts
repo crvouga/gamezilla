@@ -50,7 +50,9 @@ describe('who has a turn notice and what each result notice says', () => {
       ['bob', false, 'aborted'],
     ]);
   });
+});
 
+describe('who is named and when a notice is shown', () => {
   test('each notice names the other person as the multiplayer opponent', () => {
     expect(
       multiplayerNotices({

@@ -48,14 +48,22 @@ export function spawnInherit(
 }
 
 function requireHost(dir: string): void {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(dir, 'package.json'), 'utf8')
-  ) as { readonly name: string; readonly platforms?: unknown };
+  );
+  if (
+    typeof manifest !== 'object' ||
+    manifest === null ||
+    Array.isArray(manifest)
+  )
+    throw new TypeError('package.json must be a JSON object');
+  const name = 'name' in manifest ? manifest.name : undefined;
+  const platforms = 'platforms' in manifest ? manifest.platforms : undefined;
   const host = currentHost();
-  const hosts = hostsOf(manifest);
+  const hosts = hostsOf({ platforms });
   if (host === undefined || !hosts.includes(host))
     throw new ToolchainError(
-      `${manifest.name} builds for ${JSON.stringify(manifest.platforms)}, verified on ${hosts.join(' and ')}; this host is ${process.platform}. Its verdict comes from CI (docs/POLYGLOT.md#ci).`
+      `${String(name)} builds for ${JSON.stringify(platforms)}, verified on ${hosts.join(' and ')}; this host is ${process.platform}. Its verdict comes from CI (docs/POLYGLOT.md#ci).`
     );
 }
 

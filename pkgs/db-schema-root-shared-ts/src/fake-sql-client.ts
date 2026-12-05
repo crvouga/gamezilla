@@ -77,6 +77,5 @@ export function createRecordingPostgresClient(
   inner?: Partial<SqlClient>
 ): PostgresSqlClient & RecordingSqlClient {
   const base = createRecordingSqlClient(inner);
-  return Object.assign(base, { dbScope }) as PostgresSqlClient &
-    RecordingSqlClient;
+  return Object.assign(base, { dbScope });
 }

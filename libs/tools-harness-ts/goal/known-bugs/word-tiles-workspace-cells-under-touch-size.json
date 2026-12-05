@@ -1,0 +1,4 @@
+{
+  "summary": "On a wide screen the Word Tiles board column was 21.5rem for 15 columns, drawing cells of 23px, under the 24px touch floor. The wide column and the finished-game board are now 25rem.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-regressions-follow-up.checks.ts"
+}

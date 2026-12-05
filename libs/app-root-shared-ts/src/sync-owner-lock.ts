@@ -13,19 +13,10 @@ const OWNER_WITHOUT_LOCK: SyncOwnerLease = {
   release: () => undefined,
 };
 
-type LockManagerLike = {
-  request(
-    name: string,
-    options: { mode: 'exclusive'; ifAvailable: true },
-    callback: (lock: unknown) => Promise<void> | void
-  ): Promise<unknown>;
-};
-
-function readLockManager(): LockManagerLike | null {
-  const nav = (globalThis as { navigator?: { locks?: unknown } }).navigator;
-  const locks = nav?.locks;
-  if (locks === undefined || locks === null) return null;
-  return locks as LockManagerLike;
+function readLockManager(): LockManager | null {
+  const locks: LockManager | undefined =
+    typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ?? null;
 }
 
 function heldLease(): {

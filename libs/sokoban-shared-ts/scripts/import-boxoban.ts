@@ -43,8 +43,10 @@ if (process.argv.includes('--check')) {
     throw new Error(
       'catalog/boxoban.json is not what the pinned files build. Run `bun run import:boxoban` and format the result.'
     );
-  console.log('catalog/boxoban.json matches the pinned Boxoban files');
+  process.stdout.write(
+    'catalog/boxoban.json matches the pinned Boxoban files\n'
+  );
 } else {
   await writeFile(output, built);
-  console.log(`wrote ${output}`);
+  process.stdout.write(`wrote ${output}\n`);
 }

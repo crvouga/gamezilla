@@ -2,6 +2,7 @@ import type { BugReportSubject } from '@pkgs/feedback-shared-ts/types';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
 import type { BugReportController } from './controller';
 import type { ShakeControl } from './shake';
+import { isBugReportSubject } from './stored-guards';
 
 export const BUG_REPORT_REQUEST_EVENT = 'bug-report:open';
 
@@ -17,10 +18,9 @@ export function requestBugReport(
 }
 
 export function requestedSubject(event: Event): BugReportSubject | undefined {
-  const detail = (event as CustomEvent<unknown>).detail;
-  return typeof detail === 'object' && detail !== null
-    ? (detail as BugReportSubject)
-    : undefined;
+  const detail: unknown =
+    event instanceof CustomEvent ? event.detail : undefined;
+  return isBugReportSubject(detail) ? detail : undefined;
 }
 
 export function bugReportCommand(labels: {

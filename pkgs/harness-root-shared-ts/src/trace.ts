@@ -1,5 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { JsonValue } from './json';
-import { canonicalJsonStringify } from './json';
+import { assertJsonValue, canonicalJsonStringify } from './json';
 
 export type TraceRecord =
   | {
@@ -35,7 +36,7 @@ export type TraceRecorder = {
 };
 
 function formatRecord(r: TraceRecord): string {
-  return canonicalJsonStringify(r as unknown as JsonValue);
+  return canonicalJsonStringify(assertJsonValue(r));
 }
 
 export const NOOP_TRACE_RECORDER: TraceRecorder = {
@@ -65,7 +66,7 @@ export function createTraceResolver(
         `Trace replay: extra record at ${pos}: ${formatRecord(actual)}`
       );
     }
-    const expected = recorded[pos]!;
+    const expected = present(recorded[pos], 'recorded[pos]');
     if (formatRecord(expected) !== formatRecord(actual)) {
       throw new Error(
         `Trace replay divergence at ${pos}:\n` +

@@ -4,6 +4,10 @@ import type {
   OwnerRuntime,
   TransportOwnerRuntimeFactory,
 } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
+import {
+  isRpcRequest,
+  isRpcResponse,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/broker-message-guards';
 import type {
   BrokerToTabMessage,
   ConnectResult,
@@ -37,6 +41,11 @@ export type LeaderTransport = {
   isOwner: () => boolean;
   getOwnerRuntime: () => OwnerRuntime | null;
 };
+
+type RequestResult<O extends RpcOp> =
+  RpcResponse<O> extends { ok: true; result: infer R } ? R : never;
+
+type UntypedResolver = { resolve(value: unknown): void };
 
 class LeaderTransportImpl implements LeaderTransport {
   private generation = 0;
@@ -129,28 +138,15 @@ class LeaderTransportImpl implements LeaderTransport {
   }
 
   private async onRpcMessage(message: BrokerToTabMessage): Promise<void> {
-    if (
-      typeof message === 'object' &&
-      message !== null &&
-      'ok' in message &&
-      typeof (message as RpcResponse).id === 'string'
-    ) {
-      settleRpcResponse(this.pending, message as RpcResponse, this.timers);
+    if (isRpcResponse(message)) {
+      settleRpcResponse(this.pending, message, this.timers);
       return;
     }
-    if (
-      typeof message !== 'object' ||
-      message === null ||
-      !('op' in message) ||
-      typeof (message as RpcRequest).id !== 'string'
-    ) {
-      return;
-    }
-    const request = message as RpcRequest;
-    if (this.role !== 'owner' || this.ownerRuntime === null) return;
-    if (request.from === this.tabId) return;
-    if (request.dbName !== this.dbName) return;
-    const response = await this.ownerRuntime.handleRequest(request);
+    if (!isRpcRequest(message)) return;
+    const runtime = this.ownerRuntime;
+    if (this.role !== 'owner' || runtime === null) return;
+    if (message.from === this.tabId || message.dbName !== this.dbName) return;
+    const response = await runtime.handleRequest(message);
     this.rpcChannel?.postMessage({ ...response, from: this.tabId });
   }
 
@@ -180,11 +176,21 @@ class LeaderTransportImpl implements LeaderTransport {
     else this.role = 'proxy';
     if (generation !== this.generation) throw new Error('SQLite page released');
     this.connected = true;
-    const beat = () => {
-      this.heartbeatTimer = this.timers.setTimeout(beat, HEARTBEAT_INTERVAL_MS);
-    };
-    this.heartbeatTimer = this.timers.setTimeout(beat, HEARTBEAT_INTERVAL_MS);
+    this.startHeartbeat();
     return { role: this.role ?? 'proxy' };
+  }
+
+  private startHeartbeat(): void {
+    this.heartbeatTimer = this.timers.setInterval(
+      () => undefined,
+      HEARTBEAT_INTERVAL_MS
+    );
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer === null) return;
+    this.timers.clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
   }
 
   async disconnect(): Promise<void> {
@@ -193,10 +199,7 @@ class LeaderTransportImpl implements LeaderTransport {
       return;
     }
     this.connected = false;
-    if (this.heartbeatTimer !== null) {
-      this.timers.clearTimeout(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
+    this.stopHeartbeat();
     await this.teardownOwner();
     this.rpcChannel?.close();
     this.rpcChannel = null;
@@ -209,29 +212,41 @@ class LeaderTransportImpl implements LeaderTransport {
     this.pending.clear();
   }
 
-  private async requestOnce(
-    op: RpcOp,
-    payload: RpcRequest['payload'],
+  private async requestFromOwner<O extends RpcOp>(
+    runtime: OwnerRuntime,
+    op: O,
+    payload: RpcRequest<O>['payload']
+  ): Promise<RequestResult<O>> {
+    const response = await runtime.handleRequest({
+      id: this.nextId(),
+      dbName: this.dbName,
+      op,
+      payload,
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error(response.error.message), {
+        name: response.error.name,
+        code: response.error.code,
+        stack: response.error.stack,
+      });
+    }
+    return new Promise<RequestResult<O>>((resolve) => {
+      const sink: UntypedResolver = { resolve };
+      sink.resolve(response.result);
+    });
+  }
+
+  private async requestOnce<O extends RpcOp>(
+    op: O,
+    payload: RpcRequest<O>['payload'],
     opts?: { timeoutMs?: number }
-  ): Promise<unknown> {
-    if (this.role === 'owner' && this.ownerRuntime !== null) {
-      const response = await this.ownerRuntime.handleRequest({
-        id: this.nextId(),
-        dbName: this.dbName,
-        op,
-        payload,
-      } as RpcRequest);
-      if (!response.ok) {
-        throw Object.assign(new Error(response.error.message), {
-          name: response.error.name,
-          code: response.error.code,
-          stack: response.error.stack,
-        });
-      }
-      return response.result;
+  ): Promise<RequestResult<O>> {
+    const runtime = this.ownerRuntime;
+    if (this.role === 'owner' && runtime !== null) {
+      return this.requestFromOwner(runtime, op, payload);
     }
     const id = this.nextId();
-    return awaitRpcResponse({
+    return awaitRpcResponse<RequestResult<O>>({
       id,
       op,
       pending: this.pending,
@@ -244,7 +259,7 @@ class LeaderTransportImpl implements LeaderTransport {
           op,
           payload,
           from: this.tabId,
-        } as RpcRequest);
+        });
       },
     });
   }
@@ -253,11 +268,11 @@ class LeaderTransportImpl implements LeaderTransport {
     op: O,
     payload: RpcRequest<O>['payload'],
     opts?: { timeoutMs?: number }
-  ): Promise<RpcResponse<O> extends { ok: true; result: infer R } ? R : never> {
+  ): Promise<RequestResult<O>> {
     if (this.pageReleased) throw new Error('SQLite page released');
     const generation = this.generation;
     try {
-      return (await this.requestOnce(op, payload, opts)) as never;
+      return await this.requestOnce(op, payload, opts);
     } catch (error: unknown) {
       if (generation !== this.generation) throw error;
       if (
@@ -271,7 +286,7 @@ class LeaderTransportImpl implements LeaderTransport {
       if (generation !== this.generation) throw error;
       if (next === 'owner') await this.becomeOwner();
       else this.role = 'proxy';
-      return (await this.requestOnce(op, payload, opts)) as never;
+      return await this.requestOnce(op, payload, opts);
     }
   }
 
@@ -290,10 +305,7 @@ class LeaderTransportImpl implements LeaderTransport {
   private cancelConnection(): void {
     this.generation += 1;
     this.connected = false;
-    if (this.heartbeatTimer !== null) {
-      this.timers.clearTimeout(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
+    this.stopHeartbeat();
     this.rpcChannel?.close();
     this.rpcChannel = null;
     this.changedChannel?.close();

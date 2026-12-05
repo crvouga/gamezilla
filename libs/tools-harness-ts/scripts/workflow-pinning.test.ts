@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  isJsonRecord,
+  jsonField,
+  jsonRecordField,
+  jsonString,
+} from './json-fields';
+import { type Fixture, isFixtureRecord, readYamlFixture } from './yaml-fixture';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -22,7 +30,7 @@ test('every action from outside this repository is pinned to a commit SHA', () =
     for (const match of readFileSync(file, 'utf8').matchAll(
       /^\s*(?:-\s*)?uses:\s*(\S+)(.*)$/gm
     )) {
-      const ref = match[1]!;
+      const ref = present(match[1], 'match[1]');
       if (ref.startsWith('./')) continue;
       external += 1;
       if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(ref))
@@ -34,76 +42,81 @@ test('every action from outside this repository is pinned to a commit SHA', () =
   expect(unpinned).toEqual([]);
 });
 
-type Step = { run?: unknown; uses?: string; with?: Record<string, unknown> };
+type Step = Fixture & { run?: unknown; with?: unknown };
+
+type Workflow = Fixture & { permissions?: unknown };
+
+function isStepList(value: unknown): value is Step[] {
+  return Array.isArray(value) && value.every(isFixtureRecord);
+}
+
+function stepsIn(owner: unknown): Step[] {
+  const steps = jsonField(owner, 'steps');
+  return isStepList(steps) ? steps : [];
+}
 
 function steps(file: string): Step[] {
-  const parsed = Bun.YAML.parse(readFileSync(file, 'utf8')) as {
-    jobs?: Record<string, { steps?: Step[] }>;
-    runs?: { steps?: Step[] };
-  };
+  const parsed = readYamlFixture(file);
+  const jobs = jsonRecordField(parsed, 'jobs') ?? {};
   return [
-    ...Object.values(parsed.jobs ?? {}).flatMap((job) => job.steps ?? []),
-    ...(parsed.runs?.steps ?? []),
+    ...Object.values(jobs).flatMap(stepsIn),
+    ...stepsIn(jsonField(parsed, 'runs')),
   ];
 }
 
-test('no run step interpolates an expression into its script', () => {
-  const offenders: string[] = [];
-  for (const file of workflowFiles())
-    for (const step of steps(file))
-      if (typeof step.run === 'string' && step.run.includes('${{'))
-        offenders.push(`${file}: ${step.run.split('\n')[0]}`);
-  expect(offenders).toEqual([]);
-});
+function keysOf(value: unknown): string[] {
+  return isJsonRecord(value) ? Object.keys(value) : [];
+}
 
-type CompletionReporter = {
-  on: Record<string, unknown>;
-  permissions: Record<string, string>;
-  jobs: Record<
-    string,
-    {
-      permissions: Record<string, string>;
-      steps: Step[];
-    }
-  >;
-};
+function jobNamed(workflow: Workflow, id: string): Fixture {
+  return present(
+    jsonRecordField(jsonField(workflow, 'jobs'), id),
+    `workflow.jobs['${id}']`
+  );
+}
 
-function assertMetadataOnlyReporter(workflow: CompletionReporter): void {
-  expect(Object.keys(workflow.on)).toEqual(['workflow_run']);
-  expect(workflow.permissions).toEqual({ contents: 'none' });
-  expect(Object.keys(workflow.jobs)).toEqual(['ci-failure-issues']);
-  const job = workflow.jobs['ci-failure-issues']!;
-  expect(job.permissions).toEqual({ issues: 'write', actions: 'read' });
-  expect(job.steps).toHaveLength(1);
-  const step = job.steps[0]!;
-  expect(step.run).toBeUndefined();
-  expect(step.uses).toMatch(/^actions\/github-script@[0-9a-f]{40}$/);
-  const script = step.with?.['script'];
+function assertMetadataOnlyReporter(workflow: Workflow): void {
+  expect(keysOf(jsonField(workflow, 'on'))).toEqual(['workflow_run']);
+  expect(jsonField(workflow, 'permissions')).toEqual({ contents: 'none' });
+  expect(keysOf(jsonField(workflow, 'jobs'))).toEqual(['ci-failure-issues']);
+  const job = jobNamed(workflow, 'ci-failure-issues');
+  expect(jsonField(job, 'permissions')).toEqual({
+    issues: 'write',
+    actions: 'read',
+  });
+  expect(stepsIn(job)).toHaveLength(1);
+  const step = present(stepsIn(job)[0], 'job.steps[0]');
+  expect(step['run']).toBeUndefined();
+  expect(step['uses']).toMatch(/^actions\/github-script@[0-9a-f]{40}$/);
+  const script = jsonString(jsonRecordField(step, 'with')?.['script']);
   expect(typeof script).toBe('string');
-  if (typeof script !== 'string') throw new Error('Missing metadata reporter');
+  if (script === undefined) throw new Error('Missing metadata reporter');
   expect(script).not.toContain('${{');
   expect(script).not.toMatch(
     /\b(?:require|import|eval|Function|exec|spawn|fetch)\b|process\.(?!env\b)/
   );
 }
 
-function assertBaseOnlyGuard(workflow: CompletionReporter): void {
-  expect(Object.keys(workflow.on)).toEqual(['pull_request_target']);
-  expect(workflow.permissions).toEqual({ contents: 'read' });
-  expect(Object.keys(workflow.jobs)).toEqual(['budget-guard']);
-  const job = workflow.jobs['budget-guard']!;
-  expect(job.permissions).toEqual({
+function assertBaseOnlyGuard(workflow: Workflow): void {
+  expect(keysOf(jsonField(workflow, 'on'))).toEqual(['pull_request_target']);
+  expect(jsonField(workflow, 'permissions')).toEqual({ contents: 'read' });
+  expect(keysOf(jsonField(workflow, 'jobs'))).toEqual(['budget-guard']);
+  const job = jobNamed(workflow, 'budget-guard');
+  expect(jsonField(job, 'permissions')).toEqual({
     contents: 'read',
     'pull-requests': 'read',
     issues: 'read',
   });
-  for (const step of job.steps) {
-    if (step.uses?.startsWith('actions/checkout@')) {
-      expect(step.with?.['ref']).toBeUndefined();
-      expect(step.with?.['repository']).toBeUndefined();
-      expect(step.with?.['persist-credentials']).toBe(false);
+  for (const step of stepsIn(job)) {
+    const uses = jsonString(step['uses']);
+    if (uses?.startsWith('actions/checkout@')) {
+      const withBlock = jsonRecordField(step, 'with');
+      expect(withBlock?.['ref']).toBeUndefined();
+      expect(withBlock?.['repository']).toBeUndefined();
+      expect(withBlock?.['persist-credentials']).toBe(false);
     }
-    if (typeof step.run === 'string') expect(step.run).not.toContain('${{');
+    const run = jsonString(step['run']);
+    if (run !== undefined) expect(run).not.toContain('${{');
     expect(JSON.stringify(step)).not.toContain('secrets.');
     expect(JSON.stringify(step)).not.toMatch(/head\.(?:ref|repo)/);
   }
@@ -118,9 +131,7 @@ test('no workflow has a privileged trigger a fork can start', () => {
     'pull_request_review_comment',
   ];
   for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
-    const workflow = Bun.YAML.parse(
-      readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-    ) as CompletionReporter;
+    const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
     if (file === 'ci-failure-issues.yml') {
       assertMetadataOnlyReporter(workflow);
       continue;
@@ -130,7 +141,7 @@ test('no workflow has a privileged trigger a fork can start', () => {
       continue;
     }
     for (const trigger of privileged)
-      expect(Object.keys(workflow.on), file).not.toContain(trigger);
+      expect(keysOf(jsonField(workflow, 'on')), file).not.toContain(trigger);
   }
 });
 
@@ -139,8 +150,8 @@ test('no checkout persists the job token', () => {
   for (const file of workflowFiles())
     for (const step of steps(file))
       if (
-        step.uses?.startsWith('actions/checkout@') &&
-        step.with?.['persist-credentials'] !== false
+        jsonString(step['uses'])?.startsWith('actions/checkout@') &&
+        jsonRecordField(step, 'with')?.['persist-credentials'] !== false
       )
         persisting.push(file);
   expect(persisting).toEqual([]);
@@ -149,38 +160,41 @@ test('no checkout persists the job token', () => {
 // regression: pr-hygiene-conflict-human-hold
 test('automated workflows leave merge-hold labels to the PR owner and maintainer', () => {
   for (const file of workflowFiles())
-    for (const step of steps(file))
-      if (typeof step.run === 'string')
-        expect(step.run).not.toMatch(
+    for (const step of steps(file)) {
+      const run = jsonString(step['run']);
+      if (run !== undefined)
+        expect(run).not.toMatch(
           /--(?:add|remove)-label\s+['"]?(?:needs-human|do-not-merge)/
         );
+    }
 });
 
 // regression: metadata-reporter-blocks-diagnostics
 test('completion reporting cannot acquire source or execute run-controlled code', () => {
-  const read = (): CompletionReporter =>
-    Bun.YAML.parse(
-      readFileSync(
-        join(ROOT, '.github/workflows/ci-failure-issues.yml'),
-        'utf8'
-      )
-    ) as CompletionReporter;
+  const read = (): Workflow =>
+    readYamlFixture(join(ROOT, '.github/workflows/ci-failure-issues.yml'));
   assertMetadataOnlyReporter(read());
   const checkout = read();
-  checkout.jobs['ci-failure-issues']!.steps.push({
+  stepsIn(jobNamed(checkout, 'ci-failure-issues')).push({
     uses: 'actions/checkout@' + 'a'.repeat(40),
   });
   expect(() => assertMetadataOnlyReporter(checkout)).toThrow();
   const shell = read();
-  shell.jobs['ci-failure-issues']!.steps[0]!.run = 'echo untrusted';
+  present(
+    stepsIn(jobNamed(shell, 'ci-failure-issues'))[0],
+    "shell.jobs['ci-failure-issues'].steps[0]"
+  )['run'] = 'echo untrusted';
   expect(() => assertMetadataOnlyReporter(shell)).toThrow();
   const execution = read();
-  execution.jobs['ci-failure-issues']!.steps[0]!.with = {
+  present(
+    stepsIn(jobNamed(execution, 'ci-failure-issues'))[0],
+    "execution.jobs['ci-failure-issues'].steps[0]"
+  )['with'] = {
     script:
       "require('child_process').exec(context.payload.workflow_run.head_branch)",
   };
   expect(() => assertMetadataOnlyReporter(execution)).toThrow();
   const permissions = read();
-  permissions.permissions = { contents: 'write' };
+  permissions['permissions'] = { contents: 'write' };
   expect(() => assertMetadataOnlyReporter(permissions)).toThrow();
 });

@@ -63,6 +63,10 @@ const PAYMENT: CallbackResult = {
   paidAtMs: PAID,
 };
 
+const UNVERIFIED: () => Promise<CallbackResult> = async () => ({
+  kind: 'unverified',
+});
+
 async function openBilling() {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
@@ -220,11 +224,8 @@ test('the check waits until thirty seconds after paying', async () => {
   ).toEqual([]);
 });
 
-test('every confirmation counts as handled unless the app failed it', async () => {
-  const exporter = new InMemoryMetricExporter(
-    AggregationTemporality.CUMULATIVE
-  );
-  const runtime = createWorkerTelemetry({
+function startTelemetry(exporter: InMemoryMetricExporter) {
+  return createWorkerTelemetry({
     serviceName: 'payment-service-targets-test',
     serviceVersion: '1',
     environment: 'staging',
@@ -232,32 +233,49 @@ test('every confirmation counts as handled unless the app failed it', async () =
     exporter: new InMemorySpanExporter(),
     metricExporter: exporter,
   });
+}
+
+async function confirmEveryAnswer(
+  db: SqlClient,
+  createId: () => string
+): Promise<void> {
+  const answers: Array<() => Promise<CallbackResult>> = [
+    UNVERIFIED,
+    async () => ({ kind: 'ignored' }),
+    async () => PAYMENT,
+    async () => {
+      throw new Error('provider unreachable');
+    },
+  ];
+  for (const answer of answers)
+    await callback(appFor(db, stubProvider(answer), PAID, createId));
+  await callback(
+    appFor(db, stubProvider(UNVERIFIED), PAID, createId),
+    'unknown'
+  );
+}
+
+function handledPoints(exporter: InMemoryMetricExporter): string[] | undefined {
+  return exporter
+    .getMetrics()
+    .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
+    .find((m) => m.descriptor.name === 'app.service.target')
+    ?.dataPoints.map(
+      (p) =>
+        `${String(p.attributes['app.service.target'])}:${String(p.attributes['app.outcome'])}=${p.value}`
+    );
+}
+
+test('every confirmation counts as handled unless the app failed it', async () => {
+  const exporter = new InMemoryMetricExporter(
+    AggregationTemporality.CUMULATIVE
+  );
+  const runtime = startTelemetry(exporter);
   const { db, createId } = await openBilling();
   try {
-    const answers: Array<() => Promise<CallbackResult>> = [
-      async () => ({ kind: 'unverified' }),
-      async () => ({ kind: 'ignored' }),
-      async () => PAYMENT,
-      async () => {
-        throw new Error('provider unreachable');
-      },
-    ];
-    for (const answer of answers)
-      await callback(appFor(db, stubProvider(answer), PAID, createId));
-    await callback(
-      appFor(db, stubProvider(answers[0]!), PAID, createId),
-      'unknown'
-    );
+    await confirmEveryAnswer(db, createId);
     await runtime.forceFlush();
-    const points = exporter
-      .getMetrics()
-      .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-      .find((m) => m.descriptor.name === 'app.service.target')
-      ?.dataPoints.map(
-        (p) =>
-          `${String(p.attributes['app.service.target'])}:${String(p.attributes['app.outcome'])}=${p.value}`
-      );
-    expect(points?.sort()).toEqual([
+    expect(handledPoints(exporter)?.sort()).toEqual([
       'payment-confirmation-handled:bad=1',
       'payment-confirmation-handled:good=3',
     ]);

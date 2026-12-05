@@ -30,17 +30,21 @@ export type MutationVerdict =
       readonly meta?: Readonly<Record<string, unknown>> | undefined;
     };
 
+function isMetaRecord(
+  value: unknown
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
 function parsedMeta(
   meta: unknown
 ): Readonly<Record<string, unknown>> | undefined {
   if (meta === null || meta === undefined) return undefined;
-  if (typeof meta === 'object') return meta as Record<string, unknown>;
+  if (isMetaRecord(meta)) return meta;
   if (typeof meta !== 'string') return undefined;
   try {
     const value: unknown = JSON.parse(meta);
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)
-      : undefined;
+    return isMetaRecord(value) ? value : undefined;
   } catch {
     return undefined;
   }

@@ -49,6 +49,8 @@ function toPlannedTask(task: DryRunTask): PlannedTask | null {
   };
 }
 
+const MAX_GRAPH_STEPS = 1_000_000;
+
 function dependencyClosure(
   misses: readonly PlannedTask[],
   byId: ReadonlyMap<string, PlannedTask>
@@ -56,8 +58,9 @@ function dependencyClosure(
   const seen = new Set(misses.map((task) => task.taskId));
   const out: PlannedTask[] = [];
   const stack = misses.flatMap((task) => task.dependencies);
-  while (stack.length > 0) {
-    const id = stack.pop() as string;
+  for (let steps = 0; steps < MAX_GRAPH_STEPS; steps++) {
+    const id = stack.pop();
+    if (id === undefined) return out;
     if (seen.has(id)) continue;
     seen.add(id);
     const task = byId.get(id);
@@ -65,7 +68,55 @@ function dependencyClosure(
     out.push(task);
     stack.push(...task.dependencies);
   }
-  return out;
+  throw new Error(
+    `turbo-preflight: dependency closure exceeds ${MAX_GRAPH_STEPS} steps`
+  );
+}
+
+function placeholderEdges(placeholder: DryRunTask): string[] {
+  return Array.isArray(placeholder.dependencies)
+    ? placeholder.dependencies.filter(
+        (dep): dep is string => typeof dep === 'string'
+      )
+    : [];
+}
+
+function realDependenciesOf(
+  root: string,
+  placeholders: ReadonlyMap<string, DryRunTask>
+): readonly string[] {
+  if (!placeholders.has(root)) return [root];
+  const leaves: string[] = [];
+  const expanded = new Set<string>();
+  const pending = [root];
+  for (let steps = 0; steps < MAX_GRAPH_STEPS; steps++) {
+    const id = pending.pop();
+    if (id === undefined) return [...new Set(leaves)];
+    const placeholder = placeholders.get(id);
+    if (placeholder === undefined) {
+      leaves.push(id);
+      continue;
+    }
+    if (expanded.has(id)) continue;
+    expanded.add(id);
+    pending.push(...placeholderEdges(placeholder).reverse());
+  }
+  throw new Error(
+    `turbo-preflight: placeholder dependencies of ${root} exceed ${MAX_GRAPH_STEPS} steps`
+  );
+}
+
+function dependencyExpander(
+  placeholders: ReadonlyMap<string, DryRunTask>
+): (id: string) => readonly string[] {
+  const expanded = new Map<string, readonly string[]>();
+  return (id) => {
+    const cached = expanded.get(id);
+    if (cached !== undefined) return cached;
+    const real = realDependenciesOf(id, placeholders);
+    expanded.set(id, real);
+    return real;
+  };
 }
 
 export function planFromDryRun(json: string | TurboDryRun): RunPlan {
@@ -78,21 +129,7 @@ export function planFromDryRun(json: string | TurboDryRun): RunPlan {
       .filter((task) => task.command === NONEXISTENT)
       .map((task) => [task.taskId, task])
   );
-  const expanded = new Map<string, readonly string[]>();
-  function realDependencies(id: string): readonly string[] {
-    const placeholder = placeholders.get(id);
-    if (!placeholder) return [id];
-    const cached = expanded.get(id);
-    if (cached) return cached;
-    const edges = Array.isArray(placeholder.dependencies)
-      ? placeholder.dependencies.filter(
-          (dep): dep is string => typeof dep === 'string'
-        )
-      : [];
-    const real = [...new Set(edges.flatMap(realDependencies))];
-    expanded.set(id, real);
-    return real;
-  }
+  const realDependencies = dependencyExpander(placeholders);
   const tasks = parsed.tasks
     .map(toPlannedTask)
     .filter((task): task is PlannedTask => task !== null)
@@ -169,21 +206,26 @@ const REMOTE_LOOKUP_TIMEOUT_MS = 10_000;
 const RATE_LIMIT_ATTEMPTS = 6;
 const RATE_LIMIT_MAX_WAIT_MS = 8_000;
 
+function rateLimitWaitMs(res: Response, attempt: number): number {
+  const after = Number(res.headers.get('retry-after'));
+  const wait =
+    Number.isFinite(after) && after > 0
+      ? after * 1000
+      : 250 * 2 ** (attempt - 1);
+  return Math.min(wait, RATE_LIMIT_MAX_WAIT_MS);
+}
+
 export async function retryRateLimited(
   request: () => Promise<Response>,
   sleep: (ms: number) => Promise<unknown> = Bun.sleep,
   attempts: number = RATE_LIMIT_ATTEMPTS
 ): Promise<Response> {
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt < attempts; attempt++) {
     const res = await request();
-    if (res.status !== 429 || attempt >= attempts) return res;
-    const after = Number(res.headers.get('retry-after'));
-    const wait =
-      Number.isFinite(after) && after > 0
-        ? after * 1000
-        : 250 * 2 ** (attempt - 1);
-    await sleep(Math.min(wait, RATE_LIMIT_MAX_WAIT_MS));
+    if (res.status !== 429) return res;
+    await sleep(rateLimitWaitMs(res, attempt));
   }
+  return request();
 }
 
 function isArtifact(value: unknown): boolean {
@@ -199,56 +241,109 @@ function isArtifact(value: unknown): boolean {
   );
 }
 
+const MAX_LOOKUP_STEPS = 1_000_000;
+const LOOKUP_BATCH_SIZE = 32;
+const LOOKUP_BATCHES_PER_WAVE = 4;
+
+function fetchLookup(
+  url: string,
+  env: NodeJS.ProcessEnv,
+  hashes: readonly string[]
+): Promise<Response | null> {
+  return retryRateLimited(() =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env['TURBO_TOKEN'] ?? ''}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ hashes }),
+      signal: AbortSignal.timeout(REMOTE_LOOKUP_TIMEOUT_MS),
+    })
+  ).catch(() => null);
+}
+
+async function responseEntries(
+  res: Response | null
+): Promise<Map<string, unknown>> {
+  const data: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  return new Map(
+    Object.entries(typeof data === 'object' && data !== null ? data : {})
+  );
+}
+
+function observedStatus(
+  res: Response | null,
+  hit: boolean,
+  entry: unknown
+): number {
+  if (res?.ok) return hit ? 200 : entry === null ? 404 : 0;
+  return res?.status ?? 0;
+}
+
+async function recordChunk(
+  chunk: readonly string[],
+  res: Response | null,
+  observe: ((status: number, hash: string) => void) | undefined
+): Promise<string[]> {
+  const entries = await responseEntries(res);
+  const hits: string[] = [];
+  for (const hash of chunk) {
+    const entry: unknown = entries.get(hash);
+    const hit = isArtifact(entry);
+    if (hit) hits.push(hash);
+    observe?.(observedStatus(res, hit, entry), hash);
+  }
+  return hits;
+}
+
+async function lookupBatch(
+  url: string,
+  env: NodeJS.ProcessEnv,
+  hashes: readonly string[],
+  observe: ((status: number, hash: string) => void) | undefined
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  const pending: (readonly string[])[] = [hashes];
+  for (let steps = 0; steps < MAX_LOOKUP_STEPS; steps++) {
+    const chunk = pending.pop();
+    if (chunk === undefined) return found;
+    const res = await fetchLookup(url, env, chunk);
+    if (res?.status === 400 && chunk.length > 1) {
+      const middle = Math.ceil(chunk.length / 2);
+      pending.push(chunk.slice(middle), chunk.slice(0, middle));
+      continue;
+    }
+    for (const hit of await recordChunk(chunk, res, observe)) found.add(hit);
+  }
+  throw new Error(
+    `turbo-preflight: artifact lookup exceeds ${MAX_LOOKUP_STEPS} steps`
+  );
+}
+
 export function wallArtifactQuery(
   env: NodeJS.ProcessEnv,
   observe?: (status: number, hash: string) => void
 ): (hashes: readonly string[]) => Promise<ReadonlySet<string>> {
   const url = artifactUrl(env['TURBO_API'] ?? '', env['TURBO_TEAM'] ?? '');
-  async function batch(hashes: readonly string[]): Promise<Set<string>> {
-    const res = await retryRateLimited(() =>
-      fetch(url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env['TURBO_TOKEN'] ?? ''}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ hashes }),
-        signal: AbortSignal.timeout(REMOTE_LOOKUP_TIMEOUT_MS),
-      })
-    ).catch(() => null);
-    if (res?.status === 400 && hashes.length > 1) {
-      const middle = Math.ceil(hashes.length / 2);
-      const left = await batch(hashes.slice(0, middle));
-      return left.union(await batch(hashes.slice(middle)));
-    }
-    const data: unknown = res?.ok ? await res.json().catch(() => null) : null;
-    const entries = new Map(
-      Object.entries(typeof data === 'object' && data !== null ? data : {})
-    );
-    const found = new Set<string>();
-    for (const hash of hashes) {
-      const entry: unknown = entries.get(hash);
-      const hit = isArtifact(entry);
-      if (hit) found.add(hash);
-      observe?.(
-        res?.ok ? (hit ? 200 : entry === null ? 404 : 0) : (res?.status ?? 0),
-        hash
-      );
-    }
-    return found;
-  }
   return async (hashes) => {
     const found = new Set<string>();
-    const batchSize = 32;
-    const waveSize = 4 * batchSize;
-    for (let start = 0; start < hashes.length; start += waveSize) {
-      const requests = [];
-      for (
-        let i = start;
-        i < Math.min(start + waveSize, hashes.length);
-        i += batchSize
-      )
-        requests.push(batch(hashes.slice(i, i + batchSize)));
+    const waveSize = LOOKUP_BATCH_SIZE * LOOKUP_BATCHES_PER_WAVE;
+    const waves = Math.ceil(hashes.length / waveSize);
+    for (let wave = 0; wave < waves; wave++) {
+      const requests: Promise<ReadonlySet<string>>[] = [];
+      for (let slot = 0; slot < LOOKUP_BATCHES_PER_WAVE; slot++) {
+        const from = wave * waveSize + slot * LOOKUP_BATCH_SIZE;
+        if (from >= hashes.length) break;
+        requests.push(
+          lookupBatch(
+            url,
+            env,
+            hashes.slice(from, from + LOOKUP_BATCH_SIZE),
+            observe
+          )
+        );
+      }
       for (const entries of await Promise.all(requests))
         for (const hash of entries) found.add(hash);
     }
@@ -274,13 +369,11 @@ export async function prefetchArtifacts(
   concurrency: number
 ): Promise<PrefetchResult> {
   const unique = [...new Set(hashes)];
-  let next = 0;
+  const queue = unique.values();
   let fetched = 0;
   let failed = 0;
   async function worker(): Promise<void> {
-    while (next < unique.length) {
-      const hash = unique[next] as string;
-      next += 1;
+    for (const hash of queue) {
       const ok = await prefetchOne(hash, cacheDir, io);
       if (ok) fetched += 1;
       else failed += 1;
@@ -374,10 +467,11 @@ export async function prefetchRemoteHits(
     wallPrefetchIo(env, cacheDir, timeoutMs),
     verifyCacheConcurrency(env, PREFETCH_CONCURRENCY)
   );
-  console.log(
+  process.stdout.write(
     `turbo-ci-run: prefetched ${String(result.fetched)} remote cache hit(s) into ${cacheDir}` +
       (result.failed > 0
         ? ` (${String(result.failed)} left for turbo to fetch)`
-        : '')
+        : '') +
+      '\n'
   );
 }

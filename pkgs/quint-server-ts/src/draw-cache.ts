@@ -93,22 +93,29 @@ function tryProduce(
 }
 
 function waitForDraw(dir: string, produce: (itfDir: string) => void): string {
-  const ready = join(dir, 'ready');
-  const lock = join(dir, 'lock');
-  for (let slice = 0; slice < WAIT_SLICES; slice++) {
-    if (existsSync(ready)) return join(dir, ITF);
-    const failed = readFailed(dir);
-    if (failed !== null) throw new Error(failed);
-    if (!existsSync(lock) || lockIsDead(lock)) break;
-    Bun.sleepSync(SLEEP_MS);
-  }
-  if (existsSync(ready)) return join(dir, ITF);
+  pollProducer(dir);
+  if (existsSync(join(dir, 'ready'))) return join(dir, ITF);
   const failed = readFailed(dir);
   if (failed !== null) throw new Error(failed);
+  const lock = join(dir, 'lock');
   if (existsSync(lock) && lockIsDead(lock)) removeTree(lock);
   const produced = tryProduce(dir, produce);
   if (produced !== null) return produced;
   throw new Error(`quint draw cache timed out waiting for ${dir}`);
+}
+
+function pollProducer(dir: string): void {
+  for (let slice = 0; slice < WAIT_SLICES; slice++) {
+    if (producerSettled(dir)) return;
+    Bun.sleepSync(SLEEP_MS);
+  }
+}
+
+function producerSettled(dir: string): boolean {
+  if (existsSync(join(dir, 'ready'))) return true;
+  if (readFailed(dir) !== null) return true;
+  const lock = join(dir, 'lock');
+  return !existsSync(lock) || lockIsDead(lock);
 }
 
 function lockIsDead(lock: string): boolean {
@@ -125,6 +132,5 @@ function lockIsDead(lock: string): boolean {
 function errorCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null || !('code' in error))
     return undefined;
-  const code = (error as { code?: unknown }).code;
-  return typeof code === 'string' ? code : undefined;
+  return typeof error.code === 'string' ? error.code : undefined;
 }

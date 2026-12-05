@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import type { Page } from '@playwright/test';
 import {
   type Samples,
+  type TimingPage,
   withSokobanTiming,
 } from '../storybook/sokoban-timing-probe';
 
@@ -62,10 +62,10 @@ function browserProbe() {
   };
 }
 
-const page = {
-  evaluate: (callback: () => unknown) => Promise.resolve().then(callback),
-} as unknown as Pick<Page, 'evaluate'>;
-const scope = window as unknown as { sokobanSamples?: Samples };
+const page: TimingPage = {
+  evaluate: (callback) => Promise.resolve().then(callback),
+};
+const scope: Window & { sokobanSamples?: Samples | undefined } = window;
 
 // regression: sokoban-timing-observers-survive-measurement
 for (const fails of [false, true]) {

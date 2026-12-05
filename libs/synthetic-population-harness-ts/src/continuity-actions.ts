@@ -7,6 +7,7 @@ import { bringToFront } from '@libs/harness-ts/observations';
 import { readProfileUsernameShown } from '@libs/profile-harness-ts/profile-ui-reads';
 import { gameForPosition } from '@libs/synthetic-population-behavior-shared-ts/game-automation';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { openSyntheticGame, syntheticGameView } from './synthetic-game-actions';
 import { completeSyntheticGame } from './synthetic-population-control-actions';
 import { givenSyntheticUser } from './synthetic-user-fixtures';
@@ -56,10 +57,15 @@ export async function syntheticGameShown(
 export const reopenSyntheticApp = scenarioAction({
   name: 'reopenSyntheticApp',
   act: async (s, gameId: string | null) => {
-    const path = await s.actors.get('cedar')!.currentPath();
+    const path = await present(
+      s.actors.get('cedar'),
+      "s.actors.get('cedar')"
+    ).currentPath();
     await Promise.resolve(restartApp.act(s, 'cedar'));
     if (gameId !== null) {
-      await s.actors.get('cedar')!.openLink(path);
+      await present(s.actors.get('cedar'), "s.actors.get('cedar')").openLink(
+        path
+      );
       await Promise.resolve(openSyntheticGame.act(s, 'cedar'));
     }
   },

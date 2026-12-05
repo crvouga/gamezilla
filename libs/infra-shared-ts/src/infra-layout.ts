@@ -1,3 +1,5 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+
 export type LayoutNode = {
   readonly id: string;
   readonly width: number;
@@ -51,6 +53,42 @@ function cleanEdges(
   return out;
 }
 
+type OpenNode = {
+  readonly id: string;
+  readonly edges: readonly LayoutEdge[];
+  next: number;
+};
+
+type Traversal = {
+  readonly out: ReadonlyMap<string, readonly LayoutEdge[]>;
+  readonly state: Map<string, 'open' | 'done'>;
+  readonly back: Set<LayoutEdge>;
+  readonly stepBudget: number;
+};
+
+function openNode(id: string, traversal: Traversal): OpenNode {
+  traversal.state.set(id, 'open');
+  return { id, edges: traversal.out.get(id) ?? [], next: 0 };
+}
+
+function depthFirstFrom(root: string, traversal: Traversal): void {
+  const { state, back, stepBudget } = traversal;
+  const stack: OpenNode[] = [openNode(root, traversal)];
+  for (let step = 0; step < stepBudget && stack.length > 0; step++) {
+    const frame = present(stack.at(-1), 'the open depth-first frame');
+    const edge = frame.edges[frame.next];
+    if (edge === undefined) {
+      state.set(frame.id, 'done');
+      stack.pop();
+      continue;
+    }
+    frame.next += 1;
+    const next = state.get(edge.to);
+    if (next === 'open') back.add(edge);
+    else if (next === undefined) stack.push(openNode(edge.to, traversal));
+  }
+}
+
 function breakCycles(
   nodes: readonly LayoutNode[],
   edges: readonly LayoutEdge[]
@@ -59,20 +97,16 @@ function breakCycles(
   for (const edge of edges) {
     out.set(edge.from, [...(out.get(edge.from) ?? []), edge]);
   }
-  const state = new Map<string, 'open' | 'done'>();
-  const back = new Set<LayoutEdge>();
-  const visit = (id: string): void => {
-    state.set(id, 'open');
-    for (const edge of out.get(id) ?? []) {
-      const next = state.get(edge.to);
-      if (next === 'open') back.add(edge);
-      else if (next === undefined) visit(edge.to);
-    }
-    state.set(id, 'done');
+  const traversal: Traversal = {
+    out,
+    state: new Map(),
+    back: new Set(),
+    stepBudget: nodes.length + edges.length,
   };
   for (const node of nodes) {
-    if (!state.has(node.id)) visit(node.id);
+    if (!traversal.state.has(node.id)) depthFirstFrom(node.id, traversal);
   }
+  const { back } = traversal;
   return {
     forward: edges.filter((e) => !back.has(e)),
     back: edges.filter((e) => back.has(e)),
@@ -161,6 +195,12 @@ function backPath(from: Placed, to: Placed): string {
 
 const DUMMY_HEIGHT = 10;
 
+function hopsOf(path: readonly string[]): LayoutEdge[] {
+  return path
+    .slice(1)
+    .map((to, index) => ({ from: present(path[index], 'a path node'), to }));
+}
+
 type Chains = {
   readonly nodes: LayoutNode[];
   readonly edges: LayoutEdge[];
@@ -186,13 +226,145 @@ function chainLongEdges(
       layers.set(id, layer);
       nodes.push({ id, width: 0, height: DUMMY_HEIGHT });
     }
-    const path = [edge.from, ...ids, edge.to];
-    for (let k = 0; k + 1 < path.length; k += 1) {
-      edges.push({ from: path[k] as string, to: path[k + 1] as string });
-    }
+    edges.push(...hopsOf([edge.from, ...ids, edge.to]));
     via.set(`${edge.from}\u0000${edge.to}`, ids);
   }
   return { nodes, edges, via, layers };
+}
+
+function orderedColumns(
+  all: readonly LayoutNode[],
+  layerOf: ReadonlyMap<string, number>,
+  chainEdges: readonly LayoutEdge[]
+): string[][] {
+  const depth = Math.max(...layerOf.values()) + 1;
+  const layers: string[][] = Array.from({ length: depth }, () => []);
+  for (const node of all) layers[layerOf.get(node.id) ?? 0]?.push(node.id);
+  orderLayers(layers, chainEdges);
+  return layers;
+}
+
+function columnHeights(
+  layers: readonly (readonly string[])[],
+  byId: ReadonlyMap<string, LayoutNode>,
+  gapY: number
+): number[] {
+  return layers.map((column) =>
+    column.reduce(
+      (sum, id, i) => sum + (byId.get(id)?.height ?? 0) + (i > 0 ? gapY : 0),
+      0
+    )
+  );
+}
+
+type Placement = {
+  readonly placed: Map<string, Placed>;
+  readonly extent: number;
+};
+
+type Origin = {
+  readonly x: number;
+  readonly y: number;
+  readonly colWidth: number;
+};
+
+type Placing = {
+  readonly byId: ReadonlyMap<string, LayoutNode>;
+  readonly placed: Map<string, Placed>;
+  readonly gapY: number;
+};
+
+function placeColumn(
+  column: readonly string[],
+  layer: number,
+  origin: Origin,
+  placing: Placing
+): void {
+  let y = origin.y;
+  for (const id of column) {
+    const node = present(placing.byId.get(id), `the layout node ${id}`);
+    const cx = node.width === 0 ? origin.x + origin.colWidth / 2 : origin.x;
+    placing.placed.set(id, { ...node, x: cx, y, layer });
+    y += node.height + placing.gapY;
+  }
+}
+
+type Sizing = {
+  readonly heights: readonly number[];
+  readonly innerHeight: number;
+  readonly top: number;
+};
+
+function placeNodes(
+  layers: readonly (readonly string[])[],
+  byId: ReadonlyMap<string, LayoutNode>,
+  sizing: Sizing,
+  options: LayoutOptions
+): Placement {
+  const placed = new Map<string, Placed>();
+  let x = options.pad;
+  layers.forEach((column, layer) => {
+    const colWidth = Math.max(
+      ...column.map((id) => byId.get(id)?.width ?? 0),
+      0
+    );
+    const y =
+      options.pad +
+      sizing.top +
+      (sizing.innerHeight - (sizing.heights[layer] ?? 0)) / 2;
+    placeColumn(
+      column,
+      layer,
+      { x, y, colWidth },
+      {
+        byId,
+        placed,
+        gapY: options.gapY,
+      }
+    );
+    x += colWidth + options.gapX;
+  });
+  return { placed, extent: x };
+}
+
+function routeOf(
+  edge: LayoutEdge,
+  isBack: boolean,
+  placed: ReadonlyMap<string, Placed>,
+  via: ReadonlyMap<string, readonly string[]>
+): Route {
+  const from = present(placed.get(edge.from), `the node ${edge.from}`);
+  const to = present(placed.get(edge.to), `the node ${edge.to}`);
+  if (isBack) {
+    return {
+      from: edge.from,
+      to: edge.to,
+      back: true,
+      path: backPath(from, to),
+    };
+  }
+  const middle = (via.get(`${edge.from}\u0000${edge.to}`) ?? []).map((id) => {
+    const dummy = present(placed.get(id), `the chain node ${id}`);
+    return { x: dummy.x, y: dummy.y + dummy.height / 2 };
+  });
+  const points = [
+    { x: from.x + from.width, y: from.y + from.height / 2 },
+    ...middle,
+    { x: to.x, y: to.y + to.height / 2 },
+  ];
+  return { from: edge.from, to: edge.to, back: false, path: curve(points) };
+}
+
+function routesOf(
+  forward: readonly LayoutEdge[],
+  back: readonly LayoutEdge[],
+  placed: ReadonlyMap<string, Placed>,
+  via: ReadonlyMap<string, readonly string[]>
+): Route[] {
+  return [
+    ...forward.map((edge) => routeOf(edge, false, placed, via)),
+    ...back.map((edge) => routeOf(edge, true, placed, via)),
+  ];
 }
 
 export function layoutLayered(
@@ -209,63 +381,21 @@ export function layoutLayered(
   const chains = chainLongEdges(forward, layerOf);
   const all = [...inputNodes, ...chains.nodes];
   for (const [id, layer] of chains.layers) layerOf.set(id, layer);
-  const depth = Math.max(...layerOf.values()) + 1;
-  const layers: string[][] = Array.from({ length: depth }, () => []);
-  for (const node of all) layers[layerOf.get(node.id) ?? 0]?.push(node.id);
-  orderLayers(layers, chains.edges);
+  const layers = orderedColumns(all, layerOf, chains.edges);
   const byId = new Map(all.map((n) => [n.id, n]));
-  const heights = layers.map((column) =>
-    column.reduce(
-      (sum, id, i) =>
-        sum + (byId.get(id)?.height ?? 0) + (i > 0 ? options.gapY : 0),
-      0
-    )
-  );
+  const heights = columnHeights(layers, byId, options.gapY);
   const innerHeight = Math.max(...heights);
-  const placed = new Map<string, Placed>();
   const top = back.length > 0 ? 40 : 0;
-  let x = options.pad;
-  layers.forEach((column, layer) => {
-    const colWidth = Math.max(
-      ...column.map((id) => byId.get(id)?.width ?? 0),
-      0
-    );
-    let y = options.pad + top + (innerHeight - (heights[layer] ?? 0)) / 2;
-    for (const id of column) {
-      const node = byId.get(id) as LayoutNode;
-      const cx = node.width === 0 ? x + colWidth / 2 : x;
-      placed.set(id, { ...node, x: cx, y, layer });
-      y += node.height + options.gapY;
-    }
-    x += colWidth + options.gapX;
-  });
-  const routes: Route[] = [
-    ...forward.map((e) => ({ e, back: false })),
-    ...back.map((e) => ({ e, back: true })),
-  ].map(({ e, back: isBack }) => {
-    const from = placed.get(e.from) as Placed;
-    const to = placed.get(e.to) as Placed;
-    if (isBack) {
-      return { from: e.from, to: e.to, back: true, path: backPath(from, to) };
-    }
-    const middle = (chains.via.get(`${e.from}\u0000${e.to}`) ?? []).map(
-      (id) => {
-        const d = placed.get(id) as Placed;
-        return { x: d.x, y: d.y + d.height / 2 };
-      }
-    );
-    const points = [
-      { x: from.x + from.width, y: from.y + from.height / 2 },
-      ...middle,
-      { x: to.x, y: to.y + to.height / 2 },
-    ];
-    return { from: e.from, to: e.to, back: false, path: curve(points) };
-  });
-  const real = [...placed.values()].filter((n) => n.width > 0);
+  const { placed, extent } = placeNodes(
+    layers,
+    byId,
+    { heights, innerHeight, top },
+    options
+  );
   return {
-    nodes: real,
-    routes,
-    width: x - options.gapX + options.pad,
+    nodes: [...placed.values()].filter((n) => n.width > 0),
+    routes: routesOf(forward, back, placed, chains.via),
+    width: extent - options.gapX + options.pad,
     height: innerHeight + options.pad * 2 + top,
   };
 }

@@ -6,21 +6,16 @@ import {
   checkLean,
   forbiddenLeanConstructs,
 } from '@pkgs/room-formal-harness-ts/formal-tools';
+import {
+  list,
+  oneOf,
+  parseWith,
+  shape,
+  text,
+} from '@pkgs/room-formal-harness-ts/json-guard';
 
 const LEAN_DIR = join(import.meta.dirname, '../formal/lean');
 const SOURCE_DIR = join(LEAN_DIR, 'roomproofs');
-
-type LeanManifest = {
-  readonly toolchain: string;
-  readonly theorems: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly file: string;
-    readonly claim: string;
-    readonly class: 'universal-room' | 'game-obligation' | 'negative';
-  }[];
-  readonly notProved: readonly string[];
-};
 
 function leanSources(): string[] {
   return [
@@ -31,9 +26,27 @@ function leanSources(): string[] {
   ];
 }
 
-const manifest = JSON.parse(
-  readFileSync(join(LEAN_DIR, 'manifest.json'), 'utf8')
-) as LeanManifest;
+const manifest = parseWith(
+  shape({
+    toolchain: text,
+    theorems: list(
+      shape({
+        id: text,
+        name: text,
+        file: text,
+        claim: text,
+        class: oneOf<'universal-room' | 'game-obligation' | 'negative'>([
+          'universal-room',
+          'game-obligation',
+          'negative',
+        ]),
+      })
+    ),
+    notProved: list(text),
+  }),
+  JSON.parse(readFileSync(join(LEAN_DIR, 'manifest.json'), 'utf8')),
+  'the Lean manifest'
+);
 
 test('the Lean sources contain no unproved or axiomatic escape hatch', () => {
   for (const path of leanSources()) {

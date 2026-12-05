@@ -3,6 +3,7 @@ import type {
   NumberlinkDefinition,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
@@ -36,7 +37,9 @@ function draw(s: NumberlinkHarness, label: string, text: string): void {
     pairId,
     cells: numberedCells(text),
   });
-  s.refusal = result.valid ? null : result.issues[0]!.code;
+  s.refusal = result.valid
+    ? null
+    : present(result.issues[0], 'result.issues[0]').code;
   if (result.valid) s.state = result.value;
 }
 

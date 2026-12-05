@@ -61,25 +61,35 @@ export type LeanCheck = {
 const AXIOMS_LINE = /^'([^']+)' depends on axioms: \[([^\]]*)\]$/;
 const NO_AXIOMS_LINE = /^'([^']+)' does not depend on any axioms$/;
 
+type TheoremAxioms = {
+  readonly theorem: string;
+  readonly axioms: readonly string[];
+};
+
+function parseAxiomLine(line: string): TheoremAxioms | null {
+  const withAxioms = AXIOMS_LINE.exec(line);
+  if (withAxioms !== null) {
+    const [, theorem, list] = withAxioms;
+    if (theorem === undefined || list === undefined) return null;
+    const axioms = list
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '');
+    return { theorem, axioms };
+  }
+  const none = NO_AXIOMS_LINE.exec(line);
+  const [, theorem] = none ?? [];
+  if (theorem === undefined) return null;
+  return { theorem, axioms: [] };
+}
+
 export function parseLeanAxioms(
   output: string
 ): ReadonlyMap<string, readonly string[]> {
   const found = new Map<string, readonly string[]>();
   for (const raw of output.split('\n')) {
-    const line = raw.trim();
-    const withAxioms = AXIOMS_LINE.exec(line);
-    if (withAxioms !== null) {
-      found.set(
-        withAxioms[1]!,
-        withAxioms[2]!
-          .split(',')
-          .map((name) => name.trim())
-          .filter((name) => name !== '')
-      );
-      continue;
-    }
-    const none = NO_AXIOMS_LINE.exec(line);
-    if (none !== null) found.set(none[1]!, []);
+    const entry = parseAxiomLine(raw.trim());
+    if (entry !== null) found.set(entry.theorem, entry.axioms);
   }
   return found;
 }
@@ -243,7 +253,9 @@ export async function runTlcPool(
   const lanes = Math.max(1, availableParallelism() - 1);
   await Promise.all(
     Array.from({ length: lanes }, async () => {
-      for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
+      for (let pulled = 0; pulled < configs.length; pulled++) {
+        const job = queue.shift();
+        if (job === undefined) return;
         results[job.index] = await runTlc(job.config, limits);
       }
     })

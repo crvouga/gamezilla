@@ -102,25 +102,26 @@ const RETIRED_DELIVERY = new Set(
   ].map((name) => `module.alert_routing[0].${name}`)
 );
 
+type PlannedResource = NonNullable<PlanJson['resource_changes']>[number];
+
+function isPermittedChange(resource: PlannedResource): boolean {
+  const actions = resource.change.actions;
+  if (actions.length !== 1) return false;
+  const [action] = actions;
+  if (action === 'no-op') return true;
+  if (action === 'delete') return RETIRED_DELIVERY.has(resource.address);
+  return (
+    inScope(resource.address) && ['create', 'update'].includes(action ?? '')
+  );
+}
+
+function denialOf(resource: PlannedResource): readonly string[] {
+  if (resource.mode !== 'managed' || isPermittedChange(resource)) return [];
+  return [
+    `${resource.address}: alerting permits scoped creation, in-place updates and retirement of obsolete delivery resources`,
+  ];
+}
+
 export function alertingDeploymentDenials(plan: PlanJson): readonly string[] {
-  return (plan.resource_changes ?? []).flatMap((resource) => {
-    if (resource.mode !== 'managed') return [];
-    const actions = resource.change.actions;
-    if (actions.length === 1 && actions[0] === 'no-op') return [];
-    if (
-      actions.length === 1 &&
-      actions[0] === 'delete' &&
-      RETIRED_DELIVERY.has(resource.address)
-    )
-      return [];
-    if (
-      inScope(resource.address) &&
-      actions.length === 1 &&
-      ['create', 'update'].includes(actions[0] ?? '')
-    )
-      return [];
-    return [
-      `${resource.address}: alerting permits scoped creation, in-place updates and retirement of obsolete delivery resources`,
-    ];
-  });
+  return (plan.resource_changes ?? []).flatMap(denialOf);
 }

@@ -28,7 +28,8 @@
         "@libs/battleship-client-ts#src",
         "@libs/battleship-shared-ts#src",
         "@libs/game-session-harness-ts#src",
-        "@libs/harness-ts#src"
+        "@libs/harness-ts#src",
+        "@pkgs/assert-root-shared-ts#src"
       ]
     }
   }

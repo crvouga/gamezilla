@@ -27,10 +27,12 @@ export async function measureGestures(page: Page) {
   });
 }
 export async function saveGestures(page: Page, info: TestInfo) {
-  const samples = await page.evaluate(
-    () =>
-      (window as unknown as { wordGestureFrames: number[] }).wordGestureFrames
-  );
+  const samples = await page.evaluate(() => {
+    const frames: unknown = Reflect.get(window, 'wordGestureFrames');
+    return Array.isArray(frames)
+      ? frames.filter((frame): frame is number => typeof frame === 'number')
+      : [];
+  });
   expect(samples.length).toBeGreaterThan(0);
   await retainEvidence(info, 'gesture-to-frame.json', {
     body: JSON.stringify(samples),

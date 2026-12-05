@@ -4,7 +4,7 @@ import {
   isChessBoardDevInstrumentation,
 } from '@pkgs/chess-board-root-shared-ts/render-counts';
 
-type DevGlobal = typeof globalThis & { __CHESS_BOARD_DEV__?: boolean };
+const DEV_FLAG = '__CHESS_BOARD_DEV__';
 
 describe('createRenderCounter', () => {
   it('no-ops when disabled', () => {
@@ -32,13 +32,12 @@ describe('createRenderCounter', () => {
 
 describe('isChessBoardDevInstrumentation', () => {
   it('is false unless the explicit flag is set', () => {
-    const g = globalThis as DevGlobal;
-    const prev = g.__CHESS_BOARD_DEV__;
-    delete g.__CHESS_BOARD_DEV__;
+    const prev: unknown = Reflect.get(globalThis, DEV_FLAG);
+    Reflect.deleteProperty(globalThis, DEV_FLAG);
     expect(isChessBoardDevInstrumentation()).toBe(false);
-    g.__CHESS_BOARD_DEV__ = true;
+    Reflect.set(globalThis, DEV_FLAG, true);
     expect(typeof isChessBoardDevInstrumentation()).toBe('boolean');
-    if (prev === undefined) delete g.__CHESS_BOARD_DEV__;
-    else g.__CHESS_BOARD_DEV__ = prev;
+    if (prev === undefined) Reflect.deleteProperty(globalThis, DEV_FLAG);
+    else Reflect.set(globalThis, DEV_FLAG, prev);
   });
 });

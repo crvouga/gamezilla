@@ -2,9 +2,10 @@ import type { SubRoute } from '@libs/sub-client-ts/client';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { onSettled } from 'solid-js';
-import MoreScreen from './more';
 
 export type AppRouteEntry = SubRoute;
+
+const MoreScreen = deferredComponent(() => import('./more'));
 
 const AccountScreen = deferredComponent(() => import('./account'));
 const AccountDeviceScreen = deferredComponent(() => import('./account-device'));

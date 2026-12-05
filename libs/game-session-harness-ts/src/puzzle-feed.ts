@@ -12,12 +12,9 @@ import {
   waitPuzzleFeedClosed,
   waitPuzzleFeedHub,
 } from './puzzle-places';
-import {
-  isEmptyFeedShown,
-  pressEmptyFeedAction,
-  readPuzzleOnBoard,
-  waitNextPuzzle,
-} from './puzzle-screen';
+import { readPuzzleOnBoard } from './puzzle-probe';
+import { pressEmptyFeedAction, waitNextPuzzle } from './puzzle-screen';
+import { isEmptyFeedShown } from './puzzle-screen-observations';
 
 const WAIT_MS = 15_000;
 const SETTLE_MS = 20_000;

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
@@ -45,7 +46,7 @@ describe('int8 rows are wire-safe numbers', () => {
         expect(rows[0]?.n).toBe(42);
         expect(typeof rows[0]?.n).toBe('number');
         expect(() => JSON.stringify(rows)).not.toThrow();
-        expect(Math.max(0, rows[0]!.n)).toBe(42);
+        expect(Math.max(0, present(rows[0], 'rows[0]').n)).toBe(42);
 
         const counts = await backend.client.query<{ n: number | string }>(
           raw(`SELECT COUNT(*) AS n FROM ${table}`)

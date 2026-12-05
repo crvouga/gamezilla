@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { InMemoryTtsProvider } from '@pkgs/tts-root-server-ts/in-memory-tts-provider';
 import {
@@ -15,7 +16,7 @@ const SAMPLE_INPUT = {
   format: 'mp3' as const,
 };
 
-describe('synthesizeWithCache', () => {
+function registerCacheBehaviourTests(): void {
   test('cache miss: calls provider once, writes to store, returns cached=false', async () => {
     const provider = new InMemoryTtsProvider();
     const store = new ObjectStoreImplInMemory();
@@ -55,7 +56,9 @@ describe('synthesizeWithCache', () => {
     expect(second.key).toBe(first.key);
     expect(provider.callCount).toBe(1);
   });
+}
 
+function registerKeyIsolationTests(): void {
   test('different text → different cache key, both miss', async () => {
     const provider = new InMemoryTtsProvider();
     const store = new ObjectStoreImplInMemory();
@@ -91,7 +94,9 @@ describe('synthesizeWithCache', () => {
     expect(a.cached).toBe(false);
     expect(b.cached).toBe(false);
   });
+}
 
+function registerFailureAndFormatTests(): void {
   test('provider failure surfaces and nothing is written to the store', async () => {
     const failing: TtsProvider = {
       id: 'fail',
@@ -123,10 +128,13 @@ describe('synthesizeWithCache', () => {
     );
     expect(result.contentType).toBe('audio/wav');
     expect(result.key.endsWith('.wav')).toBe(true);
-    const stored = await store.get(result.key);
-    expect(stored).not.toBeNull();
-    if (stored !== null) {
-      expect(stored.contentType).toBe('audio/wav');
-    }
+    const stored = present(await store.get(result.key), 'stored wav entry');
+    expect(stored.contentType).toBe('audio/wav');
   });
+}
+
+describe('synthesizeWithCache', () => {
+  registerCacheBehaviourTests();
+  registerKeyIsolationTests();
+  registerFailureAndFormatTests();
 });

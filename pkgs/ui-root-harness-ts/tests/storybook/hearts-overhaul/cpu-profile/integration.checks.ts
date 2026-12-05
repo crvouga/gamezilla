@@ -1,21 +1,8 @@
 import { test } from '@playwright/test';
+import { type CpuProfile, cpuProfileOf } from '../../cpu-profile';
 import { attachHeartsText } from '../attachments';
 import { HEARTS_TIMING_CONDITIONS, openHearts } from '../evidence';
 import { exerciseHeartsTrick } from '../isolated-performance/inputs';
-
-type ProfileNode = {
-  readonly id: number;
-  readonly callFrame: {
-    readonly functionName: string;
-    readonly url: string;
-    readonly lineNumber: number;
-  };
-};
-type CpuProfile = {
-  readonly nodes: readonly ProfileNode[];
-  readonly samples: readonly number[];
-  readonly timeDeltas: readonly number[];
-};
 
 function heaviest(profile: CpuProfile, limit: number) {
   const byId = new Map(profile.nodes.map((node) => [node.id, node]));
@@ -50,9 +37,7 @@ test('storybook integration: Hearts trick CPU profile at 4x for diagnosis', asyn
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
   await cdp.send('Profiler.start');
   await exerciseHeartsTrick(page, true);
-  const { profile } = (await cdp.send('Profiler.stop')) as {
-    profile: CpuProfile;
-  };
+  const profile = cpuProfileOf(await cdp.send('Profiler.stop'));
   const total = profile.timeDeltas.reduce((sum, delta) => sum + delta, 0);
   await attachHeartsText(
     info,

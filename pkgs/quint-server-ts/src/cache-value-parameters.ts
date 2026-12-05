@@ -1,12 +1,22 @@
 import {
+  type Loc,
   newIdGenerator,
   parsePhase1fromText,
   type QuintEx,
+  type QuintLambda,
   type QuintLambdaParameter,
   type QuintOpDef,
 } from '@informalsystems/quint';
 import { cacheRecordFields, type SourceEdit } from './cache-record-fields';
 import { cacheStateFields } from './cache-state-fields';
+import {
+  collectTree,
+  expressionChildren,
+  isRecordFieldOf,
+  unshadowedChildren,
+  walkTree,
+} from './expression-tree';
+import { reserveFreshName } from './fresh-name';
 
 export function cacheValueParameters(source: string): string {
   const ids = newIdGenerator();
@@ -34,12 +44,8 @@ export function cacheValueParameters(source: string): string {
         source,
         sourceMap: parsed.sourceMap,
         edits,
-        freshName: () => {
-          let name = `cached_state_${ids.nextId()}`;
-          while (names.has(name)) name = `cached_state_${ids.nextId()}`;
-          names.add(name);
-          return name;
-        },
+        freshName: () =>
+          reserveFreshName(names, () => `cached_state_${ids.nextId()}`),
       });
     for (const declaration of module.declarations) {
       if (declaration.kind === 'def') {
@@ -72,43 +78,9 @@ function cacheDefinition(definition: QuintOpDef, args: CacheInput): void {
   const lambda = definition.expr;
   const body = args.sourceMap.get(lambda.expr.id);
   if (body?.end === undefined) return;
-  const bindings: string[] = [];
-  for (const parameter of lambda.params) {
-    if (/^cached_input_\d+$/.test(parameter.name)) continue;
-    if (valueReferences(lambda.expr, parameter.name) < 2) continue;
-    if (!valueParameter(lambda.expr, parameter)) continue;
-    const original = parameter.name;
-    const location = args.sourceMap.get(parameter.id);
-    if (location === undefined) continue;
-    let cached = `cached_input_${args.ids.nextId()}`;
-    while (args.names.has(cached)) cached = `cached_input_${args.ids.nextId()}`;
-    args.names.add(cached);
-    args.edits.push({
-      start: location.start.index,
-      end: location.start.index + original.length,
-      text: cached,
-    });
-    const qualifier = definition.qualifier === 'puredef' ? 'pure val' : 'val';
-    const annotation =
-      location.end === undefined
-        ? ''
-        : args.source.slice(
-            location.start.index + original.length,
-            location.end.index + 1
-          );
-    bindings.push(`${qualifier} ${original}${annotation} = ${cached};`);
-    bindings.push(
-      ...cacheRecordFields({
-        body: lambda.expr,
-        parameter: original,
-        source: args.source,
-        sourceMap: args.sourceMap,
-        qualifier,
-        freshName: () => freshFieldName(args),
-        edits: args.edits,
-      })
-    );
-  }
+  const bindings = lambda.params.flatMap((parameter) =>
+    cacheParameter(definition, lambda, parameter, args)
+  );
   if (bindings.length === 0) return;
   args.edits.push({
     start: body.start.index,
@@ -122,11 +94,55 @@ function cacheDefinition(definition: QuintOpDef, args: CacheInput): void {
   });
 }
 
-function freshFieldName(args: CacheInput): string {
-  let name = `cached_field_${args.ids.nextId()}`;
-  while (args.names.has(name)) name = `cached_field_${args.ids.nextId()}`;
-  args.names.add(name);
-  return name;
+function cacheParameter(
+  definition: QuintOpDef,
+  lambda: QuintLambda,
+  parameter: QuintLambdaParameter,
+  args: CacheInput
+): string[] {
+  if (/^cached_input_\d+$/.test(parameter.name)) return [];
+  if (valueReferences(lambda.expr, parameter.name) < 2) return [];
+  if (!valueParameter(lambda.expr, parameter)) return [];
+  const location = args.sourceMap.get(parameter.id);
+  if (location === undefined) return [];
+  const original = parameter.name;
+  const cached = reserveFreshName(
+    args.names,
+    () => `cached_input_${args.ids.nextId()}`
+  );
+  args.edits.push({
+    start: location.start.index,
+    end: location.start.index + original.length,
+    text: cached,
+  });
+  const qualifier = definition.qualifier === 'puredef' ? 'pure val' : 'val';
+  const annotation = parameterAnnotation(location, original, args.source);
+  return [
+    `${qualifier} ${original}${annotation} = ${cached};`,
+    ...cacheRecordFields({
+      body: lambda.expr,
+      parameter: original,
+      source: args.source,
+      sourceMap: args.sourceMap,
+      qualifier,
+      freshName: () =>
+        reserveFreshName(args.names, () => `cached_field_${args.ids.nextId()}`),
+      edits: args.edits,
+    }),
+  ];
+}
+
+function parameterAnnotation(
+  location: Loc,
+  original: string,
+  source: string
+): string {
+  return location.end === undefined
+    ? ''
+    : source.slice(
+        location.start.index + original.length,
+        location.end.index + 1
+      );
 }
 
 function valueParameter(
@@ -151,40 +167,15 @@ function valueParameter(
 }
 
 function readsRecordField(expression: QuintEx, name: string): boolean {
-  if (expression.kind === 'app')
-    return (
-      (expression.opcode === 'field' &&
-        expression.args[0]?.kind === 'name' &&
-        expression.args[0].name === name) ||
-      expression.args.some((argument) => readsRecordField(argument, name))
-    );
-  if (expression.kind === 'lambda')
-    return (
-      !expression.params.some((parameter) => parameter.name === name) &&
-      readsRecordField(expression.expr, name)
-    );
-  if (expression.kind === 'let')
-    return (
-      readsRecordField(expression.opdef.expr, name) ||
-      (expression.opdef.name !== name &&
-        readsRecordField(expression.expr, name))
-    );
-  return false;
+  return walkTree(
+    expression,
+    (node) => unshadowedChildren(node, name),
+    (node) => isRecordFieldOf(node, name)
+  );
 }
 
 function valueReferences(expression: QuintEx, name: string): number {
-  if (expression.kind === 'name') return expression.name === name ? 1 : 0;
-  if (expression.kind === 'app')
-    return expression.args.reduce(
-      (count, argument) => count + valueReferences(argument, name),
-      0
-    );
-  if (expression.kind === 'lambda')
-    return valueReferences(expression.expr, name);
-  if (expression.kind === 'let')
-    return (
-      valueReferences(expression.opdef.expr, name) +
-      valueReferences(expression.expr, name)
-    );
-  return 0;
+  return collectTree(expression, expressionChildren, (node) =>
+    node.kind === 'name' && node.name === name ? node : undefined
+  ).length;
 }

@@ -1,9 +1,8 @@
-import type { GameSessionReview } from './use-game-session-review';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type { GameSessionFrameModel } from './use-game-session-screen';
 
 export function gameSessionCanMove(
-  model: GameSessionScreenModel,
-  review: GameSessionReview
+  model: GameSessionFrameModel,
+  review: { readonly live: () => boolean }
 ): boolean {
   const game = model.current();
   const side = model.mySide();

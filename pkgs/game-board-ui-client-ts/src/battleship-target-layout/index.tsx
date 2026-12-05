@@ -13,6 +13,7 @@ import {
   createSignal,
   createUniqueId,
   For,
+  type Setter,
   Show,
 } from 'solid-js';
 import styles from './battleship-target-layout.module.css';
@@ -216,55 +217,83 @@ export function createWholeBoardFit(
     (whole) => {
       const view = whole?.ownerDocument.defaultView;
       if (!whole || !view) return undefined;
-      const observer = createFrameResizeObserver(view, () => read());
-      observer?.observe(whole);
-      const watched = new Set<Element>();
-      const read = () => {
-        const room = stageRoom(whole, view);
-        if (room === undefined) {
-          setFit(undefined);
-          return;
-        }
-        for (const target of [room.region, room.content])
-          if (!watched.has(target)) {
-            watched.add(target);
-            observer?.observe(target);
-          }
-        const width = whole.getBoundingClientRect().width;
-        if (width <= 0) return;
-        const next = wholeBoardFit({
-          boardWidth: width,
-          contentHeight: Math.max(
-            room.content.getBoundingClientRect().height,
-            room.content.scrollHeight
-          ),
-          roomHeight: Math.min(
-            room.region.clientHeight,
-            room.region.getBoundingClientRect().height
-          ),
-          smallest: smallestWholeBoard({
-            boardWidth: width,
-            cellWidth:
-              whole.querySelector('[data-cell]')?.getBoundingClientRect()
-                .width ?? 0,
-          }),
-        });
-        setFit((last) =>
-          last !== undefined &&
-          next !== undefined &&
-          next >= last &&
-          next - last <= 1
-            ? last
-            : next
-        );
-      };
-      read();
-      view.addEventListener('resize', read);
-      return () => {
-        observer?.disconnect();
-        view.removeEventListener('resize', read);
-      };
+      return watchWholeBoard(whole, view, setFit);
     }
   );
   return fit;
+}
+
+type StageRoom = NonNullable<ReturnType<typeof stageRoom>>;
+
+type WholeBoardObserver = ReturnType<typeof createFrameResizeObserver>;
+
+function observeStageRoom(
+  observer: WholeBoardObserver,
+  watched: Set<Element>,
+  room: StageRoom
+): void {
+  for (const target of [room.region, room.content])
+    if (!watched.has(target)) {
+      watched.add(target);
+      observer?.observe(target);
+    }
+}
+
+function fitInput(whole: HTMLElement, room: StageRoom, width: number) {
+  return {
+    boardWidth: width,
+    contentHeight: Math.max(
+      room.content.getBoundingClientRect().height,
+      room.content.scrollHeight
+    ),
+    roomHeight: Math.min(
+      room.region.clientHeight,
+      room.region.getBoundingClientRect().height
+    ),
+    smallest: smallestWholeBoard({
+      boardWidth: width,
+      cellWidth:
+        whole.querySelector('[data-cell]')?.getBoundingClientRect().width ?? 0,
+    }),
+  };
+}
+
+function steadyFit(
+  last: number | undefined,
+  next: number | undefined
+): number | undefined {
+  return last !== undefined &&
+    next !== undefined &&
+    next >= last &&
+    next - last <= 1
+    ? last
+    : next;
+}
+
+function watchWholeBoard(
+  whole: HTMLElement,
+  view: Window,
+  setFit: Setter<number | undefined>
+): () => void {
+  const observer = createFrameResizeObserver(view, () => read());
+  observer?.observe(whole);
+  const watched = new Set<Element>();
+  const read = () => {
+    const room = stageRoom(whole, view);
+    if (room === undefined) {
+      setFit(undefined);
+      return;
+    }
+    observeStageRoom(observer, watched, room);
+    const width = whole.getBoundingClientRect().width;
+    if (width <= 0) return;
+    const next = wholeBoardFit(fitInput(whole, room, width));
+    setFit((last) => steadyFit(last, next));
+  };
+  read();
+  view.addEventListener('resize', read);
+  return () => {
+    observer?.disconnect();
+    view.removeEventListener('resize', read);
+  };
 }

@@ -1,0 +1,4 @@
+{
+  "summary": "A finished matchmaking game drew no status band under the board while the games in play held one, so the board jumped up 32px and grew when the game ended. The result view now declares its status slot, empty, so the stage keeps its place.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stage-stability/integration.checks.ts"
+}

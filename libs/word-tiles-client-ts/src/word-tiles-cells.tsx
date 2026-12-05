@@ -1,4 +1,7 @@
-import { parseAction } from '@libs/word-tiles-shared-ts/word-tiles-action';
+import {
+  type ProposedTile,
+  parseAction,
+} from '@libs/word-tiles-shared-ts/word-tiles-action';
 import {
   BOARD_SIZE,
   bonusSquareAt,
@@ -110,40 +113,57 @@ export function boardCells(
   const recent = new Set(
     action?.kind === 'place' ? action.placed.map((tile) => tile.cell) : []
   );
-  return Array.from({ length: CELL_COUNT }, (_, cell) => {
-    const committed = position.board[cell] ?? '.';
-    const tentative = candidate.placed.find((p) => p.cell === cell);
-    const shown: Shown =
-      committed !== '.'
-        ? {
-            letter: committed.toUpperCase(),
-            blank: committed !== committed.toUpperCase(),
-          }
-        : tentative === undefined
-          ? null
-          : {
-              letter: tentative.assigned ?? tileSymbol(tentative.tile),
-              blank: tentative.assigned !== null,
-            };
-    const state: WordTileBoardCell['state'] =
-      committed !== '.'
-        ? recent.has(cell)
-          ? 'recent'
-          : 'committed'
-        : tentative !== undefined
-          ? 'tentative'
-          : 'empty';
+  const view = { position, candidate, editable, recent };
+  return Array.from({ length: CELL_COUNT }, (_, cell) => boardCell(view, cell));
+}
+
+type BoardView = {
+  readonly position: WordTilesPosition;
+  readonly candidate: Candidate;
+  readonly editable: boolean;
+  readonly recent: ReadonlySet<number>;
+};
+
+function shownOf(
+  committed: string,
+  tentative: ProposedTile | undefined
+): Shown {
+  if (committed !== '.')
     return {
-      id: cellName(cell),
-      letter: shown?.letter ?? '',
-      points: shown === null ? null : tileValue(shown),
-      square: squareOf(cell),
-      state,
-      label: cellLabel(cell, shown, state),
-      detail: cellDetail(cell, shown, state),
-      enabled: editable && committed === '.',
+      letter: committed.toUpperCase(),
+      blank: committed !== committed.toUpperCase(),
     };
-  });
+  if (tentative === undefined) return null;
+  return {
+    letter: tentative.assigned ?? tileSymbol(tentative.tile),
+    blank: tentative.assigned !== null,
+  };
+}
+
+function stateOf(
+  committed: string,
+  tentative: ProposedTile | undefined,
+  recent: boolean
+): WordTileBoardCell['state'] {
+  if (committed !== '.') return recent ? 'recent' : 'committed';
+  return tentative !== undefined ? 'tentative' : 'empty';
+}
+
+function boardCell(view: BoardView, cell: number): WordTileBoardCell {
+  const committed = view.position.board[cell] ?? '.';
+  const tentative = view.candidate.placed.find((p) => p.cell === cell);
+  const shown = shownOf(committed, tentative);
+  const state = stateOf(committed, tentative, view.recent.has(cell));
+  return {
+    id: cellName(cell),
+    letter: shown?.letter ?? '',
+    points: shown === null ? null : tileValue(shown),
+    square: squareOf(cell),
+    state,
+    label: cellLabel(cell, shown, state),
+    detail: cellDetail(cell, shown, state),
+    enabled: view.editable && committed === '.',
+  };
 }
 
 export function rackTiles(

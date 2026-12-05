@@ -19,6 +19,45 @@ import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
 
+type ProjectionRig = Awaited<ReturnType<typeof liveSessionRoom>>;
+
+function projectionRoomService(rig: ProjectionRig): RoomServicePort {
+  return {
+    read: () => rig.server.readCommittedState(),
+    send: (_topic, id, payload) =>
+      rig.server.injectServiceCommand({
+        id,
+        payload,
+        identity: ROOM_SERVICE_IDENTITY,
+      }),
+    setAvailability: (_topic, available) =>
+      rig.server.setAvailability(available),
+    disconnect: async (_topic, identity) =>
+      rig.server.disconnectActor(identity),
+    eraseIdentity: async (_topic, identity, replacement) =>
+      rig.server.eraseIdentity({ identity, replacement }),
+  };
+}
+
+function projectionEnv(
+  rig: ProjectionRig,
+  rooms: RoomServicePort,
+  rules: ReturnType<typeof createTurnGames>,
+  createId: () => string
+): MutationEnv {
+  return {
+    rooms,
+    turnGames: rules,
+    actorId: 'alice',
+    deviceId: 'phone',
+    accountId: 'alice',
+    isAnon: false,
+    now: () => new Date(rig.clock.now()),
+    serverNow: () => new Date(rig.clock.now()),
+    createId,
+  };
+}
+
 export async function matchedProjection(
   definition: GameRegistration = continuousRaceGame
 ) {
@@ -41,8 +80,7 @@ export async function matchedProjection(
   const matched = definition.capabilities.matchmaking;
   if (matched === undefined)
     throw new Error('the projection fixture needs matchmaking');
-  let sequence = 0;
-  const createId = () => `projection-${++sequence}`;
+  const createId = projectionIds();
   await createMultiplayerGame(
     db,
     {
@@ -56,32 +94,8 @@ export async function matchedProjection(
     },
     rules
   );
-  const rooms: RoomServicePort = {
-    read: () => rig.server.readCommittedState(),
-    send: (_topic, id, payload) =>
-      rig.server.injectServiceCommand({
-        id,
-        payload,
-        identity: ROOM_SERVICE_IDENTITY,
-      }),
-    setAvailability: (_topic, available) =>
-      rig.server.setAvailability(available),
-    disconnect: async (_topic, identity) =>
-      rig.server.disconnectActor(identity),
-    eraseIdentity: async (_topic, identity, replacement) =>
-      rig.server.eraseIdentity({ identity, replacement }),
-  };
-  const env: MutationEnv = {
-    rooms,
-    turnGames: rules,
-    actorId: 'alice',
-    deviceId: 'phone',
-    accountId: 'alice',
-    isAnon: false,
-    now: () => new Date(rig.clock.now()),
-    serverNow: () => new Date(rig.clock.now()),
-    createId,
-  };
+  const rooms = projectionRoomService(rig);
+  const env = projectionEnv(rig, rooms, rules, createId);
   return {
     rig,
     db,
@@ -94,6 +108,14 @@ export async function matchedProjection(
       rig.dispose();
       await db.disconnect();
     },
+  };
+}
+
+function projectionIds(): () => string {
+  let issued = 0;
+  return () => {
+    issued += 1;
+    return `projection-${issued}`;
   };
 }
 

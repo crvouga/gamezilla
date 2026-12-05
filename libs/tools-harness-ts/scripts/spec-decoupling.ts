@@ -59,27 +59,33 @@ function tagProblems(path: string, lines: readonly string[]): string[] {
   return out;
 }
 
-function textProblems(path: string, lines: readonly string[]): string[] {
+function isQntSourcesLine(path: string, line: string): boolean {
+  return (
+    path.endsWith('.qnt') &&
+    /^\/\/ Sources: specs\/[a-z0-9-]+(?:, specs\/[a-z0-9-]+)*$/.test(line)
+  );
+}
+
+function lineRuleProblems(path: string, index: number, line: string): string[] {
   const out: string[] = [];
-  for (const [index, line] of lines.entries()) {
-    const seen = new Set<string>();
-    if (
-      path.endsWith('.qnt') &&
-      /^\/\/ Sources: specs\/[a-z0-9-]+(?:, specs\/[a-z0-9-]+)*$/.test(line)
-    )
-      continue;
-    for (const rule of RULES) {
-      for (const match of line.matchAll(rule.pattern)) {
-        const found = match[0].replace(/\.+$/, '');
-        if ([...seen].some((earlier) => earlier.includes(found))) continue;
-        seen.add(found);
-        out.push(
-          `${path}:${String(index + 1)}: D1 names ${rule.what} "${found}" — specs never point at code; say it in product words`
-        );
-      }
+  const seen = new Set<string>();
+  for (const rule of RULES) {
+    for (const match of line.matchAll(rule.pattern)) {
+      const found = match[0].replace(/\.+$/, '');
+      if ([...seen].some((earlier) => earlier.includes(found))) continue;
+      seen.add(found);
+      out.push(
+        `${path}:${String(index + 1)}: D1 names ${rule.what} "${found}" — specs never point at code; say it in product words`
+      );
     }
   }
   return out;
+}
+
+function textProblems(path: string, lines: readonly string[]): string[] {
+  return lines.flatMap((line, index) =>
+    isQntSourcesLine(path, line) ? [] : lineRuleProblems(path, index, line)
+  );
 }
 
 function withoutProductMapTraceability(

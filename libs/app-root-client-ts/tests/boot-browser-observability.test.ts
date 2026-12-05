@@ -4,6 +4,7 @@ import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-cl
 import { createOfflineNetworkController } from '@libs/app-root-client-ts/offline-network-controller';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
+import { silentOfflineLogger } from './offline-test-logger';
 
 function readObsHelper(): string {
   const helper: unknown = Reflect.get(window, '__obs');
@@ -16,7 +17,10 @@ function readObsHelper(): string {
 test('booting observability names the session at once and leaves the telemetry SDK to the caller to start', () => {
   const ids: string[] = [];
   const starts: (() => void)[] = [];
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   const env = {
     ...wallClientEnv({
       http: {

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import type { VirtualClock } from './clock';
 import type { DrainContext } from './scheduler-core';
@@ -36,13 +37,26 @@ export type SchedulerOptions = {
   readonly choiceRng?: SeededRng;
 };
 
+function createDrainGate(): <T>(fn: () => Promise<T>) => Promise<T> {
+  let draining = false;
+  return async (fn) => {
+    if (draining) throw new Error('Scheduler: nested drain');
+    draining = true;
+    try {
+      return await fn();
+    } finally {
+      draining = false;
+    }
+  };
+}
+
 export function createScheduler(
   clock: VirtualClock,
   opts?: SchedulerOptions
 ): Scheduler {
   const heap: Task[] = [];
   let seq = 0;
-  let draining = false;
+  const gate = createDrainGate();
   const trace = opts?.trace;
   const choiceRng = opts?.choiceRng;
   const inFlight: DrainContext['inFlight'] = [];
@@ -67,36 +81,25 @@ export function createScheduler(
     trace?.record({ type: 'task_create', taskId, at, label });
   };
 
-  const withDrainGate = async <T>(fn: () => Promise<T>): Promise<T> => {
-    if (draining) throw new Error('Scheduler: nested drain');
-    draining = true;
-    try {
-      return await fn();
-    } finally {
-      draining = false;
-    }
-  };
-
   return {
     clock,
     scheduleAt,
     scheduleAfter: (ms, run, label) =>
       scheduleAt(clock.now() + Math.max(0, ms), run, label),
     pendingTaskCount: () => heap.length,
-    nextDueAt: () => (heap.length === 0 ? null : heap[0]!.at),
+    nextDueAt: () =>
+      heap.length === 0 ? null : present(heap[0], 'heap[0]').at,
     reset(atMs) {
       heap.length = 0;
       clock.reset(atMs);
     },
     starvedAdvances: () => stats.starvedAdvances,
-    runFor: (durationMs) =>
-      withDrainGate(() => runForDuration(makeCtx(), durationMs)),
-    sleep: (durationMs) =>
-      withDrainGate(() => sleepForDuration(makeCtx(), durationMs)),
+    runFor: (durationMs) => gate(() => runForDuration(makeCtx(), durationMs)),
+    sleep: (durationMs) => gate(() => sleepForDuration(makeCtx(), durationMs)),
     runUntilQuiescent: (opts) =>
-      withDrainGate(() => runUntilQuiescentHeap(makeCtx(), opts)),
+      gate(() => runUntilQuiescentHeap(makeCtx(), opts)),
     runUntil: (pred, opts) =>
-      withDrainGate(() =>
+      gate(() =>
         runUntilPred({
           ctx: makeCtx(),
           pred,

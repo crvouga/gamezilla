@@ -5,20 +5,24 @@ import { testConcurrency } from '@pkgs/os-server-ts/test-concurrency';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { $ } from 'bun';
 import fc from 'fast-check';
+import { asRecord, asStringMap, requiredField } from './json-checks';
 import { localVerifyEnv } from './local-verify-queue';
+
+function scriptsOf(manifestPath: string): Readonly<Record<string, string>> {
+  const manifest = asRecord(
+    JSON.parse(readFileSync(manifestPath, 'utf8')),
+    manifestPath
+  );
+  return requiredField(manifest, 'scripts', asStringMap, manifestPath);
+}
 
 // regression: local-verify-product-contract-concurrency
 test('product unit shards respect local test concurrency', async () => {
-  const manifest = JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../../apps/product-ts/package.json'),
-      'utf8'
-    )
-  ) as {
-    scripts: Record<string, string>;
-  };
+  const scripts = scriptsOf(
+    join(import.meta.dirname, '../../../apps/product-ts/package.json')
+  );
   // regression: retired-model-tasks-in-coverage
-  const shards = Object.entries(manifest.scripts).filter(
+  const shards = Object.entries(scripts).filter(
     ([name]) => name === 'test' || /^test:unit:\d+$/.test(name)
   );
   expect(shards.some(([name]) => name === 'test')).toBe(true);
@@ -37,15 +41,10 @@ test('product unit shards respect local test concurrency', async () => {
   expect(testConcurrency({}, 2)).toBe(2);
   expect(testConcurrency({ CI: 'true' }, 2)).toBe(2);
   for (const path of ['apps/product-ts', 'pkgs/quint-server-ts']) {
-    const manifest = JSON.parse(
-      readFileSync(
-        join(import.meta.dirname, '../../..', path, 'package.json'),
-        'utf8'
-      )
-    ) as {
-      scripts: Record<string, string>;
-    };
-    expect(manifest.scripts['test']).toContain('test-concurrency.ts)');
+    const packageScripts = scriptsOf(
+      join(import.meta.dirname, '../../..', path, 'package.json')
+    );
+    expect(packageScripts['test']).toContain('test-concurrency.ts)');
   }
   expect(testConcurrency({})).toBe(20);
   expect(testConcurrency(localVerifyEnv({}))).toBe(1);

@@ -18,7 +18,7 @@ const fns = new Map<string, SqlMapOpCompiler>();
 const casts = new Set<string>();
 const collations = new Set<string>();
 
-let builtinsRegistered = false;
+const builtinsState = { registered: false };
 const builtinOps = new Set<string>();
 const builtinFns = new Set<string>();
 const builtinCasts = new Set<string>();
@@ -38,7 +38,7 @@ export function registerSqlMapOp(
 ): void {
   const key = normalizeName(name, 'op');
   ops.set(key, compile);
-  if (!builtinsRegistered) {
+  if (!builtinsState.registered) {
     builtinOps.add(key);
   }
 }
@@ -49,7 +49,7 @@ export function registerSqlMapFn(
 ): void {
   const key = normalizeName(name, 'fn');
   fns.set(key, compile ?? defaultFnCompiler(key));
-  if (!builtinsRegistered) {
+  if (!builtinsState.registered) {
     builtinFns.add(key);
   }
 }
@@ -60,7 +60,7 @@ export function registerSqlMapCast(type: string): void {
     type,
   });
   casts.add(key);
-  if (!builtinsRegistered) {
+  if (!builtinsState.registered) {
     builtinCasts.add(key);
   }
 }
@@ -71,13 +71,17 @@ export function registerSqlMapCollation(name: string): void {
     name,
   });
   collations.add(key);
-  if (!builtinsRegistered) {
+  if (!builtinsState.registered) {
     builtinCollations.add(key);
   }
 }
 
 export function markSqlMapBuiltinsRegistered(): void {
-  builtinsRegistered = true;
+  builtinsState.registered = true;
+}
+
+export function isSqlMapBuiltinsRegistered(): boolean {
+  return builtinsState.registered;
 }
 
 export function lookupSqlMapOp(name: string): SqlMapOpCompiler | undefined {

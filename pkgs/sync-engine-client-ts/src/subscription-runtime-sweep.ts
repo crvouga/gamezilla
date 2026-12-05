@@ -354,8 +354,7 @@ export async function applySweepResponses(args: {
     );
   }
   const newlyClean: string[] = [];
-  for (let i = 0; i < args.active.length; i += 1) {
-    const entry = args.active[i]!;
+  for (const [i, entry] of args.active.entries()) {
     const response = args.responses[i];
     if (response === undefined) continue;
     if (args.gens.get(entry.scope) !== entry.generation) continue;

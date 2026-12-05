@@ -1,0 +1,4 @@
+{
+  "summary": "A button read every prop again when it was pressed, to choose its press sound. A prop that builds a component (the pack stage's lead command asks whether a next-puzzle button exists by creating it) ran outside any owner at press time, found no context and threw, so the press and its action never happened: the next puzzle was never offered and several journeys timed out. The press cue is now computed with the button's face, in the same memo, so a press reads nothing.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/button.test.tsx"
+}

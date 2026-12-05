@@ -25,6 +25,8 @@ export type SpacesLobbyViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
+  /** Recommended spaces surfaced below the viewer's spaces. */
+  readonly recommended?: JSX.Element | undefined;
   readonly onOpenSpace: (spaceId: string) => void;
 };
 
@@ -180,6 +182,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                 onOpenSpace={props.onOpenSpace}
               />
               <SpacesEmptyState />
+              {props.recommended}
             </>
           }
         >
@@ -197,6 +200,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                   onOpenSpace={props.onOpenSpace}
                 />
               </Show>
+              {props.recommended}
             </StackVertical>
           </ScreenBodyScrollView>
         </Show>

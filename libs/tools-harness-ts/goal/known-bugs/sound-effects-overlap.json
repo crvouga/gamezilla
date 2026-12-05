@@ -1,0 +1,4 @@
+{
+  "summary": "An effect that finished loading late could play over a newer effect.",
+  "regressionTest": "pkgs/sounds-shared-ts/tests/web-audio-playback-port.test.ts"
+}

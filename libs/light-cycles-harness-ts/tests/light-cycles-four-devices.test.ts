@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
   type LightCyclesDirection,
@@ -20,6 +21,7 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-reads';
 import { joinViaLink } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { openHarness } from './open-light-cycles-harness';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
@@ -58,27 +60,28 @@ async function nextHeadings(
   );
 }
 
-test('four people ride one found Quad on their own devices while a fifth person watches', async () => {
-  await using s = await openHarness();
-  await s.apply(findPlayers, PEOPLE, 4);
-  await s.apply(pairPeopleUp);
-
+async function assignRiders(
+  s: OpenHarness
+): Promise<Map<string, LightCyclesRiderName>> {
   const riders = new Map<string, LightCyclesRiderName>();
   for (const person of PEOPLE) {
     const rider = await s.read(riderFoundFor, person);
     expect(rider).not.toBeNull();
-    riders.set(person, rider!);
+    riders.set(person, present(rider, 'rider'));
     const board = await s.read(lightCyclesBoardShown, person);
     expect(
       board.riders.filter((each) => each.steeredHere).map((each) => each.name)
-    ).toEqual([rider!]);
+    ).toEqual([present(rider, 'rider')]);
   }
   expect(new Set(riders.values())).toEqual(new Set(LIGHT_CYCLES_RIDER_NAMES));
+  return riders;
+}
 
+async function watchFromAlicesLink(s: OpenHarness): Promise<void> {
   await s.apply(signInWithGoogle, WATCHER);
   const link = await s.read(readSpaceLink, 'alice');
   expect(link).not.toBeNull();
-  await s.apply(joinViaLink, WATCHER, link!);
+  await s.apply(joinViaLink, WATCHER, present(link, 'link'));
   await s.until(phaseEveryoneSees, {
     maxMs: 5000,
     stepMs: 100,
@@ -86,13 +89,23 @@ test('four people ride one found Quad on their own devices while a fifth person 
   });
   const watched = await s.read(lightCyclesBoardShown, WATCHER);
   expect(watched.riders.some((each) => each.steeredHere)).toBe(false);
+}
 
+async function steerEachRiderOnOwnDevice(
+  s: OpenHarness,
+  riders: ReadonlyMap<string, LightCyclesRiderName>
+): Promise<void> {
   const turns = new Map<LightCyclesRiderName, LightCyclesDirection>();
   for (const [person, rider] of riders) {
     expect((await s.read(steeringShown, person, rider)).offered).toBe(true);
     const shown = await s.read(lightCyclesBoardShown, person);
     const heading =
-      TURN[shown.riders.find((each) => each.name === rider)!.heading];
+      TURN[
+        present(
+          shown.riders.find((each) => each.name === rider),
+          'shown.riders.find((each) => each.name === rider)'
+        ).heading
+      ];
     await s.apply(steerLightCyclesRider, { rider, heading, device: person });
     turns.set(rider, heading);
   }
@@ -107,31 +120,47 @@ test('four people ride one found Quad on their own devices while a fifth person 
     stepMs: 5,
     pred: (same) => same,
   });
+}
 
+async function watcherCannotSteer(
+  s: OpenHarness,
+  riders: ReadonlyMap<string, LightCyclesRiderName>
+): Promise<void> {
   const before = await s.read(nextHeadings);
   for (const rider of LIGHT_CYCLES_RIDER_NAMES) {
     expect((await s.read(steeringShown, WATCHER, rider)).offered).toBe(false);
     await s.apply(steerLightCyclesRider, {
       rider,
-      heading: TURN[before[rider]!],
+      heading: TURN[present(before[rider], 'before[rider]')],
       device: WATCHER,
     });
   }
   for (const arrow of ARROWS)
     await s.apply(steerLightCyclesRider, {
-      rider: riders.get('alice')!,
+      rider: present(riders.get('alice'), "riders.get('alice')"),
       heading: arrow,
       device: WATCHER,
       way: { arrow },
     });
-  const alicesRider = riders.get('alice')!;
+  const alicesRider = present(riders.get('alice'), "riders.get('alice')");
   expect((await s.read(steeringShown, 'bob', alicesRider)).offered).toBe(false);
   await s.apply(steerLightCyclesRider, {
     rider: alicesRider,
-    heading: TURN[before[alicesRider]!],
+    heading: TURN[present(before[alicesRider], 'before[alicesRider]')],
     device: 'bob',
   });
   expect(await s.read(nextHeadings)).toEqual(before);
+}
+
+test('four people ride one found Quad on their own devices while a fifth person watches', async () => {
+  await using s = await openHarness();
+  await s.apply(findPlayers, PEOPLE, 4);
+  await s.apply(pairPeopleUp);
+
+  const riders = await assignRiders(s);
+  await watchFromAlicesLink(s);
+  await steerEachRiderOnOwnDevice(s, riders);
+  await watcherCannotSteer(s, riders);
 
   await s.until(phaseEveryoneSees, {
     maxMs: 30_000,

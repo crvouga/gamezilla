@@ -3,13 +3,17 @@ export const ObjectStorePrefix = {
   productHarnessSnapshots: 'product-harness-snapshots/',
 } as const;
 
+function withoutTrailingSlashes(text: string): string {
+  for (let end = text.length; end > 0; end -= 1) {
+    if (text[end - 1] !== '/') return text.slice(0, end);
+  }
+  return '';
+}
+
 export function normalizeObjectStoreRootPrefix(
   namespace: string
 ): `${string}/` {
-  const spaced = namespace.trim();
-  let end = spaced.length;
-  while (end > 0 && spaced[end - 1] === '/') end -= 1;
-  const trimmed = spaced.slice(0, end);
+  const trimmed = withoutTrailingSlashes(namespace.trim());
   if (trimmed.length === 0) {
     throw new Error('Object store root namespace must be non-empty');
   }

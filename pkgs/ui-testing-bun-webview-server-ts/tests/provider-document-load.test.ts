@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { chromeDocumentLoad } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-document-load';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { fakeDriver, messageField } from './browser-driver.fixture';
 
 // regression: battleship-google-chooser-before-dom
 test('Bob reads the provider after its main document is ready despite the earlier loading=false', async () => {
@@ -11,15 +11,15 @@ test('Bob reads the provider after its main document is ready despite the earlie
     loading: false,
   });
   const documentLoad = chromeDocumentLoad(view);
-  const replies: { value?: unknown }[] = [];
+  const replies: unknown[] = [];
   const handler = createBrowserRequestHandler(
     async () => ({
       view,
-      driver: {} as Driver,
+      driver: fakeDriver(),
       documentLoad,
       close: async () => {},
     }),
-    (reply) => replies.push(reply as { value?: unknown })
+    (reply) => replies.push(reply)
   );
   await handler.handle({ id: 1, open: {} });
   const document = async () => {
@@ -27,7 +27,7 @@ test('Bob reads the provider after its main document is ready despite the earlie
       id: 2,
       call: { target: 'view', path: [], method: 'readyDocument', args: [] },
     });
-    return replies.at(-1)?.value;
+    return messageField(replies.at(-1), 'value');
   };
   const event = (type: string, frameId = 'main') =>
     view.dispatchEvent(new MessageEvent(type, { data: { frameId } }));

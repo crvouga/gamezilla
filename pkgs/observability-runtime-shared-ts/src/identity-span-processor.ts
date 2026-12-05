@@ -13,9 +13,11 @@ import { stampIdentity } from '@pkgs/observability-root-shared-ts/identity';
 import type { IdentityScope } from '@pkgs/observability-root-shared-ts/identity-scope';
 import { scopeOf } from '@pkgs/observability-root-shared-ts/identity-scope';
 
+type OpenSpan = { readonly scope: IdentityScope; readonly span: SdkSpan };
+
 export class IdentitySpanProcessor implements SpanProcessor {
   readonly #identity: IdentitySource | undefined;
-  readonly #scopes = new WeakMap<object, IdentityScope>();
+  readonly #scopes = new WeakMap<object, OpenSpan>();
 
   constructor(identity?: IdentitySource) {
     this.#identity = identity;
@@ -28,11 +30,12 @@ export class IdentitySpanProcessor implements SpanProcessor {
     if (scope === undefined) return;
     stampIdentity(span, scope.identity);
     scope.open.add(span);
-    this.#scopes.set(span, scope);
+    this.#scopes.set(span, { scope, span });
   }
 
   onEnd(span: ReadableSpan): void {
-    this.#scopes.get(span)?.open.delete(span as unknown as SdkSpan);
+    const open = this.#scopes.get(span);
+    if (open !== undefined) open.scope.open.delete(open.span);
     this.#scopes.delete(span);
   }
 

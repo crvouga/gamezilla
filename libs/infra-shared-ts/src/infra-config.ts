@@ -44,41 +44,42 @@ type Mutable = {
   terraform: Located<Block>[];
 };
 
-function sortBlock(into: Mutable, block: Block, file: string): void {
-  const located = { value: block, file };
-  const [first] = block.labels;
-  switch (block.type) {
-    case 'variable':
-      if (first !== undefined) into.variables.set(first, located);
-      return;
-    case 'output':
-      if (first !== undefined) into.outputs.set(first, located);
-      return;
-    case 'locals':
+type Sorter = (into: Mutable, block: Block, file: string) => void;
+
+function named(target: (into: Mutable) => Map<string, Located<Block>>): Sorter {
+  return (into, block, file) => {
+    const [first] = block.labels;
+    if (first !== undefined) target(into).set(first, { value: block, file });
+  };
+}
+
+function collected(target: (into: Mutable) => Located<Block>[]): Sorter {
+  return (into, block, file) => {
+    target(into).push({ value: block, file });
+  };
+}
+
+const SORTERS: ReadonlyMap<string, Sorter> = new Map<string, Sorter>([
+  ['variable', named((into) => into.variables)],
+  ['output', named((into) => into.outputs)],
+  [
+    'locals',
+    (into, block, file) => {
       for (const [name, expr] of block.body.attributes) {
         into.locals.set(name, { value: expr, file });
       }
-      return;
-    case 'resource':
-      into.resources.push(located);
-      return;
-    case 'data':
-      into.data.push(located);
-      return;
-    case 'module':
-      into.modules.push(located);
-      return;
-    case 'import':
-      into.imports.push(located);
-      return;
-    case 'removed':
-      into.removed.push(located);
-      return;
-    case 'terraform':
-      into.terraform.push(located);
-      return;
-    default:
-  }
+    },
+  ],
+  ['resource', collected((into) => into.resources)],
+  ['data', collected((into) => into.data)],
+  ['module', collected((into) => into.modules)],
+  ['import', collected((into) => into.imports)],
+  ['removed', collected((into) => into.removed)],
+  ['terraform', collected((into) => into.terraform)],
+]);
+
+function sortBlock(into: Mutable, block: Block, file: string): void {
+  SORTERS.get(block.type)?.(into, block, file);
 }
 
 export function loadConfig(files: SourceFiles, dir: string): LoadedConfig {

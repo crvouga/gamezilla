@@ -90,6 +90,6 @@ writeFileSync(
     2
   )
 );
-console.log(
-  `${slashPath(path.relative(REPO, OUT))}: ${inventory.registry.length} entries, ${inventory.modules.length} modules, ${inventory.tokens.length} tokens, ${inventory.literals.length} literals`
+process.stdout.write(
+  `${slashPath(path.relative(REPO, OUT))}: ${inventory.registry.length} entries, ${inventory.modules.length} modules, ${inventory.tokens.length} tokens, ${inventory.literals.length} literals\n`
 );

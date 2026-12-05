@@ -1,5 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { indexKey } from './index-fingerprint';
-import type { IndexDef, Snapshot } from './types';
+import type { Snapshot } from './types';
 
 export type SchemaRule =
   | 'table-removed'
@@ -33,7 +34,7 @@ function columnTypes(
   const cols = snapshot.tables[table];
   const out: Record<string, string> = {};
   for (const name of Object.keys(cols ?? {})) {
-    out[name] = String(cols![name]);
+    out[name] = String(present(cols, 'cols')[name]);
   }
   return out;
 }
@@ -162,14 +163,14 @@ function diffWarnings(prev: Snapshot, next: Snapshot): SchemaViolation[] {
   const prevUnique = new Set(
     prev.uniqueIndexes.map((def) => indexKey(def, true))
   );
-  for (const def of next.uniqueIndexes as readonly IndexDef[]) {
+  for (const def of next.uniqueIndexes) {
     if (prevUnique.has(indexKey(def, true))) continue;
     if (!(def[0] in prev.tables)) continue;
     violations.push(
       retire(
-        (def as readonly string[]).join(','),
+        def.join(','),
         'unique-index-added',
-        `uniqueIndexes gained '${(def as readonly string[]).join(', ')}' on an existing table — existing rows and older application versions may violate it; introduce uniqueness with a new table`,
+        `uniqueIndexes gained '${(def).join(', ')}' on an existing table — existing rows and older application versions may violate it; introduce uniqueness with a new table`,
         'fatal'
       )
     );

@@ -56,33 +56,78 @@ type Cli = {
   readonly tags: string | undefined;
 };
 
+type ValueFlag = '--part' | '--tags';
+
+type CliAccumulator = {
+  bunArgs: string[];
+  specPaths: string[];
+  testPaths: string[];
+  tags: string | undefined;
+  part: Part | undefined;
+  awaiting: ValueFlag | undefined;
+};
+
+const TEST_FILE_PATTERN = /\.test\.[cm]?[jt]sx?$/;
+
+function classifyArg(
+  arg: string
+): ValueFlag | 'inline-tags' | 'spec' | 'test' | 'bun' {
+  if (arg === '--part' || arg === '--tags') return arg;
+  if (arg.startsWith('--tags=')) return 'inline-tags';
+  if (isSpecPath(arg)) return 'spec';
+  if (arg.startsWith('tests/') || TEST_FILE_PATTERN.test(arg)) return 'test';
+  return 'bun';
+}
+
+function takeFlagValue(
+  acc: CliAccumulator,
+  flag: ValueFlag,
+  value: string | undefined
+): void {
+  if (flag === '--part') acc.part = parsePart(value);
+  else acc.tags = value;
+}
+
+function takeArg(acc: CliAccumulator, arg: string): void {
+  if (acc.awaiting !== undefined) {
+    takeFlagValue(acc, acc.awaiting, arg);
+    acc.awaiting = undefined;
+    return;
+  }
+  const kind = classifyArg(arg);
+  if (kind === '--part' || kind === '--tags') acc.awaiting = kind;
+  else if (kind === 'inline-tags') acc.tags = arg.slice('--tags='.length);
+  else if (kind === 'spec') acc.specPaths.push(arg);
+  else if (kind === 'test') acc.testPaths.push(arg);
+  else acc.bunArgs.push(arg);
+}
+
+function rejectPartWithPaths(acc: CliAccumulator): void {
+  if (acc.part === undefined) return;
+  if (acc.specPaths.length === 0 && acc.testPaths.length === 0) return;
+  console.error('test-spec: --part splits the whole suite; drop the paths');
+  process.exit(1);
+}
+
 function parseCli(argv: readonly string[]): Cli {
-  const bunArgs: string[] = [];
-  const specPaths: string[] = [];
-  const testPaths: string[] = [];
-  let tags: string | undefined;
-  let part: Part | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? '';
-    if (arg === '--part') {
-      part = parsePart(argv[++i]);
-    } else if (arg === '--tags') {
-      tags = argv[++i];
-    } else if (arg.startsWith('--tags=')) {
-      tags = arg.slice('--tags='.length);
-    } else if (isSpecPath(arg)) {
-      specPaths.push(arg);
-    } else if (arg.startsWith('tests/') || /\.test\.[cm]?[jt]sx?$/.test(arg)) {
-      testPaths.push(arg);
-    } else {
-      bunArgs.push(arg);
-    }
-  }
-  if (part !== undefined && (specPaths.length > 0 || testPaths.length > 0)) {
-    console.error('test-spec: --part splits the whole suite; drop the paths');
-    process.exit(1);
-  }
-  return { bunArgs, part, specPaths, testPaths, tags };
+  const acc: CliAccumulator = {
+    bunArgs: [],
+    specPaths: [],
+    testPaths: [],
+    tags: undefined,
+    part: undefined,
+    awaiting: undefined,
+  };
+  for (const arg of argv) takeArg(acc, arg);
+  if (acc.awaiting !== undefined) takeFlagValue(acc, acc.awaiting, undefined);
+  rejectPartWithPaths(acc);
+  return {
+    bunArgs: acc.bunArgs,
+    part: acc.part,
+    specPaths: acc.specPaths,
+    testPaths: acc.testPaths,
+    tags: acc.tags,
+  };
 }
 
 function parsePart(value: string | undefined): Part {
@@ -150,12 +195,19 @@ function writeStubs(units: readonly SpecUnit[]): readonly string[] {
       'Quint models needs a quint entry that imports its model bindings and calls useQuintHarness()'
     );
   }
-  const out: string[] = [...writeCheckStubs(units)];
+  return [
+    ...writeCheckStubs(units),
+    ...writeFeatureStubs(features),
+    ...writeModelStubs(models),
+  ];
+}
+
+function writeFeatureStubs(features: readonly SpecUnit[]): string[] {
   const gherkinBridge = Bun.resolveSync(
     '@pkgs/gherkin-server-ts/bun-test',
     import.meta.dir
   );
-  for (const { path: featurePath, slice } of features) {
+  return features.map(({ path: featurePath, slice }) => {
     const featureUri = repoPath(featurePath);
     const file = join(SPEC_STUB_DIR, stubFileName(featureUri, slice));
     writeFileSync(
@@ -170,14 +222,17 @@ function writeStubs(units: readonly SpecUnit[]): readonly string[] {
         reportDir: REPORT_DIR,
       })
     );
-    out.push(`./${slashPath(relative(PACKAGE_DIR, file))}`);
-  }
+    return `./${slashPath(relative(PACKAGE_DIR, file))}`;
+  });
+}
+
+function writeModelStubs(models: readonly SpecUnit[]): string[] {
   const plans = readReplayPlans(PACKAGE_DIR);
   const quintBridge = Bun.resolveSync(
     '@pkgs/quint-server-ts/bun-test',
     import.meta.dir
   );
-  for (const { path: specPath, slice } of models) {
+  return models.map(({ path: specPath, slice }) => {
     const specUri = repoPath(specPath);
     const file = join(SPEC_STUB_DIR, modelStubFileName(specUri, slice));
     writeFileSync(
@@ -193,9 +248,8 @@ function writeStubs(units: readonly SpecUnit[]): readonly string[] {
         replayPlan: replayPlanFor(plans, specPath),
       })
     );
-    out.push(`./${slashPath(relative(PACKAGE_DIR, file))}`);
-  }
-  return out;
+    return `./${slashPath(relative(PACKAGE_DIR, file))}`;
+  });
 }
 
 function writeCheckStubs(units: readonly SpecUnit[]): readonly string[] {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { nightlyShard } from './nightly-shard';
 import { REPO_ROOT, runSpecProcess, specPackageDirs } from './spec-suites';
-import type { StackRun } from './stack-shards';
+import type { PartitionChoice, StackRun } from './stack-shards';
 import {
   choosePartition,
   partitionCount,
@@ -71,30 +71,58 @@ function coverageOf(
   return `Browser partition ${String(partition)} ${of} (UTC day ${String(night)}). A night runs ${String(tonight)} ${of} partitions, not the whole suite: every partition runs once in ${String(nights)} nights. Rerun this one with ${rerun(partition)}.`;
 }
 
-export function planPartition(env: NodeJS.ProcessEnv): PartitionPlan | null {
-  const slot = nightlyShard(env);
-  const input = {
-    slot,
-    night: env['NIGHTLY_NIGHT'],
-    partition: env['BROWSER_PARTITION'],
-  };
+type PartitionInput = Parameters<typeof choosePartition>[0];
+
+function isWholeSuite(input: PartitionInput): boolean {
   const named = input.partition?.trim() ?? '';
-  if (named === '' && choosePartition(input, 1).kind === 'whole') return null;
-  const runs = stackRuns(readStackPackages(REPO_ROOT, specPackageDirs()));
-  const partitions = partitionCount(runs);
-  const choice = choosePartition(input, partitions);
-  const plan = planStackShards(runs, partitions);
+  return named === '' && choosePartition(input, 1).kind === 'whole';
+}
+
+function shardAt(
+  plan: ReturnType<typeof planStackShards>,
+  index: number | null
+): { readonly runs: readonly StackRun[]; readonly seconds: number } {
+  if (index === null) return { runs: [], seconds: 0 };
+  return { runs: plan.shards[index] ?? [], seconds: plan.loads[index] ?? 0 };
+}
+
+function partitionPlanOf(
+  choice: PartitionChoice,
+  plan: ReturnType<typeof planStackShards>,
+  partitions: number,
+  runners: number
+): PartitionPlan {
   const index = choice.kind === 'partition' ? choice.index : null;
   const night = choice.kind === 'partition' ? choice.night : null;
   const partition = index === null ? null : index + 1;
+  const shard = shardAt(plan, index);
   return {
     partition,
     partitions,
     night,
-    runs: index === null ? [] : (plan.shards[index] ?? []),
-    expectedSeconds: index === null ? 0 : (plan.loads[index] ?? 0),
-    coverage: coverageOf({ partition, night }, partitions, slot.count),
+    runs: shard.runs,
+    expectedSeconds: shard.seconds,
+    coverage: coverageOf({ partition, night }, partitions, runners),
   };
+}
+
+export function planPartition(env: NodeJS.ProcessEnv): PartitionPlan | null {
+  const slot = nightlyShard(env);
+  const input: PartitionInput = {
+    slot,
+    night: env['NIGHTLY_NIGHT'],
+    partition: env['BROWSER_PARTITION'],
+  };
+  if (isWholeSuite(input)) return null;
+  const runs = stackRuns(readStackPackages(REPO_ROOT, specPackageDirs()));
+  const partitions = partitionCount(runs);
+  const choice = choosePartition(input, partitions);
+  return partitionPlanOf(
+    choice,
+    planStackShards(runs, partitions),
+    partitions,
+    slot.count
+  );
 }
 
 export function announcePartition(

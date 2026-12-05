@@ -9,7 +9,7 @@ import { repo } from './auth-route-handlers';
 import type { AuthAppCtx } from './create-auth-app-types';
 import type { LinkOutcome } from './identity-linker';
 import { IdentityLinker } from './identity-linker';
-import type { OauthStateRow } from './idp-repository';
+import type { IdpRepository, OauthStateRow } from './idp-repository';
 import { oauthCallbackResponse } from './oauth-callback-response';
 import { PendingLinkRepository } from './pending-link-repository';
 import type {
@@ -190,23 +190,42 @@ export async function handleOauthCallback(
   if ('error' in provider)
     return c.json({ error: provider.error }, provider.status);
   const params = await callbackParams(c);
-  const r = repo(ctx.deps);
   const state = params['state'] ?? '';
-  const oauthState = await r.findOauthStateByState(state);
+  const oauthState = await repo(ctx.deps).findOauthStateByState(state);
   if (oauthState === null || oauthState.provider !== provider.id) {
     return c.json({ error: 'invalid_state' }, 400);
   }
   if (oauthState.user_id !== null)
     return await resumeExchange(c, ctx, oauthState);
-  const back = (extra: Record<string, string>): Response =>
-    callbackRedirect(c, oauthState.callback_url, extra);
+  return await settleCallback({
+    c,
+    ctx,
+    provider,
+    oauthState,
+    state,
+    params,
+  });
+}
+
+async function settleCallback(args: {
+  readonly c: Context;
+  readonly ctx: AuthAppCtx;
+  readonly provider: OauthProviderAdapter;
+  readonly oauthState: OauthStateRow;
+  readonly state: string;
+  readonly params: Record<string, string>;
+}): Promise<Response> {
+  const { c, ctx, provider, oauthState, state, params } = args;
+  const r = repo(ctx.deps);
   const code = params['code'] ?? '';
   const providerError = params['error'] ?? '';
   if (providerError.length > 0 || code.length === 0) {
-    await r.deleteOauthState(oauthState.id);
-    return back({
-      [AUTH_CALLBACK_PARAM.error]: providerErrorCode(providerError),
-    });
+    return await rejectCallback(
+      c,
+      r,
+      oauthState,
+      providerErrorCode(providerError)
+    );
   }
   if (!(await r.claimOauthState(oauthState.id))) {
     return await resumeOrReject(c, ctx, provider.id, state);
@@ -217,16 +236,39 @@ export async function handleOauthCallback(
     oauthState,
     callback: { code, user: params['user'] ?? null },
   });
+  return await finishCallback(c, r, oauthState, outcome);
+}
+
+async function rejectCallback(
+  c: Context,
+  r: IdpRepository,
+  oauthState: OauthStateRow,
+  error: AuthErrorCode
+): Promise<Response> {
+  await r.deleteOauthState(oauthState.id);
+  return callbackRedirect(c, oauthState.callback_url, {
+    [AUTH_CALLBACK_PARAM.error]: error,
+  });
+}
+
+async function finishCallback(
+  c: Context,
+  r: IdpRepository,
+  oauthState: OauthStateRow,
+  outcome: LinkOutcome
+): Promise<Response> {
   const failure = outcomeParams(outcome);
   if (failure !== null || outcome.kind !== 'signed_in') {
     await r.deleteOauthState(oauthState.id);
-    return back(failure ?? {});
+    return callbackRedirect(c, oauthState.callback_url, failure ?? {});
   }
   const exchangeCode = await r.attachExchangeCode({
     stateId: oauthState.id,
     userId: outcome.userId,
   });
-  return back({ [AUTH_CALLBACK_PARAM.code]: exchangeCode });
+  return callbackRedirect(c, oauthState.callback_url, {
+    [AUTH_CALLBACK_PARAM.code]: exchangeCode,
+  });
 }
 
 async function resumeExchange(

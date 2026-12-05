@@ -56,9 +56,16 @@ const RAW_FACE = /font-family\s*:\s*(?!var\(|inherit|initial|unset)[^;\s]/;
 const SHADOW_DECLARATION = /(?:box|text)-shadow\s*:\s*([^;}]*)/g;
 const NO_SHADOW = /^(?:none|inherit|initial|unset|revert)\b/;
 
+const THEME_ATTRIBUTE = /\bdata-theme\b/;
+const COLOR_SCHEME_QUERY = /\bprefers-color-scheme\b/;
+const THEME_STORAGE_KEY = /ui\.prefs\/color-scheme/;
+
 const LEAKS: readonly { name: string; test: RegExp }[] = [
   { name: 'raw color', test: RAW_COLOR },
   { name: 'raw font face', test: RAW_FACE },
+  { name: 'theme attribute', test: THEME_ATTRIBUTE },
+  { name: 'color-scheme media query', test: COLOR_SCHEME_QUERY },
+  { name: 'theme storage key', test: THEME_STORAGE_KEY },
 ];
 
 export function isAestheticSource(path: string): boolean {

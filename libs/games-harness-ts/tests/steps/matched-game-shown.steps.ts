@@ -19,7 +19,6 @@ import {
 } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
 import { reviewMultiplayerMoves } from '@libs/game-matchmaking-harness-ts/multiplayer-review';
 import { openFindingAnOpponentIfAny } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
-import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -29,10 +28,13 @@ import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { gameOf, turnGameOf } from './game-world';
 import { firstMoveOf, readyPeople, victoryMoveAt } from './matched-game';
 import { deviceOffline, keepsLastKnownBoard } from './matched-game-connection';
+import { pairedGame } from './paired-game';
 
 export function openOn(w: HarnessWorld, device: string) {
   return w.s.apply(openFindingAnOpponentIfAny, device, gameOf(w).shared.id);
 }
+
+const MAX_LISTED_MOVES = 1_000;
 
 export async function shownMoveLabels(
   s: ProductHarness,
@@ -42,7 +44,7 @@ export async function shownMoveLabels(
   const ui = await actorUi(s, actor);
   const opened = await showMultiplayerMoveList(s, actor);
   const labels: string[] = [];
-  for (let ply = 1; ; ply++) {
+  for (let ply = 1; ply <= MAX_LISTED_MOVES; ply++) {
     const move = ui.get(`multiplayer-move-${String(ply)}`);
     if (!(await move.isVisible())) break;
     labels.push(((await move.text()) ?? '').trim());
@@ -63,12 +65,6 @@ export async function seesVictoryMoves(
     pred: (shown) => JSON.stringify(shown) === JSON.stringify(wanted),
   });
   expect(shown).toEqual(wanted);
-}
-
-function pairedGame(w: HarnessWorld): MultiplayerGame {
-  const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
-  if (game === undefined) throw new Error('No matched game was set up');
-  return game;
 }
 
 async function seesWinner(w: HarnessWorld, person: string, winner: string) {

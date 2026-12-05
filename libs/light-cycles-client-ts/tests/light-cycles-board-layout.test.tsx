@@ -178,12 +178,17 @@ test("a trail paint's swatch matches its rider's trail token", () => {
     ),
     'utf8'
   );
-  const paints = ['trail-one', 'trail-two', 'trail-three', 'trail-four'];
+  const paints = [
+    'trail-one',
+    'trail-two',
+    'trail-three',
+    'trail-four',
+  ] as const;
   renderWithI18n(() => (
     <>
       {paints.map((paint) => (
         <GameSeatSwatch
-          look={{ color: paint as 'trail-one', mark: 'C' }}
+          look={{ color: paint, mark: 'C' }}
           dataSet={{ testid: paint }}
         />
       ))}

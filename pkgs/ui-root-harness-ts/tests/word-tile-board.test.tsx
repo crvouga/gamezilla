@@ -227,25 +227,29 @@ test('board map locates a committed intersection without placing the selected ra
   );
 });
 
+function inspectionCells(): readonly WordTileBoardCell[] {
+  const letters = ['Q', '', '', '', 'A', '', '', '', ''];
+  return letters.map((letter, index) => ({
+    id: `cell-${index}`,
+    letter,
+    points: letter === '' ? null : index === 0 ? 10 : 0,
+    square: null,
+    state: letter === '' ? 'empty' : 'committed',
+    label:
+      index === 0
+        ? 'Q 10, a1, committed'
+        : index === 4
+          ? 'A 0, b2, blank played as A'
+          : `square ${index}, empty`,
+    enabled: letter === '',
+  }));
+}
+
 // regression: compact-word-tile-values-unavailable
 test('square details show the center value, inspect committed tiles, and preserve editable taps', () => {
   const actions: string[] = [];
-  const letters = ['Q', '', '', '', 'A', '', '', '', ''];
   const [cells, setCells] = createSignal<readonly WordTileBoardCell[]>(
-    letters.map((letter, index) => ({
-      id: `cell-${index}`,
-      letter,
-      points: letter === '' ? null : index === 0 ? 10 : 0,
-      square: null,
-      state: letter === '' ? 'empty' : 'committed',
-      label:
-        index === 0
-          ? 'Q 10, a1, committed'
-          : index === 4
-            ? 'A 0, b2, blank played as A'
-            : `square ${index}, empty`,
-      enabled: letter === '',
-    }))
+    inspectionCells()
   );
   const time = createHarnessClock();
   const view = render(() => (

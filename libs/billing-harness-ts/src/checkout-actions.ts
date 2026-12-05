@@ -83,6 +83,9 @@ export const payAtCheckoutUnconfirmed = scenarioAction({
 
 const SUBSCRIBE_AGAIN_PATIENCE_MS = 5 * 60_000;
 const SUBSCRIBE_AGAIN_HOP_MS = 30_000;
+const SUBSCRIBE_AGAIN_HOPS = Math.ceil(
+  SUBSCRIBE_AGAIN_PATIENCE_MS / SUBSCRIBE_AGAIN_HOP_MS
+);
 
 async function appKnowsTheMembership(
   s: ProductHarness,
@@ -95,11 +98,7 @@ async function waitForSubscribeOffer(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  for (
-    let waitedMs = 0;
-    waitedMs < SUBSCRIBE_AGAIN_PATIENCE_MS;
-    waitedMs += SUBSCRIBE_AGAIN_HOP_MS
-  ) {
+  for (let hop = 0; hop < SUBSCRIBE_AGAIN_HOPS; hop += 1) {
     if (await billingButtonEnabled(s, actorId, 'subscribe')) return;
     if (await appKnowsTheMembership(s, actorId)) return;
     await Promise.resolve(letTimePass.act(s, SUBSCRIBE_AGAIN_HOP_MS));

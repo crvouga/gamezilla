@@ -7,20 +7,29 @@ import {
   syncResponseEvidence,
 } from './browser-sync-evidence';
 
+export type NetworkEvents = {
+  addEventListener(type: string, listener: (event: unknown) => void): unknown;
+};
+
+export type CdpSession = {
+  cdp(method: string, params?: Record<string, unknown>): Promise<unknown>;
+};
+
 function onNetwork<T>(
-  view: Bun.WebView,
+  view: NetworkEvents,
   type: `Network.${string}`,
   listener: (data: T) => void
 ): void {
-  view.addEventListener(type, (event) => {
-    listener((event as unknown as { data: T }).data);
+  view.addEventListener(type, (event: unknown) => {
+    if (typeof event !== 'object' || event === null) return;
+    const payload: T = Reflect.get(event, 'data');
+    listener(payload);
   });
 }
 
-function socketEvidence(
-  view: Bun.WebView,
-  record: (entry: unknown) => void
-): void {
+type EvidenceRecorder = (entry: unknown) => void;
+
+function socketEvidence(view: NetworkEvents, record: EvidenceRecorder): void {
   onNetwork<{ requestId: string; url: string }>(
     view,
     'Network.webSocketCreated',
@@ -69,14 +78,11 @@ function socketEvidence(
   });
 }
 
-export function browserNetworkEvidence(view: Bun.WebView): string[] {
-  const lines: string[] = [];
-  const requests = new Map<string, string>();
-  const record = (entry: unknown): void => {
-    lines.push(JSON.stringify(entry));
-    if (lines.length > 200) lines.shift();
-  };
-  socketEvidence(view, record);
+function requestEvidence(
+  view: NetworkEvents,
+  record: EvidenceRecorder,
+  requests: Map<string, string>
+): void {
   onNetwork<{ requestId: string; request: { url: string; postData?: string } }>(
     view,
     'Network.requestWillBeSent',
@@ -93,6 +99,13 @@ export function browserNetworkEvidence(view: Bun.WebView): string[] {
       });
     }
   );
+}
+
+function responseEvidence(
+  view: NetworkEvents,
+  record: EvidenceRecorder,
+  requests: Map<string, string>
+): void {
   onNetwork<{
     requestId: string;
     response: {
@@ -114,6 +127,13 @@ export function browserNetworkEvidence(view: Bun.WebView): string[] {
       timing: data.response.timing,
     });
   });
+}
+
+function completionEvidence(
+  view: NetworkEvents,
+  record: EvidenceRecorder,
+  requests: Map<string, string>
+): void {
   onNetwork<{
     requestId: string;
     errorText: string;
@@ -133,41 +153,97 @@ export function browserNetworkEvidence(view: Bun.WebView): string[] {
   onNetwork<{ requestId: string }>(view, 'Network.loadingFinished', (data) => {
     requests.delete(data.requestId);
   });
+}
+
+export function browserNetworkEvidence(view: NetworkEvents): string[] {
+  const lines: string[] = [];
+  const requests = new Map<string, string>();
+  const record: EvidenceRecorder = (entry) => {
+    lines.push(JSON.stringify(entry));
+    if (lines.length > 200) lines.shift();
+  };
+  socketEvidence(view, record);
+  requestEvidence(view, record, requests);
+  responseEvidence(view, record, requests);
+  completionEvidence(view, record, requests);
   return lines;
 }
 
+type SyncRecordLine = { event: string; id: string; url?: string };
+
+function isSyncRecordLine(value: unknown): value is SyncRecordLine {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'event' in value &&
+    typeof value.event === 'string' &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    (!('url' in value) ||
+      value.url === undefined ||
+      typeof value.url === 'string')
+  );
+}
+
+function isResponseBody(
+  value: unknown
+): value is { body: string; base64Encoded?: boolean } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'body' in value &&
+    typeof value.body === 'string'
+  );
+}
+
+function syncResponseTarget(
+  line: string
+): (SyncRecordLine & { url: string }) | null {
+  const parsed: unknown = JSON.parse(line);
+  if (!isSyncRecordLine(parsed) || parsed.url === undefined) return null;
+  if (parsed.event !== 'request' || !/\/(query|mutations)$/.test(parsed.url))
+    return null;
+  return { ...parsed, url: parsed.url };
+}
+
+async function syncResponseSummary(
+  view: CdpSession,
+  target: SyncRecordLine & { url: string }
+): Promise<string> {
+  const response: unknown = await view.cdp('Network.getResponseBody', {
+    requestId: target.id,
+  });
+  if (!isResponseBody(response))
+    throw new TypeError('Network.getResponseBody returned no body');
+  const body = response.base64Encoded
+    ? Buffer.from(response.body, 'base64').toString('utf8')
+    : response.body;
+  return JSON.stringify({
+    event: 'sync-response',
+    id: target.id,
+    summary: syncResponseEvidence(target.url, body),
+  });
+}
+
 export async function readSyncResponseEvidence(
-  view: Pick<Bun.WebView, 'cdp'>,
+  view: CdpSession,
   lines: readonly string[]
 ): Promise<string[]> {
   const summaries: string[] = [];
   for (const line of [...lines]) {
-    const event = JSON.parse(line) as {
-      event: string;
-      id: string;
-      url?: string;
-    };
-    if (
-      event.event !== 'request' ||
-      !event.url ||
-      !/\/(query|mutations)$/.test(event.url)
-    )
-      continue;
+    const target = syncResponseTarget(line);
+    if (target === null) continue;
     try {
-      const response = (await view.cdp('Network.getResponseBody', {
-        requestId: event.id,
-      })) as { body: string; base64Encoded?: boolean };
-      const body = response.base64Encoded
-        ? Buffer.from(response.body, 'base64').toString('utf8')
-        : response.body;
+      summaries.push(await syncResponseSummary(view, target));
+    } catch (error) {
       summaries.push(
         JSON.stringify({
-          event: 'sync-response',
-          id: event.id,
-          summary: syncResponseEvidence(event.url, body),
+          event: 'sync-response-unavailable',
+          id: target.id,
+          error: String(error),
         })
       );
-    } catch {}
+    }
   }
   return summaries;
 }

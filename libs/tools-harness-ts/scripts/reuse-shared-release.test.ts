@@ -76,6 +76,36 @@ function historyFixture(dir: string, sha: string) {
   return { run, runs, jobs, result };
 }
 
+const NIGHTLY_AND_BOARD_EDITS = [
+  // regression: release-reapplies-shared-for-nightly-and-board
+  'README.md',
+  '.github/workflows/verify-nightly.yml',
+  'apps/product-ts/scripts/discover.ts',
+  'apps/product-ts/scripts/test-fuzz.ts',
+  'apps/product-ts/scripts/test-file-command.test.ts',
+  'apps/product-ts/turbo.json',
+  'pkgs/hearts-board-client-ts/src/board.css',
+  'pkgs/game-ui-client-ts/src/game-session-layout/fixed-stage.module.css',
+  'pkgs/ui-root-harness-ts/tests/storybook/desktop-table-room/integration.checks.ts',
+  '.github/workflows/verify-pr.yml',
+  'libs/tools-harness-ts/scripts/ci-stage.ts',
+  'libs/tools-harness-ts/scripts/reuse-shared-release.sh',
+  'docs/CI_REQUIREMENTS.md',
+  'libs/tools-harness-ts/scripts/verify-plan-schedule.ts',
+  'libs/tools-harness-ts/scripts/verify-plan.ts',
+  'libs/tools-harness-ts/scripts/workflow-plan-artifact.test.ts',
+];
+
+const UI_AND_JOURNEY_EDITS = [
+  'pkgs/ui-root-client-ts/src/file-picker/index.tsx',
+  'pkgs/ui-root-client-ts/src/file-picker/file-picker.stories.tsx',
+  'pkgs/ui-root-client-ts/tests/file-choice.test.tsx',
+  'libs/game-puzzle-client-ts/tests/content-published-page.test.ts',
+  'libs/tools-harness-ts/scripts/verify-nightly-verdict.ts',
+  'libs/runtime-harness-ts/src/pong-journey-court.ts',
+  'libs/runtime-harness-ts/src/pong-journey.ts',
+];
+
 // regression: release-shared-apply-runner-delay
 test('Release reuses a completed apply across verification edits and requires fresh proof after any possible mutation', () => {
   const cache = join(root, '.cache');
@@ -84,35 +114,9 @@ test('Release reuses a completed apply across verification edits and requires fr
   try {
     execFileSync('git', ['init', '-q', dir]);
     const sha = commit(dir, ['package.json']);
-    commit(dir, [
-      // regression: release-reapplies-shared-for-nightly-and-board
-      'README.md',
-      '.github/workflows/verify-nightly.yml',
-      'apps/product-ts/scripts/discover.ts',
-      'apps/product-ts/scripts/test-fuzz.ts',
-      'apps/product-ts/scripts/test-file-command.test.ts',
-      'apps/product-ts/turbo.json',
-      'pkgs/hearts-board-client-ts/src/board.css',
-      'pkgs/game-ui-client-ts/src/game-session-layout/fixed-stage.module.css',
-      'pkgs/ui-root-harness-ts/tests/storybook/desktop-table-room/integration.checks.ts',
-      '.github/workflows/verify-pr.yml',
-      'libs/tools-harness-ts/scripts/ci-stage.ts',
-      'libs/tools-harness-ts/scripts/reuse-shared-release.sh',
-      'docs/CI_REQUIREMENTS.md',
-      'libs/tools-harness-ts/scripts/verify-plan-schedule.ts',
-      'libs/tools-harness-ts/scripts/verify-plan.ts',
-      'libs/tools-harness-ts/scripts/workflow-plan-artifact.test.ts',
-    ]);
+    commit(dir, NIGHTLY_AND_BOARD_EDITS);
     // regression: release-reapplies-shared-after-ui-and-journey-edits
-    commit(dir, [
-      'pkgs/ui-root-client-ts/src/file-picker/index.tsx',
-      'pkgs/ui-root-client-ts/src/file-picker/file-picker.stories.tsx',
-      'pkgs/ui-root-client-ts/tests/file-choice.test.tsx',
-      'libs/game-puzzle-client-ts/tests/content-published-page.test.ts',
-      'libs/tools-harness-ts/scripts/verify-nightly-verdict.ts',
-      'libs/runtime-harness-ts/src/pong-journey-court.ts',
-      'libs/runtime-harness-ts/src/pong-journey.ts',
-    ]);
+    commit(dir, UI_AND_JOURNEY_EDITS);
     const { run, runs, jobs, result } = historyFixture(dir, sha);
     jobs('success', 'success');
     expect(result()).toBe(0);

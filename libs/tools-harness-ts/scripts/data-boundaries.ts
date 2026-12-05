@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { lineOf, walk } from './platform-boundaries';
+import { lineOf, walk } from './platform-syntax';
 import { isProductionSource } from './production-source';
 
 export const DATA_TRANSPORT_CATEGORIES = [

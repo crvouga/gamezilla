@@ -3,25 +3,25 @@ import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import type { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
 import type {
   RoomCommandPayload,
-  RoomError,
   RoomEvent,
   RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
+import { buildClientStateView } from './client-state-view';
+import { scheduledDispatchSink } from './command-views';
 import type { RoomEdgeFaultController } from './edge-faults';
 import type { RoomHarnessClient, RoomHarnessNode } from './handles';
 import { HarnessLoopbackRoomTransport } from './loopback-transport';
 import type { HarnessRoomNetwork } from './network';
 import type { SerialQueue } from './serial-queue';
 import type { RoomHarnessClientSlot } from './wait-for-idle';
-import { clientDomainHash, drainRoomHarness } from './wait-for-idle';
+import { drainRoomHarness } from './wait-for-idle';
 
 export type RoomKernel<
   S extends RoomState,
@@ -48,12 +48,6 @@ export type RoomKernel<
   bindScheduleInject: (server: RoomServer<S, C, E, string>) => void;
   onBoundaryCrash?: (clientKey: string) => void;
 };
-
-function asRoomError(v: unknown): RoomError | null {
-  if (typeof v !== 'object' || v === null) return null;
-  if (!('type' in v)) return null;
-  return v as RoomError;
-}
 
 function drainKernel<
   S extends RoomState,
@@ -99,6 +93,23 @@ export async function attachClient<
   slot.crashed = false;
   const connectionId = `conn-${slot.key}-${k.createId()}`;
   slot.connectionId = connectionId;
+  const transport = connectSlotTransport(k, slot, connectionId);
+  const { room, dispose } = await openSlotRoom(k, slot, transport);
+  slot.transport = transport;
+  slot.room = room;
+  slot.scheduleDispose = dispose;
+  await drainKernel(k);
+}
+
+function connectSlotTransport<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(
+  k: RoomKernel<S, C, E>,
+  slot: RoomHarnessClientSlot<S, C, E>,
+  connectionId: string
+): HarnessLoopbackRoomTransport<S, C, E> {
   const transport = new HarnessLoopbackRoomTransport<S, C, E>({
     getServer: () => k.server,
     connectionId,
@@ -122,6 +133,21 @@ export async function attachClient<
     },
     { id: slot.identity, clientId: slot.clientId }
   );
+  return transport;
+}
+
+async function openSlotRoom<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(
+  k: RoomKernel<S, C, E>,
+  slot: RoomHarnessClientSlot<S, C, E>,
+  transport: HarnessLoopbackRoomTransport<S, C, E>
+): Promise<{
+  readonly room: RoomClient<S, C, E, string>;
+  readonly dispose: () => void;
+}> {
   const clientSchedule = createTimerScheduleStack({
     clock: k.clock,
     timers: k.timers,
@@ -139,13 +165,11 @@ export async function attachClient<
     createId: k.createId,
     effectHandlers: [clientSchedule.handler],
   });
+  const sink = scheduledDispatchSink(room);
   clientSchedule.bindInject((cmd) => {
-    room.dispatch(cmd.payload as C);
+    sink.dispatch(cmd.payload);
   });
-  slot.transport = transport;
-  slot.room = room;
-  slot.scheduleDispose = clientSchedule.dispose;
-  await drainKernel(k);
+  return { room, dispose: clientSchedule.dispose };
 }
 
 export async function softDisconnectClient<
@@ -331,55 +355,29 @@ export function rebindLiveConnections<
   }
 }
 
-export function buildRoomHarnessClient<
+function buildClientWireView<
   S extends RoomState,
   C extends RoomCommandPayload,
   E extends RoomEvent,
 >(
   k: RoomKernel<S, C, E>,
   slot: RoomHarnessClientSlot<S, C, E>
-): RoomHarnessClient<S, C, E> {
+): Pick<
+  RoomHarnessClient<S, C, E>,
+  'dispatch' | 'disconnect' | 'connect' | 'injectToServer' | 'injectFromServer'
+> {
   return {
-    id: slot.key,
-    identity: slot.identity,
-    clientId: slot.clientId,
     dispatch: (payload) => {
       if (slot.room === null) {
         throw new Error(`dispatch: client ${slot.key} is disconnected`);
       }
       slot.room.dispatch(payload);
     },
-    snapshot: () => {
-      if (slot.room === null) {
-        throw new Error(`snapshot: client ${slot.key} is disconnected`);
-      }
-      return slot.room.getSnapshot();
-    },
-    hash: () => {
-      if (slot.room === null) {
-        throw new Error(`hash: client ${slot.key} is disconnected`);
-      }
-      return clientDomainHash(k.module, slot.room);
-    },
-    isSynced: () => {
-      if (slot.room === null) return false;
-      return RoomMetaAttr.isSynced.from(slot.room.getSnapshot());
-    },
-    isConnected: () => {
-      if (slot.room === null || slot.transport === null) return false;
-      return RoomMetaAttr.isConnected.from(slot.room.getSnapshot());
-    },
-    isCrashed: () => slot.crashed,
-    room: () => slot.room,
     disconnect: async () => {
       await softDisconnectClient(k, slot);
     },
     connect: async () => {
       await softReconnectClient(k, slot);
-    },
-    lastRejection: () => {
-      if (slot.room === null) return null;
-      return asRoomError(RoomMetaAttr.lastError.from(slot.room.getSnapshot()));
     },
     injectToServer: (raw, opts) => {
       if (slot.transport === null) {
@@ -395,6 +393,20 @@ export function buildRoomHarnessClient<
       }
       slot.transport.injectFromServer(raw);
     },
+  };
+}
+
+export function buildRoomHarnessClient<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(
+  k: RoomKernel<S, C, E>,
+  slot: RoomHarnessClientSlot<S, C, E>
+): RoomHarnessClient<S, C, E> {
+  return {
+    ...buildClientStateView(k, slot),
+    ...buildClientWireView(k, slot),
   };
 }
 

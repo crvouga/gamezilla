@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
 
@@ -54,8 +55,8 @@ export function installTaskToolchains(
         `task toolchain for ${entry.taskId} did not install:\n${result.stdout}${result.stderr}`
       );
     }
-    console.log(
-      `turbo-ci-run: installed ${entry.tools.join(', ')} for ${entry.taskId}`
+    process.stdout.write(
+      `turbo-ci-run: installed ${entry.tools.join(', ')} for ${entry.taskId}\n`
     );
   }
 }

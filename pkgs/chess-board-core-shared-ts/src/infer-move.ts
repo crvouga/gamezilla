@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { indexFromSquare, squareFromIndex } from './geometry';
 import { pieceEq } from './position';
 import type { Move, Piece, PieceType, Position, Square } from './types';
@@ -56,7 +57,7 @@ function promotionFromPawnLand(
 ): Exclude<PieceType, 'p' | 'k'> | null {
   if (mover.type !== 'p' || landed.type === 'p') return null;
   if (landed.type === 'k') return null;
-  return landed.type as Exclude<PieceType, 'p' | 'k'>;
+  return landed.type;
 }
 
 function inferTwoSquareChange(ch: CellChange[]): Move | null {
@@ -64,8 +65,8 @@ function inferTwoSquareChange(ch: CellChange[]): Move | null {
   const toCh = ch.find((c) => c.next !== null);
   if (!fromCh || !toCh || fromCh.i === toCh.i) return null;
 
-  const mover = fromCh.prev!;
-  const landed = toCh.next!;
+  const mover = present(fromCh.prev, 'fromCh.prev');
+  const landed = present(toCh.next, 'toCh.next');
   if (mover.color !== landed.color) return null;
 
   const from = squareFromIndex(fromCh.i);

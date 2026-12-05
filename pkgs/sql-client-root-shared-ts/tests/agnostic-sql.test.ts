@@ -66,7 +66,7 @@ describe('assertAgnosticSql', () => {
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(NonAgnosticSqlError);
-      expect((err as NonAgnosticSqlError).kind).toBe('FOR UPDATE');
+      expect(err).toMatchObject({ kind: 'FOR UPDATE' });
     }
   });
 });

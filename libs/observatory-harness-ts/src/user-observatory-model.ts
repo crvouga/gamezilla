@@ -25,6 +25,7 @@ import {
   givenSyntheticGameChoice,
   startSyntheticActivity,
 } from '@libs/synthetic-population-harness-ts/game-choice-actions';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 export const ALICE_LIST = 'alice';
 export const ALICE_WATCH = 'alice:tablet';
@@ -125,7 +126,10 @@ export const closeLiveApp = scenarioAction({
 export const continueSyntheticActivity = scenarioAction({
   name: 'continueSyntheticActivity',
   act: async (s, game: string) => {
-    const path = await s.actors.get('cedar')!.currentPath();
+    const path = await present(
+      s.actors.get('cedar'),
+      "s.actors.get('cedar')"
+    ).currentPath();
     if (placeOfRoute(path) !== 'space')
       await Promise.resolve(startSyntheticActivity.act(s, game));
   },
@@ -143,7 +147,9 @@ async function placeOnDevice(
   device: string
 ): Promise<string | null> {
   if (!s.actors.has(device)) return null;
-  const route = placeOfRoute(await s.actors.get(device)!.currentPath());
+  const route = placeOfRoute(
+    await present(s.actors.get(device), 's.actors.get(device)').currentPath()
+  );
   return MODEL_PLACES[route] ?? route;
 }
 

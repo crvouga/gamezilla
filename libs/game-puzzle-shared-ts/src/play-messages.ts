@@ -43,6 +43,26 @@ function validateEmptyPayload(
   return isPlainRecord(payload) && Object.keys(payload).length === 0;
 }
 
+function hasStartedIdentity(payload: Record<string, unknown>): boolean {
+  return (
+    isNonEmptyString(payload['puzzleId']) &&
+    isNonEmptyString(payload['fen']) &&
+    isNonEmptyString(payload['moves']) &&
+    isNonEmptyString(payload['hostIdentity']) &&
+    isNonEmptyString(payload['attemptId'])
+  );
+}
+
+function hasStartedProgress(payload: Record<string, unknown>): boolean {
+  return (
+    isNullOrNonEmptyString(payload['displayFen']) &&
+    isSide(payload['orientation']) &&
+    isStatus(payload['status']) &&
+    isNonNegativeInteger(payload['solveIdx']) &&
+    isNonNegativeInteger(payload['startedAtMs'])
+  );
+}
+
 function validateStartedPayload(payload: unknown): payload is {
   puzzleId: string;
   fen: string;
@@ -56,18 +76,7 @@ function validateStartedPayload(payload: unknown): payload is {
   attemptId: string;
 } {
   if (!isPlainRecord(payload)) return false;
-  return (
-    isNonEmptyString(payload['puzzleId']) &&
-    isNonEmptyString(payload['fen']) &&
-    isNonEmptyString(payload['moves']) &&
-    isNonEmptyString(payload['hostIdentity']) &&
-    isNullOrNonEmptyString(payload['displayFen']) &&
-    isSide(payload['orientation']) &&
-    isStatus(payload['status']) &&
-    isNonNegativeInteger(payload['solveIdx']) &&
-    isNonNegativeInteger(payload['startedAtMs']) &&
-    isNonEmptyString(payload['attemptId'])
-  );
+  return hasStartedIdentity(payload) && hasStartedProgress(payload);
 }
 
 function validateMoveAcceptedPayload(payload: unknown): payload is {

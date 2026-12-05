@@ -144,7 +144,7 @@ function useHeardTable(model: GameSessionScreenModel) {
   return { watchers, arrival };
 }
 
-function GameSessionFrame(props: FrameProps): JSX.Element {
+function useFrameState(props: FrameProps) {
   const model = props.model;
   const review = useGameSessionReview(model);
   const place = useGameSessionPlace(model, review);
@@ -169,59 +169,98 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   );
   const connection = (): FrameConnection =>
     connectionLost() ? frameConnection(model) : 'online';
+  return {
+    model,
+    review,
+    place,
+    heard,
+    board,
+    refusal,
+    status,
+    setup,
+    entry,
+    table,
+    play,
+    result,
+    next,
+    record,
+    boardState,
+    shown,
+    other,
+    Screen,
+    leave,
+    connection,
+  };
+}
+
+type FrameState = ReturnType<typeof useFrameState>;
+
+function FrameScreenView(props: {
+  readonly frame: FrameState;
+  readonly title: JSX.Element;
+}): JSX.Element {
+  const frame = props.frame;
+  const model = frame.model;
+  return (
+    <frame.Screen
+      title={frame.shown.name() ?? props.title}
+      goal={frame.shown.goal()}
+      otherGame={frame.other.notice()}
+      phase={frame.place.phase()}
+      place={frame.place.place()}
+      onOpen={frame.place.open}
+      onClose={() => {
+        frame.place.back();
+      }}
+      viewerSide={model.mySide()}
+      watchers={frame.heard.watchers()}
+      connection={frame.connection()}
+      error={frame.refusal(model.error(), model.current()?.fen)}
+      stopped={model.simulation.error()}
+      onReopen={() => model.simulation.restart()}
+      status={frame.status()}
+      {...frame.entry()}
+      setup={frame.setup()}
+      table={frame.table()}
+      play={frame.play()}
+      result={frame.result()}
+      next={frame.next()}
+      record={frame.record()}
+      board={<FrameBoardMount board={frame.board} />}
+      setupBoard={<GameSessionSetupBoard model={model} />}
+      boardState={frame.boardState()}
+      {...frame.shown.board()}
+      people={PEOPLE}
+      onChoose={model.choose}
+      onReady={model.ready}
+      onStartBots={model.startBots}
+      onChallenge={model.challenge}
+      onRandomSetup={async () => {
+        model.privateSetup.random();
+      }}
+      onBack={frame.leave}
+      onSeek={frame.review.seek}
+      onReturnLive={frame.review.returnLive}
+      onSelectRecord={frame.review.select}
+      onOpenHistory={() => model.openHistory?.()}
+    />
+  );
+}
+
+function GameSessionFrame(props: FrameProps): JSX.Element {
+  const frame = useFrameState(props);
   return (
     <>
       <GameSessionBack
-        game={model.current()}
-        canResign={play().canResign || play().heldResign}
-        backWithinGame={place.back}
-        leave={leave}
-        resign={() => model.choose({ operation: 'resign' })}
+        game={frame.model.current()}
+        canResign={frame.play().canResign || frame.play().heldResign}
+        backWithinGame={frame.place.back}
+        leave={frame.leave}
+        resign={() => frame.model.choose({ operation: 'resign' })}
       />
-      {other.title()}
-      <Screen
-        title={shown.name() ?? props.title}
-        goal={shown.goal()}
-        otherGame={other.notice()}
-        phase={place.phase()}
-        place={place.place()}
-        onOpen={place.open}
-        onClose={() => {
-          place.back();
-        }}
-        viewerSide={model.mySide()}
-        watchers={heard.watchers()}
-        connection={connection()}
-        error={refusal(model.error(), model.current()?.fen)}
-        stopped={model.simulation.error()}
-        onReopen={() => model.simulation.restart()}
-        status={status()}
-        {...entry()}
-        setup={setup()}
-        table={table()}
-        play={play()}
-        result={result()}
-        next={next()}
-        record={record()}
-        board={<FrameBoardMount board={board} />}
-        setupBoard={<GameSessionSetupBoard model={model} />}
-        boardState={boardState()}
-        {...shown.board()}
-        people={PEOPLE}
-        onChoose={model.choose}
-        onReady={model.ready}
-        onStartBots={model.startBots}
-        onChallenge={model.challenge}
-        onRandomSetup={async () => {
-          model.privateSetup.random();
-        }}
-        onBack={leave}
-        onSeek={review.seek}
-        onReturnLive={review.returnLive}
-        onSelectRecord={review.select}
-        onOpenHistory={() => model.openHistory?.()}
-      />
-      <GameSessionTest model={model} review={review} />
+      {frame.other.title()}
+      <FrameScreenView frame={frame} title={props.title} />
+      <GameSessionTest model={frame.model} review={frame.review} />
     </>
   );
 }

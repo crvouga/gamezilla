@@ -34,21 +34,73 @@ export type ChessBoardFeedbackProps = {
   readonly cellFeedback: Partial<Record<Square, CellFeedback>> | undefined;
 };
 
-function FeedbackMark(props: {
+type MarkProps = {
   readonly badge: FeedbackBadge;
   readonly theme: BoardTheme;
-}): JSX.Element {
-  const color = () =>
-    props.badge.feedback.color ??
-    props.theme.feedback[props.badge.feedback.kind];
-  const opacity = () => props.badge.feedback.opacity ?? 1;
+};
+
+function FeedbackGlyph(props: MarkProps): JSX.Element {
   const scale = (BADGE_RADIUS * 2) / 100;
   const path = () =>
     props.badge.feedback.label === undefined
       ? GLYPH_PATHS_100[props.badge.feedback.kind]
       : undefined;
+  const fill = () =>
+    glyphStyle(props.badge.feedback.kind) === 'fill'
+      ? props.theme.lightSquare
+      : 'none';
+  const stroke = () =>
+    glyphStyle(props.badge.feedback.kind) === 'stroke'
+      ? props.theme.lightSquare
+      : 'none';
+  return (
+    <Show when={path()}>
+      {(d) => (
+        <path
+          d={d()}
+          transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
+          fill={fill()}
+          stroke={stroke()}
+          stroke-width={10}
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      )}
+    </Show>
+  );
+}
+
+function FeedbackLabel(props: MarkProps): JSX.Element {
   const text = () =>
     props.badge.feedback.label ?? TEXT_GLYPH[props.badge.feedback.kind];
+  return (
+    <Show when={text()}>
+      {(label) => (
+        <text
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill={props.theme.lightSquare}
+          font-size={String(BADGE_FONT_SIZE)}
+          font-weight={700}
+          textLength={
+            props.badge.feedback.label === undefined
+              ? undefined
+              : BADGE_RADIUS * 1.6
+          }
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {label()}
+        </text>
+      )}
+    </Show>
+  );
+}
+
+function FeedbackMark(props: MarkProps): JSX.Element {
+  const color = () =>
+    props.badge.feedback.color ??
+    props.theme.feedback[props.badge.feedback.kind];
+  const opacity = () => props.badge.feedback.opacity ?? 1;
   return (
     <g
       opacity={opacity()}
@@ -66,46 +118,8 @@ function FeedbackMark(props: {
           stroke={props.theme.lightSquare}
           stroke-width={BADGE_RING_WIDTH}
         />
-        <Show when={path()}>
-          {(d) => (
-            <path
-              d={d()}
-              transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
-              fill={
-                glyphStyle(props.badge.feedback.kind) === 'fill'
-                  ? props.theme.lightSquare
-                  : 'none'
-              }
-              stroke={
-                glyphStyle(props.badge.feedback.kind) === 'stroke'
-                  ? props.theme.lightSquare
-                  : 'none'
-              }
-              stroke-width={10}
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          )}
-        </Show>
-        <Show when={text()}>
-          {(label) => (
-            <text
-              text-anchor="middle"
-              dominant-baseline="central"
-              fill={props.theme.lightSquare}
-              font-size={String(BADGE_FONT_SIZE)}
-              font-weight={700}
-              textLength={
-                props.badge.feedback.label === undefined
-                  ? undefined
-                  : BADGE_RADIUS * 1.6
-              }
-              lengthAdjust="spacingAndGlyphs"
-            >
-              {label()}
-            </text>
-          )}
-        </Show>
+        <FeedbackGlyph badge={props.badge} theme={props.theme} />
+        <FeedbackLabel badge={props.badge} theme={props.theme} />
       </g>
     </g>
   );

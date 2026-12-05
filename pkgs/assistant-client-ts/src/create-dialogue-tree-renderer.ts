@@ -1,8 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   AssistantAction,
   AssistantSpeakAction,
 } from '@pkgs/assistant-shared-ts/action';
-import type { AssistantClock } from '@pkgs/assistant-shared-ts/clock';
+import type {
+  AssistantClock,
+  AssistantClockHandle,
+} from '@pkgs/assistant-shared-ts/clock';
 import type { Assistant } from '@pkgs/assistant-shared-ts/engine';
 import type { DialogueRng } from '@pkgs/assistant-shared-ts/pick-variant';
 import {
@@ -30,44 +34,49 @@ export type CreateAssistantDialogueTreeRendererDeps<TPayload> = {
   readonly rngSeed?: string;
 };
 
+type SequenceStep = { readonly text: string; readonly holdMs: number };
+
 type SequencePlayer = {
   cancel(): void;
   play(
-    steps: readonly { readonly text: string; readonly holdMs: number }[],
+    steps: readonly SequenceStep[],
     ctx: DialogueContext,
     emitLine: (text: string | null) => void
   ): void;
 };
 
+function lineTextFor(step: SequenceStep, ctx: DialogueContext): string | null {
+  const text = substituteDialogueText(step.text, ctx);
+  return text.length > 0 ? text : null;
+}
+
 function createSequencePlayer(clock: AssistantClock): SequencePlayer {
-  let handle: { cancel(): void } | null = null;
-  let gen = 0;
+  let scheduled: AssistantClockHandle[] = [];
+  let generation = 0;
+
+  function cancel(): void {
+    generation += 1;
+    for (const handle of scheduled) handle.cancel();
+    scheduled = [];
+  }
 
   return {
-    cancel() {
-      gen += 1;
-      handle?.cancel();
-      handle = null;
-    },
+    cancel,
     play(steps, ctx, emitLine) {
-      this.cancel();
-      const myGen = (gen += 1);
-      let stepIdx = 0;
-
-      const playStep = (): void => {
-        if (myGen !== gen) return;
-        const step = steps[stepIdx];
-        if (step === undefined) return;
-        const text = substituteDialogueText(step.text, ctx);
-        emitLine(text.length > 0 ? text : null);
-        stepIdx += 1;
-        if (stepIdx >= steps.length) return;
-        const prev = steps[stepIdx - 1];
-        if (prev === undefined) return;
-        handle = clock.setTimeout(playStep, prev.holdMs);
-      };
-
-      playStep();
+      cancel();
+      const playGeneration = generation;
+      const first = present(steps[0], 'first dialogue sequence step');
+      const later = steps.slice(1);
+      emitLine(lineTextFor(first, ctx));
+      let delayMs = first.holdMs;
+      for (const step of later) {
+        if (generation !== playGeneration) return;
+        const stepDelayMs = delayMs;
+        scheduled.push(
+          clock.setTimeout(() => emitLine(lineTextFor(step, ctx)), stepDelayMs)
+        );
+        delayMs += step.holdMs;
+      }
     },
   };
 }

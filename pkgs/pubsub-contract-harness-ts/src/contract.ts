@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe } from 'bun:test';
 import { registerCoreContractTests } from './contract-core';
-import { bindContractIo } from './contract-helpers';
 import {
   registerPublishOnlyContractTests,
   registerStatusContractTests,
@@ -21,7 +20,6 @@ export function runPubSubContractTests(
 
     beforeAll(async () => {
       env = await factory();
-      bindContractIo(env.clock, env.timers);
     });
 
     afterAll(async () => {

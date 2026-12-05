@@ -1,19 +1,21 @@
 import { expect } from 'bun:test';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 import type { SyncHarness } from './scenario-system';
-import { clientIds, deviceId, rows as rowsObs } from './sync-observations';
+import { clientIds, deviceId } from './sync-observations';
 
-async function rows<T extends Record<string, JsonValue>>(
+async function rows<T extends Record<string, unknown>>(
   s: SyncHarness,
-  label: string,
+  _label: string,
   nodeId: string,
-  statement: Parameters<SqlClient['query']>[0]
+  statement: Sql<T>
 ): Promise<T[]> {
-  return (await rowsObs(s, label, nodeId, statement)) as T[];
+  const db =
+    nodeId === 'server' ? s.server.db : (s.clients.get(nodeId)?.db ?? null);
+  if (db === null) return [];
+  return db.query(statement);
 }
 
 export type LiveNoteRow = {

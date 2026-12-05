@@ -3,6 +3,7 @@ import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { dismissDialogOutcome } from '@pkgs/ui-testing-root-shared-ts/dismiss-dialog-outcome';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
+import type { ActorHarness } from './actor-ui';
 import { actorUi, pollUntil, scenarioAction } from './actor-ui';
 import {
   expectShellShown,
@@ -300,7 +301,7 @@ const TAB_RETURN_PRESSES = 4;
 
 export const returnToTabs = scenarioAction({
   name: 'returnToTabs',
-  act: async (s, actorId: string) => {
+  act: async (s: ActorHarness, actorId: string) => {
     const ui = await actorUi(s, actorId);
     const back = ui.get(Handles.navBack);
     await back.tap();

@@ -7,9 +7,9 @@ import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 function wrapped() {
   const statements: string[] = [];
   const tx: MutationDb = {
-    query: async <T>(query: Sql<T>) => {
+    query: async <T>(query: Sql<T>): Promise<T[]> => {
       statements.push(query.sql);
-      return [] as unknown as T[];
+      return [];
     },
     run: async (query) => {
       statements.push(query.sql);

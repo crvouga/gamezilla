@@ -1,12 +1,16 @@
 import { expect, test } from 'bun:test';
 import { syntheticPopulationForObservatory } from '@libs/synthetic-population-server-ts/observatory-port';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
 test('the User Observatory learns from the directory which accounts are Synthetic Users', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]')),
+      '(await f.controller.claim(f.workers[0]!))'
+    );
     const bot = f.createId();
     const person = f.createId();
     await f.db.run(

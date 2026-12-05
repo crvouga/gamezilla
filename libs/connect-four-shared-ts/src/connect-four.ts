@@ -41,6 +41,13 @@ export function legalColumns(game: ConnectFour): readonly number[] {
       )
     : [];
 }
+function lineFrom(cell: number, dx: number, dy: number): readonly number[] {
+  return Array.from({ length: 4 }, (_, n) => {
+    const x = (cell % COLUMNS) + dx * n;
+    const y = Math.floor(cell / COLUMNS) + dy * n;
+    return x >= 0 && x < COLUMNS && y >= 0 && y < ROWS ? y * COLUMNS + x : -1;
+  });
+}
 export function winningCells(
   board: readonly Cell[],
   player: Disc
@@ -48,39 +55,37 @@ export function winningCells(
   const found = new Set<number>();
   for (let cell = 0; cell < 42; cell++) {
     for (const [dx, dy] of DIRECTIONS) {
-      const line = Array.from({ length: 4 }, (_, n) => {
-        const x = (cell % COLUMNS) + dx * n;
-        const y = Math.floor(cell / COLUMNS) + dy * n;
-        return x >= 0 && x < COLUMNS && y >= 0 && y < ROWS
-          ? y * COLUMNS + x
-          : -1;
-      });
-      if (line.every((i) => i >= 0 && board[i] === player))
-        for (const i of line) found.add(i);
+      const line = lineFrom(cell, dx, dy);
+      if (!line.every((i) => i >= 0 && board[i] === player)) continue;
+      for (const i of line) found.add(i);
     }
   }
   return [...found].sort((a, b) => a - b);
 }
+function runLength(
+  board: readonly Cell[],
+  cell: number,
+  player: Disc,
+  [dx, dy]: readonly [number, number]
+): number {
+  let length = 0;
+  for (let n = 1; n < 4; n++) {
+    const x = (cell % COLUMNS) + n * dx;
+    const y = Math.floor(cell / COLUMNS) + n * dy;
+    if (x < 0 || x >= COLUMNS || y < 0 || y >= ROWS) break;
+    if (board[y * COLUMNS + x] !== player) break;
+    length++;
+  }
+  return length;
+}
 function winsAt(board: readonly Cell[], cell: number, player: Disc): boolean {
-  return DIRECTIONS.some(([dx, dy]) => {
-    let length = 1;
-    for (const direction of [-1, 1]) {
-      let x = (cell % COLUMNS) + direction * dx;
-      let y = Math.floor(cell / COLUMNS) + direction * dy;
-      while (
-        x >= 0 &&
-        x < COLUMNS &&
-        y >= 0 &&
-        y < ROWS &&
-        board[y * COLUMNS + x] === player
-      ) {
-        length++;
-        x += direction * dx;
-        y += direction * dy;
-      }
-    }
-    return length >= 4;
-  });
+  return DIRECTIONS.some(
+    ([dx, dy]) =>
+      1 +
+        runLength(board, cell, player, [dx, dy]) +
+        runLength(board, cell, player, [-dx, -dy]) >=
+      4
+  );
 }
 export function dropDisc(
   game: ConnectFour,

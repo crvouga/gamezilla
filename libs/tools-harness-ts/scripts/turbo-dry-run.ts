@@ -57,14 +57,16 @@ export function captureDryRun(
   }
 }
 
+const CHUNK_BYTES = 64 * 1024;
+
 function* fileChunks(path: string): Generator<string> {
+  const blocks = Math.ceil(statSync(path).size / CHUNK_BYTES);
   const input = openSync(path, 'r');
-  const buffer = Buffer.alloc(64 * 1024);
+  const buffer = Buffer.alloc(CHUNK_BYTES);
   const decoder = new StringDecoder('utf8');
   try {
-    for (;;) {
-      const size = readSync(input, buffer);
-      if (size === 0) break;
+    for (let block = 0; block < blocks; block++) {
+      const size = readSync(input, buffer, 0, CHUNK_BYTES, block * CHUNK_BYTES);
       yield decoder.write(buffer.subarray(0, size));
     }
     yield decoder.end();

@@ -1,3 +1,5 @@
+import { type Expansion, foldTree } from './tree-fold';
+
 export type QuintValue =
   | boolean
   | string
@@ -8,118 +10,230 @@ export type QuintValue =
   | ReadonlyMap<QuintValue, QuintValue>
   | { readonly [field: string]: QuintValue };
 
-type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly Json[]
-  | { readonly [key: string]: Json };
+type ItfRecord = { readonly [key: string]: unknown };
 
-function isObject(value: Json): value is { readonly [key: string]: Json } {
+function isObject(value: unknown): value is ItfRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function only(value: { readonly [key: string]: Json }, key: string): boolean {
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function only(value: ItfRecord, key: string): boolean {
   const keys = Object.keys(value);
   return keys.length === 1 && keys[0] === key;
 }
 
-function list(value: Json | undefined, what: string): readonly Json[] {
-  if (!Array.isArray(value)) throw new Error(`itf: ${what} is not a list`);
-  return value as readonly Json[];
+function list(value: unknown, what: string): readonly unknown[] {
+  if (!isList(value)) throw new Error(`itf: ${what} is not a list`);
+  return value;
 }
 
-export function decodeItfValue(value: Json): QuintValue {
-  if (typeof value === 'boolean' || typeof value === 'string') return value;
-  if (typeof value === 'number') return value;
-  if (value === null) throw new Error('itf: null is not a Quint value');
-  if (Array.isArray(value)) return list(value, 'sequence').map(decodeItfValue);
-  const obj = value as { readonly [key: string]: Json };
-  if (only(obj, '#bigint')) {
-    const big = BigInt(String(obj['#bigint']));
-    return big >= BigInt(Number.MIN_SAFE_INTEGER) &&
-      big <= BigInt(Number.MAX_SAFE_INTEGER)
-      ? Number(big)
-      : big;
+function pairsOf<T>(flat: readonly T[]): (readonly [T, T])[] {
+  const pairs: (readonly [T, T])[] = [];
+  for (let at = 0; at < flat.length; at += 2) {
+    const key = flat[at];
+    const value = flat[at + 1];
+    if (key === undefined || value === undefined) {
+      throw new Error('itf: a pair is missing its key or value');
+    }
+    pairs.push([key, value]);
   }
-  if (only(obj, '#tup')) return list(obj['#tup'], '#tup').map(decodeItfValue);
+  return pairs;
+}
+
+function sequenceOf(items: readonly unknown[]): Expansion<unknown, QuintValue> {
+  return { children: items, combine: (results) => [...results] };
+}
+
+function bigintValue(raw: unknown): QuintValue {
+  const big = BigInt(String(raw));
+  return big >= BigInt(Number.MIN_SAFE_INTEGER) &&
+    big <= BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number(big)
+    : big;
+}
+
+function mapEntry(entry: unknown): readonly [unknown, unknown] {
+  const [key, value] = list(entry, '#map entry');
+  if (key === undefined || value === undefined) {
+    throw new Error('itf: #map entry is not a pair');
+  }
+  return [key, value];
+}
+
+function mapOf(entries: readonly unknown[]): Expansion<unknown, QuintValue> {
+  return {
+    children: entries.flatMap(mapEntry),
+    combine: (results) => new Map(pairsOf(results)),
+  };
+}
+
+function recordFrom(
+  fields: readonly string[],
+  values: readonly QuintValue[]
+): QuintValue {
+  const record: { [field: string]: QuintValue } = {};
+  for (const [index, field] of fields.entries()) {
+    const value = values[index];
+    if (value === undefined)
+      throw new Error(`itf: no value for field ${field}`);
+    record[field] = value;
+  }
+  return record;
+}
+
+function recordOf(obj: ItfRecord): Expansion<unknown, QuintValue> {
+  const fields = Object.keys(obj);
+  return {
+    children: fields.map((field) => obj[field]),
+    combine: (results) => recordFrom(fields, results),
+  };
+}
+
+function expandObject(obj: ItfRecord): Expansion<unknown, QuintValue> {
+  if (only(obj, '#bigint')) return { leaf: bigintValue(obj['#bigint']) };
+  if (only(obj, '#tup')) return sequenceOf(list(obj['#tup'], '#tup'));
   if (only(obj, '#set')) {
-    return new Set(list(obj['#set'], '#set').map(decodeItfValue));
+    return {
+      children: list(obj['#set'], '#set'),
+      combine: (results) => new Set(results),
+    };
   }
-  if (only(obj, '#map')) {
-    return new Map(
-      list(obj['#map'], '#map').map((pair) => {
-        const [k, v] = list(pair, '#map entry');
-        if (k === undefined || v === undefined) {
-          throw new Error('itf: #map entry is not a pair');
-        }
-        return [decodeItfValue(k), decodeItfValue(v)] as const;
-      })
-    );
-  }
+  if (only(obj, '#map')) return mapOf(list(obj['#map'], '#map'));
   if (only(obj, '#unserializable')) {
     throw new Error(
       `itf: unserializable value ${String(obj['#unserializable'])}`
     );
   }
-  const record: { [field: string]: QuintValue } = {};
-  for (const [field, inner] of Object.entries(obj)) {
-    record[field] = decodeItfValue(inner);
+  return recordOf(obj);
+}
+
+function expandItf(value: unknown): Expansion<unknown, QuintValue> {
+  if (
+    typeof value === 'boolean' ||
+    typeof value === 'string' ||
+    typeof value === 'number'
+  ) {
+    return { leaf: value };
   }
-  return record;
+  if (value === null) throw new Error('itf: null is not a Quint value');
+  if (isList(value)) return sequenceOf(value);
+  if (isObject(value)) return expandObject(value);
+  throw new Error(`itf: ${typeof value} is not a JSON value`);
+}
+
+export function decodeItfValue(value: unknown): QuintValue {
+  return foldTree(value, expandItf);
 }
 
 function isVariant(
-  value: object
-): value is { readonly tag: string; readonly value: QuintValue } {
-  const keys = Object.keys(value);
+  obj: ItfRecord
+): obj is { readonly tag: string; readonly value: unknown } {
+  const keys = Object.keys(obj);
   return (
     keys.length === 2 &&
     keys.includes('tag') &&
     keys.includes('value') &&
-    typeof (value as { tag: unknown }).tag === 'string'
+    typeof obj['tag'] === 'string'
   );
 }
 
-function isUnit(value: QuintValue): boolean {
-  return Array.isArray(value) && value.length === 0;
+function isUnit(value: unknown): boolean {
+  return isList(value) && value.length === 0;
 }
 
-export function renderQuint(value: QuintValue): string {
-  const raw: unknown = value;
-  if (raw === null || raw === undefined) return String(raw);
+function isSetValue(value: unknown): value is ReadonlySet<unknown> {
+  return value instanceof Set;
+}
+
+function isMapValue(value: unknown): value is ReadonlyMap<unknown, unknown> {
+  return value instanceof Map;
+}
+
+function renderLeaf(value: unknown): string | undefined {
+  if (value === null || value === undefined) return String(value);
   if (typeof value === 'string') return JSON.stringify(value);
   if (typeof value === 'boolean' || typeof value === 'number') {
     return String(value);
   }
   if (typeof value === 'bigint') return value.toString();
-  if (Array.isArray(value)) {
-    return `(${(value as readonly QuintValue[]).map(renderQuint).join(', ')})`;
-  }
-  if (value instanceof Set) {
-    const items = [...(value as ReadonlySet<QuintValue>)].map(renderQuint);
-    return `Set(${items.sort().join(', ')})`;
-  }
-  if (value instanceof Map) {
-    const entries = [...(value as ReadonlyMap<QuintValue, QuintValue>)].map(
-      ([k, v]) => `${renderQuint(k)} -> ${renderQuint(v)}`
-    );
-    return `Map(${entries.sort().join(', ')})`;
-  }
-  const obj = value as { readonly [field: string]: QuintValue };
-  if (isVariant(obj)) {
-    return isUnit(obj.value)
-      ? obj.tag
-      : `${obj.tag}(${renderQuint(obj.value)})`;
-  }
-  const fields = Object.keys(obj)
-    .sort()
-    .map((field) => `${field}: ${renderQuint(obj[field] as QuintValue)}`);
-  return `{ ${fields.join(', ')} }`;
+  return undefined;
 }
 
-export function quintEqual(a: QuintValue, b: QuintValue): boolean {
+function renderedPairs(rendered: readonly string[]): string[] {
+  return pairsOf(rendered).map(([key, item]) => `${key} -> ${item}`);
+}
+
+function fieldsText(
+  fields: readonly string[],
+  rendered: readonly string[]
+): string {
+  const parts = fields.map((field, index) => {
+    const text = rendered[index];
+    if (text === undefined)
+      throw new Error(`itf: no rendering for field ${field}`);
+    return `${field}: ${text}`;
+  });
+  return `{ ${parts.join(', ')} }`;
+}
+
+function recordText(obj: ItfRecord): Expansion<unknown, string> {
+  const fields = Object.keys(obj).sort();
+  return {
+    children: fields.map((field) => obj[field]),
+    combine: (rendered) => fieldsText(fields, rendered),
+  };
+}
+
+function variantText(obj: {
+  readonly tag: string;
+  readonly value: unknown;
+}): Expansion<unknown, string> {
+  if (isUnit(obj.value)) return { leaf: obj.tag };
+  return {
+    children: [obj.value],
+    combine: (rendered) => `${obj.tag}(${rendered.join(', ')})`,
+  };
+}
+
+function expandComposite(value: unknown): Expansion<unknown, string> {
+  if (isList(value)) {
+    return {
+      children: value,
+      combine: (rendered) => `(${rendered.join(', ')})`,
+    };
+  }
+  if (isSetValue(value)) {
+    return {
+      children: [...value],
+      combine: (rendered) => `Set(${[...rendered].sort().join(', ')})`,
+    };
+  }
+  if (isMapValue(value)) {
+    return {
+      children: [...value].flat(),
+      combine: (rendered) =>
+        `Map(${renderedPairs(rendered).sort().join(', ')})`,
+    };
+  }
+  if (!isObject(value)) throw new Error('quint: value cannot be rendered');
+  if (isVariant(value)) return variantText(value);
+  return recordText(value);
+}
+
+function expandQuint(value: unknown): Expansion<unknown, string> {
+  const leaf = renderLeaf(value);
+  if (leaf !== undefined) return { leaf };
+  return expandComposite(value);
+}
+
+export function renderQuint(value: unknown): string {
+  return foldTree(value, expandQuint);
+}
+
+export function quintEqual(a: unknown, b: unknown): boolean {
   return renderQuint(a) === renderQuint(b);
 }
 
@@ -141,8 +255,8 @@ export type ItfTrace = {
 const ACTION_TAKEN = 'mbt::actionTaken';
 const NONDET_PICKS = 'mbt::nondetPicks';
 
-function decodePicks(raw: Json | undefined): Record<string, QuintValue> {
-  if (raw === undefined || !isObject(raw)) return {};
+function decodePicks(raw: unknown): Record<string, QuintValue> {
+  if (!isObject(raw)) return {};
   const picks: Record<string, QuintValue> = {};
   for (const [name, option] of Object.entries(raw)) {
     if (isObject(option) && option['tag'] === 'Some') {
@@ -152,31 +266,36 @@ function decodePicks(raw: Json | undefined): Record<string, QuintValue> {
   return picks;
 }
 
-export function decodeItfTrace(json: unknown): ItfTrace {
-  if (typeof json !== 'object' || json === null) {
-    throw new Error('itf: trace is not an object');
+function decodeState(state: unknown, modelVars: readonly string[]): ItfState {
+  if (!isObject(state)) throw new Error('itf: a state is not an object');
+  const values: Record<string, QuintValue> = {};
+  for (const name of modelVars) {
+    const inner = state[name];
+    if (inner === undefined) throw new Error(`itf: state lacks ${name}`);
+    values[name] = decodeItfValue(inner);
   }
-  const raw = json as { readonly vars?: Json; readonly states?: Json };
-  const vars = list(raw.vars, 'vars').map(String);
+  return {
+    action: String(state[ACTION_TAKEN]),
+    picks: decodePicks(state[NONDET_PICKS]),
+    vars: values,
+  };
+}
+
+function isRecordLike(value: unknown): value is ItfRecord {
+  return typeof value === 'object' && value !== null;
+}
+
+export function decodeItfTrace(json: unknown): ItfTrace {
+  if (!isRecordLike(json)) throw new Error('itf: trace is not an object');
+  const vars = list(json['vars'], 'vars').map(String);
   const modelVars = vars.filter((name) => !name.startsWith('mbt::'));
   if (!vars.includes(ACTION_TAKEN)) {
     throw new Error(
       'itf: trace has no mbt::actionTaken — run quint with --mbt'
     );
   }
-  const states = list(raw.states, 'states').map((state) => {
-    if (!isObject(state)) throw new Error('itf: a state is not an object');
-    const values: Record<string, QuintValue> = {};
-    for (const name of modelVars) {
-      const inner = state[name];
-      if (inner === undefined) throw new Error(`itf: state lacks ${name}`);
-      values[name] = decodeItfValue(inner);
-    }
-    return {
-      action: String(state[ACTION_TAKEN]),
-      picks: decodePicks(state[NONDET_PICKS]),
-      vars: values,
-    };
-  });
+  const states = list(json['states'], 'states').map((state) =>
+    decodeState(state, modelVars)
+  );
   return { vars: modelVars, states };
 }

@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { isJsonRecord, jsonField } from './json-fields';
 
 const ACTION = join(
   import.meta.dirname,
@@ -10,11 +12,22 @@ const ACTION = join(
 const AUDIENCE = 'https://github.com/crvouga';
 type Step = { run?: string; uses?: string; with?: Record<string, string> };
 
+function isStep(value: unknown): value is Step {
+  const run = jsonField(value, 'run');
+  const uses = jsonField(value, 'uses');
+  return (
+    isJsonRecord(value) &&
+    (run === undefined || typeof run === 'string') &&
+    (uses === undefined || typeof uses === 'string')
+  );
+}
+
 function steps(): Step[] {
-  const action = Bun.YAML.parse(readFileSync(ACTION, 'utf8')) as {
-    runs: { steps: Step[] };
-  };
-  return action.runs.steps;
+  const action: unknown = Bun.YAML.parse(readFileSync(ACTION, 'utf8'));
+  const actionSteps = jsonField(jsonField(action, 'runs'), 'steps');
+  if (!Array.isArray(actionSteps) || !actionSteps.every(isStep))
+    throw new TypeError(`${ACTION} has no action steps`);
+  return actionSteps;
 }
 
 // regression: ci-provider-action-oidc-missing-audience
@@ -41,7 +54,7 @@ test.each([
     auth_env_file="$(mktemp)"
     trap 'rm -f "$auth_env_file"' EXIT
     export GITHUB_ENV="$auth_env_file"
-    ${preparation!.run!}
+    ${present(present(preparation, 'preparation').run, 'preparation!.run')}
     cat "$auth_env_file"
   `,
     ],

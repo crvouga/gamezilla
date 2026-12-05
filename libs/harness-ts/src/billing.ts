@@ -151,14 +151,12 @@ function providerAdmin(provider: {
   };
 }
 
-async function bootProvider(
+function createProviderRuntime(
   deps: ProviderDeps,
-  id: string
-): Promise<ProviderNode> {
-  const origin = harnessBillingOrigin(id);
-  const netNode = netNodeOf(id);
-  const secretKey = secretKeyOf(id);
-  const clock = providerClock(deps.clock);
+  netNode: string,
+  secretKey: string,
+  clock: ReturnType<typeof providerClock>
+) {
   const relay = createStripeWebhookRelay({
     endpoints: () => runtime.instance().apiWebhookEndpoints(),
     send: (input, init) => deps.toApi(netNode)(input, init),
@@ -174,8 +172,23 @@ async function bootProvider(
     webhooks: { retryDelaysMs: [] },
     onWebhook: (event) => relay.publish(event),
   });
-  const fetch: ServerHttp = async (input, init) =>
-    await runtime.fetch(new Request(requestHref(input), init));
+  return { runtime, relay };
+}
+
+async function reconcileProvider(
+  deps: ProviderDeps,
+  target: {
+    readonly id: string;
+    readonly origin: string;
+    readonly secretKey: string;
+    readonly runtime: StripeRuntime;
+    readonly fetch: ServerHttp;
+  }
+): Promise<{
+  readonly stripe: ReturnType<typeof createStripeClient>;
+  readonly webhookSecret: string;
+}> {
+  const { id, origin, secretKey, runtime, fetch } = target;
   const stripe = createStripeClient(secretKey, { origin, fetch });
   await reconcileStripeOffer(
     stripe,
@@ -189,6 +202,32 @@ async function bootProvider(
   if (endpoint === undefined) {
     throw new Error(`billing: ${id} has no webhook endpoint after reconcile`);
   }
+  return { stripe, webhookSecret: endpoint.secret };
+}
+
+async function bootProvider(
+  deps: ProviderDeps,
+  id: string
+): Promise<ProviderNode> {
+  const origin = harnessBillingOrigin(id);
+  const netNode = netNodeOf(id);
+  const secretKey = secretKeyOf(id);
+  const clock = providerClock(deps.clock);
+  const { runtime, relay } = createProviderRuntime(
+    deps,
+    netNode,
+    secretKey,
+    clock
+  );
+  const fetch: ServerHttp = async (input, init) =>
+    await runtime.fetch(new Request(requestHref(input), init));
+  const { stripe, webhookSecret } = await reconcileProvider(deps, {
+    id,
+    origin,
+    secretKey,
+    runtime,
+    fetch,
+  });
   const admin = providerAdmin({ id, origin, fetch });
   const ticker = deps.timers.setInterval(
     () => runtime.tick(),
@@ -199,7 +238,7 @@ async function bootProvider(
     offer: deps.offer,
     origin,
     secretKey,
-    webhookSecret: endpoint.secret,
+    webhookSecret,
     netNode,
     fetch,
     stripe,

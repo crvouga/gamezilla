@@ -15,7 +15,7 @@ export type TsunagiSize = {
 
 export const TSUNAGI_PACK_SIZE = 32;
 
-export const TSUNAGI_SIZES: readonly TsunagiSize[] = [
+const TSUNAGI_SIZE_ROWS = [
   [
     4,
     '2e6cd90b8747751f9d3ba8557279c60d9949af7b18178b2b2fc9e0173432dec1',
@@ -76,12 +76,16 @@ export const TSUNAGI_SIZES: readonly TsunagiSize[] = [
     'b9a80763b9ed17fdfefba3a7c23254d5a87a15471dfde10399aa1d1a5606fdf9',
     'Master',
   ],
-].map(([size, sha256, difficulty]) => ({
-  size: size as number,
-  path: `src/levels/size${size}.data.ts`,
-  sha256: sha256 as string,
-  difficulty: difficulty as string,
-}));
+] as const;
+
+export const TSUNAGI_SIZES: readonly TsunagiSize[] = TSUNAGI_SIZE_ROWS.map(
+  ([size, sha256, difficulty]) => ({
+    size,
+    path: `src/levels/size${size}.data.ts`,
+    sha256,
+    difficulty,
+  })
+);
 
 export function tsunagiFileUrl(file: Pick<TsunagiSize, 'path'>): string {
   return `https://raw.githubusercontent.com/johnmorrisdotca/tsunagi/${TSUNAGI_SOURCE.commit}/${file.path}`;

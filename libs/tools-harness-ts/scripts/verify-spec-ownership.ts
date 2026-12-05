@@ -182,5 +182,5 @@ if (import.meta.main) {
     for (const v of violations) console.error(`  ${v}`);
     process.exit(1);
   }
-  console.log('ok: specs change only in spec commits');
+  process.stdout.write('ok: specs change only in spec commits\n');
 }

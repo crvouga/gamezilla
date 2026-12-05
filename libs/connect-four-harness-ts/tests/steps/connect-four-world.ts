@@ -18,3 +18,9 @@ export async function setupFour(
 export async function four(w: FourWorld, actor = 'alice') {
   return w.s.read(connectFourView, actor);
 }
+
+export type FourView = Awaited<ReturnType<typeof four>>;
+
+export function isFourView(value: unknown): value is FourView {
+  return typeof value === 'object' && value !== null && 'board' in value;
+}

@@ -63,6 +63,28 @@ function useHostRefusal(): (choice: GameSessionChoice) => string {
   };
 }
 
+function preparingCommands(
+  module: ReturnType<typeof useOptionalSpaceModule>,
+  clock: ReturnType<typeof useClock>
+) {
+  return module === undefined
+    ? {}
+    : {
+        prepare: (state: RoomState, payload: RoomCommandPayload) =>
+          module.prepareLocalCommand(state, payload, clock.now()),
+      };
+}
+
+function currentGameSession(
+  rooms: ReturnType<typeof useSpaceOpenRooms>,
+  spaceId: string | null | undefined
+) {
+  const snapshot = rooms.getEntry(spaceId ?? '')?.room.getSnapshot();
+  return snapshot === undefined
+    ? null
+    : GameSessionsAttr.from(snapshot).current;
+}
+
 export function useGameSessionCommand(
   chooseLocal?: (choice: GameSessionChoice) => Promise<void> | null
 ) {
@@ -77,7 +99,7 @@ export function useGameSessionCommand(
     PERMISSION.gameSessionCreate
   );
   const hostRefusal = useHostRefusal();
-  const module = useOptionalSpaceModule();
+  const preparing = preparingCommands(useOptionalSpaceModule(), clock);
   const [error, setError] = createSignal('');
   const [settled, setSettled] = createSignal(0);
   const [submitting, setSubmitting] = createSignal(false);
@@ -86,13 +108,6 @@ export function useGameSessionCommand(
   onCleanup(() => {
     for (const cancel of pending) cancel();
   });
-  const preparing =
-    module === undefined
-      ? {}
-      : {
-          prepare: (state: RoomState, payload: RoomCommandPayload) =>
-            module.prepareLocalCommand(state, payload, clock.now()),
-        };
   const send = async (choice: GameSessionChoice): Promise<string | null> => {
     setError('');
     const reason = hostRefusal(choice);
@@ -127,11 +142,6 @@ export function useGameSessionCommand(
       setSettled((value) => value + 1);
     }
   };
-  const current = () => {
-    const snapshot = rooms.getEntry(spaceId() ?? '')?.room.getSnapshot();
-    return snapshot === undefined
-      ? null
-      : GameSessionsAttr.from(snapshot).current;
-  };
+  const current = () => currentGameSession(rooms, spaceId());
   return { send, current, error, settled, submitting, waiting };
 }

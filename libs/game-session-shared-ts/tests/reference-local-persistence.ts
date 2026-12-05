@@ -20,13 +20,14 @@ export function localByteStorage(bytes: Map<string, string>) {
 }
 
 export async function requestLocalState(local: LocalSimulationSession) {
-  let frame: SimulationSnapshotPayload | null = null;
+  const frames: SimulationSnapshotPayload[] = [];
   const unsubscribe = local.subscribe((message) => {
-    if (SimulationStateChanged.is(message)) frame = message.payload;
+    if (SimulationStateChanged.is(message)) frames.push(message.payload);
   });
   expect(local.send(RequestSimulationSnapshot({ version: 1 }))).not.toBeNull();
   await local.flush();
   unsubscribe();
-  if (frame === null) throw new Error('no published local court');
-  return frame as SimulationSnapshotPayload;
+  const frame = frames.at(-1);
+  if (frame === undefined) throw new Error('no published local court');
+  return frame;
 }

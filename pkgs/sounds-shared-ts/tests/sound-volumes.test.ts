@@ -21,9 +21,10 @@ describe('sound volumes', () => {
     expect(Object.keys(soundAssetUrls).sort()).toEqual(
       soundManifest.map((entry) => entry.id).sort()
     );
+    const urls: Readonly<Record<string, string>> = soundAssetUrls;
     for (const entry of soundManifest) {
       expect(isSoundId(entry.id)).toBe(true);
-      const url = soundAssetUrls[entry.id as keyof typeof soundAssetUrls];
+      const url = urls[entry.id] ?? '';
       expect(decodeURI(url)).toEndWith(`/assets/${entry.filename}`);
     }
     expect(isSoundId('not.a.sound')).toBe(false);

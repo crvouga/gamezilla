@@ -3,7 +3,7 @@ import { MULTIPLAYER_GAME_COLUMNS } from '@libs/game-matchmaking-shared-ts/game-
 import type { ClockSpeed } from '@libs/game-matchmaking-shared-ts/time-control';
 import { gameSpeed } from '@libs/game-matchmaking-shared-ts/time-control';
 import { actorUi } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { HarnessActor, ProductHarness } from '@libs/harness-ts/harness';
 import {
   actorLocalSql,
   localAccountIdOf,
@@ -17,6 +17,7 @@ import {
   returnToMultiplayerHome,
   showMultiplayerMoveList,
 } from './multiplayer-places';
+import { MAX_SHOWN_PLIES } from './multiplayer-ply-limit';
 
 export type MultiplayerSearchView = {
   readonly search_id: string;
@@ -188,6 +189,13 @@ export async function storedMultiplayerSnapshot(s: ProductHarness) {
   }));
 }
 
+async function countShownMoves(ui: HarnessActor['ui']): Promise<number> {
+  for (let ply = 1; ply <= MAX_SHOWN_PLIES; ply++)
+    if (!(await ui.get(`multiplayer-move-${String(ply)}`).isVisible()))
+      return ply - 1;
+  throw new Error(`more than ${String(MAX_SHOWN_PLIES)} moves are shown`);
+}
+
 export async function shownMoveCount(
   s: ProductHarness,
   actor: string
@@ -195,9 +203,7 @@ export async function shownMoveCount(
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
   const opened = await showMultiplayerMoveList(s, actor);
-  let shown = 0;
-  while (await ui.get(`multiplayer-move-${String(shown + 1)}`).isVisible())
-    shown++;
+  const shown = await countShownMoves(ui);
   if (opened) await returnToMultiplayerHome(s, actor);
   return shown;
 }

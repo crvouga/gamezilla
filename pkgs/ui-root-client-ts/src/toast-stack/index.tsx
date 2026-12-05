@@ -18,6 +18,13 @@ import { CloseIconButton } from '../close-icon-button/index';
 import { createPresence, endingStyleAttr } from '../presence';
 import styles from './toast-stack.module.css';
 
+export type ToastPlacement =
+  | 'dialog'
+  | 'top'
+  | 'bottom'
+  | 'above-commands'
+  | 'above-actions';
+
 export type ToastStackProps = {
   /**
    * The alerts showing now (`Notice`s, a compact `ErrorState`): what comes
@@ -34,13 +41,7 @@ export type ToastStackProps = {
    * bottom safe area so the dialog's header stays usable. Wide windows put
    * alerts at the right edge and keep the game's command bar clear.
    */
-  placement?:
-    | 'dialog'
-    | 'top'
-    | 'bottom'
-    | 'above-commands'
-    | 'above-actions'
-    | undefined;
+  placement?: ToastPlacement | undefined;
   /**
    * The alerts last exactly as long as their cause (no connection, the host
    * offline) and are the page's only word on it: no close, so the reason
@@ -49,6 +50,26 @@ export type ToastStackProps = {
   persistent?: boolean | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
+
+function hostedPlacement(
+  placement: ToastPlacement
+): 'top' | 'dialog' | 'bottom' {
+  return placement === 'top' || placement === 'dialog' ? placement : 'bottom';
+}
+
+function toastHost(placement: ToastPlacement): HTMLElement {
+  const anchor = hostedPlacement(placement);
+  const found = document.querySelector<HTMLElement>(
+    `[data-toast-host="${anchor}"]`
+  );
+  if (found !== null) return found;
+  const host = document.createElement('div');
+  host.className = styles['host'] ?? '';
+  host.dataset['toastHost'] = anchor;
+  host.dataset['placement'] = anchor;
+  document.body.append(host);
+  return host;
+}
 
 function alertsKey(nodes: readonly unknown[]): string {
   return nodes
@@ -59,7 +80,9 @@ function alertsKey(nodes: readonly unknown[]): string {
 /**
  * `ToastStack` -- the one place a temporary alert shows: floating cards
  * over the screen, outside the page's flow, so the page (a game board above
- * all) never moves or resizes when an alert comes or goes. Each alert keeps
+ * all) never moves or resizes when an alert comes or goes. Stacks with the same
+ * anchor (the top, the bottom, over a dialog) share one host, so two alerts
+ * at once follow each other and never lie over each other. Each alert keeps
  * its own words, tone and way forward (a `Notice`'s action, an
  * `ErrorState`'s retry); the stack's close puts the alerts away until one
  * changes; an alert that dismisses itself (a `Notice` with `onDismiss`)
@@ -139,7 +162,7 @@ function StackBody(
   const dockedPill = useAppFrameDockedPill();
   return (
     <Show when={presence.mounted()}>
-      <Portal>
+      <Portal mount={toastHost(props.placement ?? 'bottom')}>
         <div
           class={styles['stack']}
           role="region"

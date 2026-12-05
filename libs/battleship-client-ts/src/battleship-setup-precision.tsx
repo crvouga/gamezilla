@@ -158,6 +158,35 @@ function FullBoard(props: PrecisionProps): JSX.Element {
 
 type Region = ReturnType<typeof createRegion>;
 
+function EnlargedGrid(props: {
+  setup: SetupController;
+  locked: boolean;
+  testId: string;
+  region: Region;
+}): JSX.Element {
+  return (
+    <BattleshipNavigableGrid
+      fitLabel={t`Fit board`}
+      pickup={props.setup.pickup}
+      battleshipSurface="fleet"
+      label={
+        props.locked ? t`Enlarged fleet inspection` : t`Enlarged bow placement`
+      }
+      testId={`${props.testId}-precision`}
+      columnLabels={COLUMN_LABELS.slice(
+        props.region.left(),
+        props.region.left() + 5
+      )}
+      rowLabels={ROW_LABELS.slice(props.region.top(), props.region.top() + 5)}
+      cells={props.region.cells()}
+      cue="pick"
+      onActivate={props.setup.place}
+      onPreview={props.setup.preview}
+      onCellKey={props.setup.rotateKey}
+    />
+  );
+}
+
 function EnlargedBoard(
   props: PrecisionProps & { region: Region }
 ): JSX.Element {
@@ -197,29 +226,11 @@ function EnlargedBoard(
           </P>
         }
         working={
-          <BattleshipNavigableGrid
-            fitLabel={t`Fit board`}
-            pickup={props.setup.pickup}
-            battleshipSurface="fleet"
-            label={
-              props.locked
-                ? t`Enlarged fleet inspection`
-                : t`Enlarged bow placement`
-            }
-            testId={`${props.testId}-precision`}
-            columnLabels={COLUMN_LABELS.slice(
-              props.region.left(),
-              props.region.left() + 5
-            )}
-            rowLabels={ROW_LABELS.slice(
-              props.region.top(),
-              props.region.top() + 5
-            )}
-            cells={props.region.cells()}
-            cue="pick"
-            onActivate={props.setup.place}
-            onPreview={props.setup.preview}
-            onCellKey={props.setup.rotateKey}
+          <EnlargedGrid
+            setup={props.setup}
+            locked={props.locked}
+            testId={props.testId}
+            region={props.region}
           />
         }
       />

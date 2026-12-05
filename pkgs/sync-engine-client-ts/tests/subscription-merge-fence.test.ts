@@ -13,8 +13,97 @@ import {
 } from '@pkgs/sync-engine-client-ts/subscription-runtime-sweep';
 import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
+import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
+
+function mergeDepsOver(db: SqlClientImplMockingbirdSqlite): MergeApplierDeps {
+  return {
+    db,
+    registry: {},
+    bus: createTableChangeBus(),
+    clientId: 'device',
+    env: {
+      actorId: 'alice',
+      deviceId: 'device',
+      accountId: null,
+      isAnon: true,
+      now: () => new Date(0),
+      createId: () => 'fixture-id',
+    },
+  };
+}
+
+function sweepContextOver(
+  db: SqlClientImplMockingbirdSqlite,
+  confirmed: { count: number },
+  onMergeDeps: () => MergeApplierDeps
+): SubscriptionSweepContext {
+  return {
+    db,
+    postQueries: async () => {
+      throw new Error('No second request belongs to this example');
+    },
+    getMergeDeps: onMergeDeps,
+    onError: (error) => {
+      throw error;
+    },
+    onSynced: () => {
+      confirmed.count += 1;
+    },
+    ensureBusWatch: () => {},
+    cleanScopes: new Set(),
+    isRunning: () => true,
+    activity: createScopeActivity(),
+    recordSources: () => undefined,
+    pinnedScopes: () => new Set(),
+    retention: DEFAULT_RETENTION_LIMITS,
+  };
+}
+
+function exampleSweepEntry(): SweepEntry {
+  return {
+    spec: { name: 'example', params: {} },
+    scope: 'example',
+    firstSync: Promise.resolve(),
+    resolveFirst: () => {},
+    firstDone: false,
+    refs: 1,
+    generation: 0,
+    stopped: false,
+  };
+}
+
+async function seedExamplePosition(db: SqlClientImplMockingbirdSqlite) {
+  await reconcileSqliteSchema(db, syncEngineLocalSchema);
+  await db.run(
+    raw(
+      'CREATE TABLE example_position (id TEXT PRIMARY KEY, n INTEGER NOT NULL, created_at TEXT, updated_at TEXT, deleted_at TEXT)'
+    )
+  );
+  await db.run(
+    sql`INSERT INTO example_position (id, n) VALUES (${'position'}, ${31})`
+  );
+}
+
+function fourthPositionResponse(): QueryResponse {
+  return {
+    status: 'ok',
+    checkpoint: '1',
+    hash: 'earlier',
+    tables: {
+      example_position: [
+        {
+          id: 'position',
+          n: 4,
+          created_at: '1970-01-01T00:00:00.000Z',
+          updated_at: '1970-01-01T00:00:00.000Z',
+          deleted_at: null,
+        },
+      ],
+    },
+  };
+}
 
 // regression: sync-ack-fence-lost-while-merge-queued
 test.each(['merge', 'database'] as const)(
@@ -24,66 +113,17 @@ test.each(['merge', 'database'] as const)(
     const release = Promise.withResolvers<void>();
     const held = Promise.withResolvers<void>();
     const queued = Promise.withResolvers<void>();
+    const confirmed = { count: 0 };
     let blocker: Promise<void> | undefined;
     let response: Promise<void> | undefined;
     try {
-      await reconcileSqliteSchema(db, syncEngineLocalSchema);
-      await db.run(
-        raw(
-          'CREATE TABLE example_position (id TEXT PRIMARY KEY, n INTEGER NOT NULL, created_at TEXT, updated_at TEXT, deleted_at TEXT)'
-        )
-      );
-      await db.run(
-        sql`INSERT INTO example_position (id, n) VALUES (${'position'}, ${31})`
-      );
-      const deps: MergeApplierDeps = {
-        db,
-        registry: {},
-        bus: createTableChangeBus(),
-        clientId: 'device',
-        env: {
-          actorId: 'alice',
-          deviceId: 'device',
-          accountId: null,
-          isAnon: true,
-          now: () => new Date(0),
-          createId: () => 'fixture-id',
-        },
-      };
-      let confirmed = 0;
-      const ctx: SubscriptionSweepContext = {
-        db,
-        postQueries: async () => {
-          throw new Error('No second request belongs to this example');
-        },
-        getMergeDeps: () => {
-          queued.resolve();
-          return deps;
-        },
-        onError: (error) => {
-          throw error;
-        },
-        onSynced: () => {
-          confirmed += 1;
-        },
-        ensureBusWatch: () => {},
-        cleanScopes: new Set(),
-        isRunning: () => true,
-        activity: createScopeActivity(),
-        recordSources: () => undefined,
-        pinnedScopes: () => new Set(),
-        retention: DEFAULT_RETENTION_LIMITS,
-      };
-      const entry: SweepEntry = {
-        spec: { name: 'example', params: {} },
-        scope: 'example',
-        firstSync: Promise.resolve(),
-        resolveFirst: () => {},
-        firstDone: false,
-        refs: 1,
-        generation: 0,
-        stopped: false,
-      };
+      await seedExamplePosition(db);
+      const deps = mergeDepsOver(db);
+      const ctx = sweepContextOver(db, confirmed, () => {
+        queued.resolve();
+        return deps;
+      });
+      const entry = exampleSweepEntry();
       const hold = async () => {
         held.resolve();
         await release.promise;
@@ -97,24 +137,7 @@ test.each(['merge', 'database'] as const)(
         ctx,
         active: [entry],
         gens: new Map([[entry.scope, 0]]),
-        responses: [
-          {
-            status: 'ok',
-            checkpoint: '1',
-            hash: 'earlier',
-            tables: {
-              example_position: [
-                {
-                  id: 'position',
-                  n: 4,
-                  created_at: '1970-01-01T00:00:00.000Z',
-                  updated_at: '1970-01-01T00:00:00.000Z',
-                  deleted_at: null,
-                },
-              ],
-            },
-          },
-        ],
+        responses: [fourthPositionResponse()],
       });
       await queued.promise;
       entry.generation += 1;
@@ -127,7 +150,7 @@ test.each(['merge', 'database'] as const)(
           }>`SELECT n FROM example_position WHERE id = ${'position'}`
         )
       ).toEqual([{ n: 31 }]);
-      expect(confirmed).toBe(0);
+      expect(confirmed.count).toBe(0);
       expect(entry.firstDone).toBe(false);
       expect(ctx.cleanScopes.size).toBe(0);
     } finally {

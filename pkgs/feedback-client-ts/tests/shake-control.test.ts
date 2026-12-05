@@ -8,15 +8,23 @@ import { settle } from './support';
 
 const SAMPLE_MS = 50;
 
+type PhoneState = {
+  store: ObjectStoreImplInMemory;
+  opened: number;
+  asksFirst: boolean;
+  answer: boolean | null;
+  asking: ((allowed: boolean) => void)[];
+};
+
 function createPhone(store = new ObjectStoreImplInMemory()) {
   const { clock } = createHarnessClock();
   const feeling = new Set<(sample: MotionSample) => void>();
-  const phone = {
+  const phone: PhoneState = {
     store,
     opened: 0,
     asksFirst: true,
-    answer: null as boolean | null,
-    asking: [] as ((allowed: boolean) => void)[],
+    answer: null,
+    asking: [],
   };
   const shake = new ShakeControl({
     motion: {
@@ -83,7 +91,9 @@ describe('shake to report on a phone that asks first', () => {
     phone.shakeIt();
     expect(phone.opened).toBe(0);
   });
+});
 
+describe('shake to report on a phone that asks first, once the person changes it', () => {
   test('turned back on is on at once, while the phone still waits for its answer', async () => {
     const phone = createPhone();
     await phone.shake.turnOff();

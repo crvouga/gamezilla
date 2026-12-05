@@ -23,16 +23,16 @@ export function collectTabbable(root: HTMLElement): HTMLElement[] {
   return out;
 }
 
-export function nextTabStop(
-  tabbable: readonly HTMLElement[],
-  current: Element | null,
+export function nextTabStop<T extends object>(
+  tabbable: readonly T[],
+  current: object | null,
   backwards: boolean
-): HTMLElement | null {
+): T | null {
   const first = tabbable[0];
   const last = tabbable[tabbable.length - 1];
   if (first === undefined || last === undefined) return null;
   const index =
-    current === null ? -1 : tabbable.indexOf(current as HTMLElement);
+    current === null ? -1 : tabbable.findIndex((el) => el === current);
   if (index === -1) return backwards ? last : first;
   if (backwards) return index === 0 ? last : null;
   return index === tabbable.length - 1 ? first : null;

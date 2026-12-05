@@ -1,7 +1,7 @@
 import type { DecisionInput } from './evaluate';
 import { ruleOutput } from './evaluate';
 import type { FeelValue } from './feel';
-import { matches } from './feel';
+import { matches, walkTree } from './feel';
 import type { DmnDecision, DmnRule } from './model';
 import type { InputClass } from './partition';
 import { inputClasses } from './partition';
@@ -67,26 +67,44 @@ function explore(
   handlers: Pick<Explore, 'judge' | 'report'>
 ): void {
   const classes = decision.inputs.map((_, i) => inputClasses(decision, i));
-  visit({ decision, classes, ...handlers }, [], decision.rules);
+  const walk: Explore = { decision, classes, ...handlers };
+  walkTree(
+    [judgedVisit(walk, [], decision.rules)],
+    (node) => visitsBelow(walk, node),
+    (node) => {
+      if (node.verdict === 'report') walk.report(node.picks, node.rules);
+    }
+  );
 }
 
-function visit(
+type Visit = {
+  readonly picks: readonly InputClass[];
+  readonly rules: readonly DmnRule[];
+  readonly verdict: Verdict;
+};
+
+function judgedVisit(
   walk: Explore,
   picks: readonly InputClass[],
   rules: readonly DmnRule[]
-): void {
-  const depth = picks.length;
-  const complete = depth === walk.classes.length;
-  const verdict = walk.judge(rules, complete);
-  if (verdict === 'report') walk.report(picks, rules);
-  if (verdict !== 'descend') return;
-  for (const option of walk.classes[depth] ?? []) {
-    const still = rules.filter((rule) => {
-      const test = rule.inputEntries[depth];
-      return test !== undefined && matches(test, option.value);
-    });
-    visit(walk, [...picks, option], still);
-  }
+): Visit {
+  const complete = picks.length === walk.classes.length;
+  return { picks, rules, verdict: walk.judge(rules, complete) };
+}
+
+function visitsBelow(walk: Explore, node: Visit): Visit[] {
+  if (node.verdict !== 'descend') return [];
+  const depth = node.picks.length;
+  return (walk.classes[depth] ?? []).map((option) =>
+    judgedVisit(
+      walk,
+      [...node.picks, option],
+      node.rules.filter((rule) => {
+        const test = rule.inputEntries[depth];
+        return test !== undefined && matches(test, option.value);
+      })
+    )
+  );
 }
 
 function witness(

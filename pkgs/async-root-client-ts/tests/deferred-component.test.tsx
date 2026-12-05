@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import {
+  DeferredFallback,
+  deferredComponent,
+} from '@pkgs/async-root-client-ts/deferred-component';
 import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import { render, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
@@ -32,6 +35,29 @@ function controlledModule() {
     arrive: () => settle.resolve(),
     fail: (error: Error) => settle.reject(error),
   };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function renderUnderErrorBoundary(
+  load: () => Promise<{ readonly Screen: typeof Screen }>
+): void {
+  const Deferred = deferredComponent(load, 'Screen');
+  render(() => (
+    <Errored
+      fallback={(error, reset) => (
+        <button type="button" onClick={reset}>
+          {errorMessage(error())}
+        </button>
+      )}
+    >
+      <Loading fallback={<p>Loading</p>}>
+        <Deferred name="Profile" />
+      </Loading>
+    </Errored>
+  ));
 }
 
 describe('deferredComponent', () => {
@@ -70,20 +96,7 @@ describe('deferredComponent', () => {
 
   test('a failed load reaches the error boundary, and trying again reloads it', async () => {
     const module = controlledModule();
-    const Deferred = deferredComponent(module.load, 'Screen');
-    render(() => (
-      <Errored
-        fallback={(error, reset) => (
-          <button type="button" onClick={reset}>
-            {String((error() as Error).message)}
-          </button>
-        )}
-      >
-        <Loading fallback={<p>Loading</p>}>
-          <Deferred name="Profile" />
-        </Loading>
-      </Errored>
-    ));
+    renderUnderErrorBoundary(module.load);
     module.fail(new Error('Failed to fetch dynamically imported module'));
     const retry = await screen.findByRole('button', {
       name: 'Failed to fetch dynamically imported module',
@@ -97,4 +110,19 @@ describe('deferredComponent', () => {
       ).toBeInTheDocument()
     );
   });
+});
+
+test('under DeferredFallback renders loading screen immediately without suspending, then swaps on arrival', async () => {
+  const module = controlledModule();
+  const Deferred = deferredComponent(module.load, 'Screen');
+  render(() => (
+    <DeferredFallback value={() => <p>Downloading screen…</p>}>
+      <Deferred name="Account" />
+    </DeferredFallback>
+  ));
+  expect(screen.getByText('Downloading screen…')).toBeInTheDocument();
+  module.arrive();
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
+  );
 });

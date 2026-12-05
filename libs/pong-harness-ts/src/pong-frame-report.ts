@@ -4,6 +4,7 @@ import {
 } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const config = pongConfig();
 const FACE = config.paddleInset + config.paddleWidth / 2 + config.ballRadius;
@@ -126,8 +127,11 @@ export function frameEvidence(input: {
   const bounceContact: FrameEvidence[] = [];
   const paddlePace: FrameEvidence[] = [];
   for (let index = 1; index < input.samples.length; index++) {
-    const before = input.samples[index - 1]!;
-    const after = input.samples[index]!;
+    const before = present(
+      input.samples[index - 1],
+      'input.samples[index - 1]'
+    );
+    const after = present(input.samples[index], 'input.samples[index]');
     if (before.state === null || after.state === null) continue;
     const own = ownStep(before, after);
     if (own !== null) paddlePace.push({ atMs: after.at, value: own });
@@ -186,7 +190,10 @@ export function summarizeFrames(input: {
   const { ballPace, bounceContact, paddlePace } = input.evidence;
   const arrivals: number[] = [];
   for (let index = 1; index < input.received.length; index++)
-    arrivals.push(input.received[index]!.at - input.received[index - 1]!.at);
+    arrivals.push(
+      present(input.received[index], 'input.received[index]').at -
+        present(input.received[index - 1], 'input.received[index - 1]').at
+    );
   return {
     motionFrames: ballPace.length,
     frozenRatio: share(ballPace, (value) => value >= 0.95),

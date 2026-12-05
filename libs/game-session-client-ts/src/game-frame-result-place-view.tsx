@@ -20,73 +20,80 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
+function BackToSpaceButton(props: Props): JSX.Element {
+  return (
+    <Button
+      title={<Trans>Back to the space</Trans>}
+      variant="solid"
+      onClick={() => props.onBack()}
+      dataSet={{ testid: 'game-session-back' }}
+    />
+  );
+}
+
+function FinishedGameActions(props: Props): JSX.Element {
+  return (
+    <GameActionButton
+      title={
+        <Show when={props.error !== ''} fallback={<Trans>Rematch</Trans>}>
+          <Trans>Retry rematch</Trans>
+        </Show>
+      }
+      variant="solid"
+      dataSet={{ testid: 'game-session-rematch' }}
+      operation={() => props.onChoose({ operation: 'rematch' })}
+    />
+  );
+}
+
+function CancelledGameActions(props: Props): JSX.Element {
+  return (
+    <>
+      <GameActionButton
+        title={<Trans>New game</Trans>}
+        variant="solid"
+        dataSet={{ testid: 'game-session-new' }}
+        operation={() =>
+          props.onChoose({ operation: 'create', mode: props.mode })
+        }
+      />
+      <GameActionButton
+        title={<Trans>Rematch</Trans>}
+        dataSet={{ testid: 'game-session-rematch' }}
+        operation={() => props.onChoose({ operation: 'rematch' })}
+      />
+    </>
+  );
+}
+
+function ReplayGameActions(props: Props): JSX.Element {
+  return (
+    <>
+      <FinishedGameActions {...props} />
+      <GameActionButton
+        title={<Trans>New game</Trans>}
+        variant="outline"
+        dataSet={{ testid: 'game-session-new' }}
+        operation={() =>
+          props.onChoose({ operation: 'create', mode: props.mode })
+        }
+      />
+    </>
+  );
+}
+
 function NextActions(props: Props): JSX.Element {
   return (
     <GameActionBar aria-label={t`What next`} items={[]} width="content">
       <Show
-        when={props.next.plays}
-        fallback={
-          <Button
-            title={<Trans>Back to the space</Trans>}
-            variant="solid"
-            onClick={() => props.onBack()}
-            dataSet={{ testid: 'game-session-back' }}
-          />
-        }
+        when={props.next.plays && props.next.canCreate}
+        fallback={<BackToSpaceButton {...props} />}
       >
         <Show
-          when={props.next.canCreate}
-          fallback={
-            <Button
-              title={<Trans>Back to the space</Trans>}
-              variant="solid"
-              onClick={() => props.onBack()}
-              dataSet={{ testid: 'game-session-back' }}
-            />
-          }
+          when={props.phase === 'cancelled'}
+          fallback={<ReplayGameActions {...props} />}
         >
-          <Show
-            when={props.phase === 'cancelled'}
-            fallback={
-              <>
-                <GameActionButton
-                  title={
-                    <Show
-                      when={props.error !== ''}
-                      fallback={<Trans>Rematch</Trans>}
-                    >
-                      <Trans>Retry rematch</Trans>
-                    </Show>
-                  }
-                  variant="solid"
-                  dataSet={{ testid: 'game-session-rematch' }}
-                  operation={() => props.onChoose({ operation: 'rematch' })}
-                />
-                <GameActionButton
-                  title={<Trans>New game</Trans>}
-                  variant="outline"
-                  dataSet={{ testid: 'game-session-new' }}
-                  operation={() =>
-                    props.onChoose({ operation: 'create', mode: props.mode })
-                  }
-                />
-              </>
-            }
-          >
-            <GameActionButton
-              title={<Trans>New game</Trans>}
-              variant="solid"
-              dataSet={{ testid: 'game-session-new' }}
-              operation={() =>
-                props.onChoose({ operation: 'create', mode: props.mode })
-              }
-            />
-            <GameActionButton
-              title={<Trans>Rematch</Trans>}
-              dataSet={{ testid: 'game-session-rematch' }}
-              operation={() => props.onChoose({ operation: 'rematch' })}
-            />
-          </Show>
+          <CancelledGameActions {...props} />
         </Show>
       </Show>
       <Show when={props.next.reviewable}>

@@ -18,8 +18,9 @@ test('party acceptance reports both devices when optimistic move 17 rolls back t
   expect(fixture.moves.join(',')).toBe(
     'e2,b5,e8,h5,e3,c5,e7,g5,e4,d4h,e5v,c5v,f4,c6,e6,f5'
   );
-  expect(failure).toBeInstanceOf(Error);
-  const error = failure as Error;
+  if (!(failure instanceof Error))
+    throw new Error('The party acceptance did not fail with an Error');
+  const error = failure;
   expect(error.message).toContain('Party acceptance 17');
   expect(error.message).toContain('action f5');
   expect(error.message).toContain('That move is not legal in this position.');

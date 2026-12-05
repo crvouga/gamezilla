@@ -59,11 +59,99 @@ type Plan = {
   readonly replaced: number;
 };
 
+type PlanBuilder = {
+  documents: (readonly [ContentDocument, number])[];
+  revisions: ContentRevision[];
+  items: (readonly RawValue[])[];
+  packs: number;
+  puzzles: number;
+  replaced: number;
+};
+
 function chunks<T>(rows: readonly T[]): readonly (readonly T[])[] {
-  const out: T[][] = [];
-  for (let start = 0; start < rows.length; start += ROWS_PER_STATEMENT)
-    out.push(rows.slice(start, start + ROWS_PER_STATEMENT));
-  return out;
+  return Array.from(
+    { length: Math.ceil(rows.length / ROWS_PER_STATEMENT) },
+    (_, index) =>
+      rows.slice(index * ROWS_PER_STATEMENT, (index + 1) * ROWS_PER_STATEMENT)
+  );
+}
+
+async function insertChunked<T>(
+  rows: readonly T[],
+  insert: (chunk: readonly T[]) => Promise<unknown>
+): Promise<void> {
+  for (const chunk of chunks(rows)) await insert(chunk);
+}
+
+function packOrder(set: PlatformPackSet): Map<string, number> {
+  return new Map(
+    set.packs.map((pack, index) => [`bundled:${set.gameId}:${pack.id}`, index])
+  );
+}
+
+function packItems(
+  document: ContentDocument,
+  revision: ContentRevision
+): (readonly RawValue[])[] {
+  return (decodePackDefinition(revision.definition)?.items ?? []).map(
+    (item, position) => [
+      `${revision.id}:${position}`,
+      document.owner_id,
+      revision.id,
+      item.puzzleId,
+      item.revisionId,
+      position,
+    ]
+  );
+}
+
+type Candidate = {
+  readonly document: ContentDocument;
+  readonly revision: ContentRevision;
+  readonly prior: Stored | undefined;
+  readonly ordinal: number;
+};
+
+function addEdition(plan: PlanBuilder, candidate: Candidate): void {
+  const { document, revision, prior, ordinal } = candidate;
+  if (prior?.published_revision_id === revision.id) return;
+  const count = (prior?.publication_count ?? 0) + 1;
+  if (prior !== undefined) plan.replaced += 1;
+  plan.documents.push([{ ...document, publication_count: count }, ordinal]);
+  plan.revisions.push({ ...revision, edition: count });
+  if (document.kind === 'pack') {
+    plan.packs += 1;
+    plan.items.push(...packItems(document, revision));
+  } else plan.puzzles += 1;
+}
+
+function planEditions(
+  editions: ReturnType<typeof platformEditions>,
+  stored: ReadonlyMap<string, Stored>,
+  order: ReadonlyMap<string, number>
+): Plan {
+  const revisions = new Map(editions.revisions.map((rev) => [rev.id, rev]));
+  const plan: PlanBuilder = {
+    documents: [],
+    revisions: [],
+    items: [],
+    packs: 0,
+    puzzles: 0,
+    replaced: 0,
+  };
+  let ordinal = 0;
+  for (const document of editions.documents) {
+    const revision = revisions.get(document.published_revision_id ?? '');
+    if (revision === undefined) continue;
+    if (document.kind === 'pack') ordinal = order.get(document.id) ?? ordinal;
+    addEdition(plan, {
+      document,
+      revision,
+      prior: stored.get(document.id),
+      ordinal,
+    });
+  }
+  return plan;
 }
 
 export class SeedPlatformPacks {
@@ -110,66 +198,44 @@ export class SeedPlatformPacks {
     return summaries;
   }
 
+  async #stored(gameId: string): Promise<Map<string, Stored>> {
+    const rows = await this.db.query(sql<Stored>`
+          SELECT id, published_revision_id, publication_count
+          FROM puzzle_content_documents
+          WHERE owner_id = 'bundled' AND game_id = ${gameId}
+        `);
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   async #plan(set: PlatformPackSet): Promise<Plan> {
     const editions = platformEditions(
       set.gameId,
       { rulesVersion: set.rulesVersion },
       set.packs
     );
-    const stored = new Map(
-      (
-        await this.db.query(sql<Stored>`
-          SELECT id, published_revision_id, publication_count
-          FROM puzzle_content_documents
-          WHERE owner_id = 'bundled' AND game_id = ${set.gameId}
-        `)
-      ).map((row) => [row.id, row])
+    return planEditions(
+      editions,
+      await this.#stored(set.gameId),
+      packOrder(set)
     );
-    const order = new Map(
-      set.packs.map((pack, index) => [
-        `bundled:${set.gameId}:${pack.id}`,
-        index,
-      ])
-    );
-    const revisions = new Map(editions.revisions.map((rev) => [rev.id, rev]));
-    const documents: (readonly [ContentDocument, number])[] = [];
-    const written: ContentRevision[] = [];
-    const items: (readonly RawValue[])[] = [];
-    let replaced = 0;
-    let packs = 0;
-    let puzzles = 0;
-    let ordinal = 0;
-    for (const document of editions.documents) {
-      const revision = revisions.get(document.published_revision_id ?? '');
-      if (revision === undefined) continue;
-      if (document.kind === 'pack') ordinal = order.get(document.id) ?? ordinal;
-      const prior = stored.get(document.id);
-      if (prior?.published_revision_id === revision.id) continue;
-      const count = (prior?.publication_count ?? 0) + 1;
-      if (prior !== undefined) replaced += 1;
-      documents.push([{ ...document, publication_count: count }, ordinal]);
-      written.push({ ...revision, edition: count });
-      if (document.kind === 'pack') {
-        packs += 1;
-        for (const [position, item] of (
-          decodePackDefinition(revision.definition)?.items ?? []
-        ).entries())
-          items.push([
-            `${revision.id}:${position}`,
-            document.owner_id,
-            revision.id,
-            item.puzzleId,
-            item.revisionId,
-            position,
-          ]);
-      } else puzzles += 1;
-    }
-    return { documents, revisions: written, items, packs, puzzles, replaced };
   }
 
   async #write(tx: SqlClient, plan: Plan, at: string): Promise<void> {
-    for (const rows of chunks(plan.revisions))
-      await tx.run(sql`INSERT INTO puzzle_content_revisions
+    await insertChunked(plan.revisions, (rows) =>
+      tx.run(revisionInsert(rows, at))
+    );
+    await insertChunked(plan.documents, (rows) =>
+      tx.run(documentInsert(rows, at))
+    );
+    await insertChunked(plan.documents, (rows) =>
+      tx.run(publicationInsert(rows, at))
+    );
+    await insertChunked(plan.items, (rows) => tx.run(packItemInsert(rows, at)));
+  }
+}
+
+function revisionInsert(rows: readonly ContentRevision[], at: string) {
+  return sql`INSERT INTO puzzle_content_revisions
         (id, document_id, owner_id, game_id, kind, edition, title, description, difficulty, definition, rules_version, created_at, updated_at, deleted_at)
         VALUES ${bulk(
           rows.map((r) => [
@@ -189,9 +255,14 @@ export class SeedPlatformPacks {
             null,
           ])
         )}
-        ON CONFLICT (id) DO NOTHING`);
-    for (const rows of chunks(plan.documents))
-      await tx.run(sql`INSERT INTO puzzle_content_documents
+        ON CONFLICT (id) DO NOTHING`;
+}
+
+function documentInsert(
+  rows: readonly (readonly [ContentDocument, number])[],
+  at: string
+) {
+  return sql`INSERT INTO puzzle_content_documents
         (id, owner_id, game_id, kind, working_draft_id, published_revision_id, publication_count, status, created_at, updated_at, deleted_at)
         VALUES ${bulk(
           rows.map(([d]) => [
@@ -211,9 +282,14 @@ export class SeedPlatformPacks {
         ON CONFLICT (id) DO UPDATE SET
           published_revision_id = excluded.published_revision_id,
           publication_count = excluded.publication_count,
-          updated_at = excluded.updated_at`);
-    for (const rows of chunks(plan.documents))
-      await tx.run(sql`INSERT INTO puzzle_content_publications
+          updated_at = excluded.updated_at`;
+}
+
+function publicationInsert(
+  rows: readonly (readonly [ContentDocument, number])[],
+  at: string
+) {
+  return sql`INSERT INTO puzzle_content_publications
         (id, owner_id, game_id, kind, published_revision_id, publication_count, status, published_at, created_at, updated_at, deleted_at)
         VALUES ${bulk(
           rows.map(([d, ordinal]) => [
@@ -234,11 +310,12 @@ export class SeedPlatformPacks {
           published_revision_id = excluded.published_revision_id,
           publication_count = excluded.publication_count,
           published_at = excluded.published_at,
-          updated_at = excluded.updated_at`);
-    for (const rows of chunks(plan.items))
-      await tx.run(sql`INSERT INTO puzzle_content_pack_items
+          updated_at = excluded.updated_at`;
+}
+
+function packItemInsert(rows: readonly (readonly RawValue[])[], at: string) {
+  return sql`INSERT INTO puzzle_content_pack_items
         (id, owner_id, pack_revision_id, puzzle_id, puzzle_revision_id, position, created_at, updated_at, deleted_at)
         VALUES ${bulk(rows.map((row) => [...row, at, at, null]))}
-        ON CONFLICT (id) DO NOTHING`);
-  }
+        ON CONFLICT (id) DO NOTHING`;
 }

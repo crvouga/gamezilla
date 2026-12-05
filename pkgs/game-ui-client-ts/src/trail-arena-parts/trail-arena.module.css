@@ -294,7 +294,7 @@
 
 .inspectionViewport {
   position: absolute;
-  inset: 0;
+  inset: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1)) 0 0;
   touch-action: none;
   cursor: grab;
 }

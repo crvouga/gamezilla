@@ -1,5 +1,7 @@
 // @io-wall-ok timers network filesystem process environment locale
+
 import { appendFileSync, readFileSync } from 'node:fs';
+import { type Deployment, deploymentsOf } from '../src/cloudflare-wire.ts';
 import { isRollbackMessage } from '../src/promotion.ts';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
 import {
@@ -8,20 +10,13 @@ import {
   ROLLBACK_SWITCH_TIMEOUT_MS,
   smokeCheck,
 } from '../src/release-health.ts';
+import { fieldOf, parseShape, shape, text } from '../src/wire-shape.ts';
+import { writeLine } from './stdout-line.ts';
 
 const API = 'https://api.cloudflare.com/client/v4';
 const VERSION_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MESSAGE = 'workers/message';
-
-export type Deployment = {
-  readonly created_on: string;
-  readonly versions: readonly {
-    readonly version_id: string;
-    readonly percentage: number;
-  }[];
-  readonly annotations?: Readonly<Record<string, string>>;
-};
 
 export type CloudflareCall = (
   method: 'GET' | 'POST' | 'PUT',
@@ -67,10 +62,7 @@ export async function rollback(options: {
   readonly versionId?: string;
 }): Promise<RollbackResult> {
   const path = `/accounts/${options.accountId}/workers/scripts/${options.workerName}/deployments`;
-  const listed = (await options.call('GET', path)) as {
-    readonly deployments?: readonly Deployment[];
-  };
-  const deployments = listed.deployments ?? [];
+  const deployments = deploymentsOf(await options.call('GET', path));
   const newest = [...deployments].sort((a, b) =>
     b.created_on.localeCompare(a.created_on)
   )[0];
@@ -95,18 +87,30 @@ export async function rollback(options: {
   return { from, to };
 }
 
+const productEnvShape = shape({
+  worker: shape({ name: text }),
+  hosts: shape({ apex: text, api: text }),
+});
+
+const identityShape = shape({
+  brand: shape({ domain: text }),
+  technical: shape({ namespace: text }),
+});
+
 export function productTargets(
   envFileJson: string,
   identityJson: string
 ): { readonly workerName: string; readonly healthUrls: readonly string[] } {
-  const env = JSON.parse(envFileJson) as {
-    worker: { name: string };
-    hosts: { apex: string; api: string };
-  };
-  const identity = JSON.parse(identityJson) as {
-    brand: { domain: string };
-    technical: { namespace: string };
-  };
+  const env = parseShape(
+    productEnvShape,
+    JSON.parse(envFileJson),
+    'prd environment file'
+  );
+  const identity = parseShape(
+    identityShape,
+    JSON.parse(identityJson),
+    'PRODUCT_IDENTITY_JSON'
+  );
   const expand = (value: string) =>
     value
       .replaceAll('{namespace}', identity.technical.namespace)
@@ -138,17 +142,14 @@ export function cloudflare(token: string): CloudflareCall {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(timeout),
     });
-    const json = (await response.json().catch(() => ({}))) as {
-      success?: boolean;
-      result?: unknown;
-      errors?: unknown;
-    };
-    if (!response.ok || json.success === false) {
+    const json: unknown = await response.json().catch(() => ({}));
+    if (!response.ok || fieldOf(json, 'success') === false) {
+      const details = fieldOf(json, 'errors') ?? json;
       throw new Error(
-        `Cloudflare ${method} ${path} answered ${String(response.status)}: ${JSON.stringify(json.errors ?? json).slice(0, 500)}`
+        `Cloudflare ${method} ${path} answered ${String(response.status)}: ${JSON.stringify(details).slice(0, 500)}`
       );
     }
-    return json.result;
+    return fieldOf(json, 'result');
   };
 }
 
@@ -160,8 +161,8 @@ export async function healthy(
     const response = await fetch(url, {
       signal: AbortSignal.timeout(timeoutMs),
     });
-    const body = (await response.json()) as { status?: unknown };
-    return response.status === 200 && body.status === 'ok';
+    const body: unknown = await response.json();
+    return response.status === 200 && fieldOf(body, 'status') === 'ok';
   } catch {
     return false;
   }
@@ -190,7 +191,7 @@ async function main(): Promise<void> {
     `- From: \`${result.from ?? 'none'}\``,
     `- To: \`${result.to}\``,
   ];
-  console.log(lines.join('\n'));
+  writeLine(lines.join('\n'));
   const failed = await smokeCheck(
     {
       probe: healthy,

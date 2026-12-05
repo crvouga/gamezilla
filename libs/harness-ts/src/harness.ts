@@ -1,5 +1,8 @@
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
-import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
+import type {
+  Ports,
+  Session,
+} from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { AudioPlayerStatus } from '@pkgs/sounds-shared-ts/ports';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { ExecuteSqlStatements } from '@pkgs/sql-client-root-shared-ts/statements';
@@ -74,7 +77,7 @@ export type ProductProbes = {
 };
 
 export type ProductHarness = {
-  readonly session: Session;
+  readonly session: ProductSession;
   readonly harness: Harness;
   readonly actors: Map<string, HarnessActor>;
   readonly probes: ProductProbes;
@@ -85,12 +88,34 @@ function unwiredError(method: string): Error {
   return new Error(`product runtime: ${method} not wired`);
 }
 
+const PRODUCT_EXTRA_KEYS = ['sql', 'ui', 'http', 'drainServerHttp'] as const;
+
+function isProductExtra(value: unknown): value is ProductExtra {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    PRODUCT_EXTRA_KEYS.every((key) => key in value)
+  );
+}
+
+export type ProductSession = Session<Ports & ProductExtra>;
+
+function hasProductPorts(session: Session): session is ProductSession {
+  return isProductExtra(session.ports);
+}
+
+export function productSessionOf(session: Session): ProductSession {
+  if (!hasProductPorts(session))
+    throw new Error('product session is missing its product ports');
+  return session;
+}
+
 export function productExtra(s: ProductHarness): ProductExtra {
-  return s.session.ports as unknown as ProductExtra;
+  return s.session.ports;
 }
 
 export function createProductHarness(
-  session: Session,
+  session: ProductSession,
   harness: Harness
 ): ProductHarness {
   const actors = new Map<string, HarnessActor>();

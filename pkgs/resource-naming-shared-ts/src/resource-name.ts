@@ -1,4 +1,8 @@
-import { PROVIDER_RULES, type ResourceKind } from './provider-rules';
+import {
+  PROVIDER_RULES,
+  type ProviderRule,
+  type ResourceKind,
+} from './provider-rules';
 
 const FNV_OFFSET = 0xcbf29ce484222325n;
 const FNV_PRIME = 0x100000001b3n;
@@ -45,30 +49,33 @@ export function resourceName(
 
 export function nameViolations(kind: ResourceKind, name: string): string[] {
   const rule = PROVIDER_RULES[kind];
+  const out: string[] = lengthViolations(rule, name);
+  if (name.length > 0 && !rule.allowed.test(name))
+    out.push(`has a character ${kind} refuses`);
+  if (rule.lowercase && name !== name.toLowerCase())
+    out.push('is not lower case');
+  out.push(...edgeViolations(rule, name));
+  return out;
+}
+
+function lengthViolations(rule: ProviderRule, name: string): string[] {
   const out: string[] = [];
   if (name.length < rule.minLength)
     out.push(`shorter than ${String(rule.minLength)}`);
   if (name.length > rule.maxLength)
     out.push(`longer than ${String(rule.maxLength)}`);
-  if (name.length > 0 && !rule.allowed.test(name))
-    out.push(`has a character ${kind} refuses`);
-  if (rule.lowercase && name !== name.toLowerCase())
-    out.push('is not lower case');
-  const first = name[0];
-  const last = name[name.length - 1];
-  if (
-    first !== undefined &&
-    last !== undefined &&
-    (!rule.edge.test(first) || !rule.edge.test(last))
-  )
-    out.push('starts or ends with a character it may not');
   return out;
 }
 
+function edgeViolations(rule: ProviderRule, name: string): string[] {
+  const first = name[0];
+  const last = name[name.length - 1];
+  if (first === undefined || last === undefined) return [];
+  return !rule.edge.test(first) || !rule.edge.test(last)
+    ? ['starts or ends with a character it may not']
+    : [];
+}
+
 function trimHyphens(name: string): string {
-  let start = 0;
-  let end = name.length;
-  while (start < end && name[start] === '-') start += 1;
-  while (end > start && name[end - 1] === '-') end -= 1;
-  return name.slice(start, end);
+  return name.replace(/^-+|-+$/g, '');
 }

@@ -142,6 +142,55 @@ describe('text that is only for assistive technology', () => {
   });
 });
 
+describe('a field whose value is longer than the box', () => {
+  // regression: geometry-field-value-reported-silently-clipped
+  test('scrolls its own text, so it is marked as a field', () => {
+    const { named } = collect(
+      '<input id="seed" data-testid="seed" value="a long value">' +
+        '<textarea id="note" data-testid="note">words</textarea>' +
+        '<p id="plain">Words</p>'
+    );
+    expect(named('input[seed]')?.textClip).toBe('field');
+    expect(named('textarea[note]')?.textClip).toBe('field');
+    expect(named('p')?.textClip).toBe('none');
+  });
+});
+
+describe('content a closed disclosure skips painting', () => {
+  // regression: geometry-closed-disclosure-text-reported-cut-off
+  test('the box is audited but what it holds is not', () => {
+    const { result } = collect(
+      '<div id="panel" style="content-visibility:hidden"><p id="help">Arrows to move</p></div>' +
+        '<button id="seen">Seen</button>'
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual(['button "Seen"']);
+  });
+});
+
+describe('a control the pointer passes through', () => {
+  test('is marked as not pressable', () => {
+    const { named } = collect(
+      '<button id="sq" data-testid="sq" style="pointer-events:none">a1</button>' +
+        '<button id="go" data-testid="go">Go</button>'
+    );
+    expect(named('button[sq]')?.pressable).toBe(false);
+    expect(named('button[go]')?.pressable).toBe(true);
+  });
+});
+
+describe('a dialog that is busy', () => {
+  test('is marked as waiting only while something inside it is busy', () => {
+    const { result } = collect(
+      '<div id="a" data-testid="a" role="dialog" aria-modal="true"><button disabled aria-busy="true">Saving</button></div>' +
+        '<div id="b" data-testid="b" role="dialog" aria-modal="true"><button disabled>Save</button></div>'
+    );
+    const waiting = (name: string) =>
+      result.nodes.find((node) => node.label.startsWith(name))?.waiting;
+    expect(waiting('div[a]')).toBe(true);
+    expect(waiting('div[b]')).toBe(false);
+  });
+});
+
 describe('a scrolling region that takes focus', () => {
   test('is a place content scrolls in, not a control to press', () => {
     const { named } = collect(
@@ -200,6 +249,50 @@ describe('collecting the structure of a page', () => {
     );
     expect(named('button "Free"')?.fixed).toBe(true);
     expect(named('button "Held"')?.fixed).toBe(false);
+  });
+});
+
+describe('a layer laid over the page', () => {
+  const page =
+    '<button id="cell" data-testid="cell">Cell</button>' +
+    '<div id="layer" style="position:fixed">Game over' +
+    '<button id="again">Again</button><button id="close">Close</button></div>' +
+    '<div id="plain" style="position:fixed"><button id="lone">Lone</button></div>' +
+    '<div id="empty" style="position:fixed"></div>';
+  const laid = {
+    cell: { rect: [0, 0, 100, 40] as const },
+    again: { rect: [0, 100, 100, 40] as const },
+    close: { rect: [0, 150, 100, 40] as const },
+    lone: { rect: [0, 200, 100, 40] as const },
+  };
+
+  function top(pick: string) {
+    const { window, document } = setup(page, laid);
+    const snapshot = execute<GeometrySnapshot>(window, GEOMETRY_COLLECT_SCRIPT);
+    document.elementFromPoint = () => document.getElementById(pick);
+    const points: ProbePoint[] = [{ id: 0, x: 10, y: 10 }];
+    const results = execute<string[]>(window, geometryProbeScript(points));
+    return { snapshot, results };
+  }
+
+  // regression: geometry-layer-with-a-way-out-reported-as-covering
+  test('a layer that says something and holds controls is a deliberate cover', () => {
+    const { results, snapshot } = top('layer');
+    expect(results).toEqual(['layer']);
+    const layersOf = (name: string) =>
+      snapshot.nodes.find((node) => node.label.startsWith(name))?.layers ?? [];
+    expect(layersOf('button[cell]')).toEqual([]);
+    expect(layersOf('button "Again"')).toHaveLength(1);
+  });
+
+  test('a wrapper around one control, or an empty cover, is not a layer', () => {
+    expect(top('plain').results[0]).toStartWith('other:');
+    expect(top('empty').results[0]).toStartWith('other:');
+    const { snapshot } = top('empty');
+    expect(
+      snapshot.nodes.find((node) => node.label.startsWith('button "Lone"'))
+        ?.layers
+    ).toEqual([]);
   });
 });
 

@@ -28,6 +28,17 @@ export type Decision = {
 };
 
 export function chooseActivity(input: PolicyInputs, random: Random): Decision {
+  const forced = forcedDecision(input);
+  if (forced !== undefined) return forced;
+  const waiting = input.waitingOpponents?.[0];
+  if (waiting !== undefined)
+    return { activity: 'matchmaking', targetControlId: null, game: waiting };
+  if (input.hasQueueEntry)
+    return { activity: 'matchmaking', targetControlId: null };
+  return idleDecision(input, random);
+}
+
+function forcedDecision(input: PolicyInputs): Decision | undefined {
   if (input.hasActiveMatch)
     return { activity: 'playing', targetControlId: null };
   if (
@@ -36,26 +47,31 @@ export function chooseActivity(input: PolicyInputs, random: Random): Decision {
     input.sessionElapsedMs >= input.sessionLimitMs
   )
     return { activity: 'loggingOut', targetControlId: null };
-  const waiting = input.waitingOpponents?.[0];
-  if (waiting !== undefined)
-    return { activity: 'matchmaking', targetControlId: null, game: waiting };
-  if (input.hasQueueEntry)
-    return { activity: 'matchmaking', targetControlId: null };
+  return undefined;
+}
+
+function idleDecision(input: PolicyInputs, random: Random): Decision {
   const choice = random();
-  if (input.availableSpaces.length > 0 && choice < 0.4) {
-    const index = Math.min(
-      input.availableSpaces.length - 1,
-      Math.floor(random() * input.availableSpaces.length)
-    );
-    return {
-      activity: 'joining',
-      targetControlId: input.availableSpaces[index] ?? null,
-    };
-  }
+  if (input.availableSpaces.length > 0 && choice < 0.4)
+    return joinDecision(input.availableSpaces, random);
   if (choice < Math.max(0, Math.min(1, input.hostingWeight)))
     return { activity: 'hosting', targetControlId: null };
   return {
     activity: choice < 0.9 ? 'matchmaking' : 'browsing',
     targetControlId: null,
+  };
+}
+
+function joinDecision(
+  availableSpaces: readonly string[],
+  random: Random
+): Decision {
+  const index = Math.min(
+    availableSpaces.length - 1,
+    Math.floor(random() * availableSpaces.length)
+  );
+  return {
+    activity: 'joining',
+    targetControlId: availableSpaces[index] ?? null,
   };
 }

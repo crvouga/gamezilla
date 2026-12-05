@@ -33,9 +33,11 @@ function deltaTone(props: PuzzleRatingDeltaProps): ColorTone {
 export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
   return (
     <StackHorizontal align="baseline" gap="sm" shrink>
-      <P variant="caption" tone="secondary">
-        <Trans>Your rating</Trans>
-      </P>
+      <StackHorizontal>
+        <P variant="caption" tone="secondary">
+          <Trans>Your rating</Trans>
+        </P>
+      </StackHorizontal>
       <H3 size="label" numeral testId="chess-puzzle-summary-rating">
         {formatPuzzleRating({
           rating: props.displayRating,

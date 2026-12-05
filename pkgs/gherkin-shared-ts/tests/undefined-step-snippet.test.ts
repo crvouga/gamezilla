@@ -1,19 +1,14 @@
 import { expect, test } from 'bun:test';
 import { undefinedStepSnippet } from '@pkgs/gherkin-shared-ts/failure';
 
+const PASTED_LITERAL = /^((?:\\[\s\S]|[^'\\])*)',/;
+
 function pastedText(snippet: string): string | null {
   const start = snippet.indexOf("('");
   if (start < 0) return null;
-  let text = '';
-  for (let i = start + 2; i < snippet.length; i += 1) {
-    const char = snippet[i];
-    if (char === "'") return snippet.slice(i, i + 2) === "'," ? text : null;
-    if (char === '\\') {
-      i += 1;
-      text += snippet[i] ?? '';
-    } else text += char;
-  }
-  return null;
+  const literal = PASTED_LITERAL.exec(snippet.slice(start + 2));
+  if (literal === null) return null;
+  return (literal[1] ?? '').replace(/\\([\s\S])/g, '$1');
 }
 
 // regression: undefined-step-snippet-backslash

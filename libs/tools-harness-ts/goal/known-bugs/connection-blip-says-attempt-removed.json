@@ -1,0 +1,4 @@
+{
+  "summary": "A missed request while online told the person their puzzle attempt had been removed. The attempt stays described as not on this device yet.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-attempt-status.test.ts"
+}

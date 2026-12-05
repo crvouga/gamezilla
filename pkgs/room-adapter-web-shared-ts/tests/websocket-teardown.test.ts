@@ -29,7 +29,8 @@ class Socket {
 // regression: room-socket-disposed-during-handshake
 test('disposing a connecting room closes after the handshake without notifying or reconnecting', async () => {
   const original = globalThis.WebSocket;
-  globalThis.WebSocket = Socket as unknown as typeof WebSocket;
+  const globals: { WebSocket: unknown } = globalThis;
+  globals.WebSocket = Socket;
   Socket.instances = [];
   const clock = createHarnessClock();
   const transport = new WebSocketRoomTransport({

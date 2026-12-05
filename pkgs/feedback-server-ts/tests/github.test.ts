@@ -7,6 +7,7 @@ import {
   createBugReportHttpApp,
 } from '@pkgs/feedback-server-ts/bug-report-http-app';
 import { GitHubBugReportRecords } from '@pkgs/feedback-server-ts/github-bug-report-records';
+import { isRecord } from '@pkgs/feedback-server-ts/json-records';
 import { objectStoreBugReportAttachments } from '@pkgs/feedback-server-ts/object-store-bug-reports';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
@@ -66,6 +67,74 @@ function intake(
   });
 }
 
+type App = ReturnType<typeof intake>;
+
+function reportForm(index: number, reporterId: string, clock: Clock): FormData {
+  const form = new FormData();
+  form.set(
+    'report',
+    JSON.stringify({
+      schema: 'bug-report/v1',
+      id: reportId(index),
+      reporterId,
+      description: 'The board froze',
+      createdAt: new Date(clock.now()).toISOString(),
+      debugInfo: { events: [], details: [] },
+    })
+  );
+  form.append(
+    'screenshot',
+    new Blob([PNG], { type: 'image/png' }),
+    'screenshot'
+  );
+  return form;
+}
+
+function sendFor(app: App, clock: Clock) {
+  return (
+    index = 1,
+    options: {
+      readonly reporterId?: string;
+      readonly to?: (request: Request) => Promise<Response>;
+    } = {}
+  ): Promise<Response> =>
+    (options.to ?? app)(
+      new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
+        method: 'POST',
+        body: reportForm(index, options.reporterId ?? ALICE, clock),
+        headers: { Origin: ORIGIN },
+      })
+    );
+}
+
+function isLabel(value: unknown): boolean {
+  return isRecord(value) && typeof value['name'] === 'string';
+}
+
+function isIssue(value: unknown): value is Issue {
+  const labels = isRecord(value) ? value['labels'] : undefined;
+  return (
+    isRecord(value) &&
+    typeof value['number'] === 'number' &&
+    typeof value['title'] === 'string' &&
+    typeof value['body'] === 'string' &&
+    typeof value['state'] === 'string' &&
+    Array.isArray(labels) &&
+    labels.every(isLabel)
+  );
+}
+
+async function openIssues(http: HttpClient): Promise<readonly Issue[]> {
+  const response = await http.fetch(
+    `${GITHUB}/repos/team/app/issues?labels=bug-report&state=open&per_page=100`,
+    { headers: { Authorization: 'Bearer secret-token' } }
+  );
+  const issues: unknown = await response.json();
+  if (!Array.isArray(issues) || !issues.every(isIssue))
+    throw new Error('GitHub listed something other than issues');
+  return issues;
+}
+
 async function backend(repository = 'team/app') {
   const { clock } = createHarnessClock({
     startMs: Date.parse('2026-03-02T10:00:00.000Z'),
@@ -80,51 +149,13 @@ async function backend(repository = 'team/app') {
     body: JSON.stringify({ owner: 'team', name: 'app' }),
   });
   const app = intake(http, clock, { repository });
-  const send = (
-    index = 1,
-    options: {
-      readonly reporterId?: string;
-      readonly to?: (request: Request) => Promise<Response>;
-    } = {}
-  ): Promise<Response> => {
-    const form = new FormData();
-    form.set(
-      'report',
-      JSON.stringify({
-        schema: 'bug-report/v1',
-        id: reportId(index),
-        reporterId: options.reporterId ?? ALICE,
-        description: 'The board froze',
-        createdAt: new Date(clock.now()).toISOString(),
-        debugInfo: { events: [], details: [] },
-      })
-    );
-    form.append(
-      'screenshot',
-      new Blob([PNG], { type: 'image/png' }),
-      'screenshot'
-    );
-    return (options.to ?? app)(
-      new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
-        method: 'POST',
-        body: form,
-        headers: { Origin: ORIGIN },
-      })
-    );
-  };
   return {
     app,
     clock,
     gitHub,
     http,
-    send,
-    async openBugReports(): Promise<readonly Issue[]> {
-      const response = await http.fetch(
-        `${GITHUB}/repos/team/app/issues?labels=bug-report&state=open&per_page=100`,
-        { headers: { Authorization: 'Bearer secret-token' } }
-      );
-      return (await response.json()) as readonly Issue[];
-    },
+    send: sendFor(app, clock),
+    openBugReports: () => openIssues(http),
     health: () => app(new Request(`${ORIGIN}${BUG_REPORT_PATH}/health`)),
   };
 }

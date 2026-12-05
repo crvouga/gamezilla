@@ -9,6 +9,7 @@ import {
   replayQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
 import { chooseQuoridorAction } from '@libs/quoridor-shared-ts/quoridor-bot';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 test('a bot places a legal wall when its pawn is temporarily boxed in by pawns', () => {
   // regression: quoridor-bot-blocked-pawn
@@ -69,7 +70,10 @@ test('only an immobile hill player without a legal wall may pass', () => {
   expect(game.pawns).toEqual([13, 22, 31, 44]);
   expect(game.remaining).toEqual([0, 3, 4, 1]);
   expect(legalQuoridorActions(game)).toEqual(['pass']);
-  const next = playQuoridor(game, 'pass')!;
+  const next = present(
+    playQuoridor(game, 'pass'),
+    "playQuoridor(game, 'pass')"
+  );
   expect(next?.turn).toBe(1);
   expect(next?.pawns).toEqual(game.pawns);
   expect(next?.remaining).toEqual(game.remaining);

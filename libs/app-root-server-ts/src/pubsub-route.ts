@@ -47,7 +47,7 @@ export function createPubSubApp(servers: ComposedSubServers) {
       if (!isWebSocketUpgrade(c.req.raw)) {
         return c.json({ error: 'upgrade_required' }, 426);
       }
-      const hub = (c.env as ApiHonoEnv['Bindings'] | undefined)?.PUBSUB_HUB;
+      const hub = c.env?.PUBSUB_HUB;
       if (hub === undefined) return c.json({ error: 'unavailable' }, 503);
       const store = requireRequestStore();
       const featureTopics = await servers.pubsubTopics({

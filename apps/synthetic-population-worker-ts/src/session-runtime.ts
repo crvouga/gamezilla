@@ -16,6 +16,7 @@ import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import type { createApplicationInstance } from './application-instance';
 import type { SessionInput, SessionOutput } from './session-messages';
 import { SignInLinkMailbox } from './sign-in-link-mailbox';
+import { TimerLoop } from './timer-loop';
 import { UiActionSampling } from './ui-action-sampling';
 import type { WorkerAssignment, WorkerRenewal } from './worker-rpc';
 
@@ -23,6 +24,11 @@ type Instance = Pick<
   Awaited<ReturnType<typeof createApplicationInstance>>,
   'driver' | 'token' | 'activate' | 'route' | 'close'
 >;
+type ApplicationInput = Parameters<typeof createApplicationInstance>[0];
+type UiAction = Inspection['actions'][number];
+type Live = { instance: Instance; behavior: SyntheticUserApplication };
+const ACTION_HISTORY_LIMIT = 50;
+
 export class SessionRuntime {
   private instance: Instance | null = null;
   private behavior: SyntheticUserApplication | null = null;
@@ -31,7 +37,6 @@ export class SessionRuntime {
   private activated = false;
   private stopped = false;
   private ticking = false;
-  private timer: unknown;
   private checkpoint: Checkpoint;
   private recovering = false;
   private action: string | null = null;
@@ -43,6 +48,7 @@ export class SessionRuntime {
   private restorationPending = false;
   private nextActionAt = 0;
   private readonly signInLinks = new SignInLinkMailbox();
+  private readonly loop: TimerLoop;
   constructor(
     private readonly assignment: WorkerAssignment,
     private readonly origin: string,
@@ -50,9 +56,7 @@ export class SessionRuntime {
       clock: Clock;
       timers: Timers;
       games: readonly GameAutomation<Driver>[];
-      openApplication: (
-        input: Parameters<typeof createApplicationInstance>[0]
-      ) => Promise<Instance>;
+      openApplication: (input: ApplicationInput) => Promise<Instance>;
       send: (value: SessionOutput) => void;
     }
   ) {
@@ -61,6 +65,7 @@ export class SessionRuntime {
       ports.clock.now(),
       assignment.lease.userId
     );
+    this.loop = new TimerLoop(ports.timers, () => this.tick());
   }
   async start(): Promise<void> {
     try {
@@ -72,10 +77,7 @@ export class SessionRuntime {
         type: 'checkpoint',
         checkpoint: this.checkpoint,
         action: null,
-        error: redactDiagnostic(
-          error instanceof Error ? error.message : String(error),
-          this.secrets()
-        ).slice(0, 512),
+        error: this.diagnostic(error),
       });
       await this.close();
     }
@@ -108,15 +110,24 @@ export class SessionRuntime {
   }
   private wakeNow(): void {
     if (this.stopped || this.ticking) return;
-    this.ports.timers.clearTimeout(this.timer);
     this.nextActionAt = 0;
-    this.timer = this.ports.timers.setTimeout(() => {
-      void this.tick();
-    }, 1);
+    this.loop.arm(1);
   }
   private async restore(): Promise<void> {
     this.activated = false;
-    const instance = await this.ports.openApplication({
+    const instance = await this.ports.openApplication(this.applicationInput());
+    if (this.stopped) {
+      await instance.close();
+      return;
+    }
+    this.instance = instance;
+    this.behavior = this.createBehavior(instance);
+    this.behavior.authenticated();
+    this.restorationPending = this.recovering || this.assignment.registered;
+    this.ports.send({ type: 'authenticated', token: instance.token });
+  }
+  private applicationInput(): ApplicationInput {
+    return {
       email: this.assignment.email,
       username: this.assignment.persona.username,
       avatar: this.assignment.persona.avatar,
@@ -135,39 +146,13 @@ export class SessionRuntime {
           action: this.action,
           error: error.slice(0, 512),
         }),
-      onAction: (action) => {
-        this.actions = [...this.actions.slice(-49), action];
-        const startedAt = this.uiStarted.get(action.action);
-        if (action.outcome === 'started')
-          this.uiStarted.set(action.action, action.atMs);
-        else this.uiStarted.delete(action.action);
-        const sampledCount = this.uiSampling.record(action);
-        if (sampledCount === null) return;
-        this.ports.send({
-          type: 'event',
-          event: {
-            name: 'UiDriverAction',
-            activity: this.checkpoint.activity,
-            action: action.action,
-            context: {
-              outcome: action.outcome,
-              sampledCount,
-              ...(action.outcome === 'started' || startedAt === undefined
-                ? {}
-                : { durationMs: Math.max(0, action.atMs - startedAt) }),
-            },
-          },
-        });
-      },
-    });
-    if (this.stopped) {
-      await instance.close();
-      return;
-    }
-    this.instance = instance;
+      onAction: (action) => this.observeUiAction(action),
+    };
+  }
+  private createBehavior(instance: Instance): SyntheticUserApplication {
     const random = createHarnessIds(this.checkpoint.policySeed).random;
     for (let index = 0; index < this.checkpoint.decisions; index += 1) random();
-    this.behavior = new SyntheticUserApplication(this.instance.driver, {
+    return new SyntheticUserApplication(instance.driver, {
       games: this.ports.games,
       clock: this.ports.clock,
       username: this.assignment.persona.username,
@@ -182,12 +167,36 @@ export class SessionRuntime {
         this.ports.send({ type: 'event', event });
       },
     });
-    this.behavior.authenticated();
-    this.restorationPending = this.recovering || this.assignment.registered;
-    this.ports.send({ type: 'authenticated', token: this.instance.token });
+  }
+  private observeUiAction(action: UiAction): void {
+    this.actions = [...this.actions.slice(-(ACTION_HISTORY_LIMIT - 1)), action];
+    const startedAt = this.uiStarted.get(action.action);
+    if (action.outcome === 'started')
+      this.uiStarted.set(action.action, action.atMs);
+    else this.uiStarted.delete(action.action);
+    const sampledCount = this.uiSampling.record(action);
+    if (sampledCount === null) return;
+    this.ports.send({
+      type: 'event',
+      event: {
+        name: 'UiDriverAction',
+        activity: this.checkpoint.activity,
+        action: action.action,
+        context: {
+          outcome: action.outcome,
+          sampledCount,
+          ...(action.outcome === 'started' || startedAt === undefined
+            ? {}
+            : { durationMs: Math.max(0, action.atMs - startedAt) }),
+        },
+      },
+    });
   }
   private schedule(): void {
     if (this.stopped) return;
+    this.loop.arm(this.nextDelay());
+  }
+  private nextDelay(): number {
     const policyInterval =
       this.renewal?.config.actionIntervalMs ??
       this.assignment.config.actionIntervalMs;
@@ -200,77 +209,97 @@ export class SessionRuntime {
             Math.max(1, this.nextActionAt - this.ports.clock.now())
           );
     const wake = this.behavior?.nextWakeAt() ?? null;
-    const delay =
-      wake === null
-        ? paced
-        : Math.min(paced, Math.max(1, wake - this.ports.clock.now()));
-    this.timer = this.ports.timers.setTimeout(() => {
-      void this.tick();
-    }, delay);
+    return wake === null
+      ? paced
+      : Math.min(paced, Math.max(1, wake - this.ports.clock.now()));
   }
   private async tick(): Promise<void> {
     this.ticking = true;
     try {
-      if (!this.activated || this.instance === null || this.behavior === null)
-        return;
-      const renewal = this.renewal;
-      const expiry = Date.parse(
-        renewal?.expiresAt ?? this.assignment.lease.expiresAt
-      );
-      if (this.ports.clock.now() >= expiry) {
-        await this.close();
-        return;
-      }
-      await this.instance.activate();
-      if (
-        this.ports.clock.now() < this.nextActionAt &&
-        this.behavior.continuousIntervalMs() !== null
-      ) {
-        await this.behavior.continueCurrentGame();
-        return;
-      }
-      const active = await this.behavior.tick({
-        paused: renewal?.paused ?? false,
-        draining: this.draining,
-        elapsedMs: this.ports.clock.now() - this.checkpoint.startedAtMs,
-        sessionMs:
-          renewal?.config.sessionMs ?? this.assignment.config.sessionMs,
-        waitingOpponents: renewal?.waitingOpponents ?? [],
-        reservedGames: renewal?.reservedGames ?? [],
-      });
-      this.nextActionAt =
-        this.ports.clock.now() +
-        (renewal?.config.actionIntervalMs ??
-          this.assignment.config.actionIntervalMs);
-      this.checkpoint = {
-        ...this.checkpoint,
-        activity: this.behavior.activity(),
-        route: this.instance.route(),
-        spaceId:
-          this.instance.route().match(/\/space\/([0-9a-f-]{36})/i)?.[1] ?? null,
-        matchId:
-          document
-            .querySelector('[data-testid="multiplayer-game"]')
-            ?.getAttribute('data-game-id') ?? null,
-      };
-      this.ports.send({
-        type: 'checkpoint',
-        checkpoint: this.checkpoint,
-        action: this.action,
-        error: null,
-      });
-      if (this.restorationPending && this.behavior.reconciled()) {
-        this.restorationPending = false;
-        this.lifecycleEvent('SessionRestored');
-      }
-      await this.inspectAndCommands();
-      if (!active) await this.close();
+      await this.advance();
     } catch (error) {
       await this.recover(error);
     } finally {
       this.ticking = false;
       this.schedule();
     }
+  }
+  private async advance(): Promise<void> {
+    const live = this.liveApplication();
+    if (live === null) return;
+    const renewal = this.renewal;
+    if (this.isExpired(renewal)) {
+      await this.close();
+      return;
+    }
+    await live.instance.activate();
+    if (this.continuesCurrentGame(live.behavior)) {
+      await live.behavior.continueCurrentGame();
+      return;
+    }
+    const active = await live.behavior.tick(this.tickInput(renewal));
+    this.nextActionAt = this.ports.clock.now() + this.actionIntervalMs(renewal);
+    this.publishCheckpoint(live);
+    this.completeRestoration(live.behavior);
+    await this.inspectAndCommands();
+    if (!active) await this.close();
+  }
+  private liveApplication(): Live | null {
+    if (!this.activated || this.instance === null || this.behavior === null)
+      return null;
+    return { instance: this.instance, behavior: this.behavior };
+  }
+  private isExpired(renewal: WorkerRenewal | null): boolean {
+    const expiry = Date.parse(
+      renewal?.expiresAt ?? this.assignment.lease.expiresAt
+    );
+    return this.ports.clock.now() >= expiry;
+  }
+  private continuesCurrentGame(behavior: SyntheticUserApplication): boolean {
+    return (
+      this.ports.clock.now() < this.nextActionAt &&
+      behavior.continuousIntervalMs() !== null
+    );
+  }
+  private tickInput(renewal: WorkerRenewal | null) {
+    return {
+      paused: renewal?.paused ?? false,
+      draining: this.draining,
+      elapsedMs: this.ports.clock.now() - this.checkpoint.startedAtMs,
+      sessionMs: renewal?.config.sessionMs ?? this.assignment.config.sessionMs,
+      waitingOpponents: renewal?.waitingOpponents ?? [],
+      reservedGames: renewal?.reservedGames ?? [],
+    };
+  }
+  private actionIntervalMs(renewal: WorkerRenewal | null): number {
+    return (
+      renewal?.config.actionIntervalMs ??
+      this.assignment.config.actionIntervalMs
+    );
+  }
+  private completeRestoration(behavior: SyntheticUserApplication): void {
+    if (!this.restorationPending || !behavior.reconciled()) return;
+    this.restorationPending = false;
+    this.lifecycleEvent('SessionRestored');
+  }
+  private publishCheckpoint({ instance, behavior }: Live): void {
+    const route = instance.route();
+    this.checkpoint = {
+      ...this.checkpoint,
+      activity: behavior.activity(),
+      route,
+      spaceId: route.match(/\/space\/([0-9a-f-]{36})/i)?.[1] ?? null,
+      matchId:
+        document
+          .querySelector('[data-testid="multiplayer-game"]')
+          ?.getAttribute('data-game-id') ?? null,
+    };
+    this.ports.send({
+      type: 'checkpoint',
+      checkpoint: this.checkpoint,
+      action: this.action,
+      error: null,
+    });
   }
   private async inspectAndCommands(): Promise<void> {
     const instance = this.instance;
@@ -310,10 +339,7 @@ export class SessionRuntime {
       type: 'checkpoint',
       checkpoint: this.checkpoint,
       action: null,
-      error: redactDiagnostic(
-        error instanceof Error ? error.message : String(error),
-        this.secrets()
-      ).slice(0, 512),
+      error: this.diagnostic(error),
     });
     try {
       this.behavior?.close();
@@ -326,6 +352,12 @@ export class SessionRuntime {
     } finally {
       this.recovering = false;
     }
+  }
+  private diagnostic(error: unknown): string {
+    return redactDiagnostic(
+      error instanceof Error ? error.message : String(error),
+      this.secrets()
+    ).slice(0, 512);
   }
   private lifecycleEvent(
     name:
@@ -350,7 +382,7 @@ export class SessionRuntime {
   async close(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
-    this.ports.timers.clearTimeout(this.timer);
+    this.loop.cancel();
     this.signInLinks.deliver(null);
     await this.restoring?.catch(() => undefined);
     this.behavior?.close();

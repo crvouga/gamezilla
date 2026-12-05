@@ -1,10 +1,30 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { createRecordingSqlClient } from '@pkgs/db-schema-root-shared-ts/fake-sql-client';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
+
+function toBinding(value: Value): SQLQueryBindings {
+  if (value === undefined || value === null) return null;
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    value instanceof Uint8Array
+  ) {
+    return value;
+  }
+  return assert.fail('SQLite binding must be a scalar or bytes', {
+    valueType: typeof value,
+  });
+}
+
+function toBindings(values: readonly Value[]): SQLQueryBindings[] {
+  return values.map(toBinding);
+}
 
 function openSqlite() {
   const db = new Database(':memory:');
@@ -12,10 +32,12 @@ function openSqlite() {
   const client = createRecordingSqlClient({
     query: <T extends Record<string, unknown>>(q: Sql<T>): Promise<T[]> =>
       Promise.resolve(
-        db.query(q.sql).all(...(q.values as SQLQueryBindings[])) as T[]
+        db.query<T, SQLQueryBindings[]>(q.sql).all(...toBindings(q.values))
       ),
     run: (q) => {
-      const result = db.query(q.sql).run(...(q.values as SQLQueryBindings[]));
+      const result = db
+        .query<unknown, SQLQueryBindings[]>(q.sql)
+        .run(...toBindings(q.values));
       return Promise.resolve({
         changes: result.changes,
         lastInsertRowid: Number(result.lastInsertRowid),

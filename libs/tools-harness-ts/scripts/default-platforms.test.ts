@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireRecord, requireStringRecord } from './checked-json';
 import {
   flattenVerifyAggregators,
   rootExcludeFiltersFor,
@@ -24,10 +25,14 @@ test('explicit native host verification remains available', () => {
 
 test('default formatting needs no Swift toolchain; explicit Swift formatting remains', () => {
   const root = join(import.meta.dirname, '../../..');
-  const manifest = JSON.parse(
-    readFileSync(join(root, 'package.json'), 'utf8')
-  ) as { scripts: Record<string, string> };
-  const scripts = manifest.scripts;
+  const manifest = requireRecord(
+    JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
+    'package.json'
+  );
+  const scripts = requireStringRecord(
+    manifest['scripts'],
+    'package.json scripts'
+  );
   expect(scripts['fmt']).not.toContain('fmt:swift');
   expect(scripts['fmt:swift']).toBeDefined();
 });

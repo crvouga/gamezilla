@@ -81,27 +81,27 @@ function useSelectedSnapshotId(
   };
 }
 
-export function useSnapshotChromeState(list: SnapshotListApi) {
-  const [sort, setSort] = createSignal<SortKey>('newest');
-  const snaps = () => list.snaps;
-  const selected = useSelectedSnapshotId(snaps);
-  const checked = useCheckedSnapshotIds(snaps);
-  const [pendingDeleteIds, setPendingDeleteIds] = createSignal<
-    readonly string[] | null
-  >(null);
-  const [purgeOpen, setPurgeOpen] = createSignal(false);
-
-  const sortedSnaps = createMemo(() => sortSnaps(snaps(), sort()));
-  const snapById = createMemo(() => snapByIdMap(snaps()));
-
-  const onToggleAll = (next: boolean) => {
+function toggleAllHandler(
+  checked: ReturnType<typeof useCheckedSnapshotIds>,
+  sortedSnaps: () => readonly ProductHarnessSnapshotInfo[]
+): (next: boolean) => void {
+  return (next) => {
     if (!next) {
       checked.clearChecked();
       return;
     }
     checked.setCheckedIds(new Set(sortedSnaps().map((s) => s.id)));
   };
+}
 
+function useDeleteFlow(
+  list: SnapshotListApi,
+  checked: ReturnType<typeof useCheckedSnapshotIds>,
+  selected: ReturnType<typeof useSelectedSnapshotId>
+) {
+  const [pendingDeleteIds, setPendingDeleteIds] = createSignal<
+    readonly string[] | null
+  >(null);
   const closeDelete = () => setPendingDeleteIds(null);
   const runDelete = async () => {
     const ids = pendingDeleteIds();
@@ -113,12 +113,31 @@ export function useSnapshotChromeState(list: SnapshotListApi) {
     );
     setPendingDeleteIds(null);
   };
+  return { pendingDeleteIds, setPendingDeleteIds, closeDelete, runDelete };
+}
 
+function usePurgeFlow(list: SnapshotListApi) {
+  const [purgeOpen, setPurgeOpen] = createSignal(false);
   const closePurge = () => setPurgeOpen(false);
   const runPurge = async () => {
     await list.onPurgeIncompatible();
     setPurgeOpen(false);
   };
+  return { purgeOpen, setPurgeOpen, closePurge, runPurge };
+}
+
+export function useSnapshotChromeState(list: SnapshotListApi) {
+  const [sort, setSort] = createSignal<SortKey>('newest');
+  const snaps = () => list.snaps;
+  const selected = useSelectedSnapshotId(snaps);
+  const checked = useCheckedSnapshotIds(snaps);
+  const deletion = useDeleteFlow(list, checked, selected);
+  const purge = usePurgeFlow(list);
+
+  const sortedSnaps = createMemo(() => sortSnaps(snaps(), sort()));
+  const snapById = createMemo(() => snapByIdMap(snaps()));
+
+  const onToggleAll = toggleAllHandler(checked, sortedSnaps);
 
   const selectedSnap = () => {
     const id = selected.selectedId;
@@ -138,13 +157,13 @@ export function useSnapshotChromeState(list: SnapshotListApi) {
       return checked.checkedIds;
     },
     get pendingDeleteIds() {
-      return pendingDeleteIds();
+      return deletion.pendingDeleteIds();
     },
-    setPendingDeleteIds,
+    setPendingDeleteIds: deletion.setPendingDeleteIds,
     get purgeOpen() {
-      return purgeOpen();
+      return purge.purgeOpen();
     },
-    setPurgeOpen,
+    setPurgeOpen: purge.setPurgeOpen,
     get sortedSnaps() {
       return sortedSnaps();
     },
@@ -153,10 +172,10 @@ export function useSnapshotChromeState(list: SnapshotListApi) {
     },
     onToggleChecked: checked.onToggleChecked,
     onToggleAll,
-    closeDelete,
-    runDelete,
-    closePurge,
-    runPurge,
+    closeDelete: deletion.closeDelete,
+    runDelete: deletion.runDelete,
+    closePurge: purge.closePurge,
+    runPurge: purge.runPurge,
     get hasCompatibleSelection() {
       const snap = selectedSnap();
       return snap !== undefined && snap.compatible;

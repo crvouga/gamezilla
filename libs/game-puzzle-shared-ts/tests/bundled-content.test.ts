@@ -14,6 +14,7 @@ import {
   assertPuzzleContent,
   type BundledPuzzlePack,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
+import { z } from 'zod';
 import { type ContentFixture, withContentFixture } from './content-fixture';
 import { pileContent } from './pile-game';
 
@@ -101,9 +102,13 @@ test('editions keep their identity when built again and change it when the editi
 });
 
 test('the pack lists its puzzles by revision, in order', () => {
-  const items = JSON.parse(pack?.definition ?? '{}') as {
-    items: { puzzleId: string; revisionId: string }[];
-  };
+  const items = z
+    .object({
+      items: z.array(
+        z.object({ puzzleId: z.string(), revisionId: z.string() })
+      ),
+    })
+    .parse(JSON.parse(pack?.definition ?? '{}'));
   expect(items.items.map((item) => item.revisionId)).toEqual(
     editions.revisions.filter((r) => r.kind === 'puzzle').map((r) => r.id)
   );

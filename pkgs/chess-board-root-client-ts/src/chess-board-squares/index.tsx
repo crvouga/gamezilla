@@ -1,4 +1,7 @@
-import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
+import {
+  indexFromSquare,
+  isSquare,
+} from '@pkgs/chess-board-core-shared-ts/geometry';
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -66,7 +69,26 @@ export type ChessBoardSquaresProps = {
 
 function splitKey(key: string): { kind: string; square: Square } {
   const at = key.indexOf('@');
-  return { kind: key.slice(0, at), square: key.slice(at + 1) as Square };
+  const square = key.slice(at + 1);
+  if (!isSquare(square)) throw new RangeError(`Key ${key} names no square`);
+  return { kind: key.slice(0, at), square };
+}
+
+const WASH_KINDS: readonly SquareWashKind[] = [
+  'selected',
+  'check',
+  'premove',
+  'last-move',
+];
+
+function parseWashKey(key: string): {
+  kind: SquareWashKind;
+  square: Square;
+} {
+  const { kind, square } = splitKey(key);
+  const washKind = WASH_KINDS.find((known) => known === kind);
+  if (washKind === undefined) throw new RangeError(`Key ${key} names no wash`);
+  return { kind: washKind, square };
 }
 
 function Wash(props: {
@@ -74,7 +96,7 @@ function Wash(props: {
   readonly lastArrival: Accessor<Square | undefined>;
   readonly orientation: Accessor<BoardOrientation>;
 }): JSX.Element {
-  const wash = () => splitKey(props.washKey);
+  const wash = () => parseWashKey(props.washKey);
   return (
     <div
       class={`${styles['cell']} ${styles['wash']} ${marks['mark']}`}
@@ -82,7 +104,7 @@ function Wash(props: {
       data-arrival={props.lastArrival() === wash().square ? '' : undefined}
       style={{ transform: cellTransform(wash().square, props.orientation()) }}
     >
-      <HtmlPaintToken kind={wash().kind as SquareWashKind} at={wash().square} />
+      <HtmlPaintToken kind={wash().kind} at={wash().square} />
     </div>
   );
 }
@@ -216,10 +238,9 @@ export function ChessBoardSquares(props: ChessBoardSquaresProps): JSX.Element {
       );
   });
   const highlights = createMemo(() =>
-    Object.entries(props.cellHighlights() ?? {}).map(([square, h]) => ({
-      square: square as Square,
-      highlight: h,
-    }))
+    Object.entries(props.cellHighlights() ?? {}).flatMap(([square, h]) =>
+      isSquare(square) ? [{ square, highlight: h }] : []
+    )
   );
   return (
     <div

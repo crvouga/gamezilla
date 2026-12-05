@@ -1,116 +1,125 @@
 import { expect, test } from 'bun:test';
-import type { ProductHarness } from '@libs/harness-ts/harness';
-import { completeProviderSignIn } from '@libs/harness-ts/provider-walk';
+import {
+  completeProviderSignIn,
+  type ProviderHarness,
+} from '@libs/harness-ts/provider-walk';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { providerBrowser, providerHarness } from './provider-harness-fixture';
+import { unwiredDriver, unwiredDriverNode } from './unwired-driver';
 
 const app = 'http://app.test';
 const google = 'http://google.test';
 
+type ConsentReturnRun = {
+  readonly origins: (string | null)[];
+  origin: string | null | undefined;
+  ready: boolean;
+  readonly taps: string[];
+  readonly outcomes: boolean[];
+};
+
+function probeConsentReturn(run: ConsentReturnRun, id: string): boolean {
+  if (id === Handles.authSignedInDone) {
+    if (run.origin !== app)
+      throw new Error(`node ${id} isVisible: departing document`);
+    run.outcomes.push(run.ready);
+    return run.ready;
+  }
+  if (run.origin !== google)
+    throw new Error(`provider control on ${run.origin}`);
+  return id === 'oauth-mock-consent';
+}
+
+function consentReturnUi(run: ConsentReturnRun) {
+  return unwiredDriver({
+    get: (id: string) =>
+      unwiredDriverNode({
+        isVisible: async () => probeConsentReturn(run, id),
+        tap: async () => {
+          expect(run.origin).toBe(google);
+          run.taps.push(id);
+          run.origin = run.origins.shift();
+        },
+      }),
+  });
+}
+
+function consentReturnHarness(
+  run: ConsentReturnRun,
+  ui: Driver
+): ProviderHarness {
+  const browser = providerBrowser({
+    documentControls: () => ({
+      get: ui.get,
+      visibleRegion: async () => 'oauth-mock-consent',
+      exposedControl: async () => false,
+    }),
+    readyDocument: async () =>
+      run.origin
+        ? { origin: run.origin, title: 'Review access · OAuth Emulator' }
+        : null,
+  });
+  return providerHarness({
+    actorId: 'alice',
+    browser,
+    ui,
+    app,
+    google,
+    advanceTime: async () => {
+      run.ready = run.origin === app;
+      run.origin = run.origins.shift();
+    },
+  });
+}
+
 // regression: sign-in-outcome-read-during-navigation
 test('Google sign-in reads Done on the returned app document after consent', async () => {
-  const origins = [google, google, null, 'http://relay.test', app, app];
-  let origin: string | null | undefined = null;
-  let ready = false;
-  const taps: string[] = [];
-  const outcomes: boolean[] = [];
-  const ui = {
-    get: (id: string) => ({
-      isVisible: async () => {
-        if (id === Handles.authSignedInDone) {
-          if (origin !== app)
-            throw new Error(`node ${id} isVisible: departing document`);
-          outcomes.push(ready);
-          return ready;
-        }
-        if (origin !== google) throw new Error(`provider control on ${origin}`);
-        return id === 'oauth-mock-consent';
-      },
-      tap: async () => {
-        expect(origin).toBe(google);
-        taps.push(id);
-        origin = origins.shift();
-      },
-    }),
-  } as unknown as Driver;
-  const s = {
-    actors: new Map([
-      [
-        'alice',
-        {
-          browser: {
-            documentControls: () => ({
-              ...ui,
-              visibleRegion: async () => 'oauth-mock-consent',
-              exposedControl: async () => false,
-            }),
-            readyDocument: async () =>
-              origin
-                ? { origin, title: 'Review access · OAuth Emulator' }
-                : null,
-          },
-        },
-      ],
-    ]),
-    session: {
-      ports: {
-        ui: { kind: 'bun-webview', webOrigin: app },
-        http: { kind: 'stack', idpOrigins: { google } },
-      },
-      scheduler: { virtual: true, starvedAdvances: () => 0 },
-      advanceTime: async () => {
-        ready = origin === app;
-        origin = origins.shift();
-      },
-      waitForIdle: async () => {},
-    },
-  } as unknown as ProductHarness;
+  const run: ConsentReturnRun = {
+    origins: [google, google, null, 'http://relay.test', app, app],
+    origin: null,
+    ready: false,
+    taps: [],
+    outcomes: [],
+  };
+  const ui = consentReturnUi(run);
   await completeProviderSignIn({
-    s,
+    s: consentReturnHarness(run, ui),
     ui,
     actorId: 'alice',
     answers: { provider: 'google', email: 'alice@example.com' },
     done: () => ui.get(Handles.authSignedInDone).isVisible(),
   });
-  expect(taps).toEqual(['oauth-mock-allow']);
-  expect(outcomes).toEqual([false, true]);
+  expect(run.taps).toEqual(['oauth-mock-allow']);
+  expect(run.outcomes).toEqual([false, true]);
 });
 
 test('the app can report a sign-in failure before it leaves for Google', async () => {
   const reads: string[] = [];
-  const ui = {
-    get: (id: string) => ({
-      isVisible: async () => {
-        reads.push(id);
-        return id === Handles.authSignInFailed;
-      },
-    }),
-  } as unknown as Driver;
-  const s = {
-    actors: new Map([
-      [
-        'alice',
-        {
-          browser: {
-            documentControls: () => ({
-              ...ui,
-              visibleRegion: async () => null,
-              exposedControl: async () => false,
-            }),
-            readyDocument: async () => ({ origin: app, title: 'Account' }),
-          },
+  const ui = unwiredDriver({
+    get: (id: string) =>
+      unwiredDriverNode({
+        isVisible: async () => {
+          reads.push(id);
+          return id === Handles.authSignInFailed;
         },
-      ],
-    ]),
-    session: {
-      ports: {
-        ui: { kind: 'bun-webview', webOrigin: app },
-        http: { kind: 'stack', idpOrigins: { google } },
-      },
-      scheduler: { virtual: true },
-    },
-  } as unknown as ProductHarness;
+      }),
+  });
+  const s = providerHarness({
+    actorId: 'alice',
+    browser: providerBrowser({
+      documentControls: () => ({
+        get: ui.get,
+        visibleRegion: async () => null,
+        exposedControl: async () => false,
+      }),
+      readyDocument: async () => ({ origin: app, title: 'Account' }),
+    }),
+    ui,
+    app,
+    google,
+  });
   await completeProviderSignIn({
     s,
     ui,
@@ -123,69 +132,97 @@ test('the app can report a sign-in failure before it leaves for Google', async (
   expect(reads).toEqual([Handles.authSignedInDone, Handles.authSignInFailed]);
 });
 
-function returnFromConsent(outcomeAt: number) {
-  const time = createHarnessClock();
-  let submitted = false;
-  const clicks: string[] = [];
-  const budgets: number[] = [];
-  const controls = (remainingMs: () => number) => ({
+type ReturnFromConsentRun = {
+  readonly outcomeAt: number;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  submitted: boolean;
+  readonly clicks: string[];
+  readonly budgets: number[];
+};
+
+const RETURN_API = 'http://relay.test';
+
+function returnFromConsentControls(
+  run: ReturnFromConsentRun,
+  remainingMs: () => number
+) {
+  return {
     visibleRegion: async () => 'oauth-mock-consent',
     exposedControl: async () => false,
-    get: (id: string) => ({
-      isVisible: async () => {
-        if (id === 'oauth-mock-consent') return true;
-        expect(id).toBe(Handles.authSignedInDone);
-        budgets.push(remainingMs());
-        return time.clock.now() >= outcomeAt;
-      },
-      tap: async () => {
-        clicks.push(id);
-        submitted = true;
-      },
-    }),
-  });
-  const api = 'http://relay.test';
-  const browser = {
-    documentControls: controls,
-    currentUrl: async () => app + '/sso-callback?code=private',
-    readyDocument: async () => {
-      if (!submitted || time.clock.now() < 200)
-        return { origin: google, title: 'Review access · OAuth Emulator' };
-      if (time.clock.now() < 12_000)
-        return { origin: api, title: 'Returning to the app' };
-      return { origin: app, title: 'Account' };
-    },
+    get: (id: string) =>
+      unwiredDriverNode({
+        isVisible: async () => {
+          if (id === 'oauth-mock-consent') return true;
+          expect(id).toBe(Handles.authSignedInDone);
+          run.budgets.push(remainingMs());
+          return run.time.clock.now() >= run.outcomeAt;
+        },
+        tap: async () => {
+          run.clicks.push(id);
+          run.submitted = true;
+        },
+      }),
   };
-  const ui = {
-    snapshotHtml: async () => '<div data-testid="boot-loading"></div>',
-  } as Driver;
-  const s = {
-    actors: new Map([['bob', { browser, ui }]]),
-    session: {
-      ports: {
-        timers: time.timers,
-        ui: { kind: 'bun-webview', webOrigin: app },
-        http: { kind: 'stack', origin: api, idpOrigins: { google } },
-      },
-      scheduler: {
-        virtual: false,
-        clock: time.clock,
-        starvedAdvances: () => 0,
-      },
-      advanceTime: async (ms: number) => {
-        time.clock.advance(ms);
-      },
-      waitForIdle: async () => {},
+}
+
+function returnFromConsentDocument(run: ReturnFromConsentRun) {
+  const now = run.time.clock.now();
+  if (!run.submitted || now < 200)
+    return { origin: google, title: 'Review access · OAuth Emulator' };
+  if (now < 12_000)
+    return { origin: RETURN_API, title: 'Returning to the app' };
+  return { origin: app, title: 'Account' };
+}
+
+function returnFromConsentHarness(
+  run: ReturnFromConsentRun,
+  browser: ReturnType<typeof providerBrowser>,
+  ui: Driver
+): ProviderHarness {
+  return providerHarness({
+    actorId: 'bob',
+    browser,
+    ui,
+    app,
+    google,
+    api: RETURN_API,
+    timers: run.time.timers,
+    scheduler: {
+      virtual: false,
+      clock: run.time.clock,
+      starvedAdvances: () => 0,
     },
-  } as unknown as ProductHarness;
+    advanceTime: async (ms: number) => {
+      run.time.clock.advance(ms);
+    },
+  });
+}
+
+function returnFromConsent(outcomeAt: number) {
+  const run: ReturnFromConsentRun = {
+    outcomeAt,
+    time: createHarnessClock(),
+    submitted: false,
+    clicks: [],
+    budgets: [],
+  };
+  const browser = providerBrowser({
+    documentControls: (remainingMs: () => number) =>
+      returnFromConsentControls(run, remainingMs),
+    currentUrl: async () => app + '/sso-callback?code=private',
+    readyDocument: async () => returnFromConsentDocument(run),
+  });
+  const ui = unwiredDriver({
+    snapshotHtml: async () => '<div data-testid="boot-loading"></div>',
+  });
   const result = completeProviderSignIn({
-    s,
+    s: returnFromConsentHarness(run, browser, ui),
     ui,
     actorId: 'bob',
     answers: { provider: 'google', email: 'bob@example.com' },
     done: (ui) => ui.get(Handles.authSignedInDone).isVisible(),
   });
-  return { result, clicks, budgets, time };
+  return { result, clicks: run.clicks, budgets: run.budgets, time: run.time };
 }
 
 // regression: quoridor-returned-sign-in-budget

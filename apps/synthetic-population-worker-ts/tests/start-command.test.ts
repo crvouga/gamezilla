@@ -2,15 +2,16 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';
+import { z } from 'zod';
 import { runtimeBackend } from './runtime-backend';
 import { awaitRuntimeUsers } from './runtime-session';
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url));
 
 function startCommand(): readonly string[] {
-  const manifest = JSON.parse(
-    readFileSync(`${PACKAGE}package.json`, 'utf8')
-  ) as { scripts: { start: string } };
+  const manifest = z
+    .object({ scripts: z.object({ start: z.string() }) })
+    .parse(JSON.parse(readFileSync(`${PACKAGE}package.json`, 'utf8')));
   const [runtime, ...args] = manifest.scripts.start.split(' ');
   expect(runtime).toBe('bun');
   return args;

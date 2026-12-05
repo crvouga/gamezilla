@@ -1,16 +1,18 @@
 const pendingUsernames = new WeakMap<object, string>();
 const wrappedClients = new WeakMap<object, object>();
 
+const MAX_WRAPPED_CLIENT_DEPTH = 32;
+
 function owningClient(client: object): object {
   let owner = client;
-  for (
-    let inner = wrappedClients.get(owner);
-    inner !== undefined;
-    inner = wrappedClients.get(owner)
-  ) {
+  for (let depth = 0; depth < MAX_WRAPPED_CLIENT_DEPTH; depth++) {
+    const inner = wrappedClients.get(owner);
+    if (inner === undefined) return owner;
     owner = inner;
   }
-  return owner;
+  throw new Error(
+    `pending signup client wrapper chain exceeds ${MAX_WRAPPED_CLIENT_DEPTH} links`
+  );
 }
 
 export function sharePendingSignupUsername(

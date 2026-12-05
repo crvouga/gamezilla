@@ -31,6 +31,14 @@ const KEYS = {
 
 type Kind = Exclude<TraceIdentifierKind, 'trace'>;
 
+const KIND_ORDER = [
+  'session',
+  'mutation',
+  'test',
+  'user',
+  'device',
+] as const satisfies readonly Kind[];
+
 export class IndexedTraceStore implements TraceStore {
   constructor(
     readonly source: string,
@@ -107,8 +115,7 @@ export class IndexedTraceStore implements TraceStore {
         value,
         traces: [traceRefOf(value, direct.spans)],
       };
-    const kinds = Object.keys(KEYS) as Kind[];
-    for (const kind of kinds) {
+    for (const kind of KIND_ORDER) {
       const found = await this.by(
         kind,
         value,

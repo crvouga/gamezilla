@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import type {
   WorkloadManifest,
@@ -28,11 +29,20 @@ export function genManifest(schema: GenSchema): fc.Arbitrary<WorkloadManifest> {
       fc.boolean().map((withDup) => {
         const queries: WorkloadQuery[] = [];
         const items = withDup
-          ? [...stmts, { ...stmts[0]!, sql: perturbSql(stmts[0]!.sql, 0) }]
+          ? [
+              ...stmts,
+              {
+                ...present(stmts[0], 'stmts[0]'),
+                sql: perturbSql(present(stmts[0], 'stmts[0]').sql, 0),
+              },
+            ]
           : stmts;
         for (let i = 0; i < items.length; i++) {
-          const { sql } = items[i]!;
-          const table = schema.tables[i % schema.tables.length]!.name;
+          const { sql } = present(items[i], 'items[i]');
+          const table = present(
+            schema.tables[i % schema.tables.length],
+            'schema.tables[i % schema.tables.length]'
+          ).name;
           queries.push({
             name: `q${String(i)}`,
             hydrates: [table],

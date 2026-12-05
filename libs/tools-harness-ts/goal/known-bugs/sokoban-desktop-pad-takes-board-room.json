@@ -1,0 +1,4 @@
+{
+  "summary": "On a wide keyboard desktop, Sokoban's oversized directional pad took space from the warehouse. A narrower side rail gives that space back to the board.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-maximum-desktop/integration.checks.ts"
+}

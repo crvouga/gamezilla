@@ -17,22 +17,15 @@ import {
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { LEGACY_OUTBOX, priorFrameworkSeed } from './framework-seed-fixture';
 
-test('a warm seed with the prior outbox schema rebuilds before a causal write', async () => {
-  // regression: harness-seed-omits-framework-schema
-  const composition = composeHarnessSlices('framework-seed-regression', []);
-  const source = await harnessPostgresSeedFingerprintSource(
-    join(import.meta.dir, '../../..'),
-    composition
-  );
-  const priorSource = source
-    .toString()
-    .replace(
-      JSON.stringify(outboxSchema.snapshot()),
-      JSON.stringify(LEGACY_OUTBOX.snapshot())
-    );
-  expect(priorSource).not.toBe(source.toString());
-  const store = new ObjectStoreImplInMemory();
-  const seedKey = 'framework-seed-regression.pgmm.json';
+type SeedBuffer = Awaited<
+  ReturnType<typeof ensureHarnessMockingbirdPostgresSeedBuffer>
+>;
+
+async function storePriorSeed(
+  store: ObjectStoreImplInMemory,
+  seedKey: string,
+  priorSource: string
+): Promise<void> {
   await store.put(seedKey, await priorFrameworkSeed(), 'application/json');
   await store.put(
     `${seedKey}.fingerprint`,
@@ -43,29 +36,15 @@ test('a warm seed with the prior outbox schema rebuilds before a causal write', 
     ),
     'text/plain'
   );
-  let migrations = 0;
-  const args = {
-    store,
-    seedKey,
-    fingerprintSource: source,
-    migrate: async (handle: HarnessMockingbirdPostgresMigrateHandle) => {
-      migrations += 1;
-      await compositionMigratePostgres(composition)({
-        ...handle,
-        now: () => 0,
-      });
-      await handle.sqlClient.run(
-        sql`INSERT INTO kv (id, key, value) VALUES (${'canonical'}, ${'canonical'}, ${'"current-canonical-value"'})`
-      );
-    },
-  };
-  const ready = await ensureHarnessMockingbirdPostgresSeedBuffer(args);
-  expect(ready.didMigrate).toBe(true);
-  expect(migrations).toBe(1);
+}
+
+async function expectCausalWriteAfterRebuild(
+  seedBytes: SeedBuffer['seedBytes']
+): Promise<void> {
   const client = SqlClientImplMockingbirdPostgres.open();
   await client.connect();
   try {
-    client.importDatabaseBytes(ready.seedBytes);
+    client.importDatabaseBytes(seedBytes);
     const Ping = createMessageNamespace('seed')(
       'ready',
       (value): value is Record<string, never> =>
@@ -98,6 +77,45 @@ test('a warm seed with the prior outbox schema rebuilds before a causal write', 
   } finally {
     await client.disconnect();
   }
+}
+
+test('a warm seed with the prior outbox schema rebuilds before a causal write', async () => {
+  // regression: harness-seed-omits-framework-schema
+  const composition = composeHarnessSlices('framework-seed-regression', []);
+  const source = await harnessPostgresSeedFingerprintSource(
+    join(import.meta.dir, '../../..'),
+    composition
+  );
+  const priorSource = source
+    .toString()
+    .replace(
+      JSON.stringify(outboxSchema.snapshot()),
+      JSON.stringify(LEGACY_OUTBOX.snapshot())
+    );
+  expect(priorSource).not.toBe(source.toString());
+  const store = new ObjectStoreImplInMemory();
+  const seedKey = 'framework-seed-regression.pgmm.json';
+  await storePriorSeed(store, seedKey, priorSource);
+  let migrations = 0;
+  const args = {
+    store,
+    seedKey,
+    fingerprintSource: source,
+    migrate: async (handle: HarnessMockingbirdPostgresMigrateHandle) => {
+      migrations += 1;
+      await compositionMigratePostgres(composition)({
+        ...handle,
+        now: () => 0,
+      });
+      await handle.sqlClient.run(
+        sql`INSERT INTO kv (id, key, value) VALUES (${'canonical'}, ${'canonical'}, ${'"current-canonical-value"'})`
+      );
+    },
+  };
+  const ready = await ensureHarnessMockingbirdPostgresSeedBuffer(args);
+  expect(ready.didMigrate).toBe(true);
+  expect(migrations).toBe(1);
+  await expectCausalWriteAfterRebuild(ready.seedBytes);
   expect(
     (await ensureHarnessMockingbirdPostgresSeedBuffer(args)).didMigrate
   ).toBe(false);

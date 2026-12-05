@@ -1,3 +1,5 @@
+import type { I18n } from '@lingui/core';
+import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type {
   OauthProviderId,
   SignInMethodId,
@@ -13,14 +15,45 @@ import {
 } from 'solid-js';
 import { useAuthClientPort } from './auth-client-provider';
 import { authFlowErrorMessage } from './auth-flow-messages';
+import type { SignInCapabilities } from './sign-in-capabilities-context';
 import { useSignInCapabilities } from './sign-in-capabilities-context';
 import type { SignInMethodsView } from './sign-in-methods-section';
 import { useFirstSyncFailed } from './use-first-sync-failed';
 import { useIdentityRefresh } from './use-identity-refresh';
+import type { LinkedIdentity } from './use-linked-identities';
 import { useLinkedIdentities } from './use-linked-identities';
+
+type LinguiI18n = Accessor<I18n>;
 
 function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
+}
+
+function signInProviderOptions(
+  capabilities: SignInCapabilities,
+  identities: readonly LinkedIdentity[]
+): readonly OauthProviderId[] {
+  const enabled = [
+    ...(capabilities.google ? (['google'] as const) : []),
+    ...(capabilities.apple ? (['apple'] as const) : []),
+  ];
+  const extra = identities
+    .map((row) => row.provider)
+    .filter(isOauthProviderId)
+    .filter((provider) => !enabled.includes(provider));
+  return [...enabled, ...extra];
+}
+
+async function linkProviderWithMessage(
+  port: AuthClientPort,
+  i18n: LinguiI18n,
+  provider: OauthProviderId
+): Promise<void> {
+  try {
+    await port.linkProvider(provider);
+  } catch (error) {
+    throw new Error(authFlowErrorMessage(i18n(), asError(error)));
+  }
 }
 
 export type SignInMethods = {
@@ -41,18 +74,9 @@ export function useSignInMethods(signedIn: Accessor<boolean>): SignInMethods {
   const refresh = useIdentityRefresh();
   const log = useLogger('auth-unlink');
   const [removing, setRemoving] = createSignal<SignInMethodId | null>(null);
-  const providers = createMemo<readonly OauthProviderId[]>(() => {
-    const enabled = [
-      ...(capabilities.google ? (['google'] as const) : []),
-      ...(capabilities.apple ? (['apple'] as const) : []),
-    ];
-    const extra = linked
-      .identities()
-      .map((row) => row.provider)
-      .filter(isOauthProviderId)
-      .filter((provider) => !enabled.includes(provider));
-    return [...enabled, ...extra];
-  });
+  const providers = createMemo<readonly OauthProviderId[]>(() =>
+    signInProviderOptions(capabilities, linked.identities())
+  );
   createEffect(
     () => signedIn(),
     (isSignedIn) => {
@@ -80,13 +104,7 @@ export function useSignInMethods(signedIn: Accessor<boolean>): SignInMethods {
   return {
     view,
     removing,
-    connect: async (provider) => {
-      try {
-        await port.linkProvider(provider);
-      } catch (error) {
-        throw new Error(authFlowErrorMessage(i18n(), asError(error)));
-      }
-    },
+    connect: (provider) => linkProviderWithMessage(port, i18n, provider),
     remove: setRemoving,
     cancelRemove: () => setRemoving(null),
     confirmRemove: async () => {

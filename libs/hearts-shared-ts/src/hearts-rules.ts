@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   CommitmentAcceptance,
   DealtHandsRules,
@@ -34,6 +35,7 @@ import {
   INITIAL_HEARTS,
   passDirection,
   passTarget,
+  SEATS,
   type Seat,
   seatOfSide,
   sideOfSeat,
@@ -67,7 +69,11 @@ function dealsAgain(position: HeartsPosition, card: Card): boolean {
   if (position.plays.length !== 51) return false;
   const finished = { ...position, plays: [...position.plays, card] };
   const added = dealScores(takenPoints(finished));
-  return !matchOver(position.scores.map((score, seat) => score + added[seat]!));
+  return !matchOver(
+    position.scores.map(
+      (score, seat) => score + present(added[seat], 'added[seat]')
+    )
+  );
 }
 
 function withoutCard(
@@ -94,7 +100,12 @@ function resolveHeartsCard(
   if (position === null || hidden === null || seat === null)
     return { refusal: 'no card is played now' };
   if (!isCard(proposal)) return { refusal: 'not your card' };
-  const refusal = cardRefusal(position, seat, hidden.hands[seat]!, proposal);
+  const refusal = cardRefusal(
+    position,
+    seat,
+    present(hidden.hands[seat], 'hidden.hands[seat]'),
+    proposal
+  );
   if (refusal !== null) return { refusal };
   const after = withoutCard(hidden, seat, proposal);
   if (!dealsAgain(position, proposal))
@@ -114,7 +125,7 @@ function resolveHeartsCard(
 function somePasses(held: readonly Card[]): readonly string[] {
   if (held.length < 3) return [];
   const passes = new Set<string>();
-  for (let at = 0; at + 3 <= held.length; at += 3)
+  for (let at = 0; at <= held.length - 3; at += 3)
     passes.add(writeCards(held.slice(at, at + 3)));
   passes.add(writeCards(held.slice(-3)));
   return [...passes];
@@ -153,10 +164,13 @@ function resolvePasses(
     return cards;
   });
   const hands = hidden.hands.map((hand, seat) =>
-    hand.filter((card) => !given[seat]!.includes(card))
+    hand.filter((card) => !present(given[seat], 'given[seat]').includes(card))
   );
-  for (const [seat, cards] of given.entries())
-    hands[passTarget(seat as Seat, position.deal)]!.push(...cards);
+  for (const seat of SEATS)
+    present(
+      hands[passTarget(seat, position.deal)],
+      'the hand a pass reaches'
+    ).push(...present(given[seat], 'the cards a seat passes'));
   const after = {
     ...hidden,
     hands: hands.map((hand) => DECK.filter((card) => hand.includes(card))),

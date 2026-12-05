@@ -1,6 +1,6 @@
 import type { ItfState, ItfTrace, QuintValue } from './itf';
 import { quintEqual, renderQuint } from './itf';
-import type { Picks, QuintBinding, QuintWorld, TraceContext } from './registry';
+import type { QuintBinding, QuintWorld, TraceContext } from './registry';
 
 export function describeStep(state: ItfState): string {
   const picks = Object.entries(state.picks)
@@ -152,71 +152,143 @@ async function checkState(
   return names;
 }
 
-export async function replayTrace(args: ReplayArgs): Promise<string | null> {
-  const { ctx, trace, world, binding } = args;
-  const abandoned = () => args.abandoned?.aborted === true;
-  const w = await world.create(ctx);
-  let failure: Error | undefined;
-  let at = 0;
-  let callsBefore = 0;
-  let observedNames: readonly string[] | null = null;
-  try {
-    for (const [index, state] of trace.states.entries()) {
-      if (abandoned()) return null;
-      at = index;
-      callsBefore = world.calls?.(w).length ?? 0;
-      const act = binding.actions[state.action];
-      const run = async () => {
-        if (act === undefined) {
-          throw new Error(
-            `${binding.model} has no binding for Quint action "${state.action}" (bound: ${Object.keys(binding.actions).join(', ')})`
-          );
-        }
-        await act(w, state.picks as Picks);
-        observedNames = await checkState(args, w, index, state);
-      };
-      const meta = {
-        title: describeStep(state),
-        detail: observedPart(state, observedNames),
-      };
-      try {
-        await (world.record === undefined ? run() : world.record(w, meta, run));
-      } catch (cause) {
-        if (world.isHostLimit?.(cause) !== true) throw cause;
-        const rest = trace.states.length - index - 1;
-        console.warn(
-          `${ctx.specUri} ${ctx.title}: ${(cause as Error).message} at ${describeStep(state)} — ${String(rest)} later step(s) not replayed`
-        );
-        return null;
-      }
-    }
-    return binding.fingerprint === undefined
-      ? null
-      : await binding.fingerprint(w);
-  } catch (cause) {
-    if (abandoned()) return null;
-    failure = new Error(
-      formatTraceFailure({
-        ctx,
-        trace,
-        failedAt: at,
-        calls: (world.calls?.(w) ?? []).slice(callsBefore),
-        cause,
-      }),
-      { cause }
+function isAbandoned(args: ReplayArgs): boolean {
+  return args.abandoned?.aborted === true;
+}
+
+type Progress = {
+  at: number;
+  callsBefore: number;
+  observedNames: readonly string[] | null;
+};
+
+async function runState(
+  args: ReplayArgs,
+  w: unknown,
+  index: number,
+  state: ItfState
+): Promise<readonly string[]> {
+  const { binding } = args;
+  const act = binding.actions[state.action];
+  if (act === undefined) {
+    throw new Error(
+      `${binding.model} has no binding for Quint action "${state.action}" (bound: ${Object.keys(binding.actions).join(', ')})`
     );
+  }
+  await act(w, state.picks);
+  return checkState(args, w, index, state);
+}
+
+function causeMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function warnHostLimit(
+  args: ReplayArgs,
+  state: ItfState,
+  index: number,
+  cause: unknown
+): void {
+  const rest = args.trace.states.length - index - 1;
+  console.warn(
+    `${args.ctx.specUri} ${args.ctx.title}: ${causeMessage(cause)} at ${describeStep(state)} — ${String(rest)} later step(s) not replayed`
+  );
+}
+
+type Step = { readonly index: number; readonly state: ItfState };
+
+async function replayStep(
+  args: ReplayArgs,
+  w: unknown,
+  step: Step,
+  progress: Progress
+): Promise<boolean> {
+  const { world } = args;
+  const { index, state } = step;
+  const run = async () => {
+    progress.observedNames = await runState(args, w, index, state);
+  };
+  const meta = {
+    title: describeStep(state),
+    detail: observedPart(state, progress.observedNames),
+  };
+  try {
+    await (world.record === undefined ? run() : world.record(w, meta, run));
+    return false;
+  } catch (cause) {
+    if (world.isHostLimit?.(cause) !== true) throw cause;
+    warnHostLimit(args, state, index, cause);
+    return true;
+  }
+}
+
+async function replaySteps(
+  args: ReplayArgs,
+  w: unknown,
+  progress: Progress
+): Promise<string | null> {
+  const { binding, world, trace } = args;
+  for (const [index, state] of trace.states.entries()) {
+    if (isAbandoned(args)) return null;
+    progress.at = index;
+    progress.callsBefore = world.calls?.(w).length ?? 0;
+    if (await replayStep(args, w, { index, state }, progress)) return null;
+  }
+  return binding.fingerprint === undefined
+    ? null
+    : await binding.fingerprint(w);
+}
+
+function traceFailure(
+  args: ReplayArgs,
+  w: unknown,
+  progress: Progress,
+  cause: unknown
+): Error {
+  const { ctx, trace, world } = args;
+  const text = formatTraceFailure({
+    ctx,
+    trace,
+    failedAt: progress.at,
+    calls: (world.calls?.(w) ?? []).slice(progress.callsBefore),
+    cause,
+  });
+  return new Error(text, { cause });
+}
+
+function cleanupFailure(failure: Error, error: unknown): AggregateError {
+  const detail = error instanceof Error ? error.message : String(error);
+  return new AggregateError(
+    [failure, error],
+    `${failure.message}\nTrace cleanup also failed: ${detail}`,
+    { cause: failure }
+  );
+}
+
+async function disposeTrace(
+  args: ReplayArgs,
+  w: unknown,
+  failure: Error | undefined
+): Promise<void> {
+  await args.world.dispose(w).catch((error: unknown) => {
+    if (isAbandoned(args)) return;
+    if (failure === undefined) throw error;
+    throw cleanupFailure(failure, error);
+  });
+}
+
+export async function replayTrace(args: ReplayArgs): Promise<string | null> {
+  const w = await args.world.create(args.ctx);
+  const progress: Progress = { at: 0, callsBefore: 0, observedNames: null };
+  let failure: Error | undefined;
+  try {
+    return await replaySteps(args, w, progress);
+  } catch (cause) {
+    if (isAbandoned(args)) return null;
+    failure = traceFailure(args, w, progress, cause);
     throw failure;
   } finally {
-    await world.dispose(w).catch((error: unknown) => {
-      if (abandoned()) return;
-      if (failure === undefined) throw error;
-      const detail = error instanceof Error ? error.message : String(error);
-      throw new AggregateError(
-        [failure, error],
-        `${failure.message}\nTrace cleanup also failed: ${detail}`,
-        { cause: failure }
-      );
-    });
+    await disposeTrace(args, w, failure);
   }
 }
 

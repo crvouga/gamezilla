@@ -22,7 +22,9 @@ test('recording delegates playback and source replacement to the actual device',
   const recording = recordAudioPlayback(device);
   const player = recording.createPlayer({ uri: 'first' });
   await player.play();
-  const actual = device.players()[0]!;
+  const [actual] = device.players();
+  if (actual === undefined)
+    throw new Error('expected the device to hold a player');
   expect(device.getStatus(actual).playing).toBe(true);
   expect(recording.getStatus(player)).toEqual(device.getStatus(actual));
   player.replace({ uri: 'second' });

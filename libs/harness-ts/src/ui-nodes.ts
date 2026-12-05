@@ -1,9 +1,14 @@
-import type { DriverNode } from '@pkgs/ui-testing-root-shared-ts/driver';
+import type {
+  Driver,
+  DriverNode,
+} from '@pkgs/ui-testing-root-shared-ts/driver';
 
-import type { ProductHarness } from './harness';
+export type UiNodeHarness = {
+  readonly actors: ReadonlyMap<string, { readonly ui: Driver }>;
+};
 
 export function nodeAt(
-  s: ProductHarness,
+  s: UiNodeHarness,
   actorId: string,
   path: readonly string[]
 ): DriverNode | null {

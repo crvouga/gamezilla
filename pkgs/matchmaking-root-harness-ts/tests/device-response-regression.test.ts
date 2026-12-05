@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { MatchmakingDevice } from '@pkgs/matchmaking-root-shared-ts/device';
 import type { CurrentSearch } from '@pkgs/matchmaking-root-shared-ts/identity';
 import type { Matchmaking } from '@pkgs/matchmaking-root-shared-ts/matchmaking';
@@ -38,7 +39,7 @@ test('a response arriving after connection loss cannot change the offline view',
   const { device, pending } = transport();
   const read = device.refresh();
   await device.setConnected(false);
-  pending[0]!(waiting);
+  present(pending[0], 'pending[0]')(waiting);
   await read;
   expect(device.view()).toBeNull();
 });
@@ -47,9 +48,9 @@ test('an older response cannot overwrite a newer accepted view', async () => {
   const { device, pending } = transport();
   const earlier = device.refresh();
   const newer = device.refresh();
-  pending[1]!(null);
+  present(pending[1], 'pending[1]')(null);
   await newer;
-  pending[0]!(waiting);
+  present(pending[0], 'pending[0]')(waiting);
   await earlier;
   expect(device.view()).toBeNull();
 });

@@ -11,6 +11,39 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
+type ArrangedSetup = {
+  readonly gameId: string;
+  readonly setup: string;
+};
+
+function useArrangedSetup(game: Accessor<MultiplayerGame | null>) {
+  const [arranged, setArranged] = createSignal<ArrangedSetup | null>(null);
+  const draft = createMemo((): string => {
+    const choice = arranged();
+    return choice !== null && choice.gameId === game()?.id ? choice.setup : '';
+  });
+  const arrangeFor = (setup: string | undefined): void => {
+    const id = game()?.id;
+    if (id !== undefined && setup !== undefined)
+      setArranged({ gameId: id, setup });
+  };
+  return { draft, arrangeFor };
+}
+
+function choosingSetup(
+  current: MultiplayerGame | null,
+  mine: GameSide | null,
+  ownLoading: boolean
+): boolean {
+  return (
+    !ownLoading &&
+    current !== null &&
+    mine !== null &&
+    awaitingSetups(current) &&
+    !setupReadySides(current).includes(mine)
+  );
+}
+
 export function useMultiplayerPrivateSetup(
   game: Accessor<MultiplayerGame | null>,
   myId: Accessor<string>
@@ -30,14 +63,7 @@ export function useMultiplayerPrivateSetup(
     if (current === null) return null;
     return multiplayerSideOf(current, myId());
   });
-  const [arranged, setArranged] = createSignal<{
-    readonly gameId: string;
-    readonly setup: string;
-  } | null>(null);
-  const draft = createMemo((): string => {
-    const choice = arranged();
-    return choice !== null && choice.gameId === game()?.id ? choice.setup : '';
-  });
+  const { draft, arrangeFor } = useArrangedSetup(game);
   const ownSetup = (): string | null =>
     own.isLoading() ? null : (own.rows()[0]?.setup ?? null);
   return {
@@ -46,32 +72,14 @@ export function useMultiplayerPrivateSetup(
     own: ownSetup,
     isLoading: own.isLoading,
     draft,
-    choosing: (): boolean => {
-      const current = game();
-      const mine = side();
-      return (
-        !own.isLoading() &&
-        current !== null &&
-        mine !== null &&
-        awaitingSetups(current) &&
-        !setupReadySides(current).includes(mine)
-      );
-    },
+    choosing: (): boolean => choosingSetup(game(), side(), own.isLoading()),
     ready: (which: GameSide): boolean => {
       const current = game();
       return current !== null && setupReadySides(current).includes(which);
     },
-    arrange: (setup: string): void => {
-      const id = game()?.id;
-      if (id !== undefined) setArranged({ gameId: id, setup });
-    },
+    arrange: (setup: string): void => arrangeFor(setup),
     complete: (): boolean => setupRules()?.accept(draft()) != null,
-    random: (): void => {
-      const drawn = setupRules()?.random(random);
-      const id = game()?.id;
-      if (drawn !== undefined && id !== undefined)
-        setArranged({ gameId: id, setup: drawn });
-    },
+    random: (): void => arrangeFor(setupRules()?.random(random)),
   };
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import fc from 'fast-check';
@@ -24,7 +25,10 @@ test('repeated authority loss preserves every published pose across tick partiti
             const published = await requestState(alice);
             expect(published.tick).toBe(tick);
             const topic = rig.server.topic;
-            const persisted = rig.storage.exportTopic(topic)!;
+            const persisted = present(
+              rig.storage.exportTopic(topic),
+              'rig.storage.exportTopic(topic)'
+            );
             const storage = new InMemoryRoomStorage();
             storage.replaceTopic(topic, {
               ...persisted,

@@ -9,6 +9,15 @@ type DevReportModule = {
   ) => (request: IncomingMessage, response: ServerResponse) => Promise<void>;
 };
 
+function isDevReportModule(
+  loaded: Record<string, unknown>
+): loaded is DevReportModule {
+  return (
+    typeof loaded['BUG_REPORT_PATH'] === 'string' &&
+    typeof loaded['createDevReportDispatcher'] === 'function'
+  );
+}
+
 export function feedbackDevPlugin(options: {
   readonly repoRoot: string;
 }): Plugin {
@@ -16,9 +25,12 @@ export function feedbackDevPlugin(options: {
     name: 'bug-reports',
     apply: 'serve',
     async configureServer(server) {
-      const backend = (await server.ssrLoadModule(
+      const loaded: Record<string, unknown> = await server.ssrLoadModule(
         fileURLToPath(new URL('./vite-handler.ts', import.meta.url))
-      )) as DevReportModule;
+      );
+      if (!isDevReportModule(loaded))
+        throw new Error('Bug report backend did not load');
+      const backend = loaded;
       const dispatch = backend.createDevReportDispatcher(options.repoRoot);
       server.middlewares.use((request, response, next) => {
         if (

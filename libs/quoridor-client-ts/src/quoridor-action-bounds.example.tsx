@@ -1,4 +1,5 @@
 import { expect, within } from 'storybook/test';
+import { ancestorsOf } from './quoridor-ancestors';
 
 export async function expectQuoridorActionsFit(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -11,11 +12,7 @@ export async function expectQuoridorActionsFit(canvasElement: HTMLElement) {
     await expect(rect.left).toBeGreaterThanOrEqual(0);
     await expect(rect.right).toBeLessThanOrEqual(view.innerWidth);
     await expect(rect.bottom).toBeLessThanOrEqual(view.innerHeight);
-    for (
-      let parent = action.parentElement;
-      parent;
-      parent = parent.parentElement
-    ) {
+    for (const parent of ancestorsOf(action)) {
       const bounds = parent.getBoundingClientRect();
       if (view.getComputedStyle(parent).overflowX !== 'visible') {
         await expect(rect.right).toBeLessThanOrEqual(bounds.right);

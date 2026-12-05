@@ -66,68 +66,96 @@ function Kinds(): JSX.Element {
   );
 }
 
+function ToggleSection(props: {
+  pressed: boolean;
+  onToggle: () => void;
+}): JSX.Element {
+  return (
+    <ExampleSection title="pressed: a toggle">
+      <Pressable
+        pressed={props.pressed}
+        onPress={props.onToggle}
+        shape="round"
+        self="start"
+      >
+        <Surface
+          tone={props.pressed ? 'tint-subtle' : 'muted'}
+          radius="full"
+          paddingX="lg"
+          paddingY="xs"
+        >
+          <Text variant="label" tone={props.pressed ? 'tint' : 'default'}>
+            {props.pressed ? 'Following' : 'Follow'}
+          </Text>
+        </Surface>
+      </Pressable>
+    </ExampleSection>
+  );
+}
+
+function TabSection(props: {
+  tab: (typeof TABS)[number];
+  onTab: (name: (typeof TABS)[number]) => void;
+}): JSX.Element {
+  return (
+    <ExampleSection title="selected: the chosen item of a set">
+      <StackHorizontal gap="xs">
+        <For each={TABS}>
+          {(name) => (
+            <Pressable
+              selected={props.tab === name}
+              onPress={() => props.onTab(name)}
+              shape="control"
+              grow
+            >
+              <Surface
+                tone={props.tab === name ? 'tint-subtle' : 'transparent'}
+                radius="control"
+                align="center"
+                paddingY="sm"
+              >
+                <Text variant="label">{name}</Text>
+              </Surface>
+            </Pressable>
+          )}
+        </For>
+      </StackHorizontal>
+    </ExampleSection>
+  );
+}
+
+function PageAndMenuSection(props: {
+  expanded: boolean;
+  onToggle: () => void;
+}): JSX.Element {
+  return (
+    <ExampleSection title="current page, aria-expanded with aria-controls and aria-haspopup">
+      <Pressable href="#here" current="page" paddingY="sm" shape="control">
+        <P variant="label">{'The current page'}</P>
+      </Pressable>
+      <Pressable
+        aria-expanded={props.expanded}
+        aria-controls="pressable-example-menu"
+        aria-haspopup="menu"
+        onPress={props.onToggle}
+        paddingY="sm"
+        shape="control"
+      >
+        <P variant="label">{'Opens a menu'}</P>
+      </Pressable>
+    </ExampleSection>
+  );
+}
+
 function States(): JSX.Element {
   const [pressed, setPressed] = createSignal(false);
   const [tab, setTab] = createSignal<(typeof TABS)[number]>('Play');
+  const toggle = () => setPressed((on) => !on);
   return (
     <>
-      <ExampleSection title="pressed: a toggle">
-        <Pressable
-          pressed={pressed()}
-          onPress={() => setPressed((on) => !on)}
-          shape="round"
-          self="start"
-        >
-          <Surface
-            tone={pressed() ? 'tint-subtle' : 'muted'}
-            radius="full"
-            paddingX="lg"
-            paddingY="xs"
-          >
-            <Text variant="label" tone={pressed() ? 'tint' : 'default'}>
-              {pressed() ? 'Following' : 'Follow'}
-            </Text>
-          </Surface>
-        </Pressable>
-      </ExampleSection>
-      <ExampleSection title="selected: the chosen item of a set">
-        <StackHorizontal gap="xs">
-          <For each={TABS}>
-            {(name) => (
-              <Pressable
-                selected={tab() === name}
-                onPress={() => setTab(name)}
-                shape="control"
-                grow
-              >
-                <Surface
-                  tone={tab() === name ? 'tint-subtle' : 'transparent'}
-                  radius="control"
-                  align="center"
-                  paddingY="sm"
-                >
-                  <Text variant="label">{name}</Text>
-                </Surface>
-              </Pressable>
-            )}
-          </For>
-        </StackHorizontal>
-      </ExampleSection>
-      <ExampleSection title="current page, aria-expanded with aria-controls and aria-haspopup">
-        <Pressable href="#here" current="page" paddingY="sm" shape="control">
-          <P variant="label">{'The current page'}</P>
-        </Pressable>
-        <Pressable
-          aria-expanded={pressed()}
-          aria-controls="pressable-example-menu"
-          aria-haspopup="menu"
-          onPress={() => setPressed((on) => !on)}
-          paddingY="sm"
-          shape="control"
-        >
-          <P variant="label">{'Opens a menu'}</P>
-        </Pressable>
-      </ExampleSection>
+      <ToggleSection pressed={pressed()} onToggle={toggle} />
+      <TabSection tab={tab()} onTab={setTab} />
+      <PageAndMenuSection expanded={pressed()} onToggle={toggle} />
     </>
   );
 }

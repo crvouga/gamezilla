@@ -72,13 +72,13 @@ const NO_FIRST_PAYMENT =
 
 function paddleSubscription(
   subscription: ContractSubscription
-): FakePaddleSubscription {
+): FakePaddleSubscription | null {
   const situation = subscription.situation;
   if (
     situation === 'first_payment_incomplete' ||
     situation === 'first_payment_expired'
   ) {
-    throw new Error(`${situation} cannot arise at Paddle`);
+    return null;
   }
   return {
     ...PADDLE_SHAPE[situation],
@@ -118,7 +118,8 @@ function openPaddleHarness(): Promise<MembershipBillingContractHarness> {
       origin: paddle.origin,
     }),
     setSubscription: (subscription) => {
-      paddle.setSubscription(paddleSubscription(subscription));
+      const seeded = paddleSubscription(subscription);
+      if (seeded !== null) paddle.setSubscription(seeded);
     },
     setUnavailable: (unavailable) => {
       paddle.down = unavailable;

@@ -13,7 +13,15 @@ const STATIC_FROM =
 const SIDE_EFFECT_IMPORT = /(?:^|[;\n])\s*import\s+['"]([^'"]+)['"]/g;
 
 const DYNAMIC_IMPORT_RE =
-  /\bimport\s*\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]*)`)\s*\)/g;
+  /(?<!\w)import\s*\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]*)`)\s*\)/g;
+
+const ARROW_BODY_RE = /=>\s*$/;
+const TYPEOF_RE = /\btypeof\s*$/;
+const TYPE_POSITION_RE = /[:|&<]\s*$/;
+const IMPORT_TYPE_PROPERTY_RE = /^\s*\)\s*\./;
+
+const BRACKET_OPENERS: ReadonlySet<string> = new Set(['{', '(', '[']);
+const BRACKET_CLOSERS: ReadonlySet<string> = new Set(['}', ')', ']']);
 
 export type PathAlias = {
   readonly pattern: string;
@@ -33,20 +41,45 @@ const DECLARED_DEFERRAL_RE = new RegExp(
   `\\b(?:${DEFERRAL_CALLS.join('|')})(?:<[^>]*>)?\\(\\s*(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*$`
 );
 
-export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
-  const raw = JSON.parse(readFileSync(tsconfigAbs, 'utf8')) as {
-    compilerOptions?: { paths?: Record<string, string[]> };
-  };
-  const paths = raw.compilerOptions?.paths ?? {};
-  const aliases: PathAlias[] = [];
-  for (const [pattern, targets] of Object.entries(paths)) {
-    aliases.push({
-      pattern,
-      targets: targets.map((t) => t.replace(/^\.\//, '')),
-    });
+type TsconfigPaths = Record<string, string[]>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isTsconfigPaths(value: unknown): value is TsconfigPaths {
+  return isRecord(value) && Object.values(value).every(isStringArray);
+}
+
+function compilerPathsOf(tsconfigAbs: string, raw: unknown): TsconfigPaths {
+  const compilerOptions = isRecord(raw) ? raw['compilerOptions'] : undefined;
+  const paths = isRecord(compilerOptions)
+    ? compilerOptions['paths']
+    : undefined;
+  if (paths === undefined) return {};
+  if (!isTsconfigPaths(paths)) {
+    throw new Error(
+      `[critical-path] ${tsconfigAbs} compilerOptions.paths must map each pattern to a string array`
+    );
   }
-  aliases.sort((a, b) => b.pattern.length - a.pattern.length);
-  return aliases;
+  return paths;
+}
+
+export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
+  const raw: unknown = JSON.parse(readFileSync(tsconfigAbs, 'utf8'));
+  const aliases: PathAlias[] = Object.entries(
+    compilerPathsOf(tsconfigAbs, raw)
+  ).map(([pattern, targets]) => ({
+    pattern,
+    targets: targets.map((t) => t.replace(/^\.\//, '')),
+  }));
+  return aliases.sort((a, b) => b.pattern.length - a.pattern.length);
 }
 
 const EAGER_AVATAR_ART = '@dicebear/collection';
@@ -95,65 +128,94 @@ export function collectStaticSpecifiers(source: string): string[] {
   const text = stripComments(source);
   const out = new Set<string>();
   for (const re of [STATIC_FROM, SIDE_EFFECT_IMPORT]) {
-    re.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      const spec = m[1];
-      if (spec === undefined || spec.length === 0) continue;
-      out.add(spec);
+    for (const match of text.matchAll(re)) {
+      const spec = match[1];
+      if (spec !== undefined && spec.length > 0) out.add(spec);
     }
   }
   return [...out];
 }
 
+function advanceBracketDepth(depth: number, chunk: string): number {
+  return [...chunk].reduce((current, ch) => {
+    if (BRACKET_OPENERS.has(ch)) return current + 1;
+    if (BRACKET_CLOSERS.has(ch)) return Math.max(0, current - 1);
+    return current;
+  }, depth);
+}
+
+function isTypeOnlyImportCall(before: string, after: string): boolean {
+  return (
+    TYPEOF_RE.test(before) ||
+    TYPE_POSITION_RE.test(before) ||
+    IMPORT_TYPE_PROPERTY_RE.test(after)
+  );
+}
+
+function lineOfSnippet(
+  source: string,
+  snippet: string,
+  before: string
+): number {
+  const origIdx = source.indexOf(snippet);
+  return origIdx >= 0
+    ? source.slice(0, origIdx).split('\n').length
+    : before.split('\n').length;
+}
+
+function toDynamicImportHit(args: {
+  readonly match: RegExpMatchArray;
+  readonly index: number;
+  readonly depth: number;
+  readonly text: string;
+  readonly source: string;
+}): DynamicImportHit | undefined {
+  const { match, index, depth, text, source } = args;
+  const specifier = match[1] ?? match[2] ?? match[3] ?? '';
+  const before = text.slice(0, index);
+  const after = text.slice(index + match[0].length);
+  if (specifier.length === 0 || isTypeOnlyImportCall(before, after)) {
+    return undefined;
+  }
+  return {
+    specifier,
+    line: lineOfSnippet(source, match[0], before),
+    topLevel: depth === 0 && !ARROW_BODY_RE.test(before),
+    declared: DECLARED_DEFERRAL_RE.test(before),
+  };
+}
+
+type DynamicImportPosition = {
+  readonly depth: number;
+  readonly cursor: number;
+};
+
+function visitDynamicImport(args: {
+  readonly match: RegExpMatchArray;
+  readonly position: DynamicImportPosition;
+  readonly text: string;
+  readonly source: string;
+  readonly hits: DynamicImportHit[];
+}): DynamicImportPosition {
+  const { match, position, text, source, hits } = args;
+  const index = match.index ?? 0;
+  const depth = advanceBracketDepth(
+    position.depth,
+    text.slice(position.cursor, index)
+  );
+  const hit = toDynamicImportHit({ match, index, depth, text, source });
+  if (hit !== undefined) hits.push(hit);
+  return { depth, cursor: index + match[0].length };
+}
+
 export function collectDynamicImports(source: string): DynamicImportHit[] {
   const text = stripComments(source);
   const hits: DynamicImportHit[] = [];
-  let depth = 0;
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '{' || ch === '(' || ch === '[') depth += 1;
-    if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
-    if (
-      text.startsWith('import', i) &&
-      (i === 0 || !/\w/.test(text[i - 1] ?? ''))
-    ) {
-      DYNAMIC_IMPORT_RE.lastIndex = i;
-      const m = DYNAMIC_IMPORT_RE.exec(text);
-      if (m !== null && m.index === i) {
-        const specifier = m[1] ?? m[2] ?? m[3] ?? '';
-        const before = text.slice(0, m.index);
-        const after = text.slice(m.index + m[0].length);
-        const skipTypeof = /\btypeof\s*$/.test(before);
-        const skipTypePos = /[:|&<]\s*$/.test(before);
-        const skipImportTypeProp = /^\s*\)\s*\./.test(after);
-        if (
-          specifier.length > 0 &&
-          !skipTypeof &&
-          !skipTypePos &&
-          !skipImportTypeProp
-        ) {
-          const snippet = text.slice(m.index, m.index + m[0].length);
-          const origIdx = source.indexOf(snippet);
-          const line =
-            origIdx >= 0
-              ? source.slice(0, origIdx).split('\n').length
-              : before.split('\n').length;
-          const arrowBody = /=>\s*$/.test(before);
-          hits.push({
-            specifier,
-            line,
-            topLevel: depth === 0 && !arrowBody,
-            declared: DECLARED_DEFERRAL_RE.test(before),
-          });
-        }
-        i = DYNAMIC_IMPORT_RE.lastIndex;
-        continue;
-      }
-    }
-    i += 1;
-  }
+  [...text.matchAll(DYNAMIC_IMPORT_RE)].reduce<DynamicImportPosition>(
+    (position, match) =>
+      visitDynamicImport({ match, position, text, source, hits }),
+    { depth: 0, cursor: 0 }
+  );
   return hits;
 }
 
@@ -169,6 +231,55 @@ function tryFile(absNoExt: string): string | undefined {
   return undefined;
 }
 
+function firstDefined<Item, Found>(
+  items: readonly Item[],
+  pick: (item: Item) => Found | undefined
+): Found | undefined {
+  for (const item of items) {
+    const found = pick(item);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function wildcardTargetHead(target: string): string {
+  return target.endsWith('/*')
+    ? target.slice(0, -2)
+    : target.replace(/\/\*$/, '').replace(/\*$/, '');
+}
+
+function resolveWildcardAlias(
+  alias: PathAlias,
+  specifier: string,
+  repoRoot: string
+): string | undefined {
+  const head = alias.pattern.slice(0, -2);
+  if (specifier !== head && !specifier.startsWith(`${head}/`)) return undefined;
+  const rest = specifier === head ? '' : specifier.slice(head.length + 1);
+  return firstDefined(alias.targets, (target) => {
+    const targetHead = wildcardTargetHead(target);
+    const mapped = rest.length === 0 ? targetHead : join(targetHead, rest);
+    return tryFile(join(repoRoot, mapped));
+  });
+}
+
+function resolveExactTarget(abs: string): string | undefined {
+  const hit = tryFile(abs);
+  if (hit !== undefined) return hit;
+  return existsSync(abs) ? abs : undefined;
+}
+
+function resolveExactAlias(
+  alias: PathAlias,
+  specifier: string,
+  repoRoot: string
+): string | undefined {
+  if (specifier !== alias.pattern) return undefined;
+  return firstDefined(alias.targets, (target) =>
+    resolveExactTarget(join(repoRoot, target.replace(/\*$/, '')))
+  );
+}
+
 export function resolveImport(args: {
   readonly specifier: string;
   readonly fromFile: string;
@@ -179,31 +290,11 @@ export function resolveImport(args: {
   if (specifier.startsWith('.')) {
     return tryFile(resolve(dirname(fromFile), specifier));
   }
-  for (const alias of aliases) {
-    if (alias.pattern.endsWith('/*')) {
-      const head = alias.pattern.slice(0, -2);
-      if (specifier !== head && !specifier.startsWith(`${head}/`)) continue;
-      const rest = specifier === head ? '' : specifier.slice(head.length + 1);
-      for (const target of alias.targets) {
-        const targetHead = target.endsWith('/*')
-          ? target.slice(0, -2)
-          : target.replace(/\/\*$/, '').replace(/\*$/, '');
-        const mapped = rest.length === 0 ? targetHead : join(targetHead, rest);
-        const hit = tryFile(join(repoRoot, mapped));
-        if (hit !== undefined) return hit;
-      }
-      continue;
-    }
-    if (specifier !== alias.pattern) continue;
-    for (const target of alias.targets) {
-      const cleaned = target.replace(/\*$/, '');
-      const abs = join(repoRoot, cleaned);
-      const hit = tryFile(abs);
-      if (hit !== undefined) return hit;
-      if (existsSync(abs)) return abs;
-    }
-  }
-  return undefined;
+  return firstDefined(aliases, (alias) =>
+    alias.pattern.endsWith('/*')
+      ? resolveWildcardAlias(alias, specifier, repoRoot)
+      : resolveExactAlias(alias, specifier, repoRoot)
+  );
 }
 
 export type CriticalPathViolation = {
@@ -212,61 +303,121 @@ export type CriticalPathViolation = {
   readonly reason: string;
 };
 
+const CRITICAL_PATH_WALK_LIMIT = 100_000;
+
+const CRAWLED_SPECIFIER_PREFIXES: readonly string[] = [
+  '.',
+  '@libs/',
+  '@pkgs/',
+  '@apps/',
+];
+
+type WalkOptions = {
+  readonly repoRoot: string;
+  readonly aliases: readonly PathAlias[];
+};
+
+type ModuleWalk = {
+  readonly queue: string[];
+  readonly seen: Set<string>;
+  readonly files: string[];
+  readonly violations: CriticalPathViolation[];
+};
+
+function violationFrom(
+  options: WalkOptions,
+  file: string,
+  specifier: string,
+  reason: string
+): CriticalPathViolation {
+  return {
+    fromRel: slashPath(relative(options.repoRoot, file)),
+    specifier,
+    reason,
+  };
+}
+
+function crawlSpecifier(args: {
+  readonly file: string;
+  readonly specifier: string;
+  readonly options: WalkOptions;
+  readonly violations: CriticalPathViolation[];
+}): string | undefined {
+  const { file, specifier, options, violations } = args;
+  if (isDeniedSpecifier(specifier)) {
+    violations.push(
+      violationFrom(
+        options,
+        file,
+        specifier,
+        'specifier is on the critical-path denylist'
+      )
+    );
+    return undefined;
+  }
+  if (!CRAWLED_SPECIFIER_PREFIXES.some((p) => specifier.startsWith(p))) {
+    return undefined;
+  }
+  const resolved = resolveImport({
+    specifier,
+    fromFile: file,
+    repoRoot: options.repoRoot,
+    aliases: options.aliases,
+  });
+  if (resolved === undefined) return undefined;
+  if (isDeniedResolvedPath(resolved)) {
+    violations.push(
+      violationFrom(
+        options,
+        file,
+        specifier,
+        'resolved module is on the critical-path denylist'
+      )
+    );
+    return undefined;
+  }
+  return resolved;
+}
+
+function visitNextModule(walk: ModuleWalk, options: WalkOptions): boolean {
+  const file = walk.queue.pop();
+  if (file === undefined) return true;
+  if (walk.seen.has(file)) return false;
+  walk.seen.add(file);
+  walk.files.push(file);
+  if (!existsSync(file)) return false;
+  const source = readFileSync(file, 'utf8');
+  for (const specifier of collectStaticSpecifiers(source)) {
+    const next = crawlSpecifier({
+      file,
+      specifier,
+      options,
+      violations: walk.violations,
+    });
+    if (next !== undefined) walk.queue.push(next);
+  }
+  return false;
+}
+
 export function walkCriticalPath(args: {
   readonly entryAbs: string;
   readonly repoRoot: string;
   readonly aliases: readonly PathAlias[];
 }): { readonly files: string[]; readonly violations: CriticalPathViolation[] } {
-  const seen = new Set<string>();
-  const queue = [args.entryAbs];
-  const violations: CriticalPathViolation[] = [];
-  const files: string[] = [];
-
-  while (queue.length > 0) {
-    const file = queue.pop();
-    if (file === undefined || seen.has(file)) continue;
-    seen.add(file);
-    files.push(file);
-
-    if (!existsSync(file)) continue;
-    const source = readFileSync(file, 'utf8');
-    for (const specifier of collectStaticSpecifiers(source)) {
-      if (isDeniedSpecifier(specifier)) {
-        violations.push({
-          fromRel: slashPath(relative(args.repoRoot, file)),
-          specifier,
-          reason: 'specifier is on the critical-path denylist',
-        });
-        continue;
-      }
-      if (
-        !specifier.startsWith('.') &&
-        !specifier.startsWith('@libs/') &&
-        !specifier.startsWith('@pkgs/') &&
-        !specifier.startsWith('@apps/')
-      ) {
-        continue;
-      }
-      const resolved = resolveImport({
-        specifier,
-        fromFile: file,
-        repoRoot: args.repoRoot,
-        aliases: args.aliases,
-      });
-      if (resolved === undefined) continue;
-      if (isDeniedResolvedPath(resolved)) {
-        violations.push({
-          fromRel: slashPath(relative(args.repoRoot, file)),
-          specifier,
-          reason: 'resolved module is on the critical-path denylist',
-        });
-        continue;
-      }
-      queue.push(resolved);
+  const walk: ModuleWalk = {
+    queue: [args.entryAbs],
+    seen: new Set<string>(),
+    files: [],
+    violations: [],
+  };
+  for (let step = 0; step < CRITICAL_PATH_WALK_LIMIT; step++) {
+    if (visitNextModule(walk, args)) {
+      return { files: walk.files, violations: walk.violations };
     }
   }
-
-  return { files, violations };
+  throw new Error(
+    `[critical-path] module walk did not finish within ${String(CRITICAL_PATH_WALK_LIMIT)} steps`
+  );
 }
 
 export function scanUndeclaredDynamicImports(args: {

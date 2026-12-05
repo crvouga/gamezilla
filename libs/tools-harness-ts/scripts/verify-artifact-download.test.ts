@@ -119,9 +119,9 @@ async function boundedTransfer(fails: number[]): Promise<void> {
   expect(resident).toBe(0);
   if (fails.some(Boolean)) {
     expect(verdict).toBeInstanceOf(AggregateError);
-    expect((verdict as AggregateError).errors).toHaveLength(
-      fails.filter(Boolean).length
-    );
+    expect(
+      verdict instanceof AggregateError ? verdict.errors : []
+    ).toHaveLength(fails.filter(Boolean).length);
   } else expect(verdict).toBeUndefined();
 }
 
