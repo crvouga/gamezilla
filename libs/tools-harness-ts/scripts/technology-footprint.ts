@@ -116,7 +116,8 @@ function toolViolations(
 
 function workflowViolations(workflows: FootprintFacts['workflows']): string[] {
   const out: string[] = [];
-  for (const { path, text } of workflows)
+  for (const { path, text } of workflows) {
+    if (path.endsWith('.lock.yml')) continue;
     text.split('\n').forEach((line, index) => {
       const found = FOREIGN_WORKFLOW_COMMAND.exec(line);
       if (found !== null)
@@ -124,6 +125,7 @@ function workflowViolations(workflows: FootprintFacts['workflows']): string[] {
           `${path}:${String(index + 1)}: "${found[0]}" is another runtime or package manager. Workflows run Bun scripts and the tools pinned in mise.toml.`
         );
     });
+  }
   return out;
 }
 
