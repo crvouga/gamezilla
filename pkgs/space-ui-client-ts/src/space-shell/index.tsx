@@ -1,7 +1,6 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { type BarAccent, BarSurface } from '@pkgs/ui-root-client-ts/app-bar';
 import {
-  runShellTransition,
   useAppFrameGlobalStatus,
   useAppFrameNotifications,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
@@ -208,7 +207,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         label={t`Minimize space`}
         shortLabel={t`Minimize`}
         icon={Minimize2Icon}
-        onPress={() => runShellTransition(props.onMinimize)}
+        onPress={props.onMinimize}
         testId={props.testIds?.minimize}
       />
       <BarButton
@@ -274,8 +273,7 @@ function Where(props: SpaceBarProps): JSX.Element {
  * the app's status after them so its reserved slot never opens a gap between
  * the two, then People, Settings, Minimize and End (or Leave). It is the app bar's
  * plastic, but the lighter raised plate washed with the space's accent, so
- * a person always knows they are inside a space. Minimize shrinks the
- * space into its `LiveSpacePill` (`runShellTransition`). It draws no
+ * a person always knows they are inside a space. It draws no
  * title: the stage below says what the space is showing. The heading and
  * the space's name stay for assistive technology.
  */

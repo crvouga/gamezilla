@@ -61,8 +61,6 @@ const COLOR_SCHEME_QUERY = /\bprefers-color-scheme\b/;
 const THEME_STORAGE_KEY = /ui\.prefs\/color-scheme/;
 const VIEW_TRANSITION_CSS = /(?:view-transition-name|::view-transition)/;
 const START_VIEW_TRANSITION = /\bstartViewTransition\b/;
-const VIEW_TRANSITION_OWNER =
-  /^pkgs\/ui-root-client-ts\/src\/view-transition\.ts$/;
 
 const LEAKS: readonly { name: string; test: RegExp }[] = [
   { name: 'raw color', test: RAW_COLOR },
@@ -124,13 +122,12 @@ export function viewTransitionApiViolations(
   const out: string[] = [];
   for (const file of files) {
     if (!isAestheticSource(file.path)) continue;
-    if (VIEW_TRANSITION_OWNER.test(file.path)) continue;
     if (standaloneReason(file.path) !== undefined) continue;
     const lines = file.text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       if (START_VIEW_TRANSITION.test(lines[i] ?? '')) {
         out.push(
-          `${file.path}:${i + 1}: direct startViewTransition usage — use @pkgs/ui-root-client-ts/view-transition instead`
+          `${file.path}:${i + 1}: direct startViewTransition usage — update the view directly`
         );
       }
     }

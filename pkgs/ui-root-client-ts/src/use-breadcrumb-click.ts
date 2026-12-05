@@ -20,7 +20,7 @@ export function useBreadcrumbClick(
       releaseWebFocus();
       if (navigation === 'ancestor') router.push(href);
       else if (router.canGoBack()) router.back();
-      else router.replace(href, { transition: 'backward' });
+      else router.replace(href);
     };
   };
 }

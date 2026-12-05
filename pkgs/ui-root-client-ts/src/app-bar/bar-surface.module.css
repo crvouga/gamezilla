@@ -181,10 +181,6 @@
   transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
 }
 
-:global(:root[data-nav-transition="shell"]) .livePill {
-  view-transition-name: live-space;
-}
-
 .livePill:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;

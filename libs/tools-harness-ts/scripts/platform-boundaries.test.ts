@@ -382,13 +382,15 @@ describe('direct-sound-playback', () => {
 });
 
 describe('navigation transition boundaries', () => {
-  test('forbids direct startViewTransition calls outside @pkgs/ui-root-client-ts', () => {
+  test('forbids direct startViewTransition calls across client packages', () => {
     const code = 'document.startViewTransition(() => update());';
     expect(rulesHit(code)).toEqual(['direct-view-transition']);
     expect(rulesHit(code, { pkgDir: 'libs/app-root-client-ts' })).toEqual([
       'direct-view-transition',
     ]);
-    expect(rulesHit(code, { pkgDir: 'pkgs/ui-root-client-ts' })).toEqual([]);
+    expect(rulesHit(code, { pkgDir: 'pkgs/ui-root-client-ts' })).toEqual([
+      'direct-view-transition',
+    ]);
   });
 
   test('forbids third-party animation library imports in client packages', () => {
