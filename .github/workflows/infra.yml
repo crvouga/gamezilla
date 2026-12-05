@@ -217,6 +217,7 @@ jobs:
         run: bun run apps/product-ts/scripts/restore-drill-result.ts --env prd --passed "$PASSED"
 
   retire-ci-bucket:
+    name: Retire unused CI artifact bucket
     if: github.ref == 'refs/heads/main' && inputs.retire-ci-bucket
     runs-on: ubuntu-24.04
     timeout-minutes: 5
