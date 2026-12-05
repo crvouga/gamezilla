@@ -4,14 +4,14 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 
 /**
  * The target and completion above the board; a word list still loading or
- * that would not load is said in a toast, with its retry, so the board never
- * moves when it comes or goes.
+ * that would not load is explained alongside its retry action.
  */
 export function WordTilesPuzzleStatus(props: {
   readonly target: number;
@@ -45,7 +45,7 @@ export function WordTilesPuzzleStatus(props: {
       <Show when={props.disabled && !props.complete}>
         <P role="status">{t`This attempt is read-only. Placement is unavailable.`}</P>
       </Show>
-      <PuzzleLexiconToast
+      <PuzzleLexiconNotice
         hidden={props.complete || props.lexicon.status === 'ready'}
         lexicon={props.lexicon}
         onRetryLexicon={props.onRetryLexicon}
@@ -54,32 +54,39 @@ export function WordTilesPuzzleStatus(props: {
   );
 }
 
-function PuzzleLexiconToast(props: {
+function PuzzleLexiconNotice(props: {
   readonly hidden: boolean;
   readonly lexicon: LexiconState;
   readonly onRetryLexicon: () => void;
 }) {
+  const layout = useThemeLayout();
+  const notice = () => (
+    <Show when={!props.hidden}>
+      <Notice
+        tone={props.lexicon.status === 'unavailable' ? 'warning' : 'info'}
+      >
+        <P role="status">
+          {props.lexicon.status === 'loading'
+            ? t`Loading the word list. Your tiles are kept.`
+            : t`The word list could not load. Your tiles are kept. Retry to check and play your word.`}
+        </P>
+        <Show when={props.lexicon.status === 'unavailable'}>
+          <StackHorizontal gap="sm">
+            <Button
+              title={t`Retry word list`}
+              onClick={() => props.onRetryLexicon()}
+            />
+          </StackHorizontal>
+        </Show>
+      </Notice>
+    </Show>
+  );
   return (
-    <ToastStack persistent>
-      <Show when={!props.hidden}>
-        <Notice
-          tone={props.lexicon.status === 'unavailable' ? 'warning' : 'info'}
-        >
-          <P role="status">
-            {props.lexicon.status === 'loading'
-              ? t`Loading the word list. Your tiles are kept.`
-              : t`The word list could not load. Your tiles are kept. Retry to check and play your word.`}
-          </P>
-          <Show when={props.lexicon.status === 'unavailable'}>
-            <StackHorizontal gap="sm">
-              <Button
-                title={t`Retry word list`}
-                onClick={() => props.onRetryLexicon()}
-              />
-            </StackHorizontal>
-          </Show>
-        </Notice>
-      </Show>
-    </ToastStack>
+    <Show
+      when={layout.breakpoint() === 'mobile'}
+      fallback={<ToastStack persistent>{notice()}</ToastStack>}
+    >
+      {notice()}
+    </Show>
   );
 }
