@@ -25,6 +25,7 @@ export function SokobanRefusal(props: {
         <P
           role="status"
           variant="caption"
+          tone="default"
           dataSet={{ testid: 'sokoban-saving', state: 'full' }}
         >
           <Trans>Not added: four moves waiting.</Trans>
@@ -35,6 +36,7 @@ export function SokobanRefusal(props: {
           <P
             role="status"
             variant="caption"
+            tone="default"
             dataSet={{ testid: 'sokoban-refusal', code: refused().code }}
           >
             {words.refusal(refused().code, refused().message)}

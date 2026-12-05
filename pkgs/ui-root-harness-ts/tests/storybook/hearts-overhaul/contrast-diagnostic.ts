@@ -36,9 +36,9 @@ type RawTarget =
 type Rgba = [number, number, number, number];
 
 const WHITE: Rgba = [255, 255, 255, 1];
-const MAX_ANCESTOR_DEPTH = 10_000;
 
 function collectTarget(target: string): RawTarget {
+  const MAX_ANCESTOR_DEPTH = 10_000;
   const describe = (el: Element) => {
     const style = getComputedStyle(el);
     const id = el.getAttribute('data-testid') ?? el.id;
