@@ -99,3 +99,29 @@ test.each(['closed', 'success'] as const)(
     }
   }
 );
+
+test('the active screen owns the visible control when a retained screen uses the same test ID', async () => {
+  const { clock } = createHarnessClock();
+  const driver = new SolidDomDriver({
+    clock,
+    harness: {
+      createRoot: () => () => (
+        <section data-testid="deck">
+          <section hidden>
+            <button data-testid="account">Previous account menu</button>
+          </section>
+          <button data-testid="account">Active account menu</button>
+        </section>
+      ),
+    },
+  });
+  await driver.launch();
+  try {
+    expect(await driver.get('account').text()).toBe('Active account menu');
+    expect(await driver.get('deck').get('account').text()).toBe(
+      'Active account menu'
+    );
+  } finally {
+    await driver.close();
+  }
+});
