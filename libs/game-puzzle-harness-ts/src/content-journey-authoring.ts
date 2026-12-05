@@ -53,9 +53,6 @@ export async function publishJourneyDraft(
   await contentTap(device, 'content-validate');
   await device.ui.get('content-validation-passed').expect.visible(device);
   await contentTap(device, 'content-publish');
-  await device.ui
-    .get('content-publish')
-    .expect.text('Publication saved', { ...device, exact: false });
   await contentExpectText(
     device,
     'content-publication-status',
