@@ -231,7 +231,15 @@ test('committed gh-aw factory workflows enforce isolation, fallback order, and b
   );
   expect(dispatcher).toContain('issue-solver-codex.lock.yml');
   expect(dispatcher).toContain('issue-solver-claude.lock.yml');
+  expect(dispatcher).toContain('issue-solver-gemini.lock.yml');
+  expect(dispatcher).toContain('issue-solver-grok.lock.yml');
   expect(dispatcher).toContain("needs.issue-factory-codex.result != 'success'");
+  expect(dispatcher).toContain(
+    "needs.issue-factory-claude.result != 'success'"
+  );
+  expect(dispatcher).toContain(
+    "needs.issue-factory-gemini.result != 'success'"
+  );
   expect(dispatcher).toContain('core.setFailed(');
   expect(dispatcher).not.toContain('secrets: inherit');
   expect(dispatcher).not.toContain('github.event.issue.body');
@@ -241,7 +249,12 @@ test('committed gh-aw factory workflows enforce isolation, fallback order, and b
   expect(dispatcher).not.toContain('secrets.GEMINI_API_KEY');
   expect(dispatcher).not.toContain('secrets.XAI_API_KEY');
 
-  for (const name of ['issue-solver-codex', 'issue-solver-claude']) {
+  for (const name of [
+    'issue-solver-codex',
+    'issue-solver-claude',
+    'issue-solver-gemini',
+    'issue-solver-grok',
+  ]) {
     const lock = readFileSync(
       join(REPO_ROOT, `.github/workflows/${name}.lock.yml`),
       'utf8'

@@ -72,9 +72,9 @@ test('evaluateProviderStatuses reports all 4 providers in priority order', () =>
   });
   expect(seatConfigured.map((p) => [p.priority, p.provider, p.state])).toEqual([
     [1, 'Codex', 'ok'],
-    [2, 'Claude Code', 'warn'],
-    [3, 'Google Antigravity', 'unsupported'],
-    [4, 'Grok', 'unsupported'],
+    [2, 'Claude', 'ok'],
+    [3, 'Google Gemini', 'ok'],
+    [4, 'Grok', 'ok'],
   ]);
 
   const orgConfigured = evaluateProviderStatuses({
@@ -88,16 +88,16 @@ test('evaluateProviderStatuses reports all 4 providers in priority order', () =>
   });
   expect(orgConfigured.map((p) => [p.priority, p.provider, p.state])).toEqual([
     [1, 'Codex', 'ok'],
-    [2, 'Claude Code', 'ok'],
-    [3, 'Google Antigravity', 'unsupported'],
-    [4, 'Grok', 'unsupported'],
+    [2, 'Claude', 'ok'],
+    [3, 'Google Gemini', 'ok'],
+    [4, 'Grok', 'ok'],
   ]);
 
   const report = formatProviderStatusReport(seatConfigured);
   expect(report).toContain('1. [ok] Codex:');
-  expect(report).toContain('2. [warn] Claude Code:');
-  expect(report).toContain('3. [unsupported] Google Antigravity:');
-  expect(report).toContain('4. [unsupported] Grok:');
+  expect(report).toContain('2. [ok] Claude:');
+  expect(report).toContain('3. [ok] Google Gemini:');
+  expect(report).toContain('4. [ok] Grok:');
 });
 
 test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable form values', () => {

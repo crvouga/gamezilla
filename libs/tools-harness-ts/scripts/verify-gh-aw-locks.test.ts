@@ -11,7 +11,12 @@ test('every committed gh-aw markdown source matches its compiled lockfile', () =
   const names = entries
     .filter((entry) => entry.endsWith('.md'))
     .map((entry) => entry.slice(0, -3));
-  expect(names).toEqual(['issue-solver-claude', 'issue-solver-codex']);
+  expect(names).toEqual([
+    'issue-solver-claude',
+    'issue-solver-codex',
+    'issue-solver-gemini',
+    'issue-solver-grok',
+  ]);
   for (const name of names) {
     expect(
       verifyGhAwPair({

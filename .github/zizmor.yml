@@ -5,7 +5,11 @@ rules:
     ignore:
       - issue-solver-codex.lock.yml
       - issue-solver-claude.lock.yml
+      - issue-solver-gemini.lock.yml
+      - issue-solver-grok.lock.yml
   adhoc-packages:
     ignore:
       - issue-solver-codex.lock.yml
       - issue-solver-claude.lock.yml
+      - issue-solver-gemini.lock.yml
+      - issue-solver-grok.lock.yml

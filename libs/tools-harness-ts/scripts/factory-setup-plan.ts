@@ -148,38 +148,36 @@ export function evaluateProviderStatuses(
     FACTORY_SETUP_CONFIG.requiredSeatSecret
   );
   const isOrg = state.billingMode === 'org';
-  const codexState = isOrg || hasCopilotSecret ? 'ok' : 'missing';
-  const codexDetail = isOrg
-    ? 'gh-aw codex via org Copilot billing (copilot-requests: write)'
+  const readyState = isOrg || hasCopilotSecret ? 'ok' : 'missing';
+  const authLabel = isOrg
+    ? 'org Copilot billing (copilot-requests: write)'
     : hasCopilotSecret
-      ? `gh-aw codex via Copilot seat (${FACTORY_SETUP_CONFIG.requiredSeatSecret}); direct ChatGPT login unsupported by gh-aw`
-      : `missing ${FACTORY_SETUP_CONFIG.requiredSeatSecret} (Copilot Requests PAT); direct ChatGPT login unsupported by gh-aw`;
-  const claudeState = isOrg ? 'ok' : hasCopilotSecret ? 'warn' : 'missing';
-  const claudeDetail = isOrg
-    ? 'gh-aw claude via org Copilot billing (copilot-requests: write)'
-    : hasCopilotSecret
-      ? `gh-aw claude via ${FACTORY_SETUP_CONFIG.requiredSeatSecret} (personal PATs may get HTTP 401 on Copilot /models; org billing recommended); direct Claude Pro/Max OAuth unsupported by gh-aw`
-      : `missing ${FACTORY_SETUP_CONFIG.requiredSeatSecret} (or org Copilot billing); direct Claude Pro/Max OAuth unsupported by gh-aw`;
+      ? `Copilot seat (${FACTORY_SETUP_CONFIG.requiredSeatSecret})`
+      : `missing ${FACTORY_SETUP_CONFIG.requiredSeatSecret} (Copilot Requests PAT)`;
   return [
-    { priority: 1, provider: 'Codex', state: codexState, detail: codexDetail },
+    {
+      priority: 1,
+      provider: 'Codex',
+      state: readyState,
+      detail: `gh-aw codex via ${authLabel}`,
+    },
     {
       priority: 2,
-      provider: 'Claude Code',
-      state: claudeState,
-      detail: claudeDetail,
+      provider: 'Claude',
+      state: readyState,
+      detail: `gh-aw copilot (claude-sonnet-4.6) via ${authLabel}`,
     },
     {
       priority: 3,
-      provider: 'Google Antigravity',
-      state: 'unsupported',
-      detail:
-        'skipped under subscription-only policy (gh-aw agy engine requires metered GEMINI_API_KEY)',
+      provider: 'Google Gemini',
+      state: readyState,
+      detail: `gh-aw copilot (gemini-4-argon) via ${authLabel}`,
     },
     {
       priority: 4,
       provider: 'Grok',
-      state: 'unsupported',
-      detail: 'skipped (no gh-aw engine or SuperGrok/X Premium auth)',
+      state: readyState,
+      detail: `gh-aw copilot (grok-4.7) via ${authLabel}`,
     },
   ];
 }
