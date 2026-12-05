@@ -63,10 +63,12 @@ const meta = {
   render: (args, context) => (
     <GameHomeScreenView
       {...args}
+      gameId={storyGame(context.loaded, { tile: args.tile }).id}
       lesson={storyGame(context.loaded, { tile: args.tile }).lesson}
     />
   ),
   args: {
+    gameId: 'story-game',
     title: 'Connect Four',
     tile: 'discs',
     subtitle: 'Drop discs and line up four',
@@ -204,6 +206,7 @@ export const OpenHowToPlay: Story = {
     return (
       <GameHomeScreenView
         {...args}
+        gameId={storyGame(context.loaded, { tile: args.tile }).id}
         lesson={storyGame(context.loaded, { tile: args.tile }).lesson}
         onOpen={(place) => {
           args.onOpen(place);
@@ -216,6 +219,7 @@ export const OpenHowToPlay: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-choice-how-to-play'));
     await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'how-to-play' });
+    await userEvent.click(await canvas.findByTestId('practice-lesson-1'));
     await expect(await canvas.findByTestId('practice-prompt')).toBeVisible();
   },
 };

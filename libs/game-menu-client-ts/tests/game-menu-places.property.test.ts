@@ -15,7 +15,8 @@ import fc from 'fast-check';
 
 const place = fc.constantFrom<GameMenuPlace>(
   { screen: 'home' },
-  { screen: 'how-to-play' }
+  { screen: 'how-to-play' },
+  { screen: 'lesson', id: 'develop-a-knight' }
 );
 type Step =
   | { readonly kind: 'open'; readonly place: GameMenuPlace }
@@ -63,6 +64,12 @@ describe("a game's menu places", () => {
     const menu: GameMenuPlace = { screen: 'home' };
     const rules: GameMenuPlace = { screen: 'how-to-play' };
     expect(placeIn(GAME_MENU_PLACES, 'open', null)).toEqual(menu);
+    expect(
+      placeBehind(GAME_MENU_PLACES, 'open', {
+        screen: 'lesson',
+        id: 'develop-a-knight',
+      })
+    ).toEqual(rules);
     expect(placeBehind(GAME_MENU_PLACES, 'open', rules)).toEqual(menu);
     expect(placeBehind(GAME_MENU_PLACES, 'open', menu)).toBeNull();
   });

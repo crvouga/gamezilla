@@ -60,7 +60,15 @@ const ride = [board('white-pad-up'), board('white-pad-right')];
 const moveRight: Action = (ui) => ui.get('sokoban-board').key('arrowRight');
 
 export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
-  chess: [chess('e2', 'e4'), chess('e4', 'd5'), chess('h5', 'f7')],
+  chess: [
+    chess('e2', 'e4'),
+    chess('e4', 'd5'),
+    chess('g1', 'f3'),
+    chess('f1', 'c4'),
+    chess('e1', 'g1'),
+    chess('f1', 'e1'),
+    chess('h5', 'f7'),
+  ],
   'connect-four': [board('column-4'), board('column-4')],
   battleship: [shot('f10'), shot('g10')],
   hearts: [board('card-2C'), board('card-4C')],

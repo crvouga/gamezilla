@@ -8,8 +8,6 @@ import {
 import { storyGame } from './game-menu-catalog.example';
 import type { GameMenuPlace } from './game-menu-places';
 
-type CatalogArgs = GameHomeScreenViewProps & { gameId: string };
-
 const meta = {
   id: 'screens-game-home-how-to-play',
   title: 'Screens/Space/Game home/How to play',
@@ -18,13 +16,17 @@ const meta = {
   parameters: { appRouter: true, catalogLesson: true },
   argTypes: { gameId: { type: 'string', control: 'select' } },
   render: (args, context) => {
-    const [place, setPlace] = createSignal<GameMenuPlace>({
-      screen: 'how-to-play',
-    });
+    const [place, setPlace] = createSignal<GameMenuPlace>(
+      (): GameMenuPlace => ({
+        screen: 'lesson',
+        id: storyGame(context.loaded, { id: args.gameId }).lesson?.[0].id ?? '',
+      })
+    );
     return (
       <Show when={storyGame(context.loaded, { id: args.gameId })} keyed>
         {(game) => (
           <GameHomeScreenView
+            gameId={game.id}
             title={game.title}
             tile={game.motif}
             subtitle={game.caption}
@@ -38,7 +40,7 @@ const meta = {
       </Show>
     );
   },
-} satisfies Meta<CatalogArgs>;
+} satisfies Meta<GameHomeScreenViewProps>;
 export default meta;
 type Story = StoryObj<{ gameId?: string }>;
 

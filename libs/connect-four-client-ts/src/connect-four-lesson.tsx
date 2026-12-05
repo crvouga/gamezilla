@@ -12,6 +12,8 @@ export const connectFourLesson: GameLesson = [
   turnLessonStep(connectFourRules, board, {
     before: [],
     action: '3',
+    id: 'drop-a-disc',
+    objective: () => t`Use gravity to claim the centre column.`,
     title: () => t`Drop a disc`,
     prompt: () =>
       t`Drop your first red disc in column 4. Tap the column or use the arrow keys and Enter.`,
@@ -20,6 +22,8 @@ export const connectFourLesson: GameLesson = [
   turnLessonStep(connectFourRules, board, {
     before: ['3', '6', '3', '6', '3', '5'],
     action: '3',
+    id: 'connect-four',
+    objective: () => t`Finish a winning line of four discs.`,
     title: () => t`Connect four`,
     prompt: () =>
       t`Three red discs are stacked in column 4. Drop a fourth to win.`,

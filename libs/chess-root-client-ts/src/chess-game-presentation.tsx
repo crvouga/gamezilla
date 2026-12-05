@@ -56,7 +56,14 @@ export function chessMoveSquares(
  * Chess as every game screen mounts it: the shared chess board in the
  * game's theme, a move sent as its from and to squares and any promotion.
  */
-export function ChessGameBoard(props: GameBoardProps): JSX.Element {
+export function ChessGameBoard(
+  props: GameBoardProps & {
+    readonly guide?: BoardMove | null;
+    readonly onSelectionChange?: ComponentProps<
+      typeof ChessBoard
+    >['onSelectionChange'];
+  }
+): JSX.Element {
   return (
     <ChessBoard
       fen={props.position}
@@ -70,6 +77,10 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
       premoves={false}
       autoPromoteQueen={false}
       showCoordinates
+      onSelectionChange={props.onSelectionChange}
+      arrows={props.interactive && props.guide ? [props.guide] : undefined}
+      guidancePlacement={props.guide ? 'after' : undefined}
+      guidanceDetail={props.guide ? 'keyboard' : undefined}
       showGuidance
       highlightLastMove
       highlightLegalMoves

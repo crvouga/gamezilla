@@ -17,6 +17,7 @@ import {
 } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import {
   useLocalSearchParams,
@@ -59,10 +60,18 @@ function GameChoices(props: {
         onPress={() => {
           if (!nav.back()) props.onBackToGames();
         }}
-        label={nav.place().screen === 'home' ? t`Games` : props.game.title}
+        label={
+          nav.place().screen === 'home'
+            ? t`Games`
+            : nav.place().screen === 'lesson'
+              ? t`Syllabus`
+              : props.game.title
+        }
       />
       <GameHomeScreenView
         title={props.game.title}
+        gameId={props.game.shared.id}
+        speaker={createSpeak}
         tile={props.game.tile}
         subtitle={<Subtitle />}
         lesson={props.game.lesson}

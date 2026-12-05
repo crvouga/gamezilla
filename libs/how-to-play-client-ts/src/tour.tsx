@@ -1,123 +1,99 @@
+import { GameLayout, GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
-import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
-import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
+import { RotateCcwIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  SpeakingAvatar,
+  type SpeakingAvatarSpeaker,
+} from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show } from 'solid-js';
+import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { createClassroomProgress } from './classroom-progress';
 import type { GameLesson, LessonStep } from './lesson';
+import { Syllabus } from './syllabus';
 
-type PracticeStatus = 'playing' | 'refused' | 'complete';
-
-function PracticeHeader(props: {
-  step: LessonStep;
-  index: number;
-  total: number;
-  onRetry: () => void;
-  onLeave: () => void;
-}): JSX.Element {
+function PracticeNext(props: { last: boolean; onNext: () => void }) {
   const { t } = useLingui();
-  return (
-    <StackHorizontal justify="between" align="center">
-      <StackVertical gap="xs">
-        <P variant="caption">
-          <Trans>
-            Step {props.index + 1} of {props.total}
-          </Trans>
-        </P>
-        <P variant="bodyBold">{props.step.title()}</P>
-      </StackVertical>
-      <OverflowMenuButton
-        aria-label={t`Lesson options`}
-        dataSet={{ testid: 'practice-options' }}
-        actions={[
-          {
-            id: 'retry',
-            label: t`Retry step`,
-            onClick: props.onRetry,
-            dataSet: { testid: 'practice-retry' },
-          },
-          {
-            id: 'leave',
-            label: t`Leave lesson`,
-            onClick: props.onLeave,
-            dataSet: { testid: 'practice-leave' },
-          },
-        ]}
-      />
-    </StackHorizontal>
-  );
-}
-
-function PracticeFeedback(props: {
-  step: LessonStep;
-  index: number;
-  total: number;
-  status: PracticeStatus;
-}): JSX.Element {
-  const { t } = useLingui();
-  const complete = () => props.status === 'complete';
-  return (
-    <>
-      <ProgressBar
-        size="sm"
-        accessibleLabel={t`Lesson progress`}
-        progress={(props.index + Number(complete())) / props.total}
-        tone={complete() ? 'success' : 'tint'}
-      />
-      <P role="status" dataSet={{ testid: 'practice-prompt' }}>
-        {complete() ? props.step.success() : props.step.prompt()}
-      </P>
-      <Show when={props.status === 'refused'}>
-        <P role="status">
-          <Trans>Try the move described above.</Trans>
-        </P>
-      </Show>
-    </>
-  );
-}
-
-function PracticeNext(props: {
-  last: boolean;
-  onNext: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  const nextControl = createFocusTarget();
+  const next = createFocusTarget();
   createEffect(
-    () => nextControl.mounted(),
-    (ready) => {
-      if (ready) nextControl.focus();
+    () => next.mounted(),
+    (mounted) => {
+      if (mounted) next.focus();
     }
   );
   return (
     <Button
-      title={props.last ? t`Replay lesson` : t`Next step`}
+      title={props.last ? t`View syllabus` : t`Next lesson`}
+      focusTarget={next.target}
       onClick={props.onNext}
-      focusTarget={nextControl.target}
       dataSet={{ testid: 'practice-next' }}
     />
   );
 }
 
-function Practice(props: {
-  step: LessonStep;
-  index: number;
-  total: number;
+function PracticeActions(props: {
+  complete: boolean;
+  last: boolean;
   onNext: () => void;
   onRetry: () => void;
   onLeave: () => void;
-}): JSX.Element {
+}) {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="sm">
+      <Show when={props.complete}>
+        <PracticeNext last={props.last} onNext={props.onNext} />
+      </Show>
+      <StackHorizontal align="center" gap="sm">
+        <Show when={!props.complete || !props.last}>
+          <Button
+            title={t`Syllabus`}
+            intent="neutral"
+            variant="outline"
+            size="sm"
+            flex={1}
+            dataSet={{ testid: 'practice-syllabus' }}
+            onClick={props.onLeave}
+          />
+        </Show>
+        <Button
+          title={t`Restart lesson`}
+          intent="neutral"
+          variant="outline"
+          size="sm"
+          flex={1}
+          icon={RotateCcwIcon}
+          dataSet={{ testid: 'practice-retry' }}
+          onClick={props.onRetry}
+        />
+      </StackHorizontal>
+    </StackVertical>
+  );
+}
+
+function createPractice(props: Pick<PracticeProps, 'step' | 'onFinish'>) {
+  const { t } = useLingui();
   const [syncKey, setSyncKey] = createSignal(0);
   const [position, setPosition] = createSignal(() => props.step.initial());
-  const [status, setStatus] = createSignal<PracticeStatus>('playing');
+  const [status, setStatus] = createSignal<'playing' | 'refused' | 'complete'>(
+    'playing'
+  );
+  const [guidance, setGuidance] = createSignal<string | null>(null);
   const complete = () => status() === 'complete';
-  const last = () => props.index + 1 === props.total;
+  const message = () => {
+    if (complete()) return props.step.success();
+    const selection = guidance();
+    if (selection) return selection;
+    const prompt = props.step.prompt();
+    return status() === 'refused' ? t`Try again. ${prompt}` : prompt;
+  };
   const act = (action: string) => {
     if (complete()) return;
+    setGuidance(null);
     const next = props.step.play(position(), action);
     if (next === null) {
       setSyncKey((n) => n + 1);
@@ -125,71 +101,137 @@ function Practice(props: {
       return;
     }
     setPosition(next);
-    setStatus(
-      (props.step.reachedGoal?.(next) ?? true) ? 'complete' : 'playing'
-    );
+    if (props.step.reachedGoal?.(next) ?? true) {
+      setStatus('complete');
+      props.onFinish();
+    } else {
+      setStatus('playing');
+    }
   };
+  return { complete, message, syncKey, position, act, setGuidance };
+}
+
+type PracticeProps = {
+  title: string;
+  step: LessonStep;
+  index: number;
+  total: number;
+  speaker?: SpeakingAvatarSpeaker | undefined;
+  onFinish: () => void;
+  onNext: () => void;
+  onRetry: () => void;
+  onLeave: () => void;
+};
+
+function Practice(props: PracticeProps): JSX.Element {
+  const { t } = useLingui();
+  const { complete, message, syncKey, position, act, setGuidance } =
+    createPractice(props);
   return (
-    <StackVertical gap="sm">
-      <Surface kind="panel" padding="md" gap="xs">
-        <PracticeHeader
-          step={props.step}
-          index={props.index}
-          total={props.total}
-          onRetry={props.onRetry}
-          onLeave={props.onLeave}
-        />
-        <PracticeFeedback
-          step={props.step}
-          index={props.index}
-          total={props.total}
-          status={status()}
-        />
-        <Show when={complete()}>
-          <PracticeNext last={last()} onNext={props.onNext} />
-        </Show>
-      </Surface>
-      <StackVertical inert={complete()}>
-        <props.step.Board
-          position={position()}
-          syncKey={syncKey()}
-          complete={complete()}
-          onAction={act}
-          onLeave={props.onLeave}
-        />
-      </StackVertical>
-    </StackVertical>
+    <GameScreen
+      screenId="game-lesson"
+      title={props.step.title()}
+      keepTitle
+      compactInset="narrow"
+      facts={
+        <P variant="caption">
+          <Trans>
+            {props.title} · Lesson {props.index + 1} of {props.total}
+          </Trans>
+        </P>
+      }
+    >
+      <GameLayout
+        stageAlign="center"
+        setup={
+          <Surface kind="panel" padding="sm" gap="sm">
+            <SpeakingAvatar
+              message={message()}
+              contextKey={`${props.step.id}-${syncKey()}`}
+              speaker={props.speaker}
+              header={
+                <P variant="bodyBold">
+                  {complete() ? t`Lesson complete` : t`Your turn`}
+                </P>
+              }
+              dataSet={{ testid: 'practice-prompt' }}
+            />
+          </Surface>
+        }
+        controls={
+          <PracticeActions
+            complete={complete()}
+            last={props.index + 1 === props.total}
+            onRetry={props.onRetry}
+            onLeave={props.onLeave}
+            onNext={props.onNext}
+          />
+        }
+      >
+        <StackVertical inert={complete()}>
+          <props.step.Board
+            position={position()}
+            syncKey={syncKey()}
+            complete={complete()}
+            onAction={act}
+            onGuide={setGuidance}
+            onLeave={props.onLeave}
+          />
+        </StackVertical>
+      </GameLayout>
+    </GameScreen>
   );
 }
 
 export function GameHowToPlayView(props: {
   title: string;
+  gameId: string;
   lesson: GameLesson;
-  onLeave: () => void;
+  activeId: string | undefined;
+  speaker?: SpeakingAvatarSpeaker | undefined;
+  onOpen: (id: string) => void;
+  onSyllabus: () => void;
 }): JSX.Element {
-  const [attempt, setAttempt] = createSignal({ index: 0 });
+  const progress = untrack(() =>
+    createClassroomProgress(props.gameId, props.lesson)
+  );
+  const [attempt, setAttempt] = createSignal(0);
+  const practice = () => {
+    const index = props.lesson.findIndex((step) => step.id === props.activeId);
+    const step = props.lesson[index];
+    return step && { step, index, attempt: attempt() };
+  };
   return (
-    <EmbeddedScreen
-      screenId="game-how-to-play"
-      width="prose"
-      compactInset="narrowest"
-      title={<Trans>How to play {props.title}</Trans>}
-      dataSet={{ testid: 'game-how-to-play' }}
+    <Show
+      when={practice()}
+      keyed
+      fallback={
+        <Syllabus
+          title={props.title}
+          lesson={props.lesson}
+          completed={progress.filter((entry) => entry.complete()).length}
+          isComplete={(i) => progress[i]?.complete() ?? false}
+          onOpen={props.onOpen}
+        />
+      }
     >
-      <Show when={attempt()} keyed>
-        {({ index }) => (
-          <Practice
-            step={props.lesson[index] ?? props.lesson[0]}
-            index={index}
-            total={props.lesson.length}
-            onRetry={() => setAttempt({ index })}
-            onNext={() =>
-              setAttempt({ index: (index + 1) % props.lesson.length })
-            }
-            onLeave={props.onLeave}
-          />
-        )}
-      </Show>
-    </EmbeddedScreen>
+      {({ step, index: i }) => (
+        <Practice
+          step={step}
+          title={props.title}
+          index={i}
+          total={props.lesson.length}
+          speaker={props.speaker}
+          onFinish={() => progress[i]?.finish()}
+          onRetry={() => setAttempt((n) => n + 1)}
+          onNext={() => {
+            const next = props.lesson[i + 1];
+            if (next) props.onOpen(next.id);
+            else props.onSyllabus();
+          }}
+          onLeave={props.onSyllabus}
+        />
+      )}
+    </Show>
   );
 }

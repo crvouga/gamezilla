@@ -57,6 +57,8 @@ export const pongLesson: GameLesson = [
     Board,
     initial: () => incoming(290),
     play: returnBall,
+    id: 'return-a-high-ball',
+    objective: () => t`Meet an incoming ball above your paddle.`,
     title: () => t`Return a high ball`,
     prompt: () =>
       t`Return the high ball. Steer the left paddle up with the Up arrow or drag up on the court.`,
@@ -66,6 +68,8 @@ export const pongLesson: GameLesson = [
     Board,
     initial: () => incoming(510),
     play: returnBall,
+    id: 'return-a-low-ball',
+    objective: () => t`Track a return on the lower half of the court.`,
     title: () => t`Return a low ball`,
     prompt: () =>
       t`This ball is coming in low. Steer the left paddle down to meet it.`,

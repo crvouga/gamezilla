@@ -55,6 +55,8 @@ const rules = numberlinkPuzzleContent.rules;
 export const numberlinkLesson: GameLesson = [
   puzzleLessonStep(rules, NumberlinkPlayer, {
     definition,
+    id: 'join-matching-numbers',
+    objective: () => t`Draw an unbroken path between a pair.`,
     title: () => t`Join matching numbers`,
     prompt: () =>
       t`Join the 1s across the top row. Drag between them, or press Enter at a 1, use the arrows and press Enter again.`,
@@ -70,6 +72,8 @@ export const numberlinkLesson: GameLesson = [
   puzzleLessonStep(rules, NumberlinkPlayer, {
     definition,
     before: [topRow],
+    id: 'fill-the-board',
+    objective: () => t`Route the last path through the empty cells.`,
     title: () => t`Fill the board`,
     prompt: () =>
       t`Connect the 2s through the remaining cells in the bottom row.`,

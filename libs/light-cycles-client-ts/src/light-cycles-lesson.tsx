@@ -55,6 +55,8 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
       initial,
       play: (position, action) =>
         action === 'up' ? turn(position, 'up') : null,
+      id: 'leave-a-trail',
+      objective: () => t`Make a turn and leave a solid trail.`,
       title: () => t`Leave a trail`,
       prompt: () =>
         t`Comet is riding right. Turn up with the direction pad or the Up arrow while the arena has focus.`,
@@ -66,6 +68,8 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
       initial: () => turn(initial(), 'up'),
       play: (position, action) =>
         action === 'right' ? turn(position, 'right') : null,
+      id: 'stay-in-open-space',
+      objective: () => t`Change direction without crossing your trail.`,
       title: () => t`Stay in open space`,
       prompt: () =>
         t`You cannot reverse into your own trail. Turn right into open ground.`,
