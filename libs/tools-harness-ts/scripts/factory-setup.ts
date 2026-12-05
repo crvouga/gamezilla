@@ -25,6 +25,8 @@ const REPO_ROOT = join(import.meta.dirname, '../../..');
 const SOLVER_WORKFLOWS = [
   '.github/workflows/issue-solver-codex.md',
   '.github/workflows/issue-solver-claude.md',
+  '.github/workflows/issue-solver-gemini.md',
+  '.github/workflows/issue-solver-grok.md',
 ] as const;
 
 type GhAwCmd = { readonly cmd: string; readonly prefix: readonly string[] };

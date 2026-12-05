@@ -1,6 +1,6 @@
 ---
 name: Issue Solver Claude
-description: Autonomous issue solver fallback powered by Claude Code via GitHub Copilot subscription inference inside gh-aw AWF sandbox.
+description: Autonomous issue solver fallback powered by Claude via GitHub Copilot CLI subscription inference inside gh-aw AWF sandbox.
 on:
   workflow_call:
     inputs:
@@ -18,9 +18,8 @@ runs-on-slim: ubuntu-24.04
 timeout-minutes: 25
 strict: true
 engine:
-  id: claude
-  model-provider: github
-  model: copilot/auto
+  id: copilot
+  model: claude-sonnet-4.6
   max-turns: 30
 network: defaults
 runtimes:

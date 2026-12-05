@@ -43,6 +43,8 @@ test('unstructured text, docs, skills and instruction files are forbidden by def
     'THIRD_PARTY_NOTICES.md',
     '.github/workflows/issue-solver-codex.md',
     '.github/workflows/issue-solver-claude.md',
+    '.github/workflows/issue-solver-gemini.md',
+    '.github/workflows/issue-solver-grok.md',
     'LICENSE',
     'libs/sokoban-shared-ts/src/catalog/boxoban-levels-license.txt',
     'pkgs/ui-root-client-ts/src/social-sign-in-button/license.txt',

@@ -159,9 +159,45 @@ jobs:
       GH_AW_CI_TRIGGER_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
       GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
 
+  issue-factory-gemini:
+    name: issue-factory:gemini
+    needs: [issue-factory-admit, issue-factory-codex, issue-factory-claude]
+    if: always() && needs.issue-factory-admit.outputs.proceed == 'true' && needs.issue-factory-codex.result != 'success' && needs.issue-factory-claude.result != 'success'
+    permissions:
+      actions: read # required by gh-aw activation and conclusion jobs
+      checks: read # required by gh-aw conclusion job
+      contents: write # required by gh-aw safe_outputs to push PR branches
+      issues: write # required by gh-aw safe_outputs and conclusion
+      pull-requests: write # required by gh-aw safe_outputs to create PRs
+    uses: ./.github/workflows/issue-solver-gemini.lock.yml
+    with:
+      issue_number: ${{ needs.issue-factory-admit.outputs.issue_number }}
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+      GH_AW_CI_TRIGGER_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+      GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
+
+  issue-factory-grok:
+    name: issue-factory:grok
+    needs: [issue-factory-admit, issue-factory-codex, issue-factory-claude, issue-factory-gemini]
+    if: always() && needs.issue-factory-admit.outputs.proceed == 'true' && needs.issue-factory-codex.result != 'success' && needs.issue-factory-claude.result != 'success' && needs.issue-factory-gemini.result != 'success'
+    permissions:
+      actions: read # required by gh-aw activation and conclusion jobs
+      checks: read # required by gh-aw conclusion job
+      contents: write # required by gh-aw safe_outputs to push PR branches
+      issues: write # required by gh-aw safe_outputs and conclusion
+      pull-requests: write # required by gh-aw safe_outputs to create PRs
+    uses: ./.github/workflows/issue-solver-grok.lock.yml
+    with:
+      issue_number: ${{ needs.issue-factory-admit.outputs.issue_number }}
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+      GH_AW_CI_TRIGGER_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+      GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
+
   issue-factory-finalize:
     name: issue-factory:finalize
-    needs: [issue-factory-admit, issue-factory-codex, issue-factory-claude]
+    needs: [issue-factory-admit, issue-factory-codex, issue-factory-claude, issue-factory-gemini, issue-factory-grok]
     if: always() && needs.issue-factory-admit.outputs.proceed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -175,21 +211,37 @@ jobs:
           ISSUE_NUMBER: ${{ needs.issue-factory-admit.outputs.issue_number }}
           CODEX_RESULT: ${{ needs.issue-factory-codex.result }}
           CLAUDE_RESULT: ${{ needs.issue-factory-claude.result }}
+          GEMINI_RESULT: ${{ needs.issue-factory-gemini.result }}
+          GROK_RESULT: ${{ needs.issue-factory-grok.result }}
           CODEX_PR: ${{ needs.issue-factory-codex.outputs.created_pr_number }}
           CLAUDE_PR: ${{ needs.issue-factory-claude.outputs.created_pr_number }}
+          GEMINI_PR: ${{ needs.issue-factory-gemini.outputs.created_pr_number }}
+          GROK_PR: ${{ needs.issue-factory-grok.outputs.created_pr_number }}
         with:
           script: |
             const issueNumber = process.env.ISSUE_NUMBER || '';
             const codexResult = process.env.CODEX_RESULT || 'skipped';
             const claudeResult = process.env.CLAUDE_RESULT || 'skipped';
-            const prRaw = (process.env.CODEX_PR || process.env.CLAUDE_PR || '').trim();
-            const succeeded = codexResult === 'success' || claudeResult === 'success';
+            const geminiResult = process.env.GEMINI_RESULT || 'skipped';
+            const grokResult = process.env.GROK_RESULT || 'skipped';
+            const prRaw = (
+              process.env.CODEX_PR ||
+              process.env.CLAUDE_PR ||
+              process.env.GEMINI_PR ||
+              process.env.GROK_PR ||
+              ''
+            ).trim();
+            const succeeded =
+              codexResult === 'success' ||
+              claudeResult === 'success' ||
+              geminiResult === 'success' ||
+              grokResult === 'success';
             const lines = [
               `### Issue Factory Summary (#${issueNumber})`,
               `- 1. Codex (gh-aw \`codex\` via Copilot subscription): \`${codexResult}\``,
-              `- 2. Claude Code (gh-aw \`claude\` via Copilot subscription): \`${claudeResult}\``,
-              '- 3. Google Antigravity (`agy`): skipped (unsupported under subscription-only policy; gh-aw requires metered `GEMINI_API_KEY`)',
-              '- 4. Grok: skipped (unsupported; no gh-aw engine or subscription auth)',
+              `- 2. Claude (gh-aw \`copilot\` / \`claude-sonnet-4.6\` via Copilot subscription): \`${claudeResult}\``,
+              `- 3. Google Gemini (gh-aw \`copilot\` / \`gemini-4-argon\` via Copilot subscription): \`${geminiResult}\``,
+              `- 4. Grok (gh-aw \`copilot\` / \`grok-4.7\` via Copilot subscription): \`${grokResult}\``,
             ];
             if (/^[1-9]\d*$/.test(prRaw)) {
               const pullNumber = Number(prRaw);
@@ -217,6 +269,6 @@ jobs:
             await core.summary.addRaw(`${lines.join('\n')}\n`).write();
             if (!succeeded) {
               core.setFailed(
-                'No eligible subscription-backed gh-aw provider succeeded (Codex and Claude failed or were unavailable; Antigravity and Grok are unsupported under subscription-only policy).'
+                'No eligible subscription-backed gh-aw provider succeeded (Codex, Claude, Google Gemini, and Grok all failed or were unavailable).'
               );
             }
