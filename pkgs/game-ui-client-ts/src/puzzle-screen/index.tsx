@@ -39,6 +39,7 @@ export type PuzzleScreenProps = {
   legend?: JSX.Element | undefined;
   timeline?: JSX.Element | undefined;
   actions?: JSX.Element | undefined;
+  stickyActions?: boolean | undefined;
   /** Announcements, completion feedback, and optional dialogs. */
   overlay?: JSX.Element | undefined;
   dataSet?: ComponentDataSet | undefined;
@@ -162,7 +163,10 @@ export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
           </PuzzleFixedRegion>
           <div class={styles['overlay']}>{props.overlay}</div>
         </div>
-        <div class={own['dock']}>
+        <div
+          class={own['dock']}
+          data-sticky={String(props.stickyActions !== false)}
+        >
           <PuzzleFixedRegion name="PuzzleActions" area="actions">
             {props.actions}
           </PuzzleFixedRegion>

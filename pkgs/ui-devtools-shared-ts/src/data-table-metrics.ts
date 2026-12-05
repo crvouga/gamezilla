@@ -7,7 +7,7 @@ export const DATA_TABLE_ROW_HEIGHT: Record<DataTableDensity, number> = {
 
 export const DATA_TABLE_HEADER_HEIGHT = 40;
 
-export const DATA_TABLE_SELECTION_COL_WIDTH = 40;
+export const DATA_TABLE_SELECTION_COL_WIDTH = 48;
 
 export const DATA_TABLE_ROW_PAD_X = 12;
 

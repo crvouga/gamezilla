@@ -79,6 +79,8 @@
     }
     .workspace[data-board-sizing="width"] > .dock {
       order: 4;
+    }
+    .workspace[data-board-sizing="width"] > .dock[data-sticky="true"] {
       position: sticky;
       bottom: 0;
       z-index: 1;
@@ -88,10 +90,13 @@
 }
 @media (orientation: portrait) {
   @container puzzle-frame (width < 480px) {
+    .workspace[data-board-sizing="width"]:has(> .dock[data-sticky="false"]) {
+      overflow-y: auto;
+    }
     .workspace[data-board-sizing="width"] > .root {
       flex: none;
     }
-    .workspace[data-board-sizing="width"] > .dock {
+    .workspace[data-board-sizing="width"] > .dock[data-sticky="true"] {
       position: sticky;
       bottom: 0;
       z-index: 1;
