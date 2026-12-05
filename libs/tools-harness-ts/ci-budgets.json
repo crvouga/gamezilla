@@ -142,6 +142,9 @@
         },
         {
           "file": "ci-watchdog.yml"
+        },
+        {
+          "file": "issue-factory.yml"
         }
       ]
     },

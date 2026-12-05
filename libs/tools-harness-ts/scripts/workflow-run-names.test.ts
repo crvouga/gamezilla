@@ -17,6 +17,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   push: "'push'",
   schedule: "'schedule'",
   workflow_dispatch: "'manual'",
+  check_suite: "format('check #{0}', github.event.check_suite.id)",
 };
 
 type WorkflowJob = {
@@ -45,6 +46,7 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'mobile.yml': { name: 'Mobile', jobs: 'mobile' },
   'populate.yml': { name: 'Populate', jobs: 'populate' },
   'ci-watchdog.yml': { name: 'CI Watchdog', jobs: 'ci-watchdog' },
+  'issue-factory.yml': { name: 'Issue Factory', jobs: 'issue-factory' },
 };
 
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
@@ -63,6 +65,7 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
     'infra-fleet': 'Shared services',
     'infra-production': 'Production foundation and edge',
     'infra-restore-drill': 'Restore drill',
+    'retire-ci-bucket': 'Retire unused CI artifact bucket',
   },
 };
 
