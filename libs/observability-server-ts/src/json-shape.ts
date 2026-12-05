@@ -1,4 +1,3 @@
-
 export function isRecord(
   value: unknown
 ): value is Readonly<Record<string, unknown>> {

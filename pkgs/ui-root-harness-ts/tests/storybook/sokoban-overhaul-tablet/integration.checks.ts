@@ -23,11 +23,11 @@ test('storybook integration: Sokoban tablet board sits centred in its column', a
   await openSokoban(page, 'puzzle--fresh');
   const warehouse = page.getByTestId('sokoban-board');
   const layout = await page
-    .locator('[data-game-board]')
+    .locator('[data-playfield-slot="board"]')
     .filter({ has: warehouse })
     .boundingBox();
   const board = await warehouse.boundingBox();
-  if (!layout || !board) throw new Error('The layout or board is missing');
+  if (!layout || !board) throw new Error('The board slot or board is missing');
   const before = board.x - layout.x;
   const after = layout.x + layout.width - (board.x + board.width);
   expect(Math.abs(before - after)).toBeLessThanOrEqual(1);

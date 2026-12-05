@@ -204,6 +204,38 @@ describe('touch targets and overlap', () => {
   });
 });
 
+describe('a board of many small cells', () => {
+  function grid(columns: number, rows: number, cell: number) {
+    return Array.from({ length: columns * rows }, (_, index) =>
+      node(index, {
+        rect: rect(
+          (index % columns) * cell,
+          100 + Math.floor(index / columns) * cell,
+          cell,
+          cell
+        ),
+      })
+    );
+  }
+
+  // regression: geometry-dense-board-cells-reported-under-touch-size
+  test('a hundred or more cells of one size share the room a board has', () => {
+    expect(rules(grid(15, 15, 22))).toEqual([]);
+    expect(rules(grid(20, 20, 19))).toEqual([]);
+  });
+
+  test('fewer cells, or a lone small control beside the board, are still reported', () => {
+    const few = rules(grid(9, 11, 22));
+    expect(few).toHaveLength(99);
+    expect(new Set(few)).toEqual(new Set(['touch-target-too-small']));
+    const beside = [
+      ...grid(15, 15, 22),
+      node(900, { rect: rect(100, 600, 20, 20) }),
+    ];
+    expect(rules(beside)).toEqual(['touch-target-too-small']);
+  });
+});
+
 describe('dialogs', () => {
   test('controls behind an open dialog are not audited', () => {
     const behind = node(0, { rect: rect(330, 16, 120, 48) });
