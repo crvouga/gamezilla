@@ -58,17 +58,18 @@ export async function configureUsername(
   )
     await driver.get(Handles.navBack).tap();
   await driver.get(Handles.tabProfile).tap();
+  const displayed = driver.get(Handles.profileDisplayUsername);
   if (
-    (await driver.get(Handles.profileDisplayUsername).text())?.replace(
-      /^@/,
-      ''
-    ) === username
+    (await displayed.isVisible()) &&
+    (await displayed.text()) === `@${username}`
   )
     return;
   await driver.get(Handles.profileEdit).tap();
   await driver.get(Handles.profileEditUsername).tap();
-  await driver.get(Handles.profileUsernameInput).clear();
-  await driver.get(Handles.profileUsernameInput).input(username);
+  const input = driver.get(Handles.profileUsernameInput);
+  await input.wait('visible', SIGN_IN_WAIT);
+  await input.clear();
+  await input.input(username);
   await driver.get(Handles.profileUsernameSave).tap();
   await driver.get(Handles.profileUsernameSave).expect.text('Saved');
   await driver.get(Handles.profileUsernameCancel).tap();
