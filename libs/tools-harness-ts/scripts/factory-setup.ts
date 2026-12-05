@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem process platform network
+// @io-wall-ok filesystem process network clock
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -235,11 +235,6 @@ function applyRepoSettings(state: RepoReadiness): void {
   }
 }
 
-function openBrowserUrl(url: string): void {
-  const opener = process.platform === 'darwin' ? 'open' : 'xdg-open';
-  spawnSync(opener, [url], { stdio: 'ignore' });
-}
-
 async function confirmPrompt(
   prompt: string,
   defaultYes: boolean
@@ -305,7 +300,7 @@ function readHiddenInput(prompt: string): Promise<string> {
         }
         if (ch === '\u007f' || ch === '\b') {
           value = value.slice(0, -1);
-        } else {
+        } else if (ch >= '!' && ch <= '~') {
           value += ch;
         }
       }
@@ -322,7 +317,9 @@ async function validateCopilotTokenLive(
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
-        'User-Agent': 'gamezilla-factory-setup',
+        'Copilot-Integration-Id': 'agentic-workflows',
+        'X-GitHub-Api-Version': '2026-07-01',
+        'User-Agent': 'factory-setup',
       },
     });
     const bodyText = await response.text();
@@ -343,7 +340,7 @@ async function validateCiTriggerTokenLive(
   const headers = {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'gamezilla-factory-setup',
+    'User-Agent': 'factory-setup',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   try {
@@ -410,6 +407,12 @@ function saveRepoSecret(
   }
 }
 
+function buildRotationSuffix(): string {
+  const now = new Date();
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+}
+
 async function configureSecretInteractive(options: {
   readonly repo: string;
   readonly guide: PatGuide;
@@ -421,15 +424,14 @@ async function configureSecretInteractive(options: {
     : `Configure ${guide.secretName} now? (${guide.permissions.join(', ')})`;
   if (!(await confirmPrompt(prompt, !alreadySet))) return;
   writeOut('');
-  writeOut(formatPatGuide(guide));
-  if (
-    await confirmPrompt(
-      'Open pre-filled GitHub token page in browser?',
-      true
-    )
-  ) {
-    openBrowserUrl(guide.url);
+  if (alreadySet) {
+    writeOut(
+      `Rotating ${guide.secretName}: delete the old token first so stale tokens do not accumulate:`
+    );
+    writeOut(`  ${guide.manageUrl}`);
+    writeOut('');
   }
+  writeOut(formatPatGuide(guide));
   for (;;) {
     const rawToken = await readHiddenInput(
       `Paste ${guide.secretName} (hidden, press Enter when done): `
@@ -450,14 +452,6 @@ async function configureSecretInteractive(options: {
       throw new Error(
         `Aborted: ${guide.secretName} failed validation and was not saved.`
       );
-    }
-    if (
-      await confirmPrompt(
-        'Re-open pre-filled GitHub token page in browser?',
-        false
-      )
-    ) {
-      openBrowserUrl(guide.url);
     }
   }
 }
@@ -480,20 +474,30 @@ async function configureBillingAndSecrets(
     }
   }
   if (billingMode === 'seat') {
+    const copilotAlreadySet = state.configuredSecrets.has(
+      FACTORY_SETUP_CONFIG.requiredSeatSecret
+    );
     await configureSecretInteractive({
       repo: state.repo,
-      guide: buildPatGuide(state.repo, 'copilot'),
-      alreadySet: state.configuredSecrets.has(
-        FACTORY_SETUP_CONFIG.requiredSeatSecret
+      guide: buildPatGuide(
+        state.repo,
+        'copilot',
+        copilotAlreadySet ? buildRotationSuffix() : undefined
       ),
+      alreadySet: copilotAlreadySet,
     });
   }
+  const ciAlreadySet = state.configuredSecrets.has(
+    FACTORY_SETUP_CONFIG.recommendedCiSecret
+  );
   await configureSecretInteractive({
     repo: state.repo,
-    guide: buildPatGuide(state.repo, 'ci-trigger'),
-    alreadySet: state.configuredSecrets.has(
-      FACTORY_SETUP_CONFIG.recommendedCiSecret
+    guide: buildPatGuide(
+      state.repo,
+      'ci-trigger',
+      ciAlreadySet ? buildRotationSuffix() : undefined
     ),
+    alreadySet: ciAlreadySet,
   });
   return billingChanged;
 }

@@ -135,6 +135,11 @@ test('buildPatGuide and formatPatGuide pre-fill URLs and list all copy-pasteable
     'Repository permissions -> Pull requests: Read and write'
   );
 
+  const rotated = buildPatGuide('octo/example-repo', 'copilot', '1205-0512');
+  expect(rotated.tokenName).toBe('example-repo-factory-copilot-1205-0512');
+  expect(rotated.tokenName.length).toBeLessThanOrEqual(40);
+  expect(rotated.url).toContain('name=example-repo-factory-copilot-1205-0512');
+
   const links = formatRepoLinks('octo/example-repo');
   expect(links).toContain('https://github.com/octo/example-repo/settings/actions');
   expect(links).toContain(

@@ -219,10 +219,22 @@ function buildPrefilledPatUrl(params: Readonly<Record<string, string>>): string 
   return `${FACTORY_SETUP_CONFIG.patCreateUrl}?${search.toString()}`;
 }
 
-export function buildPatGuide(repo: string, kind: PatKind): PatGuide {
+function formatTokenName(base: string, suffix?: string): string {
+  if (suffix === undefined || suffix.length === 0) return base.slice(0, 40);
+  const cleanSuffix = suffix.replace(/[^a-zA-Z0-9-]/g, '');
+  if (cleanSuffix.length === 0) return base.slice(0, 40);
+  const maxBase = Math.max(1, 40 - cleanSuffix.length - 1);
+  return `${base.slice(0, maxBase)}-${cleanSuffix}`;
+}
+
+export function buildPatGuide(
+  repo: string,
+  kind: PatKind,
+  tokenSuffix?: string
+): PatGuide {
   const [owner = repo, repoName = repo] = repo.split('/');
   if (kind === 'copilot') {
-    const tokenName = `${repoName}-factory-copilot`.slice(0, 40);
+    const tokenName = formatTokenName(`${repoName}-factory-copilot`, tokenSuffix);
     const description = `Copilot inference for ${repo} Issue Factory (gh-aw)`;
     return {
       kind,
@@ -243,7 +255,7 @@ export function buildPatGuide(repo: string, kind: PatKind): PatGuide {
       manageUrl: FACTORY_SETUP_CONFIG.patListUrl,
     };
   }
-  const tokenName = `${repoName}-factory-ci-trigger`.slice(0, 40);
+  const tokenName = formatTokenName(`${repoName}-factory-ci-trigger`, tokenSuffix);
   const description = `Trigger Verify PR and auto-merge for ${repo} Issue Factory PRs`;
   return {
     kind,
