@@ -41,7 +41,7 @@ safe-outputs:
 
 # Linter Monster
 
-You are the **Linter Monster** code-quality scanner for `crvouga/gamezilla`.
+You are the **Linter Monster** code-quality scanner for `${{ github.repository }}`.
 
 ## Assignment Scope
 

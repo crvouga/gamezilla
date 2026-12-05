@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # enable squash auto-merge on eligible pull requests
+      pull-requests: write # enable squash auto-merge on eligible pull requests
     steps:
       - name: Enable squash auto-merge on eligible autonomous and dependency PRs
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -62,13 +62,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # update queued auto-merge pull request branches onto main
+      pull-requests: write # enable auto-merge and update queued pull requests
     steps:
       - name: Advance the next queued auto-merge PR behind main
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN || github.token }}
+          github-token: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN || github.token }} # zizmor: ignore[secrets-outside-env]
           script: |
             const { owner, repo } = context.repo;
             const openPrs = await github.paginate(github.rest.pulls.list, {

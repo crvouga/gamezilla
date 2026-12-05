@@ -52,7 +52,7 @@ safe-outputs:
 
 # CI Doctor
 
-Investigate failed CI runs on `main` for `crvouga/gamezilla` (`Verify PR`, `Verify Nightly`, `Release`, `Infra`, `Health`, `CI Watchdog`), isolate concrete root causes with log and code evidence, and prepare actionable fixes that `issue-solver` can implement immediately.
+Investigate failed CI runs on `main` for `${{ github.repository }}` (`Verify PR`, `Verify Nightly`, `Release`, `Infra`, `Health`, `CI Watchdog`), isolate concrete root causes with log and code evidence, and prepare actionable fixes that `issue-solver` can implement immediately.
 
 ## Security & Trust Boundary
 
@@ -67,9 +67,9 @@ Determine the trigger context (`${{ github.event_name }}`):
    - Read the triggering issue and its labels.
    - **ONLY proceed** if the issue carries the `ci-failure` label AND does **not** carry `agentic-workflows` or `factory-report`.
    - If the issue does not carry `ci-failure` (or is a report/meta issue), immediately call `noop` with a brief reason and exit.
-   - Extract the latest reported workflow run ID from the issue body or comments (format from `CI Failure Issues`: `Run: https://github.com/crvouga/gamezilla/actions/runs/<run_id>` or `<!-- ci-failure-report:<run_id>:<attempt> -->`).
+   - Extract the latest reported workflow run ID from the issue body or comments (format from `CI Failure Issues`: `Run: https://github.com/${{ github.repository }}/actions/runs/<run_id>` or `<!-- ci-failure-report:<run_id>:<attempt> -->`).
 2. **Triggered by `workflow_dispatch` with non-empty `run_id` (`${{ inputs.run_id }}`)**:
-   - Inspect that specific workflow run in `crvouga/gamezilla`.
+   - Inspect that specific workflow run in `${{ github.repository }}`.
    - Verify it is not `success`, `cancelled`, `skipped`, or still in progress; if it is, call `noop` and exit.
 3. **Triggered by `schedule` (or `workflow_dispatch` without `run_id`)**:
    - List open issues labeled `ci-failure` (excluding `agentic-workflows` and `factory-report`) and check whether each already has a `## CI Doctor Diagnosis` comment covering its latest `run_id`.

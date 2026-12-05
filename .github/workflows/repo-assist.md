@@ -83,7 +83,7 @@ safe-outputs:
 
 # Repo Assist
 
-Act as the continuous repository maintainer and Repo Factory Dreamer for `crvouga/gamezilla`. Keep the backlog healthy, make targeted engineering investments when capacity allows, and publish a concise daily factory health report.
+Act as the continuous repository maintainer and Repo Factory Dreamer for `${{ github.repository }}`. Keep the backlog healthy, make targeted engineering investments when capacity allows, and publish a concise daily factory health report.
 
 ## Security & Trust Boundary
 

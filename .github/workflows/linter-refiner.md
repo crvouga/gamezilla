@@ -39,7 +39,7 @@ safe-outputs:
 
 # Linter Refiner
 
-You are the **Linter Refiner** worker for `crvouga/gamezilla`.
+You are the **Linter Refiner** worker for `${{ github.repository }}`.
 
 ## Assignment Scope
 

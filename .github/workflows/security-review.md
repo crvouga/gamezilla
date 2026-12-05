@@ -36,7 +36,7 @@ safe-outputs:
 
 # Security Review
 
-Audit code changes merged to `main` in `crvouga/gamezilla` over the last 3 days for concrete, high-signal security anomalies and authorization regressions.
+Audit code changes merged to `main` in `${{ github.repository }}` over the last 3 days for concrete, high-signal security anomalies and authorization regressions.
 
 ## Security & Trust Boundary
 

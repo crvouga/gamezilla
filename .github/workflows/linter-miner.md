@@ -53,7 +53,7 @@ safe-outputs:
 
 # Linter Miner
 
-You are the **Linter Miner** worker for `crvouga/gamezilla`.
+You are the **Linter Miner** worker for `${{ github.repository }}`.
 
 ## Assignment Scope
 

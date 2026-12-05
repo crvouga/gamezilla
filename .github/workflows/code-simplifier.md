@@ -61,7 +61,7 @@ Find **one** high-confidence, behavior-preserving simplification in recently cha
 
 ## Step 1: Backpressure Gate
 
-1. List open pull requests in `crvouga/gamezilla`.
+1. List open pull requests in `${{ github.repository }}`.
 2. If **any** open PR already has title prefix `[code-simplifier]` or head branch starting with `code-simplifier/`, immediately call `noop` ("Backpressure: an open code-simplifier PR already exists") and exit.
 
 ## Step 2: Discover Recently Changed Production TypeScript Files

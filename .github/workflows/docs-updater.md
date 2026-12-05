@@ -59,7 +59,7 @@ safe-outputs:
 
 # Docs Updater
 
-Keep `README.md`, `CONTRIBUTING.md`, and `specs/**/ubiquitous-language.yml` accurate against actual commands and behavior in `crvouga/gamezilla`, and flag executable Gherkin spec drift for engineering alignment.
+Keep `README.md`, `CONTRIBUTING.md`, and `specs/**/ubiquitous-language.yml` accurate against actual commands and behavior in `${{ github.repository }}`, and flag executable Gherkin spec drift for engineering alignment.
 
 ## Security & Trust Boundary
 
@@ -76,7 +76,7 @@ This repository enforces strict unstructured-text governance via `bun libs/tools
 
 ## Step 1: Backpressure Gate
 
-1. List open pull requests in `crvouga/gamezilla`.
+1. List open pull requests in `${{ github.repository }}`.
 2. If **any** open PR already has title prefix `[docs]` or head branch starting with `docs/`, immediately call `noop` ("Backpressure: an open docs PR already exists") and exit.
 
 ## Step 2: Audit Recent Changes Against Docs & Specs (Last 7 Days)
