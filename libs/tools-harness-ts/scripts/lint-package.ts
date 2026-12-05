@@ -341,7 +341,7 @@ const TASK_RUNNER_RULE =
   'Turborepo is the only task runner (libs/tools-harness-ts/scripts/task-runner-policy.ts)';
 
 const COMMAND_FILE =
-  /^(\.github\/(workflows|actions)\/.+\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
+  /^(\.github\/(?:workflows\/(?!.+\.lock\.yml$).+|actions\/.+)\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
 
 const GENERATED_WORKFLOW_LOCK = /^\.github\/workflows\/[^/]+\.lock\.yml$/;
 

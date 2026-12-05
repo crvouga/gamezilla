@@ -12,10 +12,25 @@ test('every committed gh-aw markdown source matches its compiled lockfile', () =
     .filter((entry) => entry.endsWith('.md'))
     .map((entry) => entry.slice(0, -3));
   expect(names).toEqual([
-    'issue-solver-claude',
-    'issue-solver-codex',
-    'issue-solver-gemini',
-    'issue-solver-grok',
+    'ci-doctor',
+    'code-simplifier',
+    'daily-report-dispatcher',
+    'daily-report-worker',
+    'dependency-analyst',
+    'docs-updater',
+    'factory-dispatcher',
+    'issue-solver',
+    'issue-triage',
+    'linter-factory-dispatcher',
+    'linter-miner',
+    'linter-monster',
+    'linter-refiner',
+    'metrics-collector',
+    'pr-finisher',
+    'pr-review',
+    'release-notes',
+    'repo-assist',
+    'security-review',
   ]);
   for (const name of names) {
     expect(
@@ -29,23 +44,20 @@ test('every committed gh-aw markdown source matches its compiled lockfile', () =
 });
 
 test('tampered markdown body or stale frontmatter hash is rejected', () => {
-  const markdown = readFileSync(
-    join(WORKFLOWS, 'issue-solver-codex.md'),
-    'utf8'
-  );
+  const markdown = readFileSync(join(WORKFLOWS, 'issue-solver.md'), 'utf8');
   const lockYaml = readFileSync(
-    join(WORKFLOWS, 'issue-solver-codex.lock.yml'),
+    join(WORKFLOWS, 'issue-solver.lock.yml'),
     'utf8'
   );
   const bodyErrors = verifyGhAwPair({
-    name: 'issue-solver-codex',
+    name: 'issue-solver',
     markdown: `${markdown}\nInjected instruction\n`,
     lockYaml,
   });
   expect(bodyErrors.some((e) => e.includes('markdown body hash'))).toBe(true);
 
   const hashErrors = verifyGhAwPair({
-    name: 'issue-solver-codex',
+    name: 'issue-solver',
     markdown,
     lockYaml,
     computedFrontmatterHash: '0'.repeat(64),
@@ -53,11 +65,11 @@ test('tampered markdown body or stale frontmatter hash is rejected', () => {
   expect(hashErrors.some((e) => e.includes('frontmatter hash'))).toBe(true);
 
   const orphanErrors = verifyWorkflowDirectoryPairs([
-    'issue-solver-codex.md',
+    'issue-solver.md',
     'stale.lock.yml',
   ]);
   expect(orphanErrors).toEqual([
-    'issue-solver-codex.md: missing compiled issue-solver-codex.lock.yml',
+    'issue-solver.md: missing compiled issue-solver.lock.yml',
     'stale.lock.yml: missing source stale.md',
   ]);
 });

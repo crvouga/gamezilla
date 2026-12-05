@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { DeferredFallback } from '@pkgs/async-root-client-ts/deferred-component';
 import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSetAppFrameHeader } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
@@ -6,10 +7,6 @@ import type { JSX } from '@solidjs/web';
 import { Loading, Show } from 'solid-js';
 import { SpaceScreenNotice, useSpaceScreenChrome } from './space-screen-chrome';
 import { SpaceShellClaimFrame } from './space-shell-claim';
-
-function StageLoading(): JSX.Element {
-  return <LoadingState dataSet={{ testid: Handles.spaceLoading }} />;
-}
 
 /**
  * The space-level wrapper of every screen in a space: it renders inside the
@@ -34,6 +31,8 @@ export function SpaceScreenFrame(props: {
 }): JSX.Element {
   const chrome = useSpaceScreenChrome();
   useSetAppFrameHeader(false);
+  const spinner = <LoadingState dataSet={{ testid: Handles.spaceLoading }} />;
+  const StageLoading = () => spinner;
   return (
     <SpaceShellClaimFrame
       shell={(Content) => (
@@ -57,9 +56,13 @@ export function SpaceScreenFrame(props: {
         </SpaceShell>
       )}
     >
-      <Show when={chrome.status === 'ready'} fallback={<StageLoading />}>
-        <Loading fallback={<StageLoading />}>{props.children}</Loading>
-      </Show>
+      <DeferredFallback value={null}>
+        <Loading fallback={<StageLoading />}>
+          <Show when={chrome.status === 'ready'} fallback={<StageLoading />}>
+            {props.children}
+          </Show>
+        </Loading>
+      </DeferredFallback>
     </SpaceShellClaimFrame>
   );
 }

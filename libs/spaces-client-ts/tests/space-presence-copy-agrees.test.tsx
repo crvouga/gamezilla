@@ -133,7 +133,12 @@ function HeldRoom(props: { readonly room: Room | null }): JSX.Element {
     () => props.room,
     (room) => {
       if (room === null) return undefined;
-      setEntry(SPACE, { room, clientId: 'this-device', isCurrent: () => true });
+      setEntry(SPACE, {
+        room,
+        admitted: true,
+        clientId: 'this-device',
+        isCurrent: () => true,
+      });
       return () => setEntry(SPACE, null);
     }
   );

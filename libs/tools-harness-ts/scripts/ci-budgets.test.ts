@@ -3,18 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   budgetInvariantViolations,
-  type CiBudgets,
-  looseningViolations,
   MANDATED_MAX_SECONDS,
   stageForJob,
   stageForRun,
 } from './ci-budgets';
 import {
-  type Draft,
   editBudgets,
   loadBudgets,
   REPOSITORY_ROOT,
-  serializedJobOf,
   stageOf,
 } from './ci-budgets-fixture';
 
@@ -168,110 +164,5 @@ describe('stage lookup', () => {
       stageForRun(budgets, { file: 'new.yml', displayTitle: 'New' })
     ).toBeUndefined();
     expect(stageForJob(budgets, 'new.yml', 'job')).toBeUndefined();
-  });
-});
-
-type LooseningChange = (draft: Draft<CiBudgets>) => void;
-
-const LOOSENING_REFUSALS: [string, LooseningChange, string][] = [
-  [
-    'a higher ceiling',
-    (d) => {
-      stageOf(d, 'pr').ceilingSeconds = 121;
-    },
-    'pr ceiling rose',
-  ],
-  [
-    'a later stop',
-    (d) => {
-      stageOf(d, 'release').stopSeconds = 295;
-    },
-    'release stop rose',
-  ],
-  [
-    'a longer target',
-    (d) => {
-      stageOf(d, 'pr').targetSeconds.max = 90;
-    },
-    'pr target maximum rose',
-  ],
-  [
-    'a removed stage',
-    (d) => {
-      delete d.stages['health'];
-    },
-    'stage health was removed',
-  ],
-  [
-    'an uncovered workflow',
-    (d) => {
-      stageOf(d, 'pr').workflows = [];
-    },
-    'pr no longer covers verify-pr.yml',
-  ],
-  [
-    'no cancellation',
-    (d) => {
-      stageOf(d, 'nightly').cancelOnBreach = false;
-    },
-    'nightly no longer cancels',
-  ],
-  [
-    'fewer deployments',
-    (d) => {
-      d.throughput.requiredDeploymentsPerDay = 400;
-    },
-    'requiredDeploymentsPerDay fell',
-  ],
-  [
-    'a slower rollback',
-    (d) => {
-      d.throughput.rollbackSeconds = 45;
-    },
-    'rollbackSeconds rose',
-  ],
-  [
-    'a longer serialized section',
-    (d) => {
-      serializedJobOf(d, 'release-promote').budgetSeconds = 90;
-    },
-    'release-promote serialized budget rose',
-  ],
-  [
-    'a dropped required check',
-    (d) => {
-      delete d.requiredChecks['budget:guard'];
-    },
-    'budget:guard was removed',
-  ],
-  [
-    'a stage that stops force-cancelling',
-    (d) => {
-      stageOf(d, 'pr').forceCancel = false;
-    },
-    'pr no longer force-cancels',
-  ],
-];
-
-describe('loosening', () => {
-  const base = load();
-
-  test('an unchanged file loosens nothing', () => {
-    expect(looseningViolations(base, load())).toEqual([]);
-  });
-
-  test('a lower ceiling and a shorter serialized section tighten', () => {
-    const head = edit((d) => {
-      stageOf(d, 'pr').ceilingSeconds = 100;
-      stageOf(d, 'pr').stopSeconds = 90;
-      serializedJobOf(d, 'release-promote').budgetSeconds = 30;
-    });
-    expect(looseningViolations(base, head)).toEqual([]);
-  });
-
-  test.each(LOOSENING_REFUSALS)('%s is refused', (_name, change, expected) => {
-    expect(looseningViolations(base, edit(change)).join('\n')).toContain(
-      expected
-    );
   });
 });

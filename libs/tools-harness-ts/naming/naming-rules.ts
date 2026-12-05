@@ -99,6 +99,13 @@ function isMarkdown(parts: FileParts): boolean {
   return parts.exts.at(-1)?.toLowerCase() === 'md';
 }
 
+function isAgenticWorkflowPath(path: string): boolean {
+  return (
+    path.startsWith('.github/workflows/') ||
+    path.startsWith('.github/aw/shared/')
+  );
+}
+
 function isBundleBasename(name: string, path: string): boolean {
   const bundle = NAMING_EXEMPT.bundleBasenames[name];
   return bundle !== undefined && path.includes(bundle);
@@ -115,13 +122,9 @@ function convertDirSegment(name: string): string {
   return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
 }
 
-function isGhAwWorkflow(path: string): boolean {
-  return /^\.github\/workflows\/[a-z0-9][a-z0-9-]*\.md$/.test(path);
-}
-
 function convertFileSegment(name: string, path: string): string {
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts) && !isGhAwWorkflow(path);
+  const screaming = isMarkdown(parts) && !isAgenticWorkflowPath(path);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);

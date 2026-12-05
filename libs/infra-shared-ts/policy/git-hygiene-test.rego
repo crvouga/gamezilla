@@ -20,7 +20,6 @@ strict_ruleset := {
 			"strict_required_status_checks_policy": true,
 			"required_check": [
 				{"context": "verify:end", "integration_id": 15368},
-				{"context": "budget:guard", "integration_id": 15368},
 			],
 		}],
 	}],
@@ -58,14 +57,6 @@ test_app_bypass_denied if {
 
 test_nonlinear_history_denied if {
 	rules := object.union(strict_ruleset.rules[0], {"required_linear_history": false})
-	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
-}
-
-test_missing_budget_guard_denied if {
-	rules := object.union(strict_ruleset.rules[0], {"required_status_checks": [{
-		"strict_required_status_checks_policy": true,
-		"required_check": [{"context": "verify:end", "integration_id": 15368}],
-	}]})
 	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
 }
 

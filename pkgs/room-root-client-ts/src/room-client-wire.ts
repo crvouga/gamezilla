@@ -132,6 +132,7 @@ function appendWelcome(
     return;
   }
   core.synced = true;
+  core.hasSyncedState = true;
   env.notify();
   env.flushOutbound();
 }

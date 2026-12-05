@@ -33,7 +33,7 @@ export type SpaceRoomUiState = {
   readonly isSynced: boolean;
   readonly roomActive: boolean;
   readonly clientId: string;
-  readonly roomIsCurrent: () => boolean;
+  readonly roomIsCurrent: (room: SpaceRoom) => boolean;
 };
 
 function resolveId(spaceId: string | Accessor<string>): string {
@@ -48,14 +48,11 @@ function useSpaceRoomIdentity(
   const memberId = useMyId();
   const createId = useCreateId();
   const rooms = useSpaceOpenRooms();
-  const clientId = createMemo(() => {
+  const sessionId = createMemo(() => {
     const id = resolveId(spaceId);
     const device = deviceId();
     return id.length > 0 && device.length > 0
-      ? spacePresenceClientId(
-          rooms.clientId(id, device, createId),
-          rooms.viewingIds().has(id)
-        )
+      ? rooms.clientId(id, device, createId)
       : '';
   });
 
@@ -63,7 +60,7 @@ function useSpaceRoomIdentity(
     const id = resolveId(spaceId);
     const device = deviceId();
     const member = memberId();
-    const client = clientId();
+    const client = sessionId();
     if (
       id.length === 0 ||
       device.length === 0 ||
@@ -80,6 +77,14 @@ function useSpaceRoomIdentity(
       clientId: client,
     };
   });
+  const clientId = createMemo(() =>
+    sessionId()
+      ? spacePresenceClientId(
+          sessionId(),
+          rooms.viewingIds().has(resolveId(spaceId))
+        )
+      : ''
+  );
   return { clientId, bootstrap };
 }
 
@@ -96,13 +101,15 @@ export function useSpaceRoom(
   const getFreshToken = useGetFreshAuthToken();
   const { clientId, bootstrap } = useSpaceRoomIdentity(spaceId, hostsSpace);
 
-  const { room, transport, roomIsCurrent } = useSpaceRoomConnection({
-    bootstrap,
-    configService,
-    kv,
-    sessionToken,
-    getFreshToken,
-  });
+  const { room, transport, connectedClientId, roomIsCurrent } =
+    useSpaceRoomConnection({
+      bootstrap,
+      clientId,
+      configService,
+      kv,
+      sessionToken,
+      getFreshToken,
+    });
   useRoomResumeLiveness(transport);
   useRoomQueryRefresh(transport);
   const snapshot = createRoomSnapshot(room);
@@ -121,7 +128,7 @@ export function useSpaceRoom(
       return isSynced();
     },
     get clientId() {
-      return clientId();
+      return connectedClientId();
     },
     roomIsCurrent,
   };

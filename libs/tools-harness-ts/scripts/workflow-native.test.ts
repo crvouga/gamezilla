@@ -39,37 +39,64 @@ test('a two-core Verification runner never starts twenty concurrent test process
   expect(valueAt(workflow, 'env', 'JVM_GC_ARGS')).toContain('-Xmx2048m');
 });
 
+const EXPECTED_WORKFLOW_FILES = [
+  'aw.json',
+  'ci-doctor.lock.yml',
+  'ci-doctor.md',
+  'ci-failure-issues.yml',
+  'ci-watchdog.yml',
+  'code-simplifier.lock.yml',
+  'code-simplifier.md',
+  'daily-report-dispatcher.lock.yml',
+  'daily-report-dispatcher.md',
+  'daily-report-worker.lock.yml',
+  'daily-report-worker.md',
+  'dependency-analyst.lock.yml',
+  'dependency-analyst.md',
+  'deploy.yml',
+  'docs-updater.lock.yml',
+  'docs-updater.md',
+  'factory-dispatcher.lock.yml',
+  'factory-dispatcher.md',
+  'health.yml',
+  'infra.yml',
+  'issue-solver.lock.yml',
+  'issue-solver.md',
+  'issue-triage.lock.yml',
+  'issue-triage.md',
+  'linter-factory-dispatcher.lock.yml',
+  'linter-factory-dispatcher.md',
+  'linter-miner.lock.yml',
+  'linter-miner.md',
+  'linter-monster.lock.yml',
+  'linter-monster.md',
+  'linter-refiner.lock.yml',
+  'linter-refiner.md',
+  'merge-train.yml',
+  'metrics-collector.lock.yml',
+  'metrics-collector.md',
+  'populate.yml',
+  'pr-finisher.lock.yml',
+  'pr-finisher.md',
+  'pr-review.lock.yml',
+  'pr-review.md',
+  'release-notes.lock.yml',
+  'release-notes.md',
+  'repo-assist.lock.yml',
+  'repo-assist.md',
+  'security-review.lock.yml',
+  'security-review.md',
+  'verify-full.yml',
+  'verify-nightly.yml',
+  'verify-pr.yml',
+];
+
 // regression: ci-provider-native-ci-runner-routing
 test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', () => {
-  expect(readdirSync(join(ROOT, '.github/workflows')).sort()).toEqual([
-    'aw.json',
-    'ci-budget-guard.yml',
-    'ci-failure-issues.yml',
-    'ci-watchdog.yml',
-    'deploy.yml',
-    'health.yml',
-    'infra.yml',
-    'issue-factory.yml',
-    'issue-solver-claude.lock.yml',
-    'issue-solver-claude.md',
-    'issue-solver-codex.lock.yml',
-    'issue-solver-codex.md',
-    'issue-solver-gemini.lock.yml',
-    'issue-solver-gemini.md',
-    'issue-solver-grok.lock.yml',
-    'issue-solver-grok.md',
-    'populate.yml',
-    'verify-full.yml',
-    'verify-nightly.yml',
-    'verify-pr.yml',
-  ]);
-  const allowedReusable = new Set([
-    './.github/workflows/verify-full.yml',
-    './.github/workflows/issue-solver-codex.lock.yml',
-    './.github/workflows/issue-solver-claude.lock.yml',
-    './.github/workflows/issue-solver-gemini.lock.yml',
-    './.github/workflows/issue-solver-grok.lock.yml',
-  ]);
+  expect(readdirSync(join(ROOT, '.github/workflows')).sort()).toEqual(
+    EXPECTED_WORKFLOW_FILES
+  );
+  const allowedReusable = new Set(['./.github/workflows/verify-full.yml']);
   const runners: unknown[] = [];
   for (const file of readdirSync(join(ROOT, '.github/workflows')).filter(
     (entry) => /\.ya?ml$/.test(entry)

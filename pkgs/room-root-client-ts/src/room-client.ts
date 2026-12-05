@@ -36,6 +36,7 @@ import type { ClientCore } from './room-client-core';
 import {
   appendCommitted,
   applyDispatch,
+  assertHydratable,
   createClientCore,
   rebase,
   resetCommitted,
@@ -100,16 +101,6 @@ export type RoomCommandResult =
       readonly error: RoomError;
     };
 
-function assertHydratable(entries: readonly LogEntry[]): void {
-  for (let i = 0; i < entries.length; i++) {
-    if (present(entries[i], 'entries[i]').seq !== i + 1) {
-      throw new Error(
-        `persisted committed log must be contiguous from seq 1 (index=${String(i)} seq=${String(present(entries[i], 'entries[i]').seq)})`
-      );
-    }
-  }
-}
-
 function commandFrame(cmd: QueuedCommand): ClientToServerWire {
   return {
     v: WIRE_VERSION,
@@ -173,8 +164,8 @@ export class RoomClient<
   private readonly persist: RoomClientPersist;
   private readonly env: WireEnv<S, C, E, Identity>;
   private readonly storage: ClientRoomStorage;
-  private readonly transport: ClientTransport;
-  private readonly readmission: ReturnType<typeof createReadmission>;
+  private transport: ClientTransport;
+  private readmission: ReturnType<typeof createReadmission>;
   private readonly onError: ((err: RoomError | Error) => void) | undefined;
   private readonly clock: Clock;
   private readonly timers: Timers;
@@ -288,6 +279,7 @@ export class RoomClient<
     const s = this.snapshot;
     s.display = this.core.display;
     s.synced = this.core.synced;
+    s.hasSyncedState = this.core.hasSyncedState;
     s.connected = this.transport.isConnected;
     s.hasRoster = this.hasRoster;
     s.lastError = this.lastError;
@@ -314,13 +306,6 @@ export class RoomClient<
 
   private async hydrateLocal(): Promise<void> {
     const { lastSeq, entries } = await this.storage.loadCommitted();
-    for (const e of entries) {
-      if (!isMessageEnvelope(e.event)) {
-        throw new Error(
-          `persisted committed entry must carry a valid message envelope (seq=${String(e.seq)})`
-        );
-      }
-    }
     assertHydratable(entries);
     const queued = await this.storage.loadQueued();
     resetCommitted(this.core);
@@ -332,6 +317,27 @@ export class RoomClient<
     this.core.queue = queued;
     rebase(this.core);
     this.captureSnapshotInputs();
+  }
+
+  replaceTransport(transport: ClientTransport): void {
+    if (this.destroyed) throw new Error('RoomClient is destroyed');
+    if (transport === this.transport) return;
+    this.unsubTransport?.();
+    this.unsubHandlers?.();
+    this.transport.destroy();
+    this.transport = transport;
+    this.core.synced = false;
+    this.core.hasSyncedState = false;
+    this.roster = EMPTY_ROSTER;
+    this.hasRoster = false;
+    this.lastError = null;
+    this.readmission = createReadmission({
+      clock: this.clock,
+      reconnect: transport.reconnect?.bind(transport),
+    });
+    this.attachTransport();
+    this.notify();
+    connectTransport(transport, this.onError);
   }
 
   private attachTransport(): void {

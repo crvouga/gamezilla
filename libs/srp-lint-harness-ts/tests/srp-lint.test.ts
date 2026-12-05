@@ -207,9 +207,6 @@ test('enforces exact ratchet: blocks regressions and requires tightening when de
   ).toContain('improved from ratcheted 1 to 0');
 });
 
-test('new factory-security-gate and srp-lint packages carry zero ratchet debt', () => {
-  expect(
-    WORKSPACE_SRP_RATCHET['libs/factory-security-gate-harness-ts']
-  ).toBeUndefined();
+test('srp-lint package carries zero ratchet debt', () => {
   expect(WORKSPACE_SRP_RATCHET['libs/srp-lint-harness-ts']).toBeUndefined();
 });

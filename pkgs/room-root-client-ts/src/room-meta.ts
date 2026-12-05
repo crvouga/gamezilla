@@ -33,6 +33,7 @@ const readRoomErrorOrNullJson = (v: unknown): RoomErrorJson | null => {
 };
 
 export const RoomMetaAttr = {
+  hasSyncedState: roomAttrNamespace.boolean('has-synced-state', readBoolean),
   isSynced: roomAttrNamespace.boolean('is-synced', readBoolean),
   isConnected: roomAttrNamespace.boolean('is-connected', readBoolean),
   hasRoster: roomAttrNamespace.boolean('has-roster', readBoolean),

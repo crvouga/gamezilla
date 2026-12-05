@@ -1489,15 +1489,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/factory-security-gate-harness-ts": {
-      "name": "@libs/factory-security-gate-harness-ts",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "libs/friends-client-ts": {
       "name": "@libs/friends-client-ts",
       "version": "0.0.0",
@@ -9071,8 +9062,6 @@
     "@libs/db-server-ts": ["@libs/db-server-ts@workspace:libs/db-server-ts"],
 
     "@libs/db-shared-ts": ["@libs/db-shared-ts@workspace:libs/db-shared-ts"],
-
-    "@libs/factory-security-gate-harness-ts": ["@libs/factory-security-gate-harness-ts@workspace:libs/factory-security-gate-harness-ts"],
 
     "@libs/friends-client-ts": ["@libs/friends-client-ts@workspace:libs/friends-client-ts"],
 

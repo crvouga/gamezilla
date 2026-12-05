@@ -48,7 +48,7 @@ const QUEUE_DIAGNOSTIC =
 const GHAW_CACHE_MODE_DIAGNOSTIC =
   '^unexpected key "cache-mode" for "job" section\\.';
 const GHAW_COPILOT_PERM_DIAGNOSTIC =
-  '^unknown permission scope "copilot-requests"\\.';
+  '^unknown permission scope "(?:copilot-requests|vulnerability-alerts)"\\.';
 const GHAW_JOB_WORKFLOW_DIAGNOSTIC =
   '^property "workflow_(?:repository|sha|ref|file_path)" is not defined in object type ';
 const GHAW_CP_R_DIAGNOSTIC =

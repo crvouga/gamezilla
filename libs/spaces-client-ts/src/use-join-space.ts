@@ -12,5 +12,6 @@ export function useJoinSpace() {
     });
     if (!result.ok) throw new Error(result.failures[0]?.message);
     admissions?.record(spaceId, result.mutationId);
+    return result.mutationId;
   };
 }

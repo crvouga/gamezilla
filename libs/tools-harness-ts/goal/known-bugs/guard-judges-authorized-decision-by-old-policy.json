@@ -1,4 +1,0 @@
-{
-  "summary": "An administrator-authorized change to the workflow policy still failed budget:guard: the guard runs the base branch's policy against the head, so a new kind of workflow binding the head introduced was reported as a workflow that does not exist.",
-  "regressionTest": "libs/tools-harness-ts/scripts/ci-budget-guard.test.ts"
-}

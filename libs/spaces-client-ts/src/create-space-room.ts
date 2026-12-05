@@ -14,26 +14,16 @@ import type {
   RoomEvent,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
-import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
-import type { CreateRoomTransport } from './room-transport-factory';
+import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { startSpaceHostSchedules } from './space-host-schedules';
 import type { SpaceRoomModule } from './space-module-context';
 
 export type CreateSpaceRoomParams = {
   spaceId: string;
-  apiUrl: string;
   module: SpaceRoomModule;
   kv: Kv;
   myId: string;
   hostsSpace: boolean;
-  installId: string;
-  clientId: string;
-  getSessionToken: () => string | null | Promise<string | null>;
-  createTransport: CreateRoomTransport;
-};
-
-export type CreateSpaceRoomResult = {
-  room: RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>;
   transport: ClientTransport;
 };
 
@@ -50,14 +40,14 @@ export class SpaceRoomFactory {
   constructor(
     private readonly clock: Clock,
     private readonly timers: Timers,
-    private readonly createId: CreateId,
-    private readonly random: Random
+    private readonly createId: CreateId
   ) {}
 
-  async create(params: CreateSpaceRoomParams): Promise<CreateSpaceRoomResult> {
+  async create(
+    params: CreateSpaceRoomParams
+  ): Promise<RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>> {
     const { spaceId, kv, hostsSpace, module, myId } = params;
     const topic = `space:${spaceId}`;
-    const transport = this.transportFor(params, topic);
     const { committed, queue } = keyValueRoomClientKeywords(spaceId);
     const clientStorage = new KeyValueClientRoomStorage(kv, committed, queue);
 
@@ -67,7 +57,7 @@ export class SpaceRoomFactory {
       topic,
       module: this.seatedModule(params),
       storage: clientStorage,
-      transport,
+      transport: params.transport,
       identity: myId,
       clock: this.clock,
       timers: this.timers,
@@ -87,25 +77,7 @@ export class SpaceRoomFactory {
         createId: this.createId,
         topic,
       });
-    return { room, transport };
-  }
-
-  private transportFor(
-    params: CreateSpaceRoomParams,
-    topic: string
-  ): ClientTransport {
-    return params.createTransport({
-      topic,
-      module: params.module.name,
-      apiUrl: params.apiUrl,
-      identity: params.myId,
-      installId: params.installId,
-      clientId: params.clientId,
-      getSessionToken: params.getSessionToken,
-      clock: this.clock,
-      timers: this.timers,
-      random: this.random,
-    });
+    return room;
   }
 
   private seatedModule(params: CreateSpaceRoomParams): SpaceRoomModule {
