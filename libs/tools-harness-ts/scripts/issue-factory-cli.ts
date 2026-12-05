@@ -70,7 +70,7 @@ export function createFactoryGitHub(input: {
     accept: 'application/vnd.github+json',
     authorization: `Bearer ${input.token}`,
     'content-type': 'application/json',
-    'user-agent': 'gamezilla-issue-factory',
+    'user-agent': 'issue-factory',
     'x-github-api-version': '2022-11-28',
   };
   async function call(

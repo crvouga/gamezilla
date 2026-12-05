@@ -30,7 +30,7 @@ import {
   runIssueFactory,
 } from './issue-factory';
 
-const REPO = 'crvouga/gamezilla';
+const REPO = 'acme/widgets';
 
 function issue(overrides: Partial<IssueView> = {}): IssueView {
   return {
@@ -126,7 +126,7 @@ test('a same-repository pull request claims its issue and a fork pull request do
     commandsForIssue(issue(), 'opened', '', [pull({ body: 'unrelated' })])
   ).toEqual([]);
   const fork = pull({
-    headRepository: 'fork/gamezilla',
+    headRepository: 'fork/widgets',
     body: 'Closes #7\n',
     headRef: 'factory/issue-7-slug',
   });
@@ -232,9 +232,9 @@ test('branch update treats a conflict as a conflict and an up-to-date branch as 
 
 test('the next GitHub page stays on the API host', () => {
   const link =
-    '<https://api.github.com/repos/crvouga/gamezilla/issues?page=2>; rel="next"';
+    '<https://api.github.com/repos/acme/widgets/issues?page=2>; rel="next"';
   expect(nextPageUrl(link)).toBe(
-    'https://api.github.com/repos/crvouga/gamezilla/issues?page=2'
+    'https://api.github.com/repos/acme/widgets/issues?page=2'
   );
   expect(githubPageUrl(link)).toBe(nextPageUrl(link));
   expect(() =>
