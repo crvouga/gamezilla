@@ -9,7 +9,6 @@ target="$api/accounts/$account/r2/buckets/$bucket"
 cf() {
   curl --silent --show-error --fail-with-body --oauth2-bearer "$CLOUDFLARE_API_TOKEN" "$@"
 }
-# Limit every operation to the retired fleet bucket. R2 rejects nonempty bucket deletion.
 metadata=$(cf "$target") || {
   if jq -e '.errors | any(.code == 10006)' <<<"$metadata" >/dev/null; then
     echo "Bucket is already absent."
