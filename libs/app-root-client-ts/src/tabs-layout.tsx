@@ -58,8 +58,9 @@ function useTabDeckPerfAssertions(args: {
       });
       previousMountedCount = mounted.length;
       guardRenderStorm();
-      const switched = previousPath !== null && previousPath !== path;
-      previousPath = path;
+      const switched =
+        activeCount === 1 && previousPath !== null && previousPath !== path;
+      previousPath = activeCount === 1 ? path : null;
       if (!switched) return undefined;
       assertTabSwitchSyncBudget(startedAt, path);
       return scheduleTabSwitchFrameCheck(startedAt, path, timers);

@@ -1,4 +1,5 @@
 import { ancestorChain } from './dom-bounds';
+import { isDomVisible } from './dom-visibility';
 
 export const ACTOR_ATTR = 'data-actor';
 
@@ -25,19 +26,22 @@ export function queryActorTestId(
   testId: string
 ): Element | null {
   const selector = testIdSelector(testId);
-  const scoped = container?.querySelector(selector) ?? null;
-  if (scoped !== null) return scoped;
-  for (const candidate of document.querySelectorAll(selector)) {
-    if (!belongsToOtherActor(candidate, container)) return candidate;
-  }
-  return null;
+  const scoped =
+    container === null ? null : queryWithinTestId(container, testId);
+  if (scoped !== null && isDomVisible(scoped)) return scoped;
+  const portals = Array.from(document.querySelectorAll(selector)).filter(
+    (element) =>
+      !container?.contains(element) && !belongsToOtherActor(element, container)
+  );
+  return portals.find(isDomVisible) ?? scoped ?? portals[0] ?? null;
 }
 
 export function queryWithinTestId(
   parent: Element,
   testId: string
 ): Element | null {
-  return parent.querySelector(testIdSelector(testId));
+  const matches = parent.querySelectorAll(testIdSelector(testId));
+  return Array.from(matches).find(isDomVisible) ?? matches[0] ?? null;
 }
 
 export function elementTestIdPath(

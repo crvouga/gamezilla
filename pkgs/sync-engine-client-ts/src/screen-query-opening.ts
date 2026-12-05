@@ -26,12 +26,14 @@ export function observeQueryRead(
 ) {
   const [changes, setChanges] = createSignal(0);
   let finish: (() => void) | undefined;
-  onCleanup(
-    subscribe(() => {
-      if (finish && answered()) finish();
-      setChanges((count) => count + 1);
-    })
-  );
+  let subscriptionReady = false;
+  const unsubscribe = subscribe(() => {
+    if (!subscriptionReady) return;
+    if (finish && answered()) finish();
+    setChanges((count) => count + 1);
+  });
+  subscriptionReady = true;
+  onCleanup(unsubscribe);
   const opening = createMemo(() => {
     if (!timers || answered()) return true;
     return new Promise<boolean>((resolve) => {
