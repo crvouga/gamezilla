@@ -24,6 +24,7 @@ import type {
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
   isConcurrentlyUnsupportedError,
@@ -85,9 +86,55 @@ function extractTotalCost(rows: readonly Record<string, unknown>[]): number {
   return cost !== undefined && cost > 0 ? cost : 1;
 }
 
-async function resetHypopg(client: SqlClient): Promise<void> {
+function hypopgFn(
+  schema: string,
+  fn: 'hypopg_create_index' | 'hypopg_reset'
+): string {
+  return `${quotePgIdent(schema)}.${fn}`;
+}
+
+async function findHypopgSchema(client: SqlClient): Promise<string | null> {
+  const rows = await client.query(
+    unsafe<{ nspname: string }>(`
+      SELECT n.nspname
+      FROM pg_extension e
+      JOIN pg_namespace n ON n.oid = e.extnamespace
+      WHERE e.extname = 'hypopg'
+    `)
+  );
+  const first = rows[0];
+  return first !== undefined && first.nspname.length > 0 ? first.nspname : null;
+}
+
+async function resolveHypopgSchema(client: SqlClient): Promise<string | null> {
   try {
-    await client.run(unsafe('SELECT hypopg_reset()'));
+    let schema = await findHypopgSchema(client);
+    if (schema === null) {
+      const available = await client.query(
+        unsafe<{ default_version: string | null }>(
+          `SELECT default_version FROM pg_available_extensions WHERE name = 'hypopg'`
+        )
+      );
+      if (available.length === 0) return null;
+      await client.run(unsafe('CREATE EXTENSION IF NOT EXISTS hypopg'));
+      schema = await findHypopgSchema(client);
+      if (schema === null) return null;
+    }
+    await client.run(unsafe(`SELECT ${hypopgFn(schema, 'hypopg_reset')}()`));
+    return schema;
+  } catch {
+    return null;
+  }
+}
+
+async function resetHypopg(
+  client: SqlClient,
+  hypopgSchema: string
+): Promise<void> {
+  try {
+    await client.run(
+      unsafe(`SELECT ${hypopgFn(hypopgSchema, 'hypopg_reset')}()`)
+    );
   } catch (err) {
     throw new Error(`hypopg_reset failed: ${errorMessage(err)}`);
   }
@@ -241,6 +288,7 @@ function lowConfidenceEval(cand: Candidate): Eval {
 
 async function evaluateOne(
   client: SqlClient,
+  hypopgSchema: string,
   cand: Candidate,
   stmts: readonly Stmt[]
 ): Promise<Eval> {
@@ -248,6 +296,7 @@ async function evaluateOne(
     stmts[0]?.text ??
     stmts[0]?.sql ??
     `SELECT 1 FROM "${cand.definition.table}" WHERE false`;
+  let createdHypo = false;
   try {
     const baselineRows = await client.query(
       unsafe<{ ['QUERY PLAN']: unknown }>(`EXPLAIN (FORMAT JSON) ${explainSql}`)
@@ -257,11 +306,19 @@ async function evaluateOne(
       cand.name,
       false
     ).replace(/'/g, "''");
-    await client.run(unsafe(`SELECT hypopg_create_index('${hypoDdl}')`));
+    await client.run(
+      unsafe(
+        `SELECT ${hypopgFn(hypopgSchema, 'hypopg_create_index')}('${hypoDdl}')`
+      )
+    );
+    createdHypo = true;
     const withRows = await client.query(
       unsafe<{ ['QUERY PLAN']: unknown }>(`EXPLAIN (FORMAT JSON) ${explainSql}`)
     );
-    await client.run(unsafe('SELECT hypopg_reset()'));
+    await client.run(
+      unsafe(`SELECT ${hypopgFn(hypopgSchema, 'hypopg_reset')}()`)
+    );
+    createdHypo = false;
     const baselineCost = extractTotalCost(baselineRows);
     const withCost = extractTotalCost(withRows);
     const improvement = withCost > 0 ? baselineCost / withCost : baselineCost;
@@ -273,27 +330,36 @@ async function evaluateOne(
       lowConfidence: false,
     };
   } catch {
-    await resetHypopg(client);
+    if (createdHypo) {
+      await resetHypopg(client, hypopgSchema);
+    }
     return lowConfidenceEval(cand);
   }
 }
 
 async function evaluateCandidates(
   client: SqlClient,
-  ensureHypopg: () => Promise<boolean>,
+  ensureHypopg: () => Promise<string | null>,
   stmts: readonly Stmt[],
   cands: readonly Candidate[]
 ): Promise<Eval[]> {
-  const hypopgOk = await ensureHypopg();
+  const hypopgSchema = await ensureHypopg();
   const out: Eval[] = [];
-  if (!hypopgOk) {
+  if (hypopgSchema === null) {
     for (let i = 0; i < cands.length; i++) {
       out.push(lowConfidenceEval(present(cands[i], 'cands[i]')));
     }
     return out;
   }
   for (let i = 0; i < cands.length; i++) {
-    out.push(await evaluateOne(client, present(cands[i], 'cands[i]'), stmts));
+    out.push(
+      await evaluateOne(
+        client,
+        hypopgSchema,
+        present(cands[i], 'cands[i]'),
+        stmts
+      )
+    );
   }
   return out;
 }
@@ -406,30 +472,13 @@ export function createPostgresPort(
   const clock = options.clock;
   const _config = { ...DEFAULT_CONFIG, ...options.config };
   void _config;
-  let hypopgReady: Promise<boolean> | null = null;
+  let hypopgSchema: Promise<string | null> | null = null;
 
-  async function ensureHypopg(): Promise<boolean> {
-    if (hypopgReady != null) return hypopgReady;
-    hypopgReady = (async () => {
-      try {
-        const available = await client.query(
-          unsafe<{ default_version: string | null }>(
-            `SELECT default_version FROM pg_available_extensions WHERE name = 'hypopg'`
-          )
-        );
-        if (available.length === 0) return false;
-        await client.run(unsafe('CREATE EXTENSION IF NOT EXISTS hypopg'));
-        const rows = await client.query(
-          unsafe<{ extname: string }>(
-            `SELECT extname FROM pg_extension WHERE extname = 'hypopg'`
-          )
-        );
-        return rows.length === 1;
-      } catch {
-        return false;
-      }
-    })();
-    return hypopgReady;
+  function ensureHypopg(): Promise<string | null> {
+    if (hypopgSchema === null) {
+      hypopgSchema = resolveHypopgSchema(client);
+    }
+    return hypopgSchema;
   }
 
   return {

@@ -15,10 +15,14 @@ import {
 const workflow = checked(
   objectOf({
     on: objectOf({
-      workflow_run: objectOf({ workflows: arrayOf(isString) }),
+      workflow_run: objectOf({
+        workflows: arrayOf(isString),
+        branches: arrayOf(isString),
+      }),
     }),
     jobs: recordOf(
       objectOf({
+        if: optional(isString),
         steps: optional(arrayOf(objectOf({ with: optional(recordOf(isAny)) }))),
       })
     ),
@@ -139,6 +143,13 @@ test('completion reporting covers all important workflows without running failed
     'Health',
     'CI Watchdog',
   ]);
+  expect(workflow.on.workflow_run.branches).toEqual(['main']);
+  expect(ciFailureJob.if).toContain(
+    "github.event.workflow_run.head_branch == 'main'"
+  );
+  expect(ciFailureJob.if).toContain(
+    'github.event.workflow_run.head_repository.full_name == github.repository'
+  );
   expect(script).not.toContain('exec(');
 });
 

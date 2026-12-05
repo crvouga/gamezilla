@@ -4,6 +4,7 @@ import {
   assertRouteTransitionBudget,
   assertTabSwitchFrameBudget,
   assertTabSwitchSyncBudget,
+  assertViewTransitionUpdateBudget,
   createRenderStormGuard,
   PERF_BUDGET_MS,
   RENDER_STORM_LIMIT,
@@ -42,6 +43,16 @@ test('route transition budget fails loudly when navigation is blocked', () => {
   expect(() =>
     assertRouteTransitionBudget(PERF_BUDGET_MS.routeTransition + 1, '/space/s1')
   ).toThrow('Route navigation exceeded non-blocking performance budget');
+});
+
+test('view transition update budget passes within frame budget and fails when slow', () => {
+  expect(() => assertViewTransitionUpdateBudget(6, 'forward')).not.toThrow();
+  expect(() =>
+    assertViewTransitionUpdateBudget(
+      PERF_BUDGET_MS.viewTransitionUpdate + 1,
+      'forward'
+    )
+  ).toThrow('View Transition DOM update callback exceeded frame budget');
 });
 
 test('keep-alive deck invariants catch duplicate active tabs, duplicate mounts, and unexpected unmounts', () => {
