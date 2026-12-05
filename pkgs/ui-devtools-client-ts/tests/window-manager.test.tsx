@@ -194,6 +194,27 @@ describe('WindowManager', () => {
     expect(document.activeElement?.id).toBe(tab('a').id);
   });
 
+  test('the window menu splits, moves, maximizes and restores', () => {
+    const { layout } = mount(['a', 'b']);
+    fireEvent.click(screen.getByRole('button', { name: 'Window actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Split right' }));
+    expect(tabsOf(layout())).toEqual([['b'], ['a']]);
+    expect(screen.getAllByRole('separator')).toHaveLength(1);
+    const maximize = screen.getAllByRole('button', { name: 'Maximize window' });
+    fireEvent.click(mustAt(maximize, 0));
+    expect(layout().maximized).not.toBeNull();
+    expect(screen.queryAllByRole('separator')).toHaveLength(0);
+    expect(screen.getByRole('group', { name: /^Window 1 of 1/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore windows' }));
+    expect(layout().maximized).toBeNull();
+  });
+});
+
+describe('WindowManager narrow controls', () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
   // regression: window-manager-narrow-window-cuts-controls
   test('a window narrower than its controls keeps only the window menu, holding the rest', async () => {
     const measure = HTMLElement.prototype.getBoundingClientRect;
@@ -236,21 +257,6 @@ describe('WindowManager', () => {
         screen.queryByRole('button', { name: 'Window actions' })
       ).toBeNull();
     });
-  });
-
-  test('the window menu splits, moves, maximizes and restores', () => {
-    const { layout } = mount(['a', 'b']);
-    fireEvent.click(screen.getByRole('button', { name: 'Window actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Split right' }));
-    expect(tabsOf(layout())).toEqual([['b'], ['a']]);
-    expect(screen.getAllByRole('separator')).toHaveLength(1);
-    const maximize = screen.getAllByRole('button', { name: 'Maximize window' });
-    fireEvent.click(mustAt(maximize, 0));
-    expect(layout().maximized).not.toBeNull();
-    expect(screen.queryAllByRole('separator')).toHaveLength(0);
-    expect(screen.getByRole('group', { name: /^Window 1 of 1/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Restore windows' }));
-    expect(layout().maximized).toBeNull();
   });
 });
 

@@ -444,6 +444,16 @@ function keyDownOnBoard(
   if (onViewControl(event)) view.key(event);
 }
 
+function createBoardIndexes(props: PathGridBoardProps) {
+  const cells = createMemo(() =>
+    Array.from({ length: props.columns * props.rows }, (_, index) => index)
+  );
+  const endpoints = createMemo(
+    () => new Map(props.endpoints.map((endpoint) => [endpoint.cell, endpoint]))
+  );
+  return { cells, endpoints };
+}
+
 /**
  * A fitted rectangular path surface. Rules and every interaction decision
  * belong to its consumer. Its game palette supplies the night canvas and bright paths.
@@ -451,12 +461,7 @@ function keyDownOnBoard(
 export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   const [focus, setFocus] = createSignal(0);
   const [input, setInput] = createSignal<'keyboard' | 'pointer'>('keyboard');
-  const cells = createMemo(() =>
-    Array.from({ length: props.columns * props.rows }, (_, index) => index)
-  );
-  const endpoints = createMemo(
-    () => new Map(props.endpoints.map((endpoint) => [endpoint.cell, endpoint]))
-  );
+  const { cells, endpoints } = createBoardIndexes(props);
   const tracing = () =>
     props.disabled !== true && props.onTraceStart !== undefined;
   const controls = boardControls(props, (size) =>
