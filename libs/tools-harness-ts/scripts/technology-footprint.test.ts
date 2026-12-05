@@ -75,6 +75,10 @@ test('workflows run Bun scripts, not another runtime', () => {
           path: '.github/workflows/a.yml',
           text: 'run: bun test\nrun: python3 x.py\nenv: MISE_DISABLE_TOOLS=pipx:graphifyy',
         },
+        {
+          path: '.github/workflows/solver.lock.yml',
+          text: 'uses: actions/setup-node@v4\nrun: docker ps',
+        },
       ],
     },
     policy
