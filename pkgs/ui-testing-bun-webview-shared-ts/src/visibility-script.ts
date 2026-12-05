@@ -22,8 +22,7 @@ export function visibilityScript(
         Array.from(el.labels ?? []).some(visible);
     }
     return ${JSON.stringify(selectors)}.some(function(selector, index) {
-      const el = document.querySelector(selector);
-      const shown = el !== null && visible(el);
+      const shown = Array.from(document.querySelectorAll(selector)).some(visible);
       return index === 0 && ${primary === 'hidden'} ? !shown : shown;
     });
   })()`;
