@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem process platform
+// @io-wall-ok filesystem process platform network
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -8,16 +8,22 @@ import { createInterface } from 'node:readline/promises';
 import {
   buildPatGuide,
   detectBillingMode,
+  evaluateCiTriggerResponses,
+  evaluateCopilotModelsResponse,
   evaluateProviderStatuses,
   evaluateReadiness,
   FACTORY_SETUP_CONFIG,
   formatPatGuide,
   formatProviderStatusReport,
   formatReadinessReport,
+  formatRepoLinks,
   type PatGuide,
+  type PatKind,
   parseSetupArgs,
   type RepoReadiness,
   setWorkflowBillingMode,
+  type TokenValidationResult,
+  validateTokenFormat,
 } from './factory-setup-plan';
 import { jsonField, jsonString } from './json-fields';
 
@@ -262,6 +268,148 @@ function updateWorkflowBilling(mode: 'seat' | 'org'): void {
   }
 }
 
+function readHiddenInput(prompt: string): Promise<string> {
+  if (!process.stdin.isTTY) {
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    return rl.question(prompt).finally(() => rl.close());
+  }
+  return new Promise((resolve, reject) => {
+    process.stdout.write(prompt);
+    const stdin = process.stdin;
+    const wasRaw = stdin.isRaw;
+    stdin.setRawMode(true);
+    stdin.resume();
+    let value = '';
+    const cleanup = (): void => {
+      stdin.off('data', onData);
+      stdin.setRawMode(wasRaw);
+      stdin.pause();
+    };
+    const onData = (chunk: Buffer): void => {
+      const text = chunk.toString('utf8');
+      for (const ch of text) {
+        if (ch === '\u0003') {
+          cleanup();
+          process.stdout.write('\n');
+          reject(new Error('Setup cancelled by user.'));
+          return;
+        }
+        if (ch === '\r' || ch === '\n') {
+          cleanup();
+          process.stdout.write('\n');
+          resolve(value);
+          return;
+        }
+        if (ch === '\u007f' || ch === '\b') {
+          value = value.slice(0, -1);
+        } else {
+          value += ch;
+        }
+      }
+    };
+    stdin.on('data', onData);
+  });
+}
+
+async function validateCopilotTokenLive(
+  token: string
+): Promise<TokenValidationResult> {
+  try {
+    const response = await fetch(FACTORY_SETUP_CONFIG.copilotModelsUrl, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'User-Agent': 'gamezilla-factory-setup',
+      },
+    });
+    const bodyText = await response.text();
+    return evaluateCopilotModelsResponse(response.status, bodyText);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      error: `Could not reach api.githubcopilot.com to validate token: ${message}`,
+    };
+  }
+}
+
+async function validateCiTriggerTokenLive(
+  repo: string,
+  token: string
+): Promise<TokenValidationResult> {
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'gamezilla-factory-setup',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  try {
+    const [repoRes, pullsRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${repo}`, { headers }),
+      fetch(`https://api.github.com/repos/${repo}/pulls?state=open&per_page=1`, {
+        headers,
+      }),
+    ]);
+    let repoPayload: unknown = null;
+    try {
+      repoPayload = await repoRes.json();
+    } catch {
+      repoPayload = null;
+    }
+    return evaluateCiTriggerResponses({
+      repo,
+      repoStatus: repoRes.status,
+      repoPayload,
+      pullsStatus: pullsRes.status,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      error: `Could not reach api.github.com to validate token: ${message}`,
+    };
+  }
+}
+
+async function validateToken(
+  repo: string,
+  kind: PatKind,
+  rawToken: string
+): Promise<TokenValidationResult> {
+  const formatCheck = validateTokenFormat(kind, rawToken);
+  if (!formatCheck.ok) return formatCheck;
+  const token = rawToken.trim();
+  if (kind === 'copilot') {
+    return validateCopilotTokenLive(token);
+  }
+  return validateCiTriggerTokenLive(repo, token);
+}
+
+function saveRepoSecret(
+  repo: string,
+  secretName: string,
+  token: string
+): void {
+  const result = spawnSync(
+    'gh',
+    ['secret', 'set', secretName, '--repo', repo],
+    {
+      cwd: REPO_ROOT,
+      input: token,
+      encoding: 'utf8',
+    }
+  );
+  if (result.status !== 0) {
+    const detail = (result.stderr ?? '').trim();
+    throw new Error(
+      `Failed to set secret ${secretName}${detail.length > 0 ? `: ${detail}` : ''}`
+    );
+  }
+}
+
 async function configureSecretInteractive(options: {
   readonly repo: string;
   readonly guide: PatGuide;
@@ -269,7 +417,7 @@ async function configureSecretInteractive(options: {
 }): Promise<void> {
   const { repo, guide, alreadySet } = options;
   const prompt = alreadySet
-    ? `${guide.secretName} is already set. Rotate it now?`
+    ? `${guide.secretName} is already set. Rotate and validate a new token now?`
     : `Configure ${guide.secretName} now? (${guide.permissions.join(', ')})`;
   if (!(await confirmPrompt(prompt, !alreadySet))) return;
   writeOut('');
@@ -282,15 +430,35 @@ async function configureSecretInteractive(options: {
   ) {
     openBrowserUrl(guide.url);
   }
-  const ok = runInteractive('gh', [
-    'secret',
-    'set',
-    guide.secretName,
-    '--repo',
-    repo,
-  ]);
-  if (!ok) {
-    throw new Error(`Failed to set secret ${guide.secretName}`);
+  for (;;) {
+    const rawToken = await readHiddenInput(
+      `Paste ${guide.secretName} (hidden, press Enter when done): `
+    );
+    writeOut(`Validating ${guide.secretName}...`);
+    const validation = await validateToken(repo, guide.kind, rawToken);
+    if (validation.ok) {
+      writeOut(`[ok] ${validation.summary}`);
+      saveRepoSecret(repo, guide.secretName, rawToken.trim());
+      writeOut(`[ok] Saved ${guide.secretName} to ${repo}.`);
+      return;
+    }
+    writeOut('');
+    writeOut(`[INVALID TOKEN] ${guide.secretName}: ${validation.error}`);
+    writeOut(`  Pre-filled URL: ${guide.url}`);
+    writeOut('  The invalid token was NOT saved.');
+    if (!(await confirmPrompt('Try pasting another token?', true))) {
+      throw new Error(
+        `Aborted: ${guide.secretName} failed validation and was not saved.`
+      );
+    }
+    if (
+      await confirmPrompt(
+        'Re-open pre-filled GitHub token page in browser?',
+        false
+      )
+    ) {
+      openBrowserUrl(guide.url);
+    }
   }
 }
 
@@ -386,6 +554,8 @@ async function main(): Promise<number> {
   if (options.checkOnly) {
     const locksOk = locksConsistent();
     writeOut(`  [${locksOk ? 'ok' : 'missing'}] gh-aw lockfiles match sources`);
+    writeOut('');
+    writeOut(formatRepoLinks(before.repo));
     const requiredOk =
       locksOk &&
       beforeItems
@@ -400,6 +570,7 @@ async function main(): Promise<number> {
   writeOut('');
   writeOut(formatReadinessReport(after.repo, evaluateReadiness(after)));
   writeOut(formatProviderStatusReport(evaluateProviderStatuses(after)));
+  writeOut(formatRepoLinks(after.repo));
   return 0;
 }
 
