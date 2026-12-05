@@ -1,4 +1,4 @@
 {
   "summary": "Removing a provider sign-in method deleted its refresh token and then asked the provider to revoke it once, after the commit; when the provider could not be reached the token stayed valid at the provider with nothing left to retry.",
-  "regressionTest": "libs/auth-shared-ts/tests/provider-token-revocation.test.ts"
+  "regressionTest": "libs/auth-server-ts/tests/provider-token-revocation.test.ts"
 }

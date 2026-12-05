@@ -33,19 +33,25 @@ describe('resolveConnectivityStatus', () => {
     );
   });
 
-  test('sync error → warning', () => {
+  test('working offline → offline even when device is online', () => {
+    expect(resolveConnectivityStatus({ ...base, workingOffline: true })).toBe(
+      'offline'
+    );
+  });
+
+  test('sync error or server unreachable while device is online → warning, not offline', () => {
     expect(resolveConnectivityStatus({ ...base, syncError: true })).toBe(
+      'warning'
+    );
+    expect(resolveConnectivityStatus({ ...base, syncOnline: false })).toBe(
       'warning'
     );
   });
 
-  test('disconnected or sync offline → offline', () => {
+  test('disconnected sync while device is online → pending, not offline', () => {
     expect(
       resolveConnectivityStatus({ ...base, connection: 'disconnected' })
-    ).toBe('offline');
-    expect(resolveConnectivityStatus({ ...base, syncOnline: false })).toBe(
-      'offline'
-    );
+    ).toBe('pending');
   });
 
   test('connected + synced → online, otherwise pending', () => {

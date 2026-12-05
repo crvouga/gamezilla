@@ -28,6 +28,7 @@
     "LOCAL_SECRETS",
     "PADDLE_*",
     "STRIPE_*",
+    "ADSENSE_*",
     "CLOUDFLARE_*",
     "PLANETSCALE_*",
     "S3_*",

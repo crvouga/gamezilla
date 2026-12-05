@@ -12,7 +12,7 @@ export const ownPrivacySettings = defineQuery({
         space_invites_policy, discoverable_in_search,
         discoverable_in_recommendations, created_at, updated_at, deleted_at
       FROM profile_privacy_settings
-      WHERE owner_id = ${ctx.env.actorId} AND deleted_at IS NULL
+      WHERE owner_id = ${ctx.env.actorId}
     `);
     return { profile_privacy_settings: rows };
   },

@@ -9,8 +9,8 @@ import type { Mutation } from '@pkgs/db-schema-root-harness-ts/schema-chain';
 const MUTATIONS: readonly Mutation[] = [
   { kind: 'addColumn', table: 0, type: 'integer', backfilled: true },
   { kind: 'addTable', unique: true },
-  { kind: 'addIndex', table: 1, column: 0 },
   { kind: 'addColumn', table: 1, type: 'text', backfilled: false },
+  { kind: 'addIndex', table: 1, column: 1 },
 ];
 
 type Facts = Awaited<

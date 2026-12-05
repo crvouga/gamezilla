@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { WindowManager } from '@pkgs/ui-devtools-client-ts/window-manager';
 import type { WindowPanel } from '@pkgs/ui-devtools-client-ts/window-manager-types';
 import {
@@ -11,7 +11,7 @@ import {
 import { parseWindowLayout } from '@pkgs/ui-devtools-shared-ts/window-layout-codec';
 import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { fireEvent, screen } from '@solidjs/testing-library';
+import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 import { createSignal } from 'solid-js';
 import { renderUi } from './render';
@@ -93,6 +93,10 @@ function drag(id: string, to: { readonly x: number; readonly y: number }) {
 }
 
 describe('WindowManager', () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
   test('windows are labelled groups with a tab bar and one visible panel each', () => {
     const { root } = mount({ direction: 'row', children: [['a', 'b'], ['c']] });
     const first = screen.getByRole('group', {
@@ -203,6 +207,56 @@ describe('WindowManager', () => {
     expect(screen.getByRole('group', { name: /^Window 1 of 1/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restore windows' }));
     expect(layout().maximized).toBeNull();
+  });
+});
+
+describe('WindowManager narrow controls', () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
+  // regression: window-manager-narrow-window-cuts-controls
+  test('a window narrower than its controls keeps only the window menu, holding the rest', async () => {
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset['windowPart'] === 'window'
+          ? new DOMRect(0, 0, 100, 300)
+          : measure.call(this);
+      }
+    );
+    mount({ direction: 'row', children: [['a'], ['b']] });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Open a panel' })).toBeNull();
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Maximize window' })
+    ).toBeNull();
+    fireEvent.click(
+      mustAt(screen.getAllByRole('button', { name: 'Window actions' }), 0)
+    );
+    expect(
+      screen.getByRole('menuitem', { name: 'Maximize window' })
+    ).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Panel C' })).toBeTruthy();
+  });
+
+  // regression: window-manager-narrow-window-cuts-controls
+  test('a window too thin for even one control shows none', async () => {
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset['windowPart'] === 'window'
+          ? new DOMRect(0, 0, 30, 300)
+          : measure.call(this);
+      }
+    );
+    mount({ direction: 'row', children: [['a'], ['b']] });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Window actions' })
+      ).toBeNull();
+    });
   });
 });
 

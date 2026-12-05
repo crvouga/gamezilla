@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@libs/permissions-shared-ts": "workspace:*",
+    "@libs/profile-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@libs/user-search-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
@@ -33,7 +34,6 @@
   },
   "devDependencies": {
     "@libs/billing-shared-ts": "workspace:*",
-    "@libs/profile-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:"

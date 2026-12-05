@@ -173,6 +173,17 @@ test('a magnified board shows Fit board, which returns the whole board and keeps
   f.view.unmount();
 });
 
+test('a board is pannable only while it is magnified', () => {
+  const f = fixture();
+  expect(f.root.hasAttribute('data-pannable')).toBe(false);
+  pinchOut(f);
+  expect(f.root.hasAttribute('data-pannable')).toBe(true);
+  fireEvent.click(f.view.getByRole('button', { name: 'Fit board' }));
+  flush();
+  expect(f.root.hasAttribute('data-pannable')).toBe(false);
+  f.view.unmount();
+});
+
 // regression: numberlink-board-stuck-zoomed
 test('0 fits a board magnified by the wheel or a pinch, from a cell or from Fit board', () => {
   const f = fixture();

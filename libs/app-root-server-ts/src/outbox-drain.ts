@@ -298,8 +298,10 @@ function wrapConsumerTxFor(
   args: DrainAndNotifyArgs,
   tracker: PassTracker
 ): WrapConsumerTx {
-  return (tx) => {
-    const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
+  return (tx, consumer) => {
+    const wrapped = wrapMutationDb(tx, accountMutationEnv('', args), {
+      hardDeletable: new Set(consumer.erases ?? []),
+    });
     tracker.attempted.push(wrapped);
     return wrapped.tx;
   };

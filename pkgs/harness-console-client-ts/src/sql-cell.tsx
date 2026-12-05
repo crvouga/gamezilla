@@ -234,7 +234,7 @@ function CellChrome(props: {
   readonly onDuplicate: () => void;
 }): JSX.Element {
   return (
-    <Toolbar edge="none" aria-label={`Cell ${props.index() + 1}`}>
+    <Toolbar edge="none" wrap aria-label={`Cell ${props.index() + 1}`}>
       <StackVertical paddingX="xs">
         <Text variant="footnote" numeral>{`[${props.index() + 1}]`}</Text>
       </StackVertical>

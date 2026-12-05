@@ -211,7 +211,7 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const lead = () => props.complete && props.next === undefined;
   return (
     <Button
-      title={lead() ? t`Solved: what next` : t`Progress`}
+      title={lead() ? t`What next` : t`Progress`}
       intent={lead() ? 'primary' : 'neutral'}
       variant={lead() ? 'solid' : 'outline'}
       size="md"

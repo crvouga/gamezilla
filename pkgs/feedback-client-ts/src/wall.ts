@@ -10,10 +10,24 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { browserDetails } from './browser-details';
 import { mountBugReports } from './mount-bug-reports';
 import type { ConnectionPort, MotionPort } from './ports';
+import type { ShakePreferenceStore } from './storage';
 import { browserPort } from './wall-browser';
 import { browserScreenshotPort } from './wall-screenshot';
 
 const PREPARE_AFTER_MS = 8000;
+const SHAKE_PREFERENCE_KEY = 'feedback:shake-preference';
+
+function browserShakePreferenceStore(): ShakePreferenceStore {
+  return {
+    read() {
+      const value = globalThis.localStorage.getItem(SHAKE_PREFERENCE_KEY);
+      return value === 'on' || value === 'off' ? value : null;
+    },
+    write(value) {
+      globalThis.localStorage.setItem(SHAKE_PREFERENCE_KEY, value);
+    },
+  };
+}
 
 type PermissionedMotion = {
   requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -94,6 +108,7 @@ export function bootBrowserBugReports(options: {
     screenshot,
     connection: browserConnection,
     motion: browserMotion(),
+    shakePreference: browserShakePreferenceStore(),
     providers: browserDetails(window, options.build ?? 'unknown'),
     browser: browserPort(window),
     ...(options.applicationErrorEvent

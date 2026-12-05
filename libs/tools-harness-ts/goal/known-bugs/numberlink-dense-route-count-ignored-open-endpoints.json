@@ -1,0 +1,4 @@
+{
+  "summary": "The dense-route performance check expected 200 empty cells after ten joined rows (and 100 after fifteen), but an endpoint cell is never labelled empty, so the two endpoints of every row not yet drawn were counted as empty cells: the board really had 180 (and 90). The expected count now subtracts the open endpoints.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/numberlink-performance/integration.checks.ts"
+}
