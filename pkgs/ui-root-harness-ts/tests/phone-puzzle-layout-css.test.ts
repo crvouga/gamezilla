@@ -76,3 +76,10 @@ test('a phone puzzle keeps its actions docked in view while the board scrolls', 
   );
   expect(short).toContain('position: sticky;');
 });
+
+test('the warehouse board keeps its controls beneath the puzzle result overlay', () => {
+  const warehouse = source('sokoban-board-client-ts/src/warehouse.module.css');
+  expect(warehouse).toMatch(
+    /\[data-board-theme="warehouse"\]\[data-size\] \{[^}]*isolation: isolate;/
+  );
+});
