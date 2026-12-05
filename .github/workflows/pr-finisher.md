@@ -28,6 +28,7 @@ engine:
   id: copilot
   model: auto
   version: "1.0.117"
+  checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
 network: defaults
 checkout:
   fetch: ["*"]
