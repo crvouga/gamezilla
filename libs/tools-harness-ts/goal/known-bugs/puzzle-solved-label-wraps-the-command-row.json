@@ -1,0 +1,4 @@
+{
+  "summary": "When a puzzle was solved, the stage's one onward command changed from `Progress` to `Solved: what next`; at 320px the longer label no longer fitted beside Undo, Redo and Restart, so the command row wrapped to two rows and every control above it (the pad and the commands) moved up by 20 to 44px at the moment of the win. The label is now `What next`, which fits the row at 320px.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-overhaul-narrow/integration.checks.ts"
+}

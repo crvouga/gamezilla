@@ -1,7 +1,67 @@
-import type { Timers } from '@pkgs/clock-shared-ts/types';
-import type { DebugEvent } from '@pkgs/feedback-shared-ts/types';
+import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { DebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
+import type {
+  DebugEvent,
+  DiagnosticProvider,
+} from '@pkgs/feedback-shared-ts/types';
+import type { BugReportNotice } from './copy';
+import type { ConnectionPort, ScreenshotPort } from './ports';
+import type { SendBugReport } from './sender';
+import type { BugReportStorage, Draft } from './storage';
 
 const MAX_KEPT_EVENTS = 300;
+
+export type BugReportPhase = 'draft' | 'sending' | 'done';
+
+export type BugReportState = {
+  readonly open: boolean;
+  readonly phase: BugReportPhase;
+  readonly description: string;
+  readonly screenshots: readonly {
+    readonly id: string;
+    readonly url: string | null;
+  }[];
+  readonly attachments: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly size: number;
+  }[];
+  readonly adding: number;
+  readonly notice: BugReportNotice | null;
+  readonly waiting: number;
+};
+
+export type BugReportControllerOptions = {
+  readonly storage: BugReportStorage;
+  readonly send: SendBugReport;
+  readonly screenshot: ScreenshotPort;
+  readonly connection: ConnectionPort;
+  readonly debug: DebugBuffer;
+  readonly providers: () => readonly DiagnosticProvider[];
+  readonly clock: Clock;
+  readonly timers: Timers;
+  readonly createId: () => string;
+};
+
+export const INITIAL_BUG_REPORT_STATE: BugReportState = {
+  open: false,
+  phase: 'draft',
+  description: '',
+  screenshots: [],
+  attachments: [],
+  adding: 0,
+  notice: null,
+  waiting: 0,
+};
+
+export function hasStartedDraft(draft: Draft): boolean {
+  return (
+    draft.description.trim() !== '' ||
+    draft.screenshotRemoved === true ||
+    draft.attachments.length > 0 ||
+    draft.screenshots.some((screenshot) => !screenshot.auto)
+  );
+}
 
 export function withDeadline<T>(
   work: Promise<T>,

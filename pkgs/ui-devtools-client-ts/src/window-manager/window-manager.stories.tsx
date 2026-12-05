@@ -298,7 +298,9 @@ export const CloseAndReopen: Story = {
       'data,logs',
     ]);
     await userEvent.click(
-      part(canvasElement, '[data-window-part="open-menu"]')
+      canvasElement.querySelector<HTMLElement>(
+        '[data-window-part="open-menu"]'
+      ) ?? part(canvasElement, '[data-window-part="menu"]')
     );
     await userEvent.click(
       await page.findByRole('menuitem', { name: 'Preview' })

@@ -1,0 +1,4 @@
+{
+  "summary": "A magnified path-grid board (pan and zoom by pinch, wheel, drag and keyboard focus) had every cell outside its viewport reported as cut off with no way to scroll to it, and its Fit board control reported as overlapping and covering cells. A magnified viewport now declares itself pannable (data-pannable) and the geometry check treats content past its edge as reachable and its view controls as chrome over the plane.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-audit.test.ts"
+}

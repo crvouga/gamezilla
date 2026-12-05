@@ -10,7 +10,7 @@ export const ownProfileDetails = defineQuery({
         postal_code, country, timezone, latitude_micros, longitude_micros,
         languages, favorite_games, interests, play_style, created_at, updated_at, deleted_at
       FROM profile_details
-      WHERE owner_id = ${ctx.env.actorId} AND deleted_at IS NULL
+      WHERE owner_id = ${ctx.env.actorId}
     `);
     return { profile_details: rows };
   },

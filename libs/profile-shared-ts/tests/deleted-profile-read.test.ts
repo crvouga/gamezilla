@@ -1,11 +1,18 @@
 import { expect, test } from 'bun:test';
+import { ownPrivacySettings } from '@libs/profile-shared-ts/own-privacy-settings-query';
+import { ownProfileDetails } from '@libs/profile-shared-ts/own-profile-details-query';
 import { profileRowByIdSql } from '@libs/profile-shared-ts/profile-row-sql';
 import { profilesByIds } from '@libs/profile-shared-ts/profiles-by-ids-query';
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
+import {
+  privacySettingsByOwnerSql,
+  profileDetailsByOwnerSql,
+} from '@libs/profile-shared-ts/social-row-sql';
 import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
@@ -75,5 +82,57 @@ test('two deleted profiles can be synchronized to the same device', async () => 
   } finally {
     await db.disconnect();
     await device.disconnect();
+  }
+});
+
+test('ownProfileDetails and ownPrivacySettings sync tombstones while client reads exclude them', async () => {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  const deleted = '2026-11-24T23:02:03.000Z';
+  try {
+    await db.connect();
+    await reconcileSqliteSchema(db, registerTables(PROFILE_TABLES));
+    await db.run(
+      sql`INSERT INTO profile_details (id, owner_id, display_name, created_at, updated_at, deleted_at) VALUES (${'details-alice'}, ${'alice'}, ${'Alice'}, ${deleted}, ${deleted}, ${deleted})`
+    );
+    await db.run(
+      sql`INSERT INTO profile_privacy_settings (id, owner_id, created_at, updated_at, deleted_at) VALUES (${'privacy-alice'}, ${'alice'}, ${deleted}, ${deleted}, ${deleted})`
+    );
+
+    const ctx = {
+      db: {
+        query: (statement: Sql<unknown>) =>
+          db.query(sql<QueryRow>`${statement}`),
+      },
+      env: {
+        actorId: 'alice',
+        deviceId: 'phone',
+        accountId: 'alice',
+        isAnon: false,
+        now: () => new Date(deleted),
+      },
+    };
+
+    const detailsSnapshot = await ownProfileDetails.run(ctx, {});
+    expect(detailsSnapshot['profile_details']).toEqual([
+      expect.objectContaining({
+        id: 'details-alice',
+        owner_id: 'alice',
+        deleted_at: deleted,
+      }),
+    ]);
+
+    const privacySnapshot = await ownPrivacySettings.run(ctx, {});
+    expect(privacySnapshot['profile_privacy_settings']).toEqual([
+      expect.objectContaining({
+        id: 'privacy-alice',
+        owner_id: 'alice',
+        deleted_at: deleted,
+      }),
+    ]);
+
+    expect(await db.query(profileDetailsByOwnerSql('alice'))).toEqual([]);
+    expect(await db.query(privacySettingsByOwnerSql('alice'))).toEqual([]);
+  } finally {
+    await db.disconnect();
   }
 });
