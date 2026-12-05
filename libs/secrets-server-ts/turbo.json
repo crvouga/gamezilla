@@ -13,8 +13,6 @@
         "@pkgs/billing-root-shared-ts#src",
         "@pkgs/database-url-policy-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
-        "@pkgs/object-store-node-fs-server-ts#src",
-        "@pkgs/secret-store-shared-ts#src",
         "@pkgs/sql-client-postgres-server-ts#src"
       ]
     }
