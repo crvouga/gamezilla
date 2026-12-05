@@ -238,7 +238,7 @@ test('the editor puts the tools above the board, the size beside it, pieces as t
   const said =
     view.queryByTestId('sokoban-ready') ??
     view.getByTestId('sokoban-corrections');
-  expect(precedes(said, size)).toBe(true);
+  expect(precedes(size, said)).toBe(true);
   const notes = size.closest('[data-component="EditorWorkbench"] > div > div');
   expect(notes?.contains(said)).toBe(true);
   expect(notes?.contains(board)).toBe(false);

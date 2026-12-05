@@ -41,7 +41,7 @@ export type BuilderSession = {
   readonly view: View;
 };
 
-const SAVED = 'Saved on this device. Changes share when connected.';
+const SAVED = 'Saved on this device.';
 
 export function closeBuilder(s: ContentHarness, clientId: string): void {
   s.builders.get(clientId)?.view.unmount();

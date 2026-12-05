@@ -62,6 +62,19 @@
       ],
       "@libs/chess-puzzle-client-ts/*": ["./libs/chess-puzzle-client-ts/src/*"],
       "@libs/game-puzzle-client-ts/*": ["./libs/game-puzzle-client-ts/src/*"],
+      "@libs/puzzle-publication-client-ts/*": [
+        "./libs/puzzle-publication-client-ts/src/*"
+      ],
+      "@libs/puzzle-draft-client-ts/*": ["./libs/puzzle-draft-client-ts/src/*"],
+      "@libs/puzzle-workspace-client-ts/*": [
+        "./libs/puzzle-workspace-client-ts/src/*"
+      ],
+      "@libs/puzzle-pack-builder-client-ts/*": [
+        "./libs/puzzle-pack-builder-client-ts/src/*"
+      ],
+      "@libs/puzzle-builder-client-ts/*": [
+        "./libs/puzzle-builder-client-ts/src/*"
+      ],
       "@libs/numberlink-client-ts/*": ["./libs/numberlink-client-ts/src/*"],
       "@libs/sokoban-client-ts/*": ["./libs/sokoban-client-ts/src/*"],
       "@libs/chess-puzzle-harness-ts/*": [

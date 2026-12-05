@@ -1,13 +1,13 @@
-import {
-  ContentAuthorScreenView,
-  type ContentAuthorScreenViewProps,
-} from '@libs/game-puzzle-client-ts/content-author-screen-view';
-import type { ContentBuilderStanding } from '@libs/game-puzzle-client-ts/content-builder-standing';
-import { ContentPackItemRow } from '@libs/game-puzzle-client-ts/content-pack-editor-view';
+import { ContentPackItemRow } from '@libs/puzzle-pack-builder-client-ts/content-pack-editor-view';
+import type { ContentBuilderStanding } from '@libs/puzzle-publication-client-ts/content-builder-standing';
 import {
   ContentPublicationControlsView,
   type ContentPublicationControlsViewProps,
-} from '@libs/game-puzzle-client-ts/content-publication-controls-view';
+} from '@libs/puzzle-publication-client-ts/content-publication-controls-view';
+import {
+  ContentAuthorScreenView,
+  type ContentAuthorScreenViewProps,
+} from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -136,7 +136,6 @@ export function builder(
       place={{ screen: 'board' }}
       onOpen={() => undefined}
       standing={{ kind: 'validate', invalid: false }}
-      puzzles={3}
       copies={2}
       history={<span data-testid="history" />}
       publication={publication()}

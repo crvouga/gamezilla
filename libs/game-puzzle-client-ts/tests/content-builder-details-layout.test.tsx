@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ContentPublicationControlsView } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
+import { ContentPublicationControlsView } from '@libs/puzzle-publication-client-ts/content-publication-controls-view';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import type { Place } from './content-builder-fixtures';
@@ -19,15 +19,12 @@ import {
 afterEach(cleanup);
 
 // regression: builder-step-two-left-of-step-one
-test('the details are a form of their own; only the board and the preview are stages', () => {
+test('the details form uses the same editor frame as every other step', () => {
   for (const place of PLACES) {
     mount(() => builder({ place }));
     expect(
-      document.querySelector('[data-component="GameLayout"]') !== null
-    ).toBe(place.screen === 'preview');
-    expect(
-      document.querySelector('[data-component="EditorStageScreen"]') !== null
-    ).toBe(place.screen === 'board');
+      document.querySelector('[data-component="EditorStageScreen"]')
+    ).not.toBeNull();
     cleanup();
   }
   mount(() => builder({ place: { screen: 'details' } }));
@@ -110,7 +107,7 @@ test('the shell shows on every place: the title, where it is, and the save line'
     mount(() => builder({ place }), PHONE);
     const save = screen.getByTestId('content-draft-save-status');
     expect(save.getAttribute('role')).toBe('status');
-    const intro = save.closest('[data-component="ScreenIntro"]');
+    const intro = save.closest('[data-component="EditorStageHeader"]');
     expect(intro?.textContent).toContain(
       `${PLACE_NAMES[place.screen]} · Saved on this device.`
     );
@@ -137,15 +134,9 @@ test('the shell shows on every place: the title, where it is, and the save line'
 
 test('the save line names saving, unsaved and saved', () => {
   const lines = [
-    [{ saving: true, dirty: true, error: null }, 'Saving your draft…'],
-    [
-      { saving: false, dirty: true, error: null },
-      'Your changes still need to be saved.',
-    ],
-    [
-      { saving: false, dirty: false, error: null },
-      'Saved on this device. Changes share when connected.',
-    ],
+    [{ saving: true, dirty: true, error: null }, 'Saving…'],
+    [{ saving: false, dirty: true, error: null }, 'Unsaved changes'],
+    [{ saving: false, dirty: false, error: null }, 'Saved on this device.'],
   ] as const;
   for (const [save, line] of lines) {
     mount(() => builder({ save }));

@@ -72,8 +72,8 @@ describe('EditorStageScreen', () => {
     expect(
       order([
         '[data-component="EditorStageHeader"]',
-        '[data-component="EditorStageNotices"]',
         '[data-component="EditorStageStatus"]',
+        '[data-component="EditorStageNotices"]',
         '[data-component="EditorStageCanvas"]',
         '[data-component="EditorStageCommands"]',
       ])

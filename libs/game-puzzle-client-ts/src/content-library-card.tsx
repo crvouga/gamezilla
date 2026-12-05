@@ -1,10 +1,10 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
+import { ContentThumbnail } from '@libs/puzzle-workspace-client-ts/content-thumbnail';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { PreviewCard } from '@pkgs/ui-root-client-ts/preview-card-grid';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { ContentThumbnail } from './content-thumbnail';
 
 export type ContentLibraryProgress = {
   readonly completed: number;

@@ -1,12 +1,12 @@
 import { expect } from 'bun:test';
 import {
-  ContentAuthorScreenView,
-  type ContentAuthorScreenViewProps,
-} from '@libs/game-puzzle-client-ts/content-author-screen-view';
-import {
   ContentPublicationControlsView,
   type ContentPublicationControlsViewProps,
-} from '@libs/game-puzzle-client-ts/content-publication-controls-view';
+} from '@libs/puzzle-publication-client-ts/content-publication-controls-view';
+import {
+  ContentAuthorScreenView,
+  type ContentAuthorScreenViewProps,
+} from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

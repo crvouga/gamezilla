@@ -1,0 +1,372 @@
+import type {
+  ContentBody,
+  ContentKind,
+} from '@libs/game-puzzle-shared-ts/content-types';
+import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { ContentBuilderPlace } from '@libs/puzzle-draft-client-ts/content-places';
+import type { ContentBuilderStanding } from '@libs/puzzle-publication-client-ts/content-builder-standing';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { EditorStageScreen } from '@pkgs/ui-root-client-ts/editor-stage-screen';
+import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import {
+  Stack,
+  StackHorizontal,
+  StackVertical,
+} from '@pkgs/ui-root-client-ts/stack';
+import { Text } from '@pkgs/ui-root-client-ts/text';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
+import { ContentAuthorActions } from './content-author-actions';
+import {
+  ContentAuthorBoardView,
+  ContentAuthorCopiesView,
+  ContentAuthorDetailsView,
+  ContentAuthorPreviewView,
+  ContentAuthorPublishView,
+} from './content-author-place-views';
+
+export type ContentAuthorStatus = 'loading' | 'gone' | 'missing' | 'ready';
+
+export type ContentDraftSave = {
+  readonly saving: boolean;
+  readonly dirty: boolean;
+  readonly error: string | null;
+};
+
+export type ContentAuthorScreenViewProps = {
+  readonly status: ContentAuthorStatus;
+  /** Set when the person may not edit this document. */
+  readonly denial?: DenialView | undefined;
+  readonly documentId: string;
+  /** The working copy being edited (`data-draftid` on every place). */
+  readonly draftId?: string | undefined;
+  readonly kind: ContentKind;
+  /** The working copy's title, description, difficulty and definition. */
+  readonly body: ContentBody;
+  readonly save: ContentDraftSave;
+  /** Another working copy was kept meanwhile: choose one before publishing. */
+  readonly conflicted: boolean;
+  readonly metadataDisabled: boolean;
+  /** The builder is busy (saving, adopting a copy, a pack change). */
+  readonly disabled: boolean;
+  /** The small screen shown: the board, or one of the steps behind it. */
+  readonly place: ContentBuilderPlace;
+  readonly onOpen: (place: ContentBuilderPlace) => void;
+  /** Where the draft stands on its way to being published. */
+  readonly standing: ContentBuilderStanding;
+  /** `false` while the game cannot play the draft: its board needs fixing. */
+  readonly playable?: boolean | undefined;
+  /**
+   * `false` while there is nothing to preview: the game previews through
+   * its player and cannot play the draft (its authoring `readable()`)
+   * until it is corrected.
+   */
+  readonly previewable?: boolean | undefined;
+  /** How many copies of the draft are kept. */
+  readonly copies?: number | undefined;
+  /** `board`: undo / redo of this session's edits. */
+  readonly history?: JSX.Element;
+  /** `board`: the game's editor, or the pack editor. */
+  readonly stage?: JSX.Element;
+  /** `preview`: the draft as a solver sees it. */
+  readonly preview?: JSX.Element;
+  /** `publish`: playtest, validate and publish, and why not yet. */
+  readonly publication?: JSX.Element;
+  /** `copies`: the draft's other saved copies, to keep working from one. */
+  readonly keptCopies?: JSX.Element;
+  /** The server's refusal of the last publication, said on every place. */
+  readonly refusal?: JSX.Element;
+  /** That refusal is in view: correcting the draft comes before publishing. */
+  readonly refused?: boolean | undefined;
+  /** The builder's confirmation dialogs, kept whichever place is shown. */
+  readonly confirms?: JSX.Element;
+  readonly onChangeBody: (body: ContentBody) => void;
+  readonly onSaveAgain: () => void;
+  /** Opens a pack's first draft puzzle, to finish and publish it there. */
+  readonly onOpenWaiting?: (() => void) | undefined;
+  readonly onViewPublication?: (() => void) | undefined;
+  readonly onReturnToLibrary: () => void;
+  /** Leaves the builder for wherever it was opened from. */
+  readonly onLeave: () => void;
+};
+
+function SaveLine(props: ContentAuthorScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Text variant="inherit" role="status" testId="content-draft-save-status">
+      {props.save.saving
+        ? t`Saving…`
+        : props.save.dirty
+          ? t`Unsaved changes`
+          : t`Saved on this device.`}
+    </Text>
+  );
+}
+
+function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.save.error}>
+        {(error) => (
+          <ErrorState
+            variant="compact"
+            title={t`Your changes are still here`}
+            body={error()}
+            retry={{ label: t`Save again`, onClick: props.onSaveAgain }}
+          />
+        )}
+      </Show>
+      <Show when={props.conflicted}>
+        <Notice tone="warning" dataSet={{ testid: 'content-author-conflict' }}>
+          <Show
+            when={props.place.screen === 'copies'}
+            fallback={
+              <StackVertical gap="sm">
+                <Trans>
+                  Another device saved a different copy of this draft. Choose
+                  the copy to keep working from before publishing.
+                </Trans>
+                <Show when={props.place.screen !== 'board'}>
+                  <StackHorizontal>
+                    <Button
+                      title={t`Open draft copies`}
+                      intent="neutral"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => props.onOpen({ screen: 'copies' })}
+                      dataSet={{ testid: 'content-author-open-copies' }}
+                    />
+                  </StackHorizontal>
+                </Show>
+              </StackVertical>
+            }
+          >
+            <Trans>
+              Another device saved a different copy of this draft. Choose the
+              copy to keep working from below before publishing.
+            </Trans>
+          </Show>
+        </Notice>
+      </Show>
+      <Show when={!(props.place.screen === 'publish' && props.refused)}>
+        {props.refusal}
+      </Show>
+    </>
+  );
+}
+
+function usePlaceName(props: ContentAuthorScreenViewProps): () => string {
+  const { t } = useLingui();
+  return () => {
+    const pack = props.kind === 'pack';
+    return {
+      details: t`Details`,
+      board: pack ? t`Puzzles` : t`Board`,
+      preview: t`Preview`,
+      publish: t`Check and publish`,
+      copies: t`Draft copies`,
+    }[props.place.screen];
+  };
+}
+
+function AuthorPlace(props: ContentAuthorScreenViewProps): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.place.screen === 'details'}>
+        <ContentAuthorDetailsView view={props} />
+      </Match>
+      <Match when={props.place.screen === 'board'}>
+        <ContentAuthorBoardView view={props} />
+      </Match>
+      <Match when={props.place.screen === 'preview'}>
+        <ContentAuthorPreviewView view={props} />
+      </Match>
+      <Match when={props.place.screen === 'publish'}>
+        <ContentAuthorPublishView view={props} />
+      </Match>
+      <Match when={props.place.screen === 'copies'}>
+        <ContentAuthorCopiesView view={props} />
+      </Match>
+    </Switch>
+  );
+}
+
+function AuthorStatus(props: ContentAuthorScreenViewProps): JSX.Element {
+  const name = usePlaceName(props);
+  return (
+    <>
+      <Text variant="inherit" testId="content-author-stage-step">
+        {name()}
+      </Text>
+      {' · '}
+      <SaveLine {...props} />
+    </>
+  );
+}
+
+function authorDataSet(props: ContentAuthorScreenViewProps) {
+  return {
+    testid: 'content-author',
+    documentid: props.documentId,
+    draftid: props.draftId ?? '',
+    place: props.place.screen,
+  };
+}
+
+function AuthorTitle(props: { title: string }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Text variant="inherit" testId="content-author-title">
+      {props.title || t`Untitled draft`}
+    </Text>
+  );
+}
+
+function AuthorShell(
+  props: ContentAuthorScreenViewProps & {
+    screen: ContentBuilderPlace['screen'];
+  }
+): JSX.Element {
+  const { t } = useLingui();
+  const board = () => props.screen === 'board';
+  const back = () => {
+    if (board()) return props.onLeave();
+    if (
+      props.kind === 'pack' &&
+      props.place.screen === 'preview' &&
+      props.place.puzzleId !== null
+    )
+      return props.onOpen({ screen: 'preview', puzzleId: null });
+    props.onOpen({ screen: 'board' });
+  };
+  return (
+    <EditorStageScreen
+      screenId={`${props.kind === 'pack' ? 'puzzle-pack-builder' : 'puzzle-builder'}-${props.place.screen}`}
+      dataSet={authorDataSet(props)}
+      back={{
+        label: t`Back`,
+        onPress: back,
+        testId: board() ? 'content-author-leave' : 'content-author-back',
+      }}
+      title={<AuthorTitle title={props.body.title} />}
+      settings={
+        board()
+          ? {
+              label: t`Details`,
+              onPress: () => props.onOpen({ screen: 'details' }),
+              testId: 'content-author-open-details',
+            }
+          : undefined
+      }
+      status={<AuthorStatus {...props} />}
+      notices={<AuthorNotices {...props} />}
+      commandsLabel={t`Building commands`}
+      commands={
+        <Show when={board()}>
+          <Stack
+            direction={{ base: 'vertical', md: 'horizontal' }}
+            gap="sm"
+            justify="between"
+          >
+            {props.history}
+            <ContentAuthorActions view={props} />
+          </Stack>
+        </Show>
+      }
+    >
+      <AuthorPlace {...props} />
+    </EditorStageScreen>
+  );
+}
+
+function ReturnToPuzzles(props: {
+  onReturnToLibrary: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={t`Return to puzzles`}
+      intent="neutral"
+      variant="outline"
+      onClick={() => props.onReturnToLibrary()}
+      dataSet={{ testid: 'content-author-return' }}
+    />
+  );
+}
+
+function AuthorUnavailable(props: {
+  gone: boolean;
+  onReturnToLibrary: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <ErrorState
+      title={
+        props.gone
+          ? t`This draft is no longer here`
+          : t`This draft is not available on this device`
+      }
+      body={
+        props.gone
+          ? t`It was removed, or it belongs to another account. Return to your puzzles to open another.`
+          : t`Return to your library, reconnect and open it again. Your saved work stays kept.`
+      }
+      secondary={{
+        label: t`Return to puzzles`,
+        onClick: () => props.onReturnToLibrary(),
+      }}
+    />
+  );
+}
+
+/**
+ * The puzzle or pack builder, presentational, as small screens under one
+ * shell. `board` is the builder itself, laid out as a puzzle is played: the
+ * game's editor or the pack's puzzles as the screen, headed by the way
+ * back, the title and the details, one status line over it, and a bar
+ * under it with undo and redo, a preview, the draft copies and the one next
+ * step toward publishing. `details` is the form for the title, description
+ * and difficulty; `preview` the draft as a solver sees
+ * it; `publish` playtesting, validating and publishing; `copies` the kept
+ * draft copies. The shell shows on every place: the draft's title, its
+ * save line, a failed save, a conflicting copy, a refused publication, and
+ * the confirmation dialogs — or loading, denied, gone and
+ * not-on-this-device states. Smart widgets arrive as slots, each drawn
+ * only on its place.
+ */
+export function ContentAuthorScreenView(
+  props: ContentAuthorScreenViewProps
+): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.status === 'loading'}>
+        <LoadingState />
+      </Match>
+      <Match when={props.denial}>
+        {(denial) => (
+          <StackVertical gap="lg" align="center">
+            <DenialSurfaceView denial={denial()} />
+            <ReturnToPuzzles onReturnToLibrary={props.onReturnToLibrary} />
+          </StackVertical>
+        )}
+      </Match>
+      <Match when={props.status === 'ready'}>
+        <Show when={props.place.screen} keyed>
+          {(screen) => <AuthorShell {...props} screen={screen} />}
+        </Show>
+        {props.confirms}
+      </Match>
+      <Match when={props.status === 'gone' || props.status === 'missing'}>
+        <AuthorUnavailable
+          gone={props.status === 'gone'}
+          onReturnToLibrary={props.onReturnToLibrary}
+        />
+      </Match>
+    </Switch>
+  );
+}

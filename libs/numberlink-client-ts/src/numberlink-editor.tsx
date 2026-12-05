@@ -214,9 +214,6 @@ function EditorCanvas(props: {
 }): JSX.Element {
   return (
     <>
-      <Show when={props.board.pairs.length > 0}>
-        <PairPlacement editor={props.editor} disabled={props.disabled} />
-      </Show>
       <NumberlinkBoard
         definition={props.board}
         state={{ paths: [] }}
@@ -239,6 +236,9 @@ function EditorTools(props: {
   const { t } = useLingui();
   return (
     <>
+      <Show when={props.board.pairs.length > 0}>
+        <PairPlacement editor={props.editor} disabled={props.disabled} />
+      </Show>
       <Show when={props.editor.pair()}>
         {(pair) => (
           <PairTools

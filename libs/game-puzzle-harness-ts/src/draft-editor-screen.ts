@@ -18,7 +18,7 @@ import { mountContentExample } from './mount-content-example';
 
 export type DraftEditorView = Awaited<ReturnType<typeof mountContentExample>>;
 
-const SAVED_STATUS = 'Saved on this device. Changes share when connected.';
+const SAVED_STATUS = 'Saved on this device.';
 
 export const UNDO_DRAFT_EDIT = 'content-undo-draft-edit';
 export const REDO_DRAFT_EDIT = 'content-redo-draft-edit';
