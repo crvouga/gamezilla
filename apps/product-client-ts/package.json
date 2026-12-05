@@ -35,6 +35,7 @@
     "@pkgs/assert-crash-browser-client-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/device-capacitor-client-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/feedback-client-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",

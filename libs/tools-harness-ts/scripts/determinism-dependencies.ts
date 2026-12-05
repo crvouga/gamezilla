@@ -77,7 +77,7 @@ const CONFINED: ReadonlyMap<string, Confinement> = new Map([
   [
     'jose',
     {
-      packages: ['pkgs/auth-inhouse-server-ts'],
+      packages: ['pkgs/auth-inhouse-server-ts', 'pkgs/billing-store-server-ts'],
       why: 'signs and verifies with the wall clock unless given the instant; every call there passes it explicitly',
     },
   ],

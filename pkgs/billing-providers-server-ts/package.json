@@ -17,6 +17,7 @@
   "dependencies": {
     "@pkgs/billing-paddle-shared-ts": "workspace:*",
     "@pkgs/billing-root-shared-ts": "workspace:*",
+    "@pkgs/billing-store-server-ts": "workspace:*",
     "@pkgs/billing-stripe-server-ts": "workspace:*",
     "@pkgs/secret-store-shared-ts": "workspace:*"
   },

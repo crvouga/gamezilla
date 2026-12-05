@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { type ConnectionStatus, Network } from '@capacitor/network';
 import {
@@ -8,10 +8,37 @@ import {
 } from '@pkgs/device-shared-ts/network-state';
 import { readWebNetworkState } from '@pkgs/device-shared-ts/web-network-state';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
+import { createCapacitorStoreBilling } from './wall-capacitor-billing';
+import {
+  capacitorNavigation,
+  type LinkPolicy,
+} from './wall-capacitor-navigation';
+import { nativeStorage } from './wall-capacitor-storage';
 
-export async function capacitorDevice() {
-  if (!Capacitor.isNativePlatform())
+function syncSystemBarsWithTheme(): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const apply = () => {
+    const style =
+      root.getAttribute('data-theme') === 'light'
+        ? SystemBarsStyle.Light
+        : SystemBarsStyle.Dark;
+    void SystemBars.setStyle({ style }).catch(() => undefined);
+  };
+  apply();
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(apply).observe(root, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  }
+}
+
+async function createCapacitorDevice() {
+  if (!Capacitor.isNativePlatform()) {
     throw new Error('A native runtime is required');
+  }
+  syncSystemBarsWithTheme();
   const status = createControllableLifecycle();
   const network = createInMemoryNetworkStatePort(networkStateNone());
   let receivedNetwork = false;
@@ -61,5 +88,19 @@ export async function capacitorDevice() {
         );
       },
     },
+  };
+}
+
+export async function createCapacitorPlatform(policy: LinkPolicy) {
+  const [device, navigation] = await Promise.all([
+    createCapacitorDevice(),
+    capacitorNavigation(policy),
+  ]);
+  const storeBilling = createCapacitorStoreBilling();
+  return {
+    ...device,
+    ...navigation,
+    secureStorage: nativeStorage(),
+    ...(storeBilling !== undefined ? { storeBilling } : {}),
   };
 }

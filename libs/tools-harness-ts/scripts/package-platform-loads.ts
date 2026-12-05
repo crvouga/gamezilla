@@ -58,8 +58,8 @@ export function platformLoadViolation(
       reference.specifier
     ) &&
     !(
-      context.packageName === '@pkgs/device-client-ts' &&
-      /^src\/wall-capacitor(?:-navigation|-storage)?\.ts$/.test(context.path)
+      context.packageName === '@pkgs/device-capacitor-client-ts' &&
+      /^src\/wall-capacitor(?:-[a-z0-9-]+)?\.ts$/.test(context.path)
     ) &&
     !(
       reference.typeOnly &&

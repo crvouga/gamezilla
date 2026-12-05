@@ -9,6 +9,7 @@ html[data-app-shell] {
     margin: 0;
     padding: 0;
     color: var(--ui-color-text);
+    overscroll-behavior: none;
   }
 
   body {
@@ -32,6 +33,7 @@ html[data-app-shell] {
   * {
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
   }
 
   input,
@@ -39,6 +41,12 @@ html[data-app-shell] {
   [contenteditable="true"] {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   button,

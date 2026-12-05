@@ -6,7 +6,8 @@ on:
       - 'apps/product-client-ts/android/**'
       - 'apps/product-client-ts/ios/**'
       - 'apps/product-client-ts/src/wall-capacitor.ts'
-      - 'pkgs/device-client-ts/src/wall-capacitor*.ts'
+      - 'apps/product-client-ts/src/load-platform-ports.ts'
+      - 'pkgs/device-capacitor-client-ts/**'
       - 'apps/product-client-ts/src/mobile-links.ts'
       - 'apps/product-client-ts/scripts/mobile-html.mts'
       - 'apps/product-client-ts/package.json'
@@ -28,6 +29,11 @@ on:
       - '.github/actions/mobile-*/**'
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
+    inputs:
+      promote_play_version_code:
+        description: Optional internal versionCode to explicitly promote to Google Play production
+        required: false
+        type: string
 concurrency:
   group: mobile-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -196,3 +202,31 @@ jobs:
           ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
         run: node .github/actions/mobile-release/upload-ios.mjs
+  mobile-play-promote:
+    name: mobile:play-promote
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.promote_play_version_code != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: mobile-production
+    concurrency:
+      group: mobile-play-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *checkout
+      - id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_PUBLISHER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Promote verified internal build to production
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          PROMOTE_VERSION_CODE: ${{ inputs.promote_play_version_code }}
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: node .github/actions/mobile-release/play-promote.mjs

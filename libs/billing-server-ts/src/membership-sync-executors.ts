@@ -16,11 +16,20 @@ export function confirmReturnExecutor(services: BillingServices) {
     authorize: async ({ env }) => {
       requireBillingAccount(services, env);
     },
-    execute: async (ctx, { sessionId }) => {
+    execute: async (ctx, { sessionId, provider }) => {
       const run = billingRun(services, ctx);
+      const target =
+        provider === undefined
+          ? run.providers.checkout
+          : run.providers.byId.get(provider);
+      if (target === undefined)
+        throw refuse(
+          REFUSALS.providerUnavailable,
+          'The billing provider is unavailable.'
+        );
       const outcome = await confirmPaidCheckout({
         deps: run.deps,
-        provider: run.providers.checkout,
+        provider: target,
         accountId: run.accountId,
         sessionId,
       });

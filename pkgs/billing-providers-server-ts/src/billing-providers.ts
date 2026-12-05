@@ -5,11 +5,20 @@ import type {
 } from '@pkgs/billing-root-shared-ts/provider-module';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
+import {
+  APPLE_MEMBERSHIP_PROVIDER,
+  GOOGLE_MEMBERSHIP_PROVIDER,
+} from '@pkgs/billing-store-server-ts/provider-modules';
 import { STRIPE_MEMBERSHIP_PROVIDER } from '@pkgs/billing-stripe-server-ts/provider-module';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 
 export const MEMBERSHIP_PROVIDER_MODULES: readonly MembershipProviderModule[] =
-  [STRIPE_MEMBERSHIP_PROVIDER, PADDLE_MEMBERSHIP_PROVIDER];
+  [
+    STRIPE_MEMBERSHIP_PROVIDER,
+    PADDLE_MEMBERSHIP_PROVIDER,
+    APPLE_MEMBERSHIP_PROVIDER,
+    GOOGLE_MEMBERSHIP_PROVIDER,
+  ];
 
 export function membershipSecretReader(
   secretStore: SecretStore
