@@ -3,6 +3,8 @@ import type { ScreenshotOptions, ScreenshotPort } from './ports';
 
 const MAX_WIDTH = 1280;
 const QUALITY = 0.8;
+const ASSET_TIMEOUT_MS = 750;
+const IMAGE_REDRAW_INTERVAL_MS = 16;
 
 const library = () => import('modern-screenshot');
 
@@ -55,6 +57,8 @@ async function capture(
   const canvas = await domToCanvas(document.documentElement, {
     width,
     height,
+    timeout: ASSET_TIMEOUT_MS,
+    drawImageInterval: IMAGE_REDRAW_INTERVAL_MS,
     scale: Math.min(view.devicePixelRatio || 1, MAX_WIDTH / width),
     backgroundColor: view.getComputedStyle(document.body).backgroundColor,
     style: {
