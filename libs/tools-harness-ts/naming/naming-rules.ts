@@ -136,9 +136,7 @@ export function convertSegment(
   if (NAMING_EXEMPT.basenames.has(name) || isBundleBasename(name, path)) {
     return name;
   }
-  return kind === 'dir'
-    ? convertDirSegment(name)
-    : convertFileSegment(name);
+  return kind === 'dir' ? convertDirSegment(name) : convertFileSegment(name);
 }
 
 export function isExemptPath(path: string): boolean {

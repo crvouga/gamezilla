@@ -96,10 +96,7 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
       : { 'max-width': SCREEN_MAX_WIDTH[props.measure] };
   const scroller = (
     <div
-      ref={(el) => {
-        props.ref?.(el);
-        restoration.ref(el);
-      }}
+      ref={[props.ref, restoration.ref]}
       class={scrollerClass()}
       {...componentDataAttrs('ScrollView', props.dataSet)}
       id={props.id}
