@@ -9,7 +9,6 @@ import {
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-
 export type Guard<T> = (value: unknown) => value is T;
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
