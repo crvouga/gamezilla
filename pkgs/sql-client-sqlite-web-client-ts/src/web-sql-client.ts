@@ -14,6 +14,7 @@ import { createOwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-
 import { DEFAULT_DB_HOST_SHARED_WORKER_URL } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import type { WebSqlTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
 import {
+  canUseSharedWorker,
   createSharedWorkerTransport,
   warmSharedWorkerHost,
 } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
@@ -86,7 +87,7 @@ function pickTransport(
 ): WebSqlTransport {
   const forceLeader = options.forceLeaderElection === true;
   const createOwnerRuntimeFn = buildOwnerRuntimeFactory(options);
-  const hasSharedWorker = !forceLeader && typeof SharedWorker !== 'undefined';
+  const hasSharedWorker = !forceLeader && canUseSharedWorker();
   if (hasSharedWorker) {
     try {
       return createSharedWorkerTransport({

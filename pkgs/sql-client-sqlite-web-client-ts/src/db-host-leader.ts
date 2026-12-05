@@ -151,6 +151,7 @@ class LeaderTransportImpl implements LeaderTransport {
   }
 
   private ensureChannels(): void {
+    if (typeof BroadcastChannel === 'undefined') return;
     if (this.rpcChannel === null) {
       this.rpcChannel = new BroadcastChannel(`db-rpc:${this.dbName}`);
       this.rpcChannel.onmessage = (event) => {

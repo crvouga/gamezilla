@@ -6,6 +6,7 @@ import type {
   ServerHttp,
 } from '@libs/sub-shared-ts/sync';
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
+import type { StoreBillingPort } from '@pkgs/billing-root-shared-ts/store-billing-port';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { ClipboardPort } from '@pkgs/device-shared-ts/clipboard';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
@@ -71,6 +72,9 @@ export type ClientEnv = {
   readonly createAuthClient: (http: ServerHttp) => AuthClientPort;
   readonly emailSignIn?: boolean;
   readonly openExternalUrl: OpenExternalUrl;
+  readonly shareLink?: (path: string) => Promise<void>;
+  readonly hostedBillingAvailable?: boolean;
+  readonly storeBilling?: StoreBillingPort;
   readonly resolveDatabaseName: (args: { readonly userId: string }) => string;
   readonly mutationSuccessHoldMs: number;
   readonly moderation: ModerationRules;

@@ -48,10 +48,16 @@ export function useManageSubscription(): (
   };
 }
 
-export function useConfirmCheckout(): (sessionId: string) => Promise<boolean> {
+export function useConfirmCheckout(): (
+  sessionId: string,
+  provider?: string
+) => Promise<boolean> {
   const deps = useBillingOperationDeps();
-  return (sessionId) =>
-    runConfirmation(deps, confirmCheckoutReturn, { sessionId });
+  return (sessionId, provider) =>
+    runConfirmation(deps, confirmCheckoutReturn, {
+      sessionId,
+      ...(provider !== undefined ? { provider } : {}),
+    });
 }
 
 export function useRefreshMembership(): () => Promise<boolean> {

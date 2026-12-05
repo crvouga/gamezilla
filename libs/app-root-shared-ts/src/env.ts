@@ -141,6 +141,8 @@ export function readBillingProviderBinding(env: ApiWorkerEnv): string | null {
   return readOptionalBinding(env.BILLING_PROVIDER)?.toLowerCase() ?? null;
 }
 
+const STORE_ONLY_PROVIDERS: ReadonlySet<string> = new Set(['apple', 'google']);
+
 export function resolveCheckoutProvider(
   binding: string | null,
   configured: readonly string[]
@@ -153,12 +155,13 @@ export function resolveCheckoutProvider(
     }
     return binding;
   }
-  if (configured.length > 1) {
+  const webConfigured = configured.filter((p) => !STORE_ONLY_PROVIDERS.has(p));
+  if (webConfigured.length > 1) {
     throw new ConfigurationError(
-      `several billing providers are configured (${configured.join(', ')}); set BILLING_PROVIDER to the one new checkouts go to`
+      `several billing providers are configured (${webConfigured.join(', ')}); set BILLING_PROVIDER to the one new checkouts go to`
     );
   }
-  return configured[0] ?? null;
+  return webConfigured[0] ?? configured[0] ?? null;
 }
 
 export function readOptionalDatabaseUrlOverride(

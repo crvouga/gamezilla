@@ -6,6 +6,7 @@ import type {
   TransportOwnerRuntimeFactory,
 } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import {
+  canUseSharedWorker,
   createSharedWorkerTransport,
   type LivenessLocks,
   type WebSqlTransport,
@@ -469,5 +470,40 @@ describe('shared-worker transport owner liveness', () => {
       foreground.leaveOnUnload();
       background.leaveOnUnload();
     }
+  });
+});
+
+describe('canUseSharedWorker', () => {
+  // regression: ios-wkwebview-capacitor-scheme-shared-worker-hang
+  test('disables SharedWorker on custom native schemes such as capacitor:', () => {
+    const stub = () => undefined;
+    expect(
+      canUseSharedWorker({
+        SharedWorker: stub,
+        location: { protocol: 'capacitor:' },
+      })
+    ).toBe(false);
+    expect(
+      canUseSharedWorker({
+        SharedWorker: stub,
+        location: { protocol: 'file:' },
+      })
+    ).toBe(false);
+    expect(
+      canUseSharedWorker({
+        SharedWorker: stub,
+        location: { protocol: 'https:' },
+      })
+    ).toBe(true);
+    expect(
+      canUseSharedWorker({
+        SharedWorker: stub,
+        location: { protocol: 'http:' },
+      })
+    ).toBe(true);
+    expect(canUseSharedWorker({ SharedWorker: stub })).toBe(true);
+    expect(canUseSharedWorker({ location: { protocol: 'https:' } })).toBe(
+      false
+    );
   });
 });

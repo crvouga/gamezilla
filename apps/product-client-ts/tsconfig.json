@@ -11,6 +11,8 @@
     "./tests/**/*.ts",
     "./tests/**/*.tsx",
     "./scripts/**/*.ts",
+    "./scripts/**/*.mts",
+    "./capacitor.config.ts",
     "./vite.config.mts"
   ],
   "exclude": [],

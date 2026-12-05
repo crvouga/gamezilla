@@ -50,6 +50,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}
+      APPLE_APP_ID_PREFIX: ${{ vars.APPLE_APP_ID_PREFIX }}
+      PLAY_APP_SIGNING_CERTIFICATES: ${{ vars.PLAY_APP_SIGNING_CERTIFICATES }}
       API_URL: ${{ vars.API_URL }}
       VITE_API_URL: ${{ vars.VITE_API_URL }}
       AUTH_SECRET: ${{ secrets.AUTH_SECRET }}

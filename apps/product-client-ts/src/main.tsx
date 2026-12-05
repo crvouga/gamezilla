@@ -15,10 +15,13 @@ import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
+import { loadPlatformPorts } from './load-platform-ports';
 
 const offline = wallOfflineNetworkController();
+const platform = await loadPlatformPorts();
 const clientEnv = wallClientEnv({
   http: { fetch: (input, init) => globalThis.fetch(input, init) },
+  ...(platform && { platform }),
   room: wallSpaceRoomTransport,
   offline,
 });

@@ -11,7 +11,11 @@ const DOCUMENT_DESTINATIONS: ReadonlySet<string> = new Set([
 function isPageNavigation(request: Request): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   const { pathname } = new URL(request.url);
-  if (pathname.startsWith(HASHED_ASSET_PREFIX)) return false;
+  if (
+    pathname.startsWith(HASHED_ASSET_PREFIX) ||
+    pathname.startsWith('/.well-known/')
+  )
+    return false;
   const destination = request.headers.get('Sec-Fetch-Dest');
   if (destination !== null && !DOCUMENT_DESTINATIONS.has(destination)) {
     return false;

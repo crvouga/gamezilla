@@ -44,7 +44,10 @@ import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
-import { warmWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
+import {
+  createWebSqlClient,
+  warmWebSqlClient,
+} from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
@@ -56,7 +59,10 @@ import { refreshStartupModules } from './refresh-startup-modules';
 import { wallStartupProgress } from './startup-progress';
 import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
-import { createWallOpenAuthSession } from './wall-open-auth-session';
+import {
+  createWallOpenAuthSession,
+  type OpenAuthSession,
+} from './wall-open-auth-session';
 
 const OBJECT_STORE_BASE_DIR = 'object-store';
 
@@ -105,7 +111,23 @@ export function refreshStartupModulesOnWall(document: Document): Promise<void> {
 
 export const wallCreateId = (): string => crypto.randomUUID();
 
+export type PlatformPorts = Pick<
+  ClientEnv,
+  | 'network'
+  | 'lifecycle'
+  | 'haptics'
+  | 'secureStorage'
+  | 'openExternalUrl'
+  | 'shareLink'
+  | 'hostedBillingAvailable'
+  | 'storeBilling'
+> & {
+  readonly openAuthSession: OpenAuthSession;
+  readonly callbackUrl: string;
+};
+
 export type WallClientEnvArgs = {
+  readonly platform?: PlatformPorts;
   readonly serverUrl?: string | undefined;
   readonly offline: OfflineNetworkController;
   readonly http: HttpClient;
@@ -171,7 +193,8 @@ function createWallPubSub(
 function wallOpenAuthSession(args: WallClientEnvArgs) {
   return (authorizationUrl: string, callbackUrl: string) => {
     if (args.offline.isOffline()) return Promise.reject(offlineNetworkError());
-    return createWallOpenAuthSession()(authorizationUrl, callbackUrl);
+    const open = args.platform?.openAuthSession ?? createWallOpenAuthSession();
+    return open(authorizationUrl, callbackUrl);
   };
 }
 
@@ -190,10 +213,12 @@ function wallAuthClientFactory(
         createSecureStoreAuthClientStorage(secureStorage)
       ),
       openAuthSession: wallOpenAuthSession(args),
-      callbackUrl: oauthClientCallbackUrl(
-        readBrowserOrigin(),
-        PRODUCT.external.deepLinkScheme
-      ),
+      callbackUrl:
+        args.platform?.callbackUrl ??
+        oauthClientCallbackUrl(
+          readBrowserOrigin(),
+          PRODUCT.external.deepLinkScheme
+        ),
     });
 }
 
@@ -207,11 +232,18 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     clock: wallClock,
   });
   const server = createOriginAwareFetch({ fetch: innerFetch, availability });
-  const secureStorage = createSecureStorageStore(createWebSecureStorage());
+  const secureStorage =
+    args.platform?.secureStorage ??
+    createSecureStorageStore(createWebSecureStorage());
   const pubsubLogger = createLogger({ name: 'pubsub', now: wallClock.now });
   const kv = new KvImplWeb();
 
   const env: ClientEnv = {
+    ...(args.platform?.shareLink && { shareLink: args.platform.shareLink }),
+    ...(args.platform?.storeBilling && {
+      storeBilling: args.platform.storeBilling,
+    }),
+    hostedBillingAvailable: args.platform?.hostedBillingAvailable ?? true,
     ...webDevicePorts(
       createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
       kv,
@@ -230,25 +262,34 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
       return openMainSqlClient(
         openArgs?.userId ?? 'pending',
         wallTimers,
-        createLogger({ name: 'sqlite-web', now: wallClock.now })
+        createLogger({ name: 'sqlite-web', now: wallClock.now }),
+        args.platform === undefined
+          ? undefined
+          : (dbName, opts) =>
+              createWebSqlClient(dbName, { ...opts, forceLeaderElection: true })
       );
     },
     kv,
     secureStorage,
     room: args.room,
-    network: wallWebNetworkStatePort(),
-    lifecycle: wallWebAppLifecycle(),
-    haptics: createPolicedHaptics(wallWebHaptics(), wallClock),
+    network: args.platform?.network ?? wallWebNetworkStatePort(),
+    lifecycle: args.platform?.lifecycle ?? wallWebAppLifecycle(),
+    haptics: createPolicedHaptics(
+      args.platform?.haptics ?? wallWebHaptics(),
+      wallClock
+    ),
     devMenu: createNoopDevMenuPort(),
     objectStore:
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
     createAuthClient: wallAuthClientFactory(args, serverUrl, secureStorage),
-    openExternalUrl: (url) => {
-      window.location.assign(url);
-      return Promise.resolve();
-    },
+    openExternalUrl:
+      args.platform?.openExternalUrl ??
+      ((url) => {
+        window.location.assign(url);
+        return Promise.resolve();
+      }),
     resolveDatabaseName: ({ userId }) => getMainSqliteDbName(userId),
     mutationSuccessHoldMs: 900,
     moderation: shippedModerationRules(),

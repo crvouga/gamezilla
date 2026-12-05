@@ -1,3 +1,13 @@
+import type {
+  OpenAuthSession,
+  OpenAuthSessionResult,
+} from '@pkgs/auth-root-shared-ts/open-auth-session';
+
+export type {
+  OpenAuthSession,
+  OpenAuthSessionResult,
+} from '@pkgs/auth-root-shared-ts/open-auth-session';
+
 import type { BearerTokenStore } from '@pkgs/auth-inhouse-shared-ts/bearer-token-store';
 import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
@@ -17,16 +27,6 @@ import {
 } from './auth-client-http';
 import type { CallbackOutcome } from './auth-errors';
 import { readCallbackOutcome } from './auth-errors';
-
-export type OpenAuthSessionResult = {
-  readonly type: 'success' | 'cancel' | 'dismiss' | 'locked';
-  readonly url?: string | null;
-};
-
-export type OpenAuthSession = (
-  authorizationUrl: string,
-  callbackUrl: string
-) => Promise<OpenAuthSessionResult>;
 
 export type AuthClientAdapterConfig = {
   readonly baseURL: string;

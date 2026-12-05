@@ -1,0 +1,32 @@
+name: Prepare native application
+description: Bundle the production client and synchronize the native projects
+inputs:
+  identity:
+    description: Public product identity
+    required: true
+  api-origin:
+    description: Explicit API origin for isolated integration tests
+    required: false
+  tools:
+    description: Pinned build tools
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup
+      with:
+        tools: ${{ inputs.tools }}
+        product-identity-json: ${{ inputs.identity }}
+        product-identity-mode: configured
+    - shell: bash
+      working-directory: apps/product-client-ts
+      env:
+        API_OVERRIDE: ${{ inputs.api-origin }}
+      run: |
+        set -eu
+        export VITE_COMMIT_HASH="$GITHUB_SHA"
+        export VITE_COMMIT_DATE="$(git show -s --format=%cI HEAD)"
+        export VITE_API_URL="$(bun -p "'https://api.' + require('../../libs/product-identity/product-identity.json').brand.domain")"
+        export VITE_API_URL="${API_OVERRIDE:-$VITE_API_URL}"
+        bun run mobile:sync
+        git diff --exit-code -- android/capacitor.settings.gradle android/app/capacitor.build.gradle ios/App/CapApp-SPM/Package.swift
