@@ -116,13 +116,6 @@ export const passDay = defineAction({
   act: (world: World) => world.alice.wait(DAY_MS),
 });
 
-export const shakePhone = defineAction({
-  name: 'shakePhone',
-  act: async (world: World) => {
-    await world.app.phone.shake();
-    await world.app.settle();
-  },
-});
 export const threeFingerPress = defineAction({
   name: 'threeFingerPress',
   act: (world: World) => world.alice.holdFingers(3, SECOND_MS),
@@ -141,30 +134,6 @@ export const reportBugAbout = defineAction({
   name: 'reportBugAbout',
   act: (world: World, name: string) => world.alice.reportBugAbout(name),
 });
-export const turnOffShakeToReport = defineAction({
-  name: 'turnOffShakeToReport',
-  act: (world: World) => world.alice.setShake(false),
-});
-export const turnOnShakeToReport = defineAction({
-  name: 'turnOnShakeToReport',
-  act: (world: World) => world.alice.setShake(true),
-});
-export const allowShakeToReport = defineAction({
-  name: 'allowShakeToReport',
-  act: (world: World) => world.alice.answerPhoneAboutShaking(true),
-});
-export const phoneAsksBeforeShaking = defineAction({
-  name: 'phoneAsksBeforeShaking',
-  act: (world: World) => {
-    world.app.phone.setAsksBeforeMotion(true);
-    return world.app.reopen();
-  },
-});
-export const refuseShakeToReport = defineAction({
-  name: 'refuseShakeToReport',
-  act: (world: World) => world.alice.answerPhoneAboutShaking(false),
-});
-
 export const deviceTakesNoScreenshot = defineAction({
   name: 'deviceTakesNoScreenshot',
   act: (world: World) => world.app.phone.setTakesScreenshots(false),
@@ -259,8 +228,6 @@ export const readHeardAttachments = (_world: World) =>
 export const readNotice = (_world: World) => screen.notice();
 export const readToldAboutDebugInfo = (_world: World) =>
   screen.toldAboutDebugInfo();
-export const readShakeToReport = (_world: World) => screen.shakeToReport();
-export const readPhoneAllows = (world: World) => world.app.phone.allowsMotion();
 export const readDraft = async (world: World) => {
   const draft = await world.app.draft();
   const kept = {
@@ -272,8 +239,6 @@ export const readDraft = async (world: World) => {
     ? kept
     : null;
 };
-export const readToldToReportWithoutShaking = (_world: World) =>
-  screen.toldToReportWithoutShaking();
 export const readScreenshotShowsBugReport = (world: World) =>
   world.app.phone.lastScreenshotShowsBugReport();
 
@@ -421,16 +386,10 @@ export const feedbackReportingSystem = defineSystem<World>({
     sendBugReportSaying,
     sendBugReports,
     passDay,
-    shakePhone,
     threeFingerPress,
     holdFingersStill,
     liftFingersEarly,
     reportBugAbout,
-    turnOffShakeToReport,
-    turnOnShakeToReport,
-    allowShakeToReport,
-    phoneAsksBeforeShaking,
-    refuseShakeToReport,
     deviceTakesNoScreenshot,
     removeScreenshot,
     addFiles,

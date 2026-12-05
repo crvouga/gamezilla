@@ -22,9 +22,6 @@ function mountSettings(input: { readonly muted: boolean }) {
         canViewBilling={false}
         version="1.0.0"
         bugReportsWaiting={0}
-        shakeToReport="unavailable"
-        onShakeToReportChange={() => undefined}
-        onAllowShakeToReport={() => undefined}
         onReportBug={() => undefined}
         onOfflineChange={() => undefined}
         onNavigate={() => undefined}

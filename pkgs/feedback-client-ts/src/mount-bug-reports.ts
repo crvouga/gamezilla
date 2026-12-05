@@ -8,20 +8,14 @@ import { renderBugReportSurface } from './bug-report-surface';
 import { installContextMenu } from './context-menu';
 import { BugReportController } from './controller';
 import { installDebugRecording } from './debug-recording';
-import type {
-  BrowserPort,
-  ConnectionPort,
-  MotionPort,
-  ScreenshotPort,
-} from './ports';
+import type { BrowserPort, ConnectionPort, ScreenshotPort } from './ports';
 import {
   BUG_REPORT_REQUEST_EVENT,
   registerBugReports,
   requestedSubject,
 } from './request-bug-report';
 import { createBugReportSender } from './sender';
-import { ShakeControl } from './shake';
-import { BugReportStorage, type ShakePreferenceStore } from './storage';
+import { BugReportStorage } from './storage';
 import { installThreeFingerPress } from './three-finger-press';
 
 export type MountBugReportsOptions = {
@@ -36,11 +30,9 @@ export type MountBugReportsOptions = {
   readonly createId: () => string;
   readonly screenshot: ScreenshotPort;
   readonly connection: ConnectionPort;
-  readonly motion: MotionPort;
   readonly providers: readonly DiagnosticProvider[];
   readonly applicationErrorEvent?: string;
   readonly browser?: BrowserPort;
-  readonly shakePreference?: ShakePreferenceStore;
 };
 
 function shortcut(open: () => void): (event: Event) => void {
@@ -67,19 +59,6 @@ function listenForRequests(
   return () => {
     document.removeEventListener(BUG_REPORT_REQUEST_EVENT, onRequest);
     document.removeEventListener('keydown', onShortcut);
-  };
-}
-
-function rearmShakeOnGesture(
-  document: Document,
-  shake: ShakeControl
-): () => void {
-  const onGesture = (): void => {
-    if (shake.state() === 'needs-permission') void shake.rearm();
-  };
-  document.addEventListener('click', onGesture, { capture: true });
-  return () => {
-    document.removeEventListener('click', onGesture, { capture: true });
   };
 }
 
@@ -115,10 +94,9 @@ function installRuntime(args: {
   readonly storage: BugReportStorage;
   readonly debug: ReturnType<typeof createDebugBuffer>;
   readonly controller: BugReportController;
-  readonly shake: ShakeControl;
   readonly open: () => void;
 }): readonly (() => void)[] {
-  const { options, storage, debug, controller, shake, open } = args;
+  const { options, storage, debug, controller, open } = args;
   const { window, document, timers } = options;
   const onRequest = (event: Event): void =>
     void controller.open(requestedSubject(event));
@@ -143,8 +121,7 @@ function installRuntime(args: {
         : {}),
     }),
     flushWhenOnline(options.connection, controller),
-    rearmShakeOnGesture(document, shake),
-    registerBugReports(document, { controller, shake }),
+    registerBugReports(document, { controller }),
     renderBugReportSurface(options.host, controller, {
       ...options,
       contextMenu,
@@ -155,39 +132,24 @@ function installRuntime(args: {
 
 export function mountBugReports(options: MountBugReportsOptions) {
   const debug = createDebugBuffer({ clock: options.clock });
-  const storage = new BugReportStorage(
-    options.store,
-    options.createId,
-    options.shakePreference
-  );
+  const storage = new BugReportStorage(options.store, options.createId);
   const controller = createController(options, storage, debug);
   const open = (): void => void controller.open();
-  const shake = new ShakeControl({
-    motion: options.motion,
-    storage,
-    clock: options.clock,
-    onShake: open,
-  });
   const restored = storage.loadTrail().then(debug.restore, () => undefined);
   const cleanups = installRuntime({
     options,
     storage,
     debug,
     controller,
-    shake,
     open,
   });
   return {
     controller,
-    shake,
     debug,
-    ready: Promise.all([controller.ready, shake.ready, restored]).then(
-      () => undefined
-    ),
+    ready: Promise.all([controller.ready, restored]).then(() => undefined),
     dispose(): void {
       for (const cleanup of cleanups) cleanup();
       controller.dispose();
-      shake.dispose();
     },
   };
 }

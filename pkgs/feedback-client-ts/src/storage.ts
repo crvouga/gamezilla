@@ -62,13 +62,6 @@ export type KeptBugReport = {
 
 type KeptAttachmentDescription = Pick<AttachmentFile, 'name' | 'contentType'>;
 
-export type ShakePreference = 'on' | 'off';
-
-export type ShakePreferenceStore = {
-  read(): ShakePreference | null;
-  write(value: ShakePreference): void;
-};
-
 const JSON_TYPE = 'application/json';
 const TURN_DIGITS = 12;
 
@@ -95,15 +88,10 @@ function isStoredDraft(value: unknown): value is StoredDraft {
   });
 }
 
-function isShakePreference(value: unknown): value is ShakePreference {
-  return value === 'on' || value === 'off';
-}
-
 export class BugReportStorage {
   constructor(
     private readonly store: ObjectStore,
-    private readonly createId: () => string,
-    private readonly durableShake?: ShakePreferenceStore
+    private readonly createId: () => string
   ) {}
 
   private async readJson<T>(
@@ -283,37 +271,6 @@ export class BugReportStorage {
   async dropWaiting(id: string): Promise<void> {
     const keys = await this.store.listKeys(`waiting/${id}/`);
     await this.store.deleteMany(keys);
-  }
-
-  private readDurableShake(): ShakePreference | null {
-    try {
-      const value = this.durableShake?.read() ?? null;
-      return isShakePreference(value) ? value : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private writeDurableShake(value: ShakePreference): boolean {
-    try {
-      this.durableShake?.write(value);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  async shakePreference(): Promise<ShakePreference | null> {
-    const durable = this.readDurableShake();
-    if (durable !== null) return durable;
-    const stored = await this.readJson('shake.json', isShakePreference);
-    if (stored !== null) this.writeDurableShake(stored);
-    return stored;
-  }
-
-  setShakePreference(value: ShakePreference): Promise<void> {
-    this.writeDurableShake(value);
-    return this.writeJson('shake.json', value).catch(() => undefined);
   }
 
   async loadTrail(): Promise<readonly DebugEvent[]> {

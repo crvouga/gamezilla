@@ -13,19 +13,6 @@ export type ConnectionPort = {
   subscribe(listener: () => void): () => void;
 };
 
-export type MotionSample = {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-};
-
-export type MotionPort = {
-  readonly available: boolean;
-  readonly needsPermission: boolean;
-  requestPermission(): Promise<boolean>;
-  subscribe(listener: (sample: MotionSample) => void): () => void;
-};
-
 export type EditCommand = 'cut' | 'copy' | 'undo' | 'redo' | 'selectAll';
 
 export type BrowserPort = {

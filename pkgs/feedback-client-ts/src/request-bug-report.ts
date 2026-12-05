@@ -1,7 +1,6 @@
 import type { BugReportSubject } from '@pkgs/feedback-shared-ts/types';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
 import type { BugReportController } from './controller';
-import type { ShakeControl } from './shake';
 import { isBugReportSubject } from './stored-guards';
 
 export const BUG_REPORT_REQUEST_EVENT = 'bug-report:open';
@@ -38,7 +37,6 @@ export function bugReportCommand(labels: {
 
 export type BugReports = {
   readonly controller: BugReportController;
-  readonly shake: ShakeControl;
 };
 
 const mounted = new WeakMap<Document, BugReports>();

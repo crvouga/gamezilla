@@ -2,18 +2,12 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { browserDetails } from '@pkgs/feedback-client-ts/browser-details';
 import { mountBugReports } from '@pkgs/feedback-client-ts/mount-bug-reports';
 import type { BrowserPort } from '@pkgs/feedback-client-ts/ports';
-import {
-  bugReportsOf,
-  requestBugReport,
-} from '@pkgs/feedback-client-ts/request-bug-report';
-import { ShakeSetting } from '@pkgs/feedback-client-ts/shake-setting';
+import { requestBugReport } from '@pkgs/feedback-client-ts/request-bug-report';
 import { BugReportStorage } from '@pkgs/feedback-client-ts/storage';
 import { registerFeedbackContext } from '@pkgs/feedback-shared-ts/context';
 import type { DiagnosticProvider } from '@pkgs/feedback-shared-ts/types';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { render } from '@solidjs/web';
 import { createExamplePhone } from './example-phone';
 import { createExampleTeam, EXAMPLE_ORIGIN } from './example-team';
 
@@ -101,16 +95,6 @@ function workingScreen(layout: Layout): HTMLElement[] {
   note.dataset['testid'] = 'example-note';
   note.setAttribute('aria-label', 'Note');
   const settings = document.createElement('section');
-  const bugReports = bugReportsOf(document);
-  if (bugReports)
-    render(
-      () => (
-        <ThemeProvider>
-          <ShakeSetting shake={bugReports.shake} />
-        </ThemeProvider>
-      ),
-      settings
-    );
   return [
     layout.control('button', 'example-settings', 'Settings'),
     note,
@@ -163,7 +147,6 @@ function mountApp(
     createId,
     screenshot: parts.phone.screenshot,
     connection: parts.phone.connection,
-    motion: parts.phone.motion(),
     providers: providersOf(parts.phone),
     applicationErrorEvent: TROUBLE_EVENT,
     browser: exampleBrowser,
@@ -236,7 +219,7 @@ function createAppLifecycle(
 
 export function createExampleApp(session: Session) {
   const team = createExampleTeam(session.ports.clock);
-  const phone = createExamplePhone(session);
+  const phone = createExamplePhone();
   const lifecycle = createAppLifecycle(session, team, phone, rowLayout());
   let guest = true;
   const forgetContexts = registerVisitContexts(() => !guest);

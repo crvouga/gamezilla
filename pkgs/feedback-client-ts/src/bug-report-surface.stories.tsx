@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 
 const described = 'The board froze after I castled, and my clock kept running.';
 
-/** Just opened, by shaking or by choosing Report a bug: a sheet on a phone, a dialog on a wider screen. */
+/** Just opened, by a three-finger tap or by choosing Report a bug: a sheet on a phone, a dialog on a wider screen. */
 export const Opened: Story = {};
 
 /** Described, with every screenshot a bug report carries, ready to send. */

@@ -13,7 +13,7 @@ terms:
       What a person sends the team about a bug: a description, screenshots,
       attachments and debug info. A person opens one by choosing to report a
       bug, which the app offers in Settings, among its actions and wherever it says it has
-      run into trouble, by shaking their phone, by a three-finger press, or
+      run into trouble, by a three-finger press, or
       by reporting a bug about one thing on the screen. A bug report from a
       signed-in person tells the team which account sent it, and a guest's
       says it came from a guest. The team has a bug report once it is on the
@@ -92,25 +92,13 @@ terms:
       was first opened, when the bug happened, and the 5 minutes before it is
       sent.
     avoid: [diagnostics, logs, telemetry, trace]
-  - term: shake
-    definition: >-
-      Moving a phone quickly back and forth, which opens a bug report while
-      shake to report is on.
-    forms: [shakes, shaking, shaken]
-  - term: shake to report
-    definition: >-
-      The choice that lets a shake open a bug report. It is on unless the
-      person turns it off, it stays as the person set it when the app is
-      reopened, and the person can turn it back on. A phone that asks before
-      the app may notice shaking waits for the person to allow it.
   - term: three-finger press
     definition: >-
-      Three fingers held still on the app for one second, which opens a bug
-      report. Fewer or more fingers, a shorter hold, or fingers that move are
+      Three fingers tapped on the app or held still for one second, which
+      opens a bug report. Fewer or more fingers, or fingers that move are
       not one. It works on any device a person uses by touch and needs
       nothing from the device: no choice to turn on and nothing the person
-      has to allow. It is how a person reports a bug with their hands where
-      a shake cannot open one.
+      has to allow.
     forms: [holds three fingers still on the app for one second]
   - term: report a bug about
     definition: >-

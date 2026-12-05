@@ -83,14 +83,6 @@ export const DISCARD = {
 export const DEBUG_INFO_NOTE =
   'This bug report includes debug info: where you went and what you chose in the last 5 minutes, any trouble the app ran into, your device and the app version. It never includes what you typed.';
 
-export const SHAKE_REFUSED =
-  'This phone does not allow the app to notice shaking. Choose Report a bug instead.';
-
-export const SHAKE_WAITING =
-  'This phone asks before the app may notice shaking. Until you allow it, choose Report a bug instead.';
-
-export const SHAKE_ALLOW = 'Allow shaking';
-
 export const CONTEXT_MENU = {
   label: 'Actions',
   reportBug: 'Report a bug about this',

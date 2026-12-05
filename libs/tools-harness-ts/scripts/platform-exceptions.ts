@@ -73,9 +73,4 @@ export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
     path: 'pkgs/chess-board-root-client-ts/src/board-motion-context.ts',
     reason: 'wall environment for board animation: page visibility',
   },
-  {
-    rule: 'viewport-read',
-    path: 'pkgs/feedback-client-ts/src/wall.ts',
-    reason: WALL_ADAPTER,
-  },
 ];
