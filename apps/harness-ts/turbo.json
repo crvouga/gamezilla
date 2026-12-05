@@ -1,6 +1,8 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
@@ -32,17 +34,20 @@
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-server-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
-        "@pkgs/tailwind-shared-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/uuid-client-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]
     },
     "dev": {
-      "dependsOn": ["//#task:i18n:compile"],
+      "dependsOn": [
+        "//#task:i18n:compile"
+      ],
       "persistent": true,
       "cache": false,
-      "passThroughEnv": ["*"]
+      "passThroughEnv": [
+        "*"
+      ]
     }
   }
 }

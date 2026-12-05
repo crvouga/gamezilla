@@ -1,9 +1,14 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
-      "dependsOn": ["@pkgs/os-shared-ts#src"]
+      "dependsOn": [
+        "@pkgs/os-shared-ts#src",
+        "@pkgs/ui-root-shared-ts#src"
+      ]
     }
   }
 }

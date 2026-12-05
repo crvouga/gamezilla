@@ -1,6 +1,8 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "test": {
       "dependsOn": [
@@ -41,6 +43,7 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/db-schema-postgres-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
+        "@pkgs/design-system-client-ts#src",
         "@pkgs/device-shared-ts#src",
         "@pkgs/dmn-server-ts#src",
         "@pkgs/dmn-shared-ts#src",

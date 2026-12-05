@@ -111,6 +111,7 @@ function NavigationControls(): JSX.Element {
   );
 }
 
+// regression: navigation-sounds-too-loud
 test('links and top-level tabs play more softly than a primary action', async () => {
   const { audio } = mountDesignSystem(NavigationControls);
   fireEvent.click(screen.getByRole('button', { name: 'press' }));
