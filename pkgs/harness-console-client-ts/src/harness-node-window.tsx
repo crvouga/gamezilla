@@ -1,4 +1,3 @@
-import type { DebuggerViewId } from '@pkgs/harness-console-shared-ts/debugger-views';
 import {
   coerceDebuggerView,
   viewsForKind,
@@ -152,7 +151,7 @@ function NodeWindow(props: NodeWindowProps): JSX.Element {
         aria-label={`${props.panel.title} views`}
         items={views().map(debuggerViewTabItem)}
         selectedId={pane().view}
-        onSelect={(id) => patch({ view: id as DebuggerViewId })}
+        onSelect={(id) => patch({ view: id })}
       />
       <NodeBody
         panel={props.panel}

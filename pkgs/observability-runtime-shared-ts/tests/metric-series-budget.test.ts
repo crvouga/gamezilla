@@ -24,6 +24,12 @@ function metricSink() {
   return { exporter, exported };
 }
 
+function metricNames(batch: ResourceMetrics): string[] {
+  return batch.scopeMetrics.flatMap((scope) =>
+    scope.metrics.map((metric) => metric.descriptor.name)
+  );
+}
+
 const logSink: LogRecordExporter = {
   export: (
     _logs: ReadableLogRecord[],
@@ -50,10 +56,6 @@ test("a Worker isolate stores none of the SDK's own metrics", async () => {
   await runtime.forceFlush();
   await runtime.forceFlush();
   await runtime.shutdown();
-  const names = sink.exported.flatMap((batch) =>
-    batch.scopeMetrics.flatMap((scope) =>
-      scope.metrics.map((metric) => metric.descriptor.name)
-    )
-  );
+  const names = sink.exported.flatMap(metricNames);
   expect(names.filter((name) => name.startsWith('otel.'))).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { MultiplayerGame } from './game-state';
 
@@ -93,11 +94,13 @@ export function multiplayerSeatOwners(
     throw new Error('every declared seat needs exactly one person');
   const of = (side: 'red' | 'blue') => {
     const index = seats.indexOf(side);
-    return index === -1 ? {} : { [`${side}Id`]: owners[index]! };
+    return index === -1
+      ? {}
+      : { [`${side}Id`]: present(owners[index], 'owners[index]') };
   };
   return {
-    whiteId: owners[0]!,
-    blackId: owners[1]!,
+    whiteId: present(owners[0], 'owners[0]'),
+    blackId: present(owners[1], 'owners[1]'),
     ...of('red'),
     ...of('blue'),
   };
@@ -110,7 +113,13 @@ export function rotatedSeatOwners(
   return multiplayerSeatOwners(
     seats,
     seats.map((_side, index) =>
-      multiplayerOwner(game, seats[(index + seats.length - 1) % seats.length]!)
+      multiplayerOwner(
+        game,
+        present(
+          seats[(index + seats.length - 1) % seats.length],
+          'seats[(index + seats.length - 1) % seats.length]'
+        )
+      )
     )
   );
 }

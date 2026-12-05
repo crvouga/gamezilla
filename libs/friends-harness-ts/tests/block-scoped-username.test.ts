@@ -21,7 +21,13 @@ import { openHarness } from './open-friends-harness';
 function withStackTag(s: ProductHarness): ProductHarness {
   const ports = {
     ...s.session.ports,
-    http: { kind: 'stack', accountTag: '995ee9d9' },
+    http: {
+      kind: 'stack' as const,
+      origin: '',
+      billingOrigin: '',
+      idpOrigins: { google: '', apple: '' },
+      accountTag: '995ee9d9',
+    },
   };
   return { ...s, session: { ...s.session, ports } };
 }

@@ -101,7 +101,6 @@ libs/infra-shared-ts/tofu/stacks/*/*_override.tf
 .bugs/
 
 STEPS_CATALOG.md
-/docs/MARKET_RESEARCH_INDEX.md
 pkgs/ui-root-client-ts/src/tokens.css
 pkgs/ui-root-client-ts/src/tokens.json
 pkgs/ui-root-shared-ts/src/token-names.ts
@@ -113,8 +112,6 @@ libs/app-root-shared-ts/locales/*/messages.ts
 libs/app-root-shared-ts/locales/*/messages.po
 
 graphify-out/
-/.agents/skills/graphify/
-/.claude/skills/graphify
 
 .serena/cache/
 .serena/logs/

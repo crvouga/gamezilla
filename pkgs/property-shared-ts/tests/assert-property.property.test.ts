@@ -3,6 +3,10 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 
+function failingProperty() {
+  return fc.property(fc.nat(), (n) => n < 5);
+}
+
 describe('assertProperty', () => {
   test('the pinned seed makes a run reproducible, PBT_RANDOM does not', () => {
     const seen: number[][] = [[], []];
@@ -19,12 +23,9 @@ describe('assertProperty', () => {
   });
 
   test('a failing property throws with its counterexample', () => {
-    expect(() =>
-      assertProperty(
-        'fails',
-        fc.property(fc.nat(), (n) => n < 5)
-      )
-    ).toThrow(/Counterexample/);
+    expect(() => assertProperty('fails', failingProperty())).toThrow(
+      /Counterexample/
+    );
   });
 
   test('property: JSON arbitraries survive a JSON round-trip', () => {

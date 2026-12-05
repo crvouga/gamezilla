@@ -1,0 +1,4 @@
+{
+  "summary": "The game menu chunk included the puzzle pack screens and exceeded the deferred chunk budget, so Release failed. Those screens load when a pack screen opens.",
+  "regressionTest": "libs/game-menu-client-ts/tests/content-experience-deferred.test.ts"
+}

@@ -3,16 +3,16 @@ import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import type { MountedBoard } from './board-fixture';
 import { mountBoard } from './board-fixture';
 
-let mounted: MountedBoard | undefined;
+const slot: { board: MountedBoard | undefined } = { board: undefined };
 
 afterEach(() => {
-  mounted?.unmount();
-  mounted = undefined;
+  slot.board?.unmount();
+  slot.board = undefined;
 });
 
 function spokenAfter(fen: string, from: Square, to: Square): string {
   const board = mountBoard({ fen, autoPromoteQueen: true });
-  mounted = board;
+  slot.board = board;
   for (const square of [from, to]) {
     board.down({ square });
     board.up({ square });

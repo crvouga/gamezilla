@@ -14,6 +14,7 @@ import {
   givenPreviousThinkingTime,
   syntheticUserToMove,
 } from '@libs/synthetic-population-harness-ts/thinking-time-actions';
+import { recalledText } from './recalled-text';
 
 const SECOND_MS = 1000;
 const PERSON = 'synthetic-population:opponent-person';
@@ -59,7 +60,7 @@ When(
 Then(
   '{string} makes a legal move with a thinking time of {int} to {int} seconds',
   async (w, _name: string, least: number, most: number) => {
-    const move = await w.s.read(firstMoveSeen, w.memo.get(PERSON) as string);
+    const move = await w.s.read(firstMoveSeen, recalledText(w, PERSON));
     expect(move?.legal).toBe(true);
     expect(move?.thinkingMs ?? 0).toBeGreaterThanOrEqual(least * SECOND_MS);
     expect(move?.thinkingMs ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(
@@ -70,14 +71,14 @@ Then(
 Then(
   '{string} still has not moved {int} second later',
   async (w, _name: string, seconds: number) => {
-    const move = await w.s.read(firstMoveSeen, w.memo.get(PERSON) as string);
+    const move = await w.s.read(firstMoveSeen, recalledText(w, PERSON));
     expect(move?.thinkingMs ?? 0).toBeGreaterThan(seconds * SECOND_MS);
   }
 );
 Then(
   "{string}'s thinking time for this move is not {int} seconds",
   async (w, _name: string, seconds: number) => {
-    const move = await w.s.read(firstMoveSeen, w.memo.get(PERSON) as string);
+    const move = await w.s.read(firstMoveSeen, recalledText(w, PERSON));
     expect(move).not.toBeNull();
     expect(Math.floor((move?.thinkingMs ?? 0) / SECOND_MS)).not.toBe(seconds);
   }

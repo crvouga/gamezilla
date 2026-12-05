@@ -7,6 +7,43 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent, waitFor, within } from '@solidjs/testing-library';
 
+type HarnessClock = ReturnType<typeof createHarnessClock>;
+
+function phoneCells() {
+  return Array.from({ length: 225 }, (_, i) => ({
+    id: `${String.fromCharCode(97 + (i % 15))}${Math.floor(i / 15) + 1}`,
+    letter: '',
+    points: null,
+    square: null,
+    state: 'empty' as const,
+    label: String(i),
+    enabled: true,
+  }));
+}
+
+function renderPhoneBoard(
+  { clock, timers }: HarnessClock,
+  activated: string[]
+) {
+  return render(() => (
+    <ClockProvider clock={clock} timers={timers}>
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+        <SurfaceStackProvider>
+          <WordTileBoard
+            label="Phone board"
+            testId="phone"
+            columnLabels={'abcdefghijklmno'.split('')}
+            rowLabels={Array.from({ length: 15 }, (_, i) => String(i + 1))}
+            cells={phoneCells()}
+            squareText={() => ''}
+            onActivate={(id) => activated.push(id)}
+          />
+        </SurfaceStackProvider>
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+}
+
 // regression: word-tiles-phone-precision-default
 test('390px phone starts precise and a1–e5 navigation focuses c3 without activating it', async () => {
   const previous = window.matchMedia;
@@ -15,32 +52,7 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
   window.matchMedia = () => phone;
   const activated: string[] = [];
   try {
-    const { clock, timers } = createHarnessClock();
-    const view = render(() => (
-      <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-          <SurfaceStackProvider>
-            <WordTileBoard
-              label="Phone board"
-              testId="phone"
-              columnLabels={'abcdefghijklmno'.split('')}
-              rowLabels={Array.from({ length: 15 }, (_, i) => String(i + 1))}
-              cells={Array.from({ length: 225 }, (_, i) => ({
-                id: `${String.fromCharCode(97 + (i % 15))}${Math.floor(i / 15) + 1}`,
-                letter: '',
-                points: null,
-                square: null,
-                state: 'empty',
-                label: String(i),
-                enabled: true,
-              }))}
-              squareText={() => ''}
-              onActivate={(id) => activated.push(id)}
-            />
-          </SurfaceStackProvider>
-        </ThemeProvider>
-      </ClockProvider>
-    ));
+    const view = renderPhoneBoard(createHarnessClock(), activated);
     expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
       'true'
     );

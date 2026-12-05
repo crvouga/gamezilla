@@ -34,17 +34,18 @@ import {
   solveKnownPuzzle,
   theKnownPuzzle,
 } from '@libs/game-session-harness-ts/puzzle-moves';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
   isEmptyFeedForNoFailedAttempts,
   isEmptyFeedShown,
-  readPuzzleOnBoard,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { turnGameOf } from './game-world';
+import { memoStrings } from './memo-values';
 import {
   failedPuzzlesKey,
   feedTheme,
@@ -486,7 +487,7 @@ When(
 );
 
 Then('{actor} is solving the puzzle they failed', async (w, actor: Actor) => {
-  const failed = (w.memo.get(failedPuzzlesKey(actor)) ?? []) as string[];
+  const failed = memoStrings(w.memo.get(failedPuzzlesKey(actor))) ?? [];
   const id = await servedPuzzle(w, actor);
   expect(failed).toContain(id);
 });

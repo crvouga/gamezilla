@@ -8,7 +8,24 @@ import type { WriteCaptureBag } from '@pkgs/sync-engine-shared-ts/write-capture'
 import { createWriteCaptureBag } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { ProductHarness } from './harness';
 
+type CaptureScope = { readonly wrap: (db: SqlClient) => SqlClient };
+
 function captureClient(db: SqlClient, capture: WriteCaptureBag): SqlClient {
+  return captureScope(capture).wrap(db);
+}
+
+function captureScope(capture: WriteCaptureBag): CaptureScope {
+  const scope: CaptureScope = {
+    wrap: (db) => wrapClient(db, capture, scope),
+  };
+  return scope;
+}
+
+function wrapClient(
+  db: SqlClient,
+  capture: WriteCaptureBag,
+  scope: CaptureScope
+): SqlClient {
   const record = (query: Sql<unknown>) => {
     const statement = classify(query);
     if (statement.kind === 'write') capture.touch(statement.table);
@@ -41,8 +58,7 @@ function captureClient(db: SqlClient, capture: WriteCaptureBag): SqlClient {
         },
       };
     },
-    transaction: (body) =>
-      db.transaction((tx) => body(captureClient(tx, capture))),
+    transaction: (body) => db.transaction((tx) => body(scope.wrap(tx))),
   };
 }
 

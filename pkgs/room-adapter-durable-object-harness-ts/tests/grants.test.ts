@@ -3,6 +3,7 @@ import { createDurableObjectAdapter } from '@pkgs/room-adapter-durable-object-se
 import type { DurableObjectInstanceState } from '@pkgs/room-adapter-durable-object-shared-ts/types';
 import { AddOne, gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import { fakeHibernatableSocket } from './fake-socket';
 import { MemoryKv } from './memory-kv';
 
 type Socket = { readonly ws: WebSocket; readonly sent: unknown[] };
@@ -18,13 +19,7 @@ function hibernatedSocket(person: string, grants?: readonly string[]): Socket {
     traceparent: null,
     ...(grants === undefined ? {} : { grants }),
   };
-  const ws = {
-    close: () => undefined,
-    deserializeAttachment: () => attachment,
-    send: (raw: string) => sent.push(JSON.parse(raw)),
-    serializeAttachment: () => undefined,
-  } as unknown as WebSocket;
-  return { ws, sent };
+  return { ws: fakeHibernatableSocket(attachment, sent), sent };
 }
 
 function roomObjectOver(sockets: readonly Socket[]) {
@@ -58,9 +53,15 @@ function addOne(id: string): string {
   });
 }
 
-function kinds(socket: Socket): readonly string[] {
+function frameKind(frame: unknown): string | undefined {
+  if (typeof frame !== 'object' || frame === null || !('kind' in frame))
+    return undefined;
+  return typeof frame.kind === 'string' ? frame.kind : undefined;
+}
+
+function kinds(socket: Socket): readonly (string | undefined)[] {
   return socket.sent
-    .map((frame) => (frame as { readonly kind: string }).kind)
+    .map(frameKind)
     .filter((kind) => kind !== ROOM_WIRE_KIND.roster);
 }
 

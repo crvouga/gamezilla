@@ -1,4 +1,3 @@
-import { text } from './infra-kind-helpers';
 import type { Link } from './infra-kinds';
 import type { InfraModel, ProviderUse } from './infra-model-types';
 import { logoTile } from './infra-render-logo';
@@ -12,8 +11,22 @@ type Facts = {
   readonly links: (vars: Record<string, unknown>) => Link[];
 };
 
-const pick = (vars: Record<string, unknown>, ...path: string[]) =>
-  text(vars as never, ...path);
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function childOf(node: unknown, step: string): unknown {
+  if (Array.isArray(node)) return node[Number(step)];
+  return isRecord(node) ? node[step] : undefined;
+}
+
+function pick(
+  vars: Readonly<Record<string, unknown>>,
+  ...path: string[]
+): string | null {
+  const found = path.reduce<unknown>(childOf, vars);
+  return typeof found === 'string' && found !== '' ? found : null;
+}
 
 const present = (links: [string, string | null][]): Link[] =>
   links.flatMap(([label, href]) => (href === null ? [] : [{ label, href }]));
@@ -156,7 +169,7 @@ function declared(model: InfraModel, names: readonly string[]): number {
 }
 
 function card(model: InfraModel, spec: Facts): string {
-  const vars = model.vars as Record<string, unknown>;
+  const vars = model.vars;
   const pins = pinnedVersions(model, spec.providers)
     .map(
       (p) =>

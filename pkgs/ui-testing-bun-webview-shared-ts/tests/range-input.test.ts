@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
@@ -10,7 +11,10 @@ test('range input selects an absolute value while text input appends', async () 
   window.document.body.innerHTML = `
     <input data-testid="position" type="range" min="0" max="1000" value="500">
     <input data-testid="email" type="text">`;
-  const position = window.document.querySelector('input')!;
+  const position = present(
+    window.document.querySelector('input'),
+    "window.document.querySelector('input')"
+  );
   const inputs: string[] = [];
   position.addEventListener('input', () => inputs.push(position.value));
   const view: BunWebView = {

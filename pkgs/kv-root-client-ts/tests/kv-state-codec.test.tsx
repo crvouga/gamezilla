@@ -60,8 +60,10 @@ describe('jsonKvCodec', () => {
   const isPair = (v: unknown): v is Pair =>
     typeof v === 'object' &&
     v !== null &&
-    typeof (v as Pair).a === 'number' &&
-    typeof (v as Pair).b === 'string';
+    'a' in v &&
+    'b' in v &&
+    typeof v.a === 'number' &&
+    typeof v.b === 'string';
   const codec = jsonKvCodec<Pair>(VALUE_ATTR, isPair);
 
   test('encode + decode preserves shape', () => {

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   SimulationInput,
   SimulationStep,
@@ -82,7 +83,11 @@ function moveRiders(state: LightCyclesState): LightCyclesState {
       y: rider.y,
       cause: outcome.crash,
     });
-    return { ...state.riders[index]!, alive: false, turns: [] };
+    return {
+      ...present(state.riders[index], 'state.riders[index]'),
+      alive: false,
+      turns: [],
+    };
   });
   return {
     ...state,

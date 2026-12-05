@@ -9,11 +9,9 @@ async function expectUnclipped(control: Locator) {
       let top = 0;
       let right = window.innerWidth;
       let bottom = window.innerHeight;
-      for (
-        let parent = element.parentElement;
-        parent;
-        parent = parent.parentElement
-      ) {
+      let parent = element.parentElement;
+      for (let depth = 0; depth < 10000; depth++) {
+        if (!parent) break;
         const style = getComputedStyle(parent);
         const bounds = parent.getBoundingClientRect();
         if (style.overflowX !== 'visible') {
@@ -30,6 +28,7 @@ async function expectUnclipped(control: Locator) {
             bounds.top + parent.clientTop + parent.clientHeight
           );
         }
+        parent = parent.parentElement;
       }
       return (
         box.left >= left &&

@@ -32,77 +32,99 @@ function schema(args: {
   ]);
 }
 
+function openClient(): SqlClientImplBunSqlite {
+  return new SqlClientImplBunSqlite(new Database(':memory:'));
+}
+
+async function reconcileTo(
+  client: SqlClientImplBunSqlite,
+  target: ReturnType<typeof schema>
+): Promise<void> {
+  await expect(sqlite(target, client).reconcile()).resolves.toBeUndefined();
+}
+
+function readBodies(client: SqlClientImplBunSqlite) {
+  return client.query<{ id: string; body: string }>(
+    raw(`SELECT id, body FROM notes ORDER BY id`)
+  );
+}
+
+function readTitles(client: SqlClientImplBunSqlite) {
+  return client.query<{ id: string; title: string | null }>(
+    raw(`SELECT id, title FROM notes ORDER BY id`)
+  );
+}
+
+function readBodyAndTitle(client: SqlClientImplBunSqlite) {
+  return client.query<{ id: string; body: string; title: string | null }>(
+    raw(`SELECT id, body, title FROM notes ORDER BY id`)
+  );
+}
+
+function readBodyAndSummary(client: SqlClientImplBunSqlite) {
+  return client.query<{ id: string; body: string; summary: string | null }>(
+    raw(`SELECT id, body, summary FROM notes ORDER BY id`)
+  );
+}
+
+async function expectColumnNames(
+  client: SqlClientImplBunSqlite,
+  expected: readonly string[]
+): Promise<void> {
+  const catalog = await readSqliteCatalog(client);
+  const names = catalog.tables
+    .get('notes')
+    ?.columns.map((column) => column.name);
+  for (const name of expected) {
+    expect(names).toContain(name);
+  }
+}
+
 describe('sqlite mixed schema versions', () => {
   test('one file remains readable through v1, v2, v1, and v3', async () => {
-    const db = new Database(':memory:');
-    const client = new SqlClientImplBunSqlite(db);
+    const client = openClient();
     const v1 = schema({});
     const v2 = schema({ title: true });
     const v3 = schema({ summary: true, retireTitle: true });
 
-    await expect(sqlite(v1, client).reconcile()).resolves.toBeUndefined();
+    await reconcileTo(client, v1);
     await client.run(
       raw(`INSERT INTO notes (id, body) VALUES ('v1', 'body-v1')`)
     );
-    let rows = await client.query<{ id: string; body: string }>(
-      raw(`SELECT id, body FROM notes`)
-    );
-    expect(rows).toEqual([{ id: 'v1', body: 'body-v1' }]);
+    expect(await readBodies(client)).toEqual([{ id: 'v1', body: 'body-v1' }]);
 
-    await expect(sqlite(v2, client).reconcile()).resolves.toBeUndefined();
+    await reconcileTo(client, v2);
     await client.run(
       raw(
         `INSERT INTO notes (id, body, title) VALUES ('v2', 'body-v2', 'title-v2')`
       )
     );
-    rows = await client.query<{ id: string; body: string }>(
-      raw(`SELECT id, body FROM notes ORDER BY id`)
-    );
-    expect(rows).toEqual([
+    expect(await readBodies(client)).toEqual([
       { id: 'v1', body: 'body-v1' },
       { id: 'v2', body: 'body-v2' },
     ]);
-    const withTitle = await client.query<{ id: string; title: string | null }>(
-      raw(`SELECT id, title FROM notes ORDER BY id`)
-    );
-    expect(withTitle).toEqual([
+    expect(await readTitles(client)).toEqual([
       { id: 'v1', title: null },
       { id: 'v2', title: 'title-v2' },
     ]);
 
-    await expect(sqlite(v1, client).reconcile()).resolves.toBeUndefined();
-    const afterStale = await client.query<{
-      id: string;
-      body: string;
-      title: string | null;
-    }>(raw(`SELECT id, body, title FROM notes ORDER BY id`));
-    expect(afterStale).toEqual([
+    await reconcileTo(client, v1);
+    expect(await readBodyAndTitle(client)).toEqual([
       { id: 'v1', body: 'body-v1', title: null },
       { id: 'v2', body: 'body-v2', title: 'title-v2' },
     ]);
 
-    await expect(sqlite(v3, client).reconcile()).resolves.toBeUndefined();
+    await reconcileTo(client, v3);
     await client.run(
       raw(
         `INSERT INTO notes (id, body, summary) VALUES ('v3', 'body-v3', 'summary-v3')`
       )
     );
-    const finalRows = await client.query<{
-      id: string;
-      body: string;
-      summary: string | null;
-    }>(raw(`SELECT id, body, summary FROM notes ORDER BY id`));
-    expect(finalRows).toEqual([
+    expect(await readBodyAndSummary(client)).toEqual([
       { id: 'v1', body: 'body-v1', summary: null },
       { id: 'v2', body: 'body-v2', summary: null },
       { id: 'v3', body: 'body-v3', summary: 'summary-v3' },
     ]);
-    const catalog = await readSqliteCatalog(client);
-    const names = catalog.tables
-      .get('notes')
-      ?.columns.map((column) => column.name);
-    expect(names).toContain('body');
-    expect(names).toContain('summary');
-    expect(names).toContain('title');
+    await expectColumnNames(client, ['body', 'summary', 'title']);
   });
 });

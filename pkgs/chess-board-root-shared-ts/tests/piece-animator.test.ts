@@ -190,7 +190,9 @@ describe('createPieceAnimator', () => {
     animator.place(el, cell(2), { slide: true, durationMs: 150 });
     expect(el.style.transform).toBe(cell(2));
   });
+});
 
+describe('createPieceAnimator slides and disposal', () => {
   test('re-placing on the square a piece is already sliding to keeps that slide', () => {
     const fake = createFakeAnimate();
     const animator = createPieceAnimator({

@@ -36,7 +36,7 @@ export const raceStep: SimulationStep<RaceState, number> = (
 
 export function raceSimulation(options: Partial<SimulationOptions> = {}) {
   return new FixedStepSimulation(
-    { distance: 0, luck: 0, inputs: [] } as RaceState,
+    { distance: 0, luck: 0, inputs: [] },
     raceStep,
     { ...simulationOptions, ...options }
   );

@@ -55,11 +55,14 @@ function readNonNegativeInteger(v: unknown): number {
   return 0;
 }
 
+function isInteractionKind(v: string): v is PuzzleInteractionKind {
+  return ALL_KINDS.has(v);
+}
+
 function readInteractionKind(v: unknown): PuzzleInteractionKind {
-  if (typeof v === 'string' && ALL_KINDS.has(v)) {
-    return v as PuzzleInteractionKind;
-  }
-  return PUZZLE_INTERACTION_KIND.started;
+  return typeof v === 'string' && isInteractionKind(v)
+    ? v
+    : PUZZLE_INTERACTION_KIND.started;
 }
 
 function readNullableBoolean(v: unknown): boolean | null {

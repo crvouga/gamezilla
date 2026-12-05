@@ -4,6 +4,7 @@ import { GameSessionAvailableAttr } from '@libs/game-session-shared-ts/game-sess
 import { soloGameSession } from '@libs/game-session-shared-ts/game-session-local';
 import {
   type GameSession,
+  type GameSessionSide,
   type GameSessions,
   GameSessionsAttr,
   gameSessionPersonSide,
@@ -38,6 +39,35 @@ type SelectedGameSessions = GameSessions & {
   readonly elsewhere: GameSession | null;
 };
 
+type TurnGameRules = ReturnType<typeof useTurnGames>;
+
+function selectedDefinition(
+  rules: TurnGameRules,
+  current: GameSession | null,
+  previous: SelectedGameSessions | undefined,
+  gameId: Accessor<string>
+) {
+  const followsCurrent =
+    current !== null &&
+    (!gameSessionTerminal(current) || previous?.current?.id === current.id);
+  return followsCurrent ? rules.forPosition(current.fen) : rules.byId(gameId());
+}
+
+function placeSelection(
+  recognized: GameSession | null,
+  mode: PlayMode
+): Pick<SelectedGameSessions, 'current' | 'elsewhere'> {
+  if (recognized !== null && belongsToMode(recognized, mode))
+    return { current: recognized, elsewhere: null };
+  return {
+    current: null,
+    elsewhere:
+      recognized !== null && !gameSessionTerminal(recognized)
+        ? recognized
+        : null,
+  };
+}
+
 function useSelectedGameSessions(
   visible: Accessor<GameSessions>,
   gameId: Accessor<string>,
@@ -46,22 +76,47 @@ function useSelectedGameSessions(
   const rules = useTurnGames();
   return createMemo<SelectedGameSessions>((previous) => {
     const { current, history } = visible();
-    const definition =
-      current !== null &&
-      (!gameSessionTerminal(current) || previous?.current?.id === current.id)
-        ? rules.forPosition(current.fen)
-        : rules.byId(gameId());
+    const definition = selectedDefinition(rules, current, previous, gameId);
     const recognized =
       current !== null && definition.recognizes(current.fen) ? current : null;
-    const here = recognized !== null && belongsToMode(recognized, mode);
     return {
-      current: here ? recognized : null,
-      elsewhere:
-        recognized !== null && !here && !gameSessionTerminal(recognized)
-          ? recognized
-          : null,
+      ...placeSelection(recognized, mode),
       history: history.filter((game) => definition.recognizes(game.fen)),
     };
+  });
+}
+
+function useGameSessionSelection(gameId: Accessor<string>, mode: PlayMode) {
+  const roomGames = useSpaceRoomSelector(GameSessionsAttr.from);
+  const visible = useVisibleGameSessions(roomGames);
+  const games = useSelectedGameSessions(visible, gameId, mode);
+  const current = createMemo(() => games().current);
+  return { roomGames, visible, games, current };
+}
+
+function useCanSubmit(
+  connected: Accessor<boolean>,
+  permissions: Pick<GameSessionPermissions, 'canCreate'>,
+  current: Accessor<GameSession | null>,
+  myId: Accessor<string>
+): Accessor<boolean> {
+  const rules = useTurnGames();
+  return createMemo(
+    () =>
+      connected() ||
+      (permissions.canCreate() &&
+        current()?.creator === myId() &&
+        soloGameSession(current(), rules))
+  );
+}
+
+function useMySide(
+  current: Accessor<GameSession | null>,
+  myId: Accessor<string>
+): Accessor<GameSessionSide | null> {
+  return createMemo(() => {
+    const game = current();
+    return game === null ? null : gameSessionPersonSide(game, myId());
   });
 }
 
@@ -121,6 +176,24 @@ function useGameSessionProfiles(
 
 export type GameSessionScreenModel = ReturnType<typeof useGameSessionScreen>;
 
+export type GameSessionFrameModel = Pick<
+  GameSessionScreenModel,
+  | 'current'
+  | 'submitting'
+  | 'mySide'
+  | 'connected'
+  | 'waiting'
+  | 'canSubmit'
+  | 'canPlay'
+  | 'canCancel'
+  | 'movesWait'
+  | 'myId'
+  | 'sharedAvailable'
+  | 'awaySince'
+>;
+
+type GameSessionPermissions = ReturnType<typeof useGameSessionPermissions>;
+
 function useGameSessionPermissions(scope: Accessor<string>) {
   return {
     canCreate: useSpaceCan(scope, PERMISSION.gameSessionCreate),
@@ -159,34 +232,29 @@ function useSpaceConnected(): Accessor<boolean> {
   );
 }
 
-export function useGameSessionScreen(
-  mode: PlayMode,
-  back: () => void,
-  gameId: Accessor<string>,
-  openHistory?: () => void
-) {
-  const myId = useMyId();
-  const rules = useTurnGames();
+function useGameSessionScope(): Accessor<string> {
   const spaceId = useSpaceRoomSessionId();
-  const scope = (): string => spaceId() ?? '';
-  const roomGames = useSpaceRoomSelector(GameSessionsAttr.from);
-  const visible = useVisibleGameSessions(roomGames);
-  const games = useSelectedGameSessions(visible, gameId, mode);
-  const current = createMemo(() => games().current);
+  return () => spaceId() ?? '';
+}
+
+function useGameSessionPresence(current: Accessor<GameSession | null>) {
   const members = useSpaceRoomSelector(spaceSeatMemberIds);
   const away = useAwayParticipants();
   const sharedAvailable = useSpaceRoomSelector(GameSessionAvailableAttr.from);
   const connected = useSpaceConnected();
   useGameSessionProfiles(current, members);
-  const permissions = useGameSessionPermissions(scope);
-  const canSubmit = createMemo(
-    () =>
-      connected() ||
-      (permissions.canCreate() &&
-        current()?.creator === myId() &&
-        soloGameSession(current(), rules))
-  );
-  const simulation = useRoomSimulation(current, myId, permissions.canPlay);
+  return { members, away, sharedAvailable, connected };
+}
+
+function useGameSessionWorkflow(args: {
+  readonly current: Accessor<GameSession | null>;
+  readonly visible: Accessor<GameSessions>;
+  readonly myId: Accessor<string>;
+  readonly gameId: Accessor<string>;
+  readonly canPlay: Accessor<boolean>;
+}) {
+  const { current, visible, myId, gameId } = args;
+  const simulation = useRoomSimulation(current, myId, args.canPlay);
   const command = useGameSessionCommand(simulation.chooseLocal);
   const privateSetup = useGameSessionPrivateSetup(current, myId);
   const choices = useGameSessionChoices({
@@ -197,20 +265,64 @@ export function useGameSessionScreen(
     send: command.send,
     privateSetup,
   });
+  return { simulation, command, privateSetup, choices };
+}
+
+function useGameSessionOverview(args: {
+  readonly gameId: Accessor<string>;
+  readonly current: Accessor<GameSession | null>;
+  readonly games: Accessor<SelectedGameSessions>;
+  readonly myId: Accessor<string>;
+  readonly away: Accessor<Record<string, number | null>>;
+}) {
+  const { gameId, current, games, myId, away } = args;
+  const rules = useTurnGames();
   return {
-    myId,
     sides: () => current()?.sides ?? gameSides(rules.byId(gameId())),
-    games,
-    current,
     otherGame: useOtherGame(current, gameId),
     elsewhere: createMemo(() => games().elsewhere),
+    quickStart: () => rules.byId(gameId()).setup === undefined,
+    mySide: useMySide(current, myId),
+    awaySince: (person: string): number | null => away()[person] ?? null,
+  };
+}
+
+export function useGameSessionScreen(
+  mode: PlayMode,
+  back: () => void,
+  gameId: Accessor<string>,
+  openHistory?: () => void
+) {
+  const myId = useMyId();
+  const scope = useGameSessionScope();
+  const { roomGames, visible, games, current } = useGameSessionSelection(
+    gameId,
+    mode
+  );
+  const { members, away, sharedAvailable, connected } =
+    useGameSessionPresence(current);
+  const permissions = useGameSessionPermissions(scope);
+  const canSubmit = useCanSubmit(connected, permissions, current, myId);
+  const { simulation, command, privateSetup, choices } = useGameSessionWorkflow(
+    {
+      current,
+      visible,
+      myId,
+      gameId,
+      canPlay: permissions.canPlay,
+    }
+  );
+  return {
+    myId,
+    games,
+    current,
+    ...useGameSessionOverview({ gameId, current, games, myId, away }),
     members,
     connected,
     canSubmit,
     simulation,
     sharedAvailable,
     ...choices,
-    quickStart: () => rules.byId(gameId()).setup === undefined,
     privateSetup,
     ownHand: useGameSessionHand(current, myId),
     ownCommitment: useGameSessionCommitment(current, myId),
@@ -220,12 +332,7 @@ export function useGameSessionScreen(
     submitting: command.submitting,
     waiting: command.waiting,
     movesWait: useMovesWait(connected, current, myId),
-    mySide: createMemo(() => {
-      const game = current();
-      return game === null ? null : gameSessionPersonSide(game, myId());
-    }),
     away,
-    awaySince: (person: string): number | null => away()[person] ?? null,
     watchDecision: useSpaceDecision(scope, PERMISSION.gameSessionWatch),
     ...permissions,
     underWay: createMemo(() => gameSessionUnderWay(roomGames())),

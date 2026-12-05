@@ -96,6 +96,65 @@ function createPaletteModel(
   return { rows, items, activeId, onKeyDown };
 }
 
+function PaletteSearch(props: {
+  reg: CommandRegistryContextValue;
+  model: PaletteModel;
+  listboxId: string;
+  inputDataSet: ComponentDataSet | undefined;
+  running: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <div class="box h-4 items-center">
+        <Show when={props.running}>
+          <Spinner size="sm" />
+        </Show>
+      </div>
+      <div class="box px-3 py-2">
+        <CommandPaletteInput
+          value={props.reg.query()}
+          onChangeText={props.reg.setQuery}
+          onKeyDown={props.model.onKeyDown}
+          editable={!props.running}
+          listboxId={props.listboxId}
+          activeDescendantId={props.model.activeId()}
+          dataSet={props.inputDataSet}
+        />
+      </div>
+    </>
+  );
+}
+
+function PaletteResults(props: {
+  reg: CommandRegistryContextValue;
+  model: PaletteModel;
+  listboxId: string;
+  running: boolean;
+}): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <Show
+      when={props.model.rows().rows.length > 0}
+      fallback={<CommandPaletteEmpty />}
+    >
+      <CommandPaletteList
+        listboxId={props.listboxId}
+        rows={props.model.rows().rows}
+        selectedIndex={props.reg.selectedIndex()}
+        query={props.reg.query()}
+        runningId={props.reg.runningId()}
+        getError={props.reg.getError}
+        onSelectIndex={props.reg.setSelectedIndex}
+        onActivate={(id) => {
+          if (props.running) return;
+          cue('pick');
+          void props.reg.invoke(id);
+        }}
+      />
+    </Show>
+  );
+}
+
 function PaletteCard(props: {
   reg: CommandRegistryContextValue;
   model: PaletteModel;
@@ -136,41 +195,19 @@ function PaletteCard(props: {
       class="box rounded-sheet border border-border overflow-hidden bg-surface-overlay"
       data-component="CommandPaletteCard"
     >
-      <div class="box h-4 items-center">
-        <Show when={running()}>
-          <Spinner size="sm" />
-        </Show>
-      </div>
-      <div class="box px-3 py-2">
-        <CommandPaletteInput
-          value={reg.query()}
-          onChangeText={reg.setQuery}
-          onKeyDown={model.onKeyDown}
-          editable={!running()}
-          listboxId={props.listboxId}
-          activeDescendantId={model.activeId()}
-          dataSet={props.inputDataSet}
-        />
-      </div>
-      <Show
-        when={model.rows().rows.length > 0}
-        fallback={<CommandPaletteEmpty />}
-      >
-        <CommandPaletteList
-          listboxId={props.listboxId}
-          rows={model.rows().rows}
-          selectedIndex={reg.selectedIndex()}
-          query={reg.query()}
-          runningId={reg.runningId()}
-          getError={reg.getError}
-          onSelectIndex={reg.setSelectedIndex}
-          onActivate={(id) => {
-            if (running()) return;
-            cue('pick');
-            void reg.invoke(id);
-          }}
-        />
-      </Show>
+      <PaletteSearch
+        reg={reg}
+        model={model}
+        listboxId={props.listboxId}
+        inputDataSet={props.inputDataSet}
+        running={running()}
+      />
+      <PaletteResults
+        reg={reg}
+        model={model}
+        listboxId={props.listboxId}
+        running={running()}
+      />
       <CommandStatus class="sr-only">
         {reg.query() === '' ? '' : t`Matching commands: ${commands().length}`}
       </CommandStatus>

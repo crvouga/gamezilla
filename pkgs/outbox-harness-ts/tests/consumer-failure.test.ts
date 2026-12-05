@@ -14,6 +14,8 @@ import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { StatementInterceptor } from './intercept-client';
+import { interceptClient } from './intercept-client';
 
 const ns = createMessageNamespace('outbox', 'consumer-failure');
 const Ping = ns(
@@ -32,43 +34,30 @@ class DatabaseError extends Error {
   }
 }
 
-function postgresAborts(db: SqlClient, failure: DatabaseError): SqlClient {
-  const wrap = (inner: SqlClient): SqlClient => {
-    let aborted = false;
-    let lostSnapshot = false;
-    const guard = (statement: string): void => {
-      if (/^\s*ROLLBACK TO SAVEPOINT/i.test(statement)) {
-        aborted = false;
-        return;
-      }
-      if (aborted)
-        throw new DatabaseError(
-          'current transaction is aborted, commands ignored until end of transaction block',
-          '25P02'
-        );
-      if (lostSnapshot) throw failure;
-      if (statement.includes('conflicting_table')) {
-        aborted = true;
-        lostSnapshot = failure.code === '40001';
-        throw failure;
-      }
-    };
-    return {
-      connect: () => inner.connect(),
-      disconnect: () => inner.disconnect(),
-      prepare: (query) => inner.prepare(query),
-      query: (query) => {
-        guard(query.sql);
-        return inner.query(query);
-      },
-      run: (query) => {
-        guard(query.sql);
-        return inner.run(query);
-      },
-      transaction: (fn) => inner.transaction((tx) => fn(wrap(tx))),
-    };
+function abortingGuard(failure: DatabaseError): StatementInterceptor {
+  let aborted = false;
+  let lostSnapshot = false;
+  return (statement) => {
+    if (/^\s*ROLLBACK TO SAVEPOINT/i.test(statement)) {
+      aborted = false;
+      return;
+    }
+    if (aborted)
+      throw new DatabaseError(
+        'current transaction is aborted, commands ignored until end of transaction block',
+        '25P02'
+      );
+    if (lostSnapshot) throw failure;
+    if (statement.includes('conflicting_table')) {
+      aborted = true;
+      lostSnapshot = failure.code === '40001';
+      throw failure;
+    }
   };
-  return wrap(db);
+}
+
+function postgresAborts(db: SqlClient, failure: DatabaseError): SqlClient {
+  return interceptClient(db, () => abortingGuard(failure));
 }
 
 async function deliveries(db: SqlClient) {

@@ -85,85 +85,128 @@ export async function createAppleClientKeys(): Promise<{
   return { privateJwk, publicJwk };
 }
 
-export async function startStackIdps(args: {
+type IdpLaunch = {
   readonly apiOrigin: string;
   readonly ports: { readonly google: number; readonly apple: number };
   readonly state: IdpState;
-}): Promise<StackIdps> {
-  const keys = await createAppleClientKeys();
-  const callbackUris = (provider: 'google' | 'apple') => [
-    `${args.apiOrigin}/api/auth/callback/${provider}`,
-  ];
-  const origin = (port: number): string => `http://127.0.0.1:${String(port)}`;
+};
+
+type AppleClientKeys = {
+  readonly privateJwk: JsonWebKey;
+  readonly publicJwk: JsonWebKey;
+};
+
+function loopbackOrigin(port: number): string {
+  return `http://127.0.0.1:${String(port)}`;
+}
+
+function callbackUris(apiOrigin: string, provider: 'google' | 'apple') {
+  return [`${apiOrigin}/api/auth/callback/${provider}`];
+}
+
+function startGoogleIdp(args: IdpLaunch): Promise<IdpServer> {
+  return createServer({
+    provider: 'google',
+    port: args.ports.google,
+    issuer: loopbackOrigin(args.ports.google),
+    ...storageOf(args.state),
+    accounts: [...GOOGLE_ACCOUNTS.map(accountAt), ...LOCAL_ADMIN_ACCOUNTS],
+    clients: [
+      {
+        id: GOOGLE_CLIENT_ID,
+        name: PRODUCT_NAME,
+        secret: GOOGLE_CLIENT_SECRET,
+        redirectUris: callbackUris(args.apiOrigin, 'google'),
+      },
+    ],
+  });
+}
+
+function startAppleIdp(
+  args: IdpLaunch,
+  keys: AppleClientKeys
+): Promise<IdpServer> {
+  return createServer({
+    provider: 'apple',
+    port: args.ports.apple,
+    issuer: loopbackOrigin(args.ports.apple),
+    ...storageOf(appleState(args.state)),
+    accounts: [...APPLE_ACCOUNTS.map(accountAt), ...LOCAL_ADMIN_ACCOUNTS],
+    behavior: { session: { reuseLastAccount: false } },
+    clients: [
+      {
+        id: APPLE_CLIENT_ID,
+        name: PRODUCT_NAME,
+        redirectUris: callbackUris(args.apiOrigin, 'apple'),
+        apple: {
+          teamId: APPLE_TEAM_ID,
+          keyId: APPLE_KEY_ID,
+          publicKey: keys.publicJwk,
+        },
+      },
+    ],
+  });
+}
+
+async function closeStarted(
+  started: readonly PromiseSettledResult<IdpServer>[]
+): Promise<void> {
+  for (const result of started) {
+    if (result.status === 'fulfilled') await result.value.close();
+  }
+}
+
+async function startIdpPair(
+  args: IdpLaunch,
+  keys: AppleClientKeys
+): Promise<{ readonly google: IdpServer; readonly apple: IdpServer }> {
   const started = await Promise.allSettled([
-    createServer({
-      provider: 'google',
-      port: args.ports.google,
-      issuer: origin(args.ports.google),
-      ...storageOf(args.state),
-      accounts: [...GOOGLE_ACCOUNTS.map(accountAt), ...LOCAL_ADMIN_ACCOUNTS],
-      clients: [
-        {
-          id: GOOGLE_CLIENT_ID,
-          name: PRODUCT_NAME,
-          secret: GOOGLE_CLIENT_SECRET,
-          redirectUris: callbackUris('google'),
-        },
-      ],
-    }),
-    createServer({
-      provider: 'apple',
-      port: args.ports.apple,
-      issuer: origin(args.ports.apple),
-      ...storageOf(appleState(args.state)),
-      accounts: [...APPLE_ACCOUNTS.map(accountAt), ...LOCAL_ADMIN_ACCOUNTS],
-      behavior: { session: { reuseLastAccount: false } },
-      clients: [
-        {
-          id: APPLE_CLIENT_ID,
-          name: PRODUCT_NAME,
-          redirectUris: callbackUris('apple'),
-          apple: {
-            teamId: APPLE_TEAM_ID,
-            keyId: APPLE_KEY_ID,
-            publicKey: keys.publicJwk,
-          },
-        },
-      ],
-    }),
+    startGoogleIdp(args),
+    startAppleIdp(args, keys),
   ]);
   const [google, apple] = started;
   if (google.status === 'rejected' || apple.status === 'rejected') {
-    for (const result of started) {
-      if (result.status === 'fulfilled') await result.value.close();
-    }
+    await closeStarted(started);
     const failed = google.status === 'rejected' ? google : apple;
     throw failed.status === 'rejected' ? failed.reason : new Error('idp boot');
   }
+  return { google: google.value, apple: apple.value };
+}
+
+async function localAdminIdentitiesOf(
+  google: IdpServer,
+  apple: IdpServer
+): Promise<LocalAdminIdentity[]> {
+  return [
+    ...(await localAdminIdentities('google', GOOGLE_CLIENT_ID, google.runtime)),
+    ...(await localAdminIdentities('apple', APPLE_CLIENT_ID, apple.runtime)),
+  ];
+}
+
+function apiEnvOf(
+  google: IdpServer,
+  apple: IdpServer,
+  keys: AppleClientKeys
+): Readonly<Record<string, string>> {
   return {
-    google: google.value,
-    apple: apple.value,
-    adminIdentities: [
-      ...(await localAdminIdentities(
-        'google',
-        GOOGLE_CLIENT_ID,
-        google.value.runtime
-      )),
-      ...(await localAdminIdentities(
-        'apple',
-        APPLE_CLIENT_ID,
-        apple.value.runtime
-      )),
-    ],
-    apiEnv: {
-      WEB_CLIENT_GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID,
-      WEB_CLIENT_GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET,
-      GOOGLE_IDP_ORIGIN: google.value.url,
-      APPLE_IDP_ORIGIN: apple.value.url,
-      APPLE_CLIENT_ID,
-      APPLE_TEAM_ID,
-      APPLE_KEY_ID,
-      APPLE_PRIVATE_JWK: JSON.stringify(keys.privateJwk),
-    },
+    WEB_CLIENT_GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID,
+    WEB_CLIENT_GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET,
+    GOOGLE_IDP_ORIGIN: google.url,
+    APPLE_IDP_ORIGIN: apple.url,
+    APPLE_CLIENT_ID,
+    APPLE_TEAM_ID,
+    APPLE_KEY_ID,
+    APPLE_PRIVATE_JWK: JSON.stringify(keys.privateJwk),
+  };
+}
+
+export async function startStackIdps(args: IdpLaunch): Promise<StackIdps> {
+  const keys = await createAppleClientKeys();
+  const { google, apple } = await startIdpPair(args, keys);
+  return {
+    google,
+    apple,
+    adminIdentities: await localAdminIdentitiesOf(google, apple),
+    apiEnv: apiEnvOf(google, apple, keys),
   };
 }

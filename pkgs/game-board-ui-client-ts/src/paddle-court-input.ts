@@ -12,28 +12,84 @@ export type CourtControls = {
   readonly onRelease: () => void;
 };
 
+type CourtHold = { court: HTMLElement | undefined };
+
+type CourtPointer = PointerEvent & { currentTarget: HTMLDivElement };
+
+function reportTarget(
+  props: CourtControls,
+  event: PointerEvent,
+  element: HTMLElement,
+  side: CourtSide
+): void {
+  const rect = element.getBoundingClientRect();
+  if (rect.height > 0)
+    props.onTarget(
+      side,
+      Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+    );
+}
+
+function pointerSide(
+  controlled: readonly CourtSide[],
+  event: PointerEvent,
+  rect: DOMRect
+): CourtSide {
+  if (controlled.length === 1) return controlled[0] ?? 'first';
+  return event.clientX - rect.left < rect.width / 2 ? 'first' : 'second';
+}
+
+function pointerDown(
+  props: CourtControls,
+  pointers: Map<number, CourtSide>,
+  hold: CourtHold,
+  event: CourtPointer
+): void {
+  if (
+    !props.enabled ||
+    props.controlled.length === 0 ||
+    (event.pointerType === 'mouse' && event.button !== 0)
+  )
+    return;
+  const element = event.currentTarget;
+  const side = pointerSide(
+    props.controlled,
+    event,
+    element.getBoundingClientRect()
+  );
+  if ([...pointers.values()].includes(side)) return;
+  pointers.set(event.pointerId, side);
+  hold.court = element;
+  element.setAttribute(`data-held-${side}`, 'true');
+  element.setPointerCapture(event.pointerId);
+  element.focus();
+  reportTarget(props, event, element, side);
+}
+
+function pointerUp(
+  props: CourtControls,
+  pointers: Map<number, CourtSide>,
+  hold: CourtHold,
+  event: PointerEvent
+): void {
+  const side = pointers.get(event.pointerId);
+  pointers.delete(event.pointerId);
+  if (side === undefined) return;
+  hold.court?.setAttribute(`data-held-${side}`, 'false');
+  if (pointers.size === 0) hold.court = undefined;
+  props.onDirection(side, 0);
+}
+
 export function paddleCourtInput(props: CourtControls) {
   const pointers = new Map<number, CourtSide>();
-  let heldCourt: HTMLElement | undefined;
+  const hold: CourtHold = { court: undefined };
   const keyboard = paddleCourtKeyboard(props);
-  const target = (
-    event: PointerEvent,
-    element: HTMLElement,
-    side: CourtSide
-  ) => {
-    const rect = element.getBoundingClientRect();
-    if (rect.height > 0)
-      props.onTarget(
-        side,
-        Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
-      );
-  };
   const release = (sides: readonly CourtSide[] = props.controlled) => {
     for (const side of sides) props.onDirection(side, 0);
     for (const side of pointers.values())
-      heldCourt?.setAttribute(`data-held-${side}`, 'false');
+      hold.court?.setAttribute(`data-held-${side}`, 'false');
     pointers.clear();
-    heldCourt = undefined;
+    hold.court = undefined;
     keyboard.release();
     props.onRelease();
   };
@@ -42,71 +98,56 @@ export function paddleCourtInput(props: CourtControls) {
     keyDown: (event: KeyboardEvent) => keyboard.key(event, true),
     keyUp: (event: KeyboardEvent) => keyboard.key(event, false),
     release,
-    pointerDown: (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-      if (
-        !props.enabled ||
-        props.controlled.length === 0 ||
-        (event.pointerType === 'mouse' && event.button !== 0)
-      )
-        return;
-      const element = event.currentTarget;
-      const rect = element.getBoundingClientRect();
-      const side =
-        props.controlled.length === 1
-          ? (props.controlled[0] ?? 'first')
-          : event.clientX - rect.left < rect.width / 2
-            ? 'first'
-            : 'second';
-      if ([...pointers.values()].includes(side)) return;
-      pointers.set(event.pointerId, side);
-      heldCourt = element;
-      element.setAttribute(`data-held-${side}`, 'true');
-      element.setPointerCapture(event.pointerId);
-      element.focus();
-      target(event, element, side);
-    },
-    pointerMove: (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
+    pointerDown: (event: CourtPointer) =>
+      pointerDown(props, pointers, hold, event),
+    pointerMove: (event: CourtPointer) => {
       const side = pointers.get(event.pointerId);
       if (side !== undefined && props.enabled)
-        target(event, event.currentTarget, side);
+        reportTarget(props, event, event.currentTarget, side);
     },
-    pointerUp: (event: PointerEvent) => {
-      const side = pointers.get(event.pointerId);
-      pointers.delete(event.pointerId);
-      if (side !== undefined) {
-        heldCourt?.setAttribute(`data-held-${side}`, 'false');
-        if (pointers.size === 0) heldCourt = undefined;
-        props.onDirection(side, 0);
-      }
-    },
+    pointerUp: (event: PointerEvent) => pointerUp(props, pointers, hold, event),
   };
+}
+
+function isPlainKey(event: KeyboardEvent): boolean {
+  return (
+    event.target === event.currentTarget &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  );
+}
+
+function keyDirection(
+  pressed: ReadonlySet<string>,
+  side: CourtSide,
+  soloCourt: boolean
+): -1 | 0 | 1 {
+  const arrows = side === 'second' || soloCourt;
+  const above =
+    (side === 'first' && pressed.has('w')) ||
+    (arrows && pressed.has('arrowup'));
+  const below =
+    (side === 'first' && pressed.has('s')) ||
+    (arrows && pressed.has('arrowdown'));
+  if (above === below) return 0;
+  return above ? -1 : 1;
 }
 
 function paddleCourtKeyboard(props: CourtControls) {
   const pressed = new Set<string>();
   const key = (event: KeyboardEvent, down: boolean) => {
-    if (
-      !props.enabled ||
-      event.target !== event.currentTarget ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey
-    )
-      return;
+    if (!props.enabled || !isPlainKey(event)) return;
     const name = event.key.toLowerCase();
     const side = keySide(name, props.controlled);
     if (side === undefined || !props.controlled.includes(side)) return;
     event.preventDefault();
     if (down) pressed.add(name);
     else pressed.delete(name);
-    const arrows = side === 'second' || props.controlled.length === 1;
-    const above =
-      (side === 'first' && pressed.has('w')) ||
-      (arrows && pressed.has('arrowup'));
-    const below =
-      (side === 'first' && pressed.has('s')) ||
-      (arrows && pressed.has('arrowdown'));
-    props.onDirection(side, above === below ? 0 : above ? -1 : 1);
+    props.onDirection(
+      side,
+      keyDirection(pressed, side, props.controlled.length === 1)
+    );
   };
   return { key, release: () => pressed.clear() };
 }
@@ -190,6 +231,25 @@ export const { Root: CourtSurface } = createParts(court, { root: 'div' });
 
 const PADDLE_KEYS = new Set(['arrowup', 'arrowdown', 'w', 's']);
 
+function isPageTarget(target: EventTarget | null): boolean {
+  return target === document.body || target === document.documentElement;
+}
+
+function forwardsToCourt(event: KeyboardEvent, props: CourtControls): boolean {
+  const name = event.key.toLowerCase();
+  const firstKey = name === 'w' || name === 's';
+  return (
+    props.enabled &&
+    props.controlled.length > 0 &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    isPageTarget(event.target) &&
+    PADDLE_KEYS.has(name) &&
+    !(firstKey && !props.controlled.includes('first'))
+  );
+}
+
 export function useCourtInputLifecycle(
   props: CourtControls,
   release: (sides?: readonly CourtSide[]) => void,
@@ -212,20 +272,7 @@ export function useCourtInputLifecycle(
     };
     const enter = (event: KeyboardEvent) => {
       const target = court();
-      const name = event.key.toLowerCase();
-      if (
-        target === undefined ||
-        !props.enabled ||
-        props.controlled.length === 0 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        (event.target !== document.body &&
-          event.target !== document.documentElement) ||
-        !PADDLE_KEYS.has(name) ||
-        ((name === 'w' || name === 's') && !props.controlled.includes('first'))
-      )
-        return;
+      if (target === undefined || !forwardsToCourt(event, props)) return;
       event.preventDefault();
       target.focus();
       target.dispatchEvent(

@@ -15,6 +15,7 @@ import {
   type SokobanPosition,
   type SokobanSquare,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import fc from 'fast-check';
 
 export function rowsText(...rows: readonly string[]): string {
@@ -178,6 +179,25 @@ export function directionsArb(
   });
 }
 
+function expandPositions(
+  board: SokobanBoard,
+  frontier: readonly SokobanPosition[],
+  seen: Set<string>,
+  keyOf: (position: SokobanPosition) => string
+): { readonly next: SokobanPosition[]; readonly solvedAt: boolean } {
+  const next: SokobanPosition[] = [];
+  let solvedAt = false;
+  for (const position of frontier)
+    for (const direction of SOKOBAN_DIRECTIONS) {
+      const moved = applySokobanMove(board, position, direction);
+      if (!moved.valid || seen.has(keyOf(moved.value))) continue;
+      seen.add(keyOf(moved.value));
+      next.push(moved.value);
+      if (sokobanComplete(board, moved.value)) solvedAt = true;
+    }
+  return { next, solvedAt };
+}
+
 export function enumeratePositions(board: SokobanBoard): {
   readonly reachable: number;
   readonly fewestMoves: number | null;
@@ -189,21 +209,16 @@ export function enumeratePositions(board: SokobanBoard): {
     ]);
   let frontier = [startOf(board)];
   const seen = new Set(frontier.map(keyOf));
-  let fewestMoves: number | null = sokobanComplete(board, frontier[0]!)
+  let fewestMoves: number | null = sokobanComplete(
+    board,
+    present(frontier[0], 'frontier[0]')
+  )
     ? 0
     : null;
-  for (let depth = 1; frontier.length > 0; depth += 1) {
-    const next: SokobanPosition[] = [];
-    for (const position of frontier)
-      for (const direction of SOKOBAN_DIRECTIONS) {
-        const moved = applySokobanMove(board, position, direction);
-        if (!moved.valid || seen.has(keyOf(moved.value))) continue;
-        seen.add(keyOf(moved.value));
-        next.push(moved.value);
-        if (fewestMoves === null && sokobanComplete(board, moved.value))
-          fewestMoves = depth;
-      }
-    frontier = next;
+  for (let depth = 1; depth <= seen.size && frontier.length > 0; depth += 1) {
+    const expanded = expandPositions(board, frontier, seen, keyOf);
+    if (expanded.solvedAt && fewestMoves === null) fewestMoves = depth;
+    frontier = expanded.next;
   }
   return { reachable: seen.size, fewestMoves };
 }
@@ -252,7 +267,10 @@ function pullOnce(
 ): SokobanDirection | null {
   const rotation = SOKOBAN_DIRECTIONS.indexOf(step.direction);
   for (let turn = 0; step.pull && turn < 4; turn += 1) {
-    const toward = SOKOBAN_DIRECTIONS[(rotation + turn) % 4]!;
+    const toward = present(
+      SOKOBAN_DIRECTIONS[(rotation + turn) % 4],
+      'SOKOBAN_DIRECTIONS[(rotation + turn) % 4]'
+    );
     const crate = walk.crates.findIndex(
       (entry) =>
         entry.x === shift(walk.worker, toward).x &&

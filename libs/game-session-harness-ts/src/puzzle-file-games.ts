@@ -77,7 +77,7 @@ export const choosePuzzleFileGame = scenarioAction({
   },
 });
 
-export async function readPuzzleFileGames(
+async function readOfferedPuzzleFileGames(
   s: ProductHarness,
   actor: string
 ): Promise<{
@@ -85,8 +85,6 @@ export async function readPuzzleFileGames(
   readonly noneOffered: boolean;
   readonly denied: boolean;
 }> {
-  const other = elsewhere.get(s);
-  if (other !== undefined) return other.read(readPuzzleFileGames, actor);
   const ui = await actorUi(s, actor);
   const offered: string[] = [];
   for (const game of registeredHarnessGames(s))
@@ -97,4 +95,13 @@ export async function readPuzzleFileGames(
     noneOffered: await ui.get('catalogue-games-empty').isVisible(),
     denied: await ui.get('permission-denial').isVisible(),
   };
+}
+
+export async function readPuzzleFileGames(
+  s: ProductHarness,
+  actor: string
+): ReturnType<typeof readOfferedPuzzleFileGames> {
+  const other = elsewhere.get(s);
+  if (other !== undefined) return other.read(readOfferedPuzzleFileGames, actor);
+  return readOfferedPuzzleFileGames(s, actor);
 }

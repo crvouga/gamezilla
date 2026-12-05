@@ -134,9 +134,15 @@ function presentationFrames(options: {
   let previous = Number.NaN;
   const ownerDocument = document;
   const visible = () => ownerDocument.visibilityState !== 'hidden';
+  const nextFrame: { callback: (at: number) => void } = {
+    callback: () => undefined,
+  };
   const cancel = () => {
     if (handle !== null) options.frames.cancelAnimationFrame(handle);
     handle = null;
+  };
+  const scheduleFrame = () => {
+    handle = options.frames.requestAnimationFrame(nextFrame.callback);
   };
   const frame = (at: number) => {
     handle = null;
@@ -144,8 +150,9 @@ function presentationFrames(options: {
     if (!Number.isNaN(previous)) options.framed?.(at - previous);
     previous = at;
     options.frame();
-    handle = options.frames.requestAnimationFrame(frame);
+    scheduleFrame();
   };
+  nextFrame.callback = frame;
   const change = () => {
     cancel();
     previous = Number.NaN;
@@ -153,13 +160,13 @@ function presentationFrames(options: {
     if (visible()) {
       options.refresh();
       options.frame();
-      handle = options.frames.requestAnimationFrame(frame);
+      scheduleFrame();
     }
   };
   ownerDocument.addEventListener('visibilitychange', change);
   if (visible()) {
     options.frame();
-    handle = options.frames.requestAnimationFrame(frame);
+    scheduleFrame();
   }
   return () => {
     stopped = true;

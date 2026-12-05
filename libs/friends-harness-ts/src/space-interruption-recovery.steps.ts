@@ -2,7 +2,7 @@ import { restoreActorConnection } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
-import { recall, remember } from '@libs/harness-ts/spec-world';
+import { remember } from '@libs/harness-ts/spec-world';
 import {
   endSpace,
   joinViaLink,
@@ -13,6 +13,7 @@ import {
   ownSpaceShown,
   prepareOwnSpace,
 } from '@libs/spaces-harness-ts/space-own-continuity';
+import { recalledText } from './recalled-values';
 import { rememberedSpaceLink } from './spaces.steps';
 
 Given(
@@ -31,7 +32,7 @@ Given('{actor} has a space of their own', async (w, actor: Actor) => {
 });
 
 Then('{actor} is back in the space he hosts', async (w, actor: Actor) => {
-  const link = recall(w, `continuityOwnSpace:${actor}`) as string;
+  const link = recalledText(w, `continuityOwnSpace:${actor}`);
   await w.s.until((s) => ownSpaceShown(s, actor, link), {
     pred: Boolean,
   });

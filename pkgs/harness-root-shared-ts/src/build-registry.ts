@@ -99,14 +99,14 @@ export function buildRegistry<S>(def: {
       typeName: 'Action (from defineAction)',
       items: def.actions,
       isItem: isAction,
-    }) as CatalogAction<S>[],
+    }),
     properties: collectNamed({
       systemName,
       kind: 'property',
       typeName: 'Property (from defineProperty)',
       items: def.properties,
       isItem: isProperty,
-    }) as CatalogProperty<S>[],
+    }),
     runtimeEntries,
     defaultRuntimeName,
   };

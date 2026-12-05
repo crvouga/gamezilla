@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { publishMultiplayerFixture } from '@libs/game-matchmaking-harness-ts/multiplayer-fixtures';
+import { present } from '@libs/game-matchmaking-harness-ts/present-value';
 import { MultiplayerGameChanged } from '@libs/game-matchmaking-shared-ts/match-room';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
@@ -28,7 +29,9 @@ test('an eleven-second clock fixture publishes its accepted position to the matc
     const delivered = await db.query(sql<{ payload: string }>`
       SELECT payload FROM outbox_events WHERE type = ${MultiplayerGameChanged.type} AND deleted_at IS NULL`);
     expect(delivered).toHaveLength(1);
-    expect(JSON.parse(delivered[0]!.payload)).toMatchObject({
+    expect(
+      JSON.parse(present(delivered[0], 'delivered[0]').payload)
+    ).toMatchObject({
       id: 'game',
       fen,
       revision: 2,

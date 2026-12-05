@@ -96,7 +96,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'summary.json'), `${JSON.stringify(rows, null, 2)}\n`);
 writeFileSync(join(out, 'chart.svg'), chart(rows));
 for (const r of rows) {
-  console.log(
-    `${r.profile}\truns=${r.runs}\tmoves=${r.moves}\twrites=${r.writes}\tfailing=${r.failingSeeds.length}\tmaxConvergeMs=${r.maxConvergedAfterMs}`
+  process.stdout.write(
+    `${r.profile}\truns=${r.runs}\tmoves=${r.moves}\twrites=${r.writes}\tfailing=${r.failingSeeds.length}\tmaxConvergeMs=${r.maxConvergedAfterMs}\n`
   );
 }

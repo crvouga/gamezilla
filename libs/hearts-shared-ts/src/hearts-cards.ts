@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export const SUITS = ['C', 'D', 'S', 'H'] as const;
 export type Suit = (typeof SUITS)[number];
 export const RANKS = [
@@ -32,11 +33,14 @@ export function isCard(value: string): value is Card {
 }
 
 export function suitOf(card: Card): Suit {
-  return card[1] as Suit;
+  return present(
+    SUITS.find((suit) => suit === card[1]),
+    'the suit of a card'
+  );
 }
 
 export function rankOf(card: Card): number {
-  return RANKS.indexOf(card[0] as Rank);
+  return RANKS.findIndex((rank) => rank === card[0]);
 }
 
 export function cardPoints(card: Card): number {
@@ -71,6 +75,6 @@ const SUIT_SYMBOLS: Readonly<Record<Suit, string>> = {
 };
 
 export function cardLabel(card: Card): string {
-  const rank = card[0] === 'T' ? '10' : card[0]!;
+  const rank = card[0] === 'T' ? '10' : present(card[0], 'card[0]');
   return `${rank}${SUIT_SYMBOLS[suitOf(card)]}`;
 }

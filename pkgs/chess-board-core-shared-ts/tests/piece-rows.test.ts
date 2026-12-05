@@ -89,8 +89,8 @@ describe('createPieceRowsTracker', () => {
 
     c.move('O-O');
     const rows1 = tracker.next(positionFromChess(c), null);
-    expect(rowAt(rows1, 'g1')?.id).toBe(kingId as string);
-    expect(rowAt(rows1, 'f1')?.id).toBe(rookId as string);
+    expect(rowAt(rows1, 'g1')?.id).toBe(kingId);
+    expect(rowAt(rows1, 'f1')?.id).toBe(rookId);
     expect(rowAt(rows1, 'g1')).toBe(kingRow);
     expect(rowAt(rows1, 'f1')).toBe(rookRow);
   });
@@ -103,7 +103,9 @@ describe('createPieceRowsTracker', () => {
     expect(b).toBe(a);
     expect(tracker.current()).toBe(a);
   });
+});
 
+describe('createPieceRowsTracker: plies and rematches', () => {
   test('simple ply reuses the mover row object', () => {
     const tracker = createPieceRowsTracker();
     const c = new Chess();
@@ -126,7 +128,7 @@ describe('createPieceRowsTracker', () => {
     c.move('a8=Q');
     const rows1 = tracker.next(positionFromChess(c), null);
     const queen = rowAt(rows1, 'a8');
-    expect(queen?.id).toBe(pawnId as string);
+    expect(queen?.id).toBe(pawnId);
     expect(queen).toBe(pawnRow);
     expect(queen?.code).toBe('wq');
   });
@@ -141,8 +143,8 @@ describe('createPieceRowsTracker', () => {
     c.move('e5');
     c.move('Nf3');
     const rows1 = tracker.next(positionFromChess(c), null);
-    expect(rowAt(rows1, 'e1')?.id).toBe(e1 as string);
-    expect(rowAt(rows1, 'f3')?.id).toBe(g1 as string);
+    expect(rowAt(rows1, 'e1')?.id).toBe(e1);
+    expect(rowAt(rows1, 'f3')?.id).toBe(g1);
     expect(rows1).toHaveLength(32);
   });
 });

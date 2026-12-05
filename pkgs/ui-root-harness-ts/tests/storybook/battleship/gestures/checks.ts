@@ -1,4 +1,9 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { retainEvidence } from '../../word-tiles/retained-evidence';
 import { openBattleStory } from '../evidence';
 import { center, dragShip, snapshot, touch } from './input';
@@ -30,19 +35,12 @@ export async function verifyDrag(page: Page, info: TestInfo, width: number) {
     'C4: open water'
   );
 }
-export async function verifyInspection(
+async function pinchOutAtMark(
   page: Page,
-  info: TestInfo,
-  width: number
+  view: Locator,
+  mark: Locator,
+  info: TestInfo
 ) {
-  await openBattleStory(page, 'screens-games-battleship-board--opening');
-  const phone = width === 390;
-  const grid = page.getByTestId(
-    phone ? 'game-session-board-aim-grid' : 'game-session-board-target-grid'
-  );
-  const view = grid.locator('xpath=../..');
-  const mark = grid.locator(phone ? '[data-cell="c1"]' : '[data-cell="e5"]');
-  await grid.scrollIntoViewIfNeeded();
   const mid = await center(mark);
   const input = await touch(page);
   const pair = (r: number) => [
@@ -66,6 +64,23 @@ export async function verifyInspection(
   });
   expect(Math.abs(after.x - mid.x)).toBeLessThan(3);
   expect(Math.abs(after.y - mid.y)).toBeLessThan(3);
+  return mid;
+}
+
+export async function verifyInspection(
+  page: Page,
+  info: TestInfo,
+  width: number
+) {
+  await openBattleStory(page, 'screens-games-battleship-board--opening');
+  const phone = width === 390;
+  const grid = page.getByTestId(
+    phone ? 'game-session-board-aim-grid' : 'game-session-board-target-grid'
+  );
+  const view = grid.locator('xpath=../..');
+  const mark = grid.locator(phone ? '[data-cell="c1"]' : '[data-cell="e5"]');
+  await grid.scrollIntoViewIfNeeded();
+  const mid = await pinchOutAtMark(page, view, mark, info);
   await page.mouse.move(mid.x, mid.y);
   await page.mouse.down();
   await page.mouse.move(mid.x - 15, mid.y - 6, { steps: 4 });

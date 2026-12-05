@@ -8,6 +8,7 @@ import {
 import { solveSokoban } from '@libs/sokoban-shared-ts/sokoban-solver';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import type { SokobanBoard } from '@libs/sokoban-shared-ts/sokoban-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -87,7 +88,10 @@ test('literal outcomes: solved at once, unsolvable, inconclusive and invalid', (
   expect(
     solveSokoban(boardOf('#####', '#.@$#', '#####'), { maxStates: 0 })
   ).toEqual({ status: 'inconclusive' });
-  const plan = sokobanStarterPack.puzzles[3]!;
+  const plan = present(
+    sokobanStarterPack.puzzles[3],
+    'sokobanStarterPack.puzzles[3]'
+  );
   const planBoard = definitionBoard(plan.definition);
   expect(solveSokoban(planBoard, { maxStates: 10 })).toEqual({
     status: 'inconclusive',

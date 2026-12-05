@@ -8,6 +8,7 @@ import {
 } from './multiplayer-settle-due';
 
 const RETRY_MS = 2000;
+const MAX_SETTLE_ROUNDS = 1_000_000;
 
 export function useDeadlineSettle(args: {
   readonly game: Accessor<MultiplayerGame | null>;
@@ -30,7 +31,7 @@ export function useDeadlineSettle(args: {
     (gameId) => {
       if (gameId === null) return;
       let active = true;
-      let timer: unknown;
+      let wakeRetry: (() => void) | undefined;
       const reconcile = async (): Promise<void> => {
         await args.settle(gameId);
         if (
@@ -39,18 +40,28 @@ export function useDeadlineSettle(args: {
         )
           await args.refresh();
       };
-      const attempt = () => {
-        void reconcile()
-          .catch(() => undefined)
-          .then(() => {
-            if (active && due() === gameId && args.online())
-              timer = timers.setTimeout(attempt, RETRY_MS);
-          });
+      const retryPending = (): boolean =>
+        active && due() === gameId && args.online();
+      const waitForRetry = (): Promise<void> =>
+        new Promise((resolve) => {
+          const timer = timers.setTimeout(() => resolve(), RETRY_MS);
+          wakeRetry = () => {
+            timers.clearTimeout(timer);
+            resolve();
+          };
+        });
+      const settleRounds = async (): Promise<void> => {
+        for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
+          if (round > 0) await waitForRetry();
+          if (!active) return;
+          await reconcile().catch(() => undefined);
+          if (!retryPending()) return;
+        }
       };
-      attempt();
+      void settleRounds();
       return () => {
         active = false;
-        if (timer !== undefined) timers.clearTimeout(timer);
+        wakeRetry?.();
       };
     }
   );

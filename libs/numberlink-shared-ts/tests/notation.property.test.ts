@@ -18,6 +18,7 @@ import {
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { validateNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
 import type { NumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { TWO_ROWS } from './numberlink-fixtures';
@@ -43,7 +44,7 @@ function geometry(definition: NumberlinkDefinition) {
           .map((cell) => cell.y * definition.width + cell.x)
           .sort((a, b) => a - b)
       )
-      .sort((a, b) => a[0]! - b[0]!),
+      .sort((a, b) => present(a[0], 'a[0]') - present(b[0], 'b[0]')),
   };
 }
 
@@ -74,7 +75,10 @@ const boardArb = fc
             id: `pair-${pair}`,
             label: String(pair + 1),
             color: 'blue',
-            endpoints: [at(even[pair * 2]!), at(even[pair * 2 + 1]!)],
+            endpoints: [
+              at(present(even[pair * 2], 'even[pair * 2]')),
+              at(present(even[pair * 2 + 1], 'even[pair * 2 + 1]')),
+            ],
           })),
         };
       })
@@ -227,6 +231,31 @@ test('untrusted text is refused without throwing', () => {
   );
 });
 
+const UNSUPPORTED_MECHANICS = [
+  ['bridge=B2', 'bridges'],
+  ['item=key@B2', 'items to collect'],
+  ['players=2', 'more than one player'],
+  ['teleport=B1,B3', 'teleporters'],
+  ['zip.line=A2-C2', 'a rule (zip.line)'],
+] as const;
+
+function expectUnsupportedMechanic(record: string, named: string): void {
+  const board = `NL1:A1B/3/B1A;${record}`;
+  expect(numberlinkPuzzleContent.rules.validateDefinition(board)).toEqual({
+    valid: false,
+    issues: [
+      {
+        code: 'unsupported_mechanic',
+        message: `This puzzle uses ${named}, which this version of Numberlink cannot play. Update the app or choose another puzzle.`,
+      },
+    ],
+  });
+  expect(numberlinkPuzzleContent.rules.initial(board)).toMatchObject({
+    accepted: false,
+  });
+  expect(decodeNumberlinkDraft(board).valid).toBe(false);
+}
+
 test('future records are typed, preserved and safely refused by the rules', () => {
   const text =
     'NL1:A1B/3/B1A;bridge=B2;item=key@A2,gem@C2;players=2;teleport=B1,B3;zip.line=A2-C2';
@@ -272,28 +301,8 @@ test('future records are typed, preserved and safely refused by the rules', () =
       'zip.line=A2-C2',
     ].join('\n')
   );
-  for (const [record, named] of [
-    ['bridge=B2', 'bridges'],
-    ['item=key@B2', 'items to collect'],
-    ['players=2', 'more than one player'],
-    ['teleport=B1,B3', 'teleporters'],
-    ['zip.line=A2-C2', 'a rule (zip.line)'],
-  ] as const) {
-    const board = `NL1:A1B/3/B1A;${record}`;
-    expect(numberlinkPuzzleContent.rules.validateDefinition(board)).toEqual({
-      valid: false,
-      issues: [
-        {
-          code: 'unsupported_mechanic',
-          message: `This puzzle uses ${named}, which this version of Numberlink cannot play. Update the app or choose another puzzle.`,
-        },
-      ],
-    });
-    expect(numberlinkPuzzleContent.rules.initial(board)).toMatchObject({
-      accepted: false,
-    });
-    expect(decodeNumberlinkDraft(board).valid).toBe(false);
-  }
+  for (const [record, named] of UNSUPPORTED_MECHANICS)
+    expectUnsupportedMechanic(record, named);
 });
 
 test('legacy JSON definitions keep playing and convert to notation by geometry', () => {

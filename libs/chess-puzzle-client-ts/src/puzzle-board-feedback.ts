@@ -1,4 +1,5 @@
 import { chessPuzzleCellFeedback } from '@libs/chess-puzzle-shared-ts/cell-feedback';
+import { isSquare } from '@pkgs/chess-rules-shared-ts/squares';
 
 export function puzzleBoardFeedback(
   marks: Parameters<typeof chessPuzzleCellFeedback>[0] & {
@@ -15,14 +16,14 @@ export function puzzleBoardFeedback(
       mark.label = 'Hint: move this piece';
     }
   }
-  if (marks.solution?.from && marks.solution.to) {
-    const { from, to } = marks.solution;
-    feedback[from as keyof typeof feedback] = {
+  const { from, to } = marks.solution ?? { from: null, to: null };
+  if (from && to && isSquare(from) && isSquare(to)) {
+    feedback[from] = {
       kind: 'dot',
       shape: 'outline',
       label: `Solution: move from ${from} to ${to}`,
     };
-    feedback[to as keyof typeof feedback] = {
+    feedback[to] = {
       kind: 'dot',
       shape: 'outline',
       label: `Solution destination: ${to}`,

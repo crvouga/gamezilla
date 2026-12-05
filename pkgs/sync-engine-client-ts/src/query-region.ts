@@ -65,6 +65,14 @@ function noticeFor(
 
 type Available<V> = Extract<QueryState<V>, { availability: 'available' }>;
 
+function availableValue<V>(read: QueryState<V>): Available<V> {
+  if (read.availability !== 'available')
+    throw new Error(
+      `query region expected an available read, got ${read.availability}`
+    );
+  return read;
+}
+
 function pendingRegion(reads: Reads): QueryRegion<never> | null {
   if (reads.some((read) => read.availability === 'reading'))
     return { kind: 'reading' };
@@ -82,7 +90,7 @@ export function queryRegion<A, T>(
 ): QueryRegion<T> {
   const pending = pendingRegion([read]);
   if (pending !== null) return pending;
-  const available = read as Available<A>;
+  const available = availableValue(read);
   return {
     kind: 'ready',
     values: project(available.value),
@@ -97,8 +105,8 @@ export function queryRegionPair<A, B, T>(
 ): QueryRegion<T> {
   const pending = pendingRegion([first, second]);
   if (pending !== null) return pending;
-  const a = first as Available<A>;
-  const b = second as Available<B>;
+  const a = availableValue(first);
+  const b = availableValue(second);
   return {
     kind: 'ready',
     values: project(a.value, b.value),

@@ -1,13 +1,19 @@
 export type QueryResultRow = Record<string, unknown>;
 
 export type QueryResult<R extends QueryResultRow = QueryResultRow> = {
-  rows: R[];
+  rows?: R[] | null | undefined;
   fields?: readonly { name: string; dataTypeID: number }[];
   rowCount: number | null;
 };
 
 // biome-ignore lint/suspicious/noExplicitAny: mirrors node-postgres query overloads
 export type PgQueryFn = (...args: any[]) => any;
+
+export type PoolConnectCallback = (
+  err: Error | undefined,
+  client: PoolClient | undefined,
+  done: (release?: boolean | (() => void)) => void
+) => void;
 
 export type PoolClient = {
   query: PgQueryFn;

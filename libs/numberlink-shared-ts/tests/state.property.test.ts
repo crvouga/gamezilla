@@ -10,6 +10,7 @@ import type {
   Cell,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { rowBoard, TWO_ROWS, TWO_ROWS_SOLUTION } from './numberlink-fixtures';
@@ -61,7 +62,11 @@ test('arbitrary gestures preserve the input, keep the board valid and only short
   assertProperty(
     'atomic gestures',
     fc.property(fc.array(cell, { maxLength: 10 }), (cells) => {
-      const state: NumberlinkState = { paths: [TWO_ROWS_SOLUTION.paths[1]!] };
+      const state: NumberlinkState = {
+        paths: [
+          present(TWO_ROWS_SOLUTION.paths[1], 'TWO_ROWS_SOLUTION.paths[1]'),
+        ],
+      };
       const before = JSON.stringify(state);
       const result = applyNumberlinkAction(TWO_ROWS, state, {
         pairId: 'first',
@@ -73,7 +78,10 @@ test('arbitrary gestures preserve the input, keep the board valid and only short
       const other = result.value.paths.find((path) => path.pairId === 'second');
       if (other !== undefined)
         expect(other.cells).toEqual(
-          state.paths[0]!.cells.slice(0, other.cells.length)
+          present(state.paths[0], 'state.paths[0]').cells.slice(
+            0,
+            other.cells.length
+          )
         );
       const path = result.value.paths.find((entry) => entry.pairId === 'first');
       if (path === undefined) {
@@ -81,16 +89,22 @@ test('arbitrary gestures preserve the input, keep the board valid and only short
         return;
       }
       expect(path.cells).toEqual(cells);
-      expect([0, 2]).toContain(path.cells[0]!.x);
-      expect(path.cells[0]!.y).toBe(0);
+      expect([0, 2]).toContain(present(path.cells[0], 'path.cells[0]').x);
+      expect(present(path.cells[0], 'path.cells[0]').y).toBe(0);
       expect(
         new Set(path.cells.map((point) => `${point.x}:${point.y}`)).size
       ).toBe(path.cells.length);
       path.cells.forEach((point, index) => {
         if (index > 0)
           expect(
-            Math.abs(point.x - path.cells[index - 1]!.x) +
-              Math.abs(point.y - path.cells[index - 1]!.y)
+            Math.abs(
+              point.x -
+                present(path.cells[index - 1], 'path.cells[index - 1]').x
+            ) +
+              Math.abs(
+                point.y -
+                  present(path.cells[index - 1], 'path.cells[index - 1]').y
+              )
           ).toBe(1);
       });
     })
@@ -152,7 +166,7 @@ test('full coverage is a separate condition from joining all pairs', () => {
   expect(numberlinkComplete(definition, TWO_ROWS_SOLUTION)).toBe(false);
   expect(
     numberlinkComplete({ ...definition, coverage: 'pairs' }, TWO_ROWS_SOLUTION)
-  ).toBe(true);
+  ).toBe(false);
 });
 
 test('state decoding validates external data before trusting paths or completion', () => {

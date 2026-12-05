@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CELLS,
   isShipId,
@@ -56,12 +57,25 @@ const FLEET_PLACEMENTS = new Map(
     allPlacements(length),
   ])
 );
+function isOrientation(value: string | undefined): value is Orientation {
+  return value === 'h' || value === 'v';
+}
 function parseEntry(entry: string): PlacedShip | null {
   const match = ENTRY_PATTERN.exec(entry);
   const ship = match?.[1];
-  if (match === null || ship === undefined || !isShipId(ship)) return null;
+  const orientation = match?.[3];
+  if (
+    match === null ||
+    ship === undefined ||
+    !isShipId(ship) ||
+    !isOrientation(orientation)
+  )
+    return null;
   const length = shipLength(ship);
-  const placement = { bow: match[2]!, orientation: match[3] as Orientation };
+  const placement = {
+    bow: present(match[2], 'match[2]'),
+    orientation,
+  };
   const cells = placementCells(placement, length);
   return cells === null ? null : { ship, length, ...placement, cells };
 }
@@ -83,7 +97,12 @@ export function parseFleet(setup: string): Fleet | null {
     ships.push(ship);
   }
   if (!isCompleteFleet(ships)) return null;
-  return SHIP_IDS.map((id) => ships.find((ship) => ship.ship === id)!);
+  return SHIP_IDS.map((id) =>
+    present(
+      ships.find((ship) => ship.ship === id),
+      'ships.find((ship) => ship.ship === id)'
+    )
+  );
 }
 export function encodeFleet(fleet: Fleet): string {
   return (
@@ -110,11 +129,17 @@ export function randomFleet(random: () => number): string {
   const occupied = new Set<string>();
   const fleet: PlacedShip[] = [];
   for (const { id, length } of SHIPS) {
-    const open = FLEET_PLACEMENTS.get(length)!.filter((placement) =>
+    const open = present(
+      FLEET_PLACEMENTS.get(length),
+      'FLEET_PLACEMENTS.get(length)'
+    ).filter((placement) =>
       placement.cells.every((cell) => !occupied.has(cell))
     );
     if (open.length === 0) throw new Error(`No placement left for ${id}`);
-    const chosen = open[drawIndex(random, open.length)]!;
+    const chosen = present(
+      open[drawIndex(random, open.length)],
+      'open[drawIndex(random, open.length)]'
+    );
     for (const cell of chosen.cells) occupied.add(cell);
     fleet.push({ ship: id, length, ...chosen });
   }

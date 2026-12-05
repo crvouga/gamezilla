@@ -18,6 +18,7 @@ import {
   renderWorkItems,
 } from '@libs/observability-server-ts/alert-work-items-render';
 import type { ObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
+import { requiredValue } from './required-value';
 
 const SPEC = 'specs/runtime/request-success.openslo.yaml';
 const RUNBOOK =
@@ -230,14 +231,16 @@ describe('work items', () => {
     expect(progress[0]?.traces[0]?.traceId).toBe('a'.repeat(32));
     expect(progress[0]?.messages).toEqual([]);
   });
+});
 
+describe('work items: the investigate command and the fixes', () => {
   test('one per failing objective per environment, pages first, each naming its environment and file', () => {
     const { doc } = documentFor([missed, dailyBurn, devPage]);
     expect(doc.items.map((i) => i.id)).toEqual([
       'dev:the-app-serves-people',
       'prd:the-app-serves-people',
     ]);
-    const prd = doc.items[1]!;
+    const prd = requiredValue(doc.items[1], 'doc.items[1]');
     expect(prd.environment).toBe('prd');
     expect(prd.specUri).toBe(SPEC);
     expect(prd.runbook).toBe(RUNBOOK);
@@ -276,20 +279,22 @@ describe('work items', () => {
     ]);
     expect(calls.slice(1).every((c) => c[0] === 'trace')).toBe(true);
     expect(calls).toHaveLength(4);
-    expect(doc.items[0]!.investigate).toBe(
+    expect(requiredValue(doc.items[0], 'doc.items[0]').investigate).toBe(
       'bun obs errors --since 1d --source prod --env prd'
     );
-    expect(doc.items[0]!.inspect).toContain(
+    expect(requiredValue(doc.items[0], 'doc.items[0]').inspect).toContain(
       `bun obs trace ${'a'.repeat(32)} --source prod --env prd`
     );
-    expect(doc.items[0]!.provesFixed[0]).toBe(
+    expect(requiredValue(doc.items[0], 'doc.items[0]').provesFixed[0]).toBe(
       `SECRETS_ENV=prd bun run --filter @apps/product-ts health:objectives ${SPEC}   # every check of the objective passes`
     );
   });
+});
 
+describe('work items: evidence', () => {
   test('evidence is grouped by route and message and counted', () => {
     const { doc } = documentFor([missed]);
-    const { evidence } = doc.items[0]!;
+    const { evidence } = requiredValue(doc.items[0], 'doc.items[0]');
     expect(evidence.status).toBe('collected');
     expect(evidence.routes[0]).toEqual({
       route: 'POST /api/mutations',
@@ -326,11 +331,17 @@ describe('work items', () => {
       ])
         expect(output).not.toContain(leaked);
     }
-    expect(doc.items[0]!.evidence.messages.map((m) => m.message)).toContain(
+    expect(
+      requiredValue(doc.items[0], 'doc.items[0]').evidence.messages.map(
+        (m) => m.message
+      )
+    ).toContain(
       'connect failed for postgresql://***@db.example/neondb (Bearer ***) user <email> *** — at db.query'
     );
   });
+});
 
+describe('work items: failing statements', () => {
   test('a failing statement is named by the spans above it, its operation and its table', () => {
     const conflict = 'could not serialize access due to concurrent update';
     const span = (
@@ -371,7 +382,9 @@ describe('work items', () => {
       `${conflict} — at worker.fetch › outbox-claim › db.transaction › db.query (UPDATE outbox_deliveries: UPDATE outbox_deliveries SET claimed_until = $1 WHERE id IN ($2))`,
     ]);
   });
+});
 
+describe('work items: queries that cannot run', () => {
   test('a query that cannot run says why and never throws', () => {
     const stopped = collectEvidence([missed], {
       report: () => undefined,
@@ -404,7 +417,9 @@ describe('work items', () => {
     });
     expect(silent).toMatchObject({ status: 'skipped', command: null });
   });
+});
 
+describe('work items: read-only searches', () => {
   test('only read-only bun obs searches run', () => {
     expect(evidenceArgs('bun obs slow --since 1h --source prod')).toEqual([
       'slow',

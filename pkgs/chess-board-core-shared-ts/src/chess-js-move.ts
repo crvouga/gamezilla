@@ -39,18 +39,16 @@ function capturedOf(c: ChessPieceSymbol | undefined): Move['captured'] {
 }
 
 export function moveFromChessJs(m: ChessJsMove): Move {
-  const from = m.from as unknown as Square;
-  const to = m.to as unknown as Square;
-  const promotion = promotionOf(m.promotion as ChessPieceSymbol | undefined);
-  const captured = capturedOf(m.captured as ChessPieceSymbol | undefined);
+  const promotion = promotionOf(m.promotion);
+  const captured = capturedOf(m.captured);
   const castle = rookCastleFromSan(m.color, m.san);
   const enPassant =
     'isEnPassant' in m && typeof m.isEnPassant === 'function' && m.isEnPassant()
       ? (true as const)
       : undefined;
   return {
-    from,
-    to,
+    from: m.from,
+    to: m.to,
     ...(promotion ? { promotion } : {}),
     san: m.san,
     ...(captured ? { captured } : {}),

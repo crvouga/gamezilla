@@ -2,17 +2,39 @@ import {
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { ROOM_SERVER_ENDPOINT } from '@pkgs/room-root-harness-ts/network';
 import {
-  ROOM_SERVER_ENDPOINT,
-  type RoomServerIngress,
-} from '@pkgs/room-root-harness-ts/network';
-import type {
-  ClientToServerWire,
-  ServerToClientWire,
+  type ClientToServerWire,
+  type ServerToClientWire,
+  WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
 
 type Tally = { frames: number; bytes: number; maxFrameBytes: number };
 const empty = (): Tally => ({ frames: 0, bytes: 0, maxFrameBytes: 0 });
+
+type RoomWire = ClientToServerWire | ServerToClientWire;
+
+function isRoomWire(raw: unknown): raw is RoomWire {
+  return (
+    typeof raw === 'object' &&
+    raw !== null &&
+    'v' in raw &&
+    raw.v === WIRE_VERSION &&
+    'kind' in raw &&
+    typeof raw.kind === 'string'
+  );
+}
+
+function wireOf(raw: unknown): RoomWire {
+  if (isRoomWire(raw)) return raw;
+  throw new Error('Pong room traffic frame is not a room wire message');
+}
+
+function uplinkPayloadOf(raw: unknown): unknown {
+  if (typeof raw === 'object' && raw !== null && 'payload' in raw)
+    return raw.payload;
+  throw new Error('Pong room uplink frame has no payload');
+}
 
 export class PongRoomTraffic {
   private uplink = empty();
@@ -24,9 +46,7 @@ export class PongRoomTraffic {
 
   record(from: string, raw: unknown): void {
     const server = from === ROOM_SERVER_ENDPOINT;
-    const wire = (server ? raw : (raw as RoomServerIngress).payload) as
-      | ClientToServerWire
-      | ServerToClientWire;
+    const wire = wireOf(server ? raw : uplinkPayloadOf(raw));
     let bytes = this.encoded.get(wire);
     const firstDelivery = bytes === undefined;
     if (bytes === undefined) {

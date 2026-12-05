@@ -65,6 +65,52 @@ export function useCrashTitle(): () => string {
   return () => t`Something went wrong`;
 }
 
+type CrashScreenDetailsProps = Pick<
+  CrashScreenViewProps,
+  | 'recovery'
+  | 'message'
+  | 'reference'
+  | 'copyPhase'
+  | 'onReload'
+  | 'onCopy'
+  | 'onReportBug'
+>;
+
+function CrashScreenDetails(props: CrashScreenDetailsProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.reference}>
+        {(reference) => (
+          <P variant="caption" wrap="break" selectable>
+            <Trans>Reference: {reference()}</Trans>
+          </P>
+        )}
+      </Show>
+      <StackHorizontal wrap align="start" gap="sm">
+        <Show when={props.recovery === 'retry'}>
+          <Button
+            title={t`Reload app`}
+            intent="neutral"
+            variant="ghost"
+            startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
+            onClick={() => props.onReload()}
+          />
+        </Show>
+        <CrashCopyButton phase={props.copyPhase} onCopy={props.onCopy} />
+        <Button
+          title={t`Report a bug`}
+          intent="neutral"
+          variant="ghost"
+          startIcon={<BugIcon size={BUTTON_ICON_SIZE} />}
+          onClick={() => props.onReportBug()}
+        />
+      </StackHorizontal>
+      <CrashDetails message={props.message} />
+    </>
+  );
+}
+
 /**
  * The root error boundary's recovery screen, presentational: what happened,
  * Try again / Go to Spaces, a reference, reload, copy and report a bug, and the error
@@ -99,40 +145,7 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
             label: t`Go to Spaces`,
             onClick: () => props.onGoToSpaces(),
           }}
-          details={
-            <>
-              <Show when={props.reference}>
-                {(reference) => (
-                  <P variant="caption" wrap="break" selectable>
-                    <Trans>Reference: {reference()}</Trans>
-                  </P>
-                )}
-              </Show>
-              <StackHorizontal wrap align="start" gap="sm">
-                <Show when={props.recovery === 'retry'}>
-                  <Button
-                    title={t`Reload app`}
-                    intent="neutral"
-                    variant="ghost"
-                    startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
-                    onClick={() => props.onReload()}
-                  />
-                </Show>
-                <CrashCopyButton
-                  phase={props.copyPhase}
-                  onCopy={props.onCopy}
-                />
-                <Button
-                  title={t`Report a bug`}
-                  intent="neutral"
-                  variant="ghost"
-                  startIcon={<BugIcon size={BUTTON_ICON_SIZE} />}
-                  onClick={() => props.onReportBug()}
-                />
-              </StackHorizontal>
-              <CrashDetails message={props.message} />
-            </>
-          }
+          details={<CrashScreenDetails {...props} />}
         />
       </ScrollView>
     </Main>

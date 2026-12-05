@@ -61,6 +61,16 @@ function ratioOf(c: Case): {
     : { slo: occurrences, objective: objective({ target: c.target }) };
 }
 
+function withEventGood(events: Case['events'], index: number): Case['events'] {
+  return events.map((e, i) => (i === index ? { ...e, good: true } : e));
+}
+
+function samplesAsEvents(
+  samples: readonly { readonly atMs: number; readonly value: number }[]
+): Case['events'] {
+  return samples.map((s) => ({ atMs: s.atMs, good: s.value < 200 }));
+}
+
 const evaluate = (c: Case, events: Case['events']) =>
   evaluateObjective({
     ...ratioOf(c),
@@ -99,9 +109,7 @@ describe('evaluation', () => {
         ),
         ([c, index]) => {
           const before = evaluate(c, c.events);
-          const improved = c.events.map((e, i) =>
-            i === index ? { ...e, good: true } : e
-          );
+          const improved = withEventGood(c.events, index);
           const after = evaluate(c, improved);
           if (before.met) expect(after.met).toBe(true);
           if (before.observed !== null && after.observed !== null) {
@@ -111,7 +119,9 @@ describe('evaluation', () => {
       )
     );
   });
+});
 
+describe('evaluation', () => {
   test('a threshold objective agrees with the ratio of samples it would call good', () => {
     assertProperty(
       'threshold is a ratio of good samples',
@@ -139,10 +149,7 @@ describe('evaluation', () => {
             objective: objective({ target }),
             measurement: {
               kind: 'events',
-              events: samples.map((s) => ({
-                atMs: s.atMs,
-                good: s.value < 200,
-              })),
+              events: samplesAsEvents(samples),
             },
             nowMs: NOW,
           });

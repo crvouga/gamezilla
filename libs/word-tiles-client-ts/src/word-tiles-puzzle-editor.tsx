@@ -113,6 +113,73 @@ function UnreadableDraft(props: {
   );
 }
 
+function brushFor(value: string): Brush {
+  if (value === 'clear') return null;
+  return { letter: value.toUpperCase(), blank: value !== value.toUpperCase() };
+}
+
+function paintedPuzzle(
+  puzzle: WordTilesPuzzle,
+  id: string,
+  brush: Brush
+): WordTilesPuzzle | null {
+  const cell = parseCell(id);
+  if (cell === null) return null;
+  return { ...puzzle, board: painted(puzzle.board, cell, brush) };
+}
+
+function editorCells(puzzle: WordTilesPuzzle, disabled: boolean) {
+  const frame = { ...newPosition(2, puzzle.lexicon), board: puzzle.board };
+  return boardCells(frame, newCandidate('', null), false).map((cell) => ({
+    ...cell,
+    enabled: !disabled,
+  }));
+}
+
+type EditorContentProps = {
+  readonly puzzle: WordTilesPuzzle;
+  readonly disabled: boolean;
+  readonly brush: string;
+  readonly onBrushChange: (value: string) => void;
+  readonly onChange: (next: WordTilesPuzzle) => void;
+};
+
+function EditorContent(props: EditorContentProps): JSX.Element {
+  const cells = createMemo(() => editorCells(props.puzzle, props.disabled));
+  return (
+    <StackVertical gap="md">
+      <Fields
+        puzzle={props.puzzle}
+        disabled={props.disabled}
+        onChange={props.onChange}
+      />
+      <Select
+        label={t`Square tool`}
+        options={brushOptions()}
+        value={props.brush}
+        disabled={props.disabled}
+        onValueChange={(value) => props.onBrushChange(value)}
+        dataSet={{ testid: 'word-tiles-editor-brush' }}
+      />
+      <WordTileBoard
+        label={t`Puzzle board to edit, fifteen columns and fifteen rows`}
+        testId="word-tiles-editor"
+        columnLabels={COLUMN_LABELS}
+        rowLabels={ROW_LABELS}
+        cells={cells()}
+        squareText={squareText}
+        onActivate={(id) => {
+          const next = paintedPuzzle(props.puzzle, id, brushFor(props.brush));
+          if (next !== null) props.onChange(next);
+        }}
+      />
+      <P variant="caption" tone="secondary">
+        {t`Board tiles must join up through the centre square ${cellName(112)} and spell words from the list.`}
+      </P>
+    </StackVertical>
+  );
+}
+
 /** The game's own builder tools, loading the word list board words are checked against. */
 export function WordTilesPuzzleEditor(props: PuzzleEditorProps): JSX.Element {
   useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
@@ -130,65 +197,23 @@ export function WordTilesPuzzleEditorView(
   const puzzle = createMemo(() => readPuzzle(props.definition));
   const [brush, setBrush] = createSignal('clear');
   const change = (next: WordTilesPuzzle) => props.onChange(encodePuzzle(next));
-  const cells = createMemo(() => {
+  const valid = createMemo(() => {
     const read = puzzle();
-    if (!read.valid) return [];
-    const frame = {
-      ...newPosition(2, read.value.lexicon),
-      board: read.value.board,
-    };
-    return boardCells(frame, newCandidate('', null), false).map((cell) => ({
-      ...cell,
-      enabled: !props.disabled,
-    }));
+    return read.valid ? read.value : null;
   });
-  const current = (): Brush => {
-    const value = brush();
-    if (value === 'clear') return null;
-    return {
-      letter: value.toUpperCase(),
-      blank: value !== value.toUpperCase(),
-    };
-  };
   return (
     <Show
-      when={(() => {
-        const read = puzzle();
-        return read.valid ? read.value : null;
-      })()}
+      when={valid()}
       fallback={<UnreadableDraft onChooseCopy={props.onChooseCopy} />}
     >
       {(read) => (
-        <StackVertical gap="md">
-          <Fields puzzle={read()} disabled={props.disabled} onChange={change} />
-          <Select
-            label={t`Square tool`}
-            options={brushOptions()}
-            value={brush()}
-            disabled={props.disabled}
-            onValueChange={(value) => setBrush(value)}
-            dataSet={{ testid: 'word-tiles-editor-brush' }}
-          />
-          <WordTileBoard
-            label={t`Puzzle board to edit, fifteen columns and fifteen rows`}
-            testId="word-tiles-editor"
-            columnLabels={COLUMN_LABELS}
-            rowLabels={ROW_LABELS}
-            cells={cells()}
-            squareText={squareText}
-            onActivate={(id) => {
-              const cell = parseCell(id);
-              if (cell !== null)
-                change({
-                  ...read(),
-                  board: painted(read().board, cell, current()),
-                });
-            }}
-          />
-          <P variant="caption" tone="secondary">
-            {t`Board tiles must join up through the centre square ${cellName(112)} and spell words from the list.`}
-          </P>
-        </StackVertical>
+        <EditorContent
+          puzzle={read()}
+          disabled={props.disabled}
+          brush={brush()}
+          onBrushChange={(value) => setBrush(value)}
+          onChange={change}
+        />
       )}
     </Show>
   );

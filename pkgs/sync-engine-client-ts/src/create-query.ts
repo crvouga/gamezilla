@@ -1,3 +1,5 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
@@ -18,7 +20,13 @@ import {
   createSignal,
   onCleanup,
   untrack,
+  useContext,
 } from 'solid-js';
+import {
+  observeQueryRead,
+  resolveScreenQueryOpening,
+  ScreenQueryOpening,
+} from './screen-query-opening';
 import { useSyncEngineInstance } from './sync-engine-context';
 import type { WatchSubscription } from './sync-engine-port';
 
@@ -35,14 +43,14 @@ function createSqlQuery<T extends Record<string, unknown>>(
   query: Accessor<Sql<T>>
 ): QueryResult<T> {
   const engine = useSyncEngineInstance();
+  const timers = resolveScreenQueryOpening(useContext(ScreenQueryOpening));
   const key = createMemo(() => watchKey(query()));
   const watch = createMemo(() => {
     key();
     const sub: WatchSubscription<readonly T[]> = untrack(() =>
       engine.watch(query())
     );
-    const [changes, setChanges] = createSignal(0);
-    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
+    const changes = observeQueryRead(sub.subscribe, sub.getHydrated, timers);
     return { sub, changes };
   });
   const rows = createMemo(() => {
@@ -66,12 +74,16 @@ function createDefinedQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>> {
   const engine = useSyncEngineInstance();
+  const timers = resolveScreenQueryOpening(useContext(ScreenQueryOpening));
   const key = createMemo(() => canonicalJson(params()));
   const watch = createMemo(() => {
     key();
     const sub = untrack(() => engine.openQuery(def, params()));
-    const [changes, setChanges] = createSignal(0);
-    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
+    const changes = observeQueryRead(
+      sub.subscribe,
+      () => sub.getSnapshot().availability !== 'reading',
+      timers
+    );
     return { sub, changes };
   });
   return createMemo(() => {
@@ -89,15 +101,19 @@ export function createQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>>;
 export function createQuery(
-  first: unknown,
-  params?: Accessor<unknown>
+  first: Accessor<Sql<Record<string, unknown>>> | ObservableQuery,
+  params?: Accessor<QueryParams<ObservableQuery>>
 ): unknown {
-  if (typeof first === 'function' && params === undefined)
-    return createSqlQuery(first as Accessor<Sql<Record<string, unknown>>>);
-  return createDefinedQuery(
-    first as ObservableQuery,
-    params as Accessor<never>
-  );
+  if (params === undefined && typeof first === 'function')
+    return createSqlQuery(first);
+  if (typeof first === 'function')
+    assert.fail(
+      'createQuery takes a definition with params, not a query accessor',
+      {
+        hasParams: params !== undefined,
+      }
+    );
+  return createDefinedQuery(first, present(params, 'query params'));
 }
 
 export function useMutationOutcome<D extends AnyServerMutation>(

@@ -163,7 +163,7 @@ function ReplayOutcome(props: {
   );
 }
 
-function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
+function useReplaySeek(props: GameReplayScreenViewProps) {
   const last = () => props.moves.length;
   const seek = (ply: number): boolean => {
     const next = Math.min(last(), Math.max(0, ply));
@@ -181,65 +181,80 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
       return undefined;
     },
   });
+  return { last, seek };
+}
+
+function ReplayStepButtons(props: {
+  readonly ply: number;
+  readonly last: number;
+  readonly seek: (ply: number) => boolean;
+}): JSX.Element {
+  return (
+    <StackHorizontal
+      gap="sm"
+      align="center"
+      justify="between"
+      testId="game-history-review-steps"
+    >
+      <StackHorizontal gap="sm" align="center">
+        <IconButton
+          label={t`Go to the start`}
+          size={STEP_SIZE}
+          background={STEP_PLATE}
+          disabled={props.ply === 0}
+          onClick={() => props.seek(0)}
+          dataSet={{ testid: 'game-history-review-first' }}
+        >
+          <ChevronsLeftIcon />
+        </IconButton>
+
+        <IconButton
+          label={t`Previous move`}
+          size={STEP_SIZE}
+          background={STEP_PLATE}
+          disabled={props.ply === 0}
+          onClick={() => props.seek(props.ply - 1)}
+          dataSet={{ testid: 'game-history-review-back' }}
+        >
+          <ChevronLeftIcon />
+        </IconButton>
+      </StackHorizontal>
+
+      <StackHorizontal gap="sm" align="center">
+        <IconButton
+          label={t`Next move`}
+          size={STEP_SIZE}
+          background={STEP_PLATE}
+          disabled={props.ply === props.last}
+          onClick={() => props.seek(props.ply + 1)}
+          dataSet={{ testid: 'game-history-review-forward' }}
+        >
+          <ChevronRightIcon />
+        </IconButton>
+
+        <IconButton
+          label={t`Go to the final position`}
+          size={STEP_SIZE}
+          background={STEP_PLATE}
+          disabled={props.ply === props.last}
+          onClick={() => props.seek(props.last)}
+          dataSet={{ testid: 'game-history-review-last' }}
+        >
+          <ChevronsRightIcon />
+        </IconButton>
+      </StackHorizontal>
+    </StackHorizontal>
+  );
+}
+
+function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
+  const { last, seek } = useReplaySeek(props);
   const keyboard = useHoverCapable();
   const phone = createMediaQuery(PHONE_QUERY);
   return (
     <Show when={last() > 0}>
       <StackHorizontal gap="md" align="center" justify="center">
-        <StackHorizontal
-          gap="sm"
-          align="center"
-          justify="between"
-          testId="game-history-review-steps"
-        >
-          <StackHorizontal gap="sm" align="center">
-            <IconButton
-              label={t`Go to the start`}
-              size={STEP_SIZE}
-              background={STEP_PLATE}
-              disabled={props.ply === 0}
-              onClick={() => seek(0)}
-              dataSet={{ testid: 'game-history-review-first' }}
-            >
-              <ChevronsLeftIcon />
-            </IconButton>
-
-            <IconButton
-              label={t`Previous move`}
-              size={STEP_SIZE}
-              background={STEP_PLATE}
-              disabled={props.ply === 0}
-              onClick={() => seek(props.ply - 1)}
-              dataSet={{ testid: 'game-history-review-back' }}
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-          </StackHorizontal>
-
-          <StackHorizontal gap="sm" align="center">
-            <IconButton
-              label={t`Next move`}
-              size={STEP_SIZE}
-              background={STEP_PLATE}
-              disabled={props.ply === last()}
-              onClick={() => seek(props.ply + 1)}
-              dataSet={{ testid: 'game-history-review-forward' }}
-            >
-              <ChevronRightIcon />
-            </IconButton>
-
-            <IconButton
-              label={t`Go to the final position`}
-              size={STEP_SIZE}
-              background={STEP_PLATE}
-              disabled={props.ply === last()}
-              onClick={() => seek(last())}
-              dataSet={{ testid: 'game-history-review-last' }}
-            >
-              <ChevronsRightIcon />
-            </IconButton>
-          </StackHorizontal>
-        </StackHorizontal>
+        <ReplayStepButtons ply={props.ply} last={last()} seek={seek} />
         <Show when={keyboard() && !phone()}>
           <KeyHints
             hints={[

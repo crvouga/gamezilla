@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   applyCompletion,
   completeAt,
@@ -31,7 +31,10 @@ describe('completeAt', () => {
   });
 
   test('applyCompletion', () => {
-    const r = completeAt('SEL', 3, catalog)!;
+    const r = present(
+      completeAt('SEL', 3, catalog),
+      "completeAt('SEL', 3, catalog)"
+    );
     const { next, caret } = applyCompletion('SEL', r, 'select');
     expect(next).toBe('select');
     expect(caret).toBe(6);

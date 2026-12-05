@@ -9,6 +9,7 @@ import type {
 import { ttsContentTypeFor } from '@pkgs/tts-root-shared-ts/tts-types';
 import { ttsProviderIdForVoice } from '@pkgs/tts-root-shared-ts/tts-voice';
 import { TtsClientError } from './tts-client-error';
+import { isTtsSynthesizeResponse } from './tts-synthesize-response';
 
 type FetchFn = (
   input: RequestInfo | URL,
@@ -104,7 +105,13 @@ export class TtsClient {
         response.status
       );
     }
-    const raw = (await response.json()) as TtsSynthesizeResponse;
+    const raw: unknown = await response.json();
+    if (!isTtsSynthesizeResponse(raw)) {
+      throw new TtsClientError(
+        'tts synthesize returned a malformed body',
+        response.status
+      );
+    }
     return { ...raw, url: this.absolutize(raw.url) };
   }
 

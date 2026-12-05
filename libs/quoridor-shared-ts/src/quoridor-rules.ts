@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   GameBots,
   GameRecordMetadata,
@@ -23,10 +24,17 @@ export const QUORIDOR_IDS = {
   hill: 'quoridor-hill',
 } as const;
 
+function sideAt(index: number): GameSide {
+  return present(QUORIDOR_SIDES[index], 'QUORIDOR_SIDES[index]');
+}
+
 function recordedQuoridorMoves(game: Quoridor): readonly RecordedMove[] {
   let previous = newQuoridor(game.mode);
   return game.actions.map((action) => {
-    const next = playQuoridor(previous, action)!;
+    const next = present(
+      playQuoridor(previous, action),
+      'playQuoridor(previous, action)'
+    );
     const record = {
       label: action,
       before: encodeQuoridor(previous),
@@ -57,12 +65,9 @@ export function createQuoridorRules(mode: QuoridorMode): GameRules {
       return {
         position: encodeQuoridor(next),
         history: next.actions.join(','),
-        turn: QUORIDOR_SIDES[next.turn] as GameSide,
+        turn: sideAt(next.turn),
         label: action,
-        winner:
-          next.winner === null
-            ? null
-            : (QUORIDOR_SIDES[next.winner] as GameSide),
+        winner: next.winner === null ? null : sideAt(next.winner),
         reason:
           next.winner === null
             ? null
@@ -76,7 +81,7 @@ export function createQuoridorRules(mode: QuoridorMode): GameRules {
     legal: (position) => legalQuoridorActions(decodeQuoridor(position)),
     canWin: (_position, side) =>
       (mode === 'hill' ? QUORIDOR_SIDES : QUORIDOR_SIDES.slice(0, 2)).includes(
-        side as (typeof QUORIDOR_SIDES)[number]
+        side
       ),
     moves: (position) => recordedQuoridorMoves(decodeQuoridor(position)),
   };

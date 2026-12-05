@@ -11,7 +11,8 @@ function jsonStatusIsOk(json: unknown): boolean {
   return (
     json !== null &&
     typeof json === 'object' &&
-    (json as { status?: unknown }).status === 'ok'
+    'status' in json &&
+    json.status === 'ok'
   );
 }
 

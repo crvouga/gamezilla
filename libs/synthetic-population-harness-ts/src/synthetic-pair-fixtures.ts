@@ -8,6 +8,7 @@ import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { playedRulesOf } from '@libs/game-session-harness-ts/played-rules';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { setPlaySetup } from './live-synthetic-users';
 import {
   givenSyntheticGameSpace,
@@ -56,11 +57,21 @@ export const givenSyntheticPairGame = scenarioAction({
         givenOpponentSearch.act(s, actor, defaultMatchChoice(matched))
       );
     }
-    await Promise.resolve(awaitGameMatch.act(s, actors[0]!, actors[1]!, true));
-    await Promise.resolve(openSyntheticGame.act(s, actors[0]!, label));
+    await Promise.resolve(
+      awaitGameMatch.act(
+        s,
+        present(actors[0], 'actors[0]'),
+        present(actors[1], 'actors[1]'),
+        true
+      )
+    );
+    await Promise.resolve(
+      openSyntheticGame.act(s, present(actors[0], 'actors[0]'), label)
+    );
     const gameId = await pollUntil(
       s,
-      async () => (await syntheticGameView(s, actors[0]!)).gameId,
+      async () =>
+        (await syntheticGameView(s, present(actors[0], 'actors[0]'))).gameId,
       { maxMs: 10_000, description: 'the matched game is shown' }
     );
     let position: string | null = null;
@@ -68,7 +79,10 @@ export const givenSyntheticPairGame = scenarioAction({
       const victory = game.fixtures.firstSideVictory;
       position = playedRulesOf(game).replay(victory, victory.length - 1);
       await Promise.resolve(
-        givenMultiplayerPosition.act(s, actors[0]!, { gameId, fen: position })
+        givenMultiplayerPosition.act(s, present(actors[0], 'actors[0]'), {
+          gameId,
+          fen: position,
+        })
       );
     }
     for (const actor of actors) await readyToMove(s, actor, gameId, position);

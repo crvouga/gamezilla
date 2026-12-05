@@ -1,11 +1,16 @@
 import { expect, within } from 'storybook/test';
 
+function testIdOf(element: Element): string | undefined {
+  if (element instanceof HTMLElement || element instanceof SVGElement)
+    return element.dataset['testid'];
+  return undefined;
+}
+
 function describe(element: Element | null): string {
   if (element === null) return 'nothing';
-  const html = element as HTMLElement;
   return (
-    html.dataset['testid'] ??
-    html.getAttribute('aria-label') ??
+    testIdOf(element) ??
+    element.getAttribute('aria-label') ??
     `${element.tagName.toLowerCase()} "${element.textContent.trim().slice(0, 24)}"`
   );
 }

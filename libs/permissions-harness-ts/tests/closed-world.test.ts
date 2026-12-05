@@ -46,7 +46,7 @@ function decidedBy(
   );
 }
 
-describe('closed world: manifest ↔ permission catalog', () => {
+describe('closed world: capability keys', () => {
   test('the administration site has its own permission key', () => {
     // regression: admin-access-capability-missing
     expect(capabilityKey('open the administration site')).toBe('admin:access');
@@ -96,7 +96,9 @@ describe('closed world: manifest ↔ permission catalog', () => {
     expect(new Set(mapped).size).toBe(mapped.length);
     expect(sorted(mapped)).toEqual(sorted(catalogKeys()));
   });
+});
 
+describe('closed world: decisions', () => {
   test('every capability is answered by its decision, which names it', async () => {
     const capabilities = await manifestCapabilities();
     const decisions = await allDecisions();
@@ -140,7 +142,9 @@ describe('closed world: manifest ↔ permission catalog', () => {
       }
     }
   });
+});
 
+describe('closed world: mutations', () => {
   test('every replayed mutation is public or performs a declared capability', () => {
     const keys = new Set<string>(Object.values(CAPABILITY_KEYS));
     for (const [name, declared] of Object.entries(MUTATION_ACTIONS)) {

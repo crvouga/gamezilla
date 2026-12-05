@@ -1,3 +1,5 @@
+import { walkPreorder } from './tree-walk';
+
 export type JsonValueKind =
   | 'string'
   | 'number'
@@ -85,10 +87,20 @@ export function containerCount(value: unknown, kind: JsonValueKind): number {
 }
 
 function formatFunctionPreview(value: unknown): string {
-  const fn = value as { name?: string };
-  const name =
-    typeof fn.name === 'string' && fn.name.length > 0 ? fn.name : 'anonymous';
-  return `function ${name}() {…}`;
+  const name: unknown = typeof value === 'function' ? value.name : undefined;
+  const label =
+    typeof name === 'string' && name.length > 0 ? name : 'anonymous';
+  return `function ${label}() {…}`;
+}
+
+function formatDatePreview(value: unknown): string {
+  return `Date(${value instanceof Date ? value.toISOString() : String(value)})`;
+}
+
+function formatErrorPreview(value: unknown): string {
+  return value instanceof Error
+    ? `${value.name}: ${value.message}`
+    : String(value);
 }
 
 const LEAF_FORMATTERS: Partial<
@@ -97,13 +109,13 @@ const LEAF_FORMATTERS: Partial<
   string: (v) => JSON.stringify(v),
   number: (v) => String(v),
   boolean: (v) => String(v),
-  bigint: (v) => `${(v as bigint).toString()}n`,
+  bigint: (v) => `${String(v)}n`,
   null: () => 'null',
   undefined: () => 'undefined',
-  symbol: (v) => (v as symbol).toString(),
+  symbol: (v) => String(v),
   function: formatFunctionPreview,
-  date: (v) => `Date(${(v as Date).toISOString()})`,
-  error: (v) => `${(v as Error).name}: ${(v as Error).message}`,
+  date: formatDatePreview,
+  error: formatErrorPreview,
   circular: () => SAFE_REPLACEMENT,
 };
 
@@ -136,8 +148,9 @@ function safeStringifyPrimitive(raw: unknown): string | undefined {
   if (typeof raw === 'bigint') return `${raw.toString()}n`;
   if (typeof raw === 'symbol') return raw.toString();
   if (typeof raw === 'function') {
-    const name = (raw as { name?: string }).name ?? '';
-    return `[Function ${name}]`.trim();
+    const name: unknown = raw.name;
+    const label = typeof name === 'string' ? name : '';
+    return `[Function ${label}]`.trim();
   }
   return undefined;
 }
@@ -178,6 +191,22 @@ export function safeStringify(value: unknown, indent = 2): string {
   }
 }
 
+type JsonEntry = {
+  readonly value: unknown;
+  readonly path: JsonPath;
+  readonly depth: number;
+};
+
+function jsonEntryChildren(entry: JsonEntry): readonly JsonEntry[] {
+  return entriesOf(entry.value, classifyValue(entry.value)).map(
+    ([key, value]) => ({
+      value,
+      path: [...entry.path, key],
+      depth: entry.depth + 1,
+    })
+  );
+}
+
 export function collectAllContainerPaths(
   root: unknown,
   options: { maxDepth?: number; formatPath?: (path: JsonPath) => string } = {}
@@ -186,20 +215,19 @@ export function collectAllContainerPaths(
   const formatPath = options.formatPath ?? encodePath;
   const out: string[] = [];
   const seen = new WeakSet<object>();
-  const visit = (value: unknown, path: JsonPath, depth: number): void => {
-    const kind = classifyValue(value);
-    if (!isContainer(kind)) return;
-    if (typeof value === 'object' && value !== null) {
-      if (seen.has(value)) return;
-      seen.add(value);
+  walkPreorder(
+    [{ value: root, path: [], depth: 0 }],
+    jsonEntryChildren,
+    (entry) => {
+      if (!isContainer(classifyValue(entry.value))) return false;
+      if (typeof entry.value === 'object' && entry.value !== null) {
+        if (seen.has(entry.value)) return false;
+        seen.add(entry.value);
+      }
+      out.push(formatPath(entry.path));
+      return entry.depth < maxDepth;
     }
-    out.push(formatPath(path));
-    if (depth >= maxDepth) return;
-    for (const [k, v] of entriesOf(value, kind)) {
-      visit(v, [...path, k], depth + 1);
-    }
-  };
-  visit(root, [], 0);
+  );
   return out;
 }
 

@@ -5,14 +5,12 @@ import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 
 type SqlClient = Awaited<ReturnType<ServerEnv['openSqlClient']>>;
 
-let composed = 0;
-let queried = 0;
-let closed = 0;
+const counts = { composed: 0, queried: 0, closed: 0 };
 const db: SqlClient = {
   connect: async () => {},
   disconnect: async () => {},
   query: async () => {
-    queried++;
+    counts.queried++;
     return [];
   },
   run: async () => ({ changes: 0, lastInsertRowid: 0 }),
@@ -27,7 +25,7 @@ mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
     sqlClient: db,
     pool: {
       end: async () => {
-        closed++;
+        counts.closed++;
       },
     },
   }),
@@ -40,7 +38,7 @@ mock.module('@libs/app-root-server-ts/create-server', () => ({
     _env: unknown,
     args: Parameters<typeof createServer>[1]
   ) => {
-    composed++;
+    counts.composed++;
     setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
     return { fetch: async () => new Response('ok') };
   },
@@ -58,18 +56,22 @@ const env = {
   DATABASE_URL: 'postgres://fixture:fixture@localhost/fixture',
   OBSERVABILITY_ENABLED: '0',
 };
-await worker.scheduled!(
+await worker.scheduled(
   { cron: '*/1 * * * *', scheduledTime: 0, noRetry: false },
   env,
   ctx
 );
 await Promise.all(background);
-await worker.scheduled!(
+await worker.scheduled(
   { cron: '*/1 * * * *', scheduledTime: 60_000, noRetry: false },
   env,
   ctx
 );
 await Promise.all(background);
 process.stdout.write(
-  JSON.stringify({ composed, queried: queried > 0, closed })
+  JSON.stringify({
+    composed: counts.composed,
+    queried: counts.queried > 0,
+    closed: counts.closed,
+  })
 );

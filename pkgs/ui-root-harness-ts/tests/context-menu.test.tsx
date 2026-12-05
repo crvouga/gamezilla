@@ -126,7 +126,9 @@ describe('ContextMenu', () => {
     fireEvent.click(pasteItem);
     expect(paste).not.toHaveBeenCalled();
   });
+});
 
+describe('ContextMenu keyboard', () => {
   test('focus moves to the first item, and an item runs once focus is back where it was', async () => {
     const seen: { focusedAtSelect: Element | null } = { focusedAtSelect: null };
     renderUi(() => (
@@ -160,7 +162,9 @@ describe('ContextMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(screen.getByTestId('field'));
   });
+});
 
+describe('ContextMenu placement and notice', () => {
   test('a notice shows under the items and is said aloud', () => {
     const { container } = renderUi(() => (
       <Harness notice="Press Ctrl+V instead." />

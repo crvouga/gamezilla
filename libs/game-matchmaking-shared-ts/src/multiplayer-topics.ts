@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -6,7 +7,10 @@ export async function multiplayerTopics(
   owners: readonly string[],
   db?: MutationDb
 ): Promise<readonly Topic[]> {
-  return (await multiplayerTopicsByRow([owners], db))[0]!;
+  return present(
+    (await multiplayerTopicsByRow([owners], db))[0],
+    '(await multiplayerTopicsByRow([owners], db))[0]'
+  );
 }
 
 export async function multiplayerTopicsByRow(

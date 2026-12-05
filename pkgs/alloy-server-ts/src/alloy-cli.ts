@@ -25,7 +25,13 @@ const INSTALL_HINT =
 
 type Toolchain = { readonly java: string; readonly jar: string };
 
-let toolchain: Toolchain | null = null;
+function onceLazy<T>(make: () => T): () => T {
+  let made: { readonly value: T } | null = null;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
+}
 
 function miseWhere(tool: string): string | null {
   const result = spawnSync('mise', ['where', tool], { encoding: 'utf8' });
@@ -61,10 +67,11 @@ function resolveJava(): string {
   );
 }
 
-export function alloyToolchain(): Toolchain {
-  toolchain ??= { jar: resolveJar(), java: resolveJava() };
-  return toolchain;
+function buildToolchain(): Toolchain {
+  return { jar: resolveJar(), java: resolveJava() };
 }
+
+export const alloyToolchain: () => Toolchain = onceLazy(buildToolchain);
 
 export type ExecAlloyOptions = {
   readonly source: string;

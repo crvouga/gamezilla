@@ -7,6 +7,7 @@ import type {
   GameRecordMetadata,
   HistoryCapability,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import {
   COUNTING_RACE_CLIENT,
   COUNTING_RACE_RULES,
@@ -93,8 +94,8 @@ const soundRecord: HistoryCapability['record'] = (
   metadata
 ) =>
   JSON.stringify({
-    first: metadata.participants[0]!.name,
-    second: metadata.participants[1]!.name,
+    first: present(metadata.participants[0], 'metadata.participants[0]').name,
+    second: present(metadata.participants[1], 'metadata.participants[1]').name,
     result: String(metadata.outcome),
     clock: clockOf(metadata),
     moves: COUNTING_RACE_RULES.moves(position, history, []).map(
@@ -102,8 +103,30 @@ const soundRecord: HistoryCapability['record'] = (
     ),
   } satisfies RaceRecord);
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function isRaceRecord(value: unknown): value is RaceRecord {
+  const clock = fieldOf(value, 'clock');
+  const moves = fieldOf(value, 'moves');
+  return (
+    typeof fieldOf(value, 'first') === 'string' &&
+    typeof fieldOf(value, 'second') === 'string' &&
+    typeof fieldOf(value, 'result') === 'string' &&
+    (clock === null || typeof clock === 'string') &&
+    Array.isArray(moves) &&
+    moves.every((move) => typeof move === 'string')
+  );
+}
+
 function read(record: string): ReadGameRecord {
-  const parsed = JSON.parse(record) as RaceRecord;
+  const parsed: unknown = JSON.parse(record);
+  if (!isRaceRecord(parsed)) throw new Error('the race record is malformed');
   return {
     firstSide: parsed.first,
     secondSide: parsed.second,
@@ -198,7 +221,10 @@ test('a record naming the people on the wrong sides is refused', () => {
   const swapped = matched((position, history, metadata) =>
     soundRecord(position, history, {
       ...metadata,
-      participants: [metadata.participants[1]!, metadata.participants[0]!],
+      participants: [
+        present(metadata.participants[1], 'metadata.participants[1]'),
+        present(metadata.participants[0], 'metadata.participants[0]'),
+      ],
     })
   );
   expectRefusedBy(swapped, RECORD_LAW, 'the record names');

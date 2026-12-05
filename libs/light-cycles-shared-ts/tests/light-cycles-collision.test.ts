@@ -5,6 +5,7 @@ import {
   resolveMovement,
 } from '@libs/light-cycles-shared-ts/light-cycles-collision';
 import { LIGHT_CYCLES_SEAT_ORDER } from '@libs/light-cycles-shared-ts/light-cycles-config';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -12,7 +13,11 @@ const WIDTH = 6;
 const HEIGHT = 4;
 
 function arena(...rows: string[]): LightCyclesArena {
-  return { trails: rows.join(''), width: rows[0]!.length, height: rows.length };
+  return {
+    trails: rows.join(''),
+    width: present(rows[0], 'rows[0]').length,
+    height: rows.length,
+  };
 }
 
 function crashes(
@@ -121,8 +126,11 @@ test('movement resolution does not depend on proposal order', () => {
         const board = { trails: cells.join(''), width: WIDTH, height: HEIGHT };
         const proposals: LightCyclesProposal[] = targets.map(
           (target, index) => ({
-            seat: LIGHT_CYCLES_SEAT_ORDER[index]!,
-            ...(crowd ? targets[0]! : target),
+            seat: present(
+              LIGHT_CYCLES_SEAT_ORDER[index],
+              'LIGHT_CYCLES_SEAT_ORDER[index]'
+            ),
+            ...(crowd ? present(targets[0], 'targets[0]') : target),
           })
         );
         const expected = resolveMovement(board, proposals);
@@ -140,12 +148,17 @@ test('movement resolution does not depend on proposal order', () => {
   );
 }, 60_000);
 
+function insertions<T>(order: readonly T[], item: T): T[][] {
+  return Array.from({ length: order.length + 1 }, (_, index) => [
+    ...order.slice(0, index),
+    item,
+    ...order.slice(index),
+  ]);
+}
+
 function permutations<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) return [[...items]];
-  return items.flatMap((item, index) =>
-    permutations(items.filter((_, other) => other !== index)).map((rest) => [
-      item,
-      ...rest,
-    ])
+  return items.reduce<T[][]>(
+    (orders, item) => orders.flatMap((order) => insertions(order, item)),
+    [[]]
   );
 }

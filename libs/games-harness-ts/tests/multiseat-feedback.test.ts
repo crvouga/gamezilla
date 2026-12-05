@@ -14,6 +14,7 @@ import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { agreed, command, matched } from './conformance/match-authority-world';
 import { CONFORMANCE_GAMES, openConformanceHarness } from './conformance-world';
+import { present } from './present-value';
 
 const FOUR_SEAT_GAME = CONFORMANCE_GAMES.filter(isTurnHarnessGame).find(
   (game) =>
@@ -32,12 +33,16 @@ async function playThrough(
   for (const action of actions) {
     const game = await agreed(s, people);
     expect(
-      await command(s, people[game.revision % 4]!, {
-        gameId: game.id,
-        revision: game.revision,
-        requestId: `feedback-${game.revision}`,
-        uci: action,
-      })
+      await command(
+        s,
+        present(people[game.revision % 4], 'people[game.revision % 4]'),
+        {
+          gameId: game.id,
+          revision: game.revision,
+          requestId: `feedback-${game.revision}`,
+          uci: action,
+        }
+      )
     ).toBe(true);
   }
 }
@@ -46,8 +51,8 @@ async function playThrough(
 test('a four-seat listener hears the active person and the actual winner', async () => {
   await using s = await openConformanceHarness();
   const { people } = await matched(s, GAME);
-  const listener = people[1]!;
-  const first = people[0]!;
+  const listener = present(people[1], 'people[1]');
+  const first = present(people[0], 'people[0]');
   const name = await s.read(nameEveryoneSeesOf, first);
   expect(name).toBeTruthy();
   await s.apply(openFindingAnOpponent, listener, GAME.shared.id);
@@ -77,7 +82,7 @@ test('four-seat resign confirmation explains the draw that all players receive',
   await using s = await openConformanceHarness();
   const { people } = await matched(s, GAME);
   await playThrough(s, people, GAME.fixtures.firstSideVictory.slice(0, 4));
-  const leaving = people[1]!;
+  const leaving = present(people[1], 'people[1]');
   await s.apply(openFindingAnOpponent, leaving, GAME.shared.id);
   await s.apply(
     pressControlWithKeyboard,

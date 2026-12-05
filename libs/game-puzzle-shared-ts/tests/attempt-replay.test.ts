@@ -5,6 +5,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/attempt-store';
 import { changePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/change-attempt-mutation';
 import { startPuzzlePlaytestMutation } from '@libs/game-puzzle-shared-ts/start-playtest-mutation';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createContentFixture, withContentFixture } from './content-fixture';
 
@@ -33,7 +34,10 @@ test('replaying a pending position restores its head after an earlier snapshot p
     await f.db.transaction((tx) => change.run({ tx, env: f.env }, move));
     const saved = await readAttemptPosition(
       f.db,
-      (await readContentAttempt(f.db, 'attempt'))!,
+      present(
+        await readContentAttempt(f.db, 'attempt'),
+        "(await readContentAttempt(f.db, 'attempt'))"
+      ),
       'one'
     );
     await f.db.run(
@@ -46,7 +50,10 @@ test('replaying a pending position restores its head after an earlier snapshot p
     expect(
       await readAttemptPosition(
         f.db,
-        (await readContentAttempt(f.db, 'attempt'))!,
+        present(
+          await readContentAttempt(f.db, 'attempt'),
+          "(await readContentAttempt(f.db, 'attempt'))"
+        ),
         'one'
       )
     ).toEqual(saved);

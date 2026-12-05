@@ -26,6 +26,8 @@
   padding: 0;
   border: 0;
   background: var(--ui-color-scrim);
+}
+button.scrim {
   cursor: pointer;
 }
 .card {

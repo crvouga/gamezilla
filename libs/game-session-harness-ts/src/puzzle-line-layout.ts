@@ -1,6 +1,6 @@
 import type { PuzzleLinePoint } from '@libs/harness-ts/parameter-types';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
-import { rulesTrail } from './game-puzzle-laws';
+import { rulesTrail } from './game-puzzle-trails';
 import type { TurnHarnessGame } from './harness-game';
 import type { PuzzleFixture } from './known-puzzles';
 

@@ -14,7 +14,12 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Switch } from 'solid-js';
 import { AccountAutomationBadge } from './account-automation-badge';
 
-export type UsernameRole = TextRole | Exclude<HeadingSize, 'label'>;
+type HeadingRole = Extract<
+  HeadingSize,
+  'title' | 'heading' | 'subtitle' | 'navigationTitle'
+>;
+
+export type UsernameRole = TextRole | HeadingRole;
 
 export type UserUsernameViewProps = {
   /** Profile entity id (account or install id): the masked alias's seed. */
@@ -34,23 +39,22 @@ export type UserUsernameViewProps = {
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-const HEADING_SIZES: ReadonlySet<UsernameRole> = new Set<UsernameRole>([
-  'title',
-  'heading',
-  'subtitle',
-  'navigationTitle',
-]);
+function isHeadingRole(role: UsernameRole): role is HeadingRole {
+  return (
+    role === 'title' ||
+    role === 'heading' ||
+    role === 'subtitle' ||
+    role === 'navigationTitle'
+  );
+}
 
 function headingSize(role: UsernameRole | undefined): HeadingSize | null {
-  return role !== undefined && HEADING_SIZES.has(role)
-    ? (role as HeadingSize)
-    : null;
+  return role !== undefined && isHeadingRole(role) ? role : null;
 }
 
 function textRole(role: UsernameRole | undefined): TextRole {
-  return role === undefined || HEADING_SIZES.has(role)
-    ? 'body'
-    : (role as TextRole);
+  if (role === undefined || isHeadingRole(role)) return 'body';
+  return role;
 }
 
 function testIdOf(dataSet: ComponentDataSet | undefined): string | undefined {

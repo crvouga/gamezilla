@@ -306,80 +306,125 @@ function snapshotMutationEnv(env: MutationEnv): MutationEnv {
   return { ...snapshot, serverNow: env.serverNow };
 }
 
+type MutationOrigin = {
+  readonly originTraceparent: string | null;
+  readonly originSessionId: string | null;
+  readonly originBuildSha: string | null;
+};
+
+type MutateCall<A> = {
+  readonly mutation: Mutation<A>;
+  readonly args: A;
+  readonly origin: MutationOrigin;
+  readonly env: MutationEnv;
+  readonly online: boolean;
+};
+
+function captureMutationOrigin(): MutationOrigin {
+  const correlationIdentity = mutationCorrelationIdentity();
+  return {
+    originTraceparent:
+      mutationOriginTraceparent() ?? serializeTraceContext() ?? null,
+    originSessionId: correlationIdentity?.sessionId ?? null,
+    originBuildSha: correlationIdentity?.buildSha ?? null,
+  };
+}
+
+function captureMutateCall<A>(
+  env: MutationEnv,
+  connectivity: MutationConnectivity,
+  mutation: Mutation<A>,
+  args: A
+): MutateCall<A> {
+  return {
+    mutation,
+    args,
+    origin: captureMutationOrigin(),
+    env: snapshotMutationEnv(env),
+    online: connectivity.isOnline(),
+  };
+}
+
+async function queueParsedMutation<A>(
+  options: CreateMutationClientOptions,
+  call: MutateCall<A>
+): Promise<MutateResult> {
+  const { mutation, origin } = call;
+  try {
+    const parsed = await parseStandardSchema(mutation.args, call.args);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        failures: schemaIssuesToFailures(parsed.issues, mutation.name),
+      };
+    }
+    const queued = await queueMutation({
+      db: options.db,
+      mutation,
+      value: parsed.value,
+      env: call.env,
+      clientId: options.ids.clientId,
+      createId: options.createId,
+      ...origin,
+    });
+    options.onQueued?.({
+      mutation,
+      args: parsed.value,
+      capture: queued.capture,
+    });
+    return { ok: true, mutationId: queued.mutationId };
+  } catch (e) {
+    assertNoInternalTableError(e, mutation.name, options.ids.clientId);
+    const caught = mutateCaughtResult(e, mutation.name);
+    if (caught !== null) return caught;
+    throw e;
+  }
+}
+
+async function applyMutation<A>(
+  options: CreateMutationClientOptions,
+  call: MutateCall<A>
+): Promise<MutateResult> {
+  const pendingId = await reobservePendingChoice({
+    db: options.db,
+    clientId: options.ids.clientId,
+    mutation: call.mutation,
+    value: call.args,
+  });
+  if (pendingId !== null) return { ok: true, mutationId: pendingId };
+  if (call.mutation.requiresOnline === true && !call.online) {
+    return {
+      ok: false,
+      failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
+    };
+  }
+  return queueParsedMutation(options, call);
+}
+
+function isNotStorageFull(result: MutateResult): boolean {
+  return (
+    result.ok ||
+    !result.failures.some((failure) => failure.code === 'STORAGE_FULL')
+  );
+}
+
 export function createMutationClient(
   options: CreateMutationClientOptions
 ): MutationClient {
-  const { db, env, ids, connectivity } = options;
+  const { db, env, connectivity } = options;
   let mutationTail: Promise<void> = Promise.resolve();
   return {
-    query: db.query.bind(db) as SqlClient['query'],
+    query: (query) => db.query(query),
     drain: () => mutationTail,
 
     async mutate<A>(m: Mutation<A>, args: A): Promise<MutateResult> {
-      const originTraceparent =
-        mutationOriginTraceparent() ?? serializeTraceContext() ?? null;
-      const correlationIdentity = mutationCorrelationIdentity();
-      const mutationEnv = snapshotMutationEnv(env);
-      const online = connectivity.isOnline();
+      const call = captureMutateCall(env, connectivity, m, args);
       const previous = mutationTail;
-      const apply = async () => {
-        const pendingId = await reobservePendingChoice({
-          db,
-          clientId: ids.clientId,
-          mutation: m,
-          value: args,
-        });
-        if (pendingId !== null)
-          return { ok: true as const, mutationId: pendingId };
-        if (m.requiresOnline === true && !online) {
-          return {
-            ok: false as const,
-            failures: [{ rule: m.name, ...OFFLINE_REFUSAL }],
-          };
-        }
-
-        let mutationId = '';
-        try {
-          const parsed = await parseStandardSchema(m.args, args);
-          if (!parsed.ok) {
-            return {
-              ok: false as const,
-              failures: schemaIssuesToFailures(parsed.issues, m.name),
-            };
-          }
-          const queued = await queueMutation({
-            db,
-            mutation: m,
-            value: parsed.value,
-            env: mutationEnv,
-            clientId: ids.clientId,
-            createId: options.createId,
-            originTraceparent,
-            originSessionId: correlationIdentity?.sessionId ?? null,
-            originBuildSha: correlationIdentity?.buildSha ?? null,
-          });
-          mutationId = queued.mutationId;
-          const capture = queued.capture;
-          options.onQueued?.({
-            mutation: m as Mutation<unknown>,
-            args: parsed.value,
-            capture,
-          });
-          return { ok: true as const, mutationId };
-        } catch (e) {
-          assertNoInternalTableError(e, m.name, ids.clientId);
-          const caught = mutateCaughtResult(e, m.name);
-          if (caught !== null) return caught;
-          throw e;
-        }
-      };
       const run = observeSync(
         'local-write',
-        () => previous.then(apply),
+        () => previous.then(() => applyMutation(options, call)),
         undefined,
-        (result) =>
-          result.ok ||
-          !result.failures.some((failure) => failure.code === 'STORAGE_FULL')
+        isNotStorageFull
       );
       mutationTail = run.then(
         () => undefined,

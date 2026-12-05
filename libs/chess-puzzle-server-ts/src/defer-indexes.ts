@@ -52,9 +52,10 @@ export class PuzzleSnapshotIndexDeferral {
 }
 
 export function isPostgresStorageLimitError(error: unknown): boolean {
-  if (error === null || typeof error !== 'object') return false;
-  const code = (error as { code?: unknown }).code;
-  return code === '53100';
+  if (error === null || typeof error !== 'object' || !('code' in error)) {
+    return false;
+  }
+  return error.code === '53100';
 }
 
 export function formatPostgresStorageLimitError(): string {

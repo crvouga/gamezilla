@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { hybridRaceGame, timedRaceCodec } from './reference-hybrid-race';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -15,7 +16,10 @@ test('a superseded recovery frame cannot take back a durably accepted hybrid cho
     await rig.connect('bob');
     await rig.advance(6);
     await requestState(alice);
-    const prior = (await rig.storage.loadLiveCheckpoint(rig.server.topic))!;
+    const prior = present(
+      await rig.storage.loadLiveCheckpoint(rig.server.topic),
+      '(await rig.storage.loadLiveCheckpoint(rig.server.topic))'
+    );
     alice.dispatch(
       ChangeGameSession({
         gameId: rig.current().id,
@@ -33,7 +37,10 @@ test('a superseded recovery frame cannot take back a durably accepted hybrid cho
       await rig.storage.getLastSeq(rig.server.topic),
       prior.payload
     );
-    const persisted = rig.storage.exportTopic(rig.server.topic)!;
+    const persisted = present(
+      rig.storage.exportTopic(rig.server.topic),
+      'rig.storage.exportTopic(rig.server.topic)'
+    );
     storage.replaceTopic(rig.server.topic, {
       ...persisted,
       dedup: persisted.dedup ?? {},

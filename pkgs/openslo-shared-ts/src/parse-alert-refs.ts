@@ -10,26 +10,32 @@ export function checkAlertReferences(issues: string[], doc: OpenSloDoc): void {
   }
   for (const slo of doc.slos) {
     for (const name of slo.alertPolicies) {
-      const policy = policies.get(name);
-      if (policy === undefined) {
-        issues.push(
-          `SLO ${slo.name}: alertPolicyRef "${name}" names no AlertPolicy in this file`
-        );
-        continue;
-      }
-      for (const conditionName of policy.conditions) {
-        const condition = conditions.get(conditionName);
-        if (condition === undefined) continue;
-        issues.push(
-          ...conditionFitIssues(
-            `SLO ${slo.name} policy ${name} condition ${conditionName}`,
-            slo,
-            condition
-          )
-        );
-      }
+      issues.push(...sloPolicyIssues(slo, name, policies, conditions));
     }
   }
+}
+
+function sloPolicyIssues(
+  slo: Slo,
+  name: string,
+  policies: ReadonlyMap<string, AlertPolicy>,
+  conditions: ReadonlyMap<string, AlertCondition>
+): readonly string[] {
+  const policy = policies.get(name);
+  if (policy === undefined) {
+    return [
+      `SLO ${slo.name}: alertPolicyRef "${name}" names no AlertPolicy in this file`,
+    ];
+  }
+  return policy.conditions.flatMap((conditionName) => {
+    const condition = conditions.get(conditionName);
+    if (condition === undefined) return [];
+    return conditionFitIssues(
+      `SLO ${slo.name} policy ${name} condition ${conditionName}`,
+      slo,
+      condition
+    );
+  });
 }
 
 function policyReferenceIssues(

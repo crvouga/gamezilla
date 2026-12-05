@@ -1,4 +1,4 @@
-import type { Context } from '@opentelemetry/api';
+import type { Attributes, Context } from '@opentelemetry/api';
 import type {
   ReadableSpan,
   Span as SdkSpan,
@@ -42,12 +42,16 @@ export class RedactingSpanProcessor implements SpanProcessor {
 }
 
 function redactRecord(
-  attributes: Record<string, unknown> | undefined,
+  attributes: Attributes | undefined,
   redact: AttributeRedactor
 ): void {
   if (attributes === undefined) return;
   for (const [key, value] of Object.entries(attributes)) {
-    const replacement = redact(key, value as never);
+    if (value === undefined) {
+      delete attributes[key];
+      continue;
+    }
+    const replacement = redact(key, value);
     if (replacement === undefined) delete attributes[key];
     else attributes[key] = replacement;
   }

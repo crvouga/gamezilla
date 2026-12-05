@@ -16,7 +16,7 @@ import {
 import { logsPath, tracesPath } from './alert-links';
 import type { AlertRule } from './alert-rule';
 import { emittedMetric } from './emitted-metrics';
-import { README_URL, REPOSITORY_URL } from './slo-alerts';
+import { REPOSITORY_URL } from './slo-alerts';
 import { counterCount } from './slo-promql';
 
 const ENVIRONMENT = '__ENVIRONMENT__';
@@ -29,7 +29,7 @@ function counter(name: string): string {
   return series.total;
 }
 
-const README = `${REPOSITORY_URL}/libs/observability-server-ts/README.md`;
+const PIPELINE_ALERTS_URL = `${REPOSITORY_URL}/libs/observability-server-ts/src/pipeline-alerts.ts`;
 
 function windowedCount(name: string, matchers: string, window: string): string {
   return counterCount({
@@ -71,7 +71,7 @@ function pipelineRule(alert: PipelineAlert): AlertRule {
     covers: '',
     slice_label: '',
     summary: alert.summary,
-    runbook_url: alert.runbook_url ?? README_URL,
+    runbook_url: alert.runbook_url ?? PIPELINE_ALERTS_URL,
     investigate_command: alert.investigate_command,
     logs_path: logsPath('1h'),
     traces_path: tracesPath('1h'),
@@ -125,7 +125,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'runtime',
       summary:
         'Background work gave up after its last attempt and is parked, so its effect (a notice, an erasure, a match step) has not happened. Find the consumer and error in the logs; do not edit or delete the parked rows.',
-      runbook_url: `${README}#outbox-deliveries-exhausted-their-retries`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --errors --window 1h --source prod',
     },
     {
@@ -137,7 +137,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'runtime',
       summary:
         'The scheduled drain failed at least three times in fifteen minutes while the schedule still runs, so background work and telemetry export are stalled. Check the drain error, database reachability and the latest deployment.',
-      runbook_url: `${README}#scheduled-outbox-drain-keeps-failing`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --errors --window 1h --source prod',
     },
     {
@@ -149,7 +149,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'billing',
       summary:
         'At least three provider webhooks in an hour failed their signature check or processing. Memberships stay correct because reconciliation rechecks the provider on its own; only the webhook shortcut is lost, so changes show at reconciliation speed. Usually the signing secret no longer matches the endpoint.',
-      runbook_url: `${README}#billing-webhooks-are-being-refused`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --errors --window 1h --source prod',
     },
     {
@@ -161,7 +161,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'billing',
       summary:
         'Reconciliation found at least three provider changes in six hours that no webhook delivered, and no webhook brought a change first. The endpoint is likely missing or disabled at the provider. Memberships stay correct through reconciliation; this is a latency degradation.',
-      runbook_url: `${README}#billing-webhooks-are-not-arriving`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --errors --window 6h --source prod',
     },
     {
@@ -173,7 +173,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'billing',
       summary:
         'In the last six hours most provider webhooks arrived after reconciliation had already applied their change. The provider is delivering slowly; nothing is wrong locally and nothing needs repair.',
-      runbook_url: `${README}#billing-webhooks-arrive-after-reconciliation`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --window 6h --source prod',
     },
     {
@@ -185,7 +185,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'billing',
       summary:
         'The reconciliation backlog has stayed above 25 memberships for half an hour, so rounds are not keeping up; each round retries them, and the membership objectives say whether people are kept waiting too long.',
-      runbook_url: `${README}#membership-reconciliation-backlog-is-growing`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs slow --source prod --since 1h',
     },
     {
@@ -197,7 +197,7 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
       owner: 'billing',
       summary:
         'The billing provider has not answered for more than fifteen minutes. Reconciliation keeps retrying and catches up on its own once it answers; people keep the membership the app last confirmed.',
-      runbook_url: `${README}#the-billing-provider-is-unreachable`,
+      runbook_url: PIPELINE_ALERTS_URL,
       investigate_command: 'bun obs last --errors --window 1h --source prod',
     },
   ] satisfies readonly PipelineAlert[]

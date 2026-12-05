@@ -6,9 +6,7 @@ export function waitQuiescence(): Promise<void> {
 }
 
 function scheduleMacrotask(cb: () => void): void {
-  const g = globalThis as typeof globalThis & {
-    setImmediate?: (fn: () => void) => unknown;
-  };
+  const g = globalThis;
   if (typeof g.setImmediate === 'function') {
     g.setImmediate(cb);
     return;

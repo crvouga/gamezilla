@@ -1,0 +1,4 @@
+{
+  "summary": "Trying to start another space at the hosting limit played a success sound.",
+  "regressionTest": "libs/app-root-client-ts/tests/ui-cue-sound-provider.test.tsx"
+}

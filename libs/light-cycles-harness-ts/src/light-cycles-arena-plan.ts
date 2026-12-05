@@ -4,6 +4,7 @@ import type {
   LightCyclesRider,
   LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   cellName,
   LIGHT_CYCLES_RIDER_NAMES,
@@ -72,6 +73,66 @@ export function placements(
   });
 }
 
+function markCell(
+  cells: string[],
+  width: number,
+  cell: LightCyclesCell,
+  index: number
+): void {
+  const at = (cell.row - 1) * width + (cell.column - 1);
+  if (cells[at] !== '.' && cells[at] !== String(index))
+    throw new Error(`Two trails share column ${cellName(cell)}`);
+  cells[at] = String(index);
+}
+
+type RiderContext = {
+  readonly plan: LightCyclesArenaPlan;
+  readonly oneStepBefore: boolean;
+  readonly mark: (cell: LightCyclesCell, index: number) => void;
+  readonly crashes: LightCyclesCrash[];
+};
+
+function riderEntry(
+  context: RiderContext,
+  placed: LightCyclesPlacement,
+  index: number
+): LightCyclesRider {
+  const { plan, oneStepBefore, mark, crashes } = context;
+  const name = present(
+    LIGHT_CYCLES_RIDER_NAMES[index],
+    'the rider name for this seat'
+  );
+  const seat = present(SEATS[index], 'the seat for this rider');
+  for (const cell of plan.trails[name] ?? []) mark(cell, index);
+  const start =
+    oneStepBefore && placed.riding ? behind(placed, placed.heading) : placed;
+  mark(start, index);
+  if (!placed.riding)
+    crashes.push({
+      seat,
+      x: placed.column - 1,
+      y: placed.row - 1,
+      cause: 'trail',
+    });
+  return {
+    seat,
+    x: start.column - 1,
+    y: start.row - 1,
+    heading: placed.heading,
+    alive: placed.riding,
+    turns: [],
+  };
+}
+
+function ownerOf(plan: LightCyclesArenaPlan, count: number): number {
+  return Math.max(
+    0,
+    LIGHT_CYCLES_RIDER_NAMES.slice(0, count).findIndex(
+      (name) => plan.placed[name] === undefined
+    )
+  );
+}
+
 export function arenaState(
   saved: LightCyclesState,
   plan: LightCyclesArenaPlan,
@@ -79,46 +140,14 @@ export function arenaState(
 ): LightCyclesState {
   const count = saved.seats.length;
   const cells = Array.from({ length: saved.width * saved.height }, () => '.');
-  const mark = (cell: LightCyclesCell, index: number) => {
-    const at = (cell.row - 1) * saved.width + (cell.column - 1);
-    if (cells[at] !== '.' && cells[at] !== String(index))
-      throw new Error(`Two trails share column ${cellName(cell)}`);
-    cells[at] = String(index);
-  };
+  const mark = (cell: LightCyclesCell, index: number) =>
+    markCell(cells, saved.width, cell, index);
   const crashes: LightCyclesCrash[] = [];
-  const riders = placements(plan, count).map(
-    (placed, index): LightCyclesRider => {
-      const name = LIGHT_CYCLES_RIDER_NAMES[index]!;
-      const seat = SEATS[index]!;
-      for (const cell of plan.trails[name] ?? []) mark(cell, index);
-      const start =
-        oneStepBefore && placed.riding
-          ? behind(placed, placed.heading)
-          : placed;
-      mark(start, index);
-      if (!placed.riding)
-        crashes.push({
-          seat,
-          x: placed.column - 1,
-          y: placed.row - 1,
-          cause: 'trail',
-        });
-      return {
-        seat,
-        x: start.column - 1,
-        y: start.row - 1,
-        heading: placed.heading,
-        alive: placed.riding,
-        turns: [],
-      };
-    }
+  const context: RiderContext = { plan, oneStepBefore, mark, crashes };
+  const riders = placements(plan, count).map((placed, index) =>
+    riderEntry(context, placed, index)
   );
-  const owner = Math.max(
-    0,
-    LIGHT_CYCLES_RIDER_NAMES.slice(0, count).findIndex(
-      (name) => plan.placed[name] === undefined
-    )
-  );
+  const owner = ownerOf(plan, count);
   for (const cell of plan.anyTrails) mark(cell, owner);
   return {
     ...saved,
@@ -131,30 +160,70 @@ export function arenaState(
   };
 }
 
+type RiderOf = (
+  name: LightCyclesRiderName
+) => LightCyclesBoardShown['riders'][number] | undefined;
+
+function placementHolds(
+  rider: LightCyclesBoardShown['riders'][number] | undefined,
+  placed: LightCyclesPlacement
+): boolean {
+  return (
+    rider !== undefined &&
+    rider.column === placed.column &&
+    rider.row === placed.row &&
+    rider.riding === placed.riding &&
+    (!placed.riding || rider.heading === placed.heading)
+  );
+}
+
+function placementsHold(plan: LightCyclesArenaPlan, riderOf: RiderOf): boolean {
+  for (const name of LIGHT_CYCLES_RIDER_NAMES) {
+    const placed = plan.placed[name];
+    if (placed !== undefined && !placementHolds(riderOf(name), placed))
+      return false;
+  }
+  return true;
+}
+
+function trailsHold(plan: LightCyclesArenaPlan, riderOf: RiderOf): boolean {
+  for (const name of LIGHT_CYCLES_RIDER_NAMES) {
+    const cells = plan.trails[name];
+    if (cells === undefined) continue;
+    const trail = riderOf(name)?.trail ?? [];
+    if (!cells.every((cell) => trail.includes(cellName(cell)))) return false;
+  }
+  return true;
+}
+
+function crashedAsideHold(
+  plan: LightCyclesArenaPlan,
+  riderOf: RiderOf
+): boolean {
+  return (plan.crashedAside ?? []).every(
+    (name) => riderOf(name)?.riding === false
+  );
+}
+
+function anyTrailsHold(
+  plan: LightCyclesArenaPlan,
+  board: LightCyclesBoardShown
+): boolean {
+  return plan.anyTrails.every((cell) =>
+    board.riders.some((rider) => rider.trail.includes(cellName(cell)))
+  );
+}
+
 export function planHolds(
   plan: LightCyclesArenaPlan,
   board: LightCyclesBoardShown
 ): boolean {
-  const riderOf = (name: LightCyclesRiderName) =>
+  const riderOf: RiderOf = (name) =>
     board.riders.find((rider) => rider.name === name);
-  for (const [name, placed] of Object.entries(plan.placed)) {
-    const rider = riderOf(name as LightCyclesRiderName);
-    if (
-      rider === undefined ||
-      rider.column !== placed.column ||
-      rider.row !== placed.row ||
-      rider.riding !== placed.riding ||
-      (placed.riding && rider.heading !== placed.heading)
-    )
-      return false;
-  }
-  for (const [name, cells] of Object.entries(plan.trails)) {
-    const trail = riderOf(name as LightCyclesRiderName)?.trail ?? [];
-    if (!cells.every((cell) => trail.includes(cellName(cell)))) return false;
-  }
-  for (const name of plan.crashedAside ?? [])
-    if (riderOf(name)?.riding !== false) return false;
-  return plan.anyTrails.every((cell) =>
-    board.riders.some((rider) => rider.trail.includes(cellName(cell)))
+  return (
+    placementsHold(plan, riderOf) &&
+    trailsHold(plan, riderOf) &&
+    crashedAsideHold(plan, riderOf) &&
+    anyTrailsHold(plan, board)
   );
 }

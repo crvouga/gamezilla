@@ -12,7 +12,7 @@ type DomScope = {
 };
 
 export function installS3DomParser(): void {
-  const scope = globalThis as DomScope;
+  const scope: DomScope = globalThis;
   if (typeof scope.DOMParser === 'function') return;
   scope.DOMParser = DOMParser;
   if (typeof scope.Node === 'undefined') scope.Node = XML_NODE;

@@ -120,36 +120,35 @@ function readKind(
 ): void {
   const here: Cursor = { where: `${at.where} (${kind})`, issues: at.issues };
   switch (kind) {
-    case 'SLI': {
-      const sli = readSli(here, { from: document, inline: false });
-      if (sli !== null) into.slis.push(sli);
+    case 'SLI':
+      pushIfRead(into.slis, readSli(here, { from: document, inline: false }));
       return;
-    }
-    case 'AlertCondition': {
-      const condition = readAlertCondition(here, document);
-      if (condition !== null) into.alertConditions.push(condition);
+    case 'AlertCondition':
+      pushIfRead(into.alertConditions, readAlertCondition(here, document));
       return;
-    }
-    case 'AlertNotificationTarget': {
-      const target = readAlertNotificationTarget(here, document);
-      if (target !== null) into.alertNotificationTargets.push(target);
+    case 'AlertNotificationTarget':
+      pushIfRead(
+        into.alertNotificationTargets,
+        readAlertNotificationTarget(here, document)
+      );
       return;
-    }
-    case 'AlertPolicy': {
-      const policy = readAlertPolicy(here, document);
-      if (policy !== null) into.alertPolicies.push(policy);
+    case 'AlertPolicy':
+      pushIfRead(into.alertPolicies, readAlertPolicy(here, document));
       return;
-    }
     case 'SLO': {
       const read = readSlo(here, document);
       if (read === null) return;
       into.slos.push(read.slo);
-      if (read.inlineSli !== null) into.slis.push(read.inlineSli);
+      pushIfRead(into.slis, read.inlineSli);
       return;
     }
     default:
       return;
   }
+}
+
+function pushIfRead<T>(list: T[], read: T | null): void {
+  if (read !== null) list.push(read);
 }
 
 function checkUniqueNames(

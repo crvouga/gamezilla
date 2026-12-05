@@ -7,6 +7,7 @@ import {
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { present } from '../present-value';
 import { gameOf, turnGameOf } from './game-world';
 import { pairedAt } from './matched-game';
 
@@ -43,7 +44,14 @@ Given(
 
 When('the person whose turn it is makes the drawing move', async (w) => {
   const line = drawingLine(w);
-  await move(w, pairOf(w)[(line.length - 1) % 2]!, line.at(-1)!);
+  await move(
+    w,
+    present(
+      pairOf(w)[(line.length - 1) % 2],
+      'pairOf(w)[(line.length - 1) % 2]'
+    ),
+    present(line.at(-1), 'line.at(-1)')
+  );
 });
 
 Then(

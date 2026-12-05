@@ -4,13 +4,9 @@ import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
 import type { PuzzleFixture, PuzzleFixtureMove } from './known-puzzles';
-import {
-  PUZZLE_BOARD,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-  showPuzzleBoard,
-  waitSolverMayMove,
-} from './puzzle-screen';
+import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
+import { showPuzzleBoard, waitSolverMayMove } from './puzzle-screen';
+import { PUZZLE_BOARD } from './puzzle-screen-shared';
 
 const WAIT_MS = 15_000;
 const POLL_MS = 250;
@@ -80,7 +76,7 @@ async function reachMove(
   index: number
 ): Promise<void> {
   const { game, fixture } = on;
-  for (;;) {
+  for (let step = 0; step <= fixture.record.line.length; step++) {
     const now = await readPuzzleProbe(s, actorId);
     if (now !== null && now.status !== 'solving' && now.status !== 'loading')
       return;
@@ -103,6 +99,7 @@ async function reachMove(
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'the next solver move' }
     );
   }
+  throw new Error(`${fixture.record.id} never reached move ${index}`);
 }
 
 async function playFixtureMove(

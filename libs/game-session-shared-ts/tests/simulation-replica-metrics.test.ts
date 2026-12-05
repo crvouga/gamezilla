@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { continuousRaceGame } from './reference-continuous-game';
@@ -8,7 +9,10 @@ import { continuousRaceGame } from './reference-continuous-game';
 function errorsFor(
   presentation: NonNullable<RegisteredSimulation['presentation']>
 ) {
-  const simulation = continuousRaceGame.registration.simulation!;
+  const simulation = present(
+    continuousRaceGame.registration.simulation,
+    'continuousRaceGame.registration.simulation'
+  );
   const errors: number[] = [];
   const replica = new SimulationReplica({
     simulation: { ...simulation, presentation },

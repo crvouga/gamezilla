@@ -10,17 +10,26 @@ import {
   offerPongRematch,
 } from './pong-rematch-journey';
 
-type PongJourneyWorld = JourneyWorld & { readonly memo: Map<string, unknown> };
+type PongRemembered = {
+  readonly kind: 'start';
+  readonly start: PongJourneyStart;
+};
+type PongJourneyWorld = JourneyWorld & {
+  readonly memo: Map<string, PongRemembered>;
+};
 const { When, Then } = stepsFor<PongJourneyWorld>();
 
 function start(w: PongJourneyWorld): PongJourneyStart {
-  const value = w.memo.get('pong-start') as PongJourneyStart | undefined;
-  if (value === undefined) throw new Error('Pong has not started');
-  return value;
+  const entry = w.memo.get('pong-start');
+  if (entry?.kind !== 'start') throw new Error('Pong has not started');
+  return entry.start;
 }
 
 When('Alice and Bob play Pong from fresh devices', async (w) => {
-  w.memo.set('pong-start', await playPongJourney(w.journey));
+  w.memo.set('pong-start', {
+    kind: 'start',
+    start: await playPongJourney(w.journey),
+  });
 });
 Then('Alice and Bob see Alice has won Pong', (w) =>
   observePongVictory(w.journey, start(w))

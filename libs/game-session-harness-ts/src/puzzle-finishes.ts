@@ -27,6 +27,7 @@ import {
   winKnownPuzzleAnotherWay,
   wrongMoveAt,
 } from './puzzle-moves';
+import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
 import {
   closePuzzleApp,
   readLocalPuzzleResult,
@@ -34,8 +35,6 @@ import {
 } from './puzzle-result-recovery';
 import {
   moveOnToNextPuzzle,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
   retryGamePuzzle,
   showPuzzleSolution,
   skipGamePuzzle,
@@ -46,6 +45,7 @@ import {
   puzzleSessionCommand,
   readPuzzleSession,
 } from './puzzle-session-probe';
+import { steppedIndices } from './stepped-indices';
 
 const WAIT_MS = 15_000;
 const SETTLE_MS = 20_000;
@@ -99,7 +99,11 @@ function finishCommands(
       }),
       puzzleSessionCommand({ kind: 'retry' })
     );
-  for (let index = solveIdx; index < line.length; index += layout.solverStep) {
+  for (const index of steppedIndices(
+    solveIdx,
+    line.length,
+    layout.solverStep
+  )) {
     const action = line[index];
     if (action === undefined)
       throw new Error(`${puzzleId} has no move ${index}`);

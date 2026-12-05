@@ -7,12 +7,14 @@ import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
 import { writeKnownPuzzlePool } from '@libs/game-session-harness-ts/puzzle-pool';
 import {
   openPuzzleReviewFromLog,
+  readPuzzleReview,
+} from '@libs/game-session-harness-ts/puzzle-review-records';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
+import {
   openPuzzleStatsPlace,
   readGameLogTitle,
-  readPuzzleReview,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { SOLO_COUNT_GAME } from './solo-count-game';

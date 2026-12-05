@@ -1,5 +1,6 @@
 import { bugReportTitle } from '@pkgs/feedback-shared-ts/bug-report';
 import type { BugReport, Diagnostic } from '@pkgs/feedback-shared-ts/types';
+import { isRecord } from './json-records';
 
 const MAX_ISSUE_BODY = 65_536;
 const MAX_TIMELINE_TEXT = 22_000;
@@ -70,9 +71,7 @@ function inline(value: unknown): string | null {
 function detail(report: BugReport, name: string): Record<string, unknown> {
   const found = report.debugInfo.details.find((item) => item.name === name);
   const value = found?.status === 'available' ? found.value : null;
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return isRecord(value) ? value : {};
 }
 
 function commitOf(report: BugReport): string | null {

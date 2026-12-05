@@ -65,7 +65,8 @@ async function waitForApiHealth(
   )
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+  const maxProbes = Math.ceil(timeoutMs / POLL_MS);
+  for (let probe = 0; probe < maxProbes && Date.now() < deadline; probe++) {
     if (await probeApiHealth()) {
       process.stdout.write(`[verify-api] ready ${HEALTH_URL}\n`);
       return;
@@ -90,7 +91,11 @@ function killProcessGroup(pid: number, signal: NodeJS.Signals): void {
   } catch {
     try {
       process.kill(pid, signal);
-    } catch {}
+    } catch (error) {
+      process.stderr.write(
+        `[verify-api] could not signal process ${String(pid)}: ${String(error)}\n`
+      );
+    }
   }
 }
 

@@ -5,8 +5,14 @@ import {
   type RoomGrantsCtx,
   type SubServer,
 } from '@libs/sub-shared-ts/server';
+import { createInMemorySqlClient } from '@pkgs/sql-client-root-shared-ts/impl-in-memory';
 
-const ctx = {} as RoomGrantsCtx;
+const ctx: RoomGrantsCtx = {
+  db: createInMemorySqlClient(),
+  topic: 'spaces:test',
+  actor: { memberId: 'member-1', deviceId: 'device-1', accountId: null },
+  nowMs: 0,
+};
 
 function server(name: string, grant: string): SubServer {
   return defineSubServer({

@@ -66,6 +66,17 @@ async function playedPly(ui: Awaited<ReturnType<typeof actorUi>>) {
   return Number.isInteger(ply) ? ply : 0;
 }
 
+const MAX_LISTED_MOVES = 4096;
+
+async function firstListedPly(
+  played: number,
+  listed: (ply: number) => { isVisible(): Promise<boolean> }
+): Promise<number> {
+  for (let ply = 1; ply < played; ply++)
+    if (await listed(ply).isVisible()) return ply;
+  return Math.max(1, played);
+}
+
 export async function readGameSessionMoveList(
   s: ProductHarness,
   actor: string
@@ -74,15 +85,14 @@ export async function readGameSessionMoveList(
   await bringToFront(s, actor);
   const listed = (ply: number) =>
     ui.get(`game-session-review-move-${String(ply)}`);
-  const played = await playedPly(ui);
-  let first = 1;
-  while (first < played && !(await listed(first).isVisible())) first += 1;
+  const first = await firstListedPly(await playedPly(ui), listed);
   const shown: string[] = [];
-  for (let ply = first; ; ply += 1) {
+  for (let ply = first; ply < first + MAX_LISTED_MOVES; ply++) {
     const move = listed(ply);
     if (!(await move.isVisible())) return shown;
     shown.push((await move.text()) ?? '');
   }
+  throw new Error(`the move list for ${actor} never ends`);
 }
 
 export async function gameSessionClaimWinOffered(

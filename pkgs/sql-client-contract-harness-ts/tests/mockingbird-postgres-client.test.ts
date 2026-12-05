@@ -9,15 +9,13 @@ import {
 } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type { PostgresSqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { disconnectAll } from './harness-helpers';
 import { runSqlDataSnapshotContractTests } from './sql-data-snapshot-contract';
 
 const openClients: SqlClientImplMockingbirdPostgres[] = [];
 
 afterEach(async () => {
-  while (openClients.length > 0) {
-    const client = openClients.pop();
-    if (client) await client.disconnect();
-  }
+  await disconnectAll(openClients);
 });
 
 async function openMem(): Promise<SqlClientImplMockingbirdPostgres> {
@@ -41,7 +39,7 @@ async function applyTables(
   );
 }
 
-describe('SqlClientImplMockingbirdPostgres lifecycle', () => {
+function registerInstanceTests(): void {
   test('instances are isolated', async () => {
     const alice = await openMem();
     const bob = await openMem();
@@ -93,7 +91,9 @@ describe('SqlClientImplMockingbirdPostgres lifecycle', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     );
   });
+}
 
+function registerTransactionTests(): void {
   test('transaction rolls back on error', async () => {
     const client = await openMem();
     await applyTables(client, [
@@ -144,7 +144,9 @@ describe('SqlClientImplMockingbirdPostgres lifecycle', () => {
     `);
     expect(rows.map((r) => r.k)).toEqual(['a', 'b']);
   });
+}
 
+function registerSnapshotAndCastTests(): void {
   test('snapshot round-trips rows', async () => {
     const source = await openMem();
     await applyTables(source, [
@@ -177,6 +179,12 @@ describe('SqlClientImplMockingbirdPostgres lifecycle', () => {
     expect(typeof rows[0]?.n).toBe('number');
     expect(() => JSON.stringify(rows)).not.toThrow();
   });
+}
+
+describe('SqlClientImplMockingbirdPostgres lifecycle', () => {
+  registerInstanceTests();
+  registerTransactionTests();
+  registerSnapshotAndCastTests();
 });
 
 describe('SqlDataSnapshot mockingbird-postgres', () => {

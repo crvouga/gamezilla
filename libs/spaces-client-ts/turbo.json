@@ -17,6 +17,7 @@
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@libs/user-search-client-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",

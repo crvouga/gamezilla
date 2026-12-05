@@ -13,6 +13,7 @@ import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { EmulatorGateway } from './emulator-gateway';
+import { bestEffortFailures } from './product-harness-best-effort';
 import {
   createBreathe,
   createHandBack,
@@ -43,6 +44,7 @@ function startHarnessClockTick(
 } {
   let clockPaused = false;
   let lastWall = env.clock.now();
+  const recordFailure = bestEffortFailures(() => env.clock.now());
   const tickHandle = env.timers.setInterval(() => {
     if (clockPaused) {
       lastWall = env.clock.now();
@@ -52,7 +54,9 @@ function startHarnessClockTick(
     const delta = now - lastWall;
     lastWall = now;
     if (delta > 0) {
-      void harness.scheduler.runFor(delta).catch(() => {});
+      void harness.scheduler
+        .runFor(delta)
+        .catch((error: unknown) => recordFailure('harness clock tick', error));
     }
   }, 16);
   return {

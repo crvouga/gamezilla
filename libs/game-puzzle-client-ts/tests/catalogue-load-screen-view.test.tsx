@@ -8,6 +8,7 @@ import {
   type CatalogueLoadScreenViewProps,
 } from '@libs/game-puzzle-client-ts/catalogue-load-screen-view';
 import type { CatalogueSourceView } from '@libs/game-puzzle-client-ts/catalogue-load-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -189,7 +190,9 @@ describe('the load hub', () => {
     expect(screen.getByTestId('puzzle-load-added').textContent).toContain('3');
     expect(screen.getByTestId('puzzle-load-broken').textContent).toContain('2');
   });
+});
 
+describe('a load that ended or lost the connection', () => {
   test.each([
     ['finished', 'Finished'],
     ['failed', 'Failed'],
@@ -215,7 +218,9 @@ describe('the load hub', () => {
     expect(shown('puzzle-load-offline')).toBe(true);
     expect(disabled('puzzle-load-start')).toBe(true);
   });
+});
 
+describe('starting the load', () => {
   test.each([
     [{ source: MISSING }, 'no-source'],
     [{ source: CHOSEN }, 'no-source'],
@@ -245,12 +250,12 @@ describe('the load hub', () => {
   });
 });
 
-describe('the source place', () => {
-  const source = (
-    view: CatalogueSourceView,
-    more: Partial<CatalogueLoadScreenViewProps> = {}
-  ) => loader({ place: { screen: 'source' }, source: view, ...more });
+const source = (
+  view: CatalogueSourceView,
+  more: Partial<CatalogueLoadScreenViewProps> = {}
+) => loader({ place: { screen: 'source' }, source: view, ...more });
 
+describe('the source place', () => {
   test('holds no hub control', () => {
     source(SAVED);
     expect(shown('puzzle-source-place')).toBe(true);
@@ -274,7 +279,9 @@ describe('the source place', () => {
     fireEvent.click(screen.getByTestId('puzzle-source-done'));
     expect(onOpen).toHaveBeenCalledWith({ screen: 'load' });
   });
+});
 
+describe('a source being checked or missing', () => {
   test('a check under way keeps the file seen before and offers no other check', () => {
     source({ ...SAVED, status: 'checking' });
     expect(shown('puzzle-source-checking')).toBe(true);
@@ -307,7 +314,9 @@ describe('the source place', () => {
     expect(disabled('puzzle-source-save')).toBe(true);
     expect(shown('puzzle-source-chosen')).toBe(false);
   });
+});
 
+describe('an upload and its saving', () => {
   test('a chosen file is named and can be uploaded, once', async () => {
     const onSave = mock(async () => undefined);
     source(CHOSEN, { onSave });
@@ -370,9 +379,12 @@ describe('the confirmed stop', () => {
     expect(modal()?.textContent).toContain('Stop loading puzzles?');
     expect(onStop).not.toHaveBeenCalled();
     fireEvent.click(
-      document.querySelector(
-        '[data-testid="puzzle-load-stop-confirm"]'
-      ) as HTMLElement
+      present(
+        document.querySelector<HTMLElement>(
+          '[data-testid="puzzle-load-stop-confirm"]'
+        ),
+        'stop confirmation'
+      )
     );
     await Promise.resolve();
     expect(onStop).toHaveBeenCalledTimes(1);

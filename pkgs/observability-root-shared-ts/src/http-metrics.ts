@@ -60,15 +60,21 @@ export function createHttpMetrics<Group extends string>(
   const duration = createMetric(contracts.duration);
   return (finished) => {
     const attributes = {
-      'http.request.method': (HTTP_METHODS as readonly string[]).includes(
-        finished.method
-      )
-        ? finished.method
-        : '_OTHER',
-      'app.http.status_class': `${Math.min(5, Math.max(1, Math.floor(finished.status / 100)))}xx`,
+      'http.request.method': methodOf(finished.method),
+      'app.http.status_class': statusClassOf(finished.status),
       'app.http.route_group': finished.routeGroup,
     };
     count(1, attributes);
     duration(Math.max(0, finished.durationMs) / 1000, attributes);
   };
+}
+
+const KNOWN_METHODS: readonly string[] = HTTP_METHODS;
+
+function methodOf(method: string): string {
+  return KNOWN_METHODS.includes(method) ? method : '_OTHER';
+}
+
+function statusClassOf(status: number): string {
+  return `${Math.min(5, Math.max(1, Math.floor(status / 100)))}xx`;
 }

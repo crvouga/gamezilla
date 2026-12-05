@@ -1,4 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import {
+  type CDPSession,
+  expect,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import {
   markEvidencePhase,
   observeInput,
@@ -37,6 +43,35 @@ test.afterEach(async ({ page }, info) => {
   await recordEvidence(page, info);
 });
 
+type Finger = { x: number; y: number; id: number };
+
+function touchSender(cdp: CDPSession) {
+  return (
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+    ...touchPoints: Finger[]
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+}
+
+function fingerAt(
+  anchor: { x: number; y: number },
+  id: number,
+  dx: number,
+  dy = 0
+): Finger {
+  return { id, x: anchor.x + dx, y: anchor.y + dy };
+}
+
+async function retainViewport(
+  page: Page,
+  info: TestInfo,
+  name: string
+): Promise<void> {
+  await retainEvidence(info, name, {
+    body: await viewport(page).screenshot(),
+    contentType: 'image/png',
+  });
+}
+
 // regression: word-tiles-pinch-midpoint-snaps
 // regression: word-tiles-phone-fit-after-drop
 test('storybook integration: word-tiles gesture phone pinch pan interrupted pickup and drop', async ({
@@ -49,21 +84,11 @@ test('storybook integration: word-tiles gesture phone pinch pan interrupted pick
   });
   await openStory(page, 'four-player-match');
   await measureGestures(page);
-  await retainEvidence(info, 'opening-board.png', {
-    body: await viewport(page).screenshot(),
-    contentType: 'image/png',
-  });
-  type Finger = { x: number; y: number; id: number };
-  const touch = (
-    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
-    ...touchPoints: Finger[]
-  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await retainViewport(page, info, 'opening-board.png');
+  const touch = touchSender(cdp);
   const anchor = await point(centerCell(page));
-  const finger = (id: number, dx: number, dy = 0) => ({
-    id,
-    x: anchor.x + dx,
-    y: anchor.y + dy,
-  });
+  const finger = (id: number, dx: number, dy = 0) =>
+    fingerAt(anchor, id, dx, dy);
   const first = await centerCell(page).boundingBox();
   await touch('touchStart', finger(1, -30), finger(2, 30));
   await touch('touchMove', finger(1, -48), finger(2, 48));
@@ -101,10 +126,7 @@ test('storybook integration: word-tiles gesture phone pinch pan interrupted pick
     'animation-name',
     'none'
   );
-  await retainEvidence(info, 'placed.png', {
-    body: await viewport(page).screenshot(),
-    contentType: 'image/png',
-  });
+  await retainViewport(page, info, 'placed.png');
   await fitBoard(page);
   await assertPlacement(page);
   await page.screenshot({ path: info.outputPath('fitted-after-drop.png') });

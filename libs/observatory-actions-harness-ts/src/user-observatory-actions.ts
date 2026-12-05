@@ -15,6 +15,7 @@ import {
   liveWatchPath,
   OBSERVATORY_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 const ONLINE_MS = 15_000;
@@ -63,7 +64,9 @@ export const openUserObservatory = scenarioAction({
   name: 'openUserObservatory',
   act: async (s, actor: string) => {
     const ui = await actorUi(s, actor);
-    await s.actors.get(actor)!.openLink(OBSERVATORY_PATH);
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      OBSERVATORY_PATH
+    );
     await s.session.waitForIdle();
     const onlineNow = ui.get('observatory-online-now');
     const shown = await pollUntil(
@@ -178,7 +181,9 @@ export const watchLive = scenarioAction({
     if (await ui.get('live-watch-place').isVisible()) return;
     const session = await liveSessionOf(s, target);
     if (session === null) throw new Error(`${target} is not online now`);
-    await s.actors.get(watcher)!.openLink(liveWatchPath(session));
+    await present(s.actors.get(watcher), 's.actors.get(watcher)').openLink(
+      liveWatchPath(session)
+    );
     await s.session.waitForIdle();
   },
 });

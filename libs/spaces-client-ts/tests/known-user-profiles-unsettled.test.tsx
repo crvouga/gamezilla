@@ -6,12 +6,11 @@ import { useKnownUserProfiles } from '@libs/user-search-client-ts/use-known-user
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { cleanup } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { syncEngineDouble, watchRows } from './sync-engine-double';
 
 afterEach(cleanup);
 
@@ -25,20 +24,20 @@ const ALICE = {
 test('known people report loading until the local profile read answers', () => {
   let hydrated = false;
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: (_query: Sql<Record<string, unknown>>) => ({
-      getSnapshot: () => (hydrated ? [ALICE] : []),
-      getHydrated: () => hydrated,
-      subscribe: (listener: () => void) => {
+  const engine = syncEngineDouble({
+    watch: watchRows(() => ({
+      rows: () => (hydrated ? [ALICE] : []),
+      hydrated: () => hydrated,
+      subscribe: (listener) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-    }),
+    })),
     status: {
       getSnapshot: () => INITIAL_SYNC_STATUS,
       subscribe: () => () => undefined,
     },
-  } as unknown as SyncEngine;
+  });
   const storage = new SecureStorageStore({
     getItem: async (key: string) =>
       key === LAST_LOCAL_ACCOUNT_ID_KEY ? ME : null,

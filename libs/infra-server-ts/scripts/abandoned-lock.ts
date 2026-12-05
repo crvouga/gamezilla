@@ -11,6 +11,7 @@ import {
   stateLockKey,
   stateUnlockArgs,
 } from '@libs/infra-shared-ts/tofu-process-policy';
+import { writeLine } from './stdout-line';
 import { fail, tofu, tofuInit } from './tofu-process';
 
 async function readLockObject(
@@ -49,10 +50,10 @@ export async function releaseAbandonedLock(input: {
   if (lock === null) return;
   const id = abandonedLockId(lock, input.now);
   if (id === null) {
-    console.log(`[infra] ${key}: held, and may still be live; leaving it`);
+    writeLine(`[infra] ${key}: held, and may still be live; leaving it`);
     return;
   }
-  console.log(
+  writeLine(
     `[infra] ${key}: lock ${id} outlived every hosted job; releasing it`
   );
   if ((await tofuInit(initArgs(paths, target), env)) !== 0)

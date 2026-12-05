@@ -67,7 +67,9 @@ describe('ChessGame', () => {
     const r = game.tryMove({ from: 'e1', to: 'g1' });
     expect(r.ok && r.move.castle).toEqual({ rookFrom: 'h1', rookTo: 'f1' });
   });
+});
 
+describe('ChessGame castling and endings', () => {
   test('king onto own rook castles; the rook square is a king target', () => {
     const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
     const kingside = new ChessGame(fen);
@@ -114,7 +116,9 @@ describe('ChessGame', () => {
     expect(game.applyExternalFen('8/8/8 w - - 0 1')).toBeNull();
     expect(game.getSnapshot().fen).toBe(fen);
   });
+});
 
+describe('ChessGame session', () => {
   test('reset / undo / pgn round-trip', () => {
     const game = new ChessGame();
     game.tryMove({ from: 'e2', to: 'e4' });

@@ -3,6 +3,7 @@ import {
   FAIL_STATES,
   REQUIREMENTS,
 } from '@pkgs/conformance-shared-ts/manifest';
+import { isRecord } from '@pkgs/conformance-shared-ts/records';
 
 export type ManifestObject = Record<string, unknown>;
 
@@ -48,5 +49,9 @@ export function section(
   m: ManifestObject,
   key: string
 ): Record<string, unknown> {
-  return m[key] as Record<string, unknown>;
+  const value = m[key];
+  if (!isRecord(value)) {
+    throw new Error(`manifest section "${key}" is not a mapping`);
+  }
+  return value;
 }

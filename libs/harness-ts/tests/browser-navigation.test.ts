@@ -29,8 +29,6 @@ test('navigation observation keeps its existing deadline without issuing gesture
   await Promise.resolve();
   time.clock.advance(250);
   const error = await result;
-  expect(error).toBeInstanceOf(Error);
-  expect((error as Error).message).toContain(
-    'no matching navigation within 250ms'
-  );
+  if (!(error instanceof Error)) throw new Error('expected an Error');
+  expect(error.message).toContain('no matching navigation within 250ms');
 });

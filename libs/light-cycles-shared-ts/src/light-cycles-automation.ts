@@ -1,4 +1,5 @@
 import type { SimulationGame } from '@libs/game-session-shared-ts/game-definition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { lightCyclesConfig } from './light-cycles-config';
 import { parseLightCyclesInput } from './light-cycles-input';
@@ -17,7 +18,7 @@ export function lightCyclesAutomation(
       const movement = Math.floor(context.elapsedMs / intervalMs);
       const tick = (movement + 1) * config.movementTicks;
       const deciding = { ...state, phaseTick: config.movementTicks - 1 };
-      return simulation.bots!.input(
+      return present(simulation.bots, 'simulation.bots').input(
         deciding,
         side,
         context.strength ?? 'medium',

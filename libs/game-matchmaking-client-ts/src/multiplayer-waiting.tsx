@@ -130,6 +130,56 @@ function SearchSeat(props: {
   );
 }
 
+function WaitingDescriptionSlot(props: {
+  readonly search: MultiplayerSearchView;
+  readonly offline: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={!props.offline}
+      fallback={
+        <P variant="inherit" testId="multiplayer-waiting-offline">
+          <Trans>
+            Your search is still open. Reconnect to see its progress or stop it.
+          </Trans>
+        </P>
+      }
+    >
+      <WaitingDescription search={props.search} />
+    </Show>
+  );
+}
+
+function WaitingElapsed(props: {
+  readonly search: MultiplayerSearchView;
+  readonly offline: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <Show when={props.offline}>
+        <Trans>Searched</Trans>{' '}
+      </Show>
+      <Show
+        when={props.search.seconds >= 86_400}
+        fallback={
+          <>
+            <Text variant="inherit" testId="multiplayer-waiting-seconds">
+              {props.search.seconds}
+            </Text>{' '}
+            <Trans>seconds</Trans>
+          </>
+        }
+      >
+        <Plural
+          value={Math.floor(props.search.seconds / 86_400)}
+          one="# day"
+          other="# days"
+        />
+      </Show>
+    </>
+  );
+}
+
 /**
  * A waiting search, on the board's place: its state (`Searching…`, what is
  * sought, how long) over the person's seat with the clock they chose.
@@ -144,14 +194,11 @@ export function MultiplayerWaiting(props: {
    */
   readonly offline?: boolean | undefined;
 }): JSX.Element {
+  const offline = (): boolean => props.offline === true;
   return (
     <GameSearchStage
       motif={props.search.motif}
-      mark={
-        props.offline === true ? (
-          <WifiOffIcon size="lg" tone="warning" />
-        ) : undefined
-      }
+      mark={offline() ? <WifiOffIcon size="lg" tone="warning" /> : undefined}
       seat={
         <Show when={props.you}>
           {(you) => (
@@ -160,52 +207,14 @@ export function MultiplayerWaiting(props: {
         </Show>
       }
       title={
-        <Show
-          when={props.offline !== true}
-          fallback={<Trans>You're offline</Trans>}
-        >
+        <Show when={!offline()} fallback={<Trans>You're offline</Trans>}>
           <Trans>Searching…</Trans>
         </Show>
       }
       description={
-        <Show
-          when={props.offline !== true}
-          fallback={
-            <P variant="inherit" testId="multiplayer-waiting-offline">
-              <Trans>
-                Your search is still open. Reconnect to see its progress or stop
-                it.
-              </Trans>
-            </P>
-          }
-        >
-          <WaitingDescription search={props.search} />
-        </Show>
+        <WaitingDescriptionSlot search={props.search} offline={offline()} />
       }
-      elapsed={
-        <>
-          <Show when={props.offline === true}>
-            <Trans>Searched</Trans>{' '}
-          </Show>
-          <Show
-            when={props.search.seconds >= 86_400}
-            fallback={
-              <>
-                <Text variant="inherit" testId="multiplayer-waiting-seconds">
-                  {props.search.seconds}
-                </Text>{' '}
-                <Trans>seconds</Trans>
-              </>
-            }
-          >
-            <Plural
-              value={Math.floor(props.search.seconds / 86_400)}
-              one="# day"
-              other="# days"
-            />
-          </Show>
-        </>
-      }
+      elapsed={<WaitingElapsed search={props.search} offline={offline()} />}
     />
   );
 }

@@ -177,6 +177,67 @@ async function timedAct(
   }
 }
 
+function journeyActions(
+  target: LiveTarget,
+  devices: LiveDevices,
+  captureBoard?: ReturnType<typeof createJourneyBoardCapture>
+): Pick<JourneyHost, 'act' | 'actAsGuest'> {
+  return {
+    act: async (name, gestures) => {
+      const current = await ensureHost(target, devices);
+      await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
+    },
+    actAsGuest: async (name, gestures) => {
+      const current = requireDevice(devices.guest, 'guest');
+      await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
+    },
+  };
+}
+
+function journeyNavigation(
+  target: LiveTarget,
+  devices: LiveDevices
+): Pick<JourneyHost, 'spaceLink' | 'openLink' | 'openGuest' | 'reopen'> {
+  return {
+    spaceLink: async () =>
+      spaceLinkFromLocation(
+        await readLocation(requireDevice(devices.host, 'device').view)
+      ),
+    openLink: (link) =>
+      navigateLiveDevice(
+        devices,
+        requireDevice(devices.host, 'device'),
+        new URL(link, target.webOrigin).href
+      ),
+    openGuest: (link) => openGuestDevice(target, devices, link),
+    reopen: () =>
+      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
+  };
+}
+
+function journeyNetwork(
+  devices: LiveDevices
+): Pick<JourneyHost, 'offline' | 'online'> {
+  return {
+    offline: async () => {
+      await emulateOffline(requireDevice(devices.host, 'device').view);
+    },
+    online: async () => {
+      await requireDevice(devices.host, 'device').view.cdp(
+        'Network.emulateNetworkConditions',
+        {
+          offline: false,
+          latency: 0,
+          downloadThroughput: -1,
+          uploadThroughput: -1,
+        }
+      );
+    },
+  };
+}
+
 function liveJourneyHost(
   target: LiveTarget,
   devices: LiveDevices,
@@ -213,43 +274,9 @@ function liveJourneyHost(
       ),
     peerDevice: peer,
     openPeer: peer.open,
-    act: async (name, gestures) => {
-      const current = await ensureHost(target, devices);
-      await timedAct(devices, current, gestures, name);
-      await captureBoard?.(current.view, name);
-    },
-    actAsGuest: async (name, gestures) => {
-      const current = requireDevice(devices.guest, 'guest');
-      await timedAct(devices, current, gestures, name);
-      await captureBoard?.(current.view, name);
-    },
-    spaceLink: async () =>
-      spaceLinkFromLocation(
-        await readLocation(requireDevice(devices.host, 'device').view)
-      ),
-    openLink: (link) =>
-      navigateLiveDevice(
-        devices,
-        requireDevice(devices.host, 'device'),
-        new URL(link, target.webOrigin).href
-      ),
-    openGuest: (link) => openGuestDevice(target, devices, link),
-    offline: async () => {
-      await emulateOffline(requireDevice(devices.host, 'device').view);
-    },
-    online: async () => {
-      await requireDevice(devices.host, 'device').view.cdp(
-        'Network.emulateNetworkConditions',
-        {
-          offline: false,
-          latency: 0,
-          downloadThroughput: -1,
-          uploadThroughput: -1,
-        }
-      );
-    },
-    reopen: () =>
-      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
+    ...journeyActions(target, devices, captureBoard),
+    ...journeyNavigation(target, devices),
+    ...journeyNetwork(devices),
     defer: (key, cleanup) => {
       cleanups.set(key, cleanup);
     },
@@ -405,7 +432,8 @@ async function disposeScenario(w: LiveScenario): Promise<void> {
 }
 
 export function browserFreeJourney(): JourneyHost {
-  return new Proxy({} as JourneyHost, {
+  const refused: JourneyHost = Object.create(null);
+  return new Proxy(refused, {
     get: (_target, key) => {
       throw new Error(
         `this feature opens a browser (journey.${String(key)}): take it off BROWSER_FREE_FEATURES in apps/product-ts/scripts/health.ts`

@@ -48,17 +48,18 @@ function decodeNotation(text: string): Validation<NumberlinkDefinition> {
   return board.valid ? validateNumberlinkDefinition(board.value) : board;
 }
 
-export function decodeNumberlinkDraft(
+function draftFromJson(
   text: string
-): Validation<NumberlinkDefinition> {
-  if (isNumberlinkNotation(text)) {
-    const board = decodeNotation(text);
-    if (board.valid) return board;
-  }
+): Validation<NumberlinkDefinition> | undefined {
   try {
     const parsed = numberlinkDraftSchema.safeParse(JSON.parse(text));
-    if (parsed.success) return { valid: true, value: parsed.data };
-  } catch {}
+    return parsed.success ? { valid: true, value: parsed.data } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function invalidDraft(): Validation<NumberlinkDefinition> {
   return {
     valid: false,
     issues: [
@@ -69,6 +70,16 @@ export function decodeNumberlinkDraft(
       },
     ],
   };
+}
+
+export function decodeNumberlinkDraft(
+  text: string
+): Validation<NumberlinkDefinition> {
+  if (isNumberlinkNotation(text)) {
+    const board = decodeNotation(text);
+    if (board.valid) return board;
+  }
+  return draftFromJson(text) ?? invalidDraft();
 }
 
 function endpointIssues(definition: NumberlinkDefinition): NumberlinkIssue[] {
@@ -115,8 +126,8 @@ function endpointIssues(definition: NumberlinkDefinition): NumberlinkIssue[] {
 export function validateNumberlinkDefinition(
   input: unknown
 ): Validation<NumberlinkDefinition> {
-  if (wasAccepted(input))
-    return { valid: true, value: input as NumberlinkDefinition };
+  if (wasAccepted<NumberlinkDefinition>(input))
+    return { valid: true, value: input };
   const parsed = numberlinkDefinitionSchema.safeParse(input);
   if (!parsed.success)
     return {

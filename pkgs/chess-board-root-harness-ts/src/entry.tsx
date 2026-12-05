@@ -72,7 +72,18 @@ function mount(container: HTMLElement, benchmark = false) {
     container
   );
 }
-let dispose = mount(root);
+function createBoardSlot(container: HTMLElement) {
+  let dispose = mount(container);
+  return {
+    unmount() {
+      dispose();
+    },
+    mountBoard(benchmark = false) {
+      dispose = mount(container, benchmark);
+    },
+  };
+}
+const boardSlot = createBoardSlot(root);
 
 function host(): HTMLElement {
   const board = document.querySelector<HTMLElement>(
@@ -112,17 +123,17 @@ function freeze(ms: number): void {
 }
 const api = {
   benchmark() {
-    dispose();
+    boardSlot.unmount();
     clock.advance(1000);
     audio.clear();
-    dispose = mount(root, true);
+    boardSlot.mountBoard(true);
   },
   sounds: audio.played,
   configure(patch: ChessBoardProps) {
     setConfig((prev) => ({ ...prev, ...patch }));
   },
   reset(next: ChessBoardProps) {
-    dispose();
+    boardSlot.unmount();
     setLowEnd(false);
     reducedMotion(false);
     setConfig({
@@ -134,7 +145,7 @@ const api = {
       fenSyncKey: (config().fenSyncKey ?? 0) + 1,
     });
     clock.advance(1000);
-    dispose = mount(root);
+    boardSlot.mountBoard();
     host().focus();
   },
   tap,

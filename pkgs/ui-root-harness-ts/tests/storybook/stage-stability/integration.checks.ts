@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { setCurrentStory } from '../story-channel';
 
 test.use({ trace: 'on' });
 
@@ -72,20 +73,7 @@ async function boardRect(page: Page): Promise<Rect> {
 }
 
 async function switchTo(page: Page, storyId: string): Promise<void> {
-  await page.evaluate((id) => {
-    document
-      .querySelector('#storybook-root')
-      ?.removeAttribute('data-story-ready');
-    const channel = (
-      window as unknown as {
-        __STORYBOOK_ADDONS_CHANNEL__?: {
-          emit: (event: string, payload: unknown) => void;
-        };
-      }
-    ).__STORYBOOK_ADDONS_CHANNEL__;
-    if (!channel) throw new Error('Missing the Storybook channel');
-    channel.emit('setCurrentStory', { storyId: id, viewMode: 'story' });
-  }, storyId);
+  await setCurrentStory(page, storyId);
   await ready(page);
 }
 
@@ -129,6 +117,21 @@ test('storybook integration: stage stability 390 keeps the board in place when t
   const before = await boardRect(page);
   expect(before).toMatchObject({ x: 0, width: 390 });
   await switchTo(page, 'screens-game-sessions-result--you-win');
+  await expect(page.getByRole('dialog', { name: 'Game over' })).toBeVisible();
+  expect(await boardRect(page)).toEqual(before);
+});
+
+// regression: matchmaking-result-board-moves-up
+test('storybook integration: stage stability 390 keeps a matched board in place when the game ends', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    '/iframe.html?id=screens-matchmaking-stage--no-moves-yet&viewMode=story'
+  );
+  await ready(page);
+  const before = await boardRect(page);
+  await switchTo(page, 'screens-matchmaking-result--after-the-game');
   await expect(page.getByRole('dialog', { name: 'Game over' })).toBeVisible();
   expect(await boardRect(page)).toEqual(before);
 });

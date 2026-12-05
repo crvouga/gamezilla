@@ -9,6 +9,7 @@ import {
 } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { JSX } from '@solidjs/web';
 import { createEffect, onCleanup, Show } from 'solid-js';
 import { addons } from 'storybook/preview-api';
@@ -36,20 +37,25 @@ function createStoryRouter(): AppRouter {
   };
 }
 
+type ProductShell = (props: {
+  story: () => JSX.Element;
+  id: string;
+  route: unknown;
+}) => JSX.Element;
+
+function isProductShell(annotation: unknown): annotation is ProductShell {
+  return typeof annotation === 'function';
+}
+
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
   story: () => JSX.Element
 ): JSX.Element {
   if (parameters['appRouter'] !== true) return story();
-  const Shell = parameters['productShell'] as
-    | ((props: {
-        story: () => JSX.Element;
-        id: string;
-        route: unknown;
-      }) => JSX.Element)
-    | undefined;
-  if (!Shell) throw new Error('Product shell preview annotation is missing');
+  const Shell = parameters['productShell'];
+  if (!isProductShell(Shell))
+    throw new Error('Product shell preview annotation is missing');
   return (
     <StaticAppRouterProvider router={createStoryRouter()}>
       <Show when={parameters['appFrame'] !== false} fallback={story()}>
@@ -59,6 +65,10 @@ function withOptionalRouter(
       </Show>
     </StaticAppRouterProvider>
   );
+}
+
+function storyTheme(globals: Record<string, unknown>): ColorScheme {
+  return globals['theme'] === 'light' ? 'light' : 'dark';
 }
 
 const withProviders = createJSXDecorator((Story, context) => {
@@ -73,7 +83,7 @@ const withProviders = createJSXDecorator((Story, context) => {
   }
   const harness = createHarnessClock({ startMs: 1_700_000_000_000 });
   const advance = (event: Event): void => {
-    const ms: unknown = (event as CustomEvent<unknown>).detail;
+    const ms: unknown = 'detail' in event ? event.detail : undefined;
     if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0)
       harness.clock.advance(ms);
   };
@@ -93,6 +103,7 @@ const withProviders = createJSXDecorator((Story, context) => {
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
         <ThemeProvider
+          colorScheme={storyTheme(context.globals)}
           reducedMotion={storyReducedMotion(context.globals)}
           transparent={context.parameters['appRouter'] !== true}
         >
@@ -122,6 +133,7 @@ export default {
     },
   ],
   initialGlobals: {
+    theme: 'dark',
     spaceGame: 'light-cycles',
     spaceRole: 'guest',
     motion: 'reduced',
@@ -132,6 +144,16 @@ export default {
     outline: false,
   },
   globalTypes: {
+    theme: {
+      description: 'Color scheme for the design system preview',
+      toolbar: {
+        icon: 'mirror',
+        items: [
+          { value: 'dark', title: 'Dark' },
+          { value: 'light', title: 'Light' },
+        ],
+      },
+    },
     timeStep: {
       description: 'Advance virtual time without wall timers',
       toolbar: {

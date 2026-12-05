@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { validateRegister } from '../goal/goal-manifest';
@@ -23,13 +23,13 @@ const errors = [
   ...validateRegister({ knownBugs, read: readRepoFile }),
   ...validateReadiness({
     read: readRepoFile,
-    exists: (path) => existsSync(join(ROOT, path)),
-    knownBugIds: new Set(knownBugs.map((bug) => bug.id)),
   }),
 ];
 
 if (args.has('--json')) {
-  console.log(JSON.stringify({ knownBugs: knownBugs.length, errors }, null, 2));
+  process.stdout.write(
+    `${JSON.stringify({ knownBugs: knownBugs.length, errors }, null, 2)}\n`
+  );
   process.exit(errors.length === 0 ? 0 : 1);
 }
 
@@ -39,4 +39,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`ok: ${knownBugs.length} known bugs guarded`);
+process.stdout.write(`ok: ${knownBugs.length} known bugs guarded\n`);

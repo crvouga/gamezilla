@@ -17,6 +17,7 @@
         "@libs/harness-ts#src",
         "@libs/quoridor-client-ts#src",
         "@libs/quoridor-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/quint-shared-ts#src"
       ]
     }

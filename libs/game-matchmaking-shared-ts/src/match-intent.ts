@@ -49,6 +49,20 @@ export const DecideMultiplayerGame = createMessageNamespace('game-match')(
   (value): value is MatchIntent => intentSchema.safeParse(value).success
 );
 
+function requireIntentParticipant(
+  game: MultiplayerGame,
+  intent: MatchIntent
+): void {
+  const isPlayer = [game.white_id, game.black_id].includes(intent.actorId);
+  const isRoomService =
+    intent.kind === 'sync' && intent.actorId === ROOM_SERVICE_IDENTITY;
+  if (game.id !== intent.gameId || (!isPlayer && !isRoomService))
+    throw new MutationError(
+      'CHESS_GAME_UNAVAILABLE',
+      'No multiplayer game is available to you.'
+    );
+}
+
 export function decideMatchIntent(
   game: MultiplayerGame,
   intent: MatchIntent,
@@ -58,15 +72,7 @@ export function decideMatchIntent(
     readonly rules: TurnGames;
   }
 ): MultiplayerGame {
-  if (
-    game.id !== intent.gameId ||
-    (![game.white_id, game.black_id].includes(intent.actorId) &&
-      !(intent.kind === 'sync' && intent.actorId === ROOM_SERVICE_IDENTITY))
-  )
-    throw new MutationError(
-      'CHESS_GAME_UNAVAILABLE',
-      'No multiplayer game is available to you.'
-    );
+  requireIntentParticipant(game, intent);
   switch (intent.kind) {
     case 'move':
       return playMultiplayerMove(
@@ -95,34 +101,34 @@ export function decideMatchIntent(
   }
 }
 
-const NULLABLE_ROOM_FIELDS = [
-  'red_id',
-  'blue_id',
-  'time_control',
-  'white_ms',
-  'black_ms',
-  'red_ms',
-  'blue_ms',
-  'clock_at_ms',
-  'draw_offer_by',
-  'rematch_offer_by',
-  'rematch_of',
-  'white_rating',
-  'black_rating',
-  'red_rating',
-  'blue_rating',
-  'white_rating_diff',
-  'black_rating_diff',
-  'red_rating_diff',
-  'blue_rating_diff',
-  'draw_votes',
-  'rematch_votes',
-  'setup_ready',
-] as const satisfies readonly (keyof MatchRoomGame & keyof MultiplayerGame)[];
+function nullIfAbsent<V>(value: V | null | undefined): V | null {
+  return value ?? null;
+}
 
 export function multiplayerGameFromRoom(game: MatchRoomGame): MultiplayerGame {
-  const normalized: Record<string, unknown> = { ...game };
-  for (const field of NULLABLE_ROOM_FIELDS)
-    normalized[field] = game[field] ?? null;
-  return normalized as MultiplayerGame;
+  return {
+    ...game,
+    red_id: nullIfAbsent(game.red_id),
+    blue_id: nullIfAbsent(game.blue_id),
+    time_control: nullIfAbsent(game.time_control),
+    white_ms: nullIfAbsent(game.white_ms),
+    black_ms: nullIfAbsent(game.black_ms),
+    red_ms: nullIfAbsent(game.red_ms),
+    blue_ms: nullIfAbsent(game.blue_ms),
+    clock_at_ms: nullIfAbsent(game.clock_at_ms),
+    draw_offer_by: nullIfAbsent(game.draw_offer_by),
+    rematch_offer_by: nullIfAbsent(game.rematch_offer_by),
+    rematch_of: nullIfAbsent(game.rematch_of),
+    white_rating: nullIfAbsent(game.white_rating),
+    black_rating: nullIfAbsent(game.black_rating),
+    red_rating: nullIfAbsent(game.red_rating),
+    blue_rating: nullIfAbsent(game.blue_rating),
+    white_rating_diff: nullIfAbsent(game.white_rating_diff),
+    black_rating_diff: nullIfAbsent(game.black_rating_diff),
+    red_rating_diff: nullIfAbsent(game.red_rating_diff),
+    blue_rating_diff: nullIfAbsent(game.blue_rating_diff),
+    draw_votes: nullIfAbsent(game.draw_votes),
+    rematch_votes: nullIfAbsent(game.rematch_votes),
+    setup_ready: nullIfAbsent(game.setup_ready),
+  };
 }

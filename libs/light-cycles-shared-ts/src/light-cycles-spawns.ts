@@ -1,4 +1,3 @@
-import type { LightCyclesRiderCount } from './light-cycles-config';
 import type {
   LightCyclesCell,
   LightCyclesHeading,
@@ -26,7 +25,7 @@ export function lightCyclesStarts(arena: {
 
 export function lightCyclesSpawn(
   arena: { readonly width: number; readonly height: number },
-  count: LightCyclesRiderCount,
+  count: number,
   seatIndex: number,
   round: number
 ): LightCyclesSpawn {

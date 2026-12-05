@@ -1,5 +1,6 @@
 import { boundedOperation } from '@libs/infra-shared-ts/bounded-operation';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { writeLine } from './stdout-line';
 
 export function infraOperation<T>(
   label: string,
@@ -9,6 +10,6 @@ export function infraOperation<T>(
   return boundedOperation(run, wallClock, wallTimers, {
     label,
     timeoutMs,
-    report: (message) => console.log(`[infra] ${message}`),
+    report: (message) => writeLine(`[infra] ${message}`),
   });
 }

@@ -57,7 +57,9 @@ describe('composeSubClients', () => {
     });
     expect(() => composeSubClients([parent])).toThrow(/route '\/child'/);
   });
+});
 
+describe('composeSubClients', () => {
   test('a repeated name fails and a walk that re-enters a node fails', () => {
     const child = client('child', '/child');
     const again = client('child', '/other');
@@ -76,7 +78,9 @@ describe('composeSubClients', () => {
     });
     expect(() => composeSubClients([loop])).toThrow(/re-enters 'loop'/);
   });
+});
 
+describe('composeSubClients', () => {
   test('prefetch runs every sub, nested ones too, and outlasts a failure', async () => {
     const ran: string[] = [];
     const folded = composeSubClients([

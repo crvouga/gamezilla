@@ -26,7 +26,7 @@ export const PROPAGATING: ReadonlySet<Capability> = new Set(
 );
 
 export function isCapability(word: string): word is Capability {
-  return (CAPABILITIES as readonly string[]).includes(word);
+  return CAPABILITIES.includes(word);
 }
 
 export const GLOBAL_OBJECTS: ReadonlySet<string> = new Set([

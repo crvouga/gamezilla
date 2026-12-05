@@ -16,6 +16,8 @@ export type ApiWorkerEnv = {
   API_URL?: string;
   DATABASE_URL?: string;
   BILLING_PROVIDER?: string;
+  ADS_ENABLED?: string;
+  ADSENSE_CLIENT_ID?: string;
   ELEVEN_LABS_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
@@ -97,32 +99,39 @@ export function readOptionalApiUrlOverride(env: ApiWorkerEnv): string | null {
   return readOptionalBinding(env.API_URL);
 }
 
-export function readAdminAccountIds(
-  env: Pick<ApiWorkerEnv, 'ADMIN_ACCOUNT_IDS'>
-): readonly string[] {
-  const name = 'ADMIN_ACCOUNT_IDS';
-  const value = env.ADMIN_ACCOUNT_IDS;
-  const raw = readOptionalBinding(value);
-  if (raw === null) return [];
+function nonBlankStrings(value: unknown): readonly string[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: readonly unknown[] = value;
+  const strings: string[] = [];
+  for (const item of items) {
+    if (typeof item !== 'string' || item.trim().length === 0) return null;
+    strings.push(item);
+  }
+  return strings;
+}
+
+function parseAdminAccountIdList(raw: string): readonly string[] | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
+    return null;
+  }
+  return nonBlankStrings(parsed);
+}
+
+export function readAdminAccountIds(
+  env: Pick<ApiWorkerEnv, 'ADMIN_ACCOUNT_IDS'>
+): readonly string[] {
+  const name = 'ADMIN_ACCOUNT_IDS';
+  const raw = readOptionalBinding(env.ADMIN_ACCOUNT_IDS);
+  if (raw === null) return [];
+  const accountIds = parseAdminAccountIdList(raw);
+  if (accountIds === null) {
     throw new ConfigurationError(
       `${name} must be a JSON array of non-empty strings`
     );
   }
-  if (
-    !Array.isArray(parsed) ||
-    parsed.some(
-      (value) => typeof value !== 'string' || value.trim().length === 0
-    )
-  ) {
-    throw new ConfigurationError(
-      `${name} must be a JSON array of non-empty strings`
-    );
-  }
-  const accountIds = parsed as string[];
   return [...new Set(accountIds.map((value) => value.trim()))].sort();
 }
 

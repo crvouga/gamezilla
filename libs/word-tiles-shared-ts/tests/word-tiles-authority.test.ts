@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { resolveProposal } from '../src/word-tiles-authority';
 import {
   decodeHidden,
@@ -20,28 +21,34 @@ import {
   positionFor,
 } from './word-tiles-fixtures';
 
-let words: Lexicon;
+const words: Promise<Lexicon> = lexicon();
 
 async function decide(
   position: WordTilesPosition,
   hidden: HiddenState,
   proposal: string
 ) {
-  words ??= await lexicon();
+  const loaded = await words;
   const encoded = encodePosition(position);
   const resolution = resolveProposal(
     encoded,
     proposal,
     encodeHidden(hidden),
-    words
+    loaded
   );
   if (!resolution.ok) return { refusal: resolution.refusal } as const;
   const played = playEncoded(encoded, resolution.action);
   if (played === null) throw new Error('the rules refused the recorded action');
   return {
     action: resolution.action,
-    position: decodePosition(played.position)!,
-    hidden: decodeHidden(resolution.hidden, position.seats)!,
+    position: present(
+      decodePosition(played.position),
+      'decodePosition(played.position)'
+    ),
+    hidden: present(
+      decodeHidden(resolution.hidden, position.seats),
+      'decodeHidden(resolution.hidden, position.seats)'
+    ),
   } as const;
 }
 
@@ -58,11 +65,11 @@ async function accepted(
 describe('placements', () => {
   test('an opening word scores, refills and passes the turn', async () => {
     const hidden = hiddenWith({ racks: ['CATXQZJ', 'EEEEEEE'] });
-    const [c, a, t] = hidden.racks[0]!;
+    const [c, a, t] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await accepted(
       positionFor(hidden),
       hidden,
-      `play:${at('g8', c!)}.${at('h8', a!)}.${at('i8', t!)}`
+      `play:${at('g8', present(c, 'c'))}.${at('h8', present(a, 'a'))}.${at('i8', present(t, 't'))}`
     );
     expect(result.action).toBe('play:g8C.h8A.i8T');
     expect(result.position.scores).toEqual([10, 0]);
@@ -72,54 +79,57 @@ describe('placements', () => {
   });
   test('a word missing from the word list is refused and nothing changes', async () => {
     const hidden = hiddenWith({ racks: ['ZQXJKVW', 'EEEEEEE'] });
-    const [z, q] = hidden.racks[0]!;
+    const [z, q] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await decide(
       positionFor(hidden),
       hidden,
-      `play:${at('h8', z!)}.${at('i8', q!)}`
+      `play:${at('h8', present(z, 'z'))}.${at('i8', present(q, 'q'))}`
     );
     expect(result).toEqual({ refusal: 'not in the word list: ZQ' });
   });
   test('an invalid cross-word refuses the whole placement', async () => {
     const hidden = hiddenWith({ racks: ['SQAAAAA', 'EEEEEEE'], board: 'CAT' });
-    const [s, q] = hidden.racks[0]!;
+    const [s, q] = present(hidden.racks[0], 'hidden.racks[0]');
     const position = positionFor(hidden, {
       board: boardWith([['g8', 'across', 'CAT']]),
     });
     const result = await decide(
       position,
       hidden,
-      `play:${at('j8', s!)}.${at('j9', q!)}`
+      `play:${at('j8', present(s, 's'))}.${at('j9', present(q, 'q'))}`
     );
     expect(result).toEqual({ refusal: 'not in the word list: SQ' });
   });
   test('tiles must be the mover’s own', async () => {
     const hidden = hiddenWith({ racks: ['CATAAAA', 'DOGEEEE'] });
-    const [d, o, g] = hidden.racks[1]!;
+    const [d, o, g] = present(hidden.racks[1], 'hidden.racks[1]');
     const result = await decide(
       positionFor(hidden),
       hidden,
-      `play:${at('g8', d!)}.${at('h8', o!)}.${at('i8', g!)}`
+      `play:${at('g8', present(d, 'd'))}.${at('h8', present(o, 'o'))}.${at('i8', present(g, 'g'))}`
     );
     expect(result).toEqual({ refusal: 'not your tiles' });
   });
   test('one tile cannot be spent twice', async () => {
     const hidden = hiddenWith({ racks: ['AAAAAAA', 'EEEEEEE'] });
-    const [a] = hidden.racks[0]!;
+    const [a] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await decide(
       positionFor(hidden),
       hidden,
-      `play:${at('h8', a!)}.${at('i8', a!)}`
+      `play:${at('h8', present(a, 'a'))}.${at('i8', present(a, 'a'))}`
     );
     expect(result).toEqual({ refusal: 'not a move' });
   });
+});
+
+describe('blanks and short bags', () => {
   test('a blank keeps the letter it is played as and scores nothing', async () => {
     const hidden = hiddenWith({ racks: ['C?TAAAA', 'EEEEEEE'] });
-    const [c, blank, t] = hidden.racks[0]!;
+    const [c, blank, t] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await accepted(
       positionFor(hidden),
       hidden,
-      `play:${at('g8', c!)}.${at('h8', blank!, 'A')}.${at('i8', t!)}`
+      `play:${at('g8', present(c, 'c'))}.${at('h8', present(blank, 'blank'), 'A')}.${at('i8', present(t, 't'))}`
     );
     expect(result.action).toBe('play:g8C.h8a.i8T');
     expect(result.position.scores[0]).toBe(8);
@@ -127,11 +137,11 @@ describe('placements', () => {
   });
   test('a short bag refills only what it holds', async () => {
     const hidden = hiddenWith({ racks: ['CATAAAA', 'EEEEEEE'], bagSize: 2 });
-    const [c, a, t] = hidden.racks[0]!;
+    const [c, a, t] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await accepted(
       positionFor(hidden),
       hidden,
-      `play:${at('g8', c!)}.${at('h8', a!)}.${at('i8', t!)}`
+      `play:${at('g8', present(c, 'c'))}.${at('h8', present(a, 'a'))}.${at('i8', present(t, 't'))}`
     );
     expect(result.position.racks).toEqual([6, 7]);
     expect(result.position.bag).toBe(0);
@@ -141,7 +151,10 @@ describe('placements', () => {
 describe('exchanges and passes', () => {
   test('an exchange needs seven tiles in the bag', async () => {
     const seven = hiddenWith({ racks: ['QWZXJKV', 'EEEEEEE'], bagSize: 7 });
-    const q = seven.racks[0]![0]!;
+    const q = present(
+      present(seven.racks[0], 'seven.racks[0]')[0],
+      'seven.racks[0]![0]'
+    );
     const result = await accepted(positionFor(seven), seven, `swap:${q}`);
     expect(result.action).toBe('swap:1');
     expect(result.position.bag).toBe(7);
@@ -149,7 +162,11 @@ describe('exchanges and passes', () => {
     expect(result.hidden.bag).toContain(q);
     const six = hiddenWith({ racks: ['QWZXJKV', 'EEEEEEE'], bagSize: 6 });
     expect(
-      await decide(positionFor(six), six, `swap:${six.racks[0]![0]}`)
+      await decide(
+        positionFor(six),
+        six,
+        `swap:${present(six.racks[0], 'six.racks[0]')[0]}`
+      )
     ).toEqual({
       refusal: 'too few tiles in the bag to exchange',
     });
@@ -159,7 +176,7 @@ describe('exchanges and passes', () => {
       racks: ['QWZXJKV', 'EEEEEEE'],
       bagFront: 'AE',
     });
-    const [q, w] = hidden.racks[0]!;
+    const [q, w] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await accepted(
       positionFor(hidden),
       hidden,
@@ -167,10 +184,13 @@ describe('exchanges and passes', () => {
     );
     const front = hidden.bag.slice(0, 2);
     expect(result.hidden.racks[0]).toEqual([
-      ...hidden.racks[0]!.slice(2),
+      ...present(hidden.racks[0], 'hidden.racks[0]').slice(2),
       ...front,
     ]);
   });
+});
+
+describe('scoreless endings', () => {
   test('six scoreless turns end the game and racks count against their holders', async () => {
     let hidden = hiddenWith({ racks: ['QZAAAAA', 'EEEEEEE'] });
     let position = positionFor(hidden);
@@ -196,11 +216,11 @@ describe('exchanges and passes', () => {
   });
   test('a positive placement resets the scoreless run', async () => {
     const hidden = hiddenWith({ racks: ['CATAAAA', 'EEEEEEE'] });
-    const [c, a, t] = hidden.racks[0]!;
+    const [c, a, t] = present(hidden.racks[0], 'hidden.racks[0]');
     const result = await accepted(
       positionFor(hidden, { scoreless: 5 }),
       hidden,
-      `play:${at('g8', c!)}.${at('h8', a!)}.${at('i8', t!)}`
+      `play:${at('g8', present(c, 'c'))}.${at('h8', present(a, 'a'))}.${at('i8', present(t, 't'))}`
     );
     expect(result.position.scoreless).toBe(0);
     expect(result.position.ended).toBeNull();
@@ -210,7 +230,7 @@ describe('exchanges and passes', () => {
 describe('going out', () => {
   test('emptying the rack with an empty bag ends the game and takes the others’ racks', async () => {
     const hidden = hiddenWith({ racks: ['AT', 'QZ', 'EE'], bagSize: 0 });
-    const [a, t] = hidden.racks[0]!;
+    const [a, t] = present(hidden.racks[0], 'hidden.racks[0]');
     const position = positionFor(hidden, {
       board: boardWith([['h7', 'down', 'C']]),
       scores: [10, 30, 5],
@@ -218,7 +238,7 @@ describe('going out', () => {
     const result = await accepted(
       position,
       hidden,
-      `play:${at('h8', a!)}.${at('h9', t!)}`
+      `play:${at('h8', present(a, 'a'))}.${at('h9', present(t, 't'))}`
     );
     expect(result.action).toBe('play:h8A.h9T;end:0,20,2');
     expect(result.position.ended).toBe('out');

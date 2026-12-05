@@ -76,6 +76,8 @@ async function typeDetails(editing: Editing, valid: boolean): Promise<void> {
   await settle(editing, (draft) => draft.definition === definition);
 }
 
+const MAX_PACK_MOVES = 256;
+
 function packItemTitle(library: ContentLibrary, puzzleId: string): string {
   return workingContentDraft(library, puzzleId)?.title ?? '';
 }
@@ -115,16 +117,30 @@ async function moveUp(editing: Editing, title: string): Promise<void> {
   );
 }
 
+async function moveUpWhile(
+  editing: Editing,
+  title: string,
+  misplaced: () => Promise<boolean>
+): Promise<void> {
+  for (let move = 0; move < MAX_PACK_MOVES; move++) {
+    if (!(await misplaced())) return;
+    await moveUp(editing, title);
+  }
+  throw new Error(`${title} did not settle after ${MAX_PACK_MOVES} moves`);
+}
+
 async function arrangeOrder(
   editing: Editing,
   titles: readonly string[]
 ): Promise<void> {
   for (const [index, title] of titles.entries())
-    while (
-      (await packOrder(editing)).findIndex((item) => item.title === title) >
-      index
-    )
-      await moveUp(editing, title);
+    await moveUpWhile(
+      editing,
+      title,
+      async () =>
+        (await packOrder(editing)).findIndex((item) => item.title === title) >
+        index
+    );
 }
 
 export const editDraftTitleThroughScreen = defineAction({
@@ -145,8 +161,11 @@ export const movePackPuzzleThroughScreen = defineAction({
     inDraftEditor(s, clientId, async (editing) => {
       const at = async (name: string) =>
         (await packOrder(editing)).findIndex((item) => item.title === name);
-      while ((await at(title)) > (await at(before)))
-        await moveUp(editing, title);
+      await moveUpWhile(
+        editing,
+        title,
+        async () => (await at(title)) > (await at(before))
+      );
     }),
 });
 

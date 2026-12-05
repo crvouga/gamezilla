@@ -1,4 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
+  GAME_SIDES,
   type GameSide,
   type GameWinner,
   plainWinner,
@@ -13,7 +15,7 @@ export function gameSessionOutcome(
   const plain = plainWinner(winner, sides);
   if (plain === 'draw') return 'draw';
   if (typeof plain === 'string') return `${plain} wins by ${reason}`;
-  const named = `${plain.slice(0, -1).join(', ')} and ${plain.at(-1)!}`;
+  const named = `${plain.slice(0, -1).join(', ')} and ${present(plain.at(-1), 'plain.at(-1)')}`;
   return `${named} win by ${reason}`;
 }
 
@@ -27,10 +29,19 @@ export function gameSessionWinners(
   if (game.status !== 'completed') return [];
   if (game.outcome === 'draw') return game.sides;
   const single = SINGLE.exec(game.outcome);
-  if (single !== null) return [single[1] as GameSessionSide];
+  if (single !== null)
+    return [
+      present(
+        GAME_SIDES.find((side) => side === single[1]),
+        'the single winner side'
+      ),
+    ];
   const joint = JOINT.exec(game.outcome);
   if (joint === null) return [];
-  const named = [...joint[1]!.split(', '), joint[2]!];
+  const named = [
+    ...present(joint[1], 'joint[1]').split(', '),
+    present(joint[2], 'joint[2]'),
+  ];
   return game.sides.filter((side) => named.includes(side));
 }
 

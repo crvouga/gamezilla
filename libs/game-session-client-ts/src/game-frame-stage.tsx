@@ -4,6 +4,7 @@ import { GameTableSeats } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { FrameErrorView } from './game-frame-status-view';
 import {
   FrameBoardSeatView,
   FrameNearSeatView,
@@ -80,6 +81,11 @@ export function FrameStage(
             compact={compact()}
           />
         </>
+      }
+      feedback={
+        <Show when={props.place.screen === 'stage' ? props.error : ''}>
+          {(reason) => <FrameErrorView text={reason()} line />}
+        </Show>
       }
       tools={
         <Show when={props.place.screen === 'stage'}>

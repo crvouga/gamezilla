@@ -24,7 +24,9 @@ test('storybook integration: publication refusal remains readable at 390 pixels'
     const box = element.getBoundingClientRect();
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const failures: string[] = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let index = 0; index < 10_000; index++) {
+      const node = walker.nextNode();
+      if (!node) break;
       if (!node.textContent?.trim() || !node.parentElement?.checkVisibility())
         continue;
       const range = document.createRange();
@@ -79,11 +81,9 @@ async function assertPublicationDenial(page: Page, width: number) {
     const rect = element.getBoundingClientRect();
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const failures: string[] = [];
-    for (
-      let node = walker.nextNode();
-      node !== null;
-      node = walker.nextNode()
-    ) {
+    for (let index = 0; index < 10_000; index++) {
+      const node = walker.nextNode();
+      if (node === null) break;
       if (!node.textContent?.trim() || !node.parentElement?.checkVisibility())
         continue;
       const range = document.createRange();

@@ -23,18 +23,25 @@ import {
   type TaskInputs,
   type Violation,
 } from './cache-hygiene';
+import { parsePolicy } from './cache-policy-json';
+import { isJsonRecord, jsonField } from './json-fields';
 import { srcEdgeDrift, syncSrcEdges } from './src-task-edges';
 import { readRootTurbo, readTurboTasks } from './turbo-config';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const POLICY_FILE = 'libs/tools-harness-ts/cache-hygiene.json';
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as T;
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 }
 
 export function readPolicy(): Policy {
-  return readJson<Policy>(POLICY_FILE);
+  return parsePolicy(readJson(POLICY_FILE));
+}
+
+function declaresPathAliases(tsconfig: unknown): boolean {
+  const options = jsonField(tsconfig, 'compilerOptions');
+  return isJsonRecord(options) && jsonField(options, 'paths') !== undefined;
 }
 
 function taskInputs(): TaskInputs[] {
@@ -85,9 +92,7 @@ export function cacheHygieneViolations(policy = readPolicy()): Violation[] {
     fileReachWithin(imports, file, maximum)?.packages ?? null;
   const turbo = readRootTurbo(ROOT);
   const tasks = taskInputs();
-  const base = readJson<{ compilerOptions?: { paths?: unknown } }>(
-    'tsconfig.base.json'
-  );
+  const base = readJson('tsconfig.base.json');
   return [
     ...hubViolations({ packages, blast, policy }, (pkg) =>
       lightFiles(reach, pkg, blast.get(pkg.name)?.packages.size ?? 0, policy)
@@ -98,7 +103,7 @@ export function cacheHygieneViolations(policy = readPolicy()): Violation[] {
       {
         globalDependencies: [...(turbo.globalDependencies ?? [])],
         globalEnv: [...(turbo.globalEnv ?? [])],
-        baseHasAliases: base.compilerOptions?.paths !== undefined,
+        baseHasAliases: declaresPathAliases(base),
       },
       policy
     ),
@@ -142,14 +147,14 @@ function explain(name: string): void {
   }
   const imports = readImportGraph(ROOT);
   const own = blast.get(pkg.name);
-  console.log(`${pkg.name}: ${describe(own)}`);
-  console.log(`  source files: ${String(pkg.srcFiles.length)}`);
-  console.log('  direct dependents through src (blast of each):');
+  process.stdout.write(`${pkg.name}: ${describe(own)}\n`);
+  process.stdout.write(`  source files: ${String(pkg.srcFiles.length)}\n`);
+  process.stdout.write('  direct dependents through src (blast of each):\n');
   for (const dependent of srcDependents(packages, pkg.name)
     .map((d) => [d, blast.get(d)?.packages.size ?? 0] as const)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 15))
-    console.log(`    ${dependent[0]}: ${String(dependent[1])}`);
+    process.stdout.write(`    ${dependent[0]}: ${String(dependent[1])}\n`);
   const files = lightFiles(
     (file, maximum) =>
       fileReachWithin(imports, file, maximum)?.packages ?? null,
@@ -157,22 +162,22 @@ function explain(name: string): void {
     own?.packages.size ?? 0,
     policy
   );
-  console.log(
-    `  files that reach few packages (candidates for a package of their own): ${String(files.length)}`
+  process.stdout.write(
+    `  files that reach few packages (candidates for a package of their own): ${String(files.length)}\n`
   );
   for (const f of files.slice(0, 25))
-    console.log(`    ${f.file} (reaches ${String(f.packages)})`);
+    process.stdout.write(`    ${f.file} (reaches ${String(f.packages)})\n`);
 }
 
 function sync(argv: readonly string[]): void {
   const edges = syncSrcEdges();
   const slices = syncBiomeSlices();
-  console.log(
-    `cache sync: ${String(edges)} src edge files, ${String(slices)} Biome slice files rewritten`
+  process.stdout.write(
+    `cache sync: ${String(edges)} src edge files, ${String(slices)} Biome slice files rewritten\n`
   );
   if (argv.includes('--accept-hubs'))
-    console.log(
-      `cache sync: ${String(acceptHubs())} hubs recorded in ${POLICY_FILE}`
+    process.stdout.write(
+      `cache sync: ${String(acceptHubs())} hubs recorded in ${POLICY_FILE}\n`
     );
 }
 
@@ -186,8 +191,8 @@ function check(): void {
     );
     process.exit(1);
   }
-  console.log(
-    `cache hygiene: no violation across ${String(readGraph(ROOT).length)} packages`
+  process.stdout.write(
+    `cache hygiene: no violation across ${String(readGraph(ROOT).length)} packages\n`
   );
 }
 

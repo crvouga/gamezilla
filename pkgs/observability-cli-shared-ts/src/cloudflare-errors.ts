@@ -2,32 +2,55 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { allowlistedAttributes } from '@pkgs/observability-root-shared-ts/redaction';
 import type { TimeRange } from '@pkgs/observability-root-shared-ts/types';
+import type { Fields } from './untrusted-fields';
+import { fieldsOf, numberOf, recordsOf, textOf } from './untrusted-fields';
 
-type NativeEvent = {
-  readonly timestamp: number;
-  readonly $metadata: {
-    readonly id: string;
-    readonly service?: string;
-    readonly requestId?: string;
-    readonly error?: string;
-    readonly message?: string;
-  };
-  readonly $workers?: {
-    readonly outcome?: string;
-    readonly scriptName?: string;
-    readonly scriptVersion?: { readonly id?: string };
-    readonly eventType?: string;
-  };
-};
-
-export async function readCloudflareErrors(args: {
+type ReadArgs = {
   readonly http: HttpClient;
   readonly accountId: string;
   readonly token: string;
   readonly service: string;
   readonly range: TimeRange;
   readonly signal: AbortSignal;
-}): Promise<{ readonly count: number; readonly records: readonly unknown[] }> {
+};
+
+function telemetryQuery(args: Pick<ReadArgs, 'service' | 'range'>) {
+  return {
+    queryId: 'runtime-failure-investigation',
+    view: 'events',
+    timeframe: { from: args.range.startMs, to: args.range.endMs },
+    limit: 100,
+    parameters: {
+      datasets: ['cloudflare-workers'],
+      filterCombination: 'and',
+      filters: [
+        {
+          key: '$metadata.service',
+          operation: 'eq',
+          type: 'string',
+          value: args.service,
+        },
+        {
+          kind: 'group',
+          filterCombination: 'or',
+          filters: [
+            { key: '$metadata.error', operation: 'exists', type: 'string' },
+            {
+              key: '$workers.outcome',
+              operation: 'not_in',
+              type: 'string',
+              value: 'ok,canceled',
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+export async function readCloudflareErrors(
+  args: ReadArgs
+): Promise<{ readonly count: number; readonly records: readonly unknown[] }> {
   const response = await args.http.fetch(
     `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(args.accountId)}/workers/observability/telemetry/query`,
     {
@@ -37,37 +60,7 @@ export async function readCloudflareErrors(args: {
         Authorization: `Bearer ${args.token}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({
-        queryId: 'runtime-failure-investigation',
-        view: 'events',
-        timeframe: { from: args.range.startMs, to: args.range.endMs },
-        limit: 100,
-        parameters: {
-          datasets: ['cloudflare-workers'],
-          filterCombination: 'and',
-          filters: [
-            {
-              key: '$metadata.service',
-              operation: 'eq',
-              type: 'string',
-              value: args.service,
-            },
-            {
-              kind: 'group',
-              filterCombination: 'or',
-              filters: [
-                { key: '$metadata.error', operation: 'exists', type: 'string' },
-                {
-                  key: '$workers.outcome',
-                  operation: 'not_in',
-                  type: 'string',
-                  value: 'ok,canceled',
-                },
-              ],
-            },
-          ],
-        },
-      }),
+      body: JSON.stringify(telemetryQuery(args)),
     }
   );
   if (!response.ok) {
@@ -76,35 +69,45 @@ export async function readCloudflareErrors(args: {
       `Cloudflare runtime errors unavailable: HTTP ${response.status}`
     );
   }
-  const result = (await response.json()) as {
-    success: boolean;
-    result?: { events?: { count?: number; events?: NativeEvent[] } };
-  };
-  if (!result.success || result.result?.events === undefined)
+  const events = eventsOf(fieldsOf(await response.json()));
+  if (events === undefined)
     throw new Error('Cloudflare runtime query returned no event result');
-  const events = result.result.events.events ?? [];
   return {
-    count: result.result.events.count ?? events.length,
-    records: events.map(nativeDiagnostic),
+    count: events.count ?? events.list.length,
+    records: events.list.map(nativeDiagnostic),
   };
 }
 
-function nativeDiagnostic(event: NativeEvent): unknown {
-  const metadata = event.$metadata;
-  const workers = event.$workers;
+function eventsOf(
+  payload: Fields | undefined
+):
+  | { readonly count: number | undefined; readonly list: readonly Fields[] }
+  | undefined {
+  if (payload === undefined || !payload['success']) return undefined;
+  const events = fieldsOf(fieldsOf(payload['result'])?.['events']);
+  if (events === undefined) return undefined;
   return {
-    eventId: metadata.id,
-    timestampMs: event.timestamp,
-    service: metadata.service ?? workers?.scriptName,
-    requestId: metadata.requestId,
-    build: workers?.scriptVersion?.id,
-    eventType: workers?.eventType,
-    outcome: workers?.outcome,
+    count: numberOf(events['count']),
+    list: recordsOf(events['events']),
+  };
+}
+
+function nativeDiagnostic(event: Fields): unknown {
+  const metadata = fieldsOf(event['$metadata']) ?? {};
+  const workers = fieldsOf(event['$workers']) ?? {};
+  return {
+    eventId: textOf(metadata['id']),
+    timestampMs: numberOf(event['timestamp']),
+    service: textOf(metadata['service']) ?? textOf(workers['scriptName']),
+    requestId: textOf(metadata['requestId']),
+    build: textOf(fieldsOf(workers['scriptVersion'])?.['id']),
+    eventType: textOf(workers['eventType']),
+    outcome: textOf(workers['outcome']),
     diagnostic: allowlistedAttributes({
       [ATTR.EXCEPTION_MESSAGE]:
-        metadata.error ??
-        metadata.message ??
-        workers?.outcome ??
+        textOf(metadata['error']) ??
+        textOf(metadata['message']) ??
+        textOf(workers['outcome']) ??
         'Runtime failure',
     }),
   };

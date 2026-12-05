@@ -14,6 +14,11 @@ async function aimSurface(page: Page) {
 }
 
 export function defineInputChecks() {
+  defineAimConfirmationCheck();
+  definePassiveInspectionCheck();
+}
+
+function defineAimConfirmationCheck() {
   test(`storybook integration: battleship pending confirmation dark`, async ({
     page,
   }, info) => {
@@ -62,6 +67,9 @@ export function defineInputChecks() {
     });
     expect(errors).toEqual([]);
   });
+}
+
+function definePassiveInspectionCheck() {
   test(`storybook integration: battleship passive inspection dark`, async ({
     page,
   }, info) => {

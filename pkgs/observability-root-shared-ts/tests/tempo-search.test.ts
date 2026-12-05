@@ -36,6 +36,45 @@ function distinctSeconds(seconds: readonly number[]): SearchHit[] {
 
 const HOUR = { startMs: 0, endMs: 3_600_000 };
 
+function sameOrder(
+  matches: readonly SearchHit[],
+  order: 'newest' | 'oldest'
+): SearchHit[] {
+  return [...matches].sort((a, b) =>
+    order === 'newest'
+      ? b.startedAtMs - a.startedAtMs
+      : a.startedAtMs - b.startedAtMs
+  );
+}
+
+async function checkPagedSearch(
+  seconds: readonly number[],
+  limit: number,
+  order: 'newest' | 'oldest'
+): Promise<void> {
+  const matches = distinctSeconds(seconds);
+  const paged = await pageRange(
+    tempoOf(matches).fetchPage,
+    { startMs: 0, endMs: 7_200_000 },
+    { limit, order }
+  );
+  const ids = paged.hits.map((hit) => hit.traceId);
+  expect(new Set(ids).size).toBe(ids.length);
+  const sorted = sameOrder(matches, order);
+  expect(ids).toEqual(sorted.slice(0, ids.length).map((hit) => hit.traceId));
+  if (paged.truncated === undefined) {
+    expect(ids).toHaveLength(matches.length);
+  } else {
+    expect(paged.truncated).toBe('limit');
+  }
+  if (matches.length <= limit) {
+    expect(ids).toHaveLength(matches.length);
+  } else {
+    expect(ids).toHaveLength(limit);
+    expect(paged.truncated).toBe('limit');
+  }
+}
+
 describe('paging a truncating search by time', () => {
   test('a range that fits one page is read once', async () => {
     const tempo = tempoOf(distinctSeconds([5, 10, 15]));
@@ -79,7 +118,9 @@ describe('paging a truncating search by time', () => {
     );
     expect(paged.truncated).toBe('limit');
   });
+});
 
+describe('paging a truncating search by time: order and cuts', () => {
   test('the oldest order keeps the earliest traces', async () => {
     const seconds = Array.from({ length: 120 }, (_, index) => index * 29 + 1);
     const paged = await pageRange(
@@ -108,7 +149,9 @@ describe('paging a truncating search by time', () => {
     expect(paged.hits).toHaveLength(PAGE_SIZE);
     expect(paged.truncated).toBe('range');
   });
+});
 
+describe('paging a truncating search by time: coverage', () => {
   test('no search covers more than Tempo allows', async () => {
     const tempo = tempoOf(distinctSeconds([10]));
     await pageRange(
@@ -128,35 +171,7 @@ describe('paging a truncating search by time', () => {
         fc.uniqueArray(fc.integer({ min: 0, max: 7_200 }), { maxLength: 300 }),
         fc.integer({ min: 1, max: 400 }),
         fc.constantFrom('newest' as const, 'oldest' as const),
-        async (seconds, limit, order) => {
-          const matches = distinctSeconds(seconds);
-          const paged = await pageRange(
-            tempoOf(matches).fetchPage,
-            { startMs: 0, endMs: 7_200_000 },
-            { limit, order }
-          );
-          const ids = paged.hits.map((hit) => hit.traceId);
-          expect(new Set(ids).size).toBe(ids.length);
-          const sorted = [...matches].sort((a, b) =>
-            order === 'newest'
-              ? b.startedAtMs - a.startedAtMs
-              : a.startedAtMs - b.startedAtMs
-          );
-          expect(ids).toEqual(
-            sorted.slice(0, ids.length).map((hit) => hit.traceId)
-          );
-          if (paged.truncated === undefined) {
-            expect(ids).toHaveLength(matches.length);
-          } else {
-            expect(paged.truncated).toBe('limit');
-          }
-          if (matches.length <= limit) {
-            expect(ids).toHaveLength(matches.length);
-          } else {
-            expect(ids).toHaveLength(limit);
-            expect(paged.truncated).toBe('limit');
-          }
-        }
+        checkPagedSearch
       )
     );
   });

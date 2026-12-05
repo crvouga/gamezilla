@@ -35,13 +35,21 @@ import {
 import { IDENTITY_PLACEHOLDERS } from '@libs/product-identity-shared-ts/identity-placeholders';
 import { getApiWorkerSecrets } from '@libs/secrets-server-ts/registry';
 import { workerSecretPayload } from '@libs/secrets-server-ts/worker-secrets';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-const base = Bun.TOML.parse(
+function parseWranglerToml(text: string): WranglerConfig {
+  const parsed: unknown = Bun.TOML.parse(text);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+    throw new TypeError('wrangler.toml is not a table');
+  return Object.fromEntries(Object.entries(parsed));
+}
+
+const base = parseWranglerToml(
   readFileSync(join(import.meta.dirname, '../wrangler.toml'), 'utf8')
-) as WranglerConfig;
+);
 
 const METRIC_AGGREGATE = {
   tag: 'v4-app-metric-aggregate',
@@ -60,6 +68,37 @@ const METRIC_AGGREGATE_DELETED = {
 
 const LATER_STEPS = [METRIC_AGGREGATE, PUBSUB_HUB, METRIC_AGGREGATE_DELETED];
 
+type TaggedStep = { readonly tag: string };
+
+function isTaggedStep(value: unknown): value is TaggedStep {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'tag' in value &&
+    typeof value.tag === 'string'
+  );
+}
+
+function migrationsOf(config: WranglerConfig): readonly TaggedStep[] {
+  const steps: unknown = config['migrations'];
+  if (!Array.isArray(steps) || !steps.every(isTaggedStep))
+    throw new TypeError('the config has no tagged migrations');
+  return steps;
+}
+
+function stringVars(config: WranglerConfig): Record<string, string> {
+  const vars: unknown = config['vars'];
+  if (typeof vars !== 'object' || vars === null)
+    throw new TypeError('the config has no vars table');
+  const strings: Record<string, string> = {};
+  for (const [name, value] of Object.entries(vars)) {
+    if (typeof value !== 'string')
+      throw new TypeError(`var ${name} is not a string`);
+    strings[name] = value;
+  }
+  return strings;
+}
+
 describe('wrangler.toml', () => {
   test('replica endpoints follow its declared hosts regardless of copied vars', () => {
     assertProperty(
@@ -76,10 +115,12 @@ describe('wrangler.toml', () => {
           },
           'replica endpoint property'
         );
-        const vars = renderWranglerConfig(
-          { ...base, vars: { API_URL: 'https://dev-api.stale.example' } },
-          env
-        )['vars'] as Record<string, string>;
+        const vars = stringVars(
+          renderWranglerConfig(
+            { ...base, vars: { API_URL: 'https://dev-api.stale.example' } },
+            env
+          )
+        );
         expect(vars['API_URL']).toBe(`https://api-${label}.example.test`);
         expect(vars['WEB_CLIENT_ORIGIN']).toBe(
           `https://web-${label}.example.test`
@@ -105,10 +146,7 @@ describe('wrangler.toml', () => {
     };
     for (const env of Object.values(ENV_FILES)) {
       const secrets = workerSecretPayload(env, copied);
-      const vars = renderWranglerConfig(stale, env)['vars'] as Record<
-        string,
-        string
-      >;
+      const vars = stringVars(renderWranglerConfig(stale, env));
       expect(vars['API_URL']).toBe(envOrigins(env).api);
       expect(vars['WEB_CLIENT_ORIGIN']).toBe(envOrigins(env).web);
       expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(envOrigins(env).apex);
@@ -116,6 +154,9 @@ describe('wrangler.toml', () => {
       expect(secrets['SECRETS_ENV']).toBe(env.env);
     }
   });
+});
+
+describe('wrangler.toml', () => {
   // regression: api-worker-far-from-its-database
   test('the API Worker runs in the cloud region of its database', () => {
     expect(GLOBAL.planetscale.region).toBe('us-east');
@@ -134,13 +175,15 @@ describe('wrangler.toml', () => {
     expect(() =>
       renderWranglerConfig(
         { ...base, placement: { mode: 'smart' } },
-        ENV_FILES['dev']!
+        present(ENV_FILES['dev'], 'the dev environment')
       )
     ).toThrow('placement');
   });
+});
+
+describe('wrangler.toml', () => {
   test('renders the ordered retention and transfer steps for the pinned dev conflict', () => {
-    const dev = ENV_FILES['dev'];
-    if (dev === undefined) throw new Error('Development environment missing');
+    const dev = present(ENV_FILES['dev'], 'the dev environment');
     const resolution = dev.worker.room_namespace_resolution;
     if (resolution === undefined) throw new Error('Resolution missing');
     const migrations = roomMigrations(dev, [
@@ -169,6 +212,9 @@ describe('wrangler.toml', () => {
       )
     ).toThrow('missing from the committed config');
   });
+});
+
+describe('wrangler.toml', () => {
   test('adopts existing room storage and retains subsequent migration history', () => {
     for (const env of Object.values(ENV_FILES)) {
       const source = env.worker.transfer_rooms_from;
@@ -181,14 +227,14 @@ describe('wrangler.toml', () => {
       const rendered = renderWranglerConfig(
         {
           ...base,
-          migrations: [...(base['migrations'] as readonly unknown[]), later],
+          migrations: [...migrationsOf(base), later],
         },
         env,
         { roomMigrations: migration }
       );
       expect(rendered['migrations']).toEqual([
         ...migration,
-        ...(base['migrations'] as readonly { tag: string }[]).slice(1),
+        ...migrationsOf(base).slice(1),
         later,
       ]);
       expect(migration).toEqual([
@@ -210,7 +256,7 @@ describe('wrangler.toml', () => {
         {
           ...base,
           migrations: [
-            ...(base['migrations'] as readonly unknown[]),
+            ...migrationsOf(base),
             { tag: 'v7-drop-rooms', deleted_classes: [ROOM_CLASS] },
           ],
         },
@@ -218,7 +264,9 @@ describe('wrangler.toml', () => {
       )
     ).toThrow('never allowed');
   });
+});
 
+describe('wrangler.toml', () => {
   // regression: production-cron-registration-stalled
   test("renders for every environment under that environment's Worker name", () => {
     for (const env of Object.values(ENV_FILES)) {
@@ -229,7 +277,7 @@ describe('wrangler.toml', () => {
         directory: '../dist',
         binding: 'ASSETS',
         not_found_handling: 'none',
-        run_worker_first: ['/api', '/api/*', '/robots.txt'],
+        run_worker_first: ['/api', '/api/*', '/robots.txt', '/ads.txt'],
       });
       expect(rendered['triggers']).toEqual({ crons: ['* * * * *'] });
       expect(rendered['durable_objects']).toEqual({
@@ -246,7 +294,9 @@ describe('wrangler.toml', () => {
       });
     }
   });
+});
 
+describe('wrangler.toml', () => {
   test('every environment creates the live-update hub and deletes the retired metrics writer after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
@@ -256,9 +306,9 @@ describe('wrangler.toml', () => {
           ])
       );
       for (const history of histories) {
-        const rendered = renderWranglerConfig(base, env, {
-          roomMigrations: history,
-        })['migrations'] as readonly { tag: string }[];
+        const rendered = migrationsOf(
+          renderWranglerConfig(base, env, { roomMigrations: history })
+        );
         expect(rendered.slice(-3)).toEqual(LATER_STEPS);
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
@@ -269,7 +319,9 @@ describe('wrangler.toml', () => {
       }
     }
   });
+});
 
+describe('wrangler.toml', () => {
   test('the committed config leaves names to the identity, and no placeholder ships', () => {
     expect(base['name']).toBe('{namespace}');
     for (const env of Object.values(ENV_FILES)) {
@@ -292,10 +344,7 @@ describe('wrangler.toml', () => {
       'synthetic staging.tfvars.json'
     );
     for (const env of [...Object.values(ENV_FILES), staging]) {
-      const vars = renderWranglerConfig(base, env)['vars'] as Record<
-        string,
-        string
-      >;
+      const vars = stringVars(renderWranglerConfig(base, env));
       expect(vars[DEPLOYMENT_PROTECTION_BINDING]).toBe(env.protection);
       expect(readDeploymentProtection(vars)).toBe(env.protection);
       expect(readDeploymentProtection(vars) === 'production').toBe(
@@ -310,19 +359,61 @@ describe('wrangler.toml', () => {
       readDeploymentProtection({ DEPLOYMENT_PROTECTION: 'prd' })
     ).toThrow(/production" or "standard/);
   });
+});
 
+describe('wrangler.toml', () => {
   test('boots every environment with its web origin and its OAuth callback origin', () => {
     for (const env of Object.values(ENV_FILES)) {
-      const vars = renderWranglerConfig(base, env)['vars'] as Record<
-        string,
-        string
-      >;
+      const vars = stringVars(renderWranglerConfig(base, env));
       expect(vars[WEB_CLIENT_ORIGIN_BINDING]).toBe(envOrigins(env).web);
       expect(vars[BILLING_PROVIDER_BINDING]).toBe(env.billing.provider);
       expect(vars[INHOUSE_AUTH_SECRET.oauthCallbackOrigin]).toBe(
         oauthCallbackOrigin(env)
       );
     }
+  });
+
+  test('can publish an AdSense publisher before enabling ads', () => {
+    const production = ENV_FILES['prd'];
+    if (production === undefined)
+      throw new Error('Missing production environment');
+    const publisher = 'ca-pub-1234567890123456';
+    const configured = parseEnvFile(
+      {
+        ...production,
+        worker: { ...production.worker, adsense: { publisher_id: publisher } },
+      },
+      'synthetic production.tfvars.json'
+    );
+    const vars = stringVars(renderWranglerConfig(base, configured));
+    expect(vars['ADSENSE_CLIENT_ID']).toBe(publisher);
+    expect(vars['ADS_ENABLED']).toBe('false');
+  });
+
+  test('the release can use an Infisical publisher with a declarative serving switch', () => {
+    const production = ENV_FILES['prd'];
+    if (production === undefined)
+      throw new Error('Missing production environment');
+    const configured = parseEnvFile(
+      {
+        ...production,
+        worker: { ...production.worker, adsense: { enabled: true } },
+      },
+      'synthetic production.tfvars.json'
+    );
+    const publisher = 'ca-pub-1234567890123456';
+    const bindings = Object.fromEntries(
+      getApiWorkerSecrets().map((entry) => [entry.name, 'fixture-value'])
+    );
+    expect(
+      workerSecretPayload(configured, {
+        ...bindings,
+        ADSENSE_CLIENT_ID: publisher,
+      })['ADSENSE_CLIENT_ID']
+    ).toBe(publisher);
+    const vars = stringVars(renderWranglerConfig(base, configured));
+    expect(vars['ADSENSE_CLIENT_ID']).toBeUndefined();
+    expect(vars['ADS_ENABLED']).toBe('true');
   });
 
   test("binds the environment's Hyperdrive config as HYPERDRIVE", () => {

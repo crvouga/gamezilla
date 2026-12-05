@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { type Context, ROOT_CONTEXT, trace } from '@opentelemetry/api';
+import {
+  type Context,
+  ROOT_CONTEXT,
+  type Span,
+  trace,
+} from '@opentelemetry/api';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import {
   BasicTracerProvider,
@@ -7,6 +12,7 @@ import {
   type ReadableSpan,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type TrailRecord,
   trailRecords,
@@ -31,8 +37,8 @@ function recorded(
   return memory.getFinishedSpans();
 }
 
-function child(parent: { spanContext: () => unknown }): Context {
-  return trace.setSpan(ROOT_CONTEXT, parent as never);
+function child(parent: Span): Context {
+  return trace.setSpan(ROOT_CONTEXT, parent);
 }
 
 test('a request is one record that says what happened, to whom and how long its steps took', () => {
@@ -141,7 +147,7 @@ test('a Worker writes one line per record beside its other exporter', async () =
     tracer.startSpan('worker.fetch', { startTime: [0, 0] }).end([0, 0]);
   });
   const outcome = await new Promise<{ code: number }>((resolve) =>
-    configured.exporter!.export(spans, resolve)
+    present(configured.exporter, 'configured.exporter').export(spans, resolve)
   );
   expect(outcome.code).toBe(0);
   expect(memory.getFinishedSpans()).toHaveLength(1);

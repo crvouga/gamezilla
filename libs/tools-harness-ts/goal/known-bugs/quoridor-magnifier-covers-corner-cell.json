@@ -1,0 +1,4 @@
+{
+  "summary": "The Quoridor Magnify board control was a 24px button laid over the board's top-left corner, covering a quarter of cell a9 (and the lesson's practice cell) at every width, so the story geometry check reported the two controls overlapping. The control now lives in the row under the board beside Coordinates (or in the pass and precise tool rows), outside the playing surface.",
+  "regressionTest": "libs/quoridor-client-ts/tests/quoridor-cues.test.tsx"
+}

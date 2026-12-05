@@ -115,7 +115,7 @@ const VALUE_VERIFICATIONS: Readonly<
 };
 
 function isTokenType(type: string | undefined): type is TokenType {
-  return (TOKEN_TYPES as readonly string[]).includes(type ?? '');
+  return TOKEN_TYPES.includes(type ?? '');
 }
 
 function checkKeys(
@@ -136,41 +136,99 @@ type Flat = {
   readonly issues: TokenIssue[];
 };
 
-function flatten(
+type PendingNode = {
+  readonly name: string | undefined;
+  readonly path: string;
+  readonly node: unknown;
+  readonly inherited: string | undefined;
+};
+
+const TOKEN_TREE_NODE_MAX = 100_000;
+
+function declaredType(
   node: TokenTree,
   path: string,
-  inherited: string | undefined,
   out: Flat
-): void {
+): string | undefined {
   const own = node['$type'];
   if (own !== undefined && typeof own !== 'string') {
     out.issues.push({ path, message: '$type must be a string' });
   }
-  const type = typeof own === 'string' ? own : inherited;
-  if ('$value' in node) {
-    checkKeys(node, path, TOKEN_KEYS, out.issues);
-    for (const key of Object.keys(node)) {
-      if (!key.startsWith('$')) {
-        out.issues.push({ path, message: `a token cannot hold ${key}` });
-      }
+  return typeof own === 'string' ? own : undefined;
+}
+
+function flattenToken(
+  node: TokenTree,
+  path: string,
+  type: string | undefined,
+  out: Flat
+): void {
+  checkKeys(node, path, TOKEN_KEYS, out.issues);
+  for (const key of Object.keys(node)) {
+    if (!key.startsWith('$')) {
+      out.issues.push({ path, message: `a token cannot hold ${key}` });
     }
-    out.tokens.set(path, { path, value: node['$value'], type });
-    return;
   }
+  out.tokens.set(path, { path, value: node['$value'], type });
+}
+
+function childrenOf(
+  node: TokenTree,
+  path: string,
+  type: string | undefined,
+  out: Flat
+): PendingNode[] {
   checkKeys(node, path, GROUP_KEYS, out.issues);
   const children = Object.keys(node).filter((key) => !key.startsWith('$'));
   if (children.length === 0 && path !== '') {
     out.issues.push({ path, message: 'a leaf must have a $value' });
   }
-  for (const name of children) {
-    const childPath = path === '' ? name : `${path}.${name}`;
-    if (NAME_FORBIDDEN.test(name)) {
-      out.issues.push({ path: childPath, message: 'name contains { } or .' });
-    }
-    const child = node[name];
-    if (isTokenTree(child)) flatten(child, childPath, type, out);
-    else out.issues.push({ path: childPath, message: 'a leaf needs a $value' });
+  return children.map((name) => ({
+    name,
+    path: path === '' ? name : `${path}.${name}`,
+    node: node[name],
+    inherited: type,
+  }));
+}
+
+function visitNode(
+  node: TokenTree,
+  path: string,
+  inherited: string | undefined,
+  out: Flat
+): readonly PendingNode[] {
+  const type = declaredType(node, path, out) ?? inherited;
+  if ('$value' in node) {
+    flattenToken(node, path, type, out);
+    return [];
   }
+  return childrenOf(node, path, type, out);
+}
+
+function visitPending(entry: PendingNode, out: Flat): readonly PendingNode[] {
+  if (entry.name !== undefined && NAME_FORBIDDEN.test(entry.name)) {
+    out.issues.push({ path: entry.path, message: 'name contains { } or .' });
+  }
+  if (!isTokenTree(entry.node)) {
+    out.issues.push({ path: entry.path, message: 'a leaf needs a $value' });
+    return [];
+  }
+  return visitNode(entry.node, entry.path, entry.inherited, out);
+}
+
+function flatten(tree: TokenTree, out: Flat): void {
+  const pending: PendingNode[] = [
+    { name: undefined, path: '', node: tree, inherited: undefined },
+  ];
+  for (let visits = 0; visits < TOKEN_TREE_NODE_MAX; visits++) {
+    const next = pending.pop();
+    if (next === undefined) return;
+    pending.push(...[...visitPending(next, out)].reverse());
+  }
+  if (pending.length === 0) return;
+  throw new Error(
+    `design token tree has more than ${TOKEN_TREE_NODE_MAX} nodes`
+  );
 }
 
 type Resolved = { readonly value: unknown; readonly type: string | undefined };
@@ -202,7 +260,7 @@ function resolve(
 export function validateDesignTokens(tree: unknown): readonly TokenIssue[] {
   if (!isTokenTree(tree)) return [{ path: '', message: 'not an object' }];
   const out: Flat = { tokens: new Map(), issues: [] };
-  flatten(tree, '', undefined, out);
+  flatten(tree, out);
   const issues = out.issues;
   for (const token of out.tokens.values()) {
     const resolved = resolve(token, out.tokens);
@@ -226,6 +284,6 @@ export function validateDesignTokens(tree: unknown): readonly TokenIssue[] {
 export function designTokenPaths(tree: unknown): readonly string[] {
   if (!isTokenTree(tree)) return [];
   const out: Flat = { tokens: new Map(), issues: [] };
-  flatten(tree, '', undefined, out);
+  flatten(tree, out);
   return [...out.tokens.keys()];
 }

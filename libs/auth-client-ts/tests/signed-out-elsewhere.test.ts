@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, mock, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import type { AuthBridgeRefreshDeps } from '@libs/auth-client-ts/auth-bridge-refresh';
 import {
   LAST_LOCAL_ACCOUNT_ID_KEY,
@@ -16,6 +16,13 @@ import {
 mock.module('./collect-device-snapshot', () => ({
   collectDeviceSnapshot: () => ({}),
 }));
+
+const { AuthBridgeRefresh } = await import(
+  '@libs/auth-client-ts/auth-bridge-refresh'
+);
+const { SessionCapabilityStore } = await import(
+  '@libs/auth-shared-ts/session-capability'
+);
 
 class InMemorySecureStorage implements SecureStorage {
   private readonly map = new Map<string, string>();
@@ -97,100 +104,86 @@ function noticeIn(store: Store) {
   return parseSignedOutNotice(typeof raw === 'string' ? raw : null);
 }
 
-describe('a sign-in that ends without the person asking here', () => {
-  let AuthBridgeRefresh: typeof import('@libs/auth-client-ts/auth-bridge-refresh').AuthBridgeRefresh;
-  let SessionCapabilityStore: typeof import('@libs/auth-shared-ts/session-capability').SessionCapabilityStore;
-
-  beforeAll(async () => {
-    ({ AuthBridgeRefresh } = await import(
-      '@libs/auth-client-ts/auth-bridge-refresh'
-    ));
-    ({ SessionCapabilityStore } = await import(
-      '@libs/auth-shared-ts/session-capability'
-    ));
+async function signedIn(store: Store): Promise<void> {
+  await new SessionCapabilityStore(store).write({
+    token: 'session-token',
+    expiresAt: null,
+    externalUserId: null,
   });
+  await writeSecureStorageItem(store, LAST_LOCAL_ACCOUNT_ID_KEY, ACCOUNT_ID);
+}
 
-  async function signedIn(store: Store): Promise<void> {
-    await new SessionCapabilityStore(store).write({
-      token: 'session-token',
-      expiresAt: null,
-      externalUserId: null,
-    });
-    await writeSecureStorageItem(store, LAST_LOCAL_ACCOUNT_ID_KEY, ACCOUNT_ID);
-  }
-
-  function refreshSession(deps: AuthBridgeRefreshDeps): Promise<void> {
-    return new AuthBridgeRefresh(deps).runRefresh({
-      token: 'session-token',
-      expiresAt: null,
-      externalUserId: null,
-      force: true,
-    });
-  }
-
-  test('an ended session leaves a notice naming the changes it had not shared', async () => {
-    const store = createSecureStorageStore(new InMemorySecureStorage());
-    await signedIn(store);
-    const counted: string[] = [];
-    const deps = makeDeps(store, {
-      countUnshared: async (accountId) => {
-        counted.push(accountId);
-        return 2;
-      },
-    });
-    await refreshSession(deps);
-    expect(counted).toEqual([ACCOUNT_ID]);
-    expect(noticeIn(store)).toEqual({ unshared: 2 });
-    expect(store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY)).toBe(GUEST_ID);
+function refreshSession(deps: AuthBridgeRefreshDeps): Promise<void> {
+  return new AuthBridgeRefresh(deps).runRefresh({
+    token: 'session-token',
+    expiresAt: null,
+    externalUserId: null,
+    force: true,
   });
+}
 
-  test('a device that cannot count its changes still tells the person', async () => {
-    const store = createSecureStorageStore(new InMemorySecureStorage());
-    await signedIn(store);
-    await refreshSession(makeDeps(store));
-    expect(noticeIn(store)).toEqual({ unshared: 0 });
+test('a sign-in that ends without the person asking here: an ended session leaves a notice naming the changes it had not shared', async () => {
+  const store = createSecureStorageStore(new InMemorySecureStorage());
+  await signedIn(store);
+  const counted: string[] = [];
+  const deps = makeDeps(store, {
+    countUnshared: async (accountId) => {
+      counted.push(accountId);
+      return 2;
+    },
   });
+  await refreshSession(deps);
+  expect(counted).toEqual([ACCOUNT_ID]);
+  expect(noticeIn(store)).toEqual({ unshared: 2 });
+  expect(store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY)).toBe(GUEST_ID);
+});
 
-  test('a sign-out the person asked for here leaves no notice', async () => {
-    const store = createSecureStorageStore(new InMemorySecureStorage());
-    await signedIn(store);
-    const deps = makeDeps(store, { signOutIntentRef: { current: true } });
-    await refreshSession(deps);
-    expect(noticeIn(store)).toBeNull();
-    expect(deps.signOutIntentRef.current).toBe(false);
-  });
+test('a sign-in that ends without the person asking here: a device that cannot count its changes still tells the person', async () => {
+  const store = createSecureStorageStore(new InMemorySecureStorage());
+  await signedIn(store);
+  await refreshSession(makeDeps(store));
+  expect(noticeIn(store)).toEqual({ unshared: 0 });
+});
 
-  test('a refused sign-in that never became the session leaves no notice', async () => {
-    const store = createSecureStorageStore(new InMemorySecureStorage());
-    await writeSecureStorageItem(store, LAST_LOCAL_ACCOUNT_ID_KEY, GUEST_ID);
-    await new AuthBridgeRefresh(makeDeps(store)).runRefresh({
-      token: 'new-sign-in',
-      expiresAt: null,
-      externalUserId: null,
-      force: true,
-    });
-    expect(noticeIn(store)).toBeNull();
-  });
+test('a sign-in that ends without the person asking here: a sign-out the person asked for here leaves no notice', async () => {
+  const store = createSecureStorageStore(new InMemorySecureStorage());
+  await signedIn(store);
+  const deps = makeDeps(store, { signOutIntentRef: { current: true } });
+  await refreshSession(deps);
+  expect(noticeIn(store)).toBeNull();
+  expect(deps.signOutIntentRef.current).toBe(false);
+});
 
-  test('signing in again clears the notice', async () => {
-    const store = createSecureStorageStore(new InMemorySecureStorage());
-    await signedIn(store);
-    await refreshSession(makeDeps(store));
-    expect(noticeIn(store)).not.toBeNull();
-    const signIn = makeDeps(store, {
-      fetchFn: async () => jsonResponse(200, { accountId: ACCOUNT_ID }),
-    });
-    await new SessionCapabilityStore(store).write({
-      token: 'fresh-token',
-      expiresAt: null,
-      externalUserId: null,
-    });
-    await new AuthBridgeRefresh(signIn).runRefresh({
-      token: 'fresh-token',
-      expiresAt: null,
-      externalUserId: null,
-      force: true,
-    });
-    expect(noticeIn(store)).toBeNull();
+test('a sign-in that ends without the person asking here: a refused sign-in that never became the session leaves no notice', async () => {
+  const store = createSecureStorageStore(new InMemorySecureStorage());
+  await writeSecureStorageItem(store, LAST_LOCAL_ACCOUNT_ID_KEY, GUEST_ID);
+  await new AuthBridgeRefresh(makeDeps(store)).runRefresh({
+    token: 'new-sign-in',
+    expiresAt: null,
+    externalUserId: null,
+    force: true,
   });
+  expect(noticeIn(store)).toBeNull();
+});
+
+test('a sign-in that ends without the person asking here: signing in again clears the notice', async () => {
+  const store = createSecureStorageStore(new InMemorySecureStorage());
+  await signedIn(store);
+  await refreshSession(makeDeps(store));
+  expect(noticeIn(store)).not.toBeNull();
+  const signIn = makeDeps(store, {
+    fetchFn: async () => jsonResponse(200, { accountId: ACCOUNT_ID }),
+  });
+  await new SessionCapabilityStore(store).write({
+    token: 'fresh-token',
+    expiresAt: null,
+    externalUserId: null,
+  });
+  await new AuthBridgeRefresh(signIn).runRefresh({
+    token: 'fresh-token',
+    expiresAt: null,
+    externalUserId: null,
+    force: true,
+  });
+  expect(noticeIn(store)).toBeNull();
 });

@@ -25,8 +25,8 @@ function installSharedWorker(silentConnections: number) {
     };
     constructor() {
       const index = ports.length;
-      const port = {
-        onmessage: null as Port['onmessage'],
+      const port: FakeSharedWorker['port'] = {
+        onmessage: null,
         closed: false,
         start: () => undefined,
         close: () => {
@@ -45,8 +45,25 @@ function installSharedWorker(silentConnections: number) {
       this.port = port;
     }
   }
-  (globalThis as { SharedWorker?: unknown }).SharedWorker = FakeSharedWorker;
+  Object.assign(globalThis, { SharedWorker: FakeSharedWorker });
   return ports;
+}
+
+function unusedOwnerRuntime(): OwnerRuntime {
+  const fail = (): never => {
+    throw new Error('owner runtime is not used by this test');
+  };
+  return {
+    dbName: 'app',
+    open: async () => fail(),
+    close: async () => fail(),
+    release: fail,
+    getClient: fail,
+    handleRequest: async () => fail(),
+    onChanged: fail,
+    resetDatabase: async () => fail(),
+    hasActiveTx: fail,
+  };
 }
 
 function openClient(silentConnections: number) {
@@ -57,7 +74,7 @@ function openClient(silentConnections: number) {
     wipeChannel: 'wipe',
     logger: createNoopLogger(),
     sharedWorkerUrl: '/db-host-shared-worker.js',
-    createOwnerRuntime: () => ({}) as OwnerRuntime,
+    createOwnerRuntime: () => unusedOwnerRuntime(),
   });
   const connectAfter = async (waitMs: number) => {
     const attempt = client.connect();
@@ -76,7 +93,7 @@ function openClient(silentConnections: number) {
 
 describe('connecting to the database broker', () => {
   afterEach(() => {
-    delete (globalThis as { SharedWorker?: unknown }).SharedWorker;
+    Reflect.deleteProperty(globalThis, 'SharedWorker');
   });
 
   // regression: local-database-connect-timed-out-on-resume
@@ -95,7 +112,11 @@ describe('connecting to the database broker', () => {
       CONNECT_HANDSHAKE_TIMEOUT_MS * CONNECT_HANDSHAKE_ATTEMPTS
     );
     expect(failure).toBeInstanceOf(Error);
-    expect((failure as Error).message).toContain('RPC timed out');
+    expect(failure).toEqual(
+      expect.objectContaining({
+        message: expect.stringContaining('RPC timed out'),
+      })
+    );
     expect(ports.every((port) => port.closed)).toBe(true);
     expect(await connectAfter(CONNECT_HANDSHAKE_TIMEOUT_MS)).toBe('connected');
     expect(ports).toHaveLength(CONNECT_HANDSHAKE_ATTEMPTS + 1);

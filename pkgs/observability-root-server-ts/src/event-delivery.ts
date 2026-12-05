@@ -91,12 +91,7 @@ export async function exportAcknowledged(
   pending: PendingTelemetryEvent,
   observedAtMs: number
 ): Promise<void> {
-  let resolveExport!: () => void;
-  let rejectExport!: (error: Error) => void;
-  const acknowledged = new Promise<void>((resolve, reject) => {
-    resolveExport = resolve;
-    rejectExport = reject;
-  });
+  const acknowledged = Promise.withResolvers<void>();
   const provider = new LoggerProvider({
     resource: resourceFromAttributes(
       allowlistedAttributes(input.resourceAttributes)
@@ -108,12 +103,12 @@ export async function exportAcknowledged(
             try {
               input.exporter.export(records, (result) => {
                 done(result);
-                if (result.code === 0) resolveExport();
-                else rejectExport(new Error('Telemetry export failed'));
+                if (result.code === 0) acknowledged.resolve();
+                else acknowledged.reject(new Error('Telemetry export failed'));
               });
             } catch {
               done({ code: 1 });
-              rejectExport(new Error('Telemetry export failed'));
+              acknowledged.reject(new Error('Telemetry export failed'));
             }
           },
           forceFlush: () => input.exporter.forceFlush(),
@@ -126,7 +121,7 @@ export async function exportAcknowledged(
     .getLogger(input.contract.owner)
     .emit(eventRecord(input.contract, pending, observedAtMs));
   try {
-    await acknowledged;
+    await acknowledged.promise;
   } finally {
     await provider.shutdown();
   }

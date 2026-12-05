@@ -4,6 +4,7 @@ import { gameSessionView } from '@libs/game-session-harness-ts/game-session-prob
 import { readGameSessionMoveList } from '@libs/game-session-harness-ts/game-session-reads';
 import { recordedMove } from '@libs/game-session-harness-ts/played-rules';
 import { Given, Then } from '@libs/harness-ts/define';
+import { present } from '../present-value';
 import { chosen, current, toldOf } from './game-session-set-up-world';
 import {
   before,
@@ -53,7 +54,9 @@ Then(
     expect(moves).toHaveLength(2);
     const rules = turnGameOf(w).shared.turnGame.rules;
     const before = positionAfter(w, moves, 1);
-    expect(rules.play(before, moves[1]!, '', moves.slice(0, 1))).not.toBeNull();
+    expect(
+      rules.play(before, present(moves[1], 'moves[1]'), '', moves.slice(0, 1))
+    ).not.toBeNull();
   }
 );
 Then(

@@ -28,7 +28,11 @@ import {
 } from '../conformance/verdict';
 import { readConformanceWorld } from '../conformance/world';
 import { reportBuckets } from './conformance-report-buckets';
-import { REPO_ROOT, SPECS_DIR } from './spec-packages';
+import { REPO_ROOT, SPECS_DIR } from './spec-constants';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 const REPORT_PATH = '.cache/conformance/report.json';
 
@@ -135,10 +139,10 @@ writeFileSync(
   `${JSON.stringify(report, null, 2)}\n`
 );
 
-console.log(renderVerdict(verdict));
+printLine(renderVerdict(verdict));
 if (cells.length > 0)
-  console.log(`\nper-variant evidence: ${variantSummary(cells)}`);
-console.log(
+  printLine(`\nper-variant evidence: ${variantSummary(cells)}`);
+printLine(
   `\nspec revision ${report.specRevision.slice(0, 12)} · commit ${report.artifact.commit.slice(0, 12)}${report.artifact.dirty ? ' (dirty)' : ''} · ${String(records.length)} evidence records · ${REPORT_PATH}`
 );
 process.exit(verdict.productionReadiness === 'pass' ? 0 : 1);

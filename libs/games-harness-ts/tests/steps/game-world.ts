@@ -25,6 +25,7 @@ import {
   conformanceGameOf,
   turnConformanceGameOf,
 } from '../conformance-world';
+import { isGameSessionProbe } from './memo-guards';
 
 export function gameOf(w: HarnessWorld): HarnessGame {
   return conformanceGameOf(w.ctx.variant, w.ctx.scenarioName);
@@ -127,8 +128,9 @@ export function hostOf(w: HarnessWorld): string {
 }
 
 export function before(w: HarnessWorld): View {
-  const remembered = w.memo.get('game-session-before') as View | undefined;
-  if (remembered === undefined) throw new Error('No game session set up');
+  const remembered: unknown = w.memo.get('game-session-before');
+  if (!isGameSessionProbe(remembered))
+    throw new Error('No game session set up');
   return remembered;
 }
 

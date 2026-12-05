@@ -2,9 +2,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
-import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
+import { webViewStub } from './web-view-support';
 
 beforeAll(() => GlobalRegistrator.register());
 afterAll(() => GlobalRegistrator.unregister());
@@ -19,7 +20,10 @@ async function tapFailure(
   document.body.innerHTML =
     '<button data-testid="space-end" aria-label="End space">End</button>' +
     '<div data-testid="space-share-sheet"><span aria-label="Invite">Invite</span></div>';
-  const end = document.querySelector('button')!;
+  const end = present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  );
   const previousFrame = globalThis.requestAnimationFrame;
   const previousHit = document.elementFromPoint;
   end.scrollIntoView = () => {};
@@ -29,13 +33,12 @@ async function tapFailure(
     queueMicrotask(() => callback(0));
     return 1;
   };
-  const view = {
+  const view = webViewStub({
     evaluate: async (script: string) => runInThisContext(script),
     click: async () => {
       throw new Error(TIMEOUT);
     },
-    close: () => {},
-  } as unknown as BunWebView;
+  });
   try {
     const ui = new BunWebviewDriver({
       view,
@@ -58,7 +61,8 @@ async function tapFailure(
 test('a tap that never becomes actionable names what covers the element', async () => {
   const message = await tapFailure(
     () => new DOMRect(300, 10, 40, 40),
-    () => document.querySelector('span')!
+    () =>
+      present(document.querySelector('span'), "document.querySelector('span')")
   );
   expect(message).toContain(TIMEOUT);
   expect(message).toContain('still at 300,10,40,40');
@@ -83,24 +87,29 @@ test('a control buried under a stacked screen names both screens', async () => {
   document.body.innerHTML =
     '<section data-screen="settings"><button data-testid="nav-back">Back</button></section>' +
     '<section data-screen="tabs-home"><div><div>Home</div></div></section>';
-  const back = document.querySelector('button')!;
+  const back = present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  );
   back.scrollIntoView = () => {};
   back.getBoundingClientRect = () => new DOMRect(8, 4, 44, 44);
   const previousFrame = globalThis.requestAnimationFrame;
   const previousHit = document.elementFromPoint;
   document.elementFromPoint = () =>
-    document.querySelector('[data-screen="tabs-home"] div div')!;
+    present(
+      document.querySelector('[data-screen="tabs-home"] div div'),
+      'document.querySelector(\'[data-screen="tabs-home"] div div\')'
+    );
   globalThis.requestAnimationFrame = (callback) => {
     queueMicrotask(() => callback(0));
     return 1;
   };
-  const view = {
+  const view = webViewStub({
     evaluate: async (script: string) => runInThisContext(script),
     click: async () => {
       throw new Error('timeout waiting for \'[data-testid="nav-back"]\'');
     },
-    close: () => {},
-  } as unknown as BunWebView;
+  });
   try {
     const message = await new BunWebviewDriver({
       view,
@@ -127,24 +136,29 @@ test('a control under a modal names the modal by its components', async () => {
     '<div data-component="SurfaceStackLayer"><div data-component="ModalRoot"><div>' +
     '<div data-component="FocusTrap"><div data-component="ResponsiveSurface">' +
     '<div data-component="ModalScrim"></div></div></div></div></div></div>';
-  const back = document.querySelector('button')!;
+  const back = present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  );
   back.scrollIntoView = () => {};
   back.getBoundingClientRect = () => new DOMRect(8, 4, 44, 44);
   const previousFrame = globalThis.requestAnimationFrame;
   const previousHit = document.elementFromPoint;
   document.elementFromPoint = () =>
-    document.querySelector('[data-component="ModalScrim"]')!;
+    present(
+      document.querySelector('[data-component="ModalScrim"]'),
+      'document.querySelector(\'[data-component="ModalScrim"]\')'
+    );
   globalThis.requestAnimationFrame = (callback) => {
     queueMicrotask(() => callback(0));
     return 1;
   };
-  const view = {
+  const view = webViewStub({
     evaluate: async (script: string) => runInThisContext(script),
     click: async () => {
       throw new Error('timeout waiting for \'[data-testid="nav-back"]\'');
     },
-    close: () => {},
-  } as unknown as BunWebView;
+  });
   try {
     const message = await new BunWebviewDriver({
       view,

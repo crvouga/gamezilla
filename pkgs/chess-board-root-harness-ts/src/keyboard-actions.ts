@@ -1,3 +1,4 @@
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { BoardWorld } from './board-world';
@@ -17,8 +18,9 @@ export const enterBoardKeyboard = defineAction({
   name: 'enterBoardKeyboard',
   act(w: BoardWorld) {
     const square = readFirstKeyboardSquare(w);
-    if (square === null) throw new Error('Board has no keyboard entry square');
-    w.app.focusSquare(square as Square);
+    if (square === null || !isSquare(square))
+      throw new Error('Board has no keyboard entry square');
+    w.app.focusSquare(square);
   },
 });
 export const selectSquareWithKeyboard = defineAction({
@@ -33,8 +35,13 @@ export const chooseKeyboardSquare = defineAction({
 export const tapKeyboardCoordinates = defineAction({
   name: 'tapKeyboardCoordinates',
   act: (w: BoardWorld, file: number, rank: number) =>
-    w.app.tap(`${String.fromCharCode(97 + file)}${rank + 1}` as Square),
+    w.app.tap(coordinateSquare(file, rank)),
 });
+function coordinateSquare(file: number, rank: number): Square {
+  const square = `${String.fromCharCode(97 + file)}${rank + 1}`;
+  if (!isSquare(square)) throw new RangeError(`No square at ${square}`);
+  return square;
+}
 export type KeyboardDirection = 'up' | 'down' | 'left' | 'right';
 const ARROW_KEYS = {
   up: 'ArrowUp',

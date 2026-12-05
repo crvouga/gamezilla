@@ -18,6 +18,8 @@ const createPuzzleOpponentStager = (
   initial: OpponentStagerInput
 ) => createStager(timers, PILE_GAME, initial);
 
+const MAX_FIRED_TIMERS = 10_000;
+
 function createManualTimers() {
   type Entry = { at: number; cb: () => void; id: number };
   let now = 0;
@@ -30,24 +32,29 @@ function createManualTimers() {
       return id;
     },
     clearTimeout(handle) {
-      pending.delete(handle as number);
+      if (typeof handle === 'number') pending.delete(handle);
     },
     setInterval() {
       throw new Error('unused');
     },
     clearInterval() {},
   };
+  function nextDue(target: number): Entry | undefined {
+    return [...pending.values()]
+      .filter((e) => e.at <= target)
+      .sort((a, b) => a.at - b.at || a.id - b.id)[0];
+  }
   function advance(ms: number) {
     const target = now + ms;
-    for (;;) {
-      const due = [...pending.values()]
-        .filter((e) => e.at <= target)
-        .sort((a, b) => a.at - b.at || a.id - b.id)[0];
+    for (let fired = 0; fired < MAX_FIRED_TIMERS; fired++) {
+      const due = nextDue(target);
       if (due === undefined) break;
       pending.delete(due.id);
       now = due.at;
       due.cb();
     }
+    if (nextDue(target) !== undefined)
+      throw new Error('manual timers did not settle');
     now = target;
   }
   return { timers, advance, pendingCount: () => pending.size };
@@ -87,7 +94,9 @@ describe('createPuzzleOpponentStager', () => {
       opponentAnimating: false,
     });
   });
+});
 
+describe('createPuzzleOpponentStager opening', () => {
   test('opening: holds startPosition, slides to displayPosition, then unlocks', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -121,7 +130,9 @@ describe('createPuzzleOpponentStager', () => {
     });
     expect(seen).toEqual(['start:true', 'display:true', 'display:false']);
   });
+});
 
+describe('createPuzzleOpponentStager reply', () => {
   test('canned reply animates from the human-move FEN', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -155,7 +166,9 @@ describe('createPuzzleOpponentStager', () => {
     expect(PUZZLE_REPLY_PREVIEW_MS).toBeGreaterThanOrEqual(300);
     expect(PUZZLE_REPLY_PREVIEW_MS).toBeLessThanOrEqual(500);
   });
+});
 
+describe('createPuzzleOpponentStager input lock', () => {
   test('input stays locked for the whole opening hold and slide', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -170,7 +183,9 @@ describe('createPuzzleOpponentStager', () => {
     advance(1 + PUZZLE_PIECE_MOVE_MS + PUZZLE_OPPONENT_UNLOCK_BUFFER_MS);
     expect(stager.getSnapshot().opponentAnimating).toBe(false);
   });
+});
 
+describe('createPuzzleOpponentStager solution', () => {
   test('a shown solution plays the rest of the line ply by ply', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -207,7 +222,9 @@ describe('createPuzzleOpponentStager', () => {
       opponentAnimating: false,
     });
   });
+});
 
+describe('createPuzzleOpponentStager seek', () => {
   test('seek / scrub snaps without animating', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -226,7 +243,9 @@ describe('createPuzzleOpponentStager', () => {
       opponentAnimating: false,
     });
   });
+});
 
+describe('createPuzzleOpponentStager cancellation', () => {
   test('a new input mid-animation cancels pending timers', () => {
     const { timers, advance, pendingCount } = createManualTimers();
     const stager = createPuzzleOpponentStager(

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
@@ -78,12 +79,15 @@ function notificationFaultOf(
   return policy.channels?.[channel] ?? policy.fault;
 }
 
-function shuffled<T>(items: readonly T[], rng: SeededRng): T[] {
+function shuffled(
+  items: readonly NotificationSend[],
+  rng: SeededRng
+): NotificationSend[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = rng.int(i + 1);
-    const swap = out[i] as T;
-    out[i] = out[j] as T;
+    const swap = present(out[i], 'shuffled send');
+    out[i] = present(out[j], 'shuffled send');
     out[j] = swap;
   }
   return out;

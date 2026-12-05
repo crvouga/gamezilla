@@ -1,5 +1,6 @@
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import {
@@ -46,6 +47,54 @@ function spaceCommandGrant(msg: Message): RequiredGrant | null {
   return null;
 }
 
+const SYSTEM_IDENTITIES: ReadonlySet<string> = new Set<string>([
+  ROOM_SERVICE_IDENTITY,
+  ROOM_PRESENCE_IDENTITY,
+  ROOM_SCHEDULER_IDENTITY,
+]);
+
+const NOT_JOINED_REFUSAL: Verdict = {
+  ok: false,
+  reason: 'join the space before sending commands',
+};
+
+function isServiceCommand(msg: Message): boolean {
+  return (
+    msg.type === ApplySpaceMembership.type ||
+    msg.type === ApplySpaceRestrictions.type
+  );
+}
+
+function serviceVerdict(grants: readonly string[]): Verdict {
+  return grants.includes(ROOM_SERVICE_GRANT)
+    ? { ok: true }
+    : { ok: false, reason: 'requires the space service' };
+}
+
+function isUnjoinedSender(
+  identity: string,
+  topic: string,
+  grants: readonly string[],
+  matchRooms: ReadonlySet<string>
+): boolean {
+  return (
+    !SYSTEM_IDENTITIES.has(identity) &&
+    !grants.includes(PERMISSION.spacesLeave) &&
+    !matchRooms.has(present(topic.split(':')[0], "topic.split(':')[0]"))
+  );
+}
+
+function requiredGrantFor(
+  msg: Message,
+  topic: string,
+  modules: readonly GameDefinition[]
+): RequiredGrant | null {
+  let required = spaceCommandGrant(msg);
+  for (const game of modules)
+    required ??= game.permissionForCommand?.(msg, topic) ?? null;
+  return required;
+}
+
 export function createSpaceRoomAuthorizer(
   games: readonly GameDefinition[]
 ): (
@@ -59,32 +108,12 @@ export function createSpaceRoomAuthorizer(
     modules.flatMap((game) => game.matchRooms?.map((room) => room.name) ?? [])
   );
   return (identity, topic, command, grants) => {
-    if (
-      identity !== ROOM_SERVICE_IDENTITY &&
-      identity !== ROOM_PRESENCE_IDENTITY &&
-      identity !== ROOM_SCHEDULER_IDENTITY &&
-      !grants.includes(PERMISSION.spacesLeave) &&
-      !matchRooms.has(topic.split(':')[0]!)
-    ) {
-      return Promise.resolve({
-        ok: false,
-        reason: 'join the space before sending commands',
-      });
-    }
+    if (isUnjoinedSender(identity, topic, grants, matchRooms))
+      return Promise.resolve(NOT_JOINED_REFUSAL);
     const msg = isMessageEnvelope(command.payload) ? command.payload : null;
     if (msg === null) return Promise.resolve({ ok: true });
-    if (
-      msg.type === ApplySpaceMembership.type ||
-      msg.type === ApplySpaceRestrictions.type
-    )
-      return Promise.resolve(
-        grants.includes(ROOM_SERVICE_GRANT)
-          ? { ok: true }
-          : { ok: false, reason: 'requires the space service' }
-      );
-    let required = spaceCommandGrant(msg);
-    for (const game of modules)
-      required ??= game.permissionForCommand?.(msg, topic) ?? null;
+    if (isServiceCommand(msg)) return Promise.resolve(serviceVerdict(grants));
+    const required = requiredGrantFor(msg, topic, modules);
     return Promise.resolve(
       required === null || grants.includes(required.key)
         ? { ok: true }

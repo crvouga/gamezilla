@@ -12,10 +12,21 @@ type Registry = { readonly bindings: Map<string, StructureBinding> };
 
 const REGISTRY_KEY = Symbol.for('alloy.registry');
 
+function isRegistry(value: unknown): value is Registry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'bindings' in value &&
+    value.bindings instanceof Map
+  );
+}
+
 function registry(): Registry {
-  const host = globalThis as { [REGISTRY_KEY]?: Registry };
-  host[REGISTRY_KEY] ??= { bindings: new Map() };
-  return host[REGISTRY_KEY];
+  const existing: unknown = Reflect.get(globalThis, REGISTRY_KEY);
+  if (isRegistry(existing)) return existing;
+  const created: Registry = { bindings: new Map() };
+  Reflect.set(globalThis, REGISTRY_KEY, created);
+  return created;
 }
 
 export function bindStructure(binding: StructureBinding): void {

@@ -14,7 +14,7 @@ export type GeometryOverflow =
 
 export type GeometryKind = 'control' | 'text' | 'other';
 
-export type GeometryTextClip = 'none' | 'ellipsis' | 'clamp';
+export type GeometryTextClip = 'none' | 'ellipsis' | 'clamp' | 'field';
 
 export type GeometryNode = {
   readonly id: number;
@@ -33,7 +33,9 @@ export type GeometryNode = {
   readonly inline: boolean;
   readonly disabled: boolean;
   readonly pressable: boolean;
+  readonly layers: readonly number[];
   readonly modal: boolean;
+  readonly waiting: boolean;
   readonly shown: boolean;
 };
 

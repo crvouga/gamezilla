@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
+import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Checkbox } from '@pkgs/ui-root-client-ts/checkbox';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { ContentEdgePaddingProvider } from '@pkgs/ui-root-client-ts/content-edge-padding';
@@ -143,7 +144,7 @@ describe('TextInput', () => {
         onChangeText={setValue}
         onSubmitEditing={onSubmit}
         label="Name"
-        error={value() === 'x' ? ('Bad' as never) : undefined}
+        error={value() === 'x' ? asLocalized('Bad') : undefined}
       />
     ));
     const input = screen.getByRole('textbox');
@@ -161,7 +162,7 @@ describe('TextInput', () => {
         value=""
         onChangeText={() => {}}
         secureTextEntry
-        aria-label={'pw' as never}
+        aria-label={asLocalized('pw')}
       />
     ));
     expect(screen.getByLabelText('pw')).toHaveAttribute('type', 'password');
@@ -181,8 +182,7 @@ describe('ScrollView', () => {
     expect(frame.className).toMatch(/scroll/);
     expect(frame.className).toMatch(/flex-1/);
     expect(frame.className).toMatch(/max-h-120/);
-    const content = frame.firstElementChild as HTMLElement;
-    expect(content.className).toMatch(/gap-ui-sm/);
+    expect(frame.firstElementChild?.className).toMatch(/gap-ui-sm/);
     const wrapper = frame.parentElement;
     if (wrapper === null) throw new Error('wrapper missing');
     expect(wrapper.className).toMatch(/flex-1/);
@@ -212,9 +212,10 @@ describe('VirtualList', () => {
   });
 
   test('empty state', () => {
+    const noRows: { id: string }[] = [];
     renderUi(() => (
       <VirtualList
-        items={[] as { id: string }[]}
+        items={noRows}
         keyExtractor={(it) => it.id}
         renderItem={(it) => <p class="text">{it.id}</p>}
         empty={<p class="text">{'nothing'}</p>}

@@ -14,8 +14,24 @@ import {
   type ScannedFile,
   verifiedArtifacts,
 } from './brand-policy';
+import {
+  asArrayOf,
+  asRecord,
+  asString,
+  type Checked,
+  requiredField,
+} from './json-checks';
 
 const ROOT = join(import.meta.dirname, '../../..');
+
+const generatedArtifactOf: Checked<GeneratedArtifact> = (value, what) => {
+  const artifact = asRecord(value, what);
+  return {
+    path: requiredField(artifact, 'path', asString, what),
+    generator: requiredField(artifact, 'generator', asString, what),
+    freshnessTest: requiredField(artifact, 'freshnessTest', asString, what),
+  };
+};
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 
 function listFiles(): string[] {
@@ -40,12 +56,19 @@ function read(path: string): ScannedFile {
   return { path, text: sniff.includes(0) ? null : bytes.toString('utf8') };
 }
 
-const registry = JSON.parse(
-  readFileSync(
-    join(ROOT, 'libs/product-identity/generated-artifacts.json'),
-    'utf8'
-  )
-) as { artifacts: GeneratedArtifact[] };
+const registry = asRecord(
+  JSON.parse(
+    readFileSync(
+      join(ROOT, 'libs/product-identity/generated-artifacts.json'),
+      'utf8'
+    )
+  ),
+  'generated-artifacts.json'
+);
+const registered = asArrayOf(generatedArtifactOf)(
+  registry['artifacts'],
+  'generated-artifacts.json artifacts'
+);
 const brandArtifacts: GeneratedArtifact[] = BRAND_ARTIFACTS.map((artifact) => ({
   path: artifact.path,
   generator:
@@ -53,7 +76,7 @@ const brandArtifacts: GeneratedArtifact[] = BRAND_ARTIFACTS.map((artifact) => ({
   freshnessTest: 'libs/product-brand-shared-ts/tests/brand-artifacts.test.ts',
 }));
 const { exempt, problems } = verifiedArtifacts(
-  [...registry.artifacts, ...brandArtifacts],
+  [...registered, ...brandArtifacts],
   (path) =>
     existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null
 );
@@ -87,6 +110,6 @@ if (problems.length > 0 || violations.length > 0) {
   );
   process.exit(1);
 }
-console.log(
-  `brand policy: ${String(files.length)} files, none spells the brand outside @libs/product-identity (${String(exempt.size)} verified generated artifacts)`
+process.stdout.write(
+  `brand policy: ${String(files.length)} files, none spells the brand outside @libs/product-identity (${String(exempt.size)} verified generated artifacts)\n`
 );

@@ -8,11 +8,13 @@ import {
   parseTsunagiLevels,
   spellsBannedWord,
   spreadEvenly,
+  type TsunagiLevel,
 } from './tsunagi-import';
 import {
   TSUNAGI_PACK_SIZE,
   TSUNAGI_SIZES,
   TSUNAGI_SOURCE,
+  type TsunagiSize,
 } from './tsunagi-sources';
 
 export type TsunagiCatalogPack = {
@@ -54,6 +56,61 @@ function hasSecondAnswer(level: ImportedLevel, cells: number): boolean {
   return result.status === 'solved' && result.uniqueness === 'multiple';
 }
 
+function plainLevelKey(
+  imported: ImportedLevel | null,
+  size: number,
+  used: ReadonlySet<string>
+): string | null {
+  if (imported === null) return null;
+  const key = boardSymmetryKey(imported.board);
+  if (key === null || used.has(key)) return null;
+  if (
+    spellsBannedWord(imported) ||
+    !importedLevelSolves(imported) ||
+    hasSecondAnswer(imported, size * size)
+  )
+    return null;
+  return key;
+}
+
+function plainLevelsOf(
+  size: number,
+  levels: readonly TsunagiLevel[],
+  used: Set<string>
+): ImportedLevel[] {
+  const plain: ImportedLevel[] = [];
+  for (const level of levels) {
+    const imported = importTsunagiLevel(size, level);
+    const key = plainLevelKey(imported, size, used);
+    if (imported === null || key === null) continue;
+    used.add(key);
+    plain.push(imported);
+  }
+  return plain;
+}
+
+function textOf(texts: ReadonlyMap<string, string>, path: string): string {
+  const text = texts.get(path);
+  if (text === undefined) throw new Error(`Missing Tsunagi file ${path}`);
+  return text;
+}
+
+function packOf(
+  file: TsunagiSize,
+  kept: readonly ImportedLevel[]
+): TsunagiCatalogPack {
+  return {
+    id: `numberlink-tsunagi-${file.size}x${file.size}`,
+    title: `Tsunagi ${file.size}×${file.size}`,
+    description: `${file.size} by ${file.size} boards with one answer each, easiest first.`,
+    difficulty: file.difficulty,
+    puzzles: kept.map((level, index) => ({
+      id: String(index + 1).padStart(2, '0'),
+      ...level,
+    })),
+  };
+}
+
 export function buildTsunagiCatalog(
   texts: ReadonlyMap<string, string>,
   taken: ReadonlySet<string>
@@ -62,26 +119,8 @@ export function buildTsunagiCatalog(
   const files: TsunagiCatalogFile['source']['files'][number][] = [];
   const packs: TsunagiCatalogPack[] = [];
   for (const file of TSUNAGI_SIZES) {
-    const text = texts.get(file.path);
-    if (text === undefined)
-      throw new Error(`Missing Tsunagi file ${file.path}`);
-    const levels = parseTsunagiLevels(text);
-    const plain: ImportedLevel[] = [];
-    for (const level of levels) {
-      const imported = importTsunagiLevel(file.size, level);
-      const key = imported === null ? null : boardSymmetryKey(imported.board);
-      if (
-        imported === null ||
-        key === null ||
-        used.has(key) ||
-        spellsBannedWord(imported) ||
-        !importedLevelSolves(imported) ||
-        hasSecondAnswer(imported, file.size * file.size)
-      )
-        continue;
-      used.add(key);
-      plain.push(imported);
-    }
+    const levels = parseTsunagiLevels(textOf(texts, file.path));
+    const plain = plainLevelsOf(file.size, levels, used);
     if (plain.length < TSUNAGI_PACK_SIZE)
       throw new Error(
         `${file.path}: only ${plain.length} plain levels were usable`
@@ -94,17 +133,7 @@ export function buildTsunagiCatalog(
       plain: plain.length,
       kept: kept.length,
     });
-    const id = `numberlink-tsunagi-${file.size}x${file.size}`;
-    packs.push({
-      id,
-      title: `Tsunagi ${file.size}×${file.size}`,
-      description: `${file.size} by ${file.size} boards with one answer each, easiest first.`,
-      difficulty: file.difficulty,
-      puzzles: kept.map((level, index) => ({
-        id: String(index + 1).padStart(2, '0'),
-        ...level,
-      })),
-    });
+    packs.push(packOf(file, kept));
   }
   return { format: 1, source: { ...TSUNAGI_SOURCE, files }, packs };
 }

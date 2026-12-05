@@ -62,6 +62,22 @@ test('pointer sample expansion stays in bounds and visits adjacent cells through
   );
 });
 
+function stubRootGeometry(root: HTMLElement, log: string[]) {
+  root.setPointerCapture = (id) => log.push(`capture:${id}`);
+  root.releasePointerCapture = (id) => log.push(`release:${id}`);
+  root.getBoundingClientRect = () => ({
+    x: 10,
+    y: 20,
+    left: 10,
+    top: 20,
+    right: 250,
+    bottom: 180,
+    width: 240,
+    height: 160,
+    toJSON: () => ({}),
+  });
+}
+
 function fixture() {
   const log: string[] = [];
   const [disabled, setDisabled] = createSignal(false);
@@ -102,19 +118,7 @@ function fixture() {
     />
   ));
   const root = view.getByRole('group', { name: 'Path grid' });
-  root.setPointerCapture = (id) => log.push(`capture:${id}`);
-  root.releasePointerCapture = (id) => log.push(`release:${id}`);
-  root.getBoundingClientRect = () => ({
-    x: 10,
-    y: 20,
-    left: 10,
-    top: 20,
-    right: 250,
-    bottom: 180,
-    width: 240,
-    height: 160,
-    toJSON: () => ({}),
-  });
+  stubRootGeometry(root, log);
   const pointer = (type: string, x: number, y: number, pointerId = 1) =>
     fireEvent(
       root,
@@ -366,4 +370,11 @@ test('an arrow pressed before the board has focus enters the board instead of be
   heading.remove();
   field.remove();
   f.view.unmount();
+});
+
+// regression: path-grid-corner-overshoot
+test('a diagonal stroke ending on a corner stops in the touched cell', () => {
+  expect(
+    pathGridSegment({ x: 1.5, y: 0.5 }, { x: 1, y: 1 }, { columns: 3, rows: 3 })
+  ).toEqual([4]);
 });

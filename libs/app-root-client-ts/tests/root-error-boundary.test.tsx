@@ -180,7 +180,12 @@ function installTracer(): void {
       spanId: '00f067aa0ba902b7',
       traceFlags: 1,
     });
-  const tracer = { startSpan: span } as unknown as Tracer;
+  const tracer: Tracer = {
+    startSpan: span,
+    startActiveSpan: () => {
+      throw new Error('startActiveSpan is not used by this test');
+    },
+  };
   trace.setGlobalTracerProvider({ getTracer: () => tracer });
 }
 

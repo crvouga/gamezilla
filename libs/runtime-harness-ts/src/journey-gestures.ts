@@ -59,6 +59,17 @@ export async function expectVisible(ui: Driver, testId: string): Promise<void> {
   await ui.get(testId).expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
 }
 
+export async function settlesWithin(
+  settle: () => Promise<unknown>
+): Promise<boolean> {
+  try {
+    await settle();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function confirmSignedIn(ui: Driver): Promise<void> {
   await atTabShell(ui);
   await chooseGlobalMenuItem(ui, Handles.globalMenuAccount, JOURNEY_WAIT_MS);
@@ -71,10 +82,8 @@ async function closeAccount(ui: Driver): Promise<void> {
   for (let press = 0; press < 3; press++) {
     if (!(await account.isVisible())) return;
     await tap(ui, Handles.navBack);
-    try {
-      await account.expect.hidden({ timeoutMs: 2_000 });
+    if (await settlesWithin(() => account.expect.hidden({ timeoutMs: 2_000 })))
       return;
-    } catch {}
   }
   await account.expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
 }

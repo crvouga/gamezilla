@@ -1,0 +1,4 @@
+{
+  "summary": "The opening splash redesign drew its activity indicator on every opening, so the live journeys 'Settings on a fresh device' and 'Settings immediately on a device that has opened the app before' saw a spinner (71 ms in, 21 frames) and Health went red although the specs promise Settings without an opening screen. The indicator now stays hidden until the startup is slow enough to offer Reload.",
+  "regressionTest": "apps/product-client-ts/tests/startup-shell.test.ts"
+}

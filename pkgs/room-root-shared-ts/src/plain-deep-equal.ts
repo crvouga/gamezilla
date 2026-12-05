@@ -1,4 +1,20 @@
+const MAX_EQUALITY_STEPS = 2 ** 26;
+
+type PendingPair = readonly [unknown, unknown];
+
 export function plainDeepEqual(a: unknown, b: unknown): boolean {
+  const pending: PendingPair[] = [[a, b]];
+  for (let step = 0; step < MAX_EQUALITY_STEPS; step++) {
+    const pair = pending.pop();
+    if (pair === undefined) return true;
+    if (!comparePair(pair[0], pair[1], pending)) return false;
+  }
+  throw new RangeError(
+    `deep equality needs more than ${MAX_EQUALITY_STEPS} steps`
+  );
+}
+
+function comparePair(a: unknown, b: unknown, pending: PendingPair[]): boolean {
   if (a === b) return true;
   if (
     typeof a !== 'object' ||
@@ -8,34 +24,32 @@ export function plainDeepEqual(a: unknown, b: unknown): boolean {
   ) {
     return false;
   }
-  const aIsArray = Array.isArray(a);
-  if (aIsArray !== Array.isArray(b)) return false;
-  if (aIsArray) return arraysEqual(a, b as readonly unknown[]);
-  return recordsEqual(
-    a as Record<string, unknown>,
-    b as Record<string, unknown>
-  );
+  if (Array.isArray(a) && Array.isArray(b))
+    return queueArrayPairs(a, b, pending);
+  if (Array.isArray(a) || Array.isArray(b)) return false;
+  return queueRecordPairs(a, b, pending);
 }
 
-function arraysEqual(a: readonly unknown[], b: readonly unknown[]): boolean {
-  const n = a.length;
-  if (n !== b.length) return false;
-  for (let i = 0; i < n; i++) {
-    if (!plainDeepEqual(a[i], b[i])) return false;
-  }
+function queueArrayPairs(
+  a: readonly unknown[],
+  b: readonly unknown[],
+  pending: PendingPair[]
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) pending.push([a[i], b[i]]);
   return true;
 }
 
-function recordsEqual(
-  a: Record<string, unknown>,
-  b: Record<string, unknown>
+function queueRecordPairs(
+  a: object,
+  b: object,
+  pending: PendingPair[]
 ): boolean {
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i]!;
-    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
-    if (!plainDeepEqual(a[key], b[key])) return false;
+  for (const key of keys) {
+    if (!Object.hasOwn(b, key)) return false;
+    pending.push([Reflect.get(a, key), Reflect.get(b, key)]);
   }
   return true;
 }

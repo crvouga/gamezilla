@@ -62,42 +62,51 @@ async function catalogOf(stripe: StripeTestMode) {
   };
 }
 
+type ReconcileResult = Awaited<ReturnType<typeof reconcileStripeOffer>>;
+
+async function expectOfferCatalog(
+  stripe: StripeTestMode,
+  result: ReconcileResult
+): Promise<void> {
+  expect(result.products).toHaveLength(1);
+  expect(result.prices).toHaveLength(2);
+
+  const catalog = await catalogOf(stripe);
+  const [webhook] = catalog.webhooks;
+  expect(webhook?.id).toBe(result.webhookEndpointId);
+  expect(webhook?.url).toBe(ctx.callbackUrl);
+
+  const portal = catalog.portals.find(
+    (c) => c.id === result.portalConfigurationId
+  );
+  expect(portal?.features.subscription_cancel).toMatchObject({
+    enabled: true,
+    mode: 'at_period_end',
+  });
+  const priceIds = result.prices.map((p) => p.priceId);
+  expect(portal?.features.subscription_update).toMatchObject({
+    enabled: true,
+    proration_behavior: 'create_prorations',
+    trial_update_behavior: 'continue_trial',
+    products: [{ product: result.products[0]?.productId, prices: priceIds }],
+  });
+  expect(portal?.default_return_url).toBe('https://api.test/more/billing');
+
+  const monthly = catalog.prices.find(
+    (p) => p.lookup_key === 'subscription_monthly'
+  );
+  expect(monthly?.recurring).toMatchObject({
+    interval: 'month',
+    trial_period_days: 7,
+  });
+  expect(monthly?.currency_options?.['inr']?.unit_amount).toBe(29_900);
+}
+
 describe('reconcileStripeOffer', () => {
   test('creates the product, both prices, the portal and the webhook', async () => {
     const stripe = new StripeTestMode({ nowMs: 1_800_000_000_000 });
     const result = await reconcileStripeOffer(stripe.stripe, offer, ctx, log);
-    expect(result.products).toHaveLength(1);
-    expect(result.prices).toHaveLength(2);
-
-    const catalog = await catalogOf(stripe);
-    const [webhook] = catalog.webhooks;
-    expect(webhook?.id).toBe(result.webhookEndpointId);
-    expect(webhook?.url).toBe(ctx.callbackUrl);
-
-    const portal = catalog.portals.find(
-      (c) => c.id === result.portalConfigurationId
-    );
-    expect(portal?.features.subscription_cancel).toMatchObject({
-      enabled: true,
-      mode: 'at_period_end',
-    });
-    const priceIds = result.prices.map((p) => p.priceId);
-    expect(portal?.features.subscription_update).toMatchObject({
-      enabled: true,
-      proration_behavior: 'create_prorations',
-      trial_update_behavior: 'continue_trial',
-      products: [{ product: result.products[0]?.productId, prices: priceIds }],
-    });
-    expect(portal?.default_return_url).toBe('https://api.test/more/billing');
-
-    const monthly = catalog.prices.find(
-      (p) => p.lookup_key === 'subscription_monthly'
-    );
-    expect(monthly?.recurring).toMatchObject({
-      interval: 'month',
-      trial_period_days: 7,
-    });
-    expect(monthly?.currency_options?.['inr']?.unit_amount).toBe(29_900);
+    await expectOfferCatalog(stripe, result);
   });
 
   test('a second run is a no-op', async () => {

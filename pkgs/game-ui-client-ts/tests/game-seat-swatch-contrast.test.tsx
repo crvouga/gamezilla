@@ -8,10 +8,10 @@ import { cleanup, render } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
+const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
+
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  return palette[name]?.slice(0, 7) ?? '';
 }
 
 function luminance(hex: string): number {

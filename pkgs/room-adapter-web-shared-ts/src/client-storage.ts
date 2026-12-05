@@ -1,5 +1,9 @@
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
-import type { Message } from '@pkgs/message-shared-ts/message';
+import {
+  isMessageEnvelope,
+  isPlainRecord,
+  type Message,
+} from '@pkgs/message-shared-ts/message';
 import type {
   ClientRoomStorage,
   QueuedCommand,
@@ -35,21 +39,33 @@ function isNonNegativeInt(v: unknown): v is number {
 }
 
 function parseManifest(raw: unknown): CommittedLogManifest | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const o = raw as Record<string, unknown>;
-  const lastSeq = o['lastSeq'];
-  const segments = o['segments'];
+  if (!isPlainRecord(raw)) return null;
+  const lastSeq = raw['lastSeq'];
+  const segments = raw['segments'];
   if (!isNonNegativeInt(lastSeq) || !isNonNegativeInt(segments)) return null;
   return { lastSeq, segments };
 }
 
+function isStoredLogEntry(item: unknown): item is LogEntry {
+  return (
+    isPlainRecord(item) &&
+    typeof item['seq'] === 'number' &&
+    isMessageEnvelope(item['event'])
+  );
+}
+
 function parseEntries(raw: unknown): LogEntry[] | null {
-  if (!Array.isArray(raw)) return null;
-  for (const item of raw) {
-    if (item === null || typeof item !== 'object') return null;
-    if (typeof (item as { seq?: unknown }).seq !== 'number') return null;
-  }
-  return raw as LogEntry[];
+  if (!Array.isArray(raw) || !raw.every(isStoredLogEntry)) return null;
+  return raw;
+}
+
+function isQueuedCommand(item: unknown): item is QueuedCommand {
+  return (
+    isPlainRecord(item) &&
+    typeof item['id'] === 'string' &&
+    typeof item['ts'] === 'number' &&
+    isMessageEnvelope(item['payload'])
+  );
 }
 
 function webCommittedLogBlobs(
@@ -111,7 +127,7 @@ export class WebClientStorage implements ClientRoomStorage {
 
   async loadQueued(): Promise<QueuedCommand[]> {
     const parsed = readJson(this.storage.getItem(this.queueKey));
-    return Array.isArray(parsed) ? (parsed as QueuedCommand[]) : [];
+    return Array.isArray(parsed) && parsed.every(isQueuedCommand) ? parsed : [];
   }
 
   async saveQueued(queue: readonly QueuedCommand[]): Promise<void> {

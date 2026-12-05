@@ -21,6 +21,7 @@ export const changePuzzleAttemptMutation = (
 ) =>
   defineMutation({
     name: 'changePuzzleAttempt',
+    retainRowsOnRejection: true,
     args: z
       .object({
         attemptId: contentId,

@@ -9,16 +9,23 @@ function exported(node: ts.Node): boolean {
   );
 }
 
-function rendersJsx(node: ts.Node): boolean {
-  if (
+function isJsxNode(node: ts.Node): boolean {
+  return (
     ts.isJsxElement(node) ||
     ts.isJsxSelfClosingElement(node) ||
     ts.isJsxFragment(node)
-  )
-    return true;
-  return (
-    ts.forEachChild(node, (child) => rendersJsx(child) || undefined) === true
   );
+}
+
+function rendersJsx(root: ts.Node): boolean {
+  const pending: ts.Node[] = [root];
+  for (const node of pending) {
+    if (isJsxNode(node)) return true;
+    ts.forEachChild(node, (child) => {
+      pending.push(child);
+    });
+  }
+  return false;
 }
 
 function component(node: ts.Node): node is ts.FunctionDeclaration {
@@ -55,16 +62,21 @@ function localPropTypes(file: ts.SourceFile): Set<string> {
       )
       .map((node) => [node.name.text, node])
   );
-  function include(node: ts.Node): void {
-    if (ts.isPropertySignature(node)) return;
-    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
-      const name = node.typeName.text;
-      if (names.has(name)) return;
-      names.add(name);
-      const declaration = types.get(name);
-      if (declaration) include(declaration);
+  function include(root: ts.Node): void {
+    const pending: ts.Node[] = [root];
+    for (const node of pending) {
+      if (ts.isPropertySignature(node)) continue;
+      if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
+        const name = node.typeName.text;
+        if (names.has(name)) continue;
+        names.add(name);
+        const declaration = types.get(name);
+        if (declaration) pending.push(declaration);
+      }
+      ts.forEachChild(node, (child) => {
+        pending.push(child);
+      });
     }
-    ts.forEachChild(node, include);
   }
   for (const [name, declaration] of types) {
     if (name.endsWith('Props')) include(declaration);
@@ -86,16 +98,12 @@ const importedPropBases = new Map([
   ],
 ]);
 
-export function isStorybookDocumentation(path: string, doc: ts.JSDoc): boolean {
-  const owner = doc.parent;
-  if (!/^(?:pkgs|libs)\/[^/]+-(?:client|shared)-ts\/src\//.test(path))
-    return false;
-  if (path.endsWith('.stories.tsx')) return storyExport(owner);
-  if (path.endsWith('.example.tsx')) return false;
-  if (component(owner)) return path.endsWith('.tsx');
-  if (!ts.isPropertySignature(owner)) return false;
-  let declaration: ts.Node = owner.parent;
-  while (ts.isTypeNode(declaration)) declaration = declaration.parent;
+function isPropsMember(path: string, owner: ts.PropertySignature): boolean {
+  const declaration = ts.findAncestor(
+    owner.parent,
+    (node) => !ts.isTypeNode(node)
+  );
+  if (declaration === undefined) return false;
   if (ts.isParameter(declaration)) return component(declaration.parent);
   if (
     !ts.isTypeAliasDeclaration(declaration) &&
@@ -107,4 +115,14 @@ export function isStorybookDocumentation(path: string, doc: ts.JSDoc): boolean {
     importedPropBases.get(path) === declaration.name.text ||
     localPropTypes(declaration.getSourceFile()).has(declaration.name.text)
   );
+}
+
+export function isStorybookDocumentation(path: string, doc: ts.JSDoc): boolean {
+  const owner = doc.parent;
+  if (!/^(?:pkgs|libs)\/[^/]+-(?:client|shared)-ts\/src\//.test(path))
+    return false;
+  if (path.endsWith('.stories.tsx')) return storyExport(owner);
+  if (path.endsWith('.example.tsx')) return false;
+  if (component(owner)) return path.endsWith('.tsx');
+  return ts.isPropertySignature(owner) && isPropsMember(path, owner);
 }

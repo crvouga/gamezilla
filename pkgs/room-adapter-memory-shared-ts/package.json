@@ -13,6 +13,7 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*"
   },

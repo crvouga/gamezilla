@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { endpointOwners } from './numberlink-path-validation';
 import {
   type Cell,
@@ -45,59 +46,139 @@ function distance(pair: EndpointPair): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
+type SearchTask =
+  | { readonly kind: 'pairs'; readonly paths: readonly NumberlinkPath[] }
+  | {
+      readonly kind: 'walk';
+      readonly paths: readonly NumberlinkPath[];
+      readonly pair: EndpointPair;
+      readonly cells: readonly Cell[];
+    }
+  | {
+      readonly kind: 'step';
+      readonly paths: readonly NumberlinkPath[];
+      readonly pair: EndpointPair;
+      readonly cells: readonly Cell[];
+      readonly next: Cell;
+    }
+  | { readonly kind: 'release'; readonly key: string };
+
+const TASKS_PER_NODE = 16;
+
 export function searchPairs(
   search: Search,
   paths: readonly NumberlinkPath[]
 ): void {
-  if (search.exhausted || search.solutions.length >= search.maxSolutions)
-    return;
-  const pair = search.pairs[paths.length];
-  if (pair === undefined) {
-    if (
-      search.definition.coverage === 'pairs' ||
-      search.occupied.size ===
-        search.definition.width * search.definition.height
-    )
-      search.solutions.push({
-        paths: paths.map((path) => ({ ...path, cells: [...path.cells] })),
-      });
-    return;
+  const pending: SearchTask[] = [{ kind: 'pairs', paths }];
+  const limit = TASKS_PER_NODE * (search.maxNodes + 1);
+  for (let task = 0; task < limit && pending.length > 0; task++) {
+    const current = pending.pop();
+    if (current !== undefined)
+      pending.push(...expandTask(search, current).reverse());
   }
-  if (!remainingReachable(search, paths.length)) return;
-  const first = pair.endpoints[0];
-  search.occupied.add(cellKey(first));
-  walk(search, paths, pair, [first]);
-  search.occupied.delete(cellKey(first));
+  if (pending.length > 0)
+    throw new Error('Numberlink search exceeded its task bound');
 }
 
-function walk(
+function expandTask(search: Search, task: SearchTask): SearchTask[] {
+  switch (task.kind) {
+    case 'pairs':
+      return expandPairs(search, task.paths);
+    case 'walk':
+      return expandWalk(search, task);
+    case 'step':
+      return expandStep(search, task);
+    case 'release':
+      search.occupied.delete(task.key);
+      return [];
+  }
+}
+
+function recordSolution(
   search: Search,
-  paths: readonly NumberlinkPath[],
-  pair: EndpointPair,
-  cells: readonly Cell[]
+  paths: readonly NumberlinkPath[]
 ): void {
+  if (
+    search.occupied.size ===
+    search.definition.width * search.definition.height
+  )
+    search.solutions.push({
+      paths: paths.map((path) => ({ ...path, cells: [...path.cells] })),
+    });
+}
+
+function expandPairs(
+  search: Search,
+  paths: readonly NumberlinkPath[]
+): SearchTask[] {
+  if (search.exhausted || search.solutions.length >= search.maxSolutions)
+    return [];
+  const pair = search.pairs[paths.length];
+  if (pair === undefined) {
+    recordSolution(search, paths);
+    return [];
+  }
+  if (!remainingReachable(search, paths.length)) return [];
+  const first = pair.endpoints[0];
+  const key = cellKey(first);
+  search.occupied.add(key);
+  return [
+    { kind: 'walk', paths, pair, cells: [first] },
+    { kind: 'release', key },
+  ];
+}
+
+function expandWalk(
+  search: Search,
+  task: Extract<SearchTask, { kind: 'walk' }>
+): SearchTask[] {
   if (search.solutions.length >= search.maxSolutions || search.exhausted)
-    return;
+    return [];
   if (search.nodes >= search.maxNodes) {
     search.exhausted = true;
-    return;
+    return [];
   }
   search.nodes++;
-  const current = cells[cells.length - 1]!;
-  const target = pair.endpoints[1];
-  if (sameCell(current, target)) {
-    searchPairs(search, [...paths, { pairId: pair.id, cells }]);
-    return;
+  const current = present(
+    task.cells[task.cells.length - 1],
+    'cells[cells.length - 1]'
+  );
+  if (sameCell(current, task.pair.endpoints[1])) {
+    const path = { pairId: task.pair.id, cells: task.cells };
+    return [{ kind: 'pairs', paths: [...task.paths, path] }];
   }
-  for (const next of neighbors(search.definition, current)) {
-    const key = cellKey(next);
-    const owner = search.endpoints.get(key);
-    if (search.occupied.has(key) || (owner !== undefined && owner !== pair.id))
-      continue;
-    search.occupied.add(key);
-    walk(search, paths, pair, [...cells, next]);
-    search.occupied.delete(key);
-  }
+  return neighbors(search.definition, current).map(
+    (next): SearchTask => ({
+      kind: 'step',
+      paths: task.paths,
+      pair: task.pair,
+      cells: task.cells,
+      next,
+    })
+  );
+}
+
+function expandStep(
+  search: Search,
+  task: Extract<SearchTask, { kind: 'step' }>
+): SearchTask[] {
+  const key = cellKey(task.next);
+  const owner = search.endpoints.get(key);
+  if (
+    search.occupied.has(key) ||
+    (owner !== undefined && owner !== task.pair.id)
+  )
+    return [];
+  search.occupied.add(key);
+  return [
+    {
+      kind: 'walk',
+      paths: task.paths,
+      pair: task.pair,
+      cells: [...task.cells, task.next],
+    },
+    { kind: 'release', key },
+  ];
 }
 
 function remainingReachable(search: Search, start: number): boolean {
@@ -105,7 +186,7 @@ function remainingReachable(search: Search, start: number): boolean {
     const pending = [pair.endpoints[0]];
     const seen = new Set<string>();
     for (let index = 0; index < pending.length; index++) {
-      const cell = pending[index]!;
+      const cell = present(pending[index], 'pending[index]');
       if (sameCell(cell, pair.endpoints[1])) return true;
       for (const next of neighbors(search.definition, cell)) {
         const key = cellKey(next);

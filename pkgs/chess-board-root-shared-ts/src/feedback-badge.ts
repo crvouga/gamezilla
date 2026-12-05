@@ -1,3 +1,4 @@
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type {
   BoardOrientation,
   CellFeedback,
@@ -62,17 +63,16 @@ export function feedbackBadges(
 ): readonly FeedbackBadge[] {
   if (cellFeedback === undefined) return [];
   const out: FeedbackBadge[] = [];
-  for (const [square, feedback] of Object.entries(cellFeedback) as [
-    Square,
-    CellFeedback | undefined,
-  ][]) {
-    if (feedback === undefined) continue;
+  const entries: [string, CellFeedback | undefined][] =
+    Object.entries(cellFeedback);
+  for (const [key, feedback] of entries) {
+    if (feedback === undefined || !isSquare(key)) continue;
     const { cx, cy } = badgeCenter(
-      square,
+      key,
       feedback.corner ?? 'topRight',
       orientation
     );
-    out.push({ square, feedback, cx, cy });
+    out.push({ square: key, feedback, cx, cy });
   }
   return out;
 }

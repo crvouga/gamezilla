@@ -43,44 +43,53 @@ const CHESS = twoSeats([
   'Qxf6',
 ]);
 
+function ShownTurnSection(props: {
+  shown: number;
+  onShown: (ply: number) => void;
+}): JSX.Element {
+  return (
+    <ExampleSection title="The shown turn inside a MoveStrip, whole and centred">
+      <MoveStrip
+        leading={
+          <IconButton
+            label="Previous move"
+            size="sm"
+            disabled={props.shown === 0}
+            onClick={() => props.onShown(props.shown - 1)}
+          >
+            <ChevronLeftIcon />
+          </IconButton>
+        }
+        trailing={
+          <IconButton
+            label="Next move"
+            size="sm"
+            disabled={props.shown >= SHORT.length}
+            onClick={() => props.onShown(props.shown + 1)}
+          >
+            <ChevronRightIcon />
+          </IconButton>
+        }
+      >
+        <GameMoveList
+          layout="turn"
+          aria-label="Moves played"
+          perTurn={2}
+          current={props.shown}
+          moves={SHORT}
+          onSelect={props.onShown}
+        />
+      </MoveStrip>
+    </ExampleSection>
+  );
+}
+
 export default function GameMoveListExample(): JSX.Element {
   const [shown, setShown] = createSignal(SHORT.length);
   const [read, setRead] = createSignal(5);
   return (
     <ExampleRoot>
-      <ExampleSection title="The shown turn inside a MoveStrip, whole and centred">
-        <MoveStrip
-          leading={
-            <IconButton
-              label="Previous move"
-              size="sm"
-              disabled={shown() === 0}
-              onClick={() => setShown(shown() - 1)}
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-          }
-          trailing={
-            <IconButton
-              label="Next move"
-              size="sm"
-              disabled={shown() >= SHORT.length}
-              onClick={() => setShown(shown() + 1)}
-            >
-              <ChevronRightIcon />
-            </IconButton>
-          }
-        >
-          <GameMoveList
-            layout="turn"
-            aria-label="Moves played"
-            perTurn={2}
-            current={shown()}
-            moves={SHORT}
-            onSelect={setShown}
-          />
-        </MoveStrip>
-      </ExampleSection>
+      <ShownTurnSection shown={shown()} onShown={setShown} />
       <ExampleSection title="Table: a turn per line, an earlier move under review">
         <GameMoveList
           layout="table"

@@ -17,13 +17,17 @@ function registerThrowingCrashHandlerForTests(): () => void {
   });
 }
 
-let disposeCrash: () => void;
-beforeAll(() => {
-  disposeCrash = registerThrowingCrashHandlerForTests();
-});
-afterAll(() => {
-  disposeCrash();
-});
+function useThrowingCrashHandler(): void {
+  let disposeCrash: (() => void) | undefined;
+  beforeAll(() => {
+    disposeCrash = registerThrowingCrashHandlerForTests();
+  });
+  afterAll(() => {
+    disposeCrash?.();
+  });
+}
+
+useThrowingCrashHandler();
 
 describe('countSqlPlaceholders', () => {
   test('counts top-level placeholders', () => {
@@ -51,7 +55,7 @@ describe('countSqlPlaceholders', () => {
   });
 });
 
-describe('assertWhereFragment', () => {
+function registerBasicFragmentTests(): void {
   test('passes a balanced single-condition fragment', () => {
     expect(() =>
       assertWhereFragment({ sql: 'a = ?', params: [1] })
@@ -90,7 +94,9 @@ describe('assertWhereFragment', () => {
       /empty parentheses/i
     );
   });
+}
 
+function registerNiladicAndBareParenTests(): void {
   test('allows niladic call form COUNT(*) OVER()', () => {
     expect(() =>
       assertWhereFragment({
@@ -120,7 +126,9 @@ describe('assertWhereFragment', () => {
       assertWhereFragment({ sql: 'a IN (??)', params: [1, 2] })
     ).toThrow(/adjacent \? placeholders/i);
   });
+}
 
+function registerListCommaTests(): void {
   test('rejects trailing comma', () => {
     expect(() =>
       assertWhereFragment({ sql: 'a IN (?, ?,)', params: [1, 2] })
@@ -150,7 +158,9 @@ describe('assertWhereFragment', () => {
       /unbalanced parentheses/i
     );
   });
+}
 
+function registerStatementBoundaryTests(): void {
   test('rejects semicolon', () => {
     expect(() =>
       assertWhereFragment({ sql: 'a = ?; DROP TABLE x', params: [1] })
@@ -177,4 +187,11 @@ describe('assertWhereFragment', () => {
       })
     ).not.toThrow();
   });
+}
+
+describe('assertWhereFragment', () => {
+  registerBasicFragmentTests();
+  registerNiladicAndBareParenTests();
+  registerListCommaTests();
+  registerStatementBoundaryTests();
 });

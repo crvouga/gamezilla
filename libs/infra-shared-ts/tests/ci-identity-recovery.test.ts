@@ -11,7 +11,13 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 const PATHS = { tofuDir: '/tofu', cacheDir: '/cache' };
-const SECRETS = {
+const SECRET_KEYS = [
+  'TOFU_STATE_PASSPHRASE',
+  'TOFU_STATE_ACCESS_KEY_ID',
+  'TOFU_STATE_SECRET_ACCESS_KEY',
+] as const;
+
+const SECRETS: Readonly<Record<(typeof SECRET_KEYS)[number], string>> = {
   TOFU_STATE_PASSPHRASE: 'pass',
   TOFU_STATE_ACCESS_KEY_ID: 'state-id',
   TOFU_STATE_SECRET_ACCESS_KEY: 'state-secret',
@@ -51,15 +57,13 @@ test('an existing CI identity can be recovered with state credentials alone', ()
 test('recovery requires every state credential', () => {
   assertProperty(
     'state credentials cannot silently fall back',
-    fc.property(fc.subarray(Object.keys(SECRETS)), (keys) => {
+    fc.property(fc.subarray([...SECRET_KEYS]), (keys) => {
       const secrets = Object.fromEntries(
-        keys.map((key) => [key, SECRETS[key as keyof typeof SECRETS]])
+        keys.map((key) => [key, SECRETS[key]])
       );
       const { missing } = ciIdentityRecoveryEnvironment(secrets, PATHS);
       expect([...missing].sort()).toEqual(
-        Object.keys(SECRETS)
-          .filter((key) => !keys.includes(key))
-          .sort()
+        SECRET_KEYS.filter((key) => !keys.includes(key)).sort()
       );
     })
   );

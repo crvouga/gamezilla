@@ -1,6 +1,8 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { withOpenTimeout } from './open-retry';
+import { recordCleanupFailure } from './owner-cleanup';
 import type { SqliteWorkerOpenResult, SqliteWorkerPort } from './protocol';
 import type { SqlOwner } from './sql-owner';
 import type { SqliteWorkerRpc } from './sqlite-worker-client';
@@ -34,7 +36,8 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
   constructor(
     private readonly dbName: string,
     private readonly spawnWorker: (dbName: string) => SqliteWorkerHandle,
-    private readonly timers: Timers
+    private readonly timers: Timers,
+    private readonly logger: Logger
   ) {}
 
   private spawn(): LiveWorker {
@@ -106,7 +109,9 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
           timeout = this.timers.setTimeout(resolve, 1000);
         }),
       ]);
-    } catch {}
+    } catch (error: unknown) {
+      recordCleanupFailure(this.logger, 'worker close', error);
+    }
     this.timers.clearTimeout(timeout);
     this.closing.delete(live);
     this.terminate(live);
@@ -150,10 +155,12 @@ export function createSqliteWorkerSqlOwner(args: {
   readonly dbName: string;
   readonly timers: Timers;
   readonly spawnWorker: (dbName: string) => SqliteWorkerHandle;
+  readonly logger: Logger;
 }): SqliteWorkerSqlOwner {
   return new SqliteWorkerSqlOwnerImpl(
     args.dbName,
     args.spawnWorker,
-    args.timers
+    args.timers,
+    args.logger
   );
 }

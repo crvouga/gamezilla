@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import type { MutationUploadResult } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import fc from 'fast-check';
 import { applied, drain, queueWith } from './mutation-upload-fixture';
 
@@ -22,15 +22,21 @@ async function recover(fault: Fault, size: number, index: number) {
       const good = applied(rows);
       const verdicts: unknown[] = [...good.verdicts];
       if (fault === 'status')
-        verdicts[index] = { mutationId: rows[index]!.id, status: 'pending' };
+        verdicts[index] = {
+          mutationId: present(rows[index], 'the faulted row').id,
+          status: 'pending',
+        };
       if (fault === 'duplicate')
         verdicts[index] = good.verdicts[(index + 1) % size];
       if (fault === 'missing') verdicts.pop();
       if (fault === 'foreign')
         verdicts[index] = { mutationId: 'foreign', status: 'applied' };
       if (fault === 'refusal')
-        verdicts[index] = { mutationId: rows[index]!.id, status: 'rejected' };
-      return { ...good, verdicts } as MutationUploadResult;
+        verdicts[index] = {
+          mutationId: present(rows[index], 'the refused row').id,
+          status: 'rejected',
+        };
+      return Object.assign({}, good, { verdicts });
     });
     expect(calls).toBe(2);
     expect(result.errors).toHaveLength(1);

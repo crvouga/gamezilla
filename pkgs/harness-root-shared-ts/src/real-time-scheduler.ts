@@ -10,11 +10,8 @@ function cannotSleep(): Promise<void> {
   );
 }
 
-export function createWallScheduler(opts?: {
-  readonly settleMs?: number;
-}): Scheduler {
-  const settleMs = opts?.settleMs ?? 0;
-  const clock: VirtualClock = {
+function realTimeClock(): VirtualClock {
+  return {
     now: () => Date.now(),
     advance() {
       throw new Error('a wall clock cannot jump ahead');
@@ -26,9 +23,18 @@ export function createWallScheduler(opts?: {
       throw new Error('a wall clock cannot be reset');
     },
   };
+}
 
-  const timers = new Set<ReturnType<typeof setTimeout>>();
-  const underlying = {
+function sleepMs(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)));
+}
+
+function createWallUnderlying(
+  clock: VirtualClock,
+  timers: Set<ReturnType<typeof setTimeout>>,
+  settleMs: number
+): VirtualScheduler {
+  const underlying: VirtualScheduler = {
     clock,
     scheduleAt(at: number, run: TaskBody) {
       const delay = Math.max(0, at - Date.now());
@@ -49,24 +55,32 @@ export function createWallScheduler(opts?: {
       timers.add(t);
     },
     pendingTaskCount: () => timers.size,
-    nextDueAt: () => null as number | null,
+    nextDueAt: () => null,
     reset() {
       for (const t of timers) clearTimeout(t);
       timers.clear();
     },
-    async runFor(durationMs: number) {
-      await new Promise<void>((r) => setTimeout(r, Math.max(0, durationMs)));
-    },
+    runFor: sleepMs,
     async runUntilQuiescent() {
-      await new Promise<void>((r) => setTimeout(r, settleMs));
+      await sleepMs(settleMs);
     },
     async runUntil() {
-      await new Promise<void>((r) => setTimeout(r, settleMs));
+      await sleepMs(settleMs);
       return true;
     },
     sleep: cannotSleep,
     starvedAdvances: () => 0,
-  } as VirtualScheduler;
+  };
+  return underlying;
+}
+
+export function createWallScheduler(opts?: {
+  readonly settleMs?: number;
+}): Scheduler {
+  const settleMs = opts?.settleMs ?? 0;
+  const clock = realTimeClock();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const underlying = createWallUnderlying(clock, timers, settleMs);
 
   return {
     virtual: false,
@@ -74,27 +88,19 @@ export function createWallScheduler(opts?: {
     underlying,
     starvedAdvances: () => 0,
     schedule(task, atMs) {
-      let t: ReturnType<typeof setTimeout> | undefined;
-      if (atMs === undefined) {
-        t = setTimeout(() => void task(), 0);
-      } else {
-        t = setTimeout(() => void task(), Math.max(0, atMs - Date.now()));
-      }
+      const delay = atMs === undefined ? 0 : Math.max(0, atMs - Date.now());
+      const t = setTimeout(() => void task(), delay);
       timers.add(t);
       return {
         dispose() {
-          if (t !== undefined) {
-            clearTimeout(t);
-            timers.delete(t);
-          }
+          clearTimeout(t);
+          timers.delete(t);
         },
       };
     },
-    async advance(ms) {
-      await new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
-    },
+    advance: sleepMs,
     async waitForIdle() {
-      await new Promise<void>((r) => setTimeout(r, settleMs));
+      await sleepMs(settleMs);
     },
   };
 }

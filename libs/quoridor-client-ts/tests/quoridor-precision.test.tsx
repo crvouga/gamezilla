@@ -6,6 +6,7 @@ import {
   newQuoridor,
   playQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -102,7 +103,10 @@ test('wall modes, target and confirmation share the working board container', ()
 test('Classic goal row and Hill center do not use the heavy physical outline', () => {
   // regression: quoridor-goal-resembles-wall
   for (const mode of ['classic', 'hill'] as const) {
-    const game = playQuoridor(newQuoridor(mode), 'd4h')!;
+    const game = present(
+      playQuoridor(newQuoridor(mode), 'd4h'),
+      "playQuoridor(newQuoridor(mode), 'd4h')"
+    );
     const cells = quoridorBoardCells(game, 'move', true);
     const goals = cells.filter((cell) => cell.goal);
     expect(goals).toHaveLength(mode === 'classic' ? 9 : 1);
@@ -117,7 +121,7 @@ test('compact wall labels remain within their spoken control names', () => {
   for (const name of ['Horizontal wall', 'Vertical wall']) {
     const button = view.getByRole('button', { name });
     expect(name.toLowerCase()).toContain(
-      button.textContent!.trim().toLowerCase()
+      button.textContent.trim().toLowerCase()
     );
   }
   view.unmount();

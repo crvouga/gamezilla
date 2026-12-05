@@ -6,7 +6,7 @@ import {
   parseCoverageSource,
   readCoverageSource,
 } from './p10-coverage';
-import { P10_BURN_DOWN_RULES, P10_EXCEPTIONS } from './p10-policy';
+import { P10_EXCEPTIONS } from './p10-policy';
 import { P10_RULE_IDS, P10_RULES } from './p10-rules';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -60,26 +60,19 @@ test('every remaining limitation has a unique id, a description and a next step'
     }
 });
 
-test('the report states each analyzer rule as enforced or burn-down with its assurance', () => {
+test('the report states each analyzer rule with its assurance', () => {
   const report = buildCoverage(source);
   expect(report.analyzerRules.map((rule) => rule.id)).toEqual([
     ...P10_RULE_IDS,
   ]);
   for (const rule of report.analyzerRules) {
     expect(['proof', 'approximation']).toContain(rule.assurance);
-    expect(rule.status).toBe(
-      P10_BURN_DOWN_RULES.some((id) => id === rule.id)
-        ? 'burn-down'
-        : 'enforced'
-    );
   }
 });
 
-test('burn-down rules are real rules and exceptions name enforced rules with a reason', () => {
-  for (const id of P10_BURN_DOWN_RULES)
-    expect(P10_RULE_IDS.some((known) => known === id)).toBe(true);
+test('exceptions name real rules with a reason', () => {
   for (const entry of P10_EXCEPTIONS) {
-    expect(P10_BURN_DOWN_RULES.some((id) => id === entry.rule)).toBe(false);
+    expect(P10_RULE_IDS.some((known) => known === entry.rule)).toBe(true);
     expect(entry.reason.length).toBeGreaterThan(20);
     expect(entry.count).toBeGreaterThan(0);
     expect(existsSync(join(ROOT, entry.path))).toBe(true);

@@ -16,6 +16,7 @@ import {
 } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
+import { present } from '../present-value';
 import { choose } from './game-session-set-up-world';
 import {
   before,
@@ -129,7 +130,7 @@ Then('the earlier game session is unchanged in the history', async (w) => {
   const earlier = before(w).current;
   expect(
     (await view(w)).history.find((game) => game.id === earlier?.id)
-  ).toEqual(earlier!);
+  ).toEqual(present(earlier, 'earlier'));
 });
 
 Given(

@@ -2,6 +2,7 @@ import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/sec
 import { writeSecureStorageItem } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 
 import { SIGN_IN_PENDING_KEY } from './auth-storage-keys';
+import { isJsonRecord } from './linked-account-providers';
 
 export const SIGN_IN_PENDING_TTL_MS = 30 * 60 * 1000;
 
@@ -85,13 +86,14 @@ function parseSignInPendingWire(
   wire: unknown,
   now: () => number
 ): SignInPending | null {
-  if (typeof wire !== 'object' || wire === null) return null;
-  const record = wire as Partial<SignInPendingWire>;
-  if (typeof record.startedAt !== 'string') return null;
-  const startedAt = new Date(record.startedAt);
+  if (!isJsonRecord(wire)) return null;
+  const rawStartedAt = wire['startedAt'];
+  if (typeof rawStartedAt !== 'string') return null;
+  const startedAt = new Date(rawStartedAt);
   if (!isFreshStartedAt(startedAt, now)) return null;
+  const rawReturnHref = wire['returnHref'];
   const returnHref = sanitizeSignInReturnHref(
-    typeof record.returnHref === 'string' ? record.returnHref : undefined
+    typeof rawReturnHref === 'string' ? rawReturnHref : undefined
   );
   return {
     startedAt,

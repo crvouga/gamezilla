@@ -4,7 +4,7 @@ import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqliteClientGetter } from './sqlite-contract-helpers';
 import { applySchema, expectQuery, setup } from './sqlite-contract-helpers';
 
-export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
+function registerConditionalDoUpdateTest(getClient: SqliteClientGetter): void {
   test('ON CONFLICT DO UPDATE WHERE', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -51,7 +51,9 @@ export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
       [{ metadata: '{"email":"a@b.co"}', updated_at: 't1' }]
     );
   });
+}
 
+function registerReservedColumnUpsertTest(getClient: SqliteClientGetter): void {
   test('ON CONFLICT DO UPDATE with reserved col value', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -83,7 +85,9 @@ export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
       [{ value: '"new"', updated_at: 't1' }]
     );
   });
+}
 
+function registerSequenceIncrementTest(getClient: SqliteClientGetter): void {
   test('ON CONFLICT upsert increments and RETURNING', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -104,7 +108,9 @@ export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
     await expectQuery(client, upsert, [{ n: 1 }]);
     await expectQuery(client, upsert, [{ n: 2 }]);
   });
+}
 
+function registerMultiRowSequenceTest(getClient: SqliteClientGetter): void {
   test('multi-row ON CONFLICT upsert RETURNING (allocateTopicPushSeqs)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -131,7 +137,9 @@ export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
       { topic: 't2', n: 2 },
     ]);
   });
+}
 
+function registerDoNothingTest(getClient: SqliteClientGetter): void {
   test('ON CONFLICT DO NOTHING leaves existing row', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -154,4 +162,12 @@ export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
       [{ id: 'k', v: 'old' }]
     );
   });
+}
+
+export function registerSqliteUpsertTests(getClient: SqliteClientGetter): void {
+  registerConditionalDoUpdateTest(getClient);
+  registerReservedColumnUpsertTest(getClient);
+  registerSequenceIncrementTest(getClient);
+  registerMultiRowSequenceTest(getClient);
+  registerDoNothingTest(getClient);
 }

@@ -13,9 +13,13 @@ function isBrowser() {
   );
 }
 
-let suppressedCount = 0;
 const OVERLAY_ID = 'assert-crash-overlay';
 const SUPPRESSED_EL_ID = 'assert-suppressed-count';
+
+type CrashOverlay = (
+  message: string,
+  context?: Record<string, unknown>
+) => void;
 
 function escapeHtml(s: string): string {
   const div = document.createElement('div');
@@ -23,16 +27,11 @@ function escapeHtml(s: string): string {
   return div.innerHTML;
 }
 
-function updateSuppressedCount() {
+function updateSuppressedCount(suppressedCount: number) {
   const el = document.getElementById(SUPPRESSED_EL_ID);
   if (el === null) return;
   el.textContent = `+${suppressedCount} more`;
-  (el as HTMLElement).style.display = suppressedCount > 0 ? '' : 'none';
-}
-
-function bumpSuppressed(): void {
-  suppressedCount++;
-  updateSuppressedCount();
+  el.style.display = suppressedCount > 0 ? '' : 'none';
 }
 
 function buildErrorText(message: string, contextJson: string): string {
@@ -58,7 +57,11 @@ async function copyErrorText(
   }, 1500);
 }
 
-function buildOverlayHtml(message: string, contextJson: string): string {
+function buildOverlayHtml(
+  message: string,
+  contextJson: string,
+  suppressedCount: number
+): string {
   const safeMessage = escapeHtml(message);
   const safeContext = escapeHtml(contextJson);
   const contextBlock =
@@ -102,33 +105,35 @@ function wireOverlayActions(
   }
 }
 
-function crashBrowser(
-  message: string,
-  timers: Timers,
-  context?: Record<string, unknown>
-) {
-  const existing = document.getElementById(OVERLAY_ID);
-  if (existing !== null) {
-    bumpSuppressed();
-    return;
-  }
-  const contextJson =
-    context !== undefined ? JSON.stringify(context, null, 2) : '';
-  const overlay = document.createElement('div');
-  overlay.id = OVERLAY_ID;
-  overlay.innerHTML = buildOverlayHtml(message, contextJson);
-  wireOverlayActions(overlay, buildErrorText(message, contextJson), timers);
-  document.body.appendChild(overlay);
+function createCrashOverlay(timers: Timers): CrashOverlay {
+  let suppressedCount = 0;
+  return (message, context) => {
+    if (document.getElementById(OVERLAY_ID) !== null) {
+      suppressedCount++;
+      updateSuppressedCount(suppressedCount);
+      return;
+    }
+    const contextJson =
+      context !== undefined ? JSON.stringify(context, null, 2) : '';
+    const overlay = document.createElement('div');
+    overlay.id = OVERLAY_ID;
+    overlay.innerHTML = buildOverlayHtml(message, contextJson, suppressedCount);
+    wireOverlayActions(overlay, buildErrorText(message, contextJson), timers);
+    document.body.appendChild(overlay);
+  };
 }
 
 export class BrowserCrashHandler implements CrashHandler {
   readonly priority: number = 10;
-  constructor(private readonly timers: Timers) {}
+  private readonly overlay: CrashOverlay;
+  constructor(timers: Timers) {
+    this.overlay = createCrashOverlay(timers);
+  }
   match(): boolean {
     return isBrowser();
   }
   crash(message: string, context?: Record<string, unknown>): void {
     console.error('Assertion failed:', message, context, new Error().stack);
-    crashBrowser(message, this.timers, context);
+    this.overlay(message, context);
   }
 }

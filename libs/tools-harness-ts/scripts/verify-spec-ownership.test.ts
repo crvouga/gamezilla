@@ -43,7 +43,9 @@ describe('spec ownership', () => {
     ])
       expect(stagedViolations([...commit.files, file])).toHaveLength(1);
   });
+});
 
+describe('spec ownership: historical and combined specs', () => {
   test('historical spec commits may include generated step catalogs', () => {
     // regression: spec-ownership-generated-step-catalogs
     const commit = {
@@ -88,7 +90,9 @@ describe('spec ownership', () => {
       })
     );
   });
+});
 
+describe('spec ownership: merges', () => {
   test('merging committed specs does not count them as newly authored changes', () => {
     // regression: spec-ownership-resolved-merge
     expect(
@@ -128,6 +132,9 @@ describe('spec ownership', () => {
   });
 
   // regression: trunk-sync-incoming-spec-ownership
+});
+
+describe('spec ownership: trunk sync and conflict resolution', () => {
   test('trunk sync accepts unchanged incoming specs but rejects mixed spec resolutions', () => {
     const staged = [
       'specs/README.md',
@@ -164,6 +171,9 @@ describe('spec ownership', () => {
       )
     );
   });
+});
+
+describe('spec ownership: rulebook and labels', () => {
   test('rulebook changes require spec subjects even when labeled documentation', () => {
     // regression: spec-rulebook-commit-subject
     expect(
@@ -189,7 +199,9 @@ describe('spec ownership', () => {
       ])
     ).toEqual([]);
   });
+});
 
+describe('spec ownership: spec commit forms', () => {
   test('both spec commit forms require specs and forbid implementation files', () => {
     assertProperty(
       'spec commit ownership remains isolated',
@@ -230,7 +242,9 @@ describe('spec ownership', () => {
       )
     );
   });
+});
 
+describe('spec ownership: docs commits', () => {
   test('ordinary docs commits cannot change specs', () => {
     for (const subject of [
       'docs: add contracts',
@@ -277,7 +291,9 @@ describe('spec ownership', () => {
       false
     );
   });
+});
 
+describe('spec ownership: feature-only commits', () => {
   test('requires feature-only spec commits', () => {
     expect(
       ownershipViolations([

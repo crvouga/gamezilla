@@ -1,12 +1,16 @@
 import { expect, test } from 'bun:test';
 import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { continuousRaceGame } from './reference-continuous-game';
 
 test('a newly received snapshot cannot move playback behind already presented progress or reserve future playback', () => {
   const time = createHarnessClock();
-  const simulation = continuousRaceGame.registration.simulation!;
+  const simulation = present(
+    continuousRaceGame.registration.simulation,
+    'continuousRaceGame.registration.simulation'
+  );
   const replica = new SimulationReplica({
     simulation,
     clock: time.clock,

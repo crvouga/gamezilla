@@ -233,7 +233,7 @@
     width: var(--ui-toggle-width);
     height: var(--ui-toggle-height);
     padding: calc((var(--ui-toggle-height) - var(--ui-toggle-knob)) / 2);
-    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+    background: var(--ui-finish-slot) var(--ui-color-toggle-off);
     box-shadow: var(--ui-elev-inset);
     transition: background-color var(--ui-duration-normal)
       var(--ui-easing-standard);

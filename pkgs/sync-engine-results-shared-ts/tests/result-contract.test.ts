@@ -27,7 +27,7 @@ function runnerFor<P, R>(
   return {
     contract,
     run: async () => 0,
-  } as unknown as ResultQueryRunner<unknown, unknown>;
+  };
 }
 
 describe('defineQuery result contracts', () => {

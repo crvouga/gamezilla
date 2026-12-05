@@ -4,18 +4,41 @@ import {
   contentSubscriptionPlan,
 } from '@libs/game-puzzle-client-ts/content-subscription-plan';
 import type { ContentPages } from '@libs/game-puzzle-client-ts/use-content-pages';
+import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { createSignal } from 'solid-js';
 
 const GAME_ID = 'garden';
 const PACK_ID = 'bundled:garden:plots:aaaaaaaa';
 
+const [noRows] = createSignal<readonly never[]>([]);
+const [noCount] = createSignal(0);
+const [noMore] = createSignal(false);
+const noMoreRows = (): void => undefined;
+const noIds = {
+  afterIds: noRows,
+  limit: noCount,
+  hasMore: noMore,
+  more: noMoreRows,
+};
 const noPages = {
-  published: { cursors: () => [] },
-  owned: { afterIds: () => [] },
-  attempts: { cursors: () => [] },
-  drafts: { afterIds: () => [] },
-  positions: { afterIds: () => [] },
-} as unknown as ContentPages;
+  published: {
+    cursors: noRows,
+    documents: noRows,
+    hasMore: noMore,
+    more: noMoreRows,
+  },
+  owned: noIds,
+  attempts: {
+    cursors: noRows,
+    limit: noCount,
+    hasMore: noMore,
+    more: noMoreRows,
+  },
+  drafts: noIds,
+  positions: noIds,
+} satisfies ContentPages;
 
 function revision(id: string, kind: 'pack' | 'puzzle', definition: string) {
   return {
@@ -107,18 +130,26 @@ test('an open attempt waits only on its own pack, never on the other platform pa
       attempts: [
         {
           id: 'attempt-1',
-          source_id: puzzleIds[0]!,
+          source_id: present(puzzleIds[0], 'puzzleIds[0]'),
           pack_revision_id: PACK_ID,
           mode: 'ordinary',
-        },
+          owner_id: 'bundled',
+          puzzle_id: present(puzzleIds[0], 'puzzleIds[0]'),
+          game_id: GAME_ID,
+          current_position_id: 'position-1',
+          activity_order: 1,
+          rules_version: 1,
+          deleted_at: null,
+          updated_at: '2026-01-01T00:00:00.000Z',
+        } satisfies ContentAttempt,
       ],
       completions: [],
       positions: [],
     },
     pages: noPages,
-  } as unknown as Parameters<typeof contentSubscriptionPlan>[0];
+  } satisfies Parameters<typeof contentSubscriptionPlan>[0];
   const waitedOn = JSON.stringify(contentSubscriptionPlan(selection));
-  expect(waitedOn).toContain(puzzleIds[0]!);
+  expect(waitedOn).toContain(present(puzzleIds[0], 'puzzleIds[0]'));
   expect(waitedOn).not.toContain('bundled:garden:other');
   expect(JSON.stringify(contentPreloadPlan(selection))).toContain(
     'bundled:garden:other-0:dddddddd'

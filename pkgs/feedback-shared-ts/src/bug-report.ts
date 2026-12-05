@@ -62,6 +62,10 @@ const EVENT_KINDS: readonly DebugEventKind[] = [
   'connection',
 ];
 
+function isEventKind(value: unknown): value is DebugEventKind {
+  return EVENT_KINDS.some((kind) => kind === value);
+}
+
 export function isDescribed(description: string): boolean {
   const length = description.trim().length;
   return length > 0 && length <= MAX_DESCRIPTION_LENGTH;
@@ -72,10 +76,13 @@ export function bugReportTitle(description: string): string {
   return line.length > 80 ? `${line.slice(0, 79)}…` : line;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new Error('Invalid bug report');
-  return value as Record<string, unknown>;
+  if (!isRecord(value)) throw new Error('Invalid bug report');
+  return value;
 }
 
 function text(value: unknown, max: number): string {
@@ -95,8 +102,8 @@ function readEvents(value: unknown): readonly DebugEvent[] {
     throw new Error('Invalid debug events');
   return value.map((entry: unknown) => {
     const event = record(entry);
-    const kind = event['kind'] as DebugEventKind;
-    if (!EVENT_KINDS.includes(kind)) throw new Error('Invalid debug event');
+    const kind = event['kind'];
+    if (!isEventKind(kind)) throw new Error('Invalid debug event');
     return { at: instant(event['at']), kind, text: text(event['text'], 4000) };
   });
 }

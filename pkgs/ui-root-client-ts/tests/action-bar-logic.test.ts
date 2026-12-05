@@ -13,7 +13,7 @@ import {
 } from '@pkgs/ui-root-client-ts/action-bar-logic';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 
-const Icon = (() => null) as unknown as IconComponent;
+const Icon: IconComponent = () => null;
 
 function item(
   id: string,
@@ -69,7 +69,9 @@ describe('partitionActionBarItems', () => {
     expect(ids(p.visible)).toEqual(['a', 'b']);
     expect(ids(p.overflow)).toEqual(['c', 'd']);
   });
+});
 
+describe('partitionActionBarItems', () => {
   test('priority and never/always policies drive placement', () => {
     const p = partitionActionBarItems(
       [
@@ -104,7 +106,9 @@ describe('partitionActionBarItems', () => {
     expect(p.visible).toEqual([]);
     expect(ids(p.overflow)).toEqual(['a']);
   });
+});
 
+describe('partitionActionBarItems', () => {
   test('measured widths, not slot counts, decide what fits', () => {
     const widths: Record<string, number> = { people: 100, end: 44 };
     const layout = {

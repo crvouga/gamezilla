@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone the puzzle commands (Reveal move, Skip and the move-list button) shared one non-wrapping row of equal buttons, so the Reveal move label (83px) was squeezed into a 77px box and clipped. The row now wraps, so a button keeps the width its label needs.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-action-row-wraps.test.tsx"
+}

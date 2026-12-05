@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { joinViaLink } from '@libs/spaces-harness-ts/space-actions';
 import { waitSpaceOutcome } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function linkOpening(loadingPolls: number) {
   let polls = 0;
@@ -14,7 +15,7 @@ function linkOpening(loadingPolls: number) {
       isVisible: () => Promise.resolve(shown().has(handle)),
     }),
   };
-  return {
+  return fakeProductHarness({
     actors: new Map([['bob', { ui }]]),
     session: {
       scheduler: { virtual: true, starvedAdvances: () => 0 },
@@ -24,7 +25,7 @@ function linkOpening(loadingPolls: number) {
       },
       waitForIdle: () => Promise.resolve(),
     },
-  } as never;
+  });
 }
 
 describe('a space link settles on what the person can do there', () => {
@@ -62,7 +63,7 @@ function liveLinkOpening(shellReads: number, openingPolls: number) {
       },
     }),
   };
-  const s = {
+  const s = fakeProductHarness({
     actors: new Map([['bob', { ui, openLink: () => Promise.resolve() }]]),
     session: {
       ports: { ui: { kind: 'solid-dom' } },
@@ -73,7 +74,7 @@ function liveLinkOpening(shellReads: number, openingPolls: number) {
       },
       waitForIdle: () => Promise.resolve(),
     },
-  } as never;
+  });
   return { s, taps };
 }
 

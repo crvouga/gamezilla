@@ -9,12 +9,11 @@ import {
   isPostgresSqlClient,
 } from '@pkgs/postgres-sqlite-compat-shared-ts/install';
 import { getUnderlyingSqlClient } from '@pkgs/sql-client-root-shared-ts/impl-agnostic';
-import type {
-  PostgresSqlClient,
-  SqlClient,
-} from '@pkgs/sql-client-root-shared-ts/interface';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { MATCHMAKING_SCHEMA_STATE_ID, matchmakingSchema } from './tables';
+import { isRecord } from './wire-values';
 
 export type MigrateOptions = {
   readonly sqlClient: SqlClient;
@@ -82,13 +81,26 @@ export function fingerprintForOptions(
   return fingerprintSchema(resolveSchema(schema));
 }
 
+function isPostgresDbScope(value: unknown): value is PostgresDbScope {
+  if (!isRecord(value)) return false;
+  const { schema } = value;
+  return typeof schema === 'string';
+}
+
+function postgresDbScopeOf(client: SqlClient): PostgresDbScope {
+  const scope: unknown = 'dbScope' in client ? client.dbScope : undefined;
+  if (!isPostgresDbScope(scope))
+    throw new Error('matchmaking: postgres client has no database scope');
+  return scope;
+}
+
 async function applyMatchmakingSchema(sqlClient: SqlClient): Promise<void> {
   const engine = getUnderlyingSqlClient(sqlClient);
   if (await isPostgresSqlClient(engine)) {
     await reconcilePostgresSchema(
       engine,
       matchmakingSchema,
-      (engine as PostgresSqlClient).dbScope,
+      postgresDbScopeOf(engine),
       {
         skipAdvisoryLock: true,
         alreadyInTransaction: false,
@@ -147,18 +159,26 @@ async function recordSchemaFingerprint(
   await upsertSchemaFingerprint(sqlClient, fp, nowMs);
 }
 
-let migrateChain: Promise<void> = Promise.resolve();
+type SerialRunner = <T>(task: () => Promise<T>) => Promise<T>;
+
+function createSerialRunner(): SerialRunner {
+  let tail: Promise<void> = Promise.resolve();
+  return <T>(task: () => Promise<T>): Promise<T> => {
+    const next = tail.then(task, task);
+    tail = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  };
+}
+
+const runMigrationSerially = createSerialRunner();
 
 export async function migrate(opts: MigrateOptions): Promise<void> {
   assert.defined(opts, 'migrate: options required');
   assert.defined(opts.sqlClient, 'migrate: sqlClient required');
-  const run = (): Promise<void> => migrateInner(opts);
-  const next = migrateChain.then(run, run);
-  migrateChain = next.then(
-    () => undefined,
-    () => undefined
-  );
-  return next;
+  return runMigrationSerially(() => migrateInner(opts));
 }
 
 async function migrateInner(opts: MigrateOptions): Promise<void> {

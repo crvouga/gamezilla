@@ -23,15 +23,17 @@ function registerThrowingCrashHandlerForTests(): () => void {
   });
 }
 
-let disposeCrash: () => void;
-beforeAll(() => {
-  disposeCrash = registerThrowingCrashHandlerForTests();
-});
-afterAll(() => {
-  disposeCrash();
-});
+function useThrowingCrashHandlerForSuite(): void {
+  let disposeCrash: (() => void) | undefined;
+  beforeAll(() => {
+    disposeCrash = registerThrowingCrashHandlerForTests();
+  });
+  afterAll(() => {
+    disposeCrash?.();
+  });
+}
 
-describe('sql template tag', () => {
+function defineSqlRendering(): void {
   it('should generate sql', () => {
     const query = sql<void>`SELECT * FROM books`;
 
@@ -60,7 +62,9 @@ describe('sql template tag', () => {
     expect(query.statement).toEqual('SELECT * FROM books WHERE author = :1');
     expect(query.values).toEqual([name]);
   });
+}
 
+function defineSqlChildStatements(): void {
   it('should build sql with child sql statements', () => {
     const subquery = sql<void>`SELECT id FROM authors WHERE name = ${'Blake'}`;
     const query = sql<void>`SELECT * FROM books WHERE author_id IN (${subquery})`;
@@ -103,7 +107,9 @@ describe('sql template tag', () => {
     expect(query.statement).toEqual('SELECT * FROM books ');
     expect(query.values).toEqual([]);
   });
+}
 
+function defineSqlConstructionErrors(): void {
   it('should throw in constructor with no strings', () => {
     expect(() => new Sql([], [])).toThrow('Sql: expected at least 1 string');
   });
@@ -125,7 +131,9 @@ describe('sql template tag', () => {
 
     expect(query.text).toEqual("UPDATE user SET `name` = 'Taylor'");
   });
+}
 
+function defineInjectionSafety(): void {
   describe('injection safety', () => {
     const payloads = [
       "' OR 1=1--",
@@ -159,7 +167,9 @@ describe('sql template tag', () => {
       expect(Object.isFrozen(query.values)).toBe(true);
     });
   });
+}
 
+function defineJoin(): void {
   describe('join', () => {
     it('should join list', () => {
       const query = join([1, 2, 3]);
@@ -209,7 +219,9 @@ describe('sql template tag', () => {
       );
     });
   });
+}
 
+function defineIdent(): void {
   describe('ident', () => {
     it('should accept a valid identifier', () => {
       const query = sql<void>`SELECT * FROM ${ident('books')}`;
@@ -223,7 +235,9 @@ describe('sql template tag', () => {
       expect(() => ident("'x'")).toThrow();
     });
   });
+}
 
+function defineRaw(): void {
   describe('raw', () => {
     it('should accept trusted multi-token SQL without boundaries', () => {
       const query = raw('PRAGMA foreign_keys = ON');
@@ -241,7 +255,9 @@ describe('sql template tag', () => {
       );
     });
   });
+}
 
+function defineUnsafe(): void {
   describe('unsafe', () => {
     it('should allow full SQL text including statement boundaries', () => {
       const value = 'SELECT 1; DROP TABLE t';
@@ -250,7 +266,9 @@ describe('sql template tag', () => {
       expect(query.values).toEqual([]);
     });
   });
+}
 
+function defineValueTyping(): void {
   describe('value typing', () => {
     it.each([
       ['string', 'Blake'],
@@ -266,7 +284,9 @@ describe('sql template tag', () => {
       expect(query.values).toEqual([value]);
     });
   });
+}
 
+function defineBulk(): void {
   describe('bulk', () => {
     it('should join nested list', () => {
       const query = bulk([
@@ -296,4 +316,19 @@ describe('sql template tag', () => {
       );
     });
   });
+}
+
+useThrowingCrashHandlerForSuite();
+
+describe('sql template tag', () => {
+  defineSqlRendering();
+  defineSqlChildStatements();
+  defineSqlConstructionErrors();
+  defineInjectionSafety();
+  defineJoin();
+  defineIdent();
+  defineRaw();
+  defineUnsafe();
+  defineValueTyping();
+  defineBulk();
 });

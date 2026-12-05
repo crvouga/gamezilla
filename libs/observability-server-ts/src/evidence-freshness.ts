@@ -34,7 +34,7 @@ import {
 
 const SEEN_WITHIN = '3d';
 
-const RUNBOOK = `${REPOSITORY_URL}/libs/observability-server-ts/README.md#the-teams-evidence-has-gone-quiet`;
+const RUNBOOK = `${REPOSITORY_URL}/libs/observability-server-ts/src/evidence-freshness.ts`;
 
 export type EvidenceSource = {
   readonly key: string;

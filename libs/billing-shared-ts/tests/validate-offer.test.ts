@@ -1,16 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { validatePlusMembershipOffer } from '@libs/billing-shared-ts/validate-offer';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   CancellationReason,
   PlusMembershipOffer,
 } from '@pkgs/billing-root-shared-ts/offer';
-
-function offer(patch: (draft: Draft) => void): PlusMembershipOffer {
-  const draft = structuredClone(PLUS_MEMBERSHIP_OFFER) as unknown as Draft;
-  patch(draft);
-  return draft as PlusMembershipOffer;
-}
 
 type Draft = {
   product: { catalogProductId: string; name: string; description: string };
@@ -27,15 +22,21 @@ type Draft = {
     }
   >;
   defaultPriceKey: string;
-  switchablePriceKeys: string[];
+  switchablePriceKeys: readonly string[];
   portal: {
     defaultReturnUrlPath: string;
     businessProfileHeadline: string;
-    cancellationReasons: CancellationReason[];
+    cancellationReasons: readonly CancellationReason[];
   };
   callbackPath: string;
   callbackDescription: string;
 };
+
+function offer(patch: (draft: Draft) => void): PlusMembershipOffer {
+  const draft: Draft = structuredClone(PLUS_MEMBERSHIP_OFFER);
+  patch(draft);
+  return draft;
+}
 
 test('the shipped offer is sound', () => {
   expect(validatePlusMembershipOffer(PLUS_MEMBERSHIP_OFFER)).toEqual([]);
@@ -72,17 +73,24 @@ describe('things that would produce a broken provider catalogue', () => {
   test('two prices sharing one provider lookup key', () => {
     const problems = validatePlusMembershipOffer(
       offer((d) => {
-        d.prices['subscription_yearly']!.catalogPriceId =
-          'subscription_monthly';
+        present(
+          d.prices['subscription_yearly'],
+          "d.prices['subscription_yearly']"
+        ).catalogPriceId = 'subscription_monthly';
       })
     );
     expect(problems.join('\n')).toContain('is already used by');
   });
+});
 
+describe('things that would produce a broken provider catalogue: prices', () => {
   test('a price stored under a key it does not claim', () => {
     const problems = validatePlusMembershipOffer(
       offer((d) => {
-        d.prices['subscription_monthly']!.key = 'something_else';
+        present(
+          d.prices['subscription_monthly'],
+          "d.prices['subscription_monthly']"
+        ).key = 'something_else';
       })
     );
     expect(problems.join('\n')).toContain('but it is stored under');
@@ -92,7 +100,10 @@ describe('things that would produce a broken provider catalogue', () => {
     for (const bad of [0, -700, 7.5]) {
       const problems = validatePlusMembershipOffer(
         offer((d) => {
-          d.prices['subscription_monthly']!.unitAmount = bad;
+          present(
+            d.prices['subscription_monthly'],
+            "d.prices['subscription_monthly']"
+          ).unitAmount = bad;
         })
       );
       expect(problems.join('\n')).toContain('positive integer in minor units');
@@ -102,7 +113,10 @@ describe('things that would produce a broken provider catalogue', () => {
   test('a currency override repeating the price currency', () => {
     const problems = validatePlusMembershipOffer(
       offer((d) => {
-        d.prices['subscription_monthly']!.currencyOptions['usd'] = {
+        present(
+          d.prices['subscription_monthly'],
+          "d.prices['subscription_monthly']"
+        ).currencyOptions['usd'] = {
           unitAmount: 800,
         };
       })
@@ -113,12 +127,17 @@ describe('things that would produce a broken provider catalogue', () => {
   test('a malformed currency code', () => {
     const problems = validatePlusMembershipOffer(
       offer((d) => {
-        d.prices['subscription_monthly']!.currency = 'USD';
+        present(
+          d.prices['subscription_monthly'],
+          "d.prices['subscription_monthly']"
+        ).currency = 'USD';
       })
     );
     expect(problems.join('\n')).toContain('lowercase ISO code');
   });
+});
 
+describe('things that would produce a broken provider catalogue: callbacks and portal', () => {
   test('an origin where a path belongs', () => {
     const problems = validatePlusMembershipOffer(
       offer((d) => {

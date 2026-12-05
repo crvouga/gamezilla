@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, For, Show } from 'solid-js';
+import { createEffect, createMemo, For, Show } from 'solid-js';
 import type { PaletteRow } from '../command-palette-filter';
 import { CommandPaletteRow } from '../command-palette-row/index';
 import { CommandPaletteSection } from '../command-palette-section/index';
@@ -32,6 +32,49 @@ function scrollRowIntoView(host: HTMLElement | undefined, rowId: string): void {
   }
 }
 
+function itemOrdinals(rows: readonly PaletteRow[]): number[] {
+  let n = 0;
+  return rows.map((row) => (row.kind === 'item' ? n++ : -1));
+}
+
+function selectedItemCommandId(
+  rows: readonly PaletteRow[],
+  selectedIndex: number
+): string | undefined {
+  const row = rows.filter((r) => r.kind === 'item')[selectedIndex];
+  return row?.kind === 'item' ? row.command.id : undefined;
+}
+
+function CommandPaletteListEntry(props: {
+  list: CommandPaletteListProps;
+  row: PaletteRow;
+  ordinal: number;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.row.kind === 'item' ? props.row : undefined}
+      fallback={
+        <CommandPaletteSection
+          title={props.row.kind === 'header' ? props.row.title : ''}
+        />
+      }
+    >
+      {(item) => (
+        <CommandPaletteRow
+          id={commandPaletteRowId(props.list.listboxId, item().command.id)}
+          command={item().command}
+          query={props.list.query}
+          selected={props.ordinal === props.list.selectedIndex}
+          running={props.list.runningId === item().command.id}
+          error={props.list.getError(item().command.id)}
+          onSelect={() => props.list.onActivate(item().command.id)}
+          onHover={() => props.list.onSelectIndex(props.ordinal)}
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * Result list for {@link CommandPalette}: a scrollable `role="listbox"` of
  * section headers and {@link CommandPaletteRow}s. Keeps the keyboard-selected
@@ -41,18 +84,9 @@ export function CommandPaletteList(
   props: CommandPaletteListProps
 ): JSX.Element {
   let hostEl: HTMLElement | undefined;
-  const ordinals = (): number[] => {
-    let n = 0;
-    return props.rows.map((row) => (row.kind === 'item' ? n++ : -1));
-  };
-  const selectedCommandId = (): string | undefined => {
-    const row = props.rows.filter((r) => r.kind === 'item')[
-      props.selectedIndex
-    ];
-    return row?.kind === 'item' ? row.command.id : undefined;
-  };
+  const ordinals = createMemo(() => itemOrdinals(props.rows));
   const selectedRowId = (): string | undefined => {
-    const id = selectedCommandId();
+    const id = selectedItemCommandId(props.rows, props.selectedIndex);
     return id === undefined
       ? undefined
       : commandPaletteRowId(props.listboxId, id);
@@ -73,27 +107,11 @@ export function CommandPaletteList(
       >
         <For each={props.rows}>
           {(row, index) => (
-            <Show
-              when={row.kind === 'item' ? row : undefined}
-              fallback={
-                <CommandPaletteSection
-                  title={row.kind === 'header' ? row.title : ''}
-                />
-              }
-            >
-              {(item) => (
-                <CommandPaletteRow
-                  id={commandPaletteRowId(props.listboxId, item().command.id)}
-                  command={item().command}
-                  query={props.query}
-                  selected={ordinals()[index()] === props.selectedIndex}
-                  running={props.runningId === item().command.id}
-                  error={props.getError(item().command.id)}
-                  onSelect={() => props.onActivate(item().command.id)}
-                  onHover={() => props.onSelectIndex(ordinals()[index()] ?? 0)}
-                />
-              )}
-            </Show>
+            <CommandPaletteListEntry
+              list={props}
+              row={row}
+              ordinal={ordinals()[index()] ?? -1}
+            />
           )}
         </For>
       </div>

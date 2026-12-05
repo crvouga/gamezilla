@@ -28,12 +28,12 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { pilePuzzles, pileRules } from './pile-game';
+import { rowsOf } from './query-rows';
 
 const DURABLE = GAME_PLATFORM_NAMESPACE;
 const GAMES = createTurnGames([
@@ -182,19 +182,39 @@ async function writeCatalogue(db: SqlClient): Promise<void> {
 
 type CatalogueQuery = typeof chessPuzzlePool | typeof chessPuzzleNearest;
 
-async function idsOf(
+function catalogueIds(
+  tables: Readonly<Record<string, readonly QueryRow[]>>
+): string[] {
+  return (tables['chess_puzzles'] ?? []).map((row) => String(row['id'])).sort();
+}
+
+async function poolIds(
   db: SqlClient,
-  query: CatalogueQuery,
   params: Readonly<Record<string, unknown>>
 ): Promise<string[]> {
-  const parsed = await query.params?.['~standard'].validate(params);
+  const parsed = await chessPuzzlePool.params?.['~standard'].validate(params);
   if (parsed === undefined || parsed.issues !== undefined)
     throw new Error(`invalid params: ${JSON.stringify(params)}`);
-  const tables = await query.run(
-    { db: { query: (q) => db.query(q as Sql<QueryRow>) }, env: env() },
-    parsed.value as never
+  const tables = await chessPuzzlePool.run(
+    { db: { query: rowsOf(db) }, env: env() },
+    parsed.value
   );
-  return (tables['chess_puzzles'] ?? []).map((row) => String(row['id'])).sort();
+  return catalogueIds(tables);
+}
+
+async function nearestIds(
+  db: SqlClient,
+  params: Readonly<Record<string, unknown>>
+): Promise<string[]> {
+  const parsed =
+    await chessPuzzleNearest.params?.['~standard'].validate(params);
+  if (parsed === undefined || parsed.issues !== undefined)
+    throw new Error(`invalid params: ${JSON.stringify(params)}`);
+  const tables = await chessPuzzleNearest.run(
+    { db: { query: rowsOf(db) }, env: env() },
+    parsed.value
+  );
+  return catalogueIds(tables);
 }
 
 async function refuses(
@@ -213,16 +233,19 @@ describe.each([
     const db = await open();
     await writeCatalogue(db);
     const band = { ratingMin: 1200, ratingMax: 1599 };
-    expect(await idsOf(db, chessPuzzlePool, band)).toEqual(['AbC12', 'ZzZ99']);
-    expect(
-      await idsOf(db, chessPuzzlePool, { ...band, namespace: '' })
-    ).toEqual(['AbC12', 'ZzZ99']);
-    expect(
-      await idsOf(db, chessPuzzlePool, { ...band, namespace: 'pile/' })
-    ).toEqual(['pile/7', 'pile/8']);
-    expect(
-      await idsOf(db, chessPuzzleNearest, { rating: 1500, namespace: 'pile/' })
-    ).toEqual(['pile/7', 'pile/8']);
+    expect(await poolIds(db, band)).toEqual(['AbC12', 'ZzZ99']);
+    expect(await poolIds(db, { ...band, namespace: '' })).toEqual([
+      'AbC12',
+      'ZzZ99',
+    ]);
+    expect(await poolIds(db, { ...band, namespace: 'pile/' })).toEqual([
+      'pile/7',
+      'pile/8',
+    ]);
+    expect(await nearestIds(db, { rating: 1500, namespace: 'pile/' })).toEqual([
+      'pile/7',
+      'pile/8',
+    ]);
     expect(await refuses(chessPuzzlePool, { namespace: 'p%/' })).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { showGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function menuThatMovesOn(firstHandle: string, tapDurationMs: number) {
   let moved = false;
@@ -22,7 +23,7 @@ function menuThatMovesOn(firstHandle: string, tapDurationMs: number) {
     get: node,
     snapshotHtml: async () => '<main data-screen="game-sessions-home"></main>',
   };
-  return {
+  return fakeProductHarness({
     actors: new Map([['bob', { ui }]]),
     harness: { composition: { app: { turnGames: { games: [] } } } },
     session: {
@@ -36,7 +37,7 @@ function menuThatMovesOn(firstHandle: string, tapDurationMs: number) {
       },
       waitForIdle: () => Promise.resolve(),
     },
-  } as never;
+  });
 }
 
 describe('reaching the game sessions of a space', () => {

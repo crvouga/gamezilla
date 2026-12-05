@@ -3,6 +3,7 @@ import { describeSpaceLinkOpening } from '@libs/spaces-harness-ts/space-link-dia
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { scopeHash } from '@pkgs/sync-engine-shared-ts/canonical';
+import { fakeProductHarness } from './fake-product-harness';
 
 // regression: space-link-diagnosis-missing-projection-fixture
 test('an invitation timeout distinguishes the server space from the guest’s copy and sync scope', async () => {
@@ -11,7 +12,7 @@ test('an invitation timeout distinguishes the server space from the guest’s co
   const local = SqlClientImplBunSqlite.openMemory();
   const server = SqlClientImplBunSqlite.openMemory();
   let projection = '{"status":"loading","waitingFor":"link"}';
-  const state = {
+  const state = fakeProductHarness({
     actors: new Map([
       [
         'bob',
@@ -31,8 +32,8 @@ test('an invitation timeout distinguishes the server space from the guest’s co
     session: {
       ports: { timers: { setTimeout: () => 1, clearTimeout: () => {} } },
     },
-  };
-  const describe = () => describeSpaceLinkOpening(state as never, 'bob', link);
+  });
+  const describe = () => describeSpaceLinkOpening(state, 'bob', link);
   try {
     for (const db of [local, server]) {
       await db.run(

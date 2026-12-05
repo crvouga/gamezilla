@@ -142,7 +142,9 @@ describe('resolvePlanRole', () => {
       ).toBe(ROLE.planPaid);
     }
   });
+});
 
+describe('resolvePlanRole', () => {
   // regression: offline-member-kept-paid-forever
   test('a member offline six days is paid; eight days, free; back online, paid', () => {
     const day = 24 * 60 * 60 * 1000;
@@ -170,7 +172,9 @@ describe('resolvePlanRole', () => {
       })
     ).toBe(ROLE.planPaid);
   });
+});
 
+describe('resolvePlanRole', () => {
   test('an ended plan keeps paid access through the grace window', () => {
     const subscription = {
       status: 'ended',
@@ -203,7 +207,9 @@ describe('resolvePlanRole', () => {
       ).toBe(ROLE.planPaid);
     }
   });
+});
 
+describe('resolvePlanRole', () => {
   test('an ended plan without a period end is free', () => {
     expect(
       resolvePlanRole(

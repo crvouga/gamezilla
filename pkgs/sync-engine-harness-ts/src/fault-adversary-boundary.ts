@@ -15,61 +15,71 @@ function http(
   return { kind: 'http', clientId, fault };
 }
 
-export function toBoundaryMove(
+type HttpFault = Extract<FaultMove, { kind: 'http' }>['fault'];
+
+function transportFault(
+  kind: BoundaryFault,
+  rng: SeededRng,
+  route: Route
+): HttpFault | undefined {
+  switch (kind) {
+    case 'serverError':
+      return { kind: 'serverErrorOnNext', route };
+    case 'rateLimited':
+      return { kind: 'rateLimited', route, retryAfterMs: 500 + rng.int(5_000) };
+    case 'unauthorized':
+      return { kind: 'authExpiredInFlight', route };
+    case 'forbidden':
+      return { kind: 'forbidden', route };
+    case 'captivePortal':
+      return { kind: 'captivePortal', route };
+    case 'requestLost':
+      return { kind: 'dropRequest', route };
+    case 'responseLost':
+      return route === 'mutations'
+        ? { kind: 'dropMutationsResponse' }
+        : { kind: 'dropQueryResponse' };
+    case 'failedAfterCommit':
+      return { kind: 'failMutationsAfterCommit' };
+    default:
+      return undefined;
+  }
+}
+
+function bodyFault(
+  kind: BoundaryFault,
+  rng: SeededRng,
+  route: Route
+): HttpFault | undefined {
+  switch (kind) {
+    case 'truncatedBody':
+      return rng.bool(0.5)
+        ? { kind: 'abortResponseBody', route }
+        : route === 'mutations'
+          ? { kind: 'corruptMutationsResponse', variant: 'truncatedJson' }
+          : { kind: 'corruptQueryResponse', variant: 'truncatedJson' };
+    case 'malformedBody': {
+      const variant = rng.pick(CORRUPTION_VARIANTS);
+      return route === 'mutations'
+        ? { kind: 'corruptMutationsResponse', variant }
+        : { kind: 'corruptQueryResponse', variant };
+    }
+    case 'malformedVerdicts':
+      return {
+        kind: 'corruptVerdicts',
+        variant: rng.pick(VERDICT_CORRUPTIONS),
+      };
+    default:
+      return undefined;
+  }
+}
+
+function pushOrLiveMove(
   kind: BoundaryFault,
   rng: SeededRng,
   clientId: string
-): FaultMove {
-  const route: Route = rng.bool(0.5) ? 'mutations' : 'query';
+): FaultMove | undefined {
   switch (kind) {
-    case 'serverError':
-      return http(clientId, { kind: 'serverErrorOnNext', route });
-    case 'rateLimited':
-      return http(clientId, {
-        kind: 'rateLimited',
-        route,
-        retryAfterMs: 500 + rng.int(5_000),
-      });
-    case 'unauthorized':
-      return http(clientId, { kind: 'authExpiredInFlight', route });
-    case 'forbidden':
-      return http(clientId, { kind: 'forbidden', route });
-    case 'captivePortal':
-      return http(clientId, { kind: 'captivePortal', route });
-    case 'requestLost':
-      return http(clientId, { kind: 'dropRequest', route });
-    case 'responseLost':
-      return http(
-        clientId,
-        route === 'mutations'
-          ? { kind: 'dropMutationsResponse' }
-          : { kind: 'dropQueryResponse' }
-      );
-    case 'failedAfterCommit':
-      return http(clientId, { kind: 'failMutationsAfterCommit' });
-    case 'truncatedBody':
-      return rng.bool(0.5)
-        ? http(clientId, { kind: 'abortResponseBody', route })
-        : http(
-            clientId,
-            route === 'mutations'
-              ? { kind: 'corruptMutationsResponse', variant: 'truncatedJson' }
-              : { kind: 'corruptQueryResponse', variant: 'truncatedJson' }
-          );
-    case 'malformedBody': {
-      const variant = rng.pick(CORRUPTION_VARIANTS);
-      return http(
-        clientId,
-        route === 'mutations'
-          ? { kind: 'corruptMutationsResponse', variant }
-          : { kind: 'corruptQueryResponse', variant }
-      );
-    }
-    case 'malformedVerdicts':
-      return http(clientId, {
-        kind: 'corruptVerdicts',
-        variant: rng.pick(VERDICT_CORRUPTIONS),
-      });
     case 'pushDropped':
       return { kind: 'pushDropped' };
     case 'pushCorrupt':
@@ -84,9 +94,20 @@ export function toBoundaryMove(
       return { kind: 'pubsub', fault: { kind: 'duplicatePublish', count: 1 } };
     case 'liveDisconnect':
       return { kind: 'liveCut', clientId, ms: 1 + rng.int(LIVE_CUT_MAX_MS) };
-    default: {
-      const exhaustive: never = kind;
-      throw new Error(`unknown boundary fault ${String(exhaustive)}`);
-    }
+    default:
+      return undefined;
   }
+}
+
+export function toBoundaryMove(
+  kind: BoundaryFault,
+  rng: SeededRng,
+  clientId: string
+): FaultMove {
+  const route: Route = rng.bool(0.5) ? 'mutations' : 'query';
+  const fault = transportFault(kind, rng, route) ?? bodyFault(kind, rng, route);
+  if (fault !== undefined) return http(clientId, fault);
+  const move = pushOrLiveMove(kind, rng, clientId);
+  if (move !== undefined) return move;
+  throw new Error(`unknown boundary fault ${String(kind)}`);
 }

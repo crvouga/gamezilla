@@ -82,15 +82,7 @@
   }
 }
 :global([data-component="GameResultDialog"])
-  :global([data-component="ModalContent"]) {
-  position: relative;
-}
-:global([data-component="GameResultDialog"])
   :global([data-component="ResponsiveSurfaceHeader"]) {
-  position: absolute;
-  top: var(--ui-space-3);
-  right: var(--ui-space-3);
-  z-index: 1;
   margin: 0;
 }
 

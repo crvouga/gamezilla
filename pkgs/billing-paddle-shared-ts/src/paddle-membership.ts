@@ -21,15 +21,25 @@ import { membershipStatusOf } from './membership-status';
 import type { PaddleFetch } from './paddle-api';
 import { PaddleApi, paddleOriginForApiKey } from './paddle-api';
 import { PaddleApiError } from './paddle-api-error';
+import {
+  arrayOf,
+  isPaddleAdjustmentRow,
+  isPaddleCustomer,
+  isPaddleEvent,
+  isPaddlePaidTransaction,
+  isPaddlePortalSession,
+  isPaddlePrice,
+  isPaddleRefundTransaction,
+  isPaddleSubscription,
+  isPaddleTransaction,
+  isRefundAdjustment,
+} from './paddle-guards';
 import { listPaddleMemberships } from './paddle-membership-listing';
 import { toMembership } from './paddle-subscription-fields';
-import type { RefundAdjustment, RefundLineItem } from './refund-plan';
 import { planPaddleRefund } from './refund-plan';
 import { verifyPaddleSignature } from './signature';
 import type {
-  PaddleCustomer,
   PaddleEvent,
-  PaddlePortalSession,
   PaddlePrice,
   PaddleSubscription,
   PaddleTransaction,
@@ -52,11 +62,19 @@ function readString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export class PaddleMembershipBilling implements MembershipBilling {
   async cancelMembership(subscriptionId: string): Promise<void> {
     const subscription = await this.current(subscriptionId);
     if (subscription === null || subscription.status === 'canceled') return;
-    await this.api.data(
+    await this.api.send(
       'POST',
       `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
       { effective_from: 'immediately' }
@@ -64,23 +82,15 @@ export class PaddleMembershipBilling implements MembershipBilling {
   }
 
   async readPayments(customerId: string) {
-    const transactions = await this.api.list<{
-      id: string;
-      updated_at: string;
-      currency_code: string;
-      details: { totals: { grand_total: string } };
-      payments: readonly { captured_at: string | null; status: string }[];
-    }>(
-      `/transactions?customer_id=${encodeURIComponent(customerId)}&status=completed&per_page=200`
+    const transactions = await this.api.list(
+      `/transactions?customer_id=${encodeURIComponent(customerId)}&status=completed&per_page=200`,
+      isPaddlePaidTransaction
     );
     return Promise.all(
       transactions.map(async (transaction) => {
-        const adjustments = await this.api.list<{
-          action: string;
-          status: string;
-          totals: { total: string };
-        }>(
-          `/adjustments?transaction_id=${encodeURIComponent(transaction.id)}&per_page=200`
+        const adjustments = await this.api.list(
+          `/adjustments?transaction_id=${encodeURIComponent(transaction.id)}&per_page=200`,
+          isPaddleAdjustmentRow
         );
         const paid = transaction.payments
           .filter((payment) => payment.status === 'captured')
@@ -106,8 +116,9 @@ export class PaddleMembershipBilling implements MembershipBilling {
   }
 
   async refundPayment(paymentId: string): Promise<void> {
-    const adjustments = await this.api.list<RefundAdjustment>(
-      `/adjustments?transaction_id=${encodeURIComponent(paymentId)}&per_page=200`
+    const adjustments = await this.api.list(
+      `/adjustments?transaction_id=${encodeURIComponent(paymentId)}&per_page=200`,
+      isRefundAdjustment
     );
     if (
       adjustments.some(
@@ -121,16 +132,18 @@ export class PaddleMembershipBilling implements MembershipBilling {
       (entry) => entry.action === 'refund' && entry.status === 'approved'
     );
     const transaction = hasApproved
-      ? await this.api.data<{
-          details: { line_items: readonly RefundLineItem[] };
-        }>('GET', `/transactions/${encodeURIComponent(paymentId)}`)
+      ? await this.api.data(
+          'GET',
+          `/transactions/${encodeURIComponent(paymentId)}`,
+          isPaddleRefundTransaction
+        )
       : null;
     const plan = planPaddleRefund(
       adjustments,
       transaction?.details.line_items ?? []
     );
     if (plan === null) return;
-    await this.api.data('POST', '/adjustments', {
+    await this.api.send('POST', '/adjustments', {
       action: 'refund',
       transaction_id: paymentId,
       ...plan,
@@ -155,9 +168,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
       );
     }
     try {
-      const customer = await this.api.data<PaddleCustomer>(
+      const customer = await this.api.data(
         'POST',
         '/customers',
+        isPaddleCustomer,
         {
           email: input.email,
           custom_data: { [PADDLE_CUSTOM_DATA.accountId]: input.accountId },
@@ -172,9 +186,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
         throw error;
       }
       const query = new URLSearchParams({ email: input.email });
-      const existing = await this.api.data<readonly PaddleCustomer[]>(
+      const existing = await this.api.data(
         'GET',
-        `/customers?${query.toString()}`
+        `/customers?${query.toString()}`,
+        arrayOf(isPaddleCustomer)
       );
       const id = existing[0]?.id;
       if (id === undefined) throw error;
@@ -183,8 +198,9 @@ export class PaddleMembershipBilling implements MembershipBilling {
   }
 
   private async priceFor(catalogPriceId: string): Promise<PaddlePrice> {
-    const prices = await this.api.list<PaddlePrice>(
-      '/prices?status=active&per_page=200'
+    const prices = await this.api.list(
+      '/prices?status=active&per_page=200',
+      isPaddlePrice
     );
     const price = prices.find(
       (candidate) =>
@@ -215,8 +231,9 @@ export class PaddleMembershipBilling implements MembershipBilling {
       status: 'active,trialing,past_due',
       per_page: '200',
     });
-    const live = await this.api.list<PaddleSubscription>(
-      `/subscriptions?${query.toString()}`
+    const live = await this.api.list(
+      `/subscriptions?${query.toString()}`,
+      isPaddleSubscription
     );
     return (
       live.find((subscription) =>
@@ -239,7 +256,7 @@ export class PaddleMembershipBilling implements MembershipBilling {
   ): Promise<void> {
     for (const transaction of transactions) {
       try {
-        await this.api.data<PaddleTransaction>(
+        await this.api.send(
           'PATCH',
           `/transactions/${encodeURIComponent(transaction.id)}`,
           { status: 'canceled' }
@@ -263,8 +280,9 @@ export class PaddleMembershipBilling implements MembershipBilling {
       per_page: '200',
     });
     return [
-      ...(await this.api.list<PaddleTransaction>(
-        `/transactions?${query.toString()}`
+      ...(await this.api.list(
+        `/transactions?${query.toString()}`,
+        isPaddleTransaction
       )),
     ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
@@ -303,9 +321,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
       );
     }
     const price = await this.priceFor(spec.catalogPriceId);
-    const transaction = await this.api.data<PaddleTransaction>(
+    const transaction = await this.api.data(
       'POST',
       '/transactions',
+      isPaddleTransaction,
       {
         items: [{ price_id: price.id, quantity: 1 }],
         customer_id: customer,
@@ -322,9 +341,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
   }
 
   async openPortal(input: OpenPortalInput): Promise<{ readonly url: string }> {
-    const session = await this.api.data<PaddlePortalSession>(
+    const session = await this.api.data(
       'POST',
       `/customers/${encodeURIComponent(input.customerId)}/portal-sessions`,
+      isPaddlePortalSession,
       {}
     );
     return { url: session.urls.general.overview };
@@ -341,11 +361,8 @@ export class PaddleMembershipBilling implements MembershipBilling {
       nowMs: this.options.now(),
     });
     if (!ok) return null;
-    try {
-      return JSON.parse(input.rawBody) as PaddleEvent;
-    } catch {
-      return null;
-    }
+    const event = parseJson(input.rawBody);
+    return isPaddleEvent(event) ? event : null;
   }
 
   private offerPriceKey(subscription: PaddleSubscription): string | null {
@@ -363,9 +380,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
 
   private async current(id: string): Promise<PaddleSubscription | null> {
     try {
-      return await this.api.data<PaddleSubscription>(
+      return await this.api.data(
         'GET',
-        `/subscriptions/${encodeURIComponent(id)}`
+        `/subscriptions/${encodeURIComponent(id)}`,
+        isPaddleSubscription
       );
     } catch (error) {
       if (error instanceof PaddleApiError && error.status === 404) return null;

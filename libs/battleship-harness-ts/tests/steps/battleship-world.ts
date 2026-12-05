@@ -3,6 +3,7 @@ import {
   establishBattleship,
   showFleetSetup,
 } from '@libs/battleship-harness-ts/battleship-actions';
+import { isJsonRecord } from '@libs/battleship-harness-ts/battleship-json-records';
 import {
   type BattleshipView,
   battleshipView,
@@ -28,11 +29,29 @@ export async function remember(w: BattleshipWorld): Promise<void> {
   w.memo.set(BEFORE, views);
 }
 
+function isBattleshipView(value: unknown): value is BattleshipView {
+  if (!isJsonRecord(value)) return false;
+  const { screen, setup, own, target } = value;
+  return (
+    isJsonRecord(screen) &&
+    isJsonRecord(setup) &&
+    isJsonRecord(own) &&
+    isJsonRecord(target)
+  );
+}
+
+function isRememberedViews(
+  value: unknown
+): value is Partial<Record<string, BattleshipView>> {
+  return (
+    isJsonRecord(value) &&
+    PLAYERS.every((player) => isBattleshipView(value[player]))
+  );
+}
+
 export function remembered(w: BattleshipWorld, actor: string): BattleshipView {
-  const views = w.memo.get(BEFORE) as
-    | Record<string, BattleshipView>
-    | undefined;
-  const view = views?.[actor];
+  const views = w.memo.get(BEFORE);
+  const view = isRememberedViews(views) ? views[actor] : undefined;
   if (view === undefined) throw new Error(`No earlier boards of ${actor}`);
   return view;
 }

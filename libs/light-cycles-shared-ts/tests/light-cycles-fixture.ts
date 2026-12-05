@@ -15,6 +15,7 @@ import {
   type LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   SimulationContext,
   SimulationInput,
@@ -87,7 +88,7 @@ export function playFrom(
   const states = [initial];
   for (const [index, turns] of schedule.entries()) {
     const tick = index + 1;
-    const state = states.at(-1)!;
+    const state = present(states.at(-1), 'states.at(-1)');
     states.push(
       step(
         state,
@@ -99,6 +100,8 @@ export function playFrom(
   return states;
 }
 
+const MAX_TURNS_PER_TICK = 1_000;
+
 export function randomSchedule(
   seed: number,
   ticks: number,
@@ -107,13 +110,16 @@ export function randomSchedule(
 ): LightCyclesSchedule {
   const rng = createSeededRng(seed).fork('schedule');
   const seats = LIGHT_CYCLES_SEATS[count];
+  const chance = density / (1 + density);
   return Array.from({ length: ticks }, () => {
     const turns: ScheduledTurn[] = [];
-    while (rng.random() < density / (1 + density))
+    for (let draw = 0; draw < MAX_TURNS_PER_TICK; draw++) {
+      if (!(rng.random() < chance)) break;
       turns.push({
         seat: rng.pick(seats),
         heading: rng.pick(LIGHT_CYCLES_HEADINGS),
       });
+    }
     return turns;
   });
 }
@@ -128,7 +134,7 @@ export function playBots(
   const step = createLightCyclesStep(config);
   const states = [initial];
   for (let tick = 1; tick <= ticks; tick++) {
-    const state = states.at(-1)!;
+    const state = present(states.at(-1), 'states.at(-1)');
     const context = stepContext(config, seed, tick);
     const turns = state.seats.map((seat, index) => ({
       seat,
@@ -149,5 +155,5 @@ export function runningLightCycles(
     seats,
     Array.from({ length: config.countdownTicks }, () => [])
   );
-  return states.at(-1)!;
+  return present(states.at(-1), 'states.at(-1)');
 }

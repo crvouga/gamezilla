@@ -1,17 +1,30 @@
 import ts from 'typescript';
 import { imports, source } from './storybook-source';
 
-function object(
-  node: ts.Expression | undefined
-): ts.ObjectLiteralExpression | undefined {
-  if (!node) return undefined;
-  if (ts.isObjectLiteralExpression(node)) return node;
-  if (
+const MAX_WRAPPERS = 64;
+
+type Wrapper =
+  | ts.SatisfiesExpression
+  | ts.AsExpression
+  | ts.ParenthesizedExpression;
+
+function isWrapper(node: ts.Expression): node is Wrapper {
+  return (
     ts.isSatisfiesExpression(node) ||
     ts.isAsExpression(node) ||
     ts.isParenthesizedExpression(node)
-  )
-    return object(node.expression);
+  );
+}
+
+function object(
+  node: ts.Expression | undefined
+): ts.ObjectLiteralExpression | undefined {
+  let current = node;
+  for (let depth = 0; depth < MAX_WRAPPERS && current; depth++) {
+    if (ts.isObjectLiteralExpression(current)) return current;
+    if (!isWrapper(current)) return undefined;
+    current = current.expression;
+  }
   return undefined;
 }
 

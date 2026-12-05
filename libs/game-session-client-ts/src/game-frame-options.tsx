@@ -17,6 +17,8 @@ export function frameOptionTestId(id: string): string {
   return `game-session-option-${id}`;
 }
 
+const MAX_SENDS_PER_DRAIN = 10_000;
+
 function useOptionDraft<T>(
   read: Accessor<T>,
   apply: (value: T) => Promise<void>
@@ -33,7 +35,9 @@ function useOptionDraft<T>(
     sending = true;
     let sent: { value: T } | null = null;
     try {
-      for (let next = latest; next !== null && next !== sent; next = latest) {
+      for (let attempt = 0; attempt < MAX_SENDS_PER_DRAIN; attempt++) {
+        const next = latest;
+        if (next === null || next === sent) break;
         sent = next;
         await apply(next.value);
       }

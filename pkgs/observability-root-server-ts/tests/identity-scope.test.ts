@@ -39,16 +39,31 @@ function byName(exporter: InMemorySpanExporter) {
   );
 }
 
+async function nestedAfterAuth(): Promise<void> {
+  await withSpan('test.nested', () => undefined);
+}
+
+async function learnIdentityMidRequest(): Promise<void> {
+  await withSpan('test.before_auth', () => undefined);
+  bindIdentity({ userId: 'user-1', deviceId: 'device-1' });
+  await withSpan('test.after_auth', nestedAfterAuth);
+}
+
+function concurrentRequest(user: string, index: number) {
+  return withIdentityScope(() =>
+    withSpan(`test.request_${index}`, async () => {
+      await yieldTurns(5 - (index % 5));
+      bindIdentity({ userId: user });
+      await yieldTurns(index % 3);
+      await withSpan(`test.work_${index}`, () => undefined);
+    })
+  );
+}
+
 test('identity learned mid-request reaches the open spans and every later one', async () => {
   const { exporter, runtime } = telemetry();
   await withIdentityScope(() =>
-    withSpan('test.request', async () => {
-      await withSpan('test.before_auth', () => undefined);
-      bindIdentity({ userId: 'user-1', deviceId: 'device-1' });
-      await withSpan('test.after_auth', async () => {
-        await withSpan('test.nested', () => undefined);
-      });
-    })
+    withSpan('test.request', learnIdentityMidRequest)
   );
   await runtime.forceFlush();
   const spans = byName(exporter);
@@ -68,16 +83,7 @@ test('concurrent requests never lend each other an identity', async () => {
       async (users) => {
         const { exporter, runtime } = telemetry();
         await Promise.all(
-          users.map((user, index) =>
-            withIdentityScope(() =>
-              withSpan(`test.request_${index}`, async () => {
-                await yieldTurns(5 - (index % 5));
-                bindIdentity({ userId: user });
-                await yieldTurns(index % 3);
-                await withSpan(`test.work_${index}`, () => undefined);
-              })
-            )
-          )
+          users.map((user, index) => concurrentRequest(user, index))
         );
         await runtime.forceFlush();
         const spans = byName(exporter);

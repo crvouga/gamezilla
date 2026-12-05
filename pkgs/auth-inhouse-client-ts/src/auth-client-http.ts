@@ -19,6 +19,39 @@ export type SessionBody = {
   };
 };
 
+export function recordOf(raw: unknown): Partial<Record<string, unknown>> {
+  return raw !== null && typeof raw === 'object' ? { ...raw } : {};
+}
+
+function optionalString(raw: unknown): string | undefined {
+  return typeof raw === 'string' ? raw : undefined;
+}
+
+function sessionUserOf(raw: unknown): SessionBody['user'] {
+  const record = recordOf(raw);
+  const id = optionalString(record['id']);
+  if (id === undefined) return undefined;
+  return {
+    id,
+    email: optionalString(record['email']) ?? null,
+    name: optionalString(record['name']) ?? null,
+  };
+}
+
+export function sessionBodyOf(raw: unknown): SessionBody {
+  const record = recordOf(raw);
+  const user = sessionUserOf(record['user']);
+  const token = optionalString(record['token']);
+  const expiresAt = optionalString(record['expiresAt']);
+  const authenticatedAt = optionalString(record['authenticatedAt']);
+  return {
+    ...(user !== undefined ? { user } : {}),
+    ...(token !== undefined ? { token } : {}),
+    ...(expiresAt !== undefined ? { expiresAt } : {}),
+    ...(authenticatedAt !== undefined ? { authenticatedAt } : {}),
+  };
+}
+
 export function toVerified(body: SessionBody): VerifiedSession | null {
   if (body.user === undefined) return null;
   return {
@@ -65,8 +98,8 @@ export function buildOauthLaunchUrl(args: {
 export function isPopupBlockedError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   if (err.message === AUTH_SSO_POPUP_BLOCKED_ERROR) return true;
-  const coded = err as Error & { code?: string };
-  return coded.code === 'ERR_WEB_BROWSER_BLOCKED';
+  const code = 'code' in err ? err.code : undefined;
+  return code === 'ERR_WEB_BROWSER_BLOCKED';
 }
 
 export async function postJson(

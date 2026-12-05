@@ -1,4 +1,5 @@
 import type { ConformanceManifest } from './manifest';
+import { CONFORMANCE_KINDS } from './manifest';
 import type { EvidenceMap, ProofWorld, SpecFile } from './proofs';
 import {
   lineProblems,
@@ -131,11 +132,8 @@ export function specKindProblems(
 ): readonly string[] {
   const specs = new Map(world.specs.map((spec) => [spec.path, spec]));
   const out: string[] = [];
-  for (const kind of Object.keys(world.manifest.conformance)) {
-    const paths = specsOfKind(
-      { specs, evidence: world.evidence },
-      kind as keyof ConformanceManifest['conformance']
-    );
+  for (const kind of CONFORMANCE_KINDS) {
+    const paths = specsOfKind({ specs, evidence: world.evidence }, kind);
     if (paths.length === 0) {
       out.push(`conformance "${kind}": required, but there is no ${kind} spec`);
     }

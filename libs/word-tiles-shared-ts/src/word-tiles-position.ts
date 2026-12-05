@@ -66,54 +66,100 @@ function count(text: string, max: number): number | null {
   return value <= max ? value : null;
 }
 
+const SEATS_BY_MODE: ReadonlyMap<string, WordTilesSeatCount> = new Map<
+  string,
+  WordTilesSeatCount
+>([
+  ['wt2', 2],
+  ['wt3', 3],
+  ['wt4', 4],
+]);
+
+const ENDINGS: ReadonlyMap<string, WordTilesEnding | null> = new Map<
+  string,
+  WordTilesEnding | null
+>([
+  ['-', null],
+  ['out', 'out'],
+  ['scoreless', 'scoreless'],
+]);
+
+function decodeRacks(text: string, seats: number): readonly number[] | null {
+  const racks = integers(text, seats);
+  if (racks === null) return null;
+  return racks.every((r) => r >= 0 && r <= RULESET.rackSize) ? racks : null;
+}
+
+type CounterText = {
+  readonly scores: string;
+  readonly racks: string;
+  readonly bag: string;
+  readonly turn: string;
+  readonly run: string;
+};
+
+type Counters = Pick<
+  WordTilesPosition,
+  'scores' | 'racks' | 'bag' | 'turn' | 'scoreless'
+>;
+
+function decodeCounters(
+  seats: WordTilesSeatCount,
+  text: CounterText
+): Counters | null {
+  const scores = integers(text.scores, seats);
+  const racks = decodeRacks(text.racks, seats);
+  const bag = count(text.bag, TILE_COUNT);
+  const turn = count(text.turn, seats - 1);
+  const scoreless = count(text.run, RULESET.scorelessTurnLimit);
+  if (
+    scores === null ||
+    racks === null ||
+    bag === null ||
+    turn === null ||
+    scoreless === null
+  )
+    return null;
+  return { scores, racks, bag, turn, scoreless };
+}
+
+function isBoard(board: string): boolean {
+  return /^[.A-Za-z]+$/.test(board) && board.length === CELL_COUNT;
+}
+
 export function decodePosition(text: string): WordTilesPosition | null {
   const parts = text.split('|');
   if (parts.length !== 10) return null;
-  const [mode, ruleset, lexicon, board, scores, racks, bag, turn, run, end] =
-    parts as [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-    ];
-  const seats = { wt2: 2, wt3: 3, wt4: 4 }[mode] as
-    | WordTilesSeatCount
-    | undefined;
-  if (seats === undefined || ruleset !== RULESET.id) return null;
-  if (lexiconIdentity(lexicon) === null) return null;
-  if (!/^[.A-Za-z]+$/.test(board) || board.length !== CELL_COUNT) return null;
-  const parsedScores = integers(scores, seats);
-  const parsedRacks = integers(racks, seats);
-  const parsedBag = count(bag, TILE_COUNT);
-  const parsedTurn = count(turn, seats - 1);
-  const parsedRun = count(run, RULESET.scorelessTurnLimit);
-  if (
-    parsedScores === null ||
-    parsedRacks === null ||
-    parsedRacks.some((r) => r < 0 || r > RULESET.rackSize) ||
-    parsedBag === null ||
-    parsedTurn === null ||
-    parsedRun === null ||
-    (end !== '-' && end !== 'out' && end !== 'scoreless')
-  )
+  const [
+    mode = '',
+    ruleset = '',
+    lexicon = '',
+    board = '',
+    scores = '',
+    racks = '',
+    bag = '',
+    turn = '',
+    run = '',
+    end = '',
+  ] = parts;
+  const seats = SEATS_BY_MODE.get(mode);
+  const ended = ENDINGS.get(end);
+  if (seats === undefined || ruleset !== RULESET.id || ended === undefined)
     return null;
+  if (lexiconIdentity(lexicon) === null || !isBoard(board)) return null;
+  const counters = decodeCounters(seats, { scores, racks, bag, turn, run });
+  if (counters === null) return null;
   return {
     seats,
     ruleset,
     lexicon,
     board,
-    scores: parsedScores,
-    racks: parsedRacks,
-    bag: parsedBag,
-    turn: parsedTurn,
-    scoreless: parsedRun,
-    ended: end === '-' ? null : end,
+    scores: counters.scores,
+    racks: counters.racks,
+    bag: counters.bag,
+    turn: counters.turn,
+    scoreless: counters.scoreless,
+    ended,
   };
 }
 

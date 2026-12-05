@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from 'bun:test';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { ModalBackdrop } from '@pkgs/ui-root-client-ts/modal-backdrop';
@@ -13,38 +21,71 @@ import { renderUi } from './render';
 
 type Exit = { finish: () => void };
 
-const original = HTMLElement.prototype.getAnimations;
-let pending: Exit[] = [];
+const exits: { pending: Exit[] } = { pending: [] };
+
+const noop = (): void => {};
 
 function fakeExit(): Animation {
-  let finish = (): void => {};
-  const finished = new Promise<void>((resolve) => {
-    finish = resolve;
+  let settle: (animation: Animation) => void = noop;
+  const finished = new Promise<Animation>((resolve) => {
+    settle = resolve;
   });
-  pending.push({ finish });
-  return {
+  const animation: Animation = {
+    currentTime: null,
+    effect: {
+      getComputedTiming: () => ({ endTime: 150 }),
+      getTiming: () => ({}),
+      updateTiming: noop,
+    },
     finished,
-    effect: { getComputedTiming: () => ({ endTime: 150 }) },
-  } as unknown as Animation;
+    id: '',
+    oncancel: null,
+    onfinish: null,
+    onremove: null,
+    overallProgress: null,
+    pending: false,
+    playState: 'running',
+    playbackRate: 1,
+    ready: finished,
+    replaceState: 'active',
+    startTime: null,
+    timeline: null,
+    cancel: noop,
+    commitStyles: noop,
+    finish: noop,
+    pause: noop,
+    persist: noop,
+    play: noop,
+    reverse: noop,
+    updatePlaybackRate: noop,
+    addEventListener: noop,
+    removeEventListener: noop,
+    dispatchEvent: () => false,
+  };
+  exits.pending.push({ finish: () => settle(animation) });
+  return animation;
 }
 
 async function finishExits(): Promise<void> {
-  for (const exit of pending) exit.finish();
-  pending = [];
+  const finishing = exits.pending;
+  exits.pending = [];
+  for (const exit of finishing) exit.finish();
   await Promise.resolve();
   await Promise.resolve();
   flush();
 }
 
 beforeEach(() => {
-  pending = [];
-  HTMLElement.prototype.getAnimations = function getAnimations() {
+  exits.pending = [];
+  spyOn(HTMLElement.prototype, 'getAnimations').mockImplementation(function (
+    this: HTMLElement
+  ) {
     return this.hasAttribute('data-ending-style') ? [fakeExit()] : [];
-  };
+  });
 });
 
 afterEach(() => {
-  HTMLElement.prototype.getAnimations = original;
+  mock.restore();
 });
 
 function Dialog(props: { visible: boolean }) {
@@ -114,7 +155,9 @@ describe('a closing surface plays its exit', () => {
     await finishExits();
     expect(modalRoot()).toBeNull();
   });
+});
 
+describe('a closing surface plays its exit when reopened or alerting', () => {
   test('opening again while it leaves keeps the same dialog', async () => {
     const [open, setOpen] = createSignal(true);
     renderUi(() => (

@@ -20,6 +20,10 @@ export function chmodLocalSecretsCacheFiles(
   for (const absolutePath of paths) {
     try {
       osFs.chmodSync(absolutePath, SECRET_FILE_MODE);
-    } catch {}
+    } catch (error) {
+      console.warn(
+        `secrets cache: could not restrict ${absolutePath} to owner-only access: ${String(error)}`
+      );
+    }
   }
 }

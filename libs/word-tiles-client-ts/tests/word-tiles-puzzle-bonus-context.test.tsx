@@ -15,10 +15,9 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { fireEvent } from '@solidjs/testing-library';
 
-// regression: word-tiles-puzzle-detached-bonus-context
-test('AEST?RN at j8 explains the covered triple-letter square beside the rack', () => {
+function renderPuzzlePlayer() {
   const { clock, timers } = createHarnessClock();
-  const view = render(() => (
+  return render(() => (
     <ClockProvider clock={clock} timers={timers}>
       <IdProvider createId={() => 'puzzle'} random={() => 0.5}>
         <ThemeProvider>
@@ -43,6 +42,11 @@ test('AEST?RN at j8 explains the covered triple-letter square beside the rack', 
       </IdProvider>
     </ClockProvider>
   ));
+}
+
+// regression: word-tiles-puzzle-detached-bonus-context
+test('AEST?RN at j8 explains the covered triple-letter square beside the rack', () => {
+  const view = renderPuzzlePlayer();
   const bonus = () => view.getByTestId('word-tiles-puzzle-bonus');
   expect(bonus().textContent).toContain('2L/3L');
   fireEvent.click(view.getByTestId('word-tiles-puzzle-rack-98'));

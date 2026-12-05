@@ -1,5 +1,4 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
 import { managedInsertColumns } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -26,7 +25,7 @@ function normString(v: unknown): string | null {
 function isDeviceRowComplete(
   row: DeviceRow | undefined,
   deviceId: string
-): boolean {
+): row is DeviceRow {
   if (row === undefined) return false;
   return row['id'] === deviceId && typeof row['created_at'] === 'string';
 }
@@ -124,7 +123,7 @@ export class DeviceWriteRepository {
     }
     await this.updateDeviceRow(
       deviceId,
-      buildDeviceUpdates(row as DeviceRow, snapshot, nowIso)
+      buildDeviceUpdates(row, snapshot, nowIso)
     );
   }
 
@@ -138,7 +137,7 @@ export class DeviceWriteRepository {
     const { cols, vals } = buildInsertArgs(deviceId, now, snapshot, createId);
     await this.db.run(sql<void>`
       INSERT INTO auth_devices (${raw(cols.join(', '))})
-      VALUES ${join(vals as Value[], ', ', '(', ')')}
+      VALUES ${join(vals, ', ', '(', ')')}
     `);
   }
 

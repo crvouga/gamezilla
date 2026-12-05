@@ -26,7 +26,7 @@ export type Issues = {
 
 type TableContext = { readonly decisionId: string; readonly issues: Issues };
 
-type Table = {
+export type Table = {
   readonly hitPolicy: HitPolicy;
   readonly inputs: readonly DmnInput[];
   readonly outputs: readonly DmnOutput[];
@@ -120,25 +120,34 @@ function readInput(element: XmlElement, ctx: TableContext): DmnInput | null {
   }
   const name = cellText(expression, ctx, `input ${id}`);
   const typeRef = readTypeRef(expression, ctx, `input ${id}`);
+  const declared = readInputValues(element, ctx, { id, name });
+  if (name === null || typeRef === null || declared === null) return null;
+  if (name === '') add(ctx, expression, `input ${id} has an empty name`);
+  const domain = parseDomain(declared.text, typeRef);
+  if (!domain.ok) {
+    add(ctx, declared.element, `input ${name}: ${domain.error}`);
+    return null;
+  }
+  const label = element.attributes.get('label') ?? name;
+  return { id, label, name, typeRef, domain: domain.value };
+}
+
+function readInputValues(
+  element: XmlElement,
+  ctx: TableContext,
+  at: { id: string; name: string | null }
+): { element: XmlElement; text: string } | null {
   const [values] = childElements(element, 'inputValues');
   if (values === undefined) {
     add(
       ctx,
       element,
-      `input ${name ?? id} must declare its domain in <inputValues>`
+      `input ${at.name ?? at.id} must declare its domain in <inputValues>`
     );
     return null;
   }
-  const domainText = cellText(values, ctx, `input ${id} values`);
-  if (name === null || typeRef === null || domainText === null) return null;
-  if (name === '') add(ctx, expression, `input ${id} has an empty name`);
-  const domain = parseDomain(domainText, typeRef);
-  if (!domain.ok) {
-    add(ctx, values, `input ${name}: ${domain.error}`);
-    return null;
-  }
-  const label = element.attributes.get('label') ?? name;
-  return { id, label, name, typeRef, domain: domain.value };
+  const text = cellText(values, ctx, `input ${at.id} values`);
+  return text === null ? null : { element: values, text };
 }
 
 function readOutput(element: XmlElement, ctx: TableContext): DmnOutput | null {
@@ -149,15 +158,25 @@ function readOutput(element: XmlElement, ctx: TableContext): DmnOutput | null {
   if (typeRef === null || name === '') return null;
   const [valuesElement] = childElements(element, 'outputValues');
   if (valuesElement === undefined) return { id, name, typeRef, values: null };
-  const text = cellText(valuesElement, ctx, `output ${name} values`);
+  const values = readOutputValues(valuesElement, ctx, { name, typeRef });
+  if (values === null) return null;
+  return { id, name, typeRef, values };
+}
+
+function readOutputValues(
+  element: XmlElement,
+  ctx: TableContext,
+  at: { name: string; typeRef: TypeRef }
+): readonly FeelValue[] | null {
+  const text = cellText(element, ctx, `output ${at.name} values`);
   if (text === null) return null;
-  const domain = parseDomain(text, typeRef);
+  const domain = parseDomain(text, at.typeRef);
   if (!domain.ok || domain.value.kind !== 'values') {
     const why = domain.ok ? 'list the values, not a range' : domain.error;
-    add(ctx, valuesElement, `output ${name}: ${why}`);
+    add(ctx, element, `output ${at.name}: ${why}`);
     return null;
   }
-  return { id, name, typeRef, values: domain.value.values };
+  return domain.value.values;
 }
 
 function checkNames(

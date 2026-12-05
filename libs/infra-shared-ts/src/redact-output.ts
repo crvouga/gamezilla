@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export function redactInfraOutput(
   output: string,
   env: Readonly<Record<string, string | undefined>>
@@ -9,7 +10,7 @@ export function redactInfraOutput(
         value &&
         value.length >= 4
     )
-    .map(([, value]) => value!)
+    .map(([, value]) => present(value, 'value'))
     .sort((a, b) => b.length - a.length);
   let safe = output;
   for (const secret of secrets) safe = safe.replaceAll(secret, '[redacted]');

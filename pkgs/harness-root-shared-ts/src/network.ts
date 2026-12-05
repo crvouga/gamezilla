@@ -39,7 +39,9 @@ function createNetworkState(args: CreateNetworkArgs): NetworkState {
   };
 }
 
-function buildNetworkApi(state: NetworkState): Network {
+function endpointApi(
+  state: NetworkState
+): Pick<Network, 'register' | 'unregister' | 'send' | 'inFlight'> {
   return {
     register(id, deliver) {
       state.endpoints.set(id, deliver);
@@ -56,6 +58,19 @@ function buildNetworkApi(state: NetworkState): Network {
         ...(opts !== undefined ? { opts } : {}),
       });
     },
+    inFlight() {
+      return state.inFlight;
+    },
+  };
+}
+
+function partitionApi(
+  state: NetworkState
+): Pick<
+  Network,
+  'partition' | 'heal' | 'healAll' | 'isPartitioned' | 'partitions'
+> {
+  return {
     partition(a, b) {
       setPartition(state, a, b, true);
     },
@@ -68,6 +83,21 @@ function buildNetworkApi(state: NetworkState): Network {
     isPartitioned(a, b) {
       return isPartitioned(state, a, b);
     },
+    partitions() {
+      const out: (readonly [string, string])[] = [];
+      for (const key of [...state.partitioned].sort()) {
+        const [a, b] = key.split('\0');
+        if (a !== undefined && b !== undefined) out.push([a, b]);
+      }
+      return out;
+    },
+  };
+}
+
+function holdApi(
+  state: NetworkState
+): Pick<Network, 'hold' | 'release' | 'releaseAll' | 'isHeld' | 'held'> {
+  return {
     hold(key) {
       state.heldKeys.add(key);
     },
@@ -83,6 +113,13 @@ function buildNetworkApi(state: NetworkState): Network {
     held() {
       return [...state.heldKeys].sort();
     },
+  };
+}
+
+function faultApi(
+  state: NetworkState
+): Pick<Network, 'faults' | 'setFaults' | 'clearFaults'> {
+  return {
     faults(key) {
       if (key === undefined) return { ...state.defaults };
       return effectiveFaults(state, key);
@@ -101,17 +138,15 @@ function buildNetworkApi(state: NetworkState): Network {
       if (key === undefined) state.overrides.clear();
       else state.overrides.delete(key);
     },
-    inFlight() {
-      return state.inFlight;
-    },
-    partitions() {
-      const out: (readonly [string, string])[] = [];
-      for (const key of [...state.partitioned].sort()) {
-        const [a, b] = key.split('\0');
-        if (a !== undefined && b !== undefined) out.push([a, b]);
-      }
-      return out;
-    },
+  };
+}
+
+function buildNetworkApi(state: NetworkState): Network {
+  return {
+    ...endpointApi(state),
+    ...partitionApi(state),
+    ...holdApi(state),
+    ...faultApi(state),
   };
 }
 

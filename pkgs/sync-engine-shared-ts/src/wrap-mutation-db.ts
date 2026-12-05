@@ -1,6 +1,8 @@
 import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
+import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { ClassifiedStatement } from './classify';
 import { classify, hasReturningClause } from './classify';
 import {
   FRAMEWORK_READ_ONLY_TABLE_NAMES,
@@ -30,11 +32,22 @@ export type WrappedMutationDb = {
   readonly getCapture: () => WriteCaptureSnapshot;
 };
 
-function withReturning(query: Sql<unknown>): Sql<QueryRow> {
-  if (hasReturningClause(query)) {
-    return query as Sql<QueryRow>;
-  }
-  return sql<QueryRow>`${query} RETURNING *`;
+export type WrapMutationDbOptions = {
+  readonly hardDeletable?: ReadonlySet<string>;
+};
+
+type WrapDeps = {
+  readonly tx: MutationDb;
+  readonly env: MutationEnv;
+  readonly capture: WriteCaptureBag;
+  readonly hardDeletable: ReadonlySet<string>;
+};
+
+type WriteOp = 'insert' | 'upsert' | 'update';
+
+function withReturning<T>(query: Sql<T>): Sql<T> {
+  if (hasReturningClause(query)) return query;
+  return sql<T>`${query} RETURNING *`;
 }
 
 function rejectReadOnlyTableWrite(table: string): void {
@@ -56,11 +69,7 @@ function rejectNondeterministicSql(query: Sql<unknown>): void {
   );
 }
 
-export type WrapMutationDbOptions = {
-  readonly hardDeletable?: ReadonlySet<string>;
-};
-
-function rejectDomainHardDelete(
+function rejectHardDelete(
   table: string,
   hardDeletable: ReadonlySet<string>
 ): void {
@@ -72,6 +81,80 @@ function rejectDomainHardDelete(
   );
 }
 
+function rejectUnclassifiableWrite(
+  classified: ClassifiedStatement,
+  query: Sql<unknown>
+): void {
+  if (classified.kind !== 'other') return;
+  if (!classified.reason.startsWith('parse_error')) return;
+  const head = query.sql.trimStart().slice(0, 6).toUpperCase();
+  if (!head.startsWith('INSERT') && !head.startsWith('UPDATE')) return;
+  throw new MutationError(
+    'UNCLASSIFIABLE_SQL',
+    `Mutation SQL could not be classified: ${classified.reason}`,
+    { reason: classified.reason }
+  );
+}
+
+function assertMutationAllowed(
+  query: Sql<unknown>,
+  hardDeletable: ReadonlySet<string>
+): ClassifiedStatement {
+  rejectNondeterministicSql(query);
+  const classified = classify(query);
+  if (classified.kind === 'delete' || classified.kind === 'write') {
+    rejectReadOnlyTableWrite(classified.table);
+  }
+  if (classified.kind === 'delete') {
+    rejectHardDelete(classified.table, hardDeletable);
+  }
+  return classified;
+}
+
+async function executeManagedWrite<T extends Record<string, unknown>>(
+  deps: WrapDeps,
+  query: Sql<T>,
+  table: string,
+  op: WriteOp
+): Promise<T[]> {
+  deps.capture.touch(table);
+  const injected = NON_DOMAIN_WRITE_TABLES.has(table)
+    ? query
+    : injectManagedColumns(query, deps.env, op);
+  const rows = await deps.tx.query(withReturning(injected));
+  if (rows.length > 0) deps.capture.addImages(table, rows);
+  return rows;
+}
+
+async function queryMutation<T extends Record<string, unknown>>(
+  deps: WrapDeps,
+  query: Sql<T>
+): Promise<T[]> {
+  const classified = assertMutationAllowed(query, deps.hardDeletable);
+  if (classified.kind === 'write') {
+    return executeManagedWrite(deps, query, classified.table, classified.op);
+  }
+  return deps.tx.query(query);
+}
+
+async function runMutation(
+  deps: WrapDeps,
+  query: Sql<unknown>
+): Promise<RunResult> {
+  const classified = assertMutationAllowed(query, deps.hardDeletable);
+  if (classified.kind === 'write') {
+    const rows = await executeManagedWrite(
+      deps,
+      sql<QueryRow>`${query}`,
+      classified.table,
+      classified.op
+    );
+    return { changes: rows.length, lastInsertRowid: 0 };
+  }
+  rejectUnclassifiableWrite(classified, query);
+  return deps.tx.run(query);
+}
+
 export function wrapMutationDb(
   tx: MutationDb,
   env: MutationEnv,
@@ -79,73 +162,11 @@ export function wrapMutationDb(
 ): WrappedMutationDb {
   const capture: WriteCaptureBag = createWriteCaptureBag();
   const hardDeletable = options.hardDeletable ?? new Set<string>();
-
-  async function execWrite(
-    query: Sql<unknown>,
-    table: string,
-    op: 'insert' | 'upsert' | 'update'
-  ): Promise<QueryRow[]> {
-    capture.touch(table);
-    const injected = NON_DOMAIN_WRITE_TABLES.has(table)
-      ? query
-      : injectManagedColumns(query, env, op);
-    const returning = withReturning(injected);
-    const rows = await tx.query(returning);
-    if (rows.length > 0) {
-      capture.addImages(table, rows as QueryRow[]);
-    }
-    return rows as QueryRow[];
-  }
-
+  const deps: WrapDeps = { tx, env, capture, hardDeletable };
   const wrapped: MutationDb = {
-    query: async (query) => {
-      rejectNondeterministicSql(query);
-      const classified = classify(query);
-      if (classified.kind === 'delete' || classified.kind === 'write')
-        rejectReadOnlyTableWrite(classified.table);
-      if (classified.kind === 'delete') {
-        rejectDomainHardDelete(classified.table, hardDeletable);
-        return tx.query(query);
-      }
-      if (classified.kind === 'write') {
-        return (await execWrite(
-          query,
-          classified.table,
-          classified.op
-        )) as never;
-      }
-      return tx.query(query);
-    },
-    run: async (query) => {
-      rejectNondeterministicSql(query);
-      const classified = classify(query);
-      if (classified.kind === 'delete' || classified.kind === 'write')
-        rejectReadOnlyTableWrite(classified.table);
-      if (classified.kind === 'delete') {
-        rejectDomainHardDelete(classified.table, hardDeletable);
-        return tx.run(query);
-      }
-      if (classified.kind === 'write') {
-        const rows = await execWrite(query, classified.table, classified.op);
-        return { changes: rows.length, lastInsertRowid: 0 };
-      }
-      if (
-        classified.kind === 'other' &&
-        classified.reason.startsWith('parse_error')
-      ) {
-        const head = query.sql.trimStart().slice(0, 6).toUpperCase();
-        if (head.startsWith('INSERT') || head.startsWith('UPDATE')) {
-          throw new MutationError(
-            'UNCLASSIFIABLE_SQL',
-            `Mutation SQL could not be classified: ${classified.reason}`,
-            { reason: classified.reason }
-          );
-        }
-      }
-      return tx.run(query);
-    },
+    query: (query) => queryMutation(deps, query),
+    run: (query) => runMutation(deps, query),
   };
-
   return {
     tx: wrapped,
     getCapture: () => capture.snapshot(),

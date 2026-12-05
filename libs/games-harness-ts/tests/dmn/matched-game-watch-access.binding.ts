@@ -55,7 +55,7 @@ function serverEnforcementIn(game: HarnessGame): DecisionLayer {
         actor: {
           memberId: memberIdOf(c),
           accountId: c.env.accountId ?? null,
-          deviceId: c.env.deviceId!,
+          deviceId: c.env.deviceId,
         },
       });
       if (!grants.includes(PERMISSION.gameMultiplayerWatch))

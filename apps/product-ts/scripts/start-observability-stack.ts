@@ -79,28 +79,105 @@ function corsHeaders(): HeadersInit {
   };
 }
 
-function signalFor(pathname: string): {
-  readonly file: string;
-  readonly field: string;
-} | null {
-  if (!Object.hasOwn(SIGNAL_FILES, pathname)) return null;
-  return SIGNAL_FILES[pathname as keyof typeof SIGNAL_FILES];
+type SignalPath = keyof typeof SIGNAL_FILES;
+
+function isSignalPath(pathname: string): pathname is SignalPath {
+  return Object.hasOwn(SIGNAL_FILES, pathname);
+}
+
+function signalFor(pathname: string) {
+  return isSignalPath(pathname) ? SIGNAL_FILES[pathname] : null;
 }
 
 function isSignalDocument(
   value: unknown,
   field: string
 ): value is Record<string, unknown> {
-  if (value === null || typeof value !== 'object') return false;
-  return Array.isArray((value as Record<string, unknown>)[field]);
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Array.isArray(Reflect.get(value, field))
+  );
 }
 
-async function startNativeCollector(
+function parseOtlpJson(
+  text: string
+): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+async function forwardSignal(
+  endpoint: string,
+  text: string
+): Promise<Response> {
+  try {
+    const forwarded = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: text,
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!forwarded.ok) {
+      await forwarded.body?.cancel();
+      return new Response('upstream collector refused signal', {
+        status: 502,
+        headers: corsHeaders(),
+      });
+    }
+    return new Response(forwarded.body, {
+      status: forwarded.status,
+      headers: { ...corsHeaders(), 'content-type': 'application/json' },
+    });
+  } catch {
+    return new Response('upstream collector unavailable; local copy retained', {
+      status: 502,
+      headers: corsHeaders(),
+    });
+  }
+}
+
+function upstreamEndpoint(
+  pathname: string,
+  upstream: ObservabilityStack
+): string {
+  if (pathname === '/v1/traces') return upstream.collectorUrl;
+  return pathname === '/v1/logs' ? upstream.logsUrl : upstream.metricsUrl;
+}
+
+async function handleOtlpRequest(
+  request: Request,
   dataDir: string,
-  ports: ObservabilityPorts | undefined,
-  instanceId: string,
-  upstream?: ObservabilityStack
-): Promise<ObservabilityStack> {
+  upstream: ObservabilityStack | undefined
+): Promise<Response> {
+  if (request.method === 'OPTIONS')
+    return new Response(null, { status: 204, headers: corsHeaders() });
+  const url = new URL(request.url);
+  const signal = signalFor(url.pathname);
+  if (request.method !== 'POST' || signal === null)
+    return new Response('not found', { status: 404 });
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().startsWith('application/json'))
+    return new Response('OTLP/HTTP JSON required', { status: 415 });
+  const text = await request.text();
+  const parsed = parseOtlpJson(text);
+  if (!parsed.ok) return new Response('invalid OTLP JSON', { status: 400 });
+  if (!isSignalDocument(parsed.value, signal.field))
+    return new Response(`${signal.field} required`, { status: 400 });
+  appendFileSync(
+    join(dataDir, signal.file),
+    `${JSON.stringify(parsed.value)}\n`,
+    'utf8'
+  );
+  if (upstream === undefined)
+    return new Response(null, { status: 200, headers: corsHeaders() });
+  return forwardSignal(upstreamEndpoint(url.pathname, upstream), text);
+}
+
+function writeTraceSource(dataDir: string, instanceId: string): void {
   mkdirSync(dataDir, { recursive: true });
   writeFileSync(
     join(dataDir, 'trace-source.json'),
@@ -110,74 +187,22 @@ async function startNativeCollector(
       observabilityTraceDir: dataDir,
     })
   );
+}
+
+async function startNativeCollector(
+  dataDir: string,
+  ports: ObservabilityPorts | undefined,
+  instanceId: string,
+  upstream?: ObservabilityStack
+): Promise<ObservabilityStack> {
+  writeTraceSource(dataDir, instanceId);
   const reservation = portFor(ports?.collector);
   await reservation.release();
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: reservation.port,
     maxRequestBodySize: MAX_OTLP_BODY_BYTES,
-    async fetch(request) {
-      const url = new URL(request.url);
-      if (request.method === 'OPTIONS') {
-        return new Response(null, { status: 204, headers: corsHeaders() });
-      }
-      const signal = signalFor(url.pathname);
-      if (request.method !== 'POST' || signal === null) {
-        return new Response('not found', { status: 404 });
-      }
-      const contentType = request.headers.get('content-type') ?? '';
-      if (!contentType.toLowerCase().startsWith('application/json')) {
-        return new Response('OTLP/HTTP JSON required', { status: 415 });
-      }
-      const text = await request.text();
-      let document: unknown;
-      try {
-        document = JSON.parse(text);
-      } catch {
-        return new Response('invalid OTLP JSON', { status: 400 });
-      }
-      if (!isSignalDocument(document, signal.field)) {
-        return new Response(`${signal.field} required`, { status: 400 });
-      }
-      appendFileSync(
-        join(dataDir, signal.file),
-        `${JSON.stringify(document)}\n`,
-        'utf8'
-      );
-      if (upstream !== undefined) {
-        const endpoint =
-          url.pathname === '/v1/traces'
-            ? upstream.collectorUrl
-            : url.pathname === '/v1/logs'
-              ? upstream.logsUrl
-              : upstream.metricsUrl;
-        try {
-          const forwarded = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: text,
-            signal: AbortSignal.timeout(5_000),
-          });
-          if (!forwarded.ok) {
-            await forwarded.body?.cancel();
-            return new Response('upstream collector refused signal', {
-              status: 502,
-              headers: corsHeaders(),
-            });
-          }
-          return new Response(forwarded.body, {
-            status: forwarded.status,
-            headers: { ...corsHeaders(), 'content-type': 'application/json' },
-          });
-        } catch {
-          return new Response(
-            'upstream collector unavailable; local copy retained',
-            { status: 502, headers: corsHeaders() }
-          );
-        }
-      }
-      return new Response(null, { status: 200, headers: corsHeaders() });
-    },
+    fetch: (request) => handleOtlpRequest(request, dataDir, upstream),
   });
   return {
     ...signalUrls(server.url.origin),

@@ -174,7 +174,7 @@ class OtherProviderBilling implements MembershipBilling {
     ) {
       return Promise.resolve({ kind: 'unverified' });
     }
-    const event = JSON.parse(input.rawBody) as { topic: string; ref: string };
+    const event = parseOtherEvent(input.rawBody);
     if (!event.topic.startsWith('plan.')) {
       return Promise.resolve({ kind: 'ignored' });
     }
@@ -249,6 +249,25 @@ class OtherProviderBilling implements MembershipBilling {
       },
     };
   }
+}
+
+type OtherEvent = { readonly topic: string; readonly ref: string };
+
+function isOtherEvent(value: unknown): value is OtherEvent {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'topic' in value &&
+    typeof value.topic === 'string' &&
+    'ref' in value &&
+    typeof value.ref === 'string'
+  );
+}
+
+function parseOtherEvent(rawBody: string): OtherEvent {
+  const event: unknown = JSON.parse(rawBody);
+  if (!isOtherEvent(event)) throw new Error('other provider: malformed event');
+  return event;
 }
 
 function signatureHeader(signature: ContractSignature, body: string): Headers {

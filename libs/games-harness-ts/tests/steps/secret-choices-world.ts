@@ -15,6 +15,7 @@ import { restoreActorConnection } from '@libs/harness-ts/actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import { current } from './game-session-set-up-world';
 import { rememberGameSession, turnGameOf, view } from './game-world';
 import {
@@ -23,6 +24,7 @@ import {
   secretChoiceRounds,
   secretChoicesOf,
 } from './known-line';
+import { isGameSessionProbe } from './memo-guards';
 
 export const FOUR_PEOPLE = { third: 'carol', fourth: 'dave' } as const;
 
@@ -97,7 +99,10 @@ export async function makeOwnSecretChoice(
     );
   const side =
     (await view(w, actor)).mySide ??
-    gameSides(turnGameOf(w).shared.turnGame.rules)[0]!;
+    present(
+      gameSides(turnGameOf(w).shared.turnGame.rules)[0],
+      'gameSides(turnGameOf(w).shared.turnGame.rules)[0]'
+    );
   const [commitment = ''] = secretChoicesOf(
     turnGameOf(w),
     knownLine(w),
@@ -124,10 +129,10 @@ export async function rememberScreen(
 }
 
 export function screenBefore(w: HarnessWorld, actor: string): GameSessionProbe {
-  const remembered = w.memo.get(`screen-before:${actor}`);
-  if (remembered === undefined)
+  const remembered: unknown = w.memo.get(`screen-before:${actor}`);
+  if (!isGameSessionProbe(remembered))
     throw new Error(`${actor}'s screen was not remembered`);
-  return remembered as GameSessionProbe;
+  return remembered;
 }
 
 export async function seesChosen(

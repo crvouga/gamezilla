@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Result } from './verify-shard-results';
 import {
   formatJunit,
@@ -55,7 +56,9 @@ describe('verify verdict', () => {
       'Repository gates'
     );
   });
+});
 
+describe('verify verdict: failures across shards', () => {
   test('reports every failure across shards, not only the first', () => {
     const verdict = summarize({
       planned: ['@a/x#tc', '@a/x#test', '@a/y#test:spec:0', '@a/y#test:spec:1'],
@@ -71,7 +74,10 @@ describe('verify verdict', () => {
     });
     expect(verdict.passed).toBe(false);
     expect(verdict.failures).toBe(3);
-    const gherkin = verdict.suites.find((s) => s.name === 'Gherkin specs')!;
+    const gherkin = present(
+      verdict.suites.find((s) => s.name === 'Gherkin specs'),
+      "verdict.suites.find((s) => s.name === 'Gherkin specs')"
+    );
     expect(gherkin.failed.map((task) => [task.taskId, task.reason])).toEqual([
       ['@a/y#test:spec:0', 'failed'],
       ['@a/y#test:spec:1', 'missing'],
@@ -91,7 +97,9 @@ describe('verify verdict', () => {
     expect(verdict.passed).toBe(false);
     expect(formatTable(verdict)).toContain('job verify:start');
   });
+});
 
+describe('verify verdict: evidence and reports', () => {
   test('a run with no evidence never passes', () => {
     const verdict = summarize({
       planned: [],

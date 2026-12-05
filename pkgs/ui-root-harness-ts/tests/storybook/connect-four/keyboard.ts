@@ -56,7 +56,12 @@ export async function captureKeyboard(page: Page, info: TestInfo) {
     '2'
   );
   await captureBoard(page, info, 'keyboard-two-drops');
+  await captureFullColumnRefusal(page, info);
+}
+
+async function captureFullColumnRefusal(page: Page, info: TestInfo) {
   await openBoard(page, 'full-column');
+  const board = page.getByTestId('game-session-board');
   await column(page, 1).focus();
   const full = await board.getAttribute('data-cells');
   await page.keyboard.press('Space');

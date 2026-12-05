@@ -7,7 +7,9 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*"
+  },
   "devDependencies": {
     "@happy-dom/global-registrator": "catalog:",
     "@pkgs/clock-shared-ts": "workspace:*",

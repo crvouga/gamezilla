@@ -93,25 +93,37 @@ function readWorkflows(dir: string): WorkflowDefinition[] {
     .map((file) => parseWorkflow(file, readFileSync(join(dir, file), 'utf8')));
 }
 
-export function parseWorkflow(file: string, text: string): WorkflowDefinition {
-  const lines = text.split('\n');
-  const jobs: { id: string; runsOn: string; timeoutMinutes?: number }[] = [];
+type JobEntry = { id: string; runsOn: string; timeoutMinutes?: number };
+
+function nextInJobs(inJobs: boolean, line: string): boolean {
+  if (/^jobs:\s*$/.test(line)) return true;
+  if (inJobs && /^\S/.test(line) && !line.startsWith('#')) return false;
+  return inJobs;
+}
+
+function applyJobField(job: JobEntry, line: string): void {
+  const runsOn = /^ {4}runs-on:\s*(.+?)\s*$/.exec(line)?.[1];
+  if (runsOn) job.runsOn = runsOn;
+  const timeout = /^ {4}timeout-minutes:\s*(\d+)\s*$/.exec(line)?.[1];
+  if (timeout) job.timeoutMinutes = Number(timeout);
+}
+
+function parseJobs(lines: readonly string[]): JobEntry[] {
+  const jobs: JobEntry[] = [];
   let inJobs = false;
   for (const line of lines) {
-    if (/^jobs:\s*$/.test(line)) inJobs = true;
-    else if (inJobs && /^\S/.test(line) && !line.startsWith('#'))
-      inJobs = false;
-    const id = inJobs
-      ? /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1]
-      : undefined;
+    inJobs = nextInJobs(inJobs, line);
+    if (!inJobs) continue;
+    const id = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line)?.[1];
     if (id) jobs.push({ id, runsOn: '' });
     const job = jobs.at(-1);
-    if (!inJobs || !job) continue;
-    const runsOn = /^ {4}runs-on:\s*(.+?)\s*$/.exec(line)?.[1];
-    if (runsOn) job.runsOn = runsOn;
-    const timeout = /^ {4}timeout-minutes:\s*(\d+)\s*$/.exec(line)?.[1];
-    if (timeout) job.timeoutMinutes = Number(timeout);
+    if (job) applyJobField(job, line);
   }
+  return jobs;
+}
+
+export function parseWorkflow(file: string, text: string): WorkflowDefinition {
+  const jobs = parseJobs(text.split('\n'));
   return {
     file,
     name: /^name:\s*(.+?)\s*$/m.exec(text)?.[1] ?? file,

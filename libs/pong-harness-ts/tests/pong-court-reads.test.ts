@@ -2,17 +2,19 @@ import { expect, test } from 'bun:test';
 import {
   establishPongLocalStage,
   holdPaddleUnlessFinished,
+  type PaddleControl,
 } from '@libs/pong-harness-ts/pong-local-actions';
-import { pongView, readPongCourt } from '@libs/pong-harness-ts/pong-view';
-import type {
-  Driver,
-  DriverNode,
-} from '@pkgs/ui-testing-root-shared-ts/driver';
+import {
+  type PongReadNode,
+  type PongReadUi,
+  pongView,
+  readPongCourt,
+} from '@libs/pong-harness-ts/pong-view';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 
 import { openHarness } from './open-pong-harness';
 
-function reopenedCourt(): Driver {
+function reopenedCourt(): PongReadUi {
   let drawn = false;
   const values: Record<string, Record<string, string>> = {
     'game-session-board-status': { 'data-stage': 'playing' },
@@ -31,23 +33,22 @@ function reopenedCourt(): Driver {
     'game-session-board-score-right': 'Right 0',
     'game-session-board-target': 'First to 3',
   };
-  const node = (id: string) =>
-    ({
-      expect: {
-        visible: async () => {
-          drawn = true;
-        },
+  const node = (id: string): PongReadNode => ({
+    expect: {
+      visible: async () => {
+        drawn = true;
       },
-      text: async () => {
-        if (!drawn) throw new ElementNotFoundError(`testId("${id}")`);
-        return texts[id] ?? '';
-      },
-      attribute: async (name: string) => {
-        if (!drawn) return null;
-        return values[id]?.[name] ?? null;
-      },
-    }) as unknown as DriverNode;
-  return { get: node } as unknown as Driver;
+    },
+    text: async () => {
+      if (!drawn) throw new ElementNotFoundError(`testId("${id}")`);
+      return texts[id] ?? '';
+    },
+    attribute: async (name: string) => {
+      if (!drawn) return null;
+      return values[id]?.[name] ?? null;
+    },
+  });
+  return { get: node };
 }
 
 test('a reopened app is read once its court is shown', async () => {
@@ -58,7 +59,7 @@ test('a reopened app is read once its court is shown', async () => {
   expect(court.stage).toBe('playing');
 });
 
-function takenAwayControl(): DriverNode {
+function takenAwayControl(): PaddleControl {
   return {
     input: () =>
       Promise.reject(
@@ -66,7 +67,7 @@ function takenAwayControl(): DriverNode {
           'node game-session-board-white-control input: Timed out after 5000ms waiting for testId("game-session-board-white-control") wait "visible"'
         )
       ),
-  } as unknown as DriverNode;
+  };
 }
 
 test('holding a paddle the deciding point took away is the victory', async () => {

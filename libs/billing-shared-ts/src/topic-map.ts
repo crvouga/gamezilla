@@ -23,7 +23,7 @@ export const BILLING_TOPIC_MAP = {
   billing_subscriptions: {
     topics(row, ctx): Topic[] {
       const account = String(row['account_id'] ?? ctx.actorId);
-      return account.length > 0 ? [`user:${account}` as Topic] : [];
+      return account.length > 0 ? [`user:${account}`] : [];
     },
   },
 } satisfies TopicMap;

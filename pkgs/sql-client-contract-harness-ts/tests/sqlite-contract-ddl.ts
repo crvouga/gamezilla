@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqliteClientGetter } from './sqlite-contract-helpers';
 import { applySchema, expectQuery, setup } from './sqlite-contract-helpers';
 
-export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
+function registerUserVersionTest(getClient: SqliteClientGetter): void {
   test('PRAGMA user_version read/write', async () => {
     const client = getClient();
     await expectQuery(
@@ -19,7 +20,9 @@ export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
       [{ user_version: 9001 }]
     );
   });
+}
 
+function registerStrictIndexCatalogTest(getClient: SqliteClientGetter): void {
   test('STRICT / INDEX IF NOT EXISTS / table_info / sqlite_master', async () => {
     const client = getClient();
     const notesTable = defineTable({
@@ -72,11 +75,13 @@ export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
     const mapIxInfo = (rows: { name: string }[]) =>
       rows.map(({ name }) => ({ name }));
     const ixInfoQ = raw<{ name: string }>(
-      `PRAGMA index_info("${userIndexes[0]!.name}")`
+      `PRAGMA index_info("${present(userIndexes[0], 'userIndexes[0]').name}")`
     );
     expect(mapIxInfo(await client.query(ixInfoQ))).toEqual([{ name: 'body' }]);
   });
+}
 
+function registerDropTableCatalogTest(getClient: SqliteClientGetter): void {
   test('DROP TABLE clears user indexes from catalog', async () => {
     const client = getClient();
     const notesTable = defineTable({
@@ -101,7 +106,9 @@ export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
     expect(indexes[0]?.origin).toBe('c');
     expect(indexes[0]?.name.startsWith('ix_notes_')).toBe(true);
   });
+}
 
+function registerReservedColumnNamesTest(getClient: SqliteClientGetter): void {
   test('quotes reserved column names (cursor, value)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -120,4 +127,11 @@ export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
       [{ cursor: 'c', value: 'v' }]
     );
   });
+}
+
+export function registerSqliteDdlTests(getClient: SqliteClientGetter): void {
+  registerUserVersionTest(getClient);
+  registerStrictIndexCatalogTest(getClient);
+  registerDropTableCatalogTest(getClient);
+  registerReservedColumnNamesTest(getClient);
 }

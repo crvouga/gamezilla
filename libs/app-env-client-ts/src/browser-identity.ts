@@ -5,8 +5,15 @@ import {
 } from '@pkgs/feedback-shared-ts/context';
 import type { ObservabilityIdentity } from '@pkgs/observability-root-shared-ts/identity';
 
-let identity: ObservabilityIdentity = {};
-let recentTraceId: string | undefined;
+type BrowserIdentityState = {
+  identity: ObservabilityIdentity;
+  recentTraceId: string | undefined;
+};
+
+const identityState: BrowserIdentityState = {
+  identity: {},
+  recentTraceId: undefined,
+};
 
 export const BROWSER_STARTUP_STAGES = [
   'client.boot.pool',
@@ -41,14 +48,15 @@ export function pendingBrowserStartup(): readonly BrowserStartupStage[] {
 }
 
 export function setBrowserSessionId(sessionId: string): void {
-  identity = { ...identity, sessionId };
+  identityState.identity = { ...identityState.identity, sessionId };
 }
 
 export function setBrowserLocalIdentity(
   userId: string | null,
   deviceId: string | null
 ): void {
-  identity = {
+  const { identity } = identityState;
+  identityState.identity = {
     ...(identity.sessionId === undefined
       ? {}
       : { sessionId: identity.sessionId }),
@@ -65,11 +73,12 @@ function deviceTimeZone(): string | undefined {
 
 export function browserObservabilityIdentity(): ObservabilityIdentity {
   const zone = deviceTimeZone();
+  const { identity } = identityState;
   return zone === undefined ? identity : { ...identity, deviceTimeZone: zone };
 }
 
 export function recordRecentTraceId(traceId: string): void {
-  recentTraceId = traceId;
+  identityState.recentTraceId = traceId;
   recordFeedbackTrace(traceId);
 }
 
@@ -81,17 +90,19 @@ export function installBrowserObsHelper(): void {
       startupPending: pendingBrowserStartup(),
     }),
   });
-  const host = window as unknown as { __obs?: () => string };
-  host.__obs = () => {
-    const traceId = recentTraceId ?? 'unavailable';
-    const sessionId = identity.sessionId ?? 'unavailable';
-    return [
-      `user.id=${identity.userId ?? 'unavailable'}`,
-      `session.id=${sessionId}`,
-      `app.device.id=${identity.deviceId ?? 'unavailable'}`,
-      `trace.id=${traceId}`,
-      `startup.pending=${pendingBrowserStartup().join(',')}`,
-      `obs find ${sessionId} --source prod`,
-    ].join('\n');
-  };
+  Object.assign(window, { __obs: obsSummary });
+}
+
+function obsSummary(): string {
+  const { identity, recentTraceId } = identityState;
+  const traceId = recentTraceId ?? 'unavailable';
+  const sessionId = identity.sessionId ?? 'unavailable';
+  return [
+    `user.id=${identity.userId ?? 'unavailable'}`,
+    `session.id=${sessionId}`,
+    `app.device.id=${identity.deviceId ?? 'unavailable'}`,
+    `trace.id=${traceId}`,
+    `startup.pending=${pendingBrowserStartup().join(',')}`,
+    `obs find ${sessionId} --source prod`,
+  ].join('\n');
 }

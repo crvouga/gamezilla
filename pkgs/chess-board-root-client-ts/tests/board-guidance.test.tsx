@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { mountBoard } from './board-fixture';
 
@@ -91,4 +92,15 @@ test('keyboard detail keeps only the keyboard disclosure, the coach says the res
     screen.getByRole('button', { name: 'Keyboard controls' })
   ).toBeTruthy();
   board.unmount();
+});
+
+// regression: chess-keyboard-controls-trigger-under-touch-minimum
+test('the keyboard disclosure is a target taller than its line of text', () => {
+  const css = readFileSync(
+    new URL('../src/chess-board/chess-board.module.css', import.meta.url),
+    'utf8'
+  );
+  const start = css.indexOf('.keyboardTrigger {');
+  const rule = css.slice(start, css.indexOf('}', start));
+  expect(rule).toContain('min-height: var(--ui-control-size-sm)');
 });

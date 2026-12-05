@@ -25,14 +25,18 @@ export function takeEnvFlag(argv: readonly string[]): {
 } {
   const rest: string[] = [];
   let env: string | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? '';
+  let consumedNext = false;
+  for (const [i, arg] of argv.entries()) {
+    if (consumedNext) {
+      consumedNext = false;
+      continue;
+    }
     if (arg.startsWith('--env=')) env = arg.slice('--env='.length);
     else if (arg === '--env') {
       const next = argv[i + 1];
       if (next !== undefined && !next.startsWith('--')) {
         env = next;
-        i++;
+        consumedNext = true;
       }
     } else rest.push(arg);
   }

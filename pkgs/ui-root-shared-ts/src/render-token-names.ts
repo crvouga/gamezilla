@@ -18,7 +18,7 @@ export type TokenScale = {
 
 const LINE_WIDTH = 80;
 
-export function tokenScales(): readonly TokenScale[] {
+function spacingAndSurfaceScales(): TokenScale[] {
   return [
     {
       type: 'SpaceToken',
@@ -50,6 +50,11 @@ export function tokenScales(): readonly TokenScale[] {
       list: 'ICON_SIZE_TOKENS',
       names: tokenNames(size.icon),
     },
+  ];
+}
+
+function sizeAndMotionScales(): TokenScale[] {
+  return [
     {
       type: 'BreakpointToken',
       list: 'BREAKPOINT_TOKENS',
@@ -81,6 +86,10 @@ export function tokenScales(): readonly TokenScale[] {
       names: tokenNames(layer),
     },
   ];
+}
+
+export function tokenScales(): readonly TokenScale[] {
+  return [...spacingAndSurfaceScales(), ...sizeAndMotionScales()];
 }
 
 function renderScale(scale: TokenScale): string {

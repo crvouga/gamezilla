@@ -1,8 +1,0 @@
-{
-  "P10-1-RECURSION": {
-    "pkgs/matchmaking-root-shared-ts/src/groups.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/matchmaking-root-shared-ts/src/compatibility.ts": 6
-  }
-}

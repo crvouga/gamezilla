@@ -10,16 +10,30 @@ function subdirs(dir: string): readonly string[] {
     .map((entry) => join(dir, entry.name));
 }
 
-function withEvidence(dir: string, depth: number): readonly string[] {
-  if (!existsSync(dir)) return [];
-  const own = existsSync(join(dir, 'evidence')) ? [dir] : [];
-  if (depth === 0) return own;
-  return [
-    ...own,
-    ...subdirs(dir)
+type EvidenceScan = { readonly dir: string; readonly depth: number };
+
+const MAX_EVIDENCE_SCANS = 100_000;
+
+function withEvidence(root: string, depth: number): readonly string[] {
+  const found: string[] = [];
+  const pending: EvidenceScan[] = [{ dir: root, depth }];
+  for (let step = 0; step < MAX_EVIDENCE_SCANS && pending.length > 0; step++) {
+    const scan = pending.pop();
+    if (scan === undefined) break;
+    if (!existsSync(scan.dir)) continue;
+    if (existsSync(join(scan.dir, 'evidence'))) found.push(scan.dir);
+    if (scan.depth === 0) continue;
+    const children = subdirs(scan.dir)
       .filter((sub) => lastSegment(sub) !== 'evidence')
-      .flatMap((sub) => withEvidence(sub, depth - 1)),
-  ];
+      .map((sub): EvidenceScan => ({ dir: sub, depth: scan.depth - 1 }))
+      .reverse();
+    pending.push(...children);
+  }
+  if (pending.length > 0)
+    throw new RangeError(
+      `withEvidence visited more than ${MAX_EVIDENCE_SCANS} directories`
+    );
+  return found;
 }
 
 export function reportBuckets(repoRoot: string): readonly string[] {

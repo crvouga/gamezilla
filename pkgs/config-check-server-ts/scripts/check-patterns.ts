@@ -12,7 +12,9 @@ const violations = patternViolations(
 );
 
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ package: pkg.dir, kind: pkg.kind, violations }));
+  process.stdout.write(
+    `${JSON.stringify({ package: pkg.dir, kind: pkg.kind, violations })}\n`
+  );
 } else {
   for (const v of violations)
     console.error(

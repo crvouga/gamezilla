@@ -8,6 +8,7 @@ import {
   isDesignOwner,
   STANDALONE_SURFACES,
   standaloneReason,
+  viewTransitionApiViolations,
 } from './design-boundary';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -24,6 +25,16 @@ const FILES = trackedFiles().map((path) => ({
   text: readFileSync(join(ROOT, path), 'utf8'),
 }));
 
+function excusesSomeFile(
+  surface: (typeof STANDALONE_SURFACES)[number]
+): boolean {
+  return FILES.some(
+    (file) =>
+      surface.path.test(file.path) &&
+      boundaryHits(file.path, file.text).length > 0
+  );
+}
+
 describe('the design system owns every aesthetic', () => {
   test('no file outside it writes a raw color, font face or shadow', () => {
     expect(boundaryViolations(FILES)).toEqual([]);
@@ -31,12 +42,7 @@ describe('the design system owns every aesthetic', () => {
 
   test('every standalone surface still has something to be excused for', () => {
     const unused = STANDALONE_SURFACES.filter(
-      (surface) =>
-        !FILES.some(
-          (file) =>
-            surface.path.test(file.path) &&
-            boundaryHits(file.path, file.text).length > 0
-        )
+      (surface) => !excusesSomeFile(surface)
     ).map((surface) => surface.path.source);
     expect(unused).toEqual([]);
   });
@@ -45,6 +51,10 @@ describe('the design system owns every aesthetic', () => {
     for (const file of FILES.filter((f) => isDesignOwner(f.path))) {
       expect(standaloneReason(file.path), file.path).toBeUndefined();
     }
+  });
+
+  test('startViewTransition is only called in the centralized view-transition module', () => {
+    expect(viewTransitionApiViolations(FILES)).toEqual([]);
   });
 });
 
@@ -65,6 +75,21 @@ describe('what the guard refuses', () => {
     expect(
       hits('libs/x-client-ts/src/a.css', 'a { box-shadow: 0 1px 2px #000000; }')
     ).toHaveLength(2);
+    expect(
+      hits(
+        'libs/x-client-ts/src/a.tsx',
+        'document.documentElement.getAttribute("data-theme")'
+      )
+    ).toHaveLength(1);
+    expect(
+      hits(
+        'apps/product-client-ts/index.html',
+        'matchMedia("(prefers-color-scheme: light)")'
+      )
+    ).toHaveLength(1);
+    expect(
+      hits('libs/x-client-ts/src/a.ts', 'const k = "ui.prefs/color-scheme";')
+    ).toHaveLength(1);
   });
 
   test('token references, rings and the design system itself pass', () => {
@@ -88,5 +113,34 @@ describe('what the guard refuses', () => {
   test('tests and documentation are not source', () => {
     expect(hits('libs/x-client-ts/tests/a.test.ts', "'#ff0000'")).toEqual([]);
     expect(hits('docs/a.md', '#ff0000')).toEqual([]);
+  });
+});
+
+describe('view-transition ownership', () => {
+  test('direct startViewTransition and view-transition CSS outside their owners are refused', () => {
+    expect(
+      boundaryViolations([
+        {
+          path: 'libs/x-client-ts/src/a.css',
+          text: '.screen { view-transition-name: custom-screen; }',
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      viewTransitionApiViolations([
+        {
+          path: 'libs/x-client-ts/src/a.tsx',
+          text: 'document.startViewTransition(() => {});',
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      viewTransitionApiViolations([
+        {
+          path: 'pkgs/ui-root-client-ts/src/view-transition.ts',
+          text: 'doc.startViewTransition(() => {});',
+        },
+      ])
+    ).toEqual([]);
   });
 });

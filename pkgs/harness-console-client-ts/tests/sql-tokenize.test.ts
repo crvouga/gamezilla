@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   classifySqlStatement,
   splitSqlStatements,
@@ -27,7 +27,7 @@ describe('tokenizeSql', () => {
   test('sqlite pragma keyword', () => {
     const src = 'PRAGMA table_info(users)';
     const tokens = tokenizeSql(src, 'sqlite');
-    const first = tokens[0]!;
+    const first = present(tokens[0], 'tokens[0]');
     expect(first.kind).toBe('keyword');
     expect(src.slice(first.start, first.end).toLowerCase()).toBe('pragma');
   });

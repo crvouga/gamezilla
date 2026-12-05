@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { parseCell } from '../src/word-tiles-board';
 import type { HiddenState } from '../src/word-tiles-hidden';
 import {
@@ -52,7 +53,7 @@ export function boardWith(
 ): string {
   const cells = EMPTY_BOARD.split('');
   for (const [start, direction, letters] of words) {
-    const first = parseCell(start)!;
+    const first = present(parseCell(start), 'parseCell(start)');
     [...letters].forEach((letter, n) => {
       cells[first + n * (direction === 'across' ? 1 : 15)] = letter;
     });
@@ -60,11 +61,16 @@ export function boardWith(
   return cells.join('');
 }
 
+function seatCountOf(count: number): WordTilesSeatCount {
+  if (count === 2 || count === 3 || count === 4) return count;
+  throw new Error(`no Word Tiles game has ${count} seats`);
+}
+
 export function positionFor(
   hidden: HiddenState,
   extra: Partial<WordTilesPosition> = {}
 ): WordTilesPosition {
-  const seats = hidden.racks.length as WordTilesSeatCount;
+  const seats = seatCountOf(hidden.racks.length);
   return {
     ...newPosition(seats, DEFAULT_LEXICON_KEY),
     racks: hidden.racks.map((rack) => rack.length),
@@ -74,5 +80,5 @@ export function positionFor(
 }
 
 export function at(cell: string, tile: number, letter = ''): string {
-  return `${cell}=${tile}${TILES[tile]!.symbol === BLANK ? letter : ''}`;
+  return `${cell}=${tile}${present(TILES[tile], 'TILES[tile]').symbol === BLANK ? letter : ''}`;
 }

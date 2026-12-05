@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameRecordMetadata } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Chess } from 'chess.js';
 
-const record = chessTurnGame.capabilities.history!.record;
+const record = present(
+  chessTurnGame.capabilities.history,
+  'chessTurnGame.capabilities.history'
+).record;
 
 const FIVE_MINUTES = { minutes: 5, incrementSeconds: 0, daysPerMove: 0 };
 
@@ -77,7 +81,9 @@ describe('the game record of a finished multiplayer game', () => {
     const text = written(['e4', 'e5'], { outcome: 'black', reason: 'timeout' });
     expect(opened(text).tags['Termination']).toBe('time forfeit');
   });
+});
 
+describe('the game record of a finished multiplayer game with unusual names', () => {
   test('a name is written so the record still opens', () => {
     const read = opened(
       written(['e4', 'e5'], {

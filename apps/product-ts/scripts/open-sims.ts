@@ -79,7 +79,7 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  const ids = selected as SimSpecId[];
+  const ids = selected;
   const boot = spinner();
   boot.start(`Opening ${String(ids.length)} simulator(s)…`);
 

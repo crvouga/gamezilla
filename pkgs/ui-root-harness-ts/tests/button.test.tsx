@@ -24,6 +24,7 @@ import {
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
+import { createContext, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -51,6 +52,27 @@ describe('Button', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // regression: button-press-rereads-props
+  test('a press builds nothing from the props it was given', () => {
+    const Needs = createContext<string>();
+    function Offer(): JSX.Element {
+      useContext(Needs);
+      return <span>offer</span>;
+    }
+    const onClick = mock();
+    renderUi(() => (
+      <Needs value="provided">
+        <Button
+          title="Next"
+          intent={Offer() === undefined ? 'neutral' : 'primary'}
+          onClick={onClick}
+        />
+      </Needs>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   test('renders a native button, fires onClick, and applies size', () => {
     const onClick = mock();
     renderUi(() => <Button title="Save" onClick={onClick} size="sm" />);
@@ -63,7 +85,9 @@ describe('Button', () => {
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('Button surfaces', () => {
   test('variants change the surface: solid fills, outline borders', () => {
     renderUi(() => (
       <>
@@ -85,7 +109,9 @@ describe('Button', () => {
       'primary-ghost'
     );
   });
+});
 
+describe('Button interaction', () => {
   test('disabled and loading block clicks; loading is aria-busy', () => {
     const onClick = mock();
     renderUi(() => (
@@ -125,7 +151,9 @@ describe('Button', () => {
     await user.tab();
     expect(document.activeElement).toBe(cancel);
   });
+});
 
+describe('Button layout', () => {
   test('fullWidth stretches and icon renders inline', () => {
     renderUi(() => <Button title="Add" icon={PlusIcon} fullWidth />);
     const el = screen.getByRole('button', { name: 'Add' });
@@ -221,7 +249,9 @@ describe('useMutationButton', () => {
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
   });
+});
 
+describe('useMutationButton instant and error', () => {
   test('an instant action never flashes a spinner or a check', async () => {
     const onSuccess = mock();
     const phases: string[] = [];

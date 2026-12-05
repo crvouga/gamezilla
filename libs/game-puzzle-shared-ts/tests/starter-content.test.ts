@@ -11,6 +11,7 @@ import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { type ContentFixture, withContentFixture } from './content-fixture';
 import { pileContent } from './pile-game';
+import { rowQuery } from './query-rows';
 
 function shipping(witness: readonly string[]): {
   id: string;
@@ -59,7 +60,7 @@ function shipping(witness: readonly string[]): {
 function published(fixture: ContentFixture) {
   return puzzleContentPublished.run(
     {
-      db: { query: (q: Sql<unknown>) => fixture.db.query(q as Sql<QueryRow>) },
+      db: { query: (q: Sql<unknown>) => fixture.db.query(rowQuery(q)) },
       env: { ...fixture.env, actorId: 'bob', deviceId: 'bob-phone' },
     },
     { gameId: 'pile', ...PUBLISHED_PAGE_START }

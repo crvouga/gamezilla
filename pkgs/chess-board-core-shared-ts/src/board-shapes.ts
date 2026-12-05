@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Square } from './types';
 
 export type BoardShape =
@@ -38,7 +39,7 @@ export function toggleShape(
   const key = shapeKey(next);
   const idx = shapes.findIndex((s) => shapeKey(s) === key);
   if (idx < 0) return [...shapes, next];
-  const existing = shapes[idx]!;
+  const existing = present(shapes[idx], 'shapes[idx]');
   if (existing.color === next.color) {
     return shapes.filter((_, i) => i !== idx);
   }

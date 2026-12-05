@@ -33,18 +33,21 @@ function assertValidProjectId(projectId: string): void {
   }
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function parseConfig(raw: string): SecretsConfigFile {
   const parsed: unknown = JSON.parse(raw);
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+  if (!isJsonObject(parsed)) {
     throw new Error(`${CONFIG_FILENAME} must be a JSON object`);
   }
-  const obj = parsed as Record<string, unknown>;
-  const projectId = obj['projectId'];
+  const projectId = parsed['projectId'];
   if (typeof projectId !== 'string' || projectId.trim().length === 0) {
     throw new Error(`${CONFIG_FILENAME}: projectId is required`);
   }
-  const environment = obj['environment'];
-  const endpoint = obj['endpoint'];
+  const environment = parsed['environment'];
+  const endpoint = parsed['endpoint'];
   return {
     projectId: projectId.trim(),
     ...(typeof environment === 'string'

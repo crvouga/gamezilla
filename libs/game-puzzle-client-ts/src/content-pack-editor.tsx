@@ -13,6 +13,7 @@ import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { ContentPackEditorView } from './content-pack-editor-view';
 import { ContentPackItems } from './content-pack-items';
+import type { PuzzleContentClient } from './puzzle-content-client';
 import type { useContentDraftSave } from './use-content-draft-save';
 import type { useContentPackEdit } from './use-content-pack-edit';
 
@@ -24,8 +25,39 @@ type PackEditorProps = {
   onRemove: (puzzleId: string) => void;
 };
 
-export function ContentPackEditor(props: PackEditorProps): JSX.Element {
+function previewRenderer(
+  client: PuzzleContentClient
+): ((definition: string) => JSX.Element) | undefined {
+  const Preview = client.Preview;
+  return Preview === undefined
+    ? undefined
+    : (definition: string) => <Preview definition={definition} />;
+}
+
+function PackChangeNotices(props: {
+  tools: ReturnType<typeof useContentPackEdit>;
+}): JSX.Element {
   const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.tools.change.status() === 'success'}>
+        <SuccessState variant="compact" title={t`Pack change saved`} />
+      </Show>
+      <Show when={props.tools.change.error()}>
+        {(error) => (
+          <ErrorState
+            variant="compact"
+            title={t`The pack change was not saved`}
+            body={error().message}
+            retry={{ onClick: props.tools.retry }}
+          />
+        )}
+      </Show>
+    </>
+  );
+}
+
+export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   const game = useContentGame();
   const data = useContentLibraryState();
   const tools = untrack(() => props.tools);
@@ -43,12 +75,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   const ids = createMemo(
     () => pack()?.items.map((item) => item.puzzleId) ?? []
   );
-  const preview = () => {
-    const Preview = game.client.Preview;
-    return Preview === undefined
-      ? undefined
-      : (definition: string) => <Preview definition={definition} />;
-  };
   const busy = (): boolean => props.disabled || tools.change.loading();
   return (
     <ContentPackEditorView
@@ -68,7 +94,7 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
         caption: entry.difficulty,
         preview: entry.definition,
       }))}
-      renderPreview={preview()}
+      renderPreview={previewRenderer(game.client)}
       addDisabled={busy()}
       onAdd={(id) => {
         const puzzleId = available().find(
@@ -76,23 +102,7 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
         )?.document_id;
         if (puzzleId !== undefined) tools.execute({ kind: 'add', puzzleId });
       }}
-      notices={
-        <>
-          <Show when={tools.change.status() === 'success'}>
-            <SuccessState variant="compact" title={t`Pack change saved`} />
-          </Show>
-          <Show when={tools.change.error()}>
-            {(error) => (
-              <ErrorState
-                variant="compact"
-                title={t`The pack change was not saved`}
-                body={error().message}
-                retry={{ onClick: tools.retry }}
-              />
-            )}
-          </Show>
-        </>
-      }
+      notices={<PackChangeNotices tools={tools} />}
       create={<CreateInPack tools={tools} disabled={busy()} />}
     />
   );

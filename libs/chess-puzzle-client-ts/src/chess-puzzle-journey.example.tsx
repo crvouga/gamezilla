@@ -20,7 +20,7 @@ function pliesAfter(step: number): number {
   return Math.min(6, 1 + step * 2);
 }
 
-export function ChessPuzzleJourney() {
+function createJourney() {
   const [step, setStep] = createSignal(0);
   const [wrong, setWrong] = createSignal(false);
   const [hint, setHint] = createSignal(false);
@@ -28,10 +28,18 @@ export function ChessPuzzleJourney() {
   const solved = () => step() === STEPS.length;
   const position = () =>
     wrong() ? STORY_LINE.wrong : (STEPS[step()]?.position ?? STORY_LINE.mate);
+  const lastAction = () =>
+    step() > 0 ? (STEPS[step() - 1]?.reply ?? null) : 'g7g6';
   const retry = () => {
     setWrong(false);
     setHint(false);
     setRevision((value) => value + 1);
+  };
+  const play = (action: string) => {
+    if (action === STEPS[step()]?.move) {
+      setStep((value) => value + 1);
+      setHint(false);
+    } else if (step() === 0 && action === 'c3d5') setWrong(true);
   };
   const places = useStoryPuzzlePlaces({
     stage: () => (solved() ? 'finished' : 'playing'),
@@ -39,12 +47,68 @@ export function ChessPuzzleJourney() {
     onOpen: noop,
     onBack: noop,
   });
-  const play = (action: string) => {
-    if (action === STEPS[step()]?.move) {
-      setStep((value) => value + 1);
-      setHint(false);
-    } else if (step() === 0 && action === 'c3d5') setWrong(true);
+  return {
+    step,
+    wrong,
+    hint,
+    revision,
+    solved,
+    position,
+    lastAction,
+    retry,
+    play,
+    places,
+    showHint: () => setHint(true),
   };
+}
+
+type Journey = ReturnType<typeof createJourney>;
+
+function journeyCoach(journey: Journey): string {
+  if (journey.wrong())
+    return 'That knight move misses the tactic. Retry from the same position.';
+  if (journey.solved()) return 'Checkmate. Puzzle solved.';
+  return journey.hint()
+    ? 'Look at the knight on f3. What can it take?'
+    : 'Find the forcing move.';
+}
+
+function journeyBoard(journey: Journey, size: number) {
+  return (
+    <ChessPuzzleBoard
+      mode="play"
+      position={journey.position()}
+      orientation="white"
+      interactive={
+        !journey.wrong() &&
+        !journey.solved() &&
+        journey.places.place().screen === 'play'
+      }
+      sound={false}
+      syncKey={journey.revision()}
+      onAction={journey.play}
+      testId="chess-puzzle-journey"
+      setup={null}
+      hand={null}
+      committed={[]}
+      commitment={null}
+      size={size}
+      animated={false}
+      moveMs={0}
+      marks={{
+        wrong: journey.wrong() ? 'd5' : null,
+        hint: journey.hint() ? 'f3' : null,
+        solution: null,
+      }}
+      suggestions={[]}
+      lastAction={journey.lastAction()}
+    />
+  );
+}
+
+export function ChessPuzzleJourney() {
+  const journey = createJourney();
+  const { wrong, solved, hint, step, places } = journey;
   return (
     <PuzzleStageScreenView
       {...PUZZLE_PLAY_STORY_ARGS}
@@ -57,45 +121,10 @@ export function ChessPuzzleJourney() {
       status={wrong() ? 'wrong' : solved() ? 'solved' : 'solving'}
       statusKind={wrong() ? 'failed' : solved() ? 'solved' : 'started'}
       hintStage={hint() ? 'highlight' : 'none'}
-      coach={{
-        message: wrong()
-          ? 'That knight move misses the tactic. Retry from the same position.'
-          : solved()
-            ? 'Checkmate. Puzzle solved.'
-            : hint()
-              ? 'Look at the knight on f3. What can it take?'
-              : 'Find the forcing move.',
-      }}
-      onHint={() => setHint(true)}
-      onRetry={retry}
-      board={(size) => (
-        <ChessPuzzleBoard
-          mode="play"
-          position={position()}
-          orientation="white"
-          interactive={
-            !wrong() && !solved() && places.place().screen === 'play'
-          }
-          sound={false}
-          syncKey={revision()}
-          onAction={play}
-          testId="chess-puzzle-journey"
-          setup={null}
-          hand={null}
-          committed={[]}
-          commitment={null}
-          size={size()}
-          animated={false}
-          moveMs={0}
-          marks={{
-            wrong: wrong() ? 'd5' : null,
-            hint: hint() ? 'f3' : null,
-            solution: null,
-          }}
-          suggestions={[]}
-          lastAction={step() > 0 ? (STEPS[step() - 1]?.reply ?? null) : 'g7g6'}
-        />
-      )}
+      coach={{ message: journeyCoach(journey) }}
+      onHint={journey.showHint}
+      onRetry={journey.retry}
+      board={(size) => journeyBoard(journey, size())}
     />
   );
 }

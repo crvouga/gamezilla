@@ -28,8 +28,26 @@ const GLOBAL = {
 };
 
 function* chunks(text: string, size: number): Generator<string> {
-  for (let offset = 0; offset < text.length; offset += size)
-    yield text.slice(offset, offset + size);
+  for (let chunk = 0; chunk < Math.ceil(text.length / size); chunk++)
+    yield text.slice(chunk * size, (chunk + 1) * size);
+}
+
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error('expected the call to throw');
+}
+
+function isTurboDryRun(value: unknown): value is TurboDryRun {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'tasks' in value &&
+    Array.isArray(value.tasks)
+  );
 }
 
 test('dry-run projection preserves planner fields across arbitrary chunks and irrelevant JSON', () => {
@@ -56,9 +74,9 @@ test('dry-run projection preserves planner fields across arbitrary chunks and ir
         }).replace('"tasks":', '"t\\u0061sks":');
         const projected = projectTurboDryRun(chunks(source, size));
         expect(projected).toEqual({ tasks: [TASK], globalCacheInputs: GLOBAL });
-        expect(planFromDryRun(projected)).toEqual(
-          planFromDryRun(JSON.parse(source) as TurboDryRun)
-        );
+        const raw: unknown = JSON.parse(source);
+        if (!isTurboDryRun(raw)) throw new Error('source is not a dry run');
+        expect(planFromDryRun(projected)).toEqual(planFromDryRun(raw));
       }
     )
   );
@@ -105,12 +123,11 @@ test('dry-run spooling propagates child failure and cleans up after parse failur
   const root = mkdtempSync(join(tmpdir(), 'dry-run-failure-'));
   const options = { cwd: root, env: process.env, temporaryRoot: root };
   try {
-    try {
-      captureDryRun(process.execPath, ['-e', 'process.exit(7)'], options);
-      throw new Error('failed child was accepted');
-    } catch (error) {
-      expect((error as { status: number }).status).toBe(7);
-    }
+    expect(
+      thrownBy(() =>
+        captureDryRun(process.execPath, ['-e', 'process.exit(7)'], options)
+      )
+    ).toMatchObject({ status: 7 });
     expect(readdirSync(root)).toEqual([]);
     expect(() =>
       captureDryRun(

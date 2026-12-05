@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import { storedReplayVerdict } from '@pkgs/sync-engine-server-ts/stored-replay-verdict';
+import { replayOutcomeOfStoredRow } from '@pkgs/sync-engine-server-ts/stored-replay-verdict';
 
 const DECISION = {
   decision: {
@@ -11,24 +10,18 @@ const DECISION = {
   },
 };
 
-function txReturning(meta: unknown): SqlTx {
+function storedRejectionRow(meta: unknown) {
   return {
-    query: async () => [
-      {
-        status: 'rejected',
-        code: 'requires_account',
-        message: 'Permission denied: matchmaking:use',
-        meta,
-      },
-    ],
-  } as unknown as SqlTx;
+    status: 'rejected',
+    code: 'requires_account',
+    message: 'Permission denied: matchmaking:use',
+    meta,
+  };
 }
 
 // regression: stored-rejection-jsonb-meta-crash
-test('a repeated upload reads refusal details Postgres already parsed', async () => {
-  expect(
-    await storedReplayVerdict(txReturning(DECISION), 'find-opponent')
-  ).toEqual({
+test('a repeated upload reads refusal details Postgres already parsed', () => {
+  expect(replayOutcomeOfStoredRow(storedRejectionRow(DECISION))).toEqual({
     status: 'rejected',
     code: 'requires_account',
     message: 'Permission denied: matchmaking:use',
@@ -36,11 +29,8 @@ test('a repeated upload reads refusal details Postgres already parsed', async ()
   });
 });
 
-test('a repeated upload reads refusal details stored as text', async () => {
+test('a repeated upload reads refusal details stored as text', () => {
   expect(
-    await storedReplayVerdict(
-      txReturning(JSON.stringify(DECISION)),
-      'find-opponent'
-    )
+    replayOutcomeOfStoredRow(storedRejectionRow(JSON.stringify(DECISION)))
   ).toMatchObject({ status: 'rejected', meta: DECISION });
 });

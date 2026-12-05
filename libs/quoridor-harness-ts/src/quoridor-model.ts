@@ -6,6 +6,7 @@ import { chooseGameSession } from '@libs/game-session-harness-ts/game-session-ui
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { QuoridorMode } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { QuintValue } from '@pkgs/quint-shared-ts/itf';
 import { establishQuoridor, quoridorView } from './quoridor-actions';
 
@@ -32,12 +33,12 @@ export const placeQuoridorModelWall = scenarioAction({
     }
   ) => {
     const { player, column, row, direction } = placement;
-    const actor = QUORIDOR_ACTORS[player]!;
+    const actor = present(QUORIDOR_ACTORS[player], 'QUORIDOR_ACTORS[player]');
     const view = await quoridorView(s, actor);
     await chooseGameSession(s, actor, {
       operation: 'move',
       uci: `${String.fromCharCode(97 + column)}${row + 1}${direction === 0 ? 'h' : 'v'}`,
-      ply: view.current!.moves.length,
+      ply: present(view.current, 'view.current').moves.length,
     });
   },
 });
@@ -57,7 +58,7 @@ export const passQuoridorTurn = scenarioAction({
       await chooseGameSession(s, actor, {
         operation: 'move',
         uci: 'pass',
-        ply: view.current!.moves.length,
+        ply: present(view.current, 'view.current').moves.length,
       });
   },
 });

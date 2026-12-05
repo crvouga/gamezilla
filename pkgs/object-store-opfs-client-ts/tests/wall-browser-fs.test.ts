@@ -7,7 +7,7 @@ import {
 import { createMemoryOpfsRoot } from '@pkgs/object-store-opfs-shared-ts/memory-opfs';
 
 type MutableGlobals = { navigator?: unknown; caches?: unknown };
-const g = globalThis as unknown as MutableGlobals;
+const g: MutableGlobals = globalThis;
 const originalNavigator = g.navigator;
 const originalCaches = g.caches;
 

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ClientRoomStorage } from './core-storage';
 import type { LogEntry } from './types';
 
@@ -26,12 +27,15 @@ export type SegmentedCommittedLog = Pick<
 
 type Loaded = { lastSeq: number; entries: LogEntry[] };
 type Segments = { entries: LogEntry[]; tail: LogEntry[] };
+type LogState = { manifest: CommittedLogManifest | null; tail: LogEntry[] };
 
 const EMPTY_MANIFEST: CommittedLogManifest = { lastSeq: 0, segments: 0 };
 
 function isContiguous(entries: readonly LogEntry[]): boolean {
   for (let i = 1; i < entries.length; i++) {
-    if (entries[i]!.seq !== entries[i - 1]!.seq + 1) return false;
+    const previous = present(entries[i - 1], 'previous committed entry');
+    const current = present(entries[i], 'committed entry');
+    if (current.seq !== previous.seq + 1) return false;
   }
   return true;
 }
@@ -68,64 +72,86 @@ async function readAllSegments(
   return isContiguous(entries) ? { entries, tail } : null;
 }
 
+async function resetLog(
+  blobs: CommittedLogBlobs,
+  state: LogState
+): Promise<void> {
+  const count = state.manifest?.segments ?? 0;
+  state.manifest = EMPTY_MANIFEST;
+  state.tail = [];
+  await removeSegments(blobs, count);
+}
+
+async function loadLog(
+  blobs: CommittedLogBlobs,
+  state: LogState
+): Promise<Loaded> {
+  const stored = await blobs.readManifest();
+  if (stored === null) {
+    await removeOrphans(blobs);
+    state.manifest = EMPTY_MANIFEST;
+    state.tail = [];
+    return { lastSeq: 0, entries: [] };
+  }
+  const read = await readAllSegments(blobs, stored);
+  state.manifest = stored;
+  if (read === null) {
+    await resetLog(blobs, state);
+    return { lastSeq: 0, entries: [] };
+  }
+  state.tail = read.tail;
+  const last = read.entries[read.entries.length - 1];
+  return {
+    lastSeq: last === undefined ? stored.lastSeq : last.seq,
+    entries: read.entries,
+  };
+}
+
+async function appendLog(
+  blobs: CommittedLogBlobs,
+  state: LogState,
+  segmentSize: number,
+  entries: readonly LogEntry[]
+): Promise<void> {
+  if (entries.length === 0) return;
+  if (state.manifest === null) await loadLog(blobs, state);
+  let segments = (state.manifest ?? EMPTY_MANIFEST).segments;
+  let written = 0;
+  for (
+    let round = 0;
+    round < entries.length && written < entries.length;
+    round++
+  ) {
+    if (segments === 0 || state.tail.length >= segmentSize) {
+      segments += 1;
+      state.tail = [];
+    }
+    const take = Math.min(
+      segmentSize - state.tail.length,
+      entries.length - written
+    );
+    for (const entry of entries.slice(written, written + take))
+      state.tail.push(entry);
+    written += take;
+    await blobs.writeSegment(segments - 1, state.tail);
+  }
+  const last = present(entries[entries.length - 1], 'appended entry');
+  state.manifest = { lastSeq: last.seq, segments };
+  await blobs.writeManifest(state.manifest);
+}
+
 export function createSegmentedCommittedLog(
   blobs: CommittedLogBlobs,
   segmentSize: number = COMMITTED_LOG_SEGMENT_SIZE
 ): SegmentedCommittedLog {
-  let manifest: CommittedLogManifest | null = null;
-  let tail: LogEntry[] = [];
-
-  const reset = async (): Promise<void> => {
-    const count = manifest?.segments ?? 0;
-    manifest = EMPTY_MANIFEST;
-    tail = [];
-    await removeSegments(blobs, count);
-  };
-
-  const load = async (): Promise<Loaded> => {
-    const stored = await blobs.readManifest();
-    if (stored === null) {
-      await removeOrphans(blobs);
-      manifest = EMPTY_MANIFEST;
-      tail = [];
-      return { lastSeq: 0, entries: [] };
-    }
-    const read = await readAllSegments(blobs, stored);
-    manifest = stored;
-    if (read === null) {
-      await reset();
-      return { lastSeq: 0, entries: [] };
-    }
-    tail = read.tail;
-    const n = read.entries.length;
-    return {
-      lastSeq: n > 0 ? read.entries[n - 1]!.seq : stored.lastSeq,
-      entries: read.entries,
-    };
-  };
-
-  const append = async (entries: readonly LogEntry[]): Promise<void> => {
-    if (entries.length === 0) return;
-    if (manifest === null) await load();
-    let segments = (manifest ?? EMPTY_MANIFEST).segments;
-    let i = 0;
-    while (i < entries.length) {
-      if (segments === 0 || tail.length >= segmentSize) {
-        segments += 1;
-        tail = [];
-      }
-      const take = Math.min(segmentSize - tail.length, entries.length - i);
-      for (let k = 0; k < take; k++) tail.push(entries[i + k]!);
-      i += take;
-      await blobs.writeSegment(segments - 1, tail);
-    }
-    manifest = { lastSeq: entries[entries.length - 1]!.seq, segments };
-    await blobs.writeManifest(manifest);
-  };
-
+  if (!Number.isInteger(segmentSize) || segmentSize < 1)
+    throw new RangeError(
+      `segment size needs a positive integer, got ${segmentSize}`
+    );
+  const state: LogState = { manifest: null, tail: [] };
   return {
-    loadCommitted: load,
-    appendCommitted: append,
-    resetCommitted: reset,
+    loadCommitted: () => loadLog(blobs, state),
+    appendCommitted: (entries) => appendLog(blobs, state, segmentSize, entries),
+    resetCommitted: () => resetLog(blobs, state),
   };
 }

@@ -88,7 +88,9 @@ describe('screen layout composition contracts', () => {
     expect(matched.getByRole('status').textContent).toBe('Round complete');
     matched.unmount();
   });
+});
 
+describe('screen layout composition contracts', () => {
   test('form example keeps feedback in the footer and retains the editor after saving', async () => {
     const view = mountExample('form-screen');
     const input = view.getByRole('textbox');

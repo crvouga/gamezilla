@@ -20,11 +20,19 @@ import { remember } from '@libs/harness-ts/spec-world';
 import { ASSISTANT_PUZZLES } from './assistant-fixtures';
 import {
   enterNamedPuzzle,
+  isNamedPuzzle,
+  isText,
   recalled,
   required,
   SETTLE_MS,
   waitSolverToMove,
 } from './puzzle-world';
+
+function sourceUri(source: unknown): string | undefined {
+  if (typeof source !== 'object' || source === null || !('uri' in source))
+    return undefined;
+  return typeof source.uri === 'string' ? source.uri : undefined;
+}
 
 async function shown(w: HarnessWorld, actor: Actor) {
   await w.s.until((s) => readPuzzleAssistant(s, actor), {
@@ -71,14 +79,18 @@ Given(
   }
 );
 When('{actor} opens that puzzle', async (w, actor: Actor) => {
-  await enterNamedPuzzle(w, actor, recalled(w, `coachPuzzle:${actor}`));
+  await enterNamedPuzzle(
+    w,
+    actor,
+    recalled(w, `coachPuzzle:${actor}`, isNamedPuzzle)
+  );
 });
 async function quietWrong(w: HarnessWorld, actor: Actor) {
   await waitSolverToMove(w, actor);
   await w.s.apply(
     playPuzzleMove,
     actor,
-    recalled<string>(w, `coachWrong:${actor}`)
+    recalled(w, `coachWrong:${actor}`, isText)
   );
 }
 When('{actor} plays the quiet wrong move', quietWrong);
@@ -239,10 +251,10 @@ Given("{actor}'s assistant is speaking", async (w, actor: Actor) => {
     maxMs: SETTLE_MS,
     pred: (state) =>
       state.some((player) => {
-        const source = player.source as { uri?: string } | undefined;
+        const uri = sourceUri(player.source);
         return (
-          (source?.uri?.includes('/tts/audio/') === true ||
-            source?.uri?.startsWith('blob:') === true) &&
+          (uri?.includes('/tts/audio/') === true ||
+            uri?.startsWith('blob:') === true) &&
           player.status.playing
         );
       }),

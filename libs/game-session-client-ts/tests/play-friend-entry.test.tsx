@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { frameProps, mountFrame } from './frame-fixture';
 
@@ -78,7 +79,7 @@ test('Play a Friend lists the other people in the space, each one press from a g
   expect(screen.getByTestId('play-friend-entry-line').textContent).toBe(
     'Invite someone, or open a table anyone here can join.'
   );
-  fireEvent.click(people[1] as HTMLElement);
+  fireEvent.click(present(people[1], 'carol challenge row'));
   expect(challenged).toEqual(['carol-id']);
   expect(chosen).toEqual([]);
   expect(screen.getByTestId('game-session-create')).toBeDefined();

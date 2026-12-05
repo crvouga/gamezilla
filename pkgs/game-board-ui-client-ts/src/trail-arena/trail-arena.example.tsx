@@ -96,74 +96,92 @@ const RESULT_CELLS = paintCells([
   '38,1 30,1 30,2',
 ]);
 
+function WatchTrio(): JSX.Element {
+  return (
+    <ExampleSection title="Trio, watched: Ember crashed into Comet's trail">
+      <TrailArena
+        width={WIDTH}
+        height={HEIGHT}
+        cells={TRIO_CELLS}
+        riders={[
+          rider(0, [20, 13], 'down'),
+          rider(1, [21, 11], 'left', { alive: false }),
+          rider(2, [19, 9], 'right'),
+        ]}
+        crashes={[{ index: 1, x: 21, y: 11 }]}
+        enabled={false}
+        label="Trio arena, watching"
+        instructionsId="trail-arena-example-watch"
+        testId="trail-arena-trio"
+        onDirection={() => undefined}
+      />
+    </ExampleSection>
+  );
+}
+
+function WatchQuadCountdown(): JSX.Element {
+  return (
+    <ExampleSection title="Quad, countdown before the round">
+      <TrailArena
+        width={WIDTH}
+        height={HEIGHT}
+        cells={QUAD_CELLS}
+        riders={[
+          rider(0, [7, 4], 'right', { controlSlot: 0 }),
+          rider(1, [32, 23], 'left'),
+          rider(2, [4, 20], 'up'),
+          rider(3, [35, 7], 'down'),
+        ]}
+        crashes={[]}
+        overlay={{ title: '3', detail: 'Round 2' }}
+        enabled={false}
+        label="Quad arena, countdown"
+        instructionsId="trail-arena-example-watch"
+        testId="trail-arena-quad"
+        onDirection={() => undefined}
+      />
+    </ExampleSection>
+  );
+}
+
+function WatchQuadResult(): JSX.Element {
+  return (
+    <ExampleSection title="Quad, round over: three crashes and a result">
+      <TrailArena
+        width={WIDTH}
+        height={HEIGHT}
+        cells={RESULT_CELLS}
+        riders={[
+          rider(0, [25, 16], 'down', { controlSlot: 0 }),
+          rider(1, [14, 21], 'up', { alive: false }),
+          rider(2, [4, 22], 'down', { alive: false }),
+          rider(3, [30, 3], 'down', { alive: false }),
+        ]}
+        crashes={[
+          { index: 1, x: 14, y: 21 },
+          { index: 2, x: 4, y: 22 },
+          { index: 3, x: 30, y: 3 },
+        ]}
+        overlay={{
+          title: 'Comet wins the round',
+          detail: 'Comet 2, Ember 1',
+        }}
+        enabled={false}
+        label="Quad arena, round over"
+        instructionsId="trail-arena-example-watch"
+        testId="trail-arena-result"
+        onDirection={() => undefined}
+      />
+    </ExampleSection>
+  );
+}
+
 function WatchedArenas(): JSX.Element {
   return (
     <>
-      <ExampleSection title="Trio, watched: Ember crashed into Comet's trail">
-        <TrailArena
-          width={WIDTH}
-          height={HEIGHT}
-          cells={TRIO_CELLS}
-          riders={[
-            rider(0, [20, 13], 'down'),
-            rider(1, [21, 11], 'left', { alive: false }),
-            rider(2, [19, 9], 'right'),
-          ]}
-          crashes={[{ index: 1, x: 21, y: 11 }]}
-          enabled={false}
-          label="Trio arena, watching"
-          instructionsId="trail-arena-example-watch"
-          testId="trail-arena-trio"
-          onDirection={() => undefined}
-        />
-      </ExampleSection>
-      <ExampleSection title="Quad, countdown before the round">
-        <TrailArena
-          width={WIDTH}
-          height={HEIGHT}
-          cells={QUAD_CELLS}
-          riders={[
-            rider(0, [7, 4], 'right', { controlSlot: 0 }),
-            rider(1, [32, 23], 'left'),
-            rider(2, [4, 20], 'up'),
-            rider(3, [35, 7], 'down'),
-          ]}
-          crashes={[]}
-          overlay={{ title: '3', detail: 'Round 2' }}
-          enabled={false}
-          label="Quad arena, countdown"
-          instructionsId="trail-arena-example-watch"
-          testId="trail-arena-quad"
-          onDirection={() => undefined}
-        />
-      </ExampleSection>
-      <ExampleSection title="Quad, round over: three crashes and a result">
-        <TrailArena
-          width={WIDTH}
-          height={HEIGHT}
-          cells={RESULT_CELLS}
-          riders={[
-            rider(0, [25, 16], 'down', { controlSlot: 0 }),
-            rider(1, [14, 21], 'up', { alive: false }),
-            rider(2, [4, 22], 'down', { alive: false }),
-            rider(3, [30, 3], 'down', { alive: false }),
-          ]}
-          crashes={[
-            { index: 1, x: 14, y: 21 },
-            { index: 2, x: 4, y: 22 },
-            { index: 3, x: 30, y: 3 },
-          ]}
-          overlay={{
-            title: 'Comet wins the round',
-            detail: 'Comet 2, Ember 1',
-          }}
-          enabled={false}
-          label="Quad arena, round over"
-          instructionsId="trail-arena-example-watch"
-          testId="trail-arena-result"
-          onDirection={() => undefined}
-        />
-      </ExampleSection>
+      <WatchTrio />
+      <WatchQuadCountdown />
+      <WatchQuadResult />
     </>
   );
 }

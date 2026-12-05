@@ -8,7 +8,7 @@ import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { cleanup } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
-import { byTestId, renderBoard } from './render';
+import { byTestId, gameSideOf, renderBoard } from './render';
 
 afterEach(cleanup);
 
@@ -74,7 +74,7 @@ test('the board reads reactive semantic identity rather than the lent JSX', () =
     <GameTableSeats
       seat={(side) => ({
         get name() {
-          return side === 'red' ? name() : NAMES[side as GameSide];
+          return side === 'red' ? name() : NAMES[gameSideOf(side)];
         },
         content: <>Opaque player content</>,
       })}

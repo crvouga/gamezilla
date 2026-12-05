@@ -26,55 +26,71 @@ function parseNumber(text: string): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-export function parseLcov(text: string, baseDir: string): LcovRecord[] {
-  const records: LcovRecord[] = [];
-  let current: FileCoverage | undefined;
-  let currentPath = '';
-  for (const line of text.split('\n')) {
-    if (line === 'end_of_record') {
-      if (current !== undefined && currentPath !== '') {
-        records.push({
-          path: resolve(baseDir, currentPath),
-          coverage: current,
-        });
-      }
-      current = undefined;
-      currentPath = '';
-      continue;
-    }
-    if (line.startsWith('SF:')) {
-      current = createFileCoverage();
-      currentPath = line.slice(3).trim();
-      continue;
-    }
-    if (current === undefined) continue;
-    if (line.startsWith('DA:')) {
-      const [numberText, hitsText] = line.slice(3).split(',');
-      const number = parseNumber(numberText ?? '');
-      const hits = parseNumber(hitsText ?? '');
-      if (number !== undefined && hits !== undefined) {
-        current.lines.set(
-          number,
-          Math.max(current.lines.get(number) ?? 0, hits)
-        );
-      }
-      continue;
-    }
-    if (line.startsWith('FNF:')) {
-      current.functionsFound = Math.max(
-        current.functionsFound,
-        parseNumber(line.slice(4)) ?? 0
-      );
-      continue;
-    }
-    if (line.startsWith('FNH:')) {
-      current.functionsHit = Math.max(
-        current.functionsHit,
-        parseNumber(line.slice(4)) ?? 0
-      );
-    }
+type LcovParser = {
+  current: FileCoverage | undefined;
+  currentPath: string;
+  readonly records: LcovRecord[];
+};
+
+function closeRecord(parser: LcovParser, baseDir: string): void {
+  if (parser.current !== undefined && parser.currentPath !== '') {
+    parser.records.push({
+      path: resolve(baseDir, parser.currentPath),
+      coverage: parser.current,
+    });
   }
-  return records;
+  parser.current = undefined;
+  parser.currentPath = '';
+}
+
+function recordLineHits(coverage: FileCoverage, detail: string): void {
+  const [numberText, hitsText] = detail.split(',');
+  const number = parseNumber(numberText ?? '');
+  const hits = parseNumber(hitsText ?? '');
+  if (number !== undefined && hits !== undefined) {
+    coverage.lines.set(number, Math.max(coverage.lines.get(number) ?? 0, hits));
+  }
+}
+
+function applyDetailLine(coverage: FileCoverage, line: string): void {
+  if (line.startsWith('DA:')) {
+    recordLineHits(coverage, line.slice(3));
+  } else if (line.startsWith('FNF:')) {
+    coverage.functionsFound = Math.max(
+      coverage.functionsFound,
+      parseNumber(line.slice(4)) ?? 0
+    );
+  } else if (line.startsWith('FNH:')) {
+    coverage.functionsHit = Math.max(
+      coverage.functionsHit,
+      parseNumber(line.slice(4)) ?? 0
+    );
+  }
+}
+
+function applyLcovLine(
+  parser: LcovParser,
+  baseDir: string,
+  line: string
+): void {
+  if (line === 'end_of_record') {
+    closeRecord(parser, baseDir);
+  } else if (line.startsWith('SF:')) {
+    parser.current = createFileCoverage();
+    parser.currentPath = line.slice(3).trim();
+  } else if (parser.current !== undefined) {
+    applyDetailLine(parser.current, line);
+  }
+}
+
+export function parseLcov(text: string, baseDir: string): LcovRecord[] {
+  const parser: LcovParser = {
+    current: undefined,
+    currentPath: '',
+    records: [],
+  };
+  for (const line of text.split('\n')) applyLcovLine(parser, baseDir, line);
+  return parser.records;
 }
 
 export function mergeInto(

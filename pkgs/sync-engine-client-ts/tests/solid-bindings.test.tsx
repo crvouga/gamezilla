@@ -1,19 +1,23 @@
 import { describe, expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
 // regression: sync-engine-self-export-skips-tsx
 import {
   SyncEnginePaintGateProvider,
   SyncEngineProvider,
   useSyncEngine,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import type { WatchSubscription } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import type {
-  SyncEngine,
-  WatchSubscription,
-} from '@pkgs/sync-engine-client-ts/sync-engine-port';
+  SyncEngineStatus,
+  SyncStatusListener,
+} from '@pkgs/sync-engine-client-ts/sync-status';
 import { render, screen } from '@solidjs/testing-library';
-import { createSignal, For, flush } from 'solid-js';
+import { createSignal, For, flush, Loading } from 'solid-js';
+import { unusedSyncEngine } from './unused-sync-engine';
 
 type Row = { id: string };
 
@@ -45,39 +49,45 @@ function createFakeWatch(): FakeWatch {
 function createFakeEngine() {
   const watches = new Map<string, FakeWatch>();
   let online = true;
-  const statusListeners = new Set<() => void>();
-  const status = () => ({
+  const statusListeners = new Set<SyncStatusListener>();
+  const status = (): SyncEngineStatus => ({
     connection: 'connected' as const,
     online,
     hasSynced: true,
     hasEverSynced: true,
     lastSyncedAtMs: null,
     lastError: null,
+    upgradeRequired: false,
   });
-  const engine = {
-    watch<T extends Record<string, unknown>>(query: Sql<T>) {
-      const key = `${query.sql}|${JSON.stringify(query.values)}`;
-      let watch = watches.get(key);
-      if (watch === undefined) {
-        watch = createFakeWatch();
-        watches.set(key, watch);
-      }
-      return watch as unknown as WatchSubscription<readonly T[]>;
-    },
-    status: {
-      getSnapshot: status,
-      subscribe: (listener: () => void) => {
-        statusListeners.add(listener);
-        return () => statusListeners.delete(listener);
+  const watch = (query: Sql<Row>): WatchSubscription<readonly Row[]> => {
+    const key = `${query.sql}|${JSON.stringify(query.values)}`;
+    let subscription = watches.get(key);
+    if (subscription === undefined) {
+      subscription = createFakeWatch();
+      watches.set(key, subscription);
+    }
+    return subscription;
+  };
+  const engine = Object.assign(
+    unusedSyncEngine({
+      status: {
+        getSnapshot: status,
+        subscribe: (listener: SyncStatusListener) => {
+          statusListeners.add(listener);
+          return () => {
+            statusListeners.delete(listener);
+          };
+        },
       },
-    },
-  } as unknown as SyncEngine;
+    }),
+    { watch }
+  );
   return {
     engine,
     watches,
     setOnline(next: boolean) {
       online = next;
-      for (const listener of statusListeners) listener();
+      for (const listener of statusListeners) listener(status());
     },
   };
 }
@@ -104,6 +114,10 @@ function Status() {
       {api.paintReady() ? 'paint' : 'hold'}
     </p>
   );
+}
+
+function renderStatusWithoutProvider(): void {
+  render(() => <Status />);
 }
 
 describe('@pkgs/sync-engine/solid', () => {
@@ -156,8 +170,28 @@ describe('@pkgs/sync-engine/solid', () => {
   });
 
   test('hooks fail loudly outside the provider', () => {
-    expect(() => render(() => <Status />)).toThrow(
+    expect(renderStatusWithoutProvider).toThrow(
       'useSyncEngine: provider missing'
     );
   });
+});
+
+// regression: profile-reopen-local-read-shift
+test('opening a screen presents the first local answer together', async () => {
+  const fake = createFakeEngine();
+  const { timers } = createHarnessClock();
+  const view = render(() => (
+    <Loading fallback="Opening">
+      <ScreenQueryOpening value={timers}>
+        <SyncEngineProvider value={fake.engine}>
+          <Rows owner={() => 'profile'} />
+        </SyncEngineProvider>
+      </ScreenQueryOpening>
+    </Loading>
+  ));
+  expect(view.container.textContent).toBe('Opening');
+  for (const watch of fake.watches.values()) watch.emit([{ id: 'saved' }]);
+  await Promise.resolve();
+  flush();
+  expect(view.container.textContent).toBe('readysaved');
 });

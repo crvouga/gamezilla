@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { DecideMultiplayerGame } from '@libs/game-matchmaking-shared-ts/match-intent';
 import { CheckpointSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import { hybridRaceGame, timedRaceCodec } from './reference-hybrid-race';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -29,7 +30,7 @@ test('a matched checkpoint queued before a turn cannot restore its earlier comma
     const alice = await rig.connect('alice');
     await rig.connect('bob');
     const before = await requestState(alice);
-    const execution = rig.match().execution!;
+    const execution = present(rig.match().execution, 'rig.match().execution');
     const moved = await rig.server.injectServiceCommand({
       id: 'matched-hybrid-first-turn',
       identity: ROOM_SERVICE_IDENTITY,

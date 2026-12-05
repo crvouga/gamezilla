@@ -28,7 +28,7 @@ async function previewConfig() {
 }
 
 const preview = await previewConfig();
-let pluginNames: string[] = [];
+const pluginNames: string[] = [];
 const result = await build({
   ...preview,
   root,
@@ -40,7 +40,7 @@ const result = await build({
     {
       name: 'game-fact-label-fixture',
       configResolved(config) {
-        pluginNames = config.plugins.map((plugin) => plugin.name);
+        pluginNames.push(...config.plugins.map((plugin) => plugin.name));
       },
       resolveId(id) {
         return id === fixture ? id : null;

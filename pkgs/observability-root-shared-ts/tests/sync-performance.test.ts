@@ -1,5 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { type Meter, type MeterProvider, metrics } from '@opentelemetry/api';
+import {
+  createNoopMeter,
+  type Meter,
+  type MetricAttributes,
+  metrics,
+} from '@opentelemetry/api';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import {
   observeSync,
@@ -7,23 +12,29 @@ import {
 } from '@pkgs/observability-root-shared-ts/span';
 
 afterEach(() => metrics.disable());
-function measurements() {
-  const points: {
-    name: string;
-    value: number;
-    attributes: Record<string, string>;
-  }[] = [];
+
+type Point = {
+  readonly name: string;
+  readonly value: number;
+  readonly attributes: MetricAttributes;
+};
+
+function measurements(): Point[] {
+  const points: Point[] = [];
   const instrument = (name: string) => ({
-    add: (value: number, attributes: Record<string, string>) =>
-      points.push({ name, value, attributes }),
-    record: (value: number, attributes: Record<string, string>) =>
-      points.push({ name, value, attributes }),
+    add: (value: number, attributes: MetricAttributes = {}) => {
+      points.push({ name, value, attributes });
+    },
+    record: (value: number, attributes: MetricAttributes = {}) => {
+      points.push({ name, value, attributes });
+    },
   });
-  const meter = {
+  const meter: Meter = {
+    ...createNoopMeter(),
     createCounter: instrument,
     createHistogram: instrument,
-  } as unknown as Meter;
-  metrics.setGlobalMeterProvider({ getMeter: () => meter } as MeterProvider);
+  };
+  metrics.setGlobalMeterProvider({ getMeter: () => meter });
   return points;
 }
 

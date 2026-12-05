@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   Candidate,
   Eval,
@@ -15,7 +16,7 @@ export function genEvalResponses(
     .map((mode) => {
       const map = new Map<string, Eval>();
       for (let i = 0; i < candidates.length; i++) {
-        const c = candidates[i]!;
+        const c = present(candidates[i], 'candidates[i]');
         let improvement = minImprovementFactor;
         if (mode === 'all_equal') improvement = minImprovementFactor;
         else if (mode === 'exact_min') improvement = minImprovementFactor;

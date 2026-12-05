@@ -68,15 +68,7 @@ function confirmLocalChoice(
     const id = room.dispatch(
       args.prepare?.(room.getSnapshot(), local) ?? local
     );
-    if (id === null)
-      return Promise.reject(
-        new Error(
-          String(
-            RoomMetaAttr.lastError.from(room.getSnapshot())?.['reason'] ??
-              'choice failed'
-          )
-        )
-      );
+    if (id === null) return Promise.reject(new Error(lastErrorReason(room)));
     const notice = GameSessionNoticeAttr.from(room.getSnapshot());
     return room.flushIo().then(() => {
       if (notice.commandId === id && notice.reason !== '')
@@ -85,6 +77,13 @@ function confirmLocalChoice(
     });
   }
   return null;
+}
+
+function lastErrorReason(room: GameSessionRoom): string {
+  return String(
+    RoomMetaAttr.lastError.from(room.getSnapshot())?.['reason'] ??
+      'choice failed'
+  );
 }
 
 function roomOnline(room: GameSessionRoom): boolean {
@@ -107,6 +106,117 @@ function waitsForConnection(
   );
 }
 
+type TimerHandle = ReturnType<Timers['setTimeout']>;
+
+type Settlement = {
+  done: boolean;
+  commandId: string | null;
+  result: RoomCommandResult | null;
+  deadline: TimerHandle | null;
+  readonly unsubscribers: (() => void)[];
+  readonly pending: Set<() => void>;
+  readonly cancel: () => void;
+  readonly resolve: (commandId: string | null) => void;
+  readonly reject: (error: Error) => void;
+};
+
+const CONFIRMATION_DEADLINE_MS = 15_000;
+
+function settleConfirmation(
+  settlement: Settlement,
+  timers: Timers,
+  reason: string
+): void {
+  if (settlement.done) return;
+  settlement.done = true;
+  for (const unsubscribe of settlement.unsubscribers) unsubscribe();
+  if (settlement.deadline !== null) timers.clearTimeout(settlement.deadline);
+  settlement.pending.delete(settlement.cancel);
+  if (reason === '') settlement.resolve(settlement.commandId);
+  else settlement.reject(new Error(reason));
+}
+
+function awaitAnswer(
+  room: GameSessionRoom,
+  settlement: Settlement,
+  timers: Timers
+): void {
+  if (settlement.deadline !== null || settlement.done || !roomOnline(room))
+    return;
+  settlement.deadline = timers.setTimeout(
+    () => settleConfirmation(settlement, timers, 'confirmation did not arrive'),
+    CONFIRMATION_DEADLINE_MS
+  );
+}
+
+function rejectedReason(
+  result: Extract<RoomCommandResult, { readonly ok: false }>
+): string {
+  const fault = result.error;
+  return 'reason' in fault ? (fault.reason ?? 'choice failed') : fault.type;
+}
+
+function inspectConfirmation(
+  room: GameSessionRoom,
+  settlement: Settlement,
+  timers: Timers
+): void {
+  awaitAnswer(room, settlement, timers);
+  const commandId = settlement.commandId;
+  if (commandId === null) return;
+  const answered = settlement.result;
+  if (answered?.commandId === commandId && !answered.ok) {
+    settleConfirmation(settlement, timers, rejectedReason(answered));
+    return;
+  }
+  const fact = room
+    .getLog()
+    .map((entry) => gameSessionChangeAnswer(entry.event))
+    .findLast((answer) => answer?.commandId === commandId);
+  if (fact != null) settleConfirmation(settlement, timers, fact.reason);
+}
+
+function startConfirmation(
+  args: ConfirmationArgs,
+  room: GameSessionRoom,
+  choice: GameSessionChoice,
+  outcome: Pick<Settlement, 'resolve' | 'reject'>
+): void {
+  const timers = args.timers;
+  const settlement: Settlement = {
+    done: false,
+    commandId: null,
+    result: null,
+    deadline: null,
+    unsubscribers: [],
+    pending: args.pending,
+    cancel: () =>
+      settleConfirmation(settlement, timers, 'game closed before confirmation'),
+    resolve: outcome.resolve,
+    reject: outcome.reject,
+  };
+  settlement.unsubscribers.push(
+    room.subscribe(() => inspectConfirmation(room, settlement, timers))
+  );
+  settlement.unsubscribers.push(
+    room.subscribeCommandResult((next) => {
+      if (
+        settlement.commandId !== null &&
+        next.commandId !== settlement.commandId
+      )
+        return;
+      settlement.result = next;
+      inspectConfirmation(room, settlement, timers);
+    })
+  );
+  awaitAnswer(room, settlement, timers);
+  args.pending.add(settlement.cancel);
+  settlement.commandId = room.dispatch(ChangeGameSession(choice));
+  if (settlement.commandId === null)
+    settleConfirmation(settlement, timers, lastErrorReason(room));
+  else inspectConfirmation(room, settlement, timers);
+}
+
 export function confirmGameSessionChoice(
   args: ConfirmationArgs,
   choice: GameSessionChoice
@@ -115,67 +225,12 @@ export function confirmGameSessionChoice(
   const local = confirmLocalChoice(args, choice);
   if (local !== null) return local;
   if (room === undefined) return Promise.reject(new Error('connection needed'));
-  const online = (): boolean => roomOnline(room);
-  if (!online()) {
+  if (!roomOnline(room)) {
     if (!waitsForConnection(room, choice, args))
       return Promise.reject(new Error('connection needed'));
     args.onWaiting?.();
   }
-  return new Promise<string | null>((resolve, reject) => {
-    let commandId: string | null = null;
-    let result: RoomCommandResult | null = null;
-    let done = false;
-    let deadline: ReturnType<typeof args.timers.setTimeout> | null = null;
-    const finish = (reason: string): void => {
-      if (done) return;
-      done = true;
-      unsubscribe();
-      unsubscribeResult();
-      if (deadline !== null) args.timers.clearTimeout(deadline);
-      args.pending.delete(cancel);
-      if (reason === '') resolve(commandId);
-      else reject(new Error(reason));
-    };
-    const awaitAnswer = (): void => {
-      if (deadline !== null || done || !online()) return;
-      deadline = args.timers.setTimeout(
-        () => finish('confirmation did not arrive'),
-        15_000
-      );
-    };
-    const inspect = (): void => {
-      awaitAnswer();
-      if (commandId === null) return;
-      if (result?.commandId === commandId && !result.ok) {
-        const fault = result.error;
-        finish(
-          'reason' in fault ? (fault.reason ?? 'choice failed') : fault.type
-        );
-        return;
-      }
-      const fact = room
-        .getLog()
-        .map((entry) => gameSessionChangeAnswer(entry.event))
-        .findLast((answer) => answer?.commandId === commandId);
-      if (fact != null) finish(fact.reason);
-    };
-    const cancel = (): void => finish('game closed before confirmation');
-    const unsubscribe = room.subscribe(inspect);
-    const unsubscribeResult = room.subscribeCommandResult((next) => {
-      if (commandId !== null && next.commandId !== commandId) return;
-      result = next;
-      inspect();
-    });
-    awaitAnswer();
-    args.pending.add(cancel);
-    commandId = room.dispatch(ChangeGameSession(choice));
-    if (commandId === null)
-      finish(
-        String(
-          RoomMetaAttr.lastError.from(room.getSnapshot())?.['reason'] ??
-            'choice failed'
-        )
-      );
-    else inspect();
-  });
+  return new Promise<string | null>((resolve, reject) =>
+    startConfirmation(args, room, choice, { resolve, reject })
+  );
 }

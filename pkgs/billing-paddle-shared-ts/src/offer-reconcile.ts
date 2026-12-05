@@ -7,11 +7,13 @@ import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { PADDLE_CALLBACK_EVENTS } from './callback-events';
 import { PADDLE_CURRENCY_COUNTRIES } from './currency-countries';
 import type { PaddleApi } from './paddle-api';
-import type {
-  PaddleNotificationSetting,
-  PaddlePrice,
-  PaddleProduct,
-} from './wire';
+import {
+  arrayOf,
+  isPaddleNotificationSetting,
+  isPaddlePrice,
+  isPaddleProduct,
+} from './paddle-guards';
+import type { PaddleNotificationSetting, PaddlePrice } from './wire';
 import { PADDLE_CUSTOM_DATA } from './wire';
 
 const TAG = 'paddle offer reconcile';
@@ -129,8 +131,9 @@ async function ensureProduct(args: {
   readonly log: Logger;
 }): Promise<string> {
   const { api, offer, log } = args;
-  const products = await api.list<PaddleProduct>(
-    '/products?status=active&per_page=200'
+  const products = await api.list(
+    '/products?status=active&per_page=200',
+    isPaddleProduct
   );
   const live = products.find(
     (p) =>
@@ -142,7 +145,7 @@ async function ensureProduct(args: {
     description: offer.product.description,
   };
   if (live === undefined) {
-    const created = await api.data<PaddleProduct>('POST', '/products', {
+    const created = await api.data('POST', '/products', isPaddleProduct, {
       ...wanted,
       tax_category: args.taxCategory,
       custom_data: {
@@ -153,7 +156,7 @@ async function ensureProduct(args: {
     return created.id;
   }
   if (live.name !== wanted.name || live.description !== wanted.description) {
-    await api.data<PaddleProduct>('PATCH', `/products/${live.id}`, wanted);
+    await api.send('PATCH', `/products/${live.id}`, wanted);
     log.info(`[${TAG}] updated product ${live.id}`);
   } else {
     log.info(`[${TAG}] product ${live.id} unchanged`);
@@ -177,13 +180,13 @@ async function reconcilePrice(args: {
     live !== undefined &&
     !sameJson(livePriceBody(live).billing_cycle, body.billing_cycle);
   if (live !== undefined && cycleChanged) {
-    await api.data<PaddlePrice>('PATCH', `/prices/${live.id}`, {
+    await api.send('PATCH', `/prices/${live.id}`, {
       status: 'archived',
     });
     log.info(`[${TAG}] archived price ${live.id} (billing cycle changed)`);
   }
   if (live === undefined || cycleChanged) {
-    const created = await api.data<PaddlePrice>('POST', '/prices', {
+    const created = await api.data('POST', '/prices', isPaddlePrice, {
       ...body,
       product_id: args.productId,
     });
@@ -197,7 +200,7 @@ async function reconcilePrice(args: {
     return live.id;
   }
   const { billing_cycle: _cycle, ...patch } = body;
-  await api.data<PaddlePrice>('PATCH', `/prices/${live.id}`, patch);
+  await api.send('PATCH', `/prices/${live.id}`, patch);
   log.info(`[${TAG}] updated price ${live.id}`);
   return live.id;
 }
@@ -216,17 +219,19 @@ async function reconcileNotificationSetting(args: {
 }): Promise<{ readonly id: string; readonly secret: string | null }> {
   const { api, log } = args;
   const wantedEvents = [...PADDLE_CALLBACK_EVENTS].sort();
-  const settings = await api.data<readonly PaddleNotificationSetting[]>(
+  const settings = await api.data(
     'GET',
-    '/notification-settings'
+    '/notification-settings',
+    arrayOf(isPaddleNotificationSetting)
   );
   const live =
     settings.find((s) => s.destination === args.callbackUrl) ??
     settings.find((s) => s.description === args.description);
   if (live === undefined) {
-    const created = await api.data<PaddleNotificationSetting>(
+    const created = await api.data(
       'POST',
       '/notification-settings',
+      isPaddleNotificationSetting,
       {
         description: args.description,
         type: 'url',
@@ -248,16 +253,12 @@ async function reconcileNotificationSetting(args: {
     log.info(`[${TAG}] notification destination ${live.id} unchanged`);
     return { id: live.id, secret: null };
   }
-  await api.data<PaddleNotificationSetting>(
-    'PATCH',
-    `/notification-settings/${live.id}`,
-    {
-      description: args.description,
-      destination: args.callbackUrl,
-      subscribed_events: wantedEvents,
-      active: true,
-    }
-  );
+  await api.send('PATCH', `/notification-settings/${live.id}`, {
+    description: args.description,
+    destination: args.callbackUrl,
+    subscribed_events: wantedEvents,
+    active: true,
+  });
   log.info(`[${TAG}] updated notification destination ${live.id}`);
   return { id: live.id, secret: null };
 }
@@ -274,8 +275,9 @@ export async function reconcilePaddleOffer(
     taxCategory: ctx.taxCategory ?? 'standard',
     log,
   });
-  const live = await api.list<PaddlePrice>(
-    `/prices?product_id=${encodeURIComponent(productId)}&status=active&per_page=200`
+  const live = await api.list(
+    `/prices?product_id=${encodeURIComponent(productId)}&status=active&per_page=200`,
+    isPaddlePrice
   );
   const prices: { key: string; priceId: string }[] = [];
   const unpriced = new Set<string>();

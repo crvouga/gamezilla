@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
@@ -13,7 +14,7 @@ export type CataloguePuzzle = {
   };
 };
 
-declare const admitted: unique symbol;
+const admitted: unique symbol = Symbol('admitted');
 
 export type CatalogueRow = {
   readonly id: string;
@@ -68,6 +69,7 @@ export function admitCataloguePuzzle(
       detail: `${record.id}: ${verdict.reason}: ${verdict.detail}`,
     };
   const row = {
+    [admitted]: true,
     id: record.id,
     fen: record.position,
     moves: record.line.join(' '),
@@ -81,7 +83,8 @@ export function admitCataloguePuzzle(
     position_key:
       puzzles.content.positionKey?.(record) ??
       `${record.position} ${record.line.join(' ')}`,
-  } as CatalogueRow;
+  } satisfies CatalogueRow;
+  Object.defineProperty(row, admitted, { enumerable: false });
   return { ok: true, row };
 }
 
@@ -141,7 +144,7 @@ export async function insertNewCatalogueRows(
     )
     VALUES ${bulk(
       rows.map((row) => {
-        const [id, ...rest] = values([row])[0]!;
+        const [id, ...rest] = present(values([row])[0], 'values([row])[0]');
         return [id, at, at, ...rest];
       })
     )}
