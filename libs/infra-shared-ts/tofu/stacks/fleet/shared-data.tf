@@ -57,7 +57,7 @@ resource "github_actions_environment_variable" "shared_data" {
 }
 
 resource "github_actions_environment_secret" "shared_data" {
-  for_each = cloudflare_account_token.shared_data.value != null ? local.shared_data_secret_keys : toset([])
+  for_each = nonsensitive(cloudflare_account_token.shared_data.value != null) ? local.shared_data_secret_keys : toset([])
 
   repository      = var.github.repo
   environment     = "production"
