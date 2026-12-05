@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
-import { isBlockingCiTask, PR_TASKS } from './ci-stage';
+import { isBlockingCiTask, PR_ROOT_TASKS, PR_TASKS } from './ci-stage';
 import type { DryRunTask, TurboDryRun } from './turbo-dry-run-projection';
 import { browserTask, solverTask } from './verify-browser-tasks';
 import type { TaskCosts } from './verify-task-costs';
@@ -203,6 +203,17 @@ export function packageDirectories(root: string): ReadonlySet<string> {
   return directories;
 }
 
+function admissionPriority(id: string, changes: readonly Change[]): number {
+  if (
+    id === RANGE_TASK ||
+    id.endsWith('#verify:actionlint') ||
+    PR_ROOT_TASKS.includes(id)
+  )
+    return 0;
+  const directory = id.split('#')[0]?.replace(/^@/, '') ?? '';
+  return changes.some(({ path }) => path.startsWith(`${directory}/`)) ? 1 : 2;
+}
+
 export function admitPrMisses(
   misses: readonly { readonly taskId: string }[],
   changes: readonly Change[],
@@ -214,11 +225,7 @@ export function admitPrMisses(
     () => 40
   );
   const selected = new Set<string>();
-  const priority = (id: string) => {
-    if (id === RANGE_TASK || id.endsWith('#verify:actionlint')) return 0;
-    const directory = id.split('#')[0]?.replace(/^@/, '') ?? '';
-    return changes.some(({ path }) => path.startsWith(`${directory}/`)) ? 1 : 2;
-  };
+  const priority = (id: string) => admissionPriority(id, changes);
   const ordered = misses
     .map(({ taskId }) => taskId)
     .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));

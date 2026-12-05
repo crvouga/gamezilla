@@ -23,6 +23,10 @@ const SOURCE = readFileSync(
   join(import.meta.dir, 'verify-actionlint.ts'),
   'utf8'
 );
+const JSON_FIELDS_SOURCE = readFileSync(
+  join(import.meta.dir, 'json-fields.ts'),
+  'utf8'
+);
 
 function executable(path: string, body: string): void {
   writeFileSync(path, `#!/bin/sh\n${body}\n`);
@@ -40,6 +44,10 @@ function prepare(root: string, concurrency = ''): void {
   writeFileSync(
     join(root, 'libs/tools-harness-ts/scripts/verify-actionlint.ts'),
     SOURCE
+  );
+  writeFileSync(
+    join(root, 'libs/tools-harness-ts/scripts/json-fields.ts'),
+    JSON_FIELDS_SOURCE
   );
   writeFileSync(join(root, '.github/actionlint.yaml'), '{}\n');
   for (const file of WORKFLOWS)

@@ -29,9 +29,9 @@ async function readChunk(
   onFrame: (frame: NdjsonFrame) => void
 ): Promise<boolean> {
   const { value, done } = await reader.read();
-  const frames = decoder.push(value ?? new Uint8Array(0), done === true);
+  const frames = decoder.push(value ?? new Uint8Array(0), done);
   for (const frame of frames) onFrame(frame);
-  return done === true;
+  return done;
 }
 
 export async function collectIndexedNdjsonStream<T>(

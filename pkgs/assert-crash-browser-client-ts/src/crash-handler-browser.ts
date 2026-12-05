@@ -9,7 +9,7 @@ function isBrowser() {
   return (
     typeof window !== 'undefined' &&
     typeof document !== 'undefined' &&
-    typeof document.createElement === 'function'
+    document.nodeType === Node.DOCUMENT_NODE
   );
 }
 

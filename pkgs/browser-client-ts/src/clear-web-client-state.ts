@@ -21,10 +21,10 @@ export async function clearWebClientPersistentState(): Promise<void> {
   if (typeof indexedDB.databases === 'function') {
     const dbs = await indexedDB.databases();
     await Promise.all(
-      (dbs ?? []).map(
+      dbs.map(
         (d) =>
           new Promise<void>((resolve, reject) => {
-            if (d.name === undefined || d.name === null || d.name === '') {
+            if (d.name === undefined || d.name === '') {
               resolve();
               return;
             }

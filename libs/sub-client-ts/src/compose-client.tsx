@@ -16,14 +16,16 @@ export type ComposedSubClients = {
 };
 
 function nest(providers: readonly SubProvider[]): SubProvider {
-  if (providers.length === 0) {
-    return (props): JSX.Element => props.children;
-  }
-  return (props): JSX.Element =>
-    providers.reduceRight<() => JSX.Element>(
-      (child, Provider) => () => <Provider>{child()}</Provider>,
-      () => props.children
-    )();
+  return (props): JSX.Element => {
+    let tree: JSX.Element = <>{props.children}</>;
+    for (let index = providers.length - 1; index >= 0; index -= 1) {
+      const Provider = providers[index];
+      if (Provider === undefined) continue;
+      const inner = tree;
+      tree = <Provider>{inner}</Provider>;
+    }
+    return tree;
+  };
 }
 
 function collectRoutes(clients: readonly SubClient[]): readonly SubRoute[] {
@@ -70,7 +72,11 @@ export function composeSubClients(
     Session: nest(subs.flatMap((c) => (c.session ? [c.session] : []))),
     tabsDocks: subs.flatMap((c) => (c.tabsDock ? [c.tabsDock] : [])),
     prefetch: async () => {
-      await Promise.allSettled(subs.map((client) => client.prefetch?.()));
+      const pending = subs.flatMap((client) => {
+        const load = client.prefetch;
+        return load === undefined ? [] : [load()];
+      });
+      await Promise.allSettled(pending);
     },
   };
 }

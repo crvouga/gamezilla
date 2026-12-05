@@ -94,7 +94,7 @@ test('a steered rider hears its free cells ahead and to each side before a wall 
     'the white rider'
   );
   const view = board(['white'], state);
-  const text = view.getByTestId('arena-description').textContent ?? '';
+  const text = view.getByTestId('arena-description').textContent;
   expect(text).toContain(
     `Arena ${state.width} columns by ${state.height} rows.`
   );

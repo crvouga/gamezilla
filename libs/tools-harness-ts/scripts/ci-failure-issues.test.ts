@@ -42,11 +42,36 @@ const ciFailureJob = present(
   workflow.jobs['ci-failure-issues'],
   "workflow.jobs['ci-failure-issues']"
 );
-const { script: scriptField } = present(
+const stepWith = present(
   present(ciFailureJob.steps?.[0], "ci-failure-issues job's steps[0]").with,
   "ci-failure-issues job's steps[0].with"
 );
-const script = checked(isString, scriptField, 'the ci-failure-issues script');
+const script = checked(
+  isString,
+  stepWith['script'],
+  'the ci-failure-issues script'
+);
+const factoryOn = checked(
+  objectOf({
+    issues: optional(objectOf({ types: optional(arrayOf(isString)) })),
+    workflow_dispatch: optional(isAny),
+    schedule: optional(isAny),
+  }),
+  checked(
+    objectOf({ on: isAny }),
+    Bun.YAML.parse(
+      readFileSync(
+        new URL(
+          '../../../.github/workflows/issue-factory.yml',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    ),
+    'issue-factory.yml'
+  ).on,
+  'issue-factory.yml on'
+);
 function execute(
   github: unknown,
   context: unknown,
@@ -178,6 +203,15 @@ test('an issue read failure propagates without creating a duplicate', async () =
       {}
     )
   ).rejects.toThrow('Forbidden');
+});
+
+test('failure reporting keeps the job token because a repository secret is rejected on this workflow_run', () => {
+  expect(stepWith['github-token']).toBeUndefined();
+  expect(script).not.toContain('secrets.');
+  expect(script).not.toContain('${{');
+  expect(factoryOn.schedule).toBeUndefined();
+  expect(factoryOn.issues?.types).toEqual(['opened', 'reopened']);
+  expect(factoryOn.workflow_dispatch).toBeDefined();
 });
 
 // regression: ci-failure-issue-titled-by-run-name

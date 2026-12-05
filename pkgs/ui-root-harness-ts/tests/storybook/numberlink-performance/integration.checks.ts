@@ -1,10 +1,5 @@
 // @io-wall-ok clock
-import {
-  expect,
-  test,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import {
   attachJson,
   capture,
@@ -119,7 +114,7 @@ for (const width of [390, 1440])
   test.describe(`${width} dark`, () => {
     test.use({ viewport: viewportFor(width) });
     for (const half of HALVES)
-      if (!(width === 1440 && half === HALVES[0]))
+      if (width !== 1440 || half !== HALVES[0])
         test(`storybook integration: numberlink-performance dense routes ${half.name} ${width} dark`, async ({
           page,
         }, info) => {

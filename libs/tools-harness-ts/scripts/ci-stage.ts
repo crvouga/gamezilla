@@ -1,6 +1,18 @@
 const STAGES = new Set(['pr', 'release', 'nightly']);
 
+export const PR_ROOT_TASKS: readonly string[] = [
+  '@libs/tools-harness-ts#verify:root-lint',
+  '@libs/tools-harness-ts#ci:syncpack',
+  '@libs/tools-harness-ts#ci:workspace-lifecycle',
+  '@libs/tools-harness-ts#ci:cache-hygiene',
+  '@libs/tools-harness-ts#ci:package-names',
+  '@libs/tools-harness-ts#ci:technology-footprint',
+  '@libs/tools-harness-ts#ci:conformance',
+  '@libs/tools-harness-ts#verify:workflow-security',
+];
+
 export const PR_TASKS: readonly string[] = [
+  ...PR_ROOT_TASKS,
   'tc',
   'lint',
   'test',
@@ -8,7 +20,6 @@ export const PR_TASKS: readonly string[] = [
   'test:unit:2',
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:actionlint',
-  '@libs/tools-harness-ts#ci:technology-footprint',
 ];
 
 export function ciStageTasks(

@@ -7,8 +7,6 @@ export function acceptsEventStream(
   return acceptHeader.includes(EVENT_STREAM_CONTENT_TYPE);
 }
 
-export function eventStreamAcceptHeader(
-  fallback: string = 'application/json'
-): string {
+export function eventStreamAcceptHeader(fallback = 'application/json'): string {
   return `${EVENT_STREAM_CONTENT_TYPE}, ${fallback}`;
 }

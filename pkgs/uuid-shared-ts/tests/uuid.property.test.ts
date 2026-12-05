@@ -10,7 +10,7 @@ import { assertUuid, isUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
 import fc from 'fast-check';
 
-const HEX = [...'0123456789abcdef'];
+const HEX = '0123456789abcdef'.split('');
 const hexOf = (length: number): fc.Arbitrary<string> =>
   fc
     .array(fc.constantFrom(...HEX), { minLength: length, maxLength: length })
@@ -20,9 +20,9 @@ const arbUuid = fc
   .tuple(
     hexOf(8),
     hexOf(4),
-    fc.constantFrom(...'12345678'),
+    fc.constantFrom(...'12345678'.split('')),
     hexOf(3),
-    fc.constantFrom(...'89ab'),
+    fc.constantFrom(...'89ab'.split('')),
     hexOf(3),
     hexOf(12),
     fc.boolean()
@@ -93,8 +93,8 @@ describe('isUuid / assertUuid', () => {
       'a version outside 1–8 or a variant outside 8–b is refused',
       fc.property(
         arbUuid,
-        fc.constantFrom(...'09abcdef'),
-        fc.constantFrom(...'01234567cdef'),
+        fc.constantFrom(...'09abcdef'.split('')),
+        fc.constantFrom(...'01234567cdef'.split('')),
         (id, version, variant) => {
           const at = (i: number, c: string, s: string): string =>
             `${s.slice(0, i)}${c}${s.slice(i + 1)}`;

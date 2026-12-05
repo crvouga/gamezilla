@@ -10,6 +10,7 @@ import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+import { For } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -185,14 +186,14 @@ test("a trail paint's swatch matches its rider's trail token", () => {
     'trail-four',
   ] as const;
   renderWithI18n(() => (
-    <>
-      {paints.map((paint) => (
+    <For each={paints}>
+      {(paint) => (
         <GameSeatSwatch
           look={{ color: paint, mark: 'C' }}
           dataSet={{ testid: paint }}
         />
-      ))}
-    </>
+      )}
+    </For>
   ));
   paints.forEach((paint, rider) => {
     const token = new RegExp(

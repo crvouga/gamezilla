@@ -301,6 +301,17 @@ test('the diff names every added, modified and deleted path of the commit range'
   }
 });
 
+test('fast root governance is admitted before package work fills the lane', () => {
+  const root = '@libs/tools-harness-ts#ci:syncpack';
+  const selected = admitPrMisses(
+    [{ taskId: '@libs/a#lint' }, { taskId: root }, { taskId: SECRETS }],
+    [{ path: 'libs/a/index.ts', deleted: false }],
+    { [SECRETS]: 1, '@libs/a#lint': 39, [root]: 1 },
+    1
+  );
+  expect([...selected].sort()).toEqual([SECRETS, root].sort());
+});
+
 test('cold PR overflow waits for Release after required and directly changed checks', () => {
   const ids = ['@libs/a#lint', '@libs/b#tc', SECRETS, ACTIONLINT];
   const selected = admitPrMisses(

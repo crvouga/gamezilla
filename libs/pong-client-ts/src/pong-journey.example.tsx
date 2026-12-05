@@ -69,11 +69,13 @@ export function PongJourney(props: {
     );
     setState(court);
   };
-  const controls = journeyControls(stale, advance);
   return (
     <StackVertical gap="md" grow>
       <StackVertical grow>
-        {props.children(() => pongPositionCodec.encode(state()), controls)}
+        {props.children(
+          () => pongPositionCodec.encode(state()),
+          journeyControls(stale, advance)
+        )}
       </StackVertical>
       <Text testId="pong-journey-returns">
         {state().feedback.paddles} returns

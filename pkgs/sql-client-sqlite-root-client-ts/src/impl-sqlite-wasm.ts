@@ -20,7 +20,7 @@ const MAX_QUERY_ROWS = 10_000_000;
 function once<T>(make: () => T): () => T {
   let cached: { readonly value: T } | undefined;
   return () => {
-    if (cached === undefined) cached = { value: make() };
+    cached ??= { value: make() };
     return cached.value;
   };
 }
@@ -208,7 +208,7 @@ export class SqlClientImplSqliteWasm implements SqlClient {
       bindValues(stmt, query.values);
       stmt.step();
       return Promise.resolve({
-        changes: Number(this.db.changes()),
+        changes: this.db.changes(),
         lastInsertRowid: Number(
           this.sqlite3.capi.sqlite3_last_insert_rowid(this.db)
         ),
@@ -238,7 +238,7 @@ export class SqlClientImplSqliteWasm implements SqlClient {
           bindValues(stmt, params ?? []);
           stmt.step();
           return Promise.resolve({
-            changes: Number(this.db.changes()),
+            changes: this.db.changes(),
             lastInsertRowid: Number(
               this.sqlite3.capi.sqlite3_last_insert_rowid(this.db)
             ),

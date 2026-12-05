@@ -96,8 +96,9 @@ describe('composeSubClients', () => {
           defineSubClient({
             name: 'child',
             routes: [],
-            prefetch: async () => {
+            prefetch: () => {
               ran.push('child');
+              return Promise.resolve();
             },
           }),
         ],
