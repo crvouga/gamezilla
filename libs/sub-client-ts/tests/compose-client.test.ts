@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { defineSubClient, type SubClient } from '@libs/sub-client-ts/client';
 import { composeSubClients } from '@libs/sub-client-ts/compose-client';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { Component } from 'solid-js';
 
 const Screen: Component = () => null;
@@ -106,4 +107,11 @@ describe('composeSubClients', () => {
     await folded.prefetch();
     expect(ran).toEqual(['parent', 'child']);
   });
+});
+
+test('opening the app leaves unrelated deferred screens unloaded', async () => {
+  const editor = deferredModule(() => Promise.resolve('editor'));
+  await composeSubClients([client('library', '/')]).prefetch();
+  expect(editor.peek()).toBeUndefined();
+  expect(await editor.load()).toBe('editor');
 });
