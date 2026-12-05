@@ -1,18 +1,14 @@
 export type SpaceStageLoadingFacts = {
-  readonly hasLocalRoomState: boolean;
   readonly live: boolean;
   readonly online: boolean;
-  readonly hostConnection: 'ready' | 'loading' | 'offline' | 'host-offline';
-  readonly menuKept: boolean;
-  readonly roomSynced: boolean;
-  readonly roomEverSynced: boolean;
+  readonly roomHydrated: boolean;
+  readonly hasSyncedState: boolean;
+  readonly browseReady: boolean;
 };
 
 export function spaceStageLoading(facts: SpaceStageLoadingFacts): boolean {
-  if (!facts.live) return true;
-  if (!facts.online || facts.hostConnection === 'host-offline') return false;
-  if (facts.hostConnection === 'ready' && facts.hasLocalRoomState) return false;
-  const awaitingRoom = !(facts.roomSynced || facts.roomEverSynced);
-  if (awaitingRoom) return true;
-  return facts.hostConnection === 'loading' && !facts.menuKept;
+  if (!facts.live || !facts.roomHydrated || !facts.browseReady) return true;
+  // Local history can end before the host's game choice. An online room
+  // can first be displayed once it has caught up to the server.
+  return facts.online && !facts.hasSyncedState;
 }

@@ -7,7 +7,10 @@ import {
 import { SpaceScreenFrame } from '@libs/spaces-client-ts/space-screen-frame';
 import { ClaimSpaceShell } from '@libs/spaces-client-ts/space-shell-claim';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import {
+  DeferredFallback,
+  deferredComponent,
+} from '@pkgs/async-root-client-ts/deferred-component';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -52,13 +55,25 @@ function chrome(status: SpaceDetailStatus): SpaceScreenChromeValue {
   };
 }
 
-function renderFrame(status: SpaceDetailStatus, screen: () => JSX.Element) {
+function renderFrame(
+  status: SpaceDetailStatus | (() => SpaceDetailStatus),
+  screen: () => JSX.Element
+) {
   const time = createHarnessClock();
   return renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 800 }}>
-        <SpaceScreenChromeValueProvider value={chrome(status)}>
-          <SpaceScreenFrame>{screen()}</SpaceScreenFrame>
+        <SpaceScreenChromeValueProvider
+          value={{
+            ...chrome('ready'),
+            get status() {
+              return typeof status === 'string' ? status : status();
+            },
+          }}
+        >
+          <DeferredFallback value={() => <div data-testid="app-loading" />}>
+            <SpaceScreenFrame>{screen()}</SpaceScreenFrame>
+          </DeferredFallback>
         </SpaceScreenChromeValueProvider>
       </ThemeProvider>
     </ClockProvider>
@@ -179,4 +194,27 @@ test('the space’s rows are the same rows when the stage goes from loading to r
   flush();
   expect(byTestId(container, 'games')).not.toBeNull();
   expect(byTestId(container, Handles.spaceClose)).toBe(close);
+});
+
+test('the same spinner and space bar stay visible until a game with its own shell finishes loading', async () => {
+  const [status, setStatus] = createSignal<SpaceDetailStatus>('loading');
+  const module = Promise.withResolvers<{ default: () => JSX.Element }>();
+  const Board = deferredComponent(() => module.promise);
+  const view = renderFrame(status, () => (
+    <>
+      <ClaimSpaceShell />
+      <Board />
+    </>
+  ));
+  const spinner = view.getByTestId(Handles.spaceLoading);
+  const close = view.getByTestId(Handles.spaceClose);
+  setStatus('ready');
+  flush();
+  expect(view.queryByTestId('app-loading')).toBeNull();
+  expect(view.queryByTestId(Handles.spaceLoading)).toBe(spinner);
+  expect(view.queryByTestId(Handles.spaceClose)).toBe(close);
+  module.resolve({ default: () => <div data-testid="chess-board" /> });
+  await waitFor(() => expect(view.queryByTestId('chess-board')).not.toBeNull());
+  expect(view.queryByTestId(Handles.spaceLoading)).toBeNull();
+  expect(view.container.querySelector('[data-space-row="stage"]')).toBeNull();
 });

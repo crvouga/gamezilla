@@ -14,7 +14,10 @@ import { useSpaceJoinSnapshot } from './use-space-join-snapshot';
 import type { SpaceRoomUiState } from './use-space-room';
 import { useSpaceRoom } from './use-space-room';
 
-function SpaceOpenRoomSlot(props: { readonly spaceId: string }): null {
+function SpaceOpenRoomSlot(props: {
+  readonly spaceId: string;
+  readonly admitted: boolean;
+}): null {
   const setEntry = useSpaceOpenRoomsRegistry();
   const state: SpaceRoomUiState = useSpaceRoom(() => props.spaceId);
 
@@ -22,17 +25,20 @@ function SpaceOpenRoomSlot(props: { readonly spaceId: string }): null {
     () => ({
       spaceId: props.spaceId,
       room: state.room,
+      admitted: props.admitted,
       clientId: state.clientId,
     }),
     (now) => {
+      const room = now.room;
       setEntry(
         now.spaceId,
-        now.room === null
+        room === null
           ? null
           : {
-              room: now.room,
+              room,
+              admitted: now.admitted,
               clientId: now.clientId,
-              isCurrent: state.roomIsCurrent,
+              isCurrent: () => state.roomIsCurrent(room),
             }
       );
       return () => setEntry(now.spaceId, null);
@@ -133,9 +139,11 @@ function SpaceRoomCandidate(props: {
     >
       <Show
         when={admitted()}
-        fallback={<SpaceOpenRoomSlot spaceId={props.spaceId} />}
+        fallback={
+          <SpaceOpenRoomSlot spaceId={props.spaceId} admitted={false} />
+        }
       >
-        <SpaceOpenRoomSlot spaceId={props.spaceId} />
+        <SpaceOpenRoomSlot spaceId={props.spaceId} admitted />
       </Show>
     </Show>
   );

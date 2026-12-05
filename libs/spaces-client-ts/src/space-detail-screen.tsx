@@ -1,7 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ActiveSpace } from './active-space';
-import { useSpacePresence } from './public-use-space-presence';
 import { useReopenLostHostSession } from './reopen-lost-host-session';
 import { SpaceDetailInitialLoading } from './space-detail-initial-loading';
 import { SpaceDetailPhases } from './space-detail-phases';
@@ -22,12 +21,15 @@ export function SpaceDetailScreen(): JSX.Element {
     <SpacesNavProvider>
       <SpaceManagementProvider spaceId={spaceId()}>
         <Show
-          when={spaceId().length > 0}
+          when={spaceId()}
+          keyed
           fallback={<SpaceDetailInitialLoading spaceId="" />}
         >
-          <SpaceRoomProvider spaceId={spaceId()}>
-            <SpaceDetailBody spaceId={spaceId()} />
-          </SpaceRoomProvider>
+          {(id) => (
+            <SpaceRoomProvider spaceId={id}>
+              <SpaceDetailBody spaceId={id} />
+            </SpaceRoomProvider>
+          )}
         </Show>
       </SpaceManagementProvider>
     </SpacesNavProvider>
@@ -36,8 +38,7 @@ export function SpaceDetailScreen(): JSX.Element {
 
 function SpaceDetailBody(props: { readonly spaceId: string }): JSX.Element {
   const linkAnswered = useSpaceByLink(() => props.spaceId);
-  const presence = useSpacePresence(() => props.spaceId);
-  useReopenLostHostSession(() => props.spaceId);
+  const presence = useReopenLostHostSession(() => props.spaceId);
 
   return (
     <SpaceDetailPhases

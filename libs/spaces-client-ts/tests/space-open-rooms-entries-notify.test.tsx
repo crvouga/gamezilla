@@ -20,6 +20,7 @@ async function stubEntry(
 ): Promise<SpaceOpenRoomEntry> {
   return {
     clientId,
+    admitted: true,
     isCurrent,
     room: await openSpaceRoom(clientId, {
       dispatch: (payload) => {
