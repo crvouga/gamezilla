@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       retire-ci-bucket:
-        description: Check and retire the unused Gamezilla CI artifact bucket
+        description: Check and retire the unused CI artifact bucket
         type: boolean
         default: false
       restore-drill:
@@ -222,6 +222,7 @@ jobs:
     timeout-minutes: 5
     environment: production
     env:
+      PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

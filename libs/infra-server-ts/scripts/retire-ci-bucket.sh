@@ -2,7 +2,8 @@
 set -euo pipefail
 
 account=2698e76355a8c8d1ee21e15fa9fd44f7
-bucket=gamezilla-ci-artifacts
+namespace=$(jq -er '.technical.namespace | strings | select(test("^[a-z0-9][a-z0-9-]*$"))' <<<"$PRODUCT_IDENTITY_JSON")
+bucket="$namespace-ci-artifacts"
 api=https://api.cloudflare.com/client/v4
 target="$api/accounts/$account/r2/buckets/$bucket"
 cf() {
