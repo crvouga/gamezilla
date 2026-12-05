@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { ContentAttemptControls } from '@libs/game-puzzle-client-ts/content-attempt-controls';
+import { useContentAttemptRestart } from '@libs/game-puzzle-client-ts/content-attempt-restart';
 import { ContentDraftPlaytest } from '@libs/game-puzzle-client-ts/content-draft-playtest';
 import {
   type ContentGame,
@@ -9,6 +10,7 @@ import {
   ContentLibraryProvider,
   type ContentLibraryState,
 } from '@libs/game-puzzle-client-ts/content-library-context';
+import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -24,7 +26,7 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { createMemo, type SourceAccessor } from 'solid-js';
+import { createMemo, createSignal, flush, type SourceAccessor } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -90,15 +92,36 @@ function game(readable?: (definition: string) => boolean): ContentGame {
   };
 }
 
-function mount(value: ContentGame, ui: () => JSX.Element): void {
+function mount(
+  value: ContentGame,
+  ui: () => JSX.Element,
+  options?: {
+    mutations: MutationClient;
+    play: ContentLibraryState['play'];
+    createId: () => string;
+  }
+): void {
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <MutationClientContext value={MUTATIONS}>
-          <IdProvider createId={() => 'id'} random={() => 0.5}>
+        <MutationClientContext value={options?.mutations ?? MUTATIONS}>
+          <IdProvider
+            createId={options?.createId ?? (() => 'id')}
+            random={() => 0.5}
+          >
             <ContentGameProvider value={value}>
-              <ContentLibraryProvider value={LIBRARY}>
+              <ContentLibraryProvider
+                value={{
+                  content: LIBRARY.content,
+                  play: options?.play ?? LIBRARY.play,
+                  isLoading: LIBRARY.isLoading,
+                  isFetching: LIBRARY.isFetching,
+                  get pages() {
+                    return unusedMember();
+                  },
+                }}
+              >
                 {ui()}
               </ContentLibraryProvider>
             </ContentGameProvider>
@@ -127,8 +150,77 @@ const restart: ControlsProps['restart'] = {
   restart: unusedMember,
   created: constant<string | null>(null),
   open: unusedMember,
+  replaying: unusedAccessor(),
   playAgain: unusedMember,
 };
+
+test('Play again opens the new attempt after the local reads show its board', async () => {
+  const attempt = {
+    id: 'solved',
+    owner_id: 'alice',
+    game_id: 'puzzle-game',
+    puzzle_id: 'puzzle',
+    source_id: 'edition',
+    mode: 'ordinary' as const,
+    pack_revision_id: null,
+    current_position_id: 'solved-position',
+    activity_order: 1,
+    rules_version: 1,
+    updated_at: '',
+    deleted_at: null,
+  };
+  const opened: unknown[] = [];
+  const [play, setPlay] = createSignal<AttemptLibrary>({
+    attempts: [attempt],
+    positions: [],
+    completions: [],
+  });
+  let id = 0;
+  let controls: ReturnType<typeof useContentAttemptRestart> | undefined;
+  mount(
+    { ...game(), open: (subject) => opened.push(subject) },
+    () => {
+      controls = useContentAttemptRestart(() => attempt);
+      return null;
+    },
+    {
+      play,
+      createId: () => String(++id),
+      mutations: {
+        ...MUTATIONS,
+        mutate: async () => ({ ok: true, mutationId: 'restart' }),
+      },
+    }
+  );
+  await controls?.playAgain();
+  flush();
+  expect(opened).toEqual([]);
+  setPlay((rows) => ({
+    ...rows,
+    attempts: [
+      ...rows.attempts,
+      { ...attempt, id: '1', current_position_id: '2' },
+    ],
+  }));
+  flush();
+  expect(opened).toEqual([]);
+  setPlay((rows) => ({
+    ...rows,
+    positions: [
+      {
+        id: '2',
+        attempt_id: '1',
+        owner_id: 'alice',
+        parent_id: null,
+        history: '{}',
+        conflicted: false,
+        deleted_at: null,
+      },
+    ],
+  }));
+  flush();
+  expect(opened).toEqual([{ kind: 'attempt', attemptId: '1' }]);
+});
 const writer: ControlsProps['writer'] = {
   expected: unusedAccessor(),
   pending: constant(false),

@@ -87,7 +87,7 @@ export function renderBugReportSurface(
     () => (
       <I18nProvider i18n={i18n}>
         <ClockProvider clock={ports.clock} timers={ports.timers}>
-          <ThemeProvider transparent>
+          <ThemeProvider transparent manageDocumentTheme={false}>
             <OverlayPortalProvider>
               <SurfaceStackProvider>
                 <BugReportSurface controller={controller} />
