@@ -1,0 +1,193 @@
+.commandBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.primary :global(.btn) {
+  width: 100%;
+  min-height: var(--ui-control-size-md);
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: safe center;
+  gap: var(--ui-space-1);
+  width: 100%;
+  min-width: 0;
+}
+
+.row :global([data-component="GameActions"]),
+.row :global([data-component="GameActionBar"]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: safe center;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.row :global([data-component="GameActions"]) > div:has(> :global(.btn)),
+.row > div:has(> :global(.btn)) {
+  display: contents;
+}
+
+.row :global(.btn) {
+  flex: 1 1 auto;
+  min-width: fit-content;
+  max-width: 100%;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.primary:empty,
+.row:empty,
+.footer:empty {
+  display: none;
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row
+  :global(.btn) {
+  height: 48px;
+  min-height: 48px;
+  padding-block: var(--ui-space-0);
+  padding-inline: var(--ui-space-1);
+  border-radius: var(--ui-radius-control);
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row
+  :global(.btn[data-variant="outline"]:not([aria-pressed="true"])),
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row
+  :global(.btn[data-variant="ghost"]:not([aria-pressed="true"])) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global([data-component="AppFrame"][data-mode="compact"])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn[data-variant="outline"]:not([aria-pressed="true"]):hover),
+  :global([data-component="AppFrame"][data-mode="compact"])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn[data-variant="ghost"]:not([aria-pressed="true"]):hover) {
+    background: var(--ui-color-surface-muted);
+  }
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row
+  :global(.btn)
+  > span
+  > div {
+  flex-direction: column;
+  gap: var(--ui-space-xs);
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .commandBar[data-layout="bar"]
+  .row
+  :global(.btn)
+  > span
+  > div
+  > p {
+  font-size: var(--ui-text-caption-size);
+  line-height: 1.2;
+}
+
+@container puzzle-frame (min-width: 880px) {
+  .commandBar[data-layout="bar"] .row :global(.btn) {
+    min-height: var(--ui-control-size-md);
+    padding-inline: var(--ui-space-3);
+  }
+  .commandBar[data-layout="bar"] .row :global(.btn[data-variant="outline"]) {
+    border-color: var(--ui-color-border);
+    background: var(--ui-color-surface);
+  }
+  .commandBar[data-layout="bar"] .row :global(.btn) > span > div {
+    flex-direction: row;
+    gap: var(--ui-space-2);
+  }
+  .commandBar[data-layout="bar"] .row :global(.btn) > span > div > p {
+    font-size: var(--ui-text-body-size);
+    line-height: var(--ui-text-body-leading);
+  }
+}
+
+@container game-column (min-width: 56rem) {
+  :global([data-puzzle-attempt]) .commandBar[data-layout="bar"] .row,
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global([data-component="GameActions"]),
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global([data-component="GameActionBar"]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn) {
+    min-height: var(--ui-control-size-md);
+    width: 100%;
+    padding-inline: var(--ui-space-3);
+  }
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn[data-variant="outline"]) {
+    border-color: var(--ui-color-border);
+    background: var(--ui-color-surface);
+  }
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn)
+    > span
+    > div {
+    flex-direction: row;
+    gap: var(--ui-space-2);
+  }
+  :global([data-puzzle-attempt])
+    .commandBar[data-layout="bar"]
+    .row
+    :global(.btn)
+    > span
+    > div
+    > p {
+    font-size: var(--ui-text-body-size);
+    line-height: var(--ui-text-body-leading);
+  }
+}

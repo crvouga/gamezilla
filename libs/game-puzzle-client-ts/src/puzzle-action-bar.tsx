@@ -1,6 +1,8 @@
 import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import { buildPuzzleActionBarPlan } from '@libs/game-puzzle-shared-ts/action-bar-plan';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-command-bar';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 import {
@@ -13,35 +15,13 @@ export type PuzzleActionBarProps = PuzzleActionBarModel & {
   /** Beside Skip, an equal button: looking back through the line. */
   beside?: JSX.Element | undefined;
   /**
-   * The one way to the puzzle settings, under the commands. It is a row,
-   * never a card, so the board above keeps the room a phone gives it.
+   * The one way to the puzzle settings: rendered inline inside the compact
+   * command row, or below the bar as a row on wide screens.
    */
   settings?: JSX.Element | undefined;
 };
 
 type ActionSlot = Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
-
-function SkipRow(props: {
-  slot: Extract<PuzzleActionBarSlot, { id: 'skip' }> | undefined;
-  onSkip: () => void;
-  beside?: JSX.Element | undefined;
-}): JSX.Element {
-  return (
-    <StackHorizontal align="center" gap="sm">
-      <Show when={props.slot}>
-        {(slot) => (
-          <PuzzleSkipButton
-            disabled={slot().disabled}
-            onSkip={props.onSkip}
-            size="sm"
-            flex={1}
-          />
-        )}
-      </Show>
-      {props.beside}
-    </StackHorizontal>
-  );
-}
 
 function skipSlotOf(
   slots: readonly PuzzleActionBarSlot[]
@@ -53,12 +33,12 @@ function skipSlotOf(
 }
 
 /**
- * What is done about the puzzle, in one group: help, retrying or moving on,
- * then skipping the puzzle — a different kind of choice — as a quiet text
- * button right beside them, never stranded at the row's far end. Moving
- * through the line is the move list's own row.
+ * What is done about the puzzle, laid out consistently via `GameCommandBar`:
+ * a promoted primary CTA on top when relevant (`Retry`, `Next`), above one
+ * horizontal row of icon-equipped puzzle actions.
  */
 export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
+  const mode = useLayoutMode();
   const slots = createMemo(() =>
     buildPuzzleActionBarPlan({
       status: props.status,
@@ -70,49 +50,45 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
     slots().filter((slot): slot is ActionSlot => slot.id !== 'skip');
   const skip = () => skipSlotOf(slots());
   const lead = (): ActionSlot | undefined =>
-    actions().find((slot) => slot.id === 'retry' && slot.type === 'button');
-  const bar = (): JSX.Element => (
-    <Show
-      when={lead() !== undefined}
-      fallback={
-        <StackHorizontal
-          align="center"
-          gap="sm"
-          wrap
-          testId="chess-puzzle-action-row"
-        >
-          <For each={actions()}>
-            {(slot) => <PuzzleActionButton slot={slot} model={props} row />}
-          </For>
-          <Show when={skip()}>
-            {(slot) => (
-              <PuzzleSkipButton
-                disabled={slot().disabled}
-                onSkip={props.onSkip}
-                size="sm"
-                flex="content"
-              />
-            )}
-          </Show>
-          {props.beside}
-        </StackHorizontal>
-      }
-    >
-      <StackVertical gap="sm" testId="chess-puzzle-action-stack">
+    actions().find(
+      (slot) =>
+        (slot.id === 'retry' && slot.type === 'button') || slot.id === 'next'
+    );
+  const rest = (): ActionSlot[] => {
+    const promoted = lead();
+    return actions().filter((slot) => slot !== promoted);
+  };
+  return (
+    <GameCommandBar
+      primary={
         <Show when={lead()} keyed>
           {(slot) => <PuzzleActionButton slot={slot} model={props} fullWidth />}
         </Show>
-        <For each={actions().filter((slot) => slot !== lead())}>
-          {(slot) => <PuzzleActionButton slot={slot} model={props} fullWidth />}
+      }
+      footer={<Show when={mode() === 'wide'}>{props.settings}</Show>}
+    >
+      <StackHorizontal
+        align="center"
+        gap="sm"
+        wrap
+        testId="chess-puzzle-action-row"
+      >
+        <For each={rest()}>
+          {(slot) => <PuzzleActionButton slot={slot} model={props} row />}
         </For>
-        <SkipRow slot={skip()} onSkip={props.onSkip} beside={props.beside} />
-      </StackVertical>
-    </Show>
-  );
-  return (
-    <StackVertical gap="xs">
-      {bar()}
-      {props.settings}
-    </StackVertical>
+        <Show when={skip()}>
+          {(slot) => (
+            <PuzzleSkipButton
+              disabled={slot().disabled}
+              onSkip={props.onSkip}
+              size="sm"
+              flex="content"
+            />
+          )}
+        </Show>
+        {props.beside}
+        <Show when={mode() === 'compact'}>{props.settings}</Show>
+      </StackHorizontal>
+    </GameCommandBar>
   );
 }

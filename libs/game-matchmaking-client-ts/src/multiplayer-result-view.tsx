@@ -5,7 +5,16 @@ import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CrownIcon,
+  HistoryIcon,
+  RefreshCwIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -41,7 +50,24 @@ type ResultProps = MultiplayerPlaceFrame & {
   readonly onLeave?: (() => void) | undefined;
 };
 
-function Rematch(props: ResultProps): JSX.Element {
+function AcceptRematchButton(props: ResultProps): JSX.Element {
+  return (
+    <GameActionButton
+      operation={props.commands.acceptRematch}
+      icon={CheckIcon}
+      disabled={!props.online}
+      variant="solid"
+      title={
+        <Trans>
+          Accept<VisuallyHidden> the multiplayer</VisuallyHidden> rematch
+        </Trans>
+      }
+      dataSet={{ testid: 'multiplayer-accept-rematch' }}
+    />
+  );
+}
+
+function RematchSecondary(props: ResultProps): JSX.Element {
   return (
     <Show
       when={props.game.rematch === 'answer'}
@@ -49,6 +75,7 @@ function Rematch(props: ResultProps): JSX.Element {
         <Show when={props.game.rematch === 'offer'}>
           <GameActionButton
             operation={props.commands.offerRematch}
+            icon={RefreshCwIcon}
             disabled={!props.online}
             title={
               <Trans>
@@ -62,18 +89,8 @@ function Rematch(props: ResultProps): JSX.Element {
       }
     >
       <GameActionButton
-        operation={props.commands.acceptRematch}
-        disabled={!props.online}
-        variant="solid"
-        title={
-          <Trans>
-            Accept<VisuallyHidden> the multiplayer</VisuallyHidden> rematch
-          </Trans>
-        }
-        dataSet={{ testid: 'multiplayer-accept-rematch' }}
-      />
-      <GameActionButton
         operation={props.commands.declineRematch}
+        icon={XIcon}
         disabled={!props.online}
         title={
           <Trans>
@@ -86,12 +103,15 @@ function Rematch(props: ResultProps): JSX.Element {
   );
 }
 
-function NewOpponent(props: ResultProps): JSX.Element {
+function NewOpponent(
+  props: ResultProps & { variant?: 'solid' | 'outline' }
+): JSX.Element {
   const many = () => props.game.players > 2;
   return (
     <Show when={props.game.newOpponent}>
       <GameActionButton
         operation={props.commands.newOpponent}
+        icon={UsersIcon}
         title={
           <Show
             when={many()}
@@ -106,7 +126,7 @@ function NewOpponent(props: ResultProps): JSX.Element {
             </Trans>
           </Show>
         }
-        variant={props.game.rematch === 'answer' ? 'outline' : 'solid'}
+        variant={props.variant ?? 'solid'}
         successLabel={
           <Show
             when={many()}
@@ -131,6 +151,7 @@ function Review(props: ResultProps): JSX.Element {
         aria-label={
           props.game.moves === null ? t`Game record` : t`Review moves`
         }
+        icon={HistoryIcon}
         variant="outline"
         intent="neutral"
         onClick={() => props.onOpen({ screen: 'moves' })}
@@ -147,26 +168,56 @@ function Onward(props: ResultProps): JSX.Element {
         <Show when={props.game.newOpponent}>
           <Button
             title={<Trans>Game options</Trans>}
+            icon={SlidersHorizontalIcon}
             variant="ghost"
             intent="neutral"
             size="sm"
             flex={1}
-            endIcon={<ChevronRightIcon />}
             onClick={() => props.onOpen({ screen: 'home' })}
             dataSet={{ testid: 'multiplayer-open-find' }}
           />
         </Show>
         <Button
           title={<Trans>Your ratings</Trans>}
+          icon={CrownIcon}
           variant="ghost"
           intent="neutral"
           size="sm"
           flex={1}
-          endIcon={<ChevronRightIcon />}
           onClick={() => props.onOpen({ screen: 'ratings', from: 'result' })}
           dataSet={{ testid: 'multiplayer-open-ratings' }}
         />
       </StackHorizontal>
+    </Show>
+  );
+}
+
+function ResultPrimaryAction(props: ResultProps): JSX.Element {
+  return (
+    <Show
+      when={props.game.rematch === 'answer'}
+      fallback={
+        <Show
+          when={props.game.newOpponent}
+          fallback={
+            <Show when={props.game.rematch === 'none' && props.onLeave}>
+              {(leave) => (
+                <Button
+                  title={<Trans>Back to the space</Trans>}
+                  icon={ArrowLeftIcon}
+                  variant="solid"
+                  onClick={() => leave()()}
+                  dataSet={{ testid: 'multiplayer-back' }}
+                />
+              )}
+            </Show>
+          }
+        >
+          <NewOpponent {...props} variant="solid" />
+        </Show>
+      }
+    >
+      <AcceptRematchButton {...props} />
     </Show>
   );
 }
@@ -186,31 +237,13 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
         status={null}
         sheet={<MultiplayerResultCard result={props.result} />}
         sheetFooter={<Onward {...props} />}
+        primaryAction={<ResultPrimaryAction {...props} />}
         actions={
           <GameActionBar aria-label={t`What next`} items={[]} width="content">
-            <Show
-              when={
-                !props.game.newOpponent &&
-                props.game.rematch === 'none' &&
-                props.onLeave
-              }
-            >
-              {(leave) => (
-                <Button
-                  title={<Trans>Back to the space</Trans>}
-                  variant="solid"
-                  onClick={() => leave()()}
-                  dataSet={{ testid: 'multiplayer-back' }}
-                />
-              )}
-            </Show>
             <Show when={props.game.rematch === 'answer'}>
-              <Rematch {...props} />
+              <NewOpponent {...props} variant="outline" />
             </Show>
-            <NewOpponent {...props} />
-            <Show when={props.game.rematch !== 'answer'}>
-              <Rematch {...props} />
-            </Show>
+            <RematchSecondary {...props} />
             <Review {...props} />
           </GameActionBar>
         }

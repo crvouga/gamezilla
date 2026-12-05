@@ -48,31 +48,35 @@ test('an unsolved puzzle shows no celebration', () => {
   expect(screen.queryByTestId('replay')).toBeNull();
 });
 
-test('solving celebrates over the board with the figures and a way to play again', () => {
+test('solving celebrates in the result dialog with replay and the next action', () => {
   mount({ complete: true });
   expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
     'Puzzle solved!'
   );
-  expect(screen.getByTestId('puzzle-solved').textContent).toContain('Moves 12');
+  const solved = screen.getByTestId('puzzle-solved');
+  expect(solved.textContent).not.toContain('Moves 12');
+  expect(solved.textContent).not.toMatch(/\bSolved\b/);
+  expect(screen.getByTestId('content-open-progress').textContent).toBe(
+    'What next'
+  );
   expect(screen.getByTestId('replay')).toBeDefined();
   expect(screen.getByTestId('player')).toBeDefined();
 });
 
 // regression: puzzle-controls-dismiss-celebration
-test('a repeated tap over the movement controls keeps the solved puzzle visible', () => {
+test('a repeated tap over the scrim keeps the solved puzzle dialog visible', () => {
   mount({ complete: true });
-  const overlay = screen.getByTestId('puzzle-solved');
-  const backdrop = overlay.querySelector<HTMLElement>(
-    ':scope > [aria-hidden="true"]'
+  const scrim = document.querySelector<HTMLElement>(
+    '[data-component="ModalScrim"]'
   );
-  if (!backdrop) throw new Error('Missing puzzle backdrop');
-  fireEvent.click(backdrop);
+  if (!scrim) throw new Error('Missing puzzle modal scrim');
+  fireEvent.click(scrim);
   expect(screen.getByTestId('puzzle-solved-title')).toBeVisible();
 });
 
 test('dismissing the celebration shows the whole board and keeps the commands', () => {
   mount({ complete: true });
-  fireEvent.click(screen.getByTestId('game-result-overlay-dismiss'));
+  fireEvent.click(screen.getByTestId('game-result-close'));
   expect(screen.queryByTestId('puzzle-solved')).toBeNull();
   expect(screen.getByTestId('controls')).toBeDefined();
   expect(screen.getByTestId('content-open-progress')).toBeDefined();

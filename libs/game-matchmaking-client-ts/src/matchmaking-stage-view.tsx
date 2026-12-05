@@ -5,7 +5,14 @@ import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  ArrowLeftRightIcon,
+  CheckIcon,
+  CircleStopIcon,
+  EllipsisIcon,
+  HistoryIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -71,11 +78,12 @@ export function MultiplayerCommandsControl(props: {
   );
 }
 
-function DrawAnswer(props: PlayProps): JSX.Element {
+function DrawAcceptAction(props: PlayProps): JSX.Element {
   return (
     <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.acceptDraw}
+        icon={CheckIcon}
         variant="solid"
         title={
           <Trans>
@@ -84,8 +92,16 @@ function DrawAnswer(props: PlayProps): JSX.Element {
         }
         dataSet={{ testid: 'multiplayer-accept-draw' }}
       />
+    </Show>
+  );
+}
+
+function DrawDeclineAction(props: PlayProps): JSX.Element {
+  return (
+    <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.declineDraw}
+        icon={XIcon}
         title={
           <Trans>
             Decline<VisuallyHidden> the multiplayer draw</VisuallyHidden>
@@ -103,6 +119,7 @@ function QuickCommands(props: PlayProps): JSX.Element {
       <Show when={props.game.draw === 'offer'}>
         <GameActionButton
           operation={props.commands.offerDraw}
+          icon={ArrowLeftRightIcon}
           title={
             <Trans>
               Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
@@ -130,6 +147,7 @@ function QuickCommands(props: PlayProps): JSX.Element {
                 </Trans>
               </Show>
             }
+            icon={leave() === 'abort' ? XIcon : CircleStopIcon}
             variant="outline"
             intent={props.offline === true ? 'neutral' : 'danger'}
             disabled={props.offline === true}
@@ -160,7 +178,7 @@ function MatchCommandBar(props: PlayProps): JSX.Element {
       width="content"
       dataSet={{ answering: String(props.game.draw === 'answer') }}
     >
-      <DrawAnswer {...props} />
+      <DrawDeclineAction {...props} />
       <QuickCommands {...props} />
       <MultiplayerCommandsControl
         game={props.game}
@@ -181,6 +199,7 @@ function MatchHistory(props: PlayProps): JSX.Element {
             <GameActions>
               <Button
                 title={<Trans>Review moves</Trans>}
+                icon={HistoryIcon}
                 variant="outline"
                 intent="neutral"
                 size="sm"
@@ -219,6 +238,7 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
         notices={props.notices}
         status={props.status}
         allMoves={allMovesLink(props)}
+        primaryAction={<DrawAcceptAction {...props} />}
         actions={<MatchCommandBar {...props} />}
         history={<MatchHistory {...props} />}
       >
