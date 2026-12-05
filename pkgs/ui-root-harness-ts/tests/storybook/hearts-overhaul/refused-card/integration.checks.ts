@@ -5,8 +5,8 @@ import { pressRefusedCard } from '../refused-input';
 test.use({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
-  video: { mode: 'on', size: { width: 390, height: 844 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 390, height: 844 } },
+  trace: 'retain-on-failure',
 });
 
 // regression: hearts-refused-card-locator-waits-for-enabled

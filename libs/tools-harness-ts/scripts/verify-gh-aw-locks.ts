@@ -33,9 +33,17 @@ function hashFrontmatterWithCli(
   return /^[0-9a-f]{64}$/.test(hash) ? hash : undefined;
 }
 
-function main(): number {
-  const requireCli = process.argv.includes('--require-gh-aw');
-  const entries = readdirSync(WORKFLOWS_DIR).sort();
+export type GhAwCheckResult = {
+  readonly errors: readonly string[];
+  readonly workflowCount: number;
+  readonly checkedWithCli: boolean;
+};
+
+export function collectGhAwLockErrors(
+  requireCli = false,
+  workflowsDir = WORKFLOWS_DIR
+): GhAwCheckResult {
+  const entries = readdirSync(workflowsDir).sort();
   const errors = [...verifyWorkflowDirectoryPairs(entries)];
   const cli = resolveGhAwBinary();
   if (requireCli && cli === undefined) {
@@ -45,31 +53,37 @@ function main(): number {
     .filter((entry) => entry.endsWith('.md'))
     .map((entry) => entry.slice(0, -3));
   for (const name of names) {
-    const mdPath = join(WORKFLOWS_DIR, `${name}.md`);
-    const lockPath = join(WORKFLOWS_DIR, `${name}.lock.yml`);
+    const mdPath = join(workflowsDir, `${name}.md`);
+    const lockPath = join(workflowsDir, `${name}.lock.yml`);
     if (!existsSync(lockPath)) continue;
     const computedFrontmatterHash =
       cli === undefined
         ? undefined
         : hashFrontmatterWithCli(cli, `.github/workflows/${name}.md`);
-    const pair =
-      computedFrontmatterHash === undefined
-        ? {
-            name,
-            markdown: readFileSync(mdPath, 'utf8'),
-            lockYaml: readFileSync(lockPath, 'utf8'),
-          }
-        : {
-            name,
-            markdown: readFileSync(mdPath, 'utf8'),
-            lockYaml: readFileSync(lockPath, 'utf8'),
-            computedFrontmatterHash,
-          };
+    const pair = {
+      name,
+      markdown: readFileSync(mdPath, 'utf8'),
+      lockYaml: readFileSync(lockPath, 'utf8'),
+      ...(computedFrontmatterHash === undefined
+        ? {}
+        : { computedFrontmatterHash }),
+    };
     errors.push(...verifyGhAwPair(pair));
   }
+  return {
+    errors,
+    workflowCount: names.length,
+    checkedWithCli: cli !== undefined,
+  };
+}
+
+function main(): number {
+  const requireCli = process.argv.includes('--require-gh-aw');
+  const { errors, workflowCount, checkedWithCli } =
+    collectGhAwLockErrors(requireCli);
   if (errors.length === 0) {
     process.stdout.write(
-      `gh-aw lockfiles verified (${String(names.length)} workflow(s)${cli !== undefined ? ', frontmatter hashes checked via gh-aw' : ''}).\n`
+      `gh-aw lockfiles verified (${String(workflowCount)} workflow(s)${checkedWithCli ? ', frontmatter hashes checked via gh-aw' : ''}).\n`
     );
     return 0;
   }

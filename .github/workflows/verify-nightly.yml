@@ -206,6 +206,7 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          tools: bun node
       - &renderer
         uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
@@ -440,7 +441,11 @@ jobs:
     steps:
       - *budget
       - *checkout
-      - *setup
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          tools: bun node opentofu conftest java http:alloy http:apalache http:lean
       - name: verify-nightly:coverage
         timeout-minutes: 40
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:coverage

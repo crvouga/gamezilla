@@ -43,26 +43,27 @@ runs:
 
     - name: Restore PR tool binaries
       id: pr-tools
-      if: inputs.tools == 'bun node gitleaks actionlint' || (inputs.tools == '' && github.ref == 'refs/heads/main')
+      if: inputs.tools == 'bun node gitleaks actionlint zizmor' || (inputs.tools == '' && github.ref == 'refs/heads/main')
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         lookup-only: ${{ inputs.tools == '' }}
-        key: pr-tools-v1-2026.9.13-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml') }}
+        key: pr-tools-v2-2026.9.13-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml') }}
         path: |
           ~/.local/share/mise/bin
           ~/.local/share/mise/installs/bun
           ~/.local/share/mise/installs/node
           ~/.local/share/mise/installs/gitleaks
           ~/.local/share/mise/installs/actionlint
+          ~/.local/share/mise/installs/zizmor
 
     - name: Install pinned tools (mise.toml)
       id: mise
-      if: inputs.tools != 'bun node gitleaks actionlint' || steps.pr-tools.outputs.cache-hit != 'true'
+      if: inputs.tools != 'bun node gitleaks actionlint zizmor' || steps.pr-tools.outputs.cache-hit != 'true'
       continue-on-error: true
       uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       with:
         version: 2026.9.13
-        cache: ${{ inputs.tools != '' && inputs.tools != 'bun node gitleaks actionlint' }}
+        cache: ${{ inputs.tools != '' && inputs.tools != 'bun node gitleaks actionlint zizmor' }}
         cache_key_prefix: mise-small-v1
         install_args: ${{ inputs.tools || '--include-lazy' }}
 
@@ -106,6 +107,7 @@ runs:
           ~/.local/share/mise/installs/node
           ~/.local/share/mise/installs/gitleaks
           ~/.local/share/mise/installs/actionlint
+          ~/.local/share/mise/installs/zizmor
 
     - name: Look up the toolchain snapshot
       if: steps.mise.outcome == 'success' && inputs.tools == '' && github.ref == 'refs/heads/main'
@@ -145,6 +147,7 @@ runs:
       shell: bash
       env:
         TURBO_CACHE_DIR: .cache/setup-generation
+        TURBO_TOKEN: ''
       run: bun install --frozen-lockfile
 
     - name: Save generation artifacts

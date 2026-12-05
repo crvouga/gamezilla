@@ -6,7 +6,11 @@ import {
 } from '../sokoban-overhaul/evidence';
 
 const viewport = { width: 390, height: 844 };
-test.use({ viewport, video: { mode: 'on', size: viewport }, trace: 'on' });
+test.use({
+  viewport,
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
+});
 
 async function scanBlocked(page: Page, info: TestInfo) {
   await openSokoban(page, 'puzzle--fresh');

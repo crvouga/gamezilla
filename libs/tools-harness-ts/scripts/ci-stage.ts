@@ -18,6 +18,8 @@ export const PR_TASKS: readonly string[] = [
   'test',
   'test:unit:1',
   'test:unit:2',
+  '@apps/product-ts#verify:bundle-budget',
+  '@libs/runtime-server-ts#verify:schema-evolution',
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:actionlint',
 ];

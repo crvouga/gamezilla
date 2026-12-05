@@ -57,7 +57,7 @@ export default defineConfig({
   outputDir: '../.cache/storybook-test-results',
   ...(shard ? { shard: storybookShard(shard) } : {}),
   fullyParallel: true,
-  workers: 2,
+  workers: 3,
   retries: 0,
   updateSnapshots: 'none',
   use: {
@@ -68,6 +68,8 @@ export default defineConfig({
     timezoneId: 'UTC',
     contextOptions: { reducedMotion: 'reduce' },
     serviceWorkers: 'block',
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
   projects: [
     {

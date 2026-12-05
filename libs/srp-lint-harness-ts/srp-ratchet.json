@@ -506,7 +506,7 @@
   },
   "libs/tools-harness-ts": {
     "SRP-MOD-EXPORTS": 15,
-    "SRP-MOD-IO-CAPS": 23,
+    "SRP-MOD-IO-CAPS": 22,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,
     "SRP-PKG-FILES": 1,

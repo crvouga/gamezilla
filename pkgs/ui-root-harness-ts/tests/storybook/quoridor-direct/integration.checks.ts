@@ -3,7 +3,7 @@ import { center, input, type Point } from '../quoridor-gestures/native';
 import { expectQuoridorStoryPasses } from '../quoridor-overhaul/evidence';
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
   viewport: { width: 390, height: 844 },
   hasTouch: true,
 });

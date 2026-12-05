@@ -22,6 +22,10 @@ const RANGE_TASK = '@libs/tools-harness-ts#verify:secrets';
 const WORKSPACE_TIERS = ['apps', 'libs', 'pkgs'];
 const MAX_GRAPH_STEPS = Number.MAX_SAFE_INTEGER;
 
+const ALLOWED_PR_PREREQUISITES: ReadonlySet<string> = new Set([
+  '@apps/product-ts#build',
+]);
+
 export function selectPrTasks(
   dryRun: TurboDryRun,
   changes: readonly Change[],
@@ -36,7 +40,7 @@ export function selectPrTasks(
     if (task.command === NO_OP || !isBlockingCiTask(task.taskId, PR_TASKS))
       continue;
     if (everything === null && !reached(task.taskId)) continue;
-    const reason = deferredReason(task, byId, context.costs);
+    const reason = deferredReason(task, byId, context.costs, changes);
     if (reason === null) tasks.push(task);
     else deferred.push([task.taskId, reason]);
   }
@@ -136,9 +140,13 @@ function unboundedChange(
 function deferredReason(
   task: DryRunTask,
   byId: ReadonlyMap<string, DryRunTask>,
-  costs: TaskCosts
+  costs: TaskCosts,
+  changes: readonly Change[]
 ): string | null {
-  if (task.taskId === '@libs/infra-server-ts#test')
+  if (
+    task.taskId === '@libs/infra-server-ts#test' &&
+    !changes.some((change) => change.path.startsWith('libs/infra-'))
+  )
     return 'validates infrastructure with OpenTofu and Conftest';
   if (browserTask(task.taskId)) return 'drives a browser';
   if (solverTask(task.taskId)) return 'runs the model-checking solver';
@@ -159,6 +167,7 @@ function workingPrerequisite(
     if (taskId === undefined) return undefined;
     if (seen.has(taskId)) continue;
     seen.add(taskId);
+    if (ALLOWED_PR_PREREQUISITES.has(taskId)) continue;
     const dependency = byId.get(taskId);
     if (dependency === undefined) continue;
     if (dependency.command !== NO_OP) return taskId;
@@ -231,8 +240,9 @@ export function admitPrMisses(
     .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
   for (const id of ordered) {
     const remaining = Math.max(...lanes);
-    const seconds = Math.max(priority(id) === 0 ? 1 : 25, costs[id] ?? 25);
-    if (priority(id) > 0 && seconds > remaining) continue;
+    const tier = priority(id);
+    const seconds = Math.max(1, costs[id] ?? (tier === 0 ? 1 : 5));
+    if (tier > 1 && seconds > remaining) continue;
     lanes[lanes.indexOf(remaining)] = remaining - seconds;
     selected.add(id);
   }

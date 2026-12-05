@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ video: 'on', trace: 'on', viewport: { width: 1440, height: 844 } });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  viewport: { width: 1440, height: 844 },
+});
 
 // regression: record-final-move-scrolled-out-of-view
 test('storybook integration: a move table that shrinks after mount keeps its current move in view', async ({

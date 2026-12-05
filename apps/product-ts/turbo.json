@@ -349,6 +349,12 @@
       "cache": false,
       "dependsOn": ["release:prepare"]
     },
+    "verify:bundle-budget": {
+      "dependsOn": ["^src", "build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "outputLogs": "errors-only",
+      "outputs": []
+    },
     "verify:worker-bundle": {
       "dependsOn": ["^src", "build"],
       "inputs": [

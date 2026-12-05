@@ -86,7 +86,7 @@ deny contains msg if {
 
 protection := object.get(object.get(object.get(input, "variables", {}), "protection", {}), "value", "production")
 
-retired_types := {"grafana_slo"}
+retired_types := set()
 
 drops(rc) if {
 	deletes(rc)
