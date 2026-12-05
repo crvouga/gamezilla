@@ -16,6 +16,7 @@ runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 15
 strict: true
+inlined-imports: true
 engine:
   id: copilot
   model: router/balanced
@@ -52,7 +53,7 @@ Perform a high-signal static code review of pull requests in `${{ github.reposit
 1. On `pull_request`, inspect PR `#${{ github.event.pull_request.number }}`. On `workflow_dispatch`, pick the most recently updated open non-draft PR that has not yet been reviewed on its current head SHA.
 2. Call `noop` and stop immediately if:
    - The PR is a draft (`draft: true`) or closed/merged.
-   - An existing review on this PR already covers the exact current head SHA (check for `<!-- pr-review-sha:<head-sha> -->` or a review from this workflow on `<head-sha>`).
+   - An existing review on this PR already covers the exact current head SHA (check for a review body containing `pr-review-sha:<head-sha>` or a prior review from this workflow on `<head-sha>`).
    - On `workflow_dispatch`, no unreviewed open non-draft PR exists.
 
 ## Review Rubric
@@ -78,7 +79,7 @@ Inspect the full PR diff and surrounding source files for concrete defects acros
   - Each inline comment must identify the exact bug/invariant violation and the minimal required fix.
   - NEVER create inline comments for style-only nitpicks, subjective preferences, questions, or praise.
   - Do NOT duplicate a finding already tracked by an open unresolved review thread on the PR.
-  - Finalize with ONE `submit_pull_request_review` (`event: "COMMENT"`) summarizing the blocking items and ending with `<!-- pr-review-sha:<head-sha> -->`.
+  - Finalize with ONE `submit_pull_request_review` (`event: "COMMENT"`) summarizing the blocking items and ending with `pr-review-sha:<head-sha>`.
 - **No blocking defects found**:
   - Create **ZERO** inline review comments so auto-merge proceeds immediately without human intervention.
-  - Submit ONE brief clean `submit_pull_request_review` (`event: "COMMENT"`) stating no blocking issues were found and ending with `<!-- pr-review-sha:<head-sha> -->` (or call `noop` if this exact head SHA already has a clean review).
+  - Submit ONE brief clean `submit_pull_request_review` (`event: "COMMENT"`) stating no blocking issues were found and ending with `pr-review-sha:<head-sha>` (or call `noop` if this exact head SHA already has a clean review).
