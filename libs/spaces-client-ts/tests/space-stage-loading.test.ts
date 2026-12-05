@@ -7,6 +7,7 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 const settled: SpaceStageLoadingFacts = {
+  hasLocalRoomState: false,
   live: true,
   online: true,
   hostConnection: 'ready',
@@ -16,6 +17,7 @@ const settled: SpaceStageLoadingFacts = {
 };
 
 const facts = fc.record({
+  hasLocalRoomState: fc.boolean(),
   live: fc.boolean(),
   online: fc.boolean(),
   hostConnection: fc.constantFrom(
@@ -42,6 +44,18 @@ test('a host reloading a space waits for the room instead of showing the game pi
   expect(spaceStageLoading(settled)).toBe(false);
 });
 
+test('a host can use a locally created or restored room before the server answers', () => {
+  expect(
+    spaceStageLoading({
+      ...settled,
+      hasLocalRoomState: true,
+      menuKept: false,
+      roomSynced: false,
+      roomEverSynced: false,
+    })
+  ).toBe(false);
+});
+
 test('once the room has answered, a brief reconnect keeps the stage', () => {
   expect(
     spaceStageLoading({ ...settled, roomSynced: false, roomEverSynced: true })
@@ -62,7 +76,11 @@ test('the stage never shows a chosen-game-less picker while the room is unanswer
     fc.property(facts, (each) => {
       const answered = each.roomSynced || each.roomEverSynced;
       const waiting = each.live && each.online && !answered;
-      if (waiting && each.hostConnection !== 'host-offline')
+      if (
+        waiting &&
+        each.hostConnection !== 'host-offline' &&
+        !(each.hasLocalRoomState && each.hostConnection === 'ready')
+      )
         expect(spaceStageLoading(each)).toBe(true);
       if (!each.live) expect(spaceStageLoading(each)).toBe(true);
     })
