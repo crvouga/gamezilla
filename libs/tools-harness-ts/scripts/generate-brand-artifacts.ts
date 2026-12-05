@@ -21,9 +21,15 @@ for (const artifact of BRAND_ARTIFACTS) {
   line(`wrote ${artifact.path}`);
 }
 
-for (const artifact of BRAND_IMAGE_ARTIFACTS) {
+const renderedImages = await Promise.all(
+  BRAND_IMAGE_ARTIFACTS.map(async (artifact) => ({
+    artifact,
+    buffer: await renderBrandImage(artifact, PRODUCT),
+  }))
+);
+for (const { artifact, buffer } of renderedImages) {
   const path = join(ROOT, artifact.path);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, await renderBrandImage(artifact, PRODUCT));
+  writeFileSync(path, buffer);
   line(`wrote ${artifact.path}`);
 }

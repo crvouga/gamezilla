@@ -8,7 +8,9 @@ import {
 } from '@playwright/test';
 import { openPong } from '../pong-overhaul/evidence';
 
-test.use({ video: { mode: 'on', size: { width: 1440, height: 900 } } });
+test.use({
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 900 } },
+});
 
 async function bounds(element: Locator) {
   const rect = await element.boundingBox();

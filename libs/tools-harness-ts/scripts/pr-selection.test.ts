@@ -301,15 +301,80 @@ test('the diff names every added, modified and deleted path of the commit range'
   }
 });
 
-test('fast root governance is admitted before package work fills the lane', () => {
+test('fast root governance and directly changed packages are never dropped by lane budget', () => {
   const root = '@libs/tools-harness-ts#ci:syncpack';
   const selected = admitPrMisses(
-    [{ taskId: '@libs/a#lint' }, { taskId: root }, { taskId: SECRETS }],
+    [
+      { taskId: '@libs/a#lint' },
+      { taskId: '@libs/b#lint' },
+      { taskId: root },
+      { taskId: SECRETS },
+    ],
     [{ path: 'libs/a/index.ts', deleted: false }],
-    { [SECRETS]: 1, '@libs/a#lint': 39, [root]: 1 },
+    { [SECRETS]: 1, '@libs/a#lint': 39, '@libs/b#lint': 39, [root]: 1 },
     1
   );
-  expect([...selected].sort()).toEqual([SECRETS, root].sort());
+  expect([...selected].sort()).toEqual([SECRETS, root, '@libs/a#lint'].sort());
+});
+
+test('infrastructure tests run on PR only when libs/infra- paths changed', () => {
+  const makeDryRun = (changes: readonly Change[]) =>
+    projectTurboDryRun(
+      [
+        JSON.stringify({
+          tasks: [
+            ...GRAPH.map((task) => ({
+              taskId: task.taskId,
+              hash: task.taskId,
+              command: task.command ?? 'bun run task',
+              directory: task.directory,
+              dependencies: task.dependencies ?? [],
+              inputs: Object.fromEntries(
+                (task.inputs ?? []).map((p) => [p, 'h'])
+              ),
+            })),
+            {
+              taskId: '@libs/infra-server-ts#test',
+              hash: '@libs/infra-server-ts#test',
+              command: 'bun test',
+              directory: 'libs/infra-server-ts',
+              dependencies: [],
+              inputs: { 'policy/stateful.rego': 'h' },
+            },
+          ],
+          globalCacheInputs: { files: { 'tsconfig.base.json': 'h' } },
+        }),
+      ],
+      changes.map((c) => c.path)
+    );
+  const infraChange: Change = {
+    path: 'libs/infra-server-ts/policy/stateful.rego',
+    deleted: false,
+  };
+  const onInfraChange = selectPrTasks(
+    makeDryRun([infraChange]),
+    [infraChange],
+    {
+      packages: new Set([...PACKAGES, 'libs/infra-server-ts']),
+      costs: COSTS,
+    }
+  );
+  expect(onInfraChange.tasks.map((t) => t.taskId)).toContain(
+    '@libs/infra-server-ts#test'
+  );
+  const globalChange: Change = { path: 'package.json', deleted: false };
+  const onGlobalChange = selectPrTasks(
+    makeDryRun([globalChange]),
+    [globalChange],
+    {
+      packages: new Set([...PACKAGES, 'libs/infra-server-ts']),
+      costs: COSTS,
+    }
+  );
+  expect(onGlobalChange.deferred).toContainEqual([
+    '@libs/infra-server-ts#test',
+    'validates infrastructure with OpenTofu and Conftest',
+  ]);
 });
 
 test('cold PR overflow waits for Release after required and directly changed checks', () => {

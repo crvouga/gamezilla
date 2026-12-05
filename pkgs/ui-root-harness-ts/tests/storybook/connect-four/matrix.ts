@@ -3,7 +3,7 @@ export function boardContext(width: number) {
   return {
     viewport: size,
     video: { mode: 'on' as const, size },
-    trace: 'on' as const,
+    trace: 'retain-on-failure' as const,
     hasTouch: true,
   };
 }

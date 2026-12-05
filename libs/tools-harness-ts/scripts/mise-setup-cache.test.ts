@@ -5,6 +5,26 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { requireRecord } from './checked-json';
 import { stepsIn } from './workflow-shape';
 
+function expectPrToolCacheContract(
+  restore: ReturnType<typeof stepsIn>[number] | undefined,
+  install: ReturnType<typeof stepsIn>[number]
+): void {
+  const prTools = ['bun', 'node', 'gitleaks', 'actionlint', 'zizmor'];
+  const prToolString = prTools.join(' ');
+  expect(restore?.if).toContain(`'${prToolString}'`);
+  expect(install.if).toContain(`'${prToolString}'`);
+  expect(install.with?.['cache']).toContain(`'${prToolString}'`);
+  for (const tool of prTools)
+    expect(restore?.with?.['path']).toContain(
+      `~/.local/share/mise/installs/${tool}`
+    );
+  const prWorkflow = readFileSync(
+    join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+    'utf8'
+  );
+  expect(prWorkflow).toContain(`'${prToolString}'`);
+}
+
 // regression: mise-cache-stall-consumes-verification-budget
 test('fresh runners install pinned tools without the stalled tool archive', () => {
   const setupRoot = requireRecord(
@@ -59,5 +79,6 @@ test('fresh runners install pinned tools without the stalled tool archive', () =
   expect(restore?.with?.['path']).toBe(save?.with?.['path']);
   expect(restore?.with?.['key']).toContain("hashFiles('mise.toml')");
   expect(restore?.with?.['path']).not.toContain('opentofu');
+  expectPrToolCacheContract(restore, install);
   expect(activate?.run).not.toContain('mise install $TOOLS');
 });

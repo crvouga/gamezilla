@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { setCurrentStory } from '../story-channel';
 
-test.use({ trace: 'on' });
+test.use({ trace: 'retain-on-failure' });
 
 const SEQUENCES = {
   pong: {

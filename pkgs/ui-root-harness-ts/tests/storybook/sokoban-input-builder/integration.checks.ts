@@ -6,8 +6,8 @@ const viewport = { width: 1200, height: 884 };
 test.use({
   hasTouch: true,
   viewport,
-  video: { mode: 'on', size: viewport },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
 });
 
 test('storybook integration: Sokoban builder controls remain reachable at the reported viewport', async ({

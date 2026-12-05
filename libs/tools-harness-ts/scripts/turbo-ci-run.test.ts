@@ -13,6 +13,7 @@ import {
   runModeFlags,
   turboChildEnv,
 } from './turbo-ci-run';
+import { prTaskThreads } from './turbo-ci-threads';
 
 describe('turbo-ci-run cache flags', () => {
   test('hasRemoteCreds requires a non-blank token', () => {
@@ -190,4 +191,12 @@ describe('turbo UI', () => {
   test("a run inside a task streams into that task's pane", () => {
     expect(resolveUi({ TURBO_HASH: 'abc', TURBO_UI: 'tui' })).toBe('stream');
   });
+});
+
+test('prTaskThreads scales thread count inversely with active PR tasks', () => {
+  expect(prTaskThreads(8, 4, 1)).toBe(8);
+  expect(prTaskThreads(8, 4, 2)).toBe(4);
+  expect(prTaskThreads(4, 4, 1)).toBe(4);
+  expect(prTaskThreads(4, 4, 3)).toBe(1);
+  expect(prTaskThreads(4, 2, 10)).toBe(2);
 });

@@ -5,7 +5,7 @@ import { solveAndRecover } from './solve-and-recover';
 const viewport = { width: 390, height: 844 };
 test.use({
   viewport,
-  video: { mode: 'on', size: viewport },
+  video: { mode: 'retain-on-failure', size: viewport },
   trace: timingTrace,
 });
 

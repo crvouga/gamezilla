@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ video: 'on', trace: 'on', hasTouch: true });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  hasTouch: true,
+});
 
 // regression: record-strip-turn-height-changes
 test('storybook integration: the phone record strip never moves the board between turns', async ({

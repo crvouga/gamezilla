@@ -10,8 +10,8 @@ import {
 
 test.use({
   viewport: { width: 390, height: 844 },
-  video: { mode: 'on', size: { width: 390, height: 844 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 390, height: 844 } },
+  trace: 'retain-on-failure',
 });
 
 test(`storybook integration: numberlink-recovery editor selection dark`, async ({

@@ -3,7 +3,11 @@ import { verifyStoryScenario } from '../verify-story-scenario';
 import { captureBattleEvidence, openBattleStory } from './evidence';
 import { measureTargeting } from './responsiveness';
 
-test.use({ video: 'on', trace: 'on', hasTouch: true });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  hasTouch: true,
+});
 
 const screens = [
   { width: 390, height: 844 },

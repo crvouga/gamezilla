@@ -580,6 +580,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-6.json"
       ],
       "env": [
@@ -599,6 +600,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-7.json"
       ],
       "env": [
@@ -618,6 +620,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-8.json"
       ],
       "env": [
@@ -637,6 +640,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-9.json"
       ],
       "env": [
@@ -656,6 +660,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-10.json"
       ],
       "env": [
@@ -675,6 +680,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-11.json"
       ],
       "env": [
@@ -694,6 +700,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-12.json"
       ],
       "env": [
@@ -713,6 +720,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-13.json"
       ],
       "env": [
@@ -732,6 +740,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-14.json"
       ],
       "env": [
@@ -751,6 +760,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-15.json"
       ],
       "env": [
