@@ -20,17 +20,27 @@ runs-on-slim: ubuntu-24.04
 timeout-minutes: 10
 strict: true
 engine:
-  id: copilot
-  model: claude-haiku-4.5
-  fallback-models: [claude-haiku-5.5, claude-sonnet-5]
-  version: "1.0.117"
-  checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
+  id: codex
 network: defaults
 tools:
   work-queue: true
-  bash: ["printf", "sha256sum"]
+  bash: false
+  cli-proxy: false
   github:
     toolsets: [repos, issues, pull_requests, actions]
+mcp-scripts:
+  issue_work_id:
+    description: Compute the coding queue work ID for a numeric issue.
+    inputs:
+      issue_number:
+        type: number
+        required: true
+        description: GitHub issue number
+    script: |
+      const n = inputs.issue_number;
+      if (!Number.isSafeInteger(n) || n < 1) throw new Error("Invalid issue number");
+      const key = JSON.stringify({graph_id: `issue-${n}`, node_key: "solve"});
+      return require("node:crypto").createHash("sha256").update(key).digest("hex");
 safe-outputs:
   threat-detection:
     runs-on: ubuntu-24.04
@@ -69,7 +79,7 @@ You are the sole admission and dispatch orchestrator for the `coding` work-queue
 Inspect open issues (exclude pull requests). An issue `#N` is eligible **only** if ALL of the following hold:
 - Does **not** carry any excluded label: `agentic-workflows`, `factory-report`, `duplicate`, `invalid`, `wontfix`, `needs-human`, `do-not-merge`, `question`.
 - Does **not** already have an open PR referencing `#N` (in title, body, or closing reference) or using a head branch matching `factory/issue-<N>-*`.
-- Has no existing Work in any state for graph `issue-<N>`, node `solve`. The snapshot lists Work IDs, not graph IDs. Compute the ID with `printf '%s' '{"graph_id":"issue-<N>","node_key":"solve"}' | sha256sum` (substitute only the numeric issue number). Compare the hash against the snapshot, or query `work_queue_read` with `{"pool":"coding","work":"<hash>"}` and require `work.state: "absent"`.
+- Has no existing Work in any state for graph `issue-<N>`, node `solve`. The snapshot lists Work IDs, not graph IDs. Compute the ID with the issue_work_id tool using the numeric issue number. Compare the hash against the snapshot, or query `work_queue_read` with `{"pool":"coding","work":"<hash>"}` and require `work.state: "absent"`.
 - Carries **at least one** actionable label: `ci-failure`, `bug-report`, `agent-ready`, `bug`, `enhancement`, or any `type:*` label (`type:defect`, `type:reliability`, `type:performance`, `type:accessibility`, `type:ux-polish`, `type:visual-polish`, `type:copy`, `type:friction`, `type:test-coverage`, `type:code-health`).
 
 ### 3. Prioritize Eligible Issues
