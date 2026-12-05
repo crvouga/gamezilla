@@ -70,6 +70,11 @@ test('every file dropped, of any type, reaches the screen once in the order give
 test('files chosen from the chooser reach the screen like dropped ones', () => {
   const { view, onSelect } = mounted();
   const input = view.getByTestId('chooser');
+  if (!(input instanceof HTMLInputElement))
+    throw new Error('chooser is not an input element');
+  expect(input.multiple).toBe(true);
+  expect(input.hasAttribute('multiple')).toBe(true);
+  expect(input.hasAttribute('hidden')).toBe(false);
   Object.defineProperty(input, 'files', {
     configurable: true,
     value: [PICTURE, VIDEO],

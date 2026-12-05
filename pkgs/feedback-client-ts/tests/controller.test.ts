@@ -111,6 +111,46 @@ describe('a screenshot still being taken', () => {
     await sending;
     expect(device.sent[0]?.files.pictures).toHaveLength(1);
   });
+
+  test('opening the bug report is synchronous with an immediate loading state before storage or screenshot settles', async () => {
+    const device = createDevice();
+    device.capture = () => new Promise(() => undefined);
+    await device.controller.ready;
+    const opening = device.controller.open();
+    expect(device.controller.state().open).toBe(true);
+    expect(device.controller.state().adding).toBe(1);
+    expect(device.controller.state().screenshots).toHaveLength(0);
+    await opening;
+  });
+
+  test('opening before initial draft load finishes opens immediately and cancels cleanly if closed first', async () => {
+    const device = createDevice();
+    device.capture = () => new Promise(() => undefined);
+    const opening = device.controller.open();
+    expect(device.controller.state().open).toBe(true);
+    device.controller.close();
+    expect(device.controller.state().open).toBe(false);
+    await opening;
+    expect(device.controller.state().open).toBe(false);
+  });
+
+  test('selecting multiple files at once adds valid pictures and attachments up to each limit', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.settled();
+    await device.controller.addFiles([
+      chosen(),
+      chosen(),
+      chosen(),
+      chosen(),
+      chosenVideo(),
+      chosenVideo(),
+    ]);
+    expect(device.controller.state().screenshots).toHaveLength(MAX_SCREENSHOTS);
+    expect(device.controller.state().attachments).toHaveLength(2);
+    expect(device.controller.state().notice).toBe('too-many');
+    expect(device.controller.state().adding).toBe(0);
+  });
 });
 
 describe('a bug report the team could not be reached for', () => {

@@ -3,7 +3,11 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import type { MotionSample } from '../src/ports';
 import { ShakeControl } from '../src/shake';
-import { BugReportStorage } from '../src/storage';
+import {
+  BugReportStorage,
+  type ShakePreference,
+  type ShakePreferenceStore,
+} from '../src/storage';
 import { settle } from './support';
 
 const SAMPLE_MS = 50;
@@ -16,7 +20,22 @@ type PhoneState = {
   asking: ((allowed: boolean) => void)[];
 };
 
-function createPhone(store = new ObjectStoreImplInMemory()) {
+function createDurableShake(
+  initial: ShakePreference | null = null
+): ShakePreferenceStore {
+  let saved = initial;
+  return {
+    read: () => saved,
+    write: (value) => {
+      saved = value;
+    },
+  };
+}
+
+function createPhone(
+  store = new ObjectStoreImplInMemory(),
+  durableShake?: ShakePreferenceStore
+) {
   const { clock } = createHarnessClock();
   const feeling = new Set<(sample: MotionSample) => void>();
   const phone: PhoneState = {
@@ -41,7 +60,7 @@ function createPhone(store = new ObjectStoreImplInMemory()) {
         return () => feeling.delete(listener);
       },
     },
-    storage: new BugReportStorage(store, () => 'id'),
+    storage: new BugReportStorage(store, () => 'id', durableShake),
     clock,
     onShake: () => {
       phone.opened++;
@@ -155,5 +174,71 @@ describe('shake to report on a phone that does not ask', () => {
     expect(phone.shake.state()).toBe('on');
     phone.shakeIt();
     expect(phone.opened).toBe(1);
+  });
+});
+
+describe('shake to report durability and gesture rearm', () => {
+  test('off and on preferences survive when the cache object store is wiped', async () => {
+    const durable = createDurableShake();
+    const first = createPhone(new ObjectStoreImplInMemory(), durable);
+    await first.shake.turnOff();
+    expect(durable.read()).toBe('off');
+
+    const afterCacheWipe = createPhone(new ObjectStoreImplInMemory(), durable);
+    await afterCacheWipe.shake.ready;
+    expect(afterCacheWipe.shake.state()).toBe('off');
+
+    const turningOn = afterCacheWipe.shake.turnOn();
+    afterCacheWipe.decide(true);
+    await turningOn;
+    expect(durable.read()).toBe('on');
+
+    const reopened = createPhone(new ObjectStoreImplInMemory(), durable);
+    reopened.answer = true;
+    await reopened.shake.ready;
+    expect(reopened.shake.state()).toBe('on');
+  });
+
+  test('migrates a preference stored only in the object store into durable storage', async () => {
+    const store = new ObjectStoreImplInMemory();
+    const legacy = createPhone(store);
+    await legacy.shake.turnOff();
+
+    const durable = createDurableShake();
+    const migrated = createPhone(store, durable);
+    await migrated.shake.ready;
+    expect(migrated.shake.state()).toBe('off');
+    expect(durable.read()).toBe('off');
+  });
+
+  test('preserves saved on preference when startup permission check fails without a gesture and rearms on gesture', async () => {
+    const durable = createDurableShake('on');
+    const phone = createPhone(new ObjectStoreImplInMemory(), durable);
+    // Simulate iOS Safari rejecting requestPermission on load (no user gesture)
+    phone.answer = false;
+    await phone.shake.ready;
+    expect(phone.shake.state()).toBe('needs-permission');
+    expect(durable.read()).toBe('on');
+
+    // A failed passive rearm keeps waiting rather than refusing or clearing
+    await phone.shake.rearm();
+    expect(phone.shake.state()).toBe('needs-permission');
+    expect(durable.read()).toBe('on');
+
+    // A user gesture where iOS grants permission rearms shake automatically
+    phone.answer = true;
+    await phone.shake.rearm();
+    expect(phone.shake.state()).toBe('on');
+    phone.shakeIt();
+    expect(phone.opened).toBe(1);
+  });
+
+  test('rearm does not prompt when the person has never opted in', async () => {
+    const phone = createPhone();
+    await phone.shake.ready;
+    expect(phone.asking).toHaveLength(0);
+    await phone.shake.rearm();
+    expect(phone.asking).toHaveLength(0);
+    expect(phone.shake.state()).toBe('needs-permission');
   });
 });

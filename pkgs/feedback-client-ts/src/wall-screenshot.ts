@@ -31,13 +31,25 @@ function mark(
   );
 }
 
+function afterPaint(view: Window): Promise<void> {
+  return new Promise((resolve) => {
+    const schedule = () => {
+      view.setTimeout(resolve, 0);
+    };
+    if (typeof view.requestAnimationFrame === 'function')
+      view.requestAnimationFrame(schedule);
+    else schedule();
+  });
+}
+
 async function capture(
   document: Document,
   options: ScreenshotOptions | undefined
 ): Promise<ScreenshotFile | null> {
-  const { domToCanvas } = await library();
   const view = document.defaultView;
   if (!view) return null;
+  const [module] = await Promise.all([library(), afterPaint(view)]);
+  const { domToCanvas } = module;
   const width = view.innerWidth;
   const height = view.innerHeight;
   const canvas = await domToCanvas(document.documentElement, {

@@ -90,7 +90,6 @@ export function FileDropZone(props: FileDropZoneProps): JSX.Element {
       class="contents"
     >
       <DropParts.Input
-        hidden
         aria-label={props.label}
         data-testid={props.testId}
       />

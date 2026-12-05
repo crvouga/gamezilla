@@ -93,6 +93,7 @@ export class BugReportController {
   private capturing: Promise<void> | null = null;
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
+  private pendingOpen = false;
   private readonly retry: RetrySchedule;
   private retryMs = RETRY_MS;
   private held: 'later' | 'limit' | null = null;
@@ -141,6 +142,13 @@ export class BugReportController {
       id,
       name,
       size,
+    }));
+  }
+
+  private cachedViews(): BugReportState['screenshots'] {
+    return (this.draft?.screenshots ?? []).map(({ id }) => ({
+      id,
+      url: this.urls.get(id) ?? null,
     }));
   }
 
@@ -202,13 +210,60 @@ export class BugReportController {
     this.capturing = attached;
   }
 
-  readonly open = (subject?: BugReportSubject): Promise<void> =>
-    this.enqueue(() => this.openDraft(subject));
-
-  private async openDraft(subject?: BugReportSubject): Promise<void> {
-    const { storage } = this.options;
+  readonly open = (subject?: BugReportSubject): Promise<void> => {
+    if (this.current.open || this.disposed) return Promise.resolve();
+    if (this.current.phase === 'sending') {
+      this.set({ open: true });
+      return Promise.resolve();
+    }
     const draft = this.draft;
-    if (this.current.open || !draft || this.disposed) return;
+    if (!draft) {
+      this.pendingOpen = true;
+      this.set({ open: true });
+      return this.enqueue(() => this.openDraft(subject, true));
+    }
+    const started = hasStarted(draft);
+    const stale = started ? [] : draft.screenshots.map(({ id }) => id);
+    if (!started) this.startFreshDraft(draft, subject);
+    this.set({
+      open: true,
+      phase: 'draft',
+      notice: null,
+      description: draft.description,
+      screenshots: started ? this.cachedViews() : [],
+      attachments: this.attachmentViews(),
+    });
+    return this.enqueue(() => this.finishOpen(draft, started, stale));
+  };
+
+  private async finishOpen(
+    draft: Draft,
+    started: boolean,
+    stale: readonly string[]
+  ): Promise<void> {
+    const { storage } = this.options;
+    if (this.draft !== draft || this.disposed) return;
+    if (started) {
+      const views = await this.views();
+      if (this.draft === draft && this.current.open)
+        this.set({ screenshots: views });
+    }
+    for (const id of stale) await storage.deletePicture(id);
+    await storage.saveDraft(draft);
+  }
+
+  private async openDraft(
+    subject?: BugReportSubject,
+    fromPending = false
+  ): Promise<void> {
+    const draft = this.draft;
+    if (fromPending) {
+      if (!this.pendingOpen) return;
+      this.pendingOpen = false;
+    } else if (this.current.open) {
+      return;
+    }
+    if (!draft || this.disposed) return;
     if (this.current.phase === 'sending') {
       this.set({ open: true });
       return;
@@ -221,11 +276,10 @@ export class BugReportController {
       phase: 'draft',
       notice: null,
       description: draft.description,
-      screenshots: started ? await this.views() : [],
+      screenshots: started ? this.cachedViews() : [],
       attachments: this.attachmentViews(),
     });
-    for (const id of stale) await storage.deletePicture(id);
-    await storage.saveDraft(draft);
+    await this.finishOpen(draft, started, stale);
   }
 
   private startFreshDraft(draft: Draft, subject?: BugReportSubject): void {
@@ -237,6 +291,7 @@ export class BugReportController {
   }
 
   readonly close = (): void => {
+    this.pendingOpen = false;
     if (this.current.phase === 'done')
       this.set({ open: false, phase: 'draft', notice: null });
     else this.set({ open: false });
