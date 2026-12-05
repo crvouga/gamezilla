@@ -19,7 +19,7 @@ strict: true
 inlined-imports: true
 engine:
   id: copilot
-  model: router/balanced
+  model: claude-sonnet-5.5
 network: defaults
 tools:
   github:
