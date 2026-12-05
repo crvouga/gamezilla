@@ -3,7 +3,14 @@
     "installedPackageMegabytes": 20
   },
   "sourceExceptions": {
-    "pkgs/dev-owner-server-ts/src/dev-owner-probe.c": "macOS has no /proc; a process's environment is readable only through sysctl, which TypeScript cannot call. Compiled on demand for laptop process ownership; never in CI"
+    "pkgs/dev-owner-server-ts/src/dev-owner-probe.c": "macOS has no /proc; a process's environment is readable only through sysctl, which TypeScript cannot call. Compiled on demand for laptop process ownership; never in CI",
+    "apps/product-client-ts/android/build.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/capacitor.settings.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/variables.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/settings.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/app/build.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/app/capacitor.build.gradle": "Pinned Android Gradle build configuration used by the Capacitor host and native plugins.",
+    "apps/product-client-ts/android/app/src/main/java/app/product/mobile/MainActivity.java": "Android invokes the native Activity to create the Capacitor bridge and configure edge-to-edge rendering."
   },
   "tools": {
     "bun": "the one runtime, package manager and test runner",
@@ -63,6 +70,7 @@
     "storybook": "component catalogue",
     "@rolldown/binding-*": "bundler of Vite",
     "@img/sharp-libvips-*": "image processing",
-    "wrangler": "Worker build and deploy"
+    "wrangler": "Worker build and deploy",
+    "@capacitor/android": "Native Android WebView runtime for the bundled SolidJS client."
   }
 }

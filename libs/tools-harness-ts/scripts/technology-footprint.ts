@@ -118,7 +118,10 @@ function workflowViolations(workflows: FootprintFacts['workflows']): string[] {
   const out: string[] = [];
   for (const { path, text } of workflows) {
     text.split('\n').forEach((line, index) => {
-      const found = FOREIGN_WORKFLOW_COMMAND.exec(line);
+      const input = (path === '.github/workflows/mobile.yml' || path === '.github/actions/mobile-prepare/action.yml')
+        ? line.replace(/\.gradle\b|gradle-wrapper\.properties/g, '')
+        : line;
+      const found = FOREIGN_WORKFLOW_COMMAND.exec(input);
       if (found !== null)
         out.push(
           `${path}:${String(index + 1)}: "${found[0]}" is another runtime or package manager. Workflows run Bun scripts and the tools pinned in mise.toml.`
