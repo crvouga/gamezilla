@@ -5,10 +5,12 @@ import {
 } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
+import { WarshipChoiceLabel } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
   type GameChoice,
   GameChoiceGrid,
 } from '@pkgs/game-ui-client-ts/game-choice-grid';
+import { useGameAmbience } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
@@ -38,7 +40,7 @@ function shipChoices(draft: Draft, testId: string): readonly GameChoice[] {
       placed === undefined ? '' : orientationName(placed.orientation);
     return {
       value: id,
-      title: shipName(id),
+      title: <WarshipChoiceLabel ship={id} name={shipName(id)} />,
       detail:
         placed === undefined ? t`${length} cells` : t`${bow}, ${direction}`,
       dataSet: { testid: `${testId}-ship-${id}` },
@@ -169,6 +171,7 @@ function SetupOverview(props: {
       passive={props.enlarged}
       pickup={props.setup.pickup}
       battleshipSurface="fleet"
+      battleshipShips={props.setup.ships()}
       label={t`Your waters`}
       testId={`${props.testId}-grid`}
       cellTestId={(cell) => `${props.testId}-cell-${cell}`}
@@ -210,6 +213,63 @@ function SetupLockedNotice(props: {
   );
 }
 
+function SetupPrecisionWorkspace(props: {
+  setup: SetupController;
+  locked: boolean;
+  testId: string;
+  enlarged: boolean;
+  onEnlargedChange: (open: boolean) => void;
+  statusId: string;
+}): JSX.Element {
+  return (
+    <SetupPrecision
+      setup={props.setup}
+      locked={props.locked}
+      testId={props.testId}
+      open={props.enlarged}
+      onOpenChange={props.onEnlargedChange}
+      progress={
+        <SetupProgress
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+          statusId={props.statusId}
+        />
+      }
+      choices={
+        <SetupChoices
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+        />
+      }
+      commands={
+        <SetupCommands
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+        />
+      }
+      feedback={
+        <SetupFeedback
+          setup={props.setup}
+          locked={props.locked}
+          testId={props.testId}
+        />
+      }
+      overview={
+        <SetupOverview
+          setup={props.setup}
+          testId={props.testId}
+          locked={props.locked}
+          enlarged={props.enlarged}
+          statusId={props.statusId}
+        />
+      }
+    />
+  );
+}
+
 /**
  * Where a side arranges its hidden fleet: choose a ship, turn it, and press
  * the cell for its bow. A placement off the board or over another ship is
@@ -224,55 +284,19 @@ export function BattleshipSetupBoard(
   }
 ): JSX.Element {
   const setup = createSetupController(props);
+  useGameAmbience(() => (props.locked ? null : 'battleship-ocean'));
   const statusId = createUniqueId();
   const [enlarged, setEnlarged] = createEnlargement(props.initialPlacement);
   return (
     <StackVertical gap="md" padding="md" align="center" testId={props.testId}>
       <SetupLockedNotice locked={props.locked} testId={props.testId} />
-      <SetupPrecision
+      <SetupPrecisionWorkspace
         setup={setup}
         locked={props.locked}
         testId={props.testId}
-        open={enlarged()}
-        onOpenChange={setEnlarged}
-        progress={
-          <SetupProgress
-            setup={setup}
-            locked={props.locked}
-            testId={props.testId}
-            statusId={statusId}
-          />
-        }
-        choices={
-          <SetupChoices
-            setup={setup}
-            locked={props.locked}
-            testId={props.testId}
-          />
-        }
-        commands={
-          <SetupCommands
-            setup={setup}
-            locked={props.locked}
-            testId={props.testId}
-          />
-        }
-        feedback={
-          <SetupFeedback
-            setup={setup}
-            locked={props.locked}
-            testId={props.testId}
-          />
-        }
-        overview={
-          <SetupOverview
-            setup={setup}
-            testId={props.testId}
-            locked={props.locked}
-            enlarged={enlarged()}
-            statusId={statusId}
-          />
-        }
+        enlarged={enlarged()}
+        onEnlargedChange={setEnlarged}
+        statusId={statusId}
       />
     </StackVertical>
   );
