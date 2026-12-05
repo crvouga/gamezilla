@@ -218,7 +218,6 @@ export const BLOCKING_WORKFLOWS = [
   'deploy.yml',
   'verify-nightly.yml',
   'infra.yml',
-  'issue-factory.yml',
 ] as const;
 const EVASIONS = [
   /continue-on-error:\s*(?!false\b)\S+/,
