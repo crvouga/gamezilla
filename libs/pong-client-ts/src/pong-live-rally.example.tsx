@@ -97,14 +97,16 @@ function liveControls(
   };
 }
 
-export function PongLiveRally(props: {
+type PongLiveRallyProps = {
   sides: readonly GameSide[];
   children: (
     position: () => string,
     controls: GameSimulationControls,
     checkpoint: () => string
   ) => JSX.Element;
-}): JSX.Element {
+};
+
+export function PongLiveRally(props: PongLiveRallyProps): JSX.Element {
   const config = pongConfig({ targetScore: 11 });
   const step = createPongStep(config);
   const tickMs = 1000 / config.tickRate;
@@ -152,6 +154,13 @@ export function PongLiveRally(props: {
     loop.start();
   };
   onCleanup(loop.cancel);
-  const controls = liveControls(props.sides, held, start);
-  return <>{props.children(position, controls, checkpoint)}</>;
+  return (
+    <>
+      {props.children(
+        position,
+        liveControls(props.sides, held, start),
+        checkpoint
+      )}
+    </>
+  );
 }

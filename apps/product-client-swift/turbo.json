@@ -7,12 +7,20 @@
       "passThroughEnv": ["DEVELOPER_DIR", "HOME"]
     },
     "build": {
-      "dependsOn": ["^src", "//#task:tokens:generate"],
+      "dependsOn": [
+        "^src",
+        "//#task:tokens:generate",
+        "@libs/tools-harness-ts#generate:brand-artifacts"
+      ],
       "cache": false,
       "passThroughEnv": ["DEVELOPER_DIR", "HOME"]
     },
     "test": {
-      "dependsOn": ["^src", "//#task:tokens:generate"],
+      "dependsOn": [
+        "^src",
+        "//#task:tokens:generate",
+        "@libs/tools-harness-ts#generate:brand-artifacts"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",

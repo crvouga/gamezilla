@@ -191,7 +191,7 @@ try {
         `  ${trace.path}:${String(trace.line)}: still says "${trace.spelling}"`
       );
     throw new Error(
-      `rebrand: ${String(traces.length)} place(s) kept the old brand by hand (docs/BRANDING.md)`
+      `rebrand: ${String(traces.length)} place(s) kept the old brand by hand (libs/tools-harness-ts/scripts/brand-policy.ts)`
     );
   }
   process.stdout.write(

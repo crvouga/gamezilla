@@ -43,7 +43,7 @@ function resolveApalache():
 }
 
 function leanEnv(): NodeJS.ProcessEnv {
-  const home = process.env['LEAN_HOME'] ?? miseWhere('lean');
+  const home = process.env['LEAN_HOME'] ?? miseWhere('http:lean');
   const bin = home === null ? '' : join(home, 'bin');
   const path = process.env['PATH'] ?? '';
   return {

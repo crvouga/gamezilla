@@ -3,6 +3,8 @@ import type { AssistantRenderer } from '@pkgs/assistant-shared-ts/renderer';
 
 export function createNoopRenderer(): AssistantRenderer {
   return {
-    render(_action: AssistantAction): void {},
+    render(action: AssistantAction): void {
+      void action;
+    },
   };
 }

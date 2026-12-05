@@ -1,5 +1,3 @@
-import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
-
 // @io-wall-ok clock network
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
@@ -13,12 +11,11 @@ import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offl
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
-import { polyfillDisposal } from '@pkgs/polyfill-shared-ts/disposal';
+import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 
-polyfillDisposal();
 const offline = wallOfflineNetworkController();
 const clientEnv = wallClientEnv({
   http: { fetch: (input, init) => globalThis.fetch(input, init) },

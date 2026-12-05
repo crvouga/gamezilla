@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  BLOCKING_WORKFLOWS,
   biomeViolations,
   oxlintViolations,
   P10_ENFORCEMENT_FILES,
@@ -162,25 +163,21 @@ test('oxlint denies warnings, reports unused suppressions and has no warning rul
 
 test('the blocking workflows contain no way for a failing step to pass', () => {
   const workflows = new Map(
-    ['verify-pr.yml', 'deploy.yml'].map((name) => [
-      name,
-      read(`.github/workflows/${name}`),
-    ])
+    BLOCKING_WORKFLOWS.map((name) => [name, read(`.github/workflows/${name}`)])
   );
   expect(workflowViolations(workflows)).toEqual([]);
-  const evasive = new Map([
-    ['verify-pr.yml', '      - run: bun lint || true\n'],
-    ['deploy.yml', '        continue-on-error: true\n'],
-  ]);
+  const evasive = new Map(BLOCKING_WORKFLOWS.map((name) => [name, 'jobs: {}']));
+  evasive.set('verify-pr.yml', '      - run: bun lint || true\n');
+  evasive.set('deploy.yml', '        continue-on-error: true\n');
   expect(workflowViolations(evasive).length).toBe(2);
-  expect(workflowViolations(new Map()).length).toBe(2);
+  expect(workflowViolations(new Map()).length).toBe(BLOCKING_WORKFLOWS.length);
 });
 
-test('every package lint and the root lint run the Power of 10 check', () => {
+test('every package lint and the root lint run the Power of 10 and source comment checks', () => {
   expect(
     wiringViolations(read('libs/tools-harness-ts/scripts/lint-package.ts'))
   ).toEqual([]);
-  expect(wiringViolations('export {};').length).toBe(1);
+  expect(wiringViolations('export {};').length).toBe(2);
 });
 
 test('enforcement files exist', () => {

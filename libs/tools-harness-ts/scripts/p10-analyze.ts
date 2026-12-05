@@ -4,6 +4,7 @@ import { recursionFindings } from './p10-recursion';
 import { P10_THRESHOLDS, type P10Finding, type P10RuleId } from './p10-rules';
 import { createResolver, isReferenceName, type Resolver } from './p10-scope';
 import { isAssignment, isIdentifierNamed } from './p10-syntax';
+import { syntaxBanFindings } from './p10-syntax-bans';
 import { walkAst } from './p10-walk';
 
 type FunctionNode =
@@ -356,9 +357,10 @@ function isModuleMutable(node: ts.Node): boolean {
 
 function nodeFindings(
   node: ts.Node,
-  resolve: Resolver
+  resolve: Resolver,
+  filePath: string
 ): readonly [P10RuleId, string][] {
-  const found: [P10RuleId, string][] = [];
+  const found: [P10RuleId, string][] = [...syntaxBanFindings(node, filePath)];
   const add = (rule: P10RuleId, message: string | undefined) => {
     if (message !== undefined) found.push([rule, message]);
   };
@@ -467,7 +469,7 @@ type Walk = {
 function enterNode(walk: Walk, node: ts.Node): void {
   const { file, frames, findings, resolve } = walk;
   const line = lineOf(file, node.getStart(file));
-  for (const [rule, message] of nodeFindings(node, resolve))
+  for (const [rule, message] of nodeFindings(node, resolve, file.fileName))
     findings.push({ rule, line, message });
   if (isFunctionNode(node)) {
     frames.push({

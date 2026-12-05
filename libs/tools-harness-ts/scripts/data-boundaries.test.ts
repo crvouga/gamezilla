@@ -162,7 +162,7 @@ describe('the diagnostic says what to do', () => {
       'defineMutation',
       'implementMutation',
       'useMutationOutcome',
-      'docs/DATA_ACCESS.md',
+      'libs/tools-harness-ts/scripts/data-boundaries.ts',
     ])
       expect(message).toContain(phrase);
   });

@@ -305,13 +305,15 @@ function useCourtStatus(props: PongSceneProps): () => string | undefined {
   return status;
 }
 
-function canMovePaddles(props: PongSceneProps): boolean {
-  const controls = props.board.simulation;
+function canMovePaddles(
+  controls: GameSimulationControls | undefined,
+  phase: PongState['phase']
+): boolean {
   return (
     controls !== undefined &&
     !controls.paused &&
     !controls.stale &&
-    props.state.phase !== 'completed'
+    phase !== 'completed'
   );
 }
 
@@ -357,7 +359,9 @@ function PongScene(props: PongSceneProps): JSX.Element {
     (props.board.simulation?.sides ?? []).map((side) =>
       side === 'white' ? 'first' : 'second'
     );
-  const enabled = createMemo(() => canMovePaddles(props));
+  const enabled = createMemo(() =>
+    canMovePaddles(props.board.simulation, props.state.phase)
+  );
   const status = useCourtStatus(props);
   return (
     <>

@@ -184,7 +184,7 @@ test('source imports cannot hide a forbidden runtime in devDependencies or synta
         sources: [
           {
             path: 'src/index.ts',
-            text: '// import "@libs/y-server/api";\nconst text = "require(\\\"@libs/y-server/api\\\")";',
+            text: '// import "@libs/y-server/api";\nconst text = "require(\\"@libs/y-server/api\\")";',
           },
         ],
       }
@@ -292,4 +292,52 @@ test('erased type exports and runtime loads follow their actual environments', (
   expect(
     check('export { type FileHandle, readFile } from "node:fs/promises"')
   ).toHaveLength(1);
+});
+
+test('client packages reject server-only modules and server packages reject client-only modules', () => {
+  expect(
+    categoryViolations(
+      { name: '@libs/x-client-ts', category: 'client' },
+      { ...lib, sources: [{ path: 'src/a.ts', text: 'import "node:fs";' }] }
+    )
+  ).toEqual(['src/a.ts: client source loads server-only node:fs']);
+  expect(
+    categoryViolations(
+      { name: '@libs/x-client-ts', category: 'client' },
+      {
+        ...lib,
+        sources: [
+          { path: 'src/rpc.ts', text: 'import { hc } from "hono/client";' },
+        ],
+      }
+    )
+  ).toEqual([]);
+  expect(
+    categoryViolations(
+      { name: '@libs/x-server-ts', category: 'server' },
+      {
+        ...lib,
+        sources: [
+          {
+            path: 'src/view.ts',
+            text: 'import { createSignal } from "solid-js";',
+          },
+        ],
+      }
+    )
+  ).toEqual(['src/view.ts: server source loads client-only solid-js']);
+  expect(
+    categoryViolations(
+      { name: '@libs/app-root-client-ts', category: 'client' },
+      {
+        ...lib,
+        sources: [
+          {
+            path: 'src/bad.ts',
+            text: 'import { x } from "@libs/sokoban-shared-ts/board";',
+          },
+        ],
+      }
+    )[0]
+  ).toContain('imports @libs/sokoban-shared-ts');
 });

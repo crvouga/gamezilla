@@ -102,6 +102,6 @@ test('mise authenticates tool downloads before starting fixture verification', (
     'utf8'
   );
   expect(workflow).toMatch(
-    /GITHUB_TOKEN="\$GH_TOKEN" [^\n]+--install-tools\n[^]*?secrets-run\.ts --fixture -- [^\n]+verify-single-runner\.ts/
+    /GITHUB_TOKEN="\$GH_TOKEN" [^\n]+--install-tools\n[\s\S]*?secrets-run\.ts --fixture -- [^\n]+verify-single-runner\.ts/
   );
 });

@@ -3,13 +3,48 @@ import type { P10RuleId } from './p10-rules';
 
 export const STATE_AND_TYPE_FIXTURES: Pick<
   Record<P10RuleId, Fixtures>,
+  | 'P10-2-FOR-IN'
   | 'P10-6-MODULE-MUTABLE'
+  | 'P10-6-EXPORT-STAR'
   | 'P10-7-EMPTY-CATCH'
   | 'P10-7-TYPE-ASSERTION'
   | 'P10-7-NON-NULL'
   | 'P10-7-ANY'
   | 'P10-8-PROTOTYPE-MUTATION'
+  | 'P10-8-ENUM'
+  | 'P10-8-NAMESPACE'
 > = {
+  'P10-2-FOR-IN': {
+    violations: [
+      {
+        name: 'for-in over object',
+        source:
+          'function f(o: Record<string, number>) { for (const k in o) void k; }',
+      },
+      {
+        name: 'for-in with let binding',
+        source:
+          'function f(o: Record<string, number>) { for (let k in o) void k; }',
+      },
+    ],
+    allowed: [
+      {
+        name: 'for-of over Object.keys',
+        source:
+          'function f(o: Record<string, number>) { for (const k of Object.keys(o)) void k; }',
+      },
+    ],
+  },
+  'P10-6-EXPORT-STAR': {
+    violations: [
+      { name: 'export star', source: "export * from './a';" },
+      { name: 'export type star', source: "export type * from './a';" },
+    ],
+    allowed: [
+      { name: 'named export', source: "export { a } from './a';" },
+      { name: 'namespace re-export', source: "export * as a from './a';" },
+    ],
+  },
   'P10-6-MODULE-MUTABLE': {
     violations: [
       {
@@ -196,6 +231,37 @@ export const STATE_AND_TYPE_FIXTURES: Pick<
       {
         name: 'assigning a plain property',
         source: 'const o = { x: 1 };\no.x = 2;',
+      },
+    ],
+  },
+  'P10-8-ENUM': {
+    violations: [
+      { name: 'numeric enum', source: 'enum Color { Red, Blue }' },
+      { name: 'const enum', source: 'export const enum Mode { A = "a" }' },
+    ],
+    allowed: [
+      {
+        name: 'as const object union',
+        source: 'export const Color = { Red: "red" } as const;',
+      },
+    ],
+  },
+  'P10-8-NAMESPACE': {
+    violations: [
+      {
+        name: 'runtime namespace',
+        source: 'namespace Foo { export const x = 1; }',
+      },
+      {
+        name: 'exported namespace',
+        source: 'export namespace Bar { export type T = string; }',
+      },
+    ],
+    allowed: [
+      {
+        name: 'ambient namespace in declaration file',
+        path: 'types.d.ts',
+        source: 'declare namespace GlobalPkg { export interface Config {} }',
       },
     ],
   },

@@ -426,7 +426,6 @@
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
   "libs/runtime-shared-ts": {
-    "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1
   },
   "libs/search-client-ts": {

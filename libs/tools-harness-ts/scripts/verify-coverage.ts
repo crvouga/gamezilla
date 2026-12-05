@@ -6,6 +6,12 @@ import { join, sep } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { testConcurrency } from '@pkgs/os-server-ts/test-concurrency';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import type { CoverageThreshold } from './coverage-thresholds';
+import {
+  coverageFailures,
+  coverageThresholds,
+  THRESHOLD_ENV,
+} from './coverage-thresholds';
 import type { FileCoverage } from './lcov';
 import { formatLcov, mergeInto, parseLcov } from './lcov';
 import type { PackagePlan } from './packages';
@@ -23,6 +29,7 @@ type Options = {
   readonly filters: readonly string[];
   readonly jobs: number;
   readonly verbose: boolean;
+  readonly thresholds: readonly CoverageThreshold[];
 };
 
 type RunSpec = {
@@ -37,23 +44,27 @@ type RunResult = RunSpec & {
   readonly output: string;
 };
 
-type ValueFlag = 'jobs' | 'filter';
-
 type OptionState = {
   filters: string[];
   jobs: number;
   verbose: boolean;
-  pending: ValueFlag | undefined;
+  pending: string | undefined;
+  thresholds: Map<string, string>;
 };
 
-const VALUE_FLAGS: ReadonlyMap<string, ValueFlag> = new Map([
-  ['--jobs', 'jobs'],
-  ['--filter', 'filter'],
+const VALUE_FLAGS: ReadonlySet<string> = new Set([
+  '--jobs',
+  '--filter',
+  ...[...THRESHOLD_ENV.keys()].map((metric) => `--min-${metric}`),
 ]);
 
-function applyValue(state: OptionState, flag: ValueFlag, value: string): void {
-  if (flag === 'filter') {
+function applyValue(state: OptionState, flag: string, value: string): void {
+  if (flag === '--filter') {
     state.filters.push(value);
+    return;
+  }
+  if (flag !== '--jobs') {
+    state.thresholds.set(flag, value);
     return;
   }
   const parsed = Number(value);
@@ -68,27 +79,35 @@ function applyArg(state: OptionState, arg: string): void {
   }
   const separator = arg.indexOf('=');
   const flag = separator === -1 ? arg : arg.slice(0, separator);
-  const valueFlag = VALUE_FLAGS.get(flag);
   if (flag === '--verbose' || flag === '-v') {
     state.verbose = true;
-  } else if (valueFlag !== undefined) {
-    if (separator === -1) state.pending = valueFlag;
-    else applyValue(state, valueFlag, arg.slice(separator + 1));
+  } else if (VALUE_FLAGS.has(flag)) {
+    if (separator === -1) state.pending = flag;
+    else applyValue(state, flag, arg.slice(separator + 1));
   } else if (!arg.startsWith('-') && arg !== '') {
     state.filters.push(arg);
   }
 }
 
-export function parseOptions(argv: readonly string[]): Options {
+export function parseOptions(
+  argv: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = {}
+): Options {
   const state: OptionState = {
     filters: [],
     jobs: DEFAULT_JOBS,
     verbose: false,
     pending: undefined,
+    thresholds: new Map(),
   };
   for (const arg of argv) applyArg(state, arg);
   if (state.pending !== undefined) applyValue(state, state.pending, '');
-  return { filters: state.filters, jobs: state.jobs, verbose: state.verbose };
+  return {
+    filters: state.filters,
+    jobs: state.jobs,
+    verbose: state.verbose,
+    thresholds: coverageThresholds(state.thresholds, env),
+  };
 }
 
 function matchesFilter(plan: PackagePlan, filters: readonly string[]): boolean {
@@ -245,7 +264,7 @@ function writeArtifacts(
 }
 
 async function main(): Promise<void> {
-  const options = parseOptions(process.argv.slice(2));
+  const options = parseOptions(process.argv.slice(2), process.env);
   const plans = listPackagePlans(REPO_ROOT);
   const skipped = plans.filter((plan) => plan.commands.length === 0);
   const selected = plans.filter(
@@ -288,7 +307,9 @@ async function main(): Promise<void> {
   if (options.verbose) {
     process.stdout.write(`\n  skipped: ${meta.skipped.join(', ') || '-'}\n`);
   }
-  process.exit(failed.length > 0 ? 1 : 0);
+  const belowFloor = coverageFailures(summary.totals, options.thresholds);
+  for (const failure of belowFloor) process.stderr.write(`${failure}\n`);
+  process.exit(failed.length > 0 || belowFloor.length > 0 ? 1 : 0);
 }
 
 if (import.meta.main) await main();

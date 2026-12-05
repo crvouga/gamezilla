@@ -1,8 +1,13 @@
 // @io-wall-ok network filesystem process
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import {
+  CHROME_FOR_TESTING_TOOL,
+  chromeForTestingBinary,
+} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-for-testing';
 import { type Browser, chromium, type Page } from '@playwright/test';
 import axe from 'axe-core';
 import { EVIDENCE_SHOTS, type EvidenceShot, VIEWPORTS } from './evidence-shots';
@@ -12,7 +17,10 @@ const { values } = parseArgs({
   options: {
     phase: { type: 'string', default: 'after' },
     base: { type: 'string', default: 'http://127.0.0.1:6116' },
-    out: { type: 'string', default: '.cache/evidence' },
+    out: {
+      type: 'string',
+      default: resolve(import.meta.dirname, '../../../.cache/evidence'),
+    },
     only: { type: 'string' },
     videos: { type: 'boolean', default: false },
     shots: { type: 'boolean', default: true },
@@ -150,7 +158,18 @@ async function captureVideos(browser: Browser, ids: Set<string>) {
   }
 }
 
-const browser = await chromium.launch();
+function pinnedChrome(): string | undefined {
+  const selected = spawnSync('mise', ['where', CHROME_FOR_TESTING_TOOL], {
+    encoding: 'utf8',
+  });
+  const directory = selected.stdout?.trim();
+  if (selected.status !== 0 || !directory) return undefined;
+  const executable = chromeForTestingBinary(directory);
+  return existsSync(executable) ? executable : undefined;
+}
+
+const executablePath = pinnedChrome();
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
 try {
   const ids = await storyIds();
   if (values.shots) await captureShots(browser, ids);

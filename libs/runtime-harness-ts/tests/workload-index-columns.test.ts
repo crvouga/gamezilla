@@ -1,14 +1,13 @@
 import { expect, test } from 'bun:test';
 import { requirePresent } from '@libs/runtime-harness-ts/present-value';
+import { extractAppWorkload } from '@libs/runtime-server-ts/app-workload';
 import { runMigrateIndexReconcile } from '@libs/runtime-server-ts/run-migrate-index-reconcile';
-import { APP_QUERIES } from '@libs/runtime-shared-ts/app-queries';
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { createHarnessClock } from '@pkgs/db-indexes-root-harness-ts/clock';
 import { HarnessDb } from '@pkgs/db-indexes-root-harness-ts/db';
 import { parseWithNodeSqlParser } from '@pkgs/db-indexes-root-shared-ts/parse-node-sql';
 import { MANAGED_IMPLICIT_COLUMN_NAMES } from '@pkgs/db-schema-root-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 
 test('fresh database workload reconciliation uses only declared columns', async () => {
   const schema = appSchema.snapshot();
@@ -42,7 +41,7 @@ test('fresh database workload reconciliation uses only declared columns', async 
     return execute(action, deadline);
   };
   await runMigrateIndexReconcile({
-    manifest: await extractWorkload(APP_QUERIES),
+    manifest: await extractAppWorkload(),
     db,
     clock,
     logger: createLogger({
@@ -58,6 +57,13 @@ test('fresh database workload reconciliation uses only declared columns', async 
       (index) =>
         index.table === 'auth_account_devices' &&
         index.columns[0] === 'device_id'
+    )
+  ).toBe(true);
+  expect(
+    indexes.some(
+      (index) =>
+        index.table === 'population_live_sessions' &&
+        index.columns[0] === 'heartbeat_at'
     )
   ).toBe(true);
 });

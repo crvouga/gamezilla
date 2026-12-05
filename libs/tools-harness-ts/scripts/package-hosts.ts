@@ -88,13 +88,20 @@ export function hostFilters(
   return on.map((manifest) => `--filter=${manifest.name}`);
 }
 
+function hasDeclaredPlatforms(manifest: Manifest): boolean {
+  return Array.isArray(manifest.platforms);
+}
+
 export function ciFilters(manifests: readonly Manifest[]): readonly string[] {
   return [
     '--filter=./apps/*',
     '--filter=./libs/*',
     '--filter=./pkgs/*',
     ...manifests
-      .filter((m) => m.name !== undefined && Array.isArray(m.platforms))
+      .filter(
+        (manifest) =>
+          manifest.name !== undefined && hasDeclaredPlatforms(manifest)
+      )
       .map((manifest) => `--filter=!${manifest.name}`),
   ];
 }

@@ -1,7 +1,6 @@
 // @io-wall-ok filesystem
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import {
@@ -23,6 +22,7 @@ import {
   readManifest,
 } from './package-manifest';
 import { CATEGORIES, type Category, categoryOfName } from './package-names';
+import { platformLoadViolation } from './package-platform-loads';
 import { privatePackageImports } from './private-package-imports';
 import { isProductionSource } from './production-source';
 import { type SourceImport, sourceImports } from './source-imports';
@@ -34,23 +34,27 @@ const ALLOWED: Readonly<Record<Category, readonly Category[]>> = {
   harness: ['harness', 'client', 'server', 'isomorphic'],
 };
 
-const CLIENT_ONLY =
-  /^(solid-js|@solidjs\/|prosemirror-|web-vitals|workbox-window|happy-dom|@happy-dom\/|@testing-library\/)/;
-const SERVER_ONLY =
-  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
-
 const PLATFORM = ['auth', 'app-config', 'permissions', 'test-ids'] as const;
 
 const SUBS = [
+  'battleship',
   'billing',
   'chess',
+  'connect-four',
   'friends',
   'games',
+  'hearts',
+  'light-cycles',
   'notifications',
+  'numberlink',
+  'pong',
   'profile',
+  'quoridor',
   'search',
+  'sokoban',
   'spaces',
   'user-search',
+  'word-tiles',
 ] as const;
 
 const COMPOSITION_ROOT = 'runtime';
@@ -107,6 +111,7 @@ export function familyMayDependOn(family: string, dependency: string): boolean {
 const MAX_PACKAGE_ENTRIES = 1_000_000;
 
 type ImportContext = {
+  readonly packageName: string;
   readonly path: string;
   readonly category: Category;
   readonly rule: Rule | undefined;
@@ -154,21 +159,6 @@ function categoryImportViolation(
   return rpcType
     ? undefined
     : `${context.path}: ${context.category} source imports ${depCategory} ${dep}`;
-}
-
-function platformLoadViolation(
-  reference: SourceImport,
-  context: ImportContext
-): string | undefined {
-  const spec = reference.specifier;
-  if (context.category !== 'isomorphic' || reference.typeOnly) return undefined;
-  const loadsPlatformModule =
-    (!spec.includes(':') && isBuiltin(spec)) ||
-    CLIENT_ONLY.test(spec) ||
-    SERVER_ONLY.test(spec);
-  return loadsPlatformModule
-    ? `${context.path} loads ${spec}, which does not run everywhere`
-    : undefined;
 }
 
 function sourceImportViolation(
@@ -307,6 +297,7 @@ export function categoryViolations(
       ...sourceImports(file.text, file.path).flatMap((reference) =>
         compact([
           sourceImportViolation(reference, {
+            packageName: manifest.name ?? '',
             path: file.path,
             category,
             rule: context.rule,

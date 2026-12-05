@@ -31,11 +31,6 @@ struct RootView: View {
   }
 }
 
-enum AccessibilityID {
-  static let root = "root-view"
-  static let title = "root-title"
-}
-
 #Preview {
   RootView()
 }

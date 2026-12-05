@@ -2,12 +2,23 @@ import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { coverageFailures } from './coverage-thresholds';
 import type { FileCoverage, LcovRecord } from './lcov';
-import { countLines, formatLcov, mergeInto, parseLcov } from './lcov';
+import {
+  countBranches,
+  countLines,
+  formatLcov,
+  mergeInto,
+  parseLcov,
+} from './lcov';
 import type { PackagePlan } from './packages';
 import { listSourceFiles } from './packages';
-import { formatPercent, summarizePackage } from './report';
-import { coverageWorkerEnv, scriptShellArgv } from './verify-coverage';
+import { formatPercent, summarize, summarizePackage } from './report';
+import {
+  coverageWorkerEnv,
+  parseOptions,
+  scriptShellArgv,
+} from './verify-coverage';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const EQUAL_DIR = join(REPO_ROOT, 'pkgs/equal-shared-ts');
@@ -207,4 +218,94 @@ describe('formatPercent', () => {
     expect(formatPercent(1, 3)).toBe('33.3%');
     expect(formatPercent(0, 0)).toBe('-');
   });
+});
+
+const THRESHOLD_PLAN = planFor(EQUAL_DIR, '@pkgs/equal-shared-ts');
+
+test('CLI floors override the environment per metric', () => {
+  const options = parseOptions(
+    ['--min-lines=0', '--min-branches', '75.25', '-v', 'equal'],
+    {
+      VERIFY_MIN_LINE_COVERAGE: '80',
+      VERIFY_MIN_FUNCTION_COVERAGE: '65',
+      VERIFY_MIN_BRANCH_COVERAGE: '90',
+    }
+  );
+  expect(options.thresholds).toEqual([
+    { metric: 'lines', minimum: 0 },
+    { metric: 'functions', minimum: 65 },
+    { metric: 'branches', minimum: 75.25 },
+  ]);
+  expect(options.filters).toEqual(['equal']);
+  expect(options.verbose).toBe(true);
+  expect(parseOptions([]).thresholds).toEqual([]);
+});
+
+test.each(['', 'NaN', '-1', '101'])('rejects an invalid floor %j', (value) => {
+  expect(() => parseOptions([`--min-lines=${value}`])).toThrow('--min-lines');
+  expect(() => parseOptions([], { VERIFY_MIN_LINE_COVERAGE: value })).toThrow(
+    'VERIFY_MIN_LINE_COVERAGE'
+  );
+});
+
+test('checks all three metrics against the merged totals including exact equality', () => {
+  const index = indexOf(
+    firstRecord(
+      'SF:src/is-equal.ts\nDA:1,1\nDA:2,0\nFNF:4\nFNH:3\nBRF:4\nBRH:1\nend_of_record\n',
+      EQUAL_DIR
+    )
+  );
+  const { totals } = summarize([THRESHOLD_PLAN], index);
+  const exact = parseOptions([
+    '--min-lines=50',
+    '--min-functions=75',
+    '--min-branches=25',
+  ]);
+  expect(coverageFailures(totals, exact.thresholds)).toEqual([]);
+  const above = parseOptions([
+    '--min-lines=50.01',
+    '--min-functions=80',
+    '--min-branches=26',
+  ]);
+  expect(coverageFailures(totals, above.thresholds)).toEqual([
+    '[coverage] line coverage is 50%, below required 50.01%',
+    '[coverage] function coverage is 75%, below required 80%',
+    '[coverage] branch coverage is 25%, below required 26%',
+  ]);
+});
+
+test('an exact threshold still passes when the ratio is inexact in binary', () => {
+  const { totals } = summarize([THRESHOLD_PLAN], new Map());
+  expect(
+    coverageFailures({ ...totals, linesHit: 29, linesFound: 100 }, [
+      { metric: 'lines', minimum: 29 },
+    ])
+  ).toEqual([]);
+});
+
+test('a positive floor fails when the runner provides no branch data', () => {
+  const options = parseOptions(['--min-branches=1']);
+  const { totals } = summarize([THRESHOLD_PLAN], new Map());
+  expect(coverageFailures(totals, options.thresholds)).toEqual([
+    '[coverage] branch coverage is 0% (no coverage data), below required 1%',
+  ]);
+});
+
+test('merges and round-trips branch identities across LCOV runs', () => {
+  const index = indexOf(
+    firstRecord(
+      'SF:src/is-equal.ts\nBRDA:1,0,0,2\nBRDA:1,0,1,-\nBRF:2\nBRH:1\nend_of_record\n',
+      EQUAL_DIR
+    )
+  );
+  mergeInto(
+    index,
+    firstRecord(
+      'SF:src/is-equal.ts\nBRDA:1,0,0,0\nBRDA:1,0,1,1\nBRF:2\nBRH:1\nend_of_record\n',
+      EQUAL_DIR
+    )
+  );
+  expect(countBranches(index.get(EQUAL_SOURCE))).toEqual({ found: 2, hit: 2 });
+  const reparsed = firstRecord(formatLcov(index, REPO_ROOT), REPO_ROOT);
+  expect(countBranches(reparsed.coverage)).toEqual({ found: 2, hit: 2 });
 });

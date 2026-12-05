@@ -9,7 +9,7 @@ import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 
 const adapters = createHarnessAdapters({ seed: 1 });
 
-export function runDistributedLockContractTests(
+function runDistributedLockContractTests(
   factory: () =>
     | InstanceType<typeof DistributedLockImplKv>
     | Promise<InstanceType<typeof DistributedLockImplKv>>

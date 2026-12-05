@@ -39,7 +39,7 @@ function trackedSources(): readonly string[] {
 }
 
 const SCHEMA_CHANGING =
-  /\b(ALTER\s+TABLE|CREATE\s+(UNIQUE\s+)?(TABLE|INDEX)|DROP\s+(TABLE|INDEX|COLUMN|VIEW|TYPE)|TRUNCATE\s+TABLE|RENAME\s+(TO|COLUMN))\b/i;
+  /\b(ALTER\s+TABLE|CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNIQUE\s+)?(?:TABLE|INDEX|SCHEMA|EXTENSION|FUNCTION|VIEW|TYPE)|DROP\s+(?:TABLE|INDEX|COLUMN|VIEW|TYPE|SCHEMA|EXTENSION|FUNCTION)|TRUNCATE\s+TABLE|RENAME\s+(?:TO|COLUMN))\b/i;
 
 const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
   'pkgs/db-schema-postgres-shared-ts/src/emit.ts':
@@ -65,6 +65,22 @@ const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
   'pkgs/sql-client-root-shared-ts/src/postgres.ts':
     'test database reset helper',
   'pkgs/sync-engine-harness-ts/src/client-factory-parts.ts': 'harness fixture',
+  'libs/infra-server-ts/scripts/inspect-sql.ts':
+    'read-only DuckDB/Postgres inspection views',
+  'libs/runtime-server-ts/scripts/wipe-dev-db.ts':
+    'dev-only database reset script',
+  'pkgs/db-indexes-postgres-shared-ts/src/create-postgres-port.ts':
+    'hypopg extension bootstrap for index planner',
+  'pkgs/db-schema-postgres-server-ts/src/mockingbird-postgres-test-client.ts':
+    'test client schema creation',
+  'pkgs/db-schema-postgres-shared-ts/src/catalog.ts':
+    'reconciler schema namespace creation',
+  'pkgs/postgres-sqlite-compat-shared-ts/src/json-functions-sql.ts':
+    'SQLite JSON compatibility SQL functions',
+  'pkgs/sql-client-postgres-server-ts/src/connect.ts':
+    'scoped connection schema creation',
+  'pkgs/sql-client-postgres-shared-ts/src/ensure-schema.ts':
+    'scoped schema bootstrap',
 };
 
 const HATCH =

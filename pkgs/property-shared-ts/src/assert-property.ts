@@ -11,20 +11,24 @@ export function propertyNumRuns(): number {
   return Number.isFinite(numRuns) && numRuns > 0 ? numRuns : 10;
 }
 
-function configureFastCheck(): void {
-  const random = process.env['PBT_RANDOM'] === '1';
-  const seedRaw = process.env['FC_SEED'];
-  const seed = random
-    ? undefined
-    : seedRaw !== undefined && seedRaw.length > 0
-      ? Number(seedRaw)
-      : 424_242;
+function seedFor(params: AssertPropertyParams | undefined): number | undefined {
+  const raw = process.env['FC_SEED'];
+  if (raw !== undefined && raw.length > 0) {
+    const seed = Number(raw);
+    if (Number.isFinite(seed)) return seed;
+  }
+  return (
+    params?.seed ?? (process.env['PBT_RANDOM'] === '1' ? undefined : 424_242)
+  );
+}
 
-  fc.configureGlobal({
-    numRuns: propertyNumRuns(),
-    ...(seed !== undefined && Number.isFinite(seed) ? { seed } : {}),
-    verbose: 2,
-  });
+function runsFor(params: AssertPropertyParams | undefined): number {
+  const budget = propertyNumRuns();
+  const requested = process.env['PBT_NUM_RUNS'];
+  if (requested !== undefined && requested.length > 0) {
+    return Math.max(params?.numRuns ?? 0, budget);
+  }
+  return params?.numRuns ?? budget;
 }
 
 export function assertProperty<Ts>(
@@ -42,6 +46,11 @@ export function assertProperty<Ts>(
   property: IProperty<Ts> | IAsyncProperty<Ts>,
   params?: AssertPropertyParams
 ): void | Promise<void> {
-  configureFastCheck();
-  return fc.assert(property, params);
+  const seed = seedFor(params);
+  return fc.assert(property, {
+    verbose: 2,
+    ...params,
+    numRuns: runsFor(params),
+    ...(seed === undefined ? {} : { seed }),
+  });
 }

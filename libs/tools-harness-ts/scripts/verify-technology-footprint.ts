@@ -181,7 +181,7 @@ if (import.meta.main) {
   ];
   if (violations.length > 0) {
     console.error(
-      `technology footprint (docs/ARCHITECTURE_CHECKS.md#technology-footprint):\n\n${violations.join('\n')}`
+      `technology footprint (${POLICY_FILE}):\n\n${violations.join('\n')}`
     );
     process.exit(1);
   }

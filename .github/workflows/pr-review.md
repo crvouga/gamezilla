@@ -19,8 +19,8 @@ strict: true
 inlined-imports: true
 engine:
   id: copilot
-  model: claude-haiku-4.5
-  fallback-models: [claude-haiku-5.5, claude-sonnet-5]
+  model: gpt-5.6-luna
+  fallback-models: [gpt-5.6-sol]
   version: "1.0.117"
   checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
 network: defaults

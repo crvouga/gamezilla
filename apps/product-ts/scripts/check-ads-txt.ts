@@ -1,3 +1,4 @@
+// @io-wall-ok process network timers
 export {};
 
 const [site, publisher] = Bun.argv.slice(2);

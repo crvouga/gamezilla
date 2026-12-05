@@ -175,6 +175,16 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/bounded-walk.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-loop-bounds.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-syntax.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-syntax-bans.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-platform-loads.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/source-comments.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/storybook-source-comments.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/stylesheet-config-comments.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/checked-shape.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/goal/known-bugs.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/goal/goal-manifest.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/goal/playwright-regression-proof.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/goal/quint-regression-proof.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-path-resolver.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/determinism-value-uses.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/argument-batches.ts",
@@ -1742,6 +1752,9 @@
       "cache": false
     },
     "//#task:p10:coverage": {
+      "cache": false
+    },
+    "//#task:proof": {
       "cache": false
     },
     "//#task:deps:unused": {

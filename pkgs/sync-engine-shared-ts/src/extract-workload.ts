@@ -19,6 +19,7 @@ export type WorkloadRunners = Readonly<
     string,
     {
       readonly run: (ctx: QueryCtx, params: unknown) => Promise<unknown>;
+      readonly allowNoStatements?: boolean;
     }
   >
 >;
@@ -44,6 +45,7 @@ async function stubParams(query: QueryContract): Promise<unknown> {
 type WorkloadTarget = {
   readonly run: (ctx: QueryCtx, params: unknown) => Promise<unknown>;
   readonly hydrates: (captured: readonly Sql<unknown>[]) => readonly string[];
+  readonly allowNoStatements?: boolean;
 };
 
 type CapturedRun = {
@@ -61,10 +63,14 @@ function workloadTarget(
       hydrates: () => query.hydrates,
     };
   }
-  const runner = runners?.[query.name];
-  if (runner === undefined) return null;
+  if (runners === undefined) return null;
+  const runner = present(
+    runners[query.name],
+    `workload runner for ${query.name}`
+  );
   return {
     run: (ctx, params) => runner.run(ctx, params),
+    allowNoStatements: runner.allowNoStatements === true,
     hydrates: (captured) => [
       ...new Set([
         ...query.sources,
@@ -192,7 +198,7 @@ async function extractQueryWorkload(
 
   const runs = await captureRuns(target, params, fixtures);
   const primary = present(runs[0], `primary workload run for ${name}`);
-  if (primary.captured.length === 0) {
+  if (primary.captured.length === 0 && target.allowNoStatements !== true) {
     throw new Error(
       `extractWorkload: query "${name}" captured zero statements`
     );

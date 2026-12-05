@@ -72,7 +72,13 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
   const pr = ciStageTasks(MAIN_VERIFY_TASKS, 'pr');
   expect([...pr].sort()).toEqual([...PR_TASKS].sort());
   expect(pr).toEqual([
+    '@libs/tools-harness-ts#verify:root-lint',
+    '@libs/tools-harness-ts#ci:syncpack',
+    '@libs/tools-harness-ts#ci:workspace-lifecycle',
+    '@libs/tools-harness-ts#ci:cache-hygiene',
+    '@libs/tools-harness-ts#ci:package-names',
     '@libs/tools-harness-ts#ci:technology-footprint',
+    '@libs/tools-harness-ts#ci:conformance',
     'tc',
     'lint',
     'test',
@@ -80,6 +86,7 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
     'test:unit:2',
     '@libs/tools-harness-ts#verify:actionlint',
     '@libs/tools-harness-ts#verify:secrets',
+    '@libs/tools-harness-ts#verify:workflow-security',
   ]);
   for (const task of PR_TASKS) expect(MAIN_VERIFY_TASKS).toContain(task);
 });
@@ -149,8 +156,14 @@ test('gate shards install every toolchain the gate catalog needs', () => {
     "verifyWorkflow('verify-pr.yml').jobs['verify-end']"
   ).steps.find((step) => step.uses === './.github/actions/setup');
   expect(setup?.with?.['tools']).toBe(
-    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint' }}"
+    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint zizmor' }}"
   );
+  expect(
+    readFileSync(
+      join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+      'utf8'
+    )
+  ).toContain('libs/tools-harness-ts/scripts/verify-naming.ts');
   const full = verifyWorkflow().jobs;
   expect(
     present(full['verify-shards'], "full['verify-shards']").steps.find(

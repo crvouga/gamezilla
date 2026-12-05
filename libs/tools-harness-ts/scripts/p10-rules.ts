@@ -11,13 +11,17 @@ export const P10_RULE_IDS = [
   'P10-1-DYNAMIC-CODE',
   'P10-1-LABEL',
   'P10-2-UNBOUNDED-LOOP',
+  'P10-2-FOR-IN',
   'P10-4-FUNCTION-LINES',
   'P10-6-MODULE-MUTABLE',
+  'P10-6-EXPORT-STAR',
   'P10-7-EMPTY-CATCH',
   'P10-7-TYPE-ASSERTION',
   'P10-7-NON-NULL',
   'P10-7-ANY',
   'P10-8-PROTOTYPE-MUTATION',
+  'P10-8-ENUM',
+  'P10-8-NAMESPACE',
 ] as const;
 
 export type P10RuleId = (typeof P10_RULE_IDS)[number];
@@ -111,6 +115,15 @@ export const P10_RULES: readonly P10Rule[] = [
     'The collection or constant limit itself is not proven finite; payload and collection capacity limits are Rule 3.',
   ]),
   rule([
+    'P10-2-FOR-IN',
+    2,
+    'No for-in prototype traversal',
+    'A `for (const k in obj)` loop walks inherited enumerable properties along the prototype chain.',
+    'Iterate `Object.keys(obj)` or `Object.entries(obj)` with `for … of`.',
+    'proof',
+    'Complete: `for … in` is syntax.',
+  ]),
+  rule([
     'P10-4-FUNCTION-LINES',
     4,
     'At most 60 lines per function',
@@ -127,6 +140,15 @@ export const P10_RULES: readonly P10Rule[] = [
     'Hold mutable state in an object created by a factory the composition root owns, or derive the value.',
     'proof',
     'Mutable state reachable through a module-level `const` container is not detected.',
+  ]),
+  rule([
+    'P10-6-EXPORT-STAR',
+    6,
+    'No wildcard re-exports',
+    'An `export * from ...` statement obscures the module export surface and drags transitive symbols into callers.',
+    'List explicit named exports so every public symbol is visible at the boundary.',
+    'proof',
+    'Complete: wildcard re-exports are syntax.',
   ]),
   rule([
     'P10-7-EMPTY-CATCH',
@@ -172,6 +194,24 @@ export const P10_RULES: readonly P10Rule[] = [
     'Wrap the capability behind an injected port, or use the audited test seam.',
     'approximation',
     'Mutation through an aliased prototype reference is not followed.',
+  ]),
+  rule([
+    'P10-8-ENUM',
+    8,
+    'No TypeScript enums',
+    'A TypeScript `enum` emits non-erasable runtime code and permits unsafe numeric assignability.',
+    'Use an `as const` object and a union of its literal values.',
+    'proof',
+    'Complete: `enum` declarations are syntax.',
+  ]),
+  rule([
+    'P10-8-NAMESPACE',
+    8,
+    'No TypeScript namespaces',
+    'A `namespace` declaration merges across scopes and emits hidden IIFE wrappers.',
+    'Organize symbols into ES modules with explicit imports and exports.',
+    'proof',
+    'Ambient declarations inside `.d.ts` files are permitted for third-party type augmentation.',
   ]),
 ];
 

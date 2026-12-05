@@ -14,6 +14,24 @@ import Testing
     #expect(clock.nowMilliseconds() == 35)
   }
 
+  @Test func rejectsOverflowWithoutChangingTime() throws {
+    let clock = SettableEpochClock(startMilliseconds: Int64.max - 1)
+    #expect(throws: SettableEpochClock.MoveError.overflow(from: Int64.max - 1, delta: 2)) {
+      try clock.advance(by: 2)
+    }
+    #expect(clock.nowMilliseconds() == Int64.max - 1)
+    try clock.advance(by: 1)
+    try clock.advance(by: 0)
+    try clock.set(to: Int64.max)
+    #expect(clock.nowMilliseconds() == Int64.max)
+  }
+
+  @Test func acceptsTimesBeforeTheEpoch() throws {
+    let clock = SettableEpochClock(startMilliseconds: Int64.min)
+    try clock.advance(by: Int64.max)
+    #expect(clock.nowMilliseconds() == -1)
+  }
+
   @Test func refusesANegativeDelta() {
     let clock = SettableEpochClock(startMilliseconds: 10)
     #expect(throws: SettableEpochClock.MoveError.negativeDelta(-1)) {

@@ -9,8 +9,7 @@
         "@libs/product-identity-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
-        "@pkgs/fs-server-ts#src",
-        "@pkgs/object-store-node-fs-server-ts#src"
+        "@pkgs/fs-server-ts#src"
       ]
     },
     "apply:foundation": {
@@ -18,6 +17,9 @@
       "dependsOn": ["@libs/tools-harness-ts#install:cli"]
     },
     "apply:edge": {
+      "cache": false
+    },
+    "lint:tofu": {
       "cache": false
     },
     "test": {

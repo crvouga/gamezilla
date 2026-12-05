@@ -98,7 +98,7 @@ async function main(command: Command): Promise<number> {
   const pins = readPins();
   if (currentHost() !== 'macos')
     throw new ToolchainError(
-      `${requiredString(manifest['name'], 'package.json name')} is an Apple app: building it needs macOS with Xcode ${pins.xcode}, and this host is ${process.platform}. Nothing was verified here, and CI does not check it: verify it with \`bun verify\` on a Mac (docs/POLYGLOT.md#ci).`
+      `${requiredString(manifest['name'], 'package.json name')} is an Apple app: building it needs macOS with Xcode ${pins.xcode}, and this host is ${process.platform}. Nothing was verified here, and CI does not check it: verify it with \`bun verify\` on a Mac (libs/tools-harness-ts/scripts/xcode-task.ts).`
     );
   const developerDir = resolveDeveloperDir(pins);
   resolveSwift(pins);

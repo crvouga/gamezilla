@@ -18,6 +18,18 @@ export const LAYER_PROBES: readonly Probe[] = [
       'Shared game components receive rules and presentation through ports',
   },
   {
+    path: 'libs/game-session-shared-ts/src/hearts.ts',
+    source: "import { rules } from '@libs/hearts-shared-ts/rules';",
+    message:
+      'Shared game components receive rules and presentation through ports',
+  },
+  {
+    path: 'libs/spaces-client-ts/src/sokoban.ts',
+    source: "import { Board } from '@pkgs/sokoban-board-client-ts/board';",
+    message:
+      'Shared game components receive rules and presentation through ports',
+  },
+  {
     path: 'libs/game-matchmaking-shared-ts/src/concrete.ts',
     source: "const game = import('chess.js');",
     message:

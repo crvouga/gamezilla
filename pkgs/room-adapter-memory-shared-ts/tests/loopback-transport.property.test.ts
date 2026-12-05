@@ -100,9 +100,9 @@ async function checkSendSerialization(frames: readonly Frame[]): Promise<void> {
   expect(t.isConnected).toBe(true);
   expect([...h.registered.keys()]).toEqual(['conn']);
 
-  frames.forEach((f) => {
+  for (const f of frames) {
     t.sendJson(f.id);
-  });
+  }
   await waitForOutcomes(received, errors, frames.length);
 
   expect(h.log).toEqual(expectedLog(frames));

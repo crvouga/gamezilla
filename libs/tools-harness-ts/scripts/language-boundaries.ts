@@ -144,7 +144,7 @@ export function languageViolations(
     ];
   if (language !== NEUTRAL && !LANGUAGES[language].supported)
     return [
-      `${language} is reserved, not supported yet: register its toolchain first (docs/POLYGLOT.md#adding-a-language)`,
+      `${language} is reserved, not supported yet: register its toolchain first (libs/tools-harness-ts/scripts/language-boundaries.ts)`,
     ];
   return [
     ...platformViolations(manifest, language, options.workspace),

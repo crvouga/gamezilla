@@ -38,7 +38,7 @@ export type DataUse = {
   readonly construct: string;
 };
 
-const DOCUMENT = 'docs/DATA_ACCESS.md';
+const POLICY_SOURCE = 'libs/tools-harness-ts/scripts/data-boundaries.ts';
 export const DATA_TRANSPORT_REGISTRY =
   'libs/tools-harness-ts/scripts/data-transport-owners.ts';
 
@@ -274,7 +274,7 @@ function instead(rule: DataUseRule): string {
     rule === 'provider-sdk'
       ? '; provider SDKs belong behind the server-side provider adapter that implements the operation'
       : '';
-  return `${action}${vendor}; see ${DOCUMENT}`;
+  return `${action}${vendor}; see ${POLICY_SOURCE}`;
 }
 
 function diagnostic(path: string, use: DataUse): string {
@@ -290,7 +290,7 @@ function injectedOnly(path: string, uses: readonly DataUse[]): string[] {
     .filter((use) => use.rule !== 'fetch')
     .map(
       (use) =>
-        `${path}:${use.line}: [data-INJECTED_CLIENT] ${DESCRIPTIONS[use.rule]} (${use.construct}) — an injected-client file may only call the HttpClient it is handed, never build a URL, import a client or open a socket; see ${DOCUMENT}`
+        `${path}:${use.line}: [data-INJECTED_CLIENT] ${DESCRIPTIONS[use.rule]} (${use.construct}) — an injected-client file may only call the HttpClient it is handed, never build a URL, import a client or open a socket; see ${POLICY_SOURCE}`
     );
 }
 

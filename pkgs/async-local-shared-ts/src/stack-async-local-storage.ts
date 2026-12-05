@@ -7,8 +7,8 @@ function isThenable(value: unknown): boolean {
 }
 
 function chainSettle<R>(result: R, onSettled: () => void): R {
-  const finallyOf: Function = Promise.prototype.finally;
-  return Reflect.apply(finallyOf, Promise.resolve(result), [onSettled]);
+  void Promise.resolve(result).then(onSettled, onSettled);
+  return result;
 }
 
 export class StackAsyncLocalStorage<T> {

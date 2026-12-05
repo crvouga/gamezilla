@@ -38,6 +38,13 @@ async function frame(page: Page) {
   return { board, actions };
 }
 
+type StageGeometry = Awaited<ReturnType<typeof frame>> & {
+  grid: Awaited<ReturnType<typeof rect>>;
+  history: Awaited<ReturnType<typeof rect>>;
+  status: Awaited<ReturnType<typeof rect>>;
+  space: Awaited<ReturnType<typeof rect>>;
+};
+
 // regression: quoridor-history-pushes-board
 test('stable game stage keeps the reported Quoridor positions on phone and tablet', async ({
   page,
@@ -47,7 +54,7 @@ test('stable game stage keeps the reported Quoridor positions on phone and table
     { width: 1153, height: 2000 },
   ]) {
     await page.setViewportSize(viewport);
-    let previous;
+    let previous: StageGeometry | undefined;
     for (const [story, moves] of [
       ['both-pawns-advanced', 4],
       ['pawns-passed', 8],

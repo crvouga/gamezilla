@@ -37,6 +37,7 @@
       "title": "Bounded computation",
       "mechanisms": [
         { "analyzer": "P10-2-UNBOUNDED-LOOP" },
+        { "analyzer": "P10-2-FOR-IN" },
         {
           "existing": "pkgs/async-root-shared-ts/src/bounded-iteration.ts",
           "check": "boundedWalk, boundedAttempts and boundedAttemptsAsync are the shared bounded primitives"
@@ -120,15 +121,16 @@
           "check": "noUncheckedIndexedAccess and exactOptionalPropertyTypes"
         },
         {
-          "existing": "pkgs/invariants-shared-ts/src/assertions.ts",
-          "check": "always, sometimes, reachable and unreachable invariants with a recording sink"
-        },
-        {
           "existing": "pkgs/assert-root-shared-ts/src/hot-asserts.ts",
           "check": "production-retained assertions"
         }
       ],
       "gaps": [
+        {
+          "id": "GAP-5-UNUSED-INVARIANT-HELPERS",
+          "description": "pkgs/invariants-shared-ts exports always, sometimes, reachable and unreachable plus a recording sink, but no production package imports them. The literal-id plugin matches a two-argument always call, while the helper takes an id, a condition and a location, and the plugin is scoped only to that package.",
+          "next": "Adopt the helpers at a production boundary and make the literal-id plugin match that call, or remove the unused package."
+        },
         {
           "id": "GAP-5-MEANINGFUL-INVARIANTS",
           "description": "Whether an invariant is meaningful, side-effect free and handled safely cannot be established statically; no assertion-density quota is imposed by design.",
@@ -145,6 +147,7 @@
       "title": "Minimum scope and mutability",
       "mechanisms": [
         { "analyzer": "P10-6-MODULE-MUTABLE" },
+        { "analyzer": "P10-6-EXPORT-STAR" },
         {
           "existing": "biome.json",
           "check": "style/useConst and suspicious/noVar"
@@ -206,6 +209,8 @@
       "mechanisms": [
         { "analyzer": "P10-1-DYNAMIC-CODE" },
         { "analyzer": "P10-8-PROTOTYPE-MUTATION" },
+        { "analyzer": "P10-8-ENUM" },
+        { "analyzer": "P10-8-NAMESPACE" },
         {
           "existing": "libs/tools-harness-ts/scripts/determinism-uses.ts",
           "check": "computed module specifiers and computed global access need a declared dynamic capability"

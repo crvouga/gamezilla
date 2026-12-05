@@ -1,13 +1,18 @@
 // @io-wall-ok filesystem
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { KNOWN_BUGS_DIR } from '../goal/known-bugs';
 import { findNamingViolations } from '../naming/naming-rules';
 import { bannedWordViolations, isWordedFile } from './banned-words';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
 import { layoutStabilityViolations } from './layout-stability';
 import { REPO_ROOT, readChecked } from './lint-package-inputs';
-import { isPackageManifest, type PackageManifest } from './lint-package-shapes';
+import {
+  isPackageManifest,
+  isSolidScope,
+  type PackageManifest,
+} from './lint-package-shapes';
 import { notificationIndependenceViolations } from './notification-independence';
 import { tsconfigViolations } from './p10-config-policy';
 import {
@@ -16,6 +21,11 @@ import {
   platformSources,
 } from './platform-boundaries';
 import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
+import { isSourceModule, sourceCommentViolations } from './source-comments';
+import {
+  isStylesheetOrConfig,
+  stylesheetConfigViolations,
+} from './stylesheet-config-comments';
 import { packageToolchainViolations } from './toolchain-policy';
 import { unsettledQueryViolations } from './unsettled-queries';
 import { unusedWorkspaceDependencies } from './unused-dependencies';
@@ -156,8 +166,69 @@ export function determinismOk(
 ): boolean {
   return clean(
     pkg,
-    'nondeterminism enters only through declared boundaries — read docs/DETERMINISM.md for the pattern each message points to',
+    'nondeterminism enters only through declared boundaries (libs/tools-harness-ts/scripts/determinism-policy.ts)',
     determinismLintViolations({ root: REPO_ROOT, pkg, manifest, files })
+  );
+}
+
+function registeredRegressionTest(id: string): string | undefined {
+  const entry = join(REPO_ROOT, KNOWN_BUGS_DIR, `${id}.json`);
+  if (!existsSync(entry)) return undefined;
+  const bug: unknown = JSON.parse(readFileSync(entry, 'utf8'));
+  return typeof bug === 'object' &&
+    bug !== null &&
+    'regressionTest' in bug &&
+    typeof bug.regressionTest === 'string'
+    ? bug.regressionTest
+    : undefined;
+}
+
+export function sourceCommentsOk(
+  scope: string,
+  files: readonly { readonly path: string; readonly text: string }[]
+): boolean {
+  const violations: string[] = [];
+  for (const file of files) {
+    if (isSourceModule(file.path)) {
+      violations.push(
+        ...sourceCommentViolations(
+          file.path,
+          file.text,
+          registeredRegressionTest
+        )
+      );
+    } else if (isStylesheetOrConfig(file.path)) {
+      violations.push(...stylesheetConfigViolations(file.path, file.text));
+    }
+  }
+  return clean(
+    scope,
+    'unstructured comments are forbidden; express intent in code, types, or tests (libs/tools-harness-ts/scripts/source-comments.ts)',
+    violations
+  );
+}
+
+export function solidScopeOk(): boolean {
+  const scope = readChecked(
+    'libs/tools-harness-ts/port/solid-scope.json',
+    isSolidScope
+  );
+  const paths = [
+    ...scope.dirs,
+    ...scope.files,
+    ...(scope.reactivityDirs ?? []),
+    ...(scope.noDestructureDirs ?? []),
+  ];
+  const stale = paths
+    .filter((entry) => !existsSync(join(REPO_ROOT, entry)))
+    .map(
+      (entry) =>
+        `libs/tools-harness-ts/port/solid-scope.json: stale path "${entry}" no longer exists`
+    );
+  return clean(
+    '(root)',
+    'solid-scope.json must list only existing paths',
+    stale
   );
 }
 

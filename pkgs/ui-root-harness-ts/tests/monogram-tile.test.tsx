@@ -5,7 +5,10 @@ import {
   monogramOf,
   monogramPaint,
 } from '@pkgs/ui-root-client-ts/monogram-tile';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  COLOR_PALETTE,
+  COLOR_PALETTES,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { mustQuery, renderUi } from './render';
 
@@ -40,9 +43,9 @@ describe('monogram paints', () => {
   });
 
   // regression: space-tile-colour-changes-with-theme
-  test('a paint is the same colour, so a space keeps its colour', () => {
+  test('a paint is the same colour in both themes, so a space keeps its colour', () => {
     const differ = MONOGRAM_PAINTS.filter(
-      (paint) => COLOR_PALETTE[paint] !== COLOR_PALETTE[paint]
+      (paint) => COLOR_PALETTES.light[paint] !== COLOR_PALETTES.dark[paint]
     );
     expect(differ).toEqual([]);
   });

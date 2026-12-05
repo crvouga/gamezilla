@@ -18,11 +18,11 @@ export function SpeakingAvatarAssistant<TPayload = unknown>(
 ): JSX.Element {
   const avatarProps = omit(props, 'assistant');
   const [message, setMessage] = createSignal(() => {
-    props.assistant;
+    void props.assistant;
     return '';
   });
   const [bubbleResolving, setBubbleResolving] = createSignal(() => {
-    props.assistant;
+    void props.assistant;
     return false;
   });
 

@@ -24,9 +24,7 @@ async function validateDatabaseUrl(input: SecretInput): Promise<void> {
   if (!POSTGRES_URL_PREFIX.test(v) && !v.startsWith('http://')) {
     throw new Error('Must start with postgres://, postgresql://, or http://');
   }
-  try {
-    new URL(v);
-  } catch {
+  if (!URL.canParse(v)) {
     throw new Error('Must be a valid URL');
   }
 
@@ -57,9 +55,7 @@ export async function validateReadonlyDatabaseUrl(
   if (!POSTGRES_URL_PREFIX.test(value)) {
     throw new Error('Must start with postgres:// or postgresql://');
   }
-  try {
-    new URL(value);
-  } catch {
+  if (!URL.canParse(value)) {
     throw new Error('Must be a valid URL');
   }
   if (!isProductionEnv(input.env)) {

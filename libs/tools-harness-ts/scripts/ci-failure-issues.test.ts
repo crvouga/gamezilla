@@ -42,11 +42,15 @@ const ciFailureJob = present(
   workflow.jobs['ci-failure-issues'],
   "workflow.jobs['ci-failure-issues']"
 );
-const { script: scriptField } = present(
+const stepWith = present(
   present(ciFailureJob.steps?.[0], "ci-failure-issues job's steps[0]").with,
   "ci-failure-issues job's steps[0].with"
 );
-const script = checked(isString, scriptField, 'the ci-failure-issues script');
+const script = checked(
+  isString,
+  stepWith['script'],
+  'the ci-failure-issues script'
+);
 function execute(
   github: unknown,
   context: unknown,
@@ -136,12 +140,13 @@ test('Infra failure creates a queued issue with evidence and repeat delivery is 
 
 test('completion reporting covers all important workflows without running failed source', () => {
   expect(workflow.on.workflow_run.workflows).toEqual([
-    'Verify PR',
+    'Verify Full',
     'Verify Nightly',
     'Release',
     'Infra',
     'Health',
     'CI Watchdog',
+    'Issue Factory',
   ]);
   expect(workflow.on.workflow_run.branches).toEqual(['main']);
   expect(ciFailureJob.if).toContain(
@@ -177,6 +182,12 @@ test('an issue read failure propagates without creating a duplicate', async () =
       {}
     )
   ).rejects.toThrow('Forbidden');
+});
+
+test('failure reporting keeps the job token because a repository secret is rejected on this workflow_run', () => {
+  expect(stepWith['github-token']).toBeUndefined();
+  expect(script).not.toContain('secrets.');
+  expect(script).not.toContain('${{');
 });
 
 // regression: ci-failure-issue-titled-by-run-name

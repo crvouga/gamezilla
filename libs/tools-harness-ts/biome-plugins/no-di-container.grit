@@ -6,5 +6,5 @@ JsClassDeclaration(id=$id) as $cls where {
     r".*Registry",
     r".*ServiceLocator"
   },
-  register_diagnostic(span=$cls, message="Container/registry/service-locator classes are forbidden. Pass primitives (SqlClient, Clock, createId) and construct on demand; use a factory function if wiring repeats. See docs/dependency-injection.md.", severity="error")
+  register_diagnostic(span=$cls, message="Container/registry/service-locator classes are forbidden. Pass primitives (SqlClient, Clock, createId) and construct on demand; use a factory function if wiring repeats. See libs/tools-harness-ts/biome-plugins/no-di-container.grit.", severity="error")
 }

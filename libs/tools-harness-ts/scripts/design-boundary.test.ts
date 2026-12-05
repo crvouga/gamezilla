@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   boundaryHits,
@@ -17,7 +17,10 @@ function trackedFiles(): string[] {
   return Bun.spawnSync(['git', 'ls-files'], { cwd: ROOT })
     .stdout.toString()
     .split('\n')
-    .filter((path) => path !== '' && isAestheticSource(path));
+    .filter(
+      (path) =>
+        path !== '' && isAestheticSource(path) && existsSync(join(ROOT, path))
+    );
 }
 
 const FILES = trackedFiles().map((path) => ({
