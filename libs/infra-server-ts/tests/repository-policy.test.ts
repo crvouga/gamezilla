@@ -237,9 +237,9 @@ test('the repository is public only by its own declared edit, and is then scanne
     );
 });
 
-test('Actions has read defaults, cannot approve PRs, and existing configuration is adopted', () => {
+test('Actions has read defaults, allows workflow PR creation, and existing configuration is adopted', () => {
   expect(actions).toMatch(/default_workflow_permissions\s*=\s*"read"/);
-  expect(actions).toMatch(/can_approve_pull_request_reviews\s*=\s*false/);
+  expect(actions).toMatch(/can_approve_pull_request_reviews\s*=\s*true/);
   expect(actions).not.toMatch(
     /resource "github_actions_(?:environment_)?secret"/
   );
