@@ -26,7 +26,8 @@ timeout-minutes: 25
 strict: true
 engine:
   id: copilot
-  model: gpt-5.4
+  model: auto
+  version: "1.0.117"
 network: defaults
 checkout:
   fetch: ["*"]

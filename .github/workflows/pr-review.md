@@ -19,7 +19,8 @@ strict: true
 inlined-imports: true
 engine:
   id: copilot
-  model: gpt-5.4-mini
+  model: auto
+  version: "1.0.117"
 network: defaults
 tools:
   github:
