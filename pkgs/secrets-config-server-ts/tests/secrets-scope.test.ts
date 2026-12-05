@@ -37,10 +37,10 @@ describe('secrets-scope', () => {
 
   test('reads SECRETS_ENV and GITHUB_REPOSITORY from environment', async () => {
     process.env['SECRETS_ENV'] = 'prd';
-    process.env['GITHUB_REPOSITORY'] = 'crvouga/gamezilla';
+    process.env['GITHUB_REPOSITORY'] = 'acme/example-repo';
     const config = await readSecretsConfig(stubStore);
     expect(config).toEqual({
-      projectId: 'crvouga/gamezilla',
+      projectId: 'acme/example-repo',
       environment: 'prd',
     });
     const scope = await resolveSecretsScope(stubStore);
