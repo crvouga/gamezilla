@@ -66,6 +66,7 @@ function radioGroupInvalid(
     : undefined;
 }
 
+/** Groups related radio options so the user can select one value. */
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
   const field = useFormField();
   const cue = useUiCue();

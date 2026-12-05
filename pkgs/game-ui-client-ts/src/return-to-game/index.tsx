@@ -35,6 +35,7 @@ function commandDataSet(
   return testId === undefined ? undefined : { testid: `${testId}-go` };
 }
 
+/** Shows which game is waiting and lets the player return to it. */
 export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
   const mode = useLayoutMode();
   const inline = (): boolean => props.placement === 'inline';

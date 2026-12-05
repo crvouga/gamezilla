@@ -39,6 +39,7 @@ export type GameScreenProps = {
   children: JSX.Element;
 };
 
+/** Shows a game session with its title, match details, and play area. */
 export function GameScreen(props: GameScreenProps): JSX.Element {
   const facts = createScreenSlot(() => props.facts);
   return (

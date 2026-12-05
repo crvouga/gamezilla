@@ -609,6 +609,7 @@ function HeartsNavigation(props: {
   );
 }
 
+/** Arranges players and cards around the table during a card game. */
 export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div

@@ -114,6 +114,7 @@ function PuzzleHeader(props: {
   );
 }
 
+/** Lays out the puzzle board and its coaching panel to fit the available screen. */
 export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
   const ratio = createMemo(() =>
     requireBoardAspectRatio(props.boardAspectRatio)
