@@ -26,15 +26,13 @@ export function observeQueryRead(
 ) {
   const [changes, setChanges] = createSignal(0);
   let finish: (() => void) | undefined;
-  // The initial snapshot is read after subscribe returns. Some observers
-  // publish it synchronously while the enclosing query memo is being built.
-  let subscribed = false;
+  let subscriptionReady = false;
   const unsubscribe = subscribe(() => {
-    if (!subscribed) return;
+    if (!subscriptionReady) return;
     if (finish && answered()) finish();
     setChanges((count) => count + 1);
   });
-  subscribed = true;
+  subscriptionReady = true;
   onCleanup(unsubscribe);
   const opening = createMemo(() => {
     if (!timers || answered()) return true;
