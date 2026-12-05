@@ -1,0 +1,4 @@
+{
+  "summary": "The Stripe test mode pinned a subscription for a customer the provider did not hold, so listing memberships for that customer failed with No such customer.",
+  "regressionTest": "pkgs/billing-stripe-harness-ts/tests/stripe-membership.test.ts"
+}

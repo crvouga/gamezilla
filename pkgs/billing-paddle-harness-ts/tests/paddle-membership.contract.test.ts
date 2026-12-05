@@ -145,6 +145,7 @@ function openPaddleHarness(): Promise<MembershipBillingContractHarness> {
   });
 }
 
+// regression: billing-listing-contract-asks-paddle-for-an-unreachable-first-payment
 describeMembershipBillingContract(
   'PaddleMembershipBilling',
   openPaddleHarness,

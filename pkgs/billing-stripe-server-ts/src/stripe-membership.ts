@@ -40,6 +40,7 @@ export const STRIPE_PROVIDER = 'stripe';
 
 export type StripeMembershipTransport = {
   readonly origin?: string;
+  readonly maxNetworkRetries?: number;
   readonly fetch?: (
     input: RequestInfo | URL,
     init?: RequestInit
@@ -389,6 +390,9 @@ export function createStripeClient(
   return new Stripe(secretKey, {
     httpClient: Stripe.createFetchHttpClient(transport?.fetch),
     ...stripeClientConfig(transport),
+    ...(transport?.maxNetworkRetries === undefined
+      ? {}
+      : { maxNetworkRetries: transport.maxNetworkRetries }),
   });
 }
 
