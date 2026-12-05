@@ -109,7 +109,14 @@ export async function buildSqlWorkers(
 ): Promise<number> {
   const { repoRoot, outDir, force = false } = options;
   const src = pkgSrc(repoRoot);
-  if (!force && outputsAreFresh(outDir, newestSourceMtime(src))) return 0;
+  if (
+    !force &&
+    outputsAreFresh(
+      outDir,
+      Math.max(newestSourceMtime(src), mtimeOrZero(import.meta.filename))
+    )
+  )
+    return 0;
 
   mkdirSync(outDir, { recursive: true });
   for (const stale of STALE_WORKER_FILES) {
@@ -120,6 +127,7 @@ export async function buildSqlWorkers(
     WORKER_BUNDLES.map((bundle) =>
       build({
         configFile: false,
+        base: './',
         logLevel: 'silent',
         publicDir: false,
         plugins: [
@@ -133,11 +141,14 @@ export async function buildSqlWorkers(
           emptyOutDir: false,
           copyPublicDir: false,
           target: 'es2022',
-          minify: false,
-          lib: {
-            entry: join(src, bundle.entry),
-            formats: ['es'],
-            fileName: () => bundle.out,
+          assetsInlineLimit: (path) => !path.endsWith('.wasm'),
+          rolldownOptions: {
+            input: join(src, bundle.entry),
+            output: {
+              format: 'es',
+              entryFileNames: bundle.out,
+              assetFileNames: '[name][extname]',
+            },
           },
         },
       })
