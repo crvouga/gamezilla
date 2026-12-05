@@ -37,14 +37,18 @@ function textOrNull(value: unknown): string | null | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+function timestampOrNull(value: unknown): string | null | undefined {
+  return value instanceof Date ? value.toISOString() : textOrNull(value);
+}
+
 function timingColumnsOf(
   row: QueryRow
 ): Pick<
   OutcomeRow,
   'next_attempt_at' | 'completed_at' | 'reason' | 'result'
 > | null {
-  const next_attempt_at = textOrNull(row['next_attempt_at']);
-  const completed_at = textOrNull(row['completed_at']);
+  const next_attempt_at = timestampOrNull(row['next_attempt_at']);
+  const completed_at = timestampOrNull(row['completed_at']);
   const reason = textOrNull(row['reason']);
   const result = textOrNull(row['result']);
   if (
@@ -68,7 +72,7 @@ function actionColumnsOf(
   | 'error_message'
 > | null {
   const action = textOrNull(row['action']);
-  const action_expires_at = textOrNull(row['action_expires_at']);
+  const action_expires_at = timestampOrNull(row['action_expires_at']);
   const action_device_id = textOrNull(row['action_device_id']);
   const error_code = textOrNull(row['error_code']);
   const error_message = textOrNull(row['error_message']);
@@ -91,7 +95,8 @@ function actionColumnsOf(
 
 function outcomeRowOf(row: QueryRow | undefined): OutcomeRow | null {
   if (row === undefined) return null;
-  const { status, accepted_at } = row;
+  const { status } = row;
+  const accepted_at = timestampOrNull(row['accepted_at']);
   const timing = timingColumnsOf(row);
   const action = actionColumnsOf(row);
   if (
