@@ -3,6 +3,7 @@ name: Linter Monster
 description: Work-queue worker that runs focused read-only code-quality scans across production packages and files one cohesive agent-ready remediation issue
 on:
   workflow_dispatch:
+  roles: all
 permissions:
   contents: read
   issues: read
