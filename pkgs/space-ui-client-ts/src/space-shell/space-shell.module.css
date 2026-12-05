@@ -9,6 +9,9 @@
   min-height: 0;
   height: 100%;
   color: var(--ui-color-text);
+}
+
+:global(:root[data-nav-transition="shell"]) .shell {
   view-transition-name: live-space;
 }
 
