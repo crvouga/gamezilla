@@ -21,10 +21,13 @@ timeout-minutes: 10
 strict: true
 engine:
   id: copilot
-  model: gpt-5.4-mini
+  model: auto
+  version: "1.0.117"
+  checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
 network: defaults
 tools:
   work-queue: true
+  bash: ["printf", "sha256sum"]
   github:
     toolsets: [repos, issues, pull_requests, actions]
 safe-outputs:
@@ -54,7 +57,7 @@ You are the sole admission and dispatch orchestrator for the `coding` work-queue
 2. List open pull requests and open issues in `${{ github.repository }}`.
 3. Count:
    - `open_agent_prs`: open PRs carrying the `agent-generated` label.
-   - `active_dispatches`: active Dispatches (and in-flight Claims) in the `coding` pool.
+   - `active_dispatches`: the snapshot’s `native_reservations.outstanding` in the `coding` pool.
    - `total_active = open_agent_prs + active_dispatches`.
 4. Compute capacity:
    - If `total_active >= 3`, do **not** admit new Work.
@@ -65,7 +68,7 @@ You are the sole admission and dispatch orchestrator for the `coding` work-queue
 Inspect open issues (exclude pull requests). An issue `#N` is eligible **only** if ALL of the following hold:
 - Does **not** carry any excluded label: `agentic-workflows`, `factory-report`, `duplicate`, `invalid`, `wontfix`, `needs-human`, `do-not-merge`, `question`.
 - Does **not** already have an open PR referencing `#N` (in title, body, or closing reference) or using a head branch matching `factory/issue-<N>-*`.
-- Does **not** already appear in `work_queue_read` under `graph_id: "issue-<N>"` (whether pending, claimed, active, completed, or cancelled).
+- Has no existing Work in any state for graph `issue-<N>`, node `solve`. The snapshot lists Work IDs, not graph IDs. Compute the ID with `printf '%s' '{"graph_id":"issue-<N>","node_key":"solve"}' | sha256sum` (substitute only the numeric issue number). Compare the hash against the snapshot, or query `work_queue_read` with `{"pool":"coding","work":"<hash>"}` and require `work.state: "absent"`.
 - Carries **at least one** actionable label: `ci-failure`, `bug-report`, `agent-ready`, `bug`, `enhancement`, or any `type:*` label (`type:defect`, `type:reliability`, `type:performance`, `type:accessibility`, `type:ux-polish`, `type:visual-polish`, `type:copy`, `type:friction`, `type:test-coverage`, `type:code-health`).
 
 ### 3. Prioritize Eligible Issues
@@ -78,14 +81,36 @@ Rank eligible issues by priority (lower number = higher priority; break ties by 
 
 ### 4. Submit Work to the `coding` Pool
 
-If `total_active < 3`, admit up to `min(3, 3 - total_active)` top-ranked eligible issues via `work_queue_submit`:
-- `pool`: `"coding"`
-- `worker_profile`: `"issue-solver"`
-- `graph_id`: `"issue-<N>"`
-- `node_key`: `"solve"`
-- `priority`: `1`, `2`, `3`, or `4` from Step 3
-- `fairness_key`: issue author login (or the primary `area:*` / `type:*` label when authored by a bot)
-- `payload`: `{"issue_number": <N>, "title": "<plain issue title>", "priority_reason": "<matched rule>"}`
+If `total_active < 3`, admit up to `min(3, 3 - total_active)` top-ranked eligible issues. Call `work_queue_submit` once with a `nodes` array containing one entry per issue. Use this structure, substituting the issue number, priority, and fairness key:
+
+```json
+{
+  "nodes": [
+    {
+      "pool": "coding",
+      "worker_profile": "issue-solver",
+      "graph_id": "issue-<N>",
+      "node_key": "solve",
+      "priority": 2,
+      "fairness_key": "<author login or primary area/type label for bot issues>",
+      "payload": {
+        "issue_number": <N>,
+        "resource_scope": {
+          "version": 1,
+          "resources": [
+            {"host": "github.com", "repository": "${{ github.repository }}", "repository_id": "${{ github.event.repository.id }}"},
+            {"host": "github.com", "repository": "${{ github.repository }}", "repository_id": "${{ github.event.repository.id }}", "ref": "refs/heads/factory/issue-<N>-fix"}
+          ]
+        },
+        "effect_contract": {
+          "version": 1,
+          "outputs": [{"type": "create_pull_request", "min": 1, "max": 1}]
+        }
+      }
+    }
+  ]
+}
+```
 
 ### 5. Dispatch Pending Work
 
