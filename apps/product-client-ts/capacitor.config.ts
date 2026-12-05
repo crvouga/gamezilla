@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import identity from '../../libs/product-identity/product-identity.json';
 
 const config: CapacitorConfig = {
-  appId: identity.brand.domain.replaceAll('-', '').split('.').reverse().join('.') + '.mobile',
+  appId: 'app.' + identity.technical.namespace + '.mobile',
   appName: identity.brand.name,
   webDir: 'dist-mobile',
   backgroundColor: identity.brand.backgroundColor,

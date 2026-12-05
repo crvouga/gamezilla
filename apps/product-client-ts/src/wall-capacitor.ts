@@ -13,7 +13,7 @@ import { wrapSecureStorage } from '@pkgs/secure-storage-root-shared-ts/contract'
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
-import { localLink } from './links';
+import { localLink } from './mobile-links';
 
 function missingItem(error: unknown): boolean {
   return error instanceof Error && error.message === 'Item with given key does not exist';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { localLink } from '../src/native/links';
+import { localLink } from '../src/mobile-links';
 
 const origin = 'https://www.example.com';
 test('verified product links keep callback parameters and puzzle routes', () => {

@@ -18,7 +18,7 @@ import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 
 const offline = wallOfflineNetworkController();
 const platform = import.meta.env.MODE === 'mobile'
-  ? await (await import('./native/platform')).createPlatformPorts()
+  ? await (await import('./wall-capacitor')).createPlatformPorts()
   : undefined;
 const clientEnv = wallClientEnv({
   http: { fetch: (input, init) => globalThis.fetch(input, init) },
