@@ -380,3 +380,25 @@ describe('direct-sound-playback', () => {
     ).toEqual([]);
   });
 });
+
+describe('navigation transition boundaries', () => {
+  test('forbids direct startViewTransition calls outside @pkgs/ui-root-client-ts', () => {
+    const code = 'document.startViewTransition(() => update());';
+    expect(rulesHit(code)).toEqual(['direct-view-transition']);
+    expect(rulesHit(code, { pkgDir: 'libs/app-root-client-ts' })).toEqual([
+      'direct-view-transition',
+    ]);
+    expect(rulesHit(code, { pkgDir: 'pkgs/ui-root-client-ts' })).toEqual([]);
+  });
+
+  test('forbids third-party animation library imports in client packages', () => {
+    expect(rulesHit("import { motion } from 'framer-motion';")).toEqual([
+      'animation-library-import',
+    ]);
+    expect(
+      rulesHit("import { Transition } from 'solid-transition-group';", {
+        pkgDir: 'pkgs/ui-root-client-ts',
+      })
+    ).toEqual(['animation-library-import']);
+  });
+});
