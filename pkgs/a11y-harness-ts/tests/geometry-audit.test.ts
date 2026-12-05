@@ -204,6 +204,35 @@ describe('touch targets and overlap', () => {
   });
 });
 
+describe('a viewport the person pans', () => {
+  const frame = rect(0, 0, 200, 200);
+  const board = (id: number, pannable: boolean) =>
+    clipper(id, frame, { pannable, overflowX: 'clip', overflowY: 'clip' });
+
+  // regression: geometry-magnified-board-cells-reported-unreachable
+  test('a cell panned out of its viewport is still reachable, unlike one in a plain clip', () => {
+    const cell = node(1, { parent: 0, block: 0, rect: rect(260, 20, 40, 40) });
+    expect(rules([board(0, true), cell])).toEqual([]);
+    expect(rules([board(0, false), cell])).toEqual(['control-unreachable']);
+  });
+
+  // regression: geometry-magnified-board-cells-reported-unreachable
+  test('the view control floats over its cells; a plain control over them still overlaps', () => {
+    const cell = node(1, { parent: 0, block: 0, rect: rect(150, 150, 40, 40) });
+    const fit = (viewControl: boolean) =>
+      node(2, {
+        parent: 0,
+        block: 0,
+        viewControl,
+        rect: rect(120, 160, 80, 36),
+      });
+    expect(rules([board(0, true), cell, fit(true)])).toEqual([]);
+    expect(rules([board(0, true), cell, fit(false)])).toEqual([
+      'controls-overlap',
+    ]);
+  });
+});
+
 describe('a board of many small cells', () => {
   function grid(columns: number, rows: number, cell: number) {
     return Array.from({ length: columns * rows }, (_, index) =>

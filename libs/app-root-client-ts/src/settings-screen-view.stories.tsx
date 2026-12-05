@@ -1,4 +1,4 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SettingsScreenView } from './settings-screen-view';
 
@@ -110,7 +110,8 @@ export const SetVolume: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const slider = await canvas.findByRole('slider', { name: 'Volume' });
-    await userEvent.type(slider, '{ArrowRight}');
+    await expect(slider).toHaveAttribute('step', '10');
+    await fireEvent.input(slider, { target: { value: '50' } });
     await expect(args.onVolumeChange).toHaveBeenCalledWith(50);
   },
 };

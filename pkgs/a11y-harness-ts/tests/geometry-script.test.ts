@@ -178,6 +178,20 @@ describe('a control the pointer passes through', () => {
   });
 });
 
+describe('a viewport the person pans', () => {
+  test('is marked pannable, and its view control is marked', () => {
+    const { named } = collect(
+      '<div id="board" data-pannable="" data-testid="board" style="overflow-x:hidden;overflow-y:hidden">' +
+        '<button data-testid="cell">1</button>' +
+        '<div data-view-control=""><button data-testid="fit">Fit</button></div></div>',
+      { board: { rect: [0, 0, 200, 200] } }
+    );
+    expect(named('div[board]')?.pannable).toBe(true);
+    expect(named('button[cell]')?.viewControl).toBe(false);
+    expect(named('button[fit]')?.viewControl).toBe(true);
+  });
+});
+
 describe('a dialog that is busy', () => {
   test('is marked as waiting only while something inside it is busy', () => {
     const { result } = collect(
@@ -319,5 +333,24 @@ describe('probing what is on top', () => {
     const none = probe(page, () => null);
     expect([own, above, none]).toEqual([['self'], ['ancestor'], ['none']]);
     expect(other[0]).toStartWith('other:p');
+  });
+
+  test('a view control over a pannable viewport is chrome, not cover', () => {
+    const page =
+      '<div id="pan" data-pannable="" style="overflow-x:hidden;overflow-y:hidden"><button id="cell">c</button>' +
+      '<div data-view-control=""><button id="fit">Fit</button></div></div>';
+    const { window, document } = setup(page, {
+      pan: { rect: [0, 0, 200, 200] },
+    });
+    const snapshot = execute<GeometrySnapshot>(window, GEOMETRY_COLLECT_SCRIPT);
+    const cell = snapshot.nodes.find((node) =>
+      node.label.startsWith('button "c"')
+    );
+    document.elementFromPoint = () => document.getElementById('fit');
+    const result = execute<string[]>(
+      window,
+      geometryProbeScript([{ id: cell?.id ?? -1, x: 10, y: 10 }])
+    );
+    expect(result).toEqual(['chrome']);
   });
 });

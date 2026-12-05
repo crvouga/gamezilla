@@ -211,6 +211,7 @@ function RecordSteps(props: RecordProps): JSX.Element {
         label={t`Go to the start`}
         size={STEP_SIZE}
         background={STEP_PLATE}
+        tooltipFloating
         disabled={shown() === 0}
         onClick={() => props.onSeek(0)}
         dataSet={{ testid: 'game-session-review-first' }}
@@ -221,6 +222,7 @@ function RecordSteps(props: RecordProps): JSX.Element {
         label={t`Previous move`}
         size={STEP_SIZE}
         background={STEP_PLATE}
+        tooltipFloating
         disabled={shown() === 0}
         onClick={() => props.onSeek(shown() - 1)}
         dataSet={{ testid: 'game-session-review-back' }}
@@ -231,6 +233,7 @@ function RecordSteps(props: RecordProps): JSX.Element {
         label={t`Next move`}
         size={STEP_SIZE}
         background={STEP_PLATE}
+        tooltipFloating
         disabled={shown() >= last()}
         onClick={() => props.onSeek(shown() + 1)}
         dataSet={{ testid: 'game-session-review-forward' }}
@@ -241,6 +244,7 @@ function RecordSteps(props: RecordProps): JSX.Element {
         label={t`Go to the latest move`}
         size={STEP_SIZE}
         background={STEP_PLATE}
+        tooltipFloating
         disabled={!recordReviewing(props.record)}
         onClick={() => props.onReturnLive()}
         dataSet={{ testid: 'game-session-review-live' }}
