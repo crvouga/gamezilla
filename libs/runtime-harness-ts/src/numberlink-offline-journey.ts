@@ -23,6 +23,7 @@ import {
   observeNumberlinkJourneyRow,
 } from '@libs/numberlink-harness-ts/numberlink-journey-board';
 import { requirePresent } from '@libs/runtime-harness-ts/present-value';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { JOURNEY_WAIT_MS } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 import { authorNumberlinkJourney } from './numberlink-authoring-journey';
@@ -45,7 +46,7 @@ async function authorWhileOffline(
   let draft: JourneyPackDraft | undefined;
   await host.act('authorNumberlinkWithoutConnection', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
-    await ui.get('content-offline').expect.visible(device);
+    await ui.get(Handles.statusConnectionMissing).expect.visible(device);
     await leaveContentStage(device);
     draft = await createJourneyPackWithPuzzle({
       device,
@@ -75,7 +76,7 @@ async function playWhileOffline(
     'playAvailableNumberlinkWithoutConnection',
     async (ui) => {
       const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
-      await ui.get('content-offline').expect.visible(device);
+      await ui.get(Handles.statusConnectionMissing).expect.visible(device);
       await contentTap(device, 'content-pack-next');
       attemptId = await startJourneyAttempt(device);
       await NUMBERLINK_JOURNEY_BOARD.solve(device);

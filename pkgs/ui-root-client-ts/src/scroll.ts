@@ -3,6 +3,7 @@ import {
   type Accessor,
   createContext,
   createEffect,
+  createSignal,
   onCleanup,
   useContext,
 } from 'solid-js';
@@ -201,30 +202,47 @@ export function useScrollRestoration(
 ): ScrollRestoration {
   const screen = useScreenKey();
   const active = useScreenActive();
+  const [scrollerEl, setScrollerEl] = createSignal<HTMLElement>();
   let restoring = false;
   let key: string | undefined;
-  let scrollerEl: HTMLElement | undefined;
   let lastTop = 0;
   let stop = (): void => undefined;
   onCleanup(() => stop());
-  createEffect(active, (isActive) => {
-    if (isActive && scrollerEl !== undefined && lastTop > 0) {
-      scrollerEl.scrollTop = lastTop;
-    }
-  });
-  return {
-    ref: (scroller) => {
-      scrollerEl = scroller;
-      key = enabled() ? screen?.() : undefined;
-      if (key === undefined) return;
-      const target = screenScrollMemory.recall(key);
+  createEffect(
+    () => {
+      const scroller = scrollerEl();
+      const nextKey = enabled() ? screen?.() : undefined;
+      return scroller === undefined ? undefined : { scroller, nextKey };
+    },
+    (state) => {
+      stop();
+      stop = () => undefined;
+      restoring = false;
+      key = state?.nextKey;
+      if (state?.nextKey === undefined) return;
+      const target = screenScrollMemory.recall(state.nextKey);
       if (target <= 0) return;
       lastTop = target;
       restoring = true;
-      stop = settleAt(scroller, target, () => {
+      let cancel = (): void => undefined;
+      cancel = settleAt(state.scroller, target, () => {
         restoring = false;
-        queueMicrotask(stop);
+        queueMicrotask(() => cancel());
       });
+      stop = cancel;
+    }
+  );
+  createEffect(
+    () => ({ isActive: active(), scroller: scrollerEl() }),
+    ({ isActive, scroller }) => {
+      if (isActive && scroller !== undefined && lastTop > 0) {
+        scroller.scrollTop = lastTop;
+      }
+    }
+  );
+  return {
+    ref: (scroller) => {
+      setScrollerEl(scroller);
     },
     onScroll: (event) => {
       if (restoring) return;
