@@ -1,6 +1,5 @@
 import { flattenSubs } from '@libs/sub-shared-ts/flatten';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
@@ -71,10 +70,7 @@ export function composeSubClients(
     Session: nest(subs.flatMap((c) => (c.session ? [c.session] : []))),
     tabsDocks: subs.flatMap((c) => (c.tabsDock ? [c.tabsDock] : [])),
     prefetch: async () => {
-      await Promise.allSettled([
-        ...subs.map((c) => c.prefetch?.()),
-        prefetchDeferred(),
-      ]);
+      await Promise.allSettled(subs.map((client) => client.prefetch?.()));
     },
   };
 }
