@@ -99,6 +99,13 @@ function isMarkdown(parts: FileParts): boolean {
   return parts.exts.at(-1)?.toLowerCase() === 'md';
 }
 
+function isAgenticWorkflowPath(path: string): boolean {
+  return (
+    path.startsWith('.github/workflows/') ||
+    path.startsWith('.github/aw/shared/')
+  );
+}
+
 function isBundleBasename(name: string, path: string): boolean {
   const bundle = NAMING_EXEMPT.bundleBasenames[name];
   return bundle !== undefined && path.includes(bundle);
@@ -115,9 +122,9 @@ function convertDirSegment(name: string): string {
   return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
 }
 
-function convertFileSegment(name: string): string {
+function convertFileSegment(name: string, path: string): string {
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts);
+  const screaming = isMarkdown(parts) && !isAgenticWorkflowPath(path);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);
@@ -136,7 +143,9 @@ export function convertSegment(
   if (NAMING_EXEMPT.basenames.has(name) || isBundleBasename(name, path)) {
     return name;
   }
-  return kind === 'dir' ? convertDirSegment(name) : convertFileSegment(name);
+  return kind === 'dir'
+    ? convertDirSegment(name)
+    : convertFileSegment(name, path);
 }
 
 export function isExemptPath(path: string): boolean {

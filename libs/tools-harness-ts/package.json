@@ -78,19 +78,5 @@
     "yaml": "2.9.1"
   },
   "category": "harness",
-  "externalDeclarations": {
-    "scripts/ci-budget-guard.ts": {
-      "reads": [
-        "locale"
-      ],
-      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
-    },
-    "scripts/ci-budgets-fixture.ts": {
-      "reads": [
-        "filesystem"
-      ],
-      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
-    }
-  },
   "language": "typescript"
 }

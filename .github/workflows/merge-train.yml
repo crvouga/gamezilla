@@ -1,0 +1,128 @@
+name: Merge Train
+run-name: "Merge Train · ${{ github.event_name == 'pull_request' && format('pr #{0}', github.event.pull_request.number) || github.event_name == 'push' && 'push' || 'manual' }}"
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: merge-train-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  merge-train-automerge:
+    name: merge-train:automerge
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # enable squash auto-merge on eligible pull requests
+      pull-requests: write # enable squash auto-merge on eligible pull requests
+    steps:
+      - name: Enable squash auto-merge on eligible autonomous and dependency PRs
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr || pr.draft) return;
+            if (pr.head?.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) return;
+            const labels = (pr.labels || []).map((label) => (typeof label === 'string' ? label : label.name || ''));
+            if (labels.includes('do-not-merge') || labels.includes('needs-human')) return;
+            const isDependabot = pr.user?.login === 'dependabot[bot]' || labels.includes('dependencies');
+            const isAutonomous = labels.includes('agent-generated');
+            if (!isAutonomous && !isDependabot) return;
+            if (pr.auto_merge) {
+              core.info(`PR #${pr.number} already has auto-merge enabled.`);
+              return;
+            }
+            try {
+              await github.graphql(
+                `mutation($prId: ID!) {
+                  enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: SQUASH }) {
+                    pullRequest { number }
+                  }
+                }`,
+                { prId: pr.node_id }
+              );
+              core.info(`Enabled squash auto-merge on PR #${pr.number}.`);
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              core.warning(`Auto-merge not enabled on PR #${pr.number}: ${message}`);
+            }
+
+  merge-train-update:
+    name: merge-train:update
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # update queued auto-merge pull request branches onto main
+      pull-requests: write # enable auto-merge and update queued pull requests
+    steps:
+      - name: Advance the next queued auto-merge PR behind main
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN || github.token }} # zizmor: ignore[secrets-outside-env]
+          script: |
+            const { owner, repo } = context.repo;
+            const openPrs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              base: 'main',
+              sort: 'created',
+              direction: 'asc',
+              per_page: 50,
+            });
+            for (const item of openPrs) {
+              if (item.draft) continue;
+              if (item.head?.repo?.full_name !== `${owner}/${repo}`) continue;
+              const labels = (item.labels || []).map((label) => (typeof label === 'string' ? label : label.name || ''));
+              if (labels.includes('do-not-merge') || labels.includes('needs-human')) continue;
+              const eligible =
+                Boolean(item.auto_merge) ||
+                labels.includes('agent-generated') ||
+                labels.includes('dependencies') ||
+                item.user?.login === 'dependabot[bot]';
+              if (!eligible) continue;
+              const { data: full } = await github.rest.pulls.get({
+                owner,
+                repo,
+                pull_number: item.number,
+              });
+              if (!full.auto_merge) {
+                try {
+                  await github.graphql(
+                    `mutation($prId: ID!) {
+                      enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: SQUASH }) {
+                        pullRequest { number }
+                      }
+                    }`,
+                    { prId: full.node_id }
+                  );
+                } catch (error) {
+                  core.warning(`Could not enable auto-merge on PR #${full.number}: ${String(error)}`);
+                }
+              }
+              if (full.mergeable_state !== 'behind') continue;
+              try {
+                await github.rest.pulls.updateBranch({
+                  owner,
+                  repo,
+                  pull_number: full.number,
+                  expected_head_sha: full.head.sha,
+                });
+                core.info(`Updated PR #${full.number} onto latest main.`);
+                return;
+              } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                core.warning(`Skipping PR #${full.number} branch update: ${message}`);
+              }
+            }
+            core.info('No behind auto-merge pull requests required updating.');

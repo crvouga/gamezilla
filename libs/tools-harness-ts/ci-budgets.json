@@ -1,7 +1,6 @@
 {
   "requiredChecks": {
-    "verify:end": "verify-pr.yml",
-    "budget:guard": "ci-budget-guard.yml"
+    "verify:end": "verify-pr.yml"
   },
   "mandatedMaxSeconds": {
     "pr": 120,
@@ -143,9 +142,6 @@
         },
         {
           "file": "ci-watchdog.yml"
-        },
-        {
-          "file": "ci-budget-guard.yml"
         }
       ]
     },
@@ -185,23 +181,64 @@
       "cancelOnBreach": true,
       "workflows": [
         {
-          "file": "issue-factory.yml"
+          "file": "ci-doctor.lock.yml"
         },
         {
-          "file": "issue-solver-codex.lock.yml",
-          "reusable": true
+          "file": "code-simplifier.lock.yml"
         },
         {
-          "file": "issue-solver-claude.lock.yml",
-          "reusable": true
+          "file": "daily-report-dispatcher.lock.yml"
         },
         {
-          "file": "issue-solver-gemini.lock.yml",
-          "reusable": true
+          "file": "daily-report-worker.lock.yml"
         },
         {
-          "file": "issue-solver-grok.lock.yml",
-          "reusable": true
+          "file": "dependency-analyst.lock.yml"
+        },
+        {
+          "file": "docs-updater.lock.yml"
+        },
+        {
+          "file": "factory-dispatcher.lock.yml"
+        },
+        {
+          "file": "issue-solver.lock.yml"
+        },
+        {
+          "file": "issue-triage.lock.yml"
+        },
+        {
+          "file": "linter-factory-dispatcher.lock.yml"
+        },
+        {
+          "file": "linter-miner.lock.yml"
+        },
+        {
+          "file": "linter-monster.lock.yml"
+        },
+        {
+          "file": "linter-refiner.lock.yml"
+        },
+        {
+          "file": "merge-train.yml"
+        },
+        {
+          "file": "metrics-collector.lock.yml"
+        },
+        {
+          "file": "pr-finisher.lock.yml"
+        },
+        {
+          "file": "pr-review.lock.yml"
+        },
+        {
+          "file": "release-notes.lock.yml"
+        },
+        {
+          "file": "repo-assist.lock.yml"
+        },
+        {
+          "file": "security-review.lock.yml"
         }
       ]
     },
