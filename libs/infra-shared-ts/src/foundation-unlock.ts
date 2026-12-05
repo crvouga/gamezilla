@@ -9,11 +9,9 @@ export function foundationUnlockEnvironment(
 ) {
   envFile(envName);
   const target = { stack: 'foundation' as const, env: envName };
-  const result = tofuCredentialEnvironment(secrets, paths, target, {
+  return tofuCredentialEnvironment(secrets, paths, target, {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     AWS_ACCESS_KEY_ID: 'TOFU_STATE_ACCESS_KEY_ID',
     AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',
   });
-  result.env['TF_VAR_infisical_token'] = '';
-  return result;
 }

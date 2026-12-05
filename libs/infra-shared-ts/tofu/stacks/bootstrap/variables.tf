@@ -19,15 +19,6 @@ variable "state" {
   })
 }
 
-variable "infisical" {
-  type = object({
-    org_id       = string
-    project_id   = string
-    project_slug = string
-    shared_env   = string
-  })
-}
-
 variable "grafana" {
   type = object({
     stack_slug = string
@@ -61,21 +52,15 @@ variable "github" {
 
 variable "global_imports" {
   type = object({
-    infisical_environments = optional(map(string), {})
-    github_repository      = optional(string)
-    github_variables       = optional(list(string), [])
-    grafana_stack          = optional(string)
-    grafana_objects        = optional(bool, false)
+    github_repository = optional(string)
+    github_variables  = optional(list(string), [])
+    grafana_stack     = optional(string)
+    grafana_objects   = optional(bool, false)
   })
   default = {}
 }
 
 variable "state_passphrase" {
-  type      = string
-  sensitive = true
-}
-
-variable "infisical_token" {
   type      = string
   sensitive = true
 }

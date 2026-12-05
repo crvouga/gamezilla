@@ -9,18 +9,6 @@ inputs:
     description: Pinned mise tools to install; empty installs the full verify toolchain
     required: false
     default: ''
-  secrets-environment:
-    description: Secrets environment to inject (dev, prd, shared) after the install; empty injects none
-    required: false
-    default: ''
-  secrets-identity-id:
-    description: Secrets backend machine identity ID for OIDC (with secrets-environment)
-    required: false
-    default: ''
-  secrets-project-id:
-    description: Secrets project id / slug (with secrets-environment)
-    required: false
-    default: ''
   product-identity-json:
     description: Public identity document supplied by workflow configuration
     required: false
@@ -166,13 +154,14 @@ runs:
         path: .cache/setup-generation
         key: ${{ steps.generation.outputs.cache-primary-key }}
 
-    - name: Inject secrets
-      if: inputs.workspace == 'true' && inputs.secrets-environment != ''
-      uses: ./.github/actions/secrets-auth
-      with:
-        identity-id: ${{ inputs.secrets-identity-id }}
-        project-id: ${{ inputs.secrets-project-id }}
-        environment: ${{ inputs.secrets-environment }}
+    - name: Pin the Turbo Remote Cache team
+      if: inputs.workspace == 'true'
+      shell: bash
+      run: |  # zizmor: ignore[github-env]
+        set -euo pipefail
+        echo "TURBO_TEAM=$(bun -p 'require("./turbo.json").remoteCache.teamSlug')" >> "$GITHUB_ENV"
+        echo "TURBO_API=$(bun -p 'require("./turbo.json").remoteCache.apiUrl')" >> "$GITHUB_ENV"
+
     - name: Inject public build identity
       if: inputs.workspace == 'true'
       shell: bash

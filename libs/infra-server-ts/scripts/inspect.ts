@@ -26,11 +26,8 @@ import {
 } from './inspect-sql.ts';
 import { writeLine } from './stdout-line';
 
-const REPO_ROOT = join(import.meta.dirname, '../../..');
 const DEFAULT_DB_PATH = '.local/inspect.duckdb';
 const INSPECT_SHORTHAND = 'bun run inspect';
-const INSPECT_FULL =
-  'SECRETS_ENV=prd bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/infra-server-ts/scripts/inspect.ts';
 const UI_URL = 'http://localhost:4213';
 const SECRET_KEY_RE = /secret|password|token|key/i;
 
@@ -61,12 +58,10 @@ function parseCli(argv: readonly string[]): CliFlags {
 function printLoadError(message: string): void {
   console.error(message);
   console.error('');
-  console.error('Likely fix (needs Infisical login + every env seeded):');
-  console.error(`  ${INSPECT_SHORTHAND}`);
-  console.error(`  ${INSPECT_FULL}`);
   console.error(
-    'Also check `bun run secrets:login` / INFISICAL_TOKEN if every secret is missing.'
+    'Likely fix (export DATABASE_URL and/or S3_* in your environment):'
   );
+  console.error(`  ${INSPECT_SHORTHAND}`);
 }
 
 function writeInitSqlFile(sql: string): {
@@ -227,22 +222,14 @@ function printAttachSummary(input: {
 async function main(): Promise<number> {
   const flags = parseCli(process.argv.slice(2));
 
-  const envNames = Object.keys(ENV_FILES);
-  let bundles: readonly EnvBundle[];
-  try {
-    bundles = await loadEnvs(REPO_ROOT, envNames);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    printLoadError(
-      `Failed to load Infisical secrets for ${envNames.join(', ')}: ${message}`
-    );
-    return 1;
-  }
+  const activeEnv = (process.env['SECRETS_ENV'] ?? '').trim();
+  const envNames = activeEnv.length > 0 ? [activeEnv] : Object.keys(ENV_FILES);
+  const bundles = loadEnvs(envNames, process.env);
 
   const { s3Stores, postgresEnvs } = planResources(bundles);
   if (s3Stores.length === 0 && postgresEnvs.length === 0) {
     printLoadError(
-      `No usable Postgres or S3 secrets found in Infisical envs ${envNames.join(', ')}.`
+      `No usable Postgres or S3 credentials found in environment for ${envNames.join(', ')}.`
     );
     return 1;
   }

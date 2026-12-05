@@ -55,30 +55,31 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write # read administration and encrypted-state credentials through OIDC
     concurrency:
       group: repository-policy
       cancel-in-progress: false
     env:
-      SECRETS_ENV: shared
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      SECRETS_ENV: prd
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      GRAFANA_CLOUD_API_TOKEN: ${{ secrets.GRAFANA_CLOUD_API_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node gh opentofu conftest infisical
+          tools: bun node gh opentofu conftest
           tofu-providers: 'true'
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: shared
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      - name: Assert administration credential was injected from the secret store
+      - name: Assert administration credential was injected from GitHub Secrets
         run: |
           if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
-            echo "::error::Add GITHUB_ADMIN_TOKEN to the shared secret-store environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
+            echo "::error::Add GH_ADMIN_TOKEN to the production GitHub environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
             exit 1
           fi
       - name: Release explicitly identified abandoned bootstrap lock
@@ -96,31 +97,30 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: production
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
     env:
-      SECRETS_ENV: shared
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      SECRETS_ENV: prd
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node gh opentofu conftest infisical
+          tools: bun node gh opentofu conftest
           tofu-providers: 'true'
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: shared
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      - name: Reconcile shared secrets
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts promote
       - name: Apply the fleet stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:fleet
-      - name: Prune secrets that shadow shared ones
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts prune
 
   infra-production:
     name: Production foundation and edge
@@ -131,23 +131,28 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      GRAFANA_CLOUD_API_TOKEN: ${{ secrets.GRAFANA_CLOUD_API_TOKEN }}
+      PLANETSCALE_SERVICE_TOKEN_ID: ${{ secrets.PLANETSCALE_SERVICE_TOKEN_ID }}
+      PLANETSCALE_SERVICE_TOKEN: ${{ secrets.PLANETSCALE_SERVICE_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node gh opentofu conftest infisical
+          tools: bun node gh opentofu conftest
           tofu-providers: 'true'
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Release explicitly identified abandoned foundation lock
         if: ${{ inputs.abandoned-foundation-lock != '' }}
         env:
@@ -166,23 +171,28 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PLANETSCALE_SERVICE_TOKEN_ID: ${{ secrets.PLANETSCALE_SERVICE_TOKEN_ID }}
+      PLANETSCALE_SERVICE_TOKEN: ${{ secrets.PLANETSCALE_SERVICE_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
+      OBSERVABILITY_COLLECTOR_URL: ${{ vars.OBSERVABILITY_COLLECTOR_URL }}
+      OBSERVABILITY_COLLECTOR_USER: ${{ vars.OBSERVABILITY_COLLECTOR_USER }}
+      OBSERVABILITY_COLLECTOR_TOKEN: ${{ secrets.OBSERVABILITY_COLLECTOR_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node gh opentofu conftest infisical
+          tools: bun node gh opentofu conftest
           tofu-providers: 'true'
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Restore the newest production backup into its own branch
         id: restore
         env:

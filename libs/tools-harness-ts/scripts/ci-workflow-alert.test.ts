@@ -108,7 +108,6 @@ test.each([
         .sort()
     );
     expect(job?.permissions?.['issues']).toBe('write');
-    expect(job?.permissions?.['id-token']).toBe('write');
     expect(runs(job)).toMatch(
       /ci-workflow-alert\.ts|verify-nightly-verdict\.ts/
     );
@@ -119,23 +118,3 @@ test.each([
 );
 
 const OUTSIDE_VERDICT = new Set(['health-cleanup']);
-
-// regression: workflow-verdict-missing-secrets-cli
-test.each([
-  ['health.yml', 'health-verdict'],
-  ['verify-nightly.yml', 'verify-nightly-end'],
-])(
-  '%s installs the secrets CLI before publishing its Grafana verdict',
-  (file, name) => {
-    const steps = workflow(file).jobs[name]?.steps ?? [];
-    const publish = steps.findIndex((step) =>
-      step.run?.includes('ci-workflow-result.ts')
-    );
-    expect(publish).toBeGreaterThan(0);
-    const setup = steps
-      .slice(0, publish)
-      .find((step) => step.uses === './.github/actions/setup');
-    const tools = setup?.with?.['tools'];
-    expect(isString(tools) ? tools.split(/\s+/) : []).toContain('infisical');
-  }
-);

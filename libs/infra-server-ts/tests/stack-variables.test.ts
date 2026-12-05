@@ -27,7 +27,7 @@ function fromWrapper(stack: Stack): Set<string> {
   const names = Object.keys(CREDENTIAL_ENV[stack])
     .filter((key) => key.startsWith('TF_VAR_'))
     .map((key) => key.slice('TF_VAR_'.length));
-  return new Set([...names, 'infisical_token']);
+  return new Set(names);
 }
 
 function variableBlocks(stack: string): VariableBlock[] {

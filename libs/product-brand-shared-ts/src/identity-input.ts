@@ -6,7 +6,7 @@ import {
 export function identityInput(value: string | undefined): ProductIdentity {
   if (value === undefined || value.trim() === '')
     throw new Error(
-      'PRODUCT_IDENTITY_JSON is required from external configuration; set it in Infisical or the repository variable before identity:configure'
+      'PRODUCT_IDENTITY_JSON is required from external configuration; set the GitHub repository variable before identity:configure'
     );
   let parsed: unknown;
   try {

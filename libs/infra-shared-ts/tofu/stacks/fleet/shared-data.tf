@@ -32,16 +32,12 @@ resource "cloudflare_account_token" "shared_data" {
   }]
 }
 
-data "infisical_secrets" "shared_data" {
-  workspace_id = var.infisical.project_id
-  env_slug     = var.infisical.shared_env
-  folder_path  = "/"
-}
-
 locals {
-  shared_data_names  = jsondecode(file("${path.module}/../foundation/secrets.json")).shared_derived
-  stored_shared_data = data.infisical_secrets.shared_data.secrets
-  shared_data_secret = cloudflare_account_token.shared_data.value == null ? try(local.stored_shared_data["SHARED_DATA_SECRET_ACCESS_KEY"].value, "") : sha256(cloudflare_account_token.shared_data.value)
+  secret_manifest         = jsondecode(file("${path.module}/../foundation/secrets.json"))
+  shared_data_names       = local.secret_manifest.shared_derived
+  shared_data_var_names   = toset(local.secret_manifest.shared_derived_variables)
+  shared_data_secret_keys = setsubtract(toset(local.shared_data_names), local.shared_data_var_names)
+  shared_data_secret      = cloudflare_account_token.shared_data.value == null ? "" : sha256(cloudflare_account_token.shared_data.value)
   shared_data_values = {
     SHARED_DATA_BUCKET            = cloudflare_r2_bucket.shared_data.name
     SHARED_DATA_ENDPOINT          = "https://${var.shared_data.account_id}.r2.cloudflarestorage.com"
@@ -51,31 +47,20 @@ locals {
   }
 }
 
-resource "terraform_data" "shared_data_version" {
-  for_each         = toset(local.shared_data_names)
-  triggers_replace = sha256(local.shared_data_values[each.key])
-  input            = parseint("${formatdate("YYYYMMDDhhmmss", plantimestamp())}0000", 10)
-  lifecycle {
-    ignore_changes = [input]
-  }
+resource "github_actions_environment_variable" "shared_data" {
+  for_each = local.shared_data_var_names
+
+  repository    = var.github.repo
+  environment   = "production"
+  variable_name = each.key
+  value         = local.shared_data_values[each.key]
 }
 
-resource "infisical_secret" "shared_data" {
-  for_each         = toset(local.shared_data_names)
-  workspace_id     = var.infisical.project_id
-  env_slug         = var.infisical.shared_env
-  folder_path      = "/"
-  name             = each.key
-  value_wo         = local.shared_data_values[each.key]
-  value_wo_version = terraform_data.shared_data_version[each.key].output
+resource "github_actions_environment_secret" "shared_data" {
+  for_each = cloudflare_account_token.shared_data.value != null ? local.shared_data_secret_keys : toset([])
 
-  lifecycle {
-    precondition {
-      condition = cloudflare_account_token.shared_data.value != null || (
-        cloudflare_account_token.shared_data.id == try(local.stored_shared_data["SHARED_DATA_ACCESS_KEY_ID"].value, "") &&
-        length(local.shared_data_secret) > 0
-      )
-      error_message = "An imported shared-data token requires its matching saved S3 credential."
-    }
-  }
+  repository      = var.github.repo
+  environment     = "production"
+  secret_name     = each.key
+  plaintext_value = local.shared_data_values[each.key]
 }

@@ -444,12 +444,6 @@
       "@pkgs/room-root-server-ts/*": ["../../pkgs/room-root-server-ts/src/*"],
       "@pkgs/room-root-shared-ts/*": ["../../pkgs/room-root-shared-ts/src/*"],
       "@pkgs/s3-server-ts/*": ["../../pkgs/s3-server-ts/src/*"],
-      "@pkgs/secret-provider-server-ts/*": [
-        "../../pkgs/secret-provider-server-ts/src/*"
-      ],
-      "@pkgs/secret-provider-shared-ts/*": [
-        "../../pkgs/secret-provider-shared-ts/src/*"
-      ],
       "@pkgs/secret-store-shared-ts/*": [
         "../../pkgs/secret-store-shared-ts/src/*"
       ],

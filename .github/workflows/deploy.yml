@@ -41,12 +41,47 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
-      id-token: write # mint the OIDC token the secret store trusts
-    env:
+    env: &prod-worker-env
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       RELEASE_MINIMUM_BEFORE_SETUP: '150'
       RELEASE_MINIMUM_BEFORE_PRODUCTION: '100'
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}
+      API_URL: ${{ vars.API_URL }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      SYNTHETIC_MONITOR_TOKEN: ${{ secrets.SYNTHETIC_MONITOR_TOKEN }}
+      WEB_CLIENT_GOOGLE_CLIENT_ID: ${{ vars.WEB_CLIENT_GOOGLE_CLIENT_ID }}
+      WEB_CLIENT_GOOGLE_CLIENT_SECRET: ${{ secrets.WEB_CLIENT_GOOGLE_CLIENT_SECRET }}
+      ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      ADSENSE_CLIENT_ID: ${{ vars.ADSENSE_CLIENT_ID }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      PADDLE_API_KEY: ${{ secrets.PADDLE_API_KEY }}
+      PADDLE_WEBHOOK_SECRET: ${{ secrets.PADDLE_WEBHOOK_SECRET }}
+      PADDLE_CHECKOUT_URL: ${{ vars.PADDLE_CHECKOUT_URL }}
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+      S3_REGION: ${{ vars.S3_REGION }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      SHARED_DATA_BUCKET: ${{ vars.SHARED_DATA_BUCKET }}
+      SHARED_DATA_ENDPOINT: ${{ vars.SHARED_DATA_ENDPOINT }}
+      SHARED_DATA_REGION: ${{ vars.SHARED_DATA_REGION }}
+      SHARED_DATA_ACCESS_KEY_ID: ${{ secrets.SHARED_DATA_ACCESS_KEY_ID }}
+      SHARED_DATA_SECRET_ACCESS_KEY: ${{ secrets.SHARED_DATA_SECRET_ACCESS_KEY }}
+      OBSERVABILITY_COLLECTOR_URL: ${{ vars.OBSERVABILITY_COLLECTOR_URL }}
+      OBSERVABILITY_LOGS_URL: ${{ vars.OBSERVABILITY_LOGS_URL }}
+      OBSERVABILITY_METRICS_URL: ${{ vars.OBSERVABILITY_METRICS_URL }}
+      OBSERVABILITY_COLLECTOR_USER: ${{ vars.OBSERVABILITY_COLLECTOR_USER }}
+      OBSERVABILITY_COLLECTOR_TOKEN: ${{ secrets.OBSERVABILITY_COLLECTOR_TOKEN }}
     outputs:
       mode: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.build.outputs.mode }}
     steps:
@@ -90,12 +125,9 @@ jobs:
       - if: steps.order.outputs.superseded != 'true'
         uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - if: steps.order.outputs.superseded != 'true'
         name: Reserve time for the production operation
         run: |
@@ -152,10 +184,11 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       RELEASE_MINIMUM_BEFORE_SETUP: '45'
       RELEASE_MINIMUM_BEFORE_PRODUCTION: '30'
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - *budget
       - &sparse-checkout
@@ -184,22 +217,6 @@ jobs:
           version: 2026.9.13
           install_args: node
           cache_key_prefix: mise-rollback-v1
-      - &oidc-url
-        name: Prepare OIDC request URL
-        run: |  # zizmor: ignore[github-env]
-          if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" != *\?* ]]; then
-            printf 'ACTIONS_ID_TOKEN_REQUEST_URL=%s?\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_ENV"
-          fi
-      - &cloudflare-credential
-        name: Fetch the Cloudflare credential
-        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
-        with:
-          method: oidc
-          oidc-audience: https://github.com/${{ github.repository_owner }}
-          identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          project-slug: ${{ vars.SECRETS_PROJECT_ID }}
-          env-slug: prd
-          domain: https://app.infisical.com
       - &reserve-production
         name: Reserve time for the production operation
         run: |
@@ -238,12 +255,7 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
-      id-token: write # mint the OIDC token the secret store trusts
-    env:
-      SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
-      RELEASE_MINIMUM_BEFORE_SETUP: '150'
-      RELEASE_MINIMUM_BEFORE_PRODUCTION: '100'
+    env: *prod-worker-env
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,12 +263,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - *reserve-production
       - name: Release the Durable Object migration and smoke-check production
         env:
@@ -275,12 +284,17 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       RELEASE_MINIMUM_BEFORE_SETUP: '100'
       RELEASE_MINIMUM_BEFORE_PRODUCTION: '40'
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SHARED_DATA_BUCKET: ${{ vars.SHARED_DATA_BUCKET }}
+      SHARED_DATA_ENDPOINT: ${{ vars.SHARED_DATA_ENDPOINT }}
+      SHARED_DATA_REGION: ${{ vars.SHARED_DATA_REGION }}
+      SHARED_DATA_ACCESS_KEY_ID: ${{ secrets.SHARED_DATA_ACCESS_KEY_ID }}
+      SHARED_DATA_SECRET_ACCESS_KEY: ${{ secrets.SHARED_DATA_SECRET_ACCESS_KEY }}
     outputs:
       data: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.data.outputs.data }}
     steps:
@@ -302,12 +316,9 @@ jobs:
       - if: steps.order.outputs.superseded != 'true'
         uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - if: steps.order.outputs.superseded != 'true'
         name: Reserve time for the production operation
         run: |
@@ -334,12 +345,12 @@ jobs:
     permissions:
       contents: read
       actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       RELEASE_MINIMUM_BEFORE_SETUP: '100'
       RELEASE_MINIMUM_BEFORE_PRODUCTION: '40'
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -347,12 +358,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Sweep runs past their stage ceiling
         env:
           GH_TOKEN: ${{ github.token }}
@@ -373,12 +381,12 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - *sparse-checkout
       - *mise-node
-      - *oidc-url
-      - *cloudflare-credential
       - name: Roll production back only if it does not answer ok
         env:
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
@@ -395,12 +403,12 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - *sparse-checkout
       - *mise-node
-      - *oidc-url
-      - *cloudflare-credential
       - name: Send all traffic to the earlier version
         env:
           VERSION_ID: ${{ inputs.version_id }}

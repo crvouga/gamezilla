@@ -54,7 +54,7 @@ describe('turbo verify/deploy graph invariants', () => {
 });
 
 describe('turbo verify/deploy graph invariants', () => {
-  test('infrastructure applies after install:cli (tofu, conftest, infisical)', () => {
+  test('infrastructure applies after install:cli (tofu, conftest)', () => {
     const deps =
       loadTasks()['@libs/infra-server-ts#apply:foundation']?.dependsOn;
     expect(deps).toContain('@libs/tools-harness-ts#install:cli');

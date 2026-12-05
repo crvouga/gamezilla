@@ -40,7 +40,6 @@ function writeFakeTools(dir: string): void {
       'else\n' +
       '  printf "bun %s\\n" "$*" >> "$WORKSPACE_RUN_TEST_CALLS"\n' +
       'fi\n' +
-      'if [ "$1" = "run" ] && [ "$2" = "secrets:pull" ]; then exit "${WORKSPACE_RUN_TEST_SECRETS_STATUS:-1}"; fi\n' +
       'if [ "$1" = "install" ]; then\n' +
       '  echo "bun: resolving packages" >&2\n' +
       '  [ "${WORKSPACE_RUN_TEST_INSTALL:-ok}" != "fail" ] || exit 1\n' +
@@ -84,7 +83,6 @@ function writeFakeTools(dir: string): void {
       '[ "$1" = "install" ] && echo "mise: downloading $*"\n' +
       'exit 0\n'
   );
-  writeExecutable(join(dir, '.bin/infisical'), '#!/usr/bin/env bash\nexit 0\n');
 }
 
 function checkout(prefix = 'workspace-run-') {
@@ -180,7 +178,6 @@ test('failed setup is not accepted as a prepared checkout and can be retried', (
   expect(run().calls).toEqual([STOP, DEV]);
 });
 
-// regression: workspace-cold-secrets-pull
 // regression: workspace-setup-credential-copy
 test('setup leaves credentials in other checkouts and preserves local files', () => {
   const { dir, setup } = checkout();
@@ -505,13 +502,12 @@ test('bootstrap configures the cache without preparing product branding', () => 
   const { dir, bootstrap } = checkout();
   writeExecutable(join(dir, '.bin/gh'), '#!/usr/bin/env bash\nexit 0\n');
   const result = bootstrap({
-    WORKSPACE_RUN_TEST_SECRETS_STATUS: '0',
+    TURBO_TOKEN: 'test-turbo-token',
     XDG_CONFIG_HOME: join(dir, 'config'),
   });
   expect(result.status, result.stderr).toBe(0);
-  expect(result.calls.join(' ')).toContain(
-    'secrets-run.ts --fixture --isolated -- bun -e'
-  );
+  expect(result.calls.join(' ')).toContain('bun -e');
+  expect(result.calls.join(' ')).not.toContain('identity:configure');
 });
 
 // regression: localhost-launch-unnecessary-setup

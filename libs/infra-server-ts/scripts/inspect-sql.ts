@@ -1,7 +1,3 @@
-import { wallClock } from '@pkgs/clock-shared-ts/wall';
-import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
-import { createSecretAdminStore } from '@pkgs/secret-provider-server-ts/create-secret-admin-store';
-
 export type SecretsEnvName = string;
 
 export function envIdent(envName: SecretsEnvName): string {
@@ -164,31 +160,28 @@ export function s3ChildEnv(wired: WiredS3): NodeJS.ProcessEnv {
   return env;
 }
 
-async function loadOneEnv(
-  repoRoot: string,
-  envName: SecretsEnvName
-): Promise<EnvBundle> {
-  const store = await createSecretAdminStore({
-    repoRoot,
-    configStore: createRepoTreeObjectStore({ rootDir: repoRoot }),
-    clock: wallClock,
-  });
-  const secrets = await store.exportSecrets(envName);
-  const databaseUrl = (secrets.get('DATABASE_URL') ?? '').trim();
-  return {
-    envName,
-    databaseUrl: databaseUrl.length > 0 ? databaseUrl : undefined,
-    s3: readS3FromMap(secrets),
-  };
+function envRecordToMap(
+  env: Readonly<Record<string, string | undefined>>
+): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  for (const [k, v] of Object.entries(env)) {
+    if (typeof v === 'string') map.set(k, v);
+  }
+  return map;
 }
 
-export async function loadEnvs(
-  repoRoot: string,
-  envNames: readonly SecretsEnvName[]
-): Promise<readonly EnvBundle[]> {
-  return await Promise.all(
-    envNames.map((envName) => loadOneEnv(repoRoot, envName))
-  );
+export function loadEnvs(
+  envNames: readonly SecretsEnvName[],
+  env: Readonly<Record<string, string | undefined>>
+): readonly EnvBundle[] {
+  const map = envRecordToMap(env);
+  const databaseUrl = (map.get('DATABASE_URL') ?? '').trim();
+  const s3 = readS3FromMap(map);
+  return envNames.map((envName) => ({
+    envName,
+    databaseUrl: databaseUrl.length > 0 ? databaseUrl : undefined,
+    s3,
+  }));
 }
 
 function renderNamedS3Secret(input: {

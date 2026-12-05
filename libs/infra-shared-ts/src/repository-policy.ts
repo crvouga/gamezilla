@@ -39,14 +39,12 @@ export function repositoryPolicyEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
 ) {
-  const result = tofuCredentialEnvironment(secrets, paths, TARGET, {
+  return tofuCredentialEnvironment(secrets, paths, TARGET, {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     AWS_ACCESS_KEY_ID: 'TOFU_STATE_ACCESS_KEY_ID',
     AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',
     GITHUB_TOKEN: 'GITHUB_ADMIN_TOKEN',
   });
-  result.env['TF_VAR_infisical_token'] = '';
-  return result;
 }
 
 function inScope(address: string): boolean {

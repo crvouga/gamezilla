@@ -49,7 +49,6 @@ describe('secretLookingPaths', () => {
     expect(
       secretLookingPaths([
         '.env.example',
-        '.secrets.json',
         'libs/secrets-server-ts/src/registry.ts',
         'pkgs/ui/src/components/key/key.tsx',
       ])

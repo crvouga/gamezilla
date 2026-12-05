@@ -7,16 +7,11 @@ import { exprRefs } from '@libs/infra-shared-ts/hcl-refs';
 const LIVE_ADDRESSES = [
   'cloudflare_r2_bucket.shared_data',
   'cloudflare_account_token.shared_data',
-  'infisical_secret.shared_data["SHARED_DATA_BUCKET"]',
-  'infisical_secret.shared_data["SHARED_DATA_ENDPOINT"]',
-  'infisical_secret.shared_data["SHARED_DATA_REGION"]',
-  'infisical_secret.shared_data["SHARED_DATA_ACCESS_KEY_ID"]',
-  'infisical_secret.shared_data["SHARED_DATA_SECRET_ACCESS_KEY"]',
-  'terraform_data.shared_data_version["SHARED_DATA_BUCKET"]',
-  'terraform_data.shared_data_version["SHARED_DATA_ENDPOINT"]',
-  'terraform_data.shared_data_version["SHARED_DATA_REGION"]',
-  'terraform_data.shared_data_version["SHARED_DATA_ACCESS_KEY_ID"]',
-  'terraform_data.shared_data_version["SHARED_DATA_SECRET_ACCESS_KEY"]',
+  'github_actions_environment_variable.shared_data["SHARED_DATA_BUCKET"]',
+  'github_actions_environment_variable.shared_data["SHARED_DATA_ENDPOINT"]',
+  'github_actions_environment_variable.shared_data["SHARED_DATA_REGION"]',
+  'github_actions_environment_secret.shared_data["SHARED_DATA_ACCESS_KEY_ID"]',
+  'github_actions_environment_secret.shared_data["SHARED_DATA_SECRET_ACCESS_KEY"]',
 ];
 
 const fleet = join(

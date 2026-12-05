@@ -62,7 +62,7 @@ env:
   MODEL_VERIFY_CONCURRENCY: 2
   VERIFY_SOLVER_SLOTS: 1
   SECRETS_ENV: dev
-  SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   GH_EVENT: ${{ github.event_name }}
   PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || format('{0}^', github.sha) }}
   PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -89,7 +89,6 @@ jobs:
     permissions:
       contents: read
       actions: read # read run state (gh run list, job metadata)
-      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 45 || 10 }}
     outputs:
       reuse-shared: ${{ steps.shared.outputs.reuse }}
@@ -169,9 +168,6 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           tools: bun node gh opentofu
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
       - name: Restore measured task durations
@@ -303,7 +299,6 @@ jobs:
     permissions:
       contents: read
       actions: read # read run state (gh run list, job metadata)
-      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 35 || 10 }}
     strategy:
       fail-fast: ${{ github.workflow == 'Release' }}
@@ -335,9 +330,6 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           tools: ${{ steps.tools.outputs.install || '' }}
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Restore immutable plan and required prerequisites
         run: bun run libs/tools-harness-ts/scripts/verify-stage-transfer.ts
       - name: Select task toolchains
@@ -416,7 +408,6 @@ jobs:
     permissions:
       contents: read
       actions: write # read run state and delete this run's transfer artifacts
-      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 45 || 10 }}
     steps:
       - *budget
@@ -430,9 +421,6 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           tools: ${{ needs.verify-start.outputs.consumers == '-' && 'bun node' || '' }}
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Download immutable plan
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
