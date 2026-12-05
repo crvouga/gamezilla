@@ -1,25 +1,17 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 
 import type { JSX } from '@solidjs/web';
-import { SpaceRecoveryState } from './space-recovery-state';
 
 export type SpaceEndedScreenViewProps = {
-  /** Custom title, or the localized "<host>'s space" fallback. */
   readonly title: string;
-  /** Who hosted it, as others may see the name; empty when unknown. */
   readonly hostName: string;
   readonly onBackToSpaces: () => void;
 };
 
-/**
- * `/space/:id` once the space has ended (the host ended it, or a link to an
- * ended space), presentational: what it was and the way back to Spaces.
- * `SpaceEndedScreen` wires it to the space's data.
- */
 export function SpaceEndedScreenView(
   props: SpaceEndedScreenViewProps
 ): JSX.Element {
@@ -40,18 +32,17 @@ export function SpaceEndedScreenView(
       titlePlacement="content"
       dataSet={{ testid: Handles.spaceEnded }}
     >
-      <SpaceRecoveryState
+      <EmptyState
+        pageHeading
         icon={GamesArt}
         title={<Trans>This space has ended</Trans>}
         body={body()}
-      >
-        <Button
-          title={<Trans>Back to Spaces</Trans>}
-          fullWidth
-          onClick={() => props.onBackToSpaces()}
-          dataSet={{ testid: Handles.spaceEndedBack }}
-        />
-      </SpaceRecoveryState>
+        action={{
+          label: <Trans>Back to Spaces</Trans>,
+          onClick: () => props.onBackToSpaces(),
+          dataSet: { testid: Handles.spaceEndedBack },
+        }}
+      />
     </ContentScreen>
   );
 }
