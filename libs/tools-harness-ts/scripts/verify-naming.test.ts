@@ -25,8 +25,6 @@ describe('naming rules', () => {
     ['src/foo.harness.test.ts', true],
     ['img/icon@2x.png', true],
     ['.github/workflows/verify-pr.yml', true],
-    ['.github/workflows/issue-solver-codex.md', true],
-    ['.github/workflows/Issue_Solver.md', false],
     ['.gitignore', true],
     ['.env.local', true],
     ['docs/GOAL.md', true],

@@ -45,14 +45,6 @@ for (const file of workflows) {
 }
 const QUEUE_DIAGNOSTIC =
   '^unexpected key "queue" for "concurrency" section\\. expected one of "cancel-in-progress", "group"$';
-const GHAW_CACHE_MODE_DIAGNOSTIC =
-  '^unexpected key "cache-mode" for "job" section\\.';
-const GHAW_COPILOT_PERM_DIAGNOSTIC =
-  '^unknown permission scope "(?:copilot-requests|vulnerability-alerts)"\\.';
-const GHAW_JOB_WORKFLOW_DIAGNOSTIC =
-  '^property "workflow_(?:repository|sha|ref|file_path)" is not defined in object type ';
-const GHAW_CP_R_DIAGNOSTIC =
-  '^shellcheck reported issue in this script: SC2336:';
 
 const selected = spawnSync('mise', ['which', 'actionlint'], {
   cwd: REPO_ROOT,
@@ -79,14 +71,6 @@ const result = spawnSync(
     '.github/actionlint.yaml',
     '-ignore',
     QUEUE_DIAGNOSTIC,
-    '-ignore',
-    GHAW_CACHE_MODE_DIAGNOSTIC,
-    '-ignore',
-    GHAW_COPILOT_PERM_DIAGNOSTIC,
-    '-ignore',
-    GHAW_JOB_WORKFLOW_DIAGNOSTIC,
-    '-ignore',
-    GHAW_CP_R_DIAGNOSTIC,
     ...workflows,
   ],
   {
