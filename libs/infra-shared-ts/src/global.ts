@@ -11,14 +11,6 @@ export const globalFileSchema = z
     brand_name: z.string().min(1),
     state: z.object({ account_id: id, bucket: id }).strict(),
     shared_data: z.object({ account_id: id, bucket: slug }).strict(),
-    infisical: z
-      .object({
-        org_id: id,
-        project_id: id,
-        project_slug: id,
-        shared_env: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-      })
-      .strict(),
     planetscale: z
       .object({
         organization: slug,
@@ -60,7 +52,6 @@ export const globalFileSchema = z
       .strict(),
     global_imports: z
       .object({
-        infisical_environments: z.record(z.string(), id).optional(),
         shared_data: z.boolean().optional(),
         github_repository: id.optional(),
         github_variables: z.array(id).optional(),

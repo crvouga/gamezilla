@@ -41,13 +41,19 @@ jobs:
     permissions:
       actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
       contents: read
-      id-token: write # read administration and encrypted-state credentials through OIDC
     concurrency:
       group: repository-policy
       cancel-in-progress: false
     env:
-      SECRETS_ENV: shared
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      SECRETS_ENV: prd
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      GRAFANA_CLOUD_API_TOKEN: ${{ secrets.GRAFANA_CLOUD_API_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
     steps:
       - &budget
         name: Check remaining workflow time
@@ -97,17 +103,14 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: shared
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Sweep runs past their stage ceiling
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun libs/tools-harness-ts/scripts/ci-watchdog-cli.ts --sweep
-      - name: Assert administration credential was injected from the secret store
+      - name: Assert administration credential was injected from GitHub Secrets
         run: |
           if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
-            echo "::error::Add GITHUB_ADMIN_TOKEN to the shared secret-store environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
+            echo "::error::Add GH_ADMIN_TOKEN to the production GitHub environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
             exit 1
           fi
       - name: Detect repository configuration drift through OpenTofu
@@ -127,13 +130,11 @@ jobs:
       actions: read # read workflow creation time
       contents: write # delete stale report branches
       pull-requests: read # keep branches that have an open pull request
-      id-token: write # mint the OIDC token Infisical trusts
     concurrency:
       group: branch-maintenance
       cancel-in-progress: false
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - *budget
@@ -146,9 +147,6 @@ jobs:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
           tools: bun gh
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Remove unused branches
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/harness-ts/scripts/branch-maintenance.ts --apply
 
@@ -193,11 +191,11 @@ jobs:
       actions: write # read Release and watched runs, and request a Release of main when production is behind it
       contents: read
       issues: write # report failed runs no completion event reported, and an absent Verify Nightly
-      id-token: write # mint the OIDC token Infisical trusts (production deployment history)
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -209,9 +207,6 @@ jobs:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
           tools: bun gh
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Release main when production is behind it
         env:
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
@@ -230,14 +225,61 @@ jobs:
     permissions:
       actions: read # read workflow creation time
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: 40
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || '' }}
     env:
       HEALTH_SPEC: ${{ inputs.spec || '' }}
       JOURNEY_CAPTURE_STEPS: ${{ inputs.spec && inputs.capture_steps && '1' || '0' }}
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}
+      API_URL: ${{ vars.API_URL }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      SYNTHETIC_MONITOR_TOKEN: ${{ secrets.SYNTHETIC_MONITOR_TOKEN }}
+      WEB_CLIENT_GOOGLE_CLIENT_ID: ${{ vars.WEB_CLIENT_GOOGLE_CLIENT_ID }}
+      WEB_CLIENT_GOOGLE_CLIENT_SECRET: ${{ secrets.WEB_CLIENT_GOOGLE_CLIENT_SECRET }}
+      ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
+      GITHUB_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+      GRAFANA_CLOUD_API_TOKEN: ${{ secrets.GRAFANA_CLOUD_API_TOKEN }}
+      PLANETSCALE_SERVICE_TOKEN_ID: ${{ secrets.PLANETSCALE_SERVICE_TOKEN_ID }}
+      PLANETSCALE_SERVICE_TOKEN: ${{ secrets.PLANETSCALE_SERVICE_TOKEN }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_ACCESS_KEY_ID: ${{ secrets.TOFU_STATE_ACCESS_KEY_ID }}
+      TOFU_STATE_SECRET_ACCESS_KEY: ${{ secrets.TOFU_STATE_SECRET_ACCESS_KEY }}
+      ADSENSE_CLIENT_ID: ${{ vars.ADSENSE_CLIENT_ID }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      PADDLE_API_KEY: ${{ secrets.PADDLE_API_KEY }}
+      PADDLE_WEBHOOK_SECRET: ${{ secrets.PADDLE_WEBHOOK_SECRET }}
+      PADDLE_CHECKOUT_URL: ${{ vars.PADDLE_CHECKOUT_URL }}
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+      S3_REGION: ${{ vars.S3_REGION }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      SHARED_DATA_BUCKET: ${{ vars.SHARED_DATA_BUCKET }}
+      SHARED_DATA_ENDPOINT: ${{ vars.SHARED_DATA_ENDPOINT }}
+      SHARED_DATA_REGION: ${{ vars.SHARED_DATA_REGION }}
+      SHARED_DATA_ACCESS_KEY_ID: ${{ secrets.SHARED_DATA_ACCESS_KEY_ID }}
+      SHARED_DATA_SECRET_ACCESS_KEY: ${{ secrets.SHARED_DATA_SECRET_ACCESS_KEY }}
+      OBSERVABILITY_COLLECTOR_URL: ${{ vars.OBSERVABILITY_COLLECTOR_URL }}
+      OBSERVABILITY_LOGS_URL: ${{ vars.OBSERVABILITY_LOGS_URL }}
+      OBSERVABILITY_METRICS_URL: ${{ vars.OBSERVABILITY_METRICS_URL }}
+      OBSERVABILITY_COLLECTOR_USER: ${{ vars.OBSERVABILITY_COLLECTOR_USER }}
+      OBSERVABILITY_COLLECTOR_TOKEN: ${{ secrets.OBSERVABILITY_COLLECTOR_TOKEN }}
+      OBS_TEMPO_URL: ${{ vars.OBS_TEMPO_URL }}
+      OBS_TEMPO_USER: ${{ vars.OBS_TEMPO_USER }}
+      OBS_TEMPO_TOKEN: ${{ secrets.OBS_TEMPO_TOKEN }}
+      OBS_LOKI_URL: ${{ vars.OBS_LOKI_URL }}
+      OBS_LOKI_USER: ${{ vars.OBS_LOKI_USER }}
+      OBS_PROMETHEUS_URL: ${{ vars.OBS_PROMETHEUS_URL }}
+      OBS_PROMETHEUS_USER: ${{ vars.OBS_PROMETHEUS_USER }}
+      OBS_READONLY_DATABASE_URL: ${{ secrets.OBS_READONLY_DATABASE_URL }}
     steps:
       - *budget
       - name: Checkout
@@ -251,9 +293,6 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
 
       - name: health:prd
         timeout-minutes: 33
@@ -279,13 +318,21 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    environment: production
     permissions:
       actions: read # measure workflow creation to verdict
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      OBS_TEMPO_URL: ${{ vars.OBS_TEMPO_URL }}
+      OBS_TEMPO_USER: ${{ vars.OBS_TEMPO_USER }}
+      OBS_TEMPO_TOKEN: ${{ secrets.OBS_TEMPO_TOKEN }}
+      OBS_LOKI_URL: ${{ vars.OBS_LOKI_URL }}
+      OBS_LOKI_USER: ${{ vars.OBS_LOKI_USER }}
+      OBS_PROMETHEUS_URL: ${{ vars.OBS_PROMETHEUS_URL }}
+      OBS_PROMETHEUS_USER: ${{ vars.OBS_PROMETHEUS_USER }}
+      OBS_READONLY_DATABASE_URL: ${{ secrets.OBS_READONLY_DATABASE_URL }}
     steps:
       - *budget
       - name: Checkout
@@ -332,17 +379,19 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: production
     permissions:
       actions: read # read workflow creation time
       contents: read
       issues: write # open, update or close the Health issue
-      id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
     env:
       CI_WORKFLOW: Health
       CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
       GH_TOKEN: ${{ github.token }}
       NEEDS: ${{ toJSON(needs) }}
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      OBSERVABILITY_COLLECTOR_URL: ${{ vars.OBSERVABILITY_COLLECTOR_URL }}
+      OBSERVABILITY_COLLECTOR_USER: ${{ vars.OBSERVABILITY_COLLECTOR_USER }}
+      OBSERVABILITY_COLLECTOR_TOKEN: ${{ secrets.OBSERVABILITY_COLLECTOR_TOKEN }}
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -353,7 +402,7 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          tools: bun gh infisical
+          tools: bun gh
       - name: File the Health issue
         id: verdict
         run: bun run libs/tools-harness-ts/scripts/ci-workflow-alert.ts

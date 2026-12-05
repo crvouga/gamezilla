@@ -19,7 +19,7 @@ async function validateTurboToken(input: SecretInput): Promise<void> {
       throw new Error(
         `Vercel Remote Cache rejected TURBO_TOKEN — HTTP ${String(res.status)}. ` +
           `Set TURBO_TOKEN to a Vercel access token scoped to ${TURBO_TEAM} ` +
-          '(Vault / Infisical; never commit).'
+          '(GitHub Secrets via `gh secret set TURBO_TOKEN`; never commit).'
       );
     }
   } catch (e) {

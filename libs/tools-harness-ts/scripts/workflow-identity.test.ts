@@ -59,12 +59,6 @@ function expectSetupCallers(name: string): void {
 }
 
 test('composite identity configuration travels through declared inputs', () => {
-  // regression: composite-identity-input-scope
-  const auth = readFileSync(
-    join(root, '.github/actions/secrets-auth/action.yml'),
-    'utf8'
-  );
-  expect(auth).not.toContain('${{ vars.');
   const setupText = readFileSync(
     join(root, '.github/actions/setup/action.yml'),
     'utf8'
@@ -80,7 +74,7 @@ test('composite identity configuration travels through declared inputs', () => {
   const steps = arrayOf(at(setup, ['runs', 'steps']));
   const names = steps.map((step) => at(step, ['name']));
   expect(names.indexOf('Inject public build identity')).toBeGreaterThan(
-    names.indexOf('Inject secrets')
+    names.indexOf('Pin the Turbo Remote Cache team')
   );
   expect(names.indexOf('Configure deployment identity')).toBeGreaterThan(
     names.indexOf('Inject public build identity')

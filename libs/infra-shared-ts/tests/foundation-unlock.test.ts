@@ -17,7 +17,6 @@ test('foundation unlock uses only the encrypted state backend credentials', () =
   expect(env['AWS_ACCESS_KEY_ID']).toBe('state-key');
   expect(env['AWS_SECRET_ACCESS_KEY']).toBe('state-secret');
   expect(env['TF_VAR_state_passphrase']).toBe('passphrase');
-  expect(env['TF_VAR_infisical_token']).toBe('');
   expect(env['TF_DATA_DIR']).toBe('/cache/data/foundation-dev');
 });
 

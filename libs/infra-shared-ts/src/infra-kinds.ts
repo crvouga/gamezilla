@@ -2,7 +2,6 @@ import type { Kind } from './infra-kind-helpers';
 import { CLOUDFLARE_KINDS } from './infra-kinds-cloudflare';
 import { GITHUB_KINDS } from './infra-kinds-github';
 import { GRAFANA_KINDS } from './infra-kinds-grafana';
-import { INFISICAL_KINDS } from './infra-kinds-infisical';
 import { OTHER_KINDS } from './infra-kinds-other';
 import { PLANETSCALE_KINDS } from './infra-kinds-planetscale';
 
@@ -18,7 +17,6 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   ...CLOUDFLARE_KINDS,
   ...GRAFANA_KINDS,
   ...PLANETSCALE_KINDS,
-  ...INFISICAL_KINDS,
   ...GITHUB_KINDS,
   ...OTHER_KINDS,
 };
@@ -27,7 +25,6 @@ const PROVIDER_LOGO: Readonly<Record<string, string>> = {
   cloudflare: 'cloudflare',
   grafana: 'grafana',
   planetscale: 'planetscale',
-  infisical: 'infisical',
   github: 'github',
   terraform: 'opentofu',
   random: 'hashicorp',
@@ -55,7 +52,6 @@ const PROVIDER_TITLE: Readonly<Record<string, string>> = {
   cloudflare: 'Cloudflare',
   grafana: 'Grafana Cloud',
   planetscale: 'PlanetScale',
-  infisical: 'Infisical',
   github: 'GitHub',
   terraform: 'OpenTofu',
   random: 'HashiCorp',

@@ -4,12 +4,6 @@ import {
   id       = each.value
 }
 
-import {
-  for_each = toset(var.imports.foundation.secrets)
-  to       = module.secrets.infisical_secret.managed[each.value]
-  id       = "write-only:${var.infisical.project_id}:${var.env}:/:${each.value}"
-}
-
 removed {
   from = module.database.planetscale_neki_branch.production
   lifecycle {

@@ -6,7 +6,6 @@ import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
 import { fieldOf, stringOf } from '@libs/secrets-server-ts/json-shape';
 import {
-  deleteSecretIn,
   exportOwnSecretsLive,
   setSecretIn,
 } from '@libs/secrets-server-ts/secrets-io';
@@ -18,7 +17,6 @@ import { capture, run, which } from '@pkgs/os-server-ts/command';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const TOKEN_NAME = `${NAMESPACE} turbo remote cache (${TURBO_TEAM})`;
-const RETIRED_SECRETS = ['TURBO_API'] as const;
 
 type VercelToken = { readonly id: string; readonly name: string };
 
@@ -73,28 +71,13 @@ async function writeToken(value: string): Promise<void> {
   });
   if (error !== null) throw new Error(`TURBO_TOKEN: ${error}`);
   await setSecretIn(SHARED_SECRETS_ENV, TURBO_TOKEN.name, value);
-  ok(TURBO_TOKEN.name, `written to secrets env ${SHARED_SECRETS_ENV}`);
-}
-
-async function pruneSecrets(): Promise<void> {
-  for (const env of [SHARED_SECRETS_ENV, ...Object.keys(ENV_FILES)]) {
-    const own = await exportOwnSecretsLive(env);
-    const names = [
-      ...RETIRED_SECRETS,
-      ...(env === SHARED_SECRETS_ENV ? [] : [TURBO_TOKEN.name]),
-    ];
-    for (const name of names.filter((name) => own.has(name))) {
-      await deleteSecretIn(env, name);
-      ok(name, `deleted from secrets env ${env}`);
-    }
-  }
+  ok(TURBO_TOKEN.name, 'written to GitHub repository secrets');
 }
 
 async function main(): Promise<number> {
   const login = !process.argv.includes('--no-login');
   if (process.argv.includes('--stdin')) {
     await writeToken((await Bun.stdin.text()).trim());
-    await pruneSecrets();
     return finish(login);
   }
   if (!which('vercel')) {
@@ -118,7 +101,6 @@ async function main(): Promise<number> {
     warn('vercel', 'revoked the token it could not write');
     throw error;
   }
-  await pruneSecrets();
   for (const { id } of earlier) {
     revokeToken(id);
     ok('vercel', `revoked earlier token ${id}`);
@@ -128,7 +110,6 @@ async function main(): Promise<number> {
 }
 
 function finish(login: boolean): number {
-  run('bun', ['run', 'secrets:pull'], { cwd: REPO_ROOT });
   if (!login) return 0;
   if (process.stdin.isTTY !== true) {
     warn('turbo login', 'no terminal; run `turbo login` yourself');

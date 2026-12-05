@@ -2,7 +2,7 @@ terraform {
   required_version = "~> 1.12"
 
   required_providers {
-    infisical  = { source = "infisical/infisical", version = "~> 0.19" }
+    github     = { source = "integrations/github", version = "~> 6.0" }
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.25" }
   }
 
@@ -42,8 +42,6 @@ terraform {
 
 provider "cloudflare" {}
 
-provider "infisical" {
-  auth = {
-    token = var.infisical_token
-  }
+provider "github" {
+  owner = var.github.owner
 }

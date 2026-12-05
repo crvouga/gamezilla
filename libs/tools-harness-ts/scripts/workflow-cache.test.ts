@@ -264,14 +264,12 @@ test('setup installs with no secret in the environment, restoring generation fro
   const save = steps.findIndex((step) =>
     isCacheStep(step, 'actions/cache/save')
   );
-  const inject = steps.findIndex(
-    (step) => jsonField(step, 'uses') === './.github/actions/secrets-auth'
+  const pinTurbo = steps.findIndex(
+    (step) => jsonField(step, 'name') === 'Pin the Turbo Remote Cache team'
   );
-  expect(inject).toBeGreaterThan(-1);
-  expect(inject).toBeGreaterThan(save);
-  expect(jsonField(steps[inject], 'if')).toBe(
-    "inputs.workspace == 'true' && inputs.secrets-environment != ''"
-  );
+  expect(pinTurbo).toBeGreaterThan(-1);
+  expect(pinTurbo).toBeGreaterThan(save);
+  expect(jsonField(steps[pinTurbo], 'if')).toBe("inputs.workspace == 'true'");
   expect(restore).toBeGreaterThan(-1);
   expect(restore).toBeLessThan(install);
   expect(save).toBeGreaterThan(install);
@@ -293,7 +291,7 @@ test('dependencies install straight from the registry without a bun download arc
   expect(archives).toEqual([]);
 });
 
-test('every job that injects secrets does it in setup, after the install', () => {
+test('no workflow calls an external secrets action', () => {
   for (const file of [
     'deploy.yml',
     'health.yml',
@@ -306,7 +304,7 @@ test('every job that injects secrets does it in setup, after the install', () =>
       join(root, '.github/workflows', file),
       'utf8'
     );
-    expect(contents).not.toContain('uses: ./.github/actions/secrets-auth');
+    expect(contents).not.toContain('secrets-action');
   }
 });
 

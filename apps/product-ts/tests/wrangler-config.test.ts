@@ -390,7 +390,7 @@ describe('wrangler.toml', () => {
     expect(vars['ADS_ENABLED']).toBe('false');
   });
 
-  test('the release can use an Infisical publisher with a declarative serving switch', () => {
+  test('the release can use an injected publisher with a declarative serving switch', () => {
     const production = ENV_FILES['prd'];
     if (production === undefined)
       throw new Error('Missing production environment');

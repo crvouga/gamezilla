@@ -1,9 +1,5 @@
 locals {
-  github_subject_prefix = "repo:${var.github.owner}@${var.github.owner_id}/${var.github.repo}@${var.github.repo_id}"
-  state_secret_names    = jsondecode(file("${path.module}/../foundation/secrets.json")).bootstrap
-}
-
-locals {
+  state_secret_names = jsondecode(file("${path.module}/../foundation/secrets.json")).bootstrap
   state_secret_values = {
     TOFU_STATE_ACCESS_KEY_ID     = module.state.access_key_id
     TOFU_STATE_SECRET_ACCESS_KEY = module.state.secret_access_key
@@ -16,66 +12,21 @@ module "state" {
   bucket     = var.state.bucket
 }
 
-resource "infisical_project_environment" "shared" {
-  project_id = var.infisical.project_id
-  slug       = var.infisical.shared_env
-  name       = "Shared"
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-removed {
-  from = infisical_project_environment.this
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = infisical_secret.state_access
-  lifecycle {
-    destroy = false
-  }
-}
-
-resource "terraform_data" "state_shared_version" {
+resource "github_actions_environment_secret" "state" {
   for_each = toset(local.state_secret_names)
 
-  triggers_replace = sha256(local.state_secret_values[each.key])
-  input            = parseint("${formatdate("YYYYMMDDhhmmss", plantimestamp())}0000", 10)
+  repository      = var.github.repo
+  environment     = "production"
+  secret_name     = each.key
+  plaintext_value = local.state_secret_values[each.key]
 
-  lifecycle {
-    ignore_changes = [input]
-  }
-}
-
-resource "infisical_secret" "state_shared" {
-  for_each = toset(local.state_secret_names)
-
-  workspace_id     = var.infisical.project_id
-  env_slug         = infisical_project_environment.shared.slug
-  folder_path      = "/"
-  name             = each.key
-  value_wo         = local.state_secret_values[each.key]
-  value_wo_version = terraform_data.state_shared_version[each.key].output
+  depends_on = [module.repository]
 }
 
 module "trace_stack" {
   source = "../../modules/trace-stack"
   slug   = var.grafana.stack_slug
   region = var.grafana.region
-}
-
-module "ci_identity" {
-  source        = "../../modules/ci-identity"
-  org_id        = var.infisical.org_id
-  project_id    = var.infisical.project_id
-  name          = "${var.project}-github-actions"
-  oidc_issuer   = "https://token.actions.githubusercontent.com"
-  oidc_subject  = "${local.github_subject_prefix}:*"
-  oidc_audience = "https://github.com/${var.github.owner}"
 }
 
 module "repository" {
@@ -85,10 +36,7 @@ module "repository" {
   settings               = var.github.settings
   environments           = var.github.environments
   main_only_environments = ["production"]
-  variables = {
-    SECRETS_IDENTITY_ID = module.ci_identity.identity_id
-    SECRETS_PROJECT_ID  = var.infisical.project_slug
-  }
+  variables              = {}
 }
 
 output "state_access_key_id" {

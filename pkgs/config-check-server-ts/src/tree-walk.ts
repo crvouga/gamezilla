@@ -1,4 +1,3 @@
-
 const MAX_WALK_NODES = 10_000_000;
 
 export function walkPreorder<Item>(

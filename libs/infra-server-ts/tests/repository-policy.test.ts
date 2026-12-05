@@ -250,9 +250,7 @@ test('Actions has read defaults, allows workflow PR creation, and existing confi
   ]) {
     expect(imports).toContain(`module.repository.${address}`);
   }
-  expect(new Set(GLOBAL.global_imports?.github_variables)).toEqual(
-    new Set(['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
-  );
+  expect(GLOBAL.global_imports?.github_variables ?? []).toEqual([]);
 });
 
 const policyJob = shape({

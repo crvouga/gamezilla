@@ -16,7 +16,7 @@ test('a foundation credential read that never settles names the blocked operatio
     clock,
     timers,
     {
-      label: 'foundation/dev: Infisical credentials',
+      label: 'foundation/dev: provider credentials',
       timeoutMs: 30_000,
       report: (message) => reports.push(message),
     }
@@ -26,14 +26,14 @@ test('a foundation credential read that never settles names the blocked operatio
   clock.advance(30_000);
   for (let turn = 0; turn < 8; turn++) await Promise.resolve();
   expect(String(error)).toContain(
-    'foundation/dev: Infisical credentials exceeded 30000ms'
+    'foundation/dev: provider credentials exceeded 30000ms'
   );
   expect(signal?.aborted).toBe(true);
   await result;
   expect(clock.pendingOneShotCount()).toBe(0);
   expect(reports).toEqual([
-    'foundation/dev: Infisical credentials: started',
-    'foundation/dev: Infisical credentials: failed after 30000ms',
+    'foundation/dev: provider credentials: started',
+    'foundation/dev: provider credentials: failed after 30000ms',
   ]);
 });
 
