@@ -3,6 +3,7 @@ import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { type Accessor, createSignal, onCleanup } from 'solid-js';
 
 import { useNetworkStatePort } from './device-ports-context';
+import { useOfflinePreference } from './offline-preference';
 import { resolveConnectivityStatus } from './resolve-connectivity-status';
 import { useSyncStatus } from './sync-status-context';
 
@@ -30,6 +31,7 @@ export type Connectivity = {
 
 export function createConnectivity(): Connectivity {
   const online = createNetworkOnline();
+  const { offline: workingOffline } = useOfflinePreference();
   const syncStatus = useSyncStatus();
   const syncError = (): boolean => {
     const error = syncStatus().lastError;
@@ -39,6 +41,7 @@ export function createConnectivity(): Connectivity {
     const sync = syncStatus();
     return resolveConnectivityStatus({
       browserOnline: online(),
+      workingOffline: workingOffline(),
       syncOnline: sync.online,
       syncError: syncError(),
       connection: sync.connection,
