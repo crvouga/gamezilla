@@ -1,3 +1,8 @@
+import {
+  userActivityFeed,
+  userFriendsList,
+  userProfileView,
+} from '@libs/profile-shared-ts/social-result-queries';
 import { friendRequests } from './friend-requests-query';
 import { friendships } from './friendships-query';
 import { recommendedFriends } from './recommended-friends-query';
@@ -10,4 +15,7 @@ export const FRIENDS_QUERIES = [
   userBlocks,
   searchProfiles,
   recommendedFriends,
+  userProfileView,
+  userActivityFeed,
+  userFriendsList,
 ] as const;

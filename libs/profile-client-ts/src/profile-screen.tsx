@@ -41,11 +41,14 @@ export function ProfileScreen(): JSX.Element {
   const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
   const myId = () => identity()?.profileId ?? '';
   const { copied, share } = useProfileShare(myId);
-  const viewQuery = useUserProfileView(myId);
-  const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
+  const socialEnabled = slots.socialEnabled === true;
+  const viewQuery = socialEnabled ? useUserProfileView(myId) : null;
+  const viewRegion = createMemo(() =>
+    viewQuery !== null ? queryRegion(viewQuery(), (val) => val) : null
+  );
   const profileView = () => {
     const r = viewRegion();
-    return r.kind === 'ready' ? r.values : null;
+    return r?.kind === 'ready' ? r.values : null;
   };
   return (
     <ProfileScreenView
@@ -66,7 +69,7 @@ export function ProfileScreen(): JSX.Element {
       onOpenPrivacy={() => router.push('/profile/social-privacy')}
       onShareProfile={share}
       tabsContent={
-        myId().length > 0 ? (
+        socialEnabled && myId().length > 0 ? (
           <SocialProfileTabsView
             userId={myId()}
             isOwnProfile
