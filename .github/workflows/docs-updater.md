@@ -8,15 +8,20 @@ permissions:
   contents: read
   pull-requests: read
   issues: read
-  copilot-requests: none
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 20
 strict: true
 engine:
-  id: copilot
-  model: router/balanced
-network: defaults
+  id: claude
+  model: claude-sonnet-5-5
+  api-target: cli-proxy.chrisvouga.dev
+  env:
+    ANTHROPIC_BASE_URL: https://cli-proxy.chrisvouga.dev
+network:
+  allowed:
+    - defaults
+    - cli-proxy.chrisvouga.dev
 imports:
   - .github/aw/shared/bun-workspace.md
   - .github/aw/shared/automerge.md

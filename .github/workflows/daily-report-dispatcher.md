@@ -12,15 +12,20 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-  copilot-requests: none
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 10
 strict: true
 engine:
-  id: copilot
-  model: router/economy
-network: defaults
+  id: claude
+  model: claude-haiku-5-5
+  api-target: cli-proxy.chrisvouga.dev
+  env:
+    ANTHROPIC_BASE_URL: https://cli-proxy.chrisvouga.dev
+network:
+  allowed:
+    - defaults
+    - cli-proxy.chrisvouga.dev
 tools:
   work-queue: true
   github:
