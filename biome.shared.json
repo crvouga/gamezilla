@@ -16,8 +16,6 @@
       "!!**/.turbo",
       "!!**/.cache",
       "!**/*.lock",
-      "!.superset/config.json",
-      "!.super.engineering/config.json",
       "!qa",
       "!!pkgs/postgres/.postgres"
     ]
@@ -609,10 +607,6 @@
         "!**/*.test.{ts,tsx}",
         "!**/*-harness-ts/**"
       ]
-    },
-    {
-      "path": "./libs/tools-harness-ts/biome-plugins/invariant-id-literal.grit",
-      "includes": []
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-dst-raw-selectors.grit",

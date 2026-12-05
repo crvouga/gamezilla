@@ -14,7 +14,7 @@ import {
 import { planFromDryRun } from './turbo-preflight';
 
 const TASK = {
-  taskId: '@libs/games-harness-ts#test:spec:180',
+  taskId: '@libs/games-harness-ts#test:spec:1',
   hash: '1234abcd',
   command: 'bun test "quoted\\path" 🐈',
   directory: 'libs/games-harness-ts',

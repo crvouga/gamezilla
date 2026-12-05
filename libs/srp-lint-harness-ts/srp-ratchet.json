@@ -531,9 +531,6 @@
   "pkgs/assert-root-shared-ts": {
     "SRP-FN-BOOL-FLAG": 1
   },
-  "pkgs/assistant-client-ts": {
-    "SRP-PKG-COHESION": 1
-  },
   "pkgs/async-root-shared-ts": {
     "SRP-PKG-COHESION": 1
   },
@@ -595,9 +592,6 @@
   },
   "pkgs/collab-root-shared-ts": {
     "SRP-PKG-COHESION": 1
-  },
-  "pkgs/config-check-server-ts": {
-    "SRP-MOD-EXPORTS": 1
   },
   "pkgs/conformance-server-ts": {
     "SRP-MOD-IO-CAPS": 1
@@ -663,9 +657,6 @@
     "SRP-PKG-FILES": 1,
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
-  "pkgs/invariants-shared-ts": {
-    "SRP-FN-BOOL-FLAG": 2
-  },
   "pkgs/keyword-shared-ts": {
     "SRP-MOD-EXPORTS": 1
   },
@@ -688,9 +679,6 @@
   },
   "pkgs/observability-cli-shared-ts": {
     "SRP-PKG-COHESION": 1
-  },
-  "pkgs/observability-mcp-server-ts": {
-    "SRP-MOD-IO-CAPS": 1
   },
   "pkgs/observability-root-client-ts": {
     "SRP-FN-BOOL-FLAG": 1,
@@ -797,9 +785,6 @@
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-FILES": 1,
     "SRP-PKG-PREFIX-CLUSTER": 1
-  },
-  "pkgs/sql-map-shared-ts": {
-    "SRP-MOD-EXPORTS": 1
   },
   "pkgs/sql-root-shared-ts": {
     "SRP-MOD-EXPORTS": 1,

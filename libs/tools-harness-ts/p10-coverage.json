@@ -127,11 +127,6 @@
       ],
       "gaps": [
         {
-          "id": "GAP-5-UNUSED-INVARIANT-HELPERS",
-          "description": "pkgs/invariants-shared-ts exports always, sometimes, reachable and unreachable plus a recording sink, but no production package imports them. The literal-id plugin matches a two-argument always call, while the helper takes an id, a condition and a location, and the plugin is scoped only to that package.",
-          "next": "Adopt the helpers at a production boundary and make the literal-id plugin match that call, or remove the unused package."
-        },
-        {
           "id": "GAP-5-MEANINGFUL-INVARIANTS",
           "description": "Whether an invariant is meaningful, side-effect free and handled safely cannot be established statically; no assertion-density quota is imposed by design.",
           "next": "Mutation testing of invariant predicates in the nightly profile."

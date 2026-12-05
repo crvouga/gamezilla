@@ -315,7 +315,6 @@
         "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
-        "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
         "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",
         "@solidjs/vite-plugin": "catalog:",
         "@tailwindcss/vite": "catalog:",
@@ -376,7 +375,6 @@
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-trace-base": "catalog:",
         "@pkgs/harness-root-shared-ts": "workspace:*",
-        "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/pubsub-websocket-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
@@ -2012,7 +2010,6 @@
         "@libs/billing-shared-ts": "workspace:*",
         "@pkgs/db-schema-postgres-server-ts": "workspace:*",
         "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
-        "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
@@ -2503,7 +2500,6 @@
       },
       "devDependencies": {
         "@pkgs/alloy-server-ts": "workspace:*",
-        "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/dmn-server-ts": "workspace:*",
@@ -4576,44 +4572,12 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/assert-crash-node-shared-ts": {
-      "name": "@pkgs/assert-crash-node-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/assert-root-shared-ts": {
       "name": "@pkgs/assert-root-shared-ts",
       "version": "0.0.0",
       "devDependencies": {
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/assistant-client-ts": {
-      "name": "@pkgs/assistant-client-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/assistant-shared-ts": "workspace:*",
-        "@pkgs/clock-shared-ts": "workspace:*",
-        "@pkgs/ui-root-client-ts": "workspace:*",
-        "@solidjs/web": "catalog:",
-        "solid-js": "catalog:",
-      },
-      "devDependencies": {
-        "@pkgs/clock-client-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "storybook": "catalog:",
-        "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -5206,19 +5170,6 @@
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
-      },
-    },
-    "pkgs/config-check-server-ts": {
-      "name": "@pkgs/config-check-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/os-shared-ts": "workspace:*",
-        "typescript": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@typescript/native": "catalog:",
       },
     },
     "pkgs/conformance-server-ts": {
@@ -5958,24 +5909,6 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/invariants-shared-ts": {
-      "name": "@pkgs/invariants-shared-ts",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/jingle-server-ts": {
-      "name": "@pkgs/jingle-server-ts",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/keyword-shared-ts": {
       "name": "@pkgs/keyword-shared-ts",
       "version": "0.0.0",
@@ -6183,19 +6116,6 @@
     "pkgs/logger-shared-ts": {
       "name": "@pkgs/logger-shared-ts",
       "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/matchmaking-root-client-ts": {
-      "name": "@pkgs/matchmaking-root-client-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/matchmaking-root-shared-ts": "workspace:*",
-      },
       "devDependencies": {
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -6521,22 +6441,6 @@
         "@pkgs/object-store-root-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/observability-mcp-server-ts": {
-      "name": "@pkgs/observability-mcp-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@modelcontextprotocol/server": "catalog:",
-        "@pkgs/clock-shared-ts": "workspace:*",
-        "@pkgs/object-store-node-fs-server-ts": "workspace:*",
-        "@pkgs/observability-mcp-shared-ts": "workspace:*",
-        "@pkgs/observability-root-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -7165,7 +7069,6 @@
         "@pkgs/room-adapter-web-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
-        "fast-check": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -7662,19 +7565,6 @@
         "vite": "catalog:",
       },
     },
-    "pkgs/sql-map-shared-ts": {
-      "name": "@pkgs/sql-map-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/sql-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/sql-root-harness-ts": {
       "name": "@pkgs/sql-root-harness-ts",
       "version": "0.0.0",
@@ -7691,18 +7581,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/assert-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/static-file-shared-ts": {
-      "name": "@pkgs/static-file-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/object-store-root-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -7911,17 +7789,6 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/task-dag-shared-ts": {
-      "name": "@pkgs/task-dag-shared-ts",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@pkgs/property-shared-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "fast-check": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/ts-reset-shared-ts": {
       "name": "@pkgs/ts-reset-shared-ts",
       "version": "0.0.0",
@@ -8061,18 +7928,6 @@
         "storybook": "catalog:",
         "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
-      },
-    },
-    "pkgs/ui-codegen-server-ts": {
-      "name": "@pkgs/ui-codegen-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/os-shared-ts": "workspace:*",
-        "typescript": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
       },
     },
     "pkgs/ui-devtools-client-ts": {
@@ -8392,28 +8247,13 @@
     "ffmpeg-static",
   ],
   "overrides": {
-    "@babel/plugin-transform-modules-systemjs": "^7.29.4",
     "adm-zip": "^0.6.1",
-    "brace-expansion": "5.0.12",
     "browserslist": "4.28.8",
-    "esbuild": "^0.28.1",
-    "fast-uri": "^3.1.6",
-    "hono": "^4.13.23",
-    "ip-address": "^10.3.1",
-    "js-cookie": "^3.0.7",
-    "js-yaml": "^4.3.2",
+    "hono": "catalog:",
     "micromatch": "file:./pkgs/glob-match-shared-ts",
-    "minimatch": "10.2.5",
-    "nanoid": "3.3.18",
-    "serialize-javascript": "7.1.4",
-    "seroval": "1.8.0",
-    "sharp": "^0.35.4",
-    "shell-quote": "^1.10.0",
-    "smol-toml": "^1.8.0",
     "tar": "^8.0.5",
     "undici": "7.30.1",
     "vite-plugin-solid": "npm:@solidjs/vite-plugin@^3.0.1",
-    "vitest": "5.0.3",
     "ws": "^8.23.1",
   },
   "catalog": {
@@ -9229,10 +9069,6 @@
 
     "@messageformat/parser": ["@messageformat/parser@5.2.0", "", { "dependencies": { "moo": "^0.5.1" } }, "sha512-sc3hNZ0JtC32GhL5nUgPbh2ilcwji4G+Vmj/vhMd8hZaH//NDOvkfwKK1mFnRWG5h2DpksN8xr/HB5/+vMg3iw=="],
 
-    "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.3.1", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-laVmIhPGpWi7rG9q+0UigblRN0Hws/Yjlb6qLFtVqryXVLkc4h+yN8z731POD2LnAGQlFe7/tXhUm7Bi0YB91g=="],
-
-    "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.3.1", "", { "dependencies": { "@modelcontextprotocol/core": "2.3.1", "zod": "^4.2.0" } }, "sha512-e59MfWuSssj6DoQ96JCTqdW1AXT5/XtnTl0WWd6MU1Ka434fFUGGosCLJbGNySDhHGvxQWoRWK137FXYFkYNWw=="],
-
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.4.0", "", {}, "sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw=="],
@@ -9457,11 +9293,7 @@
 
     "@pkgs/assert-crash-browser-shared-ts": ["@pkgs/assert-crash-browser-shared-ts@workspace:pkgs/assert-crash-browser-shared-ts"],
 
-    "@pkgs/assert-crash-node-shared-ts": ["@pkgs/assert-crash-node-shared-ts@workspace:pkgs/assert-crash-node-shared-ts"],
-
     "@pkgs/assert-root-shared-ts": ["@pkgs/assert-root-shared-ts@workspace:pkgs/assert-root-shared-ts"],
-
-    "@pkgs/assistant-client-ts": ["@pkgs/assistant-client-ts@workspace:pkgs/assistant-client-ts"],
 
     "@pkgs/assistant-shared-ts": ["@pkgs/assistant-shared-ts@workspace:pkgs/assistant-shared-ts"],
 
@@ -9532,8 +9364,6 @@
     "@pkgs/collab-ui-client-ts": ["@pkgs/collab-ui-client-ts@workspace:pkgs/collab-ui-client-ts"],
 
     "@pkgs/colors-shared-ts": ["@pkgs/colors-shared-ts@workspace:pkgs/colors-shared-ts"],
-
-    "@pkgs/config-check-server-ts": ["@pkgs/config-check-server-ts@workspace:pkgs/config-check-server-ts"],
 
     "@pkgs/conformance-server-ts": ["@pkgs/conformance-server-ts@workspace:pkgs/conformance-server-ts"],
 
@@ -9627,10 +9457,6 @@
 
     "@pkgs/i18n-shared-ts": ["@pkgs/i18n-shared-ts@workspace:pkgs/i18n-shared-ts"],
 
-    "@pkgs/invariants-shared-ts": ["@pkgs/invariants-shared-ts@workspace:pkgs/invariants-shared-ts"],
-
-    "@pkgs/jingle-server-ts": ["@pkgs/jingle-server-ts@workspace:pkgs/jingle-server-ts"],
-
     "@pkgs/keyword-shared-ts": ["@pkgs/keyword-shared-ts@workspace:pkgs/keyword-shared-ts"],
 
     "@pkgs/kv-postgres-harness-ts": ["@pkgs/kv-postgres-harness-ts@workspace:pkgs/kv-postgres-harness-ts"],
@@ -9658,8 +9484,6 @@
     "@pkgs/logger-client-ts": ["@pkgs/logger-client-ts@workspace:pkgs/logger-client-ts"],
 
     "@pkgs/logger-shared-ts": ["@pkgs/logger-shared-ts@workspace:pkgs/logger-shared-ts"],
-
-    "@pkgs/matchmaking-root-client-ts": ["@pkgs/matchmaking-root-client-ts@workspace:pkgs/matchmaking-root-client-ts"],
 
     "@pkgs/matchmaking-root-harness-ts": ["@pkgs/matchmaking-root-harness-ts@workspace:pkgs/matchmaking-root-harness-ts"],
 
@@ -9704,8 +9528,6 @@
     "@pkgs/observability-cli-server-ts": ["@pkgs/observability-cli-server-ts@workspace:pkgs/observability-cli-server-ts"],
 
     "@pkgs/observability-cli-shared-ts": ["@pkgs/observability-cli-shared-ts@workspace:pkgs/observability-cli-shared-ts"],
-
-    "@pkgs/observability-mcp-server-ts": ["@pkgs/observability-mcp-server-ts@workspace:pkgs/observability-mcp-server-ts"],
 
     "@pkgs/observability-mcp-shared-ts": ["@pkgs/observability-mcp-shared-ts@workspace:pkgs/observability-mcp-shared-ts"],
 
@@ -9843,13 +9665,9 @@
 
     "@pkgs/sql-client-sqlite-web-shared-ts": ["@pkgs/sql-client-sqlite-web-shared-ts@workspace:pkgs/sql-client-sqlite-web-shared-ts"],
 
-    "@pkgs/sql-map-shared-ts": ["@pkgs/sql-map-shared-ts@workspace:pkgs/sql-map-shared-ts"],
-
     "@pkgs/sql-root-harness-ts": ["@pkgs/sql-root-harness-ts@workspace:pkgs/sql-root-harness-ts"],
 
     "@pkgs/sql-root-shared-ts": ["@pkgs/sql-root-shared-ts@workspace:pkgs/sql-root-shared-ts"],
-
-    "@pkgs/static-file-shared-ts": ["@pkgs/static-file-shared-ts@workspace:pkgs/static-file-shared-ts"],
 
     "@pkgs/sync-engine-client-ts": ["@pkgs/sync-engine-client-ts@workspace:pkgs/sync-engine-client-ts"],
 
@@ -9866,8 +9684,6 @@
     "@pkgs/tailwind-harness-ts": ["@pkgs/tailwind-harness-ts@workspace:pkgs/tailwind-harness-ts"],
 
     "@pkgs/tailwind-shared-ts": ["@pkgs/tailwind-shared-ts@workspace:pkgs/tailwind-shared-ts"],
-
-    "@pkgs/task-dag-shared-ts": ["@pkgs/task-dag-shared-ts@workspace:pkgs/task-dag-shared-ts"],
 
     "@pkgs/ts-reset-shared-ts": ["@pkgs/ts-reset-shared-ts@workspace:pkgs/ts-reset-shared-ts"],
 
@@ -9886,8 +9702,6 @@
     "@pkgs/turn-game-shared-ts": ["@pkgs/turn-game-shared-ts@workspace:pkgs/turn-game-shared-ts"],
 
     "@pkgs/ui-catalog-client-ts": ["@pkgs/ui-catalog-client-ts@workspace:pkgs/ui-catalog-client-ts"],
-
-    "@pkgs/ui-codegen-server-ts": ["@pkgs/ui-codegen-server-ts@workspace:pkgs/ui-codegen-server-ts"],
 
     "@pkgs/ui-devtools-client-ts": ["@pkgs/ui-devtools-client-ts@workspace:pkgs/ui-devtools-client-ts"],
 
@@ -10609,7 +10423,7 @@
 
     "ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
 
-    "nanoid": ["nanoid@3.3.18", "", { "bin": { "nanoid": "bin/nanoid.cjs" } }, "sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w=="],
+    "nanoid": ["nanoid@3.3.20", "", { "bin": { "nanoid": "bin/nanoid.cjs" } }, "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ=="],
 
     "node-addon-api": ["node-addon-api@8.9.2", "", {}, "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg=="],
 

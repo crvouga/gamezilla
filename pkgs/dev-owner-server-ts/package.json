@@ -15,6 +15,7 @@
     "test": "bun test --path-ignore-patterns='**/dev-owner*.test.ts' tests",
     "test:posix": "bun test tests/dev-owner"
   },
+  "dependencies": {},
   "devDependencies": {
     "@pkgs/fs-server-ts": "workspace:*",
     "@types/bun": "catalog:",
@@ -22,6 +23,5 @@
     "typescript": "catalog:"
   },
   "category": "server",
-  "language": "typescript",
-  "dependencies": {}
+  "language": "typescript"
 }

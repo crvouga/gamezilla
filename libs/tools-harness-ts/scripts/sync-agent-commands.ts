@@ -16,7 +16,9 @@ export function trackedPaths(root = ROOT): readonly string[] | undefined {
     { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   );
   if (listed.status !== 0) return undefined;
-  return listed.stdout.split('\0').filter((path) => path.length > 0);
+  return listed.stdout
+    .split('\0')
+    .filter((path) => path.length > 0 && existsSync(join(root, path)));
 }
 
 function allowedMarkdownSizes(root: string): ReadonlyMap<string, number> {

@@ -1,4 +1,4 @@
-import { MAX_SPEC_PARTS } from './spec-constants';
+import { MAX_CONTRACT_PARTS, MAX_SPEC_PARTS } from './spec-constants';
 
 export const RELEASE_JOURNEY_PARTS = 3;
 export const RELEASE_JOURNEY_TASKS = Array.from(
@@ -34,7 +34,10 @@ export const MAIN_VERIFY_TASKS = [
   'test',
   'test:contract',
   'test:contract:render',
-  ...Array.from({ length: 11 }, (_, index) => `test:contract:${String(index)}`),
+  ...Array.from(
+    { length: MAX_CONTRACT_PARTS },
+    (_, index) => `test:contract:${String(index)}`
+  ),
   ...Array.from(
     { length: MAX_SPEC_PARTS },
     (_, index) => `test:spec:${String(index)}`

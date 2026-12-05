@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { parseChecked } from './checked-shape';
+import { MAX_CONTRACT_PARTS } from './spec-constants';
 import { MAIN_VERIFY_TASKS } from './turbo-ci-run';
 import {
   loadTasks,
@@ -20,7 +21,7 @@ describe('turbo verify/deploy graph invariants', () => {
       'test:contract',
       'test:contract:render',
       ...Array.from(
-        { length: 11 },
+        { length: MAX_CONTRACT_PARTS },
         (_, index) => `test:contract:${String(index)}`
       ),
       ...SPEC_PART_TASKS,
