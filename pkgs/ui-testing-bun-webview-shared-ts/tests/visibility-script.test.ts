@@ -61,3 +61,13 @@ test('a browser journey sees an element with no drawn box as not visible', () =>
   expect(seen('#board', true)).toBe(true);
   expect(seen('#boxless', true)).toBe(true);
 });
+
+test('a hidden retained menu does not mask the active account menu', () => {
+  const window = new Window();
+  window.document.body.innerHTML = `
+    <section hidden><button data-testid="account">Previous menu</button></section>
+    <button data-testid="account">Current menu</button>`;
+  const selector = '[data-testid="account"]';
+  expect(window.eval(visibilityScript([selector]))).toBe(true);
+  expect(window.eval(visibilityScript([selector], 'hidden'))).toBe(false);
+});
