@@ -9,7 +9,6 @@ import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 
 const EXISTING_EMPTY_KEYS = [
-  'recommendedFriends[1] friends_friendships',
   'syntheticPopulation.overview[1] population_workers',
   'syntheticPopulation.overview[4] population_events',
   'userActivityFeed[5] profile',

@@ -37,6 +37,7 @@ function admitted(row: OwnershipRow, deviceId: string, nowMs: number): boolean {
 export async function authorizeSyntheticPopulationSession(
   ctx: SessionAdmissionCtx
 ): Promise<void> {
+  if (ctx.accountId === null || ctx.synthetic === false) return;
   const row = await ownership(ctx.db, ctx.accountId);
   if (row !== null && !admitted(row, ctx.deviceId, ctx.nowMs))
     throw new UnauthorizedError('Session ownership expired');
@@ -44,11 +45,11 @@ export async function authorizeSyntheticPopulationSession(
 export async function authorizeSyntheticPopulationMutation(
   ctx: MutationAuthorizeCtx
 ): Promise<void> {
-  if (ctx.env.accountId === null) return;
-  await ctx.tx.run(
-    sql`UPDATE population_users SET updated_at = updated_at WHERE account_id = ${ctx.env.accountId} AND deleted_at IS NULL`
+  if (ctx.env.accountId === null || ctx.env.synthetic === false) return;
+  const rows = await ctx.tx.query(
+    sql<OwnershipRow>`UPDATE population_users SET updated_at = updated_at WHERE account_id = ${ctx.env.accountId} AND deleted_at IS NULL RETURNING id, device_id, worker_id, lease_until`
   );
-  const row = await ownership(ctx.tx, ctx.env.accountId);
+  const row = rows[0] ?? null;
   if (
     row !== null &&
     !admitted(row, ctx.env.deviceId, ctx.serverNow().getTime())

@@ -120,6 +120,39 @@ export type TableDef<Name extends string = string> = {
   readonly kind: 'table';
 };
 
+function isColumnPrefix(
+  shorter: readonly string[],
+  longer: readonly string[]
+): boolean {
+  if (shorter.length > longer.length) return false;
+  for (let i = 1; i < shorter.length; i++) {
+    if (shorter[i] !== longer[i]) return false;
+  }
+  return true;
+}
+
+function assertNoPrefixDuplicateIndexes(
+  tableName: string,
+  indexes: readonly IndexDef[],
+  uniqueIndexes: readonly IndexDef[]
+): void {
+  const all = [
+    ...indexes.map((def) => ({ kind: 'indexes' as const, def })),
+    ...uniqueIndexes.map((def) => ({ kind: 'uniqueIndexes' as const, def })),
+  ];
+  for (let i = 0; i < indexes.length; i++) {
+    const ix = present(indexes[i], 'indexes[i]');
+    const duplicate = all.find(
+      (other) => other.def !== ix && isColumnPrefix(ix, other.def)
+    );
+    if (duplicate !== undefined) {
+      throw new Error(
+        `defineTable(${tableName}).indexes[${i}]: (${ix.slice(1).join(', ')}) is prefix-covered by ${duplicate.kind} (${duplicate.def.slice(1).join(', ')})`
+      );
+    }
+  }
+}
+
 export function defineTable<const T extends TableDefInput>(
   input: T
 ): TableDef<T['name']> {
@@ -133,6 +166,7 @@ export function defineTable<const T extends TableDefInput>(
     'uniqueIndexes',
     input.uniqueIndexes
   );
+  assertNoPrefixDuplicateIndexes(input.name, indexes, uniqueIndexes);
   const retiredColumns = normalizeRetiredColumns(
     input.name,
     input.retiredColumns

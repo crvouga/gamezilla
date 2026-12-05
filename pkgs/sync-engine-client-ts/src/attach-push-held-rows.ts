@@ -30,6 +30,7 @@ async function loadLiveRows(
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)) continue;
     const rows = await db.query(sql<QueryRow>`
       SELECT * FROM ${ident(table)}
+      WHERE deleted_at IS NULL
     `);
     const live = rows.filter(isLiveRow);
     if (live.length > 0) out[table] = live;

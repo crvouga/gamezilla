@@ -115,22 +115,30 @@ function createBootStore() {
   let wallSeed: bigint | undefined;
   let state: BootState = { kind: 'pending' };
   let fatalLogged = false;
+  let inFlight: Promise<BootedApp | null> | null = null;
   return {
-    getWallSeed(): bigint {
-      wallSeed ??= mintWallSeed();
-      return wallSeed;
-    },
-    getState(): BootState {
-      return state;
-    },
-    markReady(booted: BootedApp): void {
-      state = { kind: 'ready', booted };
-    },
+    getWallSeed: () => (wallSeed ??= mintWallSeed()),
+    getState: () => state,
     markFatal(reason: string): boolean {
       state = { kind: 'fatal', reason };
       const shouldLog = !fatalLogged;
       fatalLogged = true;
       return shouldLog;
+    },
+    ensure(load: () => Promise<BootedApp | null>): Promise<BootedApp | null> {
+      if (state.kind === 'ready') return Promise.resolve(state.booted);
+      if (state.kind === 'fatal') return Promise.resolve(null);
+      if (inFlight !== null) return inFlight;
+      const pending = load()
+        .then((booted) => {
+          if (booted !== null) state = { kind: 'ready', booted };
+          return booted;
+        })
+        .finally(() => {
+          if (inFlight === pending) inFlight = null;
+        });
+      inFlight = pending;
+      return pending;
     },
   };
 }
@@ -301,26 +309,22 @@ async function bootApp(env: ApiWorkerEnv): Promise<BootedApp> {
   return { app, hosts };
 }
 
-async function ensureApp(env: ApiWorkerEnv): Promise<BootedApp | null> {
-  const state = bootStore.getState();
-  if (state.kind === 'ready') return state.booted;
-  if (state.kind === 'fatal') return null;
-
-  try {
-    const booted = await bootApp(env);
-    bootStore.markReady(booted);
-    return booted;
-  } catch (err: unknown) {
-    if (
-      err instanceof ConfigurationError ||
-      err instanceof AuthProviderConfigError ||
-      isSecretStoreError(err)
-    ) {
-      latchFatal(err instanceof Error ? err.message : String(err));
-      return null;
+function ensureApp(env: ApiWorkerEnv): Promise<BootedApp | null> {
+  return bootStore.ensure(async () => {
+    try {
+      return await bootApp(env);
+    } catch (err: unknown) {
+      if (
+        err instanceof ConfigurationError ||
+        err instanceof AuthProviderConfigError ||
+        isSecretStoreError(err)
+      ) {
+        latchFatal(err instanceof Error ? err.message : String(err));
+        return null;
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
 }
 
 async function handleWorkerFetch(

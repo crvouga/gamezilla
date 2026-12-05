@@ -29,6 +29,7 @@ import {
 
 export type PgClientOptions = {
   readonly connectionTimeoutMillis?: number;
+  readonly query_timeout?: number;
   readonly keepAlive?: boolean;
   readonly keepAliveInitialDelayMillis?: number;
   readonly application_name?: string;
@@ -55,6 +56,7 @@ export type OpenPgClientArgs = {
   readonly connectionString: string;
   readonly dbScope: PostgresDbScope;
   readonly ensureSchema?: boolean;
+  readonly skipDefaultPublicPin?: boolean;
   readonly clientOptions?: PgClientOptions;
   readonly observeOpen?: ObservePgOpen;
 };
@@ -67,9 +69,10 @@ export type OpenPgClientResult = {
 export async function openPgClient(
   args: OpenPgClientArgs
 ): Promise<OpenPgClientResult> {
-  const pinSearchPathEachQuery = postgresRejectsStartupSearchPathOption(
-    args.connectionString
-  );
+  const skipPin =
+    args.skipDefaultPublicPin === true && args.dbScope.schema === 'public';
+  const pinSearchPathEachQuery =
+    !skipPin && postgresRejectsStartupSearchPathOption(args.connectionString);
   const client = createPgClientSession(
     new PgClient({
       connectionString: sanitizePostgresUrlForNodePg(args.connectionString),
@@ -86,11 +89,13 @@ export async function openPgClient(
           `CREATE SCHEMA IF NOT EXISTS ${quotePgIdent(args.dbScope.schema)}`
         );
       }
-      await pinAndVerifyPgSessionSchema(
-        client,
-        args.dbScope,
-        args.connectionString
-      );
+      if (!skipPin) {
+        await pinAndVerifyPgSessionSchema(
+          client,
+          args.dbScope,
+          args.connectionString
+        );
+      }
     },
   });
   return {
@@ -106,10 +111,13 @@ export async function openPgClient(
 export function adaptPgClientAsPool(
   client: Client,
   dbScope: PostgresDbScope,
-  connectionString: string
+  connectionString: string,
+  options?: { readonly skipDefaultPublicPin?: boolean }
 ): Pool {
+  const skipPin =
+    options?.skipDefaultPublicPin === true && dbScope.schema === 'public';
   const pinSearchPathEachQuery =
-    postgresRejectsStartupSearchPathOption(connectionString);
+    !skipPin && postgresRejectsStartupSearchPathOption(connectionString);
   const execQuery: PgExecutor['query'] = client.query.bind(client);
   const runPinnedQuery: PinnedQuery = (text, values) =>
     pgRawQueryWithSearchPathPin({

@@ -30,7 +30,7 @@ export const exampleAppSchema = registerTables([
     domain: 'spaces',
     name: 'spaces_users',
     columns: { space_id: 'text', user_id: 'text' },
-    indexes: ['space_id', 'user_id'],
+    indexes: ['user_id'],
     uniqueIndexes: [['space_id', 'user_id']],
   }),
   defineTable({
@@ -41,7 +41,7 @@ export const exampleAppSchema = registerTables([
       device_id: 'text',
       opened_at: 'timestamp',
     },
-    indexes: ['device_id', 'space_id'],
+    indexes: ['space_id'],
     uniqueIndexes: [['device_id', 'space_id']],
   }),
   defineTable({
@@ -54,7 +54,7 @@ export const exampleAppSchema = registerTables([
     domain: 'friends',
     name: 'friends_friendships',
     columns: { user_low: 'text', user_high: 'text' },
-    indexes: ['user_low', 'user_high'],
+    indexes: ['user_high'],
     uniqueIndexes: [['user_low', 'user_high']],
   }),
 ]);

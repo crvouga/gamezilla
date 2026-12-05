@@ -52,11 +52,10 @@ export class LiveSessions {
       (previous.place !== value.place ||
         previous.activity !== value.activity ||
         previous.game !== value.game);
-    const quiet = await this.endQuiet();
-    return arrived || moved || quiet;
+    return arrived || moved;
   }
 
-  private async endQuiet(): Promise<boolean> {
+  async endQuiet(): Promise<boolean> {
     const now = this.now();
     const ended = await this.tx.query(sql<{ id: string }>`
       UPDATE population_live_sessions SET deleted_at = ${now}, updated_at = ${now}, frame = NULL

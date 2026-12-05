@@ -8,6 +8,7 @@ import {
   SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
 } from '@pkgs/sync-engine-shared-ts/tables';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
+import { markOptimisticPeerRowsPresent } from './optimistic-peer-rows';
 
 const FRAMEWORK_TABLE_SET: ReadonlySet<string> = new Set(FRAMEWORK_TABLE_NAMES);
 const MAX_SQLITE_VARS = 999;
@@ -34,6 +35,7 @@ export async function recordOptimisticOwnRows(
     assertTableName(table);
     const unique = [...new Set(ids.filter((id) => id.length > 0))];
     if (unique.length === 0) continue;
+    markOptimisticPeerRowsPresent(tx);
     const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / 7));
     for (const chunk of chunksOf(unique, maxRows)) {
       const data = chunk.map(

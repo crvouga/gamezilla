@@ -5,6 +5,7 @@ import { isMutationError } from '@pkgs/sync-engine-shared-ts/failures';
 type Replay = (db: SqlTx) => Promise<void>;
 
 const MAX_REDO_STATEMENTS = 128;
+const MUTATING_SQL = /\b(INSERT|UPDATE|DELETE|REPLACE)\b/i;
 
 export async function replayWithSavepoints(
   tx: SqlTx,
@@ -14,7 +15,7 @@ export async function replayWithSavepoints(
   const record: SqlTx = {
     async query(q) {
       const rows = await tx.query(q);
-      redo.push(() => tx.query(q));
+      if (MUTATING_SQL.test(q.sql)) redo.push(() => tx.query(q));
       return rows;
     },
     async run(q) {

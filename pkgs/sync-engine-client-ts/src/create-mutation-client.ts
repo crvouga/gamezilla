@@ -30,6 +30,7 @@ import { reobservePendingChoice } from '@pkgs/sync-engine-snapshots-client-ts/re
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
+import { bindTxToDb } from './merge-upsert';
 import type { MutationVerdict } from './mutation-status';
 import { OFFLINE_REFUSAL } from './online-only-refusal';
 import { recordOptimisticOwnRows } from './optimistic-own-rows';
@@ -218,6 +219,7 @@ async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
   for (let attempt = 0; attempt < 8 && !queued; attempt += 1) {
     try {
       await args.db.transaction(async (txc) => {
+        bindTxToDb(txc, args.db);
         mutationId = await nextUniqueMutationId(
           txc,
           args.createId,

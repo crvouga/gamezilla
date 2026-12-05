@@ -132,6 +132,29 @@ export class AnonUserService {
     };
   }
 
+  async findAnonStateByDeviceId(
+    deviceId: string
+  ): Promise<(UserAnonState & { readonly userId: string }) | null> {
+    assertDeviceId(deviceId);
+    const rows = await this.tx.query(sql<UserAnonRow>`
+      SELECT u.id, u.is_anon, u.synthetic_at
+      FROM auth_devices d
+      INNER JOIN auth_users u ON u.id = d.user_id
+      WHERE d.id = ${deviceId}
+        AND d.deleted_at IS NULL
+        AND u.deleted_at IS NULL
+      LIMIT 1
+    `);
+    const row = rows[0];
+    if (row === undefined) return null;
+    return {
+      userId: row.id,
+      exists: true,
+      isAnon: isAnonFlag(row.is_anon),
+      synthetic: row.synthetic_at !== null,
+    };
+  }
+
   async markDeviceUserSynthetic(
     deviceId: string,
     now: () => number

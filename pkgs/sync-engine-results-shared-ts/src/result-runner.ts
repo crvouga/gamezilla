@@ -55,6 +55,7 @@ type RunnerBase<P, R> = {
 export type SnapshotRunner<P, R> = RunnerBase<P, R> & {
   readonly run: RunnerRun<P, R>;
   readonly compose?: never;
+  readonly singleStatement?: boolean;
 };
 
 export type ComposedRunner<P, R> = RunnerBase<P, R> & {

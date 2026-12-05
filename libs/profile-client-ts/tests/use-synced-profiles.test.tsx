@@ -1,8 +1,13 @@
 import { expect, test } from 'bun:test';
+import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { profilesByIds } from '@libs/profile-shared-ts/profiles-by-ids-query';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
+import { render } from '@solidjs/testing-library';
 import fc from 'fast-check';
-import { createSignal, flush } from 'solid-js';
+import { createSignal, flush, Show } from 'solid-js';
+import { fakeSyncEngine } from './fake-sync-engine';
 import { mountProfileSubscriptions } from './profile-subscription-probe';
 
 function profileIds(count: number): string[] {
@@ -84,4 +89,61 @@ test('retains every distinct requested profile within the existing query bound',
       }
     )
   );
+});
+
+test('coalesces concurrent callers on the same engine and releases cleanly on unmount', () => {
+  const opened: { readonly ids: readonly string[]; closed: boolean }[] = [];
+  const engine = fakeSyncEngine({
+    watch: () => ({
+      getSnapshot: () => [],
+      getHydrated: () => true,
+      subscribe: () => () => undefined,
+    }),
+    status: {
+      getSnapshot: () => INITIAL_SYNC_STATUS,
+      subscribe: () => () => undefined,
+    },
+    subscribeQuery: (_name, params) => {
+      const ids = Array.isArray(params['ids']) ? params['ids'].map(String) : [];
+      const entry = { ids, closed: false };
+      opened.push(entry);
+      return {
+        unsubscribe: () => {
+          entry.closed = true;
+        },
+        waitForFirstSync: () => Promise.resolve(),
+      };
+    },
+  });
+  function Caller(props: { readonly ids: readonly string[] }) {
+    useSyncedProfiles(() => props.ids);
+    return null;
+  }
+  const [showFirst, setShowFirst] = createSignal(true);
+  const [showSecond, setShowSecond] = createSignal(true);
+  const view = render(() => (
+    <SyncEngineProvider value={engine}>
+      <Show when={showFirst()}>
+        <Caller ids={['alice', 'bob']} />
+      </Show>
+      <Show when={showSecond()}>
+        <Caller ids={['bob', 'carol']} />
+      </Show>
+    </SyncEngineProvider>
+  ));
+  try {
+    expect(opened.filter((s) => !s.closed).map((s) => s.ids)).toEqual([
+      ['alice', 'bob', 'carol'],
+    ]);
+    setShowFirst(false);
+    flush();
+    expect(opened.filter((s) => !s.closed).map((s) => s.ids)).toEqual([
+      ['bob', 'carol'],
+    ]);
+    setShowSecond(false);
+    flush();
+    expect(opened.filter((s) => !s.closed)).toEqual([]);
+  } finally {
+    view.unmount();
+  }
 });

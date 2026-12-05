@@ -140,6 +140,67 @@ async function resetHypopg(
   }
 }
 
+function extractParenGroup(
+  text: string,
+  fromIndex: number
+): { readonly content: string; readonly end: number } | null {
+  const open = text.indexOf('(', fromIndex);
+  if (open < 0) return null;
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) {
+        return { content: text.slice(open + 1, i), end: i };
+      }
+    }
+  }
+  return null;
+}
+
+function cleanColName(raw: string): string {
+  const stripped = raw.trim().replace(/"/g, '').split(' ')[0];
+  return present(stripped, 'stripped column name');
+}
+
+function stripOuterParens(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('(') || !trimmed.endsWith(')')) return trimmed;
+  const grp = extractParenGroup(trimmed, 0);
+  if (grp !== null && grp.end === trimmed.length - 1) {
+    return grp.content.trim();
+  }
+  return trimmed;
+}
+
+function parseIndexDef(indexdef: string): {
+  readonly columns: string[];
+  readonly include: string[];
+  readonly predicate: string | null;
+} {
+  const usingPos = indexdef.indexOf(' USING ');
+  const keyStart = usingPos >= 0 ? usingPos : 0;
+  const keyGroup = extractParenGroup(indexdef, keyStart);
+  const columns =
+    keyGroup === null
+      ? []
+      : keyGroup.content.split(',').map(cleanColName).filter(Boolean);
+  const tail = keyGroup === null ? '' : indexdef.slice(keyGroup.end + 1);
+  const incIdx = tail.search(/\bINCLUDE\s*\(/i);
+  const incGroup = incIdx >= 0 ? extractParenGroup(tail, incIdx) : null;
+  const include =
+    incGroup === null
+      ? []
+      : incGroup.content.split(',').map(cleanColName).filter(Boolean);
+  const afterInc = incGroup === null ? tail : tail.slice(incGroup.end + 1);
+  const whereMatch = /\bWHERE\s+(.+)$/i.exec(afterInc);
+  const predicate =
+    whereMatch?.[1] === undefined ? null : stripOuterParens(whereMatch[1]);
+  return { columns, include, predicate };
+}
+
 async function introspectIndexes(client: SqlClient): Promise<IndexInfo[]> {
   const rows = await client.query(
     unsafe<{
@@ -168,28 +229,17 @@ async function introspectIndexes(client: SqlClient): Promise<IndexInfo[]> {
   );
   return sortByName(
     rows.map((r) => {
-      const owned = isOwnedName(r.indexname);
-      const m = /\(([^)]+)\)/.exec(r.indexdef);
-      const columns =
-        m?.[1]
-          ?.split(',')
-          .map((c) =>
-            present(
-              c.trim().replace(/"/g, '').split(' ')[0],
-              "c.trim().replace(/\"/g, '').split(' ')[0]"
-            )
-          )
-          .filter(Boolean) ?? [];
+      const parsed = parseIndexDef(r.indexdef);
       return {
         name: r.indexname,
         table: r.tablename,
-        columns,
-        include: [],
-        predicate: null,
+        columns: parsed.columns,
+        include: parsed.include,
+        predicate: parsed.predicate,
         isUnique: r.indisunique,
         isPrimary: r.indisprimary,
         isValid: r.indisvalid,
-        isOwned: owned,
+        isOwned: isOwnedName(r.indexname),
       };
     })
   );
@@ -286,15 +336,32 @@ function lowConfidenceEval(cand: Candidate): Eval {
   };
 }
 
+function matchStatementForCandidate(
+  cand: Candidate,
+  stmts: readonly Stmt[]
+): Stmt | undefined {
+  return (
+    stmts.find(
+      (s) =>
+        s.queryName === cand.sourceQuery &&
+        s.index === cand.sourceStatementIndex
+    ) ??
+    stmts.find((s) => s.queryName === cand.sourceQuery) ??
+    stmts.find((s) => (s.text ?? s.sql).includes(cand.definition.table)) ??
+    stmts[0]
+  );
+}
+
 async function evaluateOne(
   client: SqlClient,
   hypopgSchema: string,
   cand: Candidate,
   stmts: readonly Stmt[]
 ): Promise<Eval> {
+  const matched = matchStatementForCandidate(cand, stmts);
   const explainSql =
-    stmts[0]?.text ??
-    stmts[0]?.sql ??
+    matched?.text ??
+    matched?.sql ??
     `SELECT 1 FROM "${cand.definition.table}" WHERE false`;
   let createdHypo = false;
   try {

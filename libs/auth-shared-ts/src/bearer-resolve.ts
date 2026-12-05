@@ -1,4 +1,5 @@
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
+import type { VerifiedSession } from '@pkgs/auth-root-shared-ts/verified-session';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -60,6 +61,17 @@ function writeCachedAccountId(
   });
 }
 
+type ExistingAccountRow = {
+  readonly user_id: string;
+  readonly user_deleted_at: string | null;
+};
+
+type ResolvedAccount = {
+  readonly accountId: string;
+  readonly session: VerifiedSession;
+  readonly synthetic?: boolean;
+};
+
 export class BearerAuthResolver {
   constructor(
     private readonly sql: SqlClient,
@@ -69,6 +81,88 @@ export class BearerAuthResolver {
       readonly createId: CreateId;
     }
   ) {}
+
+  private async lookupExistingAccount(
+    externalUserId: string
+  ): Promise<
+    | { readonly kind: 'missing' }
+    | { readonly kind: 'deleted' }
+    | { readonly kind: 'live'; readonly accountId: string }
+  > {
+    const rows = await this.sql.query(sql<ExistingAccountRow>`
+      SELECT ea.user_id, u.deleted_at AS user_deleted_at
+      FROM auth_external_accounts ea
+      LEFT JOIN auth_users u ON u.id = ea.user_id
+      WHERE ea.provider = ${this.authServer.provider}
+        AND ea.external_id = ${externalUserId}
+      LIMIT 1
+    `);
+    const row = rows[0];
+    if (row === undefined) return { kind: 'missing' };
+    if (row.user_deleted_at !== null || row.user_id.length === 0) {
+      return { kind: 'deleted' };
+    }
+    return { kind: 'live', accountId: row.user_id };
+  }
+
+  private async isLiveUser(userId: string): Promise<boolean> {
+    const live = await this.sql.query(
+      sql<
+        Record<string, unknown>
+      >`SELECT id FROM auth_users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`
+    );
+    return live.length > 0;
+  }
+
+  private async resolveOrProvision(
+    session: VerifiedSession,
+    deviceId: string
+  ): Promise<ResolvedAccount | null> {
+    const cacheKey = accountCacheKey(deviceId, session.externalUserId);
+    const cache = cacheFor(this.sql);
+    const cached = readCachedAccountId(cache, cacheKey, this.time.clock.now);
+    if (cached !== null) {
+      return (await this.isLiveUser(cached))
+        ? { accountId: cached, session }
+        : null;
+    }
+
+    const existing = await this.lookupExistingAccount(session.externalUserId);
+    if (existing.kind === 'deleted') return null;
+    if (existing.kind === 'live') {
+      writeCachedAccountId(
+        cache,
+        cacheKey,
+        existing.accountId,
+        this.time.clock.now
+      );
+      return { accountId: existing.accountId, session };
+    }
+
+    const upgradeUserId = await new AnonUserService(
+      this.sql,
+      this.time
+    ).findUserIdByDeviceId(deviceId);
+    const synthetic = await sessionTelemetryPopulation(this.sql, session);
+    const accountId = await new EnsureInternalAccountUseCase(
+      this.sql,
+      this.time,
+      this.authServer
+    ).execute({
+      externalUserId: session.externalUserId,
+      ...(synthetic === undefined ? {} : { synthetic }),
+      upgradeUserId,
+    });
+    if (accountId === null || !(await this.isLiveUser(accountId))) {
+      return null;
+    }
+    writeCachedAccountId(cache, cacheKey, accountId, this.time.clock.now);
+    return {
+      accountId,
+      session,
+      ...(synthetic === undefined ? {} : { synthetic }),
+    };
+  }
 
   async resolveAccountId(
     bearerToken: string,
@@ -81,61 +175,33 @@ export class BearerAuthResolver {
     const session = await this.authServer.verifySessionToken(trimmed);
     if (session === null) return null;
 
-    const cacheKey = accountCacheKey(deviceId, session.externalUserId);
-    const cache = cacheFor(this.sql);
-    const cached = readCachedAccountId(cache, cacheKey, this.time.clock.now);
-    if (cached !== null) {
-      const live = await this.sql.query(
-        sql<
-          Record<string, unknown>
-        >`SELECT id FROM auth_users WHERE id = ${cached} AND deleted_at IS NULL`
-      );
-      return live.length > 0 ? cached : null;
-    }
-
-    const upgradeUserId = await new AnonUserService(
-      this.sql,
-      this.time
-    ).findUserIdByDeviceId(deviceId);
-
-    const synthetic = await sessionTelemetryPopulation(this.sql, session);
-    const accountId = await new EnsureInternalAccountUseCase(
-      this.sql,
-      this.time,
-      this.authServer
-    ).execute({
-      externalUserId: session.externalUserId,
-      ...(synthetic === undefined ? {} : { synthetic }),
-      upgradeUserId,
-    });
-    if (accountId !== null) {
-      const live = await this.sql.query(
-        sql<
-          Record<string, unknown>
-        >`SELECT id FROM auth_users WHERE id = ${accountId} AND deleted_at IS NULL`
-      );
-      if (live.length === 0) return null;
-      writeCachedAccountId(cache, cacheKey, accountId, this.time.clock.now);
-    }
-    return accountId;
+    const resolved = await this.resolveOrProvision(session, deviceId);
+    return resolved?.accountId ?? null;
   }
 
   async buildAppAuthContext(
     bearerToken: string,
     deviceId: string
   ): Promise<AppAuthContext | null> {
-    const accountId = await this.resolveAccountId(bearerToken, deviceId);
-    if (accountId === null) return null;
-    const session = await this.authServer.verifySessionToken(
-      bearerToken.trim()
-    );
+    assertUuid(deviceId, 'deviceId must be a valid UUID');
+    const trimmed = bearerToken.trim();
+    if (trimmed.length === 0) return null;
+
+    const session = await this.authServer.verifySessionToken(trimmed);
     if (session === null) return null;
+
+    const resolved = await this.resolveOrProvision(session, deviceId);
+    if (resolved === null) return null;
+
     assertDeviceId(deviceId);
-    const synthetic = await sessionTelemetryPopulation(this.sql, session);
+    const synthetic =
+      'synthetic' in resolved
+        ? resolved.synthetic
+        : await sessionTelemetryPopulation(this.sql, session);
     return buildAppAuthContext({
       deviceId,
-      accountId,
-      myId: accountId,
+      accountId: resolved.accountId,
+      myId: resolved.accountId,
       isAnon: false,
       ...(synthetic === undefined ? {} : { synthetic }),
       ...(session.authenticatedAt === null

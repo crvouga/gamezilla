@@ -9,6 +9,7 @@ import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query
 import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import type { MutationUploadQueue } from './mutation-upload-queue';
+import { invalidateOptimisticPeerCache } from './optimistic-peer-rows';
 import { createRecoveryObservation } from './recovery-observation';
 import { createSqlWatchRegistry } from './shared-watch-registry';
 import type { SubscriptionRuntime } from './subscription-runtime';
@@ -80,6 +81,7 @@ export function relayCacheChanges(
       'sync_engine_write_rejections',
       ...STAGED_BLOB_TABLES,
     ],
+    onChange: () => invalidateOptimisticPeerCache(options.db),
   });
 }
 

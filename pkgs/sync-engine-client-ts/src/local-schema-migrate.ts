@@ -32,6 +32,8 @@ import {
   RETIRED_LOCAL_TABLES,
   SCHEMA_EPOCH,
 } from './local-schema';
+import { invalidateTableColumnsCache } from './merge-upsert';
+import { invalidateOptimisticPeerCache } from './optimistic-peer-rows';
 
 function physicalTableNames(
   existing: ReadonlySet<string>
@@ -65,6 +67,8 @@ async function dropSqliteTables(
       }
     }
   }
+  invalidateTableColumnsCache(client);
+  invalidateOptimisticPeerCache(client);
 }
 
 const VERSION_STRIDE = 1_000;
@@ -176,6 +180,8 @@ async function createCurrentSchema(
     throw new Error(`ensureFrameworkSchema: ${detail}`, { cause: error });
   }
   await ensureDomainTables(db, schema);
+  invalidateTableColumnsCache(db);
+  invalidateOptimisticPeerCache(db);
 }
 
 export type LocalMigratePhase =

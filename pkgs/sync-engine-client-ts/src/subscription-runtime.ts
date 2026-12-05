@@ -155,6 +155,7 @@ export class SubscriptionRuntime {
   private sweepsDone = 0;
   private inFlightDrain: Array<() => void> = [];
   private readonly cleanScopes = new Set<string>();
+  private dataVersion = 0;
   private readonly resultSources = new Map<string, readonly string[]>();
   readonly activity: ScopeActivityStore = createScopeActivity();
   private readonly runScheduledFlush: () => void;
@@ -207,6 +208,7 @@ export class SubscriptionRuntime {
       onScopeSettled: (scope) => this.options.onScopeSettled?.(scope),
       ensureBusWatch: () => this.ensureBusWatch(),
       cleanScopes: this.cleanScopes,
+      dataVersion: () => this.dataVersion,
       isRunning: () => this.running && !signal.aborted,
     };
   }
@@ -227,8 +229,10 @@ export class SubscriptionRuntime {
   private ensureBusWatch(): void {
     if (this.disposeBus !== null) return;
     try {
-      this.disposeBus = this.options.getMergeDeps().bus.subscribe(() => {
+      this.disposeBus = this.options.getMergeDeps().bus.subscribe((tables) => {
         this.cleanScopes.clear();
+        if (tables.size > 1 || !tables.has('sync_engine_query_snapshots'))
+          this.dataVersion += 1;
       });
     } catch (error) {
       this.options.onError(error);
@@ -442,22 +446,13 @@ export class SubscriptionRuntime {
   }
 
   private async flushPending(): Promise<void> {
-    if (!this.running || !this.foregrounded) {
-      this.settleIdleFlush();
-      return;
-    }
+    if (!this.running || !this.foregrounded) return this.settleIdleFlush();
     if (this.inFlight) return;
     const pending = this.pending;
-    if (pending === null) {
-      this.settleIdleFlush();
-      return;
-    }
+    if (pending === null) return this.settleIdleFlush();
     this.pending = null;
     const active = this.sweepTargets(pending);
-    if (active.length === 0) {
-      this.settleIdleFlush();
-      return;
-    }
+    if (active.length === 0) return this.settleIdleFlush();
     await this.runSweep(pending, active);
   }
 
@@ -541,9 +536,8 @@ export class SubscriptionRuntime {
 
   private clearCoalesceTimer(): void {
     if (this.coalesceTimer === null) return;
-    if (this.coalesceTimer !== 'microtask') {
+    if (this.coalesceTimer !== 'microtask')
       this.timers.clearTimeout(this.coalesceTimer);
-    }
     this.coalesceTimer = null;
   }
 }

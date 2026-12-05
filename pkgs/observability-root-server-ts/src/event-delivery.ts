@@ -75,7 +75,7 @@ export function createEventDelivery(input: {
   return defineOutboxConsumer({
     id: `telemetry:${input.contract.name}:v${input.contract.version}`,
     on: input.message,
-    async handler(ctx, pending) {
+    async prepare(ctx, pending) {
       if (
         !input.message.validatePayload(pending) ||
         !validateEvent(input.contract, pending.attributes)
@@ -83,6 +83,7 @@ export function createEventDelivery(input: {
         throw new Error('Telemetry contract violation');
       await exportAcknowledged(input, pending, ctx.clock.now());
     },
+    async handler() {},
   });
 }
 

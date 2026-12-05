@@ -2,6 +2,7 @@ import { bindIdentity } from '@pkgs/observability-root-shared-ts/identity-scope'
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { withScopedRequestCache } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type {
   ContentRules,
@@ -129,14 +130,16 @@ async function notifyAfterCommit(
     });
   }
   if (result.accepted > 0) await deps.onOperationsAccepted?.();
-  if (result.applied.length > 0)
-    await deps.onCommitted?.(result.applied.map((item) => item.capture));
+  const captures = result.applied.map((item) => item.capture);
+  if (captures.length > 0) await deps.onCommitted?.(captures);
+  const appliedIds = result.verdicts
+    .filter((verdict) => verdict.status === 'applied')
+    .map((verdict) => verdict.mutationId);
   await deps.onCommittedMutations?.({
     db,
     auth,
-    mutationIds: result.verdicts
-      .filter((verdict) => verdict.status === 'applied')
-      .map((verdict) => verdict.mutationId),
+    mutationIds: appliedIds,
+    ...(appliedIds.length === captures.length ? { captures } : {}),
   });
 }
 
@@ -145,7 +148,7 @@ export function mountMutationsRoute(
   deps: MountMutationsRouteDeps
 ): void {
   app.post('/mutations', syncBodyCap(MAX_MUTATIONS_BODY_BYTES), async (c) => {
-    const db = resolveRequestSql(c, deps.getSql);
+    const db = withScopedRequestCache(resolveRequestSql(c, deps.getSql));
     const protocolErr = assertSyncProtocol(c.req.raw);
     if (protocolErr !== null) return c.json(protocolErr, 401);
     const auth = await deps.resolveAuth(c.req.raw);
