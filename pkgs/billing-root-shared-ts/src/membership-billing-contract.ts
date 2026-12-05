@@ -3,6 +3,7 @@ import {
   CONTRACT_EXPECTED,
   CONTRACT_PERIOD_END_MS,
   CONTRACT_SITUATIONS,
+  type ContractSituation,
 } from './contract-fixtures';
 import type { StartCheckoutResult } from './membership';
 import type {

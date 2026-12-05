@@ -168,37 +168,7 @@ export class StripeTestMode {
       quantity: 1,
       subscription: subscription.id,
     };
-    const status = subscriptionStatusOf(subscription.status);
-    const record = {
-      id: subscription.id,
-      cancel_at: subscription.cancelAtPeriodEnd
-        ? subscription.currentPeriodEndS
-        : null,
-      cancel_at_period_end: subscription.cancelAtPeriodEnd,
-      canceled_at: subscription.endedAtS,
-      collection_method: 'charge_automatically' as const,
-      created: nowS,
-      currency: 'usd',
-      customer: subscription.customer,
-      days_until_due: null,
-      default_payment_method: null,
-      discount_ids: [],
-      ended_at: subscription.endedAtS,
-      item_ids: [itemId],
-      latest_invoice: null,
-      metadata:
-        subscription.accountId === undefined
-          ? {}
-          : { accountId: subscription.accountId },
-      pause_collection: null,
-      schedule: null,
-      start_date: nowS,
-      status,
-      trial_end: null,
-      trial_start: null,
-      current_period_start: nowS,
-      current_period_end: subscription.currentPeriodEndS,
-    };
+    const record = buildSubscriptionRecord(subscription, itemId, nowS);
     this.ensureCustomer(subscription.customer);
     if (account.subscriptionItems.has(itemId)) {
       account.subscriptionItems.update(itemId, item);
@@ -302,4 +272,41 @@ export class StripeTestMode {
     });
     return await this.signed({ ...args, rawBody });
   }
+}
+
+function buildSubscriptionRecord(
+  subscription: PinnedSubscription,
+  itemId: string,
+  nowS: number
+) {
+  return {
+    id: subscription.id,
+    cancel_at: subscription.cancelAtPeriodEnd
+      ? subscription.currentPeriodEndS
+      : null,
+    cancel_at_period_end: subscription.cancelAtPeriodEnd,
+    canceled_at: subscription.endedAtS,
+    collection_method: 'charge_automatically' as const,
+    created: nowS,
+    currency: 'usd',
+    customer: subscription.customer,
+    days_until_due: null,
+    default_payment_method: null,
+    discount_ids: [],
+    ended_at: subscription.endedAtS,
+    item_ids: [itemId],
+    latest_invoice: null,
+    metadata:
+      subscription.accountId === undefined
+        ? {}
+        : { accountId: subscription.accountId },
+    pause_collection: null,
+    schedule: null,
+    start_date: nowS,
+    status: subscriptionStatusOf(subscription.status),
+    trial_end: null,
+    trial_start: null,
+    current_period_start: nowS,
+    current_period_end: subscription.currentPeriodEndS,
+  };
 }
