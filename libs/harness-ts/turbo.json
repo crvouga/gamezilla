@@ -17,6 +17,7 @@
         "@libs/app-root-shared-ts#src",
         "@libs/auth-shared-ts#src",
         "@libs/db-shared-ts#src",
+        "@libs/game-matchmaking-shared-ts#src",
         "@libs/moderation-shared-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/product-identity-shared-ts#src",

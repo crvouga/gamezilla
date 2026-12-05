@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
+import { multiplayerGames } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { harnessPostgresSchemas } from '@libs/harness-ts/postgres-schemas';
 import { harnessPostgresSeedSource } from '@libs/harness-ts/postgres-seed-fingerprint';
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
+import { defineSub } from '@libs/sub-shared-ts/manifest';
 import type { Snapshot } from '@pkgs/db-schema-root-shared-ts/types';
 import { computeHarnessMockingbirdPostgresSeedFingerprint } from '@pkgs/sql-client-root-harness-ts/boot-harness-mockingbird-postgres';
 
@@ -71,5 +73,38 @@ test('every migrated framework contributes complete declarations to seed compati
       );
       expect(fingerprint(next)).not.toBe(baseline);
     }
+  }
+});
+
+const friends = {
+  name: 'friends',
+  sub: defineSub({
+    name: 'friends',
+    tables: [],
+    queries: [],
+    topicMap: {},
+    mutations: async () => [],
+  }),
+} satisfies Parameters<typeof composeHarnessSlices>[1][number];
+const matchHistory = {
+  name: 'game-session',
+  sub: defineSub({
+    name: 'game-session',
+    tables: [multiplayerGames],
+    queries: [],
+    topicMap: {},
+    mutations: async () => [],
+  }),
+} satisfies Parameters<typeof composeHarnessSlices>[1][number];
+
+test('friends-only and full compositions each migrate match history once', () => {
+  for (const slices of [[friends], [friends, matchHistory]]) {
+    const app = composeHarnessSlices('friends', slices).app;
+    const tables = harnessPostgresSchemas(app).flatMap(({ schema }) =>
+      Object.keys(schema.snapshot().tables)
+    );
+    expect(
+      tables.filter((table) => table === multiplayerGames.name)
+    ).toHaveLength(1);
   }
 });

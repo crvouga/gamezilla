@@ -1,5 +1,7 @@
+import { multiplayerGames } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import { idpSchema } from '@pkgs/auth-inhouse-shared-ts/tables';
+import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import { entityStoreSchema } from '@pkgs/entity-store-shared-ts/tables';
 import { reconcileKvPostgres } from '@pkgs/kv-postgres-shared-ts/reconcile-postgres';
@@ -22,14 +24,20 @@ type HarnessSchema = {
   readonly reconcile?: (ctx: SchemaContext) => Promise<void>;
 };
 
+const friendsMatchHistorySchema = registerTables([multiplayerGames]);
+
 export function harnessPostgresSchemas(
-  app: Pick<ComposedSubs, 'schema'>
+  app: Pick<ComposedSubs, 'schema' | 'subNames' | 'tableNames'>
 ): readonly HarnessSchema[] {
+  const needsMatchHistory =
+    app.subNames.includes('friends') &&
+    !app.tableNames.includes(multiplayerGames.name);
   return [
     { schema: syncEngineServerSchema },
     { schema: outboxSchema },
     { schema: matchmakingSchema },
     { schema: app.schema },
+    ...(needsMatchHistory ? [{ schema: friendsMatchHistorySchema }] : []),
     {
       schema: kvSchema,
       reconcile: ({ sqlClient, dbScope, now }) =>
