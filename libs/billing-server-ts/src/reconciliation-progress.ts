@@ -47,19 +47,21 @@ function progressOf(row: ProgressRow): DiscoveryProgress {
   };
 }
 
+export async function readReconciliationProgress(
+  db: Pick<SqlTx, 'query'>
+): Promise<readonly DiscoveryProgress[]> {
+  const rows = await db.query(sql<ProgressRow>`
+    SELECT provider, cursor, generation, scan_started_at, last_full_scan_at,
+           retry_at, failures, unavailable_since, created_at
+      FROM billing_reconciliation_progress
+     WHERE deleted_at IS NULL
+     ORDER BY provider
+  `);
+  return rows.map(progressOf);
+}
+
 export class ReconciliationProgressRepository {
   constructor(private readonly tx: SqlTx) {}
-
-  async all(): Promise<readonly DiscoveryProgress[]> {
-    const rows = await this.tx.query(sql<ProgressRow>`
-      SELECT provider, cursor, generation, scan_started_at, last_full_scan_at,
-             retry_at, failures, unavailable_since, created_at
-        FROM billing_reconciliation_progress
-       WHERE deleted_at IS NULL
-       ORDER BY provider
-    `);
-    return rows.map(progressOf);
-  }
 
   async claim(
     provider: string,
