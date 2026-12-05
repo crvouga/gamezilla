@@ -35,6 +35,11 @@ export type ResponsiveSurfaceProps = {
    * Escape. When `false`, the surface stays until the app closes it.
    */
   closable?: boolean | undefined;
+  /**
+   * When `false`, clicks on the backdrop scrim are ignored while keeping Escape
+   * and the close button active. Defaults to `true` when `closable` is enabled.
+   */
+  dismissOnBackdrop?: boolean | undefined;
   /** Optional title row above `children`; also names the dialog. */
   title?: JSX.Element | undefined;
   /**
@@ -215,7 +220,7 @@ function SurfaceDialog(
       <ModalBackdrop
         edge={props.edge}
         onClick={requestClose}
-        dismissOnBackdrop={closable()}
+        dismissOnBackdrop={closable() && props.dismissOnBackdrop !== false}
         dataSet={{ component: 'ResponsiveSurface', ...props.dataSet }}
       >
         <ModalContent

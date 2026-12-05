@@ -83,9 +83,23 @@ export type GameResultSummary = {
   readonly standings: readonly GameStanding[];
 };
 
+export type GameActionIcon =
+  | 'check'
+  | 'cancel'
+  | 'undo'
+  | 'redo'
+  | 'shuffle'
+  | 'skip'
+  | 'exchange'
+  | 'move'
+  | 'wall-h'
+  | 'wall-v'
+  | 'play';
+
 export type GameFrameAction = {
   readonly id: string;
   readonly label: string;
+  readonly icon?: GameActionIcon;
   readonly enabled: boolean;
   readonly emphasis?: 'primary';
   readonly placement?: 'before-board' | 'session';

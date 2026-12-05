@@ -3,6 +3,7 @@ import { restartPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/restar
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { PlayIcon, RotateCcwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
@@ -125,6 +126,7 @@ export function ContentAttemptRestart(props: {
       fallback={
         <Button
           title={t`Restart`}
+          icon={RotateCcwIcon}
           intent="neutral"
           variant="outline"
           size="md"
@@ -136,6 +138,7 @@ export function ContentAttemptRestart(props: {
     >
       <Button
         title={t`Open restarted attempt`}
+        icon={PlayIcon}
         intent="neutral"
         variant="outline"
         size="md"
@@ -153,6 +156,7 @@ export function ContentAttemptReplay(props: {
   return (
     <Button
       title={t`Play again`}
+      icon={RotateCcwIcon}
       intent="neutral"
       variant="outline"
       disabled={props.tools.replaying()}

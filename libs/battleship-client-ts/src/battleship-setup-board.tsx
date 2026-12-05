@@ -11,6 +11,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-choice-grid';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { RefreshCwIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -62,6 +63,7 @@ function SetupCommands(props: {
       <StackHorizontal gap="sm" wrap>
         <Button
           title={t`Rotate ${direction()}`}
+          icon={RefreshCwIcon}
           intent="neutral"
           variant="outline"
           size="md"
@@ -75,6 +77,7 @@ function SetupCommands(props: {
         <Show when={placed()}>
           <Button
             title={t`Remove`}
+            icon={Trash2Icon}
             intent="neutral"
             variant="ghost"
             size="md"
