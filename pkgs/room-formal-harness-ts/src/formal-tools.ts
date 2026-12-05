@@ -267,6 +267,8 @@ export async function runTlc(
       join(apalache.home, 'lib', 'apalache.jar'),
       'tlc2.TLC',
       '-deadlock',
+      '-lncheck',
+      'final',
       '-workers',
       '1',
       '-config',
