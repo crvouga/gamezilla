@@ -4,7 +4,7 @@ import {
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createSignal, onSettled, Show } from 'solid-js';
+import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { bindGrid } from './bind';
 import { FIT } from './camera';
 import type { ShipDrag } from './contact';
@@ -30,6 +30,9 @@ export function BattleshipNavigableGrid(props: GridProps) {
 function InteractiveGrid(props: GridProps) {
   let root: HTMLElement | undefined;
   const [view, setView] = createSignal(FIT);
+  const preview = createMemo(() =>
+    view().scale === 1 ? props.onPreview : undefined
+  );
   onSettled(
     () =>
       root &&
@@ -66,10 +69,7 @@ function InteractiveGrid(props: GridProps) {
                 : `translate(${view().x}px,${view().y}px) scale(${view().scale})`,
           }}
         >
-          <CellGridBoard
-            {...props}
-            onPreview={view().scale === 1 ? props.onPreview : undefined}
-          />
+          <CellGridBoard {...props} onPreview={preview()} />
         </div>
       </div>
       <Show when={view().scale > 1}>
