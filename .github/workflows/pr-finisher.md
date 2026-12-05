@@ -26,7 +26,7 @@ timeout-minutes: 25
 strict: true
 engine:
   id: copilot
-  model: router/robust
+  model: gpt-5.4
 network: defaults
 checkout:
   fetch: ["*"]
@@ -42,6 +42,7 @@ safe-outputs:
   threat-detection:
     runs-on: ubuntu-24.04
   push-to-pull-request-branch:
+    github-token: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
     target: "*"
     required-labels: [agent-generated]
     max: 1

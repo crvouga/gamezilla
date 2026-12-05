@@ -21,7 +21,7 @@ timeout-minutes: 10
 strict: true
 engine:
   id: copilot
-  model: router/economy
+  model: gpt-5.4-mini
 network: defaults
 tools:
   work-queue: true
