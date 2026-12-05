@@ -18,7 +18,7 @@ import {
   THEME_PREFERENCE_STORAGE_KEY,
   THEME_PREFERENCE_VALUE_ATTR,
 } from '@pkgs/ui-root-shared-ts/document-palette';
-import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 
 afterEach(() => {
@@ -70,6 +70,26 @@ test('the token stylesheet provides dark, light and system light appearances', (
   expect(css).toContain('color-scheme: light;');
   expect(css).toContain('[data-theme="dark"] {');
   expect(css).toContain('@media (prefers-color-scheme: light)');
+});
+
+test('an independent overlay inherits the document theme and follows its changes', async () => {
+  const overlay = render(() => (
+    <ThemeProvider
+      transparent
+      manageDocumentTheme={false}
+      fixedLayout={{ width: 1024, height: 768 }}
+    >
+      <Probe />
+    </ThemeProvider>
+  ));
+  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  for (const scheme of ['light', 'dark'] as const) {
+    document.documentElement.setAttribute('data-theme', scheme);
+    const output = await waitFor(() =>
+      overlay.getByText(`${scheme} ${COLOR_PALETTES[scheme].background} 1024`)
+    );
+    expect(output.parentElement?.hasAttribute('data-theme')).toBe(false);
+  }
 });
 
 test('ThemePreferenceRow switches appearance and persists through ambient Kv', async () => {

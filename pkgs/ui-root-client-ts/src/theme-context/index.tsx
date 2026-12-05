@@ -169,7 +169,7 @@ export type ThemeProviderProps = {
   reducedMotion?: boolean;
   /** Pin light, dark, or system appearance instead of reading ambient storage. */
   colorScheme?: ThemePreference;
-  /** Independent overlay roots may follow the document without owning it. */
+  /** Independent roots follow the document without owning it when unpinned. */
   manageDocumentTheme?: boolean;
   /** Keep overlay roots transparent while retaining theme tokens. */
   transparent?: boolean;
@@ -185,6 +185,28 @@ function paintedScheme(): ColorScheme | undefined {
   if (typeof document === 'undefined') return undefined;
   const scheme = document.documentElement.getAttribute('data-theme');
   return scheme === 'light' || scheme === 'dark' ? scheme : undefined;
+}
+
+function observeDocumentScheme(
+  enabled: Accessor<boolean>
+): Accessor<ColorScheme | undefined> {
+  const [scheme, setScheme] = createSignal(paintedScheme());
+  createEffect(enabled, (follow) => {
+    if (
+      !follow ||
+      typeof document === 'undefined' ||
+      typeof MutationObserver === 'undefined'
+    )
+      return undefined;
+    setScheme(paintedScheme());
+    const observer = new MutationObserver(() => setScheme(paintedScheme()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  });
+  return scheme;
 }
 
 function mirrorDocumentTheme(scheme: ColorScheme): () => void {
@@ -279,6 +301,14 @@ function useDocumentThemeSync(
   );
 }
 
+function followsDocumentTheme(props: ThemeProviderProps, isRoot: boolean) {
+  return (
+    isRoot &&
+    props.manageDocumentTheme === false &&
+    props.colorScheme === undefined
+  );
+}
+
 function createResolvedScheme(
   props: ThemeProviderProps,
   isRoot: boolean,
@@ -289,12 +319,19 @@ function createResolvedScheme(
   readonly setPreference: (next: ThemePreference) => void;
 } {
   const painted = isRoot ? paintedScheme() : undefined;
+  const documentScheme = observeDocumentScheme(() =>
+    followsDocumentTheme(props, isRoot)
+  );
   const prefersLight = createMediaQuery(LIGHT_QUERY);
   const { preference, setPreference, settled } = createThemePreferenceState(
     props,
     parent
   );
   const colorScheme = createMemo((): ColorScheme => {
+    const inherited = followsDocumentTheme(props, isRoot)
+      ? documentScheme()
+      : undefined;
+    if (inherited !== undefined) return inherited;
     const active = settled() ? preference() : (painted ?? preference());
     if (active !== 'system') return active;
     return prefersLight() ? 'light' : 'dark';
@@ -346,7 +383,9 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
                   'bg-none': props.transparent === true,
                 },
               ]}
-              data-theme={colorScheme()}
+              data-theme={
+                followsDocumentTheme(props, isRoot) ? undefined : colorScheme()
+              }
               data-reduced-motion={
                 props.reducedMotion === true ? 'true' : undefined
               }

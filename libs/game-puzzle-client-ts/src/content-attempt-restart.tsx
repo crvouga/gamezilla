@@ -6,14 +6,58 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createSignal, Show } from 'solid-js';
+import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
+import { useContentLibraryState } from './content-library-context';
 
 type RestartRequest = {
   readonly earlierAttemptId: string;
   readonly attemptId: string;
   readonly positionId: string;
 };
+
+function useContentAttemptReplay(
+  newRequest: () => RestartRequest,
+  save: (args: RestartRequest) => Promise<void>,
+  onFailure: (args: RestartRequest) => void
+) {
+  const game = useContentGame();
+  const library = useContentLibraryState();
+  const [replay, setReplay] = createSignal<RestartRequest | null>(null);
+  const [replaySaved, setReplaySaved] = createSignal(false);
+  const openableReplay = (): RestartRequest | null => {
+    const args = replay();
+    if (args === null || !replaySaved()) return null;
+    const { attempts, positions } = library.play();
+    return attempts.some((row) => row.id === args.attemptId) &&
+      positions.some(
+        (row) => row.id === args.positionId && row.attempt_id === args.attemptId
+      )
+      ? args
+      : null;
+  };
+  createEffect(openableReplay, (args) => {
+    if (args === null) return;
+    setReplay(null);
+    setReplaySaved(false);
+    game.open({ kind: 'attempt', attemptId: args.attemptId });
+  });
+  return {
+    replaying: () => replay() !== null,
+    playAgain: async (): Promise<void> => {
+      if (replay() !== null) return;
+      const args = newRequest();
+      setReplay(args);
+      try {
+        await save(args);
+        setReplaySaved(true);
+      } catch {
+        setReplay(null);
+        onFailure(args);
+      }
+    },
+  };
+}
 
 export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
   const { t } = useLingui();
@@ -22,9 +66,12 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
   const createId = useCreateId();
   const [request, setRequest] = createSignal<RestartRequest | null>(null);
   const [created, setCreated] = createSignal<string | null>(null);
-  const restart = async (): Promise<void> => {
-    const args = request();
-    if (args === null) return;
+  const newRequest = (): RestartRequest => ({
+    earlierAttemptId: attempt().id,
+    attemptId: createId(),
+    positionId: createId(),
+  });
+  const save = async (args: RestartRequest): Promise<void> => {
     const result = await mutations.mutate(
       restartPuzzleAttemptMutation(game.catalog),
       args
@@ -34,41 +81,27 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
         result.failures[0]?.message ??
           t`A new attempt could not be saved. Your earlier attempt is still here. Try again.`
       );
-    setCreated(args.attemptId);
   };
   return {
     ask: (): void => {
-      setRequest({
-        earlierAttemptId: attempt().id,
-        attemptId: createId(),
-        positionId: createId(),
-      });
+      setRequest(newRequest());
     },
     asking: () => request() !== null,
     close: (): void => {
       setRequest(null);
     },
-    restart,
+    restart: async (): Promise<void> => {
+      const args = request();
+      if (args === null) return;
+      await save(args);
+      setCreated(args.attemptId);
+    },
     created,
     open: (): void => {
       const id = created();
       if (id !== null) game.open({ kind: 'attempt', attemptId: id });
     },
-    playAgain: async (): Promise<void> => {
-      const args: RestartRequest = {
-        earlierAttemptId: attempt().id,
-        attemptId: createId(),
-        positionId: createId(),
-      };
-      setRequest(args);
-      try {
-        await restart();
-      } catch {
-        return;
-      }
-      setRequest(null);
-      game.open({ kind: 'attempt', attemptId: args.attemptId });
-    },
+    ...useContentAttemptReplay(newRequest, save, setRequest),
   };
 }
 
@@ -122,6 +155,7 @@ export function ContentAttemptReplay(props: {
       title={t`Play again`}
       intent="neutral"
       variant="outline"
+      disabled={props.tools.replaying()}
       onClick={() => {
         void props.tools.playAgain();
       }}
