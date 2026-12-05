@@ -8,6 +8,7 @@ import {
   isDesignOwner,
   STANDALONE_SURFACES,
   standaloneReason,
+  viewTransitionApiViolations,
 } from './design-boundary';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -50,6 +51,10 @@ describe('the design system owns every aesthetic', () => {
     for (const file of FILES.filter((f) => isDesignOwner(f.path))) {
       expect(standaloneReason(file.path), file.path).toBeUndefined();
     }
+  });
+
+  test('startViewTransition is only called in the centralized view-transition module', () => {
+    expect(viewTransitionApiViolations(FILES)).toEqual([]);
   });
 });
 
@@ -108,5 +113,34 @@ describe('what the guard refuses', () => {
   test('tests and documentation are not source', () => {
     expect(hits('libs/x-client-ts/tests/a.test.ts', "'#ff0000'")).toEqual([]);
     expect(hits('docs/a.md', '#ff0000')).toEqual([]);
+  });
+});
+
+describe('view-transition ownership', () => {
+  test('direct startViewTransition and view-transition CSS outside their owners are refused', () => {
+    expect(
+      boundaryViolations([
+        {
+          path: 'libs/x-client-ts/src/a.css',
+          text: '.screen { view-transition-name: custom-screen; }',
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      viewTransitionApiViolations([
+        {
+          path: 'libs/x-client-ts/src/a.tsx',
+          text: 'document.startViewTransition(() => {});',
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      viewTransitionApiViolations([
+        {
+          path: 'pkgs/ui-root-client-ts/src/view-transition.ts',
+          text: 'doc.startViewTransition(() => {});',
+        },
+      ])
+    ).toEqual([]);
   });
 });
