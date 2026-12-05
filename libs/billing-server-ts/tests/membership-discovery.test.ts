@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { MEMBERSHIP_FULL_SCAN_INTERVAL_MS } from '@libs/billing-shared-ts/membership-discovery';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import fc from 'fast-check';
 import {
@@ -47,6 +48,51 @@ function expectedProjections(count: number) {
     status: 'active',
   }));
 }
+
+test('reconciliation samples the backlog after committing discovery', async () => {
+  const w = await openDiscoveryWorld();
+  let committedReads = 0;
+  const db: SqlClient = {
+    connect: w.db.connect.bind(w.db),
+    disconnect: w.db.disconnect.bind(w.db),
+    prepare: w.db.prepare.bind(w.db),
+    run: w.db.run.bind(w.db),
+    query: (statement) => {
+      if (statement.sql.includes('COUNT(*) AS overdue')) {
+        committedReads += 1;
+      }
+      return w.db.query(statement);
+    },
+    transaction: (work) =>
+      w.db.transaction((tx) =>
+        work({
+          connect: tx.connect.bind(tx),
+          disconnect: tx.disconnect.bind(tx),
+          prepare: tx.prepare.bind(tx),
+          run: tx.run.bind(tx),
+          transaction: tx.transaction.bind(tx),
+          query: (statement) => {
+            if (statement.sql.includes('COUNT(*) AS overdue')) {
+              throw Object.assign(new Error('serialization conflict'), {
+                code: '40001',
+              });
+            }
+            return tx.query(statement);
+          },
+        })
+      ),
+  };
+  try {
+    await paidWithoutRecord(w, 0, 'linked');
+
+    await w.tick(db);
+
+    expect(await w.projections()).toEqual(expectedProjections(1));
+    expect(committedReads).toBe(1);
+  } finally {
+    await w.db.disconnect();
+  }
+});
 
 describe('a paid membership the app never recorded', () => {
   test('is found and granted with every provider notification lost', async () => {
