@@ -28,6 +28,8 @@ export const sokobanLesson: GameLesson = [
   step({
     definition: puzzle.definition,
     accepts: (action) => action === 'r',
+    id: 'line-up-the-push',
+    objective: () => t`Position the worker behind a crate.`,
     title: () => t`Line up the push`,
     prompt: () =>
       t`Tap the square to the worker’s right, or press Right. Get behind the crate to push it.`,
@@ -38,6 +40,8 @@ export const sokobanLesson: GameLesson = [
     definition: puzzle.definition,
     before: ['r'],
     accepts: (action) => action === 'r',
+    id: 'push-onto-the-goal',
+    objective: () => t`Push a crate onto its marked goal.`,
     title: () => t`Push onto the goal`,
     prompt: () => t`Move right into the crate to push it onto the goal.`,
     success: () => t`Every crate is on a goal. You solved First push.`,

@@ -7,12 +7,15 @@ import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
+import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import {
   AudioPlaybackProvider,
   SoundsPreferenceProvider,
 } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
+import type { SpeakingAvatarSpeaker } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
@@ -20,7 +23,11 @@ import { createSignal } from 'solid-js';
 import { practiceControls, previewWallWithKeyboard } from './lesson-controls';
 import { present } from './present-value';
 
-function mountMenu(game: GameClientRegistration) {
+function mountMenu(
+  game: GameClientRegistration,
+  speaker?: SpeakingAvatarSpeaker,
+  kv = new KvImplInMemory()
+) {
   const { clock, timers } = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   return createSolidDomDriver({
@@ -47,22 +54,24 @@ function mountMenu(game: GameClientRegistration) {
                   <AudioPlaybackProvider
                     value={createInMemoryAudioPlaybackPort()}
                   >
-                    <SoundsPreferenceProvider>
-                      <GameHomeScreenView
-                        title={game.title}
-                        tile={game.motif}
-                        subtitle={game.caption}
-                        choices={[]}
-                        onChoose={() => {
-                          throw new Error(
-                            'Practice opened a shared game screen'
-                          );
-                        }}
-                        lesson={game.lesson}
-                        place={place()}
-                        onOpen={setPlace}
-                      />
-                    </SoundsPreferenceProvider>
+                    <KvProvider value={kv}>
+                      <SoundsPreferenceProvider>
+                        <GameHomeScreenView
+                          gameId={game.id}
+                          speaker={speaker}
+                          title={game.title}
+                          tile={game.motif}
+                          subtitle={game.caption}
+                          choices={[]}
+                          onChoose={() => {
+                            throw new Error('Unexpected shared game screen');
+                          }}
+                          lesson={game.lesson}
+                          place={place()}
+                          onOpen={setPlace}
+                        />
+                      </SoundsPreferenceProvider>
+                    </KvProvider>
                   </AudioPlaybackProvider>
                 </SurfaceStackProvider>
               </ThemeProvider>
@@ -76,7 +85,7 @@ function mountMenu(game: GameClientRegistration) {
 
 // regression: quoridor-how-to-play-only-text
 test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
-  '%s offers a playable lesson, can replay it and returns to its own menu',
+  '%s offers a playable lesson, can replay it and returns to its syllabus',
   async (id, game) => {
     const definition = GAME_DEFINITIONS.find((entry) => entry.id === id);
     await definition?.turnGame?.rules.prepare?.();
@@ -84,6 +93,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
     try {
       await ui.launch();
       await ui.get('game-choice-how-to-play').tap();
+      await ui.get('practice-lesson-1').tap();
       const actions = practiceControls[id];
       expect(actions?.length).toBe(game.lesson?.length);
       // regression: lesson-read-before-deferred-board-loads
@@ -95,11 +105,12 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
         await action(ui);
         await ui.get('practice-next').tap();
       }
+      expect(await ui.get('practice-lesson-1').text()).toContain('Completed');
+      await ui.get('practice-lesson-1').tap();
       expect(await ui.get('practice-prompt').text()).toBe(first);
       expect(await ui.get('practice-next').isVisible()).toBe(false);
-      await ui.get('practice-options').tap();
-      await ui.get('practice-leave').key('enter');
-      expect(await ui.get('game-choice-how-to-play').isVisible()).toBe(true);
+      await ui.get('practice-syllabus').key('enter');
+      expect(await ui.get('practice-lesson-1').isVisible()).toBe(true);
     } finally {
       await ui.close();
     }
@@ -116,11 +127,11 @@ test('retrying a Quoridor wall discards the preview and lets the player place it
   try {
     await ui.launch();
     await ui.get('game-choice-how-to-play').tap();
+    await ui.get('practice-lesson-1').tap();
     await ui.get('practice-board-action-e2').key('enter');
     await ui.get('practice-next').tap();
     await previewWallWithKeyboard(ui);
     expect(await ui.get('practice-board-wall-commit').isVisible()).toBe(true);
-    await ui.get('practice-options').tap();
     await ui.get('practice-retry').tap();
     expect(await ui.get('practice-board-wall-commit').isVisible()).toBe(false);
     expect(await ui.get('practice-prompt').text()).toContain(
@@ -138,5 +149,61 @@ test('retrying a Quoridor wall discards the preview and lets the player place it
     expect(await ui.get('practice-prompt').text()).toContain('Move to e9');
   } finally {
     await ui.close();
+  }
+});
+
+test('the chess coach follows the selected piece and remembers finished lessons when the classroom reopens', async () => {
+  const game = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'chess'),
+    'chess'
+  );
+  const kv = new KvImplInMemory();
+  let speech: Parameters<SpeakingAvatarSpeaker>[0] = () => ({
+    text: '',
+    enabled: false,
+  });
+  const ui = mountMenu(
+    game,
+    (args) => {
+      speech = args;
+      return { isLoading: () => false, isSpeaking: () => false };
+    },
+    kv
+  );
+  try {
+    await ui.launch();
+    await ui.get('game-choice-how-to-play').tap();
+    await ui.get('practice-lesson-3').tap();
+    await ui.get('practice-prompt').wait('visible');
+    expect(speech().text).toContain('Knights jump');
+    await ui.get('practice-board-square-b1').key('enter');
+    expect(speech().text).toContain('Start with the piece on g1');
+    await ui.get('practice-board-square-c3').key('enter');
+    expect(speech().text).toContain('Try again');
+    expect(await ui.get('practice-next').isVisible()).toBe(false);
+    await ui.get('practice-board-square-g1').key('enter');
+    expect(speech().text).toContain('Now select f3');
+    await ui.get('practice-prompt-mute').tap();
+    expect(speech().enabled).toBe(false);
+    await ui.get('practice-board-square-f3').key('enter');
+    expect(speech().text).toContain('Your knight jumped');
+    await ui.get('practice-next').tap();
+    expect(speech().text).toContain('bishop');
+    expect(speech().enabled).toBe(false);
+  } finally {
+    await ui.close();
+  }
+  const reopened = mountMenu(game, undefined, kv);
+  try {
+    await reopened.launch();
+    await reopened.get('game-choice-how-to-play').tap();
+    await reopened
+      .get('practice-lesson-3')
+      .expect.text('Completed', { exact: false });
+    expect(await reopened.get('practice-lesson-1').text()).not.toContain(
+      'Completed'
+    );
+  } finally {
+    await reopened.close();
   }
 });

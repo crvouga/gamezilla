@@ -60,6 +60,8 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white'],
       action: '2C',
+      id: 'lead-the-trick',
+      objective: () => t`Start a hand with the opening lead.`,
       title: () => t`Lead the trick`,
       prompt: () =>
         t`After the pass, the two of clubs leads the first trick. Play it from your hand.`,
@@ -73,6 +75,8 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white', '2C'],
       action: '4C',
+      id: 'follow-suit',
+      objective: () => t`Choose a legal card when another player leads.`,
       title: () => t`Follow suit`,
       prompt: () =>
         t`Try the next seat. Follow suit with your lowest club, the four of clubs.`,

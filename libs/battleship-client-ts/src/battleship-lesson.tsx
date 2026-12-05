@@ -35,6 +35,8 @@ export const battleshipLesson: GameLesson = [
     Board,
     initial: battleshipRules.initial,
     play: shoot('f10'),
+    id: 'find-a-ship',
+    objective: () => t`Recognize a hit in opposing waters.`,
     title: () => t`Find a ship`,
     prompt: () =>
       t`Aim at F10 in opposing waters, then choose Fire to reveal what is there.`,
@@ -45,6 +47,8 @@ export const battleshipLesson: GameLesson = [
     Board,
     initial: () => battleshipRules.replay(['f10:hit', 'a2:miss'], 2),
     play: shoot('g10'),
+    id: 'sink-the-destroyer',
+    objective: () => t`Use a hit to find the rest of a ship.`,
     title: () => t`Sink the destroyer`,
     prompt: () => t`Your opponent missed. Try G10 beside your hit, then fire.`,
     success: () =>

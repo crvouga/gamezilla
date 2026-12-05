@@ -32,12 +32,13 @@ function Placement(props: PuzzlePlayerProps & { onLeave: () => void }) {
 const rules = wordTilesPuzzleContent.rules;
 function placement(
   id: string,
-  copy: Pick<GameLesson[number], 'title' | 'prompt' | 'success'>
+  copy: Pick<GameLesson[number], 'objective' | 'title' | 'prompt' | 'success'>
 ) {
   const puzzle = WORD_TILES_STARTER.puzzles.find((entry) => entry.id === id);
   if (!puzzle) throw new Error(`Unknown starter puzzle: ${id}`);
   const definition = puzzle.definition;
   return puzzleLessonStep(rules, Placement, {
+    id,
     definition,
     ...copy,
     initial: () => INITIAL_WORD_TILES_PUZZLE_STATE,
@@ -46,12 +47,14 @@ function placement(
 }
 export const wordTilesLesson: GameLesson = [
   placement('first-word', {
+    objective: () => t`Build an opening word across the centre.`,
     title: () => t`Cross the centre star`,
     prompt: () =>
       t`Make a word worth 10 across the star. Try C on G8, A on H8 and T on I8, then choose Play word.`,
     success: () => t`The centre doubled your opening word's score.`,
   }),
   placement('make-it-longer', {
+    objective: () => t`Score with tiles already on the board.`,
     title: () => t`Extend a word`,
     prompt: () =>
       t`Extend CAT for at least 8 points. Try S on J8, then play your word.`,

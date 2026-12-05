@@ -13,9 +13,12 @@ export type PracticeBoardProps = {
   readonly complete: boolean;
   readonly onAction: (action: string) => void;
   readonly onLeave: () => void;
+  readonly onGuide: (message: string | null) => void;
 };
 
 type StepCopy = {
+  readonly id: string;
+  readonly objective: () => string;
   readonly title: () => string;
   readonly prompt: () => string;
   readonly success: () => string;
@@ -30,7 +33,9 @@ export type LessonStep = StepCopy & {
 
 export type GameLesson = readonly [LessonStep, LessonStep, ...LessonStep[]];
 
-type MatchBoard = (props: GameBoardProps) => JSX.Element;
+type MatchBoard = (
+  props: GameBoardProps & Pick<PracticeBoardProps, 'onGuide'>
+) => JSX.Element;
 
 export function practiceBoard(
   Board: MatchBoard,
@@ -68,6 +73,7 @@ export function practiceBoard(
         sound={false}
         testId="practice-board"
         onAction={props.onAction}
+        onGuide={props.onGuide}
         simulation={simulation}
       />
     );

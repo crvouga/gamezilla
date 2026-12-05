@@ -57,6 +57,8 @@ function advanceStep(rules: LessonRules, board: LessonBoard) {
   return turnLessonStep(rules, board, {
     before: [],
     action: 'e2',
+    id: 'advance-your-pawn',
+    objective: () => t`Use your turn to move one square.`,
     title: () => t`Advance your pawn`,
     prompt: () =>
       t`Move South's circle one square forward, from e1 to e2. Tap e2 or choose it with the keyboard.`,
@@ -68,6 +70,8 @@ function blockStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
   return turnLessonStep(rules, board, {
     before: hill ? HILL_BLOCK_BEFORE : CLASSIC_BLOCK_BEFORE,
     action: 'd6h',
+    id: 'block-a-crossing',
+    objective: () => t`Preview and place a wall across two paths.`,
     title: () => t`Block a crossing`,
     prompt: () =>
       t`Tap the gap above the right half of d6 to preview a wall. Tap the same gap again to place it. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
@@ -80,6 +84,8 @@ function reachStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
   return turnLessonStep(rules, board, {
     before: hill ? HILL_REACH_BEFORE : CLASSIC_REACH_BEFORE,
     action: hill ? 'e5' : 'e9',
+    id: 'reach-your-goal',
+    objective: () => t`Win by reaching your destination.`,
     title: () => t`Reach your goal`,
     prompt: () =>
       hill

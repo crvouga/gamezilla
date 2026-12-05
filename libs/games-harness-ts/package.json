@@ -244,6 +244,8 @@
     "@pkgs/gherkin-server-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",
     "@pkgs/harness-root-shared-ts": "workspace:*",
+    "@pkgs/kv-root-client-ts": "workspace:*",
+    "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/matchmaking-sql-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
