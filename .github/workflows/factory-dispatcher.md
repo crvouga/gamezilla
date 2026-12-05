@@ -22,6 +22,7 @@ strict: true
 engine:
   id: copilot
   model: gpt-6-sol
+  fallback-models: [gpt-5.6-luna, mai-code-2-flash, claude-haiku-4.5]
   version: "1.0.117"
   checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
 network: defaults
