@@ -45,6 +45,7 @@ const EXPECTED_WORKFLOW_FILES = [
   'deploy.yml',
   'health.yml',
   'infra.yml',
+  'issue-factory.yml',
   'populate.yml',
   'verify-full.yml',
   'verify-nightly.yml',
