@@ -1,0 +1,71 @@
+name: Mobile
+run-name: "Mobile · ${{ github.event_name == 'pull_request' && format('pr #{0}', github.event.pull_request.number) || github.event_name == 'push' && 'push' || 'manual' }}"
+on:
+  pull_request:
+    paths:
+      - 'apps/product-client-ts/android/**'
+      - 'apps/product-client-ts/ios/**'
+      - 'apps/product-client-ts/src/native/**'
+      - 'apps/product-client-ts/capacitor.config.ts'
+      - '.github/actions/mobile-prepare/**'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/product-client-ts/**'
+      - 'libs/*-client-ts/src/**'
+      - 'libs/*-shared-ts/src/**'
+      - 'pkgs/*-client-ts/src/**'
+      - 'pkgs/*-shared-ts/src/**'
+      - 'libs/tools-harness-ts/scripts/prepare-mobile-assets.ts'
+      - 'bun.lock'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MOBILE_BUILD_NUMBER: ${{ github.run_number }}
+jobs:
+  mobile-android:
+    name: mobile:android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-prepare
+        with:
+          tools: bun node java
+          identity: ${{ vars.PRODUCT_IDENTITY_JSON }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-${{ runner.os }}-${{ hashFiles('bun.lock', '**/gradle-wrapper.properties', '**/*.gradle') }}
+      - name: Build release bundle
+        working-directory: apps/product-client-ts/android
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+          ./gradlew :app:bundleRelease --console=plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ github.sha }}-${{ github.run_attempt }}
+          path: apps/product-client-ts/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+  mobile-ios:
+    name: mobile:ios
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/mobile-prepare
+        with:
+          tools: bun node
+          identity: ${{ vars.PRODUCT_IDENTITY_JSON }}
+      - name: Build iOS release for simulator
+        working-directory: apps/product-client-ts/ios/App
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+        run: xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO

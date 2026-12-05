@@ -17,14 +17,13 @@ export type ComposedSubClients = {
 
 function nest(providers: readonly SubProvider[]): SubProvider {
   return (props): JSX.Element => {
-    let tree: JSX.Element = <>{props.children}</>;
-    for (let index = providers.length - 1; index >= 0; index -= 1) {
+    function render(index: number): JSX.Element {
       const Provider = providers[index];
-      if (Provider === undefined) continue;
-      const inner = tree;
-      tree = <Provider>{inner}</Provider>;
+      return Provider === undefined
+        ? props.children
+        : <Provider>{render(index + 1)}</Provider>;
     }
-    return tree;
+    return render(0);
   };
 }
 

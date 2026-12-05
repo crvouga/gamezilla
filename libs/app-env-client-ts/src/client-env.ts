@@ -71,6 +71,8 @@ export type ClientEnv = {
   readonly createAuthClient: (http: ServerHttp) => AuthClientPort;
   readonly emailSignIn?: boolean;
   readonly openExternalUrl: OpenExternalUrl;
+  readonly shareLink?: (path: string) => Promise<void>;
+  readonly hostedBillingAvailable?: boolean;
   readonly resolveDatabaseName: (args: { readonly userId: string }) => string;
   readonly mutationSuccessHoldMs: number;
   readonly moderation: ModerationRules;

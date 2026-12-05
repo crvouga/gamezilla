@@ -1,5 +1,6 @@
 // @io-wall-ok locale
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
@@ -56,14 +57,15 @@ function useBillingView(
   const { config } = useClientConfig();
   const engine = useSyncEngine();
   const unlock = useUnlock();
+  const hostedBilling = useOptionalClientEnv()?.hostedBillingAvailable !== false;
   const canView = useCan(PERMISSION.billingView);
   const canManage = useCan(PERMISSION.billingManage);
   const input = createTimedValue(
     (nowMs): BillingViewInput => ({
       canView: canView(),
-      canSubscribe: subscribe().allowed,
-      canManage: canManage(),
-      subscribeUnlockLabel: unlock.label(subscribe()) ?? null,
+      canSubscribe: hostedBilling && subscribe().allowed,
+      canManage: hostedBilling && canManage(),
+      subscribeUnlockLabel: hostedBilling ? unlock.label(subscribe()) ?? null : null,
       hasCustomer: currentUser.billingCustomerId !== null,
       row: membership.row(),
       nowMs,
@@ -78,7 +80,10 @@ function useBillingView(
     }),
     billingViewChangesAtMs
   );
-  return createMemo(() => buildBillingView(input()));
+  return createMemo(() => {
+    const view = buildBillingView(input());
+    return hostedBilling ? view : { ...view, showPricing: false };
+  });
 }
 
 function useCheckoutReturnTracking(): CheckoutReturn {

@@ -159,6 +159,12 @@
         }
       ]
     },
+    "mobile": {
+      "targetSeconds": { "min": 300, "max": 600 },
+      "ceilingSeconds": 600,
+      "cancelOnBreach": true,
+      "workflows": [{ "file": "mobile.yml" }]
+    },
     "operations": {
       "targetSeconds": {
         "min": 60,

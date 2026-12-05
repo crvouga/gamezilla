@@ -45,6 +45,7 @@ const EXPECTED_WORKFLOW_FILES = [
   'deploy.yml',
   'health.yml',
   'infra.yml',
+  'mobile.yml',
   'populate.yml',
   'verify-full.yml',
   'verify-nightly.yml',
@@ -62,13 +63,17 @@ test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', 
     (entry) => /\.ya?ml$/.test(entry)
   )) {
     const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
-    for (const job of Object.values(jsonRecordField(workflow, 'jobs') ?? {})) {
+    for (const [id, job] of Object.entries(jsonRecordField(workflow, 'jobs') ?? {})) {
       const uses = jsonField(job, 'uses');
       if (uses !== undefined) {
         expect(allowedReusable.has(String(uses)), String(uses)).toBe(true);
         continue;
       }
-      runners.push(jsonField(job, 'runs-on') ?? '');
+      if (file === 'mobile.yml' && (id === 'mobile-ios' || id === 'mobile-testflight')) {
+        expect(jsonField(job, 'runs-on')).toBe('xcode-27');
+      } else {
+        runners.push(jsonField(job, 'runs-on') ?? '');
+      }
     }
   }
   // regression: public-repository-self-hosted-runner
