@@ -21,7 +21,7 @@ timeout-minutes: 10
 strict: true
 engine:
   id: copilot
-  model: auto
+  model: gpt-6-sol
   version: "1.0.117"
   checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
 network: defaults
@@ -81,7 +81,7 @@ Rank eligible issues by priority (lower number = higher priority; break ties by 
 
 ### 4. Submit Work to the `coding` Pool
 
-If `total_active < 3`, admit up to `min(3, 3 - total_active)` top-ranked eligible issues. Call `work_queue_submit` once with a `nodes` array containing one entry per issue. Use this structure, substituting the issue number, priority, and fairness key:
+If `total_active < 3`, admit up to `min(3, 3 - total_active)` top-ranked eligible issues. Call `work_queue_submit` once with a `nodes` array containing one entry per issue. Omit `fairness_key`. This pool only registers the empty accounting key; a login or label is rejected as unauthorized. Keep every `repository_id` a decimal string. Use this structure, substituting only the issue number and priority:
 
 ```json
 {
@@ -92,7 +92,6 @@ If `total_active < 3`, admit up to `min(3, 3 - total_active)` top-ranked eligibl
       "graph_id": "issue-<N>",
       "node_key": "solve",
       "priority": 2,
-      "fairness_key": "<author login or primary area/type label for bot issues>",
       "payload": {
         "issue_number": <N>,
         "resource_scope": {
