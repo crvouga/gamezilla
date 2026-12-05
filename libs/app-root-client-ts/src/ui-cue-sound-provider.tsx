@@ -2,14 +2,7 @@ import { useClock } from '@pkgs/clock-client-ts/solid';
 import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
 import { UiCueProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
-import { createEffect } from 'solid-js';
-import {
-  createPolicedCuePort,
-  HOT_CUES,
-  UI_SOUND_THEME,
-} from './ui-sound-theme';
-
-const HOT_SOUNDS = HOT_CUES.map((cue) => UI_SOUND_THEME[cue]);
+import { createPolicedCuePort } from './ui-sound-theme';
 
 export function UiCueSoundProvider(props: {
   readonly children: JSX.Element;
@@ -19,10 +12,6 @@ export function UiCueSoundProvider(props: {
   const port = createPolicedCuePort(
     (sound, options) => engine?.().play(sound, options),
     clock
-  );
-  createEffect(
-    () => engine?.(),
-    (current) => current?.warm(HOT_SOUNDS)
   );
   return <UiCueProvider value={port}>{props.children}</UiCueProvider>;
 }

@@ -130,7 +130,5 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
     players.clear();
   }
 
-  warm();
-
   return { play, warm, dispose };
 }

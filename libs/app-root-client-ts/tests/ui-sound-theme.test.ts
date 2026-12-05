@@ -10,11 +10,7 @@ import {
   quietMsAfter,
   TICK_QUIET_MS,
 } from '@pkgs/ui-root-client-ts/ui-cue-policy';
-import {
-  createPolicedCuePort,
-  HOT_CUES,
-  UI_SOUND_THEME,
-} from '../src/ui-sound-theme';
+import { createPolicedCuePort, UI_SOUND_THEME } from '../src/ui-sound-theme';
 
 function playedThrough(): {
   readonly heard: string[];
@@ -43,10 +39,6 @@ describe('the sound theme', () => {
       expect(isSoundId(sound)).toBe(true);
       expect(ASSET_URLS[sound]).toBeString();
     }
-  });
-
-  test('the hottest cues are real cues', () => {
-    for (const cue of HOT_CUES) expect(UI_CUES).toContain(cue);
   });
 
   test('press cues are told apart by weight', () => {
