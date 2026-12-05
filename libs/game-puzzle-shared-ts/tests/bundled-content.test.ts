@@ -58,8 +58,17 @@ async function publishPlatformEditions(f: ContentFixture): Promise<void> {
     await f.db.run(sql`INSERT INTO puzzle_content_revisions
       (id, document_id, owner_id, game_id, kind, edition, title, description, difficulty, definition, rules_version, created_at, updated_at, deleted_at)
       VALUES (${r.id}, ${r.document_id}, ${r.owner_id}, ${r.game_id}, ${r.kind}, ${r.edition}, ${r.title}, ${r.description}, ${r.difficulty}, ${r.definition}, ${r.rules_version}, ${at}, ${at}, ${null})`);
-  for (const d of editions.documents)
-    await f.db.run(sql`INSERT INTO puzzle_content_documents
+  for (const d of editions.documents) await publishPlatformDocument(f, d.id);
+}
+
+async function publishPlatformDocument(
+  f: ContentFixture,
+  documentId: string
+): Promise<void> {
+  const d = editions.documents.find((doc) => doc.id === documentId);
+  if (d === undefined) throw new Error('missing document');
+  const at = '2026-01-01T00:00:00.000Z';
+  await f.db.run(sql`INSERT INTO puzzle_content_documents
       (id, owner_id, game_id, kind, working_draft_id, published_revision_id, publication_count, status, created_at, updated_at, deleted_at)
       VALUES (${d.id}, ${d.owner_id}, ${d.game_id}, ${d.kind}, ${null}, ${d.published_revision_id}, ${d.publication_count}, ${d.status}, ${at}, ${at}, ${null})`);
 }
@@ -194,22 +203,59 @@ test('a puzzle the database does not hold cannot be started, as nothing ships in
   await withContentFixture(async (f) => {
     if (pack === undefined || first === undefined)
       throw new Error('missing editions');
-    for (const [attemptId, packRevisionId] of [
-      ['unseeded', pack.id],
-      ['unseeded-alone', null],
-    ] as const)
+    for (const packRevisionId of [pack.id, null])
       await expect(
         f.db.transaction((tx) =>
           start(f.puzzleContents).run(
             { tx, env: f.env },
             {
-              attemptId,
-              positionId: `${attemptId}-start`,
+              attemptId: 'unseeded',
+              positionId: 'unseeded-start',
               revisionId: first.id,
               packRevisionId,
             }
           )
         )
       ).rejects.toMatchObject({ code: 'PUZZLE_UNAVAILABLE' });
+  });
+});
+
+test('a cached bundled pack waits for the puzzle document before offering a start', async () => {
+  await withPublished(async (f) => {
+    if (pack === undefined || first === undefined)
+      throw new Error('missing editions');
+    const args = {
+      attemptId: 'cached-attempt',
+      positionId: 'cached-position',
+      revisionId: first.id,
+      packRevisionId: pack.id,
+    };
+    const startCached = () =>
+      f.db.transaction((tx) =>
+        start(f.puzzleContents).run({ tx, env: f.env }, args)
+      );
+    await f.db.run(
+      sql`DELETE FROM puzzle_content_documents WHERE id = ${first.document_id}`
+    );
+    const play = await readAttemptLibrary(f.db);
+    const cached = {
+      ...library,
+      documents: library.documents.filter(
+        (doc) => doc.id !== first.document_id
+      ),
+    };
+    await expect(startCached()).rejects.toMatchObject({
+      code: 'PUZZLE_UNAVAILABLE',
+      message: 'This puzzle is not available. Choose an available puzzle.',
+    });
+    expect(
+      packProgress({ content: cached, play, packRevisionId: pack.id })?.items
+    ).not.toContainEqual(expect.objectContaining({ revisionId: first.id }));
+    await publishPlatformDocument(f, first.document_id);
+    expect(
+      packProgress({ content: library, play, packRevisionId: pack.id })?.next
+        ?.revisionId
+    ).toBe(first.id);
+    await startCached();
   });
 });

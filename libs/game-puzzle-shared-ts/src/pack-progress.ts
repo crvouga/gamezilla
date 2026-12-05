@@ -27,8 +27,17 @@ export function packProgress(args: {
   const pack = args.content.revisions.find(
     (edition) => edition.id === args.packRevisionId && edition.kind === 'pack'
   );
+  const documents = new Map(
+    args.content.documents
+      .filter((doc) => doc.deleted_at === null)
+      .map((doc) => [doc.id, doc])
+  );
   const definition =
-    pack === undefined ? null : decodePackDefinition(pack.definition);
+    pack === undefined ||
+    pack.deleted_at !== null ||
+    documents.get(pack.document_id)?.status !== 'published'
+      ? null
+      : decodePackDefinition(pack.definition);
   if (definition === null) return null;
   const completed = new Set(
     args.play.completions.map((completion) => completion.puzzle_revision_id)
@@ -38,9 +47,13 @@ export function packProgress(args: {
     .toSorted(newer);
   const items: PackPuzzleProgress[] = definition.items.flatMap((item) => {
     const revision = args.content.revisions.find(
-      (edition) => edition.id === item.revisionId
+      (edition) =>
+        edition.id === item.revisionId &&
+        edition.kind === 'puzzle' &&
+        edition.deleted_at === null
     );
-    if (revision === undefined) return [];
+    if (revision === undefined || !documents.has(revision.document_id))
+      return [];
     const attempt = attempts.find((entry) => entry.source_id === revision.id);
     return [
       {

@@ -44,24 +44,24 @@ export function usePackCompleted(
     const current = attempt();
     const id = current.pack_revision_id;
     if (id === null || current.mode === 'playtest' || !complete()) return false;
-    const items =
-      packProgress({
-        content: data.content(),
-        play: data.play(),
-        packRevisionId: id,
-      })?.items ?? [];
-    if (items.length === 0) return false;
-    return items.every(
+    const progress = packProgress({
+      content: data.content(),
+      play: data.play(),
+      packRevisionId: id,
+    });
+    if (
+      progress === null ||
+      progress.total === 0 ||
+      progress.items.length !== progress.total
+    )
+      return false;
+    return progress.items.every(
       (item) =>
         item.revisionId === current.source_id || item.status === 'completed'
     );
   });
 }
 
-/**
- * On the board of a solved pack puzzle, the one filled command: straight
- * onto the pack's next unfinished puzzle's board.
- */
 export function ContentAttemptNextButton(props: {
   attempt: ContentAttempt;
   complete: boolean;
@@ -117,11 +117,6 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
   );
 }
 
-/**
- * An attempt's way on, on its progress screen: a pack puzzle's next
- * puzzle (once this one is solved, the one filled command) and its
- * overview, or a playtest's way back to its builder.
- */
 export function ContentAttemptNext(props: {
   attempt: ContentAttempt;
   complete: boolean;
