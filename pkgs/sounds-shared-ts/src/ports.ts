@@ -15,10 +15,12 @@ export type AudioPlayerStatus = {
   readonly didJustFinish: boolean;
 };
 
+export type AudioPlayerKind = 'effect' | 'speech' | 'music';
+
 export type AudioPlaybackPort = {
   readonly createPlayer: (
     source?: unknown,
-    kind?: 'effect' | 'speech'
+    kind?: AudioPlayerKind
   ) => AudioPlayerHandle;
   readonly getStatus: (player: AudioPlayerHandle) => AudioPlayerStatus;
   readonly subscribeStatus: (

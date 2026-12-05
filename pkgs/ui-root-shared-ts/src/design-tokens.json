@@ -962,6 +962,76 @@
         "hex": "#ffc94d"
       }
     },
+    "gameBattleshipGrid": {
+      "$description": "Battleship board only: subtle nautical chart cell hairline.",
+      "$value": "{color.gameBattleshipMuted}",
+      "$extensions": {
+        "ui.alpha": 0.22
+      }
+    },
+    "gameBattleshipShipGrid": {
+      "$description": "Battleship board only: quiet cell hairline over rendered ships.",
+      "$value": "{color.gameBattleshipMuted}",
+      "$extensions": {
+        "ui.alpha": 0.14
+      }
+    },
+    "gameBattleshipRadarGrid": {
+      "$description": "Battleship board only: targeting radar gridline.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.24
+      }
+    },
+    "gameBattleshipBezelBorder": {
+      "$description": "Battleship board only: outer command bezel edge.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.36
+      }
+    },
+    "gameBattleshipCrosshair": {
+      "$description": "Battleship board only: active row and column crosshair wash.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.14
+      }
+    },
+    "gameBattleshipHover": {
+      "$description": "Battleship board only: hovered radar cell wash.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.24
+      }
+    },
+    "gameBattleshipAim": {
+      "$description": "Battleship board only: locked target reticle fill.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.3
+      }
+    },
+    "gameBattleshipRefusal": {
+      "$description": "Battleship board only: refused ship placement wash.",
+      "$value": "{color.gameBattleshipOne}",
+      "$extensions": {
+        "ui.alpha": 0.3
+      }
+    },
+    "gameBattleshipWreckBg": {
+      "$description": "Battleship board only: dark armored backing behind sunk ship marks.",
+      "$value": "{color.gameBattleshipCanvas}",
+      "$extensions": {
+        "ui.alpha": 0.82
+      }
+    },
+    "gameBattleshipRegionBorder": {
+      "$description": "Battleship board only: mobile target region frame.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.42
+      }
+    },
     "gameQuoridorCanvas": {
       "$description": "Quoridor board only: canvas.",
       "$value": {

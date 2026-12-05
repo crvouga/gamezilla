@@ -125,6 +125,11 @@ export const BOARD_MATERIAL_FINISHES: readonly string[] = [
   'connect-four-disc',
   'sokoban-floor',
   'battleship-water',
+  'battleship-radar',
+  'battleship-bezel',
+  'battleship-hit',
+  'battleship-splash',
+  'battleship-sweep',
 ];
 
 export const FREE_ELEVATIONS: readonly string[] = ['bevel'];

@@ -1,6 +1,7 @@
 import type {
   AudioPlaybackPort,
   AudioPlayerHandle,
+  AudioPlayerKind,
   AudioPlayerStatus,
 } from './ports';
 
@@ -64,7 +65,7 @@ function createRecordedPlayer(
 function createRecording(
   state: RecordingState,
   source: unknown,
-  kind?: 'effect' | 'speech'
+  kind?: AudioPlayerKind
 ): AudioPlayerHandle {
   if (state.failWhen?.(source)) {
     state.failWhen = null;

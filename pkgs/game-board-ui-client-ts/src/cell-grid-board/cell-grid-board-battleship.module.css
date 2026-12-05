@@ -1,123 +1,234 @@
+.board[data-board-theme="battleship"] {
+  --bs-rail: var(--ui-space-5);
+  --bs-rim: var(--ui-space-1);
+  position: relative;
+  grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
+  gap: 0;
+  padding: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail);
+  border: var(--ui-space-hairline) solid
+    var(--ui-color-game-battleship-bezel-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-finish-battleship-bezel) var(--color-surface);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
+}
 .board[data-fill="false"][data-board-theme="battleship"] {
   grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
   max-width: calc(
     var(--cell-grid-columns) *
-    (var(--ui-control-size-md) + 2 * var(--ui-space-hairline)) +
-    var(--ui-space-6) +
-    var(--ui-space-4)
+    (var(--ui-control-size-md) + var(--ui-space-2)) +
+    var(--bs-rail) +
+    var(--bs-rim)
   );
 }
 @container game-column (max-width: 879px) {
   .board[data-fill="true"][data-board-theme="battleship"] {
+    --bs-rail: var(--ui-space-5);
+    --bs-rim: var(--ui-space-1);
     grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
-    gap: var(--ui-space-hairline);
-    padding: var(--ui-space-1);
+    gap: 0;
+    padding: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail);
   }
 }
-.board[data-board-theme="battleship"] {
-  border: var(--ui-space-hairline) solid var(--ui-color-game-battleship-muted);
-  border-radius: var(--ui-radius-card);
+.oceanField {
+  position: absolute;
+  inset: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail);
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-finish-battleship-water) var(--color-background);
-  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
-}
-.board[data-board-theme="battleship"] .cell[data-tone="open"] {
-  border-color: var(--ui-color-game-battleship-muted);
-  background-color: var(--ui-color-game-battleship-water-top);
   box-shadow: var(--ui-elev-inset);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
-.board[data-board-theme="battleship"] .cell[data-tone="alert"],
+.board[data-battleship-surface="target"] .oceanField {
+  background: var(--ui-finish-battleship-radar) var(--color-background);
+}
+.board[data-board-theme="battleship"] .tile {
+  position: relative;
+  z-index: 2;
+}
+.board[data-board-theme="battleship"] .coordinate {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-size: var(--ui-font-size-xs);
+  font-weight: var(--ui-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  transition: color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+.board[data-board-theme="battleship"] .coordinate[data-corner="row"] {
+  inset: 0 100% 0 auto;
+  width: var(--bs-rail);
+}
+.board[data-board-theme="battleship"] .coordinate[data-corner="column"] {
+  inset: auto 0 100% 0;
+  height: var(--bs-rail);
+}
+.board[data-board-theme="battleship"] .coordinate[data-active="true"] {
+  color: var(--ui-color-game-battleship-accent);
+  font-weight: var(--ui-font-weight-bold);
+}
+.board[data-board-theme="battleship"] .cell {
+  border-radius: 0;
+  border: var(--ui-space-hairline) solid var(--ui-color-game-battleship-muted);
+  background: var(--color-background);
+  box-shadow: none;
+  outline: none;
+}
+.board[data-board-theme="battleship"][data-battleship-surface] .cell {
+  border-color: var(--ui-color-game-battleship-grid);
+  background: transparent;
+}
+.board[data-battleship-surface="target"] .cell {
+  border-color: var(--ui-color-game-battleship-radar-grid);
+}
+.board[data-battleship-surface="target"] .cell[data-tone="open"] {
+  background: transparent;
+}
+.board[data-battleship-surface="target"]
+  .cell[data-tone="open"][data-crosshair="true"] {
+  background: var(--ui-color-game-battleship-crosshair);
+}
+.board[data-battleship-surface="target"]
+  .cell[data-tone="open"][aria-disabled="false"]:hover {
+  background: var(--ui-color-game-battleship-hover);
+}
+.board[data-battleship-surface="target"]
+  .cell:is([data-emphasis="preview"], [data-emphasis="pending"]) {
+  background: var(--ui-color-game-battleship-aim);
+  border: 2px solid var(--ui-color-game-battleship-accent);
+  color: var(--color-text);
+  z-index: 3;
+}
+.board[data-battleship-surface="target"]
+  .cell:is([data-emphasis="preview"], [data-emphasis="pending"])
+  .glyph {
+  font-size: calc(100cqw / var(--cell-grid-columns) * 0.62);
+  font-weight: var(--ui-font-weight-bold);
+  color: var(--color-text);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="occupied"] {
+  background: var(--ui-color-game-battleship-surface);
+  border-color: var(--ui-color-game-battleship-muted);
+  color: var(--color-text);
+}
+.board[data-board-theme="battleship"][data-has-ships="true"]
+  .cell:is(
+    [data-tone="occupied"],
+    [data-tone="alert"],
+    [data-tone="critical"]
+  ) {
+  background: transparent;
+  border-width: var(--ui-space-hairline);
+  border-color: var(--ui-color-game-battleship-ship-grid);
+  box-shadow: none;
+}
+.board[data-board-theme="battleship"][data-has-ships="true"]
+  .cell[data-tone="occupied"]
+  .glyph {
+  opacity: 0;
+}
+.board[data-battleship-surface="fleet"]
+  .cell[data-tone="occupied"][data-outlined="true"] {
+  background: var(--ui-color-game-battleship-crosshair);
+  border-color: var(--ui-color-game-battleship-accent);
+}
+.board[data-battleship-surface="fleet"] .cell[data-emphasis="preview"] {
+  background: var(--ui-color-game-battleship-hover);
+  border: 2px dashed var(--ui-color-game-battleship-accent);
+  color: var(--color-text);
+  z-index: 3;
+}
+.board[data-battleship-surface="fleet"][data-has-ships="true"]
+  .cell[data-emphasis="preview"]
+  .glyph {
+  opacity: 0;
+}
+.board[data-battleship-surface="fleet"] .cell[data-emphasis="refused"] {
+  background: var(--ui-color-game-battleship-refusal);
+  border: 2px dashed var(--ui-color-game-battleship-one);
+  color: var(--color-text);
+  z-index: 3;
+}
+.board[data-board-theme="battleship"] .cell[data-tone="quiet"] {
+  background: transparent;
+  color: var(--ui-color-game-battleship-accent);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="quiet"] .glyph {
+  display: grid;
+  place-items: center;
+  width: 68%;
+  height: 68%;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-finish-battleship-splash);
+  font-size: calc(100cqw / var(--cell-grid-columns) * 0.4);
+  font-weight: var(--ui-font-weight-semibold);
+  opacity: 0.92;
+}
+.board[data-board-theme="battleship"] .cell[data-tone="alert"] .glyph {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-finish-battleship-hit) var(--color-destructive);
+  color: var(--color-on-destructive);
+  box-shadow: var(--ui-elev-piece);
+  font-size: calc(100cqw / var(--cell-grid-columns) * 0.46);
+  font-weight: var(--ui-font-weight-bold);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph {
+  display: grid;
+  place-items: center;
+  width: 58%;
+  height: 58%;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-game-battleship-wreck-bg);
+  border: 2px solid var(--color-destructive);
+  color: var(--color-destructive);
+  font-size: calc(100cqw / var(--cell-grid-columns) * 0.38);
+  font-weight: var(--ui-font-weight-bold);
+}
+.board[data-board-theme="battleship"] .cell[data-emphasis="recent"] {
+  outline: 2px solid var(--ui-color-game-battleship-two);
+  outline-offset: -2px;
+  border-radius: var(--ui-radius-sm);
+  z-index: 4;
+}
+.board[data-board-theme="battleship"] .cell:focus-visible {
+  box-shadow:
+    inset 0 0 0 var(--ui-ring-focus) var(--color-text),
+    inset 0 0 0 var(--ui-ring-band) var(--color-background);
+  z-index: 5;
+}
+.board[data-board-theme="battleship"]
+  .cell[data-emphasis="none"]:focus-visible {
+  outline: none;
+}
+.legendMark[data-tone="occupied"] {
+  background: var(--ui-finish-piece) var(--ui-color-game-battleship-muted);
+  color: var(--color-background);
+  border-color: var(--ui-color-game-battleship-ink);
+  border-radius: var(--ui-radius-sm);
+}
+.legendMark[data-tone="quiet"] {
+  background: var(--ui-finish-battleship-splash) var(--color-background);
+  color: var(--ui-color-game-battleship-accent);
+  border-color: var(--ui-color-game-battleship-accent);
+  border-radius: var(--ui-radius-full);
+}
 .legendMark[data-tone="alert"] {
-  background: var(--ui-finish-piece) var(--color-destructive);
+  background: var(--ui-finish-battleship-hit) var(--color-destructive);
   box-shadow: var(--ui-elev-piece);
   color: var(--color-on-destructive);
   border-color: var(--color-destructive);
   border-radius: var(--ui-radius-full);
 }
-.board[data-battleship-surface="target"] .cell[data-tone="quiet"] {
-  background: var(--ui-finish-piece) var(--color-text);
-  box-shadow: var(--ui-elev-piece);
-  color: var(--color-background);
-  border-color: var(--color-text);
-  border-radius: var(--ui-radius-full);
-}
-.board[data-board-theme="battleship"] .cell[data-tone="critical"],
 .legendMark[data-tone="critical"] {
-  background: var(--color-text);
-  color: var(--color-background);
-  border-color: var(--color-text);
-}
-.board[data-board-theme="battleship"] .cell[data-emphasis="recent"] {
-  outline: 3px solid var(--color-tint);
-  outline-offset: 0;
-}
-.board[data-battleship-surface="fleet"] .cell {
-  border-radius: 0;
-}
-.board[data-battleship-surface="target"] .cell[data-tone="open"] {
-  border-radius: var(--ui-radius-card);
-  background-image:
-    var(--ui-finish-slot),
-    radial-gradient(
-      circle at center,
-      var(--color-surface) 0 12%,
-      var(--color-background) 13%
-    );
-}
-.board[data-battleship-surface="target"]
-  .cell:is([data-emphasis="preview"], [data-emphasis="pending"]) {
-  background: var(--color-tint);
-  color: var(--color-background);
-  outline-color: var(--color-background);
-}
-.board[data-battleship-surface]
-  .cell:is(
-    [data-tone="occupied"],
-    [data-tone="critical"],
-    [data-tone="alert"]
-  ) {
-  --hull-end: var(--ui-radius-card);
-  --bow-left: 0;
-  --bow-right: 0;
-  --stern-left: 0;
-  --stern-right: 0;
-  border-radius: var(--bow-left) var(--bow-right) var(--stern-right)
-    var(--stern-left);
-}
-.board[data-battleship-surface]
-  .cell[data-edge-top="true"][data-edge-left="true"] {
-  --bow-left: var(--hull-end);
-}
-.board[data-battleship-surface]
-  .cell[data-edge-top="true"][data-edge-right="true"] {
-  --bow-right: var(--hull-end);
-}
-.board[data-battleship-surface]
-  .cell[data-edge-bottom="true"][data-edge-left="true"] {
-  --stern-left: var(--hull-end);
-}
-.board[data-battleship-surface]
-  .cell[data-edge-bottom="true"][data-edge-right="true"] {
-  --stern-right: var(--hull-end);
-}
-.board[data-battleship-surface="fleet"] .cell[data-tone="occupied"] {
-  background: var(--ui-finish-piece) var(--color-text);
-  color: var(--color-background);
-  border-color: var(--color-text-secondary);
-  box-shadow: var(--ui-elev-piece);
-}
-.board[data-battleship-surface="fleet"] .cell[data-emphasis="refused"] {
-  background: var(--color-destructive);
-  color: var(--color-on-destructive);
-  outline-color: var(--color-on-destructive);
-}
-
-.board[data-board-theme="battleship"] .cell:focus-visible {
-  box-shadow:
-    inset 0 0 0 var(--ui-ring-focus) var(--color-text),
-    inset 0 0 0 var(--ui-ring-band) var(--color-background);
-  z-index: 2;
-}
-.board[data-board-theme="battleship"]
-  .cell[data-emphasis="none"]:focus-visible {
-  outline: none;
+  background: var(--color-background);
+  color: var(--color-destructive);
+  border-color: var(--color-destructive);
+  border-radius: var(--ui-radius-sm);
 }

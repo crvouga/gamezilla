@@ -10,7 +10,12 @@ import type {
   Placement,
 } from '@libs/battleship-shared-ts/battleship-fleet';
 import { t } from '@lingui/core/macro';
+import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import {
+  type GameCuePort,
+  useGameCuePort,
+} from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import {
   type UiCuePort,
@@ -37,6 +42,7 @@ import {
 } from './battleship-draft';
 
 import { type FleetDrag, pickUpShip } from './battleship-drag';
+import { draftShipOverlays } from './battleship-fleet-art';
 import { hullEdges } from './battleship-hull';
 
 export type SetupController = {
@@ -46,6 +52,7 @@ export type SetupController = {
   readonly orientation: Accessor<Orientation>;
   readonly refusal: Accessor<string | null>;
   readonly cells: Accessor<readonly CellGridCell[]>;
+  readonly ships: Accessor<readonly BattleshipShipOverlayItem[]>;
   readonly status: Accessor<string>;
   readonly instruction: Accessor<string>;
   readonly choose: (ship: ShipId) => void;
@@ -160,7 +167,7 @@ function commit(
   state.props.onChange(encodeDraft(outcome.draft));
   return true;
 }
-function setupActions(state: SetupState): SetupActions {
+function setupActions(state: SetupState, gameCues: GameCuePort): SetupActions {
   const editable = (): ShipId | null =>
     state.props.locked ? null : state.selected();
   return {
@@ -175,14 +182,17 @@ function setupActions(state: SetupState): SetupActions {
       const ship = editable();
       if (ship === null) return;
       const placement = { bow: cell, orientation: state.orientation() };
-      if (commit(state, ship, placeInDraft(state.draft(), ship, placement)))
+      if (commit(state, ship, placeInDraft(state.draft(), ship, placement))) {
+        gameCues.play('ship-place');
         state.setChosen(null);
+      }
     },
     rotate: () => {
       const ship = editable();
       if (ship === null) return;
       const next: Orientation = state.orientation() === 'h' ? 'v' : 'h';
       state.setOrientation(next);
+      gameCues.play('ship-rotate');
       const placed = state.draft().get(ship);
       if (placed === undefined) {
         state.setRefusal(null);
@@ -274,6 +284,7 @@ export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
   const cue = useUiCue();
+  const gameCues = useGameCuePort();
   const draft = createMemo(() => parseDraft(props.setup));
   const [chosen, setChosen] = createSignal<ShipId | null>(null);
   const [orientation, setOrientation] = createSignal<Orientation>('h');
@@ -300,12 +311,11 @@ export function createSetupController(
     setDrag,
     setHovered,
   };
-  const actions = setupActions(state);
-  const cells = createSetupCells(
-    props,
-    draft,
-    selected,
-    () => drag() ?? placing()
+  const actions = setupActions(state, gameCues);
+  const activePreview = () => drag() ?? placing();
+  const cells = createSetupCells(props, draft, selected, activePreview);
+  const ships = createMemo(() =>
+    draftShipOverlays(draft(), selected(), activePreview())
   );
   const status = createMemo(() =>
     statusText(draft(), selected(), orientation())
@@ -319,6 +329,7 @@ export function createSetupController(
     orientation,
     refusal,
     cells,
+    ships,
     status,
     instruction: () =>
       (!drag() && placing()?.valid === false
