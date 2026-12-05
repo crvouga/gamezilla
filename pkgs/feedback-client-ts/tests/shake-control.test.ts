@@ -214,18 +214,15 @@ describe('shake to report durability and gesture rearm', () => {
   test('preserves saved on preference when startup permission check fails without a gesture and rearms on gesture', async () => {
     const durable = createDurableShake('on');
     const phone = createPhone(new ObjectStoreImplInMemory(), durable);
-    // Simulate iOS Safari rejecting requestPermission on load (no user gesture)
     phone.answer = false;
     await phone.shake.ready;
     expect(phone.shake.state()).toBe('needs-permission');
     expect(durable.read()).toBe('on');
 
-    // A failed passive rearm keeps waiting rather than refusing or clearing
     await phone.shake.rearm();
     expect(phone.shake.state()).toBe('needs-permission');
     expect(durable.read()).toBe('on');
 
-    // A user gesture where iOS grants permission rearms shake automatically
     phone.answer = true;
     await phone.shake.rearm();
     expect(phone.shake.state()).toBe('on');

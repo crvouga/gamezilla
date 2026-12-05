@@ -119,11 +119,6 @@ export class ShakeControl {
     this.sync();
   }
 
-  /**
-   * Re-checks motion permission during a user gesture when the person already
-   * opted in previously (e.g. iOS Safari rejects permission checks on load
-   * without a gesture). Never flips to refused or clears the saved preference.
-   */
   readonly rearm = (): Promise<void> => {
     if (
       !this.started ||
