@@ -40,6 +40,9 @@ test('flat client workers produce every asset referenced by the browser', async 
     expect(readFileSync(join(outDir, 'sql-host.html'), 'utf8')).toContain(
       './sql-host.js'
     );
+    const sqliteWorker = readFileSync(join(outDir, 'sqlite-worker.js'), 'utf8');
+    expect(sqliteWorker).toContain('sqlite3.wasm');
+    expect(sqliteWorker).not.toContain('data:application/wasm;base64,');
     for (const name of [
       'db-host-shared-worker.js',
       'sql-host.js',
