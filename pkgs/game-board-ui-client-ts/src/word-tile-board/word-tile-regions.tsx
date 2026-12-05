@@ -113,6 +113,7 @@ export function WordTileRegions(props: {
     <div>
       <div
         class={styles['regions']}
+        data-game-surface="word-tiles"
         data-testid={`${props.board.testId}-overview`}
       >
         <OverviewMap board={props.board} cells={props.cells} box={props.box} />

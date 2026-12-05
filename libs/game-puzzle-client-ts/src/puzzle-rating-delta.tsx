@@ -3,7 +3,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { H3 } from '@pkgs/ui-root-client-ts/heading';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
+import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 
 function formatSignedDelta(delta: number): string {

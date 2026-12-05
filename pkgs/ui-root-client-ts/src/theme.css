@@ -88,6 +88,7 @@
   --spacing-ui-icon-lg: var(--ui-icon-size-lg);
   --spacing-ui-icon-xl: var(--ui-icon-size-xl);
   --spacing-ui-icon-2xl: var(--ui-icon-size-2xl);
+  --spacing-ui-icon-3xl: var(--ui-icon-size-3xl);
   --container-ui-prose: var(--ui-max-width-prose);
   --container-ui-form: var(--ui-max-width-form);
   --container-ui-content: var(--ui-max-width-content);
@@ -96,6 +97,10 @@
   --container-ui-panel: var(--ui-max-width-panel);
   --opacity-muted: var(--ui-opacity-muted);
   --opacity-disabled: var(--ui-opacity-disabled);
+  --opacity-pressed: var(--ui-opacity-pressed);
+  --z-index-surface: var(--ui-layer-surface);
+  --z-index-overlay: var(--ui-layer-overlay);
+  --z-index-tooltip: var(--ui-layer-tooltip);
   --z-index-harness-browser: var(--ui-layer-harness-browser);
 
   --color-transparent: transparent;
@@ -199,6 +204,10 @@
   --color-monogram6: var(--ui-color-monogram6);
   --color-board-light: var(--ui-color-board-light);
   --color-board-dark: var(--ui-color-board-dark);
+  --color-board-border: var(--ui-color-board-border);
+  --color-board-coord-on-light: var(--ui-color-board-coord-on-light);
+  --color-board-coord-on-dark: var(--ui-color-board-coord-on-dark);
+  --color-board-focus-band: var(--ui-color-board-focus-band);
   --color-board-highlight: var(--ui-color-board-highlight);
   --color-board-selected: var(--ui-color-board-selected);
   --color-board-premove: var(--ui-color-board-premove);
@@ -219,6 +228,8 @@
   --color-game-connect-four-accent: var(--ui-color-game-connect-four-accent);
   --color-game-connect-four-one: var(--ui-color-game-connect-four-one);
   --color-game-connect-four-two: var(--ui-color-game-connect-four-two);
+  --color-game-connect-four-on-one: var(--ui-color-game-connect-four-on-one);
+  --color-game-connect-four-on-two: var(--ui-color-game-connect-four-on-two);
   --color-game-battleship-canvas: var(--ui-color-game-battleship-canvas);
   --color-game-battleship-water-top: var(--ui-color-game-battleship-water-top);
   --color-game-battleship-surface: var(--ui-color-game-battleship-surface);
@@ -229,12 +240,15 @@
   --color-game-battleship-two: var(--ui-color-game-battleship-two);
   --color-game-quoridor-canvas: var(--ui-color-game-quoridor-canvas);
   --color-game-quoridor-surface: var(--ui-color-game-quoridor-surface);
+  --color-game-quoridor-timber: var(--ui-color-game-quoridor-timber);
+  --color-game-quoridor-timber-mid: var(--ui-color-game-quoridor-timber-mid);
   --color-game-quoridor-ink: var(--ui-color-game-quoridor-ink);
   --color-game-quoridor-muted: var(--ui-color-game-quoridor-muted);
   --color-game-quoridor-accent: var(--ui-color-game-quoridor-accent);
   --color-game-quoridor-one: var(--ui-color-game-quoridor-one);
   --color-game-quoridor-two: var(--ui-color-game-quoridor-two);
   --color-game-quoridor-three: var(--ui-color-game-quoridor-three);
+  --color-game-quoridor-four: var(--ui-color-game-quoridor-four);
   --color-game-sokoban-canvas: var(--ui-color-game-sokoban-canvas);
   --color-game-sokoban-surface: var(--ui-color-game-sokoban-surface);
   --color-game-sokoban-floor-deep: var(--ui-color-game-sokoban-floor-deep);
@@ -259,6 +273,8 @@
   --color-game-word-tiles-accent: var(--ui-color-game-word-tiles-accent);
   --color-game-word-tiles-one: var(--ui-color-game-word-tiles-one);
   --color-game-word-tiles-two: var(--ui-color-game-word-tiles-two);
+  --color-game-word-tiles-tile: var(--ui-color-game-word-tiles-tile);
+  --color-game-word-tiles-bonus-dw: var(--ui-color-game-word-tiles-bonus-dw);
   --color-game-hearts-canvas: var(--ui-color-game-hearts-canvas);
   --color-game-hearts-surface: var(--ui-color-game-hearts-surface);
   --color-game-hearts-ink: var(--ui-color-game-hearts-ink);
@@ -280,6 +296,7 @@
   --color-game-light-cycles-accent: var(--ui-color-game-light-cycles-accent);
   --color-game-light-cycles-one: var(--ui-color-game-light-cycles-one);
   --color-game-light-cycles-two: var(--ui-color-game-light-cycles-two);
+  --color-game-light-cycles-danger: var(--ui-color-game-light-cycles-danger);
   --color-reward: var(--ui-color-reward);
   --color-reward-surface: var(--ui-color-reward-surface);
   --color-on-monogram: var(--ui-color-on-monogram);

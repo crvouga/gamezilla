@@ -54,7 +54,7 @@
 .floating {
   border: var(--ui-space-hairline) solid var(--ui-color-board-card-ink);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-ink);
+  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-tile);
   box-shadow: var(--ui-elev-bevel);
 }
 .tile[aria-disabled="true"] {

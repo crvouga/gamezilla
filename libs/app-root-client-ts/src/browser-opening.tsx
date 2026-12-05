@@ -8,7 +8,7 @@ import {
   useContext,
 } from 'solid-js';
 
-import { finishOpeningAfterFonts } from './finish-opening-after-fonts';
+import { finishOpeningAfterFonts } from '@pkgs/ui-root-shared-ts/fonts';
 
 type Opening = {
   readonly ready: () => void | (() => void);

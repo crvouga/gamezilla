@@ -144,7 +144,7 @@ function WindowManagerTabButton(props: {
       <Show when={props.panel.icon}>
         <Icon
           size={iconPixels(14)}
-          color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
+          color={props.active ? 'tint' : 'textSecondary'}
         />
       </Show>
       <WindowManagerTabLabel active={props.active} title={title()} />

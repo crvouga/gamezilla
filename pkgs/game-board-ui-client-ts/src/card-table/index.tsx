@@ -560,6 +560,7 @@ function TableFelt(props: CardTableProps): JSX.Element {
         componentStyles['table'],
         { [componentStyles['felt'] ?? '']: true },
       ]}
+      data-game-surface="hearts"
       data-table-felt=""
       role="group"
       aria-label={props.label}

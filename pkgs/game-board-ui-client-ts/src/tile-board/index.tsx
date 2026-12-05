@@ -221,6 +221,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
       title={props.inputDescription}
       aria-details={props.inputDescription ? instructionsId : undefined}
       class={styles['board']}
+      data-game-surface="sokoban"
       role="group"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabindex={input.interactive() ? 0 : -1}
