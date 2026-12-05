@@ -117,7 +117,6 @@ function toolViolations(
 function workflowViolations(workflows: FootprintFacts['workflows']): string[] {
   const out: string[] = [];
   for (const { path, text } of workflows) {
-    if (path.endsWith('.lock.yml')) continue;
     text.split('\n').forEach((line, index) => {
       const found = FOREIGN_WORKFLOW_COMMAND.exec(line);
       if (found !== null)

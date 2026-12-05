@@ -122,40 +122,15 @@ test('no workflow has a privileged trigger a fork can start', () => {
   }
 });
 
-function isGhAwLockFile(file: string): boolean {
-  return (
-    file.endsWith('.lock.yml') &&
-    readFileSync(file, 'utf8').startsWith('# gh-aw-metadata: ')
-  );
-}
-
-function jobStepEntries(file: string): { jobId: string; step: Step }[] {
-  const parsed = readYamlFixture(file);
-  const jobs = jsonRecordField(parsed, 'jobs') ?? {};
-  return [
-    ...Object.entries(jobs).flatMap(([jobId, job]) =>
-      stepsIn(job).map((step) => ({ jobId, step }))
-    ),
-    ...stepsIn(jsonField(parsed, 'runs')).map((step) => ({
-      jobId: 'runs',
-      step,
-    })),
-  ];
-}
-
 test('no checkout persists the job token', () => {
   const persisting: string[] = [];
-  for (const file of workflowFiles()) {
-    const ghAw = isGhAwLockFile(file);
-    for (const { jobId, step } of jobStepEntries(file)) {
-      if (ghAw && jobId === 'safe_outputs') continue;
+  for (const file of workflowFiles())
+    for (const step of steps(file))
       if (
         jsonString(step['uses'])?.startsWith('actions/checkout@') &&
         jsonRecordField(step, 'with')?.['persist-credentials'] !== false
       )
-        persisting.push(`${file}:${jobId}`);
-    }
-  }
+        persisting.push(file);
   expect(persisting).toEqual([]);
 });
 
