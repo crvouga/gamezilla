@@ -20,6 +20,28 @@ test('orphan history is retained without aborting the maintenance inventory', ()
   ).toBe('unrelated');
 });
 
+// regression: health-cleanup-diff-temporarily-unavailable
+test('a diff GitHub cannot serve under load is reported as unavailable instead of aborting maintenance', () => {
+  expect(
+    branchComparison({
+      status: 1,
+      stdout: '',
+      stderr:
+        'gh: Server Error: Sorry, this diff is temporarily unavailable due to heavy server load. (HTTP 500)',
+    })
+  ).toBe('unavailable');
+});
+
+test('other server errors still fail maintenance', () => {
+  expect(() =>
+    branchComparison({
+      status: 1,
+      stdout: '',
+      stderr: 'gh: Server Error (HTTP 500)',
+    })
+  ).toThrow('GitHub maintenance failed');
+});
+
 test('missing refs and authentication failures still fail maintenance', () => {
   for (const stderr of [
     'gh: Not Found (HTTP 404)',

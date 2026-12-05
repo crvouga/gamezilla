@@ -31,6 +31,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const integrated = (comparison: string) =>
   comparison === 'behind' || comparison === 'identical';
 
+async function integration(
+  port: BranchCleanupPort,
+  base: string,
+  shas: readonly string[]
+): Promise<'merged' | 'unmerged' | 'unknown'> {
+  let unknown = false;
+  for (const sha of shas) {
+    const comparison = await port.compare(base, sha);
+    if (integrated(comparison)) return 'merged';
+    unknown ||= comparison === 'unavailable';
+  }
+  return unknown ? 'unknown' : 'unmerged';
+}
+
 type Disposition =
   | { kind: 'retain'; reason: string }
   | { kind: 'remove' }
@@ -48,17 +62,6 @@ function findMergedProof(
       pull.baseBranch === base &&
       pull.mergeSha !== null
   );
-}
-
-async function includedInBase(
-  port: BranchCleanupPort,
-  base: string,
-  related: readonly CleanupPull[],
-  sha: string
-): Promise<boolean> {
-  const mergeSha = findMergedProof(related, base, sha)?.mergeSha;
-  if (mergeSha === null || mergeSha === undefined) return false;
-  return integrated(await port.compare(base, mergeSha));
 }
 
 async function activeWithinWindow(
@@ -80,8 +83,15 @@ async function disposition(
   const related = pulls.filter((pull) => pull.branch === branch.name);
   if (related.some((pull) => pull.state === 'open'))
     return { kind: 'retain', reason: 'open PR' };
-  const included = await includedInBase(port, base, related, branch.sha);
-  const merged = included || integrated(await port.compare(base, branch.sha));
+  const mergeSha = findMergedProof(related, base, branch.sha)?.mergeSha;
+  const verdict = await integration(
+    port,
+    base,
+    mergeSha ? [mergeSha, branch.sha] : [branch.sha]
+  );
+  if (verdict === 'unknown')
+    return { kind: 'retain', reason: 'integration comparison unavailable' };
+  const merged = verdict === 'merged';
   if (!merged && (await activeWithinWindow(port, branch.sha)))
     return {
       kind: 'retain',
