@@ -1,10 +1,13 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
         "@libs/app-config-client-ts#src",
+        "@libs/app-env-client-ts#src",
         "@libs/auth-client-ts#src",
         "@libs/billing-shared-ts#src",
         "@libs/permissions-client-ts#src",
