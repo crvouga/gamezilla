@@ -5,7 +5,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  flush,
   onSettled,
   useContext,
 } from 'solid-js';
@@ -201,28 +200,4 @@ export function useAppFrameHeaderOverridden(): Accessor<boolean> {
   return () => (ctx?.headerOverride() ?? null) !== null;
 }
 
-type TransitionDocument = Document & {
-  startViewTransition: (update: () => void) => unknown;
-};
-
-function supportsViewTransition(
-  doc: Document | undefined
-): doc is TransitionDocument {
-  return (
-    doc !== undefined &&
-    'startViewTransition' in doc &&
-    typeof doc.startViewTransition === 'function'
-  );
-}
-
-export function runShellTransition(change: () => void): void {
-  const doc = globalThis.document;
-  if (!supportsViewTransition(doc)) {
-    change();
-    return;
-  }
-  doc.startViewTransition(() => {
-    change();
-    flush();
-  });
-}
+export { runShellTransition } from '../view-transition';

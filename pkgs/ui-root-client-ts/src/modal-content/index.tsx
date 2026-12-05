@@ -90,11 +90,14 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
     <OnColorReset>
       <div
         class={[
-          'box dialogEnter w-full overflow-y-auto bg-surface-elevated shadow-float',
+          'box w-full overflow-y-auto bg-surface-elevated shadow-float',
+          props.edge === 'bottom'
+            ? 'sheetBottomEnter rounded-t-sheet'
+            : props.edge === 'side'
+              ? 'sheetSideEnter'
+              : 'dialogEnter rounded-sheet self-center',
           {
             'p-5': padded(),
-            'rounded-sheet self-center': !props.edge,
-            'rounded-t-sheet': props.edge === 'bottom',
           },
         ]}
         {...dataAttrs({
