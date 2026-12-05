@@ -9,7 +9,7 @@ on:
   issues:
     types: [opened, reopened, unlabeled]
   pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
+    types: [opened, reopened, ready_for_review, synchronize, labeled, unlabeled]
   check_suite:
     types: [completed]
   push:

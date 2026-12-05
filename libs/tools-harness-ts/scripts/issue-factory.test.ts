@@ -351,6 +351,7 @@ test('individual factory work starts from GitHub events and withholds the webhoo
   );
   expect(workflow).not.toMatch(/^\s*schedule:/m);
   expect(workflow).not.toContain('cron:');
+  expect(workflow).toContain('labeled, unlabeled');
   expect(workflow).toContain(FACTORY_BRANCH_PREFIX);
   expect(workflow).toContain(FACTORY_LABEL);
   expect(workflow).toContain(
