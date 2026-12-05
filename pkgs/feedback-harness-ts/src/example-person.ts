@@ -67,11 +67,9 @@ async function tabTo(me: Me, control: HTMLElement): Promise<void> {
 async function choose(me: Me, control: HTMLElement): Promise<void> {
   if (me.keyboardAlone) {
     await tabTo(me, control);
-    me.app.phone.duringPress(() => {
-      if (control.dispatchEvent(key('keydown', 'Enter'))) control.click();
-    });
+    if (control.dispatchEvent(key('keydown', 'Enter'))) control.click();
     control.dispatchEvent(key('keyup', 'Enter'));
-  } else me.app.phone.duringPress(() => control.click());
+  } else control.click();
   await me.app.settle();
 }
 
@@ -229,13 +227,6 @@ async function typeText(me: Me, text: string): Promise<void> {
   await me.app.settle();
 }
 
-async function setShake(me: Me, on: boolean): Promise<void> {
-  const toggle = inner('shake-setting-switch', '[role="switch"]');
-  if ((toggle.getAttribute('aria-checked') === 'true') !== on)
-    await choose(me, toggle);
-  await me.app.settle();
-}
-
 function touch(me: Me, type: string, on: Touch[], changed: Touch[]): void {
   me.app.surface().dispatchEvent(
     new TouchEvent(type, {
@@ -317,15 +308,6 @@ async function comeBackAfter(me: Me, ms: number): Promise<void> {
   await chooseToReport(me);
 }
 
-async function answerPhoneAboutShaking(
-  me: Me,
-  allowed: boolean
-): Promise<void> {
-  me.app.phone.answerMotion(allowed);
-  await me.app.settle();
-  if (find('shake-setting-allow')) await press(me, 'shake-setting-allow');
-}
-
 async function sendMany(me: Me, count: number): Promise<void> {
   for (let sent = 1; sent <= count; sent++)
     await sendSaying(me, `Bug number ${sent}`);
@@ -374,9 +356,6 @@ function reportingApi(me: Me) {
     kept: (): readonly string[] =>
       screen.waiting() === 0 ? [] : me.sent.slice(-screen.waiting()),
     type: (text: string) => typeText(me, text),
-    setShake: (on: boolean) => setShake(me, on),
-    answerPhoneAboutShaking: (allowed: boolean) =>
-      answerPhoneAboutShaking(me, allowed),
   };
 }
 

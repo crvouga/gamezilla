@@ -12,7 +12,6 @@ import {
   DEBUG_INFO_NOTE,
   DESCRIPTION_FULL,
   noticeText,
-  SHAKE_REFUSED,
   screenshotsText,
   waitingText,
 } from '@pkgs/feedback-client-ts/copy';
@@ -108,12 +107,6 @@ export const screen = {
   },
   toldAboutDebugInfo: (): boolean =>
     find('bug-report-debug-info')?.textContent.trim() === DEBUG_INFO_NOTE,
-  shakeToReport: (): boolean =>
-    inner('shake-setting-switch', '[role="switch"]').getAttribute(
-      'aria-checked'
-    ) === 'true',
-  toldToReportWithoutShaking: (): boolean =>
-    find('shake-setting-refused')?.textContent.trim() === SHAKE_REFUSED,
   waiting(): number {
     const text = find('bug-report-waiting')?.textContent.trim();
     if (text === undefined) return 0;

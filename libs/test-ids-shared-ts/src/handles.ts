@@ -25,9 +25,6 @@ export const Handles = {
   aboutSecurityContact: 'about-security-contact',
   aboutVersion: 'about-version',
   settingsReportBug: 'settings-report-bug',
-  settingsShakeToReport: 'settings-shake-to-report',
-  settingsShakeToReportSwitch: 'settings-shake-to-report-switch',
-  settingsShakeToReportAllow: 'settings-shake-to-report-allow',
   settingsConnection: 'settings-server-status',
   connectionState: (state: 'connected' | 'missing' | 'checking') =>
     `connection-state-${state}`,

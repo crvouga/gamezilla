@@ -53,13 +53,50 @@ describe('telling a three-finger press from everything else hands do', () => {
     expect(screen.presses).toBe(0);
   });
 
-  test('fingers lifted at 900 ms are not a press', () => {
+  test('three fingers tapped and lifted open once without waiting a second', () => {
     const screen = createScreen();
     screen.press.fingers(resting(3));
-    screen.wait(900);
+    screen.wait(100);
     screen.press.fingers(resting(2));
     screen.press.fingers([]);
     screen.wait(5 * THREE_FINGER_PRESS_MS);
+    expect(screen.presses).toBe(1);
+  });
+});
+
+describe('releasing a three-finger tap', () => {
+  test('waits for all fingers to lift and rearms for another tap', () => {
+    const screen = createScreen();
+    screen.press.fingers(resting(3));
+    screen.press.fingers(resting(2));
+    screen.wait(THREE_FINGER_PRESS_MS);
+    expect(screen.presses).toBe(0);
+    screen.press.fingers([]);
+    expect(screen.presses).toBe(1);
+    screen.press.fingers(resting(3));
+    screen.press.fingers([]);
+    expect(screen.presses).toBe(2);
+  });
+
+  test('rejects movement reported only when fingers lift', () => {
+    const screen = createScreen();
+    screen.press.fingers(resting(3));
+    screen.press.fingers(
+      [],
+      resting(3).map((finger) => ({
+        ...finger,
+        x: finger.x + THREE_FINGER_WOBBLE_PX + 1,
+      }))
+    );
+    expect(screen.presses).toBe(0);
+  });
+
+  test('rejects replacing a finger during release', () => {
+    const screen = createScreen();
+    screen.press.fingers(resting(3));
+    screen.press.fingers(resting(2));
+    screen.press.fingers(resting(3));
+    screen.press.fingers([]);
     expect(screen.presses).toBe(0);
   });
 });
@@ -209,6 +246,18 @@ describe('a three-finger press on an app in the page', () => {
     expect(beside.presses).toBe(0);
     pressed.remove();
     beside.remove();
+  });
+
+  test('a quick tap opens once after the final touch ends', () => {
+    const { timers } = createHarnessClock();
+    const app = createApp(timers);
+    const down = app.land(3);
+    app.touch('touchend', down.slice(0, 2), down.slice(2));
+    expect(app.presses).toBe(0);
+    app.touch('touchend', [], down.slice(0, 2));
+    expect(app.presses).toBe(1);
+    expect(app.prevented).toBe(0);
+    app.remove();
   });
 
   test('counts only the fingers on that app', () => {

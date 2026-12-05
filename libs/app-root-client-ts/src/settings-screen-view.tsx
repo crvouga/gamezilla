@@ -6,7 +6,6 @@ import {
   BugIcon,
   CreditCardIcon,
   InfoIcon,
-  SmartphoneIcon,
   UserIcon,
   Volume2Icon,
   VolumeXIcon,
@@ -46,21 +45,6 @@ export type SettingsScreenViewProps = {
   readonly version: string;
   /** Bug reports kept on this device until they can be sent. */
   readonly bugReportsWaiting: number;
-  /**
-   * Shake to report, on unless the person turned it `off`. `unavailable` on
-   * a device that cannot feel a shake, which is offered no switch;
-   * `needs-permission` while the phone asks the person first and has no
-   * answer yet; `refused` once the person or the phone said no.
-   */
-  readonly shakeToReport:
-    | 'on'
-    | 'off'
-    | 'needs-permission'
-    | 'refused'
-    | 'unavailable';
-  readonly onShakeToReportChange: (on: boolean) => void;
-  /** The person asks the phone to ask them. */
-  readonly onAllowShakeToReport: () => void;
   readonly onReportBug: () => void;
   readonly onOfflineChange: (offline: boolean) => void;
   /** Open a settings sub-screen. */
@@ -210,35 +194,6 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
         onClick={props.onReportBug}
         dataSet={{ testid: Handles.settingsReportBug }}
       />
-      <Show when={props.shakeToReport !== 'unavailable'}>
-        <MenuRow
-          title={t`Shake to report a bug`}
-          caption={
-            props.shakeToReport === 'refused'
-              ? t`This phone did not allow it. You can still report a bug from here.`
-              : t`Shake your phone to open a bug report`
-          }
-          leading={<SmartphoneIcon />}
-          trailing={
-            <Switch
-              value={props.shakeToReport !== 'off'}
-              onValueChange={props.onShakeToReportChange}
-              aria-label={t`Shake to report a bug`}
-              dataSet={{ testid: Handles.settingsShakeToReportSwitch }}
-            />
-          }
-          dataSet={{ testid: Handles.settingsShakeToReport }}
-        />
-      </Show>
-      <Show when={props.shakeToReport === 'needs-permission'}>
-        <MenuRow
-          title={t`Allow shaking`}
-          caption={t`This phone asks before the app may notice shaking`}
-          leading={<SmartphoneIcon />}
-          onClick={props.onAllowShakeToReport}
-          dataSet={{ testid: Handles.settingsShakeToReportAllow }}
-        />
-      </Show>
       <MenuRow
         title={t`About`}
         value={props.version}

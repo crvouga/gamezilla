@@ -1,6 +1,5 @@
 import { type Accessor, createMemo, createSignal, onCleanup } from 'solid-js';
 import type { BugReportController, BugReportState } from './controller';
-import type { ShakeControl, ShakeState } from './shake';
 
 type Source<T> = {
   state(): T;
@@ -24,10 +23,4 @@ export function useBugReportState(
   controller: Accessor<BugReportController>
 ): Accessor<BugReportState> {
   return useSource(controller);
-}
-
-export function useShakeState(
-  shake: Accessor<ShakeControl>
-): Accessor<ShakeState> {
-  return useSource(shake);
 }

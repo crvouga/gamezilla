@@ -28,7 +28,7 @@ export const PRIVACY_POLICY = [
     heading: msg`Device storage and permissions`,
     paragraphs: [
       msg`The app stores sign-in information, preferences and a local copy of your data on your device so it can open and preserve progress without a connection. Clearing app or browser storage removes local copies and may discard changes that have not been shared. It does not delete your account or cancel a subscription.`,
-      msg`Some features ask for device permissions, such as notifications or motion access for shake-to-report. You can change these permissions in your device settings. We use device storage for the app's functionality; this policy does not authorize optional tracking.`,
+      msg`Some features ask for device permissions, such as notifications. You can change these permissions in your device settings. We use device storage for the app's functionality; this policy does not authorize optional tracking.`,
     ],
   },
   {

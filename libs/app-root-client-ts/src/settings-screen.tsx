@@ -41,7 +41,6 @@ export function SettingsScreen(): JSX.Element {
   const { offline, setOffline } = useOfflinePreference();
   const bugReports = bugReportsOf();
   const bugReport = useBugReporting(bugReports?.controller, null);
-  const shake = useBugReporting(bugReports?.shake, 'unavailable');
   return (
     <SettingsScreenView
       muted={muted()}
@@ -53,11 +52,6 @@ export function SettingsScreen(): JSX.Element {
       canViewBilling={canViewBilling()}
       version={APP_VERSION}
       bugReportsWaiting={bugReport()?.waiting ?? 0}
-      shakeToReport={shake()}
-      onShakeToReportChange={(on) =>
-        void (on ? bugReports?.shake.turnOn() : bugReports?.shake.turnOff())
-      }
-      onAllowShakeToReport={() => void bugReports?.shake.allow()}
       onReportBug={() => requestBugReport()}
       onOfflineChange={setOffline}
       onNavigate={(href) => router.push(href)}
