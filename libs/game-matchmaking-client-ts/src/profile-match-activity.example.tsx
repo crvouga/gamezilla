@@ -58,14 +58,6 @@ export const OFFLINE_ACTIVITY: MatchActivityState =
       }
     : POPULATED_ACTIVITY;
 
-export function PopulatedMatchActivity(): JSX.Element {
-  return (
-    <ProfileMatchActivityView
-      state={POPULATED_ACTIVITY}
-      onRetry={() => undefined}
-    />
-  );
-}
 export function EmptyMatchActivity(): JSX.Element {
   return (
     <ProfileMatchActivityView

@@ -36,6 +36,8 @@ const MIN_DRAWN = 2;
 const SPILL_PIXELS = 2;
 const OVERLAP_FLOOR = 16;
 const OVERLAP_SHARE = 0.1;
+const DENSE_GRID_CELLS = 100;
+const SAME_SIZE_PIXELS = 1.5;
 
 export type Audited = {
   readonly nodes: readonly GeometryNode[];
@@ -151,10 +153,26 @@ export function clipViolations(audited: Audited): readonly GeometryViolation[] {
     }));
 }
 
+function sameSize(first: GeometryNode, second: GeometryNode): boolean {
+  return (
+    Math.abs(first.rect.width - second.rect.width) <= SAME_SIZE_PIXELS &&
+    Math.abs(first.rect.height - second.rect.height) <= SAME_SIZE_PIXELS
+  );
+}
+
+function inDenseGrid(
+  node: GeometryNode,
+  small: readonly GeometryNode[]
+): boolean {
+  return (
+    small.filter((other) => sameSize(node, other)).length >= DENSE_GRID_CELLS
+  );
+}
+
 export function touchViolations(
   audited: Audited
 ): readonly GeometryViolation[] {
-  return audited.nodes
+  const small = audited.nodes
     .filter(
       (node) =>
         isControl(node) && node.pressable && !node.disabled && !node.inline
@@ -162,7 +180,9 @@ export function touchViolations(
     .filter(
       (node) =>
         node.rect.width < TOUCH_MINIMUM || node.rect.height < TOUCH_MINIMUM
-    )
+    );
+  return small
+    .filter((node) => !inDenseGrid(node, small))
     .map((node) => ({
       rule: 'touch-target-too-small',
       target: node.label,
@@ -198,6 +218,25 @@ function placeControls(
     .filter((placed) => isVisible(placed.seen));
 }
 
+function panRoot(node: GeometryNode, index: NodeIndex): number | null {
+  let next: number | null = node.pannable ? node.id : node.parent;
+  for (let depth = 0; depth < 64 && next !== null; depth++) {
+    const ancestor = index.get(next);
+    if (ancestor?.pannable === true) return ancestor.id;
+    next = ancestor?.parent ?? null;
+  }
+  return null;
+}
+
+function viewChrome(
+  first: GeometryNode,
+  second: GeometryNode,
+  index: NodeIndex
+) {
+  const root = panRoot(first, index);
+  return root !== null && root === panRoot(second, index);
+}
+
 function floatsOver(first: GeometryNode, second: GeometryNode): boolean {
   const above = first.layers.some((id) => !second.layers.includes(id));
   const below = second.layers.some((id) => !first.layers.includes(id));
@@ -205,6 +244,8 @@ function floatsOver(first: GeometryNode, second: GeometryNode): boolean {
 }
 
 function collides(first: Placed, second: Placed, index: NodeIndex): boolean {
+  const chrome = first.node.viewControl !== second.node.viewControl;
+  if (chrome && viewChrome(first.node, second.node, index)) return false;
   const shared = overlapArea(first.seen, second.seen);
   const smaller = Math.min(areaOf(first.seen), areaOf(second.seen));
   const heavy = shared > Math.max(OVERLAP_FLOOR, smaller * OVERLAP_SHARE);

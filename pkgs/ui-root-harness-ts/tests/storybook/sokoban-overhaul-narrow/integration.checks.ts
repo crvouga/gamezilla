@@ -10,6 +10,7 @@ test.use({
 });
 
 // regression: sokoban-narrow-feedback-moves-controls
+// regression: puzzle-solved-label-wraps-the-command-row
 test('storybook integration: Sokoban overhaul solve and recover 320', async ({
   page,
 }, info) => {

@@ -110,5 +110,6 @@ test('the production check is admitted by the Release-aware admission decision',
   expect(health).toContain(
     'bun libs/tools-harness-ts/scripts/health-admission.ts'
   );
+  expect(health).toContain('libs/tools-harness-ts/scripts/checked-json.ts');
   expect(health).toContain('GH_EVENT: ${{ github.event_name }}');
 });

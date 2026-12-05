@@ -34,8 +34,7 @@ const dbCase: fc.Arbitrary<DbCase> = fc.oneof(
   fc.constant({ kind: 'hang' as const })
 );
 
-const STEP_MS = 100;
-const MAX_STEPS = READINESS_CHECK_TIMEOUT_MS / STEP_MS + 2;
+const MAX_TIMER_STEPS = 16;
 
 function isReadinessBody(value: unknown): value is ReadinessBody {
   return (
@@ -96,9 +95,12 @@ async function probe(db: DbCase): Promise<{
         return res;
       }
     );
-    for (let step = 0; step < MAX_STEPS && settled === null; step += 1) {
+    for (let step = 0; step < MAX_TIMER_STEPS && settled === null; step += 1) {
       for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
-      if (settled === null) clock.advance(STEP_MS);
+      if (settled !== null) break;
+      const nextDue = clock.nextDueAt();
+      if (nextDue === null) break;
+      clock.set(nextDue);
     }
     const res = await pending;
     const json: unknown = await res.clone().json();

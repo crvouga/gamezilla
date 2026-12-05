@@ -204,6 +204,67 @@ describe('touch targets and overlap', () => {
   });
 });
 
+describe('a viewport the person pans', () => {
+  const frame = rect(0, 0, 200, 200);
+  const board = (id: number, pannable: boolean) =>
+    clipper(id, frame, { pannable, overflowX: 'clip', overflowY: 'clip' });
+
+  // regression: geometry-magnified-board-cells-reported-unreachable
+  test('a cell panned out of its viewport is still reachable, unlike one in a plain clip', () => {
+    const cell = node(1, { parent: 0, block: 0, rect: rect(260, 20, 40, 40) });
+    expect(rules([board(0, true), cell])).toEqual([]);
+    expect(rules([board(0, false), cell])).toEqual(['control-unreachable']);
+  });
+
+  // regression: geometry-magnified-board-cells-reported-unreachable
+  test('the view control floats over its cells; a plain control over them still overlaps', () => {
+    const cell = node(1, { parent: 0, block: 0, rect: rect(150, 150, 40, 40) });
+    const fit = (viewControl: boolean) =>
+      node(2, {
+        parent: 0,
+        block: 0,
+        viewControl,
+        rect: rect(120, 160, 80, 36),
+      });
+    expect(rules([board(0, true), cell, fit(true)])).toEqual([]);
+    expect(rules([board(0, true), cell, fit(false)])).toEqual([
+      'controls-overlap',
+    ]);
+  });
+});
+
+describe('a board of many small cells', () => {
+  function grid(columns: number, rows: number, cell: number) {
+    return Array.from({ length: columns * rows }, (_, index) =>
+      node(index, {
+        rect: rect(
+          (index % columns) * cell,
+          100 + Math.floor(index / columns) * cell,
+          cell,
+          cell
+        ),
+      })
+    );
+  }
+
+  // regression: geometry-dense-board-cells-reported-under-touch-size
+  test('a hundred or more cells of one size share the room a board has', () => {
+    expect(rules(grid(15, 15, 22))).toEqual([]);
+    expect(rules(grid(20, 20, 19))).toEqual([]);
+  });
+
+  test('fewer cells, or a lone small control beside the board, are still reported', () => {
+    const few = rules(grid(9, 11, 22));
+    expect(few).toHaveLength(99);
+    expect(new Set(few)).toEqual(new Set(['touch-target-too-small']));
+    const beside = [
+      ...grid(15, 15, 22),
+      node(900, { rect: rect(100, 600, 20, 20) }),
+    ];
+    expect(rules(beside)).toEqual(['touch-target-too-small']);
+  });
+});
+
 describe('dialogs', () => {
   test('controls behind an open dialog are not audited', () => {
     const behind = node(0, { rect: rect(330, 16, 120, 48) });

@@ -1,6 +1,7 @@
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
@@ -26,17 +27,21 @@ const UPLOAD = {
   ],
 };
 
-export async function conflictHost(
-  failures: readonly unknown[],
-  afterCommit?: () => Promise<void>
-) {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
-  let attempts = 0;
-  let committed = 0;
-  let ids = 0;
-  const wrapper: SqlClient = {
+const SYNC_TABLE_NAMES = Object.keys(syncEngineServerSchema._declared.tables);
+
+async function clearSyncTables(db: SqlClient): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const table of SYNC_TABLE_NAMES) {
+      await tx.run(sql`DELETE FROM ${ident(table)}`);
+    }
+  });
+}
+
+function wrapConflictingTransactions(
+  db: SqlClient,
+  nextFailure: () => unknown
+): SqlClient {
+  return {
     connect: () => db.connect(),
     disconnect: () => db.disconnect(),
     query: (q) => db.query(q),
@@ -44,12 +49,31 @@ export async function conflictHost(
     prepare: (q) => db.prepare(q),
     transaction: (fn) =>
       db.transaction(async (tx) => {
-        const attempt = attempts++;
+        const failure = nextFailure();
         const value = await fn(tx);
-        if (attempt < failures.length) throw failures[attempt];
+        if (failure !== undefined) throw failure;
         return value;
       }),
   };
+}
+
+export async function conflictHost(
+  failures: readonly unknown[],
+  afterCommit?: () => Promise<void>
+) {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
+  let currentFailures = failures;
+  let attempts = 0;
+  let committed = 0;
+  let ids = 0;
+  const wrapper = wrapConflictingTransactions(db, () => {
+    const attempt = attempts++;
+    return attempt < currentFailures.length
+      ? currentFailures[attempt]
+      : undefined;
+  });
   const app = createSyncApp({
     resolveAuth: async () => ({
       actorId: 'alice',
@@ -69,10 +93,18 @@ export async function conflictHost(
       await afterCommit?.();
     },
   });
+  app.onError((_error, c) => c.text('Internal Server Error', 500));
   return {
     db,
     attempts: () => attempts,
     committed: () => committed,
+    reset: async (nextFailures: readonly unknown[]) => {
+      currentFailures = nextFailures;
+      attempts = 0;
+      committed = 0;
+      ids = 0;
+      await clearSyncTables(db);
+    },
     post: () =>
       app.request('http://example.test/mutations', {
         method: 'POST',

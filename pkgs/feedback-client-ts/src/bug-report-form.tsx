@@ -151,6 +151,16 @@ function Files(props: BugReportFormViewProps & { open: () => void }) {
       <P variant="caption" tone="secondary" testId="bug-report-drop-hint">
         {DROP.hint}
       </P>
+      <Show when={props.screenshots.length === 0 && props.adding > 0}>
+        <P
+          variant="caption"
+          tone="secondary"
+          role="status"
+          testId="bug-report-capturing"
+        >
+          Taking screenshot…
+        </P>
+      </Show>
       <Show when={props.screenshots.length === 0 && props.adding === 0}>
         <P variant="caption" tone="secondary">
           No screenshot will be sent.

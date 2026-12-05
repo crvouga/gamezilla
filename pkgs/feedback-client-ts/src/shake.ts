@@ -1,6 +1,6 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { MotionPort, MotionSample } from './ports';
-import type { BugReportStorage } from './storage';
+import type { BugReportStorage, ShakePreference } from './storage';
 
 const HARD_MOTION = 13;
 const WINDOW_MS = 500;
@@ -41,8 +41,10 @@ type PhoneAnswer = 'allowed' | 'waiting' | 'refused';
 export class ShakeControl {
   private started = false;
   private wanted = true;
+  private savedPreference: ShakePreference | null = null;
   private phone: PhoneAnswer = 'waiting';
   private stop: (() => void) | null = null;
+  private rearming: Promise<void> | null = null;
   private disposed = false;
   private readonly listeners = new Set<() => void>();
   readonly ready: Promise<void>;
@@ -92,6 +94,7 @@ export class ShakeControl {
     const { motion, storage } = this.options;
     if (!motion.available) return;
     const preference = await storage.shakePreference();
+    this.savedPreference = preference;
     this.wanted = preference !== 'off';
     if (!motion.needsPermission) this.phone = 'allowed';
     else if (preference === 'on' && (await this.allowed()))
@@ -109,10 +112,35 @@ export class ShakeControl {
         : Promise.resolve(true);
     await this.ready;
     this.phone = (await answer) ? 'allowed' : 'refused';
-    if (this.wanted && this.phone === 'allowed')
+    if (this.wanted && this.phone === 'allowed') {
+      this.savedPreference = 'on';
       await storage.setShakePreference('on');
+    }
     this.sync();
   }
+
+  readonly rearm = (): Promise<void> => {
+    if (
+      !this.started ||
+      !this.wanted ||
+      this.savedPreference !== 'on' ||
+      this.phone !== 'waiting' ||
+      !this.options.motion.needsPermission ||
+      this.disposed
+    )
+      return Promise.resolve();
+    this.rearming ??= this.allowed()
+      .then((granted) => {
+        if (granted && this.wanted && !this.disposed) {
+          this.phone = 'allowed';
+          this.sync();
+        }
+      })
+      .finally(() => {
+        this.rearming = null;
+      });
+    return this.rearming;
+  };
 
   readonly allow = (): Promise<void> => this.ask();
 
@@ -121,6 +149,7 @@ export class ShakeControl {
     const asked = this.ask();
     await this.ready;
     this.wanted = true;
+    this.savedPreference = 'on';
     this.sync();
     await this.options.storage.setShakePreference('on');
     await asked;
@@ -130,6 +159,7 @@ export class ShakeControl {
     await this.ready;
     if (!this.options.motion.available) return;
     this.wanted = false;
+    this.savedPreference = 'off';
     this.sync();
     await this.options.storage.setShakePreference('off');
   };

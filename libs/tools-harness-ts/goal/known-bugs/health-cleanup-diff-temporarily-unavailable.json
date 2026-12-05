@@ -1,0 +1,4 @@
+{
+  "summary": "Health branch maintenance aborted the whole inventory when GitHub answered a branch comparison with HTTP 500 'this diff is temporarily unavailable due to heavy server load'. That explicit response now yields an unavailable verdict and the branch is retained for the next run; every other API failure still fails maintenance.",
+  "regressionTest": "libs/harness-ts/scripts/branch-comparison.test.ts"
+}

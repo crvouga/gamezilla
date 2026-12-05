@@ -8,12 +8,14 @@ import {
   StoryFriendsPlaying,
   StoryFriendsStats,
 } from '@libs/profile-client-ts/profile-story.example';
+import type { ComponentProps, JSX } from '@solidjs/web';
 import { expect, fn, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
-  EmptyMatchActivity,
-  PopulatedMatchActivity,
+  EMPTY_ACTIVITY,
+  POPULATED_ACTIVITY,
 } from './profile-match-activity.example';
+import { ProfileMatchActivityView } from './profile-match-activity-view';
 import {
   EmptyMatchLeaderboard,
   PopulatedMatchLeaderboard,
@@ -22,35 +24,51 @@ import {
 const meta = {
   id: 'screens-profile-dashboard',
   title: 'Screens/Profile/Player dashboard',
-  component: ProfileScreenView,
+  component: ProfileMatchActivityView,
   tags: ['autodocs'],
   decorators: [withShippedModeration],
   parameters: { appRouter: true },
-  args: {
-    status: 'ready',
-    identity: { ...STORY_IDENTITY, username: 'mika' },
-    standInName: null,
-    usernameChange: null,
-    onChangeAvatar: fn(),
-    onEditProfile: fn(),
-    onOpenSettings: fn(),
-    onChooseUsername: fn(),
-    onRetry: fn(),
-  },
-} satisfies Meta<typeof ProfileScreenView>;
+  args: { state: POPULATED_ACTIVITY, onRetry: fn() },
+} satisfies Meta<typeof ProfileMatchActivityView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+function Dashboard(props: {
+  readonly activity: ComponentProps<typeof ProfileMatchActivityView>;
+  readonly identity: ComponentProps<typeof ProfileScreenView>['identity'];
+  readonly friendCount: number;
+  readonly playing: boolean;
+  readonly leaderboard: JSX.Element;
+}): JSX.Element {
+  return (
+    <ProfileScreenView
+      status="ready"
+      identity={props.identity}
+      standInName={null}
+      usernameChange={null}
+      friendsStats={<StoryFriendsStats count={props.friendCount} />}
+      friendsCount={<StoryFriendsCount count={props.friendCount} />}
+      friendsActions={<StoryFriendsActions />}
+      friendsPlaying={props.playing ? <StoryFriendsPlaying /> : undefined}
+      matchActivity={<ProfileMatchActivityView {...props.activity} />}
+      leaderboard={props.leaderboard}
+      onChangeAvatar={fn()}
+      onEditProfile={fn()}
+      onOpenSettings={fn()}
+      onChooseUsername={fn()}
+      onRetry={fn()}
+    />
+  );
+}
 
 /** An established player's own results, opponents and friends in one dashboard. */
 export const Populated: Story = {
   render: (args) => (
-    <ProfileScreenView
-      {...args}
-      friendsStats={<StoryFriendsStats count={STORY_FRIEND_COUNT} />}
-      friendsCount={<StoryFriendsCount count={STORY_FRIEND_COUNT} />}
-      friendsActions={<StoryFriendsActions />}
-      friendsPlaying={<StoryFriendsPlaying />}
-      matchActivity={<PopulatedMatchActivity />}
+    <Dashboard
+      activity={args}
+      identity={{ ...STORY_IDENTITY, username: 'mika' }}
+      friendCount={STORY_FRIEND_COUNT}
+      playing
       leaderboard={<PopulatedMatchLeaderboard />}
     />
   ),
@@ -70,20 +88,17 @@ export const Populated: Story = {
 
 /** A new player's empty match record keeps profile actions about them. */
 export const FirstVisit: Story = {
-  args: {
-    identity: {
-      ...STORY_IDENTITY,
-      username: 'crvouga',
-      joinedAt: '2026-10-01T00:00:00.000Z',
-    },
-  },
+  args: { state: EMPTY_ACTIVITY },
   render: (args) => (
-    <ProfileScreenView
-      {...args}
-      friendsStats={<StoryFriendsStats count={0} />}
-      friendsCount={<StoryFriendsCount count={0} />}
-      friendsActions={<StoryFriendsActions />}
-      matchActivity={<EmptyMatchActivity />}
+    <Dashboard
+      activity={args}
+      identity={{
+        ...STORY_IDENTITY,
+        username: 'crvouga',
+        joinedAt: '2026-10-01T00:00:00.000Z',
+      }}
+      friendCount={0}
+      playing={false}
       leaderboard={<EmptyMatchLeaderboard />}
     />
   ),

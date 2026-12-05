@@ -6,6 +6,7 @@ export interface AuthServerPort {
   readonly provider: string;
   verifySessionToken(token: string): Promise<VerifiedSession | null>;
   getUser(externalUserId: string, tx?: SqlTx): Promise<AuthUser | null>;
+  readonly erasableTables?: readonly string[];
   deleteUser(externalUserId: string, tx: SqlTx): Promise<void>;
   isSyntheticMonitorCredential?(presented: string): Promise<boolean>;
 }

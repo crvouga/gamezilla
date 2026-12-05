@@ -36,6 +36,7 @@ export type OutboxConsumerDef<P = unknown> = {
   readonly on: MessageTag<P>;
   readonly retryPolicy?: OutboxRetryPolicy;
   readonly recurEveryMs?: number;
+  readonly erases?: readonly string[];
   readonly handler: (
     ctx: OutboxConsumerCtx,
     payload: P

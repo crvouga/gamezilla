@@ -138,6 +138,7 @@
 .fit,
 .switch {
   position: absolute;
+  z-index: 2;
   inset-block-start: var(--ui-space-1);
   background: var(--ui-color-game-sokoban-canvas);
   border-radius: var(--ui-radius-control);
@@ -154,6 +155,7 @@
 }
 .chip {
   position: absolute;
+  z-index: 2;
   inset-block-end: var(--ui-space-1);
   inset-inline-start: var(--ui-space-1);
   max-width: calc(100% - var(--ui-space-2));

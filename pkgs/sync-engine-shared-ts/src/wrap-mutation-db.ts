@@ -32,10 +32,15 @@ export type WrappedMutationDb = {
   readonly getCapture: () => WriteCaptureSnapshot;
 };
 
+export type WrapMutationDbOptions = {
+  readonly hardDeletable?: ReadonlySet<string>;
+};
+
 type WrapDeps = {
   readonly tx: MutationDb;
   readonly env: MutationEnv;
   readonly capture: WriteCaptureBag;
+  readonly hardDeletable: ReadonlySet<string>;
 };
 
 type WriteOp = 'insert' | 'upsert' | 'update';
@@ -64,8 +69,11 @@ function rejectNondeterministicSql(query: Sql<unknown>): void {
   );
 }
 
-function rejectHardDelete(table: string): void {
-  if (FRAMEWORK_TABLE_SET.has(table)) return;
+function rejectHardDelete(
+  table: string,
+  hardDeletable: ReadonlySet<string>
+): void {
+  if (FRAMEWORK_TABLE_SET.has(table) || hardDeletable.has(table)) return;
   throw new MutationError(
     'NO_HARD_DELETE',
     `Hard DELETE FROM ${table} is forbidden; set deleted_at instead.`,
@@ -88,13 +96,18 @@ function rejectUnclassifiableWrite(
   );
 }
 
-function assertMutationAllowed(query: Sql<unknown>): ClassifiedStatement {
+function assertMutationAllowed(
+  query: Sql<unknown>,
+  hardDeletable: ReadonlySet<string>
+): ClassifiedStatement {
   rejectNondeterministicSql(query);
   const classified = classify(query);
   if (classified.kind === 'delete' || classified.kind === 'write') {
     rejectReadOnlyTableWrite(classified.table);
   }
-  if (classified.kind === 'delete') rejectHardDelete(classified.table);
+  if (classified.kind === 'delete') {
+    rejectHardDelete(classified.table, hardDeletable);
+  }
   return classified;
 }
 
@@ -117,7 +130,7 @@ async function queryMutation<T extends Record<string, unknown>>(
   deps: WrapDeps,
   query: Sql<T>
 ): Promise<T[]> {
-  const classified = assertMutationAllowed(query);
+  const classified = assertMutationAllowed(query, deps.hardDeletable);
   if (classified.kind === 'write') {
     return executeManagedWrite(deps, query, classified.table, classified.op);
   }
@@ -128,7 +141,7 @@ async function runMutation(
   deps: WrapDeps,
   query: Sql<unknown>
 ): Promise<RunResult> {
-  const classified = assertMutationAllowed(query);
+  const classified = assertMutationAllowed(query, deps.hardDeletable);
   if (classified.kind === 'write') {
     const rows = await executeManagedWrite(
       deps,
@@ -144,10 +157,12 @@ async function runMutation(
 
 export function wrapMutationDb(
   tx: MutationDb,
-  env: MutationEnv
+  env: MutationEnv,
+  options: WrapMutationDbOptions = {}
 ): WrappedMutationDb {
   const capture: WriteCaptureBag = createWriteCaptureBag();
-  const deps: WrapDeps = { tx, env, capture };
+  const hardDeletable = options.hardDeletable ?? new Set<string>();
+  const deps: WrapDeps = { tx, env, capture, hardDeletable };
   const wrapped: MutationDb = {
     query: (query) => queryMutation(deps, query),
     run: (query) => runMutation(deps, query),

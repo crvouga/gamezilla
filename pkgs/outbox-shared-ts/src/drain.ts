@@ -54,7 +54,7 @@ export type DrainOutboxDeps = {
   readonly observeOldestReady?: (eligibleAtMs: number | null) => void;
   readonly observeClaimed?: (eligibleAtMs: readonly number[]) => void;
   readonly afterDelivery?: (result: DrainOutboxResult) => Promise<void>;
-  readonly wrapConsumerTx?: (tx: SqlTx) => SqlTx;
+  readonly wrapConsumerTx?: (tx: SqlTx, consumer: OutboxConsumerDef) => SqlTx;
   readonly objectStore?: ObjectStore;
 };
 
@@ -201,7 +201,7 @@ async function processClaims(args: {
     }
     const result = await observeDelivery(
       {
-        tx: deps.wrapConsumerTx?.(tx) ?? tx,
+        tx: deps.wrapConsumerTx?.(tx, consumer) ?? tx,
         transaction: tx,
         clock: deps.clock,
         createId: deps.createId,

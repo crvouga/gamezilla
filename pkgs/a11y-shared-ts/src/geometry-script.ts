@@ -183,6 +183,8 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
       pressable: c.s.pointerEvents !== 'none',
+      pannable: el.hasAttribute('data-pannable'),
+      viewControl: el.closest('[data-view-control]') !== null,
       layers: layersOf(el).map(function (layer) {
         if (!layerIds.has(layer)) layerIds.set(layer, layerIds.size);
         return layerIds.get(layer);
@@ -229,6 +231,8 @@ export function geometryProbeScript(points: readonly ProbePoint[]): string {
       if (top.contains(el)) return 'ancestor';
       var label = el.closest('label');
       if (label && label.contains(top)) return 'self';
+      var pan = el.closest('[data-pannable]');
+      if (pan && top.closest('[data-view-control]') && pan.contains(top)) return 'chrome';
       if (floatsOver(top, el)) return 'layer';
       var r = top.getBoundingClientRect();
       return 'other:' + describe(top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top);

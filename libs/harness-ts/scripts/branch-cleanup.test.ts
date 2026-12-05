@@ -130,3 +130,53 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
   expect(archived).toEqual(['abandoned', 'reused', 'unknown', 'orphan']);
   expect(applied.archived).toEqual(archived);
 });
+
+test('a branch whose integration GitHub cannot compare is retained while the rest of the inventory is swept', async () => {
+  const removed: string[] = [];
+  const now = Date.parse('2026-12-02T00:00:00Z');
+  const day = 24 * 60 * 60 * 1000;
+  const port: BranchCleanupPort = {
+    async branches() {
+      return ['main', 'huge', 'merged'].map((name) => ({
+        name,
+        sha: name,
+        protected: false,
+      }));
+    },
+    async defaultBranch() {
+      return 'main';
+    },
+    async pulls() {
+      return [];
+    },
+    async compare(_base, sha) {
+      if (sha === 'huge')
+        return branchComparison({
+          status: 1,
+          stdout: '',
+          stderr:
+            'gh: Server Error: Sorry, this diff is temporarily unavailable due to heavy server load. (HTTP 500)',
+        });
+      return 'behind';
+    },
+    async head(name) {
+      return name;
+    },
+    async committedAt() {
+      return now - 10 * day;
+    },
+    async archive() {
+      throw new Error('an unproven branch is never archived');
+    },
+    async remove(name) {
+      removed.push(name);
+    },
+    now: () => now,
+  };
+  const report = await cleanupBranches(port, true);
+  expect(report.retained).toContainEqual({
+    branch: 'huge',
+    reason: 'integration comparison unavailable',
+  });
+  expect(removed).toEqual(['merged']);
+});
