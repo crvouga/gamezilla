@@ -319,7 +319,6 @@ export class RoomClient<
     this.captureSnapshotInputs();
   }
 
-  /** Change presence on the same room without discarding its state or command queue. */
   replaceTransport(transport: ClientTransport): void {
     if (this.destroyed) throw new Error('RoomClient is destroyed');
     if (transport === this.transport) return;

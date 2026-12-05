@@ -85,7 +85,6 @@ function stage(room: Awaited<ReturnType<typeof openSpaceRoom>>) {
     : (GamesRoomAttr.selected.from(state) ?? 'picker');
 }
 
-// regression: space-stage-shows-game-picker-before-chosen-game
 test('opening a prefetched space catches up from its lobby cursor before revealing the selected game', async () => {
   const lobby = transportDouble();
   const detail = transportDouble();

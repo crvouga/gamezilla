@@ -33,7 +33,6 @@ const readRoomErrorOrNullJson = (v: unknown): RoomErrorJson | null => {
 };
 
 export const RoomMetaAttr = {
-  /** This transport has received a complete welcome since the last cache reset. */
   hasSyncedState: roomAttrNamespace.boolean('has-synced-state', readBoolean),
   isSynced: roomAttrNamespace.boolean('is-synced', readBoolean),
   isConnected: roomAttrNamespace.boolean('is-connected', readBoolean),

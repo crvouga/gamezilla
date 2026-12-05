@@ -68,7 +68,6 @@ test('reopening a space whose game changed on another device shows loading until
   const ui = await s.read(actorUi, phone);
   await ui.get(Handles.spaceLobbyCard(link.slice('/space/'.length))).tap();
   await ui.get(Handles.spaceLoading).expect.visible();
-  // Let local storage, membership and the route settle while the room is still cut off.
   await s.advanceTime(1_000);
   expect([...menus.shown]).toEqual([]);
   expect(await s.read(visible, phone, [Handles.spaceLoading])).toBe(true);

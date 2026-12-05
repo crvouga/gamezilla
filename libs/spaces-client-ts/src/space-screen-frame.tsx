@@ -31,7 +31,6 @@ export function SpaceScreenFrame(props: {
 }): JSX.Element {
   const chrome = useSpaceScreenChrome();
   useSetAppFrameHeader(false);
-  // Room data and deferred screen code share the same spinner node.
   const spinner = <LoadingState dataSet={{ testid: Handles.spaceLoading }} />;
   const StageLoading = () => spinner;
   return (

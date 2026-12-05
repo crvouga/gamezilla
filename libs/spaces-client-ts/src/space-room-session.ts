@@ -28,7 +28,6 @@ type SpaceRoomSessionOptions = {
   logger: Pick<Logger, 'error'>;
 };
 
-/** Membership owns the room. Moving between the lobby and detail changes only the presence transport. */
 export function createSpaceRoomSession(args: SpaceRoomSessionOptions) {
   const identity = createMemo(args.session, { equals: plainDeepEqual });
   const [opened, setOpened] = createSignal<Opened | null>(null);
