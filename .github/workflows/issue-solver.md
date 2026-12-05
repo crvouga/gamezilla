@@ -4,6 +4,8 @@ description: Autonomously resolve an assigned coding work-queue issue claim with
 on:
   workflow_dispatch:
   roles: all
+concurrency:
+  job-discriminator: ${{ github.run_id }}
 permissions:
   actions: read
   contents: read
@@ -82,14 +84,27 @@ steps:
               run_id: runId,
               per_page: 50,
             });
-            failedJobs = (jobsData.jobs || [])
-              .filter((j) => j.conclusion === "failure")
-              .map((j) => ({
+            const failing = (jobsData.jobs || []).filter((j) => j.conclusion === "failure").slice(0, 3);
+            for (const j of failing) {
+              let logTail = "";
+              try {
+                const logResp = await github.rest.actions.downloadJobLogsForWorkflowRun({
+                  ...context.repo,
+                  job_id: j.id,
+                });
+                const rawLog = typeof logResp.data === "string" ? logResp.data : String(logResp.data || "");
+                logTail = rawLog.slice(-6000);
+              } catch (logErr) {
+                core.warning(`Could not download logs for job ${j.id}: ${logErr instanceof Error ? logErr.message : String(logErr)}`);
+              }
+              failedJobs.push({
                 id: j.id,
                 name: j.name,
                 conclusion: j.conclusion,
                 failed_steps: (j.steps || []).filter((s) => s.conclusion === "failure").map((s) => s.name),
-              }));
+                log_tail: logTail,
+              });
+            }
           } catch (err) {
             core.warning(`Could not load failed run jobs: ${err instanceof Error ? err.message : String(err)}`);
           }
