@@ -77,11 +77,19 @@ jobs:
         with:
           tools: bun node
           identity: ${{ vars.PRODUCT_IDENTITY_JSON }}
-      - name: Build iOS release for simulator
+          api-origin: https://offline.invalid
+      - name: Test local gameplay storage on iOS Simulator
         working-directory: apps/product-client-ts/ios/App
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
-        run: xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices | to_entries[] | select(.key | contains("iOS-27")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild -quiet -project App.xcodeproj -scheme mobile -configuration Release -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/mobile.xcresult" test
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-tests-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mobile.xcresult
   mobile-play:
     name: mobile:play
     needs: mobile-android

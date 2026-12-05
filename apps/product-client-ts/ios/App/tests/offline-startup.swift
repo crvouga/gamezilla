@@ -1,0 +1,28 @@
+import XCTest
+
+final class OfflineStartupTests: XCTestCase {
+    @MainActor
+    func testCreateSpaceAndReopenWithUnreachableServer() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let start = ProcessInfo.processInfo.systemUptime
+        app.launch()
+        let create = app.webViews.buttons["New space"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 10), app.debugDescription)
+        let empty = app.webViews.staticTexts["No spaces yet"].firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 10), app.debugDescription)
+        let ready = ProcessInfo.processInfo.systemUptime - start
+        print("Seconds from cold launch to local lobby: \(ready)")
+        XCTAssertLessThan(ready, 8)
+        create.tap()
+        let detail = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Back'")).firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 10), app.debugDescription)
+        detail.tap()
+        let saved = app.webViews.staticTexts["Hosting 1 space"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
+    }
+}
