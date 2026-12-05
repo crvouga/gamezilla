@@ -13,7 +13,7 @@ timeout-minutes: 30
 strict: true
 engine:
   id: copilot
-  model: router/robust
+  model: gpt-5.4
 network: defaults
 imports:
   - .github/aw/shared/bun-workspace.md
@@ -30,6 +30,7 @@ safe-outputs:
   threat-detection:
     runs-on: ubuntu-24.04
   create-pull-request:
+    github-token: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
     max: 1
     draft: false
     labels: [agent-generated]
