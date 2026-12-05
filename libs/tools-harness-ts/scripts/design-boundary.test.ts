@@ -53,7 +53,7 @@ describe('the design system owns every aesthetic', () => {
     }
   });
 
-  test('startViewTransition is only called in the centralized view-transition module', () => {
+  test('app views update without startViewTransition', () => {
     expect(viewTransitionApiViolations(FILES)).toEqual([]);
   });
 });
@@ -141,6 +141,6 @@ describe('view-transition ownership', () => {
           text: 'doc.startViewTransition(() => {});',
         },
       ])
-    ).toEqual([]);
+    ).toHaveLength(1);
   });
 });

@@ -323,6 +323,7 @@ function gridKey(
   };
 }
 
+/** Renders a grid of game cells with coordinate labels and keyboard navigation. */
 export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
   const [focusIndex, setFocusIndex] = createSignal(0);
   const rows = createMemo(() => range(props.rowLabels.length));

@@ -7,7 +7,6 @@ export const PERF_BUDGET_MS = {
   tabSwitchSync: 50,
   tabSwitchFrame: 100,
   routeTransition: 150,
-  viewTransitionUpdate: 32,
   longTask: 250,
 } as const;
 
@@ -80,23 +79,6 @@ export function assertRouteTransitionBudget(
       targetPath,
       elapsedMs,
       budgetMs: PERF_BUDGET_MS.routeTransition,
-    }
-  );
-}
-
-export function assertViewTransitionUpdateBudget(
-  elapsedMs: number,
-  kind: string
-): void {
-  const check: Assert = hotAssert();
-  if (!check.isEnabled() || !isDocumentVisible()) return;
-  check.ok(
-    elapsedMs <= PERF_BUDGET_MS.viewTransitionUpdate,
-    'View Transition DOM update callback exceeded frame budget',
-    {
-      kind,
-      elapsedMs,
-      budgetMs: PERF_BUDGET_MS.viewTransitionUpdate,
     }
   );
 }

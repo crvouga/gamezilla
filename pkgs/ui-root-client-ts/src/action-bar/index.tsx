@@ -212,6 +212,7 @@ function actionBarContainerStyle(bar: ActionBarController): JSX.CSSProperties {
   };
 }
 
+/** Groups related actions in a row and moves overflow actions into the More menu. */
 export function ActionBar(props: ActionBarProps): JSX.Element {
   const hasEndSlot = (): boolean =>
     props.endSlot !== undefined && props.endSlot !== null;

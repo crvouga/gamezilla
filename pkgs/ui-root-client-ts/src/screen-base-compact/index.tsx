@@ -1,6 +1,6 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { useAppFrameGlobalTrailing } from '../app-frame-chrome/index';
 import { ScreenBaseCompactBody } from '../screen-base-compact-body/index';
 import { ScreenBaseHeader } from '../screen-base-header/index';
@@ -21,15 +21,12 @@ type ShellProps = ScreenBaseProps & {
 
 function CompactShell(props: ShellProps): JSX.Element {
   const globalTrailing = useAppFrameGlobalTrailing();
-  let root: HTMLDivElement | undefined;
-  useScreenFocus(
-    () => root,
-    () => props.screenId
-  );
-  const scrolled = useBodyScrolled(() => root);
+  const [root, setRoot] = createSignal<HTMLDivElement>();
+  useScreenFocus(root, () => props.screenId);
+  const scrolled = useBodyScrolled(root);
   return (
     <div
-      ref={root}
+      ref={setRoot}
       class="box flex-1 min-h-0"
       {...dataAttrs({
         component: 'ScreenBase',

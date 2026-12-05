@@ -199,5 +199,3 @@ export function useAppFrameHeaderOverridden(): Accessor<boolean> {
   const ctx = useContext(AppFrameChromeContext);
   return () => (ctx?.headerOverride() ?? null) !== null;
 }
-
-export { runShellTransition } from '../view-transition';

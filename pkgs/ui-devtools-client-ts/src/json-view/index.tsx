@@ -73,6 +73,7 @@ function initialExpansion(value: unknown, expandDepth: number): string[] {
   return expandDepth > 0 ? expandedPaths(value, expandDepth - 1) : [];
 }
 
+/** Displays structured data as a tree with expandable objects and arrays. */
 export function JsonView(props: JsonViewProps): JSX.Element {
   const [changedExpansion, setExpanded] = createSignal<string[]>();
   const expanded = createMemo(

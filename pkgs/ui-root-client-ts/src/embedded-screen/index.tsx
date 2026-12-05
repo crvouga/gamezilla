@@ -1,7 +1,7 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import type { ScreenMeasure } from '../screen-base-types';
 import { useScreenFocus } from '../screen-focus/index';
 import { ScreenIntro } from '../screen-intro/index';
@@ -70,19 +70,14 @@ export type EmbeddedScreenProps = {
 export function EmbeddedScreen(props: EmbeddedScreenProps): JSX.Element {
   const mode = useLayoutMode();
   const inset = (): boolean => mode() !== 'wide';
-  let root: HTMLDivElement | undefined;
-  useScreenFocus(
-    () => root,
-    () => props.screenId
-  );
+  const [root, setRoot] = createSignal<HTMLDivElement>();
+  useScreenFocus(root, () => props.screenId);
   return (
     <Show
       when={props.nested !== true && props.fill !== true}
       fallback={
         <div
-          ref={(el) => {
-            root = el;
-          }}
+          ref={setRoot}
           class={[
             props.fill === true
               ? 'box flex-1 min-h-0 self-stretch min-w-0 gap-ui-lg pt-ui-sm'
@@ -117,13 +112,7 @@ export function EmbeddedScreen(props: EmbeddedScreenProps): JSX.Element {
         </div>
       }
     >
-      <EmbeddedScroller
-        {...props}
-        inset={inset()}
-        setRoot={(el) => {
-          root = el;
-        }}
-      />
+      <EmbeddedScroller {...props} inset={inset()} setRoot={setRoot} />
     </Show>
   );
 }

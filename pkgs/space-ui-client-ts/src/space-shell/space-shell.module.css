@@ -11,10 +11,6 @@
   color: var(--ui-color-text);
 }
 
-:global(:root[data-nav-transition="shell"]) .shell {
-  view-transition-name: live-space;
-}
-
 .shell[data-layout="compact"] {
   gap: var(--ui-space-xs);
 }

@@ -353,16 +353,14 @@ const RULES: readonly Rule[] = [
   {
     id: 'direct-view-transition',
     message: 'calls startViewTransition directly',
-    instead:
-      'the central transition coordinator in @pkgs/ui-root-client-ts (`useRouter()` for navigation or `runShellTransition` for shell chrome)',
-    owners: ['pkgs/ui-root-client-ts'],
+    instead: 'a direct navigation or shell update',
+    owners: [],
     find: directViewTransitionCalls,
   },
   {
     id: 'animation-library-import',
     message: 'imports a third-party animation library',
-    instead:
-      'the central View Transition system and CSS motion primitives in @pkgs/ui-root-client-ts',
+    instead: 'the CSS motion primitives in @pkgs/ui-root-client-ts',
     owners: [],
     find: importsMatching(ANIMATION_LIBRARY_IMPORT),
   },
