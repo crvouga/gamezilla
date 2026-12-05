@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
+import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
   BattleshipRegionOverview,
   BattleshipTargetHeader,
@@ -12,7 +13,7 @@ import {
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { COLUMN_LABELS, ROW_LABELS } from './battleship-copy';
@@ -41,12 +42,12 @@ function createRegionCells(
   all: () => readonly CellGridCell[],
   area: () => number
 ) {
+  const colOffset = () => (area() % 2) * 5;
+  const rowOffset = () => Math.floor(area() / 2) * 2;
   const columns = createMemo(() =>
-    COLUMN_LABELS.slice((area() % 2) * 5, (area() % 2) * 5 + 5)
+    COLUMN_LABELS.slice(colOffset(), colOffset() + 5)
   );
-  const rows = createMemo(() =>
-    ROW_LABELS.slice(Math.floor(area() / 2) * 2, Math.floor(area() / 2) * 2 + 2)
-  );
+  const rows = createMemo(() => ROW_LABELS.slice(rowOffset(), rowOffset() + 2));
   const cells = createMemo(() =>
     all().filter(
       (cell) =>
@@ -54,7 +55,7 @@ function createRegionCells(
         rows().includes(cell.id.slice(1))
     )
   );
-  return { columns, rows, cells };
+  return { columns, rows, cells, colOffset, rowOffset };
 }
 
 type RegionCells = ReturnType<typeof createRegionCells>;
@@ -63,6 +64,10 @@ function WholeWaters(props: {
   label: string;
   testId: string;
   cells: readonly CellGridCell[];
+  ships?: readonly BattleshipShipOverlayItem[] | undefined;
+  activeCell?: string | null | undefined;
+  roster?: JSX.Element;
+  confirmation?: JSX.Element;
   aim: boolean;
   onAim: (cell: string) => void;
   legend?: JSX.Element;
@@ -70,16 +75,18 @@ function WholeWaters(props: {
 }): JSX.Element {
   return (
     <StackVertical gap="xs" width="full">
-      <BattleshipTargetHeader>
-        <P variant="caption">
-          {props.aim ? t`Choose a cell` : t`Shots so far`}
-        </P>
-        {props.legend}
-      </BattleshipTargetHeader>
       <BattleshipWholeBoard finished={props.finished}>
+        <BattleshipTargetHeader>
+          <P variant="caption">
+            {props.aim ? t`Choose a cell` : t`Shots so far`}
+          </P>
+          {props.legend}
+        </BattleshipTargetHeader>
         <BattleshipNavigableGrid
           fitLabel={t`Fit board`}
           battleshipSurface="target"
+          battleshipShips={props.ships}
+          activeCell={props.activeCell}
           fill
           label={props.label}
           testId={`${props.testId}-target-grid`}
@@ -89,6 +96,8 @@ function WholeWaters(props: {
           cells={props.cells}
           onActivate={props.aim ? props.onAim : undefined}
         />
+        {props.roster}
+        {props.confirmation}
       </BattleshipWholeBoard>
     </StackVertical>
   );
@@ -98,6 +107,8 @@ type TargetWorkbenchProps = {
   label: string;
   testId: string;
   cells: readonly CellGridCell[];
+  ships?: readonly BattleshipShipOverlayItem[] | undefined;
+  activeCell?: string | null | undefined;
   legend?: JSX.Element;
   area: number;
   onRegion: (area: number) => void;
@@ -126,6 +137,8 @@ function TargetWorkbench(props: TargetWorkbenchProps): JSX.Element {
           overview={
             <CellGridBoard
               battleshipSurface="target"
+              battleshipShips={props.ships}
+              activeCell={props.activeCell}
               fill
               label={props.label}
               testId={`${props.testId}-target-grid`}
@@ -145,6 +158,12 @@ function TargetWorkbench(props: TargetWorkbenchProps): JSX.Element {
           <BattleshipNavigableGrid
             fitLabel={t`Fit board`}
             battleshipSurface="target"
+            battleshipShips={props.ships}
+            activeCell={props.activeCell}
+            gridOrigin={{
+              col: props.regionCells.colOffset(),
+              row: props.regionCells.rowOffset(),
+            }}
             label={t`Precise aim`}
             testId={`${props.testId}-aim-grid`}
             cellTestId={(cell) => `${props.testId}-aim-${cell}`}
@@ -161,6 +180,8 @@ function TargetWorkbench(props: TargetWorkbenchProps): JSX.Element {
 
 type TargetSurfaceProps = Omit<TargetWorkbenchProps, 'onAim'> & {
   aim: boolean;
+  roster?: JSX.Element;
+  wholeConfirmation?: JSX.Element;
   onAim: (cell: string) => void;
   finished?: boolean | undefined;
   workbench: boolean;
@@ -175,6 +196,10 @@ function TargetSurface(props: TargetSurfaceProps): JSX.Element {
           label={props.label}
           testId={props.testId}
           cells={props.cells}
+          ships={props.ships}
+          activeCell={props.activeCell}
+          roster={props.roster}
+          confirmation={props.wholeConfirmation}
           aim={props.aim}
           onAim={props.onAim}
           legend={props.legend}
@@ -186,6 +211,8 @@ function TargetSurface(props: TargetSurfaceProps): JSX.Element {
         label={props.label}
         testId={props.testId}
         cells={props.cells}
+        ships={props.ships}
+        activeCell={props.activeCell}
         legend={props.legend}
         area={props.area}
         onRegion={props.onRegion}
@@ -197,15 +224,13 @@ function TargetSurface(props: TargetSurfaceProps): JSX.Element {
   );
 }
 
-/**
- * The rival's waters. A wide screen aims at the whole board directly; a
- * phone or tablet keeps the whole field in view while ten coarse regions
- * offer precise two-row aiming. Inspecting, at any size, is the whole board.
- */
-export function BattleshipTargetGrid(props: {
+export type BattleshipTargetGridProps = {
   label: string;
   testId: string;
   cells: readonly CellGridCell[];
+  ships?: readonly BattleshipShipOverlayItem[] | undefined;
+  activeCell?: string | null | undefined;
+  roster?: JSX.Element;
   onAim: (cell: string) => void;
   /**
    * The viewer only looks: a watcher, or a player whose turn it is not.
@@ -219,7 +244,16 @@ export function BattleshipTargetGrid(props: {
   finished?: boolean | undefined;
   /** Fire and its instruction, under the cells; given the open region. */
   confirmation?: (region: () => string) => JSX.Element;
-}): JSX.Element {
+};
+
+/**
+ * The rival's waters. Desktop and tablet aim at the whole board directly; a
+ * compact phone keeps the whole field in view while ten coarse regions offer
+ * precise two-row aiming. Inspecting, at any size, is the whole board.
+ */
+export function BattleshipTargetGrid(
+  props: BattleshipTargetGridProps
+): JSX.Element {
   const [area, setArea] = createSignal(0);
   const descriptions = createMemo(() => regionDescriptions(props.cells));
   const canAim = createMemo(() =>
@@ -228,8 +262,8 @@ export function BattleshipTargetGrid(props: {
       : !props.inspect
   );
   const regionCells = createRegionCells(() => props.cells, area);
-  const mode = useLayoutMode();
-  const workbench = () => mode() !== 'wide' && canAim();
+  const layout = useThemeLayout();
+  const workbench = () => layout.breakpoint() === 'mobile' && canAim();
   return (
     <StackVertical
       gap="xs"
@@ -241,6 +275,10 @@ export function BattleshipTargetGrid(props: {
         label={props.label}
         testId={props.testId}
         cells={props.cells}
+        ships={props.ships}
+        activeCell={props.activeCell}
+        roster={props.roster}
+        wholeConfirmation={props.confirmation?.(() => '')}
         aim={canAim()}
         onAim={props.onAim}
         legend={props.legend}
@@ -251,7 +289,9 @@ export function BattleshipTargetGrid(props: {
         descriptions={descriptions()}
         regionCells={regionCells}
       />
-      {props.confirmation?.(() => (workbench() ? (REGIONS[area()] ?? '') : ''))}
+      <Show when={workbench()}>
+        {props.confirmation?.(() => REGIONS[area()] ?? '')}
+      </Show>
     </StackVertical>
   );
 }

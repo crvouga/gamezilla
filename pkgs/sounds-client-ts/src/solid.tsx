@@ -28,9 +28,11 @@ import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
+  createEffect,
   createMemo,
   onCleanup,
   type ParentProps,
+  untrack,
 } from 'solid-js';
 
 const AudioPlaybackContext = defineContext<AudioPlaybackPort>('AudioPlayback');
@@ -126,6 +128,7 @@ export function createPlayFromStartHandles<K extends string>(
 }
 
 const SOUNDS_MUTED_ROW_KEY = asKeyword('ui.prefs/sounds-muted');
+const MUSIC_MUTED_ROW_KEY = asKeyword('ui.prefs/music-muted');
 const SOUNDS_VALUE_ATTR = asKeyword('ui.prefs/value');
 const SOUNDS_MUTED_CODEC = booleanKvCodec(SOUNDS_VALUE_ATTR);
 
@@ -150,8 +153,12 @@ const SOUNDS_VOLUME_CODEC = jsonKvCodec<number>(
 
 export type SoundsPreference = {
   readonly muted: Accessor<boolean>;
+  readonly musicMuted: Accessor<boolean>;
   readonly masterVolume: Accessor<number>;
   readonly setMuted: (next: boolean | ((prev: boolean) => boolean)) => void;
+  readonly setMusicMuted: (
+    next: boolean | ((prev: boolean) => boolean)
+  ) => void;
   readonly setMasterVolume: (next: number | ((prev: number) => number)) => void;
 };
 
@@ -164,6 +171,11 @@ export function SoundsPreferenceProvider(props: ParentProps): JSX.Element {
     default: false,
     codec: SOUNDS_MUTED_CODEC,
   });
+  const [musicMuted, setMusicMuted] = createKvState<boolean>({
+    key: MUSIC_MUTED_ROW_KEY,
+    default: false,
+    codec: SOUNDS_MUTED_CODEC,
+  });
   const [masterVolume, setMasterVolume] = createKvState<number>({
     key: SOUNDS_VOLUME_ROW_KEY,
     default: 1,
@@ -171,8 +183,10 @@ export function SoundsPreferenceProvider(props: ParentProps): JSX.Element {
   });
   const value: SoundsPreference = {
     muted,
+    musicMuted,
     masterVolume,
     setMuted,
+    setMusicMuted,
     setMasterVolume,
   };
   return (
@@ -186,6 +200,10 @@ export function useSoundsPreference(): SoundsPreference {
   return SoundsPreferenceContext.use();
 }
 
+export function useOptionalSoundsPreference(): SoundsPreference | undefined {
+  return SoundsPreferenceContext.useOptional();
+}
+
 const SoundEngineContext = defineContext<Accessor<SoundEngine>>('SoundEngine');
 
 export function SoundEngineProvider(props: ParentProps): JSX.Element {
@@ -194,12 +212,22 @@ export function SoundEngineProvider(props: ParentProps): JSX.Element {
   const engine = createMemo<SoundEngine>(() => {
     const built = createSoundEngine({
       muted: prefs.muted,
+      musicMuted: prefs.musicMuted,
       masterVolume: prefs.masterVolume,
       audio,
     });
     onCleanup(() => built.dispose());
     return built;
   });
+  createEffect(
+    () => ({
+      current: engine(),
+      muted: prefs.muted(),
+      musicMuted: prefs.musicMuted(),
+      volume: prefs.masterVolume(),
+    }),
+    ({ current }) => untrack(() => current.syncMusic())
+  );
   return (
     <SoundEngineContext.Provider value={engine}>
       {props.children}

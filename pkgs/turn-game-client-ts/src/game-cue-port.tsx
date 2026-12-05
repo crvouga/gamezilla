@@ -1,9 +1,18 @@
-import type { GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
+import type {
+  GameAmbienceTheme,
+  GameCue,
+} from '@pkgs/turn-game-shared-ts/game-cue';
 import type { JSX } from '@solidjs/web';
-import { createContext, useContext } from 'solid-js';
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  useContext,
+} from 'solid-js';
 
 export type GameCuePort = {
   readonly play: (cue: GameCue) => void;
+  readonly ambience?: (theme: GameAmbienceTheme) => () => void;
 };
 
 const SILENT: GameCuePort = { play: () => undefined };
@@ -19,4 +28,14 @@ export function GameCuePortProvider(props: {
 
 export function useGameCuePort(): GameCuePort {
   return useContext(Context);
+}
+
+export function useGameAmbience(
+  theme: Accessor<GameAmbienceTheme | null>
+): void {
+  const port = useGameCuePort();
+  createEffect(theme, (active) => {
+    if (active === null || port.ambience === undefined) return undefined;
+    return port.ambience(active);
+  });
 }

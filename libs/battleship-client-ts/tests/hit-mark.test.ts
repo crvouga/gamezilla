@@ -27,13 +27,16 @@ test('a Battleship hit is a solid mark in both themes', () => {
   const own = read('cell-grid-board/cell-grid-board-battleship.module.css');
   const hit = rule(
     own,
-    '.board[data-board-theme="battleship"] .cell[data-tone="alert"],\n.legendMark[data-tone="alert"]'
+    '.board[data-board-theme="battleship"] .cell[data-tone="alert"] .glyph'
   );
-  expect(hit).toMatch(
-    /background:\s*(?:var\(--ui-finish-[a-z-]+\)\s+)?var\(--color-destructive\);/
-  );
-  expect(hit).toMatch(/color:\s*var\(--color-on-destructive\);/);
-  expect(hit).not.toContain('destructive-surface');
+  const legendHit = rule(own, '.legendMark[data-tone="alert"]');
+  for (const face of [hit, legendHit]) {
+    expect(face).toMatch(
+      /background:\s*(?:var\(--ui-finish-[a-z-]+\)\s+)?var\(--color-destructive\);/
+    );
+    expect(face).toMatch(/color:\s*var\(--color-on-destructive\);/);
+    expect(face).not.toContain('destructive-surface');
+  }
   expect(rule(css, '.cell[data-outlined="true"]')).toMatch(
     /border-width:\s*3px;/
   );
@@ -44,17 +47,19 @@ test('sunk is its own fill and the latest shot never wears the sunk ink', () => 
   const own = read('cell-grid-board/cell-grid-board-battleship.module.css');
   const sunk = rule(
     own,
-    '.board[data-board-theme="battleship"] .cell[data-tone="critical"],\n.legendMark[data-tone="critical"]'
+    '.board[data-board-theme="battleship"] .cell[data-tone="critical"] .glyph'
   );
-  expect(sunk).toMatch(/background:\s*var\(--color-text\);/);
-  expect(sunk).toMatch(/color:\s*var\(--color-background\);/);
-  expect(sunk).not.toContain('destructive');
+  expect(sunk).toMatch(/color:\s*var\(--color-destructive\);/);
+  expect(sunk).toMatch(/border:\s*2px solid var\(--color-destructive\);/);
   const latest = rule(
     own,
     '.board[data-board-theme="battleship"] .cell[data-emphasis="recent"]'
   );
-  expect(latest).toMatch(/outline:\s*3px solid var\(--color-tint\);/);
+  expect(latest).toMatch(
+    /outline:\s*2px solid var\(--ui-color-game-battleship-two\);/
+  );
   expect(latest).not.toContain('--color-text');
+  expect(latest).not.toContain('--color-destructive');
 });
 
 // regression: battleship-focus-looks-like-selection

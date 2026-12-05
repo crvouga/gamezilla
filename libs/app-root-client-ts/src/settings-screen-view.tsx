@@ -33,6 +33,9 @@ export type SettingsScreenViewProps = {
   /** Whether in-app sound effects are muted. */
   readonly muted: boolean;
   readonly onMutedChange: (muted: boolean) => void;
+  /** Whether looping game background music is muted. */
+  readonly musicMuted?: boolean | undefined;
+  readonly onMusicMutedChange?: ((muted: boolean) => void) | undefined;
   /** How loud the sound effects are, from 0 to 100 percent. */
   readonly volume: number;
   readonly onVolumeChange: (percent: number) => void;
@@ -129,6 +132,26 @@ function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
         dataSet={{ testid: Handles.settingsSound }}
       />
       <Show when={!props.muted}>
+        <Show when={props.onMusicMutedChange !== undefined}>
+          <MenuRow
+            title={t`Game music`}
+            caption={t`Ambient soundtrack during play`}
+            leading={
+              <Show when={props.musicMuted === true} fallback={<Volume2Icon />}>
+                <VolumeXIcon />
+              </Show>
+            }
+            trailing={
+              <Switch
+                value={props.musicMuted !== true}
+                onValueChange={(on) => props.onMusicMutedChange?.(!on)}
+                aria-label={t`Game music`}
+                dataSet={{ testid: 'settings-music-switch' }}
+              />
+            }
+            dataSet={{ testid: 'settings-music' }}
+          />
+        </Show>
         <VolumeRow {...props} />
       </Show>
     </MenuSection>
