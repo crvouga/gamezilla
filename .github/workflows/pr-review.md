@@ -19,7 +19,7 @@ strict: true
 inlined-imports: true
 engine:
   id: copilot
-  model: claude-sonnet-5.5
+  model: gpt-5.4-mini
 network: defaults
 tools:
   github:
