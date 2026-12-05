@@ -2,6 +2,8 @@
 // @io-wall-ok filesystem process
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { evaluatePackageSrp } from '@libs/srp-lint-harness-ts/evaluate';
+import { WORKSPACE_SRP_RATCHET } from '@libs/srp-lint-harness-ts/ratchet';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import {
   ALLOWED_MARKDOWN_BYTES,
@@ -283,6 +285,14 @@ function policyRules({
       pkg,
       'package boundaries violated — turbo builds its graph from package.json, so this is a cache invalidation everywhere downstream',
       packageBoundaryViolations(join(REPO_ROOT, pkg), modules)
+    ),
+    clean(
+      pkg,
+      'single responsibility & anti-slop standard — one package, one module, one function, one reason to change (libs/srp-lint-harness-ts)',
+      evaluatePackageSrp({
+        target: { pkg, manifest, modules },
+        ratchet: WORKSPACE_SRP_RATCHET,
+      })
     ),
   ];
 }

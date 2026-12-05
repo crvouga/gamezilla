@@ -1,0 +1,903 @@
+{
+  "apps/harness-ts": {
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "apps/product-api-ts": {
+    "SRP-MOD-IO-CAPS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "apps/product-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "apps/product-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-MOD-IO-CAPS": 11,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "apps/synthetic-population-worker-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/account-privacy-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/account-privacy-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/account-privacy-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/app-config-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/app-env-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/app-root-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-IO-CAPS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/app-root-server-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/app-root-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/auth-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/auth-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/auth-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/battleship-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/battleship-harness-ts": {
+    "SRP-MOD-EXPORTS": 2
+  },
+  "libs/battleship-shared-ts": {
+    "SRP-MOD-EXPORTS": 3
+  },
+  "libs/billing-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/billing-harness-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/billing-server-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/billing-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/chess-puzzle-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/chess-puzzle-harness-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/chess-puzzle-server-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/chess-puzzle-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/chess-root-harness-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/chess-rules-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/connect-four-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/connect-four-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/db-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/db-shared-ts": {
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/friends-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/friends-harness-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/friends-server-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/friends-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-matchmaking-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-matchmaking-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-matchmaking-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-menu-client-ts": {
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/game-puzzle-catalogue-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/game-puzzle-client-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-puzzle-harness-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-puzzle-server-ts": {
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/game-puzzle-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-session-client-ts": {
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-session-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 10,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-session-server-ts": {
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/game-session-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/game-simulation-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/games-harness-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 7,
+    "SRP-MOD-IO-CAPS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/hearts-client-ts": {
+    "SRP-FN-BOOL-FLAG": 2,
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/hearts-harness-ts": {
+    "SRP-MOD-EXPORTS": 2
+  },
+  "libs/hearts-shared-ts": {
+    "SRP-MOD-EXPORTS": 3
+  },
+  "libs/infra-server-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-MOD-IO-CAPS": 5,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/infra-shared-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/light-cycles-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/light-cycles-harness-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/notifications-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/notifications-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/numberlink-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/numberlink-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1
+  },
+  "libs/numberlink-shared-ts": {
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/observability-server-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/observability-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/observatory-actions-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/observatory-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/observatory-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/observatory-server-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/observatory-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/permissions-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/permissions-harness-ts": {
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/permissions-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/pong-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/pong-harness-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/product-brand-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/profile-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/profile-harness-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/profile-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/quoridor-client-ts": {
+    "SRP-FN-BOOL-FLAG": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/quoridor-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/room-app-shared-ts": {
+    "SRP-MOD-IO-CAPS": 1
+  },
+  "libs/runtime-client-ts": {
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/runtime-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 3,
+    "SRP-MOD-EXPORTS": 5,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/runtime-server-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/runtime-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/search-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "libs/secrets-server-ts": {
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/secrets-shared-ts": {
+    "SRP-MOD-IO-CAPS": 10,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/sokoban-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/sokoban-harness-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/sokoban-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/spaces-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/spaces-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/spaces-server-ts": {
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/spaces-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/sub-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/synthetic-population-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/synthetic-population-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 2,
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/synthetic-population-server-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/synthetic-population-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1
+  },
+  "libs/tools-harness-ts": {
+    "SRP-MOD-EXPORTS": 15,
+    "SRP-MOD-IO-CAPS": 23,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-NAME": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "libs/word-tiles-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "libs/word-tiles-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "libs/word-tiles-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/alloy-server-ts": {
+    "SRP-MOD-IO-CAPS": 1
+  },
+  "pkgs/assert-root-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1
+  },
+  "pkgs/assistant-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/async-root-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/auth-inhouse-server-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/auth-inhouse-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/auth-root-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 5
+  },
+  "pkgs/billing-paddle-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/billing-root-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/billing-stripe-server-ts": {
+    "SRP-FN-BOOL-FLAG": 2,
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/billing-stripe-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/bun-test-solid-client-ts": {
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "pkgs/chess-board-core-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 3,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/chess-board-root-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/chess-board-root-harness-ts": {
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/chess-board-root-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 2,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/chess-rules-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/collab-root-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/config-check-server-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/conformance-server-ts": {
+    "SRP-MOD-IO-CAPS": 1
+  },
+  "pkgs/conformance-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/db-indexes-root-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/db-schema-root-harness-ts": {
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/db-schema-root-shared-ts": {
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/dev-owner-server-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-MOD-IO-CAPS": 8,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/device-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/feedback-client-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/feedback-harness-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/feedback-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/feedback-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/game-board-ui-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/game-ui-client-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/gherkin-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/harness-console-client-ts": {
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/harness-root-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/invariants-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 2
+  },
+  "pkgs/keyword-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/llm-root-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/matchmaking-root-harness-ts": {
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/matchmaking-sql-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/object-store-s3-shared-ts": {
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/observability-cli-server-ts": {
+    "SRP-MOD-IO-CAPS": 1
+  },
+  "pkgs/observability-cli-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/observability-mcp-server-ts": {
+    "SRP-MOD-IO-CAPS": 1
+  },
+  "pkgs/observability-root-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/observability-root-server-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "pkgs/observability-root-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/observability-runtime-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/openslo-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/os-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/os-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/outbox-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/quint-server-ts": {
+    "SRP-MOD-IO-CAPS": 3,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/quint-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/room-formal-harness-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/room-root-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/room-root-harness-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 4,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/room-root-server-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/room-root-shared-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/secret-provider-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/secret-provider-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sokoban-board-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sounds-client-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/sounds-server-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/sounds-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/space-ui-client-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-postgres-server-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-postgres-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-root-harness-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-root-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-sqlite-root-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-sqlite-web-client-ts": {
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sql-client-sqlite-web-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/sql-map-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/sql-root-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/sync-engine-client-ts": {
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/sync-engine-harness-ts": {
+    "SRP-MOD-EXPORTS": 10,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/sync-engine-results-shared-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/sync-engine-server-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/sync-engine-shared-ts": {
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1
+  },
+  "pkgs/sync-engine-snapshots-client-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/turn-game-shared-ts": {
+    "SRP-MOD-EXPORTS": 1
+  },
+  "pkgs/ui-devtools-client-ts": {
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/ui-devtools-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 2,
+    "SRP-MOD-EXPORTS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/ui-root-client-ts": {
+    "SRP-FN-BOOL-FLAG": 3,
+    "SRP-MOD-EXPORTS": 5,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/ui-root-harness-ts": {
+    "SRP-MOD-IO-CAPS": 2,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1
+  },
+  "pkgs/ui-root-shared-ts": {
+    "SRP-FN-BOOL-FLAG": 1,
+    "SRP-MOD-EXPORTS": 3,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-FILES": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/ui-testing-bun-webview-server-ts": {
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-MOD-IO-CAPS": 1,
+    "SRP-PKG-COHESION": 1,
+    "SRP-PKG-PREFIX-CLUSTER": 1
+  },
+  "pkgs/ui-testing-bun-webview-shared-ts": {
+    "SRP-MOD-IO-CAPS": 2
+  },
+  "pkgs/ui-testing-root-shared-ts": {
+    "SRP-PKG-COHESION": 1
+  },
+  "pkgs/vite-workspace-resolver-server-ts": {
+    "SRP-PKG-COHESION": 1
+  }
+}

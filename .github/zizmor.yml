@@ -1,3 +1,11 @@
 rules:
   self-repository:
     disable: true
+  artipacked:
+    ignore:
+      - issue-solver-codex.lock.yml
+      - issue-solver-claude.lock.yml
+  adhoc-packages:
+    ignore:
+      - issue-solver-codex.lock.yml
+      - issue-solver-claude.lock.yml

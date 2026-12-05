@@ -11,6 +11,7 @@ const SEPARATOR = ' · ';
 
 const TRIGGER_LABELS: Record<string, string> = {
   workflow_run: 'completed',
+  issues: "format('issue #{0}', github.event.issue.number)",
   pull_request: "format('pr #{0}', github.event.pull_request.number)",
   pull_request_target: "format('pr #{0}', github.event.pull_request.number)",
   push: "'push'",
@@ -44,6 +45,7 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'populate.yml': { name: 'Populate', jobs: 'populate' },
   'ci-watchdog.yml': { name: 'CI Watchdog', jobs: 'ci-watchdog' },
   'ci-budget-guard.yml': { name: 'CI Budget Guard', jobs: 'budget' },
+  'issue-factory.yml': { name: 'Issue Factory', jobs: 'issue-factory' },
 };
 
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
@@ -90,7 +92,7 @@ function parseWorkflow(source: JsonRecord): Workflow {
 }
 
 const workflows = readdirSync(WORKFLOWS_DIR)
-  .filter((file) => file.endsWith('.yml'))
+  .filter((file) => file.endsWith('.yml') && !file.endsWith('.lock.yml'))
   .map((file) => ({
     file,
     workflow: parseWorkflow(

@@ -127,7 +127,9 @@ test('production applies its foundation, then its edge', () => {
 });
 
 test('only the Infra and Health workflows run OpenTofu', () => {
-  for (const file of readdirSync(WORKFLOWS)) {
+  for (const file of readdirSync(WORKFLOWS).filter((entry) =>
+    /\.ya?ml$/.test(entry)
+  )) {
     const { workflow } = read(file);
     const runsTofu = Object.values(workflow.jobs).some((job) =>
       job.steps.some((step) => TOFU_TASK.test(step.run ?? ''))

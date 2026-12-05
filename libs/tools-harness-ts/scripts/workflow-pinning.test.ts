@@ -12,8 +12,14 @@ import { type Fixture, isFixtureRecord, readYamlFixture } from './yaml-fixture';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
+function workflowYamlNames(): string[] {
+  return readdirSync(join(ROOT, '.github/workflows')).filter((file) =>
+    /\.ya?ml$/.test(file)
+  );
+}
+
 function workflowFiles(): string[] {
-  const files = readdirSync(join(ROOT, '.github/workflows')).map((file) =>
+  const files = workflowYamlNames().map((file) =>
     join(ROOT, '.github/workflows', file)
   );
   const actions = join(ROOT, '.github/actions');
@@ -130,7 +136,7 @@ test('no workflow has a privileged trigger a fork can start', () => {
     'pull_request_review',
     'pull_request_review_comment',
   ];
-  for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+  for (const file of workflowYamlNames()) {
     const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
     if (file === 'ci-failure-issues.yml') {
       assertMetadataOnlyReporter(workflow);
@@ -145,15 +151,40 @@ test('no workflow has a privileged trigger a fork can start', () => {
   }
 });
 
+function isGhAwLockFile(file: string): boolean {
+  return (
+    file.endsWith('.lock.yml') &&
+    readFileSync(file, 'utf8').startsWith('# gh-aw-metadata: ')
+  );
+}
+
+function jobStepEntries(file: string): { jobId: string; step: Step }[] {
+  const parsed = readYamlFixture(file);
+  const jobs = jsonRecordField(parsed, 'jobs') ?? {};
+  return [
+    ...Object.entries(jobs).flatMap(([jobId, job]) =>
+      stepsIn(job).map((step) => ({ jobId, step }))
+    ),
+    ...stepsIn(jsonField(parsed, 'runs')).map((step) => ({
+      jobId: 'runs',
+      step,
+    })),
+  ];
+}
+
 test('no checkout persists the job token', () => {
   const persisting: string[] = [];
-  for (const file of workflowFiles())
-    for (const step of steps(file))
+  for (const file of workflowFiles()) {
+    const ghAw = isGhAwLockFile(file);
+    for (const { jobId, step } of jobStepEntries(file)) {
+      if (ghAw && jobId === 'safe_outputs') continue;
       if (
         jsonString(step['uses'])?.startsWith('actions/checkout@') &&
         jsonRecordField(step, 'with')?.['persist-credentials'] !== false
       )
-        persisting.push(file);
+        persisting.push(`${file}:${jobId}`);
+    }
+  }
   expect(persisting).toEqual([]);
 });
 

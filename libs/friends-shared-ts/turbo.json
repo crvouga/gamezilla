@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/permissions-shared-ts#src",
+        "@libs/profile-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@libs/user-search-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",

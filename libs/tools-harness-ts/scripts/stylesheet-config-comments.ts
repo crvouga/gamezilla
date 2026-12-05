@@ -107,6 +107,11 @@ export function stylesheetConfigViolations(
   text: string
 ): string[] {
   if (!isStylesheetOrConfig(path)) return [];
+  if (
+    /^\.github\/workflows\/[^/]+\.lock\.yml$/.test(path) &&
+    text.startsWith('# gh-aw-metadata: ')
+  )
+    return [];
   const offsets = path.endsWith('.css')
     ? cssCommentOffsets(path, text)
     : yamlCommentOffsets(path, text);

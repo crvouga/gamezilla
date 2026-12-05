@@ -46,19 +46,21 @@ function stepOf(value: unknown): Step {
 }
 
 function workflowSteps(): { file: string; step: Step }[] {
-  return readdirSync(WORKFLOWS).flatMap((file) =>
-    recordEntries(
-      parseWorkflowYaml(readFileSync(join(WORKFLOWS, file), 'utf8'), file)[
+  return readdirSync(WORKFLOWS)
+    .filter((file) => /\.ya?ml$/.test(file))
+    .flatMap((file) =>
+      recordEntries(
+        parseWorkflowYaml(readFileSync(join(WORKFLOWS, file), 'utf8'), file)[
+          'jobs'
+        ],
         'jobs'
-      ],
-      'jobs'
-    ).flatMap(([, job]) =>
-      listItems(fieldOf(job, 'steps') ?? [], 'steps').map((step) => ({
-        file,
-        step: stepOf(step),
-      }))
-    )
-  );
+      ).flatMap(([, job]) =>
+        listItems(fieldOf(job, 'steps') ?? [], 'steps').map((step) => ({
+          file,
+          step: stepOf(step),
+        }))
+      )
+    );
 }
 
 function tree(directory: string): Record<string, string> {
@@ -178,6 +180,10 @@ function githubVisibility(global: JsonRecord): unknown {
 }
 
 function expectUploadStep({ file, step }: { file: string; step: Step }): void {
+  if (file.endsWith('.lock.yml')) {
+    expect({ file, uses: step.uses }).toEqual({ file, uses: UPLOAD });
+    return;
+  }
   const name = String(step.with?.['name']);
   const transfer =
     /^(verify-(plan|results|evidence)|release-verdict|release-version)/.test(

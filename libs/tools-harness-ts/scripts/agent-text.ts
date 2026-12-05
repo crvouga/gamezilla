@@ -20,6 +20,8 @@ const FORBIDDEN_DIRS: readonly RegExp[] = [
 const ALLOWED_DOCS_ASSET =
   /^docs\/competitor-ui-catalog\/(?:screenshots\.json|[^/]+\.(?:png|mov))$/;
 
+const ALLOWED_GH_AW_WORKFLOW = /^\.github\/workflows\/[a-z0-9][a-z0-9-]*\.md$/;
+
 export const ALLOWED_MARKDOWN_BYTES: Readonly<Record<string, number>> = {
   'README.md': 2048,
   'CONTRIBUTING.md': 2048,
@@ -46,6 +48,7 @@ export function forbiddenPath(path: string): boolean {
   if (FORBIDDEN_DIRS.some((pattern) => pattern.test(path))) return true;
   if (path.startsWith('docs/')) return !ALLOWED_DOCS_ASSET.test(path);
   if (!UNSTRUCTURED_EXTENSION.test(path)) return false;
+  if (ALLOWED_GH_AW_WORKFLOW.test(path)) return false;
   if (Object.hasOwn(ALLOWED_MARKDOWN_BYTES, path)) return false;
   return !ALLOWED_TEXT_FILES.has(path);
 }

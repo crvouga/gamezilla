@@ -1,0 +1,214 @@
+name: Issue Factory
+run-name: "Issue Factory · ${{ github.event_name == 'issues' && format('issue #{0}', github.event.issue.number) || 'manual' }}"
+
+on:
+  issues:
+    types: [opened, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: GitHub issue number to investigate and resolve
+        required: true
+        type: string
+
+concurrency:
+  group: issue-factory-${{ inputs.issue_number || github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  issue-factory-admit:
+    name: issue-factory:admit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # check active factory runs and per-issue retry budget
+      issues: read # inspect issue state and per-user rate limit
+      pull-requests: read # deduplicate against open PRs for the issue
+    outputs:
+      proceed: ${{ steps.check.outputs.proceed }}
+      issue_number: ${{ steps.check.outputs.issue_number }}
+      reason: ${{ steps.check.outputs.reason }}
+    steps:
+      - name: Enforce deduplication, retry, rate, and concurrency bounds
+        id: check
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          INPUT_ISSUE_NUMBER: ${{ inputs.issue_number }}
+          EVENT_ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        with:
+          script: |
+            const rawIssue = (process.env.INPUT_ISSUE_NUMBER || process.env.EVENT_ISSUE_NUMBER || '').trim();
+            if (!/^[1-9]\d*$/.test(rawIssue)) {
+              core.setOutput('proceed', 'false');
+              core.setOutput('issue_number', '');
+              core.setOutput('reason', 'invalid issue number');
+              return;
+            }
+            const issueNumber = Number(rawIssue);
+            const { owner, repo } = context.repo;
+            const { data: issue } = await github.rest.issues.get({
+              owner,
+              repo,
+              issue_number: issueNumber,
+            });
+            const deny = async (reason) => {
+              core.setOutput('proceed', 'false');
+              core.setOutput('issue_number', rawIssue);
+              core.setOutput('reason', reason);
+              await core.summary.addRaw(`Skipped issue #${rawIssue}: ${reason}\n`).write();
+            };
+            if (issue.state !== 'open' || issue.pull_request) {
+              return deny('issue is closed or is a pull request');
+            }
+            const openPrs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const branchPrefix = `factory/issue-${rawIssue}-`;
+            const closeRe = new RegExp(`(?:fixes|closes|resolves)\\s+#${rawIssue}\\b`, 'i');
+            if (openPrs.some((pr) => pr.head.ref.startsWith(branchPrefix) || closeRe.test(pr.body || ''))) {
+              return deny('an open pull request already targets this issue');
+            }
+            const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+            const { data: runsData } = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'issue-factory.yml',
+              per_page: 100,
+            });
+            const currentRunId = Number(process.env.CURRENT_RUN_ID || '0');
+            const otherRuns = runsData.workflow_runs.filter((run) => run.id !== currentRunId);
+            const activeRuns = otherRuns.filter((run) => run.status === 'in_progress');
+            if (activeRuns.length >= 2) {
+              return deny(`global concurrency cap reached (${activeRuns.length} active factory runs)`);
+            }
+            const titleRe = new RegExp(`#${rawIssue}(?!\\d)`);
+            const recentRetries = otherRuns.filter(
+              (run) => Date.parse(run.created_at) >= cutoff && titleRe.test(run.display_title || '')
+            );
+            if (recentRetries.length >= 2) {
+              return deny(`retry budget exhausted (${recentRetries.length} attempts in last 24h)`);
+            }
+            const author = issue.user && issue.user.login ? issue.user.login : '';
+            if (author) {
+              const { data: recentIssues } = await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                creator: author,
+                state: 'all',
+                since: new Date(cutoff).toISOString(),
+                per_page: 20,
+              });
+              const authoredCount = recentIssues.filter(
+                (item) => !item.pull_request && Date.parse(item.created_at) >= cutoff
+              ).length;
+              if (authoredCount > 3) {
+                return deny(`per-user daily issue budget exceeded (${authoredCount} issues in last 24h)`);
+              }
+            }
+            core.setOutput('proceed', 'true');
+            core.setOutput('issue_number', rawIssue);
+            core.setOutput('reason', 'admitted');
+
+  issue-factory-codex:
+    name: issue-factory:codex
+    needs: [issue-factory-admit]
+    if: needs.issue-factory-admit.outputs.proceed == 'true'
+    permissions:
+      actions: read # required by gh-aw activation and conclusion jobs
+      checks: read # required by gh-aw conclusion job
+      contents: write # required by gh-aw safe_outputs to push PR branches
+      issues: write # required by gh-aw safe_outputs and conclusion
+      pull-requests: write # required by gh-aw safe_outputs to create PRs
+    uses: ./.github/workflows/issue-solver-codex.lock.yml
+    with:
+      issue_number: ${{ needs.issue-factory-admit.outputs.issue_number }}
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+      GH_AW_CI_TRIGGER_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+      GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
+
+  issue-factory-claude:
+    name: issue-factory:claude
+    needs: [issue-factory-admit, issue-factory-codex]
+    if: always() && needs.issue-factory-admit.outputs.proceed == 'true' && needs.issue-factory-codex.result != 'success'
+    permissions:
+      actions: read # required by gh-aw activation and conclusion jobs
+      checks: read # required by gh-aw conclusion job
+      contents: write # required by gh-aw safe_outputs to push PR branches
+      issues: write # required by gh-aw safe_outputs and conclusion
+      pull-requests: write # required by gh-aw safe_outputs to create PRs
+    uses: ./.github/workflows/issue-solver-claude.lock.yml
+    with:
+      issue_number: ${{ needs.issue-factory-admit.outputs.issue_number }}
+    secrets:
+      COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+      GH_AW_CI_TRIGGER_TOKEN: ${{ secrets.GH_AW_CI_TRIGGER_TOKEN }}
+      GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
+
+  issue-factory-finalize:
+    name: issue-factory:finalize
+    needs: [issue-factory-admit, issue-factory-codex, issue-factory-claude]
+    if: always() && needs.issue-factory-admit.outputs.proceed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # enable GitHub auto-merge on safe factory pull requests
+      pull-requests: write # query PR node ID and enable GitHub auto-merge
+    steps:
+      - name: Evaluate provider outcomes and enable auto-merge when PR created
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ISSUE_NUMBER: ${{ needs.issue-factory-admit.outputs.issue_number }}
+          CODEX_RESULT: ${{ needs.issue-factory-codex.result }}
+          CLAUDE_RESULT: ${{ needs.issue-factory-claude.result }}
+          CODEX_PR: ${{ needs.issue-factory-codex.outputs.created_pr_number }}
+          CLAUDE_PR: ${{ needs.issue-factory-claude.outputs.created_pr_number }}
+        with:
+          script: |
+            const issueNumber = process.env.ISSUE_NUMBER || '';
+            const codexResult = process.env.CODEX_RESULT || 'skipped';
+            const claudeResult = process.env.CLAUDE_RESULT || 'skipped';
+            const prRaw = (process.env.CODEX_PR || process.env.CLAUDE_PR || '').trim();
+            const succeeded = codexResult === 'success' || claudeResult === 'success';
+            const lines = [
+              `### Issue Factory Summary (#${issueNumber})`,
+              `- 1. Codex (gh-aw \`codex\` via Copilot subscription): \`${codexResult}\``,
+              `- 2. Claude Code (gh-aw \`claude\` via Copilot subscription): \`${claudeResult}\``,
+              '- 3. Google Antigravity (`agy`): skipped (unsupported under subscription-only policy; gh-aw requires metered `GEMINI_API_KEY`)',
+              '- 4. Grok: skipped (unsupported; no gh-aw engine or subscription auth)',
+            ];
+            if (/^[1-9]\d*$/.test(prRaw)) {
+              const pullNumber = Number(prRaw);
+              const { owner, repo } = context.repo;
+              const { data: pr } = await github.rest.pulls.get({
+                owner,
+                repo,
+                pull_number: pullNumber,
+              });
+              try {
+                await github.graphql(
+                  `mutation($prId: ID!) {
+                    enablePullRequestAutoMerge(input: { pullRequestId: $prId, mergeMethod: SQUASH }) {
+                      pullRequest { number }
+                    }
+                  }`,
+                  { prId: pr.node_id }
+                );
+                lines.push(`- Auto-merge requested (squash) on PR #${pullNumber}; protected CI checks determine merge.`);
+              } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                lines.push(`- PR #${pullNumber} created; auto-merge not enabled (${message}).`);
+              }
+            }
+            await core.summary.addRaw(`${lines.join('\n')}\n`).write();
+            if (!succeeded) {
+              core.setFailed(
+                'No eligible subscription-backed gh-aw provider succeeded (Codex and Claude failed or were unavailable; Antigravity and Grok are unsupported under subscription-only policy).'
+              );
+            }

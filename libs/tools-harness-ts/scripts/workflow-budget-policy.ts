@@ -70,7 +70,18 @@ function bestEffortAllowed(file: string, step: Step): boolean {
   );
 }
 
-function maskedFailures(file: string, job: Job): string[] {
+const GH_AW_FRAMEWORK_JOBS: ReadonlySet<string> = new Set([
+  'activation',
+  'pre_activation',
+  'conclusion',
+]);
+
+function isGhAwLock(file: string, source: string): boolean {
+  return file.endsWith('.lock.yml') && source.startsWith('# gh-aw-metadata: ');
+}
+
+function maskedFailures(file: string, job: Job, ghAwLock: boolean): string[] {
+  if (ghAwLock) return [];
   const own =
     job['continue-on-error'] === undefined
       ? []
@@ -107,11 +118,14 @@ function hasAdmission(job: Job): boolean {
 function timeoutProblems(
   where: string,
   job: Job,
-  ceilingMinutes: number
+  ceilingMinutes: number,
+  allowOmitted = false
 ): string[] {
   const minutes = timeoutMinutes(job);
   if (minutes.length === 0)
-    return [`${where}: declare timeout-minutes; the default is 360`];
+    return allowOmitted
+      ? []
+      : [`${where}: declare timeout-minutes; the default is 360`];
   return minutes
     .filter((value) => value > ceilingMinutes)
     .map(
@@ -137,18 +151,21 @@ function admissionProblems(where: string, job: Job, stop: number): string[] {
   return [...missingAdmission, ...mismatched];
 }
 
-function jobViolations(
-  file: string,
-  id: string,
-  job: Job,
-  match: StageMatch
-): string[] {
+function jobViolations(options: {
+  readonly file: string;
+  readonly id: string;
+  readonly job: Job;
+  readonly match: StageMatch;
+  readonly ghAwLock: boolean;
+}): string[] {
+  const { file, id, job, match, ghAwLock } = options;
   const where = `${file} job ${id} (${match.name})`;
   const ceilingMinutes = match.stage.ceilingSeconds / 60;
   const stop = match.stage.stopSeconds;
+  const allowOmittedTimeout = ghAwLock && GH_AW_FRAMEWORK_JOBS.has(id);
   return [
     ...(job.uses === undefined
-      ? timeoutProblems(where, job, ceilingMinutes)
+      ? timeoutProblems(where, job, ceilingMinutes, allowOmittedTimeout)
       : []),
     ...(stop !== undefined && job.steps !== undefined
       ? admissionProblems(where, job, stop)
@@ -201,7 +218,8 @@ function concurrencyViolations(
 function fileViolations(
   budgets: CiBudgets,
   file: string,
-  workflow: Workflow
+  workflow: Workflow,
+  ghAwLock: boolean
 ): string[] {
   const jobs = Object.entries(workflow.jobs ?? {});
   const problems = jobs.flatMap(([id, job]) => {
@@ -209,12 +227,14 @@ function fileViolations(
     if (match === undefined)
       return [`${file} job ${id}: belongs to no CI stage in ci-budgets.json`];
     return [
-      ...jobViolations(file, id, job, match),
+      ...jobViolations({ file, id, job, match, ghAwLock }),
       ...requiredCheckViolations(budgets, file, id, job),
       ...concurrencyViolations(budgets, file, id, job),
     ];
   });
-  problems.push(...jobs.flatMap(([, job]) => maskedFailures(file, job)));
+  problems.push(
+    ...jobs.flatMap(([, job]) => maskedFailures(file, job, ghAwLock))
+  );
   const supersedes = stagesForFile(budgets, file).some(
     ({ name }) => name === 'pr'
   );
@@ -245,8 +265,14 @@ export function workflowBudgetViolations(
     );
   const checked = files
     .filter((file) => stagesForFile(budgets, file).length > 0)
-    .flatMap((file) =>
-      fileViolations(budgets, file, parse(sources[file] ?? ''))
-    );
+    .flatMap((file) => {
+      const source = sources[file] ?? '';
+      return fileViolations(
+        budgets,
+        file,
+        parse(source),
+        isGhAwLock(file, source)
+      );
+    });
   return [...unbound, ...missing, ...checked];
 }
