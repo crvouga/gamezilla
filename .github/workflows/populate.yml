@@ -50,10 +50,15 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      SHARED_DATA_BUCKET: ${{ vars.SHARED_DATA_BUCKET }}
+      SHARED_DATA_ENDPOINT: ${{ vars.SHARED_DATA_ENDPOINT }}
+      SHARED_DATA_REGION: ${{ vars.SHARED_DATA_REGION }}
+      SHARED_DATA_ACCESS_KEY_ID: ${{ secrets.SHARED_DATA_ACCESS_KEY_ID }}
+      SHARED_DATA_SECRET_ACCESS_KEY: ${{ secrets.SHARED_DATA_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,12 +66,9 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
 
       - name: Seed the Lichess puzzles
         id: seed
@@ -99,22 +101,19 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: bun node infisical
+          tools: bun node
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: prd
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
 
       - name: Rebuild the Boxoban packs and compare
         working-directory: libs/sokoban-shared-ts

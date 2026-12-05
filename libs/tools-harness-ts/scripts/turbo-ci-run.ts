@@ -274,7 +274,7 @@ function requireRemoteCredsInCi(hasRemote: boolean): void {
   if (hasRemote || !inCi()) return;
   console.error(
     'turbo-ci-run: TURBO_TOKEN is required for the Vercel Remote Cache. ' +
-      'Run via secrets-run / secrets-auth (Infisical) so local warms upload and CI reuses them.'
+      'Provide TURBO_TOKEN via GitHub Secrets or local environment so local warms upload and CI reuses them.'
   );
   process.exit(1);
 }
@@ -283,7 +283,7 @@ function warnLocalCacheOnly(hasRemote: boolean): void {
   if (hasRemote) return;
   console.warn(
     'turbo-ci-run: TURBO_TOKEN missing; using local cache only. ' +
-      'Run `bun run secrets:pull` so local warms upload to the Vercel Remote Cache.'
+      'Run `turbo login` or export TURBO_TOKEN so local warms upload to the Vercel Remote Cache.'
   );
 }
 

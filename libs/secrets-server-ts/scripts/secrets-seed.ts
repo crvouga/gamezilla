@@ -176,9 +176,7 @@ async function main(): Promise<number> {
     if (!(await seedOne(secret, args, stored))) failed++;
   }
   if (failed === 0) {
-    process.stdout.write(
-      'Run `bun run secrets:pull` to refresh the offline cache.\n'
-    );
+    process.stdout.write('GitHub Secrets and Variables updated.\n');
   }
   return failed === 0 ? 0 : 1;
 }

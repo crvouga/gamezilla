@@ -20,10 +20,6 @@ variable "state" {
   })
 }
 
-variable "infisical" {
-  type = any
-}
-
 variable "planetscale" {
   type = object({
     organization = string

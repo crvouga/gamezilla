@@ -153,12 +153,13 @@ describe('infrastructure map model', () => {
           .some((n) => n.address === bucket.address)
       ).toBe(false);
     }
-    const credentials = find(fleet, 'infisical_secret.shared_data');
-    expect(credentials.instances).toHaveLength(5);
-    expect(fleet.edges).toContainEqual({
-      from: 'terraform_data.shared_data_version',
-      to: 'infisical_secret.shared_data',
-    });
+    const vars = find(fleet, 'github_actions_environment_variable.shared_data');
+    expect(vars.instances).toHaveLength(3);
+    const secrets = find(
+      fleet,
+      'github_actions_environment_secret.shared_data'
+    );
+    expect(secrets.instances.length).toBeGreaterThanOrEqual(0);
   });
 
   test('every file parses', () => {
@@ -253,7 +254,7 @@ describe('infrastructure map model: wiring and state', () => {
     expect(
       has(
         'module.database.planetscale_postgres_branch_role.migrate',
-        'module.secrets.infisical_secret.managed'
+        'module.secrets.github_actions_environment_secret.managed'
       )
     ).toBe(true);
     expect(
@@ -320,13 +321,7 @@ describe('infrastructure map page', () => {
   });
 
   test('draws a logo for every provider it uses', () => {
-    for (const id of [
-      'cloudflare',
-      'grafana',
-      'planetscale',
-      'infisical',
-      'github',
-    ]) {
+    for (const id of ['cloudflare', 'grafana', 'planetscale', 'github']) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);
     }

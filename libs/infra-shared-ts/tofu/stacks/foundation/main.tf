@@ -31,14 +31,12 @@ module "observability" {
 }
 
 module "secrets" {
-  source        = "../../modules/secrets"
-  workspace_id  = var.infisical.project_id
-  env_slug      = var.env
-  human         = local.secret_names.human
-  generated     = local.secret_names.generated
-  regenerate    = var.secrets.regenerate
-  placeholders  = local.secret_names.placeholders
-  derived_names = local.secret_names.derived
+  source         = "../../modules/secrets"
+  repository     = var.github.repo
+  environment    = var.suffix
+  generated      = local.secret_names.generated
+  derived_names  = local.secret_names.derived
+  variable_names = local.secret_names.derived_variables
   derived = {
     DATABASE_URL                  = module.database.database_url
     HYPERDRIVE_ID                 = module.database.hyperdrive_id

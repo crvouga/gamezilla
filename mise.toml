@@ -60,10 +60,6 @@ macos-arm64 = { url = "https://github.com/leanprover/lean4/releases/download/v{{
 macos-x64 = { url = "https://github.com/leanprover/lean4/releases/download/v{{version}}/lean-{{version}}-darwin.tar.zst", checksum = "sha256:476f9dcf7bee6a070e39a6b15cab7ada48b0086bd91d6e61aa1a454d3da409ce" }
 windows-x64 = { url = "https://github.com/leanprover/lean4/releases/download/v{{version}}/lean-{{version}}-windows.tar.zst", checksum = "sha256:8b910f5395fe13b70f2f662831e3fdbd523686e4ec999919927b1c18b505b696" }
 
-[tools.infisical]
-version = "0.44.3"
-platforms= { macos-arm64 = { asset_pattern = "cli_{{ version }}_darwin_arm64.tar.gz" }, macos-x64 = { asset_pattern = "cli_{{ version }}_darwin_amd64.tar.gz" }, linux-arm64 = { asset_pattern = "cli_{{ version }}_linux_arm64.tar.gz" }, linux-x64 = { asset_pattern = "cli_{{ version }}_linux_amd64.tar.gz" }, windows-x64 = { asset_pattern = "cli_{{ version }}_windows_amd64.zip" }, windows-arm64 = { asset_pattern = "cli_{{ version }}_windows_arm64.zip" } }
-
 [vars]
 xcode_version = "27.1"
 ios_simulator_runtime = "27.0"

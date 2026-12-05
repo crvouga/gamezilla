@@ -10,8 +10,7 @@
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/fs-server-ts#src",
-        "@pkgs/object-store-node-fs-server-ts#src",
-        "@pkgs/secret-provider-server-ts#src"
+        "@pkgs/object-store-node-fs-server-ts#src"
       ]
     },
     "apply:foundation": {

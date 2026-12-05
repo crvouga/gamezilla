@@ -428,7 +428,6 @@
         "!$TURBO_ROOT$/**/dist/**",
         "!$TURBO_ROOT$/**/.terraform/**",
         "!$TURBO_ROOT$/**/.env*",
-        "!$TURBO_ROOT$/.secrets.json",
         "!$TURBO_ROOT$/libs/app-root-shared-ts/locales/*/messages.po"
       ],
       "outputs": [],
@@ -445,7 +444,6 @@
         "!$TURBO_ROOT$/**/dist/**",
         "!$TURBO_ROOT$/**/.terraform/**",
         "!$TURBO_ROOT$/**/.env*",
-        "!$TURBO_ROOT$/.secrets.json",
         "!$TURBO_ROOT$/libs/app-root-shared-ts/locales/*/messages.po"
       ],
       "outputs": [],
@@ -497,7 +495,6 @@
         "!$TURBO_ROOT$/.cache/**",
         "!$TURBO_ROOT$/.turbo/**",
         "!$TURBO_ROOT$/**/.env*",
-        "!$TURBO_ROOT$/.secrets.json",
         "!$TURBO_ROOT$/{apps,libs,pkgs}/*.*",
         "!$TURBO_ROOT$/{apps,libs,pkgs}/*/*/**/*",
         "!$TURBO_ROOT$/{apps,libs,pkgs}/*/[!t]*",

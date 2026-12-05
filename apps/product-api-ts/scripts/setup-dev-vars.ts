@@ -78,7 +78,7 @@ const SECRETS_OVERLAY_TIMEOUT_MS = 8_000;
 async function loadOptionalSecretsOverlay(): Promise<void> {
   if (preferLocalSecretsOnly()) {
     process.stdout.write(
-      '[setup-dev-vars] LOCAL_SECRETS=1 — skipping Infisical loadSecretsIntoEnv.\n'
+      '[setup-dev-vars] LOCAL_SECRETS=1 — using local environment only.\n'
     );
     return;
   }
@@ -118,7 +118,7 @@ async function main(): Promise<void> {
   const written = new Set<string>(['SECRETS_ENV', 'API_URL', 'DATABASE_URL']);
 
   process.stdout.write(
-    '[setup-dev-vars] DATABASE_URL → loopback Mockingbird Postgres (Infisical ignored).\n'
+    '[setup-dev-vars] DATABASE_URL → loopback Mockingbird Postgres.\n'
   );
 
   const authSecret = ensureAuthSecret();

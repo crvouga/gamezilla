@@ -1,14 +1,7 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process environment
 
-import {
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isJsonRecord } from './json-fields';
 
@@ -89,41 +82,6 @@ function bumpMiseTools(): void {
   if (bump.length > 0) run(miseUpgradeCommand(bump));
 }
 
-function syncInfisicalCopy(
-  path: string,
-  pinned: string,
-  pinnedReal: string,
-  pinnedVersion: string | undefined
-): void {
-  if (!existsSync(path) || !lstatSync(path).isFile()) return;
-  if (realpathSync(path) === pinnedReal) return;
-  if (output([path, '--version']) === pinnedVersion) return;
-  copyFileSync(pinned, path);
-  line(`install-system: ${path} → ${pinnedVersion ?? pinned}`);
-}
-
-function infisicalPathEntries(): string[] {
-  return (output(['bash', '-c', 'which -a infisical']) ?? '').split('\n');
-}
-
-function updateInfisicalCli(): void {
-  const pinned = output(['mise', 'which', 'infisical']);
-  if (pinned === undefined) {
-    console.error('install-system: ERROR: mise installed no infisical');
-    process.exit(1);
-  }
-  const pinnedReal = realpathSync(pinned);
-  const pinnedVersion = output([pinned, '--version']);
-  const seen = new Set<string>();
-  for (const path of infisicalPathEntries()) {
-    if (path.length === 0 || seen.has(path)) continue;
-    seen.add(path);
-    syncInfisicalCopy(path, pinned, pinnedReal, pinnedVersion);
-  }
-  if (output(['brew', 'list', '--formula', 'infisical']) !== undefined)
-    run(brewUpgradeCommand('infisical'), BREW_ENV);
-}
-
 function syncPackageManager(): void {
   const bun = output(['mise', 'current', 'bun']);
   if (bun === undefined) {
@@ -147,7 +105,6 @@ if (import.meta.main) {
   bumpMiseTools();
   syncPackageManager();
   run(miseInstallCommand());
-  updateInfisicalCli();
   run(['mise', 'exec', '--', 'bun', 'update', '--recursive']);
   run(['mise', 'exec', '--', 'bun', 'install']);
   line(

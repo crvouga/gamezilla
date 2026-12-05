@@ -38,6 +38,24 @@ export const GITHUB_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Source control',
     links: settings('Variables', '/settings/variables/actions'),
   },
+  github_actions_secret: {
+    title: 'Actions secret',
+    logo: 'github-actions',
+    category: 'Secrets',
+    links: settings('Secrets', '/settings/secrets/actions'),
+  },
+  github_actions_environment_secret: {
+    title: 'Environment secret',
+    logo: 'github-actions',
+    category: 'Secrets',
+    links: settings('Environments', '/settings/environments'),
+  },
+  github_actions_environment_variable: {
+    title: 'Environment variable',
+    logo: 'github-actions',
+    category: 'Secrets',
+    links: settings('Environments', '/settings/environments'),
+  },
   github_actions_repository_permissions: {
     title: 'Actions policy',
     logo: 'github-actions',

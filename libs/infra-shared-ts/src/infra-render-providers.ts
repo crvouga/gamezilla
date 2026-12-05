@@ -90,27 +90,6 @@ const CARDS: readonly Facts[] = [
     },
   },
   {
-    title: 'Infisical',
-    logo: 'infisical',
-    providers: ['infisical'],
-    facts: (v) => [
-      ['Project', pick(v, 'infisical', 'project_slug')],
-      ['Shared environment', pick(v, 'infisical', 'shared_env')],
-    ],
-    links: (v) => {
-      const org = pick(v, 'infisical', 'org_id');
-      const project = pick(v, 'infisical', 'project_id');
-      return present([
-        [
-          'Project',
-          org === null || project === null
-            ? null
-            : `https://app.infisical.com/organizations/${org}/projects/secret-management/${project}/overview`,
-        ],
-      ]);
-    },
-  },
-  {
     title: 'GitHub',
     logo: 'github',
     providers: ['github'],

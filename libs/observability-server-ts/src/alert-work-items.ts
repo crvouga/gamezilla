@@ -405,7 +405,7 @@ function inspectCommands(
     ...(item.investigate === null
       ? []
       : [
-          `${item.investigate}   # needs the secret store (bun run secrets:login)`,
+          `${item.investigate}   # needs observability credentials in the environment`,
         ]),
     ...evidence.traces
       .slice(0, 3)

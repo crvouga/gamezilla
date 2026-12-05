@@ -9,6 +9,9 @@ deletable := {
 	"cloudflare_r2_bucket_lifecycle",
 	"cloudflare_r2_custom_domain",
 	"cloudflare_workers_custom_domain",
+	"github_actions_environment_secret",
+	"github_actions_environment_variable",
+	"github_actions_secret",
 	"github_actions_variable",
 	"github_repository_webhook",
 	"grafana_cloud_access_policy",
@@ -23,8 +26,6 @@ deletable := {
 	"grafana_oncall_user_notification_rule",
 	"grafana_slo",
 	"grafana_synthetic_monitoring_check",
-	"infisical_secret",
-	"infisical_secret_import",
 	"terraform_data",
 }
 

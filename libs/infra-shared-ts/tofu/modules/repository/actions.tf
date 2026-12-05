@@ -8,7 +8,6 @@ resource "github_actions_repository_permissions" "this" {
     github_owned_allowed = true
     verified_allowed     = true
     patterns_allowed = [
-      "Infisical/secrets-action@*",
       "jdx/mise-action@*",
     ]
   }

@@ -1,6 +1,5 @@
 // @io-wall-ok environment
 import { join } from 'node:path';
-import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type {
   ResolvedSecretsScope,
@@ -8,106 +7,25 @@ import type {
 } from '@pkgs/secrets-config-shared-ts/defaults';
 import { SECRETS_DEFAULTS } from '@pkgs/secrets-config-shared-ts/defaults';
 
-const PLACEHOLDER_PROJECT_IDS = new Set([
-  'REPLACE_ME',
-  'CHANGEME',
-  'TODO',
-  'YOUR_PROJECT_ID',
-]);
-
-const PROJECT_UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-const CONFIG_FILENAME = '.secrets.json';
-
-function isProjectUuid(value: string): boolean {
-  return PROJECT_UUID_RE.test(value);
-}
-
-function assertValidProjectId(projectId: string): void {
-  if (PLACEHOLDER_PROJECT_IDS.has(projectId.toUpperCase())) {
-    throw new Error(
-      `${CONFIG_FILENAME} projectId is still "${projectId}". Set a real project id ` +
-        'in the repo-root secrets config (or via SECRETS_PROJECT_ID).'
-    );
-  }
-}
-
-function isJsonObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function parseConfig(raw: string): SecretsConfigFile {
-  const parsed: unknown = JSON.parse(raw);
-  if (!isJsonObject(parsed)) {
-    throw new Error(`${CONFIG_FILENAME} must be a JSON object`);
-  }
-  const projectId = parsed['projectId'];
-  if (typeof projectId !== 'string' || projectId.trim().length === 0) {
-    throw new Error(`${CONFIG_FILENAME}: projectId is required`);
-  }
-  const environment = parsed['environment'];
-  const endpoint = parsed['endpoint'];
-  return {
-    projectId: projectId.trim(),
-    ...(typeof environment === 'string'
-      ? { environment: environment.trim() }
-      : {}),
-    ...(typeof endpoint === 'string' ? { endpoint: endpoint.trim() } : {}),
-  };
-}
-
-export function resolveSecretsConfigPath(repoRoot: string): string {
-  return join(repoRoot, CONFIG_FILENAME);
-}
-
-export async function readSecretsConfig(
-  store: ObjectStore
-): Promise<SecretsConfigFile> {
-  const raw = await readUtf8(store, CONFIG_FILENAME);
-  if (raw === null) {
-    throw new Error(`${CONFIG_FILENAME}: file not found`);
-  }
-  return parseConfig(raw);
-}
+const DEFAULT_PROJECT_ID = 'github';
 
 function readTrimmedEnv(name: string): string {
   return (process.env[name] ?? '').trim();
 }
 
-function resolveSecretsEnv(
-  envOverride: string | null | undefined,
-  file: SecretsConfigFile
-): string {
-  const override = envOverride?.trim();
-  if (override) return override;
-
-  const fromEnv = readTrimmedEnv('SECRETS_ENV');
-  if (fromEnv) return fromEnv;
-
-  const fromFile = file.environment?.trim();
-  if (fromFile) return fromFile;
-
-  return SECRETS_DEFAULTS.env;
+export function resolveSecretsConfigPath(repoRoot: string): string {
+  return join(repoRoot, 'package.json');
 }
 
-function resolveSecretsEndpoint(file: SecretsConfigFile): string | null {
-  const fromEnv = readTrimmedEnv('SECRETS_ADDR');
-  if (fromEnv) return fromEnv;
-
-  const fromFile = file.endpoint?.trim();
-  if (fromFile) return fromFile;
-
-  return null;
-}
-
-function resolveProjectId(file: SecretsConfigFile): string {
-  const fromEnv = readTrimmedEnv('SECRETS_PROJECT_ID');
-  if (!fromEnv) return file.projectId;
-  if (isProjectUuid(file.projectId) && !isProjectUuid(fromEnv)) {
-    return file.projectId;
-  }
-  return fromEnv;
+export async function readSecretsConfig(
+  _store: ObjectStore
+): Promise<SecretsConfigFile> {
+  const projectId = readTrimmedEnv('GITHUB_REPOSITORY') || DEFAULT_PROJECT_ID;
+  const env = readTrimmedEnv('SECRETS_ENV');
+  return {
+    projectId,
+    ...(env.length > 0 ? { environment: env } : {}),
+  };
 }
 
 export async function resolveSecretsScope(
@@ -115,11 +33,14 @@ export async function resolveSecretsScope(
   envOverride?: string | null
 ): Promise<ResolvedSecretsScope> {
   const file = await readSecretsConfig(store);
-  const projectId = resolveProjectId(file);
-  assertValidProjectId(projectId);
+  const override = envOverride?.trim();
+  const env =
+    override && override.length > 0
+      ? override
+      : (file.environment ?? SECRETS_DEFAULTS.env);
   return {
-    projectId,
-    env: resolveSecretsEnv(envOverride, file),
-    endpoint: resolveSecretsEndpoint(file),
+    projectId: file.projectId,
+    env,
+    endpoint: null,
   };
 }

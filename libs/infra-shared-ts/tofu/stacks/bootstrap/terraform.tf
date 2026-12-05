@@ -3,7 +3,6 @@ terraform {
 
   required_providers {
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.25" }
-    infisical  = { source = "infisical/infisical", version = "~> 0.19" }
     github     = { source = "integrations/github", version = "~> 6.0" }
     grafana    = { source = "grafana/grafana", version = "~> 4.46" }
     http       = { source = "hashicorp/http", version = "~> 3.5" }
@@ -49,10 +48,4 @@ provider "grafana" {}
 
 provider "github" {
   owner = var.github.owner
-}
-
-provider "infisical" {
-  auth = {
-    token = var.infisical_token
-  }
 }

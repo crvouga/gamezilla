@@ -52,7 +52,7 @@ env:
   TURBO_UI: stream
   VERIFY_PROFILE: nightly
   SECRETS_ENV: dev
-  SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
 
 concurrency:
   group: verify-nightly-${{ github.ref }}-${{ inputs.group || 'all' }}-${{ inputs.storybook-evidence-run || 'verify' }}
@@ -90,7 +90,6 @@ jobs:
     permissions:
       contents: read
       actions: write # delegated verify:end reads run state and deletes this run's transfer artifacts
-      id-token: write # mint the OIDC token Infisical trusts
     uses: ./.github/workflows/verify-full.yml
     with:
       profile: nightly
@@ -115,7 +114,6 @@ jobs:
       NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - &budget
@@ -164,9 +162,6 @@ jobs:
         with:
           tools: bun node conftest opentofu
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: verify-nightly:random
         timeout-minutes: 40
         env:
@@ -202,7 +197,6 @@ jobs:
       NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget
@@ -212,9 +206,6 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - &renderer
         uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
@@ -291,7 +282,6 @@ jobs:
     permissions:
       contents: read
       actions: read # export a retained run's Storybook artifact
-      id-token: write # mint the OIDC token Infisical trusts
     steps:
       - *budget
       - *checkout
@@ -345,7 +335,6 @@ jobs:
       PWTEST_SHARD_WEIGHTS: '9:12:14:13:9:12:5:6'
     permissions: &visual-permissions
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time
     steps: &visual-steps
       - *budget
@@ -447,7 +436,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget
@@ -480,7 +468,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget
@@ -516,7 +503,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write # access the verification cache through dev OIDC
       actions: read # read the workflow creation time
     timeout-minutes: 40
     strategy:
@@ -546,9 +532,6 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           tools: bun node gh opentofu gitleaks actionlint
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - name: Execute PR checks
         run: bun "$RUNNER_TEMP/pr-load.ts"
       - name: Retain measurements
@@ -583,18 +566,20 @@ jobs:
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || '' }}
     permissions:
       contents: read
       issues: write # open or update the Verify Nightly issue
-      id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
       actions: read # read the workflow creation time
     env:
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       GH_TOKEN: ${{ github.token }}
       NEEDS: ${{ toJSON(needs) }}
       NIGHTLY_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
       NIGHTLY_GROUP: ${{ github.event_name == 'schedule' && 'all' || inputs.group || 'all' }}
       STORYBOOK_EVIDENCE_RUN: ${{ inputs.storybook-evidence-run }}
+      OBSERVABILITY_COLLECTOR_URL: ${{ vars.OBSERVABILITY_COLLECTOR_URL }}
+      OBSERVABILITY_COLLECTOR_USER: ${{ vars.OBSERVABILITY_COLLECTOR_USER }}
+      OBSERVABILITY_COLLECTOR_TOKEN: ${{ secrets.OBSERVABILITY_COLLECTOR_TOKEN }}
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -604,7 +589,7 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          tools: bun gh infisical
+          tools: bun gh
       - name: verify-nightly:end
         id: verdict
         run: bun run libs/tools-harness-ts/scripts/verify-nightly-verdict.ts
