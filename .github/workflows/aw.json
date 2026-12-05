@@ -18,12 +18,6 @@
         "retry": {
           "max_attempts": 2
         }
-      },
-      "reports": {
-        "concurrency": 2,
-        "retry": {
-          "max_attempts": 2
-        }
       }
     }
   }

@@ -187,12 +187,6 @@
           "file": "code-simplifier.lock.yml"
         },
         {
-          "file": "daily-report-dispatcher.lock.yml"
-        },
-        {
-          "file": "daily-report-worker.lock.yml"
-        },
-        {
           "file": "dependency-analyst.lock.yml"
         },
         {
@@ -221,9 +215,6 @@
         },
         {
           "file": "merge-train.yml"
-        },
-        {
-          "file": "metrics-collector.lock.yml"
         },
         {
           "file": "pr-finisher.lock.yml"

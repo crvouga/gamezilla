@@ -22,6 +22,10 @@ on:
     - cron: '17 9 * * 1,4'
   workflow_dispatch:
     inputs:
+      retire-ci-bucket:
+        description: Check and retire the unused Gamezilla CI artifact bucket
+        type: boolean
+        default: false
       restore-drill:
         description: Run only the restore drill (restore the newest production backup, check it, remove it)
         type: boolean
@@ -49,7 +53,7 @@ defaults:
 jobs:
   infra-repository-policy:
     name: Repository policy and alerting
-    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill && !inputs.retire-ci-bucket
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
@@ -94,7 +98,7 @@ jobs:
 
   infra-fleet:
     name: Shared services
-    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill && !inputs.retire-ci-bucket
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
@@ -125,7 +129,7 @@ jobs:
   infra-production:
     name: Production foundation and edge
     needs: [infra-repository-policy, infra-fleet]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill && !inputs.retire-ci-bucket
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
@@ -211,3 +215,16 @@ jobs:
         env:
           PASSED: ${{ steps.check.outcome == 'success' }}
         run: bun run apps/product-ts/scripts/restore-drill-result.ts --env prd --passed "$PASSED"
+
+  retire-ci-bucket:
+    if: github.ref == 'refs/heads/main' && inputs.retire-ci-bucket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash libs/infra-server-ts/scripts/retire-ci-bucket.sh

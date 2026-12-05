@@ -14,8 +14,6 @@ test('every committed gh-aw markdown source matches its compiled lockfile', () =
   expect(names).toEqual([
     'ci-doctor',
     'code-simplifier',
-    'daily-report-dispatcher',
-    'daily-report-worker',
     'dependency-analyst',
     'docs-updater',
     'factory-dispatcher',
@@ -25,7 +23,6 @@ test('every committed gh-aw markdown source matches its compiled lockfile', () =
     'linter-miner',
     'linter-monster',
     'linter-refiner',
-    'metrics-collector',
     'pr-finisher',
     'pr-review',
     'release-notes',
