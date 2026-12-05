@@ -234,8 +234,12 @@ test('committed gh-aw factory workflows enforce isolation, fallback order, and b
   expect(dispatcher).toContain('issue-solver-gemini.lock.yml');
   expect(dispatcher).toContain('issue-solver-grok.lock.yml');
   expect(dispatcher).toContain("needs.issue-factory-codex.result != 'success'");
-  expect(dispatcher).toContain("needs.issue-factory-claude.result != 'success'");
-  expect(dispatcher).toContain("needs.issue-factory-gemini.result != 'success'");
+  expect(dispatcher).toContain(
+    "needs.issue-factory-claude.result != 'success'"
+  );
+  expect(dispatcher).toContain(
+    "needs.issue-factory-gemini.result != 'success'"
+  );
   expect(dispatcher).toContain('core.setFailed(');
   expect(dispatcher).not.toContain('secrets: inherit');
   expect(dispatcher).not.toContain('github.event.issue.body');
