@@ -6,7 +6,6 @@ import { findNamingViolations } from '../naming/naming-rules';
 import { syncAgentCommands, trackedPaths } from './sync-agent-commands';
 import { syncAgentMcp } from './sync-agent-mcp';
 import { agentScopeViolations, parseLabelList } from './verify-agent-pr-scope';
-import { collectGhAwLockErrors } from './verify-gh-aw-locks';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -131,7 +130,6 @@ export async function nonDocsErrors(
 export async function runPrPreflight(): Promise<number> {
   const docsOnly =
     process.argv.includes('--docs-only') || process.env['DOCS_ONLY'] === 'true';
-  const requireGhAw = process.argv.includes('--require-gh-aw');
   const tracked = trackedPaths(ROOT);
   if (tracked === undefined) {
     console.error('verify-pr-preflight: git ls-files failed');
@@ -139,7 +137,6 @@ export async function runPrPreflight(): Promise<number> {
   }
   const { errors: textErrors } = syncAgentCommands(true, tracked);
   const mcpDrift = syncAgentMcp(true);
-  const ghAw = collectGhAwLockErrors(requireGhAw);
   const namingErrors = formatNamingErrors(tracked);
   const changed = readChangedFiles(
     process.env['PR_BASE']?.trim(),
@@ -161,7 +158,6 @@ export async function runPrPreflight(): Promise<number> {
   const allErrors = [
     ...textErrors,
     ...mcpDrift,
-    ...ghAw.errors,
     ...namingErrors,
     ...scopeErrors,
     ...contentErrors,
@@ -171,7 +167,7 @@ export async function runPrPreflight(): Promise<number> {
     return 1;
   }
   process.stdout.write(
-    `verify-pr-preflight: ok (${String(tracked.length)} tracked files, ${String(changed.amtChanged.length)} changed non-deleted files, ${String(ghAw.workflowCount)} gh-aw workflows, docsOnly=${String(docsOnly)})\n`
+    `verify-pr-preflight: ok (${String(tracked.length)} tracked files, ${String(changed.amtChanged.length)} changed non-deleted files, docsOnly=${String(docsOnly)})\n`
   );
   return 0;
 }

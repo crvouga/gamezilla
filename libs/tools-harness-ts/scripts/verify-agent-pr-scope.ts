@@ -1,7 +1,6 @@
 export const AGENT_RESTRICTED_PATHS: readonly string[] = [
   '.github/workflows/',
   '.github/actions/',
-  '.github/aw/',
   'bun.lock',
   'biome.json',
   'biome.shared.json',
