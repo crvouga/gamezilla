@@ -63,20 +63,6 @@ export const UI_SOUND_THEME: Readonly<Record<UiCue, SoundId>> = {
   'friend-offline': Sounds.social.friendOffline,
 };
 
-export const HOT_CUES: readonly UiCue[] = [
-  'press-primary',
-  'press-secondary',
-  'tab',
-  'forward',
-  'toggle-on',
-  'toggle-off',
-  'modal-open',
-  'modal-close',
-  'success',
-  'error',
-  'warning',
-];
-
 function cueWeight(cue: UiCue): number {
   const layer = getSoundLayer(UI_SOUND_THEME[cue]);
   return layer === undefined ? 0 : SONIC_LAYER_NAMES.indexOf(layer);
