@@ -66,10 +66,7 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
   );
   expect(
     [...checks].sort((a, b) => a.context.localeCompare(b.context))
-  ).toEqual([
-    { context: 'budget:guard', integration_id: 15368 },
-    { context: 'verify:end', integration_id: 15368 },
-  ]);
+  ).toEqual([{ context: 'verify:end', integration_id: 15368 }]);
   expect(repository).not.toContain('required_code_scanning {');
   const bypasses = [...repository.matchAll(/bypass_actors\s*\{([^}]*)\}/g)].map(
     (match) => match[1]?.replace(/\s+/g, ' ').trim()

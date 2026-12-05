@@ -41,7 +41,6 @@ test('a two-core Verification runner never starts twenty concurrent test process
 
 const EXPECTED_WORKFLOW_FILES = [
   'aw.json',
-  'ci-budget-guard.yml',
   'ci-doctor.lock.yml',
   'ci-doctor.md',
   'ci-failure-issues.yml',

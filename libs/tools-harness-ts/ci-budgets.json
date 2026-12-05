@@ -1,7 +1,6 @@
 {
   "requiredChecks": {
-    "verify:end": "verify-pr.yml",
-    "budget:guard": "ci-budget-guard.yml"
+    "verify:end": "verify-pr.yml"
   },
   "mandatedMaxSeconds": {
     "pr": 120,
@@ -143,9 +142,6 @@
         },
         {
           "file": "ci-watchdog.yml"
-        },
-        {
-          "file": "ci-budget-guard.yml"
         }
       ]
     },
