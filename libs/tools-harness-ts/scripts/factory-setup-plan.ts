@@ -27,6 +27,19 @@ export type ProviderStatus = {
   readonly detail: string;
 };
 
+export type PatKind = 'copilot' | 'ci-trigger';
+
+export type PatGuide = {
+  readonly secretName: string;
+  readonly tokenName: string;
+  readonly description: string;
+  readonly resourceOwner: string;
+  readonly expiration: string;
+  readonly repositoryAccess: string;
+  readonly permissions: readonly string[];
+  readonly url: string;
+};
+
 export const FACTORY_SETUP_CONFIG = {
   requiredSeatSecret: 'COPILOT_GITHUB_TOKEN',
   recommendedCiSecret: 'GH_AW_CI_TRIGGER_TOKEN',
@@ -193,4 +206,71 @@ export function formatReadinessReport(
     lines.push(`  ${mark} ${item.label}: ${item.detail}`);
   }
   return `${lines.join('\n')}\n`;
+}
+
+function buildPrefilledPatUrl(params: Readonly<Record<string, string>>): string {
+  const search = new URLSearchParams(params);
+  return `${FACTORY_SETUP_CONFIG.patCreateUrl}?${search.toString()}`;
+}
+
+export function buildPatGuide(repo: string, kind: PatKind): PatGuide {
+  const [owner = repo, repoName = repo] = repo.split('/');
+  if (kind === 'copilot') {
+    const tokenName = `${repoName}-factory-copilot`.slice(0, 40);
+    const description = `Copilot inference for ${repo} Issue Factory (gh-aw)`;
+    return {
+      secretName: FACTORY_SETUP_CONFIG.requiredSeatSecret,
+      tokenName,
+      description,
+      resourceOwner: owner,
+      expiration: '90 days',
+      repositoryAccess: 'Public repositories (default)',
+      permissions: ['Account -> Copilot Requests: Read-only'],
+      url: buildPrefilledPatUrl({
+        name: tokenName,
+        description,
+        target_name: owner,
+        expires_in: '90',
+        copilot_requests: 'read',
+      }),
+    };
+  }
+  const tokenName = `${repoName}-factory-ci-trigger`.slice(0, 40);
+  const description = `Trigger Verify PR and auto-merge for ${repo} Issue Factory PRs`;
+  return {
+    secretName: FACTORY_SETUP_CONFIG.recommendedCiSecret,
+    tokenName,
+    description,
+    resourceOwner: owner,
+    expiration: '90 days',
+    repositoryAccess: `Only select repositories -> ${repo}`,
+    permissions: [
+      'Repository -> Contents: Read and write',
+      'Repository -> Pull requests: Read and write',
+    ],
+    url: buildPrefilledPatUrl({
+      name: tokenName,
+      description,
+      target_name: owner,
+      expires_in: '90',
+      contents: 'write',
+      pull_requests: 'write',
+    }),
+  };
+}
+
+export function formatPatGuide(guide: PatGuide): string {
+  const lines = [
+    `--- ${guide.secretName} (fine-grained PAT form values) ---`,
+    `  Pre-filled URL:    ${guide.url}`,
+    `  Token name:        ${guide.tokenName}`,
+    `  Description:       ${guide.description}`,
+    `  Resource owner:    ${guide.resourceOwner}`,
+    `  Expiration:        ${guide.expiration}`,
+    `  Repository access: ${guide.repositoryAccess}`,
+    '  Permissions:',
+    ...guide.permissions.map((perm) => `    - ${perm}`),
+    '----------------------------------------------------------',
+  ];
+  return lines.join('\n');
 }

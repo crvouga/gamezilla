@@ -63,6 +63,12 @@ jobs:
             if (issue.state !== 'open' || issue.pull_request) {
               return deny('issue is closed or is a pull request');
             }
+            const issueLabels = Array.isArray(issue.labels)
+              ? issue.labels.map((label) => (typeof label === 'string' ? label : label.name || ''))
+              : [];
+            if (issueLabels.includes('agentic-workflows')) {
+              return deny('issue is an agentic-workflows failure report');
+            }
             const openPrs = await github.paginate(github.rest.pulls.list, {
               owner,
               repo,
@@ -95,7 +101,9 @@ jobs:
               return deny(`retry budget exhausted (${recentRetries.length} attempts in last 24h)`);
             }
             const author = issue.user && issue.user.login ? issue.user.login : '';
-            if (author) {
+            const isManualDispatch = Boolean((process.env.INPUT_ISSUE_NUMBER || '').trim());
+            const isRepoOwner = author.toLowerCase() === owner.toLowerCase();
+            if (author && !isManualDispatch && !isRepoOwner) {
               const { data: recentIssues } = await github.rest.issues.listForRepo({
                 owner,
                 repo,

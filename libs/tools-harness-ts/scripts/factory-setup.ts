@@ -6,12 +6,15 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import {
+  buildPatGuide,
   detectBillingMode,
   evaluateProviderStatuses,
   evaluateReadiness,
   FACTORY_SETUP_CONFIG,
+  formatPatGuide,
   formatProviderStatusReport,
   formatReadinessReport,
+  type PatGuide,
   parseSetupArgs,
   type RepoReadiness,
   setWorkflowBillingMode,
@@ -259,33 +262,33 @@ function updateWorkflowBilling(mode: 'seat' | 'org'): void {
 
 async function configureSecretInteractive(options: {
   readonly repo: string;
-  readonly secretName: string;
+  readonly guide: PatGuide;
   readonly alreadySet: boolean;
-  readonly description: string;
 }): Promise<void> {
-  const { repo, secretName, alreadySet, description } = options;
+  const { repo, guide, alreadySet } = options;
   const prompt = alreadySet
-    ? `${secretName} is already set. Rotate it now?`
-    : `Configure ${secretName} now? (${description})`;
+    ? `${guide.secretName} is already set. Rotate it now?`
+    : `Configure ${guide.secretName} now? (${guide.permissions.join(', ')})`;
   if (!(await confirmPrompt(prompt, !alreadySet))) return;
-  writeOut(
-    `Create a fine-grained PAT at: ${FACTORY_SETUP_CONFIG.patCreateUrl}`
-  );
-  writeOut(`Required permissions: ${description}`);
+  writeOut('');
+  writeOut(formatPatGuide(guide));
   if (
-    await confirmPrompt('Open GitHub token creation page in browser?', false)
+    await confirmPrompt(
+      'Open pre-filled GitHub token page in browser?',
+      true
+    )
   ) {
-    openBrowserUrl(FACTORY_SETUP_CONFIG.patCreateUrl);
+    openBrowserUrl(guide.url);
   }
   const ok = runInteractive('gh', [
     'secret',
     'set',
-    secretName,
+    guide.secretName,
     '--repo',
     repo,
   ]);
   if (!ok) {
-    throw new Error(`Failed to set secret ${secretName}`);
+    throw new Error(`Failed to set secret ${guide.secretName}`);
   }
 }
 
@@ -309,21 +312,18 @@ async function configureBillingAndSecrets(
   if (billingMode === 'seat') {
     await configureSecretInteractive({
       repo: state.repo,
-      secretName: FACTORY_SETUP_CONFIG.requiredSeatSecret,
+      guide: buildPatGuide(state.repo, 'copilot'),
       alreadySet: state.configuredSecrets.has(
         FACTORY_SETUP_CONFIG.requiredSeatSecret
       ),
-      description: 'Account permission -> Copilot Requests: Read-only',
     });
   }
   await configureSecretInteractive({
     repo: state.repo,
-    secretName: FACTORY_SETUP_CONFIG.recommendedCiSecret,
+    guide: buildPatGuide(state.repo, 'ci-trigger'),
     alreadySet: state.configuredSecrets.has(
       FACTORY_SETUP_CONFIG.recommendedCiSecret
     ),
-    description:
-      'Repository permissions -> Contents: Read and write, Pull requests: Read and write (so factory PRs trigger Verify PR & auto-merge)',
   });
   return billingChanged;
 }
