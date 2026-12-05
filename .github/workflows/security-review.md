@@ -9,15 +9,20 @@ permissions:
   pull-requests: read
   security-events: read
   issues: read
-  copilot-requests: none
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 15
 strict: true
 engine:
-  id: copilot
-  model: router/balanced
-network: defaults
+  id: claude
+  model: claude-sonnet-5-5
+  api-target: cli-proxy.chrisvouga.dev
+  env:
+    ANTHROPIC_BASE_URL: https://cli-proxy.chrisvouga.dev
+network:
+  allowed:
+    - defaults
+    - cli-proxy.chrisvouga.dev
 tools:
   github:
     toolsets: [repos, pull_requests, issues, code_security]

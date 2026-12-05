@@ -6,18 +6,20 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-  copilot-requests: none
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 30
 strict: true
 engine:
-  id: copilot
-  model: claude-haiku-4.5
-  fallback-models: [claude-haiku-5.5, claude-sonnet-5]
-  version: "1.0.117"
-  checksums-sha256: 961321546a8ae8c0f93e301939dd9690ab85f8cebaa5fa48d8c66c8841bc6712
-network: defaults
+  id: codex
+  model: gpt-6.1-sol
+  api-target: cli-proxy.chrisvouga.dev
+  env:
+    OPENAI_BASE_URL: https://cli-proxy.chrisvouga.dev/v1
+network:
+  allowed:
+    - defaults
+    - cli-proxy.chrisvouga.dev
 imports:
   - .github/aw/shared/bun-workspace.md
   - .github/aw/shared/automerge.md

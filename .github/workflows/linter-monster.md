@@ -9,15 +9,20 @@ permissions:
   pull-requests: read
   security-events: read
   vulnerability-alerts: read
-  copilot-requests: none
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 timeout-minutes: 20
 strict: true
 engine:
-  id: copilot
-  model: router/balanced
-network: defaults
+  id: codex
+  model: gpt-6.1-sol
+  api-target: cli-proxy.chrisvouga.dev
+  env:
+    OPENAI_BASE_URL: https://cli-proxy.chrisvouga.dev/v1
+network:
+  allowed:
+    - defaults
+    - cli-proxy.chrisvouga.dev
 imports:
   - .github/aw/shared/bun-workspace.md
 tools:
