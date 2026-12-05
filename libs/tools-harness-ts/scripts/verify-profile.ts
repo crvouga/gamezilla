@@ -100,6 +100,7 @@ export const NIGHTLY_SUITES = {
       '@pkgs/sync-engine-harness-ts#bench',
       '@libs/pong-harness-ts#bench',
       '@pkgs/sql-root-shared-ts#perf',
+      '@pkgs/ui-root-harness-ts#perf:nav-transitions',
       '@apps/product-ts#lighthouse',
     ],
     deadlineSeconds: 1800,

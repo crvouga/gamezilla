@@ -33,6 +33,7 @@ const HALVES = [
   },
 ] as const;
 
+// regression: numberlink-dense-route-count-ignored-open-endpoints
 for (const width of [390, 1440])
   test.describe(`${width} dark`, () => {
     const viewport = { width, height: width < 768 ? 844 : 1024 };
@@ -69,7 +70,12 @@ for (const width of [390, 1440])
         await reportMeasurements(page, info, cpuRate);
         await session.detach();
         await expectConnectedPairs(page, half.connected);
-        await expectCoveredCells(page, half.rows[1] * 20, 400);
+        await expectCoveredCells(
+          page,
+          half.rows[1] * 20,
+          400,
+          (20 - half.rows[1]) * 2
+        );
         await capture(page, info, 'routes-complete');
         await attachJson(info, 'measurement-protocol', {
           routes: half.rows[1] - half.rows[0],
@@ -100,7 +106,7 @@ test('storybook integration: numberlink-performance dense routes second half 390
     await page.mouse.up();
   }
   await expectConnectedPairs(page, 15);
-  await expectCoveredCells(page, 300, 400);
+  await expectCoveredCells(page, 300, 400, 10);
 
   const { start, end } = await rowTargets(page, 15);
   const board = page.getByTestId('numberlink-board');
@@ -114,6 +120,6 @@ test('storybook integration: numberlink-performance dense routes second half 390
   await page.mouse.move(end.x, end.y, { steps: 19 });
   await page.mouse.up();
   await expectConnectedPairs(page, 16);
-  await expectCoveredCells(page, 320, 400);
+  await expectCoveredCells(page, 320, 400, 8);
   expect(await board.boundingBox()).toEqual(before);
 });

@@ -12,7 +12,7 @@ import {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
@@ -122,40 +122,47 @@ test('a brief connection miss while online is not announced as unsynced changes'
   expect(screen.queryByText('You are offline')).toBeNull();
 });
 
-test('a late failed request does not insert another panel above offline authoring', () => {
+test('going offline or hitting a sync error does not show floating banners over content', () => {
   // regression: offline-authoring-late-error-layout-shift
   const device = createDevice();
   const stub = createEngineStub({ ...INITIAL_SYNC_STATUS, online: false });
   renderWithI18n(() => (
     <device.Phone>
       <SyncEngineProvider value={stub.engine}>
-        <ContentConnectionStatus>{null}</ContentConnectionStatus>
+        <ContentConnectionStatus>
+          <Button title="Undo" dataSet={{ testid: 'content-undo' }} />
+        </ContentConnectionStatus>
       </SyncEngineProvider>
     </device.Phone>
   ));
   device.settle();
-  const offline = screen.getByTestId('content-offline');
-  const parent = offline.parentElement;
-  const panelsBefore = parent?.childElementCount;
-  stub.change({ lastError: 'Failed to fetch' });
-  device.settle();
-  expect(parent?.childElementCount).toBe(panelsBefore);
+  expect(screen.queryByTestId('content-offline')).toBeNull();
+  expect(screen.queryByText('You are offline')).toBeNull();
   expect(
     screen.queryByText('Changes have not reached your other devices')
   ).toBeNull();
-  expect(screen.getByTestId('content-offline')).toBe(offline);
-  fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
-  expect(stub.reconnects.count).toBe(1);
-  stub.change({ online: true });
+  expect(document.querySelector('[data-component="ToastStack"]')).toBeNull();
+
+  stub.change({ lastError: '/api/query failed (500)' });
+  device.settle();
+  expect(screen.queryByTestId('content-offline')).toBeNull();
+  expect(
+    screen.queryByText('Changes have not reached your other devices')
+  ).toBeNull();
+  expect(screen.queryByText('/api/query failed (500)')).toBeNull();
+
+  stub.change({ online: true, lastError: 'Failed to fetch' });
   device.settle();
   expect(
-    screen.getByText('Changes have not reached your other devices')
-  ).toBeInTheDocument();
-  expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
+    screen.queryByText('Changes have not reached your other devices')
+  ).toBeNull();
+  expect(screen.queryByText('Failed to fetch')).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Alerts' })).toBeNull();
+  expect(screen.getByTestId('content-undo')).toBeInTheDocument();
 });
 
 // regression: connection-notices-push-and-span-the-screen
-test('connection notices float over the screen instead of pushing its board and commands', () => {
+test('connection changes never push or cover the screen with floating notices', () => {
   const device = createDevice();
   const [online, setOnline] = createSignal(true);
   const [lastError, setLastError] = createSignal<string | null>(null);
@@ -176,24 +183,21 @@ test('connection notices float over the screen instead of pushing its board and 
   const flowBefore = page.innerHTML;
   setLastError('The connection is currently unavailable.');
   device.settle();
-  const alerts = screen.getByRole('region', { name: 'Alerts' });
-  expect(alerts.textContent).toContain(
-    'Changes have not reached your other devices'
-  );
-  expect(page.contains(alerts)).toBe(false);
+  expect(screen.queryByRole('region', { name: 'Alerts' })).toBeNull();
+  expect(
+    screen.queryByText('Changes have not reached your other devices')
+  ).toBeNull();
   expect(page.innerHTML).toBe(flowBefore);
   setLastError(null);
   setOnline(false);
   device.settle();
-  const offline = screen.getByTestId('content-offline');
-  expect(page.contains(offline)).toBe(false);
+  expect(screen.queryByTestId('content-offline')).toBeNull();
+  expect(screen.queryByText('You are offline')).toBeNull();
   expect(page.innerHTML).toBe(flowBefore);
-  expect(offline.textContent).toContain('You are offline');
-  expect(offline.textContent).toContain('Reconnect');
 });
 
 // regression: sokoban-reconnect-shifts-pack-overview
-test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of changing notices', () => {
+test('reconnecting after the first Sokoban puzzle keeps Pack overview in place without banners', () => {
   const device = createDevice();
   const [online, setOnline] = createSignal(false);
   renderWithI18n(() => (
@@ -212,10 +216,8 @@ test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of c
   ));
   device.settle();
   const overview = screen.getByTestId('content-return-pack');
-  expect(
-    overview.parentElement?.contains(screen.getByTestId('content-offline'))
-  ).toBe(false);
-  fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+  expect(screen.queryByTestId('content-offline')).toBeNull();
+  setOnline(true);
   device.settle();
   expect(screen.queryByTestId('content-offline')).toBeNull();
   expect(screen.getByTestId('content-return-pack')).toBe(overview);
