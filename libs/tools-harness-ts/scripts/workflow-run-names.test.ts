@@ -44,7 +44,6 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'health.yml': { name: 'Health', jobs: 'health' },
   'populate.yml': { name: 'Populate', jobs: 'populate' },
   'ci-watchdog.yml': { name: 'CI Watchdog', jobs: 'ci-watchdog' },
-  'merge-train.yml': { name: 'Merge Train', jobs: 'merge-train' },
 };
 
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
@@ -91,7 +90,7 @@ function parseWorkflow(source: JsonRecord): Workflow {
 }
 
 const workflows = readdirSync(WORKFLOWS_DIR)
-  .filter((file) => file.endsWith('.yml') && !file.endsWith('.lock.yml'))
+  .filter((file) => file.endsWith('.yml'))
   .map((file) => ({
     file,
     workflow: parseWorkflow(
