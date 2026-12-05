@@ -103,31 +103,6 @@ function assertMetadataOnlyReporter(workflow: Workflow): void {
   );
 }
 
-function assertBaseOnlyGuard(workflow: Workflow): void {
-  expect(keysOf(jsonField(workflow, 'on'))).toEqual(['pull_request_target']);
-  expect(jsonField(workflow, 'permissions')).toEqual({ contents: 'read' });
-  expect(keysOf(jsonField(workflow, 'jobs'))).toEqual(['budget-guard']);
-  const job = jobNamed(workflow, 'budget-guard');
-  expect(jsonField(job, 'permissions')).toEqual({
-    contents: 'read',
-    'pull-requests': 'read',
-    issues: 'read',
-  });
-  for (const step of stepsIn(job)) {
-    const uses = jsonString(step['uses']);
-    if (uses?.startsWith('actions/checkout@')) {
-      const withBlock = jsonRecordField(step, 'with');
-      expect(withBlock?.['ref']).toBeUndefined();
-      expect(withBlock?.['repository']).toBeUndefined();
-      expect(withBlock?.['persist-credentials']).toBe(false);
-    }
-    const run = jsonString(step['run']);
-    if (run !== undefined) expect(run).not.toContain('${{');
-    expect(JSON.stringify(step)).not.toContain('secrets.');
-    expect(JSON.stringify(step)).not.toMatch(/head\.(?:ref|repo)/);
-  }
-}
-
 test('no workflow has a privileged trigger a fork can start', () => {
   const privileged = [
     'pull_request_target',
@@ -140,10 +115,6 @@ test('no workflow has a privileged trigger a fork can start', () => {
     const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
     if (file === 'ci-failure-issues.yml') {
       assertMetadataOnlyReporter(workflow);
-      continue;
-    }
-    if (file === 'ci-budget-guard.yml') {
-      assertBaseOnlyGuard(workflow);
       continue;
     }
     for (const trigger of privileged)

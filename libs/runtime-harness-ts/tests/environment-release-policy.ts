@@ -177,10 +177,7 @@ function releaseCheckIsRequired(
 ): boolean {
   const checkNames = Object.values(check.jobs).map((job) => job.name);
   return (
-    required.length > 0 &&
-    required
-      .filter((name) => name !== 'budget:guard')
-      .every((name) => checkNames.includes(name))
+    required.length > 0 && required.every((name) => checkNames.includes(name))
   );
 }
 

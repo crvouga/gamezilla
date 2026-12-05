@@ -83,6 +83,48 @@ export function splitFrontmatter(
   }
 }
 
+function hasBlockedProtectedFiles(
+  config: Readonly<Record<string, unknown>>
+): boolean {
+  const direct = jsonString(config['protected-files']);
+  if (direct === 'blocked') return true;
+  const nested = jsonRecordField(config, 'protected-files');
+  return jsonString(nested?.['policy']) === 'blocked';
+}
+
+function checkRunnerPinning(
+  name: string,
+  frontmatter: unknown,
+  detection: Readonly<Record<string, unknown>> | undefined,
+  meta: GhAwMetadata
+): string[] {
+  const runners = [
+    jsonString(jsonField(frontmatter, 'runs-on')),
+    jsonString(jsonField(frontmatter, 'runs-on-slim')),
+    jsonString(detection?.['runs-on']),
+    meta.agent_image_runner,
+  ];
+  return runners.every((runner) => runner === 'ubuntu-24.04')
+    ? []
+    : [`${name}: all gh-aw runners must be pinned to ubuntu-24.04`];
+}
+
+function checkProtectedFilesPolicy(
+  name: string,
+  safeOutputs: Readonly<Record<string, unknown>> | undefined
+): string[] {
+  const errors: string[] = [];
+  for (const key of ['create-pull-request', 'push-to-pull-request-branch']) {
+    const config = jsonRecordField(safeOutputs, key);
+    if (config !== undefined && !hasBlockedProtectedFiles(config)) {
+      errors.push(
+        `${name}: safe-outputs.${key}.protected-files must enforce blocked policy`
+      );
+    }
+  }
+  return errors;
+}
+
 function checkFrontmatterAlignment(
   name: string,
   frontmatter: unknown,
@@ -91,7 +133,6 @@ function checkFrontmatterAlignment(
   const errors: string[] = [];
   const engine = jsonRecordField(frontmatter, 'engine');
   const safeOutputs = jsonRecordField(frontmatter, 'safe-outputs');
-  const createPr = jsonRecordField(safeOutputs, 'create-pull-request');
   const detection = jsonRecordField(safeOutputs, 'threat-detection');
   if (jsonField(frontmatter, 'strict') !== true || !meta.strict) {
     errors.push(`${name}: gh-aw workflow must enforce strict: true`);
@@ -106,19 +147,8 @@ function checkFrontmatterAlignment(
       `${name}: engine.model does not match compiled lock metadata (${meta.agent_model})`
     );
   }
-  if (
-    jsonString(jsonField(frontmatter, 'runs-on')) !== 'ubuntu-24.04' ||
-    jsonString(jsonField(frontmatter, 'runs-on-slim')) !== 'ubuntu-24.04' ||
-    jsonString(detection?.['runs-on']) !== 'ubuntu-24.04' ||
-    meta.agent_image_runner !== 'ubuntu-24.04'
-  ) {
-    errors.push(`${name}: all gh-aw runners must be pinned to ubuntu-24.04`);
-  }
-  if (jsonString(createPr?.['protected-files']) !== 'blocked') {
-    errors.push(
-      `${name}: safe-outputs.create-pull-request.protected-files must be blocked`
-    );
-  }
+  errors.push(...checkRunnerPinning(name, frontmatter, detection, meta));
+  errors.push(...checkProtectedFilesPolicy(name, safeOutputs));
   return errors;
 }
 

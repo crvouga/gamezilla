@@ -20,7 +20,8 @@ const FORBIDDEN_DIRS: readonly RegExp[] = [
 const ALLOWED_DOCS_ASSET =
   /^docs\/competitor-ui-catalog\/(?:screenshots\.json|[^/]+\.(?:png|mov))$/;
 
-const ALLOWED_GH_AW_WORKFLOW = /^\.github\/workflows\/[a-z0-9][a-z0-9-]*\.md$/;
+const ALLOWED_GH_AW_WORKFLOW =
+  /^\.github\/(?:workflows|aw\/shared)\/[a-z0-9][a-z0-9-]*\.md$/;
 
 export const ALLOWED_MARKDOWN_BYTES: Readonly<Record<string, number>> = {
   'README.md': 2048,

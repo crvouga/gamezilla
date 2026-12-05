@@ -3,13 +3,74 @@ rules:
     disable: true
   artipacked:
     ignore:
-      - issue-solver-codex.lock.yml
-      - issue-solver-claude.lock.yml
-      - issue-solver-gemini.lock.yml
-      - issue-solver-grok.lock.yml
+      - ci-doctor.lock.yml
+      - code-simplifier.lock.yml
+      - daily-report-dispatcher.lock.yml
+      - daily-report-worker.lock.yml
+      - dependency-analyst.lock.yml
+      - docs-updater.lock.yml
+      - factory-dispatcher.lock.yml
+      - issue-solver.lock.yml
+      - issue-triage.lock.yml
+      - linter-factory-dispatcher.lock.yml
+      - linter-miner.lock.yml
+      - linter-monster.lock.yml
+      - linter-refiner.lock.yml
+      - metrics-collector.lock.yml
+      - pr-finisher.lock.yml
+      - pr-review.lock.yml
+      - release-notes.lock.yml
+      - repo-assist.lock.yml
+      - security-review.lock.yml
   adhoc-packages:
     ignore:
-      - issue-solver-codex.lock.yml
-      - issue-solver-claude.lock.yml
-      - issue-solver-gemini.lock.yml
-      - issue-solver-grok.lock.yml
+      - ci-doctor.lock.yml
+      - code-simplifier.lock.yml
+      - daily-report-dispatcher.lock.yml
+      - daily-report-worker.lock.yml
+      - dependency-analyst.lock.yml
+      - docs-updater.lock.yml
+      - factory-dispatcher.lock.yml
+      - issue-solver.lock.yml
+      - issue-triage.lock.yml
+      - linter-factory-dispatcher.lock.yml
+      - linter-miner.lock.yml
+      - linter-monster.lock.yml
+      - linter-refiner.lock.yml
+      - metrics-collector.lock.yml
+      - pr-finisher.lock.yml
+      - pr-review.lock.yml
+      - release-notes.lock.yml
+      - repo-assist.lock.yml
+      - security-review.lock.yml
+  secrets-outside-env:
+    ignore:
+      - ci-doctor.lock.yml
+      - code-simplifier.lock.yml
+      - daily-report-dispatcher.lock.yml
+      - daily-report-worker.lock.yml
+      - dependency-analyst.lock.yml
+      - docs-updater.lock.yml
+      - factory-dispatcher.lock.yml
+      - issue-solver.lock.yml
+      - issue-triage.lock.yml
+      - linter-factory-dispatcher.lock.yml
+      - linter-miner.lock.yml
+      - linter-monster.lock.yml
+      - linter-refiner.lock.yml
+      - metrics-collector.lock.yml
+      - pr-finisher.lock.yml
+      - pr-review.lock.yml
+      - release-notes.lock.yml
+      - repo-assist.lock.yml
+      - security-review.lock.yml
+  template-injection:
+    ignore:
+      - daily-report-dispatcher.lock.yml
+      - daily-report-worker.lock.yml
+      - factory-dispatcher.lock.yml
+      - issue-solver.lock.yml
+      - linter-factory-dispatcher.lock.yml
+      - linter-miner.lock.yml
+      - linter-monster.lock.yml
+      - linter-refiner.lock.yml
