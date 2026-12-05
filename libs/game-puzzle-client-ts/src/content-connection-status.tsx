@@ -1,24 +1,20 @@
-import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { ContentConnectionStatusView } from './content-connection-status-view';
-import { isTransientConnectionError } from './content-sync-error';
 
-/** The content screens' connection status, wired to the sync engine. */
+/**
+ * The content screens' connection status wrapper.
+ *
+ * Connection status is shown in the app header slot and Settings -> Connection
+ * status / Sync rather than as floating overlay banners over puzzle screens.
+ */
 export function ContentConnectionStatus(props: {
   children: JSX.Element;
 }): JSX.Element {
-  const engine = useSyncEngine();
-  const lastError = (): string | null => {
-    const error = engine.status().lastError;
-    return isTransientConnectionError(error) ? null : error;
-  };
   return (
     <ContentConnectionStatusView
-      online={engine.status().online}
-      lastError={lastError()}
-      onReconnect={() => {
-        void engine.connect();
-      }}
+      online
+      lastError={null}
+      onReconnect={() => undefined}
     >
       {props.children}
     </ContentConnectionStatusView>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   recordReleasedProviderToken,
   registerProviderTokenRevocationConsumer,
-} from '@libs/auth-shared-ts/provider-token-revocation';
+} from '@libs/auth-server-ts/provider-token-revocation';
 import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';

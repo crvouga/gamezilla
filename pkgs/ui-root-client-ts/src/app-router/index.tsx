@@ -24,14 +24,24 @@ import {
 } from '../pending-navigation';
 import { PendingNavigationProvider } from '../pending-navigation-provider/index';
 import { ScreenKeyContext, screenScrollMemory } from '../scroll';
+import {
+  cancelActiveViewTransition,
+  type NavigationTransitionKind,
+  runViewTransition,
+  type ViewTransitionMetric,
+} from '../view-transition';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
 
 export { useDeviceBack } from './device-back';
 
+export type AppRouterReplaceOptions = {
+  readonly transition?: 'backward' | 'none' | undefined;
+};
+
 export type AppRouter = {
   push: (href: Href | HrefObject) => void;
-  replace: (href: Href | HrefObject) => void;
+  replace: (href: Href | HrefObject, options?: AppRouterReplaceOptions) => void;
   back: () => void;
   canGoBack: () => boolean;
 };
@@ -104,6 +114,11 @@ function createAddressNavigationState(
 
 export type AppRouterProviderProps = {
   readonly documentHistory?: boolean | undefined;
+  readonly transitions?: boolean | undefined;
+  readonly tabPaths?: readonly string[] | undefined;
+  readonly onTransitionMetric?:
+    | ((metric: ViewTransitionMetric) => void)
+    | undefined;
   readonly children: JSX.Element;
 };
 
@@ -133,6 +148,9 @@ function leaveGuard(
       cursor.deviceBack();
       return;
     }
+    if (!event.defaultPrevented) {
+      cancelActiveViewTransition();
+    }
   }
   if (cursor.confirmed || event.defaultPrevented || !navigation?.blocked())
     return;
@@ -140,9 +158,43 @@ function leaveGuard(
   navigation.request(() => event.retry(true));
 }
 
+function pathnameOf(path: string): string {
+  const withoutHash = path.split('#')[0] ?? path;
+  const withoutSearch = withoutHash.split('?')[0] ?? withoutHash;
+  return normalizePath(withoutSearch);
+}
+
+function classifyPushTransition(
+  fromPathname: string,
+  toPath: string,
+  tabPaths: ReadonlySet<string>
+): NavigationTransitionKind {
+  const from = normalizePath(fromPathname);
+  const to = pathnameOf(toPath);
+  if (from === to) return 'none';
+  if (tabPaths.has(to)) return 'tab';
+  return 'forward';
+}
+
+function classifyReplaceTransition(
+  fromPathname: string,
+  toPath: string,
+  options: AppRouterReplaceOptions | undefined
+): NavigationTransitionKind {
+  if (options?.transition !== 'backward') return 'replace';
+  return normalizePath(fromPathname) === pathnameOf(toPath)
+    ? 'none'
+    : 'backward';
+}
+
 type AppRouterParts = {
   readonly location: ReturnType<typeof useLocation>;
   readonly go: (to: string | number, options?: GoOptions) => void;
+  readonly runTransition: (
+    kind: NavigationTransitionKind,
+    change: () => void
+  ) => void;
+  readonly tabPaths: () => ReadonlySet<string>;
   readonly confirmNavigation: ReturnType<typeof useConfirmNavigation>;
   readonly cursor: HistoryCursor;
   readonly moveDepth: (delta: number) => void;
@@ -150,31 +202,51 @@ type AppRouterParts = {
 };
 
 function createAppRouter(parts: AppRouterParts): AppRouter {
-  const { location, go, confirmNavigation, cursor, moveDepth } = parts;
+  const { location, go, runTransition, tabPaths, confirmNavigation, cursor } =
+    parts;
   return {
     push(href) {
       const path = normalizePath(hrefToPath(href));
       if (path === `${location.pathname}${location.search}${location.hash}`)
         return;
       confirmNavigation(() => {
+        const kind = classifyPushTransition(
+          location.pathname,
+          path,
+          tabPaths()
+        );
         screenScrollMemory.forget(screenKeyOf(path));
-        go(path);
-        moveDepth(1);
+        runTransition(kind, () => {
+          go(path);
+          parts.moveDepth(1);
+        });
       });
     },
-    replace(href) {
+    replace(href, options) {
       const path = normalizePath(hrefToPath(href));
       confirmNavigation(() => {
+        const kind = classifyReplaceTransition(
+          location.pathname,
+          path,
+          options
+        );
         screenScrollMemory.forget(screenKeyOf(path));
-        go(path, { replace: true });
+        runTransition(kind, () => {
+          go(path, { replace: true });
+        });
       });
     },
     back() {
       if (cursor.depth === 0) return;
       confirmNavigation(() => {
-        moveDepth(-1);
-        cursor.poppingFromApp = true;
-        go(-1);
+        const kind = tabPaths().has(normalizePath(location.pathname))
+          ? 'tab'
+          : 'backward';
+        runTransition(kind, () => {
+          parts.moveDepth(-1);
+          cursor.poppingFromApp = true;
+          go(-1);
+        });
       });
     },
     canGoBack: parts.canGoBack,
@@ -195,6 +267,19 @@ function registerDeviceBack(
     return () => {
       if (cursor.deviceBack === handler) cursor.deviceBack = undefined;
     };
+  };
+}
+
+function createTransitionRunner(
+  props: AppRouterProviderProps
+): (kind: NavigationTransitionKind, change: () => void) => void {
+  return (kind, change) => {
+    const enabled = props.transitions ?? props.documentHistory ?? true;
+    if (!enabled) {
+      change();
+      return;
+    }
+    runViewTransition(kind, change, { onMetric: props.onTransitionMetric });
   };
 }
 
@@ -229,9 +314,14 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     cursor.depth += delta;
     setCanGoBack(cursor.depth > 0);
   };
+  const tabPaths = createMemo(
+    () => new Set((props.tabPaths ?? []).map((entry) => normalizePath(entry)))
+  );
   const router = createAppRouter({
     location,
     go,
+    runTransition: createTransitionRunner(props),
+    tabPaths,
     confirmNavigation,
     cursor,
     moveDepth,
@@ -263,7 +353,12 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
 export function AppRouterProvider(props: AppRouterProviderProps): JSX.Element {
   return (
     <PendingNavigationProvider>
-      <RoutedAppRouter documentHistory={props.documentHistory}>
+      <RoutedAppRouter
+        documentHistory={props.documentHistory}
+        transitions={props.transitions}
+        tabPaths={props.tabPaths}
+        onTransitionMetric={props.onTransitionMetric}
+      >
         {props.children}
       </RoutedAppRouter>
     </PendingNavigationProvider>
@@ -280,7 +375,8 @@ function StaticRouterContext(props: StaticRouterProps): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
   const guarded: AppRouter = {
     push: (href) => confirmNavigation(() => router.push(href)),
-    replace: (href) => confirmNavigation(() => router.replace(href)),
+    replace: (href, options) =>
+      confirmNavigation(() => router.replace(href, options)),
     back: () => confirmNavigation(router.back),
     canGoBack: router.canGoBack,
   };

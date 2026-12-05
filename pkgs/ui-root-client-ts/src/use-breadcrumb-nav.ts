@@ -10,6 +10,6 @@ export function useBreadcrumbNav(): (fallbackHref: Href) => () => void {
       router.back();
       return;
     }
-    router.replace(fallbackHref);
+    router.replace(fallbackHref, { transition: 'backward' });
   };
 }
