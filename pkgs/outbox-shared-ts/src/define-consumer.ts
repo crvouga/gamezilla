@@ -4,6 +4,7 @@ import type { MessageTag } from '@pkgs/message-shared-ts/message';
 import type {
   OutboxConsumerCtx,
   OutboxConsumerDef,
+  OutboxConsumerResult,
   OutboxRetryPolicy,
 } from './types';
 import { DEFAULT_OUTBOX_RETRY_POLICY } from './types';
@@ -16,7 +17,7 @@ export function defineOutboxConsumer<P>(def: {
   readonly handler: (
     ctx: OutboxConsumerCtx,
     payload: P
-  ) => Promise<void | { readonly notifyUserIds?: readonly string[] }>;
+  ) => Promise<void | OutboxConsumerResult>;
 }): OutboxConsumerDef<P> {
   assert.ok(def.id.length > 0, 'outbox consumer id required');
   return {
