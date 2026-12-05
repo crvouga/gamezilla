@@ -89,7 +89,6 @@ class Press implements ThreeFingerPress {
     if (now.length > FINGERS) this.cancel();
     else if (this.landed !== null) {
       this.remaining = now.length;
-      // Wait for every finger to lift before opening over the app.
       if (this.remaining < FINGERS) this.stop();
     } else if (now.length === FINGERS) this.start(now);
   }
