@@ -3,6 +3,11 @@ import type {
   ContentRevision,
 } from '@libs/game-puzzle-shared-ts/content-types';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type {
+  ContentBuildPlace,
+  ContentHistoryPlace,
+  ContentPlayPlace,
+} from '@libs/puzzle-draft-client-ts/content-places';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -16,11 +21,6 @@ import {
   ContentHistoryView,
   ContentLibraryPlaytestsView,
 } from './content-library-list-view';
-import type {
-  ContentBuildPlace,
-  ContentHistoryPlace,
-  ContentPlayPlace,
-} from './content-places';
 import type { ContentCreateState } from './use-content-create';
 
 type ContentPreviewSource = {

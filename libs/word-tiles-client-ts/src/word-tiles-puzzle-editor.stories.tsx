@@ -1,3 +1,4 @@
+import { StoryPuzzleBuilder } from '@libs/game-puzzle-client-ts/content-builder-story.example';
 import {
   encodePuzzle,
   readPuzzle,
@@ -18,6 +19,16 @@ const meta = {
   id: 'screens-games-word-tiles-editor',
   title: 'Screens/Space/Boards/Word Tiles/Puzzle editor',
   component: WordTilesPuzzleEditorView,
+  render: (args) => (
+    <StoryPuzzleBuilder
+      title="Word Tiles puzzle"
+      description=""
+      difficulty=""
+      definition={args.definition}
+      disabled={args.disabled}
+      stage={<WordTilesPuzzleEditorView {...args} />}
+    />
+  ),
   tags: ['autodocs'],
   parameters: {
     appRouter: true,

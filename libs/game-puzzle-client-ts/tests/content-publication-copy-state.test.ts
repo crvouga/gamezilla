@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { contentPublicationCopyState } from '@libs/game-puzzle-client-ts/content-publication-copy-state';
+import { contentPublicationCopyState } from '@libs/puzzle-publication-client-ts/content-publication-copy-state';
 
 const CURRENT = {
   document: {

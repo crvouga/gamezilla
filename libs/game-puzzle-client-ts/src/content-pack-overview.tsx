@@ -2,6 +2,7 @@ import {
   type PackPuzzleProgress,
   packProgress,
 } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -14,7 +15,6 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
-import { useContentLibraryState } from './content-library-context';
 import { useContentPlay } from './use-content-play';
 
 function useStatusWord(): (value: PackPuzzleProgress['status']) => string {

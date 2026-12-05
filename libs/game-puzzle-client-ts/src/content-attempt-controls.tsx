@@ -1,3 +1,4 @@
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
@@ -7,7 +8,6 @@ import {
   ContentAttemptRestart,
   type ContentAttemptRestartTools,
 } from './content-attempt-restart';
-import { useContentGame } from './content-game-context';
 import type { useContentAttemptChange } from './use-content-attempt-change';
 
 /** The board's own commands: undo and redo of the attempt's moves, and restart. */

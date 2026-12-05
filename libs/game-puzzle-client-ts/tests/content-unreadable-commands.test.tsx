@@ -1,16 +1,16 @@
 import { afterEach, expect, test } from 'bun:test';
 import { ContentAttemptControls } from '@libs/game-puzzle-client-ts/content-attempt-controls';
 import { useContentAttemptRestart } from '@libs/game-puzzle-client-ts/content-attempt-restart';
-import { ContentDraftPlaytest } from '@libs/game-puzzle-client-ts/content-draft-playtest';
+import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+import { ContentDraftPlaytest } from '@libs/puzzle-builder-client-ts/content-draft-playtest';
 import {
   type ContentGame,
   ContentGameProvider,
-} from '@libs/game-puzzle-client-ts/content-game-context';
+} from '@libs/puzzle-draft-client-ts/game-context';
 import {
   ContentLibraryProvider,
   type ContentLibraryState,
-} from '@libs/game-puzzle-client-ts/content-library-context';
-import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+} from '@libs/puzzle-draft-client-ts/library-context';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
