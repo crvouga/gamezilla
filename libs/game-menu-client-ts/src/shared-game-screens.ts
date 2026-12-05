@@ -4,6 +4,7 @@ import {
   VS_BOT_SCREEN,
   VS_HUMAN_SCREEN,
 } from '@libs/game-session-shared-ts/game-session-state';
+import { CLASSROOM_SCREEN } from '@libs/spaces-shared-ts/classroom';
 
 export const SHARED_GAME_SCREEN = {
   puzzlePacksHome: 'puzzle-library',
@@ -18,4 +19,5 @@ export const SHARED_GAME_SCREEN = {
   historyHome: 'history',
   historyGames: 'game-history',
   settings: 'settings',
+  classroom: CLASSROOM_SCREEN,
 } as const;

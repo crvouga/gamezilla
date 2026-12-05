@@ -21,12 +21,14 @@ import {
   counterEventReducer,
   counterEvtNs,
 } from './counter';
+import {classroomCommands,classroomEvents} from './classroom';
 import type { GameCommandContext, GameDefinition } from './game';
 import { mergeGameRouterEntries } from './game';
 import { gameModules } from './game-modules';
 import {
   createGamesCommandRouter,
   createGamesEventReducer,
+  GamesRoomAttr,
   gamesCmdNs,
   gamesEvtNs,
 } from './games';
@@ -130,6 +132,7 @@ function buildCommandRouter(
     GameCommandContext,
     HandleResult
   >([
+    classroomCommands(GamesRoomAttr.selected.from),
     { namespace: spaceServiceCmdNs, router: spaceServiceCommandRouter },
     { namespace: spaceActivityCmdNs, router: spaceActivityCommandRouter },
     { namespace: spaceLogCmdNs, router: spaceLogCommandRouter },
@@ -148,6 +151,7 @@ function buildEventReducer(
   modules: readonly GameDefinition[]
 ) {
   return createComposedMessageRouter<RoomState, void, RoomState>([
+    classroomEvents,
     { namespace: spaceLogEvtNs, router: spaceLogEventReducer },
     { namespace: spaceActivityEvtNs, router: spaceActivityEventReducer },
     { namespace: spaceQuietEvtNs, router: spaceQuietEventReducer },

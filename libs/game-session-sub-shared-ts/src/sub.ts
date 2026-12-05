@@ -13,24 +13,28 @@ import {
   gameSessionSeatsQuery,
   noteGameSessionSeatsMutation,
 } from './game-session-seats';
+import {completeGameLesson, lessonCompletions, lessonCompletionTopic, myLessonCompletions} from './lesson-completions';
+
 export function createGameSessionSub(games: readonly RegisteredGame[]) {
   return defineSub({
     name: 'game-session',
     turnGames: games,
-    tables: [...MULTIPLAYER_TABLES, ...GAME_SESSION_SEATS_TABLES],
+    tables: [...MULTIPLAYER_TABLES, ...GAME_SESSION_SEATS_TABLES, lessonCompletions],
     readsForeign: ['profile', 'spaces'],
-    topicMap: { ...MULTIPLAYER_TOPIC_MAP, ...GAME_SESSION_SEATS_TOPIC_MAP },
+    topicMap: { ...MULTIPLAYER_TOPIC_MAP, ...GAME_SESSION_SEATS_TOPIC_MAP, game_lesson_completions:lessonCompletionTopic },
     accountPrivacy: GAME_SESSION_PRIVACY,
     queries: [
       multiplayerSessionQuery,
       multiplayerSpaceQuery,
       gameSessionSeatsQuery,
+      myLessonCompletions,
       ...PROFILE_MATCH_QUERIES,
     ],
-    sessionQueries: ['chessMultiplayerSession', gameSessionSeatsQuery.name],
+    sessionQueries: ['chessMultiplayerSession', gameSessionSeatsQuery.name, myLessonCompletions.name],
     mutations: async () => [
       ...MULTIPLAYER_MUTATIONS,
       noteGameSessionSeatsMutation,
+      completeGameLesson,
     ],
   });
 }

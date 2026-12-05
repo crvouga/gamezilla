@@ -26,12 +26,12 @@ const Board = practiceBoard(PongBoard, {
   },
 });
 
-function incoming(y: number) {
+function incoming(ball: { x: number; y: number; vx: number; vy: number }) {
   return pongPositionCodec.encode({
     ...initialPongState(config, () => 0),
     phase: 'playing',
     countdown: 0,
-    ball: { x: 160, y, vx: -480, vy: 0 },
+    ball,
   });
 }
 
@@ -40,7 +40,7 @@ function returnBall(position: string, action: string) {
   const input = parsePongInput(JSON.parse(action));
   if (!court || !input) return null;
   const deltaMs = 1000 / config.tickRate;
-  for (let tick = 1; tick <= 24; tick++) {
+  for (let tick = 1; tick <= 36; tick++) {
     court = step(
       court,
       [{ playerId: 'left', tick, sequence: tick, value: input }],
@@ -55,7 +55,7 @@ function returnBall(position: string, action: string) {
 export const pongLesson: GameLesson = [
   {
     Board,
-    initial: () => incoming(290),
+    initial: () => incoming({ x: 160, y: 290, vx: -480, vy: 0 }),
     play: returnBall,
     id: 'return-a-high-ball',
     objective: () => t`Meet an incoming ball above your paddle.`,
@@ -66,7 +66,7 @@ export const pongLesson: GameLesson = [
   },
   {
     Board,
-    initial: () => incoming(510),
+    initial: () => incoming({ x: 160, y: 510, vx: -480, vy: 0 }),
     play: returnBall,
     id: 'return-a-low-ball',
     objective: () => t`Track a return on the lower half of the court.`,
@@ -75,5 +75,33 @@ export const pongLesson: GameLesson = [
       t`This ball is coming in low. Steer the left paddle down to meet it.`,
     success: () =>
       t`Another return. A ball that passes the opposing paddle scores a point.`,
+  },
+  {
+    Board,
+    initial: () => incoming({ x: 180, y: 420, vx: -480, vy: 360 }),
+    play: returnBall,
+    id: 'read-an-angled-shot',
+    objective: () => t`Anticipate where a diving angled shot will arrive.`,
+    title: () => t`Read an angled shot`,
+    challenge: () =>
+      t`The ball is diving sharply toward the lower half of your side. Move your paddle to intercept it.`,
+    prompt: () =>
+      t`Steer down with the Down arrow or drag down to catch the diving shot.`,
+    success: () =>
+      t`Great read! Anticipating the ball’s angle early lets you reach fast corner shots.`,
+  },
+  {
+    Board,
+    initial: () => incoming({ x: 240, y: 120, vx: -480, vy: -800 }),
+    play: returnBall,
+    id: 'intercept-a-bank-shot',
+    objective: () => t`Track a shot banking off the top wall.`,
+    title: () => t`Intercept a bank shot`,
+    challenge: () =>
+      t`This shot is banking off the top wall at a steep angle. Move your paddle to meet the rebound.`,
+    prompt: () =>
+      t`Steer up with the Up arrow or drag up to intercept the ball high after it bounces off the top wall.`,
+    success: () =>
+      t`Bank shot returned! Walls preserve horizontal speed and flip vertical direction.`,
   },
 ];

@@ -12,21 +12,31 @@ const SokobanPlayerView = deferredComponent(
   'SokobanPlayerView'
 );
 
-const puzzle = sokobanStarterPack.puzzles.find(
-  (entry) => entry.id === 'sokoban-starter-1'
-);
-if (!puzzle) throw new Error('Missing First push from Warehouse basics');
+const rules = sokobanPuzzleContent.rules;
+
+function starter(id: string) {
+  const entry = sokobanStarterPack.puzzles.find((puzzle) => puzzle.id === id);
+  if (!entry) throw new Error(`Missing ${id} from Warehouse basics`);
+  return entry;
+}
+
+const firstPush = starter('sokoban-starter-1');
+const aroundCorner = starter('sokoban-starter-2');
+const twoCrates = starter('sokoban-starter-3');
+const planAhead = starter('sokoban-starter-4');
+
 const step = (p: Parameters<typeof puzzleLessonStep>[2]) =>
   puzzleLessonStep(
-    sokobanPuzzleContent.rules,
+    rules,
     (props) => (
       <SokobanPlayerView tour {...props} onReturnToLibrary={props.onLeave} />
     ),
     p
   );
+
 export const sokobanLesson: GameLesson = [
   step({
-    definition: puzzle.definition,
+    definition: firstPush.definition,
     accepts: (action) => action === 'r',
     id: 'line-up-the-push',
     objective: () => t`Position the worker behind a crate.`,
@@ -37,7 +47,7 @@ export const sokobanLesson: GameLesson = [
       t`You are beside the crate with an empty goal on its far side.`,
   }),
   step({
-    definition: puzzle.definition,
+    definition: firstPush.definition,
     before: ['r'],
     accepts: (action) => action === 'r',
     id: 'push-onto-the-goal',
@@ -45,5 +55,42 @@ export const sokobanLesson: GameLesson = [
     title: () => t`Push onto the goal`,
     prompt: () => t`Move right into the crate to push it onto the goal.`,
     success: () => t`Every crate is on a goal. You solved First push.`,
+  }),
+  step({
+    definition: aroundCorner.definition,
+    id: 'push-around-a-corner',
+    objective: () => t`Walk around a crate to change the direction you push it.`,
+    title: () => t`Push around a corner`,
+    prompt: () =>
+      t`You can only push crates, never pull them. Push the crate one square down, then walk around its left side and push it right onto the goal.`,
+    reachedGoal: (state) => rules.complete(aroundCorner.definition, state),
+    success: () =>
+      t`Nice steering! Changing direction means leaving room to step behind the crate on its new side.`,
+  }),
+  step({
+    definition: twoCrates.definition,
+    id: 'push-two-crates',
+    objective: () => t`Deliver two crates onto goals without trapping either one.`,
+    title: () => t`Push two crates`,
+    challenge: () =>
+      t`Push both crates onto the two corner goals without pushing either crate against a dead wall.`,
+    prompt: () =>
+      t`Push the right crate up one square, step left around the lower crate to push it up and left onto the left goal, then finish pushing the right crate onto the right goal.`,
+    reachedGoal: (state) => rules.complete(twoCrates.definition, state),
+    success: () =>
+      t`Both crates are home! Keeping space behind each crate prevents dead ends.`,
+  }),
+  step({
+    definition: planAhead.definition,
+    id: 'plan-the-order',
+    objective: () => t`Decide which crate to move first in a tight corridor.`,
+    title: () => t`Plan the order`,
+    challenge: () =>
+      t`A crate pushed in the wrong order blocks the corridor. Place both crates onto the two goals.`,
+    prompt: () =>
+      t`Start by pushing the lower crate left out of the way, then loop clockwise around the top to guide each crate into its goal.`,
+    reachedGoal: (state) => rules.complete(planAhead.definition, state),
+    success: () =>
+      t`Solved! In tight rooms, planning the final push backward from the goals reveals the right order.`,
   }),
 ];

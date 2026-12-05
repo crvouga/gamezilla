@@ -4,6 +4,7 @@ import { GameHomeScreenView } from '@libs/game-menu-client-ts/game-home-screen-v
 import type { GameMenuPlace } from '@libs/game-menu-client-ts/game-menu-places';
 import { GAME_CLIENT_DEFINITIONS } from '@libs/games-client-ts/game-plugins.client';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
+import type { ClassroomProgress } from '@libs/how-to-play-client-ts/classroom';
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -23,10 +24,32 @@ import { createSignal } from 'solid-js';
 import { practiceControls, previewWallWithKeyboard } from './lesson-controls';
 import { present } from './present-value';
 
+function memoryProgress(initial: readonly string[] = []): {
+  readonly progress: ClassroomProgress;
+  readonly saved: Set<string>;
+} {
+  const saved = new Set<string>(initial);
+  const [version, setVersion] = createSignal(0);
+  return {
+    saved,
+    progress: {
+      completed: (id) => {
+        version();
+        return saved.has(id);
+      },
+      finish: (id) => {
+        saved.add(id);
+        setVersion((n) => n + 1);
+      },
+    },
+  };
+}
+
 function mountMenu(
   game: GameClientRegistration,
   speaker?: SpeakingAvatarSpeaker,
-  kv = new KvImplInMemory()
+  kv = new KvImplInMemory(),
+  progress?: ClassroomProgress
 ) {
   const { clock, timers } = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
@@ -59,6 +82,7 @@ function mountMenu(
                         <GameHomeScreenView
                           gameId={game.id}
                           speaker={speaker}
+                          progress={progress}
                           title={game.title}
                           tile={game.motif}
                           subtitle={game.caption}
@@ -85,17 +109,21 @@ function mountMenu(
 
 // regression: quoridor-how-to-play-only-text
 test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
-  '%s offers a playable lesson, can replay it and returns to its syllabus',
+  '%s offers guided lessons and skill checks, replays cleanly, and returns to its syllabus',
   async (id, game) => {
     const definition = GAME_DEFINITIONS.find((entry) => entry.id === id);
     await definition?.turnGame?.rules.prepare?.();
+    const lesson = present(game.lesson, `${id} lesson`);
+    expect(lesson.some((step) => step.challenge === undefined)).toBe(true);
+    expect(lesson.some((step) => step.challenge !== undefined)).toBe(true);
+    expect(new Set(lesson.map((step) => step.id)).size).toBe(lesson.length);
     const ui = mountMenu(game);
     try {
       await ui.launch();
       await ui.get('game-choice-how-to-play').tap();
       await ui.get('practice-lesson-1').tap();
       const actions = practiceControls[id];
-      expect(actions?.length).toBe(game.lesson?.length);
+      expect(actions?.length).toBe(lesson.length);
       // regression: lesson-read-before-deferred-board-loads
       await ui.get('practice-prompt').wait('visible');
       const first = await ui.get('practice-prompt').text();
@@ -106,6 +134,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
         await ui.get('practice-next').tap();
       }
       expect(await ui.get('practice-lesson-1').text()).toContain('Completed');
+      expect(await ui.get('practice-course-complete').isVisible()).toBe(true);
       await ui.get('practice-lesson-1').tap();
       expect(await ui.get('practice-prompt').text()).toBe(first);
       expect(await ui.get('practice-next').isVisible()).toBe(false);
@@ -152,12 +181,13 @@ test('retrying a Quoridor wall discards the preview and lets the player place it
   }
 });
 
-test('the chess coach follows the selected piece and remembers finished lessons when the classroom reopens', async () => {
+test('the chess coach guides piece selection, reveals skill-check hints on demand, runs multi-move forks, and remembers finished lessons', async () => {
   const game = present(
     GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'chess'),
     'chess'
   );
   const kv = new KvImplInMemory();
+  const store = memoryProgress();
   let speech: Parameters<SpeakingAvatarSpeaker>[0] = () => ({
     text: '',
     enabled: false,
@@ -168,7 +198,8 @@ test('the chess coach follows the selected piece and remembers finished lessons 
       speech = args;
       return { isLoading: () => false, isSpeaking: () => false };
     },
-    kv
+    kv,
+    store.progress
   );
   try {
     await ui.launch();
@@ -187,18 +218,36 @@ test('the chess coach follows the selected piece and remembers finished lessons 
     expect(speech().enabled).toBe(false);
     await ui.get('practice-board-square-f3').key('enter');
     expect(speech().text).toContain('Your knight jumped');
-    await ui.get('practice-next').tap();
-    expect(speech().text).toContain('bishop');
-    expect(speech().enabled).toBe(false);
+    await ui.get('practice-syllabus').tap();
+    // Skill check #9 (2-move knight fork): hint hidden until requested
+    await ui.get('practice-lesson-9').tap();
+    expect(await ui.get('practice-hint').isVisible()).toBe(true);
+    expect(speech().text).toContain('attacks Black’s queen and rook');
+    await ui.get('practice-hint').tap();
+    expect(await ui.get('practice-hint').isVisible()).toBe(false);
+    expect(speech().text).toContain('Capture f7 with the knight on g5');
+    await ui.get('practice-board-square-g5').key('enter');
+    await ui.get('practice-board-square-f7').key('enter');
+    // Opponent automatically replies d8f6 and coach prompts second move!
+    expect(await ui.get('practice-next').isVisible()).toBe(false);
+    expect(speech().text).toContain('Capture the rook on h8');
+    await ui.get('practice-board-square-f7').key('enter');
+    await ui.get('practice-board-square-h8').key('enter');
+    expect(speech().text).toContain('You won the rook');
+    expect(await ui.get('practice-next').isVisible()).toBe(true);
   } finally {
     await ui.close();
   }
-  const reopened = mountMenu(game, undefined, kv);
+  const reopenedStore = memoryProgress([...store.saved]);
+  const reopened = mountMenu(game, undefined, kv, reopenedStore.progress);
   try {
     await reopened.launch();
     await reopened.get('game-choice-how-to-play').tap();
     await reopened
       .get('practice-lesson-3')
+      .expect.text('Completed', { exact: false });
+    await reopened
+      .get('practice-lesson-9')
       .expect.text('Completed', { exact: false });
     expect(await reopened.get('practice-lesson-1').text()).not.toContain(
       'Completed'

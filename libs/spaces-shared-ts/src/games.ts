@@ -7,6 +7,7 @@ import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
+import {CLASSROOM_SCREEN, ClassroomHost, ClassroomBoard, ClassroomOpened} from './classroom';
 import type { GameCommandContext, GameDefinition } from './game';
 
 export type SelectedGameId = string | null;
@@ -111,6 +112,7 @@ export function createGamesCommandRouter(
       }
       const previous = GamesRoomAttr.selected.from(state);
       const sameFamily =
+        GamesRoomAttr.screen.from(state) !== CLASSROOM_SCREEN &&
         previous !== null &&
         game !== null &&
         previous !== game &&
@@ -124,12 +126,16 @@ export function createGamesCommandRouter(
         : [selected];
       return { ok: true, events };
     })
-    .on(ShowGameScreen, (state, _identity, cmd) => {
+    .on(ShowGameScreen, (state, ctx, cmd) => {
       const held = heldGameScreen(modules, state);
       if (held !== null && cmd.payload.screen !== held) return refuseHeld();
+      const host = ClassroomHost.from(state);
+      if (host !== null && host !== ctx.identity)
+        return {ok:false,error:{type:ROOM_ERROR_TYPE.conflict,reason:'the host leads the classroom'}};
+      const shown = GameScreenShown({screen:cmd.payload.screen});
       return {
         ok: true,
-        events: [GameScreenShown({ screen: cmd.payload.screen })],
+        events: cmd.payload.screen === CLASSROOM_SCREEN ? [shown,ClassroomOpened({host:ctx.identity})] : [shown],
       };
     });
 }
@@ -141,11 +147,12 @@ export function createGamesEventReducer() {
       const next = event.payload.game;
       let result: RoomState = { ...state, ...GamesRoomAttr.selected(next) };
       if (previous !== null && previous !== next)
-        result = { ...result, ...GamesRoomAttr.screen(GAME_HOME_SCREEN) };
+        result = { ...result, ...GamesRoomAttr.screen(GAME_HOME_SCREEN), ...ClassroomHost(null), ...ClassroomBoard(null) };
       return result;
     })
     .on(GameScreenShown, (state, _identity, event) => ({
       ...state,
       ...GamesRoomAttr.screen(event.payload.screen),
+      ...ClassroomHost(null), ...ClassroomBoard(null),
     }));
 }

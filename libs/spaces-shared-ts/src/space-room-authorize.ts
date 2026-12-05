@@ -14,7 +14,8 @@ import {
 import type { RoomCommand } from '@pkgs/room-root-shared-ts/types';
 import type { GameDefinition } from './game';
 import { gameModules } from './game-modules';
-import { SelectGame } from './games';
+import { ChooseLesson, ChangeLesson, CLASSROOM_SCREEN } from './classroom';
+import { SelectGame, ShowGameScreen } from './games';
 import { AnnounceRenamed } from './space-log-messages';
 import {
   ApplySpaceMembership,
@@ -34,6 +35,9 @@ type RequiredGrant = {
 };
 
 function spaceCommandGrant(msg: Message): RequiredGrant | null {
+  if (msg.type === ChooseLesson.type || msg.type === ChangeLesson.type ||
+      (ShowGameScreen.is(msg) && msg.payload.screen === CLASSROOM_SCREEN))
+    return {key:PERMISSION.spacesSelectGame,reason:'only the host leads the classroom'};
   if (msg.type === SelectGame.type)
     return {
       key: PERMISSION.spacesSelectGame,

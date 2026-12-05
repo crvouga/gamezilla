@@ -1,3 +1,4 @@
+import type { ClassroomProgress } from '@libs/how-to-play-client-ts/classroom';
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import { GameHowToPlayView } from '@libs/how-to-play-client-ts/tour';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -59,6 +60,8 @@ export type GameHomeScreenViewProps = {
   readonly subtitle: JSX.Element;
   /** Practice steps offered behind this device's How to play row. */
   readonly lesson?: GameLesson | undefined;
+  /** Optional account-synced lesson progress when shown locally. */
+  readonly progress?: ClassroomProgress | undefined;
   /** The template screens the game offers, in the one order every game shares. */
   readonly choices: readonly GameMenuChoiceView[];
   readonly onChoose: (screen: string) => void;
@@ -139,6 +142,7 @@ export function GameHomeScreenView(
               lesson={lesson}
               gameId={gameId}
               speaker={props.speaker}
+              progress={props.progress}
               activeId={
                 props.place.screen === 'lesson' ? props.place.id : undefined
               }
