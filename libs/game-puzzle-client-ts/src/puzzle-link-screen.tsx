@@ -1,5 +1,6 @@
 import { puzzleIdOfRouteParam } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { puzzleNamespaceOf } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
+import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   useLocalSearchParams,
@@ -11,7 +12,6 @@ import {
   PuzzleLinkScreenView,
   type PuzzleLinkStatus,
 } from './puzzle-link-screen-view';
-import { useDeniedView } from './use-denied-view';
 import type { PuzzleLinkOpening } from './use-puzzle-link-opening';
 import { usePuzzleLinkOpening } from './use-puzzle-link-opening';
 

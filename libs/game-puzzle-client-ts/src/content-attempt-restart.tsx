@@ -1,5 +1,7 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { restartPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/restart-attempt-mutation';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -7,8 +9,6 @@ import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
-import { useContentGame } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
 
 type RestartRequest = {
   readonly earlierAttemptId: string;

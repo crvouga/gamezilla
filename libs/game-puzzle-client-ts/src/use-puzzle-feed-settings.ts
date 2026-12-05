@@ -7,6 +7,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/feed-config';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { type Accessor, createMemo, createSignal, untrack } from 'solid-js';
 import { usePuzzleFeedState } from './puzzle-feed-context';
@@ -15,7 +16,6 @@ import type {
   PuzzleFeedSettingsModel,
   PuzzleFeedSettingsStatus,
 } from './puzzle-play-screen-model';
-import { useDeniedView } from './use-denied-view';
 import { usePuzzleFeedConfig } from './use-puzzle-feed-config';
 import { usePuzzleFeedPoolStats } from './use-puzzle-feed-pool-stats';
 import { usePuzzleProfileRatings } from './use-puzzle-profile-ratings';

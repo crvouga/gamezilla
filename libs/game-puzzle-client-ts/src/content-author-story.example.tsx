@@ -1,22 +1,23 @@
-import type { JSX } from '@solidjs/web';
-import type { Accessor } from 'solid-js';
-import { createSignal } from 'solid-js';
-import { fn } from 'storybook/test';
+import { contentBuilderStanding } from '@libs/puzzle-publication-client-ts/content-builder-standing';
+import {
+  ContentPublicationControlsView,
+  type ContentPublicationControlsViewProps,
+} from '@libs/puzzle-publication-client-ts/content-publication-controls-view';
+import { ContentRefusalNotice } from '@libs/puzzle-publication-client-ts/content-publication-refusal';
 import {
   ContentAuthorCopiesListView,
   type ContentAuthorCopy,
   ContentCopyConfirm,
-} from './content-author-copies-list';
+} from '@libs/puzzle-workspace-client-ts/content-author-copies-list';
 import {
   ContentAuthorScreenView,
   type ContentAuthorScreenViewProps,
-} from './content-author-screen-view';
-import { contentBuilderStanding } from './content-builder-standing';
-import {
-  ContentPublicationControlsView,
-  type ContentPublicationControlsViewProps,
-} from './content-publication-controls-view';
-import { ContentRefusalNotice } from './content-publication-refusal';
+} from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
+import { ContentWithdrawConfirm } from '@libs/puzzle-workspace-client-ts/content-withdraw';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
+import { createSignal } from 'solid-js';
+import { fn } from 'storybook/test';
 import {
   COUNTING_BODY,
   StoryCountingEditor,
@@ -24,7 +25,6 @@ import {
   StoryDraftHistory,
   StoryPlaytest,
 } from './content-story.example';
-import { ContentWithdrawConfirm } from './content-withdraw';
 
 type Publication = Partial<ContentPublicationControlsViewProps>;
 
@@ -246,7 +246,6 @@ export const AUTHOR_STORY_ARGS = {
 
 export const AUTHOR_STORY_PACK = {
   kind: 'pack',
-  puzzles: 3,
   body: {
     ...COUNTING_BODY,
     title: 'Weekend counts',

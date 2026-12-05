@@ -3,8 +3,8 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { BackIconButton } from '../back-icon-button/index';
+import { Button } from '../button/index';
 import { EmbeddedScreen } from '../embedded-screen/index';
-import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { SettingsIcon } from '../icons';
 import { createScreenSlot } from '../screen-slot';
 import styles from './editor-stage-screen.module.css';
@@ -25,11 +25,10 @@ export type EditorStageScreenProps = {
   /** Opens what is edited's settings, at the header's end. */
   settings?: EditorStageCommand | undefined;
   /**
-   * What needs the person first (a failed save, a conflict), between the
-   * header and the status line, each with its own way on.
+   * A failed save or conflict appears between the header and the work area.
    */
   notices?: JSX.Element | undefined;
-  /** One quiet line right above the stage: where the work stands. */
+  /** Current step and save state, under the title. */
   status: JSX.Element;
   /** The stage: the board or canvas being edited. */
   children: JSX.Element;
@@ -47,7 +46,6 @@ export type EditorStageScreenProps = {
 };
 
 const HEADER_BUTTON_SIZE = 40;
-const HEADER_ICON_SIZE = 'lg';
 
 function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
   return (
@@ -61,20 +59,29 @@ function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
         onClick={() => props.back.onPress()}
         dataSet={{ testid: props.back.testId }}
       />
-      <h1 class={`text textNavigationTitle ${styles['title']}`}>
-        {props.title}
-      </h1>
+      <div class={styles['heading']}>
+        <h1 class={`text textNavigationTitle ${styles['title']}`}>
+          {props.title}
+        </h1>
+        <p
+          class={`text textCaption ${styles['status']}`}
+          {...dataAttrs({ component: 'EditorStageStatus' })}
+        >
+          {props.status}
+        </p>
+      </div>
       <Show when={props.settings}>
         {(settings) => (
-          <IconButton
-            label={settings().label}
+          <Button
+            title={settings().label}
             aria-label={settings().label}
-            size={iconButtonPixels(HEADER_BUTTON_SIZE)}
+            intent="neutral"
+            variant="outline"
+            size="sm"
+            startIcon={<SettingsIcon size="sm" />}
             onClick={() => settings().onPress()}
             dataSet={{ testid: settings().testId }}
-          >
-            <SettingsIcon size={HEADER_ICON_SIZE} tone="default" />
-          </IconButton>
+          />
         )}
       </Show>
     </div>
@@ -85,8 +92,8 @@ function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
  * `EditorStageScreen` -- an editor whose board is the screen, inside a
  * host's chrome.
  *
- * Top to bottom in one column: a header row (back, the title, settings),
- * what needs the person first, one quiet status line, the stage, and a
+ * Top to bottom in one column: a header with title, status and navigation,
+ * any notices, the stage, and a
  * bar of editing commands right under it. Everything sits in the flow, so
  * nothing is ever pinned over the stage, and the status line and the bar
  * keep their places as their words change, so the stage between them
@@ -129,12 +136,7 @@ export function EditorStageScreen(props: EditorStageScreenProps): JSX.Element {
             {notices.content()}
           </div>
         </Show>
-        <p
-          class={`text textCaption ${styles['status']}`}
-          {...dataAttrs({ component: 'EditorStageStatus' })}
-        >
-          {props.status}
-        </p>
+
         <div
           class={styles['stage']}
           {...dataAttrs({ component: 'EditorStageCanvas' })}
