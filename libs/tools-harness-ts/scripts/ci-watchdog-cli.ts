@@ -216,11 +216,49 @@ export function runWatchdog(options: {
   return { report, failed };
 }
 
-function ghCommand(args: readonly string[]): string {
-  const result = spawnSync('gh', [...args], { encoding: 'utf8' });
+function spawnGh(args: readonly string[]) {
+  return spawnSync('gh', [...args], { encoding: 'utf8' });
+}
+
+const GH_RETRY_DELAYS_SECONDS = [1, 2];
+
+function sleepBeforeRetry(seconds: number): void {
+  const result = spawnSync('sleep', [String(seconds)], { encoding: 'utf8' });
+  if (result.status !== 0)
+    throw new Error(`sleep failed: ${result.error?.message ?? result.stderr}`);
+}
+
+function isTransientGhError(stderr: string): boolean {
+  const status = /\(HTTP ([1-5]\d{2})\)/i.exec(stderr)?.[1];
+  if (status !== undefined) return status.startsWith('5');
+  return /^Get "https?:\/\/[^"]+": .*\b(?:connection reset by peer|connection refused|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|EOF)\s*$/im.test(
+    stderr
+  );
+}
+
+export function ghCommand(
+  args: readonly string[],
+  execute = spawnGh,
+  sleep = sleepBeforeRetry
+): string {
+  const methodFlag = args.indexOf('-X');
+  const isApiRead =
+    args[0] === 'api' && methodFlag !== -1 && args[methodFlag + 1] === 'GET';
+  let result = execute(args);
+  for (const delay of GH_RETRY_DELAYS_SECONDS) {
+    if (
+      result.status === 0 ||
+      !isApiRead ||
+      result.stderr === null ||
+      !isTransientGhError(result.stderr)
+    )
+      break;
+    sleep(delay);
+    result = execute(args);
+  }
   if (result.status !== 0)
     throw new Error(
-      `gh ${args.slice(0, 4).join(' ')} failed: ${result.stderr}`
+      `gh ${args.slice(0, 4).join(' ')} failed: ${result.error?.message ?? result.stderr}`
     );
   return result.stdout;
 }
