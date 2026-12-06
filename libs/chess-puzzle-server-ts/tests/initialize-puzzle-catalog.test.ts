@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
@@ -12,12 +12,15 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { syncEngineTopicSeq } from '@pkgs/sync-engine-shared-ts/tables';
+import { csv } from './initialize-puzzle-catalog-fixture';
 
-async function openCatalog(csv: string) {
+async function openCatalog(csv: string, sleep?: (ms: number) => Promise<void>) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   await reconcileSqliteSchema(
@@ -35,13 +38,12 @@ async function openCatalog(csv: string) {
   const pubsub = createInMemoryPubSub({ logger });
   const pushes: unknown[] = [];
   pubsub.subscribe(puzzleCatalogueTopic(), (push) => pushes.push(push));
-  let id = 0;
   const initialize = new InitializePuzzleCatalog(db, {
     loadFileStore: store,
     clock,
-    createId: () => `catalog-${id++}`,
     logger,
     pubsub,
+    sleep,
   });
   return {
     db,
@@ -135,6 +137,58 @@ test('an unusable initial catalog fails deployment instead of leaving an empty p
   try {
     await expect(catalog.initialize.run()).rejects.toThrow('no valid puzzles');
     expect(catalog.pushes).toEqual([]);
+  } finally {
+    await catalog.close();
+  }
+});
+
+test('retries a reset on the initial Postgres query', async () => {
+  const delays: number[] = [];
+  const catalog = await openCatalog('', async (ms) => {
+    delays.push(ms);
+  });
+  try {
+    await catalog.db.run(sql`
+      INSERT INTO chess_puzzles (id, created_at, updated_at)
+      VALUES ('existing', '2026-10-05T07:25:00Z', '2026-10-05T07:25:00Z')
+    `);
+    const query = catalog.db.query.bind(catalog.db);
+    const read = spyOn(catalog.db, 'query').mockImplementationOnce(
+      async <T extends Record<string, unknown>>(_statement: Sql<T>) => {
+        throw Object.assign(new Error('read ECONNRESET'), {
+          code: 'ECONNRESET',
+        });
+      }
+    );
+    read.mockImplementation(query);
+    expect(await catalog.initialize.run()).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(delays).toEqual([1000]);
+  } finally {
+    await catalog.close();
+  }
+});
+
+test('a connection reset before commit leaves no partial catalog to skip on retry', async () => {
+  const catalog = await openCatalog(csv('seed', 1200), async () => {
+    expect(
+      await catalog.db.query(sql<{ id: string }>`SELECT id FROM chess_puzzles`)
+    ).toEqual([]);
+  });
+  try {
+    const transaction = catalog.db.transaction.bind(catalog.db);
+    spyOn(catalog.db, 'transaction').mockImplementationOnce(
+      <T>(load: (tx: SqlClient) => Promise<T>) =>
+        transaction(async (tx) => {
+          await load(tx);
+          throw Object.assign(new Error('read ECONNRESET'), {
+            code: 'ECONNRESET',
+          });
+        })
+    );
+    expect((await catalog.initialize.run())?.rowsInserted).toBe(1);
+    expect(await catalog.initialize.run()).toBeNull();
+    expect(catalog.pushes).toHaveLength(1);
   } finally {
     await catalog.close();
   }

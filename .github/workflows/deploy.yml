@@ -93,7 +93,7 @@ jobs:
           STAGE_SECONDS: '290'
         run: |
           set -euo pipefail
-          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at; }
+          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq 'if .run_attempt > 1 then (.run_started_at // .created_at) else .created_at end'; }
           created=$(read_created) || {
             status=$?
             (( status == 124 )) || exit "$status"

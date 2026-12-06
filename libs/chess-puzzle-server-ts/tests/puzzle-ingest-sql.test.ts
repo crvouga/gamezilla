@@ -29,13 +29,6 @@ const CSV = [
   'badFen,8/8/8/8/8/8/8 w - - 0 1,e2e4 e7e5,1250,90,100,50,opening,,',
 ].join('\n');
 
-function sequentialIds(prefix: string): () => string {
-  let next = 0;
-  return () => `${prefix}-${(next += 1)}`;
-}
-
-const createId = sequentialIds('gen');
-
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
@@ -49,7 +42,6 @@ async function ingest(db: SqlClient, csv: string) {
   return new ChessPuzzleLoadFileSeeder({
     loadFileStore: store,
     loadFileKey: 'in.csv',
-    createId,
     now: () => 1_700_000_000_000,
   }).ingest({
     sqlClient: db,

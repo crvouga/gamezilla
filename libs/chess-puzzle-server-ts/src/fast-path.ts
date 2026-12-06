@@ -79,6 +79,21 @@ export type InsertPuzzleTableRowsIo = {
   readonly now: Clock['now'];
 };
 
+export async function insertPuzzleBatch(
+  tx: SqlTx,
+  rows: readonly CatalogueRow[],
+  io: Pick<InsertPuzzleTableRowsIo, 'now'>
+): Promise<PuzzleInsertOutcome> {
+  const nowIso = new Date(io.now()).toISOString();
+  const split = partitionPuzzleBatch(rows, await readExistingKeys(tx, rows));
+  const inserted = await insertNewCatalogueRows(tx, split.novel, nowIso);
+  return {
+    inserted,
+    duplicateId: split.duplicateId,
+    duplicatePosition: split.duplicatePosition,
+  };
+}
+
 type PuzzleSeedFastPathDeps = {
   readonly timers: Timers;
   readonly log: Logger;
@@ -134,25 +149,7 @@ export class PuzzleSeedFastPath {
     if (rows.length === 0) {
       return { inserted: 0, duplicateId: 0, duplicatePosition: 0 };
     }
-    const nowIso = new Date(io.now()).toISOString();
-    let outcome: PuzzleInsertOutcome = {
-      inserted: 0,
-      duplicateId: 0,
-      duplicatePosition: 0,
-    };
-    await this.db.transaction(async (tx) => {
-      const split = partitionPuzzleBatch(
-        rows,
-        await readExistingKeys(tx, rows)
-      );
-      const inserted = await insertNewCatalogueRows(tx, split.novel, nowIso);
-      outcome = {
-        inserted,
-        duplicateId: split.duplicateId,
-        duplicatePosition: split.duplicatePosition,
-      };
-    });
-    return outcome;
+    return this.db.transaction((tx) => insertPuzzleBatch(tx, rows, io));
   }
 
   async flushPuzzleBatchFast(args: {
