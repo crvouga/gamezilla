@@ -3,7 +3,12 @@ import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  CircleStopIcon,
+  CrownIcon,
+  EllipsisIcon,
+  PlayIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -55,14 +60,29 @@ function commandsOffered(props: Props): boolean {
   );
 }
 
+function ClaimWinAction(props: Props): JSX.Element {
+  return (
+    <Show when={props.play.canClaimWin}>
+      <GameActionButton
+        title={<Trans>Claim the win</Trans>}
+        icon={CrownIcon}
+        variant="solid"
+        dataSet={{ testid: 'play-bots-claim-win' }}
+        operation={() => props.onChoose({ operation: 'claimWin' })}
+      />
+    </Show>
+  );
+}
+
 function PlayActions(props: Props): JSX.Element {
   return (
     <Show
       when={!(props.stopped && props.onReopen !== undefined)}
       fallback={
-        <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
+        <GameActionBar aria-label={t`Game actions`} items={[]} width="content">
           <Button
             title={<Trans>Reopen game</Trans>}
+            icon={PlayIcon}
             variant="solid"
             onClick={() => props.onReopen?.()}
             dataSet={{ testid: 'play-bots-reopen' }}
@@ -75,17 +95,11 @@ function PlayActions(props: Props): JSX.Element {
         items={props.play.sessionActions}
         width="content"
       >
-        <Show when={props.play.canClaimWin}>
-          <GameActionButton
-            title={<Trans>Claim the win</Trans>}
-            variant="solid"
-            dataSet={{ testid: 'play-bots-claim-win' }}
-            operation={() => props.onChoose({ operation: 'claimWin' })}
-          />
-        </Show>
+        <ClaimWinAction {...props} />
         <Show when={props.play.canResign && !props.menuMatchCommands}>
           <Button
             title={<Trans>Resign</Trans>}
+            icon={CircleStopIcon}
             variant="outline"
             intent="danger"
             onClick={() => props.onConfirm('resign')}
@@ -95,6 +109,7 @@ function PlayActions(props: Props): JSX.Element {
         <Show when={props.play.heldResign}>
           <Button
             title={<Trans>Resign</Trans>}
+            icon={CircleStopIcon}
             variant="outline"
             intent="neutral"
             disabled

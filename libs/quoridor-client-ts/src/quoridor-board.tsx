@@ -20,7 +20,12 @@ import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  CheckIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -294,6 +299,7 @@ export function createQuoridorBoard(
     TOOLS.map((each) => ({
       id: `mode-${each}`,
       label: toolLabel(each),
+      icon: each === 'move' ? 'move' : each === 'h' ? 'wall-h' : 'wall-v',
       enabled:
         live() &&
         !quoridorMustPass(game()) &&
@@ -307,6 +313,7 @@ export function createQuoridorBoard(
   const pass = (): GameFrameAction => ({
     id: 'action-pass',
     label: t`No legal move or wall — pass turn`,
+    icon: 'skip',
     emphasis: 'primary',
     enabled: props.interactive,
     run: () => props.onAction('pass'),
@@ -358,6 +365,7 @@ function WallConfirmation(props: {
     >
       <Button
         title={t`Place wall`}
+        icon={CheckIcon}
         size="sm"
         disabled={!props.enabled}
         dataSet={{ testid: `${props.testId}-wall-commit` }}
@@ -365,6 +373,7 @@ function WallConfirmation(props: {
       />
       <Button
         title={t`Cancel`}
+        icon={XIcon}
         size="sm"
         variant="outline"
         dataSet={{ testid: `${props.testId}-wall-cancel` }}

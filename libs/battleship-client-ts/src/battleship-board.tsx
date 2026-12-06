@@ -43,17 +43,22 @@ import {
 } from './battleship-grid-cells';
 
 function createAim(props: GameBoardProps) {
-  const position = createMemo(() => props.position);
-  const syncKey = createMemo(() => props.syncKey);
-  const [aiming, setAiming] = createSignal<string | null>(() => {
-    position();
-    syncKey();
-    return null;
-  });
+  const [pending, setPending] = createSignal<{
+    readonly cell: string;
+    readonly position: string;
+    readonly syncKey: number;
+  } | null>(null);
   return {
-    aiming,
+    aiming: (): string | null => {
+      const current = pending();
+      return current !== null &&
+        current.position === props.position &&
+        current.syncKey === props.syncKey
+        ? current.cell
+        : null;
+    },
     fire: (cell: string): void => {
-      setAiming(cell);
+      setPending({ cell, position: props.position, syncKey: props.syncKey });
       props.onAction(cell);
     },
   };

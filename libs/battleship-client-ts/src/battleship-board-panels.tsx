@@ -16,7 +16,12 @@ import {
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { Volume2Icon, VolumeXIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  CheckIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -124,6 +129,7 @@ export function ShotConfirmation(props: {
       <Show when={props.selected !== null && !props.pending}>
         <Button
           title={t`Cancel aim`}
+          icon={XIcon}
           intent="neutral"
           variant="ghost"
           onClick={props.onCancel}
@@ -132,6 +138,7 @@ export function ShotConfirmation(props: {
       </Show>
       <Button
         flex={1}
+        icon={CheckIcon}
         disabled={props.selected === null || props.pending}
         loading={props.pending}
         loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}

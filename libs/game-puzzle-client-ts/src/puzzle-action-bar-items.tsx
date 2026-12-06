@@ -1,13 +1,16 @@
 import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
-  ChevronRightIcon,
+  ArrowRightIcon,
+  ChevronsRightIcon,
+  EyeIcon,
   LightbulbIcon,
   RotateCcwIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 
@@ -34,6 +37,11 @@ function HintButton(props: {
   onHint: () => void;
   row?: boolean | undefined;
 }): JSX.Element {
+  const { t } = useLingui();
+  const mode = useLayoutMode();
+  const revealing = (): boolean =>
+    props.slot.hintLabel !== 'hint' && props.hintStage === 'solution';
+  const compactReveal = (): boolean => revealing() && mode() === 'compact';
   return (
     <Button
       title={
@@ -41,19 +49,55 @@ function HintButton(props: {
           <Match when={props.slot.hintLabel === 'hint'}>
             <Trans>Hint</Trans>
           </Match>
-          <Match when={props.hintStage === 'solution'}>
+          <Match when={compactReveal()}>
+            <Trans>Reveal</Trans>
+          </Match>
+          <Match when={revealing()}>
             <Trans>Reveal and end attempt</Trans>
           </Match>
         </Switch>
       }
+      aria-label={compactReveal() ? t`Reveal and end attempt` : undefined}
       intent="neutral"
       variant="outline"
       size={props.row === true ? 'sm' : undefined}
       flex={props.row === true ? 'content' : undefined}
-      icon={LightbulbIcon}
+      icon={revealing() ? EyeIcon : LightbulbIcon}
       disabled={props.slot.disabled}
       onClick={() => props.onHint()}
       dataSet={{ testid: 'chess-puzzle-action-hint' }}
+    />
+  );
+}
+
+function SolutionButton(props: {
+  slot: Slot<'solution'>;
+  onSolution: () => void;
+  row?: boolean | undefined;
+  fullWidth?: boolean | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  const mode = useLayoutMode();
+  const compact = (): boolean => mode() === 'compact';
+  return (
+    <Button
+      title={
+        compact() ? (
+          <Trans>Reveal</Trans>
+        ) : (
+          <Trans>Reveal and end attempt</Trans>
+        )
+      }
+      aria-label={compact() ? t`Reveal and end attempt` : undefined}
+      intent="neutral"
+      variant="outline"
+      size={props.row === true ? 'sm' : undefined}
+      flex={props.row === true ? 'content' : undefined}
+      icon={EyeIcon}
+      fullWidth={props.fullWidth}
+      disabled={props.slot.type === 'action' && props.slot.disabled}
+      onClick={() => props.onSolution()}
+      dataSet={{ testid: 'chess-puzzle-action-solution' }}
     />
   );
 }
@@ -101,17 +145,11 @@ export function PuzzleActionButton(props: {
       </Match>
       <Match when={props.slot.id === 'solution' && props.slot} keyed>
         {(slot) => (
-          <Button
-            title={<Trans>Reveal and end attempt</Trans>}
-            intent="neutral"
-            variant="outline"
-            size={props.row === true ? 'sm' : undefined}
-            flex={props.row === true ? 'content' : undefined}
-            icon={LightbulbIcon}
+          <SolutionButton
+            slot={slot}
+            onSolution={props.model.onSolution}
+            row={props.row}
             fullWidth={props.fullWidth}
-            disabled={slot.type === 'action' && slot.disabled}
-            onClick={() => props.model.onSolution()}
-            dataSet={{ testid: 'chess-puzzle-action-solution' }}
           />
         )}
       </Match>
@@ -130,7 +168,8 @@ export function PuzzleActionButton(props: {
           intent="primary"
           size={props.row === true ? 'sm' : undefined}
           flex={props.row === true ? 'content' : undefined}
-          endIcon={<ChevronRightIcon />}
+          fullWidth={props.fullWidth}
+          icon={ArrowRightIcon}
           onClick={() => props.model.onNext()}
           dataSet={{ testid: 'chess-puzzle-action-next' }}
         />
@@ -139,7 +178,7 @@ export function PuzzleActionButton(props: {
   );
 }
 
-/** Leaving this puzzle for the next: a quiet text button after help. */
+/** Leaving this puzzle for the next: a quiet icon action after help. */
 export function PuzzleSkipButton(props: {
   disabled: boolean;
   onSkip: () => void;
@@ -148,13 +187,18 @@ export function PuzzleSkipButton(props: {
   /** Share a row equally with its neighbours. */
   flex?: number | 'content' | undefined;
 }): JSX.Element {
+  const { t } = useLingui();
+  const mode = useLayoutMode();
+  const compact = (): boolean => mode() === 'compact';
   return (
     <Button
-      title={<Trans>Skip puzzle</Trans>}
+      title={compact() ? <Trans>Skip</Trans> : <Trans>Skip puzzle</Trans>}
+      aria-label={compact() ? t`Skip puzzle` : undefined}
       intent="neutral"
       variant="outline"
       size={props.size}
       flex={props.flex}
+      icon={ChevronsRightIcon}
       fullWidth={props.fullWidth}
       disabled={props.disabled}
       onClick={() => props.onSkip()}

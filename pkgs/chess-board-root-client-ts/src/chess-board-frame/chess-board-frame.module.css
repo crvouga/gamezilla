@@ -8,7 +8,7 @@
   [data-game-fixed="true"]
     [data-game-board-stage]:not([data-board-narrowed="true"])
     .host {
-    padding-inline: var(--ui-space-2);
+    padding-inline: 0;
   }
 }
 .frame {

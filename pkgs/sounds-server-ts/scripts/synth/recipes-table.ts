@@ -294,12 +294,12 @@ export const TABLE_RECIPES: readonly Recipe[] = [
   },
   {
     id: 'gameplay.puzzleSolved',
-    layer: 'play',
-    tags: ['puzzle', 'solved'],
+    layer: 'reward',
+    tags: ['puzzle', 'solved', 'stinger'],
     usage: 'A puzzle is solved',
     parts: [
-      cloth(130, 48, 700, { atMs: 0, gain: 0.6 }),
-      ...softs(['D4', 'A4'], 45, 75, { startMs: 8, gain: 0.65 }),
+      ...bars(['D5', 'F#5', 'A5', 'D6'], 75, 180),
+      ...bells(['A5', 'D6'], 95, 320, { startMs: 225, gain: 0.85 }),
     ],
   },
   {

@@ -67,43 +67,14 @@ button.scrim {
   right: calc(var(--ui-space-2) * -1);
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-1);
-  min-height: 44px;
-  margin: 0;
-  padding: 0 var(--ui-space-2) 0 var(--ui-space-3);
-  border: 0;
-  border-radius: var(--ui-radius-full);
-  background: transparent;
-  color: var(--ui-color-text);
-  white-space: nowrap;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .dismiss:hover {
-    background: var(--ui-color-surface-muted);
-    background-image: var(--ui-finish-slot);
-    color: var(--ui-color-text);
-  }
-}
-.dismiss:active {
-  background: var(--ui-color-interactive-press);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dismiss {
-    transition: background-color var(--ui-duration-fast)
-      var(--ui-easing-standard);
-  }
-}
-.dismiss:focus-visible {
-  outline: 2px solid var(--ui-color-focus-ring);
-  outline-offset: 2px;
+  justify-content: center;
 }
 .eyebrow {
   min-height: 20px;
-  padding-inline-end: calc(var(--ui-space-12) * 3);
+  padding-inline-end: var(--ui-space-9);
 }
 .cardTitle > h2:first-child {
-  padding-inline-end: calc(var(--ui-space-12) * 3);
+  padding-inline-end: var(--ui-space-9);
 }
 .cardTitle {
   display: flex;
@@ -238,7 +209,7 @@ button.scrim {
     white-space: nowrap;
   }
   .cardTitle > h2 {
-    padding-inline-end: calc(var(--ui-space-12) * 3);
+    padding-inline-end: var(--ui-space-9);
     font-size: var(--ui-text-display-xl-size);
     line-height: var(--ui-text-display-xl-leading);
     letter-spacing: -0.025em;
@@ -260,19 +231,6 @@ button.scrim {
   }
 }
 @container (max-width: 300px) {
-  .dismissWords {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .dismiss {
-    min-width: 44px;
-    justify-content: center;
-    padding: 0;
-  }
   .eyebrow,
   .cardTitle > h2,
   .cardTitle > h2:first-child {

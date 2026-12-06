@@ -2,6 +2,11 @@ import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  LayoutGridIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
@@ -77,6 +82,7 @@ export function ContentAttemptNextButton(props: {
       {(item) => (
         <Button
           title={t`Next puzzle`}
+          icon={ArrowRightIcon}
           aria-label={t`Next puzzle: ${item().title}`}
           intent="primary"
           variant="solid"
@@ -100,6 +106,7 @@ function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
       {(id) => (
         <Button
           title={t`Pack overview`}
+          icon={LayoutGridIcon}
           dataSet={{ testid: 'content-return-pack' }}
           variant="outline"
           intent="neutral"
@@ -138,6 +145,7 @@ export function ContentAttemptNext(props: {
       <Show when={props.attempt.mode === 'playtest'}>
         <Button
           title={t`Return to builder`}
+          icon={ArrowLeftIcon}
           variant="outline"
           intent="neutral"
           size="sm"
@@ -154,6 +162,7 @@ export function ContentAttemptNext(props: {
         {(item) => (
           <Button
             title={t`Next puzzle: ${item().title}`}
+            icon={ArrowRightIcon}
             size="sm"
             onClick={() =>
               player.play(item().revisionId, props.attempt.pack_revision_id)

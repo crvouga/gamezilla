@@ -42,8 +42,7 @@ import {
 } from './battleship-draft';
 
 import { type FleetDrag, pickUpShip } from './battleship-drag';
-import { draftShipOverlays } from './battleship-fleet-art';
-import { hullEdges } from './battleship-hull';
+import { draftShipOverlays, hullEdges } from './battleship-fleet-art';
 
 export type SetupController = {
   readonly pickup: (cell: string) => FleetDrag | undefined;
