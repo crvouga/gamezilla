@@ -15,11 +15,12 @@ import {
 } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
+import { usesIosSnapshotSql } from '@pkgs/device-capacitor-client-ts/wall-capacitor-snapshot';
 import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 
-warmLocalDatabase();
+warmLocalDatabase({ snapshot: usesIosSnapshotSql() });
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');

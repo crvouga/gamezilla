@@ -1,8 +1,11 @@
 // @io-wall-ok process
 
 import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
-import { SQLITE_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
-import type { WarmFailure } from './sqlite-worker-slot';
+import {
+  SQLITE_SNAPSHOT_WORKER_URL,
+  SQLITE_WORKER_URL,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
+import type { SqliteWorkerSlot, WarmFailure } from './sqlite-worker-slot';
 import { createSqliteWorkerSlot } from './sqlite-worker-slot';
 
 export const DEFAULT_SQLITE_WORKER_URL = SQLITE_WORKER_URL;
@@ -15,19 +18,32 @@ const defaultSlot = createSqliteWorkerSlot((name) =>
   startWorker(DEFAULT_SQLITE_WORKER_URL, name)
 );
 
-export function warmSqliteWorker(): WarmFailure | null {
+const snapshotSlot = createSqliteWorkerSlot((name) =>
+  startWorker(SQLITE_SNAPSHOT_WORKER_URL, name)
+);
+
+function slotFor(workerUrl: string): SqliteWorkerSlot | undefined {
+  if (workerUrl === DEFAULT_SQLITE_WORKER_URL) return defaultSlot;
+  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) return snapshotSlot;
+  return undefined;
+}
+
+export function warmSqliteWorker(snapshot = false): WarmFailure | null {
   if (typeof Worker === 'undefined') return null;
-  return defaultSlot.warm();
+  const slot = snapshot ? snapshotSlot : defaultSlot;
+  return slot.warm();
 }
 
 export function discardWarmSqliteWorker(): void {
   defaultSlot.discard();
+  snapshotSlot.discard();
 }
 
 export function spawnSqliteWorker(
   dbName: string,
   workerUrl = DEFAULT_SQLITE_WORKER_URL
 ): SqliteWorkerHandle {
-  if (workerUrl === DEFAULT_SQLITE_WORKER_URL) return defaultSlot.spawn(dbName);
+  const slot = slotFor(workerUrl);
+  if (slot !== undefined) return slot.spawn(dbName);
   return startWorker(workerUrl, `sqlite:${dbName}`);
 }

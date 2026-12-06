@@ -1,4 +1,4 @@
-// @io-wall-ok network
+// @io-wall-ok network dynamic
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type {
@@ -36,6 +36,7 @@ export type WebSqlClientOptions = {
   readonly wipeChannel: string;
   readonly logger: Logger;
   readonly sharedWorkerUrl?: string;
+  readonly sqliteWorkerUrl?: string;
   readonly forceLeaderElection?: boolean;
   readonly tabId?: string;
   readonly createOwnerRuntime?: typeof createOwnerRuntime;
@@ -53,9 +54,9 @@ export type WebSqlClient = SqlClient & {
   onChanged: (listener: (notify: DbChangedNotify) => void) => () => void;
 };
 
-export function warmWebSqlClient(): void {
-  warmSharedWorkerHost(DEFAULT_DB_HOST_SHARED_WORKER_URL);
-  warmSqliteWorker();
+export function warmWebSqlClient(snapshot = false): void {
+  warmSharedWorkerHost(DEFAULT_DB_HOST_SHARED_WORKER_URL, globalThis);
+  warmSqliteWorker(snapshot);
 }
 
 const newTabId = createRpcIdFactory('tab');
@@ -76,6 +77,9 @@ function buildOwnerRuntimeFactory(
       ...(options.sharedWorkerUrl !== undefined
         ? { sharedWorkerUrl: options.sharedWorkerUrl }
         : {}),
+      ...(options.sqliteWorkerUrl !== undefined
+        ? { sqliteWorkerUrl: options.sqliteWorkerUrl }
+        : {}),
     };
     return base(ownerArgs);
   };
@@ -87,7 +91,7 @@ function pickTransport(
 ): WebSqlTransport {
   const forceLeader = options.forceLeaderElection === true;
   const createOwnerRuntimeFn = buildOwnerRuntimeFactory(options);
-  const hasSharedWorker = !forceLeader && canUseSharedWorker();
+  const hasSharedWorker = !forceLeader && canUseSharedWorker(globalThis);
   if (hasSharedWorker) {
     try {
       return createSharedWorkerTransport({

@@ -73,11 +73,6 @@ export function opfsSahPoolPlan(userAgent: string): OpfsSahPoolPlan {
   };
 }
 
-function readUserAgent(): string {
-  if (typeof navigator === 'undefined') return '';
-  return navigator.userAgent;
-}
-
 function poolIsFull(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return message.includes('SAH pool is full');
@@ -121,7 +116,7 @@ export class OpfsSahPoolBackend implements SqliteWorkerBackend {
     private readonly sqlite3: Sqlite3Static,
     private readonly installPool: InstallOpfsSahPool = (opts) =>
       sqlite3.installOpfsSAHPoolVfs(opts).then(poolFromSahUtil),
-    private readonly userAgent: string = readUserAgent()
+    private readonly userAgent: string = ''
   ) {}
 
   private plan(): OpfsSahPoolPlan {

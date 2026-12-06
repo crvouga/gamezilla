@@ -48,6 +48,7 @@ import {
   createWebSqlClient,
   warmWebSqlClient,
 } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
+import { SQLITE_SNAPSHOT_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
@@ -124,6 +125,7 @@ export type PlatformPorts = Pick<
 > & {
   readonly openAuthSession: OpenAuthSession;
   readonly callbackUrl: string;
+  readonly snapshotSql?: boolean;
 };
 
 export type WallClientEnvArgs = {
@@ -164,8 +166,10 @@ export function createWallOfflineHttp(
   };
 }
 
-export function warmLocalDatabase(): void {
-  warmWebSqlClient();
+export function warmLocalDatabase(options?: {
+  readonly snapshot?: boolean;
+}): void {
+  warmWebSqlClient(options?.snapshot === true);
 }
 
 function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
@@ -246,10 +250,18 @@ function wallPlatformSurface(args: WallClientEnvArgs) {
   };
 }
 
+function wallSqliteWorkerUrl(
+  platform: PlatformPorts | undefined
+): string | undefined {
+  if (platform?.snapshotSql === true) return SQLITE_SNAPSHOT_WORKER_URL;
+  return undefined;
+}
+
 function openWallSqlClient(
   platform: PlatformPorts | undefined,
   userId: string | undefined
 ) {
+  const sqliteWorkerUrl = wallSqliteWorkerUrl(platform);
   return openMainSqlClient(
     userId ?? 'pending',
     wallTimers,
@@ -257,7 +269,11 @@ function openWallSqlClient(
     platform === undefined
       ? undefined
       : (dbName, opts) =>
-          createWebSqlClient(dbName, { ...opts, forceLeaderElection: true })
+          createWebSqlClient(dbName, {
+            ...opts,
+            forceLeaderElection: true,
+            ...(sqliteWorkerUrl === undefined ? {} : { sqliteWorkerUrl }),
+          })
   );
 }
 
