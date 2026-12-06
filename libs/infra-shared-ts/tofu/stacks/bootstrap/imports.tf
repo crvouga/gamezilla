@@ -65,7 +65,7 @@ import {
 }
 
 locals {
-  labels_created_by_tofu = ["agent-generated", "hotfix", "do-not-merge", "stale"]
+  labels_created_by_tofu = ["agent-generated", "allow-governance-change", "hotfix", "do-not-merge", "stale"]
   labels_adopted = setsubtract(
     [for label_file in fileset("${path.module}/../../modules/repository/labels", "*.json") : jsondecode(file("${path.module}/../../modules/repository/labels/${label_file}")).name],
     local.labels_created_by_tofu
