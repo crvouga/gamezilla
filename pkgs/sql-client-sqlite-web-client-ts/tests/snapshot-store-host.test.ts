@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   connectSnapshotStore,
+  localSnapshotStore,
   serveSnapshotMessage,
 } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-store-host';
 
@@ -46,6 +47,39 @@ function pipe() {
     },
   };
 }
+
+function memoryStorage() {
+  const saved = new Map<string, string>();
+  return {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      saved.set(key, value);
+    },
+    removeItem: (key: string) => {
+      saved.delete(key);
+    },
+  };
+}
+
+test('a cold snapshot read does not touch IndexedDB', async () => {
+  let reads = 0;
+  const store = localSnapshotStore(memoryStorage(), () => ({
+    read: () => {
+      reads += 1;
+      return Promise.resolve(undefined);
+    },
+    write: () => Promise.resolve(),
+    remove: () => Promise.resolve(),
+  }));
+  expect(await store.read('user')).toBeUndefined();
+  expect(reads).toBe(0);
+  const bytes = new Uint8Array([4, 5, 6]);
+  await store.write('user', bytes);
+  expect(await store.read('user')).toEqual(bytes);
+  expect(reads).toBe(0);
+  await store.remove('user');
+  expect(await store.read('user')).toBeUndefined();
+});
 
 test('the page store round-trips snapshot bytes', async () => {
   const { client, server } = pipe();

@@ -2,7 +2,10 @@
 
 const DATABASE = 'sqlite-snapshot';
 const STORE = 'bytes';
-const server: { store: ByteStore | undefined } = { store: undefined };
+const server: {
+  store: ByteStore | undefined;
+  idb: ByteStore | undefined;
+} = { store: undefined, idb: undefined };
 
 type ByteStore = {
   read: (name: string) => Promise<Uint8Array | undefined>;
@@ -184,10 +187,94 @@ function indexedStore(database: Promise<IDBDatabase>): ByteStore {
   };
 }
 
+const LOCAL_PREFIX = 'sqlite-snapshot:';
+const IDB_PREFIX = 'sqlite-snapshot-idb:';
+
+type SyncStorage = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+};
+
+function encodeBytes(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  for (const byte of bytes) parts.push(String.fromCharCode(byte));
+  return btoa(parts.join(''));
+}
+
+function decodeBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  let index = 0;
+  for (const char of binary) {
+    bytes[index] = char.charCodeAt(0);
+    index += 1;
+  }
+  return bytes;
+}
+
+function idbStore(): ByteStore {
+  const existing = server.idb;
+  if (existing !== undefined) return existing;
+  const store = indexedStore(openDatabase());
+  server.idb = store;
+  return store;
+}
+
+function saveLocal(sync: SyncStorage, key: string, bytes: Uint8Array): boolean {
+  try {
+    sync.setItem(key, encodeBytes(bytes));
+    return true;
+  } catch (error) {
+    return error === undefined;
+  }
+}
+
+export function localSnapshotStore(
+  sync: SyncStorage,
+  durable: () => ByteStore
+): ByteStore {
+  const localKey = (name: string) => `${LOCAL_PREFIX}${name}`;
+  const idbKey = (name: string) => `${IDB_PREFIX}${name}`;
+  return {
+    read: (name) => {
+      const saved = sync.getItem(localKey(name));
+      if (saved !== null) return Promise.resolve(decodeBytes(saved));
+      if (sync.getItem(idbKey(name)) === null) {
+        return Promise.resolve(undefined);
+      }
+      return durable().read(name);
+    },
+    write: async (name, bytes) => {
+      const copy = new Uint8Array(bytes);
+      if (saveLocal(sync, localKey(name), copy)) {
+        sync.removeItem(idbKey(name));
+        return;
+      }
+      sync.removeItem(localKey(name));
+      sync.setItem(idbKey(name), '1');
+      await durable().write(name, copy);
+    },
+    remove: async (name) => {
+      const storedInIdb = sync.getItem(idbKey(name)) !== null;
+      sync.removeItem(localKey(name));
+      sync.removeItem(idbKey(name));
+      if (storedInIdb) await durable().remove(name);
+    },
+  };
+}
+
+function browserStorage(): SyncStorage | undefined {
+  if (typeof localStorage === 'undefined') return undefined;
+  return localStorage;
+}
+
 function sharedStore(): ByteStore {
   const existing = server.store;
   if (existing !== undefined) return existing;
-  const store = indexedStore(openDatabase());
+  const sync = browserStorage();
+  const store =
+    sync === undefined ? idbStore() : localSnapshotStore(sync, idbStore);
   server.store = store;
   return store;
 }
