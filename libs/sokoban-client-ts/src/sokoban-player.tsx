@@ -19,6 +19,7 @@ import {
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { LayoutGridIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
@@ -115,6 +116,40 @@ export function SokobanPlayer(props: PuzzlePlayerProps): JSX.Element {
   return <SokobanPlayerView {...props} onReturnToLibrary={openLibrary} />;
 }
 
+function UnopenableNotice(props: {
+  readonly context: PuzzlePlayerProps['context'];
+  readonly onReturnToLibrary: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Notice tone="error" dataSet={{ testid: 'sokoban-unreadable' }}>
+      <Switch
+        fallback={
+          <Trans>This puzzle cannot be opened. Choose another puzzle.</Trans>
+        }
+      >
+        <Match when={props.context?.kind === 'pack'}>
+          <Trans>
+            This puzzle cannot be opened. Choose another from Pack overview.
+          </Trans>
+        </Match>
+        <Match when={props.context?.kind === 'playtest'}>
+          <Trans>
+            This draft cannot be opened. Go back to the builder to fix it.
+          </Trans>
+        </Match>
+      </Switch>
+      <Show when={props.context?.shellOffersWayOn !== true}>
+        <Button
+          title={t`More puzzles`}
+          icon={LayoutGridIcon}
+          onClick={props.onReturnToLibrary}
+        />
+      </Show>
+    </Notice>
+  );
+}
+
 /** Board presentation; navigation is supplied by the production player container. */
 export function SokobanPlayerView(
   props: PuzzlePlayerProps & {
@@ -122,7 +157,6 @@ export function SokobanPlayerView(
     readonly onReturnToLibrary: () => void;
   }
 ): JSX.Element {
-  const { t } = useLingui();
   const definition = createMemo(() => props.definition);
   const state = createMemo(() => props.state);
   const board = createMemo(() => decodeSokobanBoard(definition()));
@@ -138,29 +172,10 @@ export function SokobanPlayerView(
     <Show
       when={input()}
       fallback={
-        <Notice tone="error" dataSet={{ testid: 'sokoban-unreadable' }}>
-          <Switch
-            fallback={
-              <Trans>
-                This puzzle cannot be opened. Choose another puzzle.
-              </Trans>
-            }
-          >
-            <Match when={props.context?.kind === 'pack'}>
-              <Trans>
-                This puzzle cannot be opened. Choose another from Pack overview.
-              </Trans>
-            </Match>
-            <Match when={props.context?.kind === 'playtest'}>
-              <Trans>
-                This draft cannot be opened. Go back to the builder to fix it.
-              </Trans>
-            </Match>
-          </Switch>
-          <Show when={props.context?.shellOffersWayOn !== true}>
-            <Button title={t`More puzzles`} onClick={props.onReturnToLibrary} />
-          </Show>
-        </Notice>
+        <UnopenableNotice
+          context={props.context}
+          onReturnToLibrary={props.onReturnToLibrary}
+        />
       }
     >
       {(value) => (

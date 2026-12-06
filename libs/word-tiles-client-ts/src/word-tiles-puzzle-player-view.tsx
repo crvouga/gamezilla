@@ -17,7 +17,9 @@ import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CheckIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
@@ -210,6 +212,7 @@ function PuzzleActions(props: {
     <StackHorizontal gap="sm" wrap>
       <Button
         title={t`Play word`}
+        icon={CheckIcon}
         disabled={
           !props.state.editable() ||
           props.lexicon.status !== 'ready' ||
@@ -220,6 +223,7 @@ function PuzzleActions(props: {
       />
       <Button
         title={t`Recall tiles`}
+        icon={UndoIcon}
         variant="outline"
         intent="neutral"
         disabled={
@@ -271,13 +275,61 @@ function pressChanges(
   return editable && cell !== null && pressChangesCandidate(candidate, cell);
 }
 
+function PuzzleBoardSurface(props: {
+  state: PuzzleBoardState;
+  boardId: string;
+  lexicon: LexiconState;
+}): JSX.Element {
+  return (
+    <WordTileWorkspace
+      board={
+        <WordTileBoard
+          dropBoardId={props.boardId}
+          measure="compact"
+          label={t`Puzzle board, fifteen columns and fifteen rows`}
+          testId="word-tiles-puzzle"
+          columnLabels={COLUMN_LABELS}
+          rowLabels={ROW_LABELS}
+          cells={props.state.cells()}
+          squareText={squareText}
+          canActivate={(id) =>
+            pressChanges(props.state.candidate(), props.state.editable(), id)
+          }
+          onActivate={(id) => {
+            const cell = parseCell(id);
+            if (props.state.editable() && cell !== null)
+              props.state.setCandidate((c) => pressCell(c, cell));
+          }}
+        />
+      }
+      feedback={<PuzzleFeedback state={props.state} lexicon={props.lexicon} />}
+      rack={
+        <Show when={!props.state.complete()}>
+          <PuzzleRack state={props.state} boardId={props.boardId} />
+        </Show>
+      }
+      actions={
+        <Show when={!props.state.complete()}>
+          <PuzzleActions state={props.state} lexicon={props.lexicon} />
+        </Show>
+      }
+    />
+  );
+}
+
 function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
+  const mode = useLayoutMode();
   const state = createPuzzleBoard(props);
   const boardId = createUniqueId();
   const { candidate, setCandidate, progress, target, complete } = state;
   const { editable, cells } = state;
   return (
-    <StackVertical gap="xs" padding="lg" width="full" maxWidth="prose">
+    <StackVertical
+      gap="xs"
+      padding={mode() === 'compact' ? 'none' : 'lg'}
+      width="full"
+      maxWidth={mode() === 'compact' ? undefined : 'prose'}
+    >
       <WordTilesPuzzleStatus
         target={target()}
         score={progress().score}
@@ -292,36 +344,10 @@ function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
           state={{ candidate, setCandidate, cells, target, editable }}
         />
       </Show>
-      <WordTileWorkspace
-        board={
-          <WordTileBoard
-            dropBoardId={boardId}
-            measure="compact"
-            label={t`Puzzle board, fifteen columns and fifteen rows`}
-            testId="word-tiles-puzzle"
-            columnLabels={COLUMN_LABELS}
-            rowLabels={ROW_LABELS}
-            cells={cells()}
-            squareText={squareText}
-            canActivate={(id) => pressChanges(candidate(), editable(), id)}
-            onActivate={(id) => {
-              const cell = parseCell(id);
-              if (editable() && cell !== null)
-                setCandidate((c) => pressCell(c, cell));
-            }}
-          />
-        }
-        feedback={<PuzzleFeedback state={state} lexicon={props.lexicon} />}
-        rack={
-          <Show when={!complete()}>
-            <PuzzleRack state={state} boardId={boardId} />
-          </Show>
-        }
-        actions={
-          <Show when={!complete()}>
-            <PuzzleActions state={state} lexicon={props.lexicon} />
-          </Show>
-        }
+      <PuzzleBoardSurface
+        state={state}
+        boardId={boardId}
+        lexicon={props.lexicon}
       />
     </StackVertical>
   );

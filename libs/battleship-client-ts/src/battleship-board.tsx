@@ -24,6 +24,7 @@ import {
   requireTwoPlayerSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -317,6 +318,7 @@ function ShotConfirmation(props: {
       <Show when={props.selected !== null && !props.pending}>
         <Button
           title={t`Cancel aim`}
+          icon={XIcon}
           intent="neutral"
           variant="ghost"
           onClick={props.onCancel}
@@ -325,6 +327,7 @@ function ShotConfirmation(props: {
       </Show>
       <Button
         flex={1}
+        icon={CheckIcon}
         disabled={props.selected === null || props.pending}
         loading={props.pending}
         loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}

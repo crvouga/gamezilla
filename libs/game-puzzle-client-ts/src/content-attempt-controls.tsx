@@ -1,5 +1,6 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -29,6 +30,7 @@ export function ContentAttemptControls(props: {
       <Show when={game.content.history === 'snapshots'}>
         <Button
           title={t`Undo`}
+          icon={UndoIcon}
           intent="neutral"
           variant="outline"
           size="md"
@@ -38,6 +40,7 @@ export function ContentAttemptControls(props: {
         />
         <Button
           title={t`Redo`}
+          icon={RedoIcon}
           intent="neutral"
           variant="outline"
           size="md"

@@ -1,6 +1,7 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { ButtonVariant } from '@pkgs/ui-root-client-ts/button-face';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -22,6 +23,8 @@ export function GameActionButton(props: {
    * defaults to the regular height.
    */
   size?: 'sm' | 'lg' | undefined;
+  icon?: IconComponent | undefined;
+  endIcon?: JSX.Element | undefined;
   loadingLabel?: JSX.Element;
   successLabel?: JSX.Element;
   dataSet?: ComponentDataSet;
@@ -59,6 +62,8 @@ export function GameActionButton(props: {
       intent={props.variant === 'solid' ? 'primary' : 'neutral'}
       fullWidth={props.fullWidth}
       size={props.size}
+      icon={props.icon}
+      endIcon={props.endIcon}
       dataSet={props.dataSet}
     />
   );
