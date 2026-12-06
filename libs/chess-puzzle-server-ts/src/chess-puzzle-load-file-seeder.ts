@@ -6,9 +6,9 @@ import type {
 } from '@pkgs/db-migrate-shared-ts/database-seeder';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
-import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import { parse } from 'csv-parse/sync';
-import { PuzzleSeedFastPath } from './fast-path';
+import { insertPuzzleBatch } from './fast-path';
 import { CHESS_PUZZLES_LOAD_FILE_RELATIVE } from './load-file-constants';
 import type { PuzzleSkipReason } from './puzzle-ingest';
 import { PuzzleIngestTally } from './puzzle-ingest';
@@ -18,7 +18,6 @@ const BATCH_SIZE = 250;
 export type ChessPuzzleLoadFileSeederArgs = {
   readonly loadFileStore: ObjectStore;
   readonly loadFileKey?: string;
-  readonly createId: CreateId;
   readonly now: Clock['now'];
 };
 
@@ -39,13 +38,11 @@ function batchesOf<T>(items: readonly T[], size: number): T[][] {
 export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
   readonly #loadFileStore: ObjectStore;
   readonly #loadFileKey: string;
-  readonly #createId: CreateId;
   readonly #now: Clock['now'];
 
   constructor(args: ChessPuzzleLoadFileSeederArgs) {
     this.#loadFileStore = args.loadFileStore;
     this.#loadFileKey = args.loadFileKey ?? CHESS_PUZZLES_LOAD_FILE_RELATIVE;
-    this.#createId = args.createId;
     this.#now = args.now;
   }
 
@@ -58,6 +55,10 @@ export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
   }
 
   async ingest(ctx: DatabaseSeederContext): Promise<PuzzleIngestSummary> {
+    return ctx.sqlClient.transaction((tx) => this.#ingestInTransaction(tx));
+  }
+
+  async #ingestInTransaction(tx: SqlTx): Promise<PuzzleIngestSummary> {
     const text = await readUtf8(this.#loadFileStore, this.#loadFileKey);
     if (text === null) {
       throw new Error(`chess puzzle load file not found: ${this.#loadFileKey}`);
@@ -76,10 +77,8 @@ export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
       if (row !== null) rows.push(row);
     }
 
-    const fastPath = new PuzzleSeedFastPath(ctx.sqlClient);
     for (const batch of batchesOf(rows, BATCH_SIZE)) {
-      const outcome = await fastPath.insertPuzzleTableRows(batch, {
-        createId: this.#createId,
+      const outcome = await insertPuzzleBatch(tx, batch, {
         now: this.#now,
       });
       tally.recordInsert(outcome);

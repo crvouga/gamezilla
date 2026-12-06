@@ -21,6 +21,7 @@ const TRANSIENT_ERROR_CODES = new Set([
 
 const TRANSIENT_MESSAGE_SNIPPETS = [
   'connection terminated',
+  'client has encountered a connection error and is not queryable',
   'connection reset',
   'econnreset',
   'econnrefused',
