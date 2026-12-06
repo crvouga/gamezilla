@@ -1,40 +1,37 @@
 // @io-wall-ok build storage
 
 import './polyfill-entry';
+import { pageTimers } from '@libs/app-root-client-ts/page-timers';
 import {
+  type BrowserApplicationStarter,
   showBrowserStartupFailure,
   startBrowserApplication,
   startupFailureReference,
 } from '@libs/app-root-client-ts/start-browser-application';
-import {
-  createWallOfflineHttp,
-  refreshStartupModulesOnWall,
-  wallCreateId,
-  warmLocalDatabase,
-  watchStartupStallOnWall,
-} from '@libs/app-root-client-ts/wall-client-env';
-import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
+import { wallStartupProgress } from '@libs/app-root-client-ts/startup-progress';
+import { watchStartupStall } from '@libs/app-root-client-ts/startup-stall';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { usesIosSnapshotSql } from '@pkgs/device-capacitor-client-ts/wall-capacitor-snapshot';
-import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
-import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
-import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
-
-warmLocalDatabase({ snapshot: usesIosSnapshotSql() });
+import { nativeStorage } from '@pkgs/device-capacitor-client-ts/wall-capacitor-storage';
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');
-const offline = wallOfflineNetworkController();
-const startupHttp = createWallOfflineHttp(offline, { fetch: globalHttpFetch });
 
 function reloadWithCurrentModules(): void {
-  void refreshStartupModulesOnWall(document).then(() => location.reload());
+  void import('@libs/app-root-client-ts/wall-client-env').then((mod) =>
+    mod.refreshStartupModulesOnWall(document).then(() => location.reload())
+  );
 }
 
-function startApplication(): Promise<void> {
-  return startBrowserApplication({
-    load: () => import('./main'),
-    refreshAssets: () => refreshStartupModulesOnWall(document),
+function applicationStarter(
+  load: () => Promise<unknown>
+): BrowserApplicationStarter {
+  return {
+    load,
+    refreshAssets: () =>
+      import('@libs/app-root-client-ts/wall-client-env').then((mod) =>
+        mod.refreshStartupModulesOnWall(document)
+      ),
     recoveryAttempted: () =>
       sessionStorage.getItem(STARTUP_RECOVERY_KEY) === 'attempted',
     markRecoveryAttempted: () =>
@@ -49,15 +46,53 @@ function startApplication(): Promise<void> {
         development: import.meta.env.DEV,
         reference: startupFailureReference(
           import.meta.env.VITE_COMMIT_HASH ?? '',
-          wallCreateId
+          () => 'failed'
         ),
         ...(import.meta.env.DEV ? { error } : {}),
       }),
+  };
+}
+
+function startMain(): Promise<void> {
+  return startBrowserApplication(applicationStarter(() => import('./main')));
+}
+
+function loadIosLobby(): Promise<void> {
+  const store = nativeStorage();
+  return Promise.all([
+    import('@libs/app-root-client-ts/ios-snapshot-lobby'),
+    import('@libs/spaces-client-ts/ios-hosted-count'),
+  ]).then(([lobby, hosted]) =>
+    lobby.openIosSnapshotLobby({
+      document,
+      hydrate: (key) => store.hydrate(key),
+      loadFullApp: () =>
+        import('./boot-main').then((boot) => {
+          boot.bootMain(startMain);
+        }),
+      hostedSql: hosted.hostedSpacesCountSql,
+      createSpace: (client, identity) =>
+        import('@libs/spaces-client-ts/ios-create-local-space').then((mod) =>
+          mod.createLocalSpace(client, identity)
+        ),
+    })
+  );
+}
+
+function begin(): void {
+  if (usesIosSnapshotSql()) {
+    void startBrowserApplication(applicationStarter(loadIosLobby));
+    return;
+  }
+  void import('./boot-main').then((boot) => {
+    boot.bootMain(startMain);
   });
 }
 
-watchStartupStallOnWall({
+watchStartupStall({
   document,
+  timers: pageTimers(),
+  progress: wallStartupProgress,
   reload: reloadWithCurrentModules,
   autoReloadAttempted: () =>
     sessionStorage.getItem(STARTUP_STALL_RELOAD_KEY) === 'attempted',
@@ -67,12 +102,4 @@ watchStartupStallOnWall({
     sessionStorage.removeItem(STARTUP_STALL_RELOAD_KEY),
 });
 
-bootBrowserBugReports({
-  build: import.meta.env.VITE_COMMIT_HASH ?? 'unknown',
-  endpoint: import.meta.env.DEV
-    ? '/api/bug-reports'
-    : bugReportEndpoint(import.meta.env.VITE_API_URL || location.origin),
-  applicationErrorEvent: 'product-crash',
-  http: startupHttp,
-  startApplication,
-});
+begin();
