@@ -64,16 +64,23 @@ import {
   id       = "${var.github.repo}:${each.value}"
 }
 
+data "github_issue_labels" "existing" {
+  repository = var.github.repo
+}
+
 locals {
   labels_created_by_tofu = ["agent-generated", "allow-governance-change", "hotfix", "do-not-merge", "stale"]
-  labels_adopted = setsubtract(
-    [for label_file in fileset("${path.module}/../../modules/repository/labels", "*.json") : jsondecode(file("${path.module}/../../modules/repository/labels/${label_file}")).name],
-    local.labels_created_by_tofu
-  )
+  declared_label_names = [
+    for label_file in fileset("${path.module}/../../modules/repository/labels", "*.json") :
+    jsondecode(file("${path.module}/../../modules/repository/labels/${label_file}")).name
+  ]
 }
 
 import {
-  for_each = local.labels_adopted
-  to       = module.repository.github_issue_label.this[each.value]
-  id       = "${var.github.repo}:${each.value}"
+  for_each = toset([
+    for label in data.github_issue_labels.existing.labels : label.name
+    if contains(local.declared_label_names, label.name) && !contains(local.labels_created_by_tofu, label.name)
+  ])
+  to = module.repository.github_issue_label.this[each.value]
+  id = "${var.github.repo}:${each.value}"
 }
