@@ -171,6 +171,8 @@ function EnlargedGrid(props: {
       fitLabel={t`Fit board`}
       pickup={props.setup.pickup}
       battleshipSurface="fleet"
+      battleshipShips={props.setup.ships()}
+      gridOrigin={{ col: props.region.left(), row: props.region.top() }}
       label={
         props.locked ? t`Enlarged fleet inspection` : t`Enlarged bow placement`
       }

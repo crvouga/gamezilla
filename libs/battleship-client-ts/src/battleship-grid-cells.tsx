@@ -15,7 +15,7 @@ import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board
 import { type Accessor, createMemo } from 'solid-js';
 import { GLYPHS, shipName } from './battleship-copy';
 
-import { hullEdges } from './battleship-hull';
+import { hullEdges } from './battleship-fleet-art';
 
 export type ShotGrid = {
   readonly shots: readonly Shot[];
