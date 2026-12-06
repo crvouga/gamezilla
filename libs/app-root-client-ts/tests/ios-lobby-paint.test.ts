@@ -36,7 +36,7 @@ test('an empty snapshot is remembered for the next launch', () => {
   expect(localStorage.getItem(iosLobbyCountsKey())).toBe(
     '{"hosted":0,"live":0}'
   );
-  expect(posted).toEqual(['{"hosted":0,"live":0}']);
+  expect(posted).toEqual(['{"hosted":0,"live":0}', '{"hosted":0,"live":0}']);
 });
 
 test('a tap on the early lobby still reaches the handler', () => {
@@ -72,6 +72,10 @@ test('the lobby waits until the native count is stored', async () => {
 });
 
 test('an injected count does not read local storage', () => {
+  const posted: string[] = [];
+  globalThis.__iosLobbyPost = (body) => {
+    posted.push(body);
+  };
   const saved = globalThis.localStorage;
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
@@ -86,6 +90,7 @@ test('an injected count does not read local storage', () => {
     document.body.append(root);
     expect(paintIosLobbyFirst(document)).toBe(true);
     expect(root.querySelector('p')?.textContent).toBe('Hosting 1 space');
+    expect(posted).toEqual(['{"hosted":1,"live":0}']);
   } finally {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,

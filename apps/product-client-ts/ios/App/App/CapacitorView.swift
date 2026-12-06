@@ -93,8 +93,62 @@ private func postedLobbyText(_ body: Any) -> String? {
     return text
 }
 
+private func recoveredLobbyLiteral() -> String? {
+    if let stored = LobbyCountsFile.read().flatMap(lobbyCountsLiteral) {
+        return stored
+    }
+    return websiteLobbyLiteral()
+}
+
+private func lobbyLiteral(in data: Data) -> String? {
+    let needle = Data("{\"hosted\":".utf8)
+    var offset = data.startIndex
+    var remaining = 4
+    while remaining > 0, offset < data.endIndex {
+        remaining -= 1
+        guard let found = data.range(of: needle, in: offset..<data.endIndex) else {
+            return nil
+        }
+        guard let end = data[found.lowerBound...].firstIndex(of: UInt8(ascii: "}")) else {
+            return nil
+        }
+        let slice = data[found.lowerBound...end]
+        if let text = String(data: Data(slice), encoding: .utf8),
+           let literal = lobbyCountsLiteral(text) {
+            return literal
+        }
+        offset = found.upperBound
+    }
+    return nil
+}
+
+private func websiteLobbyLiteral() -> String? {
+    guard let library = FileManager.default.urls(
+        for: .libraryDirectory,
+        in: .userDomainMask
+    ).first else { return nil }
+    let root = library.appendingPathComponent("WebKit", isDirectory: true)
+    guard let found = FileManager.default.enumerator(
+        at: root,
+        includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]
+    ) else { return nil }
+    let cap = 8_000_000
+    while let item = found.nextObject() {
+        guard let url = item as? URL else { continue }
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values?.isRegularFile == true,
+              let size = values?.fileSize,
+              size > 0,
+              size <= cap,
+              let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
+              let literal = lobbyLiteral(in: data) else { continue }
+        return literal
+    }
+    return nil
+}
+
 private func lobbyCountsSource() -> String {
-    let literal = LobbyCountsFile.read().flatMap(lobbyCountsLiteral) ?? ""
+    let literal = recoveredLobbyLiteral() ?? ""
     return """
     globalThis.__iosLobbyCounts='\(literal)';\
     globalThis.__iosLobbyPost=function(body){\

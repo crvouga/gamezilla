@@ -2,6 +2,8 @@
 
 import './polyfill-entry';
 import {
+  iosLobbyButton,
+  iosLobbyTapPending,
   paintIosLobbyFirst,
   rememberIosLobbyCounts,
 } from '@libs/app-root-client-ts/ios-lobby-paint';
@@ -23,7 +25,8 @@ import { nativeStorage } from '@pkgs/device-capacitor-client-ts/wall-capacitor-s
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');
-const IOS_LOBBY_IDLE_MS = 1_000;
+const IOS_LOBBY_FALLBACK_MS = 45_000;
+const lobbyStart: { started: boolean } = { started: false };
 
 function reloadWithCurrentModules(): void {
   void import('@libs/app-root-client-ts/wall-client-env').then((mod) =>
@@ -92,11 +95,26 @@ function loadIosLobby(): Promise<void> {
   });
 }
 
+function startIosLobby(): void {
+  if (lobbyStart.started) return;
+  lobbyStart.started = true;
+  void startBrowserApplication(applicationStarter(loadIosLobby));
+}
+
+function watchIosLobbyTap(): void {
+  const root = document.getElementById('root');
+  const button = root === null ? null : iosLobbyButton(root);
+  if (button === null || button.dataset['iosLobbyStart'] === 'armed') return;
+  button.dataset['iosLobbyStart'] = 'armed';
+  button.addEventListener('click', startIosLobby);
+}
+
 function openIosShell(): void {
+  watchIosLobbyTap();
   void Promise.resolve(paintIosLobbyFirst(document)).then(() => {
-    pageTimers().setTimeout(() => {
-      void startBrowserApplication(applicationStarter(loadIosLobby));
-    }, IOS_LOBBY_IDLE_MS);
+    watchIosLobbyTap();
+    if (iosLobbyTapPending()) startIosLobby();
+    pageTimers().setTimeout(startIosLobby, IOS_LOBBY_FALLBACK_MS);
   });
 }
 

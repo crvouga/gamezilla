@@ -98,11 +98,17 @@ function postLobbyCounts(payload: string): void {
 
 function readFirstCounts(): IosLobbyCounts | null {
   const injected = iosLobbyCachedCounts(injectedCache());
-  if (injected !== null) return injected;
+  if (injected !== null) {
+    postLobbyCounts(JSON.stringify(injected));
+    return injected;
+  }
   try {
     const keys = storageKeys();
     const cached = iosLobbyFirstCounts(keys, countCache());
-    if (cached !== null) return cached;
+    if (cached !== null) {
+      postLobbyCounts(JSON.stringify(cached));
+      return cached;
+    }
     return rememberParsed(snapshotCounts(keys));
   } catch (error: unknown) {
     console.warn(error);
@@ -197,6 +203,10 @@ export function paintIosLobbyFirst(
   if (counts === null) return false;
   if (waiting === null) return paintCounts(document, counts);
   return waiting.then(() => paintCounts(document, counts));
+}
+
+export function iosLobbyTapPending(): boolean {
+  return tap.waiting || globalThis.__iosLobbyTapped === true;
 }
 
 export function bindIosLobbyTap(handler: () => void): boolean {
