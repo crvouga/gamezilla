@@ -3970,6 +3970,7 @@
       "name": "@libs/spaces-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/app-config-shared-ts": "workspace:*",
         "@libs/app-env-client-ts": "workspace:*",
         "@libs/auth-client-ts": "workspace:*",
         "@libs/auth-shared-ts": "workspace:*",
@@ -3989,6 +3990,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/collab-root-shared-ts": "workspace:*",
         "@pkgs/collab-ui-client-ts": "workspace:*",
+        "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/device-client-ts": "workspace:*",
         "@pkgs/device-shared-ts": "workspace:*",
         "@pkgs/game-sensory-client-ts": "workspace:*",
@@ -4006,6 +4008,7 @@
         "@pkgs/room-root-shared-ts": "workspace:*",
         "@pkgs/solid-context-client-ts": "workspace:*",
         "@pkgs/space-ui-client-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-client-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
