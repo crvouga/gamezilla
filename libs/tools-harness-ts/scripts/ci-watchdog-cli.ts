@@ -36,7 +36,7 @@ export type WatchdogResult = {
 };
 
 const RUN_FIELDS =
-  '{id, path, displayTitle: .display_title, status, createdAt: .created_at, url: .html_url}';
+  '{id, path, event, displayTitle: .display_title, status, createdAt: .created_at, url: .html_url}';
 
 const JOB_FIELDS =
   '{name, status, conclusion, createdAt: .created_at, startedAt: .started_at, completedAt: .completed_at, steps: [.steps[]? | {name, status, startedAt: .started_at, completedAt: .completed_at}]}';
@@ -48,6 +48,7 @@ const isNullableString: Guard<string | null> = (
 const runSnapshotGuard = objectOf({
   id: isSafeInteger,
   path: isString,
+  event: isString,
   displayTitle: isString,
   status: isString,
   createdAt: isString,
@@ -159,13 +160,26 @@ function enforce(
   }
 }
 
+function isPullRequestOnlyWorkflow(
+  run: RunSnapshot,
+  checkedOutWorkflows: ReadonlySet<string>
+): boolean {
+  const path = run.path.split('@')[0] ?? run.path;
+  return (
+    run.event === 'pull_request' &&
+    path.startsWith('.github/workflows/') &&
+    !checkedOutWorkflows.has(path)
+  );
+}
+
 export function runWatchdog(options: {
   readonly budgets: CiBudgets;
   readonly gh: Gh;
   readonly repo: string;
   readonly nowSeconds: number;
+  readonly checkedOutWorkflows: ReadonlySet<string>;
 }): WatchdogResult {
-  const { budgets, gh, repo, nowSeconds } = options;
+  const { budgets, gh, repo, nowSeconds, checkedOutWorkflows } = options;
   const { breaches, unbudgeted } = findBreaches(
     budgets,
     activeRuns(gh, repo),
@@ -189,6 +203,7 @@ export function runWatchdog(options: {
     );
   }
   for (const run of unbudgeted) {
+    if (isPullRequestOnlyWorkflow(run, checkedOutWorkflows)) continue;
     failed = true;
     sections.push(
       `### ${run.path} has no CI stage\n\nRun: ${run.url}\n\nAdd the workflow to a stage in libs/tools-harness-ts/ci-budgets.json so it inherits a performance budget.`
@@ -196,18 +211,77 @@ export function runWatchdog(options: {
   }
   const report =
     sections.length === 0
-      ? 'Every active run is inside its stage ceiling.'
+      ? 'Every budgeted active run is inside its stage ceiling.'
       : sections.join('\n\n');
   return { report, failed };
 }
 
-function ghCommand(args: readonly string[]): string {
-  const result = spawnSync('gh', [...args], { encoding: 'utf8' });
+function spawnGh(args: readonly string[]) {
+  return spawnSync('gh', [...args], { encoding: 'utf8' });
+}
+
+const GH_RETRY_DELAYS_SECONDS = [1, 2];
+
+function sleepBeforeRetry(seconds: number): void {
+  const result = spawnSync('sleep', [String(seconds)], { encoding: 'utf8' });
+  if (result.status !== 0)
+    throw new Error(`sleep failed: ${result.error?.message ?? result.stderr}`);
+}
+
+function isTransientGhError(stderr: string): boolean {
+  const status = /\(HTTP ([1-5]\d{2})\)/i.exec(stderr)?.[1];
+  if (status !== undefined) return status.startsWith('5');
+  return /^Get "https?:\/\/[^"]+": .*\b(?:connection reset by peer|connection refused|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|EOF)\s*$/im.test(
+    stderr
+  );
+}
+
+export function ghCommand(
+  args: readonly string[],
+  execute = spawnGh,
+  sleep = sleepBeforeRetry
+): string {
+  const methodFlag = args.indexOf('-X');
+  const isApiRead =
+    args[0] === 'api' && methodFlag !== -1 && args[methodFlag + 1] === 'GET';
+  let result = execute(args);
+  for (const delay of GH_RETRY_DELAYS_SECONDS) {
+    if (
+      result.status === 0 ||
+      !isApiRead ||
+      result.stderr === null ||
+      !isTransientGhError(result.stderr)
+    )
+      break;
+    sleep(delay);
+    result = execute(args);
+  }
   if (result.status !== 0)
     throw new Error(
-      `gh ${args.slice(0, 4).join(' ')} failed: ${result.stderr}`
+      `gh ${args.slice(0, 4).join(' ')} failed: ${result.error?.message ?? result.stderr}`
     );
   return result.stdout;
+}
+
+function checkedOutWorkflows(): ReadonlySet<string> {
+  const result = spawnSync(
+    'git',
+    [
+      'ls-tree',
+      '-rz',
+      '--name-only',
+      '--full-tree',
+      'HEAD',
+      '--',
+      '.github/workflows',
+    ],
+    { encoding: 'utf8' }
+  );
+  if (result.status !== 0)
+    throw new Error(
+      `Cannot list checked-out workflows: ${result.error?.message ?? result.stderr}`
+    );
+  return new Set(result.stdout.split('\0').filter(Boolean));
 }
 
 function main(): number {
@@ -220,6 +294,7 @@ function main(): number {
   const result = runWatchdog({
     budgets,
     gh: ghCommand,
+    checkedOutWorkflows: checkedOutWorkflows(),
     repo,
     nowSeconds: Math.floor(Date.now() / 1000),
   });

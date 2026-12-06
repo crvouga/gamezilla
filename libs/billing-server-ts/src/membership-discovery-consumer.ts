@@ -20,6 +20,7 @@ import { readOverdueOutboxWork } from '@pkgs/outbox-shared-ts/overdue';
 import { defineRecurringOutboxConsumer } from '@pkgs/outbox-shared-ts/recurring';
 import type {
   OutboxConsumerCtx,
+  OutboxConsumerResult,
   OutboxPrepareCtx,
 } from '@pkgs/outbox-shared-ts/types';
 import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-conflict';
@@ -42,7 +43,10 @@ import {
   recordReconciliationRound,
 } from './reconciliation-metrics';
 import type { DiscoveryProgress } from './reconciliation-progress';
-import { ReconciliationProgressRepository } from './reconciliation-progress';
+import {
+  ReconciliationProgressRepository,
+  readReconciliationProgress,
+} from './reconciliation-progress';
 
 export const MEMBERSHIP_DISCOVERY_CONSUMER = 'billing-membership-discovery';
 
@@ -262,16 +266,16 @@ export async function discoverMemberships(
   return scanned;
 }
 
-export async function reportReconciliationRound(
-  ctx: OutboxConsumerCtx,
+async function reportReconciliationRound(
+  db: Parameters<typeof readOverdueOutboxWork>[0],
+  nowMs: number,
   outcome: 'success' | 'provider_unavailable'
 ): Promise<void> {
-  const nowMs = ctx.clock.now();
-  const overdue = await readOverdueOutboxWork(ctx.tx, {
+  const overdue = await readOverdueOutboxWork(db, {
     consumerIds: RECONCILIATION_OBLIGATION_CONSUMERS,
     nowMs,
   });
-  const scans = await new ReconciliationProgressRepository(ctx.tx).all();
+  const scans = await readReconciliationProgress(db);
   const sinceEach = (read: (scan: DiscoveryProgress) => number | null) =>
     Math.max(
       0,
@@ -301,6 +305,16 @@ type PreparedDiscovery =
       readonly unavailable: boolean;
     }
   | { readonly ok: false; readonly error: unknown };
+
+function reportFailedRound(): void {
+  recordReconciliationRound({
+    outcome: 'failure',
+    backlog: UNREPORTED,
+    oldestUnreconciledAgeMs: UNREPORTED,
+    lastFullScanAgeMs: UNREPORTED,
+    providerUnavailableMs: UNREPORTED,
+  });
+}
 
 async function discoverOutsideTx(
   ctx: OutboxPrepareCtx,
@@ -351,22 +365,29 @@ export function registerMembershipDiscovery(
       on: membershipDiscoveryDue,
       everyMs: MEMBERSHIP_DISCOVERY_EVERY_MS,
       prepare: (ctx) => discoverOutsideTx(ctx, providers, limits),
-      handler: async (ctx, _payload, prepared) => {
+      handler: async (
+        ctx,
+        _payload,
+        prepared
+      ): Promise<OutboxConsumerResult> => {
         if (!prepared.ok) {
-          recordReconciliationRound({
-            outcome: 'failure',
-            backlog: UNREPORTED,
-            oldestUnreconciledAgeMs: UNREPORTED,
-            lastFullScanAgeMs: UNREPORTED,
-            providerUnavailableMs: UNREPORTED,
-          });
+          reportFailedRound();
           throw prepared.error;
         }
-        await reportReconciliationRound(
-          ctx,
-          prepared.unavailable ? 'provider_unavailable' : 'success'
-        );
-        return { notifyUserIds: prepared.accountIds };
+        const outcome = prepared.unavailable
+          ? 'provider_unavailable'
+          : 'success';
+        return {
+          notifyUserIds: prepared.accountIds,
+          afterCommit: async (db) => {
+            try {
+              await reportReconciliationRound(db, ctx.clock.now(), outcome);
+            } catch (error) {
+              reportFailedRound();
+              throw error;
+            }
+          },
+        };
       },
     })
   );

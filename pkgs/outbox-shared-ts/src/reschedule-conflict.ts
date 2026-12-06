@@ -17,7 +17,11 @@ import {
   markDeliveryProcessed,
 } from './delivery-claim';
 import type { DrainOutboxDeps } from './drain';
-import type { OutboxConsumerDef, OutboxPreparedHandler } from './types';
+import type {
+  OutboxAfterCommit,
+  OutboxConsumerDef,
+  OutboxPreparedHandler,
+} from './types';
 
 export type PendingEventRow = {
   readonly id: string;
@@ -48,7 +52,8 @@ export type ParsedEventPayload =
 export function parseEventPayload(stored: unknown): ParsedEventPayload {
   if (typeof stored !== 'string') return { ok: true, payload: stored };
   try {
-    return { ok: true, payload: JSON.parse(stored) as unknown };
+    const payload: unknown = JSON.parse(stored);
+    return { ok: true, payload };
   } catch (error: unknown) {
     return {
       ok: false,
@@ -57,7 +62,22 @@ export function parseEventPayload(stored: unknown): ParsedEventPayload {
   }
 }
 
-export async function parkClaimInTx(args: {
+export async function runPostCommitObservers(
+  observers: readonly OutboxAfterCommit[],
+  db: SqlClient,
+  log: ReturnType<typeof createLogger>,
+  consumerId: string
+): Promise<void> {
+  for (const observeCommitted of observers) {
+    try {
+      await observeCommitted(db);
+    } catch (error) {
+      log.warn('outbox post-commit observation failed', { consumerId, error });
+    }
+  }
+}
+
+async function parkClaimInTx(args: {
   readonly db: SqlClient;
   readonly clock: Clock;
   readonly claim: ClaimRow;
@@ -83,7 +103,7 @@ export async function parkClaimInTx(args: {
   return parked ? 1 : 0;
 }
 
-export async function loadValidatedPreparedEvent(args: {
+async function loadValidatedPreparedEvent(args: {
   readonly db: SqlClient;
   readonly clock: Clock;
   readonly claim: ClaimRow;
@@ -130,7 +150,7 @@ export async function loadValidatedPreparedEvent(args: {
   return { kind: 'ready', event, payload: parsed.payload };
 }
 
-export async function runPrepareStep(args: {
+async function runPrepareStep(args: {
   readonly db: SqlClient;
   readonly clock: Clock;
   readonly createId: CreateId;
@@ -171,6 +191,39 @@ export async function runPrepareStep(args: {
     });
     return { ok: false, exhausted };
   }
+}
+
+export async function prepareClaimOutsideTx(args: {
+  readonly db: SqlClient;
+  readonly clock: Clock;
+  readonly createId: CreateId;
+  readonly objectStore?: ObjectStore;
+  readonly consumer: OutboxConsumerDef;
+  readonly claim: ClaimRow;
+  readonly log: ReturnType<typeof createLogger>;
+  readonly onReady: () => void;
+}): Promise<
+  | {
+      readonly kind: 'done';
+      readonly result: { processed: number; exhausted: number };
+    }
+  | {
+      readonly kind: 'ready';
+      readonly event: PendingEventRow;
+      readonly runBound: OutboxPreparedHandler;
+    }
+> {
+  const loaded = await loadValidatedPreparedEvent(args);
+  if (loaded.kind === 'done') return loaded;
+  args.onReady();
+  const prep = await runPrepareStep({ ...args, payload: loaded.payload });
+  if (!prep.ok) {
+    return {
+      kind: 'done',
+      result: { processed: 0, exhausted: prep.exhausted },
+    };
+  }
+  return { kind: 'ready', event: loaded.event, runBound: prep.runBound };
 }
 
 export const EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS = 60 * 60_000;

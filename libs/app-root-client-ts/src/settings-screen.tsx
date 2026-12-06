@@ -36,8 +36,14 @@ export function SettingsScreen(): JSX.Element {
   const router = useRouter();
   const connectivity = createConnectivity();
   const canViewBilling = useCan(PERMISSION.billingView);
-  const { muted, setMuted, masterVolume, setMasterVolume } =
-    useSoundsPreference();
+  const {
+    muted,
+    setMuted,
+    musicMuted,
+    setMusicMuted,
+    masterVolume,
+    setMasterVolume,
+  } = useSoundsPreference();
   const { offline, setOffline } = useOfflinePreference();
   const bugReports = bugReportsOf();
   const bugReport = useBugReporting(bugReports?.controller, null);
@@ -45,6 +51,8 @@ export function SettingsScreen(): JSX.Element {
     <SettingsScreenView
       muted={muted()}
       onMutedChange={setMuted}
+      musicMuted={musicMuted()}
+      onMusicMutedChange={setMusicMuted}
       volume={Math.round(masterVolume() * PERCENT)}
       onVolumeChange={(percent) => setMasterVolume(percent / PERCENT)}
       offline={offline()}

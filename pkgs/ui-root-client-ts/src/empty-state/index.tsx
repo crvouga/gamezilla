@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
+import { H1 } from '../heading/index';
 import type { StateBlockAlign, StateBlockVariant } from '../state-block/index';
 import {
   StateBlock,
@@ -13,6 +14,7 @@ import {
 export type EmptyStateAction = {
   label: JSX.Element;
   onClick: () => void;
+  dataSet?: ComponentDataSet | undefined;
 };
 
 export type EmptyStateProps = {
@@ -20,6 +22,7 @@ export type EmptyStateProps = {
   icon?: IconComponent | undefined;
   /** What is empty, in sentence case ("No friends yet"). */
   title: JSX.Element;
+  pageHeading?: boolean | undefined;
   /** One line that says what to do next. Required: an empty state invites. */
   body: JSX.Element;
   /** The primary action that fills the screen, when the screen can do it. */
@@ -75,7 +78,7 @@ function EmptyStateActions(
             intent="primary"
             size={props.fill ? 'md' : 'sm'}
             onClick={() => action().onClick()}
-            dataSet={emptyStateActionDataSet(props.dataSet)}
+            dataSet={action().dataSet ?? emptyStateActionDataSet(props.dataSet)}
           />
           <Show when={props.secondaryAction}>
             {(secondary) => (
@@ -110,18 +113,30 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
       <Show when={props.icon}>
         {(icon) => <StateBlockIcon icon={icon()} variant={variant()} />}
       </Show>
-      <p
-        class={[
-          'text w-full',
-          {
-            textSubtitle: isFill(),
-            textLabel: !isFill(),
-            'text-center': centered(),
-          },
-        ]}
+      <Show
+        when={props.pageHeading}
+        fallback={
+          <p
+            class={[
+              'text w-full',
+              {
+                textSubtitle: isFill(),
+                textLabel: !isFill(),
+                'text-center': centered(),
+              },
+            ]}
+          >
+            {props.title}
+          </p>
+        }
       >
-        {props.title}
-      </p>
+        <H1
+          size={isFill() ? 'subtitle' : 'label'}
+          align={props.align ?? 'center'}
+        >
+          {props.title}
+        </H1>
+      </Show>
       <p
         class={[
           'text text-text-secondary w-full',

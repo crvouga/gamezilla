@@ -1,7 +1,5 @@
-import {
-  EXPERIENCE_TARGET_METRIC,
-  SERVICE_TARGET_METRIC,
-} from '@pkgs/observability-root-shared-ts/experience-metrics';
+import { EXPERIENCE_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/experience-metrics';
+import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
 import type { PrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
 import { emittedMetric, seriesNamesOf } from './emitted-metrics';
 
@@ -9,7 +7,7 @@ export type ReportSource = 'devices' | 'background';
 
 const METRIC_OF: Readonly<Record<ReportSource, string>> = {
   devices: EXPERIENCE_TARGET_METRIC.name,
-  background: SERVICE_TARGET_METRIC.name,
+  background: OUTBOX_DRAIN_RUNS_METRIC.name,
 };
 
 export const REPORT_WINDOW = '1d';

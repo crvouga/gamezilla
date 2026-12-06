@@ -26,8 +26,11 @@ import { onCleanup } from 'solid-js';
 import './polyfill-entry';
 import './styles.css';
 
-const appSubs = deferredModule(
-  () => import('@libs/runtime-shared-ts/app-subs')
+const appSubs = deferredModule(() =>
+  import('@libs/runtime-shared-ts/app-subs').then((loaded) => {
+    document.dispatchEvent(new Event('product-ready'));
+    return loaded;
+  })
 );
 
 const root = document.getElementById('root');

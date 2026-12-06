@@ -16,10 +16,12 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
+  ArrowLeftIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
+  ListChecksIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -272,6 +274,7 @@ function ReviewJumpField(props: RecordProps): JSX.Element {
       </StackVertical>
       <Button
         title={<Trans>Go</Trans>}
+        icon={ChevronsRightIcon}
         variant="outline"
         intent="neutral"
         onClick={() => props.onSeek(Number(jump()))}
@@ -361,7 +364,11 @@ function ReviewHistory(props: RecordProps): JSX.Element {
       <Show when={recordPlayed(props.record)}>
         <RecordMoves {...props} onSelect={props.onSeek} />
       </Show>
-      <StageDetails label={t`Go to move`} testId="game-session-go-to-move">
+      <StageDetails
+        label={t`Go to move`}
+        icon={ListChecksIcon}
+        testId="game-session-go-to-move"
+      >
         <RecordSelect {...props} />
         <ReviewJumpField {...props} />
         <FrameErrorView text={props.record.error} />
@@ -395,22 +402,21 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
           <FrameNoticesView connection={props.connection} error={props.error} />
         }
         status={<ReviewingLine record={props.record} />}
-        actions={
-          <>
-            <RecordSteps {...props} />
-            <Button
-              title={
-                <Show when={over()} fallback={<Trans>Back to the game</Trans>}>
-                  <Trans>Back to the result</Trans>
-                </Show>
-              }
-              variant="solid"
-              flex={1}
-              onClick={() => props.onClose()}
-              dataSet={{ testid: 'game-session-back-to-live' }}
-            />
-          </>
+        primaryAction={
+          <Button
+            title={
+              <Show when={over()} fallback={<Trans>Back to the game</Trans>}>
+                <Trans>Back to the result</Trans>
+              </Show>
+            }
+            icon={ArrowLeftIcon}
+            variant="solid"
+            flex={1}
+            onClick={() => props.onClose()}
+            dataSet={{ testid: 'game-session-back-to-live' }}
+          />
         }
+        actions={<RecordSteps {...props} />}
         history={<ReviewHistory {...props} />}
       >
         {(information) => (

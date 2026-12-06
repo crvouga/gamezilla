@@ -4,11 +4,13 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/auth-client-ts#src",
         "@libs/game-matchmaking-client-ts#src",
         "@libs/game-matchmaking-shared-ts#src",
         "@libs/game-puzzle-client-ts#src",
         "@libs/game-session-client-ts#src",
         "@libs/game-session-shared-ts#src",
+        "@libs/game-session-sub-shared-ts#src",
         "@libs/how-to-play-client-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-shared-ts#src",
@@ -18,6 +20,9 @@
         "@pkgs/async-root-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
+        "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/sync-engine-client-ts#src",
+        "@pkgs/tts-root-client-ts#src",
         "@pkgs/turn-game-client-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src"

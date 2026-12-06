@@ -54,7 +54,6 @@ for (const [mode, goal] of [
       await tapWallGap(page, touch);
       await expect(d6).toHaveAttribute('data-preview-edge-top', 'true');
       await expect(next).toHaveCount(0);
-      await ui('options').click();
       await ui('retry').click();
       await expect(d6).not.toHaveAttribute('data-preview-edge-top', 'true');
       await expect(d6).not.toHaveAttribute('data-edge-top', 'true');

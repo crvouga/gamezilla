@@ -7,6 +7,7 @@ export type AudioBufferLike = { readonly duration: number };
 
 export type AudioSourceNodeLike = {
   buffer: AudioBufferLike | null;
+  loop?: boolean;
   onended: (() => void) | null;
   connect(destination: unknown): unknown;
   disconnect(): void;
@@ -70,6 +71,7 @@ type Playhead = {
   readonly engine: BufferAudioEngine;
   readonly gain: AudioGainNodeLike;
   readonly events: PlayerBackendEvents;
+  readonly loop: boolean;
   buffer: AudioBufferLike | null;
   playback: Playback | null;
   offset: number;
@@ -96,6 +98,7 @@ function begin(head: Playhead, decoded: AudioBufferLike): void {
   if (head.offset >= decoded.duration) head.offset = 0;
   const source = context.createBufferSource();
   source.buffer = decoded;
+  if (head.loop) source.loop = true;
   source.connect(head.gain);
   source.onended = () => {
     if (head.playback?.source !== source) return;
@@ -112,7 +115,8 @@ function begin(head: Playhead, decoded: AudioBufferLike): void {
 function startIfWanted(head: Playhead): void {
   if (head.wantedAt === null || head.buffer === null || head.disposed) return;
   if (head.engine.context.state !== 'running') return;
-  const stale = head.engine.now() - head.wantedAt > START_WINDOW_MS;
+  const stale =
+    !head.loop && head.engine.now() - head.wantedAt > START_WINDOW_MS;
   head.wantedAt = null;
   if (!stale) begin(head, head.buffer);
 }
@@ -141,6 +145,7 @@ type BufferBackendArgs = {
   readonly url: string;
   readonly volume: number;
   readonly events: PlayerBackendEvents;
+  readonly loop?: boolean | undefined;
 };
 
 function createPlayhead(
@@ -151,6 +156,7 @@ function createPlayhead(
     engine: args.engine,
     gain,
     events: args.events,
+    loop: args.loop === true,
     buffer: null,
     playback: null,
     offset: 0,

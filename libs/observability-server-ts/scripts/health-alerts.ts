@@ -17,6 +17,7 @@ import type { ObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
 import { isObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
 import type { ObsOutcome } from '../src/alert-evidence';
 import { buildWorkItemsDocument } from '../src/alert-evidence';
+import { alertObsCommand } from '../src/alert-obs-command';
 import { redact } from '../src/alert-work-items';
 import {
   encodeLogBlock,
@@ -25,7 +26,6 @@ import {
 } from '../src/alert-work-items-render';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
-const OBS_ENTRY = join(REPO_ROOT, 'libs/secrets-server-ts/scripts/obs.ts');
 const QUERY_TIMEOUT_MS = 60_000;
 const EVIDENCE_BUDGET_MS = 5 * 60_000;
 const FAILURES_FILE = /^failures-(.+)\.json$/;
@@ -55,13 +55,18 @@ function readFailures(dir: string): {
 }
 
 function runObs(args: readonly string[]): ObsOutcome {
-  const run = spawnSync(process.execPath, [OBS_ENTRY, ...args], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    timeout: QUERY_TIMEOUT_MS,
-    maxBuffer: 32 * 1_048_576,
-    env: { ...process.env, NO_COLOR: '1' },
-  });
+  const command = alertObsCommand(args, process.env);
+  const run = spawnSync(
+    process.execPath,
+    [join(REPO_ROOT, command.entry), ...command.args],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: QUERY_TIMEOUT_MS,
+      maxBuffer: 32 * 1_048_576,
+      env: command.env,
+    }
+  );
   return {
     code: run.error === undefined ? run.status : null,
     stdout: run.stdout ?? '',

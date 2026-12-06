@@ -15,6 +15,7 @@ import {
   ChevronsRightIcon,
   HistoryIcon,
   RefreshCwIcon,
+  ScrollTextIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -79,6 +80,7 @@ function Reviewing(props: StepsProps): JSX.Element {
             </Text>
             <Button
               title={<Trans>Return to current position</Trans>}
+              icon={ChevronsRightIcon}
               size="sm"
               variant="outline"
               intent="neutral"
@@ -261,6 +263,7 @@ export function MultiplayerMovesView(props: MovesProps): JSX.Element {
               {(record) => (
                 <StageDetails
                   label={t`Game record`}
+                  icon={ScrollTextIcon}
                   testId="multiplayer-open-record"
                 >
                   <GameRecord record={record()} copy={props.commands.copy} />

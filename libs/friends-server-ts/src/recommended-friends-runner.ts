@@ -10,6 +10,7 @@ import {
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { rowsOrEmpty } from './missing-relation';
 import { haversineKm, parseStringList } from './social-privacy-db';
 
 type ViewerSignal = {
@@ -271,15 +272,18 @@ function queryCandidates(db: QueryCtx['db'], viewerId: string) {
 }
 
 function queryViewerGames(db: QueryCtx['db'], viewerId: string) {
-  return db.query(sql`
-    SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND white_id = ${viewerId}
-    UNION
-    SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND black_id = ${viewerId}
-    UNION
-    SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND red_id = ${viewerId}
-    UNION
-    SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND blue_id = ${viewerId}
-  `);
+  return rowsOrEmpty(
+    db,
+    sql`
+      SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND white_id = ${viewerId}
+      UNION
+      SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND black_id = ${viewerId}
+      UNION
+      SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND red_id = ${viewerId}
+      UNION
+      SELECT id, white_id, black_id, red_id, blue_id FROM chess_multiplayer_games WHERE deleted_at IS NULL AND blue_id = ${viewerId}
+    `
+  );
 }
 
 function countSharedMatches(

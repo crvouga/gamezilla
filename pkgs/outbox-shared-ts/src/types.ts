@@ -40,9 +40,14 @@ export const DEFAULT_OUTBOX_RETRY_POLICY: OutboxRetryPolicy = {
   backoffMs: [1_000, 5_000, 15_000, 60_000, 300_000],
 };
 
-export type OutboxHandlerResult = void | {
+export type OutboxAfterCommit = (db: Pick<SqlTx, 'query'>) => Promise<void>;
+
+export type OutboxConsumerResult = {
   readonly notifyUserIds?: readonly string[];
+  readonly afterCommit?: OutboxAfterCommit;
 };
+
+export type OutboxHandlerResult = void | OutboxConsumerResult;
 
 export type OutboxPreparedHandler = (
   ctx: OutboxConsumerCtx

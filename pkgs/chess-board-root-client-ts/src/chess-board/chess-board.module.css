@@ -22,19 +22,12 @@
       transparent 46%,
       var(--ui-color-on-tint-scrim)
     ),
-    repeating-linear-gradient(
-      92deg,
-      transparent 0 12px,
-      var(--ui-color-highlight-faint) 12px 13px,
-      transparent 13px 28px
-    ),
     repeating-conic-gradient(
       var(--chess-sq-dark) 0% 25%,
       var(--chess-sq-light) 0% 50%
     );
   background-size:
     100% 100%,
-    25% 100%,
     25% 25%;
   border-radius: var(--ui-radius-sm);
   box-shadow:
@@ -42,6 +35,11 @@
     0 0 0 var(--ui-ring-edge) var(--chess-border),
     var(--ui-elev-card);
   will-change: transform;
+}
+@media (max-width: 879px) {
+  .background {
+    border-radius: 0;
+  }
 }
 
 .layer {
@@ -398,6 +396,21 @@
   }
 }
 
+@media (max-width: 879px) {
+  .keyboardHelp {
+    position: relative;
+  }
+  .keyboardHelp[data-open] > :last-child {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 2;
+    width: max-content;
+    max-width: min(100%, 320px);
+    padding-top: var(--ui-space-1);
+  }
+}
+
 @media (orientation: landscape) and (max-height: 560px) {
   .guidanceRow > p:first-child {
     display: none;
@@ -407,6 +420,7 @@
   }
   .keyboardHelp[data-open] > :last-child {
     position: absolute;
+    top: auto;
     bottom: 100%;
     left: 0;
     z-index: 1;
@@ -421,7 +435,7 @@
 }
 
 .guidanceRow {
-  min-height: 24px;
+  min-height: var(--ui-control-size-sm);
 }
 
 .badgeMotion[data-kind="cross"] {

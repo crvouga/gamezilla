@@ -2,7 +2,12 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { Parser } from 'node-sql-parser';
 import { assertWithinLimit, LIMITS } from './limits';
 import type { AstNode, ColumnScope } from './parse-sql-scope';
-import { asNode, fromRelations, scopedColumn } from './parse-sql-scope';
+import {
+  asNode,
+  fromRelations,
+  identifierValue,
+  scopedColumn,
+} from './parse-sql-scope';
 import type { AccessPath, ParsedStatement } from './types';
 
 type Dialect = 'PostgreSQL' | 'Sqlite';
@@ -231,13 +236,31 @@ function collectSelectSubqueries(node: unknown, out: AstNode[]): void {
   );
 }
 
-function pathsFromSelectRoot(root: AstNode): {
+function addCteNames(withClause: unknown, names: Set<string>): void {
+  if (!Array.isArray(withClause)) return;
+  for (const entry of withClause) {
+    const cteName = identifierValue(asNode(entry)?.['name']);
+    if (cteName !== undefined) names.add(cteName);
+  }
+}
+
+function collectCteNames(nodes: readonly AstNode[]): ReadonlySet<string> {
+  const names = new Set<string>();
+  for (const node of nodes) addCteNames(node['with'], names);
+  return names;
+}
+
+function pathsFromSelectRoot(
+  root: AstNode,
+  cteNames: ReadonlySet<string>
+): {
   readonly tables: string[];
   readonly paths: AccessPath[];
 } {
   const relations = fromRelations(root['from']);
   const paths: AccessPath[] = [];
   for (const relation of relations) {
+    if (cteNames.has(relation.table)) continue;
     const scope = { relation, relations };
     const selectList = selectListColumns(root['columns'], scope);
     const orderBy = orderByColumns(root['orderby'], scope);
@@ -246,7 +269,12 @@ function pathsFromSelectRoot(root: AstNode): {
     for (const joined of relations) walkWhere(joined.on, pred, scope);
     paths.push(...pathsFromPred(relation.table, pred, selectList, orderBy));
   }
-  return { tables: relations.map((relation) => relation.table), paths };
+  return {
+    tables: relations
+      .map((relation) => relation.table)
+      .filter((table) => !cteNames.has(table)),
+    paths,
+  };
 }
 
 function collectStatementTables(root: AstNode): {
@@ -255,14 +283,6 @@ function collectStatementTables(root: AstNode): {
 } {
   const allTables = new Set<string>();
   const allPaths: AccessPath[] = [];
-  const absorb = (part: {
-    readonly tables: readonly string[];
-    readonly paths: readonly AccessPath[];
-  }): void => {
-    for (const table of part.tables) allTables.add(table);
-    for (const path of part.paths) allPaths.push(path);
-  };
-  absorb(pathsFromSelectRoot(root));
   const subselects: AstNode[] = [];
   collectSelectSubqueries(root, subselects);
   assertWithinLimit(
@@ -270,7 +290,18 @@ function collectStatementTables(root: AstNode): {
     LIMITS.maxTablesPerStatement * 2,
     'select nodes'
   );
-  for (const subselect of subselects) absorb(pathsFromSelectRoot(subselect));
+  const cteNames = collectCteNames([root, ...subselects]);
+  const absorb = (part: {
+    readonly tables: readonly string[];
+    readonly paths: readonly AccessPath[];
+  }): void => {
+    for (const table of part.tables) allTables.add(table);
+    for (const path of part.paths) allPaths.push(path);
+  };
+  absorb(pathsFromSelectRoot(root, cteNames));
+  for (const subselect of subselects) {
+    absorb(pathsFromSelectRoot(subselect, cteNames));
+  }
   return { allTables, allPaths };
 }
 

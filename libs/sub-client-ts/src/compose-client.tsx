@@ -16,16 +16,14 @@ export type ComposedSubClients = {
 };
 
 function nest(providers: readonly SubProvider[]): SubProvider {
-  return (props): JSX.Element => {
-    let tree: JSX.Element = <>{props.children}</>;
-    for (let index = providers.length - 1; index >= 0; index -= 1) {
-      const Provider = providers[index];
-      if (Provider === undefined) continue;
-      const inner = tree;
-      tree = <Provider>{inner}</Provider>;
-    }
-    return tree;
-  };
+  return providers.reduceRight<SubProvider>(
+    (Inner, Provider) => (props) => (
+      <Provider>
+        <Inner>{props.children}</Inner>
+      </Provider>
+    ),
+    (props): JSX.Element => <>{props.children}</>
+  );
 }
 
 function collectRoutes(clients: readonly SubClient[]): readonly SubRoute[] {

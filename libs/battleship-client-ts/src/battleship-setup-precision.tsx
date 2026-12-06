@@ -4,6 +4,7 @@ import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/naviga
 import { BattleshipPlacementLayout } from '@pkgs/game-board-ui-client-ts/battleship-placement-layout';
 import { BattleshipRegionOverview } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { Stack, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -122,6 +123,7 @@ function EnlargeToggle(props: PrecisionProps): JSX.Element {
   return (
     <Button
       title={props.open ? t`Show full board` : t`Enlarge board`}
+      icon={props.open ? Minimize2Icon : Maximize2Icon}
       variant="outline"
       intent="neutral"
       onClick={() => props.onOpenChange(!props.open)}
@@ -169,6 +171,8 @@ function EnlargedGrid(props: {
       fitLabel={t`Fit board`}
       pickup={props.setup.pickup}
       battleshipSurface="fleet"
+      battleshipShips={props.setup.ships()}
+      gridOrigin={{ col: props.region.left(), row: props.region.top() }}
       label={
         props.locked ? t`Enlarged fleet inspection` : t`Enlarged bow placement`
       }

@@ -1,5 +1,5 @@
 {
-  "release": 32,
+  "release": 33,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -247,6 +247,11 @@
         "responded_at": "timestamp",
         "status": "text",
         "to_user_id": "text"
+      },
+      "game_lesson_completions": {
+        "game_id": "text",
+        "lesson_id": "text",
+        "owner_id": "text"
       },
       "notifications": {
         "actions": "json",
@@ -635,6 +640,7 @@
       ["chess_puzzles", "position_key"],
       ["friends_blocks", "blocker_id", "blocked_id"],
       ["friends_friendships", "user_low", "user_high"],
+      ["game_lesson_completions", "owner_id", "game_id", "lesson_id"],
       [
         "notifications",
         "user_id",

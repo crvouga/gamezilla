@@ -407,7 +407,14 @@ function ingestStatements(args: {
   for (const item of args.statements) {
     const parsed = args.db.parseStatement(item.normalizedSql);
     args.skipped.push(...missingTableSkips(parsed, item, args.tableSet));
-    const gen = generateCandidates(parsed, {
+    const knownParsed: ParsedStatement = parsed.ok
+      ? {
+          ...parsed,
+          tables: parsed.tables.filter((table) => args.tableSet.has(table)),
+          paths: parsed.paths.filter((path) => args.tableSet.has(path.table)),
+        }
+      : parsed;
+    const gen = generateCandidates(knownParsed, {
       queryName: item.queryName,
       statementIndex: item.statement.index,
       weight: item.statement.weight,

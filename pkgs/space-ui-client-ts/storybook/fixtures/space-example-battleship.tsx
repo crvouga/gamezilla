@@ -1,3 +1,4 @@
+import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
   BattleshipTargetHeader,
   BattleshipWholeBoard,
@@ -162,9 +163,73 @@ function ownCell(id: string): CellGridCell {
   return { id, ...LOOK[mark], label: `${id}: ${WORD[mark]}`, enabled: false };
 }
 
+const TARGET_SHIPS: readonly BattleshipShipOverlayItem[] = [
+  {
+    ship: 'destroyer',
+    col: 1,
+    row: 4,
+    length: 2,
+    orientation: 'v',
+    state: 'sunk',
+  },
+  {
+    ship: 'cruiser',
+    col: 6,
+    row: 1,
+    length: 3,
+    orientation: 'v',
+    state: 'sunk',
+  },
+];
+
+const OWN_SHIPS: readonly BattleshipShipOverlayItem[] = [
+  {
+    ship: 'carrier',
+    col: 0,
+    row: 1,
+    length: 5,
+    orientation: 'h',
+    state: 'afloat',
+  },
+  {
+    ship: 'battleship',
+    col: 7,
+    row: 0,
+    length: 4,
+    orientation: 'v',
+    state: 'afloat',
+  },
+  {
+    ship: 'cruiser',
+    col: 2,
+    row: 5,
+    length: 3,
+    orientation: 'h',
+    state: 'afloat',
+  },
+  {
+    ship: 'submarine',
+    col: 9,
+    row: 6,
+    length: 3,
+    orientation: 'v',
+    state: 'afloat',
+  },
+  {
+    ship: 'destroyer',
+    col: 0,
+    row: 8,
+    length: 2,
+    orientation: 'h',
+    state: 'sunk',
+  },
+];
+
 function Waters(props: {
   heading: string;
   testId: string;
+  surface: 'fleet' | 'target';
+  ships: readonly BattleshipShipOverlayItem[];
   cells: readonly CellGridCell[];
   legend: readonly CellGridLegendItem[];
   onActivate?: ((id: string) => void) | undefined;
@@ -177,6 +242,8 @@ function Waters(props: {
       </BattleshipTargetHeader>
       <BattleshipWholeBoard>
         <CellGridBoard
+          battleshipSurface={props.surface}
+          battleshipShips={props.ships}
           fill
           label={props.heading}
           testId={props.testId}
@@ -201,6 +268,8 @@ function BattleshipSpaceBoard(props: {
       <Waters
         heading={props.targetHeading}
         testId="space-battleship-target"
+        surface="target"
+        ships={TARGET_SHIPS}
         cells={ids.map((id) => targetCell(id, props.moment))}
         legend={SHOT_KEY}
         onActivate={props.moment === 'aimed' ? props.onAim : undefined}
@@ -208,6 +277,8 @@ function BattleshipSpaceBoard(props: {
       <Waters
         heading="Your fleet"
         testId="space-battleship-own"
+        surface="fleet"
+        ships={OWN_SHIPS}
         cells={ids.map(ownCell)}
         legend={[{ glyph: '■', tone: 'occupied', label: 'Ship' }, ...SHOT_KEY]}
       />
