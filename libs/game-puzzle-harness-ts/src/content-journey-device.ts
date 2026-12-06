@@ -179,6 +179,24 @@ const SETTLED = [
 
 const SECTION_STEPS = 8;
 
+async function tapSectionChoice(
+  device: ContentJourneyDevice,
+  choice: string,
+  mark: string
+): Promise<void> {
+  const { ui } = device;
+  try {
+    await ui.get(choice).tap(device);
+  } catch (error) {
+    await ui
+      .get(mark)
+      .wait('visible', { ...device, visibleOr: SETTLED })
+      .catch(() => {
+        throw error;
+      });
+  }
+}
+
 export async function openContentSection(
   device: ContentJourneyDevice,
   section: ContentJourneySection
@@ -192,9 +210,8 @@ export async function openContentSection(
       .catch(() => undefined);
     if (await ui.get(mark).isVisible()) return;
     if (await ui.get(choice).isVisible()) {
-      await ui.get(choice).tap(device);
-      await ui.get(mark).expect.visible(device);
-      return;
+      await tapSectionChoice(device, choice, mark);
+      continue;
     }
     for (const stage of [BUILDER, ATTEMPT])
       if (await ui.get(stage.root).isVisible())

@@ -20,10 +20,7 @@ const controls: OpeningControls = {
 };
 
 const MIN_POLL_MS = 8;
-
-function openingPollMs(tapped: ReadonlySet<string>): number {
-  return tapped.has(controls.settings) ? 80 : MIN_POLL_MS;
-}
+const REPEAT_TAP_MS = 80;
 
 type Observation = Omit<Extract<OpeningResult, { kind: 'browser' }>, 'kind'>;
 type Target = { id: string; x: number; y: number };
@@ -54,6 +51,19 @@ async function readFrame(view: Device['view']): Promise<Frame | undefined> {
   if (exceptionDetails)
     throw new Error('Chrome could not read the opening frame');
   return result?.value;
+}
+
+async function tapOpeningTarget(
+  view: Device['view'],
+  target: Target | null,
+  lastTap: Map<string, number>
+): Promise<void> {
+  if (target === null) return;
+  const now = monotonicClock.now();
+  const previous = lastTap.get(target.id) ?? -Infinity;
+  if (now - previous < REPEAT_TAP_MS) return;
+  await tap(view, target);
+  lastTap.set(target.id, now);
 }
 
 function scriptLatency(view: Device['view'], delay: boolean): Promise<unknown> {
@@ -97,7 +107,7 @@ async function measure(
   if (slowScripts) await scriptLatency(view, true);
   await view.cdp('Page.navigate', { url });
   const deadline = monotonicClock.now() + JOURNEY_WAIT_MS;
-  const tapped = new Set<string>();
+  const lastTap = new Map<string, number>();
   let observation: Observation = {
     settingsAtMs: null,
     spinnerAtMs: null,
@@ -114,17 +124,14 @@ async function measure(
     const frame = await readFrame(view);
     if (frame) {
       observation = frame.result;
-      if (frame.target && !tapped.has(frame.target.id)) {
-        tapped.add(frame.target.id);
-        await tap(view, frame.target);
-      }
+      await tapOpeningTarget(view, frame.target, lastTap);
       if (observation.runtimeSettingsVisible) break;
       if (slowScripts && observation.settingsAtMs !== null) {
         await scriptLatency(view, false);
         slowScripts = false;
       }
     }
-    await Bun.sleep(openingPollMs(tapped));
+    await Bun.sleep(MIN_POLL_MS);
   }
   processLifecycle().writeOutput(
     `App opening measurement (${profile}): ${JSON.stringify(observation)}\n`
