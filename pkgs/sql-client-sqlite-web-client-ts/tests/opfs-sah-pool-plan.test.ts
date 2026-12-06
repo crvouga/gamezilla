@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { OpfsSahPool } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
 import {
   OpfsSahPoolBackend,
+  opfsSahPoolDirectory,
   opfsSahPoolPlan,
 } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
 import type { WasmDatabase } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
@@ -11,18 +12,28 @@ const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
 test('a desktop pool keeps a persistent journal and spare files', () => {
-  expect(opfsSahPoolPlan('Mozilla/5.0 (Macintosh)')).toEqual({
+  const plan = opfsSahPoolPlan('Mozilla/5.0 (Macintosh)');
+  expect(plan).toEqual({
     capacity: 6,
     pragmas: 'PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL',
+    generation: '',
   });
+  expect(opfsSahPoolDirectory('user_740c685e6cc0', plan.generation)).toBe(
+    '/sqlite-web/user_740c685e6cc0'
+  );
 });
 
 test('an iPhone pool keeps one file and an in-memory journal', () => {
-  expect(opfsSahPoolPlan(IPHONE)).toEqual({
+  const plan = opfsSahPoolPlan(IPHONE);
+  expect(plan).toEqual({
     capacity: 1,
     pragmas:
       'PRAGMA journal_mode=MEMORY; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY',
+    generation: '1',
   });
+  expect(opfsSahPoolDirectory('user_740c685e6cc0', plan.generation)).toBe(
+    '/sqlite-web/1/user_740c685e6cc0'
+  );
 });
 
 function memoryDb(
@@ -70,16 +81,19 @@ test('an iPhone open installs one slot and retries when that slot is full', asyn
       return Promise.resolve(n);
     },
   };
+  let directory = '';
   const backend = new OpfsSahPoolBackend(
     sqlite,
     (opts) => {
       capacity = opts.initialCapacity ?? 0;
+      directory = opts.directory ?? '';
       return Promise.resolve(pool);
     },
     IPHONE
   );
   const opened = await backend.open('user_740c685e6cc0');
   expect(capacity).toBe(1);
+  expect(directory).toBe('/sqlite-web/1/user_740c685e6cc0');
   expect(events).toEqual([
     'exec:memory',
     'pause',

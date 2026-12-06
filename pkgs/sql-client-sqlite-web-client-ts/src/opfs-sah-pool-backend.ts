@@ -50,16 +50,27 @@ const DESKTOP_PRAGMAS =
 const IOS_PRAGMAS =
   'PRAGMA journal_mode=MEMORY; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY';
 
+const IOS_POOL_GENERATION = '1';
+
 export type OpfsSahPoolPlan = {
   readonly capacity: number;
   readonly pragmas: string;
+  readonly generation: string;
 };
 
 export function opfsSahPoolPlan(userAgent: string): OpfsSahPoolPlan {
   if (IOS_WEBKIT.test(userAgent)) {
-    return { capacity: IOS_POOL_CAPACITY, pragmas: IOS_PRAGMAS };
+    return {
+      capacity: IOS_POOL_CAPACITY,
+      pragmas: IOS_PRAGMAS,
+      generation: IOS_POOL_GENERATION,
+    };
   }
-  return { capacity: DESKTOP_POOL_CAPACITY, pragmas: DESKTOP_PRAGMAS };
+  return {
+    capacity: DESKTOP_POOL_CAPACITY,
+    pragmas: DESKTOP_PRAGMAS,
+    generation: '',
+  };
 }
 
 function readUserAgent(): string {
@@ -88,9 +99,10 @@ function openPrepared(
   }
 }
 
-export function opfsSahPoolDirectory(dbName: string): string {
+export function opfsSahPoolDirectory(dbName: string, generation = ''): string {
   assertDatabaseName(dbName);
-  return `${OPFS_SAH_POOL_ROOT}/${dbName}`;
+  const prefix = generation.length > 0 ? `${generation}/` : '';
+  return `${OPFS_SAH_POOL_ROOT}/${prefix}${dbName}`;
 }
 
 export function opfsSahPoolVfsName(dbName: string): string {
@@ -122,10 +134,11 @@ export class OpfsSahPoolBackend implements SqliteWorkerBackend {
       await existing.unpauseVfs();
       return existing;
     }
+    const plan = this.plan();
     const util = await this.installPool({
-      directory: opfsSahPoolDirectory(dbName),
+      directory: opfsSahPoolDirectory(dbName, plan.generation),
       name: opfsSahPoolVfsName(dbName),
-      initialCapacity: this.plan().capacity,
+      initialCapacity: plan.capacity,
       clearOnInit: false,
       preserveOnInitFailure: true,
     });
