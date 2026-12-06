@@ -1,3 +1,5 @@
+// @io-wall-ok random
+
 import { getMainSqliteDbName } from '@libs/app-root-shared-ts/main-sqlite-db-name';
 import {
   DEVICE_ID_KEY,
@@ -14,7 +16,13 @@ import {
 } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { SQLITE_SNAPSHOT_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { countValue, iosLobbyLabels } from './ios-lobby-copy';
+import { countValue } from './ios-lobby-copy';
+import {
+  bindIosLobbyTap,
+  iosLobbyButton,
+  renderIosLobby,
+  revealIosLobby,
+} from './ios-lobby-paint';
 import { pageTimers } from './page-timers';
 
 warmWebSqlClient(true);
@@ -22,7 +30,7 @@ warmWebSqlClient(true);
 const timers = pageTimers();
 
 const FULL_APP_DELAY_MS = 45_000;
-const NEW_SPACE = 'New space';
+const STORAGE_RETRY_MS = [50, 100, 200, 400, 800] as const;
 const later: { id: unknown } = { id: null };
 
 type CountRow = { readonly n: number | string | bigint | null };
@@ -36,9 +44,14 @@ type CreateSpace = (
   identity: StoredAccount
 ) => Promise<boolean>;
 
+type RememberCounts = (hosted: number, live: number) => void;
+
 export type IosSnapshotLobby = {
   readonly document: Document;
   readonly hydrate: (key: string) => Promise<string | null>;
+  readonly write: (key: string, value: string | null) => Promise<void>;
+  readonly storageReady: () => boolean;
+  readonly rememberCounts: RememberCounts;
   readonly loadFullApp: () => Promise<void>;
   readonly hostedSql: HostedSql;
   readonly createSpace: CreateSpace;
@@ -48,9 +61,11 @@ type LobbyRun = {
   readonly client: SqlClient;
   readonly identity: StoredAccount;
   readonly root: HTMLElement;
+  readonly seen: { hosted: number; live: number };
   readonly loadFullApp: () => Promise<void>;
   readonly hostedSql: HostedSql;
   readonly createSpace: CreateSpace;
+  readonly rememberCounts: RememberCounts;
 };
 
 function quietLogger(): Logger {
@@ -103,6 +118,41 @@ async function readIdentity(
   };
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    timers.setTimeout(() => {
+      resolve();
+    }, ms);
+  });
+}
+
+async function whenStorageReady(ready: () => boolean): Promise<boolean> {
+  if (ready()) return true;
+  for (const waitMs of STORAGE_RETRY_MS) {
+    await wait(waitMs);
+    if (ready()) return true;
+  }
+  return false;
+}
+
+async function mintIdentity(input: IosSnapshotLobby): Promise<StoredAccount> {
+  const deviceId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  await input.write(DEVICE_ID_KEY, deviceId);
+  await input.write(LAST_LOCAL_ACCOUNT_ID_KEY, userId);
+  return { userId, deviceId, sessionToken: null };
+}
+
+async function confirmedIdentity(
+  input: IosSnapshotLobby
+): Promise<StoredAccount | null> {
+  const ready = await whenStorageReady(input.storageReady);
+  if (!ready) return null;
+  const found = await readIdentity(input.hydrate);
+  if (found !== null) return found;
+  return mintIdentity(input);
+}
+
 function openSnapshot(userId: string): SqlClient {
   return createWebSqlClient(getMainSqliteDbName(userId), {
     timers,
@@ -128,36 +178,6 @@ async function lobbyCounts(
   };
 }
 
-function appendLine(root: HTMLElement, text: string | null): void {
-  if (text === null) return;
-  const line = root.ownerDocument.createElement('p');
-  line.textContent = text;
-  root.append(line);
-}
-
-function placeLobby(
-  root: HTMLElement,
-  hosted: number,
-  live: number
-): HTMLButtonElement {
-  const labels = iosLobbyLabels(hosted, live);
-  root.replaceChildren();
-  const button = root.ownerDocument.createElement('button');
-  button.type = 'button';
-  button.textContent = NEW_SPACE;
-  root.append(button);
-  appendLine(root, labels.hosting);
-  appendLine(root, labels.empty);
-  return button;
-}
-
-function reveal(root: HTMLElement): void {
-  root.style.padding = '24px';
-  root.style.fontFamily = 'var(--ui-font-system, system-ui, sans-serif)';
-  root.style.color = 'var(--ui-color-text, CanvasText)';
-  root.ownerDocument.querySelector('[data-startup-shell]')?.remove();
-}
-
 function cancelFullApp(): void {
   timers.clearTimeout(later.id);
   later.id = null;
@@ -173,12 +193,38 @@ async function handOff(
   await loadFullApp();
 }
 
+function scheduleLoad(loadFullApp: () => Promise<void>): void {
+  cancelFullApp();
+  later.id = timers.setTimeout(() => {
+    later.id = null;
+    void loadFullApp();
+  }, FULL_APP_DELAY_MS);
+}
+
 function scheduleFullApp(run: LobbyRun): void {
   cancelFullApp();
   later.id = timers.setTimeout(() => {
     later.id = null;
     void handOff(run.client, run.loadFullApp);
   }, FULL_APP_DELAY_MS);
+}
+
+function lobbyRun(
+  input: IosSnapshotLobby,
+  client: SqlClient,
+  identity: StoredAccount,
+  root: HTMLElement
+): LobbyRun {
+  return {
+    client,
+    identity,
+    root,
+    seen: { hosted: 0, live: 0 },
+    loadFullApp: input.loadFullApp,
+    hostedSql: input.hostedSql,
+    createSpace: input.createSpace,
+    rememberCounts: input.rememberCounts,
+  };
 }
 
 const ui = {
@@ -188,21 +234,22 @@ const ui = {
     button.type = 'button';
     button.textContent = 'Back';
     button.addEventListener('click', () => {
-      void ui.showSaved(run).catch((error: unknown) => {
-        console.warn(error);
-        void handOff(run.client, run.loadFullApp);
-      });
+      void ui.showSaved(run);
     });
     run.root.append(button);
   },
   async showSaved(run: LobbyRun): Promise<void> {
-    const counts = await lobbyCounts(
-      run.client,
-      run.identity.userId,
-      run.hostedSql
-    );
-    ui.bindCreate(run, placeLobby(run.root, counts.hosted, counts.live));
-    scheduleFullApp(run);
+    try {
+      await publishCounts(run);
+    } catch (error: unknown) {
+      console.warn(error);
+      scheduleFullApp(run);
+    }
+  },
+  noteCreated(run: LobbyRun): void {
+    run.seen.hosted += 1;
+    run.seen.live += 1;
+    run.rememberCounts(run.seen.hosted, run.seen.live);
   },
   afterCreate(
     run: LobbyRun,
@@ -214,60 +261,77 @@ const ui = {
       scheduleFullApp(run);
       return;
     }
+    ui.noteCreated(run);
     ui.showBack(run);
   },
-  bindCreate(run: LobbyRun, button: HTMLButtonElement): void {
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      cancelFullApp();
-      void run
-        .createSpace(run.client, run.identity)
-        .then((created) => ui.afterCreate(run, button, created))
-        .catch((error: unknown) => {
-          console.warn(error);
-          button.disabled = false;
-          scheduleFullApp(run);
-        });
+  startCreate(run: LobbyRun, button: HTMLButtonElement): void {
+    button.disabled = true;
+    cancelFullApp();
+    void run
+      .createSpace(run.client, run.identity)
+      .then((created) => ui.afterCreate(run, button, created))
+      .catch((error: unknown) => {
+        console.warn(error);
+        button.disabled = false;
+        scheduleFullApp(run);
+      });
+  },
+  bindCreate(run: LobbyRun, button: HTMLButtonElement): boolean {
+    return bindIosLobbyTap(() => {
+      ui.startCreate(run, button);
     });
   },
 };
 
-async function paintLobby(
+async function publishCounts(run: LobbyRun): Promise<void> {
+  const counts = await lobbyCounts(
+    run.client,
+    run.identity.userId,
+    run.hostedSql
+  );
+  run.seen.hosted = counts.hosted;
+  run.seen.live = counts.live;
+  run.rememberCounts(counts.hosted, counts.live);
+  const button = renderIosLobby(run.root, counts.hosted, counts.live);
+  revealIosLobby(run.root);
+  if (!ui.bindCreate(run, button)) scheduleFullApp(run);
+}
+
+function keepLobby(run: LobbyRun): void {
+  const button = iosLobbyButton(run.root);
+  if (button !== null && ui.bindCreate(run, button)) return;
+  scheduleFullApp(run);
+}
+
+async function showLobby(
   input: IosSnapshotLobby,
-  client: SqlClient,
   identity: StoredAccount
 ): Promise<void> {
-  await client.connect();
-  const counts = await lobbyCounts(client, identity.userId, input.hostedSql);
   const root = input.document.getElementById('root');
   if (root === null) throw new Error('#root element missing from index.html');
-  const run: LobbyRun = {
-    client,
-    identity,
-    root,
-    loadFullApp: input.loadFullApp,
-    hostedSql: input.hostedSql,
-    createSpace: input.createSpace,
-  };
-  const button = placeLobby(root, counts.hosted, counts.live);
-  reveal(root);
-  ui.bindCreate(run, button);
-  scheduleFullApp(run);
+  const client = openSnapshot(identity.userId);
+  const run = lobbyRun(input, client, identity, root);
+  try {
+    await client.connect();
+    await publishCounts(run);
+  } catch (error: unknown) {
+    console.warn(error);
+    keepLobby(run);
+  }
 }
 
 export async function openIosSnapshotLobby(
   input: IosSnapshotLobby
 ): Promise<void> {
-  const identity = await readIdentity(input.hydrate);
-  if (identity === null) {
-    await input.loadFullApp();
-    return;
-  }
-  const client = openSnapshot(identity.userId);
   try {
-    await paintLobby(input, client, identity);
+    const identity = await confirmedIdentity(input);
+    if (identity === null) {
+      scheduleLoad(input.loadFullApp);
+      return;
+    }
+    await showLobby(input, identity);
   } catch (error: unknown) {
     console.warn(error);
-    await handOff(client, input.loadFullApp);
+    scheduleLoad(input.loadFullApp);
   }
 }

@@ -1,0 +1,128 @@
+// @io-wall-ok storage
+
+import {
+  IOS_NEW_SPACE_LABEL,
+  type IosLobbyCounts,
+  iosLobbyCountsKey,
+  iosLobbyFirstCounts,
+  iosLobbyLabels,
+} from './ios-lobby-copy';
+
+const tap: { handler: (() => void) | null; waiting: boolean } = {
+  handler: null,
+  waiting: false,
+};
+
+function storageKeys(): readonly string[] {
+  const keys: string[] = [];
+  const storage = globalThis.localStorage;
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key !== null) keys.push(key);
+  }
+  return keys;
+}
+
+function readFirstCounts(): IosLobbyCounts | null {
+  try {
+    return iosLobbyFirstCounts(
+      storageKeys(),
+      globalThis.localStorage.getItem(iosLobbyCountsKey())
+    );
+  } catch (error: unknown) {
+    console.warn(error);
+    return null;
+  }
+}
+
+function setLine(root: HTMLElement, name: string, text: string | null): void {
+  const current = root.querySelector(`p[data-lobby-line="${name}"]`);
+  if (text === null) {
+    current?.remove();
+    return;
+  }
+  const created = current ?? root.ownerDocument.createElement('p');
+  if (!(created instanceof HTMLParagraphElement)) return;
+  created.dataset['lobbyLine'] = name;
+  created.textContent = text;
+  if (current === null) root.append(created);
+}
+
+function arm(button: HTMLButtonElement): void {
+  if (button.dataset['iosLobbyTap'] === 'armed') return;
+  button.dataset['iosLobbyTap'] = 'armed';
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    if (tap.handler !== null) tap.handler();
+    else tap.waiting = true;
+  });
+}
+
+export function iosLobbyButton(root: HTMLElement): HTMLButtonElement | null {
+  const nodes = root.querySelectorAll('button');
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes.item(index);
+    if (
+      node instanceof HTMLButtonElement &&
+      node.textContent === IOS_NEW_SPACE_LABEL
+    )
+      return node;
+  }
+  return null;
+}
+
+export function renderIosLobby(
+  root: HTMLElement,
+  hosted: number,
+  live: number
+): HTMLButtonElement {
+  const labels = iosLobbyLabels(hosted, live);
+  const existing = iosLobbyButton(root);
+  const button = existing ?? root.ownerDocument.createElement('button');
+  if (existing === null) {
+    root.replaceChildren();
+    button.type = 'button';
+    button.textContent = IOS_NEW_SPACE_LABEL;
+    root.append(button);
+  }
+  setLine(root, 'hosting', labels.hosting);
+  setLine(root, 'empty', labels.empty);
+  arm(button);
+  return button;
+}
+
+export function revealIosLobby(root: HTMLElement): void {
+  root.style.padding = '24px';
+  root.style.fontFamily = 'var(--ui-font-system, system-ui, sans-serif)';
+  root.style.color = 'var(--ui-color-text, CanvasText)';
+  root.ownerDocument.querySelector('[data-startup-shell]')?.remove();
+}
+
+export function paintIosLobbyFirst(document: Document): boolean {
+  const counts = readFirstCounts();
+  if (counts === null) return false;
+  const root = document.getElementById('root');
+  if (root === null) return false;
+  renderIosLobby(root, counts.hosted, counts.live);
+  revealIosLobby(root);
+  return true;
+}
+
+export function bindIosLobbyTap(handler: () => void): boolean {
+  tap.handler = handler;
+  if (!tap.waiting) return false;
+  tap.waiting = false;
+  handler();
+  return true;
+}
+
+export function rememberIosLobbyCounts(hosted: number, live: number): void {
+  try {
+    globalThis.localStorage.setItem(
+      iosLobbyCountsKey(),
+      JSON.stringify({ hosted, live })
+    );
+  } catch (error: unknown) {
+    console.warn(error);
+  }
+}

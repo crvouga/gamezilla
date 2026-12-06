@@ -1,7 +1,22 @@
+import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
+
+export const IOS_NEW_SPACE_LABEL = 'New space';
+
+const SNAPSHOT_KEY_PREFIX = 'sqlite-snapshot:';
+
 export type IosLobbyLabels = {
   readonly empty: string | null;
   readonly hosting: string | null;
 };
+
+export type IosLobbyCounts = {
+  readonly hosted: number;
+  readonly live: number;
+};
+
+export function iosLobbyCountsKey(): string {
+  return technicalKey('lobby-counts', ':');
+}
 
 export function countValue(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -27,4 +42,40 @@ export function iosLobbyLabels(
     };
   }
   return { empty: null, hosting: null };
+}
+
+function finiteCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return value;
+}
+
+function parsedJson(cache: string): unknown {
+  try {
+    return JSON.parse(cache);
+  } catch {
+    return null;
+  }
+}
+
+function countsFromCache(cache: string | null): IosLobbyCounts | null {
+  if (cache === null) return null;
+  const parsed = parsedJson(cache);
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  if (!('hosted' in parsed) || !('live' in parsed)) return null;
+  const hosted = finiteCount(parsed.hosted);
+  const live = finiteCount(parsed.live);
+  if (hosted === null || live === null) return null;
+  return { hosted, live };
+}
+
+export function iosLobbyFirstCounts(
+  keys: readonly string[],
+  cache: string | null
+): IosLobbyCounts | null {
+  const cached = countsFromCache(cache);
+  if (cached !== null) return cached;
+  for (const key of keys) {
+    if (key.startsWith(SNAPSHOT_KEY_PREFIX)) return null;
+  }
+  return { hosted: 0, live: 0 };
 }

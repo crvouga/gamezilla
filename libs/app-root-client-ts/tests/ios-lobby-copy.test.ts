@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { countValue, iosLobbyLabels } from '../src/ios-lobby-copy';
+import {
+  countValue,
+  iosLobbyCountsKey,
+  iosLobbyFirstCounts,
+  iosLobbyLabels,
+} from '../src/ios-lobby-copy';
 
 test('an empty local database is the empty lobby', () => {
   expect(iosLobbyLabels(0, 0)).toEqual({
@@ -31,4 +36,30 @@ test('sqlite count cells become numbers', () => {
   expect(countValue('2')).toBe(2);
   expect(countValue(3n)).toBe(3);
   expect(countValue(null)).toBe(0);
+});
+
+test('a saved lobby count is painted before a snapshot lookup', () => {
+  expect(
+    iosLobbyFirstCounts(['sqlite-snapshot:main'], '{"hosted":1,"live":1}')
+  ).toEqual({ hosted: 1, live: 1 });
+});
+
+test('snapshot bytes with no saved count stay unknown', () => {
+  expect(iosLobbyFirstCounts(['sqlite-snapshot:main'], null)).toBeNull();
+  expect(iosLobbyFirstCounts(['sqlite-snapshot:main'], 'not-json')).toBeNull();
+});
+
+test('an indexed fallback key is not a local snapshot', () => {
+  expect(iosLobbyFirstCounts(['sqlite-snapshot-idb:main'], null)).toEqual({
+    hosted: 0,
+    live: 0,
+  });
+});
+
+test('no local database is an empty lobby', () => {
+  expect(iosLobbyFirstCounts([], null)).toEqual({ hosted: 0, live: 0 });
+});
+
+test('the lobby count key is not a snapshot key', () => {
+  expect(iosLobbyCountsKey().startsWith('sqlite-snapshot:')).toBe(false);
 });

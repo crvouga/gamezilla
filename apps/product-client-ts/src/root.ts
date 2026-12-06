@@ -1,6 +1,10 @@
 // @io-wall-ok build storage
 
 import './polyfill-entry';
+import {
+  paintIosLobbyFirst,
+  rememberIosLobbyCounts,
+} from '@libs/app-root-client-ts/ios-lobby-paint';
 import { pageTimers } from '@libs/app-root-client-ts/page-timers';
 import {
   type BrowserApplicationStarter,
@@ -11,7 +15,10 @@ import {
 import { wallStartupProgress } from '@libs/app-root-client-ts/startup-progress';
 import { watchStartupStall } from '@libs/app-root-client-ts/startup-stall';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
-import { usesIosSnapshotSql } from '@pkgs/device-capacitor-client-ts/wall-capacitor-snapshot';
+import {
+  iosSecureStorageReady,
+  usesIosSnapshotSql,
+} from '@pkgs/device-capacitor-client-ts/wall-capacitor-snapshot';
 import { nativeStorage } from '@pkgs/device-capacitor-client-ts/wall-capacitor-storage';
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
@@ -66,6 +73,9 @@ function loadIosLobby(): Promise<void> {
     lobby.openIosSnapshotLobby({
       document,
       hydrate: (key) => store.hydrate(key),
+      write: (key, value) => store.write(key, value),
+      storageReady: iosSecureStorageReady,
+      rememberCounts: rememberIosLobbyCounts,
       loadFullApp: () =>
         import('./boot-main').then((boot) => {
           boot.bootMain(startMain);
@@ -81,6 +91,7 @@ function loadIosLobby(): Promise<void> {
 
 function begin(): void {
   if (usesIosSnapshotSql()) {
+    paintIosLobbyFirst(document);
     void startBrowserApplication(applicationStarter(loadIosLobby));
     return;
   }
