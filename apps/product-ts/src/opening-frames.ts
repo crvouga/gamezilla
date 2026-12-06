@@ -148,7 +148,8 @@ function sampleSettings(state: OpeningState, now: number): void {
 function findOpeningTarget(controls: OpeningControls): OpeningTarget | null {
   for (const id of [controls.settings, controls.menu]) {
     const control = findExposed(testIdSelector(id));
-    if (control) return { id, ...control.point };
+    if (control && control.node.getAttribute('aria-expanded') !== 'true')
+      return { id, ...control.point };
   }
   return null;
 }
