@@ -1907,6 +1907,7 @@
         "libs/synthetic-population-client-ts/src/**/*.{ts,tsx}",
         "libs/word-tiles-client-ts/src/**/*.{ts,tsx}",
         "pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/design-system-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",

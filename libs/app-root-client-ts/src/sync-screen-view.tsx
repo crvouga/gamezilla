@@ -99,6 +99,7 @@ export type SyncScreenViewProps = {
   readonly onRetry: () => void;
 };
 
+/** Presentational Sync diagnostics screen displaying sync engine state, refused changes, and a retry action. */
 export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const connectionLabel = useConnectionLabel(() => props.status);

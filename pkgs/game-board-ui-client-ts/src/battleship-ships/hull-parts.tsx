@@ -90,6 +90,7 @@ export function paintFor(state: WarshipState, gradientId: string): ShipPaint {
   };
 }
 
+/** Render the offset drop shadow under a Battleship warship hull path. */
 export function ShipHullShadow(props: {
   readonly d: string;
   readonly state: WarshipState;
@@ -110,6 +111,7 @@ function barrelOffsets(barrels: number): readonly number[] {
   return [0];
 }
 
+/** Render a multi-barrel deck turret SVG group for Battleship warship art. */
 export function Turret(props: {
   readonly cx: number;
   readonly barrels: number;

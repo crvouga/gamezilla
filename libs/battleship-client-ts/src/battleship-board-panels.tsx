@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
+import { MusicToggleButton } from '@pkgs/design-system-client-ts/sound-controls';
 import {
   BattleshipFleetRoster,
   type FleetRosterShip,
@@ -14,14 +15,8 @@ import {
   CellGridLegend,
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import {
-  CheckIcon,
-  Volume2Icon,
-  VolumeXIcon,
-  XIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -87,30 +82,6 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
     : shots;
 }
 
-function MusicToggle(props: { testId: string }): JSX.Element {
-  const prefs = useOptionalSoundsPreference();
-  const active = () =>
-    prefs !== undefined && !prefs.muted() ? prefs : undefined;
-  return (
-    <Show when={active()}>
-      {(sound) => {
-        const musicOff = () => sound().musicMuted();
-        return (
-          <Button
-            title={musicOff() ? t`Music off` : t`Music`}
-            intent="neutral"
-            variant="ghost"
-            size="sm"
-            icon={musicOff() ? VolumeXIcon : Volume2Icon}
-            onClick={() => sound().setMusicMuted((prev) => !prev)}
-            dataSet={{ testid: `${props.testId}-music-toggle` }}
-          />
-        );
-      }}
-    </Show>
-  );
-}
-
 /** Fires or cancels a locked Battleship coordinate, paired with a quick music mute control. */
 export function ShotConfirmation(props: {
   region: string;
@@ -155,7 +126,7 @@ export function ShotConfirmation(props: {
             : t`Fire at ${props.selected.toUpperCase()}`
         }
       />
-      <MusicToggle testId={props.testId} />
+      <MusicToggleButton testId={props.testId} />
     </StackHorizontal>
   );
 }

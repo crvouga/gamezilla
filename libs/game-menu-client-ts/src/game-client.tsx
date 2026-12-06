@@ -19,8 +19,7 @@ import type { JSX } from '@solidjs/web';
 import { assertContentFrame, assertFrame } from './game-frame-contract';
 import { assertGameSettings, type GameSettings } from './game-settings';
 
-const loadGameMenu = () => import('./game-menu');
-const GameMenu = deferredComponent(loadGameMenu, 'GameMenu');
+const GameMenu = deferredComponent(() => import('./game-menu'), 'GameMenu');
 const PuzzleSessionEffects = deferredComponent(
   () => import('@libs/game-puzzle-client-ts/puzzle-frame'),
   'PuzzleSessionEffects'
@@ -104,11 +103,8 @@ class DefinedGameClient implements GameClientDefinition {
       loadBoardAssets === undefined
         ? GameMenu
         : deferredComponent(async () => {
-            const [menu] = await Promise.all([
-              loadGameMenu(),
-              loadBoardAssets(),
-            ]);
-            return menu;
+            await Promise.all([GameMenu.preload(), loadBoardAssets()]);
+            return { GameMenu };
           }, 'GameMenu');
     this.MainMenu = (props) => (
       <Menu game={game} onBackToGames={props.onBackToGames} />

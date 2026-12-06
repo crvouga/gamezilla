@@ -4,7 +4,7 @@ export type StandaloneSurface = {
 };
 
 export const DESIGN_OWNERS: readonly RegExp[] = [
-  /^pkgs\/(?:ui-root-client|game-ui-client|game-board-ui-client|space-ui-client|ui-root-shared)-ts\//,
+  /^pkgs\/(?:ui-root-client|design-system-client|game-sensory-client|game-ui-client|game-board-ui-client|space-ui-client|ui-root-shared)-ts\//,
 ];
 
 export const STANDALONE_SURFACES: readonly StandaloneSurface[] = [

@@ -11,8 +11,8 @@ export default function AppLogoExample(): JSX.Element {
 
       <div class="box flex-col gap-4">
         <AppLogo name="acme" />
-        <AppLogo name="acme" size={36} />
-        <AppLogo name="acme" size={48} />
+        <AppLogo name="acme" size="lg" />
+        <AppLogo name="acme" size="xl" />
       </div>
 
       <label class="text textLabel text-text-secondary">
@@ -29,9 +29,9 @@ export default function AppLogoExample(): JSX.Element {
       <label class="text textLabel text-text-secondary">{'Mark only'}</label>
 
       <div class="box flex-row gap-4 items-center">
-        <AppLogo name="acme" size={20} wordmark={false} />
-        <AppLogo name="acme" size={28} wordmark={false} />
-        <AppLogo name="acme" size={48} wordmark={false} />
+        <AppLogo name="acme" size="sm" wordmark={false} />
+        <AppLogo name="acme" size="md" wordmark={false} />
+        <AppLogo name="acme" size="xl" wordmark={false} />
       </div>
 
       <div class="divider" role="separator" />

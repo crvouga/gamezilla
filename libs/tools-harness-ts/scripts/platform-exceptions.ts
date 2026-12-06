@@ -7,9 +7,18 @@ const WALL_ADAPTER =
 export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
   {
     rule: 'direct-sound-playback',
-    path: 'libs/spaces-client-ts/src/game-cue-sounds.tsx',
-    reason:
-      'the game sound theme: the one place the game cues of every game become sounds',
+    path: 'libs/app-root-client-ts/src/wall-client-env.ts',
+    reason: WALL_ADAPTER,
+  },
+  {
+    rule: 'direct-sound-playback',
+    path: 'libs/app-root-client-ts/src/in-memory-client-ports.ts',
+    reason: WALL_ADAPTER,
+  },
+  {
+    rule: 'direct-sound-playback',
+    path: 'libs/app-root-client-ts/src/test-device-ports.ts',
+    reason: WALL_ADAPTER,
   },
   {
     rule: 'global-listener',

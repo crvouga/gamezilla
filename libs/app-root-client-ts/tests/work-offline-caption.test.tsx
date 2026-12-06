@@ -8,10 +8,6 @@ afterEach(cleanup);
 function mountSettings(offline: boolean): void {
   renderChrome(() => (
     <SettingsScreenView
-      muted={false}
-      onMutedChange={() => undefined}
-      volume={100}
-      onVolumeChange={() => undefined}
       connectivity="online"
       offline={offline}
       canViewBilling={false}
@@ -67,10 +63,6 @@ test('on a desktop every settings group says what it holds in a short line', () 
   renderChrome(
     () => (
       <SettingsScreenView
-        muted={false}
-        onMutedChange={() => undefined}
-        volume={100}
-        onVolumeChange={() => undefined}
         connectivity="online"
         offline={false}
         canViewBilling={false}

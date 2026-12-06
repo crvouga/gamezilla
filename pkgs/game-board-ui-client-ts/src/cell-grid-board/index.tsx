@@ -6,6 +6,7 @@ import {
 } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import type { GameSurfaceName } from '@pkgs/ui-root-shared-ts/css-vars';
 import type { JSX } from '@solidjs/web';
 import { definePrimitive } from '@ui-sdk/core';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -400,6 +401,21 @@ function gridKey(
   };
 }
 
+const GAME_SURFACE_BY_THEME: Partial<
+  Record<NonNullable<CellGridBoardProps['boardTheme']>, GameSurfaceName>
+> = {
+  battleship: 'battleship',
+  quoridor: 'quoridor',
+  sokoban: 'sokoban',
+};
+
+function surfaceOf(
+  theme: CellGridBoardProps['boardTheme']
+): GameSurfaceName | undefined {
+  const resolved = theme ?? 'battleship';
+  return resolved === 'checkered' ? undefined : GAME_SURFACE_BY_THEME[resolved];
+}
+
 function BattleshipOceanBackdrop(props: {
   board: CellGridBoardProps;
   isBattleship: boolean;
@@ -500,6 +516,7 @@ export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
       }}
       class={`${styles['board']} ${battleship['board']} ${quoridor['board']}`}
       data-board-theme={theme()}
+      data-game-surface={surfaceOf(props.boardTheme)}
       data-battleship-surface={props.battleshipSurface}
       data-has-ships={hasShips() ? 'true' : undefined}
       data-fill={String(props.fill === true)}
@@ -564,6 +581,7 @@ export function CellGridLegend(props: {
           <li class={styles['legendItem']}>
             <span
               class={`${styles['cell']} ${styles['legendMark']} ${battleship['cell']} ${battleship['legendMark']}`}
+              data-game-surface="battleship"
               data-tone={item.tone}
               data-outlined={String(item.outlined === true)}
               aria-hidden="true"

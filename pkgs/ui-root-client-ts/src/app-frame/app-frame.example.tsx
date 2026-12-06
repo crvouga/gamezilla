@@ -23,7 +23,7 @@ function OverrideDemo(): JSX.Element {
 function Header(): JSX.Element {
   return (
     <AppBar
-      leading={<AppLogo name="acme" size={32} />}
+      leading={<AppLogo name="acme" size="lg" />}
       items={[
         {
           id: 'home',

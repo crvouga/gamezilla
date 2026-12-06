@@ -2,16 +2,18 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  COLOR_PALETTE,
+  COLOR_PALETTES,
   isColorTokenName,
 } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
+import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-function tokenHex(name: string): string {
+function tokenHex(scheme: ColorScheme, name: string): string {
   if (!isColorTokenName(name)) return '';
-  return COLOR_PALETTE[name].slice(0, 7);
+  return COLOR_PALETTES[scheme][name].slice(0, 7);
 }
 
 function luminance(hex: string): number {
@@ -30,6 +32,11 @@ function contrast(a: string, b: string): number {
 const sheet = read(
   'pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
 );
+const surfaceBlock =
+  renderTokensCss()
+    .split('[data-game-surface="light-cycles"] {')[1]
+    ?.split('}')[0] ?? '';
+const arenaTokens = `${sheet}\n${surfaceBlock}`;
 
 function tokenOf(selector: string, property: string): string | undefined {
   const block = sheet.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
@@ -38,13 +45,13 @@ function tokenOf(selector: string, property: string): string | undefined {
   )?.[1];
 }
 
-function arenaHex(local: string): string {
+function arenaHex(scheme: ColorScheme, local: string): string {
   const name =
     new RegExp(
       `--ui-color-${local}: var\\(--ui-color-game-light-cycles-([a-z]+)\\);`
-    ).exec(sheet)?.[1] ?? local.replace('game-light-cycles-', '');
+    ).exec(arenaTokens)?.[1] ?? local.replace('game-light-cycles-', '');
   const key = `gameLightCycles${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  return tokenHex(key);
+  return tokenHex(scheme, key);
 }
 
 test('rider letters read on every head and the crash cross reads on its badge', () => {
@@ -60,11 +67,15 @@ test('rider letters read on every head and the crash cross reads on its badge', 
     ),
   ].map((match) => match[1] ?? '');
   expect(riders).toHaveLength(4);
-  const ground = arenaHex('background');
-  for (const rider of riders)
-    expect(contrast(ground, arenaHex(rider))).toBeGreaterThanOrEqual(4.5);
-  const badge = tokenHex('destructiveSurface');
-  expect(contrast(badge, ground)).toBeGreaterThanOrEqual(3);
+  for (const scheme of ['dark', 'light'] as const) {
+    const ground = arenaHex(scheme, 'background');
+    for (const rider of riders)
+      expect(contrast(ground, arenaHex(scheme, rider))).toBeGreaterThanOrEqual(
+        4.5
+      );
+    const badge = tokenHex(scheme, 'destructiveSurface');
+    expect(contrast(badge, ground)).toBeGreaterThanOrEqual(3);
+  }
 });
 
 // regression: light-cycles-crash-badge-in-rider-colour
@@ -82,14 +93,18 @@ test("a crash is never drawn in a rider's colour, and a crashed rider's letter i
     const token = tokenOf(selector, property) ?? '';
     const resolved =
       new RegExp(`--ui-color-${token}: var\\(--ui-color-([a-z-]+)\\);`).exec(
-        sheet
+        arenaTokens
       )?.[1] ?? token;
     expect(riders.has(resolved)).toBe(false);
   }
   expect(sheet).not.toMatch(/\.head\[data-alive="false"\] \{[^}]*opacity/);
-  const ground = arenaHex('background');
-  for (const rider of riders)
-    expect(contrast(arenaHex(rider ?? ''), ground)).toBeGreaterThanOrEqual(4.5);
+  for (const scheme of ['dark', 'light'] as const) {
+    const ground = arenaHex(scheme, 'background');
+    for (const rider of riders)
+      expect(
+        contrast(arenaHex(scheme, rider ?? ''), ground)
+      ).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 // regression: light-cycles-arena-focus-ring-invisible-on-light-page
@@ -107,10 +122,6 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
     ),
   ];
   expect(backgrounds.length).toBeGreaterThan(0);
-  for (const stop of backgrounds)
-    expect(
-      contrast(arenaHex('focus-ring'), arenaHex(stop[1] ?? ''))
-    ).toBeGreaterThanOrEqual(3);
   const width = (selector: string) =>
     Number(
       /stroke-width: ([\d.]+);/.exec(
@@ -118,11 +129,20 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
       )?.[1]
     );
   expect(width(focusedWall)).toBeGreaterThan(width('.wall'));
-  const ground = arenaHex('background');
-  const ring = arenaHex('focus-ring');
-  const page = tokenHex('background');
-  expect(contrast(ring, ground)).toBeGreaterThanOrEqual(3);
-  expect(
-    Math.max(contrast(ground, page), contrast(ring, page))
-  ).toBeGreaterThanOrEqual(3);
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const stop of backgrounds)
+      expect(
+        contrast(
+          arenaHex(scheme, 'focus-ring'),
+          arenaHex(scheme, stop[1] ?? '')
+        )
+      ).toBeGreaterThanOrEqual(3);
+    const ground = arenaHex(scheme, 'background');
+    const ring = arenaHex(scheme, 'focus-ring');
+    const page = tokenHex(scheme, 'background');
+    expect(contrast(ring, ground)).toBeGreaterThanOrEqual(3);
+    expect(
+      Math.max(contrast(ground, page), contrast(ring, page))
+    ).toBeGreaterThanOrEqual(3);
+  }
 });
