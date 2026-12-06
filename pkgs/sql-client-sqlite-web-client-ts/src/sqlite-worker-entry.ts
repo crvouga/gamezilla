@@ -7,7 +7,7 @@ import {
   SnapshotSqliteBackend,
   type SnapshotStore,
 } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-sqlite-backend';
-import { connectedSnapshotStore } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-store-host';
+import { messagePortSnapshotStore } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-store-host';
 import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
 import type { SqliteWorkerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
 import type { SqliteWorkerBackend } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
@@ -16,10 +16,38 @@ import { attachInitializingSqliteWorkerHost } from '@pkgs/sql-client-sqlite-web-
 import { sqliteWorkerUsesSnapshot } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
-function openSnapshotStore(): SnapshotStore | undefined {
-  if (typeof location === 'undefined') return undefined;
-  if (!sqliteWorkerUsesSnapshot(location.href)) return undefined;
-  return connectedSnapshotStore();
+function wantsSnapshot(): boolean {
+  if (typeof location === 'undefined') return false;
+  return sqliteWorkerUsesSnapshot(location.href);
+}
+
+function acceptSnapshotPort(
+  scope: SqliteWorkerPort,
+  sql: SqliteWorkerPort['onmessage'],
+  resolve: (store: SnapshotStore) => void
+): void {
+  let settled = false;
+  scope.onmessage = (event) => {
+    const port = event.ports[0];
+    if (settled || port === undefined) {
+      sql?.call(scope, event);
+      return;
+    }
+    settled = true;
+    scope.onmessage = sql;
+    resolve(messagePortSnapshotStore(port));
+  };
+}
+
+function snapshotFromHandshake(
+  scope: SqliteWorkerPort
+): Promise<SnapshotStore | undefined> {
+  if (!wantsSnapshot()) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    queueMicrotask(() => {
+      acceptSnapshotPort(scope, scope.onmessage, resolve);
+    });
+  });
 }
 
 function pickBackend(
@@ -32,9 +60,10 @@ function pickBackend(
 }
 
 const workerScope: SqliteWorkerPort = globalThis;
+const snapshotStore = snapshotFromHandshake(workerScope);
 
 attachInitializingSqliteWorkerHost(workerScope, async () => {
-  const store = openSnapshotStore();
+  const store = await snapshotStore;
   const sqlite3 = await sqlite3InitModule();
   return createSqliteWorkerHost(pickBackend(sqlite3, store));
 });

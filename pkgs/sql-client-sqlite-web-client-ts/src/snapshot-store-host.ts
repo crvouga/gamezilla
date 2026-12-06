@@ -1,10 +1,8 @@
-// @io-wall-ok network storage
+// @io-wall-ok storage
 
 const DATABASE = 'sqlite-snapshot';
 const STORE = 'bytes';
-const hostState = { started: false };
-
-export const SNAPSHOT_STORE_CHANNEL = 'sqlite-snapshot';
+const server: { store: ByteStore | undefined } = { store: undefined };
 
 type ByteStore = {
   read: (name: string) => Promise<Uint8Array | undefined>;
@@ -186,18 +184,41 @@ function indexedStore(database: Promise<IDBDatabase>): ByteStore {
   };
 }
 
-export function startSnapshotStoreHost(): void {
-  if (hostState.started) return;
-  if (typeof BroadcastChannel === 'undefined') return;
-  if (typeof indexedDB === 'undefined') return;
-  hostState.started = true;
-  const channel = new BroadcastChannel(SNAPSHOT_STORE_CHANNEL);
+function sharedStore(): ByteStore {
+  const existing = server.store;
+  if (existing !== undefined) return existing;
   const store = indexedStore(openDatabase());
-  channel.onmessage = (event: MessageEvent) => {
+  server.store = store;
+  return store;
+}
+
+function postReply(port: MessagePort, reply: SnapshotReply | undefined): void {
+  if (reply !== undefined) port.postMessage(reply);
+}
+
+export function serveSnapshotPort(port: MessagePort): void {
+  const store = sharedStore();
+  port.onmessage = (event: MessageEvent) => {
     void serveSnapshotMessage(store, event.data).then((reply) => {
-      if (reply !== undefined) channel.postMessage(reply);
+      postReply(port, reply);
     });
   };
+  port.start();
+}
+
+export function messagePortSnapshotStore(port: MessagePort): ByteStore {
+  const store = connectSnapshotStore({
+    postMessage: (message) => {
+      port.postMessage(message);
+    },
+    setHandler: (handler) => {
+      port.onmessage = (event: MessageEvent) => {
+        handler(event.data);
+      };
+    },
+  });
+  port.start();
+  return store;
 }
 
 function settleReply(
@@ -248,18 +269,4 @@ export function connectSnapshotStore(port: SnapshotPort): ByteStore {
       ask('write', name, new Uint8Array(bytes)).then(() => undefined),
     remove: (name) => ask('remove', name, null).then(() => undefined),
   };
-}
-
-export function connectedSnapshotStore(): ByteStore {
-  const channel = new BroadcastChannel(SNAPSHOT_STORE_CHANNEL);
-  return connectSnapshotStore({
-    postMessage: (message) => {
-      channel.postMessage(message);
-    },
-    setHandler: (handler) => {
-      channel.onmessage = (event: MessageEvent) => {
-        handler(event.data);
-      };
-    },
-  });
 }
