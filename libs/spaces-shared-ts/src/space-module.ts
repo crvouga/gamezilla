@@ -15,6 +15,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
+import { classroomCommands, classroomEvents } from './classroom';
 import {
   counterCmdNs,
   counterCommandRouter,
@@ -27,6 +28,7 @@ import { gameModules } from './game-modules';
 import {
   createGamesCommandRouter,
   createGamesEventReducer,
+  GamesRoomAttr,
   gamesCmdNs,
   gamesEvtNs,
 } from './games';
@@ -130,6 +132,7 @@ function buildCommandRouter(
     GameCommandContext,
     HandleResult
   >([
+    classroomCommands(GamesRoomAttr.selected.from),
     { namespace: spaceServiceCmdNs, router: spaceServiceCommandRouter },
     { namespace: spaceActivityCmdNs, router: spaceActivityCommandRouter },
     { namespace: spaceLogCmdNs, router: spaceLogCommandRouter },
@@ -148,6 +151,7 @@ function buildEventReducer(
   modules: readonly GameDefinition[]
 ) {
   return createComposedMessageRouter<RoomState, void, RoomState>([
+    classroomEvents,
     { namespace: spaceLogEvtNs, router: spaceLogEventReducer },
     { namespace: spaceActivityEvtNs, router: spaceActivityEventReducer },
     { namespace: spaceQuietEvtNs, router: spaceQuietEventReducer },

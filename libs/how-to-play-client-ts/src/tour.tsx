@@ -1,4 +1,6 @@
+import type { LessonAttempt } from '@libs/spaces-shared-ts/classroom';
 import { GameLayout, GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
@@ -11,8 +13,13 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
-import { createClassroomProgress } from './classroom-progress';
+import { createEffect, createMemo, Show, untrack } from 'solid-js';
+import {
+  type Classroom,
+  type ClassroomProgress,
+  localClassroom,
+  replayLesson,
+} from './classroom';
 import type { GameLesson, LessonStep } from './lesson';
 import { Syllabus } from './syllabus';
 
@@ -75,58 +82,138 @@ function PracticeActions(props: {
   );
 }
 
-function createPractice(props: Pick<PracticeProps, 'step' | 'onFinish'>) {
-  const { t } = useLingui();
-  const [syncKey, setSyncKey] = createSignal(0);
-  const [position, setPosition] = createSignal(() => props.step.initial());
-  const [status, setStatus] = createSignal<'playing' | 'refused' | 'complete'>(
-    'playing'
-  );
-  const [guidance, setGuidance] = createSignal<string | null>(null);
-  const complete = () => status() === 'complete';
-  const message = () => {
-    if (complete()) return props.step.success();
-    const selection = guidance();
-    if (selection) return selection;
-    const prompt = props.step.prompt();
-    return status() === 'refused' ? t`Try again. ${prompt}` : prompt;
-  };
-  const act = (action: string) => {
-    if (complete()) return;
-    setGuidance(null);
-    const next = props.step.play(position(), action);
-    if (next === null) {
-      setSyncKey((n) => n + 1);
-      setStatus('refused');
-      return;
-    }
-    setPosition(next);
-    if (props.step.reachedGoal?.(next) ?? true) {
-      setStatus('complete');
-      props.onFinish();
-    } else {
-      setStatus('playing');
-    }
-  };
-  return { complete, message, syncKey, position, act, setGuidance };
-}
-
 type PracticeProps = {
   title: string;
   step: LessonStep;
   index: number;
   total: number;
   speaker?: SpeakingAvatarSpeaker | undefined;
-  onFinish: () => void;
+  room: Classroom;
+  attempt: LessonAttempt;
   onNext: () => void;
-  onRetry: () => void;
-  onLeave: () => void;
 };
 
-function Practice(props: PracticeProps): JSX.Element {
+function usePractice(props: PracticeProps) {
+  const played = createMemo(() =>
+    replayLesson(props.step, props.attempt.moves)
+  );
+  const moveCount = () => props.attempt.moves.length;
+  const complete = () => played()?.complete === true;
+  const reveal = () => !props.step.challenge || props.attempt.hint;
+  const authorized = () =>
+    !props.room.watching() && !complete() && played() !== null;
+  const act = (action: string) => {
+    const before = played();
+    if (!before || !authorized()) return;
+    const stepIndex = moveCount();
+    const next = props.step.play(before.position, action, stepIndex);
+    props.room.change(
+      next === null ? { kind: 'refused', action } : { kind: 'move', action }
+    );
+    if (
+      next !== null &&
+      (props.step.reachedGoal?.(next, stepIndex + 1) ?? true)
+    )
+      props.room.finish(props.step.id);
+  };
+  return { played, moveCount, complete, reveal, authorized, act };
+}
+
+function LessonControls(
+  props: PracticeProps & { reveal: boolean; complete: boolean }
+): JSX.Element {
   const { t } = useLingui();
-  const { complete, message, syncKey, position, act, setGuidance } =
-    createPractice(props);
+  return (
+    <Show when={!props.room.watching()}>
+      <Show when={!props.reveal && !props.complete}>
+        <Button
+          title={t`Show hint`}
+          variant="outline"
+          size="sm"
+          onClick={() => props.room.change({ kind: 'hint' })}
+          dataSet={{ testid: 'practice-hint' }}
+        />
+      </Show>
+      <Show when={props.complete && props.room.saveFailed?.(props.step.id)}>
+        <Button
+          title={t`Retry saving progress`}
+          onClick={() => props.room.finish(props.step.id)}
+          dataSet={{ testid: 'practice-retry-save' }}
+        />
+      </Show>
+      <PracticeActions
+        complete={props.complete}
+        last={props.index + 1 === props.total}
+        onRetry={() => props.room.choose(props.step.id)}
+        onLeave={() => props.room.choose(null)}
+        onNext={props.onNext}
+      />
+    </Show>
+  );
+}
+
+function lessonPrompt(
+  step: LessonStep,
+  position: string,
+  count: number,
+  challenge: string | undefined
+): string {
+  if (count > 0 && step.nextPrompt) return step.nextPrompt(position, count);
+  return challenge ?? step.nextPrompt?.(position, count) ?? step.prompt();
+}
+
+function LessonCoach(
+  props: PracticeProps & { position: string | undefined; complete: boolean }
+): JSX.Element {
+  const { t } = useLingui();
+  const message = () => {
+    const pos = props.position;
+    const count = props.attempt.moves.length;
+    if (pos === undefined)
+      return t`This lesson position could not be restored. The host can restart the lesson.`;
+    if (props.complete) return props.step.success();
+    const challenge = props.step.challenge?.();
+    const hideHint = challenge !== undefined && !props.attempt.hint;
+    const prompt = lessonPrompt(
+      props.step,
+      pos,
+      count,
+      hideHint ? challenge : undefined
+    );
+    if (props.attempt.focus && !hideHint && props.step.focusPrompt)
+      return props.step.focusPrompt(props.attempt.focus, pos, count);
+    if (!props.attempt.refused) return prompt;
+    const wrong = props.attempt.wrongAction;
+    const specific =
+      wrong === null
+        ? undefined
+        : props.step.mistakePrompt?.(wrong, pos, count);
+    return specific ?? t`Try again. ${prompt}`;
+  };
+  return (
+    <Surface kind="panel" padding="sm" gap="sm">
+      <SpeakingAvatar
+        message={message()}
+        contextKey={`${props.attempt.run}-${props.attempt.moves.length}-${props.attempt.retries}-${props.attempt.hint ? 1 : 0}`}
+        speaker={props.speaker}
+        header={
+          <P variant="bodyBold">
+            {props.complete
+              ? t`Lesson complete`
+              : props.room.watching()
+                ? t`Host’s turn`
+                : t`Your turn`}
+          </P>
+        }
+        dataSet={{ testid: 'practice-prompt' }}
+      />
+    </Surface>
+  );
+}
+
+function Practice(props: PracticeProps): JSX.Element {
+  const { played, moveCount, complete, reveal, authorized, act } =
+    usePractice(props);
   return (
     <GameScreen
       screenId="game-lesson"
@@ -134,52 +221,102 @@ function Practice(props: PracticeProps): JSX.Element {
       keepTitle
       compactInset="narrow"
       facts={
-        <P variant="caption">
-          <Trans>
-            {props.title} · Lesson {props.index + 1} of {props.total}
-          </Trans>
-        </P>
+        <StackHorizontal align="center" wrap gap="sm">
+          <Show when={props.room.watching()}>
+            <SpectatorIndicator />
+          </Show>
+          <P variant="caption">
+            <Trans>
+              {props.title} · Lesson {props.index + 1} of {props.total}
+            </Trans>
+          </P>
+        </StackHorizontal>
       }
     >
       <GameLayout
         stageAlign="center"
         setup={
-          <Surface kind="panel" padding="sm" gap="sm">
-            <SpeakingAvatar
-              message={message()}
-              contextKey={`${props.step.id}-${syncKey()}`}
-              speaker={props.speaker}
-              header={
-                <P variant="bodyBold">
-                  {complete() ? t`Lesson complete` : t`Your turn`}
-                </P>
-              }
-              dataSet={{ testid: 'practice-prompt' }}
-            />
-          </Surface>
-        }
-        controls={
-          <PracticeActions
+          <LessonCoach
+            {...props}
+            position={played()?.position}
             complete={complete()}
-            last={props.index + 1 === props.total}
-            onRetry={props.onRetry}
-            onLeave={props.onLeave}
-            onNext={props.onNext}
           />
         }
+        controls={
+          <LessonControls {...props} reveal={reveal()} complete={complete()} />
+        }
       >
-        <StackVertical inert={complete()}>
+        <StackVertical inert={complete() || props.room.watching()}>
           <props.step.Board
-            position={position()}
-            syncKey={syncKey()}
+            position={played()?.position ?? props.step.initial()}
+            moveCount={moveCount()}
+            syncKey={props.attempt.retries}
             complete={complete()}
             onAction={act}
-            onGuide={setGuidance}
-            onLeave={props.onLeave}
+            readOnly={props.room.watching()}
+            showGuide={reveal() && !complete()}
+            onGuide={(focus) => {
+              untrack(() => {
+                if (authorized() && props.attempt.focus !== focus)
+                  props.room.change({ kind: 'focus', focus });
+              });
+            }}
+            onLeave={() => {
+              if (!props.room.watching()) props.room.choose(null);
+            }}
           />
         </StackVertical>
       </GameLayout>
     </GameScreen>
+  );
+}
+
+export function ClassroomView(props: {
+  title: string;
+  lesson: GameLesson;
+  speaker?: SpeakingAvatarSpeaker | undefined;
+  room: Classroom;
+}): JSX.Element {
+  const index = () =>
+    props.lesson.findIndex((step) => step.id === props.room.board()?.lesson);
+  const selected = (): string | undefined => {
+    const active = props.room.board();
+    return index() >= 0 && active
+      ? `${active.lesson}:${active.run}`
+      : undefined;
+  };
+  return (
+    <Show
+      when={selected()}
+      keyed
+      fallback={
+        <Syllabus title={props.title} lesson={props.lesson} room={props.room} />
+      }
+    >
+      {(_run) => {
+        const i = untrack(index);
+        const step = props.lesson[i] ?? props.lesson[0];
+        const attempt = () => props.room.board();
+        return (
+          <Show when={attempt()}>
+            {(board) => (
+              <Practice
+                title={props.title}
+                step={step}
+                index={i}
+                total={props.lesson.length}
+                room={props.room}
+                attempt={board()}
+                speaker={props.speaker}
+                onNext={() =>
+                  props.room.choose(props.lesson[i + 1]?.id ?? null)
+                }
+              />
+            )}
+          </Show>
+        );
+      }}
+    </Show>
   );
 }
 
@@ -189,49 +326,21 @@ export function GameHowToPlayView(props: {
   lesson: GameLesson;
   activeId: string | undefined;
   speaker?: SpeakingAvatarSpeaker | undefined;
+  progress?: ClassroomProgress | undefined;
   onOpen: (id: string) => void;
   onSyllabus: () => void;
 }): JSX.Element {
-  const progress = untrack(() =>
-    createClassroomProgress(props.gameId, props.lesson)
+  const room = localClassroom(
+    () => props.activeId,
+    (id) => (id === null ? props.onSyllabus() : props.onOpen(id)),
+    props.progress
   );
-  const [attempt, setAttempt] = createSignal(0);
-  const practice = () => {
-    const index = props.lesson.findIndex((step) => step.id === props.activeId);
-    const step = props.lesson[index];
-    return step && { step, index, attempt: attempt() };
-  };
   return (
-    <Show
-      when={practice()}
-      keyed
-      fallback={
-        <Syllabus
-          title={props.title}
-          lesson={props.lesson}
-          completed={progress.filter((entry) => entry.complete()).length}
-          isComplete={(i) => progress[i]?.complete() ?? false}
-          onOpen={props.onOpen}
-        />
-      }
-    >
-      {({ step, index: i }) => (
-        <Practice
-          step={step}
-          title={props.title}
-          index={i}
-          total={props.lesson.length}
-          speaker={props.speaker}
-          onFinish={() => progress[i]?.finish()}
-          onRetry={() => setAttempt((n) => n + 1)}
-          onNext={() => {
-            const next = props.lesson[i + 1];
-            if (next) props.onOpen(next.id);
-            else props.onSyllabus();
-          }}
-          onLeave={props.onSyllabus}
-        />
-      )}
-    </Show>
+    <ClassroomView
+      title={props.title}
+      lesson={props.lesson}
+      speaker={props.speaker}
+      room={room}
+    />
   );
 }

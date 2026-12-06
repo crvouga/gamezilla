@@ -9,11 +9,14 @@ import type { JSX } from '@solidjs/web';
 
 export type PracticeBoardProps = {
   readonly position: string;
+  readonly moveCount: number;
   readonly syncKey: number;
   readonly complete: boolean;
+  readonly readOnly: boolean;
+  readonly showGuide: boolean;
   readonly onAction: (action: string) => void;
   readonly onLeave: () => void;
-  readonly onGuide: (message: string | null) => void;
+  readonly onGuide: (focus: string | null) => void;
 };
 
 type StepCopy = {
@@ -21,20 +24,37 @@ type StepCopy = {
   readonly objective: () => string;
   readonly title: () => string;
   readonly prompt: () => string;
+  readonly challenge?: () => string;
+  readonly focusPrompt?: (
+    focus: string,
+    position: string,
+    moveCount: number
+  ) => string;
+  readonly nextPrompt?: (position: string, moveCount: number) => string;
+  readonly mistakePrompt?: (
+    action: string,
+    position: string,
+    moveCount: number
+  ) => string | null;
   readonly success: () => string;
 };
 
 export type LessonStep = StepCopy & {
   readonly Board: (props: PracticeBoardProps) => JSX.Element;
   readonly initial: () => string;
-  readonly play: (position: string, action: string) => string | null;
-  readonly reachedGoal?: (position: string) => boolean;
+  readonly play: (
+    position: string,
+    action: string,
+    moveIndex: number
+  ) => string | null;
+  readonly reachedGoal?: (position: string, moveCount: number) => boolean;
 };
 
 export type GameLesson = readonly [LessonStep, LessonStep, ...LessonStep[]];
 
 type MatchBoard = (
-  props: GameBoardProps & Pick<PracticeBoardProps, 'onGuide'>
+  props: GameBoardProps &
+    Pick<PracticeBoardProps, 'onGuide' | 'showGuide' | 'moveCount'>
 ) => JSX.Element;
 
 export function practiceBoard(
@@ -51,7 +71,7 @@ export function practiceBoard(
     const simulation: GameSimulationControls | undefined = encodeInput && {
       sides: ['white'],
       get paused() {
-        return props.complete;
+        return props.complete || props.readOnly;
       },
       stale: false,
       onInput: (_side, input) => {
@@ -63,8 +83,9 @@ export function practiceBoard(
     return (
       <Board
         position={props.position}
+        moveCount={props.moveCount}
         orientation={options.side ?? 'white'}
-        interactive={!props.complete}
+        interactive={!props.complete && !props.readOnly}
         hand={options.hand?.(props.position) ?? null}
         setup={options.setup ?? null}
         committed={[]}
@@ -73,6 +94,7 @@ export function practiceBoard(
         sound={false}
         testId="practice-board"
         onAction={props.onAction}
+        showGuide={props.showGuide}
         onGuide={props.onGuide}
         simulation={simulation}
       />
@@ -86,6 +108,7 @@ export function turnLessonStep(
   step: StepCopy & {
     readonly before: readonly string[];
     readonly action: string;
+    readonly accepts?: (action: string) => boolean;
   }
 ): LessonStep {
   return {
@@ -93,9 +116,72 @@ export function turnLessonStep(
     Board,
     initial: () => rules.replay(step.before, step.before.length),
     play: (position, action) =>
-      action === step.action
+      (step.accepts ? step.accepts(action) : action === step.action)
         ? (rules.play(position, action, '', step.before)?.position ?? null)
         : null,
+  };
+}
+
+export type TurnLessonMove = {
+  readonly action: string;
+  readonly accepts?: (action: string) => boolean;
+  readonly reply?: string;
+  readonly prompt?: () => string;
+  readonly focusPrompt?: (focus: string) => string;
+  readonly mistakePrompt?: (action: string) => string | null;
+};
+
+export function turnLessonSequence(
+  rules: GameRules,
+  Board: LessonStep['Board'],
+  step: StepCopy & {
+    readonly before: readonly string[];
+    readonly turns: readonly [TurnLessonMove, ...TurnLessonMove[]];
+  }
+): LessonStep {
+  const historyBefore = (turnIndex: number): readonly string[] => {
+    const history = [...step.before];
+    for (let i = 0; i < turnIndex; i++) {
+      const turn = step.turns[i];
+      if (!turn) break;
+      history.push(turn.action);
+      if (turn.reply !== undefined) history.push(turn.reply);
+    }
+    return history;
+  };
+  return {
+    ...step,
+    Board,
+    initial: () => rules.replay(step.before, step.before.length),
+    play: (position, action, moveIndex) => {
+      const turn = step.turns[moveIndex];
+      if (!turn) return null;
+      const accepted = turn.accepts
+        ? turn.accepts(action)
+        : action === turn.action;
+      if (!accepted) return null;
+      const before = historyBefore(moveIndex);
+      const afterPlayer = rules.play(position, action, '', before)?.position;
+      if (afterPlayer === undefined) return null;
+      if (turn.reply === undefined) return afterPlayer;
+      return (
+        rules.play(afterPlayer, turn.reply, '', [...before, action])
+          ?.position ?? null
+      );
+    },
+    reachedGoal: (_position, moveCount) => moveCount >= step.turns.length,
+    nextPrompt: (position, moveCount) =>
+      step.turns[moveCount]?.prompt?.() ??
+      step.nextPrompt?.(position, moveCount) ??
+      step.prompt(),
+    focusPrompt: (focus, position, moveCount) =>
+      step.turns[moveCount]?.focusPrompt?.(focus) ??
+      step.focusPrompt?.(focus, position, moveCount) ??
+      step.prompt(),
+    mistakePrompt: (action, position, moveCount) =>
+      step.turns[moveCount]?.mistakePrompt?.(action) ??
+      step.mistakePrompt?.(action, position, moveCount) ??
+      null,
   };
 }
 
@@ -132,7 +218,7 @@ export function puzzleLessonStep(
       <Player
         definition={step.definition}
         state={props.position}
-        disabled={false}
+        disabled={props.readOnly || props.complete}
         onAction={props.onAction}
         onLeave={props.onLeave}
         context={{ kind: 'single', shellOffersWayOn: true }}

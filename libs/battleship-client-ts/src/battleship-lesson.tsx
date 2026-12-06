@@ -30,6 +30,24 @@ function shoot(target: string) {
     );
   };
 }
+
+function shootSequence(
+  shots: readonly { readonly target: string; readonly reply?: string }[]
+) {
+  return (position: string, cell: string, moveIndex: number) => {
+    const step = shots[moveIndex];
+    if (!step || cell !== step.target) return null;
+    const shot = resolveBattleshipShot(position, cell, fleets);
+    if (!shot) return null;
+    const afterPlayer = battleshipRules.play(position, shot, '', [])?.position;
+    if (afterPlayer === undefined) return null;
+    if (step.reply === undefined) return afterPlayer;
+    return (
+      battleshipRules.play(afterPlayer, step.reply, '', [])?.position ?? null
+    );
+  };
+}
+
 export const battleshipLesson: GameLesson = [
   {
     Board,
@@ -53,5 +71,52 @@ export const battleshipLesson: GameLesson = [
     prompt: () => t`Your opponent missed. Try G10 beside your hit, then fire.`,
     success: () =>
       t`You hit both squares of the destroyer and sank it. Sink the whole fleet to win.`,
+  },
+  {
+    Board,
+    initial: () =>
+      battleshipRules.replay(['f6:hit', 'a2:miss', 'e6:miss', 'b2:miss'], 4),
+    play: shoot('g6'),
+    id: 'reverse-after-a-miss',
+    objective: () => t`Switch sides when a shot beside a hit misses.`,
+    title: () => t`Reverse after a miss`,
+    prompt: () =>
+      t`F6 was a hit and E6 to its left missed. Fire to the right at G6 to trace the ship.`,
+    success: () =>
+      t`Another hit! When one direction misses, check the opposite side of your hit.`,
+  },
+  {
+    Board,
+    initial: () => battleshipRules.replay(['f6:hit', 'a2:miss'], 2),
+    play: shootSequence([{ target: 'g6', reply: 'b2:miss' }, { target: 'h6' }]),
+    reachedGoal: (_position, moveCount) => moveCount >= 2,
+    id: 'sink-the-cruiser',
+    objective: () => t`Follow a hit across three squares to sink a cruiser.`,
+    title: () => t`Sink the cruiser`,
+    challenge: () =>
+      t`A cruiser lies along row 6 starting at F6. Track it right and sink it in two shots.`,
+    prompt: () => t`Start by firing at G6 to extend your hit rightward.`,
+    nextPrompt: () =>
+      t`Direct hit on G6! Keep following the same line to sink the cruiser.`,
+    success: () =>
+      t`Cruiser sunk! Once two hits line up, keep firing along that row or column until the ship goes down.`,
+  },
+  {
+    Board,
+    initial: () =>
+      battleshipRules.replay(
+        ['f4:hit', 'a2:miss', 'g4:hit', 'b2:miss', 'h4:hit', 'c2:miss'],
+        6
+      ),
+    play: shoot('i4'),
+    id: 'finish-the-battleship',
+    objective: () => t`Sink a four-square battleship from three aligned hits.`,
+    title: () => t`Finish the battleship`,
+    challenge: () =>
+      t`Three hits are lined up on row 4, and the ship is still afloat. Deliver the final shot.`,
+    prompt: () =>
+      t`Continue the line past H4 and fire at I4 to sink the battleship.`,
+    success: () =>
+      t`Battleship sunk! Tracking ship lengths tells you how many hits remain.`,
   },
 ];

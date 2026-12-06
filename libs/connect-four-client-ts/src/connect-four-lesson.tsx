@@ -30,4 +30,30 @@ export const connectFourLesson: GameLesson = [
     success: () =>
       t`Four in a column wins. Four across or diagonally wins too.`,
   }),
+  turnLessonStep(connectFourRules, board, {
+    before: ['6', '0', '6', '1', '5', '2'],
+    action: '3',
+    id: 'block-the-threat',
+    objective: () => t`Spot an opponent’s three-in-a-row and block it.`,
+    title: () => t`Block the threat`,
+    challenge: () =>
+      t`Yellow already has three discs in a row on the bottom rank. Drop your disc to stop the win.`,
+    prompt: () =>
+      t`Drop in column 4 right beside Yellow’s three discs to block their winning line.`,
+    success: () =>
+      t`Blocked! Always scan for three connected opposing discs before building your own attack.`,
+  }),
+  turnLessonStep(connectFourRules, board, {
+    before: ['0', '1', '1', '2', '3', '2', '2', '3', '5', '3'],
+    action: '3',
+    id: 'win-on-the-diagonal',
+    objective: () => t`Complete a diagonal line of four discs.`,
+    title: () => t`Win on the diagonal`,
+    challenge: () =>
+      t`Look across the diagonals—one drop finishes four red discs in a row right now.`,
+    prompt: () =>
+      t`Drop in column 4 to complete the rising diagonal from column 1 to column 4.`,
+    success: () =>
+      t`Four on the diagonal! Watching diagonals catches opponents who only guard vertical stacks.`,
+  }),
 ];

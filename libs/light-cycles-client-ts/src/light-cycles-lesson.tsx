@@ -20,7 +20,7 @@ const LightCyclesBoardView = deferredComponent(
   'LightCyclesBoardView'
 );
 
-export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
+function trainingArena(count: LightCyclesRiderCount) {
   const config = lightCyclesConfig();
   const step = createLightCyclesStep(config);
   const codec = lightCyclesPositionCodec(count);
@@ -29,7 +29,7 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
   });
   const initial = () =>
     codec.encode({ ...lightCyclesStart(count, 3), phase: 'running' });
-  function turn(position: string, heading: 'up' | 'right') {
+  function turn(position: string, heading: 'up' | 'right' | 'down' | 'left') {
     let state = codec.decode(position);
     if (!state) throw new Error('Invalid practice arena');
     const input = {
@@ -49,6 +49,13 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
     }
     return codec.encode(state);
   }
+  return { Board, initial, turn };
+}
+
+export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
+  const { Board, initial, turn } = trainingArena(count);
+  const afterUp = () => turn(initial(), 'up');
+  const afterUpRight = () => turn(afterUp(), 'right');
   return [
     {
       Board,
@@ -65,7 +72,7 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
     },
     {
       Board,
-      initial: () => turn(initial(), 'up'),
+      initial: afterUp,
       play: (position, action) =>
         action === 'right' ? turn(position, 'right') : null,
       id: 'stay-in-open-space',
@@ -74,6 +81,49 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
       prompt: () =>
         t`You cannot reverse into your own trail. Turn right into open ground.`,
       success: () => t`You stayed clear. The last rider moving wins the round.`,
+    },
+    {
+      Board,
+      initial: afterUpRight,
+      play: (position, action) =>
+        action === 'down' ? turn(position, 'down') : null,
+      id: 'carve-a-lane',
+      objective: () => t`Drop into the open lower lane away from your trail.`,
+      title: () => t`Carve a lane`,
+      challenge: () =>
+        t`Comet is riding right above open space. Turn into the lower half of the arena without crossing your trail.`,
+      prompt: () => t`Turn down into the open lane below Comet.`,
+      mistakePrompt: (action) =>
+        action === 'left'
+          ? t`Try again. You cannot reverse straight back into your own trail—turn down instead.`
+          : null,
+      success: () =>
+        t`Clean turn! Claiming open lanes gives you room to outlast every rival.`,
+    },
+    {
+      Board,
+      initial: afterUpRight,
+      play: (position, action, moveIndex) => {
+        if (moveIndex === 0 && action === 'down') return turn(position, 'down');
+        if (moveIndex === 1 && action === 'right')
+          return turn(position, 'right');
+        return null;
+      },
+      reachedGoal: (_position, moveCount) => moveCount >= 2,
+      id: 'chain-two-turns',
+      objective: () => t`Chain two turns in a row to weave through open space.`,
+      title: () => t`Chain two turns`,
+      challenge: () =>
+        t`Weave forward in two turns: first head down into open space, then sweep right to avoid closing a loop on yourself.`,
+      prompt: () => t`Start by turning down into the open lane.`,
+      nextPrompt: () =>
+        t`Now turn right into open ground—turning left would box you into your own trail.`,
+      mistakePrompt: (action, _position, moveCount) =>
+        moveCount === 1 && action === 'left'
+          ? t`Try again. Turning left closes straight into your own trail—turn right into open space.`
+          : null,
+      success: () =>
+        t`Two crisp turns! Planning one turn ahead keeps you from trapping yourself.`,
     },
   ];
 }

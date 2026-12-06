@@ -58,6 +58,7 @@ export function chessMoveSquares(
  */
 export function ChessGameBoard(
   props: GameBoardProps & {
+    readonly classroom?: boolean;
     readonly guide?: BoardMove | null;
     readonly onSelectionChange?: ComponentProps<
       typeof ChessBoard
@@ -78,9 +79,9 @@ export function ChessGameBoard(
       autoPromoteQueen={false}
       showCoordinates
       onSelectionChange={props.onSelectionChange}
-      arrows={props.interactive && props.guide ? [props.guide] : undefined}
-      guidancePlacement={props.guide ? 'after' : undefined}
-      guidanceDetail={props.guide ? 'keyboard' : undefined}
+      arrows={props.guide ? [props.guide] : undefined}
+      guidancePlacement={props.classroom ? 'after' : undefined}
+      guidanceDetail={props.classroom ? 'keyboard' : undefined}
       showGuidance
       highlightLastMove
       highlightLegalMoves

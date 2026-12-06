@@ -16,6 +16,8 @@ import {
   useVisitedGameScreen,
 } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
+import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
+import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
@@ -28,6 +30,7 @@ import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, Show } from 'solid-js';
+import { useMyLessonProgress } from './game-classroom-screen';
 import type { GameClient } from './game-client';
 import { GameHomeScreenView } from './game-home-screen-view';
 import { gameChoices, type Offers, sharedScreens } from './game-menu-choices';
@@ -41,6 +44,13 @@ function GameChoices(props: {
   onBackToGames: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const session = useSpaceSessionUi();
+  const isHost = useSpaceCan(
+    () => session.spaceId,
+    PERMISSION.spacesSelectGame
+  );
+  const sharedScreen = useSpaceRoomSelector(GamesRoomAttr.screen.from);
+  const progress = useMyLessonProgress(() => props.game.shared.id);
   const nav = useScreenPlace(
     GAME_MENU_PLACES,
     () => 'open' as const,
@@ -75,10 +85,20 @@ function GameChoices(props: {
         tile={props.game.tile}
         subtitle={<Subtitle />}
         lesson={props.game.lesson}
+        progress={progress}
         choices={choices()}
         onChoose={(screen) => props.navigation.show(screen)}
         place={nav.place()}
-        onOpen={nav.open}
+        onOpen={(place) => {
+          if (
+            place.screen === 'how-to-play' &&
+            (isHost() || sharedScreen() === SHARED_GAME_SCREEN.classroom)
+          ) {
+            props.navigation.show(SHARED_GAME_SCREEN.classroom);
+            return;
+          }
+          nav.open(place);
+        }}
       />
     </>
   );
