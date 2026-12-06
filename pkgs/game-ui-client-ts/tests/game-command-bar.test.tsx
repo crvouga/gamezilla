@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-command-bar';
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CheckIcon, RotateCcwIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';

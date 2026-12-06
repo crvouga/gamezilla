@@ -10,7 +10,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { children, createSignal, Show } from 'solid-js';
-import { GameCommandBar } from '../game-command-bar/index';
+import { GameCommandBar } from '../game-action-bar/index';
 import { GameActions } from '../game-section/index';
 import styles from './fixed-stage.module.css';
 import {

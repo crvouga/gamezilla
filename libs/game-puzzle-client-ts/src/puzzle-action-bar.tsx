@@ -1,6 +1,6 @@
 import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import { buildPuzzleActionBarPlan } from '@libs/game-puzzle-shared-ts/action-bar-plan';
-import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-command-bar';
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';

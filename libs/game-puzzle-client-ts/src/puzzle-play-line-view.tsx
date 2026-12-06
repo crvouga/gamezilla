@@ -1,4 +1,4 @@
-import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-command-bar';
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ArrowLeftIcon } from '@pkgs/ui-root-client-ts/icons';

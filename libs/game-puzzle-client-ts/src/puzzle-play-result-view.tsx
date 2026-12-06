@@ -1,7 +1,7 @@
 import { buildPuzzleActionBarPlan } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
-import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-command-bar';
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
