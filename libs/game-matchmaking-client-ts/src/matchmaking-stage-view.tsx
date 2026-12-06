@@ -178,6 +178,7 @@ function MatchCommandBar(props: PlayProps): JSX.Element {
       width="content"
       dataSet={{ answering: String(props.game.draw === 'answer') }}
     >
+      <DrawAcceptAction {...props} />
       <DrawDeclineAction {...props} />
       <QuickCommands {...props} />
       <MultiplayerCommandsControl
@@ -238,7 +239,6 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
         notices={props.notices}
         status={props.status}
         allMoves={allMovesLink(props)}
-        primaryAction={<DrawAcceptAction {...props} />}
         actions={<MatchCommandBar {...props} />}
         history={<MatchHistory {...props} />}
       >

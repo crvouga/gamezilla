@@ -105,54 +105,48 @@ function HeldActions(props: Props): JSX.Element {
   );
 }
 
-function PlayPrimaryAction(props: Props): JSX.Element {
+function LivePrimaryAction(props: Props): JSX.Element {
   return (
     <Show
-      when={!(props.stopped && props.onReopen !== undefined)}
+      when={props.play.canAnswerDraw}
       fallback={
-        <Button
-          title={<Trans>Reopen game</Trans>}
-          icon={PlayIcon}
-          variant="solid"
-          onClick={() => props.onReopen?.()}
-          dataSet={{ testid: 'game-session-reopen' }}
-        />
+        <Show when={props.play.canClaimWin}>
+          <GameActionButton
+            title={<Trans>Claim the win</Trans>}
+            icon={CrownIcon}
+            variant="solid"
+            dataSet={{ testid: 'game-session-claim-win' }}
+            operation={() => props.onChoose({ operation: 'claimWin' })}
+          />
+        </Show>
       }
     >
-      <Show
-        when={props.play.canAnswerDraw}
-        fallback={
-          <Show when={props.play.canClaimWin}>
-            <GameActionButton
-              title={<Trans>Claim the win</Trans>}
-              icon={CrownIcon}
-              variant="solid"
-              dataSet={{ testid: 'game-session-claim-win' }}
-              operation={() => props.onChoose({ operation: 'claimWin' })}
-            />
-          </Show>
+      <GameActionButton
+        title={
+          <Trans>
+            Accept<VisuallyHidden> draw</VisuallyHidden>
+          </Trans>
         }
-      >
-        <GameActionButton
-          title={
-            <Trans>
-              Accept<VisuallyHidden> draw</VisuallyHidden>
-            </Trans>
-          }
-          icon={CheckIcon}
-          variant="solid"
-          dataSet={{ testid: 'game-session-agree' }}
-          operation={() => props.onChoose({ operation: 'agree' })}
-        />
-      </Show>
+        icon={CheckIcon}
+        variant="solid"
+        dataSet={{ testid: 'game-session-agree' }}
+        operation={() => props.onChoose({ operation: 'agree' })}
+      />
     </Show>
   );
 }
 
 function StoppedActions(props: Props): JSX.Element {
   return (
-    <Show when={commandsOffered(props)}>
-      <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
+    <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
+      <Button
+        title={<Trans>Reopen game</Trans>}
+        icon={PlayIcon}
+        variant="solid"
+        onClick={() => props.onReopen?.()}
+        dataSet={{ testid: 'game-session-reopen' }}
+      />
+      <Show when={commandsOffered(props)}>
         <Button
           title={<Trans>Game menu</Trans>}
           variant="outline"
@@ -161,8 +155,8 @@ function StoppedActions(props: Props): JSX.Element {
           onClick={() => props.onOpen({ screen: 'commands' })}
           dataSet={{ testid: 'game-session-commands' }}
         />
-      </GameActionBar>
-    </Show>
+      </Show>
+    </GameActionBar>
   );
 }
 
@@ -185,6 +179,7 @@ function LiveActions(props: Props): JSX.Element {
       width="content"
       dataSet={{ answering: String(props.play.canAnswerDraw) }}
     >
+      <LivePrimaryAction {...props} />
       <Show when={props.play.canAnswerDraw}>
         <GameActionButton
           title={
@@ -293,7 +288,6 @@ export function PlayFriendStagePlace(props: Props): JSX.Element {
       {...props}
       facts={<FrameFacts {...props} />}
       statusLine={<StageStatusLine {...props} />}
-      primaryAction={<PlayPrimaryAction {...props} />}
       actions={<PlayActions {...props} />}
     />
   );

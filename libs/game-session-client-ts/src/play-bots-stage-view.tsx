@@ -60,41 +60,42 @@ function commandsOffered(props: Props): boolean {
   );
 }
 
-function PlayPrimaryAction(props: Props): JSX.Element {
+function ClaimWinAction(props: Props): JSX.Element {
   return (
-    <Show
-      when={!(props.stopped && props.onReopen !== undefined)}
-      fallback={
-        <Button
-          title={<Trans>Reopen game</Trans>}
-          icon={PlayIcon}
-          variant="solid"
-          onClick={() => props.onReopen?.()}
-          dataSet={{ testid: 'play-bots-reopen' }}
-        />
-      }
-    >
-      <Show when={props.play.canClaimWin}>
-        <GameActionButton
-          title={<Trans>Claim the win</Trans>}
-          icon={CrownIcon}
-          variant="solid"
-          dataSet={{ testid: 'play-bots-claim-win' }}
-          operation={() => props.onChoose({ operation: 'claimWin' })}
-        />
-      </Show>
+    <Show when={props.play.canClaimWin}>
+      <GameActionButton
+        title={<Trans>Claim the win</Trans>}
+        icon={CrownIcon}
+        variant="solid"
+        dataSet={{ testid: 'play-bots-claim-win' }}
+        operation={() => props.onChoose({ operation: 'claimWin' })}
+      />
     </Show>
   );
 }
 
 function PlayActions(props: Props): JSX.Element {
   return (
-    <Show when={!(props.stopped && props.onReopen !== undefined)}>
+    <Show
+      when={!(props.stopped && props.onReopen !== undefined)}
+      fallback={
+        <GameActionBar aria-label={t`Game actions`} items={[]} width="content">
+          <Button
+            title={<Trans>Reopen game</Trans>}
+            icon={PlayIcon}
+            variant="solid"
+            onClick={() => props.onReopen?.()}
+            dataSet={{ testid: 'play-bots-reopen' }}
+          />
+        </GameActionBar>
+      }
+    >
       <GameActionBar
         aria-label={t`Game actions`}
         items={props.play.sessionActions}
         width="content"
       >
+        <ClaimWinAction {...props} />
         <Show when={props.play.canResign && !props.menuMatchCommands}>
           <Button
             title={<Trans>Resign</Trans>}
@@ -156,7 +157,6 @@ export function PlayBotsStagePlace(props: Props): JSX.Element {
           </Show>
         </>
       }
-      primaryAction={<PlayPrimaryAction {...props} />}
       actions={<PlayActions {...props} />}
     />
   );

@@ -14,10 +14,10 @@
 }
 [data-game-column]:has(> .fixed) {
   max-width: none;
-}
-[data-game-column]:has(> .fixed) > :first-child:not(.fixed) {
-  flex: none;
-  padding: var(--ui-space-1) var(--ui-space-4);
+  & > :first-child:not(.fixed) {
+    flex: none;
+    padding: var(--ui-space-1) var(--ui-space-4);
+  }
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] {
   align-content: center;
@@ -37,84 +37,84 @@
 .stage {
   --game-stage-room: 1;
   overflow: hidden auto;
-}
-.fixed .stage > [data-game-board-stage] {
-  display: flex;
-  flex: 1 1 0;
-  min-height: 0;
-  max-width: none;
-  gap: var(--ui-space-1);
-}
-.fixed .stage > [data-game-board-stage] {
-  flex-direction: column;
-}
-.fixed .stage > [data-game-board-stage] > [data-game-board] {
-  align-self: center;
-  width: 100%;
-}
-.stage [data-game-board-stage] > :not([data-game-board]) {
-  flex: none;
-  margin-inline: var(--ui-space-2);
-}
-.stage [data-game-board-stage] > [data-game-board] {
-  flex: 1 1 0;
-  min-height: 0;
-  max-width: none;
-  overflow: hidden auto;
-  border-radius: var(--ui-radius-none);
-}
-.stage [data-game-board-content] {
-  margin-block: auto;
-  max-width: min(100%, var(--game-board-room, 100%));
-}
-.stage:has([data-board-sizing="width"], [data-board-scores]) {
-  --game-stage-room: 0;
-}
-.stage [data-game-board]:has([data-board-sizing="width"], [data-board-scores]) {
-  container: arena-room / size;
-}
-.stage [data-board-workspace="true"] [data-game-board-content] {
-  --game-board-workspace-inset: var(--ui-space-2);
-  padding-inline: var(--game-board-workspace-inset);
-}
-.stage
-  [data-board-workspace]:has([data-measure="compact"])
-  [data-game-board-content] {
-  --game-board-workspace-inset: 0px;
-}
-.stage [data-game-board-content]:has([data-component="PadPlayfield"]) {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  margin-block: 0;
-}
-.stage [data-game-board-stage] > [data-component="GameActionBar"] {
-  justify-content: safe center;
-  padding-block: var(--ui-space-1);
+  & > [data-game-board-stage] {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    max-width: none;
+    gap: var(--ui-space-1);
+    & > :not([data-game-board]) {
+      flex: none;
+      margin-inline: var(--ui-space-2);
+    }
+    & > [data-game-board] {
+      flex: 1 1 0;
+      align-self: center;
+      width: 100%;
+      min-height: 0;
+      max-width: none;
+      overflow: hidden auto;
+      border-radius: var(--ui-radius-none);
+    }
+    & > [data-component="GameActionBar"] {
+      justify-content: safe center;
+      padding-block: var(--ui-space-1);
+    }
+  }
+  & [data-game-board-content] {
+    margin-block: auto;
+    max-width: min(100%, var(--game-board-room, 100%));
+    &:has([data-component="PadPlayfield"]) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      margin-block: 0;
+    }
+  }
+  &:has([data-board-sizing="width"], [data-board-scores]) {
+    --game-stage-room: 0;
+  }
+  & [data-game-board]:has([data-board-sizing="width"], [data-board-scores]) {
+    container: arena-room / size;
+  }
+  & [data-board-workspace="true"] [data-game-board-content] {
+    --game-board-workspace-inset: var(--ui-space-2);
+    padding-inline: var(--game-board-workspace-inset);
+  }
+  &
+    [data-board-workspace]:has([data-measure="compact"])
+    [data-game-board-content] {
+    --game-board-workspace-inset: 0px;
+  }
 }
 @container game-column (min-width: 24rem) {
   .stage [data-daily="true"][data-seat-count="2"] > [data-game-players] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ui-space-1);
-  }
-  .stage [data-daily="true"][data-seat-count="2"] > [data-game-players] > * {
-    min-width: 0;
-    margin-inline: 0;
+    & > * {
+      min-width: 0;
+      margin-inline: 0;
+    }
   }
 }
+.commandBar,
+.primary,
+.footer,
 .information {
   display: flex;
   flex-direction: column;
-}
-.stage [data-game-players] > * {
-  margin-inline: var(--ui-space-2);
+  min-width: 0;
 }
 .status,
 .strip {
   display: flex;
   align-items: center;
   min-width: 0;
+}
+.stage [data-game-players] > * {
+  margin-inline: var(--ui-space-2);
 }
 .status {
   border-radius: var(--ui-radius-sm);
@@ -130,10 +130,13 @@
   justify-content: safe center;
   gap: var(--ui-space-2);
   text-align: center;
+  & > [data-component="Notice"] {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 .fixed[data-puzzle-attempt] .status,
-.status:has([role="timer"]),
-.status:has([data-component="Notice"]) {
+.status:has([role="timer"], [data-component="Notice"]) {
   height: auto;
   min-height: var(--ui-space-8);
 }
@@ -147,43 +150,39 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
-.statusLine > [data-component="Notice"] {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.strip:empty {
+:is(.strip, .primary, .row, .footer):empty {
   display: none;
 }
 .strip {
   height: 32px;
   gap: var(--ui-space-1);
   border-block-end: 1px solid var(--ui-color-border);
-}
-.strip > section {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: row;
-  align-items: center;
-  height: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overflow: hidden;
-}
-.strip > section > [data-section-part] {
-  display: none;
-}
-.strip:has([data-record-outline]),
-.strip > section:has([data-record-outline]) {
-  height: auto;
-  min-height: var(--ui-space-8);
-}
-.strip [data-record-outline] {
-  padding: var(--ui-space-1) var(--ui-space-2);
-}
-.strip > button {
-  flex: none;
+  & > section {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+    & > [data-section-part] {
+      display: none;
+    }
+  }
+  &:has([data-record-outline]),
+  & > section:has([data-record-outline]) {
+    height: auto;
+    min-height: var(--ui-space-8);
+  }
+  & [data-record-outline] {
+    padding: var(--ui-space-1) var(--ui-space-2);
+  }
+  & > button {
+    flex: none;
+  }
 }
 .commands {
   display: flex;
@@ -205,9 +204,12 @@
     var(--ui-space-hairline) +
     env(safe-area-inset-bottom, 0px)
   );
+  & > * {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .commands {
-  margin: 0;
   padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
   min-height: max(
     var(--ui-bar-height),
@@ -218,10 +220,6 @@
       var(--ui-space-hairline)
     )
   );
-}
-.commands > * {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 @container game-column (max-width: 30rem) {
@@ -253,11 +251,10 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-  }
-  .stage [data-game-players] > *,
-  .information > * {
-    flex: 1 1 0;
-    min-width: 0;
+    & > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
   }
   .status,
   .strip {
@@ -280,12 +277,10 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-  }
-  .stage:has([data-word-tile-workspace])
-    :is([data-game-players], .information)
-    > * {
-    flex: 1 1 0;
-    min-width: 0;
+    & > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
   }
 }
 @container game-column (min-width: 880px) {
@@ -327,50 +322,70 @@
     grid-template-rows: minmax(0, 1fr);
     column-gap: var(--ui-space-4);
     padding-inline: var(--ui-space-4);
-  }
-  .fixed[data-puzzle-attempt] > .stage {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .fixed[data-puzzle-attempt] > .commands {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    margin: 0;
-    padding: var(--ui-space-md);
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-card);
-    box-shadow: var(--ui-elev-card);
-    overflow: visible;
-  }
-  .fixed[data-puzzle-attempt] > .commands > * {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .fixed[data-puzzle-attempt] > .commands [data-component="GameActionBar"] > * {
-    flex: none;
-    min-width: 0;
-    justify-content: center;
-  }
-  .fixed[data-puzzle-attempt] > .commands :is(button) {
-    width: 100%;
+    & > .stage {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    & > .commands {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      padding: var(--ui-space-md);
+      border: 1px solid var(--ui-color-border);
+      border-radius: var(--ui-radius-card);
+      box-shadow: var(--ui-elev-card);
+      & > * {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      & [data-component="GameActionBar"] > * {
+        flex: none;
+        min-width: 0;
+        justify-content: center;
+      }
+      & :is(button) {
+        width: 100%;
+      }
+    }
+    & .commandBar[data-layout="bar"] .row {
+      &,
+      & :global([data-component="GameActions"]),
+      & :global([data-component="GameActionBar"]) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      & :global(.btn) {
+        min-height: var(--ui-control-size-md);
+        padding-inline: var(--ui-space-3);
+      }
+      & :global(.btn) > span > div {
+        flex-direction: row;
+        gap: var(--ui-space-2);
+      }
+      & :global(.btn) > span > div > p {
+        font-size: var(--ui-text-body-size);
+        line-height: var(--ui-text-body-leading);
+      }
+      & :global(.btn[data-variant="outline"]) {
+        border-color: var(--ui-color-border);
+        background: var(--ui-color-surface);
+      }
+    }
   }
 }
 
-.commandBar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-2);
-  width: 100%;
-  min-width: 0;
+.commands[data-empty="true"],
+.fixed[data-puzzle-attempt] > .commands[data-empty="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
 }
 
+.commandBar,
 .primary {
-  display: flex;
-  flex-direction: column;
   gap: var(--ui-space-2);
   width: 100%;
-  min-width: 0;
 }
 
 .primary :global(.btn) {
@@ -379,174 +394,126 @@
 }
 
 .row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: safe center;
-  gap: var(--ui-space-1);
   width: 100%;
-  min-width: 0;
-}
-
-.row :global([data-component="GameActions"]),
-.row :global([data-component="GameActionBar"]) {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: safe center;
-  gap: var(--ui-space-1);
-  min-width: 0;
-}
-
-.row :global([data-component="GameActions"]) > div:has(> :global(.btn)),
-.row > div:has(> :global(.btn)) {
-  display: contents;
-}
-
-.row :global(.btn) {
-  flex: 1 1 auto;
-  min-width: fit-content;
-  max-width: 100%;
+  &,
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: safe center;
+    gap: var(--ui-space-1);
+    min-width: 0;
+  }
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    flex: 1 1 auto;
+  }
+  & :global([data-component="GameActions"]) > div:has(> :global(.btn)),
+  & > div:has(> :global(.btn)) {
+    display: contents;
+  }
+  & :global(.btn) {
+    flex: 1 1 auto;
+    min-width: fit-content;
+    max-width: 100%;
+  }
 }
 
 .footer {
-  display: flex;
-  flex-direction: column;
   gap: var(--ui-space-1);
-  min-width: 0;
-}
-
-.primary:empty,
-.row:empty,
-.footer:empty {
-  display: none;
 }
 
 :global([data-component="AppFrame"][data-mode="compact"])
   .commandBar[data-layout="bar"]
-  .row
-  :global(.btn) {
-  height: 48px;
-  min-height: 48px;
-  padding-block: var(--ui-space-0);
-  padding-inline: var(--ui-space-1);
-  border-radius: var(--ui-radius-control);
-}
-
-:global([data-component="AppFrame"][data-mode="compact"])
-  .commandBar[data-layout="bar"]
-  .row
-  :global(.btn[data-variant="outline"]:not([aria-pressed="true"])),
-:global([data-component="AppFrame"][data-mode="compact"])
-  .commandBar[data-layout="bar"]
-  .row
-  :global(.btn[data-variant="ghost"]:not([aria-pressed="true"])) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :global([data-component="AppFrame"][data-mode="compact"])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn[data-variant="outline"]:not([aria-pressed="true"]):hover),
-  :global([data-component="AppFrame"][data-mode="compact"])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn[data-variant="ghost"]:not([aria-pressed="true"]):hover) {
-    background: var(--ui-color-surface-muted);
+  .row {
+  & :global(.btn) {
+    height: 48px;
+    min-height: 48px;
+    padding-block: var(--ui-space-0);
+    padding-inline: var(--ui-space-1);
+    border-radius: var(--ui-radius-control);
+    @media (max-height: 560px) {
+      height: var(--ui-control-size-md);
+      min-height: var(--ui-control-size-md);
+    }
   }
-}
-
-:global([data-component="AppFrame"][data-mode="compact"])
-  .commandBar[data-layout="bar"]
-  .row
-  :global(.btn)
-  > span
-  > div {
-  flex-direction: column;
-  gap: var(--ui-space-xs);
-}
-
-:global([data-component="AppFrame"][data-mode="compact"])
-  .commandBar[data-layout="bar"]
-  .row
-  :global(.btn)
-  > span
-  > div
-  > p {
-  font-size: var(--ui-text-caption-size);
-  line-height: 1.2;
+  & :global(.btn) > span > div {
+    flex-direction: column;
+    gap: var(--ui-space-xs);
+    @media (max-height: 560px) {
+      flex-direction: row;
+      gap: var(--ui-space-2);
+    }
+  }
+  & :global(.btn) > span > div > p {
+    font-size: var(--ui-text-caption-size);
+    line-height: 1.2;
+  }
+  & :global(.btn[data-variant="outline"]:not([aria-pressed="true"])),
+  & :global(.btn[data-variant="ghost"]:not([aria-pressed="true"])) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--ui-color-surface-muted);
+      }
+    }
+  }
 }
 
 @container puzzle-frame (min-width: 880px) {
-  .commandBar[data-layout="bar"] .row :global(.btn) {
-    min-height: var(--ui-control-size-md);
-    padding-inline: var(--ui-space-3);
-  }
-  .commandBar[data-layout="bar"] .row :global(.btn[data-variant="outline"]) {
-    border-color: var(--ui-color-border);
-    background: var(--ui-color-surface);
-  }
-  .commandBar[data-layout="bar"] .row :global(.btn) > span > div {
-    flex-direction: row;
-    gap: var(--ui-space-2);
-  }
-  .commandBar[data-layout="bar"] .row :global(.btn) > span > div > p {
-    font-size: var(--ui-text-body-size);
-    line-height: var(--ui-text-body-leading);
+  .commandBar[data-layout="bar"] .row {
+    & :global(.btn) {
+      min-height: var(--ui-control-size-md);
+      padding-inline: var(--ui-space-3);
+    }
+    & :global(.btn) > span > div {
+      flex-direction: row;
+      gap: var(--ui-space-2);
+    }
+    & :global(.btn) > span > div > p {
+      font-size: var(--ui-text-body-size);
+      line-height: var(--ui-text-body-leading);
+    }
+    & :global(.btn[data-variant="outline"]) {
+      border-color: var(--ui-color-border);
+      background: var(--ui-color-surface);
+    }
   }
 }
 
-@container game-column (min-width: 56rem) {
-  :global([data-puzzle-attempt]) .commandBar[data-layout="bar"] .row,
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global([data-component="GameActions"]),
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global([data-component="GameActionBar"]) {
-    flex-direction: column;
-    align-items: stretch;
+:global([data-component="AppFrame"][data-mode="wide"])
+  .fixed:not([data-puzzle-attempt])
+  .commandBar[data-layout="bar"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--ui-space-2);
+  & > .primary {
+    width: auto;
+    flex: none;
+    & :global(.btn) {
+      width: auto;
+    }
   }
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn) {
-    min-height: var(--ui-control-size-md);
-    width: 100%;
-    padding-inline: var(--ui-space-3);
+  & > .row {
+    width: auto;
+    flex: 0 1 auto;
+    & :global(.btn) {
+      flex: none;
+    }
   }
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn[data-variant="outline"]) {
-    border-color: var(--ui-color-border);
-    background: var(--ui-color-surface);
-  }
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn)
-    > span
-    > div {
-    flex-direction: row;
-    gap: var(--ui-space-2);
-  }
-  :global([data-puzzle-attempt])
-    .commandBar[data-layout="bar"]
-    .row
-    :global(.btn)
-    > span
-    > div
-    > p {
-    font-size: var(--ui-text-body-size);
-    line-height: var(--ui-text-body-leading);
+}
+
+.fixed:not([data-puzzle-attempt]) > .commands {
+  overflow: auto hidden;
+  & .row,
+  & :global([data-component="GameActions"]),
+  & :global([data-component="GameActionBar"]) {
+    flex-wrap: nowrap;
   }
 }
