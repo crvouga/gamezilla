@@ -34,6 +34,7 @@ resource "cloudflare_account_token" "shared_data" {
 
 locals {
   secret_manifest         = jsondecode(file("${path.module}/../foundation/secrets.json"))
+  shared_data_environment = "production"
   shared_data_names       = local.secret_manifest.shared_derived
   shared_data_var_names   = toset(local.secret_manifest.shared_derived_variables)
   shared_data_secret_keys = setsubtract(toset(local.shared_data_names), local.shared_data_var_names)
@@ -51,7 +52,7 @@ resource "github_actions_environment_variable" "shared_data" {
   for_each = local.shared_data_var_names
 
   repository    = var.github.repo
-  environment   = "production"
+  environment   = local.shared_data_environment
   variable_name = each.key
   value         = local.shared_data_values[each.key]
 }

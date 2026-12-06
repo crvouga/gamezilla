@@ -32,8 +32,10 @@ export async function placeSetupBow(
     const area =
       Number(cell.charAt(0) >= 'f') + Number(Number(cell.slice(1)) > 5) * 2;
     const choice = ui.get(`${board}-area-${area}`);
-    if (keyboard) await choice.key('enter');
-    else await choice.tap();
+    if ((await choice.attribute('aria-pressed')) !== 'true') {
+      if (keyboard) await choice.key('enter');
+      else await choice.tap();
+    }
   }
   const bow = ui.get(`${board}-${precise ? 'precision-cell' : 'cell'}-${cell}`);
   if (keyboard) await bow.key('enter');

@@ -1,9 +1,9 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
   BugIcon,
+  ChevronRightIcon,
   CreditCardIcon,
   InfoIcon,
   UserIcon,
@@ -15,42 +15,31 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import { ThemePreferenceRow } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
-import { Loading, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import { useConnectivityStatusLabel } from './connection-copy';
-
-const RangeControl = deferredComponent(
-  () => import('@pkgs/ui-root-client-ts/range-control'),
-  'RangeControl'
-);
+import { ConnectionValue } from './connection-value';
 
 export type SettingsScreenViewProps = {
-  /** Whether in-app sound effects are muted. */
   readonly muted: boolean;
   readonly onMutedChange: (muted: boolean) => void;
-  /** Whether looping game background music is muted. */
   readonly musicMuted?: boolean | undefined;
   readonly onMusicMutedChange?: ((muted: boolean) => void) | undefined;
-  /** How loud the sound effects are, from 0 to 100 percent. */
   readonly volume: number;
   readonly onVolumeChange: (percent: number) => void;
   readonly connectivity: StatusDotStatus;
-  /** Whether the person chose to work offline. */
   readonly offline: boolean;
-  /** Whether the Billing row is offered (a permission decision). */
   readonly canViewBilling: boolean;
-  /** The app version, shown on the About row. */
   readonly version: string;
-  /** Bug reports kept on this device until they can be sent. */
   readonly bugReportsWaiting: number;
   readonly onReportBug: () => void;
   readonly onOfflineChange: (offline: boolean) => void;
-  /** Open a settings sub-screen. */
   readonly onNavigate: (href: Href) => void;
 };
 
@@ -66,16 +55,18 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         onClick={() => props.onNavigate('/more/account')}
         dataSet={{ testid: 'settings-account' }}
       />
-      <Show when={props.canViewBilling}>
-        <MenuRow
-          title={t`Billing`}
-          caption={t`Plan and subscription`}
-          leading={<CreditCardIcon />}
-          href="/more/billing"
-          onClick={() => props.onNavigate('/more/billing')}
-          dataSet={{ testid: Handles.settingsBilling }}
-        />
-      </Show>
+      <MenuRow
+        title={t`Billing`}
+        caption={t`Plan and subscription`}
+        leading={<CreditCardIcon />}
+        href="/more/billing"
+        disabled={!props.canViewBilling}
+        onClick={() => props.onNavigate('/more/billing')}
+        dataSet={{
+          testid: Handles.settingsBilling,
+          'billing-available': String(props.canViewBilling),
+        }}
+      />
     </MenuSection>
   );
 }
@@ -91,18 +82,16 @@ function VolumeRow(props: SettingsScreenViewProps): JSX.Element {
       value={percent()}
       leading={<Volume2Icon />}
       caption={
-        <Loading fallback={null}>
-          <RangeControl
-            label={t`Volume`}
-            min={0}
-            max={100}
-            step={VOLUME_STEP}
-            value={props.volume}
-            valueText={percent()}
-            onInput={props.onVolumeChange}
-            dataSet={{ testid: Handles.settingsVolumeControl }}
-          />
-        </Loading>
+        <RangeControl
+          label={t`Volume`}
+          min={0}
+          max={100}
+          step={VOLUME_STEP}
+          value={props.volume}
+          valueText={percent()}
+          onInput={props.onVolumeChange}
+          dataSet={{ testid: Handles.settingsVolumeControl }}
+        />
       }
       dataSet={{ testid: Handles.settingsVolume }}
     />
@@ -166,7 +155,12 @@ function ConnectionSection(props: SettingsScreenViewProps): JSX.Element {
       <MenuRow
         title={t`Connection status`}
         caption={t`Sync and diagnostics`}
-        value={status(props.connectivity)}
+        trailing={
+          <ConnectionValue
+            value={status(props.connectivity)}
+            trailing={<ChevronRightIcon size="md" />}
+          />
+        }
         leading={<ActivityIcon />}
         href="/more/troubleshooting"
         onClick={() => props.onNavigate('/more/troubleshooting')}
@@ -229,10 +223,6 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The Settings screen, presentational: the account, preferences, connection
- * and help entries, each opening its own screen.
- */
 export function SettingsScreenView(
   props: SettingsScreenViewProps
 ): JSX.Element {

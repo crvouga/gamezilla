@@ -1,5 +1,6 @@
 import type { RouteDefinition } from '@solidjs/router';
 import NotFoundScreen from './not-found';
+import { OpeningRoute, waitsForOpening } from './opening-route';
 
 import type { AppRouteEntry } from './route-table';
 import { NOT_FOUND_ROUTE_PATH } from './route-table';
@@ -10,7 +11,13 @@ export type AppRouteDefinition = Omit<RouteDefinition, 'children'> & {
 };
 
 function toRoute(entry: AppRouteEntry): AppRouteDefinition {
-  return { path: entry.path, component: entry.component };
+  return {
+    path: entry.path,
+    component:
+      entry.tab || !waitsForOpening(entry.path)
+        ? entry.component
+        : () => <OpeningRoute path={entry.path} screen={entry.component} />,
+  };
 }
 
 export function buildAppRoutes(
