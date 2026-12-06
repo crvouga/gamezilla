@@ -97,7 +97,54 @@ private func lobbyCountsSource() -> String {
     var handlers=globalThis.webkit&&globalThis.webkit.messageHandlers;\
     var poster=handlers&&handlers.lobbyCounts;\
     if(poster)poster.postMessage(body);\
-    };
+    };\
+    \(lobbyPaintSource())
+    """
+}
+
+private func lobbyPaintSource() -> String {
+    """
+    (function(){\
+    var raw=globalThis.__iosLobbyCounts;\
+    if(!raw)return;\
+    var counts;\
+    try{counts=JSON.parse(raw);}catch(error){return;}\
+    if(!counts||typeof counts.hosted!=='number'||typeof counts.live!=='number')return;\
+    if(!isFinite(counts.hosted)||!isFinite(counts.live))return;\
+    function line(){\
+    var hosted=counts.hosted>0?Math.floor(counts.hosted):0;\
+    var live=counts.live>0?Math.floor(counts.live):0;\
+    if(hosted<=0&&live<=0)return 'No spaces yet';\
+    if(hosted===1)return 'Hosting 1 space';\
+    if(hosted>1)return 'Hosting '+hosted+' spaces';\
+    return null;\
+    }\
+    function paint(){\
+    var root=document.getElementById('root');\
+    if(!root||root.dataset.iosLobbyPainted==='1')return;\
+    root.dataset.iosLobbyPainted='1';\
+    var shell=document.querySelector('[data-startup-shell]');\
+    if(shell)shell.remove();\
+    var text=line();\
+    root.textContent='';\
+    var button=document.createElement('button');\
+    button.type='button';\
+    button.textContent='New space';\
+    button.addEventListener('click',function(){\
+    button.disabled=true;\
+    globalThis.__iosLobbyTapped=true;\
+    });\
+    root.appendChild(button);\
+    if(text){var paragraph=document.createElement('p');paragraph.textContent=text;root.appendChild(paragraph);}\
+    }\
+    if(document.getElementById('root')){paint();return;}\
+    var observer=new MutationObserver(function(){\
+    if(!document.getElementById('root'))return;\
+    observer.disconnect();\
+    paint();\
+    });\
+    observer.observe(document.documentElement,{childList:true,subtree:true});\
+    })();
     """
 }
 

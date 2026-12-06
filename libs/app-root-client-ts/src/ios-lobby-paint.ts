@@ -17,6 +17,7 @@ import {
 declare global {
   var __iosLobbyCounts: string | undefined;
   var __iosLobbyPost: ((body: string) => void) | undefined;
+  var __iosLobbyTapped: boolean | undefined;
 }
 
 const tap: { handler: (() => void) | null; waiting: boolean } = {
@@ -110,6 +111,7 @@ function arm(button: HTMLButtonElement): void {
   button.dataset['iosLobbyTap'] = 'armed';
   button.addEventListener('click', () => {
     button.disabled = true;
+    globalThis.__iosLobbyTapped = false;
     if (tap.handler !== null) tap.handler();
     else tap.waiting = true;
   });
@@ -167,6 +169,12 @@ export function paintIosLobbyFirst(document: Document): boolean {
 
 export function bindIosLobbyTap(handler: () => void): boolean {
   tap.handler = handler;
+  if (globalThis.__iosLobbyTapped === true) {
+    globalThis.__iosLobbyTapped = false;
+    tap.waiting = false;
+    handler();
+    return true;
+  }
   if (!tap.waiting) return false;
   tap.waiting = false;
   handler();

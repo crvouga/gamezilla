@@ -1,13 +1,14 @@
 import { Database } from 'bun:sqlite';
 import { afterEach, expect, test } from 'bun:test';
 import { iosLobbyCountsKey } from '../src/ios-lobby-copy';
-import { paintIosLobbyFirst } from '../src/ios-lobby-paint';
+import { bindIosLobbyTap, paintIosLobbyFirst } from '../src/ios-lobby-paint';
 
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
   globalThis.__iosLobbyCounts = undefined;
   globalThis.__iosLobbyPost = undefined;
+  globalThis.__iosLobbyTapped = undefined;
 });
 
 function emptySpacesSnapshot(): string {
@@ -36,6 +37,18 @@ test('an empty snapshot is remembered for the next launch', () => {
     '{"hosted":0,"live":0}'
   );
   expect(posted).toEqual(['{"hosted":0,"live":0}']);
+});
+
+test('a tap on the early lobby still reaches the handler', () => {
+  globalThis.__iosLobbyTapped = true;
+  let ran = false;
+  expect(
+    bindIosLobbyTap(() => {
+      ran = true;
+    })
+  ).toBe(true);
+  expect(ran).toBe(true);
+  expect(globalThis.__iosLobbyTapped).toBe(false);
 });
 
 test('an injected count skips the snapshot', () => {
