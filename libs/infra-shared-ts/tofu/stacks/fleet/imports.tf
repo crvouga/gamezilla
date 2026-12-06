@@ -1,4 +1,3 @@
-# These variables were already published to GitHub before this stack managed them.
 import {
   for_each = toset([
     "SHARED_DATA_BUCKET",

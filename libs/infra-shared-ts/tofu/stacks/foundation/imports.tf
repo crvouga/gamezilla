@@ -1,4 +1,3 @@
-# Import only variables confirmed to exist in production so new names can be created.
 import {
   for_each = var.suffix == "production" ? toset([
     "API_URL",
