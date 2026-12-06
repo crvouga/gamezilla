@@ -196,9 +196,6 @@ function AuthorWorkspaceScreen(props: {
   const nav = useContentPlace();
   const data = useContentLibraryState();
   const place = () => contentPlaceOf('builder', nav.place());
-  const stage = (
-    <AuthorStage kind={props.document.kind} workspace={workspace} />
-  );
   return (
     <ContentAuthorScreenView
       status="ready"
@@ -227,8 +224,8 @@ function AuthorWorkspaceScreen(props: {
       )}
       puzzles={decodePackDefinition(writer.body().definition)?.items.length}
       copies={copiesOf(data, props.document.id)}
-      stage={stage}
       {...authorSlots({ document: props.document, workspace, nav })}
+      stage={<AuthorStage kind={props.document.kind} workspace={workspace} />}
       refusal={workspace.publication.status.refusal()}
       refused={workspace.publication.status.refused()}
       onChangeBody={writer.change}
