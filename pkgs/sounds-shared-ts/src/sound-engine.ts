@@ -9,6 +9,7 @@ import { getManifestVolume } from './sound-volumes';
 
 export type SoundEngineOptions = {
   readonly muted?: () => boolean;
+  readonly musicMuted?: () => boolean;
   readonly masterVolume?: () => number;
   readonly respectReducedMotion?: boolean;
   readonly reducedMotion?: () => boolean;
@@ -71,6 +72,8 @@ function isReducedMotionEnabled(): boolean {
 
 export type SoundEngine = {
   readonly play: (id: SoundId, options?: PlaySoundOptions) => void;
+  readonly startMusic: (id: SoundId, options?: PlaySoundOptions) => () => void;
+  readonly syncMusic: () => void;
   readonly warm: (ids?: readonly SoundId[]) => void;
   readonly dispose: () => void;
 };
@@ -78,9 +81,113 @@ export type SoundEngine = {
 function createNoopSoundEngine(): SoundEngine {
   return {
     play: () => undefined,
+    startMusic: () => () => undefined,
+    syncMusic: () => undefined,
     warm: () => undefined,
     dispose: () => undefined,
   };
+}
+
+type MusicTrack = {
+  readonly id: SoundId;
+  readonly options?: PlaySoundOptions | undefined;
+};
+
+type MusicControllerArgs = {
+  readonly audio: AudioPlaybackPort;
+  readonly isMuted: () => boolean;
+  readonly isMusicMuted: () => boolean;
+  readonly masterVolume: () => number;
+  readonly respectReducedMotion: boolean;
+  readonly reducedMotion: () => boolean;
+};
+
+type MusicState = {
+  readonly players: Map<SoundId, AudioPlayerLike>;
+  readonly stack: MusicTrack[];
+  activeId: SoundId | null;
+  playing: boolean;
+};
+
+function desiredMusicVolume(
+  args: MusicControllerArgs,
+  track: MusicTrack | undefined
+): number {
+  if (track === undefined || args.isMuted() || args.isMusicMuted()) return 0;
+  if (args.respectReducedMotion && args.reducedMotion()) return 0;
+  const base = track.options?.volume ?? getManifestVolume(track.id);
+  return base * args.masterVolume();
+}
+
+function playerForMusic(
+  state: MusicState,
+  audio: AudioPlaybackPort,
+  id: SoundId
+): AudioPlayerLike {
+  const existing = state.players.get(id);
+  if (existing) return existing;
+  const created = audio.createPlayer(soundAssetUrls[id], 'music');
+  state.players.set(id, created);
+  return created;
+}
+
+function stopActiveMusic(state: MusicState): void {
+  if (state.activeId !== null) {
+    const player = state.players.get(state.activeId);
+    player?.pause?.();
+    if (player !== undefined) void seekToStartForEngine(player);
+  }
+  state.activeId = null;
+  state.playing = false;
+}
+
+function syncMusicState(args: MusicControllerArgs, state: MusicState): void {
+  const track = state.stack.at(-1);
+  const volume = desiredMusicVolume(args, track);
+  if (track === undefined || volume <= 0) {
+    stopActiveMusic(state);
+    return;
+  }
+  const player = playerForMusic(state, args.audio, track.id);
+  player.volume = volume;
+  if (state.activeId !== track.id) {
+    stopActiveMusic(state);
+    state.activeId = track.id;
+    state.playing = true;
+    playAudioOrIgnoreAutoplayBlock(() => player.play());
+    return;
+  }
+  if (!state.playing) {
+    state.playing = true;
+    playAudioOrIgnoreAutoplayBlock(() => player.play());
+  }
+}
+
+function createMusicController(args: MusicControllerArgs) {
+  const state: MusicState = {
+    players: new Map<SoundId, AudioPlayerLike>(),
+    stack: [],
+    activeId: null,
+    playing: false,
+  };
+  const sync = (): void => syncMusicState(args, state);
+  const start = (id: SoundId, options?: PlaySoundOptions): (() => void) => {
+    const entry: MusicTrack = { id, options };
+    state.stack.push(entry);
+    sync();
+    return () => {
+      const index = state.stack.lastIndexOf(entry);
+      if (index >= 0) state.stack.splice(index, 1);
+      sync();
+    };
+  };
+  const dispose = (): void => {
+    state.stack.length = 0;
+    stopActiveMusic(state);
+    for (const player of state.players.values()) player.remove();
+    state.players.clear();
+  };
+  return { start, sync, dispose };
 }
 
 export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
@@ -90,10 +197,19 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   }
 
   const isMuted = options.muted ?? (() => false);
+  const isMusicMuted = options.musicMuted ?? (() => false);
   const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
   const reducedMotion = options.reducedMotion ?? isReducedMotionEnabled;
   const players = new Map<SoundId, AudioPlayerLike>();
+  const music = createMusicController({
+    audio,
+    isMuted,
+    isMusicMuted,
+    masterVolume,
+    respectReducedMotion,
+    reducedMotion,
+  });
 
   function getPlayer(id: SoundId): AudioPlayerLike {
     const existing = players.get(id);
@@ -123,14 +239,22 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
     const player = getPlayer(id);
     player.volume = volume;
     void playFromStart(player);
+    music.sync();
   }
 
   function dispose(): void {
+    music.dispose();
     for (const player of players.values()) {
       player.remove();
     }
     players.clear();
   }
 
-  return { play, warm, dispose };
+  return {
+    play,
+    startMusic: music.start,
+    syncMusic: music.sync,
+    warm,
+    dispose,
+  };
 }

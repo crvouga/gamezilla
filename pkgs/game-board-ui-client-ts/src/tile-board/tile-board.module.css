@@ -28,6 +28,11 @@
   overflow: hidden;
   user-select: none;
 }
+@media (max-width: 879px) {
+  .board {
+    border-radius: 0;
+  }
+}
 .board[data-interactive="true"] {
   touch-action: none;
 }

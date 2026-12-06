@@ -1,4 +1,5 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Text } from '@pkgs/ui-root-client-ts/text';
@@ -19,6 +20,7 @@ export type PuzzleSettingsRowProps = {
   readonly feed: PuzzleFeedSettingsModel;
   /** Rated puzzles left today; empty when unlimited. */
   readonly allowanceLabel: string;
+  readonly compact?: boolean | undefined;
   readonly onOpen: () => void;
 };
 
@@ -58,11 +60,41 @@ export function savedFeedSpoken(feed: PuzzleFeedSettingsModel): string {
   );
 }
 
+function CompactSettingsButton(
+  props: PuzzleSettingsRowProps & { readonly spoken: string }
+): JSX.Element {
+  return (
+    <Button
+      title={
+        <>
+          <VisuallyHidden testId="chess-puzzle-feed-description">
+            {props.spoken}
+          </VisuallyHidden>
+          <VisuallyHidden testId="chess-puzzle-feed-settings-label">
+            <Trans>Puzzle settings</Trans>
+          </VisuallyHidden>
+          <VisuallyHidden>
+            <ServedLine {...props} />
+          </VisuallyHidden>
+          <Trans>Settings</Trans>
+        </>
+      }
+      icon={SlidersHorizontalIcon}
+      intent="neutral"
+      variant="outline"
+      size="sm"
+      flex="content"
+      onClick={() => props.onOpen()}
+      dataSet={{ testid: 'chess-puzzle-feed-summary' }}
+    />
+  );
+}
+
 /**
  * The one way to the puzzle settings: a row naming them, with what the
  * feed serves now as its value line. The whole feed is also said in words
  * for someone listening, first, so the row's name says everything it shows
- * (WCAG 2.5.3). A row of a `MenuSection`.
+ * (WCAG 2.5.3). Renders as an icon toolbar tile when `compact` is true.
  */
 export function PuzzleSettingsRow(props: PuzzleSettingsRowProps): JSX.Element {
   const spoken = (): string =>
@@ -70,21 +102,28 @@ export function PuzzleSettingsRow(props: PuzzleSettingsRowProps): JSX.Element {
       .filter((part) => part.length > 0)
       .join(' ');
   return (
-    <MenuRow
-      dataSet={{ testid: 'chess-puzzle-feed-summary' }}
-      onClick={() => props.onOpen()}
-      leading={<SlidersHorizontalIcon size="md" tone="secondary" />}
-      title={
-        <>
-          <VisuallyHidden testId="chess-puzzle-feed-description">
-            {spoken()}
-          </VisuallyHidden>
-          <Text variant="inherit" testId="chess-puzzle-feed-settings-label">
-            <Trans>Puzzle settings</Trans>
-          </Text>
-        </>
+    <Show
+      when={props.compact === true}
+      fallback={
+        <MenuRow
+          dataSet={{ testid: 'chess-puzzle-feed-summary' }}
+          onClick={() => props.onOpen()}
+          leading={<SlidersHorizontalIcon size="md" tone="secondary" />}
+          title={
+            <>
+              <VisuallyHidden testId="chess-puzzle-feed-description">
+                {spoken()}
+              </VisuallyHidden>
+              <Text variant="inherit" testId="chess-puzzle-feed-settings-label">
+                <Trans>Puzzle settings</Trans>
+              </Text>
+            </>
+          }
+          caption={<ServedLine {...props} />}
+        />
       }
-      caption={<ServedLine {...props} />}
-    />
+    >
+      <CompactSettingsButton {...props} spoken={spoken()} />
+    </Show>
   );
 }

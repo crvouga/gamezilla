@@ -1,26 +1,16 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Volume2Icon, VolumeXIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import type { OverflowMenuAction } from '@pkgs/ui-root-client-ts/overflow-menu-button';
+import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import { ThemeCommands } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import {
-  type Accessor,
-  createMemo,
-  createSignal,
-  Loading,
-  Show,
-} from 'solid-js';
-
-const RangeControl = deferredComponent(
-  () => import('@pkgs/ui-root-client-ts/range-control'),
-  'RangeControl'
-);
+import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
 
 const PERCENT = 100;
 const VOLUME_STEP = 10;
@@ -30,6 +20,10 @@ export type SoundPreferenceRowsProps = {
   readonly soundDataSet?: ComponentDataSet | undefined;
   /** Optional `data-*` attributes on the mute Switch control. */
   readonly switchDataSet?: ComponentDataSet | undefined;
+  /** Optional `data-*` attributes on the Game music toggle row. */
+  readonly musicDataSet?: ComponentDataSet | undefined;
+  /** Optional `data-*` attributes on the Game music Switch control. */
+  readonly musicSwitchDataSet?: ComponentDataSet | undefined;
   /** Optional `data-*` attributes on the volume slider row. */
   readonly volumeDataSet?: ComponentDataSet | undefined;
   /** Optional `data-*` attributes on the volume RangeControl. */
@@ -40,13 +34,21 @@ function useSoundsControlState() {
   const provided = useOptionalSoundsPreference();
   if (provided !== undefined) return provided;
   const [muted, setMuted] = createSignal(false);
+  const [musicMuted, setMusicMuted] = createSignal(false);
   const [masterVolume, setMasterVolume] = createSignal(1);
-  return { muted, masterVolume, setMuted, setMasterVolume };
+  return {
+    muted,
+    musicMuted,
+    masterVolume,
+    setMuted,
+    setMusicMuted,
+    setMasterVolume,
+  };
 }
 
 /**
- * Encapsulated settings rows for toggling sound effects and adjusting volume
- * directly against `DesignSystemProvider` / `SoundsPreferenceProvider`.
+ * Encapsulated settings rows for toggling sound effects, game music, and
+ * volume directly against `DesignSystemProvider` / `SoundsPreferenceProvider`.
  */
 export function SoundPreferenceRows(
   props: SoundPreferenceRowsProps
@@ -76,30 +78,83 @@ export function SoundPreferenceRows(
       />
       <Show when={!prefs.muted()}>
         <MenuRow
+          title={t`Game music`}
+          caption={t`Ambient soundtrack during play`}
+          leading={
+            <Show when={prefs.musicMuted()} fallback={<Volume2Icon />}>
+              <VolumeXIcon />
+            </Show>
+          }
+          trailing={
+            <Switch
+              value={!prefs.musicMuted()}
+              onValueChange={(on) => prefs.setMusicMuted(!on)}
+              aria-label={t`Game music`}
+              dataSet={{
+                testid: 'settings-music-switch',
+                ...props.musicSwitchDataSet,
+              }}
+            />
+          }
+          dataSet={{ testid: 'settings-music', ...props.musicDataSet }}
+        />
+        <MenuRow
           title={t`Volume`}
           value={percent()}
           leading={<Volume2Icon />}
           caption={
-            <Loading fallback={null}>
-              <RangeControl
-                label={t`Volume`}
-                min={0}
-                max={100}
-                step={VOLUME_STEP}
-                value={volume()}
-                valueText={percent()}
-                onInput={(next) => prefs.setMasterVolume(next / PERCENT)}
-                dataSet={{
-                  testid: 'settings-volume-control',
-                  ...props.volumeControlDataSet,
-                }}
-              />
-            </Loading>
+            <RangeControl
+              label={t`Volume`}
+              min={0}
+              max={100}
+              step={VOLUME_STEP}
+              value={volume()}
+              valueText={percent()}
+              onInput={(next) => prefs.setMasterVolume(next / PERCENT)}
+              dataSet={{
+                testid: 'settings-volume-control',
+                ...props.volumeControlDataSet,
+              }}
+            />
           }
           dataSet={{ testid: 'settings-volume', ...props.volumeDataSet }}
         />
       </Show>
     </>
+  );
+}
+
+export type MusicToggleButtonProps = {
+  /** Base test identifier; emits `${testId}-music-toggle`. */
+  readonly testId: string;
+};
+
+/**
+ * Compact ghost button for muting or restoring ambient game music while app
+ * sound effects remain unmuted.
+ */
+export function MusicToggleButton(props: MusicToggleButtonProps): JSX.Element {
+  const { t } = useLingui();
+  const prefs = useOptionalSoundsPreference();
+  const active = () =>
+    prefs !== undefined && !prefs.muted() ? prefs : undefined;
+  return (
+    <Show when={active()}>
+      {(sound) => {
+        const musicOff = () => sound().musicMuted();
+        return (
+          <Button
+            title={musicOff() ? t`Music off` : t`Music`}
+            intent="neutral"
+            variant="ghost"
+            size="sm"
+            icon={musicOff() ? VolumeXIcon : Volume2Icon}
+            onClick={() => sound().setMusicMuted((prev) => !prev)}
+            dataSet={{ testid: `${props.testId}-music-toggle` }}
+          />
+        );
+      }}
+    </Show>
   );
 }
 

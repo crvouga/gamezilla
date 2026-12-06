@@ -3,12 +3,17 @@ WORKSPACE_INSTALL_STAMP="node_modules/.workspace-install-fingerprint"
 
 workspace_install_fingerprint() {
   local manifests
-  manifests="$(find . \( -name node_modules -o -name '.?*' \) -prune -o -name package.json -print 2>/dev/null |
-    LC_ALL=C sort || true)"
+  manifests="$(
+    shopt -s nullglob
+    set -- package.json apps/*/package.json libs/*/package.json pkgs/*/package.json
+    [ "$#" -gt 0 ] && printf '%s\n' "$@" | LC_ALL=C sort || true
+  )"
   {
     printf '%s\n' "$manifests"
     cat bun.lock mise.toml bunfig.toml 2>/dev/null || true
-    printf '%s\n' "$manifests" | tr '\n' '\0' | xargs -0 cat 2>/dev/null || true
+    if [ -n "$manifests" ]; then
+      printf '%s\n' "$manifests" | tr '\n' '\0' | xargs -0 cat 2>/dev/null || true
+    fi
   } | cksum
 }
 
@@ -22,6 +27,7 @@ workspace_install_locked() {
   workspace_install_is_current && return 0
   local log backup dir
   rm -f "$WORKSPACE_INSTALL_STAMP"
+  mkdir -p .cache || return 1
   log="$(mktemp .cache/workspace-install.XXXXXX)" || return 1
   echo "==> bun install --frozen-lockfile"
   if ! TURBO_UI=false bun install --frozen-lockfile 2>&1 | tee "$log" >>"${WORKSPACE_LAUNCH_LOG:-/dev/null}"; then
@@ -68,11 +74,40 @@ workspace_install() {
   fi
 }
 
+workspace_now_ms() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then
+    local now="$EPOCHREALTIME"
+    local frac="${now#*.}000"
+    printf '%s%s\n' "${now%.*}" "${frac:0:3}"
+    return 0
+  fi
+  local ms
+  ms="$(date +%s%3N 2>/dev/null || true)"
+  case "$ms" in
+    ''|*[!0-9]*)
+      if command -v perl >/dev/null 2>&1; then
+        perl -MTime::HiRes=time -e 'printf "%.0f\n", time * 1000' 2>/dev/null ||
+          printf '%s\n' "$(( $(date +%s) * 1000 ))"
+      else
+        printf '%s\n' "$(( $(date +%s) * 1000 ))"
+      fi
+      ;;
+    *)
+      printf '%s\n' "$ms"
+      ;;
+  esac
+}
+
 workspace_prepare_launch() {
+  export WORKSPACE_INSTALL_MS="${WORKSPACE_INSTALL_MS:-0}"
   if ! workspace_install_is_current || ! workspace_activate_tools quiet; then
+    local install_start_ms install_end_ms
+    install_start_ms="$(workspace_now_ms)"
     echo "==> preparing missing or changed workspace dependencies"
     "$WORKSPACE_PATH/libs/tools-harness-ts/workspace/setup.sh" runtime || return 1
-    workspace_activate_tools
+    workspace_activate_tools || return 1
+    install_end_ms="$(workspace_now_ms)"
+    export WORKSPACE_INSTALL_MS="$((install_end_ms - install_start_ms))"
   fi
 }
 

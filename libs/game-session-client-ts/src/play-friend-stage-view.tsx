@@ -3,7 +3,15 @@ import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  ArrowLeftRightIcon,
+  CheckIcon,
+  CircleStopIcon,
+  CrownIcon,
+  EllipsisIcon,
+  PlayIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -76,6 +84,7 @@ function HeldActions(props: Props): JSX.Element {
       <Show when={props.play.heldOfferDraw}>
         <Button
           title={<Trans>Offer draw</Trans>}
+          icon={ArrowLeftRightIcon}
           variant="outline"
           intent="neutral"
           disabled
@@ -85,6 +94,7 @@ function HeldActions(props: Props): JSX.Element {
       <Show when={props.play.heldResign}>
         <Button
           title={<Trans>Resign</Trans>}
+          icon={CircleStopIcon}
           variant="outline"
           intent="neutral"
           disabled
@@ -95,11 +105,43 @@ function HeldActions(props: Props): JSX.Element {
   );
 }
 
+function LivePrimaryAction(props: Props): JSX.Element {
+  return (
+    <Show
+      when={props.play.canAnswerDraw}
+      fallback={
+        <Show when={props.play.canClaimWin}>
+          <GameActionButton
+            title={<Trans>Claim the win</Trans>}
+            icon={CrownIcon}
+            variant="solid"
+            dataSet={{ testid: 'game-session-claim-win' }}
+            operation={() => props.onChoose({ operation: 'claimWin' })}
+          />
+        </Show>
+      }
+    >
+      <GameActionButton
+        title={
+          <Trans>
+            Accept<VisuallyHidden> draw</VisuallyHidden>
+          </Trans>
+        }
+        icon={CheckIcon}
+        variant="solid"
+        dataSet={{ testid: 'game-session-agree' }}
+        operation={() => props.onChoose({ operation: 'agree' })}
+      />
+    </Show>
+  );
+}
+
 function StoppedActions(props: Props): JSX.Element {
   return (
     <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
       <Button
         title={<Trans>Reopen game</Trans>}
+        icon={PlayIcon}
         variant="solid"
         onClick={() => props.onReopen?.()}
         dataSet={{ testid: 'game-session-reopen' }}
@@ -129,32 +171,6 @@ function PlayActions(props: Props): JSX.Element {
   );
 }
 
-function DrawAnswerActions(props: Props): JSX.Element {
-  return (
-    <Show when={props.play.canAnswerDraw}>
-      <GameActionButton
-        title={
-          <Trans>
-            Accept<VisuallyHidden> draw</VisuallyHidden>
-          </Trans>
-        }
-        variant="solid"
-        dataSet={{ testid: 'game-session-agree' }}
-        operation={() => props.onChoose({ operation: 'agree' })}
-      />
-      <GameActionButton
-        title={
-          <Trans>
-            Decline<VisuallyHidden> draw</VisuallyHidden>
-          </Trans>
-        }
-        dataSet={{ testid: 'game-session-reject' }}
-        operation={() => props.onChoose({ operation: 'reject' })}
-      />
-    </Show>
-  );
-}
-
 function LiveActions(props: Props): JSX.Element {
   return (
     <GameActionBar
@@ -163,18 +179,23 @@ function LiveActions(props: Props): JSX.Element {
       width="content"
       dataSet={{ answering: String(props.play.canAnswerDraw) }}
     >
-      <DrawAnswerActions {...props} />
-      <Show when={props.play.canClaimWin}>
+      <LivePrimaryAction {...props} />
+      <Show when={props.play.canAnswerDraw}>
         <GameActionButton
-          title={<Trans>Claim the win</Trans>}
-          variant="solid"
-          dataSet={{ testid: 'game-session-claim-win' }}
-          operation={() => props.onChoose({ operation: 'claimWin' })}
+          title={
+            <Trans>
+              Decline<VisuallyHidden> draw</VisuallyHidden>
+            </Trans>
+          }
+          icon={XIcon}
+          dataSet={{ testid: 'game-session-reject' }}
+          operation={() => props.onChoose({ operation: 'reject' })}
         />
       </Show>
       <Show when={props.play.canOfferDraw && !props.menuMatchCommands}>
         <GameActionButton
           title={<Trans>Offer draw</Trans>}
+          icon={ArrowLeftRightIcon}
           dataSet={{ testid: 'game-session-offer-draw' }}
           operation={() => props.onChoose({ operation: 'offer' })}
         />
@@ -188,6 +209,7 @@ function LiveActions(props: Props): JSX.Element {
       >
         <Button
           title={<Trans>Resign</Trans>}
+          icon={CircleStopIcon}
           variant="outline"
           intent="danger"
           onClick={() => props.onConfirm('resign')}

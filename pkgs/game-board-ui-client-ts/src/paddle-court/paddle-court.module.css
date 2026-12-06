@@ -31,6 +31,12 @@
   touch-action: none;
   cursor: crosshair;
 }
+@media (max-width: 879px) {
+  .court {
+    border-radius: 0;
+    border-inline: 0;
+  }
+}
 .court:focus-visible {
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;

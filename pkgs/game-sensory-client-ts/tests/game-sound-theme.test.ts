@@ -4,16 +4,26 @@ import { createRecordingHaptics } from '@pkgs/device-shared-ts/haptics';
 import {
   createArbitratedGameCuePort,
   createGameCuePort,
+  GAME_AMBIENCE_SOUNDS,
   GAME_CUE_COOLDOWN_MS,
   GAME_CUE_HAPTICS,
   GAME_CUE_SOUNDS,
 } from '@pkgs/game-sensory-client-ts/game-sound-theme';
 import { isSoundId } from '@pkgs/sounds-shared-ts/sound-id';
-import { GAME_CUES } from '@pkgs/turn-game-shared-ts/game-cue';
+import {
+  GAME_AMBIENCE_THEMES,
+  GAME_CUES,
+} from '@pkgs/turn-game-shared-ts/game-cue';
 
 test('every game cue has a sound and every sound is one the app has', () => {
   expect(Object.keys(GAME_CUE_SOUNDS).sort()).toEqual([...GAME_CUES].sort());
   for (const sound of Object.values(GAME_CUE_SOUNDS)) {
+    expect(isSoundId(sound)).toBe(true);
+  }
+  expect(Object.keys(GAME_AMBIENCE_SOUNDS).sort()).toEqual(
+    [...GAME_AMBIENCE_THEMES].sort()
+  );
+  for (const sound of Object.values(GAME_AMBIENCE_SOUNDS)) {
     expect(isSoundId(sound)).toBe(true);
   }
 });

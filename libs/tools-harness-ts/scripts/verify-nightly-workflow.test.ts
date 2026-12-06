@@ -67,6 +67,15 @@ describe('Verify Nightly triggers', () => {
     expect(nightly.permissions).toEqual({ contents: 'read' });
   });
 
+  test('passes the remote cache credential to the reusable gate', () => {
+    expect(nightly.jobs['verify-nightly-gate']).toMatchObject({
+      secrets: { TURBO_TOKEN: '${{ secrets.TURBO_TOKEN }}' },
+    });
+    expect(workflow('verify-full.yml').on['workflow_call']).toMatchObject({
+      secrets: { TURBO_TOKEN: { required: true } },
+    });
+  });
+
   test('the gate group is the Verify PR jobs at nightly depth', () => {
     expect(nightly.jobs['verify-nightly-gate']).toMatchObject({
       uses: './.github/workflows/verify-full.yml',

@@ -4,6 +4,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-system-provider';
 import {
+  MusicToggleButton,
   SoundPreferenceRows,
   useSoundMenuAction,
 } from '@pkgs/design-system-client-ts/sound-controls';
@@ -259,5 +260,31 @@ describe('DesignSystemProvider', () => {
     flush();
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('slider', { name: 'Volume' })).toBeNull();
+  });
+
+  test('Game music switch and MusicToggleButton stay synchronized and follow Sound effects mute', () => {
+    function MusicControls(): JSX.Element {
+      return (
+        <>
+          <MenuSection title="Preferences" description="On this device">
+            <SoundPreferenceRows />
+          </MenuSection>
+          <MusicToggleButton testId="battle" />
+        </>
+      );
+    }
+    mountDesignSystem(MusicControls);
+    const musicSwitch = screen.getByRole('switch', { name: 'Game music' });
+    const boardToggle = screen.getByRole('button', { name: 'Music' });
+    expect(musicSwitch.getAttribute('aria-checked')).toBe('true');
+    expect(boardToggle.getAttribute('data-testid')).toBe('battle-music-toggle');
+    fireEvent.click(boardToggle);
+    flush();
+    expect(musicSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Music off' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Sound effects' }));
+    flush();
+    expect(screen.queryByRole('switch', { name: 'Game music' })).toBeNull();
+    expect(screen.queryByTestId('battle-music-toggle')).toBeNull();
   });
 });

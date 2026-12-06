@@ -1,5 +1,7 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
+import { HistoryIcon, ListIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
@@ -8,6 +10,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { children, createSignal, Show } from 'solid-js';
+import { GameCommandBar } from '../game-action-bar/index';
 import { GameActions } from '../game-section/index';
 import styles from './fixed-stage.module.css';
 import {
@@ -27,10 +30,17 @@ export type FixedGameSessionProps = {
   readonly status?: JSX.Element;
   readonly history?: JSX.Element;
   readonly allMoves?: GameSessionAllMoves | undefined;
+  readonly primaryAction?: JSX.Element;
   readonly actions?: JSX.Element;
   readonly notices?: JSX.Element;
   readonly sheet?: JSX.Element;
+  readonly sheetPrimaryAction?: JSX.Element;
+  readonly sheetActions?: JSX.Element;
   readonly sheetFooter?: JSX.Element;
+  readonly dismissOnBackdrop?: boolean;
+  readonly dialogLabel?: string;
+  readonly initialResultDismissed?: boolean | undefined;
+  readonly onResultDismissedChange?: ((dismissed: boolean) => void) | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -46,6 +56,7 @@ function HistoryStrip(props: FixedGameSessionProps): JSX.Element {
         {(all) => (
           <Button
             title={all().label}
+            icon={ListIcon}
             variant="ghost"
             intent="primary"
             size="sm"
@@ -97,9 +108,93 @@ function StageInformation(props: StageInformationProps): JSX.Element {
   );
 }
 
+type SheetSlots = {
+  readonly source: FixedGameSessionProps;
+  readonly outcome: ReturnType<typeof createScreenSlot>;
+  readonly dialog: ReturnType<typeof createGameResultDialog>;
+  readonly primary: ReturnType<typeof createScreenSlot>;
+  readonly sheetPrimary: ReturnType<typeof createScreenSlot>;
+  readonly sheetActions: ReturnType<typeof createScreenSlot>;
+  readonly actions: JSX.Element;
+  readonly alerts: JSX.Element;
+};
+
+function FixedGameSessionSheet(props: SheetSlots): JSX.Element {
+  return (
+    <Show when={props.outcome.present()}>
+      <GameResultDialog
+        state={props.dialog}
+        label={props.source.dialogLabel}
+        dismissOnBackdrop={props.source.dismissOnBackdrop}
+        outcome={props.outcome.content()}
+        footer={props.source.sheetFooter}
+        alerts={<Show when={props.dialog.open()}>{props.alerts}</Show>}
+        primaryAction={
+          <Show when={props.dialog.open()}>
+            {props.sheetPrimary.present()
+              ? props.sheetPrimary.content()
+              : props.primary.present()
+                ? props.primary.content()
+                : undefined}
+          </Show>
+        }
+        actions={
+          <Show when={props.dialog.open()}>
+            <Show
+              when={'sheetActions' in props.source}
+              fallback={<GameActions>{props.actions}</GameActions>}
+            >
+              <Show when={props.sheetActions.present()}>
+                <GameActions>{props.sheetActions.content()}</GameActions>
+              </Show>
+            </Show>
+          </Show>
+        }
+      />
+    </Show>
+  );
+}
+
+type StageControlsProps = {
+  readonly open: boolean;
+  readonly primary: ReturnType<typeof createScreenSlot>;
+  readonly actions: JSX.Element;
+};
+
+function StageControls(props: StageControlsProps): JSX.Element {
+  return (
+    <div
+      class={styles['commands']}
+      data-game-slot="controls"
+      data-component="GameControls"
+      data-bar=""
+      data-empty={props.open ? 'true' : undefined}
+      aria-hidden={props.open ? 'true' : undefined}
+    >
+      <Show when={!props.open}>
+        <GameCommandBar
+          primary={
+            props.primary.present() ? props.primary.content() : undefined
+          }
+        >
+          <GameActions>{props.actions}</GameActions>
+        </GameCommandBar>
+      </Show>
+    </div>
+  );
+}
+
 export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const outcome = createScreenSlot(() => props.sheet);
-  const dialog = createGameResultDialog(outcome.present);
+  const dialog = createGameResultDialog(outcome.present, {
+    get initialDismissed() {
+      return props.initialResultDismissed;
+    },
+    onDismissChange: (dismissed) => props.onResultDismissedChange?.(dismissed),
+  });
+  const primary = createScreenSlot(() => props.primaryAction);
+  const sheetPrimary = createScreenSlot(() => props.sheetPrimaryAction);
+  const sheetActions = createScreenSlot(() => props.sheetActions);
   const actions = children(() => props.actions);
   const alerts = children(() => props.notices);
   return (
@@ -113,29 +208,21 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
           <StageInformation source={props} outcome={outcome} dialog={dialog} />
         )}
       </div>
-      <div
-        class={styles['commands']}
-        data-game-slot="controls"
-        data-component="GameControls"
-        data-bar=""
-      >
-        <Show when={!dialog.open()}>
-          <GameActions>{actions()}</GameActions>
-        </Show>
-      </div>
-      <Show when={outcome.present()}>
-        <GameResultDialog
-          state={dialog}
-          outcome={outcome.content()}
-          footer={props.sheetFooter}
-          alerts={<Show when={dialog.open()}>{alerts()}</Show>}
-          actions={
-            <Show when={dialog.open()}>
-              <GameActions>{actions()}</GameActions>
-            </Show>
-          }
-        />
-      </Show>
+      <StageControls
+        open={dialog.open()}
+        primary={primary}
+        actions={actions()}
+      />
+      <FixedGameSessionSheet
+        source={props}
+        outcome={outcome}
+        dialog={dialog}
+        primary={primary}
+        sheetPrimary={sheetPrimary}
+        sheetActions={sheetActions}
+        actions={actions()}
+        alerts={alerts()}
+      />
       <Show when={!dialog.open()}>
         <ToastStack
           placement="above-commands"
@@ -152,6 +239,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
 export function StageDetails(props: {
   label: string;
   testId: string;
+  icon?: IconComponent | undefined;
   children: JSX.Element;
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
@@ -159,6 +247,7 @@ export function StageDetails(props: {
     <>
       <Button
         title={props.label}
+        icon={props.icon ?? HistoryIcon}
         size="sm"
         variant="outline"
         intent="neutral"

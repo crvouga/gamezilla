@@ -4,8 +4,9 @@ import {
   SONIC_MASTER,
 } from '@pkgs/sounds-shared-ts/sonic-identity';
 import type { Samples } from './dsp';
-import { capDuration, finish, mix, trimTail } from './dsp';
+import { capDuration, finish, finishLoop, mix, trimTail } from './dsp';
 import { air, bar, bell, felt, noteHz, softTone, thock, tick } from './voices';
+import { blast, cannon, oceanMusic, sink, sonar, splash } from './voices-naval';
 
 export type VoiceSpec =
   | {
@@ -46,6 +47,19 @@ export type VoiceSpec =
       readonly centerHz: number;
       readonly durationMs: number;
       readonly peakAtMs: number;
+    }
+  | { readonly kind: 'cannon' }
+  | { readonly kind: 'splash' }
+  | { readonly kind: 'blast' }
+  | { readonly kind: 'sink' }
+  | {
+      readonly kind: 'sonar';
+      readonly note: string;
+      readonly durationMs: number;
+    }
+  | {
+      readonly kind: 'oceanMusic';
+      readonly durationMs: number;
     };
 
 export type Part = {
@@ -67,60 +81,97 @@ export type RecipeVariant = {
   readonly seedOffset: number;
 };
 
+function renderTonalVoice(
+  voice: Extract<
+    VoiceSpec,
+    { readonly kind: 'bar' | 'bell' | 'soft' | 'sonar' }
+  >,
+  seed: number,
+  detune: number
+): Samples {
+  if (voice.kind === 'sonar') {
+    return sonar(noteHz(voice.note) * detune, voice.durationMs);
+  }
+  const args = {
+    frequencyHz: noteHz(voice.note) * detune,
+    durationMs: voice.durationMs,
+    decayMs: voice.decayMs,
+    brightness: voice.brightness,
+  };
+  if (voice.kind === 'bar') return bar(args, seed);
+  if (voice.kind === 'bell') return bell(args);
+  return softTone(args);
+}
+
+function renderMechanicalVoice(
+  voice: Extract<
+    VoiceSpec,
+    { readonly kind: 'thock' | 'tick' | 'felt' | 'air' }
+  >,
+  seed: number,
+  detune: number
+): Samples {
+  if (voice.kind === 'thock') {
+    return thock({
+      bodyHz: voice.bodyHz * detune,
+      durationMs: voice.durationMs,
+      seed,
+    });
+  }
+  if (voice.kind === 'tick') return tick(seed, voice.brightnessHz * detune);
+  if (voice.kind === 'felt') {
+    return felt({
+      thumpHz: voice.thumpHz * detune,
+      durationMs: voice.durationMs,
+      softness: voice.softness,
+      seed,
+    });
+  }
+  return air({
+    centerHz: voice.centerHz * detune,
+    durationMs: voice.durationMs,
+    peakAtMs: voice.peakAtMs,
+    seed,
+  });
+}
+
+function renderNavalVoice(
+  voice: Extract<
+    VoiceSpec,
+    { readonly kind: 'cannon' | 'splash' | 'blast' | 'sink' | 'oceanMusic' }
+  >,
+  seed: number
+): Samples {
+  if (voice.kind === 'cannon') return cannon(seed);
+  if (voice.kind === 'splash') return splash(seed);
+  if (voice.kind === 'blast') return blast(seed);
+  if (voice.kind === 'sink') return sink(seed);
+  return oceanMusic(voice.durationMs, seed);
+}
+
 export function renderVoice(
   voice: VoiceSpec,
   seed: number,
   detuneCents: number
 ): Samples {
   const detune = 2 ** (detuneCents / 1200);
-  switch (voice.kind) {
-    case 'bar':
-      return bar(
-        {
-          frequencyHz: noteHz(voice.note) * detune,
-          durationMs: voice.durationMs,
-          decayMs: voice.decayMs,
-          brightness: voice.brightness,
-        },
-        seed
-      );
-    case 'bell':
-      return bell({
-        frequencyHz: noteHz(voice.note) * detune,
-        durationMs: voice.durationMs,
-        decayMs: voice.decayMs,
-        brightness: voice.brightness,
-      });
-    case 'soft':
-      return softTone({
-        frequencyHz: noteHz(voice.note) * detune,
-        durationMs: voice.durationMs,
-        decayMs: voice.decayMs,
-        brightness: voice.brightness,
-      });
-    case 'thock':
-      return thock({
-        bodyHz: voice.bodyHz * detune,
-        durationMs: voice.durationMs,
-        seed,
-      });
-    case 'tick':
-      return tick(seed, voice.brightnessHz * detune);
-    case 'felt':
-      return felt({
-        thumpHz: voice.thumpHz * detune,
-        durationMs: voice.durationMs,
-        softness: voice.softness,
-        seed,
-      });
-    case 'air':
-      return air({
-        centerHz: voice.centerHz * detune,
-        durationMs: voice.durationMs,
-        peakAtMs: voice.peakAtMs,
-        seed,
-      });
+  if (
+    voice.kind === 'bar' ||
+    voice.kind === 'bell' ||
+    voice.kind === 'soft' ||
+    voice.kind === 'sonar'
+  ) {
+    return renderTonalVoice(voice, seed, detune);
   }
+  if (
+    voice.kind === 'thock' ||
+    voice.kind === 'tick' ||
+    voice.kind === 'felt' ||
+    voice.kind === 'air'
+  ) {
+    return renderMechanicalVoice(voice, seed, detune);
+  }
+  return renderNavalVoice(voice, seed);
 }
 
 function seedFor(
@@ -146,8 +197,19 @@ export function renderRecipe(recipe: Recipe, variant: RecipeVariant): Samples {
     gain: part.gain,
   }));
   const spec = SONIC_LAYERS[recipe.layer];
+  const mixed = mix(layers);
+  if (recipe.layer === 'music') {
+    const capped = capDuration(
+      mixed,
+      spec.maxDurationMs - SONIC_MASTER.encoderPaddingMs
+    );
+    return finishLoop(capped, {
+      loudnessDecibels: spec.loudnessDecibels,
+      ceilingDecibels: SONIC_MASTER.peakCeilingDecibels,
+    });
+  }
   const trimmed = capDuration(
-    trimTail(mix(layers), SONIC_MASTER.tailFloorDecibels),
+    trimTail(mixed, SONIC_MASTER.tailFloorDecibels),
     spec.maxDurationMs - SONIC_MASTER.encoderPaddingMs
   );
   return finish(trimmed, {

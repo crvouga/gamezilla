@@ -13,6 +13,8 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 const PROMPT = 'Drop your disc in the middle column.';
 const step = {
+  id: 'drop-a-disc',
+  objective: () => 'Claim the middle column.',
   title: () => 'Drop a disc',
   prompt: () => PROMPT,
   success: () => 'Centre claimed',
@@ -20,7 +22,10 @@ const step = {
   play: () => '4',
   Board: () => null,
 };
-const LESSON = [step, step] as const;
+const LESSON = [
+  step,
+  { ...step, id: 'line-up-discs', title: () => 'Connect four' },
+] as const;
 const TAGLINE = 'Drop discs and line up four';
 
 const PLAY_CHOICES: readonly GameMenuChoiceView[] = [
@@ -55,6 +60,7 @@ function menu(options: {
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider fixedLayout={{ width: options.width, height: 900 }}>
         <GameHomeScreenView
+          gameId="test-game"
           title="Connect Four"
           tile="discs"
           subtitle={TAGLINE}
@@ -212,7 +218,7 @@ test('a supporting choice opens through the same onChoose', () => {
   view.unmount();
 });
 
-test('the how to play row opens its place, and that place gives the first move', () => {
+test('the how to play row opens its place, and the syllabus links to each playable lesson', () => {
   const onOpen = mock((_place: GameMenuPlace) => undefined);
   const hub = menu({
     width: 390,
@@ -229,10 +235,12 @@ test('the how to play row opens its place, and that place gives the first move',
     lesson: LESSON,
     place: { screen: 'how-to-play' },
   });
-  expect(rules.getByText(PROMPT)).toBeTruthy();
+  expect(rules.queryByText(PROMPT)).toBeNull();
+  expect(rules.getByText('Connect four')).toBeTruthy();
+  expect(rules.getAllByText('Claim the middle column.')).toHaveLength(2);
   expect(rules.getByText('Drop a disc')).toBeTruthy();
   expect(
-    rules.getByRole('progressbar', { name: 'Lesson progress' })
+    rules.getByRole('progressbar', { name: 'Course progress' })
   ).toBeTruthy();
   expect(rules.queryByTestId('practice-retry')).toBeNull();
   expect(rules.queryByTestId('game-choice-vs-human')).toBeNull();

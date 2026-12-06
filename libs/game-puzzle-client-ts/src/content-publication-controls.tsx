@@ -95,7 +95,9 @@ export function ContentPublicationControls(props: {
       onValidate={tools().validate}
       onPublish={tools().publish}
       onViewPublication={props.publication.viewPublication}
-      onWithdraw={props.onWithdraw}
+      onWithdraw={
+        props.document.status === 'published' ? props.onWithdraw : undefined
+      }
       onFix={props.onFix}
       refused={props.publication.status.refused()}
       refusalIssue={props.publication.status.refusalIssue()}

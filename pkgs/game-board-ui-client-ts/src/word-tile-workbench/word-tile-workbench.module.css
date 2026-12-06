@@ -82,6 +82,11 @@
 .layout[data-layout="stacked"]:not([data-fill="true"]) {
   row-gap: var(--ui-space-2);
 }
+@media (max-width: 879px) {
+  .layout[data-layout="stacked"]:not([data-fill="true"]) {
+    --word-tile-fitted-size: 100%;
+  }
+}
 .layout[data-layout="stacked"]:not([data-fill="true"]) .tray {
   display: grid;
   gap: var(--ui-space-2);

@@ -52,6 +52,12 @@ const west = [
   '9H',
   'AH',
 ];
+const southDuck = ['2C', '7C', 'AD', '3D', '9D', '4S', '3H', '8H'];
+const southVoidDiamonds = ['2C', '7C', 'AS', 'QS', '4S', '3H', '8H', 'QH'];
+const northAvoidHearts = ['KC', 'AD', '4D', '8S', '2S', '7H'];
+const westDuckHearts = ['4C', '6C', '5D', '2S', 'AH', '5H'];
+
+const trickOne = ['pass:white', '2C', '4C', 'KC', 'AC'] as const;
 
 export const heartsLesson: GameLesson = [
   turnLessonStep(
@@ -60,6 +66,8 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white'],
       action: '2C',
+      id: 'lead-the-trick',
+      objective: () => t`Start a hand with the opening lead.`,
       title: () => t`Lead the trick`,
       prompt: () =>
         t`After the pass, the two of clubs leads the first trick. Play it from your hand.`,
@@ -73,11 +81,98 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white', '2C'],
       action: '4C',
+      id: 'follow-suit',
+      objective: () => t`Choose a legal card when another player leads.`,
       title: () => t`Follow suit`,
       prompt: () =>
         t`Try the next seat. Follow suit with your lowest club, the four of clubs.`,
       success: () =>
         t`The highest club takes this trick. In Hearts you try to avoid hearts and the queen of spades.`,
+    }
+  ),
+  turnLessonStep(
+    heartsRules,
+    practiceBoard(HeartsBoard, { hand: remaining(southDuck) }),
+    {
+      before: [...trickOne, 'KD'],
+      action: '3D',
+      id: 'duck-under-a-high-card',
+      objective: () =>
+        t`Play a lower card to let another player win the trick.`,
+      title: () => t`Duck under a high card`,
+      prompt: () =>
+        t`East led the king of diamonds. Play the three of diamonds to duck safely underneath it.`,
+      mistakePrompt: (card) =>
+        card === 'AD'
+          ? t`Try again. The ace of diamonds wins the trick. Play the three of diamonds to stay low.`
+          : null,
+      success: () =>
+        t`Ducking keeps you out of the lead and helps avoid taking penalty points.`,
+    }
+  ),
+  turnLessonStep(
+    heartsRules,
+    practiceBoard(HeartsBoard, { hand: remaining(southVoidDiamonds) }),
+    {
+      before: [...trickOne, 'AD'],
+      action: 'QS',
+      id: 'dump-the-queen',
+      objective: () =>
+        t`Discard the queen of spades when void in the led suit.`,
+      title: () => t`Dump the queen`,
+      prompt: () =>
+        t`You have no diamonds, so you may play any card. Discard the queen of spades onto East’s ace.`,
+      success: () =>
+        t`The queen of spades is worth 13 penalty points. Being void in a suit lets you pass danger onto someone else.`,
+    }
+  ),
+  turnLessonStep(
+    heartsRules,
+    practiceBoard(HeartsBoard, {
+      side: 'red',
+      hand: remaining(northAvoidHearts),
+    }),
+    {
+      before: [...trickOne, '6D', 'KD', 'QH'],
+      action: '4D',
+      id: 'avoid-taking-hearts',
+      objective: () =>
+        t`Follow suit without winning a trick that holds points.`,
+      title: () => t`Avoid taking hearts`,
+      challenge: () =>
+        t`West discarded a heart into this diamond trick. Follow diamonds without taking the penalty point.`,
+      prompt: () =>
+        t`Play the four of diamonds to stay under the king instead of winning with the ace.`,
+      mistakePrompt: (card) =>
+        card === 'AD'
+          ? t`Try again. The ace of diamonds wins the trick and gives you that penalty heart. Play a lower diamond.`
+          : null,
+      success: () =>
+        t`Safe! Staying under the king leaves the penalty heart with South.`,
+    }
+  ),
+  turnLessonStep(
+    heartsRules,
+    practiceBoard(HeartsBoard, {
+      side: 'black',
+      hand: remaining(westDuckHearts),
+    }),
+    {
+      before: [...trickOne, '6D', 'KD', 'QH', '4D', '9H'],
+      action: '5H',
+      id: 'duck-a-heart-lead',
+      objective: () => t`Stay low after hearts have been broken.`,
+      title: () => t`Duck a heart lead`,
+      challenge: () =>
+        t`Hearts are broken and South led the nine of hearts. Follow suit without taking the trick.`,
+      prompt: () =>
+        t`Play the five of hearts so you stay under the nine instead of winning with the ace.`,
+      mistakePrompt: (card) =>
+        card === 'AH'
+          ? t`Try again. The ace of hearts takes the trick and every heart in it. Play your lower heart.`
+          : null,
+      success: () =>
+        t`Well played. Once a heart is discarded, hearts are broken and anyone may lead them—keep low hearts ready to duck.`,
     }
   ),
 ];

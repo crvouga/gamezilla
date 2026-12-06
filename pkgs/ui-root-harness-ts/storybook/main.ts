@@ -6,6 +6,7 @@ import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
 } from '@pkgs/vite-workspace-resolver-server-ts/vite-workspace-resolver';
+import { workspaceWatchOptions } from '@pkgs/vite-workspace-resolver-server-ts/workspace-watch';
 import tailwindcss from '@tailwindcss/vite';
 import type { StorybookConfig } from 'storybook-solidjs-vite';
 import { configureDocgen } from './docgen';
@@ -64,6 +65,10 @@ const config: StorybookConfig = {
     config.resolve = {
       ...config.resolve,
       dedupe: ['solid-js', '@solidjs/web', '@lingui/core'],
+    };
+    config.server = {
+      ...config.server,
+      watch: workspaceWatchOptions(),
     };
     config.define = {
       ...config.define,

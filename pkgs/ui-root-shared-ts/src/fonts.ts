@@ -23,13 +23,16 @@ type OpeningFonts = Pick<FontFaceSet, 'load' | 'ready'> & {
   readonly check?: FontFaceSet['check'];
 };
 
-function bodyFontSpecs(): readonly string[] {
-  return Object.values(fontWeight).map(
-    (weight) => `${weight} 16px ${fonts.sans}`
-  );
+function openingFontSpecs(): readonly string[] {
+  return [
+    ...Object.values(fontWeight).map(
+      (weight) => `${weight} 16px ${fonts.sans}`
+    ),
+    `${fontWeight.semibold} 16px ${fonts.display}`,
+  ];
 }
 
-function allBodyFontsLoaded(
+function allFontsLoaded(
   faces: OpeningFonts,
   specs: readonly string[]
 ): boolean {
@@ -47,11 +50,8 @@ export function finishOpeningAfterFonts<Handle>(options: {
     return;
   }
   const faces = options.fonts;
-  const specs = bodyFontSpecs();
-  void faces
-    .load(`${fontWeight.semibold} 16px ${fonts.display}`)
-    .then(undefined, () => undefined);
-  if (allBodyFontsLoaded(faces, specs)) {
+  const specs = openingFontSpecs();
+  if (allFontsLoaded(faces, specs)) {
     options.finish();
     return;
   }
@@ -59,13 +59,13 @@ export function finishOpeningAfterFonts<Handle>(options: {
   const finish = (): void => {
     if (!cancelled) options.finish();
   };
-  const body = specs.map((spec) => faces.load(spec));
+  const requested = specs.map((spec) => faces.load(spec));
   const giveUp = options.timers.setTimeout(finish, OPENING_FONT_WAIT_MS);
   const finishAndStopWaiting = (): void => {
     options.timers.clearTimeout(giveUp);
     finish();
   };
-  void Promise.allSettled(body).then(
+  void Promise.allSettled(requested).then(
     finishAndStopWaiting,
     finishAndStopWaiting
   );

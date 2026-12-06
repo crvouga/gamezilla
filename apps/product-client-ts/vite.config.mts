@@ -74,6 +74,43 @@ function productPlugins(analyze: boolean): PluginOption[] {
   return plugins;
 }
 
+function productServer() {
+  return {
+    port: DEV_PORT,
+    strictPort: true,
+    watch: workspaceWatchOptions(),
+    warmup: {
+      clientFiles: [
+        './src/root.ts',
+        './src/main.tsx',
+        '../../pkgs/feedback-client-ts/src/wall.ts',
+        '../../pkgs/tailwind-shared-ts/src/tailwind.css',
+        '../../pkgs/ui-root-client-ts/src/hosts.css',
+        '../../libs/runtime-shared-ts/src/app-subs.ts',
+        '../../libs/spaces-client-ts/src/spaces-screen.tsx',
+      ],
+    },
+  };
+}
+
+function productOptimizeDeps() {
+  return {
+    entries: [
+      'index.html',
+      'src/root.ts',
+      'src/main.tsx',
+      resolve(repoRoot, 'libs/runtime-shared-ts/src/app-subs.ts'),
+      resolve(repoRoot, 'libs/runtime-client-ts/src/app-sub-clients.ts'),
+      resolve(
+        repoRoot,
+        'libs/app-root-client-ts/src/boot-browser-observability.ts'
+      ),
+      resolve(repoRoot, 'libs/spaces-client-ts/src/spaces-screen.tsx'),
+    ],
+    exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const analyze = process.env['ANALYZE'] === '1';
   const plugins = productPlugins(analyze);
@@ -86,31 +123,18 @@ export default defineConfig(({ mode }) => {
       ...designSystem.define,
       'import.meta.env.MODE': JSON.stringify(mode),
     },
-    server: {
-      port: DEV_PORT,
-      strictPort: true,
-      watch: workspaceWatchOptions(),
-      warmup: {
-        clientFiles: [
-          './src/root.ts',
-          './src/main.tsx',
-          '../../pkgs/feedback-client-ts/src/wall.ts',
-          '../../pkgs/tailwind-shared-ts/src/tailwind.css',
-          '../../pkgs/ui-root-client-ts/src/hosts.css',
-        ],
-      },
-    },
+    server: productServer(),
     preview: {
       port: DEV_PORT,
       strictPort: true,
     },
+    resolve: {
+      dedupe: ['solid-js', '@solidjs/web', '@lingui/core'],
+    },
     worker: {
       format: 'es',
     },
-    optimizeDeps: {
-      entries: ['index.html', 'src/root.ts', 'src/main.tsx'],
-      exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
-    },
+    optimizeDeps: productOptimizeDeps(),
     build: {
       target: 'es2022',
       outDir: resolve(clientDir, 'dist'),

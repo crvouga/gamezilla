@@ -1,3 +1,4 @@
+import { dismissDialogOutcome } from '@pkgs/ui-testing-root-shared-ts/dismiss-dialog-outcome';
 import type { ContentJourneyDevice } from './content-journey-device';
 import {
   contentTap,
@@ -21,6 +22,12 @@ export async function withdrawJourneyPublications(args: {
       .expect.text(SETTLED_PUBLICATION, { ...args.device, exact: false });
     await contentTap(args.device, 'content-withdraw');
     await contentTap(args.device, 'content-withdraw-confirm');
-    await contentTap(args.device, 'content-withdraw-dismiss');
+    await args.device.ui.get('content-withdraw').wait('hidden', args.device);
+    await dismissDialogOutcome(
+      args.device.ui,
+      'content-withdraw-dialog',
+      'content-withdraw-dismiss',
+      args.device
+    );
   }
 }

@@ -230,6 +230,7 @@ export function frameActionItems(
     groups[action.placement ?? 'after-board'].push({
       id: action.id,
       label: action.label,
+      icon: action.icon,
       testId: `${testId}-${action.id}`,
       onPress: action.run,
       disabled: !action.enabled,

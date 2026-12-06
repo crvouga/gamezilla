@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { SpaceEndedScreenView } from '@libs/spaces-client-ts/space-ended-screen-view';
 import type {
   SpaceJoinConnection,
   SpaceJoinStatus,
@@ -11,7 +12,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
@@ -140,4 +141,32 @@ test('an unanswered join floats beside the check action and clears when confirme
   setPending(false);
   flush();
   expect(screen.queryByTestId(Handles.spaceJoinNotConfirmed)).toBeNull();
+});
+
+test('an ended space uses the Spaces empty state and offers a way back', () => {
+  let returned = false;
+  mount(() => (
+    <SpaceEndedScreenView
+      title="Friday game night"
+      hostName="Avery"
+      onBackToSpaces={() => {
+        returned = true;
+      }}
+    />
+  ));
+
+  const emptyState = screen
+    .getByText('Friday game night, hosted by Avery')
+    .closest('[data-component="EmptyState"]');
+  const heading = screen.getByRole('heading', {
+    level: 1,
+    name: 'This space has ended',
+  });
+  const back = screen.getByRole('button', { name: 'Back to Spaces' });
+  expect(emptyState).not.toBeNull();
+  expect(emptyState?.contains(heading)).toBe(true);
+  expect(emptyState?.contains(back)).toBe(true);
+  expect(back.getAttribute('data-testid')).toBe(Handles.spaceEndedBack);
+  fireEvent.click(back);
+  expect(returned).toBe(true);
 });

@@ -10,7 +10,7 @@ const flush = async () => {
 };
 
 // regression: startup-font-handoff-shift
-test('an already-resolved fonts.ready does not reveal before the body face loads', async () => {
+test('the route stays hidden until body and heading faces load', async () => {
   const body = Promise.withResolvers<FontFace[]>();
   const display = Promise.withResolvers<FontFace[]>();
   const requested: string[] = [];
@@ -36,8 +36,10 @@ test('an already-resolved fonts.ready does not reveal before the body face loads
   expect(requested.some((font) => font.includes('Fredoka'))).toBe(true);
   body.resolve([]);
   await flush();
-  expect(revealed).toBe(true);
+  expect(revealed).toBe(false);
   display.resolve([]);
+  await flush();
+  expect(revealed).toBe(true);
   stop?.();
 });
 
@@ -115,7 +117,7 @@ test('a cancelled handoff stops its wait for slow fonts', () => {
   expect(time.clock.pendingOneShotCount()).toBe(0);
 });
 
-test('already-loaded body fonts reveal synchronously without waiting on timers', () => {
+test('already-loaded route fonts reveal synchronously without waiting on timers', () => {
   const time = createHarnessClock();
   let revealed = false;
   finishOpeningAfterFonts({

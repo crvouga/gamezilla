@@ -16,6 +16,7 @@ import {
 } from '@pkgs/sync-engine-results-shared-ts/result-values';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { rowsOrEmpty } from './missing-relation';
 import {
   haversineKm,
   isBlockedEitherWay,
@@ -74,17 +75,20 @@ async function loadCounts(db: QueryDb, userId: string) {
       SELECT COUNT(*) AS cnt FROM friends_friendships
       WHERE (user_low = ${userId} OR user_high = ${userId}) AND deleted_at IS NULL
     `),
-    db.query(sql`
-      SELECT COUNT(*) AS total,
-        SUM(CASE WHEN (outcome = 'white' AND white_id = ${userId})
-          OR (outcome = 'black' AND black_id = ${userId})
-          OR (outcome = 'red' AND red_id = ${userId})
-          OR (outcome = 'blue' AND blue_id = ${userId}) THEN 1 ELSE 0 END) AS wins
-      FROM chess_multiplayer_games
-      WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
-        AND outcome IN ('white', 'black', 'red', 'blue', 'draw')
-        AND deleted_at IS NULL
-    `),
+    rowsOrEmpty(
+      db,
+      sql`
+        SELECT COUNT(*) AS total,
+          SUM(CASE WHEN (outcome = 'white' AND white_id = ${userId})
+            OR (outcome = 'black' AND black_id = ${userId})
+            OR (outcome = 'red' AND red_id = ${userId})
+            OR (outcome = 'blue' AND blue_id = ${userId}) THEN 1 ELSE 0 END) AS wins
+        FROM chess_multiplayer_games
+        WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
+          AND outcome IN ('white', 'black', 'red', 'blue', 'draw')
+          AND deleted_at IS NULL
+      `
+    ),
   ]);
   return {
     friendsCount: wireCount(friendRows[0]?.['cnt'] ?? 0),

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
+    "./classroom": "./src/classroom.ts",
     "./lesson": "./src/lesson.tsx",
     "./tour": "./src/tour.tsx"
   },
@@ -12,6 +13,8 @@
   },
   "dependencies": {
     "@libs/game-puzzle-client-ts": "workspace:*",
+    "@libs/spaces-shared-ts": "workspace:*",
+    "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",

@@ -29,11 +29,11 @@ function mountSettings(input: { readonly muted?: boolean } = {}) {
   return { cues };
 }
 
-test('with sounds on, a labelled volume shows how loud the sounds are', async () => {
+test('the first Settings render includes the volume control', () => {
   mountSettings();
   expect(screen.getAllByText('Volume').length).toBeGreaterThan(0);
   expect(screen.getByText('100 percent')).toBeTruthy();
-  const slider = await screen.findByRole('slider', { name: 'Volume' });
+  const slider = screen.getByRole('slider', { name: 'Volume' });
   expect(slider.getAttribute('aria-valuetext')).toBe('100 percent');
 });
 

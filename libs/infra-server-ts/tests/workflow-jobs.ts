@@ -24,6 +24,7 @@ const workflowJob = shape({
   if: optional(text),
   concurrency: optional(either(text, isJsonRecord)),
   outputs: optional(isJsonRecord),
+  env: optional(isJsonRecord),
   steps: list(workflowStep),
 });
 

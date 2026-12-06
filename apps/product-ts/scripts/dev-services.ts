@@ -1,25 +1,10 @@
+// @io-wall-ok process
+
 import type { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
-import { infraEnv, startOpenAi, startPostgres, startS3 } from './boot-infra';
-import {
-  resolveIdpState,
-  startApiTier,
-  startBillingProvider,
-  startWeb,
-  stopChild,
-} from './boot-stack-services';
-import { waitForHttp } from './free-port';
-import { startLoadBalancer } from './load-balancer';
-import { localAdminEnv } from './local-admin-env';
-import { configureLocalPopulation } from './local-population';
 import type { StackPlan } from './stack-plan';
 import type { ServiceName, StackServices } from './stack-services';
-import { startStackIdps } from './start-idps';
-import { startObservabilityStack } from './start-observability-stack';
-import {
-  startSyntheticPopulationSidecars,
-  syntheticPopulationStackSecrets,
-} from './synthetic-population-sidecars';
+import type { startWeb } from './start-web';
 
 export type ServiceContext = {
   readonly plan: StackPlan;
@@ -46,11 +31,13 @@ async function required<K extends ServiceName>(
   return value;
 }
 
-export function createWebStarter(spawnWeb: typeof startWeb): Service<'web'> {
+export function createWebStarter(spawnWeb?: typeof startWeb): Service<'web'> {
   return async (context) => {
     const { plan } = context;
     if (plan.webOrigin === null) return null;
-    const child = await spawnWeb({
+    const web = await import('./start-web');
+    const launch = spawnWeb ?? web.startWeb;
+    const child = await launch({
       dataDir: plan.dataDir,
       instanceId: plan.options.instanceId,
       origin: plan.webOrigin,
@@ -61,17 +48,21 @@ export function createWebStarter(spawnWeb: typeof startWeb): Service<'web'> {
     return {
       value: { origin: plan.webOrigin },
       children: [child],
-      stop: () => stopChild(child),
+      stop: () => web.stopChild(child),
     };
   };
 }
 
 const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
-  async postgres({ plan }) {
+  async postgres(context) {
+    const { plan } = context;
+    const [{ startPostgres }, { configureLocalPopulation }] = await Promise.all(
+      [import('./boot-infra'), import('./local-population')]
+    );
     const postgres = await startPostgres({
       port: plan.ports.postgres,
       dataDir: plan.dataDir,
-      skipLocalSeed: plan.options.skipLocalSeed,
+      skipLocalSeed: true,
     });
     try {
       await configureLocalPopulation(
@@ -82,16 +73,53 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       await postgres.stop();
       throw error;
     }
-    return { value: { databaseUrl: postgres.url }, stop: postgres.stop };
+    let stopping = false;
+    let cancelWait: () => void = () => undefined;
+    const stopWait = new Promise<'stopped'>((resolve) => {
+      cancelWait = () => resolve('stopped');
+    });
+    let seedTask: Promise<void> | null = null;
+    if (!plan.options.skipLocalSeed) {
+      seedTask = (async () => {
+        try {
+          const outcome = await Promise.race([
+            context.need('server'),
+            stopWait,
+          ]);
+          if (stopping || outcome === 'stopped') return;
+          const { runLocalSeed } = await import(
+            '@apps/product-api-ts/scripts/run-local-postgres-seed'
+          );
+          await runLocalSeed(postgres.url);
+        } catch (error) {
+          if (!stopping) {
+            process.stderr.write(
+              `[postgres] background seed skipped: ${error instanceof Error ? error.message : String(error)}\n`
+            );
+          }
+        }
+      })();
+    }
+    return {
+      value: { databaseUrl: postgres.url },
+      async stop() {
+        stopping = true;
+        cancelWait();
+        if (seedTask !== null) await Promise.allSettled([seedTask]);
+        await postgres.stop();
+      },
+    };
   },
 
   async openai({ plan }) {
+    const { startOpenAi } = await import('./boot-infra');
     const server = await startOpenAi({ port: plan.ports.openAi });
     return { value: { url: server.url }, stop: () => server.close() };
   },
 
   async s3({ plan }) {
     if (!plan.options.withS3) return null;
+    const { startS3 } = await import('./boot-infra');
     const s3 = await startS3({ port: plan.ports.s3 });
     return { value: { endpoint: s3.endpoint }, stop: s3.stop };
   },
@@ -99,6 +127,9 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   async observability({ plan }) {
     const backend = plan.options.observabilityBackend;
     if (backend === 'off') return null;
+    const { startObservabilityStack } = await import(
+      './start-observability-stack'
+    );
     const { stop, ...value } = await startObservabilityStack({
       backend,
       dataDir: join(plan.dataDir, 'observability'),
@@ -109,6 +140,10 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   },
 
   async idp({ plan }) {
+    const [{ resolveIdpState }, { startStackIdps }] = await Promise.all([
+      import('./boot-stack-services'),
+      import('./start-idps'),
+    ]);
     const idps = await startStackIdps({
       apiOrigin: plan.apiOrigin,
       ports: { google: plan.ports.google, apple: plan.ports.apple },
@@ -128,6 +163,7 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   },
 
   async billing({ plan }) {
+    const { startBillingProvider } = await import('./boot-stack-services');
     const billing = await startBillingProvider({
       apiOrigin: plan.apiOrigin,
       port: plan.ports.billing,
@@ -143,59 +179,25 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   },
 
   async server(context) {
-    const { plan } = context;
-    const [postgres, openai, s3, observability, idp, billing] =
-      await Promise.all([
-        required(context, 'postgres'),
-        required(context, 'openai'),
-        context.need('s3'),
-        context.need('observability'),
-        required(context, 'idp'),
-        required(context, 'billing'),
-      ]);
-    const tier = await startApiTier({
-      dataDir: plan.dataDir,
-      options: plan.options,
-      apiOrigin: plan.apiOrigin,
-      idpEnv: {
-        ...idp.apiEnv,
-        ...(await localAdminEnv(postgres.databaseUrl, idp.adminIdentities)),
-      },
-      billing,
-      webOrigin: plan.webOrigin,
-      infraEnv: infraEnv({
-        databaseUrl: postgres.databaseUrl,
-        openAiUrl: openai.url,
-        gitHubUrl: null,
-        s3Endpoint: s3?.endpoint ?? null,
-        observability,
-      }),
-      syntheticPopulationSecrets: syntheticPopulationStackSecrets(plan.dataDir),
-      ports: plan.ports.apiNodes,
-    });
-    const balancer = startLoadBalancer({
-      port: plan.ports.api,
-      backends: tier.backends,
-    });
-    await waitForHttp(`${balancer.origin}/api/health`);
-    return {
-      value: {
-        apiOrigin: balancer.origin,
-        nodes: tier.backends,
-      },
-      children: tier.children,
-      async stop() {
-        await Promise.all(tier.children.map(stopChild));
-        await balancer.stop();
-      },
-    };
+    return startServerService(context);
   },
 
   async population(context) {
     const { plan } = context;
     const workers = plan.options.syntheticPopulationWorkers;
     if (workers === 0) return null;
-    const server = await required(context, 'server');
+    const [
+      { startSyntheticPopulationSidecars, syntheticPopulationStackSecrets },
+      { stopChild },
+      server,
+    ] = await Promise.all([
+      import('./synthetic-population-sidecars'),
+      import('./start-web'),
+      required(context, 'server'),
+      ...(plan.webOrigin === null
+        ? []
+        : [context.need('web').catch(() => null)]),
+    ]);
     const token = syntheticPopulationStackSecrets(plan.dataDir)[
       'POPULATION_WORKER_TOKEN'
     ];
@@ -220,7 +222,7 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     return { value: { workers }, children, stop };
   },
 
-  web: createWebStarter(startWeb),
+  web: createWebStarter(),
 };
 
 export function startService<K extends ServiceName>(
@@ -229,4 +231,101 @@ export function startService<K extends ServiceName>(
 ): Promise<RunningService<StackServices[K]> | null> {
   const service: Service<K> = DEV_SERVICES[name];
   return service(context);
+}
+
+async function loadServerInputs(context: ServiceContext) {
+  const [
+    bootInfra,
+    bootStackServices,
+    loadBalancer,
+    localAdmin,
+    populationSidecars,
+    freePort,
+    postgres,
+    openai,
+    s3,
+    observability,
+    idp,
+    billing,
+  ] = await Promise.all([
+    import('./boot-infra'),
+    import('./boot-stack-services'),
+    import('./load-balancer'),
+    import('./local-admin-env'),
+    import('./synthetic-population-sidecars'),
+    import('./free-port'),
+    required(context, 'postgres'),
+    required(context, 'openai'),
+    context.need('s3'),
+    context.need('observability'),
+    required(context, 'idp'),
+    required(context, 'billing'),
+  ]);
+  return {
+    bootInfra,
+    bootStackServices,
+    loadBalancer,
+    localAdmin,
+    populationSidecars,
+    freePort,
+    postgres,
+    openai,
+    s3,
+    observability,
+    idp,
+    billing,
+  };
+}
+
+async function startServerService(
+  context: ServiceContext
+): Promise<RunningService<StackServices['server']>> {
+  const { plan } = context;
+  const deps = await loadServerInputs(context);
+  const { startLoadBalancer } = deps.loadBalancer;
+  let balancer: ReturnType<typeof startLoadBalancer> | null = null;
+  const tier = await deps.bootStackServices
+    .startApiTier({
+      dataDir: plan.dataDir,
+      options: plan.options,
+      apiOrigin: plan.apiOrigin,
+      idpEnv: {
+        ...deps.idp.apiEnv,
+        ...(await deps.localAdmin.localAdminEnv(
+          deps.postgres.databaseUrl,
+          deps.idp.adminIdentities
+        )),
+      },
+      billing: deps.billing,
+      webOrigin: plan.webOrigin,
+      infraEnv: deps.bootInfra.infraEnv({
+        databaseUrl: deps.postgres.databaseUrl,
+        openAiUrl: deps.openai.url,
+        gitHubUrl: null,
+        s3Endpoint: deps.s3?.endpoint ?? null,
+        observability: deps.observability,
+      }),
+      syntheticPopulationSecrets:
+        deps.populationSidecars.syntheticPopulationStackSecrets(plan.dataDir),
+      ports: plan.ports.apiNodes,
+      onSpawned(backends) {
+        balancer = startLoadBalancer({ port: plan.ports.api, backends });
+      },
+    })
+    .catch(async (error: unknown) => {
+      await balancer?.stop();
+      throw error;
+    });
+  const activeBalancer =
+    balancer ??
+    startLoadBalancer({ port: plan.ports.api, backends: tier.backends });
+  await deps.freePort.waitForHttp(`${activeBalancer.origin}/api/health`);
+  return {
+    value: { apiOrigin: activeBalancer.origin, nodes: tier.backends },
+    children: tier.children,
+    async stop() {
+      await Promise.all(tier.children.map(deps.bootStackServices.stopChild));
+      await activeBalancer.stop();
+    },
+  };
 }

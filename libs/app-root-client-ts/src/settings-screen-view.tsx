@@ -7,6 +7,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
   BugIcon,
+  ChevronRightIcon,
   CreditCardIcon,
   InfoIcon,
   UserIcon,
@@ -23,20 +24,16 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 import { useConnectivityStatusLabel } from './connection-copy';
+import { ConnectionValue } from './connection-value';
 
 export type SettingsScreenViewProps = {
   readonly connectivity: StatusDotStatus;
-  /** Whether the person chose to work offline. */
   readonly offline: boolean;
-  /** Whether the Billing row is offered (a permission decision). */
   readonly canViewBilling: boolean;
-  /** The app version, shown on the About row. */
   readonly version: string;
-  /** Bug reports kept on this device until they can be sent. */
   readonly bugReportsWaiting: number;
   readonly onReportBug: () => void;
   readonly onOfflineChange: (offline: boolean) => void;
-  /** Open a settings sub-screen. */
   readonly onNavigate: (href: Href) => void;
 };
 
@@ -89,7 +86,12 @@ function ConnectionSection(props: SettingsScreenViewProps): JSX.Element {
       <MenuRow
         title={t`Connection status`}
         caption={t`Sync and diagnostics`}
-        value={status(props.connectivity)}
+        trailing={
+          <ConnectionValue
+            value={status(props.connectivity)}
+            trailing={<ChevronRightIcon size="md" />}
+          />
+        }
         leading={<ActivityIcon />}
         href="/more/troubleshooting"
         onClick={() => props.onNavigate('/more/troubleshooting')}
@@ -152,10 +154,6 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The Settings screen, presentational: the account, preferences, connection
- * and help entries, each opening its own screen.
- */
 export function SettingsScreenView(
   props: SettingsScreenViewProps
 ): JSX.Element {

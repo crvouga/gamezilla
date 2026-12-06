@@ -14,6 +14,7 @@ import {
   ThemeProvider,
   type ThemeProviderProps,
   UiCueProvider,
+  useOptionalColorScheme,
   useOptionalReducedMotion,
 } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
@@ -133,6 +134,24 @@ export function DesignSystemProvider(
   const inheritedAudio = useOptionalAudioPlaybackPort();
   const inheritedHaptics = useOptionalHaptics();
   const haptics = props.haptics ?? inheritedHaptics;
+  const existingColorScheme = useOptionalColorScheme();
+  const reuseOuterTheme =
+    existingColorScheme !== undefined &&
+    props.colorScheme === undefined &&
+    props.reducedMotion === undefined &&
+    props.fixedLayout === undefined &&
+    props.manageDocumentTheme === false;
+  if (reuseOuterTheme) {
+    return (
+      <AudioLayer
+        explicitAudio={props.audio}
+        inheritedAudio={inheritedAudio}
+        haptics={haptics}
+      >
+        {props.children}
+      </AudioLayer>
+    );
+  }
   return (
     <ThemeProvider
       reducedMotion={props.reducedMotion}

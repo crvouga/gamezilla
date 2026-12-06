@@ -214,6 +214,19 @@ export const ownerBootRecords = (root: string) =>
 export const ownerProcessRecords = (root: string) =>
   ownerRecords(root, 'pid-', isOwnedProcess);
 
+function ownerRecordMatches(
+  previous: OwnedProcess | undefined,
+  row: OwnedProcess,
+  cwd: string
+): boolean {
+  return (
+    previous !== undefined &&
+    previous.boot === row.boot &&
+    previous.cwd === cwd &&
+    previous.command === row.command
+  );
+}
+
 export function recordOwned(root: string, rows = processSnapshot()): void {
   const existing = ownerProcessRecords(root);
   for (const row of rows) {
@@ -221,9 +234,10 @@ export function recordOwned(root: string, rows = processSnapshot()): void {
       continue;
     const previous = existing.find((entry) => sameProcess(entry, row));
     const cwd = row.cwd ?? previous?.cwd ?? root;
+    if (ownerRecordMatches(previous, row, cwd)) continue;
     writeOwnerRecord(root, `pid-${row.pid}.json`, {
       ...row,
-      cwd: cwd ?? root,
+      cwd,
       stamp: { DEV_OWNER_ROOT: root, DEV_OWNER_BOOT: row.boot },
     });
   }

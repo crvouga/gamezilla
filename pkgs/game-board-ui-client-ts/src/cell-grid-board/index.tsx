@@ -12,6 +12,11 @@ import { definePrimitive } from '@ui-sdk/core';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import {
+  BattleshipChartBackdrop,
+  type BattleshipShipOverlayItem,
+  BattleshipShipsLayer,
+} from '../battleship-ships/index';
 import styles from './cell-grid-board.module.css';
 import battleship from './cell-grid-board-battleship.module.css';
 import quoridor from './cell-grid-board-quoridor.module.css';
@@ -40,6 +45,14 @@ export type CellGridCell = {
 };
 export type CellGridBoardProps = {
   readonly battleshipSurface?: 'fleet' | 'target';
+  /** Continuous multi-cell warships rendered over the Battleship ocean layer. */
+  readonly battleshipShips?: readonly BattleshipShipOverlayItem[] | undefined;
+  /** Currently targeted or hovered cell id for live coordinate crosshair guides. */
+  readonly activeCell?: string | null | undefined;
+  /** Zero-based top-left origin when displaying a cropped sub-grid of the 10x10 chart. */
+  readonly gridOrigin?:
+    | { readonly col: number; readonly row: number }
+    | undefined;
   /**
    * Playing-surface palette; never themes the surrounding application.
    * `checkered` is a wooden board of alternating light and dark squares
@@ -184,11 +197,65 @@ function edgeMarks(
   );
 }
 
+type ActiveAxis = {
+  readonly column: string | undefined;
+  readonly row: string | undefined;
+};
+
+function parseActiveAxis(cellId: string | null | undefined): ActiveAxis {
+  if (!cellId) return { column: undefined, row: undefined };
+  return {
+    column: cellId.slice(0, 1).toUpperCase(),
+    row: cellId.slice(1),
+  };
+}
+
+function handleCellFocus(
+  target: {
+    board: CellGridBoardProps;
+    index: number;
+    onFocusIndex: (index: number) => void;
+    onHoverCell: (id: string | null) => void;
+  },
+  id: string
+): void {
+  target.onFocusIndex(target.index);
+  target.onHoverCell(id);
+  target.board.onPreview?.(id);
+}
+
+function handleCellPointerEnter(
+  event: PointerEvent,
+  target: {
+    board: CellGridBoardProps;
+    onHoverCell: (id: string | null) => void;
+  },
+  id: string
+): void {
+  if (
+    event.pointerType === 'touch' &&
+    target.board.battleshipSurface === 'fleet'
+  )
+    return;
+  target.onHoverCell(id);
+  target.board.onPreview?.(id);
+}
+
+function clearCellHover(target: {
+  board: CellGridBoardProps;
+  onHoverCell: (id: string | null) => void;
+}): void {
+  target.onHoverCell(null);
+  target.board.onPreview?.(null);
+}
+
 function CellButton(props: {
   board: CellGridBoardProps;
   index: number;
+  crosshair: boolean;
   focusable: boolean;
   onFocusIndex: (index: number) => void;
+  onHoverCell: (id: string | null) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
   const cue = useUiCue();
@@ -201,6 +268,7 @@ function CellButton(props: {
       data-index={props.index}
       data-shade={cellShade(props.index, props.board.columnLabels.length)}
       data-cell={id()}
+      data-crosshair={props.crosshair ? 'true' : undefined}
       data-goal={cell()?.goal === true ? 'true' : undefined}
       data-testid={
         props.board.cellTestId?.(id()) ?? `${props.board.testId}-cell-${id()}`
@@ -215,24 +283,17 @@ function CellButton(props: {
       aria-label={cell()?.label}
       aria-disabled={ariaBoolean(cell()?.enabled !== true)}
       tabindex={props.focusable ? 0 : -1}
-      onFocus={() => {
-        props.onFocusIndex(props.index);
-        props.board.onPreview?.(id());
-      }}
-      onBlur={() => props.board.onPreview?.(null)}
-      onPointerEnter={(event) => {
-        if (
-          event.pointerType === 'touch' &&
-          props.board.battleshipSurface === 'fleet'
-        )
-          return;
-        props.board.onPreview?.(id());
-      }}
-      onPointerLeave={() => props.board.onPreview?.(null)}
+      onFocus={() => handleCellFocus(props, id())}
+      onBlur={() => clearCellHover(props)}
+      onPointerEnter={(event) => handleCellPointerEnter(event, props, id())}
+      onPointerLeave={() => clearCellHover(props)}
       onKeyDown={(event) => props.onKey(event, props.index)}
       onClick={() => pressCell(props.board, cell(), cue)}
     >
-      <span class={styles['glyph']} aria-hidden="true">
+      <span
+        class={`${styles['glyph']} ${battleship['glyph']}`}
+        aria-hidden="true"
+      >
         {cell()?.glyph ?? ''}
       </span>
     </SdkButton>
@@ -242,13 +303,15 @@ function CellButton(props: {
 function CellCoordinate(props: {
   corner: 'row' | 'column';
   label: string | undefined;
+  active: boolean;
 }): JSX.Element {
   return (
     <Show when={props.label}>
       {(label) => (
         <span
-          class={styles['coordinate']}
+          class={`${styles['coordinate']} ${battleship['coordinate']}`}
           data-corner={props.corner}
+          data-active={props.active ? 'true' : undefined}
           aria-hidden="true"
         >
           {label()}
@@ -262,21 +325,35 @@ function GridCell(props: {
   board: CellGridBoardProps;
   index: number;
   coordinates?: CellCoordinates | undefined;
+  rowActive: boolean;
+  columnActive: boolean;
+  crosshair: boolean;
   focusable: boolean;
   onFocusIndex: (index: number) => void;
+  onHoverCell: (id: string | null) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
   return (
-    <span class={styles['tile']}>
+    <span class={`${styles['tile']} ${battleship['tile']}`}>
       <CellButton
         board={props.board}
         index={props.index}
+        crosshair={props.crosshair}
         focusable={props.focusable}
         onFocusIndex={props.onFocusIndex}
+        onHoverCell={props.onHoverCell}
         onKey={props.onKey}
       />
-      <CellCoordinate corner="row" label={props.coordinates?.row} />
-      <CellCoordinate corner="column" label={props.coordinates?.column} />
+      <CellCoordinate
+        corner="row"
+        label={props.coordinates?.row}
+        active={props.rowActive}
+      />
+      <CellCoordinate
+        corner="column"
+        label={props.coordinates?.column}
+        active={props.columnActive}
+      />
     </span>
   );
 }
@@ -290,12 +367,12 @@ function cellCoordinates(
   row: number,
   column: number
 ): CellCoordinates {
+  const topRail = (props.boardTheme ?? 'battleship') === 'battleship';
   return {
     row: column === 0 ? props.rowLabels[row] : undefined,
-    column:
-      row === props.rowLabels.length - 1
-        ? props.columnLabels[column]
-        : undefined,
+    column: (topRail ? row === 0 : row === props.rowLabels.length - 1)
+      ? props.columnLabels[column]
+      : undefined,
   };
 }
 
@@ -339,11 +416,95 @@ function surfaceOf(
   return resolved === 'checkered' ? undefined : GAME_SURFACE_BY_THEME[resolved];
 }
 
+function BattleshipOceanBackdrop(props: {
+  board: CellGridBoardProps;
+  isBattleship: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.isBattleship && props.board.battleshipSurface !== undefined}
+    >
+      <div class={battleship['oceanField']} aria-hidden="true">
+        <BattleshipChartBackdrop
+          surface={props.board.battleshipSurface ?? 'fleet'}
+          cropped={props.board.gridOrigin !== undefined}
+        />
+        <Show when={props.board.battleshipShips}>
+          {(ships) => (
+            <BattleshipShipsLayer
+              ships={ships()}
+              columns={props.board.columnLabels.length}
+              rows={props.board.rowLabels.length}
+              origin={props.board.gridOrigin}
+            />
+          )}
+        </Show>
+      </div>
+    </Show>
+  );
+}
+
+function GridCellsMatrix(props: {
+  board: CellGridBoardProps;
+  rows: readonly number[];
+  columns: readonly number[];
+  isBattleship: boolean;
+  activeAxis: ActiveAxis;
+  focusIndex: number;
+  onFocusIndex: (index: number) => void;
+  onHoverCell: (id: string | null) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+}): JSX.Element {
+  return (
+    <For each={props.rows}>
+      {(row) => (
+        <For each={props.columns}>
+          {(column) => {
+            const index = () => row * props.columns.length + column;
+            const colHit = () =>
+              props.isBattleship &&
+              props.activeAxis.column !== undefined &&
+              props.activeAxis.column === props.board.columnLabels[column];
+            const rowHit = () =>
+              props.isBattleship &&
+              props.activeAxis.row !== undefined &&
+              props.activeAxis.row === props.board.rowLabels[row];
+            return (
+              <GridCell
+                board={props.board}
+                index={index()}
+                coordinates={cellCoordinates(props.board, row, column)}
+                rowActive={rowHit()}
+                columnActive={colHit()}
+                crosshair={
+                  props.board.battleshipSurface === 'target' &&
+                  (colHit() || rowHit())
+                }
+                focusable={props.focusIndex === index()}
+                onFocusIndex={props.onFocusIndex}
+                onHoverCell={props.onHoverCell}
+                onKey={props.onKey}
+              />
+            );
+          }}
+        </For>
+      )}
+    </For>
+  );
+}
+
 /** Renders a grid of game cells with coordinate labels and keyboard navigation. */
 export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
   const [focusIndex, setFocusIndex] = createSignal(0);
+  const [hoveredCell, setHoveredCell] = createSignal<string | null>(null);
   const rows = createMemo(() => range(props.rowLabels.length));
   const columns = createMemo(() => range(props.columnLabels.length));
+  const theme = () => props.boardTheme ?? 'battleship';
+  const isBattleship = () => theme() === 'battleship';
+  const hasShips = () => (props.battleshipShips?.length ?? 0) > 0;
+  const activeAxis = createMemo(() =>
+    parseActiveAxis(props.activeCell ?? hoveredCell())
+  );
   let root: HTMLDivElement | undefined;
   const onKey = gridKey(props, setFocusIndex, () => root);
   return (
@@ -354,9 +515,10 @@ export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
         root = element;
       }}
       class={`${styles['board']} ${battleship['board']} ${quoridor['board']}`}
-      data-board-theme={props.boardTheme ?? 'battleship'}
+      data-board-theme={theme()}
       data-game-surface={surfaceOf(props.boardTheme)}
       data-battleship-surface={props.battleshipSurface}
+      data-has-ships={hasShips() ? 'true' : undefined}
       data-fill={String(props.fill === true)}
       role="group"
       aria-label={props.label}
@@ -365,24 +527,18 @@ export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
       {...dataAttrs({ component: 'CellGridBoard' })}
       style={{ '--cell-grid-columns': props.columnLabels.length }}
     >
-      <For each={rows()}>
-        {(row) => (
-          <>
-            <For each={columns()}>
-              {(column) => (
-                <GridCell
-                  board={props}
-                  index={row * columns().length + column}
-                  coordinates={cellCoordinates(props, row, column)}
-                  focusable={focusIndex() === row * columns().length + column}
-                  onFocusIndex={setFocusIndex}
-                  onKey={onKey}
-                />
-              )}
-            </For>
-          </>
-        )}
-      </For>
+      <BattleshipOceanBackdrop board={props} isBattleship={isBattleship()} />
+      <GridCellsMatrix
+        board={props}
+        rows={rows()}
+        columns={columns()}
+        isBattleship={isBattleship()}
+        activeAxis={activeAxis()}
+        focusIndex={focusIndex()}
+        onFocusIndex={setFocusIndex}
+        onHoverCell={setHoveredCell}
+        onKey={onKey}
+      />
     </PreviewGrid>
   );
 }

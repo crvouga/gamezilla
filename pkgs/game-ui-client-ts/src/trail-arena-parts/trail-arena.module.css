@@ -14,6 +14,11 @@
 .arena[data-interactive="true"] {
   touch-action: none;
 }
+@media (max-width: 879px) {
+  .arena {
+    border-radius: 0;
+  }
+}
 .arena:focus-visible {
   outline: none;
 }

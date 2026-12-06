@@ -6,6 +6,11 @@ const tap =
   (ui) =>
     ui.get(id).tap();
 const board = (id: string): Action => tap(`practice-board-${id}`);
+const sequence =
+  (...actions: readonly Action[]): Action =>
+  async (ui) => {
+    for (const action of actions) await action(ui);
+  };
 
 function chess(from: string, to: string): Action {
   return async (ui) => {
@@ -13,64 +18,280 @@ function chess(from: string, to: string): Action {
     await ui.get(`practice-board-square-${to}`).key('enter');
   };
 }
+
 export async function previewWallWithKeyboard(ui: Driver) {
   await ui.get('practice-board-coordinates').key('enter');
   await ui.get('practice-board-mode-h').key('enter');
   await ui.get('practice-board-action-d6h').key('enter');
 }
+
 async function placeWall(ui: Driver) {
   await previewWallWithKeyboard(ui);
   await ui.get('practice-board-wall-commit').key('enter');
 }
+
+async function placeVerticalWall(ui: Driver) {
+  await ui.get('practice-board-coordinates').key('enter');
+  await ui.get('practice-board-mode-v').key('enter');
+  await ui.get('practice-board-action-e7v').key('enter');
+  await ui.get('practice-board-wall-commit').key('enter');
+}
+
 function shot(cell: string): Action {
   return async (ui) => {
     await ui.get(`practice-board-target-${cell}`).tap();
-    await ui.get('practice-board-fire').key('enter');
+    await ui.get('practice-board-fire').tap();
   };
 }
-function path(start: number): Action {
+
+function nlPath(
+  width: number,
+  coords: readonly (readonly [number, number])[]
+): Action {
   return async (ui) => {
+    const index = (x: number, y: number) => y * width + x;
     const cell = (n: number) => ui.get(`numberlink-board-cell-${n}`);
-    await cell(start).key('enter');
-    await cell(start).key('arrowRight');
-    await cell(start + 1).key('arrowRight');
-    await cell(start + 2).key('enter');
+    const first = coords[0];
+    if (!first) return;
+    let [cx, cy] = first;
+    await cell(index(cx, cy)).key('enter');
+    for (let i = 1; i < coords.length; i++) {
+      const next = coords[i];
+      if (!next) continue;
+      const [nx, ny] = next;
+      const dir =
+        nx > cx
+          ? 'arrowRight'
+          : nx < cx
+            ? 'arrowLeft'
+            : ny > cy
+              ? 'arrowDown'
+              : 'arrowUp';
+      await cell(index(cx, cy)).key(dir);
+      cx = nx;
+      cy = ny;
+    }
+    await cell(index(cx, cy)).key('enter');
   };
 }
-function word(tiles: readonly (readonly [number, string])[]): Action {
+
+function word(
+  tiles: readonly (
+    | readonly [number, string]
+    | readonly [number, string, string]
+  )[]
+): Action {
   return async (ui) => {
-    for (const [tile, cell] of tiles) {
+    for (const entry of tiles) {
+      const [tile, cell, blankLetter] = entry;
       await ui.get(`word-tiles-puzzle-rack-${tile}`).tap();
       await ui.get(`word-tiles-puzzle-cell-${cell}`).tap();
+      if (blankLetter !== undefined) {
+        await ui.get(`word-tiles-puzzle-blank-${blankLetter}`).tap();
+      }
     }
     await ui.get('word-tiles-puzzle-submit').wait('enabled');
     await ui.get('word-tiles-puzzle-submit').tap();
   };
 }
-const words = [
+
+const words: readonly Action[] = [
   word([
     [11, 'g8'],
     [0, 'h8'],
     [80, 'i8'],
   ]),
   word([[76, 'j8']]),
+  word([
+    [97, 'f8'],
+    [59, 'g8'],
+    [60, 'h8'],
+  ]),
+  word([[98, 'k8', 'D']]),
+  word([
+    [0, 'g9'],
+    [67, 'g10'],
+    [17, 'g11'],
+  ]),
+  word([
+    [70, 'd8'],
+    [17, 'e8'],
+    [80, 'f8'],
+    [0, 'g8'],
+    [36, 'h8'],
+    [53, 'i8'],
+    [76, 'j8'],
+  ]),
 ];
-const ride = [board('white-pad-up'), board('white-pad-right')];
 
-const moveRight: Action = (ui) => ui.get('sokoban-board').key('arrowRight');
+const ride: readonly Action[] = [
+  board('white-pad-up'),
+  board('white-pad-right'),
+  board('white-pad-down'),
+  sequence(board('white-pad-down'), board('white-pad-right')),
+];
+
+const sokobanKey: Record<
+  string,
+  'arrowUp' | 'arrowDown' | 'arrowLeft' | 'arrowRight'
+> = {
+  u: 'arrowUp',
+  d: 'arrowDown',
+  l: 'arrowLeft',
+  r: 'arrowRight',
+};
+
+function sokobanMoves(moves: readonly string[]): Action {
+  return async (ui) => {
+    for (const move of moves) {
+      const key = sokobanKey[move];
+      if (!key) throw new Error(`Unknown sokoban move: ${move}`);
+      await ui.get('sokoban-board').key(key);
+    }
+  };
+}
 
 export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
-  chess: [chess('e2', 'e4'), chess('e4', 'd5'), chess('h5', 'f7')],
-  'connect-four': [board('column-4'), board('column-4')],
-  battleship: [shot('f10'), shot('g10')],
-  hearts: [board('card-2C'), board('card-4C')],
-  quoridor: [board('action-e2'), placeWall, board('action-e9')],
-  'quoridor-hill': [board('action-e2'), placeWall, board('action-e5')],
-  sokoban: [moveRight, moveRight],
-  numberlink: [path(0), path(3)],
+  chess: [
+    chess('e2', 'e4'),
+    chess('e4', 'd5'),
+    chess('g1', 'f3'),
+    chess('f1', 'c4'),
+    chess('e1', 'g1'),
+    chess('f1', 'e1'),
+    chess('g2', 'g3'),
+    chess('h5', 'f7'),
+    sequence(chess('g5', 'f7'), chess('f7', 'h8')),
+    chess('e5', 'd6'),
+  ],
+  'connect-four': [
+    board('column-4'),
+    board('column-4'),
+    board('column-4'),
+    board('column-4'),
+  ],
+  battleship: [
+    shot('f10'),
+    shot('g10'),
+    shot('g6'),
+    sequence(shot('g6'), shot('h6')),
+    shot('i4'),
+  ],
+  hearts: [
+    board('card-2C'),
+    board('card-4C'),
+    board('card-3D'),
+    board('card-QS'),
+    board('card-4D'),
+    board('card-5H'),
+  ],
+  quoridor: [
+    board('action-e2'),
+    placeWall,
+    board('action-e9'),
+    board('action-e7'),
+    board('action-f6'),
+    placeVerticalWall,
+  ],
+  'quoridor-hill': [
+    board('action-e2'),
+    placeWall,
+    board('action-e5'),
+    board('action-d4'),
+    board('action-e3'),
+    placeVerticalWall,
+  ],
+  sokoban: [
+    sokobanMoves(['r']),
+    sokobanMoves(['r']),
+    sokobanMoves(['r', 'd', 'l', 'd', 'r', 'r', 'r']),
+    sokobanMoves(['u', 'l', 'd', 'l', 'u', 'r', 'u', 'r']),
+    sokobanMoves([
+      'l',
+      'd',
+      'l',
+      'u',
+      'r',
+      'r',
+      'r',
+      'u',
+      'u',
+      'l',
+      'l',
+      'd',
+      'd',
+      'r',
+      'd',
+      'l',
+    ]),
+  ],
+  numberlink: [
+    nlPath(3, [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ]),
+    nlPath(3, [
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ]),
+    sequence(
+      nlPath(3, [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+      ]),
+      nlPath(3, [
+        [0, 1],
+        [0, 2],
+        [1, 2],
+        [1, 1],
+      ])
+    ),
+    sequence(
+      nlPath(3, [
+        [0, 2],
+        [0, 1],
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [2, 1],
+        [2, 2],
+      ]),
+      nlPath(3, [
+        [1, 1],
+        [1, 2],
+      ])
+    ),
+    sequence(
+      nlPath(4, [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [3, 0],
+      ]),
+      nlPath(4, [
+        [0, 1],
+        [1, 1],
+        [1, 2],
+        [0, 2],
+      ]),
+      nlPath(4, [
+        [2, 1],
+        [3, 1],
+        [3, 2],
+        [2, 2],
+      ])
+    ),
+  ],
   pong: [
     (ui) => ui.get('practice-board').key('arrowUp'),
     (ui) => ui.get('practice-board').key('arrowDown'),
+    (ui) => ui.get('practice-board').key('arrowDown'),
+    (ui) => ui.get('practice-board').key('arrowUp'),
   ],
   'word-tiles': words,
   'word-tiles-3': words,

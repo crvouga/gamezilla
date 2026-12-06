@@ -1,0 +1,20 @@
+[data-connection-value] {
+  inline-size: 45%;
+}
+
+[data-connection-value-label] {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-connection-explanations] {
+  display: grid;
+}
+
+[data-connection-explanations] > * {
+  grid-area: 1 / 1;
+}
+
+[data-connection-explanations] > [aria-hidden="true"] {
+  visibility: hidden;
+}

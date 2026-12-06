@@ -10,7 +10,10 @@ import {
   type GameCuePort,
   GameCuePortProvider,
 } from '@pkgs/turn-game-client-ts/game-cue-port';
-import type { GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
+import type {
+  GameAmbienceTheme,
+  GameCue,
+} from '@pkgs/turn-game-shared-ts/game-cue';
 import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 
@@ -46,6 +49,9 @@ export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
   hit: 'gameplay.hit',
   miss: 'gameplay.miss',
   sunk: 'gameplay.sunk',
+  'sonar-ping': 'gameplay.sonarPing',
+  'ship-place': 'gameplay.shipPlace',
+  'ship-rotate': 'gameplay.shipRotate',
   'card-deal': 'gameplay.cardDeal',
   'card-play': 'gameplay.cardPlay',
   'trick-taken': 'gameplay.trickTaken',
@@ -93,6 +99,12 @@ export const GAME_CUE_HAPTICS: Readonly<Partial<Record<GameCue, HapticKind>>> =
     combo: 'success',
   };
 
+export const GAME_AMBIENCE_SOUNDS: Readonly<
+  Record<GameAmbienceTheme, SoundId>
+> = {
+  'battleship-ocean': 'music.battleshipOcean',
+};
+
 export const GAME_CUE_COOLDOWN_MS = 40;
 
 const MAX_TRACKED_GAME_CUES = 128;
@@ -106,6 +118,7 @@ export function createGameCuePort(args: {
   readonly clock: Clock;
   readonly play: (sound: SoundId) => void;
   readonly haptics?: HapticsPort | undefined;
+  readonly startMusic?: (sound: SoundId) => () => void;
 }): GameCuePort {
   const lastPlayed = new Map<GameCue, number>();
   return {
@@ -121,6 +134,8 @@ export function createGameCuePort(args: {
         args.haptics[haptic]();
       }
     },
+    ambience: (theme) =>
+      args.startMusic?.(GAME_AMBIENCE_SOUNDS[theme]) ?? (() => undefined),
   };
 }
 
@@ -128,6 +143,7 @@ export function createArbitratedGameCuePort(args: {
   readonly clock: Clock;
   readonly play: (sound: SoundId) => void;
   readonly haptics?: HapticsPort | undefined;
+  readonly startMusic?: (sound: SoundId) => () => void;
 }): GameCuePort {
   const base = createGameCuePort(args);
   let pending: GameCue | undefined;
@@ -144,6 +160,7 @@ export function createArbitratedGameCuePort(args: {
       }
       if (cueWeight(cue) > cueWeight(pending)) pending = cue;
     },
+    ambience: base.ambience,
   };
 }
 
@@ -179,6 +196,7 @@ export function GameSensoryProvider(
     clock,
     play: (sound) => engine?.().play(sound),
     haptics: guardedHaptics,
+    startMusic: (sound) => engine?.().startMusic(sound) ?? (() => undefined),
   });
   return (
     <GameCuePortProvider port={port}>{props.children}</GameCuePortProvider>

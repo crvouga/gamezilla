@@ -11,3 +11,47 @@ test('a cold sound engine allocates only the cue requested by the first interact
   expect(audio.players()).toHaveLength(1);
   engine.dispose();
 });
+
+test('looping game music respects musicMuted, muted, volume, and stops on release', () => {
+  const audio = createInMemoryAudioPlaybackPort();
+  let muted = false;
+  let musicMuted = false;
+  let volume = 0.8;
+  const engine = createSoundEngine({
+    audio,
+    muted: () => muted,
+    musicMuted: () => musicMuted,
+    masterVolume: () => volume,
+  });
+
+  const stop = engine.startMusic('music.battleshipOcean');
+  const musicPlayer = audio.players()[0];
+  expect(musicPlayer).toBeDefined();
+  if (!musicPlayer) throw new Error('expected music player');
+  expect(audio.getStatus(musicPlayer).playing).toBe(true);
+  const fullVolume = musicPlayer.volume;
+
+  volume = 0.4;
+  engine.syncMusic();
+  expect(musicPlayer.volume).toBeCloseTo(fullVolume / 2);
+
+  musicMuted = true;
+  engine.syncMusic();
+  expect(audio.getStatus(musicPlayer).playing).toBe(false);
+
+  musicMuted = false;
+  engine.syncMusic();
+  expect(audio.getStatus(musicPlayer).playing).toBe(true);
+
+  muted = true;
+  engine.syncMusic();
+  expect(audio.getStatus(musicPlayer).playing).toBe(false);
+
+  muted = false;
+  engine.syncMusic();
+  expect(audio.getStatus(musicPlayer).playing).toBe(true);
+
+  stop();
+  expect(audio.getStatus(musicPlayer).playing).toBe(false);
+  engine.dispose();
+});

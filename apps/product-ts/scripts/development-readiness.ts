@@ -21,9 +21,14 @@ async function readOrUnavailable<K extends ServiceName>(
   }
 }
 
+export type ReadDevelopmentServicesOptions = {
+  readonly includePopulation?: boolean;
+};
+
 export async function readDevelopmentServices(
   need: ServiceContext['need'],
-  unavailable: (name: keyof StackServices, error: unknown) => void
+  unavailable: (name: keyof StackServices, error: unknown) => void,
+  options: ReadDevelopmentServicesOptions = {}
 ): Promise<DevelopmentServices> {
   const read = <K extends ServiceName>(name: K) =>
     readOrUnavailable(name, need, unavailable);
@@ -45,7 +50,9 @@ export async function readDevelopmentServices(
     read('idp'),
     read('billing'),
     read('server'),
-    read('population'),
+    options.includePopulation === false
+      ? Promise.resolve(null)
+      : read('population'),
     read('web'),
   ]);
   return {

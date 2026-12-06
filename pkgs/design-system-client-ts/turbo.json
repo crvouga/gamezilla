@@ -6,7 +6,6 @@
   "tasks": {
     "src": {
       "dependsOn": [
-        "@pkgs/async-root-client-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/device-client-ts#src",

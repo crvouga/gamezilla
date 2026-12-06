@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-space-1);
+  gap: var(--ui-space-2);
   width: 100%;
 }
 .header {
@@ -14,32 +14,34 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-1) var(--ui-space-3);
+  gap: var(--ui-space-1) var(--ui-space-2);
   min-width: 0;
 }
 .navigator {
-  flex: 0 0 15rem;
-  width: 15rem;
+  flex: 0 0 15.5rem;
+  width: 15.5rem;
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
 }
 .map {
-  --chart-size: 15rem;
-  --chart-gutter: var(--ui-space-6);
+  --chart-size: 15.5rem;
+  --chart-gutter: var(--ui-space-5);
   --chart-edge: var(--ui-space-1);
   position: relative;
   width: var(--chart-size);
   height: var(--chart-size);
 }
 .map .overview [data-board-theme="battleship"][data-fill] {
+  --bs-rail: var(--chart-gutter);
+  --bs-rim: var(--chart-edge);
   width: 100%;
   max-width: none;
   height: var(--chart-size);
   grid-template:
     repeat(var(--cell-grid-columns), minmax(0, 1fr)) /
     repeat(var(--cell-grid-columns), minmax(0, 1fr));
-  padding: var(--chart-edge) var(--chart-edge) var(--chart-gutter)
+  padding: var(--chart-gutter) var(--chart-edge) var(--chart-edge)
     var(--chart-gutter);
   gap: 0;
 }
@@ -52,11 +54,11 @@
 }
 .map .overview [data-corner="row"] {
   inset: 0 100% 0 auto;
-  width: var(--ui-space-5);
+  width: var(--chart-gutter);
 }
 .map .overview [data-corner="column"] {
-  inset: 100% 0 auto;
-  height: var(--ui-space-5);
+  inset: auto 0 100% 0;
+  height: var(--chart-gutter);
 }
 .overview [data-cell] span {
   font-size: var(--ui-text-label-size);
@@ -64,29 +66,34 @@
 }
 .regions {
   position: absolute;
-  inset: var(--chart-edge) var(--chart-edge) var(--chart-gutter)
-    var(--chart-gutter);
+  inset: calc(var(--chart-gutter) + var(--ui-space-hairline))
+    calc(var(--chart-edge) + var(--ui-space-hairline))
+    calc(var(--chart-edge) + var(--ui-space-hairline))
+    calc(var(--chart-gutter) + var(--ui-space-hairline));
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
+  z-index: 6;
 }
 .region {
   position: relative;
   min-height: var(--ui-control-size-md);
   padding: 0;
   background: transparent;
-  border: 2px solid var(--ui-color-game-battleship-muted);
-  border-radius: var(--ui-radius-sm);
+  border: var(--ui-space-hairline) solid
+    var(--ui-color-game-battleship-region-border);
+  border-radius: calc(var(--ui-radius-sm) / 2);
   cursor: pointer;
   touch-action: manipulation;
 }
 .region[aria-pressed="true"] {
   border-color: var(--ui-color-game-battleship-accent);
+  background: var(--ui-color-game-battleship-crosshair);
   outline: 2px solid var(--ui-color-game-battleship-accent);
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
 .region:focus-visible {
-  outline: var(--ui-space-1) solid var(--ui-color-game-battleship-accent);
+  outline: var(--ui-space-1) solid var(--ui-color-tint);
   outline-offset: var(--ui-space-1);
   z-index: 1;
 }
@@ -98,7 +105,7 @@
   clip-path: inset(50%);
 }
 .workspace {
-  flex: 0 1 17rem;
+  flex: 0 1 18rem;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -108,7 +115,6 @@
 .working {
   min-width: 0;
 }
-
 .navigator[data-placement="true"],
 .navigator[data-placement="true"] .map {
   --chart-size: 14rem;
@@ -121,22 +127,20 @@
   margin-block-end: calc(-1 * var(--ui-space-1));
 }
 .layout .working [data-board-theme="battleship"][data-fill="false"] {
-  padding-block: var(--ui-space-1);
+  padding-block-end: var(--ui-space-1);
 }
 .working {
   width: 100%;
   min-width: calc(
     5 *
-    (var(--ui-control-size-md) + 2 * var(--ui-space-hairline)) +
+    (var(--ui-control-size-md) + var(--ui-space-2)) +
     var(--ui-space-6) +
-    var(--ui-space-4)
+    var(--ui-space-2)
   );
 }
-
 .navigator[data-placement="true"] {
   flex: none;
 }
-
 @container (min-width: 608px) {
   .layout .navigator,
   .layout .map {
@@ -147,18 +151,21 @@
     flex-basis: 20rem;
   }
 }
-
 .whole {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
   width: 100%;
-  --whole-board-room: 25rem;
+  --whole-board-room: 18rem;
   max-inline-size: min(
     100%,
+    36rem,
     var(--whole-board-fit, calc(100dvh - var(--whole-board-room)))
   );
   margin-inline: auto;
 }
 .whole[data-finished="true"] {
-  --whole-board-room: 36rem;
+  --whole-board-room: 26rem;
 }
 @media (max-width: 639px) {
   .whole {

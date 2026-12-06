@@ -7,6 +7,7 @@ import {
   createRenderStormGuard,
   PERF_BUDGET_MS,
   RENDER_STORM_LIMIT,
+  scheduleTabSwitchFrameCheck,
 } from '@libs/app-root-client-ts/perf-assertions';
 
 function fixedNow(ms: number): () => number {
@@ -35,6 +36,19 @@ test('tab switch sync and frame budgets pass when fast and fail loudly when slow
       fixedNow(100 + PERF_BUDGET_MS.tabSwitchFrame + 1)
     )
   ).toThrow('Tab switch frame paint exceeded performance budget');
+});
+
+test('tab switch paint checks are skipped in a DOM without paint timing', () => {
+  let scheduled = false;
+  const cancel = scheduleTabSwitchFrameCheck(0, '/profile', {
+    setTimeout: () => {
+      scheduled = true;
+    },
+    clearTimeout: () => undefined,
+  });
+
+  expect(scheduled).toBe(false);
+  cancel();
 });
 
 test('route transition budget fails loudly when navigation is blocked', () => {
