@@ -3,25 +3,31 @@ import Capacitor
 import WebKit
 
 public final class ProductBridgeViewController: CAPBridgeViewController {
+    private let lobbyCountsHandler = LobbyCountsHandler()
+    private var lobbyContentController: WKUserContentController?
+
     public override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StoreBillingPlugin())
+        installLobbyCounts()
     }
 
     public override func webView(
         with frame: CGRect,
         configuration: WKWebViewConfiguration
     ) -> WKWebView {
+        lobbyContentController = configuration.userContentController
+        return super.webView(with: frame, configuration: configuration)
+    }
+
+    private func installLobbyCounts() {
+        guard let controller = lobbyContentController else { return }
         let script = WKUserScript(
             source: lobbyCountsSource(),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
-        configuration.userContentController.addUserScript(script)
-        configuration.userContentController.add(
-            LobbyCountsHandler(),
-            name: "lobbyCounts"
-        )
-        return super.webView(with: frame, configuration: configuration)
+        controller.add(lobbyCountsHandler, name: "lobbyCounts")
+        controller.addUserScript(script)
     }
 }
 
@@ -48,16 +54,45 @@ private enum LobbyCountsFile {
     }
 }
 
+private struct LobbyCountsNumbers: Decodable {
+    let hosted: Double
+    let live: Double
+}
+
+private func lobbyDictionary(_ data: Data) -> NSDictionary? {
+    guard let object = try? JSONSerialization.jsonObject(with: data) else {
+        return nil
+    }
+    return object as? NSDictionary
+}
+
+private func decodedLobbyCounts(_ data: Data) -> LobbyCountsNumbers? {
+    try? JSONDecoder().decode(LobbyCountsNumbers.self, from: data)
+}
+
+private func wholeLobbyCount(_ value: Double) -> String? {
+    guard value.isFinite, value >= 0, value <= 1_000_000,
+          value.rounded() == value else { return nil }
+    return String(Int(value))
+}
+
 private func lobbyCountsLiteral(_ stored: String) -> String? {
     guard stored.count <= LobbyCountsFile.limit,
           let data = stored.data(using: .utf8),
-          let object = try? JSONSerialization.jsonObject(with: data) as? [String: NSNumber],
-          object.count == 2,
-          let hosted = object["hosted"],
-          let live = object["live"],
-          hosted.doubleValue.isFinite,
-          live.doubleValue.isFinite else { return nil }
-    return "{\"hosted\":\(hosted.stringValue),\"live\":\(live.stringValue)}"
+          let dictionary = lobbyDictionary(data),
+          dictionary.count == 2,
+          let counts = decodedLobbyCounts(data),
+          let hosted = wholeLobbyCount(counts.hosted),
+          let live = wholeLobbyCount(counts.live) else { return nil }
+    return "{\"hosted\":\(hosted),\"live\":\(live)}"
+}
+
+private func postedLobbyText(_ body: Any) -> String? {
+    if let text = body as? String { return text }
+    guard JSONSerialization.isValidJSONObject(body),
+          let data = try? JSONSerialization.data(withJSONObject: body),
+          let text = String(data: data, encoding: .utf8) else { return nil }
+    return text
 }
 
 private func lobbyCountsSource() -> String {
@@ -77,8 +112,8 @@ private final class LobbyCountsHandler: NSObject, WKScriptMessageHandler {
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        guard let body = message.body as? String,
-              let literal = lobbyCountsLiteral(body) else { return }
+        guard let text = postedLobbyText(message.body),
+              let literal = lobbyCountsLiteral(text) else { return }
         LobbyCountsFile.write(literal)
     }
 }
