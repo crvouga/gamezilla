@@ -144,28 +144,28 @@ type AuthorSlots = {
 };
 
 function authorSlots(input: {
-  document: ContentDocument;
+  document: Accessor<ContentDocument>;
   workspace: ContentAuthorWorkspace;
   nav: ReturnType<typeof useContentPlace>;
 }): AuthorSlots {
   const { document, workspace, nav } = input;
   return {
     history: <AuthorHistory workspace={workspace} />,
-    stage: <AuthorStage document={document} workspace={workspace} />,
+    stage: <AuthorStage document={document()} workspace={workspace} />,
     preview: (
       <AuthorPreview
-        document={document}
+        document={document()}
         workspace={workspace}
         place={contentPlaceOf('builder', nav.place())}
         onOpen={nav.open}
       />
     ),
     publication: (
-      <AuthorPublication document={document} workspace={workspace} />
+      <AuthorPublication document={document()} workspace={workspace} />
     ),
     keptCopies: (
       <ContentAuthorCopiesList
-        document={document}
+        document={document()}
         currentId={workspace.writer.draftId()}
         disabled={workspace.disabled() || workspace.writer.dirty()}
         onSelect={workspace.copyChoice.select}
@@ -226,7 +226,7 @@ function AuthorWorkspaceScreen(props: {
       )}
       puzzles={decodePackDefinition(writer.body().definition)?.items.length}
       copies={copiesOf(data, props.document.id)}
-      {...authorSlots({ document: props.document, workspace, nav })}
+      {...authorSlots({ document: () => props.document, workspace, nav })}
       refusal={workspace.publication.status.refusal()}
       refused={workspace.publication.status.refused()}
       onChangeBody={writer.change}
