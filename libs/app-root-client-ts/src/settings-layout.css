@@ -18,3 +18,7 @@
 [data-connection-explanations] > [aria-hidden="true"] {
   visibility: hidden;
 }
+
+[data-billing-available="false"] {
+  visibility: hidden;
+}
