@@ -1,4 +1,4 @@
-import type { LessonAttempt } from '@libs/spaces-shared-ts/classroom';
+import type { LessonAttempt } from '@libs/spaces-shared-ts/games';
 import { GameLayout, GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';

@@ -15,7 +15,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
-import { classroomCommands, classroomEvents } from './classroom';
 import {
   counterCmdNs,
   counterCommandRouter,
@@ -26,6 +25,8 @@ import type { GameCommandContext, GameDefinition } from './game';
 import { mergeGameRouterEntries } from './game';
 import { gameModules } from './game-modules';
 import {
+  classroomCommands,
+  classroomEvents,
   createGamesCommandRouter,
   createGamesEventReducer,
   GamesRoomAttr,

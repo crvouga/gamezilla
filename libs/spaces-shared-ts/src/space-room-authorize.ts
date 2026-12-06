@@ -12,10 +12,15 @@ import {
   ROOM_SERVICE_IDENTITY,
 } from '@pkgs/room-root-shared-ts/service-identity';
 import type { RoomCommand } from '@pkgs/room-root-shared-ts/types';
-import { ChangeLesson, ChooseLesson, CLASSROOM_SCREEN } from './classroom';
 import type { GameDefinition } from './game';
 import { gameModules } from './game-modules';
-import { SelectGame, ShowGameScreen } from './games';
+import {
+  ChangeLesson,
+  ChooseLesson,
+  CLASSROOM_SCREEN,
+  SelectGame,
+  ShowGameScreen,
+} from './games';
 import { AnnounceRenamed } from './space-log-messages';
 import {
   ApplySpaceMembership,

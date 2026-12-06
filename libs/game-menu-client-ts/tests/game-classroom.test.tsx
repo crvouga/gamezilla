@@ -7,7 +7,7 @@ import {
   type LessonAttempt,
   type LessonChange,
   startLesson,
-} from '@libs/spaces-shared-ts/classroom';
+} from '@libs/spaces-shared-ts/games';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

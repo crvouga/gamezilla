@@ -8,8 +8,6 @@ import {
   ClassroomHost,
   classroomCommands,
   classroomEvents,
-} from '@libs/spaces-shared-ts/classroom';
-import {
   createGamesCommandRouter,
   createGamesEventReducer,
   GAME_HOME_SCREEN,

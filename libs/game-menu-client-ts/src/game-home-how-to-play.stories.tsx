@@ -1,5 +1,5 @@
 import { ClassroomView } from '@libs/how-to-play-client-ts/tour';
-import { startLesson } from '@libs/spaces-shared-ts/classroom';
+import { startLesson } from '@libs/spaces-shared-ts/games';
 import { createSignal, Show } from 'solid-js';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';

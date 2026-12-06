@@ -4,7 +4,7 @@ import {
   VS_BOT_SCREEN,
   VS_HUMAN_SCREEN,
 } from '@libs/game-session-shared-ts/game-session-state';
-import { CLASSROOM_SCREEN } from '@libs/spaces-shared-ts/classroom';
+import { CLASSROOM_SCREEN } from '@libs/spaces-shared-ts/games';
 
 export const SHARED_GAME_SCREEN = {
   puzzlePacksHome: 'puzzle-library',

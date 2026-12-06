@@ -3,7 +3,7 @@ import {
   type LessonAttempt,
   type LessonChange,
   startLesson,
-} from '@libs/spaces-shared-ts/classroom';
+} from '@libs/spaces-shared-ts/games';
 import { createMemo, createSignal } from 'solid-js';
 import type { LessonStep } from './lesson';
 
