@@ -8,16 +8,44 @@ import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { type ConnectionCause, connectionStateOf } from './connection-cause';
 import {
   useConnectionExplanation,
   useConnectionStatusLabel,
 } from './connection-copy';
+import { ConnectionValue } from './connection-value';
 import {
   DiagnosticsSection,
   type DiagnosticsSectionProps,
 } from './diagnostics-section';
+
+const CONNECTION_CAUSES: readonly ConnectionCause[] = [
+  'checking',
+  'connected',
+  'workingOffline',
+  'deviceOffline',
+  'unreachable',
+];
+
+function ConnectionExplanation(props: {
+  readonly cause: ConnectionCause;
+}): JSX.Element {
+  const explanation = useConnectionExplanation();
+  return (
+    <Text variant="inherit" dataSet={{ 'connection-explanations': '' }}>
+      <For each={CONNECTION_CAUSES}>
+        {(cause) => (
+          <Text variant="inherit" aria-hidden={props.cause !== cause}>
+            {explanation(cause)}
+          </Text>
+        )}
+      </For>
+    </Text>
+  );
+}
 
 const STATUS_DOT_SIZE = 'lg';
 const BUTTON_ICON_SIZE = 'sm';
@@ -42,25 +70,62 @@ function useLastConnectedLabel(): (atMs: number | null) => string {
 }
 
 export type ConnectionScreenViewProps = DiagnosticsSectionProps & {
-  /** Why the app is, or is not, connected right now. */
   readonly cause: ConnectionCause;
-  /** When the server last answered (epoch ms), or `null` if it never has. */
   readonly lastSyncedAtMs: number | null;
-  /** Probe the product again; disabled while working offline. */
   readonly onCheckAgain: () => void;
 };
 
-/**
- * The connection screen, presentational: whether the app can reach the product,
- * the work-offline switch, and a way to check again.
- */
+function ConnectionSection(props: ConnectionScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const statusLabel = useConnectionStatusLabel();
+  const lastConnected = useLastConnectedLabel();
+  return (
+    <MenuSection
+      title={t`Connection`}
+      footer={<ConnectionExplanation cause={props.cause} />}
+    >
+      <MenuRow
+        title={t`Status`}
+        trailing={
+          <ConnectionValue
+            value={statusLabel(props.cause)}
+            trailing={
+              <StatusDot status={dotOf(props.cause)} size={STATUS_DOT_SIZE} />
+            }
+          />
+        }
+        hideChevron
+        dataSet={{
+          testid: Handles.connectionState(connectionStateOf(props.cause)),
+        }}
+      />
+      <MenuRow
+        title={t`Last connected`}
+        trailing={
+          <ConnectionValue value={lastConnected(props.lastSyncedAtMs)} />
+        }
+        hideChevron
+      />
+      <MenuRow
+        title={t`Check again`}
+        leading={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
+        disabled={props.cause === 'workingOffline'}
+        onClick={props.onCheckAgain}
+        hideChevron
+        dataSet={{ testid: 'connection-check-again' }}
+      />
+      <MenuRow
+        title={t`What works offline`}
+        caption={t`Your spaces, solo games and preferences keep working on this device. Changes sync when you reconnect. Signing in, finding people and playing with others need a connection.`}
+        dataSet={{ testid: Handles.connectionWithoutConnection }}
+      />
+    </MenuSection>
+  );
+}
+
 export function ConnectionScreenView(
   props: ConnectionScreenViewProps
 ): JSX.Element {
-  const { t } = useLingui();
-  const statusLabel = useConnectionStatusLabel();
-  const explanation = useConnectionExplanation();
-  const lastConnected = useLastConnectedLabel();
   return (
     <MenuScreen
       screenId="connection"
@@ -70,37 +135,7 @@ export function ConnectionScreenView(
         { name: <Trans>Connection status</Trans> },
       ]}
     >
-      <MenuSection title={t`Connection`} footer={explanation(props.cause)}>
-        <MenuRow
-          title={t`Status`}
-          value={statusLabel(props.cause)}
-          trailing={
-            <StatusDot status={dotOf(props.cause)} size={STATUS_DOT_SIZE} />
-          }
-          hideChevron
-          dataSet={{
-            testid: Handles.connectionState(connectionStateOf(props.cause)),
-          }}
-        />
-        <MenuRow
-          title={t`Last connected`}
-          value={lastConnected(props.lastSyncedAtMs)}
-          hideChevron
-        />
-        <MenuRow
-          title={t`Check again`}
-          leading={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
-          disabled={props.cause === 'workingOffline'}
-          onClick={props.onCheckAgain}
-          hideChevron
-          dataSet={{ testid: 'connection-check-again' }}
-        />
-        <MenuRow
-          title={t`What works offline`}
-          caption={t`Your spaces, solo games and preferences keep working on this device. Changes sync when you reconnect. Signing in, finding people and playing with others need a connection.`}
-          dataSet={{ testid: Handles.connectionWithoutConnection }}
-        />
-      </MenuSection>
+      <ConnectionSection {...props} />
       <DiagnosticsSection
         perfEnabled={props.perfEnabled}
         onNavigate={props.onNavigate}

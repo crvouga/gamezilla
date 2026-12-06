@@ -37,11 +37,14 @@ const DOCUMENT_POLL_MS = 50;
 const DOCUMENT_POLL_LIMIT =
   Math.ceil(DOCUMENT_COMMIT_MS / DOCUMENT_POLL_MS) + 1;
 
-async function documentMark(device: Device): Promise<unknown> {
+async function replacedDocument(
+  device: Device,
+  mark: string
+): Promise<boolean> {
   try {
-    return await device.view.evaluate(`globalThis.${DOCUMENT_MARK}`);
+    return (await device.view.evaluate(`globalThis.${DOCUMENT_MARK}`)) !== mark;
   } catch {
-    return undefined;
+    return false;
   }
 }
 
@@ -60,7 +63,7 @@ export async function navigateLiveDevice(
   else await device.view.navigate(url);
   const deadline = Date.now() + DOCUMENT_COMMIT_MS;
   for (let poll = 0; poll < DOCUMENT_POLL_LIMIT; poll++) {
-    if ((await documentMark(device)) !== mark) return;
+    if (await replacedDocument(device, mark)) return;
     if (Date.now() > deadline) break;
     await Bun.sleep(DOCUMENT_POLL_MS);
   }

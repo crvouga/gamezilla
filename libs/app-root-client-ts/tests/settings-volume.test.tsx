@@ -3,11 +3,15 @@ import { SettingsScreenView } from '@libs/app-root-client-ts/settings-screen-vie
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { UiCueProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import { renderChrome } from './render-chrome';
 
 afterEach(cleanup);
 
-function mountSettings(input: { readonly muted: boolean }) {
+function mountSettings(input: {
+  readonly muted: boolean;
+  readonly canViewBilling?: () => boolean;
+}) {
   const volumes: number[] = [];
   const cues: UiCue[] = [];
   renderChrome(() => (
@@ -19,7 +23,7 @@ function mountSettings(input: { readonly muted: boolean }) {
         onVolumeChange={(percent) => volumes.push(percent)}
         connectivity="online"
         offline={false}
-        canViewBilling={false}
+        canViewBilling={input.canViewBilling?.() ?? false}
         version="1.0.0"
         bugReportsWaiting={0}
         onReportBug={() => undefined}
@@ -31,11 +35,11 @@ function mountSettings(input: { readonly muted: boolean }) {
   return { volumes, cues };
 }
 
-test('with sounds on, a labelled volume shows how loud the sounds are', async () => {
+test('the first Settings render includes the volume control', () => {
   mountSettings({ muted: false });
   expect(screen.getAllByText('Volume').length).toBeGreaterThan(0);
   expect(screen.getByText('40 percent')).toBeTruthy();
-  const slider = await screen.findByRole('slider', { name: 'Volume' });
+  const slider = screen.getByRole('slider', { name: 'Volume' });
   expect(slider.getAttribute('aria-valuetext')).toBe('40 percent');
 });
 
@@ -52,4 +56,22 @@ test('moving the volume reports the new percent and commits with a cue the perso
   expect(settings.volumes).toEqual([70]);
   fireEvent.change(slider, { target: { value: '70' } });
   expect(settings.cues).toEqual(['tick', 'commit']);
+});
+
+test('Billing can become available without inserting a Settings row', () => {
+  const [allowed, setAllowed] = createSignal(false);
+  mountSettings({ muted: false, canViewBilling: allowed });
+  const billing = screen
+    .getByText('Billing')
+    .closest<HTMLElement>('[data-billing-available]');
+  if (billing === null) throw new Error('Billing slot was not rendered');
+  expect(billing.getAttribute('data-billing-available')).toBe('false');
+  expect(billing.getAttribute('aria-disabled')).toBe('true');
+
+  setAllowed(true);
+  flush();
+
+  expect(screen.getByRole('link', { name: /Billing/ })).toBe(billing);
+  expect(billing.getAttribute('data-billing-available')).toBe('true');
+  expect(billing.getAttribute('aria-disabled')).toBeNull();
 });
