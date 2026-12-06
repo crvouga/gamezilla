@@ -22,12 +22,15 @@ export async function lockOwner(
   iso: string
 ): Promise<OwnerRow> {
   assert.nonEmptyString(ownerId, 'matchmaking: ownerId required');
-  const rows = await tx.query(sql<OwnerRow>`
+  const inserted = await tx.query(sql<OwnerRow>`
     INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
     VALUES (${ownerId}, ${null}, ${true}, ${iso}, ${iso}, ${null})
-    ON CONFLICT (id) DO UPDATE SET updated_at = matchmaking_owners.updated_at
+    ON CONFLICT (id) DO NOTHING
     RETURNING current_id, available`);
-  assert.defined(rows[0], 'matchmaking: owner lock did not return a row');
+  if (inserted[0] !== undefined) return inserted[0];
+  const rows = await tx.query(sql<OwnerRow>`
+    SELECT current_id, available FROM matchmaking_owners WHERE id = ${ownerId}`);
+  assert.defined(rows[0], 'matchmaking: owner lookup did not return a row');
   return rows[0];
 }
 
