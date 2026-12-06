@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawnSqliteWorker } from '@pkgs/sql-client-sqlite-web-client-ts/spawn-sqlite-worker';
 import { SQLITE_SNAPSHOT_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 
-test('spawn adopts the document-start snapshot worker', () => {
+test('spawn adopts an early snapshot worker', () => {
   const saved = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
@@ -42,7 +42,7 @@ test('spawn adopts the document-start snapshot worker', () => {
   }
 });
 
-test('the iOS document-start script starts that snapshot worker', () => {
+test('the iOS document-start script paints without starting a worker', () => {
   const source = readFileSync(
     join(
       import.meta.dirname,
@@ -50,6 +50,7 @@ test('the iOS document-start script starts that snapshot worker', () => {
     ),
     'utf8'
   );
-  expect(source).toContain(SQLITE_SNAPSHOT_WORKER_URL);
-  expect(source).toContain('__iosSnapshotWarm');
+  expect(source).not.toContain('new Worker(');
+  expect(source).not.toContain('__iosSnapshotWarm');
+  expect(source).toContain('__iosLobbyCounts');
 });
