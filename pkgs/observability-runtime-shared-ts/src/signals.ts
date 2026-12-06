@@ -15,6 +15,8 @@ import {
   MeterProvider,
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import {
   createExperienceRecorder,
@@ -32,6 +34,7 @@ import { FlushLogProcessor } from './flush-log-processor';
 import { FlushMetricReader } from './flush-metric-reader';
 import { GuardedLogExporter } from './guarded-log-exporter';
 import type { TelemetryOptions, TelemetryRuntime } from './options';
+import { workerMetricExporter } from './worker-exporters';
 
 export function createSignals(
   options: TelemetryOptions,
@@ -218,4 +221,31 @@ function logProcessor(
         maxExportBatchSize: 256,
         exportTimeoutMillis: 5000,
       });
+}
+
+export function createWorkerMetrics(options: {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly http: HttpClient;
+  readonly timers: Timers;
+  readonly serviceName: string;
+  readonly instanceId: string;
+  readonly environment: string;
+}) {
+  const provider = new MeterProvider({
+    resource: resourceFromAttributes({
+      [ATTR.SERVICE_NAME]: options.serviceName,
+      [ATTR.SERVICE_INSTANCE_ID]: options.instanceId,
+      [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: options.environment,
+    }),
+    readers: [
+      new FlushMetricReader(
+        workerMetricExporter(options.url, options.headers, options)
+      ),
+    ],
+  });
+  return {
+    meter: provider.getMeter('@pkgs/observability'),
+    forceFlush: () => provider.forceFlush(),
+  };
 }

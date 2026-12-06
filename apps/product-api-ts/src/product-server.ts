@@ -12,6 +12,7 @@ import {
 import {
   businessEventDeliveryOptions,
   ensureWorkerTelemetry,
+  recordScheduledHeartbeat,
   telemetryEndpointOptions,
   type WorkerTelemetryRuntime,
 } from './worker-telemetry';
@@ -75,9 +76,6 @@ import {
   injectRequestHeaders,
 } from '@pkgs/observability-root-server-ts/worker-worker';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
-import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
-import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
-import { pipelineHeartbeatContract } from '@pkgs/observability-root-shared-ts/pipeline-metrics';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
 import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 import { isSecretStoreError } from '@pkgs/secret-store-shared-ts/is-secret-store-error';
@@ -471,12 +469,7 @@ const workerImplementation = {
       () => crypto.randomUUID(),
       workerHttp
     );
-    const environment = deploymentTelemetryEnvironment(
-      env.DEPLOYMENT_ENVIRONMENT
-    );
-    createMetric(pipelineHeartbeatContract(environment))(1, {
-      [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: environment,
-    });
+    const scheduledMetrics = recordScheduledHeartbeat(env, workerHttp);
     try {
       await withSpan(
         'outbox.drain',
@@ -497,7 +490,7 @@ const workerImplementation = {
                 random: () => Math.random(),
               }),
             });
-          });
+          }, scheduledMetrics?.recordDrain);
           if (processed > 0) log.info('outbox cron drained', { processed });
         },
         {
@@ -510,6 +503,8 @@ const workerImplementation = {
       if (!hidesErrorDetail(env)) throw err;
     } finally {
       telemetry.flushWith(ctx.waitUntil.bind(ctx));
+      if (scheduledMetrics !== undefined)
+        ctx.waitUntil(scheduledMetrics.forceFlush());
     }
   },
 } satisfies ExportedHandler<ApiWorkerEnv>;
