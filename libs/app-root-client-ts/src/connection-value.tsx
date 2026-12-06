@@ -1,7 +1,7 @@
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import './connection-layout.css';
+import './settings-layout.css';
 
 export function ConnectionValue(props: {
   readonly value: string;
