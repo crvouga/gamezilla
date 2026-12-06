@@ -192,18 +192,13 @@ private func isLobbyStorageFile(_ url: URL) -> Bool {
     return name.contains(".localstorage")
 }
 
-private func lobbyStorageDirectories() -> [URL] {
-    guard let library = FileManager.default.urls(
-        for: .libraryDirectory,
-        in: .userDomainMask
-    ).first else { return [] }
-    let webkit = library.appendingPathComponent("WebKit", isDirectory: true)
-    let data = webkit.appendingPathComponent("WebsiteData", isDirectory: true)
-    return [
-        data.appendingPathComponent("LocalStorage", isDirectory: true),
-        webkit.appendingPathComponent("LocalStorage", isDirectory: true),
-        data.appendingPathComponent("Default", isDirectory: true),
-    ]
+private func skipsLobbyDirectory(_ name: String) -> Bool {
+    switch name {
+    case "Cache", "GPUCache", "IndexedDB", "ServiceWorkers", "WebSQL", "MediaKeys":
+        return true
+    default:
+        return false
+    }
 }
 
 private func lobbyFileLiteral(at root: URL) -> String? {
@@ -214,7 +209,12 @@ private func lobbyFileLiteral(at root: URL) -> String? {
     ) else { return nil }
     let cap = 16_000_000
     while let item = found.nextObject() {
-        guard let url = item as? URL, isLobbyStorageFile(url) else { continue }
+        guard let url = item as? URL else { continue }
+        if skipsLobbyDirectory(url.lastPathComponent) {
+            found.skipDescendants()
+            continue
+        }
+        guard isLobbyStorageFile(url) else { continue }
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard values?.isRegularFile == true,
               let size = values?.fileSize,
@@ -228,10 +228,12 @@ private func lobbyFileLiteral(at root: URL) -> String? {
 }
 
 private func websiteLobbyLiteral() -> String? {
-    for root in lobbyStorageDirectories() {
-        if let literal = lobbyFileLiteral(at: root) { return literal }
-    }
-    return nil
+    guard let library = FileManager.default.urls(
+        for: .libraryDirectory,
+        in: .userDomainMask
+    ).first else { return nil }
+    let root = library.appendingPathComponent("WebKit", isDirectory: true)
+    return lobbyFileLiteral(at: root)
 }
 
 private func lobbyCountsSource() -> String {
