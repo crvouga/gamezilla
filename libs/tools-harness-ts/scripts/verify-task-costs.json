@@ -340,7 +340,7 @@
   "@libs/runtime-client-ts#test": 4,
   "@libs/runtime-harness-ts#lint": 14,
   "@libs/runtime-harness-ts#tc": 9,
-  "@libs/runtime-harness-ts#test": 15,
+  "@libs/runtime-harness-ts#test": 67,
   "@libs/runtime-harness-ts#test:spec:0": 7,
   "@libs/runtime-harness-ts#test:spec:1": 13,
   "@libs/runtime-harness-ts#test:spec:10": 19,
