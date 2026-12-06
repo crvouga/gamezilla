@@ -40,10 +40,12 @@ private enum LobbyCountsFile {
     }
 
     static func read() -> String? {
-        guard let file = url() else { return nil }
-        let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        guard let size, size > 0, size <= limit else { return nil }
-        return try? String(contentsOf: file, encoding: .utf8)
+        guard let file = url(),
+              let data = try? Data(contentsOf: file),
+              data.count > 0,
+              data.count <= limit,
+              let text = String(data: data, encoding: .utf8) else { return nil }
+        return text
     }
 
     static func write(_ stored: String) {
@@ -151,7 +153,7 @@ private func encodedLobbyLiteral(
     width: Int
 ) -> String? {
     var offset = data.startIndex
-    var remaining = 4
+    var remaining = 64
     while remaining > 0, offset < data.endIndex {
         remaining -= 1
         guard let found = data.range(of: needle, in: offset..<data.endIndex) else {

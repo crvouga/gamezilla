@@ -35,6 +35,25 @@ describe('openingChunkModules', () => {
     expect([...groups.opening].sort()).toEqual(['/app.tsx', '/screen.tsx']);
   });
 
+  test('a later shared root keeps those opening modules out of the opening chunk', () => {
+    const graph: Readonly<Record<string, readonly string[]>> = {
+      ...GRAPH,
+      '/src/ios-create-local-space.ts': ['/screen.tsx', '/mutation.ts'],
+      '/mutation.ts': [],
+    };
+    const groups = openingChunkModules({
+      startup: '/src/root.ts',
+      opening: '/src/main.tsx',
+      shared: ['/src/ios-create-local-space.ts'],
+      importsOf: (id) => graph[id] ?? [],
+    });
+    expect([...groups.shared].sort()).toEqual(['/screen.tsx']);
+    expect(groups.opening.has('/screen.tsx')).toBe(false);
+    expect(groups.opening.has('/app.tsx')).toBe(true);
+    expect(groups.startup.has('/solid.js')).toBe(true);
+    expect(groups.shared.has('/mutation.ts')).toBe(false);
+  });
+
   test('deferred modules stay out of both groups', () => {
     const groups = openingChunkModules({
       startup: '/src/root.ts',

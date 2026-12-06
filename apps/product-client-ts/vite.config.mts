@@ -45,7 +45,7 @@ const designSystem = designSystemViteSetup({
   preloadDisplayFont: true,
 });
 
-function productPlugins(analyze: boolean): PluginOption[] {
+function productPlugins(analyze: boolean, mode: string): PluginOption[] {
   const plugins: PluginOption[] = [
     ...designSystem.plugins,
     brandHtmlPlugin(),
@@ -54,7 +54,11 @@ function productPlugins(analyze: boolean): PluginOption[] {
     devFastReload({ preloadEntry: '/src/main.tsx' }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
     preloadDynamicEntry('/src/main.tsx'),
-    openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),
+    openingChunks({
+      startup: '/src/root.ts',
+      opening: '/src/main.tsx',
+      ...(mode === 'mobile' ? { shared: ['ios-create-local-space.ts'] } : {}),
+    }),
     sqliteWebAssets({
       repoRoot,
       sqlWorkersDir: resolve(clientDir, 'public/sql-workers'),
@@ -115,7 +119,7 @@ function productOptimizeDeps() {
 
 export default defineConfig(({ mode }) => {
   const analyze = process.env['ANALYZE'] === '1';
-  const plugins = productPlugins(analyze);
+  const plugins = productPlugins(analyze, mode);
   if (mode === 'mobile') plugins.push(mobileHtml(process.env['VITE_API_URL']));
   return {
     root: clientDir,
