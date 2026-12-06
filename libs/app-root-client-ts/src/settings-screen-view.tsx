@@ -49,16 +49,18 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         onClick={() => props.onNavigate('/more/account')}
         dataSet={{ testid: 'settings-account' }}
       />
-      <Show when={props.canViewBilling}>
-        <MenuRow
-          title={t`Billing`}
-          caption={t`Plan and subscription`}
-          leading={<CreditCardIcon />}
-          href="/more/billing"
-          onClick={() => props.onNavigate('/more/billing')}
-          dataSet={{ testid: Handles.settingsBilling }}
-        />
-      </Show>
+      <MenuRow
+        title={t`Billing`}
+        caption={t`Plan and subscription`}
+        leading={<CreditCardIcon />}
+        href="/more/billing"
+        disabled={!props.canViewBilling}
+        onClick={() => props.onNavigate('/more/billing')}
+        dataSet={{
+          testid: Handles.settingsBilling,
+          'billing-available': String(props.canViewBilling),
+        }}
+      />
     </MenuSection>
   );
 }
