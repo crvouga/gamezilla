@@ -20,6 +20,7 @@ import {
 } from 'solid-js';
 import { useAppSubs } from './app-subs-context';
 import { AppTabBar } from './app-tab-bar';
+import { OpeningRoute } from './opening-route';
 import {
   assertKeepAliveDeckInvariants,
   assertTabSwitchSyncBudget,
@@ -155,7 +156,7 @@ function TabDeckSurface(props: {
             const active = createMemo(() => pathname() === path);
             return (
               <KeepAlivePane paneId={route.path} active={active}>
-                <route.component />
+                <OpeningRoute path={route.path} screen={route.component} />
               </KeepAlivePane>
             );
           }}
@@ -177,11 +178,6 @@ function TabDeckSurface(props: {
   );
 }
 
-/**
- * Keeps the top-level tab deck mounted across stack routes (e.g. `/space/:id`,
- * `/more`) so returning from any subscreen back to a tab is a <1ms visibility
- * toggle, and idle-prewarms remaining tabs after initial boot reveal.
- */
 export function PersistentTabDeck(props: {
   readonly prewarmReady: Accessor<boolean>;
   readonly children: JSX.Element;

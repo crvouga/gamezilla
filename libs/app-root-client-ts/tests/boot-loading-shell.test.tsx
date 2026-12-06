@@ -6,16 +6,26 @@ import {
   useBrowserOpening,
 } from '@libs/app-root-client-ts/browser-opening';
 import { IdentityBootScreenView } from '@libs/app-root-client-ts/identity-boot-screen-view';
+import { OpeningRoute } from '@libs/app-root-client-ts/opening-route';
 import { setupI18n } from '@lingui/core';
+import {
+  DeferredFallback,
+  deferredComponent,
+} from '@pkgs/async-root-client-ts/deferred-component';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
+import {
+  observeQueryRead,
+  resolveScreenQueryOpening,
+  ScreenQueryOpening,
+} from '@pkgs/sync-engine-client-ts/screen-query-opening';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { SpinnerProvider } from '@pkgs/ui-root-client-ts/spinner-context';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { render } from '@solidjs/testing-library';
+import { render, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { createSignal, flush, Show } from 'solid-js';
+import { createSignal, flush, Loading, Show, useContext } from 'solid-js';
 
 function PassiveActivity(props: {
   readonly children: JSX.Element;
@@ -57,7 +67,6 @@ function openDocument(content: () => JSX.Element) {
   return { view, shell, dispose };
 }
 
-// regression: boot-spinner-size-jump
 test('the app stays hidden behind the canvas until its route commits, then shows without a spinner', () => {
   const [ready, setReady] = createSignal(false);
   const [working, setWorking] = createSignal(false);
@@ -145,7 +154,6 @@ test('work deferred out of the opening starts only once the app has replaced it'
   }
 });
 
-// regression: loading-shell-text-flash
 test('a wait after the opening shows the activity indicator, never bare text', () => {
   const time = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
@@ -169,5 +177,66 @@ test('a wait after the opening shows the activity indicator, never bare text', (
     ).not.toBeNull();
   } finally {
     view.unmount();
+  }
+});
+
+test('the first route stays behind the shell until its deferred module commits', async () => {
+  const module = Promise.withResolvers<{ default: () => JSX.Element }>();
+  const Route = deferredComponent(() => module.promise);
+  const { view, shell, dispose } = openDocument(() => (
+    <Loading fallback={<BootLoadingShell />}>
+      <OpeningContent>
+        <DeferredFallback value={() => <BootLoadingShell />}>
+          <OpeningRoute path="/profile" screen={Route} />
+        </DeferredFallback>
+      </OpeningContent>
+    </Loading>
+  ));
+  try {
+    flush();
+    expect(shell.isConnected).toBe(true);
+    module.resolve({ default: () => <h1>Profile</h1> });
+    await waitFor(() => expect(shell.isConnected).toBe(false));
+    expect(view.getByRole('heading').textContent).toBe('Profile');
+  } finally {
+    dispose();
+  }
+});
+
+test('Profile waits for its first query snapshot inside the tab deck', async () => {
+  let answered = false;
+  let notify = () => {};
+  function Profile(): JSX.Element {
+    const timers = resolveScreenQueryOpening(useContext(ScreenQueryOpening));
+    const read = observeQueryRead(
+      (onChange) => {
+        notify = onChange;
+        return () => {};
+      },
+      () => answered,
+      timers
+    );
+    const name = () => {
+      read();
+      return answered ? 'Taylor' : 'Loading Profile';
+    };
+    return <h1>{name()}</h1>;
+  }
+  const { view, shell, dispose } = openDocument(() => (
+    <Loading fallback={<BootLoadingShell />}>
+      <OpeningContent>
+        <OpeningRoute path="/profile" screen={Profile} />
+      </OpeningContent>
+    </Loading>
+  ));
+  try {
+    flush();
+    expect(shell.isConnected).toBe(true);
+    answered = true;
+    notify();
+    await waitFor(() => expect(shell.isConnected).toBe(false));
+    expect(view.getByRole('heading').textContent).toBe('Taylor');
+  } finally {
+    dispose();
   }
 });
