@@ -1,6 +1,8 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
@@ -12,6 +14,8 @@
         "@pkgs/game-board-ui-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
+        "@pkgs/sounds-client-ts#src",
+        "@pkgs/turn-game-client-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src"
       ]
