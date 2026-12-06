@@ -232,7 +232,7 @@ export const RefuseACrossingWall: Story = {
     await expect(
       canvas.getByTestId('game-session-board-wall-status')
     ).toHaveTextContent('crosses another wall');
-    expect(
+    await expect(
       canvasElement.ownerDocument.body.querySelector(
         '[data-component="ToastStack"]'
       )

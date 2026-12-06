@@ -18,7 +18,10 @@ import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { readOverdueOutboxWork } from '@pkgs/outbox-shared-ts/overdue';
 import { defineRecurringOutboxConsumer } from '@pkgs/outbox-shared-ts/recurring';
-import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
+import type {
+  OutboxConsumerCtx,
+  OutboxConsumerResult,
+} from '@pkgs/outbox-shared-ts/types';
 import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-conflict';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { transactWithin } from './apply-membership-change';
@@ -35,7 +38,10 @@ import {
   recordReconciliationRound,
 } from './reconciliation-metrics';
 import type { DiscoveryProgress } from './reconciliation-progress';
-import { ReconciliationProgressRepository } from './reconciliation-progress';
+import {
+  ReconciliationProgressRepository,
+  readReconciliationProgress,
+} from './reconciliation-progress';
 
 export const MEMBERSHIP_DISCOVERY_CONSUMER = 'billing-membership-discovery';
 
@@ -245,16 +251,16 @@ export async function discoverMemberships(
   return scanned;
 }
 
-export async function reportReconciliationRound(
-  ctx: OutboxConsumerCtx,
+async function reportReconciliationRound(
+  db: Parameters<typeof readOverdueOutboxWork>[0],
+  nowMs: number,
   outcome: 'success' | 'provider_unavailable'
 ): Promise<void> {
-  const nowMs = ctx.clock.now();
-  const overdue = await readOverdueOutboxWork(ctx.tx, {
+  const overdue = await readOverdueOutboxWork(db, {
     consumerIds: RECONCILIATION_OBLIGATION_CONSUMERS,
     nowMs,
   });
-  const scans = await new ReconciliationProgressRepository(ctx.tx).all();
+  const scans = await readReconciliationProgress(db);
   const sinceEach = (read: (scan: DiscoveryProgress) => number | null) =>
     Math.max(
       0,
@@ -277,11 +283,21 @@ export async function reportReconciliationRound(
 
 const UNREPORTED = Number.NaN;
 
+function reportFailedRound(): void {
+  recordReconciliationRound({
+    outcome: 'failure',
+    backlog: UNREPORTED,
+    oldestUnreconciledAgeMs: UNREPORTED,
+    lastFullScanAgeMs: UNREPORTED,
+    providerUnavailableMs: UNREPORTED,
+  });
+}
+
 async function discoverEverywhere(
   ctx: OutboxConsumerCtx,
   providers: MembershipProviders | null,
   limits: DiscoveryLimits
-): Promise<readonly string[]> {
+): Promise<OutboxConsumerResult> {
   const accountIds = new Set<string>();
   let unavailable = false;
   for (const provider of providers?.byId.values() ?? []) {
@@ -296,11 +312,18 @@ async function discoverEverywhere(
     for (let n = 0; n < found.missed; n += 1) countWebhookTimeliness('missed');
     unavailable ||= found.unavailable;
   }
-  await reportReconciliationRound(
-    ctx,
-    unavailable ? 'provider_unavailable' : 'success'
-  );
-  return [...accountIds].sort();
+  const outcome = unavailable ? 'provider_unavailable' : 'success';
+  return {
+    notifyUserIds: [...accountIds].sort(),
+    afterCommit: async (db) => {
+      try {
+        await reportReconciliationRound(db, ctx.clock.now(), outcome);
+      } catch (error) {
+        reportFailedRound();
+        throw error;
+      }
+    },
+  };
 }
 
 export function registerMembershipDiscovery(
@@ -315,17 +338,9 @@ export function registerMembershipDiscovery(
       everyMs: MEMBERSHIP_DISCOVERY_EVERY_MS,
       handler: async (ctx) => {
         try {
-          return {
-            notifyUserIds: await discoverEverywhere(ctx, providers, limits),
-          };
+          return await discoverEverywhere(ctx, providers, limits);
         } catch (error) {
-          recordReconciliationRound({
-            outcome: 'failure',
-            backlog: UNREPORTED,
-            oldestUnreconciledAgeMs: UNREPORTED,
-            lastFullScanAgeMs: UNREPORTED,
-            providerUnavailableMs: UNREPORTED,
-          });
+          reportFailedRound();
           throw error;
         }
       },
