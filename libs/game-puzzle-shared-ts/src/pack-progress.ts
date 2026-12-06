@@ -19,29 +19,58 @@ function newer(a: ContentAttempt, b: ContentAttempt): number {
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 }
 
+function isMoreRecent(
+  candidate: ContentAttempt,
+  current: ContentAttempt | undefined
+): boolean {
+  return current === undefined || newer(candidate, current) < 0;
+}
+
+function indexOrdinaryAttempts(
+  attempts: readonly ContentAttempt[],
+  packRevisionId: string
+) {
+  const latestBySource = new Map<string, ContentAttempt>();
+  let active: ContentAttempt | undefined;
+  for (const attempt of attempts) {
+    if (attempt.mode !== 'ordinary') continue;
+    if (isMoreRecent(attempt, latestBySource.get(attempt.source_id))) {
+      latestBySource.set(attempt.source_id, attempt);
+    }
+    if (
+      attempt.pack_revision_id === packRevisionId &&
+      isMoreRecent(attempt, active)
+    ) {
+      active = attempt;
+    }
+  }
+  return { latestBySource, active };
+}
+
 export function packProgress(args: {
   readonly content: ContentLibrary;
   readonly play: AttemptLibrary;
   readonly packRevisionId: string;
 }) {
-  const pack = args.content.revisions.find(
-    (edition) => edition.id === args.packRevisionId && edition.kind === 'pack'
+  const revisionsById = new Map(
+    args.content.revisions.map((edition) => [edition.id, edition])
   );
+  const pack = revisionsById.get(args.packRevisionId);
   const definition =
-    pack === undefined ? null : decodePackDefinition(pack.definition);
+    pack?.kind === 'pack' ? decodePackDefinition(pack.definition) : null;
   if (definition === null) return null;
   const completed = new Set(
     args.play.completions.map((completion) => completion.puzzle_revision_id)
   );
-  const attempts = args.play.attempts
-    .filter((attempt) => attempt.mode === 'ordinary')
-    .toSorted(newer);
+  const { latestBySource, active } = indexOrdinaryAttempts(
+    args.play.attempts,
+    args.packRevisionId
+  );
   const items: PackPuzzleProgress[] = definition.items.flatMap((item) => {
-    const revision = args.content.revisions.find(
-      (edition) => edition.id === item.revisionId
-    );
+    const revision =
+      item.revisionId === null ? undefined : revisionsById.get(item.revisionId);
     if (revision === undefined) return [];
-    const attempt = attempts.find((entry) => entry.source_id === revision.id);
+    const attempt = latestBySource.get(revision.id);
     return [
       {
         puzzleId: item.puzzleId,
@@ -56,9 +85,6 @@ export function packProgress(args: {
       },
     ];
   });
-  const active = attempts.find(
-    (attempt) => attempt.pack_revision_id === args.packRevisionId
-  );
   const next =
     (active === undefined || completed.has(active.source_id)
       ? undefined

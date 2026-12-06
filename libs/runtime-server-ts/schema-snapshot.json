@@ -1,5 +1,5 @@
 {
-  "release": 31,
+  "release": 32,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -565,6 +565,7 @@
     },
     "retiredTables": [],
     "indexes": [
+      ["auth_account_devices", "device_id", "user_id"],
       ["billing_account_closures", "account_id"],
       ["billing_cancellation_feedback", "account_id"],
       ["billing_payment_evidence", "erase_by"],
@@ -575,9 +576,13 @@
       ["chess_multiplayer_games", "white_id"],
       ["chess_multiplayer_hands", "owner_id"],
       ["chess_multiplayer_setups", "owner_id"],
-      ["chess_puzzle_rating_events", "owner_id"],
-      ["chess_puzzles", "popularity"],
-      ["chess_puzzles", "rating"],
+      ["chess_puzzle_rating_events", "owner_id", "at"],
+      ["chess_puzzles", "popularity", "nb_plays"],
+      ["chess_puzzles", "rating", "popularity", "nb_plays"],
+      ["friends_blocks", "blocked_id", "blocker_id"],
+      ["friends_friendships", "user_high", "user_low"],
+      ["friends_requests", "from_user_id", "status"],
+      ["friends_requests", "to_user_id", "status"],
       ["permissions_quota_ledger", "owner_id", "quota", "consumed_at"],
       ["population_commands", "user_id"],
       ["population_events", "user_id", "created_at"],
@@ -588,15 +593,13 @@
       ["profile_activity_posts", "author_id", "created_at"],
       ["profile_activity_reactions", "target_owner_id", "target_key"],
       ["puzzle_content_attempts", "owner_id", "activity_order"],
+      ["puzzle_content_attempts", "owner_id", "game_id", "activity_order"],
       ["puzzle_content_attempts", "owner_id", "pack_revision_id"],
-      ["puzzle_content_attempts", "owner_id"],
-      ["puzzle_content_completions", "owner_id"],
       ["puzzle_content_completions", "puzzle_revision_id"],
       ["puzzle_content_documents", "game_id", "status"],
       ["puzzle_content_documents", "owner_id"],
       ["puzzle_content_drafts", "document_id"],
       ["puzzle_content_drafts", "owner_id"],
-      ["puzzle_content_pack_items", "pack_revision_id"],
       ["puzzle_content_pack_items", "puzzle_revision_id"],
       ["puzzle_content_positions", "attempt_id"],
       ["puzzle_content_positions", "owner_id"],
@@ -604,8 +607,12 @@
       ["puzzle_content_publications", "game_id", "status"],
       ["puzzle_content_publications", "owner_id"],
       ["puzzle_content_revisions", "document_id", "edition"],
-      ["puzzle_content_revisions", "document_id"],
-      ["puzzle_content_revisions", "owner_id"]
+      ["puzzle_content_revisions", "owner_id"],
+      ["spaces", "ended_at", "updated_at"],
+      ["spaces", "host_account_id"],
+      ["spaces", "host_id"],
+      ["spaces", "host_member_id"],
+      ["spaces_users", "user_id", "space_id"]
     ],
     "uniqueIndexes": [
       ["auth_account_devices", "user_id", "device_id"],

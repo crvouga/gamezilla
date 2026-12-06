@@ -66,7 +66,7 @@ export const puzzleContentRevisions = defineTable({
     definition: 'text',
     rules_version: { type: 'integer', backfill: { sql: '1' } },
   },
-  indexes: ['owner_id', 'document_id', ['document_id', 'edition']],
+  indexes: ['owner_id', ['document_id', 'edition']],
 });
 
 export const puzzleContentPackItems = defineTable({
@@ -79,7 +79,7 @@ export const puzzleContentPackItems = defineTable({
     puzzle_revision_id: 'text',
     position: 'integer',
   },
-  indexes: ['pack_revision_id', 'puzzle_revision_id'],
+  indexes: ['puzzle_revision_id'],
   uniqueIndexes: [
     ['pack_revision_id', 'position'],
     ['pack_revision_id', 'puzzle_id'],

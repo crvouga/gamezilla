@@ -17,6 +17,7 @@ type QueryAuthorization<P> = {
 export type SnapshotImplementation<P, R> = QueryAuthorization<P> & {
   readonly run: (ctx: QueryCtx, params: P) => Promise<R | ComputedResult<R>>;
   readonly compose?: never;
+  readonly singleStatement?: boolean;
 };
 
 export type ComposedImplementation<P, R> = QueryAuthorization<P> & {

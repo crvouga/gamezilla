@@ -30,8 +30,8 @@ export async function assignUniqueUsernameIfEmpty(
     const taken = await tx.query(sql<{ one: number }>`
       SELECT 1 AS one
       FROM profile
-      WHERE lower(username) = ${username.toLowerCase()}
-        AND username <> ''
+      WHERE username_norm = ${username.toLowerCase()}
+        AND username_norm <> ''
       LIMIT 1
     `);
     if (taken.length > 0) continue;

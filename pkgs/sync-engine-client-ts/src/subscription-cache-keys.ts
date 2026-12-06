@@ -63,19 +63,6 @@ export async function resultRequestBasis(
   };
 }
 
-async function resultCacheKeys(
-  db: SqlClient,
-  scope: string
-): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
-  const result = await resultRequestBasis(db, scope);
-  return {
-    ...(result.lastHash === undefined ? {} : { lastHash: result.lastHash }),
-    ...(result.checkpoint === undefined
-      ? {}
-      : { checkpoint: result.checkpoint }),
-  };
-}
-
 async function scopeHashStillHolds(args: {
   readonly db: SqlClient;
   readonly entry: ScopeCacheEntry;
@@ -102,10 +89,19 @@ export async function requestCacheKeys(args: {
   readonly queryRegistry: QueryRegistry | undefined;
   readonly getMergeDeps: () => MergeApplierDeps;
   readonly scopeClean: boolean;
+  readonly recordSources?: (scope: string, sources: readonly string[]) => void;
 }): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
   const declared = args.queryRegistry?.[args.entry.spec.name];
   if (declared !== undefined && isResultQuery(declared)) {
-    return resultCacheKeys(args.db, args.entry.scope);
+    const basis = await resultRequestBasis(args.db, args.entry.scope);
+    if (basis.sources.length > 0)
+      args.recordSources?.(args.entry.scope, basis.sources);
+    return {
+      ...(basis.lastHash === undefined ? {} : { lastHash: basis.lastHash }),
+      ...(basis.checkpoint === undefined
+        ? {}
+        : { checkpoint: basis.checkpoint }),
+    };
   }
   const basis = await loadScopeBasis(args.db, args.entry.scope);
   const checkpoint =
@@ -120,4 +116,25 @@ export async function requestCacheKeys(args: {
     lastHash: basis.last_hash,
   });
   return holds ? { lastHash: basis.last_hash, ...checkpoint } : checkpoint;
+}
+
+export async function isScopeDrifted(args: {
+  readonly db: SqlClient;
+  readonly entry: ScopeCacheEntry;
+  readonly contract: QueryContract | undefined;
+  readonly getMergeDeps: () => MergeApplierDeps;
+}): Promise<boolean> {
+  if (args.contract !== undefined && isResultQuery(args.contract)) {
+    const basis = await resultRequestBasis(args.db, args.entry.scope);
+    return basis.lastHash === undefined;
+  }
+  const basis = await loadScopeBasis(args.db, args.entry.scope);
+  if (basis.last_hash === null || args.contract === undefined) return false;
+  const localHash = await computeLocalScopeHash({
+    db: args.db,
+    query: args.contract,
+    params: args.entry.spec.params,
+    env: args.getMergeDeps().env,
+  });
+  return localHash !== basis.last_hash;
 }

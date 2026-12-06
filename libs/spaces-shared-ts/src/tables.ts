@@ -15,6 +15,12 @@ export const spaces = defineTable({
       backfill: { sql: 'FALSE' },
     },
   },
+  indexes: [
+    ['ended_at', 'updated_at'],
+    'host_member_id',
+    'host_account_id',
+    'host_id',
+  ],
 });
 
 export const spacesUsers = defineTable({
@@ -31,6 +37,7 @@ export const spacesUsers = defineTable({
     participation_revision: { type: 'integer', backfill: { sql: '0' } },
   },
   uniqueIndexes: [['space_id', 'user_id']],
+  indexes: [['user_id', 'space_id']],
 });
 
 export const spacesOpenSessions = defineTable({

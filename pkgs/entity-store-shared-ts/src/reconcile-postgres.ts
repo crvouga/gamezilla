@@ -11,6 +11,7 @@ export type ReconcileEntityStorePostgresOptions = {
   readonly skipAdvisoryLock?: boolean;
   readonly alreadyInTransaction?: boolean;
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
+  readonly preloadedCatalog?: ReconcilePostgresSchemaOptions['preloadedCatalog'];
 };
 
 export async function reconcileEntityStorePostgres(
@@ -23,6 +24,9 @@ export async function reconcileEntityStorePostgres(
     alreadyInTransaction: options?.alreadyInTransaction ?? true,
     ...(options?.indexPhase !== undefined
       ? { indexPhase: options.indexPhase }
+      : {}),
+    ...(options?.preloadedCatalog !== undefined
+      ? { preloadedCatalog: options.preloadedCatalog }
       : {}),
   });
 }

@@ -28,9 +28,12 @@ export const puzzleContentEditions = defineQuery({
     const documents = revisions.map((row) => String(row['document_id']));
     return {
       puzzle_content_revisions: revisions,
-      puzzle_content_publications: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_publications WHERE id IN (${contentIds(documents)}) ORDER BY id`
-      ),
+      puzzle_content_publications:
+        documents.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_publications WHERE id IN (${contentIds(documents)}) ORDER BY id`
+            ),
     };
   },
 });

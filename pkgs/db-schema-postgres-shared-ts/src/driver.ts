@@ -20,6 +20,7 @@ import {
   createSchemaSql,
   readPostgresCatalog,
   reconcileLockSql,
+  sliceCatalogForSchema,
 } from './catalog';
 import { emitServerOperation, isConcurrentlyUnsupportedError } from './emit';
 
@@ -29,6 +30,7 @@ export type PostgresDriverOptions = {
   readonly skipAdvisoryLock?: boolean;
   readonly alreadyInTransaction?: boolean;
   readonly indexPhase?: 'inline' | 'skip' | 'only';
+  readonly preloadedCatalog?: IntrospectedCatalog;
 };
 
 export type PostgresDriver = {
@@ -152,20 +154,29 @@ export function postgres(
   const alreadyInTransaction = options?.alreadyInTransaction ?? false;
   const indexPhase = options?.indexPhase ?? 'inline';
   const declared = schema._declared;
+  let reusableCatalog: IntrospectedCatalog | undefined;
 
   const tablePhase = async (tx: SqlClient): Promise<void> => {
     if (!skipAdvisoryLock) await tx.run(reconcileLockSql());
     await tx.run(createSchemaSql(client.dbScope.schema));
-    const catalog = await readPostgresCatalog(
-      { query: (q) => tx.query(q), dbScope: client.dbScope },
-      declared
-    );
+    const catalog =
+      options?.preloadedCatalog !== undefined
+        ? sliceCatalogForSchema(options.preloadedCatalog, declared)
+        : await readPostgresCatalog(
+            { query: (q) => tx.query(q), dbScope: client.dbScope },
+            declared
+          );
     const plan = planFor(declared, catalog, 'table');
     await executeTablePlan(tx, plan);
+    reusableCatalog = plan.operations.length === 0 ? catalog : undefined;
   };
 
   const indexesPhase = async (): Promise<void> => {
-    const catalog = await readPostgresCatalog(client, declared);
+    const catalog =
+      reusableCatalog ??
+      (options?.preloadedCatalog !== undefined && indexPhase === 'only'
+        ? sliceCatalogForSchema(options.preloadedCatalog, declared)
+        : await readPostgresCatalog(client, declared));
     const plan = planFor(declared, catalog, 'index');
     await executeIndexPlan(client, plan, !alreadyInTransaction);
   };

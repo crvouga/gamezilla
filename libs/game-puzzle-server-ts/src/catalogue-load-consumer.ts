@@ -31,14 +31,53 @@ function failure(id: string, error: string, nowIso: string) {
     finished_at = ${nowIso} WHERE id = ${id}`;
 }
 
-async function loadPart(
-  tx: SqlTx,
-  options: {
-    readonly games: TurnGames;
-    readonly offer: CatalogueSourceOffer | undefined;
-    readonly objectStore: ObjectStore | undefined;
-    readonly key: string;
+type PreparedCataloguePart =
+  | { readonly kind: 'skip' }
+  | { readonly kind: 'error'; readonly error: string }
+  | {
+      readonly kind: 'ready';
+      readonly offer: CatalogueSourceOffer;
+      readonly csv: string;
+    };
+
+async function readPartOutsideTx(
+  offers: ReadonlyMap<string, CatalogueSourceOffer>,
+  ctx: {
+    readonly db: Pick<SqlTx, 'query'>;
+    readonly objectStore?: ObjectStore;
+  },
+  payload: { readonly uploadId: string; readonly part: number }
+): Promise<PreparedCataloguePart> {
+  const rows = await ctx.db.query(sql<LoadJob>`
+    SELECT id, requested_by, object_key, total_chunks, completed_chunks FROM chess_puzzle_load
+    WHERE source_etag = ${payload.uploadId} AND status = 'adding' AND deleted_at IS NULL
+  `);
+  const job = rows[0];
+  if (job === undefined || job.completed_chunks !== payload.part) {
+    return { kind: 'skip' };
   }
+  const offer = offers.get(job.id);
+  if (offer === undefined) {
+    return { kind: 'error', error: 'No game loads puzzles from this file.' };
+  }
+  if (ctx.objectStore === undefined) {
+    throw new Error('Loading puzzles requires object storage.');
+  }
+  const key = `${job.object_key.slice(0, job.object_key.lastIndexOf('/') + 1)}${String(payload.part)}.csv`;
+  const csv = await readUtf8(ctx.objectStore, key);
+  if (csv === null) {
+    return {
+      kind: 'error',
+      error: `The saved ${offer.source.name} is incomplete. Puzzles already added remain available.`,
+    };
+  }
+  return { kind: 'ready', offer, csv };
+}
+
+async function applyPartInTx(
+  tx: SqlTx,
+  games: TurnGames,
+  prepared: PreparedCataloguePart
 ): Promise<
   | {
       readonly offer: CatalogueSourceOffer;
@@ -46,23 +85,16 @@ async function loadPart(
     }
   | { readonly error: string }
 > {
-  const { offer } = options;
-  if (offer === undefined)
-    return { error: 'No game loads puzzles from this file.' };
-  if (options.objectStore === undefined)
-    throw new Error('Loading puzzles requires object storage.');
-  const csv = await readUtf8(options.objectStore, options.key);
-  if (csv === null)
-    return {
-      error: `The saved ${offer.source.name} is incomplete. Puzzles already added remain available.`,
-    };
+  if (prepared.kind === 'error') return { error: prepared.error };
+  if (prepared.kind !== 'ready')
+    return { error: 'Load job is no longer active.' };
   try {
     const counts = await loadCataloguePart(tx, {
-      games: options.games,
-      offer,
-      csv,
+      games,
+      offer: prepared.offer,
+      csv: prepared.csv,
     });
-    return { offer, counts };
+    return { offer: prepared.offer, counts };
   } catch (error) {
     if (!(error instanceof CatalogueFileError)) throw error;
     return { error: error.message };
@@ -80,7 +112,9 @@ export function createCatalogueLoadConsumer(games: TurnGames) {
     id: 'chess.import-puzzles', // @durable-name
     delivery: 'background',
     on: CatalogueLoadRequested,
-    async handler(ctx, payload) {
+    prepare: (ctx, payload) => readPartOutsideTx(offers, ctx, payload),
+    async handler(ctx, payload, prepared) {
+      if (prepared.kind === 'skip') return;
       const rows = await ctx.tx.query(sql<LoadJob>`
         SELECT id, requested_by, object_key, total_chunks, completed_chunks FROM chess_puzzle_load
         WHERE source_etag = ${payload.uploadId} AND status = 'adding'
@@ -89,12 +123,7 @@ export function createCatalogueLoadConsumer(games: TurnGames) {
       const job = rows[0];
       if (job === undefined || job.completed_chunks !== payload.part) return;
       const nowIso = new Date(ctx.clock.now()).toISOString();
-      const result = await loadPart(ctx.tx, {
-        games,
-        offer: offers.get(job.id),
-        objectStore: ctx.objectStore,
-        key: `${job.object_key.slice(0, job.object_key.lastIndexOf('/') + 1)}${String(payload.part)}.csv`,
-      });
+      const result = await applyPartInTx(ctx.tx, games, prepared);
       if ('error' in result) {
         await ctx.tx.run(failure(job.id, result.error, nowIso));
         return { notifyUserIds: [job.requested_by] };

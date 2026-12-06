@@ -1,7 +1,10 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Message, MessageTag } from '@pkgs/message-shared-ts/message';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTx,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
 export type OutboxSendCtx = {
@@ -11,6 +14,13 @@ export type OutboxSendCtx = {
     readonly createId: () => string;
     readonly serverNow?: () => Date;
   };
+};
+
+export type OutboxPrepareCtx = {
+  readonly db: SqlClient;
+  readonly clock: Clock;
+  readonly createId: CreateId;
+  readonly objectStore?: ObjectStore;
 };
 
 export type OutboxConsumerCtx = {
@@ -30,6 +40,14 @@ export const DEFAULT_OUTBOX_RETRY_POLICY: OutboxRetryPolicy = {
   backoffMs: [1_000, 5_000, 15_000, 60_000, 300_000],
 };
 
+export type OutboxHandlerResult = void | {
+  readonly notifyUserIds?: readonly string[];
+};
+
+export type OutboxPreparedHandler = (
+  ctx: OutboxConsumerCtx
+) => Promise<OutboxHandlerResult>;
+
 export type OutboxConsumerDef<P = unknown> = {
   readonly id: string;
   readonly delivery?: 'background';
@@ -37,10 +55,14 @@ export type OutboxConsumerDef<P = unknown> = {
   readonly retryPolicy?: OutboxRetryPolicy;
   readonly recurEveryMs?: number;
   readonly erases?: readonly string[];
+  readonly prepareAndBind?: (
+    ctx: OutboxPrepareCtx,
+    payload: unknown
+  ) => Promise<OutboxPreparedHandler>;
   readonly handler: (
     ctx: OutboxConsumerCtx,
     payload: P
-  ) => Promise<void | { readonly notifyUserIds?: readonly string[] }>;
+  ) => Promise<OutboxHandlerResult>;
 };
 
 export type OutboxSendInput = {

@@ -1,5 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
@@ -123,9 +124,9 @@ async function isAuthorized(
     return def.allowAnon === true || deps.auth.actorId.length > 0;
   }
   const ctx: QueryCtx = {
-    db: {
+    db: propagateRequestMeta(deps.db, {
       query: (query: Sql<unknown>) => deps.db.query(toRowQuery(query)),
-    },
+    }),
     env,
   };
   try {

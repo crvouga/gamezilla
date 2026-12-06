@@ -43,6 +43,7 @@ export type SessionAdmissionCtx = {
   readonly accountId: string | null;
   readonly deviceId: string;
   readonly nowMs: number;
+  readonly synthetic?: boolean;
 };
 
 export type SubRouter = Hono;

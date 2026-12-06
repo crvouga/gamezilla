@@ -44,6 +44,7 @@ export type SkipReason =
   | 'low_improvement'
   | 'below_min_rows'
   | 'over_budget'
+  | 'covered_by_schema'
   | 'pk_only'
   | 'empty_key'
   | 'unsupported'
@@ -149,6 +150,8 @@ export type Stmt = {
   readonly sql: string;
   readonly text?: string | undefined;
   readonly fingerprint: string;
+  readonly queryName?: string | undefined;
+  readonly index?: number | undefined;
 };
 
 export type DbPort = {

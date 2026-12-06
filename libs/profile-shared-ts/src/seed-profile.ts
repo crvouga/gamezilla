@@ -16,6 +16,10 @@ export async function seedProfile(
   avatarConfig: string
 ): Promise<void> {
   const profileId = env.actorId;
+  const existing = await tx.query(sql<{ one: number }>`
+    SELECT 1 AS one FROM profile WHERE id = ${profileId} LIMIT 1
+  `);
+  if (existing.length > 0) return;
   const now = env.now().toISOString();
   const rules = contentRulesIn(env);
   let username = '';
@@ -31,8 +35,8 @@ export async function seedProfile(
     const taken = await tx.query(sql<{ one: number }>`
       SELECT 1 AS one
       FROM profile
-      WHERE lower(username) = ${candidate.toLowerCase()}
-        AND username <> ''
+      WHERE username_norm = ${candidate.toLowerCase()}
+        AND username_norm <> ''
       LIMIT 1
     `);
     if (taken.length > 0) continue;

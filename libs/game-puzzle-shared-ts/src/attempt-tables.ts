@@ -15,9 +15,9 @@ export const puzzleContentAttempts = defineTable({
     rules_version: { type: 'integer', backfill: { sql: '1' } },
   },
   indexes: [
-    'owner_id',
     ['owner_id', 'pack_revision_id'],
     ['owner_id', 'activity_order'],
+    ['owner_id', 'game_id', 'activity_order'],
   ],
 });
 
@@ -45,7 +45,7 @@ export const puzzleContentCompletions = defineTable({
     position_id: 'text',
     statistics: 'text',
   },
-  indexes: ['owner_id', 'puzzle_revision_id'],
+  indexes: ['puzzle_revision_id'],
   uniqueIndexes: [['owner_id', 'puzzle_revision_id']],
 });
 
