@@ -19,7 +19,7 @@ public final class ProductBridgeViewController: CAPBridgeViewController {
             forMainFrameOnly: true
         )
         let controller = configuration.userContentController
-        controller.add(
+        controller.addScriptMessageHandler(
             lobbyCountsHandler,
             contentWorld: .page,
             name: "lobbyCounts"
