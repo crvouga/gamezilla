@@ -14,9 +14,11 @@ import {
   iosSnapshotSpacesEmpty,
 } from './ios-lobby-snapshot';
 
+type LobbyPost = (body: string) => void | Promise<unknown>;
+
 declare global {
   var __iosLobbyCounts: string | undefined;
-  var __iosLobbyPost: ((body: string) => void) | undefined;
+  var __iosLobbyPost: LobbyPost | undefined;
   var __iosLobbyTapped: boolean | undefined;
 }
 
@@ -24,6 +26,8 @@ const tap: { handler: (() => void) | null; waiting: boolean } = {
   handler: null,
   waiting: false,
 };
+
+const pending: { persist: Promise<void> | null } = { persist: null };
 
 function storageKeys(): readonly string[] {
   const keys: string[] = [];
@@ -71,11 +75,21 @@ function countCache(): string | null {
   return globalThis.localStorage.getItem(iosLobbyCountsKey());
 }
 
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  return 'then' in value && typeof value.then === 'function';
+}
+
 function postLobbyCounts(payload: string): void {
   const post = globalThis.__iosLobbyPost;
   if (post === undefined) return;
   try {
-    post(payload);
+    const result = post(payload);
+    if (!isThenable(result)) return;
+    pending.persist = Promise.resolve(result).then(
+      () => undefined,
+      () => undefined
+    );
   } catch (error: unknown) {
     console.warn(error);
   }
@@ -157,14 +171,29 @@ export function revealIosLobby(root: HTMLElement): void {
   root.ownerDocument.querySelector('[data-startup-shell]')?.remove();
 }
 
-export function paintIosLobbyFirst(document: Document): boolean {
-  const counts = readFirstCounts();
-  if (counts === null) return false;
+function paintCounts(document: Document, counts: IosLobbyCounts): boolean {
   const root = document.getElementById('root');
   if (root === null) return false;
   renderIosLobby(root, counts.hosted, counts.live);
   revealIosLobby(root);
   return true;
+}
+
+function takePersist(): Promise<void> | null {
+  const waiting = pending.persist;
+  pending.persist = null;
+  return waiting;
+}
+
+export function paintIosLobbyFirst(
+  document: Document
+): boolean | Promise<boolean> {
+  void takePersist();
+  const counts = readFirstCounts();
+  const waiting = takePersist();
+  if (counts === null) return false;
+  if (waiting === null) return paintCounts(document, counts);
+  return waiting.then(() => paintCounts(document, counts));
 }
 
 export function bindIosLobbyTap(handler: () => void): boolean {

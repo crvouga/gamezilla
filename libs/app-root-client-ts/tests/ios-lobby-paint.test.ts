@@ -51,6 +51,26 @@ test('a tap on the early lobby still reaches the handler', () => {
   expect(globalThis.__iosLobbyTapped).toBe(false);
 });
 
+test('the lobby waits until the native count is stored', async () => {
+  let release: (() => void) | null = null;
+  globalThis.__iosLobbyPost = () =>
+    new Promise((resolve) => {
+      release = () => {
+        resolve(true);
+      };
+    });
+  localStorage.setItem('sqlite-snapshot:main', emptySpacesSnapshot());
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.append(root);
+  const painted = paintIosLobbyFirst(document);
+  expect(root.querySelector('button')).toBeNull();
+  if (release === null) throw new Error('missing release');
+  release();
+  expect(await painted).toBe(true);
+  expect(root.querySelector('p')?.textContent).toBe('No spaces yet');
+});
+
 test('an injected count skips the snapshot', () => {
   localStorage.setItem('sqlite-snapshot:main', 'not-a-database');
   globalThis.__iosLobbyCounts = '{"hosted":0,"live":0}';

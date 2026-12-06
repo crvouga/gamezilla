@@ -19,7 +19,11 @@ public final class ProductBridgeViewController: CAPBridgeViewController {
             forMainFrameOnly: true
         )
         let controller = configuration.userContentController
-        controller.add(lobbyCountsHandler, name: "lobbyCounts")
+        controller.add(
+            lobbyCountsHandler,
+            contentWorld: .page,
+            name: "lobbyCounts"
+        )
         controller.addUserScript(script)
         return super.webView(with: frame, configuration: configuration)
     }
@@ -96,7 +100,10 @@ private func lobbyCountsSource() -> String {
     globalThis.__iosLobbyPost=function(body){\
     var handlers=globalThis.webkit&&globalThis.webkit.messageHandlers;\
     var poster=handlers&&handlers.lobbyCounts;\
-    if(poster)poster.postMessage(body);\
+    if(!poster)return Promise.reject(new Error('lobby'));\
+    var message=body;\
+    try{message=JSON.parse(body);}catch(error){message=body;}\
+    return poster.postMessage(message);\
     };\
     \(lobbyPaintSource())
     """
@@ -148,14 +155,19 @@ private func lobbyPaintSource() -> String {
     """
 }
 
-private final class LobbyCountsHandler: NSObject, WKScriptMessageHandler {
+private final class LobbyCountsHandler: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(
         _ userContentController: WKUserContentController,
-        didReceive message: WKScriptMessage
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping (Any?, String?) -> Void
     ) {
-        guard let text = postedLobbyText(message.body),
-              let literal = lobbyCountsLiteral(text) else { return }
-        LobbyCountsFile.write(literal)
+        let stored = postedLobbyText(message.body).flatMap(lobbyCountsLiteral)
+        if let stored {
+            LobbyCountsFile.write(stored)
+        }
+        DispatchQueue.main.async {
+            replyHandler(stored != nil, nil)
+        }
     }
 }
 

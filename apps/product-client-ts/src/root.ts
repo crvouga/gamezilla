@@ -89,10 +89,15 @@ function loadIosLobby(): Promise<void> {
   );
 }
 
+function openIosShell(): void {
+  void Promise.resolve(paintIosLobbyFirst(document)).then(() => {
+    void startBrowserApplication(applicationStarter(loadIosLobby));
+  });
+}
+
 function begin(): void {
   if (usesIosSnapshotSql()) {
-    paintIosLobbyFirst(document);
-    void startBrowserApplication(applicationStarter(loadIosLobby));
+    openIosShell();
     return;
   }
   void import('./boot-main').then((boot) => {
