@@ -84,6 +84,8 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
     'test',
     'test:unit:1',
     'test:unit:2',
+    '@apps/product-ts#verify:bundle-budget',
+    '@libs/runtime-server-ts#verify:schema-evolution',
     '@libs/tools-harness-ts#verify:actionlint',
     '@libs/tools-harness-ts#verify:secrets',
     '@libs/tools-harness-ts#verify:workflow-security',
@@ -156,14 +158,14 @@ test('gate shards install every toolchain the gate catalog needs', () => {
     "verifyWorkflow('verify-pr.yml').jobs['verify-end']"
   ).steps.find((step) => step.uses === './.github/actions/setup');
   expect(setup?.with?.['tools']).toBe(
-    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint zizmor' }}"
+    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}"
   );
   expect(
     readFileSync(
       join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
       'utf8'
     )
-  ).toContain('libs/tools-harness-ts/scripts/verify-naming.ts');
+  ).toContain('libs/tools-harness-ts/scripts/verify-pr-preflight.ts');
   const full = verifyWorkflow().jobs;
   expect(
     present(full['verify-shards'], "full['verify-shards']").steps.find(

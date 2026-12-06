@@ -11,7 +11,7 @@ import {
   unstructuredTextPathErrors,
 } from './agent-text';
 import { behaviorTestViolations } from './behavior-tests';
-import { dependencyClosure } from './biome-scope';
+import { directDependencies } from './biome-scope';
 import {
   DATA_TRANSPORT_REGISTRY,
   dataBoundaryViolations,
@@ -104,12 +104,14 @@ function externalTools(
   files: readonly string[]
 ): Promise<boolean>[] {
   const tools = [
-    biomeOk(
-      pkg.replaceAll('/', '-'),
-      (packages) => dependencyClosure(packages, pkg),
-      [],
-      [pkg]
-    ),
+    biomeOk({
+      scope: pkg.replaceAll('/', '-'),
+      keep: (packages) => directDependencies(packages, pkg),
+      flags: [],
+      targets: [pkg],
+      targetDir: pkg,
+      files,
+    }),
   ];
   const solid = solidTargets(pkg);
   if (solid.length > 0) tools.push(oxlintOk(pkg, solid));
@@ -371,10 +373,21 @@ function rootToolchainOk(files: readonly string[]): boolean {
   );
 }
 
+const BIOME_ROOT_FILE = /\.(?:[cm]?[jt]sx?|jsonc?|css|grit|html)$/;
+
 function lintRoot(): Promise<boolean> {
   const all = listFiles([]);
   if (all === null) return Promise.resolve(false);
   const files = all.filter((path) => !PACKAGE_TIER.test(path));
+  const biomeFiles = files.filter((path) => BIOME_ROOT_FILE.test(path));
+  const biomePromise = biomeOk({
+    scope: 'root',
+    keep: () => new Set<string>(),
+    flags: ['--files-ignore-unknown=true', '--no-errors-on-unmatched'],
+    targets: biomeFiles,
+    targetDir: '',
+    files: biomeFiles,
+  });
   const scripts = readChecked('package.json', isPackageManifest).scripts ?? {};
   const tasks = readTurboTasks(REPO_ROOT);
   const rules = [
@@ -409,12 +422,7 @@ function lintRoot(): Promise<boolean> {
     ]),
   ];
   const ok = rules.every(Boolean);
-  return biomeOk(
-    'root',
-    (packages) => dependencyClosure(packages, 'libs/tools-harness-ts'),
-    ['--files-ignore-unknown=true', '--no-errors-on-unmatched'],
-    files
-  ).then((biome) => biome && ok);
+  return biomePromise.then((biome) => biome && ok);
 }
 
 const pkg = process.argv.includes('--root')

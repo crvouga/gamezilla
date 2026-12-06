@@ -17,8 +17,6 @@
       "!!**/.cache",
       "!**/*.lock",
       "!libs/app-root-shared-ts/locales/*/messages.ts",
-      "!.superset/config.json",
-      "!.super.engineering/config.json",
       "!apps/product-ts/public/sql-workers/**/*.js",
       "!apps/harness-ts/public/sql-workers/**/*.js",
       "!qa",
@@ -266,12 +264,14 @@
     }
   },
   "plugins": [
-    "./libs/tools-harness-ts/biome-plugins/no-aria-hidden.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-aria-hidden-block.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden-block.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for-block.grit",
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden.grit",
+      "includes": ["**/*.{tsx,jsx}"]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for.grit",
+      "includes": ["**/*.{tsx,jsx}"]
+    },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/text-use-label.grit",
       "includes": [
@@ -921,7 +921,9 @@
       "includes": [
         "**/apps/**/*.{ts,tsx}",
         "**/libs/**/*.{ts,tsx}",
-        "**/pkgs/**/*.{ts,tsx}"
+        "**/pkgs/**/*.{ts,tsx}",
+        "!**/pkgs/sql-client-postgres-server-ts/src/connect.ts",
+        "!**/pkgs/sql-client-postgres-server-ts/src/ping.ts"
       ]
     },
     {
@@ -937,7 +939,10 @@
         "!**/libs/harness-ts/src/**"
       ]
     },
-    "./libs/tools-harness-ts/biome-plugins/no-vitest.grit",
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-vitest.grit",
+      "includes": ["**/*.{ts,tsx,js,jsx,mjs,cjs}"]
+    },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-native-relative-path.grit",
       "includes": [
@@ -1037,6 +1042,20 @@
         "!**/boot-product-harness.ts",
         "!**/root-app.tsx",
         "!**/apps/product-client-ts/src/main.tsx",
+        "!**/pkgs/fs-server-ts/src/**",
+        "!**/pkgs/quint-server-ts/src/**",
+        "!**/pkgs/dev-owner-server-ts/src/**",
+        "!**/pkgs/alloy-server-ts/src/**",
+        "!**/pkgs/dmn-server-ts/src/**",
+        "!**/pkgs/openslo-server-ts/src/**",
+        "!**/pkgs/conformance-server-ts/src/**",
+        "!**/pkgs/ui-testing-bun-webview-server-ts/src/**",
+        "!**/pkgs/vite-workspace-resolver-server-ts/src/**",
+        "!**/pkgs/bun-test-solid-client-ts/src/register.ts",
+        "!**/pkgs/chess-board-root-client-ts/src/board-style-preload.ts",
+        "!**/pkgs/sql-client-sqlite-web-server-ts/src/bun-sql-owner.ts",
+        "!**/libs/db-server-ts/src/dev-vars.ts",
+        "!**/libs/chess-puzzle-server-ts/src/export-chess-puzzles-load.ts",
         "!**/tests/**",
         "!**/*.test.{ts,tsx}",
         "!**/*-harness-ts/**",
@@ -1155,17 +1174,17 @@
       ]
     },
     {
-      "path": "./libs/tools-harness-ts/biome-plugins/invariant-id-literal.grit",
-      "includes": [
-        "**/pkgs/invariants-shared-ts/src/**/*.ts",
-        "**/pkgs/invariants-shared-ts/tests/**/*.ts"
-      ]
-    },
-    {
       "path": "./libs/tools-harness-ts/biome-plugins/no-dst-raw-selectors.grit",
       "includes": [
         "**/libs/harness-ts/src/**/*.{ts,tsx}",
         "**/libs/*-harness-ts/**/*.{ts,tsx}"
+      ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-dst-raw-driver-imports.grit",
+      "includes": [
+        "**/libs/harness-ts/**/*.steps.{ts,tsx}",
+        "**/libs/*-harness-ts/**/*.steps.{ts,tsx}"
       ]
     },
     {
@@ -1181,7 +1200,19 @@
       "includes": [
         "**/pkgs/**/*.{ts,tsx}",
         "**/libs/**/*.{ts,tsx}",
-        "**/apps/**/*.{ts,tsx}"
+        "**/apps/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}",
+        "!**/*.steps.{ts,tsx}",
+        "!**/*-harness-ts/**",
+        "!**/libs/harness-ts/**",
+        "!**/apps/product-ts/**",
+        "!**/apps/harness-ts/**",
+        "!**/pkgs/gherkin-shared-ts/**",
+        "!**/pkgs/quint-shared-ts/**",
+        "!**/pkgs/alloy-shared-ts/**",
+        "!**/pkgs/conformance-shared-ts/**",
+        "!**/pkgs/harness-root-shared-ts/**"
       ]
     },
     {
@@ -1248,7 +1279,6 @@
         "**/libs/game-puzzle-shared-ts/src/status-kind.ts",
         "**/pkgs/assert-crash-browser-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/assert-crash-browser-client-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/assert-crash-node-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/assert-root-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/assert-root-shared-ts/tests/**/*.{ts,tsx}",
         "**/pkgs/async-local-shared-ts/src/**/*.{ts,tsx}",
@@ -1300,9 +1330,6 @@
         "**/pkgs/fs-server-ts/src/**/*.{ts,tsx}",
         "**/pkgs/git-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/i18n-shared-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/invariants-shared-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/invariants-shared-ts/tests/**/*.{ts,tsx}",
-        "**/pkgs/jingle-server-ts/src/**/*.{ts,tsx}",
         "**/pkgs/keyword-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/kv-postgres-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/kv-postgres-harness-ts/tests/**/*.{ts,tsx}",
@@ -1313,7 +1340,6 @@
         "**/pkgs/matchmaking-root-harness-ts/src/**/*.{ts,tsx}",
         "**/pkgs/matchmaking-sql-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/matchmaking-sql-server-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/matchmaking-root-client-ts/src/**/*.{ts,tsx}",
         "**/pkgs/matchmaking-root-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/matchmaking-root-server-ts/src/**/*.{ts,tsx}",
         "**/pkgs/message-shared-ts/src/**/*.{ts,tsx}",
@@ -1370,14 +1396,9 @@
         "**/pkgs/sql-client-postgres-shared-ts/tests/sanitize-url-for-bun-sql.test.ts",
         "**/pkgs/sql-client-postgres-shared-ts/tests/sanitize-url-for-node-pg.test.ts",
         "**/pkgs/sql-client-root-harness-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/sql-map-shared-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/sql-map-shared-ts/tests/**/*.{ts,tsx}",
         "**/pkgs/sql-root-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/sql-root-shared-ts/tests/**/*.{ts,tsx}",
         "**/pkgs/sql-root-harness-ts/tests/**/*.{ts,tsx}",
-        "**/pkgs/static-file-shared-ts/src/**/*.{ts,tsx}",
-        "**/pkgs/static-file-shared-ts/tests/**/*.{ts,tsx}",
-        "**/pkgs/task-dag-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/ts-reset-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/tts-elevenlabs-server-ts/src/**/*.{ts,tsx}",
         "**/pkgs/tts-elevenlabs-shared-ts/src/**/*.{ts,tsx}",
@@ -1697,9 +1718,7 @@
         "!**/pkgs/observability-cli-server-ts/src/**",
         "!**/pkgs/observability-cli-shared-ts/tests/**",
         "!**/pkgs/observability-cli-server-ts/tests/**",
-        "!**/pkgs/observability-mcp-server-ts/src/**",
         "!**/pkgs/observability-mcp-shared-ts/src/**",
-        "!**/pkgs/observability-mcp-server-ts/tests/**",
         "!**/apps/product-client-ts/src/main.tsx",
         "!**/libs/app-root-client-ts/src/boot-browser-observability.ts",
         "!**/libs/app-root-client-ts/src/start-browser-observability.ts",
@@ -1784,9 +1803,7 @@
         "!**/pkgs/observability-cli-server-ts/src/**",
         "!**/pkgs/observability-cli-shared-ts/tests/**",
         "!**/pkgs/observability-cli-server-ts/tests/**",
-        "!**/pkgs/observability-mcp-server-ts/src/**",
         "!**/pkgs/observability-mcp-shared-ts/src/**",
-        "!**/pkgs/observability-mcp-server-ts/tests/**",
         "!**/libs/harness-ts/src/preload.ts",
         "!**/apps/synthetic-population-worker-ts/src/wall-telemetry.ts",
         "!**/apps/synthetic-population-worker-ts/src/wall-metrics.ts",

@@ -2,7 +2,11 @@ language js
 
 file($body) where {
   $body <: includes "zod",
-  $body <: contains bubble `import $mod from $src` where {
+  $body <: contains bubble or {
+    JsModuleSource() as $src,
+    JsImportCallExpression() as $call where { $call <: `import($src)` },
+    JsCallExpression() as $call where { $call <: `require($src)` }
+  } where {
     $src <: r"^['\"]zod(?:/.*)?['\"]$",
     register_diagnostic(span=$src, message="@pkgs must not import zod — use Standard Schema (@standard-schema/spec). Author with zod only in libs/apps/tests.", severity="error")
   }

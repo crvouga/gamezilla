@@ -1,8 +1,0 @@
-language js
-
-file($body) where {
-  $body <: includes "importantForAccessibility",
-  $body <: contains bubble `<$name importantForAccessibility=$value>$children</$name>` as $el where {
-    register_diagnostic(span=$el, message="Do not use importantForAccessibility; prefer the inert attribute.", severity="error")
-  }
-}

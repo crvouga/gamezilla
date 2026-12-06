@@ -185,7 +185,9 @@ export function createPgPool(args: CreatePgPoolArgs): CreatePgPoolResult {
   const pool = new PgPool({
     connectionString,
     max: args.max ?? 1,
-    onConnect: (client) => setPgSessionSchema(client, args.dbScope),
+    onConnect: (client) => {
+      void setPgSessionSchema(client, args.dbScope);
+    },
   });
   return {
     pool,

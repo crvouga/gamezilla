@@ -3,8 +3,8 @@ import { observeInput, recordEvidence } from '../word-tiles/evidence';
 import { narrowOpeningFits, narrowWorkspace } from './narrow-workspace';
 
 test.use({
-  video: 'on',
-  trace: 'on',
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
   hasTouch: true,
   viewport: { width: 320, height: 740 },
 });

@@ -6,8 +6,8 @@ test.use({
   viewport,
   hasTouch: true,
   contextOptions: { reducedMotion: 'no-preference' },
-  video: { mode: 'on', size: viewport },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
 });
 
 // regression: battleship-touch-hover-shifts-board

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-test.use({ trace: 'on', hasTouch: true });
+test.use({ trace: 'retain-on-failure', hasTouch: true });
 
 async function openStory(page: Page, id: string) {
   await page.goto(`/iframe.html?id=${id}&viewMode=story`);

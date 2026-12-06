@@ -15,6 +15,17 @@
         "@pkgs/sql-client-sqlite-root-server-ts#src",
         "@pkgs/sql-root-shared-ts#src"
       ]
+    },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/{apps,libs,pkgs}/**/*.{ts,tsx}",
+        "!$TURBO_ROOT$/**/tests/**",
+        "!$TURBO_ROOT$/**/test/**",
+        "!$TURBO_ROOT$/**/*.test.{ts,tsx}",
+        "!$TURBO_ROOT$/**/.cache/**",
+        "!$TURBO_ROOT$/**/node_modules/**"
+      ]
     }
   }
 }

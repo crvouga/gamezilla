@@ -31,7 +31,6 @@ describe('naming rules', () => {
     ['pkgs/x/README.md', true],
     ['.agents/commands/git-sync.md', false],
     ['apps/x/Dockerfile', true],
-    ['.superset/attachments/Design Shot.png', true],
     ['src/fooBar.ts', false],
     ['src/foo_bar.ts', false],
     ['src/Foo.ts', false],

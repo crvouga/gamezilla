@@ -3,22 +3,21 @@ language js
 file($body) where {
   $body <: includes "World",
   $body <: contains bubble or {
-    `type World` as $x where {
-      register_diagnostic(span=$x, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
+    TsTypeAliasDeclaration() as $d where {
+      $d <: r"^type\s+[A-Za-z0-9_$]*World[\s\S]*$",
+      register_diagnostic(span=$d, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
     },
-    `interface World` as $x where {
-      register_diagnostic(span=$x, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
+    TsInterfaceDeclaration() as $d where {
+      $d <: r"^interface\s+[A-Za-z0-9_$]*World[\s\S]*$",
+      register_diagnostic(span=$d, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
     },
-    `class World` as $x where {
-      register_diagnostic(span=$x, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
+    JsClassDeclaration(id=$id) as $d where {
+      $id <: r".*World.*",
+      register_diagnostic(span=$d, message="World types are purged — use a module-private Surface closed over by actions/observations.", severity="error")
     },
-    `export type $name` as $x where {
-      $name <: r".*World.*",
-      register_diagnostic(span=$x, message="World-named types are purged — rename to Surface / Kit / nodes.", severity="error")
-    },
-    `export function $name` as $x where {
-      $name <: r"open.*World|assembleWorld|buildWorldFacade|bindWorldMethods|registerWorld|unregisterWorld",
-      register_diagnostic(span=$x, message="World facade APIs are purged — use defineSystem + start/Run.", severity="error")
+    JsFunctionDeclaration(id=$id) as $d where {
+      $id <: r"^(?:open.*World|assembleWorld|buildWorldFacade|bindWorldMethods|registerWorld|unregisterWorld)$",
+      register_diagnostic(span=$d, message="World facade APIs are purged — use defineSystem + start/Run.", severity="error")
     }
   }
 }

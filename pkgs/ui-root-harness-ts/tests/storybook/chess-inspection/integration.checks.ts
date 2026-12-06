@@ -3,7 +3,11 @@ import { openChessStory, squareCenter } from '../chess/evidence';
 
 import { recordNavigation } from './timing';
 
-test.use({ hasTouch: true, video: 'on', trace: 'on' });
+test.use({
+  hasTouch: true,
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+});
 
 const viewport = (page: Page) => page.locator('[data-chess-inspection]');
 async function capture(page: Page, info: TestInfo, name: string) {

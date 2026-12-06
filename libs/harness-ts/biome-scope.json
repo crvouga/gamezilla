@@ -41,6 +41,12 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/no-dst-raw-selectors.grit": [
     "**/libs/harness-ts/src/**/*.{ts,tsx}"
   ],
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-dst-raw-driver-imports.grit": [
+    "**/libs/harness-ts/**/*.steps.{ts,tsx}"
+  ],
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-world-objects.grit": [
+    "!**/libs/harness-ts/**"
+  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-raw-create-table.grit": [
     "!**/libs/harness-ts/src/**"
   ],

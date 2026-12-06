@@ -3,7 +3,7 @@ run-name: "Verify PR · ${{ format('pr #{0}', github.event.pull_request.number) 
 on:
   pull_request:
     branches: [main]
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, ready_for_review]
 
 concurrency:
   group: verify-pr-${{ github.event.pull_request.number }}
@@ -95,29 +95,26 @@ jobs:
             1) echo "docs=false" >> "$GITHUB_OUTPUT" ;;
             *) exit "$result" ;;
           esac
+          infra_result=0
+          git diff --quiet --no-renames "$PR_BASE...$PR_HEAD" -- 'libs/infra-server-ts' 'libs/infra-shared-ts' || infra_result=$?
+          case "$infra_result" in
+            0) echo "infra=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "infra=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$infra_result" ;;
+          esac
       - uses: ./.github/actions/setup
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           workspace: ${{ steps.scope.outputs.docs != 'true' }}
-          tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || 'bun node gitleaks actionlint zizmor' }}
-      - name: Reject forbidden unstructured text
-        run: bun libs/tools-harness-ts/scripts/sync-agent-commands.ts --check
-      - name: Reject paths that break the naming convention
-        run: bun libs/tools-harness-ts/scripts/verify-naming.ts
-      - name: Check branding in changed workspace files
-        if: steps.scope.outputs.docs != 'true'
-        run: |
-          set -o pipefail
-          export VERIFY_BRAND_IDENTITY_JSON="${PRODUCT_IDENTITY_JSON:-}"
-          git diff --no-renames --diff-filter=AMT --name-only -z "$PR_BASE...$PR_HEAD" -- . |
-            xargs -0 -r bun libs/tools-harness-ts/scripts/verify-brand-policy.ts
-      - name: Reject comments in changed source files
-        if: steps.scope.outputs.docs != 'true'
-        run: |
-          paths="$RUNNER_TEMP/source-comment-paths"
-          git diff --no-renames --diff-filter=AMT --name-only -z "$PR_BASE...$PR_HEAD" -- . > "$paths"
-          bun libs/tools-harness-ts/scripts/verify-source-comments.ts --stdin < "$paths"
+          tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
+      - name: Run pull request preflight checks
+        env:
+          DOCS_ONLY: ${{ steps.scope.outputs.docs }}
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: bun libs/tools-harness-ts/scripts/verify-pr-preflight.ts
       - name: Run the pull request gate
         env:
           VERIFY_DEADLINE_SECONDS: '120'

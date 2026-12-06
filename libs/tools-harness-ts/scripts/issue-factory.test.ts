@@ -1,34 +1,34 @@
-// @io-wall-ok filesystem
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  createFactoryGitHub,
-  githubPageUrl,
-  nextPageUrl,
-} from './issue-factory-cli';
-import {
   type BranchUpdate,
-  bodyWithClose,
-  CHECK_FAILURES,
   type ChecksEvent,
-  claimsIssue,
   commandsForBackfill,
   commandsForChecks,
   commandsForIssue,
   commandsForPull,
   type DispatchCommand,
-  FACTORY_BRANCH_PREFIX,
-  FACTORY_LABEL,
   type FactoryCommand,
   type FactoryGitHub,
-  factoryIssueNumber,
-  interpretBranchUpdate,
   type IssueView,
+  interpretBranchUpdate,
   type PullView,
-  readFactoryEvent,
   runIssueFactory,
 } from './issue-factory';
+import {
+  createFactoryGitHub,
+  githubPageUrl,
+  nextPageUrl,
+} from './issue-factory-cli';
+import { CHECK_FAILURES, readFactoryEvent } from './issue-factory-parsers';
+import {
+  bodyWithClose,
+  claimsIssue,
+  FACTORY_BRANCH_PREFIX,
+  FACTORY_LABEL,
+  factoryIssueNumber,
+} from './issue-factory-rules';
 
 const REPO = 'acme/widgets';
 
@@ -82,9 +82,7 @@ test('a factory branch names its issue and does not swallow a longer id', () => 
 });
 
 test('an opened issue is dispatched once and a gated issue is not', () => {
-  const opened = dispatches(
-    commandsForIssue(issue(), 'opened', '', [])
-  );
+  const opened = dispatches(commandsForIssue(issue(), 'opened', '', []));
   expect(opened).toEqual([
     {
       type: 'dispatch',
@@ -102,13 +100,13 @@ test('an opened issue is dispatched once and a gated issue is not', () => {
     'invalid',
     'question',
   ]) {
-    expect(commandsForIssue(issue({ labels: [label] }), 'opened', '', [])).toEqual(
-      []
-    );
+    expect(
+      commandsForIssue(issue({ labels: [label] }), 'opened', '', [])
+    ).toEqual([]);
   }
-  expect(commandsForIssue(issue({ state: 'closed' }), 'opened', '', [])).toEqual(
-    []
-  );
+  expect(
+    commandsForIssue(issue({ state: 'closed' }), 'opened', '', [])
+  ).toEqual([]);
 });
 
 test('removing a gate label admits the issue and removing any other label does not', () => {
@@ -137,16 +135,16 @@ test('a same-repository pull request claims its issue and a fork pull request do
 });
 
 test('a factory pull request arms squash auto-merge and records the closing keyword', () => {
-  expect(commandsOf(commandsForPull(pull({ body: 'Ship it.\n' }), 'merge'))).toEqual(
-    ['append-close', 'enable-auto-merge']
-  );
+  expect(
+    commandsOf(commandsForPull(pull({ body: 'Ship it.\n' }), 'merge'))
+  ).toEqual(['append-close', 'enable-auto-merge']);
   expect(bodyWithClose('Ship it.', 7)).toBe('Ship it.\n\nCloses #7\n');
   expect(commandsForPull(pull({ autoMerge: true }), 'merge')).toEqual([]);
   expect(commandsForPull(pull({ draft: true }), 'solve')).toEqual([]);
   expect(commandsForPull(pull({ baseRef: 'dev' }), 'solve')).toEqual([]);
-  expect(
-    commandsForPull(pull({ labels: ['do-not-merge'] }), 'solve')
-  ).toEqual([]);
+  expect(commandsForPull(pull({ labels: ['do-not-merge'] }), 'solve')).toEqual(
+    []
+  );
   expect(
     commandsForPull(
       pull({
@@ -206,7 +204,11 @@ test('maintenance admits only open issues that no same-repository pull request c
   ];
   const admitted = dispatches(
     commandsForBackfill(
-      [issue(), issue({ number: 8 }), issue({ number: 9, labels: ['question'] })],
+      [
+        issue(),
+        issue({ number: 8 }),
+        issue({ number: 9, labels: ['question'] }),
+      ],
       pulls,
       '99',
       'backfill'
@@ -221,9 +223,9 @@ test('maintenance admits only open issues that no same-repository pull request c
 
 test('branch update treats a conflict as a conflict and an up-to-date branch as current', () => {
   expect(interpretBranchUpdate(202, '')).toBe('updated');
-  expect(interpretBranchUpdate(422, 'merge conflict between base and head')).toBe(
-    'conflict'
-  );
+  expect(
+    interpretBranchUpdate(422, 'merge conflict between base and head')
+  ).toBe('conflict');
   expect(
     interpretBranchUpdate(422, 'There are no new commits on the base branch.')
   ).toBe('current');
@@ -243,8 +245,11 @@ test('the next GitHub page stays on the API host', () => {
 });
 
 test('a solved issue posts only the issue id and withholds the GitHub token', async () => {
-  const calls: { url: string; authorization: string | undefined; body: string }[] =
-    [];
+  const calls: {
+    url: string;
+    authorization: string | undefined;
+    body: string;
+  }[] = [];
   const github = createFactoryGitHub({
     repository: REPO,
     token: 'ghs_secret',
@@ -279,7 +284,9 @@ test('a solved issue posts only the issue id and withholds the GitHub token', as
     'solve',
     '5'
   );
-  const hook = calls.find((call) => call.url === 'https://factory.example.test/hook');
+  const hook = calls.find(
+    (call) => call.url === 'https://factory.example.test/hook'
+  );
   expect(hook?.authorization).toBeUndefined();
   expect(JSON.parse(hook?.body ?? '{}')).toMatchObject({
     action: 'solve-issue',
@@ -359,9 +366,6 @@ test('individual factory work starts from GitHub events and withholds the webhoo
   );
   expect(workflow).toContain('# zizmor: ignore[secrets-outside-env]');
   expect(
-    readFileSync(
-      join(import.meta.dirname, 'issue-factory-cli.ts'),
-      'utf8'
-    )
+    readFileSync(join(import.meta.dirname, 'issue-factory-cli.ts'), 'utf8')
   ).toContain('mergeMethod:SQUASH');
 });

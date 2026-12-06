@@ -8,7 +8,7 @@ import {
 import { playWord } from './native-input';
 import { retainEvidence } from './retained-evidence';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 test.beforeEach(async ({ page }) => observeInput(page));
 test.afterEach(async ({ page }, info) => recordEvidence(page, info));
 

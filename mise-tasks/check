@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
-#MISE description="Run cached typecheck, lint and unit tests for a workspace package"
+#MISE description="Run cached typecheck, lint and unit tests for one or more workspace packages"
 set -euo pipefail
-cd "$MISE_PROJECT_ROOT"
-if [[ $# != 1 || ! "$1" =~ ^@(apps|libs|pkgs)/[a-z0-9-]+$ ]]; then
-  echo "usage: mise run check -- @scope/package" >&2
+cd "${MISE_PROJECT_ROOT:-$PWD}"
+if [[ $# -lt 1 ]]; then
+  echo "usage: mise run check -- @scope/package [@scope/package ...]" >&2
   exit 2
 fi
-exec bun x --no-install turbo run tc lint test "--filter=$1"
+filters=()
+for pkg in "$@"; do
+  if [[ ! "$pkg" =~ ^@(apps|libs|pkgs)/[a-z0-9-]+$ ]]; then
+    echo "usage: mise run check -- @scope/package [@scope/package ...]" >&2
+    exit 2
+  fi
+  filters+=("--filter=$pkg")
+done
+exec bun x --no-install turbo run tc lint test "${filters[@]}"

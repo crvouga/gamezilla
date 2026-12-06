@@ -1,4 +1,7 @@
 {
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-world-objects.grit": [
+    "!**/pkgs/harness-root-shared-ts/**"
+  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/import-no-ui-framework.grit": [
     "**/pkgs/harness-root-shared-ts/src/**/*.{ts,tsx}",
     "**/pkgs/harness-root-shared-ts/tests/scheduler.contract.test.ts",

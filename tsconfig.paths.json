@@ -138,11 +138,7 @@
       "@pkgs/assert-crash-browser-shared-ts/*": [
         "./pkgs/assert-crash-browser-shared-ts/src/*"
       ],
-      "@pkgs/assert-crash-node-shared-ts/*": [
-        "./pkgs/assert-crash-node-shared-ts/src/*"
-      ],
       "@pkgs/assert-root-shared-ts/*": ["./pkgs/assert-root-shared-ts/src/*"],
-      "@pkgs/assistant-client-ts/*": ["./pkgs/assistant-client-ts/src/*"],
       "@pkgs/assistant-shared-ts/*": ["./pkgs/assistant-shared-ts/src/*"],
       "@pkgs/async-root-client-ts/*": ["./pkgs/async-root-client-ts/src/*"],
       "@pkgs/async-local-shared-ts/*": ["./pkgs/async-local-shared-ts/src/*"],
@@ -261,8 +257,6 @@
       "@pkgs/http-client-client-ts/*": ["./pkgs/http-client-client-ts/src/*"],
       "@pkgs/http-client-shared-ts/*": ["./pkgs/http-client-shared-ts/src/*"],
       "@pkgs/i18n-shared-ts/*": ["./pkgs/i18n-shared-ts/src/*"],
-      "@pkgs/invariants-shared-ts/*": ["./pkgs/invariants-shared-ts/src/*"],
-      "@pkgs/jingle-server-ts/*": ["./pkgs/jingle-server-ts/src/*"],
       "@pkgs/keyword-shared-ts/*": ["./pkgs/keyword-shared-ts/src/*"],
       "@pkgs/kv-root-client-ts/*": ["./pkgs/kv-root-client-ts/src/*"],
       "@pkgs/kv-postgres-shared-ts/*": ["./pkgs/kv-postgres-shared-ts/src/*"],
@@ -275,9 +269,6 @@
       "@pkgs/llm-root-shared-ts/*": ["./pkgs/llm-root-shared-ts/src/*"],
       "@pkgs/logger-client-ts/*": ["./pkgs/logger-client-ts/src/*"],
       "@pkgs/logger-shared-ts/*": ["./pkgs/logger-shared-ts/src/*"],
-      "@pkgs/matchmaking-root-client-ts/*": [
-        "./pkgs/matchmaking-root-client-ts/src/*"
-      ],
       "@pkgs/matchmaking-root-harness-ts/*": [
         "./pkgs/matchmaking-root-harness-ts/src/*"
       ],
@@ -323,9 +314,6 @@
       ],
       "@pkgs/observability-root-client-ts/*": [
         "./pkgs/observability-root-client-ts/src/*"
-      ],
-      "@pkgs/observability-mcp-server-ts/*": [
-        "./pkgs/observability-mcp-server-ts/src/*"
       ],
       "@pkgs/observability-mcp-shared-ts/*": [
         "./pkgs/observability-mcp-shared-ts/src/*"
@@ -440,15 +428,12 @@
       "@pkgs/sql-client-sqlite-web-shared-ts/*": [
         "./pkgs/sql-client-sqlite-web-shared-ts/src/*"
       ],
-      "@pkgs/sql-map-shared-ts/*": ["./pkgs/sql-map-shared-ts/src/*"],
       "@pkgs/sql-root-shared-ts/*": ["./pkgs/sql-root-shared-ts/src/*"],
-      "@pkgs/static-file-shared-ts/*": ["./pkgs/static-file-shared-ts/src/*"],
       "@pkgs/sync-engine-client-ts/*": ["./pkgs/sync-engine-client-ts/src/*"],
       "@pkgs/sync-engine-harness-ts/*": ["./pkgs/sync-engine-harness-ts/src/*"],
       "@pkgs/sync-engine-server-ts/*": ["./pkgs/sync-engine-server-ts/src/*"],
       "@pkgs/sync-engine-shared-ts/*": ["./pkgs/sync-engine-shared-ts/src/*"],
       "@pkgs/tailwind-shared-ts/*": ["./pkgs/tailwind-shared-ts/src/*"],
-      "@pkgs/task-dag-shared-ts/*": ["./pkgs/task-dag-shared-ts/src/*"],
       "@pkgs/ts-reset-shared-ts/*": ["./pkgs/ts-reset-shared-ts/src/*"],
       "@pkgs/tts-root-client-ts/*": ["./pkgs/tts-root-client-ts/src/*"],
       "@pkgs/tts-elevenlabs-server-ts/*": [

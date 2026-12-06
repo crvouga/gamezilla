@@ -49,67 +49,94 @@ function listFiles(): string[] {
 
 function read(path: string): ScannedFile {
   const full = join(ROOT, path);
-  if (!statSync(full).isFile() || statSync(full).size > MAX_TEXT_BYTES)
-    return { path, text: null };
+  if (!existsSync(full)) return { path, text: null };
+  const stat = statSync(full);
+  if (!stat.isFile() || stat.size > MAX_TEXT_BYTES) return { path, text: null };
   const bytes = readFileSync(full);
   const sniff = bytes.subarray(0, 8192);
   return { path, text: sniff.includes(0) ? null : bytes.toString('utf8') };
 }
 
-const registry = asRecord(
-  JSON.parse(
-    readFileSync(
-      join(ROOT, 'libs/product-identity/generated-artifacts.json'),
-      'utf8'
-    )
-  ),
-  'generated-artifacts.json'
-);
-const registered = asArrayOf(generatedArtifactOf)(
-  registry['artifacts'],
-  'generated-artifacts.json artifacts'
-);
-const brandArtifacts: GeneratedArtifact[] = BRAND_ARTIFACTS.map((artifact) => ({
-  path: artifact.path,
-  generator:
-    'bun run libs/tools-harness-ts/scripts/generate-brand-artifacts.ts',
-  freshnessTest: 'libs/product-brand-shared-ts/tests/brand-artifacts.test.ts',
-}));
-const { exempt, problems } = verifiedArtifacts(
-  [...registered, ...brandArtifacts],
-  (path) =>
-    existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null
-);
-const only = process.argv.slice(2);
-const files = listFiles()
-  .filter(
-    (path) =>
-      only.length === 0 || only.some((prefix) => path.startsWith(prefix))
-  )
-  .map(read);
-const shown = only.length > 0 ? Number.POSITIVE_INFINITY : 400;
-const configured = process.env['VERIFY_BRAND_IDENTITY_JSON'];
-const tokens = configured
-  ? brandTokens(PRODUCT, identityInput(configured))
-  : brandTokens(PRODUCT);
-const violations = brandViolations(files, tokens, exempt);
+export type BrandCheckSummary = {
+  readonly fileCount: number;
+  readonly exemptCount: number;
+  readonly errors: readonly string[];
+};
 
-if (problems.length > 0 || violations.length > 0) {
-  console.error(
-    [
+export function collectBrandPolicyErrors(
+  targetPaths: readonly string[],
+  configuredIdentity = process.env['VERIFY_BRAND_IDENTITY_JSON'],
+  shownLimit = Number.POSITIVE_INFINITY
+): BrandCheckSummary {
+  const registry = asRecord(
+    JSON.parse(
+      readFileSync(
+        join(ROOT, 'libs/product-identity/generated-artifacts.json'),
+        'utf8'
+      )
+    ),
+    'generated-artifacts.json'
+  );
+  const registered = asArrayOf(generatedArtifactOf)(
+    registry['artifacts'],
+    'generated-artifacts.json artifacts'
+  );
+  const brandArtifacts: GeneratedArtifact[] = BRAND_ARTIFACTS.map(
+    (artifact) => ({
+      path: artifact.path,
+      generator:
+        'bun run libs/tools-harness-ts/scripts/generate-brand-artifacts.ts',
+      freshnessTest:
+        'libs/product-brand-shared-ts/tests/brand-artifacts.test.ts',
+    })
+  );
+  const { exempt, problems } = verifiedArtifacts(
+    [...registered, ...brandArtifacts],
+    (path) =>
+      existsSync(join(ROOT, path))
+        ? readFileSync(join(ROOT, path), 'utf8')
+        : null
+  );
+  const files = targetPaths.map(read);
+  const tokens = configuredIdentity
+    ? brandTokens(PRODUCT, identityInput(configuredIdentity))
+    : brandTokens(PRODUCT);
+  const violations = brandViolations(files, tokens, exempt);
+  if (problems.length === 0 && violations.length === 0) {
+    return { fileCount: files.length, exemptCount: exempt.size, errors: [] };
+  }
+  return {
+    fileCount: files.length,
+    exemptCount: exempt.size,
+    errors: [
       `brand policy (libs/tools-harness-ts/scripts/brand-policy.ts): ${String(violations.length)} spelling(s) outside @libs/product-identity`,
       ...problems.map((problem) => `  registry: ${problem}`),
-      ...violations.slice(0, shown).map((v) => `  ${renderViolation(v)}`),
-      violations.length > shown
-        ? `  … and ${String(violations.length - shown)} more (name path prefixes to see them all)`
+      ...violations.slice(0, shownLimit).map((v) => `  ${renderViolation(v)}`),
+      violations.length > shownLimit
+        ? `  … and ${String(violations.length - shownLimit)} more (name path prefixes to see them all)`
         : '',
       'Read the value from @libs/product-identity-shared-ts (brand, NAMESPACE, external ids), use a {namespace} / {domain} / {brand} placeholder where code cannot import, or register a generated artifact with a freshness test.',
-    ]
-      .filter((line) => line !== '')
-      .join('\n')
-  );
-  process.exit(1);
+    ].filter((line) => line !== ''),
+  };
 }
-process.stdout.write(
-  `brand policy: ${String(files.length)} files, none spells the brand outside @libs/product-identity (${String(exempt.size)} verified generated artifacts)\n`
-);
+
+if (import.meta.main) {
+  const only = process.argv.slice(2);
+  const targetPaths = listFiles().filter(
+    (path) =>
+      only.length === 0 || only.some((prefix) => path.startsWith(prefix))
+  );
+  const shown = only.length > 0 ? Number.POSITIVE_INFINITY : 400;
+  const summary = collectBrandPolicyErrors(
+    targetPaths,
+    process.env['VERIFY_BRAND_IDENTITY_JSON'],
+    shown
+  );
+  if (summary.errors.length > 0) {
+    console.error(summary.errors.join('\n'));
+    process.exit(1);
+  }
+  process.stdout.write(
+    `brand policy: ${String(summary.fileCount)} files, none spells the brand outside @libs/product-identity (${String(summary.exemptCount)} verified generated artifacts)\n`
+  );
+}

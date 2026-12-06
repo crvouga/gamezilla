@@ -12,7 +12,7 @@ import {
   parseChecked,
   recordOf,
 } from './checked-shape';
-import { MAX_SPEC_PARTS } from './spec-constants';
+import { MAX_CONTRACT_PARTS, MAX_SPEC_PARTS } from './spec-constants';
 import { RELEASE_JOURNEY_TASKS } from './turbo-ci-run';
 import { readTurboTasks } from './turbo-config';
 
@@ -100,12 +100,16 @@ export const VERIFY_LEAVES = [
   'test',
   'test:contract',
   'test:contract:render',
-  ...Array.from({ length: 11 }, (_, index) => `test:contract:${String(index)}`),
+  ...Array.from(
+    { length: MAX_CONTRACT_PARTS },
+    (_, index) => `test:contract:${String(index)}`
+  ),
   ...SPEC_PART_TASKS,
   'test:unit:1',
   'test:unit:2',
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
+  '@apps/product-ts#verify:bundle-budget',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',

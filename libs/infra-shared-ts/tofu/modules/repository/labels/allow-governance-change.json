@@ -1,0 +1,5 @@
+{
+  "name": "allow-governance-change",
+  "color": "fbca04",
+  "description": "Explicit maintainer approval for an agent PR to modify governance, CI, or infra files"
+}

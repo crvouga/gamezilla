@@ -58,15 +58,17 @@ export function runPbtFile(args: RunPbtFileArgs): Promise<FileRunResult> {
     });
     const stdoutP = collectStream(child.stdout);
     const stderrP = collectStream(child.stderr);
-    child.on('close', async (code) => {
-      const [stdout, stderr] = await Promise.all([stdoutP, stderrP]);
-      resolve({
-        file: args.file,
-        code: code ?? 1,
-        durationMs: Date.now() - started,
-        stdout,
-        stderr,
-      });
+    child.on('close', (code) => {
+      void (async () => {
+        const [stdout, stderr] = await Promise.all([stdoutP, stderrP]);
+        resolve({
+          file: args.file,
+          code: code ?? 1,
+          durationMs: Date.now() - started,
+          stdout,
+          stderr,
+        });
+      })();
     });
   });
 }

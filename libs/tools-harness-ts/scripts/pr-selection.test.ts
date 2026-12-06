@@ -312,6 +312,66 @@ test('fast root governance is admitted before package work fills the lane', () =
   expect([...selected].sort()).toEqual([SECRETS, root].sort());
 });
 
+test('infrastructure tests run on PR only when libs/infra- paths changed', () => {
+  const makeDryRun = (changes: readonly Change[]) =>
+    projectTurboDryRun(
+      [
+        JSON.stringify({
+          tasks: [
+            ...GRAPH.map((task) => ({
+              taskId: task.taskId,
+              hash: task.taskId,
+              command: task.command ?? 'bun run task',
+              directory: task.directory,
+              dependencies: task.dependencies ?? [],
+              inputs: Object.fromEntries(
+                (task.inputs ?? []).map((p) => [p, 'h'])
+              ),
+            })),
+            {
+              taskId: '@libs/infra-server-ts#test',
+              hash: '@libs/infra-server-ts#test',
+              command: 'bun test',
+              directory: 'libs/infra-server-ts',
+              dependencies: [],
+              inputs: { 'policy/stateful.rego': 'h' },
+            },
+          ],
+          globalCacheInputs: { files: { 'tsconfig.base.json': 'h' } },
+        }),
+      ],
+      changes.map((c) => c.path)
+    );
+  const infraChange: Change = {
+    path: 'libs/infra-server-ts/policy/stateful.rego',
+    deleted: false,
+  };
+  const onInfraChange = selectPrTasks(
+    makeDryRun([infraChange]),
+    [infraChange],
+    {
+      packages: new Set([...PACKAGES, 'libs/infra-server-ts']),
+      costs: COSTS,
+    }
+  );
+  expect(onInfraChange.tasks.map((t) => t.taskId)).toContain(
+    '@libs/infra-server-ts#test'
+  );
+  const globalChange: Change = { path: 'package.json', deleted: false };
+  const onGlobalChange = selectPrTasks(
+    makeDryRun([globalChange]),
+    [globalChange],
+    {
+      packages: new Set([...PACKAGES, 'libs/infra-server-ts']),
+      costs: COSTS,
+    }
+  );
+  expect(onGlobalChange.deferred).toContainEqual([
+    '@libs/infra-server-ts#test',
+    'validates infrastructure with OpenTofu and Conftest',
+  ]);
+});
+
 test('cold PR overflow waits for Release after required and directly changed checks', () => {
   const ids = ['@libs/a#lint', '@libs/b#tc', SECRETS, ACTIONLINT];
   const selected = admitPrMisses(
@@ -328,4 +388,78 @@ test('cold PR overflow waits for Release after required and directly changed che
   expect([...selected].sort()).toEqual(
     [SECRETS, ACTIONLINT, '@libs/b#tc'].sort()
   );
+});
+
+function selectWithExtraTask(
+  extraTask: Task,
+  extraPkg: string,
+  changes: readonly Change[]
+) {
+  const source = JSON.stringify({
+    tasks: [...GRAPH, extraTask].map((task) => ({
+      taskId: task.taskId,
+      hash: task.taskId,
+      command: task.command ?? 'bun run task',
+      directory: task.directory,
+      dependencies: task.dependencies ?? [],
+      inputs: Object.fromEntries(
+        (task.inputs ?? []).map((path) => [path, 'h'])
+      ),
+    })),
+    globalCacheInputs: { files: { 'tsconfig.base.json': 'h' } },
+  });
+  const dryRun = projectTurboDryRun(
+    [source],
+    changes.map((change) => change.path)
+  );
+  return selectPrTasks(dryRun, changes, {
+    packages: new Set([...PACKAGES, extraPkg]),
+    costs: COSTS,
+  });
+}
+
+test('formal-toolchain tasks wait for Release instead of running on PR', () => {
+  const result = selectWithExtraTask(
+    {
+      taskId: '@pkgs/db-schema-root-harness-ts#test',
+      directory: 'pkgs/db-schema-root-harness-ts',
+      inputs: ['tests/a.test.ts'],
+    },
+    'pkgs/db-schema-root-harness-ts',
+    [{ path: 'pkgs/db-schema-root-harness-ts/tests/a.test.ts', deleted: false }]
+  );
+  expect(result.deferred).toContainEqual([
+    '@pkgs/db-schema-root-harness-ts#test',
+    'runs formal verification toolchains',
+  ]);
+  expect(result.tasks.map((t) => t.taskId)).not.toContain(
+    '@pkgs/db-schema-root-harness-ts#test'
+  );
+});
+
+test('bundle-budget runs on product or client changes and defers otherwise', () => {
+  const task: Task = {
+    taskId: '@apps/product-ts#verify:bundle-budget',
+    directory: 'apps/product-ts',
+    inputs: ['src/app.ts', '../../libs/spaces-client-ts/src/view.ts'],
+  };
+  const onClient = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'libs/spaces-client-ts/src/view.ts', deleted: false },
+  ]);
+  expect(onClient.tasks.map((t) => t.taskId)).toContain(
+    '@apps/product-ts#verify:bundle-budget'
+  );
+  const onProduct = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'apps/product-ts/src/app.ts', deleted: false },
+  ]);
+  expect(onProduct.tasks.map((t) => t.taskId)).toContain(
+    '@apps/product-ts#verify:bundle-budget'
+  );
+  const onRoot = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'package.json', deleted: false },
+  ]);
+  expect(onRoot.deferred).toContainEqual([
+    '@apps/product-ts#verify:bundle-budget',
+    'checks production web bundle budget',
+  ]);
 });

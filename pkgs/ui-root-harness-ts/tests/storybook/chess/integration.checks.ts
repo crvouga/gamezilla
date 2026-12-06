@@ -12,7 +12,11 @@ import {
 } from './evidence';
 import { measureChessFrame } from './frame-performance';
 
-test.use({ video: 'on', trace: 'on', hasTouch: true });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  hasTouch: true,
+});
 
 // regression: wide-chess-puzzle-dock-clips-first-rank
 test('a 1280x800 chess puzzle keeps the first rank above the action dock', async ({

@@ -1,6 +1,7 @@
 const BUNDLE_BASENAMES: Readonly<Record<string, string>> = {
   'Contents.json': '.xcassets/',
 };
+const EXEMPT_PREFIXES: readonly string[] = [];
 
 export const NAMING_EXEMPT = {
   basenames: new Set([
@@ -13,7 +14,6 @@ export const NAMING_EXEMPT = {
     'components.json',
     '__snapshots__',
     '__mocks__',
-    '.super.engineering',
     'Package.swift',
     'Package.resolved',
     'Info.plist',
@@ -28,7 +28,7 @@ export const NAMING_EXEMPT = {
     'lproj',
   ]),
   bundleBasenames: BUNDLE_BASENAMES,
-  prefixes: ['.superset/attachments/'],
+  prefixes: EXEMPT_PREFIXES,
 } as const;
 
 export type SegmentKind = 'dir' | 'file';

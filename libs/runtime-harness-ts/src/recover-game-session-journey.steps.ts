@@ -1,7 +1,6 @@
 import { pressBackUntilVisible } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { stepsFor } from '@pkgs/gherkin-shared-ts/registry';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   check,
   expectVisible,
@@ -10,7 +9,7 @@ import {
   tap,
 } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
-import type { JourneyWorld } from './journey-types';
+import type { JourneyDriver, JourneyWorld } from './journey-types';
 
 const { Given, When, Then } = stepsFor<JourneyWorld>();
 
@@ -38,7 +37,7 @@ When('they choose Pong and reopen their space', async (w) => {
   await w.journey.openLink(link);
 });
 
-export async function offerPong(ui: Driver): Promise<void> {
+export async function offerPong(ui: JourneyDriver): Promise<void> {
   const choice = Handles.gameChoice('vs-bot');
   await ui.get('play-friend-mode').wait('visible', {
     timeoutMs: JOURNEY_WAIT_MS,

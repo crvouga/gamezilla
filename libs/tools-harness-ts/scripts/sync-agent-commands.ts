@@ -9,14 +9,16 @@ import { syncAgentMcp } from './sync-agent-mcp';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-function trackedPaths(root: string): readonly string[] | undefined {
+export function trackedPaths(root = ROOT): readonly string[] | undefined {
   const listed = spawnSync(
     'git',
     ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    { cwd: root, encoding: 'utf8' }
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   );
   if (listed.status !== 0) return undefined;
-  return listed.stdout.split('\0').filter((path) => path.length > 0);
+  return listed.stdout
+    .split('\0')
+    .filter((path) => path.length > 0 && existsSync(join(root, path)));
 }
 
 function allowedMarkdownSizes(root: string): ReadonlyMap<string, number> {
@@ -28,11 +30,13 @@ function allowedMarkdownSizes(root: string): ReadonlyMap<string, number> {
   return sizes;
 }
 
-export function syncAgentCommands(_verify: boolean): {
+export function syncAgentCommands(
+  _verify: boolean,
+  paths = trackedPaths(ROOT)
+): {
   errors: readonly string[];
   drift: readonly string[];
 } {
-  const paths = trackedPaths(ROOT);
   if (paths === undefined) {
     return { errors: ['git ls-files failed'], drift: [] };
   }
