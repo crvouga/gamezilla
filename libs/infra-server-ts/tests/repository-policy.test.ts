@@ -400,7 +400,6 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
   expect(repository).not.toMatch(/resource "github_issue_labels"/);
 });
 
-// regression: governance-label-import-404
 test('bootstrap creates a declared label GitHub does not have yet', () => {
   const expectedTarget = parseExpression(
     'module.repository.github_issue_label.this[each.value]'
