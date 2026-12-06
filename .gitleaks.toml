@@ -48,3 +48,11 @@ condition = "AND"
 paths = ['''^libs/infra-shared-ts/tofu/modules/observability-views/alert-rules\.generated\.json$''']
 regexes = ['''^\s*"key":\s*"slo-[0-9a-f]{8}",?$''']
 regexTarget = "line"
+
+[[allowlists]]
+description = "Removed synthetic billing PEM kept only in an earlier commit of the provider construction test"
+targetRules = ["private-key"]
+condition = "AND"
+paths = ['''^pkgs/billing-providers-server-ts/tests/provider-modules\.test\.ts$''']
+regexes = ['''-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----''']
+regexTarget = "match"
