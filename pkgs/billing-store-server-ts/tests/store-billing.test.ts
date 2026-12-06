@@ -36,7 +36,7 @@ function makeAppleBilling(args: {
     keyId: 'KEY1234567',
     issuerId: 'issuer-uuid',
     privateKeyPem: ecPrivateKey,
-    bundleId: 'app.gamezilla.mobile',
+    bundleId: 'app.exampleproduct.mobile',
     offer: CONTRACT_OFFER,
     now: () => NOW_MS,
     verifyJws: async (jws) => args.jwsMap[jws] ?? null,
@@ -46,9 +46,9 @@ function makeAppleBilling(args: {
 
 function makeGoogleBilling(onAck: () => void): GoogleMembershipBilling {
   return new GoogleMembershipBilling({
-    packageName: 'app.gamezilla.mobile',
+    packageName: 'app.exampleproduct.mobile',
     serviceAccount: {
-      clientEmail: 'billing@gamezilla.iam.gserviceaccount.com',
+      clientEmail: 'billing@exampleproduct.iam.gserviceaccount.com',
       privateKey: rsaPrivateKey,
     },
     pubsubVerificationToken: 'rtdn-secret-token',
@@ -91,7 +91,7 @@ test('AppleMembershipBilling verifies purchase with sandbox fallback', async () 
       'tx-jws': {
         originalTransactionId: 'orig_1001',
         productId: 'subscription_monthly',
-        bundleId: 'app.gamezilla.mobile',
+        bundleId: 'app.exampleproduct.mobile',
         expiresDate: FUTURE_MS,
         appAccountToken: 'acc-123',
       },
@@ -142,7 +142,7 @@ test('AppleMembershipBilling handles ASSN v2 cancel, refund, and rejects forged 
       'payload-cancel': {
         notificationType: 'DID_CHANGE_RENEWAL_STATUS',
         data: {
-          bundleId: 'app.gamezilla.mobile',
+          bundleId: 'app.exampleproduct.mobile',
           status: 1,
           signedTransactionInfo: 'tx-active',
           signedRenewalInfo: 'ren-off',
@@ -151,7 +151,7 @@ test('AppleMembershipBilling handles ASSN v2 cancel, refund, and rejects forged 
       'payload-refund': {
         notificationType: 'REFUND',
         data: {
-          bundleId: 'app.gamezilla.mobile',
+          bundleId: 'app.exampleproduct.mobile',
           signedTransactionInfo: 'tx-revoked',
           signedRenewalInfo: 'ren-off',
         },
@@ -159,13 +159,13 @@ test('AppleMembershipBilling handles ASSN v2 cancel, refund, and rejects forged 
       'tx-active': {
         originalTransactionId: 'orig_2002',
         productId: 'subscription_yearly',
-        bundleId: 'app.gamezilla.mobile',
+        bundleId: 'app.exampleproduct.mobile',
         expiresDate: FUTURE_MS,
       },
       'tx-revoked': {
         originalTransactionId: 'orig_2002',
         productId: 'subscription_yearly',
-        bundleId: 'app.gamezilla.mobile',
+        bundleId: 'app.exampleproduct.mobile',
         expiresDate: FUTURE_MS,
         revocationDate: NOW_MS,
       },
@@ -214,7 +214,7 @@ test('GoogleMembershipBilling verifies purchase, acknowledges, and handles RTDN 
 
   const rtdnData = Buffer.from(
     JSON.stringify({
-      packageName: 'app.gamezilla.mobile',
+      packageName: 'app.exampleproduct.mobile',
       subscriptionNotification: {
         notificationType: 2,
         purchaseToken: 'tok_abc',

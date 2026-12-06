@@ -474,7 +474,6 @@ describe('shared-worker transport owner liveness', () => {
 });
 
 describe('canUseSharedWorker', () => {
-  // regression: ios-wkwebview-capacitor-scheme-shared-worker-hang
   test('disables SharedWorker on custom native schemes such as capacitor:', () => {
     const stub = () => undefined;
     expect(

@@ -48,7 +48,7 @@ const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     [AppleSecretKeys.issuerId]: 'issuer-id',
     [AppleSecretKeys.privateKey]:
       '-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----',
-    [AppleSecretKeys.bundleId]: 'app.gamezilla.mobile',
+    [AppleSecretKeys.bundleId]: 'app.exampleproduct.mobile',
   },
   google: {
     [GoogleSecretKeys.serviceAccountJson]: JSON.stringify({
@@ -56,7 +56,7 @@ const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       private_key:
         '-----BEGIN PRIVATE KEY-----\ntest\n-----END PRIVATE KEY-----',
     }),
-    [GoogleSecretKeys.packageName]: 'app.gamezilla.mobile',
+    [GoogleSecretKeys.packageName]: 'app.exampleproduct.mobile',
   },
 };
 
