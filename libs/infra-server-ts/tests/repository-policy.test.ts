@@ -403,3 +403,9 @@ test('the main ruleset that already exists on GitHub is adopted, never created a
     /import \{\s*to\s*=\s*module\.repository\.github_repository_ruleset\.main\s*id\s*=\s*"\$\{var\.github\.repo\}:\d+"\s*\}/
   );
 });
+
+test('bootstrap creates the governance approval label without importing it', () => {
+  expect(imports).toMatch(
+    /labels_created_by_tofu\s*=\s*\[[^\]]*"allow-governance-change"/
+  );
+});
