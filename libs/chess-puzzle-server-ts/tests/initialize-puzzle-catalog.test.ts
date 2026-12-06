@@ -14,13 +14,12 @@ import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { syncEngineTopicSeq } from '@pkgs/sync-engine-shared-ts/tables';
 import { csv } from './initialize-puzzle-catalog-fixture';
 
-async function openCatalog(csv: string, sleep?: (ms: number) => Promise<void>) {
+async function openCatalog(csv: string) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   await reconcileSqliteSchema(
@@ -38,18 +37,25 @@ async function openCatalog(csv: string, sleep?: (ms: number) => Promise<void>) {
   const pubsub = createInMemoryPubSub({ logger });
   const pushes: unknown[] = [];
   pubsub.subscribe(puzzleCatalogueTopic(), (push) => pushes.push(push));
+  const retryDelays: number[] = [];
   const initialize = new InitializePuzzleCatalog(db, {
     loadFileStore: store,
     clock,
+    connectionRetryTimers: {
+      setTimeout(fn, ms) {
+        retryDelays.push(ms);
+        fn();
+      },
+    },
     logger,
     pubsub,
-    sleep,
   });
   return {
     db,
     store,
     initialize,
     pushes,
+    retryDelays,
     close: async () => {
       pubsub.close();
       await db.disconnect();
@@ -142,39 +148,42 @@ test('an unusable initial catalog fails deployment instead of leaving an empty p
   }
 });
 
-test('retries a reset on the initial Postgres query', async () => {
-  const delays: number[] = [];
-  const catalog = await openCatalog('', async (ms) => {
-    delays.push(ms);
-  });
+test('catalog initialization recovers when its first database query resets', async () => {
+  const catalog = await openCatalog('');
   try {
     await catalog.db.run(sql`
       INSERT INTO chess_puzzles (id, created_at, updated_at)
       VALUES ('existing', '2026-10-05T07:25:00Z', '2026-10-05T07:25:00Z')
     `);
-    const query = catalog.db.query.bind(catalog.db);
-    const read = spyOn(catalog.db, 'query').mockImplementationOnce(
-      async <T extends Record<string, unknown>>(_statement: Sql<T>) => {
-        throw Object.assign(new Error('read ECONNRESET'), {
-          code: 'ECONNRESET',
-        });
-      }
+    const query = spyOn(catalog.db, 'query').mockRejectedValueOnce(
+      Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
     );
-    read.mockImplementation(query);
     expect(await catalog.initialize.run()).toBeNull();
-    expect(read).toHaveBeenCalledTimes(2);
-    expect(delays).toEqual([1000]);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(catalog.retryDelays).toEqual([500]);
+    expect(catalog.pushes).toEqual([]);
   } finally {
     await catalog.close();
   }
 });
 
-test('a connection reset before commit leaves no partial catalog to skip on retry', async () => {
-  const catalog = await openCatalog(csv('seed', 1200), async () => {
-    expect(
-      await catalog.db.query(sql<{ id: string }>`SELECT id FROM chess_puzzles`)
-    ).toEqual([]);
-  });
+test('catalog initialization fails immediately when its database query is denied', async () => {
+  const catalog = await openCatalog('');
+  try {
+    const denied = Object.assign(new Error('permission denied'), {
+      code: '42501',
+    });
+    const query = spyOn(catalog.db, 'query').mockRejectedValueOnce(denied);
+    await expect(catalog.initialize.run()).rejects.toBe(denied);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(catalog.retryDelays).toEqual([]);
+  } finally {
+    await catalog.close();
+  }
+});
+
+test('a connection reset before commit rolls back seeding and retries the catalog', async () => {
+  const catalog = await openCatalog(csv('seed', 1200));
   try {
     const transaction = catalog.db.transaction.bind(catalog.db);
     spyOn(catalog.db, 'transaction').mockImplementationOnce(
@@ -188,6 +197,7 @@ test('a connection reset before commit leaves no partial catalog to skip on retr
     );
     expect((await catalog.initialize.run())?.rowsInserted).toBe(1);
     expect(await catalog.initialize.run()).toBeNull();
+    expect(catalog.retryDelays).toEqual([500]);
     expect(catalog.pushes).toHaveLength(1);
   } finally {
     await catalog.close();

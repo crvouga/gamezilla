@@ -34,9 +34,9 @@ try {
       layout: 'tree',
     }),
     clock: wallClock,
+    connectionRetryTimers: wallTimers,
     logger,
     pubsub: null,
-    sleep: (ms) => new Promise((resolve) => wallTimers.setTimeout(resolve, ms)),
   }).run();
   logger.info(
     summary === null ? 'existing catalog preserved' : 'initial catalog loaded',

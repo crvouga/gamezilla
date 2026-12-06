@@ -1,9 +1,9 @@
-import { isPostgresDisconnectError } from '@libs/db-server-ts/migrate-transient-errors';
 import { puzzleCatalogueChannels } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
-import type { Clock } from '@pkgs/clock-shared-ts/types';
+import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import { connectPostgresProbe } from '@pkgs/sql-client-postgres-server-ts/ping';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
@@ -17,10 +17,8 @@ export type PuzzleCatalogPorts = {
   readonly clock: Clock;
   readonly logger: Logger;
   readonly pubsub: PubSub | null;
-  readonly sleep?: ((ms: number) => Promise<void>) | undefined;
+  readonly connectionRetryTimers?: Pick<Timers, 'setTimeout'>;
 };
-
-const RETRY_DELAYS_MS = [1000, 3000, 5000];
 
 export class InitializePuzzleCatalog {
   constructor(
@@ -29,7 +27,11 @@ export class InitializePuzzleCatalog {
   ) {}
 
   async run(): Promise<PuzzleIngestSummary | null> {
-    const summary = await this.#loadWithRetry();
+    const timers = this.ports.connectionRetryTimers;
+    const summary =
+      timers === undefined
+        ? await this.#loadOnce()
+        : await connectPostgresProbe(() => this.#loadOnce(), timers);
     if (summary !== null && summary.rowsInserted > 0) {
       await notifyChannels({
         sql: this.db,
@@ -41,26 +43,6 @@ export class InitializePuzzleCatalog {
       });
     }
     return summary;
-  }
-
-  async #loadWithRetry(): Promise<PuzzleIngestSummary | null> {
-    const { sleep, logger } = this.ports;
-    for (const delayMs of RETRY_DELAYS_MS) {
-      try {
-        return await this.#loadOnce();
-      } catch (error: unknown) {
-        if (sleep === undefined || !isPostgresDisconnectError(error))
-          throw error;
-        logger.warn(
-          'Postgres connection lost; retrying catalog initialization',
-          {
-            delayMs,
-          }
-        );
-        await sleep(delayMs);
-      }
-    }
-    return this.#loadOnce();
   }
 
   async #loadOnce(): Promise<PuzzleIngestSummary | null> {
