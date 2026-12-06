@@ -153,8 +153,11 @@ test("a phone's Battleship grid gives its room to the targets", () => {
   expect(grid).toContain(
     'grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr))'
   );
-  expect(grid).toContain('gap: var(--ui-space-hairline)');
-  expect(grid).toContain('padding: var(--ui-space-1)');
+  expect(grid).toContain('gap: 0');
+  expect(grid).toContain('--bs-rim: var(--ui-space-1)');
+  expect(grid).toContain(
+    'padding: var(--bs-rail) var(--bs-rim) var(--bs-rim) var(--bs-rail)'
+  );
 });
 
 test('a section with no picture keeps its plain body', () => {

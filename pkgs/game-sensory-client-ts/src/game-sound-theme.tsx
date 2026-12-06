@@ -1,7 +1,11 @@
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
+import { useOptionalHaptics } from '@pkgs/device-client-ts/solid';
+import type { HapticKind, HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
+import { SONIC_LAYER_NAMES } from '@pkgs/sounds-shared-ts/sonic-identity';
 import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
+import { getSoundLayer } from '@pkgs/sounds-shared-ts/sound-layers';
 import {
   type GameCuePort,
   GameCuePortProvider,
@@ -10,6 +14,7 @@ import type {
   GameAmbienceTheme,
   GameCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
+import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 
 export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
@@ -76,6 +81,24 @@ export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
   'rating-loss': 'gameplay.ratingLoss',
 };
 
+export const GAME_CUE_HAPTICS: Readonly<Partial<Record<GameCue, HapticKind>>> =
+  {
+    win: 'success',
+    lose: 'error',
+    'match-found': 'success',
+    refused: 'error',
+    capture: 'selection',
+    hit: 'selection',
+    sunk: 'success',
+    'wall-placed': 'selection',
+    'pair-connected': 'success',
+    'word-accepted': 'success',
+    'word-rejected': 'error',
+    'crate-home': 'success',
+    crash: 'error',
+    combo: 'success',
+  };
+
 export const GAME_AMBIENCE_SOUNDS: Readonly<
   Record<GameAmbienceTheme, SoundId>
 > = {
@@ -84,9 +107,17 @@ export const GAME_AMBIENCE_SOUNDS: Readonly<
 
 export const GAME_CUE_COOLDOWN_MS = 40;
 
+const MAX_TRACKED_GAME_CUES = 128;
+
+function cueWeight(cue: GameCue): number {
+  const layer = getSoundLayer(GAME_CUE_SOUNDS[cue]);
+  return layer === undefined ? 0 : SONIC_LAYER_NAMES.indexOf(layer);
+}
+
 export function createGameCuePort(args: {
   readonly clock: Clock;
   readonly play: (sound: SoundId) => void;
+  readonly haptics?: HapticsPort | undefined;
   readonly startMusic?: (sound: SoundId) => () => void;
 }): GameCuePort {
   const lastPlayed = new Map<GameCue, number>();
@@ -95,21 +126,82 @@ export function createGameCuePort(args: {
       const now = args.clock.now();
       const last = lastPlayed.get(cue);
       if (last !== undefined && now - last < GAME_CUE_COOLDOWN_MS) return;
+      if (lastPlayed.size >= MAX_TRACKED_GAME_CUES) lastPlayed.clear();
       lastPlayed.set(cue, now);
       args.play(GAME_CUE_SOUNDS[cue]);
+      const haptic = GAME_CUE_HAPTICS[cue];
+      if (haptic !== undefined && args.haptics !== undefined) {
+        args.haptics[haptic]();
+      }
     },
     ambience: (theme) =>
       args.startMusic?.(GAME_AMBIENCE_SOUNDS[theme]) ?? (() => undefined),
   };
 }
 
-export function GameCueSoundProvider(props: {
+export function createArbitratedGameCuePort(args: {
+  readonly clock: Clock;
+  readonly play: (sound: SoundId) => void;
+  readonly haptics?: HapticsPort | undefined;
+  readonly startMusic?: (sound: SoundId) => () => void;
+}): GameCuePort {
+  const base = createGameCuePort(args);
+  let pending: GameCue | undefined;
+  return {
+    play: (cue) => {
+      if (pending === undefined) {
+        pending = cue;
+        queueMicrotask(() => {
+          const chosen = pending;
+          pending = undefined;
+          if (chosen !== undefined) base.play(chosen);
+        });
+        return;
+      }
+      if (cueWeight(cue) > cueWeight(pending)) pending = cue;
+    },
+    ...(base.ambience !== undefined ? { ambience: base.ambience } : {}),
+  };
+}
+
+export type GameSensoryProviderProps = {
+  /** Optional haptics port override for testing; defaults to ancestor haptics. */
+  readonly haptics?: HapticsPort | undefined;
   readonly children: JSX.Element;
-}): JSX.Element {
+};
+
+/**
+ * Provides arbitrated gameplay sound and tactile cue feedback bound to the
+ * design system's sound engine, haptic policy, and reduced-motion preference.
+ */
+export function GameSensoryProvider(
+  props: GameSensoryProviderProps
+): JSX.Element {
   const engine = useOptionalSoundEngine();
-  const port = createGameCuePort({
-    clock: useClock(),
+  const clock = useClock();
+  const inheritedHaptics = useOptionalHaptics();
+  const reducedMotion = useOptionalReducedMotion();
+  const guardedHaptics: HapticsPort = {
+    selection: () => {
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).selection();
+      }
+    },
+    success: () => {
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).success();
+      }
+    },
+    error: () => {
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).error();
+      }
+    },
+  };
+  const port = createArbitratedGameCuePort({
+    clock,
     play: (sound) => engine?.().play(sound),
+    haptics: guardedHaptics,
     startMusic: (sound) => engine?.().startMusic(sound) ?? (() => undefined),
   });
   return (

@@ -9,6 +9,8 @@ import {
 } from './design-tokens.ts';
 import { recordOf } from './record-of.ts';
 
+export type { ColorScheme } from './colors-types';
+
 export const ALPHA_EXTENSION = 'ui.alpha';
 
 export type ColorReference = {

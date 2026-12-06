@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import {
+  createPolicedCuePort,
+  UI_SOUND_THEME,
+} from '@pkgs/design-system-client-ts/ui-sound-theme';
+import { createRecordingHaptics } from '@pkgs/device-shared-ts/haptics';
 import { isSoundId } from '@pkgs/sounds-shared-ts/sound-id';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
@@ -10,21 +15,21 @@ import {
   quietMsAfter,
   TICK_QUIET_MS,
 } from '@pkgs/ui-root-client-ts/ui-cue-policy';
-import { createPolicedCuePort, UI_SOUND_THEME } from '../src/ui-sound-theme';
 
-function playedThrough(): {
-  readonly heard: string[];
-  readonly cue: (cue: UiCue) => void;
-  readonly advance: (ms: number) => void;
-  readonly settle: () => Promise<void>;
-} {
+function playedThrough() {
   const { clock } = createHarnessClock();
   const heard: string[] = [];
-  const cue = createPolicedCuePort((sound) => heard.push(sound), clock);
+  const haptics = createRecordingHaptics();
+  const cue = createPolicedCuePort(
+    (sound) => heard.push(sound),
+    clock,
+    haptics
+  );
   return {
     heard,
+    haptics,
     cue,
-    advance: (ms) => clock.advance(ms),
+    advance: (ms: number) => clock.advance(ms),
     settle: () => Promise.resolve(),
   };
 }
@@ -78,11 +83,12 @@ describe('the moments around the person', () => {
 });
 
 describe('the cue policy on a virtual clock', () => {
-  test('plays the sound the theme gives the cue', async () => {
-    const { heard, cue, settle } = playedThrough();
+  test('plays the sound the theme gives the cue and matching haptic pulse', async () => {
+    const { heard, haptics, cue, settle } = playedThrough();
     cue('success');
     await settle();
     expect(heard).toEqual([UI_SOUND_THEME.success]);
+    expect(haptics.calls).toEqual(['success']);
   });
 
   test('drops a repeat of the same cue inside its quiet time and plays it after', async () => {

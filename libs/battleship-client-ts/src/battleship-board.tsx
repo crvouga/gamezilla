@@ -261,7 +261,9 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
   const targeting = createPlayTargeting(props, battle, interactive);
   const grids = createPlayGrids(props, battle, interactive, targeting);
   useGameAmbience(() =>
-    props.sound && battle().winner === null ? 'battleship-ocean' : null
+    props.sound !== false && battle().winner === null
+      ? 'battleship-ocean'
+      : null
   );
   return (
     <StackVertical gap="xs" testId={props.testId}>

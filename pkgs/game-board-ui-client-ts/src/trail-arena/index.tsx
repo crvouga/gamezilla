@@ -79,6 +79,7 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       riders={props.riders}
       onDirection={props.onDirection}
       class={styles['arena']}
+      data-game-surface="light-cycles"
       style={arenaShape(props.width, props.height, wallRoom(props))}
       data-interactive={String(interactive())}
       data-dimmed={String(props.dimmed === true)}

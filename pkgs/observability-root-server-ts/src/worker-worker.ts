@@ -68,3 +68,5 @@ import {
   propagation,
   ROOT_CONTEXT,
 } from '@opentelemetry/api';
+
+export { createWorkerMetrics } from '@pkgs/observability-runtime-shared-ts/signals';

@@ -53,6 +53,7 @@ export default defineConfig({
     '**/font-readiness.checks.ts',
     '**/essentials.checks.ts',
     '**/game-layout.checks.ts',
+    '**/dual-theme-boards.checks.ts',
   ],
   outputDir: '../.cache/storybook-test-results',
   ...(shard ? { shard: storybookShard(shard) } : {}),

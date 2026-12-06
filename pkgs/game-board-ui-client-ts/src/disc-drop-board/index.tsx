@@ -95,6 +95,7 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
     <div
       ref={root}
       class={styles['board']}
+      data-game-surface="connect-four"
       role="group"
       aria-label={props.label}
       aria-keyshortcuts={props.inspection ? 'I Escape' : undefined}

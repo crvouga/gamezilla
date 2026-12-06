@@ -2,15 +2,15 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAME_SEAT_PAWN_INKS } from '@pkgs/game-ui-client-ts/game-seat-swatch';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
-
-function tokenHex(name: string): string {
-  return palette[name]?.slice(0, 7) ?? '';
+function tokenHex(scheme: ColorScheme, name: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], name);
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function luminance(hex: string): number {
@@ -38,10 +38,13 @@ test('a pawn seat chip draws its mark in the pawn ink on the board square, reada
   for (const [paint, ink] of Object.entries(GAME_SEAT_PAWN_INKS)) {
     const ground = new RegExp(`'${paint}': '(bg-[a-z-]+)'`).exec(swatch)?.[1];
     expect(ground).toBe('bg-game-quoridor-surface');
-    const hex = (utility: string) => tokenHex(token(utility));
-    expect(hex(ink)).toMatch(/^#[0-9a-f]{6}$/);
-    expect(contrast(hex(ink), hex(ground ?? '')), paint).toBeGreaterThanOrEqual(
-      3
-    );
+    for (const scheme of ['dark', 'light'] as const) {
+      const hex = (utility: string) => tokenHex(scheme, token(utility));
+      expect(hex(ink)).toMatch(/^#[0-9a-f]{6}$/);
+      expect(
+        contrast(hex(ink), hex(ground ?? '')),
+        `${scheme} ${paint}`
+      ).toBeGreaterThanOrEqual(3);
+    }
   }
 });

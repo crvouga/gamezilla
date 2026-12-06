@@ -88,53 +88,6 @@
   }
 }
 
-.felt {
-  --ui-color-background: var(--ui-color-game-hearts-canvas);
-  --color-background: var(--ui-color-background);
-  --ui-color-surface: var(--ui-color-game-hearts-surface);
-  --color-surface: var(--ui-color-surface);
-  --ui-color-surface-muted: var(--ui-color-game-hearts-surface);
-  --color-surface-muted: var(--ui-color-surface-muted);
-  --ui-color-surface-sunken: var(--ui-color-game-hearts-surface);
-  --color-surface-sunken: var(--ui-color-surface-sunken);
-  --ui-color-surface-elevated: var(--ui-color-game-hearts-surface);
-  --color-surface-elevated: var(--ui-color-surface-elevated);
-  --ui-color-text: var(--ui-color-game-hearts-ink);
-  --color-text: var(--ui-color-text);
-  --ui-color-text-secondary: var(--ui-color-game-hearts-muted);
-  --color-text-secondary: var(--ui-color-text-secondary);
-  --ui-color-border: var(--ui-color-game-hearts-surface);
-  --color-border: var(--ui-color-border);
-  --ui-color-outline: var(--ui-color-game-hearts-muted);
-  --color-outline: var(--ui-color-outline);
-  --ui-color-tint: var(--ui-color-game-hearts-accent);
-  --color-tint: var(--ui-color-tint);
-  --ui-color-tint-active: var(--ui-color-game-hearts-accent);
-  --color-tint-active: var(--ui-color-tint-active);
-  --ui-color-tint-subtle: var(--ui-color-game-hearts-surface);
-  --color-tint-subtle: var(--ui-color-tint-subtle);
-  --ui-color-focus-ring: var(--ui-color-game-hearts-accent);
-  --color-focus-ring: var(--ui-color-focus-ring);
-  --ui-color-destructive: var(--ui-color-game-hearts-one);
-  --color-destructive: var(--ui-color-destructive);
-  --ui-color-warning: var(--ui-color-game-hearts-two);
-  --color-warning: var(--ui-color-warning);
-  --ui-color-success: var(--ui-color-game-hearts-accent);
-  --color-success: var(--ui-color-success);
-  --ui-color-info: var(--ui-color-game-hearts-accent);
-  --color-info: var(--ui-color-info);
-  --ui-color-on-destructive: var(--ui-color-game-hearts-canvas);
-  --color-on-destructive: var(--ui-color-on-destructive);
-  --ui-color-on-warning: var(--ui-color-game-hearts-canvas);
-  --color-on-warning: var(--ui-color-on-warning);
-  --ui-color-on-info: var(--ui-color-game-hearts-canvas);
-  --color-on-info: var(--ui-color-on-info);
-  --ui-color-on-primary: var(--ui-color-game-hearts-canvas);
-  --color-on-primary: var(--ui-color-on-primary);
-  --ui-color-on-success: var(--ui-color-game-hearts-canvas);
-  --color-on-success: var(--ui-color-on-success);
-}
-
 [data-won="true"] > span[data-card] {
   outline: 3px solid var(--ui-color-game-hearts-accent);
   outline-offset: 2px;
@@ -153,7 +106,7 @@
   padding-inline: var(--ui-space-1);
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-game-hearts-accent);
-  color: var(--ui-color-board-card-ink);
+  color: var(--ui-color-on-primary);
   font-size: var(--ui-font-size-xs);
   font-weight: var(--ui-font-weight-semibold);
   line-height: 1.4;

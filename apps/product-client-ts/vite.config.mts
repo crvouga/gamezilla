@@ -4,18 +4,12 @@ import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
 import { feedbackDevPlugin } from '@pkgs/feedback-server-ts/vite';
 import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import {
-  documentThemeBootScript,
-  withDocumentPalette,
-} from '@pkgs/ui-root-shared-ts/document-palette';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
+import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
-import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
-import { preloadFont } from '@pkgs/vite-workspace-resolver-server-ts/preload-font';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -35,31 +29,29 @@ const linguiConfig = getConfig({
 
 const DEV_PORT = 8081;
 
-const canvasColor = JSON.stringify(COLOR_PALETTE.background);
+const designSystem = designSystemViteSetup({
+  documentFragments: {
+    'browser-opening.html': resolve(
+      repoRoot,
+      'libs/app-root-client-ts/src/browser-opening.html'
+    ),
+    'browser-opening.css': resolve(
+      repoRoot,
+      'pkgs/ui-root-client-ts/src/browser-opening.css'
+    ),
+  },
+  preloadDisplayFont: true,
+});
 
 function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
-    inlineDocumentFragments(
-      {
-        'browser-opening.html': resolve(
-          repoRoot,
-          'libs/app-root-client-ts/src/browser-opening.html'
-        ),
-        'browser-opening.css': resolve(
-          repoRoot,
-          'pkgs/ui-root-client-ts/src/browser-opening.css'
-        ),
-      },
-      withDocumentPalette,
-      { bootScript: documentThemeBootScript() }
-    ),
+    ...designSystem.plugins,
     brandHtmlPlugin(),
     artifactProtection(),
     feedbackDevPlugin({ repoRoot }),
     devFastReload({ preloadEntry: '/src/main.tsx' }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
     preloadDynamicEntry('/src/main.tsx'),
-    preloadFont(/fredoka-latin-wght-normal/),
     openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),
     sqliteWebAssets({
       repoRoot,
@@ -128,7 +120,7 @@ export default defineConfig(({ mode }) => {
     envPrefix: ['VITE_'],
     plugins,
     define: {
-      'import.meta.env.APP_CANVAS_COLOR': canvasColor,
+      ...designSystem.define,
       'import.meta.env.MODE': JSON.stringify(mode),
     },
     server: productServer(),

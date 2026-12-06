@@ -123,6 +123,7 @@ function ConnectionSection(props: ConnectionScreenViewProps): JSX.Element {
   );
 }
 
+/** Presentational Settings screen showing connection status, offline capabilities, and diagnostics links. */
 export function ConnectionScreenView(
   props: ConnectionScreenViewProps
 ): JSX.Element {

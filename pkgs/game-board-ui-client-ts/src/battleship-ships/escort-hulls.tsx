@@ -51,6 +51,7 @@ function CruiserDeck(props: { readonly paint: ShipPaint }): JSX.Element {
   );
 }
 
+/** Render the top-down SVG hull and deck art for a three-cell cruiser. */
 export function CruiserArt(props: {
   readonly paint: ShipPaint;
   readonly state: WarshipState;
@@ -135,6 +136,7 @@ function SubmarineSail(props: { readonly paint: ShipPaint }): JSX.Element {
   );
 }
 
+/** Render the top-down SVG hull and sail art for a three-cell submarine. */
 export function SubmarineArt(props: {
   readonly paint: ShipPaint;
   readonly state: WarshipState;
@@ -178,6 +180,7 @@ export function SubmarineArt(props: {
 const DESTROYER_HULL =
   'M12 42 Q42 19 84 21 L170 25 Q189 37 192 50 Q189 63 170 75 L84 79 Q42 81 12 58 Z';
 
+/** Render the top-down SVG hull and deck art for a two-cell destroyer. */
 export function DestroyerArt(props: {
   readonly paint: ShipPaint;
   readonly state: WarshipState;

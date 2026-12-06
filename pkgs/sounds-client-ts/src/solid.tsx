@@ -49,6 +49,10 @@ export function useAudioPlaybackPort(): AudioPlaybackPort {
   return AudioPlaybackContext.use();
 }
 
+export function useOptionalAudioPlaybackPort(): AudioPlaybackPort | undefined {
+  return AudioPlaybackContext.useOptional();
+}
+
 export function createAudioPlayer(source?: unknown): AudioPlayerHandle {
   const port = useAudioPlaybackPort();
   const player = port.createPlayer(source);
@@ -206,7 +210,9 @@ export function useOptionalSoundsPreference(): SoundsPreference | undefined {
 
 const SoundEngineContext = defineContext<Accessor<SoundEngine>>('SoundEngine');
 
-export function SoundEngineProvider(props: ParentProps): JSX.Element {
+export function SoundEngineProvider(
+  props: ParentProps<{ readonly reducedMotion?: Accessor<boolean> | undefined }>
+): JSX.Element {
   const prefs = useSoundsPreference();
   const audio = useAudioPlaybackPort();
   const engine = createMemo<SoundEngine>(() => {
@@ -214,6 +220,7 @@ export function SoundEngineProvider(props: ParentProps): JSX.Element {
       muted: prefs.muted,
       musicMuted: prefs.musicMuted,
       masterVolume: prefs.masterVolume,
+      reducedMotion: props.reducedMotion,
       audio,
     });
     onCleanup(() => built.dispose());
@@ -225,6 +232,7 @@ export function SoundEngineProvider(props: ParentProps): JSX.Element {
       muted: prefs.muted(),
       musicMuted: prefs.musicMuted(),
       volume: prefs.masterVolume(),
+      reducedMotion: props.reducedMotion?.() === true,
     }),
     ({ current }) => untrack(() => current.syncMusic())
   );

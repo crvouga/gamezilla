@@ -25,7 +25,7 @@
   overflow: hidden;
 }
 .square {
-  fill: var(--ui-color-board-cell);
+  fill: var(--ui-color-game-word-tiles-canvas);
   stroke: var(--ui-color-game-word-tiles-muted);
   stroke-width: 0.04;
 }
@@ -37,7 +37,7 @@
 }
 .square[data-square="DW"],
 .square[data-square="start"] {
-  fill: var(--ui-color-game-word-tiles-muted);
+  fill: var(--ui-color-game-word-tiles-bonus-dw);
 }
 .square[data-square="TW"] {
   fill: var(--ui-color-game-word-tiles-one);
@@ -58,7 +58,7 @@
 }
 .window {
   fill: none;
-  stroke: var(--ui-color-board-card-face);
+  stroke: var(--ui-color-game-word-tiles-ink);
   stroke-width: 0.4;
   paint-order: stroke;
   filter: var(--ui-drop-halo);
@@ -91,7 +91,7 @@
 .region {
   min-width: var(--ui-control-size-md);
   min-height: var(--ui-control-size-md);
-  border: 1px solid var(--ui-color-board-card-face);
+  border: 1px solid var(--ui-color-game-word-tiles-ink);
   padding: 0;
   background: transparent;
   cursor: pointer;

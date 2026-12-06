@@ -25,7 +25,7 @@ export type GameBoardProps = {
   readonly lastAction?: string | null | undefined;
   readonly orientation: GameSide;
   readonly interactive: boolean;
-  readonly sound: boolean;
+  readonly sound?: boolean | undefined;
   readonly syncKey: number;
   readonly onAction: (action: string) => void;
   readonly testId: string;
