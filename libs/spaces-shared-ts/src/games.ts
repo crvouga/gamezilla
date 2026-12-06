@@ -92,6 +92,68 @@ function refuseHeld(): HandleResult {
   };
 }
 
+function staysOnFamilyScreen(
+  families: ReadonlyMap<string, string>,
+  state: RoomState,
+  game: SelectedGameId
+): boolean {
+  const previous = GamesRoomAttr.selected.from(state);
+  return (
+    GamesRoomAttr.screen.from(state) !== CLASSROOM_SCREEN &&
+    previous !== null &&
+    game !== null &&
+    previous !== game &&
+    families.get(game) === families.get(previous)
+  );
+}
+
+function selectRegisteredGame(
+  families: ReadonlyMap<string, string>,
+  modules: readonly GameDefinition[],
+  state: RoomState,
+  game: SelectedGameId
+): HandleResult {
+  if (
+    heldGameScreen(modules, state) !== null &&
+    game !== GamesRoomAttr.selected.from(state)
+  )
+    return refuseHeld();
+  if (game !== null && !families.has(game))
+    return { ok: true, events: [GameSelected({ game: null })] };
+  const selected = GameSelected({ game });
+  const events = staysOnFamilyScreen(families, state, game)
+    ? [selected, GameScreenShown({ screen: GamesRoomAttr.screen.from(state) })]
+    : [selected];
+  return { ok: true, events };
+}
+
+function leadGameScreen(
+  modules: readonly GameDefinition[],
+  state: RoomState,
+  ctx: GameCommandContext,
+  screen: string
+): HandleResult {
+  const held = heldGameScreen(modules, state);
+  if (held !== null && screen !== held) return refuseHeld();
+  const host = ClassroomHost.from(state);
+  if (host !== null && host !== ctx.identity)
+    return {
+      ok: false,
+      error: {
+        type: ROOM_ERROR_TYPE.conflict,
+        reason: 'the host leads the classroom',
+      },
+    };
+  const shown = GameScreenShown({ screen });
+  const opening = screen === CLASSROOM_SCREEN;
+  return {
+    ok: true,
+    events: opening
+      ? [shown, ClassroomOpened({ host: ctx.identity })]
+      : [shown],
+  };
+}
+
 export function createGamesCommandRouter(
   games: readonly GameDefinition[],
   modules: readonly GameDefinition[] = games
@@ -102,56 +164,12 @@ export function createGamesCommandRouter(
   return createMessageRouter<RoomState, GameCommandContext, HandleResult>(
     gamesCmdNs
   )
-    .on(SelectGame, (state, _identity, cmd) => {
-      const game = cmd.payload.game;
-      if (
-        heldGameScreen(modules, state) !== null &&
-        game !== GamesRoomAttr.selected.from(state)
-      )
-        return refuseHeld();
-      if (game !== null && !families.has(game)) {
-        return {
-          ok: true,
-          events: [GameSelected({ game: null })],
-        };
-      }
-      const previous = GamesRoomAttr.selected.from(state);
-      const sameFamily =
-        GamesRoomAttr.screen.from(state) !== CLASSROOM_SCREEN &&
-        previous !== null &&
-        game !== null &&
-        previous !== game &&
-        families.get(game) === families.get(previous);
-      const selected = GameSelected({ game });
-      const events = sameFamily
-        ? [
-            selected,
-            GameScreenShown({ screen: GamesRoomAttr.screen.from(state) }),
-          ]
-        : [selected];
-      return { ok: true, events };
-    })
-    .on(ShowGameScreen, (state, ctx, cmd) => {
-      const held = heldGameScreen(modules, state);
-      if (held !== null && cmd.payload.screen !== held) return refuseHeld();
-      const host = ClassroomHost.from(state);
-      if (host !== null && host !== ctx.identity)
-        return {
-          ok: false,
-          error: {
-            type: ROOM_ERROR_TYPE.conflict,
-            reason: 'the host leads the classroom',
-          },
-        };
-      const shown = GameScreenShown({ screen: cmd.payload.screen });
-      return {
-        ok: true,
-        events:
-          cmd.payload.screen === CLASSROOM_SCREEN
-            ? [shown, ClassroomOpened({ host: ctx.identity })]
-            : [shown],
-      };
-    });
+    .on(SelectGame, (state, _identity, cmd) =>
+      selectRegisteredGame(families, modules, state, cmd.payload.game)
+    )
+    .on(ShowGameScreen, (state, ctx, cmd) =>
+      leadGameScreen(modules, state, ctx, cmd.payload.screen)
+    );
 }
 
 export function createGamesEventReducer() {

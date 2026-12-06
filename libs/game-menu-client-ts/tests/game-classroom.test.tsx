@@ -115,14 +115,13 @@ function expectSpectatorSyllabus(
   );
 }
 
-test('spectators see read-only syllabus and mirror the host live across moves, hints, mistakes, and completion', () => {
+function openSharedLesson() {
   const [board, setBoard] = createSignal<LessonAttempt | null>(null);
   const guestChoose = mock((_id: string | null) => undefined);
   const guestChange = mock((_change: LessonChange) => undefined);
   const guestFinish = mock((_id: string) => undefined);
   const hostCompleted = new Set<string>();
   const [completedVersion, setCompletedVersion] = createSignal(0);
-
   const host = mountSharedClassroom({
     watching: false,
     board,
@@ -139,7 +138,6 @@ test('spectators see read-only syllabus and mirror the host live across moves, h
       setCompletedVersion((n) => n + 1);
     },
   });
-
   const guest = mountSharedClassroom({
     watching: true,
     board,
@@ -148,60 +146,76 @@ test('spectators see read-only syllabus and mirror the host live across moves, h
     completed: () => true,
     onFinish: guestFinish,
   });
+  return { host, guest, guestChange, guestFinish, hostCompleted };
+}
 
+function expectMirroredSkillCheck(
+  session: ReturnType<typeof openSharedLesson>
+) {
+  session.host.getByTestId('practice-lesson-2').click();
+  expect(session.host.getByText('Your turn')).toBeTruthy();
+  expect(session.host.getByTestId('practice-hint')).toBeTruthy();
+  expect(
+    session.host.getByTestId('mock-board').getAttribute('data-guide')
+  ).toBe('false');
+  expect(session.guest.getByText('Spectating')).toBeTruthy();
+  expect(session.guest.getByText('Host’s turn')).toBeTruthy();
+  expect(session.guest.getByTestId('practice-prompt').textContent).toContain(
+    'Find the winning tactic on your own.'
+  );
+  expect(session.guest.queryByTestId('practice-hint')).toBeNull();
+  expect(session.guest.queryByTestId('practice-retry')).toBeNull();
+  expect(session.guest.queryByTestId('practice-syllabus')).toBeNull();
+  expect(
+    session.guest.getByTestId('mock-board').getAttribute('data-readonly')
+  ).toBe('true');
+  expect(
+    session.guest.getByTestId('mock-board').getAttribute('data-guide')
+  ).toBe('false');
+}
+
+function expectGuestClicksDoNothing(
+  session: ReturnType<typeof openSharedLesson>
+) {
+  session.guest.getByTestId('mock-move-good').click();
+  expect(session.guestChange).not.toHaveBeenCalled();
+  expect(session.guestFinish).not.toHaveBeenCalled();
+}
+
+function expectSharedHint(session: ReturnType<typeof openSharedLesson>) {
+  session.host.getByTestId('practice-hint').click();
+  expect(session.guest.getByTestId('practice-prompt').textContent).toContain(
+    'Hint: play the good move.'
+  );
+  expect(
+    session.guest.getByTestId('mock-board').getAttribute('data-guide')
+  ).toBe('true');
+}
+
+function expectSharedCompletion(session: ReturnType<typeof openSharedLesson>) {
+  session.host.getByTestId('mock-move-good').click();
+  expect(session.host.getByText('Lesson complete')).toBeTruthy();
+  expect(session.host.getByTestId('practice-next')).toBeTruthy();
+  expect(session.guest.getByText('Lesson complete')).toBeTruthy();
+  expect(session.guest.getByTestId('practice-prompt').textContent).toContain(
+    'Tactic solved!'
+  );
+  expect(session.guest.queryByTestId('practice-next')).toBeNull();
+  expect(session.guestFinish).not.toHaveBeenCalled();
+  expect(session.hostCompleted.has('skill-check-tactic')).toBe(true);
+}
+
+test('spectators see read-only syllabus and mirror the host live across moves, hints, mistakes, and completion', () => {
+  const session = openSharedLesson();
   try {
-    expectSpectatorSyllabus(host, guest);
-    // Host starts Lesson 2 (Skill Check): guest automatically enters Lesson 2 in spectator mode
-    host.getByTestId('practice-lesson-2').click();
-    expect(host.getByText('Your turn')).toBeTruthy();
-    expect(host.getByTestId('practice-hint')).toBeTruthy();
-    expect(host.getByTestId('mock-board').getAttribute('data-guide')).toBe(
-      'false'
-    );
-
-    expect(guest.getByText('Spectating')).toBeTruthy();
-    expect(guest.getByText('Host’s turn')).toBeTruthy();
-    expect(guest.getByTestId('practice-prompt').textContent).toContain(
-      'Find the winning tactic on your own.'
-    );
-    expect(guest.queryByTestId('practice-hint')).toBeNull();
-    expect(guest.queryByTestId('practice-retry')).toBeNull();
-    expect(guest.queryByTestId('practice-syllabus')).toBeNull();
-    expect(guest.getByTestId('mock-board').getAttribute('data-readonly')).toBe(
-      'true'
-    );
-    expect(guest.getByTestId('mock-board').getAttribute('data-guide')).toBe(
-      'false'
-    );
-
-    // Guest clicking inside the board does not mutate state or record completion
-    guest.getByTestId('mock-move-good').click();
-    expect(guestChange).not.toHaveBeenCalled();
-    expect(guestFinish).not.toHaveBeenCalled();
-
-    // Host requests a hint -> both host and guest see the revealed hint and guide
-    host.getByTestId('practice-hint').click();
-    expect(guest.getByTestId('practice-prompt').textContent).toContain(
-      'Hint: play the good move.'
-    );
-    expect(guest.getByTestId('mock-board').getAttribute('data-guide')).toBe(
-      'true'
-    );
-
-    // Host completes Lesson 2 -> guest sees Lesson complete & success message, no Next button
-    host.getByTestId('mock-move-good').click();
-    expect(host.getByText('Lesson complete')).toBeTruthy();
-    expect(host.getByTestId('practice-next')).toBeTruthy();
-    expect(guest.getByText('Lesson complete')).toBeTruthy();
-    expect(guest.getByTestId('practice-prompt').textContent).toContain(
-      'Tactic solved!'
-    );
-    expect(guest.queryByTestId('practice-next')).toBeNull();
-    expect(guestFinish).not.toHaveBeenCalled();
-    expect(hostCompleted.has('skill-check-tactic')).toBe(true);
+    expectSpectatorSyllabus(session.host, session.guest);
+    expectMirroredSkillCheck(session);
+    expectGuestClicksDoNothing(session);
+    expectSharedHint(session);
+    expectSharedCompletion(session);
   } finally {
-    host.unmount();
-    guest.unmount();
+    session.host.unmount();
+    session.guest.unmount();
   }
 });
 
@@ -225,18 +239,15 @@ test('host receives contextual mistake feedback and can retry saving progress wh
   });
 
   try {
-    // Specific mistakePrompt fires on anticipated wrong move
     view.getByTestId('mock-move-bad').click();
     expect(view.getByTestId('practice-prompt').textContent).toContain(
       'Avoid the bad square.'
     );
 
-    // Completing the move triggers save failure retry button
     view.getByTestId('mock-move-good').click();
     expect(finishes).toEqual(['guided-opening']);
     expect(view.getByTestId('practice-retry-save')).toBeTruthy();
 
-    // Clicking retry re-invokes finish and clears the failure notice
     view.getByTestId('practice-retry-save').click();
     expect(finishes).toEqual(['guided-opening', 'guided-opening']);
     expect(view.queryByTestId('practice-retry-save')).toBeNull();

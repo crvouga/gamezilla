@@ -39,9 +39,8 @@ const rules = wordTilesPuzzleContent.rules;
 function boardWith(start: string, word: string): string {
   const cells = EMPTY_BOARD.split('');
   const origin = parseCell(start) ?? 0;
-  [...word].forEach((letter, index) => {
-    cells[origin + index] = letter;
-  });
+  for (let index = 0; index < word.length; index++)
+    cells[origin + index] = word.charAt(index);
   return cells.join('');
 }
 

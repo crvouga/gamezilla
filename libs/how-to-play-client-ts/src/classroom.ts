@@ -4,13 +4,14 @@ import {
   type LessonChange,
   startLesson,
 } from '@libs/spaces-shared-ts/classroom';
-import { createSignal } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 import type { LessonStep } from './lesson';
 
 export type ClassroomProgress = {
   readonly completed: (id: string) => boolean;
   readonly finish: (id: string) => void;
   readonly saveFailed?: ((id: string) => boolean) | undefined;
+  readonly ready?: (() => boolean) | undefined;
 };
 
 export type Classroom = ClassroomProgress & {
@@ -20,32 +21,41 @@ export type Classroom = ClassroomProgress & {
   readonly change: (change: LessonChange) => void;
 };
 
-export function localClassroom(
-  activeId: () => string | undefined,
-  open: (id: string | null) => void,
-  progress?: ClassroomProgress | undefined
-): Classroom {
+type LocalCourse = {
+  readonly activeId: string | undefined;
+  readonly onOpen: (id: string) => void;
+  readonly onSyllabus: () => void;
+  readonly progress?: ClassroomProgress | undefined;
+};
+
+export function localClassroom(source: LocalCourse): Classroom {
   const [round, restart] = createSignal(0);
+  const activeId = createMemo(() => source.activeId);
   const [board, setBoard] = createSignal<LessonAttempt | null>(() => {
     const id = activeId();
     const run = round();
     return id ? startLesson(id, `${id}:${run}`) : null;
   });
   const [completed, setCompleted] = createSignal<readonly string[]>([]);
+  const saved = () => source.progress;
   return {
     board,
     watching: () => false,
     choose: (id) => {
       if (id !== null && id === activeId()) restart((n) => n + 1);
-      else open(id);
+      else if (id === null) source.onSyllabus();
+      else source.onOpen(id);
     },
     change: (change) =>
       setBoard((attempt) => attempt && applyLessonChange(attempt, change)),
-    completed: progress ? progress.completed : (id) => completed().includes(id),
-    finish: progress
-      ? progress.finish
-      : (id) => setCompleted((ids) => (ids.includes(id) ? ids : [...ids, id])),
-    saveFailed: progress?.saveFailed,
+    completed: (id) => saved()?.completed(id) ?? completed().includes(id),
+    finish: (id) => {
+      const progress = saved();
+      if (progress) progress.finish(id);
+      else setCompleted((ids) => (ids.includes(id) ? ids : [...ids, id]));
+    },
+    saveFailed: (id) => saved()?.saveFailed?.(id) ?? false,
+    ready: () => saved()?.ready?.() ?? true,
   };
 }
 

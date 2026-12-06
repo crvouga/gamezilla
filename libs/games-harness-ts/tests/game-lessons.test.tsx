@@ -45,6 +45,55 @@ function memoryProgress(initial: readonly string[] = []): {
   };
 }
 
+function LessonMenu(props: {
+  game: GameClientRegistration;
+  speaker: SpeakingAvatarSpeaker | undefined;
+  kv: KvImplInMemory;
+  progress: ClassroomProgress | undefined;
+  place: GameMenuPlace;
+  onOpen: (place: GameMenuPlace) => void;
+  i18n: ReturnType<typeof setupI18n>;
+  clock: ReturnType<typeof createHarnessClock>['clock'];
+  timers: ReturnType<typeof createHarnessClock>['timers'];
+}) {
+  return (
+    <I18nProvider i18n={props.i18n}>
+      <ClockProvider clock={props.clock} timers={props.timers}>
+        <ThemeProvider
+          fixedLayout={{
+            width: props.game.family === 'light-cycles' ? 390 : 1440,
+            height: 900,
+          }}
+        >
+          <SurfaceStackProvider>
+            <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
+              <KvProvider value={props.kv}>
+                <SoundsPreferenceProvider>
+                  <GameHomeScreenView
+                    gameId={props.game.id}
+                    speaker={props.speaker}
+                    progress={props.progress}
+                    title={props.game.title}
+                    tile={props.game.motif}
+                    subtitle={props.game.caption}
+                    choices={[]}
+                    onChoose={() => {
+                      throw new Error('Unexpected shared game screen');
+                    }}
+                    lesson={props.game.lesson}
+                    place={props.place}
+                    onOpen={props.onOpen}
+                  />
+                </SoundsPreferenceProvider>
+              </KvProvider>
+            </AudioPlaybackProvider>
+          </SurfaceStackProvider>
+        </ThemeProvider>
+      </ClockProvider>
+    </I18nProvider>
+  );
+}
+
 function mountMenu(
   game: GameClientRegistration,
   speaker?: SpeakingAvatarSpeaker,
@@ -65,42 +114,17 @@ function mountMenu(
           screen: 'home',
         });
         return (
-          <I18nProvider i18n={i18n}>
-            <ClockProvider clock={clock} timers={timers}>
-              <ThemeProvider
-                fixedLayout={{
-                  width: game.family === 'light-cycles' ? 390 : 1440,
-                  height: 900,
-                }}
-              >
-                <SurfaceStackProvider>
-                  <AudioPlaybackProvider
-                    value={createInMemoryAudioPlaybackPort()}
-                  >
-                    <KvProvider value={kv}>
-                      <SoundsPreferenceProvider>
-                        <GameHomeScreenView
-                          gameId={game.id}
-                          speaker={speaker}
-                          progress={progress}
-                          title={game.title}
-                          tile={game.motif}
-                          subtitle={game.caption}
-                          choices={[]}
-                          onChoose={() => {
-                            throw new Error('Unexpected shared game screen');
-                          }}
-                          lesson={game.lesson}
-                          place={place()}
-                          onOpen={setPlace}
-                        />
-                      </SoundsPreferenceProvider>
-                    </KvProvider>
-                  </AudioPlaybackProvider>
-                </SurfaceStackProvider>
-              </ThemeProvider>
-            </ClockProvider>
-          </I18nProvider>
+          <LessonMenu
+            game={game}
+            speaker={speaker}
+            kv={kv}
+            progress={progress}
+            place={place()}
+            onOpen={setPlace}
+            i18n={i18n}
+            clock={clock}
+            timers={timers}
+          />
         );
       },
     },
@@ -182,6 +206,74 @@ test('retrying a Quoridor wall discards the preview and lets the player place it
   }
 });
 
+type LessonUi = ReturnType<typeof mountMenu>;
+type SpokenLine = () => { text: string; enabled: boolean };
+
+async function playGuidedKnight(ui: LessonUi, speech: SpokenLine) {
+  await ui.launch();
+  await ui.get('game-choice-how-to-play').tap();
+  await ui.get('practice-lesson-3').tap();
+  await ui.get('practice-prompt').wait('visible');
+  expect(speech().text).toContain('Knights jump');
+  await ui.get('practice-board-square-b1').key('enter');
+  expect(speech().text).toContain('Start with the piece on g1');
+  await ui.get('practice-board-square-c3').key('enter');
+  expect(speech().text).toContain('Try again');
+  expect(await ui.get('practice-next').isVisible()).toBe(false);
+  await ui.get('practice-board-square-g1').key('enter');
+  expect(speech().text).toContain('Now select f3');
+  await ui.get('practice-prompt-mute').tap();
+  expect(speech().enabled).toBe(false);
+  await ui.get('practice-board-square-f3').key('enter');
+  expect(speech().text).toContain('Your knight jumped');
+  await ui.get('practice-syllabus').tap();
+}
+
+async function playKnightFork(ui: LessonUi, speech: SpokenLine) {
+  await ui.get('practice-lesson-9').tap();
+  expect(await ui.get('practice-hint').isVisible()).toBe(true);
+  expect(speech().text).toContain('attacks Black’s queen and rook');
+  await ui.get('practice-hint').tap();
+  expect(await ui.get('practice-hint').isVisible()).toBe(false);
+  expect(speech().text).toContain('Capture f7 with the knight on g5');
+  await ui.get('practice-board-square-g5').key('enter');
+  await ui.get('practice-board-square-f7').key('enter');
+  expect(await ui.get('practice-next').isVisible()).toBe(false);
+  expect(speech().text).toContain('Capture the rook on h8');
+  await ui.get('practice-board-square-f7').key('enter');
+  await ui.get('practice-board-square-h8').key('enter');
+  expect(speech().text).toContain('You won the rook');
+  expect(await ui.get('practice-next').isVisible()).toBe(true);
+}
+
+async function expectRememberedLessons(
+  game: GameClientRegistration,
+  kv: KvImplInMemory,
+  saved: ReadonlySet<string>
+) {
+  const reopened = mountMenu(
+    game,
+    undefined,
+    kv,
+    memoryProgress([...saved]).progress
+  );
+  try {
+    await reopened.launch();
+    await reopened.get('game-choice-how-to-play').tap();
+    await reopened
+      .get('practice-lesson-3')
+      .expect.text('Completed', { exact: false });
+    await reopened
+      .get('practice-lesson-9')
+      .expect.text('Completed', { exact: false });
+    expect(await reopened.get('practice-lesson-1').text()).not.toContain(
+      'Completed'
+    );
+  } finally {
+    await reopened.close();
+  }
+}
+
 test('the chess coach guides piece selection, reveals skill-check hints on demand, runs multi-move forks, and remembers finished lessons', async () => {
   const game = present(
     GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'chess'),
@@ -203,57 +295,10 @@ test('the chess coach guides piece selection, reveals skill-check hints on deman
     store.progress
   );
   try {
-    await ui.launch();
-    await ui.get('game-choice-how-to-play').tap();
-    await ui.get('practice-lesson-3').tap();
-    await ui.get('practice-prompt').wait('visible');
-    expect(speech().text).toContain('Knights jump');
-    await ui.get('practice-board-square-b1').key('enter');
-    expect(speech().text).toContain('Start with the piece on g1');
-    await ui.get('practice-board-square-c3').key('enter');
-    expect(speech().text).toContain('Try again');
-    expect(await ui.get('practice-next').isVisible()).toBe(false);
-    await ui.get('practice-board-square-g1').key('enter');
-    expect(speech().text).toContain('Now select f3');
-    await ui.get('practice-prompt-mute').tap();
-    expect(speech().enabled).toBe(false);
-    await ui.get('practice-board-square-f3').key('enter');
-    expect(speech().text).toContain('Your knight jumped');
-    await ui.get('practice-syllabus').tap();
-    // Skill check #9 (2-move knight fork): hint hidden until requested
-    await ui.get('practice-lesson-9').tap();
-    expect(await ui.get('practice-hint').isVisible()).toBe(true);
-    expect(speech().text).toContain('attacks Black’s queen and rook');
-    await ui.get('practice-hint').tap();
-    expect(await ui.get('practice-hint').isVisible()).toBe(false);
-    expect(speech().text).toContain('Capture f7 with the knight on g5');
-    await ui.get('practice-board-square-g5').key('enter');
-    await ui.get('practice-board-square-f7').key('enter');
-    // Opponent automatically replies d8f6 and coach prompts second move!
-    expect(await ui.get('practice-next').isVisible()).toBe(false);
-    expect(speech().text).toContain('Capture the rook on h8');
-    await ui.get('practice-board-square-f7').key('enter');
-    await ui.get('practice-board-square-h8').key('enter');
-    expect(speech().text).toContain('You won the rook');
-    expect(await ui.get('practice-next').isVisible()).toBe(true);
+    await playGuidedKnight(ui, () => speech());
+    await playKnightFork(ui, () => speech());
   } finally {
     await ui.close();
   }
-  const reopenedStore = memoryProgress([...store.saved]);
-  const reopened = mountMenu(game, undefined, kv, reopenedStore.progress);
-  try {
-    await reopened.launch();
-    await reopened.get('game-choice-how-to-play').tap();
-    await reopened
-      .get('practice-lesson-3')
-      .expect.text('Completed', { exact: false });
-    await reopened
-      .get('practice-lesson-9')
-      .expect.text('Completed', { exact: false });
-    expect(await reopened.get('practice-lesson-1').text()).not.toContain(
-      'Completed'
-    );
-  } finally {
-    await reopened.close();
-  }
+  await expectRememberedLessons(game, kv, store.saved);
 });

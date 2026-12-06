@@ -48,9 +48,11 @@ export function useMyLessonProgress(
     myId();
     return new Set<string>();
   });
-  const saved = createMemo(
-    () => new Set(query.rows().map((row) => row.lesson_id))
-  );
+  const ready = () => !query.isLoading();
+  const saved = createMemo(() => {
+    if (!ready()) return new Set<string>();
+    return new Set(query.rows().map((row) => row.lesson_id));
+  });
   const completed = (lessonId: string): boolean =>
     saved().has(lessonId) || optimistic().has(lessonId);
   const finish = (lessonId: string): void => {
@@ -82,17 +84,14 @@ export function useMyLessonProgress(
     completed,
     finish,
     saveFailed: (id) => failed().has(id),
+    ready,
   };
 }
 
-export function GameClassroomScreen(props: {
+function useSharedClassroom(props: {
   readonly gameId: string;
-  readonly title: string;
   readonly lesson: GameLesson;
-  readonly onBack: () => void;
-  readonly onBackFromBoard: (personal: boolean) => void;
-}): JSX.Element {
-  const { t } = useLingui();
+}): Classroom {
   const myId = useMyId();
   const host = useSpaceRoomSelector(ClassroomHost.from);
   const board = useSpaceRoomSelector(ClassroomBoard.from);
@@ -125,7 +124,7 @@ export function GameClassroomScreen(props: {
       })
     );
   };
-  const room: Classroom = {
+  return {
     board,
     watching,
     choose,
@@ -135,19 +134,36 @@ export function GameClassroomScreen(props: {
       if (!watching()) progress.finish(lessonId);
     },
     saveFailed: progress.saveFailed,
+    ready: progress.ready,
   };
-  const inLesson = () =>
-    board() !== null &&
-    props.lesson.some((step) => step.id === board()?.lesson);
+}
+
+function lessonOpen(
+  lesson: GameLesson,
+  active: { readonly lesson: string } | null
+): boolean {
+  return active !== null && lesson.some((step) => step.id === active.lesson);
+}
+
+export function GameClassroomScreen(props: {
+  readonly gameId: string;
+  readonly title: string;
+  readonly lesson: GameLesson;
+  readonly onBack: () => void;
+  readonly onBackFromBoard: (personal: boolean) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  const room = useSharedClassroom(props);
+  const inLesson = () => lessonOpen(props.lesson, room.board());
   return (
     <>
       <DefineBackButton
         onPress={() => {
-          if (watching()) props.onBackFromBoard(true);
-          else if (inLesson()) choose(null);
+          if (room.watching()) props.onBackFromBoard(true);
+          else if (inLesson()) room.choose(null);
           else props.onBack();
         }}
-        label={!watching() && inLesson() ? t`Syllabus` : props.title}
+        label={!room.watching() && inLesson() ? t`Syllabus` : props.title}
       />
       <ClassroomView
         title={props.title}

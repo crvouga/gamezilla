@@ -93,21 +93,35 @@ function isChange(v: unknown): v is LessonChange {
   }
 }
 
+function boundedList(
+  value: unknown,
+  limit: number,
+  itemLimit: number
+): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= limit &&
+    value.every((item) => boundedText(item, itemLimit))
+  );
+}
+
+function safeCount(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function optionalBounded(value: unknown, limit: number): boolean {
+  return value === undefined || value === null || boundedText(value, limit);
+}
+
 function isAttempt(v: unknown): v is LessonAttempt {
   return (
     isPlainRecord(v) &&
     key(v['lesson']) &&
     boundedText(v['run'], 128) &&
-    Array.isArray(v['moves']) &&
-    v['moves'].length <= 256 &&
-    v['moves'].every((m) => boundedText(m, 8192)) &&
-    typeof v['retries'] === 'number' &&
-    Number.isSafeInteger(v['retries']) &&
-    v['retries'] >= 0 &&
+    boundedList(v['moves'], 256, 8192) &&
+    safeCount(v['retries']) &&
     typeof v['refused'] === 'boolean' &&
-    (v['wrongAction'] === undefined ||
-      v['wrongAction'] === null ||
-      boundedText(v['wrongAction'], 8192)) &&
+    optionalBounded(v['wrongAction'], 8192) &&
     typeof v['hint'] === 'boolean' &&
     (v['focus'] === null || boundedText(v['focus'], 64))
   );

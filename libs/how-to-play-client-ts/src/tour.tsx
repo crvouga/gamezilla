@@ -152,6 +152,17 @@ function LessonControls(
   );
 }
 
+function namedMistake(
+  step: LessonStep,
+  wrong: string | null,
+  position: string,
+  count: number
+): string | undefined {
+  if (wrong === null) return undefined;
+  const specific = step.mistakePrompt?.(wrong, position, count);
+  return specific ?? undefined;
+}
+
 function lessonPrompt(
   step: LessonStep,
   position: string,
@@ -183,12 +194,10 @@ function LessonCoach(
     if (props.attempt.focus && !hideHint && props.step.focusPrompt)
       return props.step.focusPrompt(props.attempt.focus, pos, count);
     if (!props.attempt.refused) return prompt;
-    const wrong = props.attempt.wrongAction;
-    const specific =
-      wrong === null
-        ? undefined
-        : props.step.mistakePrompt?.(wrong, pos, count);
-    return specific ?? t`Try again. ${prompt}`;
+    return (
+      namedMistake(props.step, props.attempt.wrongAction, pos, count) ??
+      t`Try again. ${prompt}`
+    );
   };
   return (
     <Surface kind="panel" padding="sm" gap="sm">
@@ -330,11 +339,7 @@ export function GameHowToPlayView(props: {
   onOpen: (id: string) => void;
   onSyllabus: () => void;
 }): JSX.Element {
-  const room = localClassroom(
-    () => props.activeId,
-    (id) => (id === null ? props.onSyllabus() : props.onOpen(id)),
-    props.progress
-  );
+  const room = localClassroom(props);
   return (
     <ClassroomView
       title={props.title}
