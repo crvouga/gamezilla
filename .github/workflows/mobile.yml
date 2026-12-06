@@ -213,7 +213,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write
+      id-token: write # exchange GitHub identity for a short-lived Play API token
     steps:
       - *checkout
       - id: google
