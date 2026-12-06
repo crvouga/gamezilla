@@ -12,6 +12,7 @@ import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
+import { ConnectionValue } from './connection-value';
 
 const STATUS_DOT_SIZE = 'lg';
 const BUTTON_ICON_SIZE = 'sm';
@@ -68,39 +69,36 @@ function StateSection(props: {
     >
       <MenuRow
         title={t`Online`}
-        value={yesNo(props.status.online)}
+        trailing={<ConnectionValue value={yesNo(props.status.online)} />}
         dataSet={{ testid: 'sync-online' }}
       />
       <MenuRow
         title={t`Has synced`}
-        value={yesNo(props.status.hasSynced)}
+        trailing={<ConnectionValue value={yesNo(props.status.hasSynced)} />}
         dataSet={{ testid: 'sync-has-synced' }}
       />
       <MenuRow
         title={t`Has ever synced`}
-        value={yesNo(props.status.hasEverSynced)}
+        trailing={<ConnectionValue value={yesNo(props.status.hasEverSynced)} />}
       />
       <MenuRow
         title={t`Last error`}
-        value={lastError() === null ? t`None` : t`See below`}
+        trailing={
+          <ConnectionValue
+            value={lastError() === null ? t`None` : t`See below`}
+          />
+        }
       />
     </MenuSection>
   );
 }
 
 export type SyncScreenViewProps = {
-  /** The sync engine's live status. */
   readonly status: SyncEngineStatus;
-  /** Refused changes no other screen tells, each dismissible. */
   readonly refusedChanges?: JSX.Element;
   readonly onRetry: () => void;
 };
 
-/**
- * `/more/sync`, presentational: the local database and sync engine state, any
- * last error, refused changes told nowhere else, and "Retry sync". `SyncScreen`
- * wires the live status, the refusals and the engine refresh.
- */
 export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const connectionLabel = useConnectionLabel(() => props.status);
@@ -121,15 +119,18 @@ export function SyncScreenView(props: SyncScreenViewProps): JSX.Element {
       <MenuSection>
         <MenuRow
           title={t`Connection`}
-          value={connectionLabel()}
-          dataSet={{ testid: 'sync-connection' }}
           trailing={
-            <StatusDot
-              status={connectionDotStatus(
-                props.status.connection,
-                lastErrorOf(props.status) !== null
-              )}
-              size={STATUS_DOT_SIZE}
+            <ConnectionValue
+              value={connectionLabel()}
+              trailing={
+                <StatusDot
+                  status={connectionDotStatus(
+                    props.status.connection,
+                    lastErrorOf(props.status) !== null
+                  )}
+                  size={STATUS_DOT_SIZE}
+                />
+              }
             />
           }
         />
