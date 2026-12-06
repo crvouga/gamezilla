@@ -18,6 +18,7 @@ export const FORCE_CANCEL_AFTER_SECONDS = 120;
 export type RunSnapshot = {
   readonly id: number;
   readonly path: string;
+  readonly event: string;
   readonly displayTitle: string;
   readonly status: string;
   readonly createdAt: string;

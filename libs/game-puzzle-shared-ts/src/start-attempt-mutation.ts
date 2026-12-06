@@ -6,13 +6,13 @@ import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-cont
 import { decodePackDefinition } from './content-pack';
 import type { ContentMutationCtx } from './content-store';
 import { readEdition, readEditionDocument } from './content-store';
-import { contentId } from './content-types';
+import { type ContentRevision, contentId } from './content-types';
 import { attemptStartSchema, createContentAttempt } from './create-attempt';
 
 async function requirePackChoice(
   ctx: ContentMutationCtx,
   packRevisionId: string,
-  puzzleRevisionId: string
+  puzzle: ContentRevision
 ): Promise<void> {
   const pack = await readEdition(ctx, packRevisionId);
   const doc =
@@ -20,8 +20,10 @@ async function requirePackChoice(
   if (
     pack?.kind !== 'pack' ||
     doc?.status !== 'published' ||
+    pack.game_id !== puzzle.game_id ||
     (decodePackDefinition(pack.definition)?.items.filter(
-      (item) => item.revisionId === puzzleRevisionId
+      (item) =>
+        item.revisionId === puzzle.id && item.puzzleId === puzzle.document_id
     ).length ?? 0) !== 1
   )
     throw new MutationError(
@@ -43,24 +45,23 @@ export const startPuzzleAttemptMutation = (
       const ctx: ContentMutationCtx = { ...baseCtx, puzzleContents };
       await requireInMutation(ctx, PERMISSION.puzzlesPlay);
       const revision = await readEdition(ctx, args.revisionId);
-      const doc =
-        revision === null
-          ? null
-          : await readEditionDocument(ctx, revision.document_id);
-      if (revision?.kind !== 'puzzle' || doc === null)
+      if (revision?.kind !== 'puzzle')
         throw new MutationError(
           'PUZZLE_UNAVAILABLE',
           'This puzzle is not available. Choose an available puzzle.'
         );
       if (args.packRevisionId !== null)
-        await requirePackChoice(ctx, args.packRevisionId, revision.id);
-      else if (doc.status !== 'published')
+        await requirePackChoice(ctx, args.packRevisionId, revision);
+      else if (
+        (await readEditionDocument(ctx, revision.document_id))?.status !==
+        'published'
+      )
         throw new MutationError(
           'PUZZLE_UNAVAILABLE',
           'This puzzle is not available. Choose an available puzzle.'
         );
       await createContentAttempt(ctx, args, {
-        puzzleId: doc.id,
+        puzzleId: revision.document_id,
         sourceId: revision.id,
         gameId: revision.game_id,
         definition: revision.definition,

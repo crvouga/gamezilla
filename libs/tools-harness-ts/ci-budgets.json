@@ -142,6 +142,9 @@
         },
         {
           "file": "ci-watchdog.yml"
+        },
+        {
+          "file": "issue-factory.yml"
         }
       ]
     },
@@ -169,76 +172,6 @@
       "workflows": [
         {
           "file": "populate.yml"
-        }
-      ]
-    },
-    "factory": {
-      "targetSeconds": {
-        "min": 60,
-        "max": 1800
-      },
-      "ceilingSeconds": 3600,
-      "cancelOnBreach": true,
-      "workflows": [
-        {
-          "file": "ci-doctor.lock.yml"
-        },
-        {
-          "file": "code-simplifier.lock.yml"
-        },
-        {
-          "file": "daily-report-dispatcher.lock.yml"
-        },
-        {
-          "file": "daily-report-worker.lock.yml"
-        },
-        {
-          "file": "dependency-analyst.lock.yml"
-        },
-        {
-          "file": "docs-updater.lock.yml"
-        },
-        {
-          "file": "factory-dispatcher.lock.yml"
-        },
-        {
-          "file": "issue-solver.lock.yml"
-        },
-        {
-          "file": "issue-triage.lock.yml"
-        },
-        {
-          "file": "linter-factory-dispatcher.lock.yml"
-        },
-        {
-          "file": "linter-miner.lock.yml"
-        },
-        {
-          "file": "linter-monster.lock.yml"
-        },
-        {
-          "file": "linter-refiner.lock.yml"
-        },
-        {
-          "file": "merge-train.yml"
-        },
-        {
-          "file": "metrics-collector.lock.yml"
-        },
-        {
-          "file": "pr-finisher.lock.yml"
-        },
-        {
-          "file": "pr-review.lock.yml"
-        },
-        {
-          "file": "release-notes.lock.yml"
-        },
-        {
-          "file": "repo-assist.lock.yml"
-        },
-        {
-          "file": "security-review.lock.yml"
         }
       ]
     },

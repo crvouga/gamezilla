@@ -61,18 +61,21 @@ test('a path board keeps its pins and cables inside its own layer, under any car
 
 // regression: puzzle-actions-below-the-fold
 test('a phone puzzle keeps its actions docked in view while the board scrolls', () => {
-  const portrait = '@media (orientation: portrait)';
-  const dock = ruleAfter(
-    PUZZLE_SCREEN,
-    portrait,
-    '.workspace[data-board-sizing="width"] > .dock[data-sticky="true"]'
-  );
-  expect(dock).toContain('position: sticky;');
-  expect(dock).toContain('bottom: 0;');
-  const short = ruleAfter(
-    PUZZLE_SCREEN,
+  const stickyDock =
+    '.workspace[data-board-sizing="width"] > .dock[data-sticky="true"]';
+  for (const media of [
+    '@media (orientation: portrait)',
     '@media (max-height: 700px)',
-    '.workspace[data-board-sizing="width"] > .dock[data-sticky="true"]'
+  ]) {
+    const dock = ruleAfter(PUZZLE_SCREEN, media, stickyDock);
+    expect(dock).toContain('position: sticky;');
+    expect(dock).toContain('bottom: 0;');
+  }
+});
+
+test('the warehouse board keeps its controls beneath the puzzle result overlay', () => {
+  const warehouse = source('sokoban-board-client-ts/src/warehouse.module.css');
+  expect(warehouse).toMatch(
+    /\[data-board-theme="warehouse"\]\[data-size\] \{[^}]*isolation: isolate;/
   );
-  expect(short).toContain('position: sticky;');
 });

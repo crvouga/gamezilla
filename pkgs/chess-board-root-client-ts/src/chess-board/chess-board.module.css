@@ -22,19 +22,12 @@
       transparent 46%,
       var(--ui-color-on-tint-scrim)
     ),
-    repeating-linear-gradient(
-      92deg,
-      transparent 0 12px,
-      var(--ui-color-highlight-faint) 12px 13px,
-      transparent 13px 28px
-    ),
     repeating-conic-gradient(
       var(--chess-sq-dark) 0% 25%,
       var(--chess-sq-light) 0% 50%
     );
   background-size:
     100% 100%,
-    25% 100%,
     25% 25%;
   border-radius: var(--ui-radius-sm);
   box-shadow:
