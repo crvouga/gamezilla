@@ -66,3 +66,44 @@ test('fleet manages every existing shared-data address without deleting it', () 
     value: true,
   });
 });
+
+test('fleet secret for_each marks the token null check nonsensitive', () => {
+  const secret = blocks.find(
+    (entry) =>
+      entry.type === 'resource' &&
+      entry.labels.join('.') === 'github_actions_environment_secret.shared_data'
+  );
+  expect(secret?.body.attributes.get('for_each')).toEqual({
+    kind: 'conditional',
+    test: {
+      kind: 'call',
+      name: 'nonsensitive',
+      args: [
+        {
+          kind: 'binary',
+          op: '!=',
+          left: {
+            kind: 'attr',
+            name: 'value',
+            target: {
+              kind: 'attr',
+              name: 'shared_data',
+              target: { kind: 'name', name: 'cloudflare_account_token' },
+            },
+          },
+          right: { kind: 'literal', value: null },
+        },
+      ],
+    },
+    then: {
+      kind: 'attr',
+      name: 'shared_data_secret_keys',
+      target: { kind: 'name', name: 'local' },
+    },
+    otherwise: {
+      kind: 'call',
+      name: 'toset',
+      args: [{ kind: 'tuple', items: [] }],
+    },
+  });
+});

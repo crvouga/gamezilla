@@ -20,7 +20,11 @@ import {
 } from './delivery-claim';
 import { findMissingDeliveries, insertDeliveries } from './ensure-deliveries';
 import { rescheduleConflict } from './reschedule-conflict';
-import type { OutboxConsumerDef, OutboxRetryPolicy } from './types';
+import type {
+  OutboxAfterCommit,
+  OutboxConsumerDef,
+  OutboxRetryPolicy,
+} from './types';
 
 type PendingEventRow = {
   readonly id: string;
@@ -92,9 +96,16 @@ export async function drainOutbox(
   let exhausted = 0;
   for (const [index, claim] of claims.entries()) {
     const deliveryUsers = new Set<string>();
+    const afterCommit: OutboxAfterCommit[] = [];
     try {
       const result = await observe('outbox-commit', () =>
-        commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers })
+        commitClaim({
+          deps,
+          claim,
+          log,
+          notifyUserIds: deliveryUsers,
+          afterCommit,
+        })
       );
       processed += result.processed;
       exhausted += result.exhausted;
@@ -103,6 +114,12 @@ export async function drainOutbox(
         ...result,
         notifyUserIds: [...deliveryUsers].sort(),
       });
+      await runPostCommitObservers(
+        afterCommit,
+        deps.db,
+        log,
+        claim.consumer_id
+      );
     } catch (error) {
       await releaseLeases(deps.db, claims.slice(index)).catch(() => undefined);
       throw error;
@@ -110,6 +127,21 @@ export async function drainOutbox(
   }
 
   return { processed, exhausted, notifyUserIds: [...notifyUserIds].sort() };
+}
+
+async function runPostCommitObservers(
+  observers: readonly OutboxAfterCommit[],
+  db: SqlClient,
+  log: ReturnType<typeof createLogger>,
+  consumerId: string
+): Promise<void> {
+  for (const observeCommitted of observers) {
+    try {
+      await observeCommitted(db);
+    } catch (error) {
+      log.warn('outbox post-commit observation failed', { consumerId, error });
+    }
+  }
 }
 
 async function materializeClaims(
@@ -141,6 +173,7 @@ async function commitClaim(args: {
   readonly claim: ClaimRow;
   readonly log: ReturnType<typeof createLogger>;
   readonly notifyUserIds: Set<string>;
+  readonly afterCommit: OutboxAfterCommit[];
 }): Promise<{ processed: number; exhausted: number }> {
   const { deps, claim } = args;
   let finish = (_success: boolean): void => undefined;
@@ -170,6 +203,7 @@ async function commitClaim(args: {
     if (!isTransientConflict(error)) throw error;
     await rescheduleConflict(deps, claim, error);
     args.notifyUserIds.clear();
+    args.afterCommit.length = 0;
     return { processed: 0, exhausted: 0 };
   }
 }
@@ -180,6 +214,7 @@ async function processClaims(args: {
   claims: readonly ClaimRow[];
   log: ReturnType<typeof createLogger>;
   notifyUserIds: Set<string>;
+  afterCommit: OutboxAfterCommit[];
 }): Promise<{ processed: number; exhausted: number }> {
   const { deps, tx, claims, log, notifyUserIds } = args;
   let count = 0;
@@ -218,6 +253,8 @@ async function processClaims(args: {
     if (result.ok) {
       count += 1;
       addNotifyUserIds(notifyUserIds, result.notifyUserIds);
+      if (result.afterCommit !== undefined)
+        args.afterCommit.push(result.afterCommit);
     } else if (result.parked) {
       exhausted += 1;
     }
@@ -249,6 +286,7 @@ export type DeliveryResult = {
   readonly ok: boolean;
   readonly parked: boolean;
   readonly notifyUserIds: readonly string[];
+  readonly afterCommit?: OutboxAfterCommit;
   readonly failure?: string;
 };
 
@@ -307,7 +345,8 @@ type ParsedEventPayload =
 function parseEventPayload(stored: unknown): ParsedEventPayload {
   if (typeof stored !== 'string') return { ok: true, payload: stored };
   try {
-    return { ok: true, payload: JSON.parse(stored) as unknown };
+    const payload: unknown = JSON.parse(stored);
+    return { ok: true, payload };
   } catch (error: unknown) {
     return {
       ok: false,
@@ -379,6 +418,9 @@ async function invokeConsumerHandler(
       ok: true,
       parked: false,
       notifyUserIds: result?.notifyUserIds ?? [],
+      ...(result?.afterCommit === undefined
+        ? {}
+        : { afterCommit: result.afterCommit }),
     };
   } catch (error: unknown) {
     if (isTransientConflict(error)) throw error;

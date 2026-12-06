@@ -1,19 +1,21 @@
 import type { SubClient } from '@libs/sub-client-ts/client';
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import type { GameRegistry } from './games-provider';
 import { AppGamesProvider } from './games-provider';
 import SessionProvider from './session-provider';
-import SpaceScreen from './space';
 import {
   createSpaceAdmissionsInFlight,
   SpaceAdmissionsInFlightContext,
 } from './space-admissions-in-flight';
 import { SpaceMiniplayer } from './space-miniplayer';
 import SpacesScreen from './spaces';
+
+const SpaceScreen = deferredComponent(() => import('./space'));
 
 function spacesTabLabel(): string {
   const { t } = useLingui();
