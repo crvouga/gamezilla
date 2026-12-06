@@ -16,7 +16,7 @@ import {
 } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { SQLITE_SNAPSHOT_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { countValue } from './ios-lobby-copy';
+import { countValue, iosLobbyFirstCounts } from './ios-lobby-copy';
 import {
   bindIosLobbyTap,
   iosLobbyButton,
@@ -283,12 +283,27 @@ const ui = {
   },
 };
 
+function createStarted(root: HTMLElement): boolean {
+  const button = iosLobbyButton(root);
+  return button !== null && button.disabled;
+}
+
+function seedSeen(run: LobbyRun): void {
+  const injected = globalThis.__iosLobbyCounts;
+  if (typeof injected !== 'string' || injected.length === 0) return;
+  const counts = iosLobbyFirstCounts([], injected);
+  if (counts === null) return;
+  run.seen.hosted = counts.hosted;
+  run.seen.live = counts.live;
+}
+
 async function publishCounts(run: LobbyRun): Promise<void> {
   const counts = await lobbyCounts(
     run.client,
     run.identity.userId,
     run.hostedSql
   );
+  if (createStarted(run.root)) return;
   run.seen.hosted = counts.hosted;
   run.seen.live = counts.live;
   run.rememberCounts(counts.hosted, counts.live);
@@ -311,8 +326,12 @@ async function showLobby(
   if (root === null) throw new Error('#root element missing from index.html');
   const client = openSnapshot(identity.userId);
   const run = lobbyRun(input, client, identity, root);
+  const button = iosLobbyButton(root);
+  if (button !== null) seedSeen(run);
+  if (button !== null && ui.bindCreate(run, button)) return;
   try {
     await client.connect();
+    if (createStarted(root)) return;
     await publishCounts(run);
   } catch (error: unknown) {
     console.warn(error);

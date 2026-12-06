@@ -66,15 +66,15 @@ function startMain(): Promise<void> {
 
 function loadIosLobby(): Promise<void> {
   const store = nativeStorage();
-  const creating = import('@libs/spaces-client-ts/ios-create-local-space');
-  void creating.catch((error: unknown) => {
-    console.warn(error);
-  });
   return Promise.all([
     import('@libs/app-root-client-ts/ios-snapshot-lobby'),
     import('@libs/spaces-client-ts/ios-hosted-count'),
-  ]).then(([lobby, hosted]) =>
-    lobby.openIosSnapshotLobby({
+  ]).then(([lobby, hosted]) => {
+    const creating = import('@libs/spaces-client-ts/ios-create-local-space');
+    void creating.catch((error: unknown) => {
+      console.warn(error);
+    });
+    return lobby.openIosSnapshotLobby({
       document,
       hydrate: (key) => store.hydrate(key),
       write: (key, value) => store.write(key, value),
@@ -87,13 +87,15 @@ function loadIosLobby(): Promise<void> {
       hostedSql: hosted.hostedSpacesCountSql,
       createSpace: (client, identity) =>
         creating.then((mod) => mod.createLocalSpace(client, identity)),
-    })
-  );
+    });
+  });
 }
 
 function openIosShell(): void {
   void Promise.resolve(paintIosLobbyFirst(document)).then(() => {
-    void startBrowserApplication(applicationStarter(loadIosLobby));
+    pageTimers().setTimeout(() => {
+      void startBrowserApplication(applicationStarter(loadIosLobby));
+    }, 0);
   });
 }
 
