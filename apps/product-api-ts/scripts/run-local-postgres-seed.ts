@@ -1,4 +1,4 @@
-// @io-wall-ok random process
+// @io-wall-ok process
 
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
@@ -27,7 +27,6 @@ export function localSeeders(): readonly DatabaseSeeder[] {
         fs,
         layout: 'tree',
       }),
-      createId: () => crypto.randomUUID(),
       now: wallClock.now,
     }),
     new PlatformPackSeeder(wallClock),
