@@ -222,6 +222,45 @@ function wallAuthClientFactory(
     });
 }
 
+function wallOpenExternalUrl(url: string): Promise<void> {
+  window.location.assign(url);
+  return Promise.resolve();
+}
+
+function wallPlatformSurface(args: WallClientEnvArgs) {
+  const platform = args.platform;
+  return {
+    ...(platform?.shareLink && { shareLink: platform.shareLink }),
+    ...(platform?.storeBilling && { storeBilling: platform.storeBilling }),
+    hostedBillingAvailable: platform?.hostedBillingAvailable ?? true,
+    secureStorage:
+      platform?.secureStorage ??
+      createSecureStorageStore(createWebSecureStorage()),
+    network: platform?.network ?? wallWebNetworkStatePort(),
+    lifecycle: platform?.lifecycle ?? wallWebAppLifecycle(),
+    haptics: createPolicedHaptics(
+      platform?.haptics ?? wallWebHaptics(),
+      wallClock
+    ),
+    openExternalUrl: platform?.openExternalUrl ?? wallOpenExternalUrl,
+  };
+}
+
+function openWallSqlClient(
+  platform: PlatformPorts | undefined,
+  userId: string | undefined
+) {
+  return openMainSqlClient(
+    userId ?? 'pending',
+    wallTimers,
+    createLogger({ name: 'sqlite-web', now: wallClock.now }),
+    platform === undefined
+      ? undefined
+      : (dbName, opts) =>
+          createWebSqlClient(dbName, { ...opts, forceLeaderElection: true })
+  );
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
   const innerFetch = measuredApiFetch(args, serverUrl);
@@ -232,23 +271,16 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     clock: wallClock,
   });
   const server = createOriginAwareFetch({ fetch: innerFetch, availability });
-  const secureStorage =
-    args.platform?.secureStorage ??
-    createSecureStorageStore(createWebSecureStorage());
+  const platform = wallPlatformSurface(args);
   const pubsubLogger = createLogger({ name: 'pubsub', now: wallClock.now });
   const kv = new KvImplWeb();
-
   const env: ClientEnv = {
-    ...(args.platform?.shareLink && { shareLink: args.platform.shareLink }),
-    ...(args.platform?.storeBilling && {
-      storeBilling: args.platform.storeBilling,
-    }),
-    hostedBillingAvailable: args.platform?.hostedBillingAvailable ?? true,
     ...webDevicePorts(
       createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
       kv,
       wallWebClipboard()
     ),
+    ...platform,
     clock: wallClock,
     timers: wallTimers,
     createId: wallCreateId,
@@ -258,38 +290,20 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     events: createInMemoryPubSub({ logger: pubsubLogger }),
     createPubSub: (options) => createWallPubSub(options, serverUrl),
     canSubscribe: canSubscribeToTopic,
-    openSqlClient: async (openArgs) => {
-      return openMainSqlClient(
-        openArgs?.userId ?? 'pending',
-        wallTimers,
-        createLogger({ name: 'sqlite-web', now: wallClock.now }),
-        args.platform === undefined
-          ? undefined
-          : (dbName, opts) =>
-              createWebSqlClient(dbName, { ...opts, forceLeaderElection: true })
-      );
-    },
+    openSqlClient: (openArgs) =>
+      openWallSqlClient(args.platform, openArgs?.userId),
     kv,
-    secureStorage,
     room: args.room,
-    network: args.platform?.network ?? wallWebNetworkStatePort(),
-    lifecycle: args.platform?.lifecycle ?? wallWebAppLifecycle(),
-    haptics: createPolicedHaptics(
-      args.platform?.haptics ?? wallWebHaptics(),
-      wallClock
-    ),
     devMenu: createNoopDevMenuPort(),
     objectStore:
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
-    createAuthClient: wallAuthClientFactory(args, serverUrl, secureStorage),
-    openExternalUrl:
-      args.platform?.openExternalUrl ??
-      ((url) => {
-        window.location.assign(url);
-        return Promise.resolve();
-      }),
+    createAuthClient: wallAuthClientFactory(
+      args,
+      serverUrl,
+      platform.secureStorage
+    ),
     resolveDatabaseName: ({ userId }) => getMainSqliteDbName(userId),
     mutationSuccessHoldMs: 900,
     moderation: shippedModerationRules(),
