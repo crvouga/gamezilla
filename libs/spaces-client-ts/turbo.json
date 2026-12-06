@@ -4,6 +4,7 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/app-config-shared-ts#src",
         "@libs/app-env-client-ts#src",
         "@libs/auth-client-ts#src",
         "@libs/auth-shared-ts#src",
@@ -23,6 +24,7 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/collab-root-shared-ts#src",
         "@pkgs/collab-ui-client-ts#src",
+        "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/device-client-ts#src",
         "@pkgs/device-shared-ts#src",
         "@pkgs/game-sensory-client-ts#src",
@@ -41,6 +43,7 @@
         "@pkgs/secure-storage-root-client-ts#src",
         "@pkgs/solid-context-client-ts#src",
         "@pkgs/space-ui-client-ts#src",
+        "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
