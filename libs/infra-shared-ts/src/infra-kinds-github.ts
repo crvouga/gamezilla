@@ -32,6 +32,12 @@ export const GITHUB_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Source control',
     links: settings('Labels', '/labels'),
   },
+  github_issue_labels: {
+    title: 'Issue label inventory',
+    logo: 'github',
+    category: 'Source control',
+    links: settings('Labels', '/labels'),
+  },
   github_actions_variable: {
     title: 'Actions variable',
     logo: 'github-actions',

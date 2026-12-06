@@ -4,7 +4,6 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
 const LOAD_FILE_KEY = 'chess-puzzles.harness.csv';
 
@@ -18,11 +17,6 @@ export async function seedHarnessChessPuzzles(args: {
 }): Promise<void> {
   const fixturesDir = join(import.meta.dirname, '../fixtures');
   const loadFileKey = args.loadFileKey ?? LOAD_FILE_KEY;
-  const ids = createHarnessIds(
-    loadFileKey === LOAD_FILE_KEY
-      ? 'harness-chess-puzzle-seed'
-      : `harness-chess-puzzle-seed:${loadFileKey}`
-  );
   const seeder = new ChessPuzzleLoadFileSeeder({
     loadFileStore: createNodeFsObjectStore({
       rootDir: fixturesDir,
@@ -30,7 +24,6 @@ export async function seedHarnessChessPuzzles(args: {
       layout: 'tree',
     }),
     loadFileKey,
-    createId: ids.createId,
     now: () => HARNESS_CHESS_SEED_NOW_MS,
   });
   await seeder.seed({

@@ -34,7 +34,6 @@ export const ingestChessPuzzleCsv = scenarioAction({
     const seeder = new ChessPuzzleLoadFileSeeder({
       loadFileStore: store,
       loadFileKey: INGEST_KEY,
-      createId: s.harness.server.createId,
       now,
     });
     await writeServerFixture(s, GAME_PUZZLE_SUB.topicMap, (sqlClient) =>
