@@ -5,8 +5,8 @@ import {
 } from '@pkgs/ui-root-shared-ts/document-palette';
 import { DISPLAY_FONT_PRELOAD_PATTERN } from '@pkgs/ui-root-shared-ts/fonts';
 import type { PluginOption } from 'vite';
-import { inlineDocumentFragments } from './inline-document-fragments';
-import { preloadFont } from './preload-font';
+import { inlineDocumentFragments } from './inline-document-fragments.ts';
+import { preloadFont } from './preload-font.ts';
 
 export type DesignSystemViteOptions = {
   readonly documentFragments: Readonly<Record<string, string>>;

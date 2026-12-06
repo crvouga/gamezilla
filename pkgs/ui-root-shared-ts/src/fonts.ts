@@ -1,6 +1,6 @@
-import { readFontStack, readGroup } from './design-tokens';
-import { font } from './design-tokens.json';
-import { fontWeight } from './scale';
+import tokens from './design-tokens.json' with { type: 'json' };
+import { readFontStack, readGroup } from './design-tokens.ts';
+import { fontWeight } from './scale.ts';
 
 export type FontStacks = {
   sans: string;
@@ -8,7 +8,11 @@ export type FontStacks = {
   mono: string;
 };
 
-export const fonts: FontStacks = readGroup({}, font.family, readFontStack);
+export const fonts: FontStacks = readGroup(
+  {},
+  tokens.font.family,
+  readFontStack
+);
 
 export const DISPLAY_FONT_PRELOAD_PATTERN = /fredoka-latin-wght-normal/;
 
