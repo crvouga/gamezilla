@@ -216,7 +216,7 @@ function expectPullRequestGate(workflow: unknown): void {
   expect(at(workflow, 'on', 'pull_request')).toBeUndefined();
   expect(at(prWorkflow, 'on', 'pull_request')).toEqual({
     branches: ['main'],
-    types: ['opened', 'reopened', 'synchronize'],
+    types: ['opened', 'reopened', 'synchronize', 'ready_for_review'],
   });
   expect(Object.keys(recordAt(workflow, 'jobs'))).toEqual([
     'verify-start',

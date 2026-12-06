@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
 import { isBlockingCiTask, PR_ROOT_TASKS, PR_TASKS } from './ci-stage';
+import { toolchainsFor } from './task-toolchains';
 import type { DryRunTask, TurboDryRun } from './turbo-dry-run-projection';
 import { browserTask, solverTask } from './verify-browser-tasks';
 import type { TaskCosts } from './verify-task-costs';
@@ -22,6 +23,10 @@ const RANGE_TASK = '@libs/tools-harness-ts#verify:secrets';
 const WORKSPACE_TIERS = ['apps', 'libs', 'pkgs'];
 const MAX_GRAPH_STEPS = Number.MAX_SAFE_INTEGER;
 
+const ALLOWED_PR_PREREQUISITES: ReadonlySet<string> = new Set([
+  '@apps/product-ts#build',
+]);
+
 export function selectPrTasks(
   dryRun: TurboDryRun,
   changes: readonly Change[],
@@ -36,7 +41,7 @@ export function selectPrTasks(
     if (task.command === NO_OP || !isBlockingCiTask(task.taskId, PR_TASKS))
       continue;
     if (everything === null && !reached(task.taskId)) continue;
-    const reason = deferredReason(task, byId, context.costs);
+    const reason = deferredReason(task, byId, context.costs, changes);
     if (reason === null) tasks.push(task);
     else deferred.push([task.taskId, reason]);
   }
@@ -133,15 +138,43 @@ function unboundedChange(
   return null;
 }
 
+function isClientOrProductChange(changes: readonly Change[]): boolean {
+  return changes.some(
+    (change) =>
+      change.path.startsWith('apps/product-') ||
+      change.path.includes('-client-ts/')
+  );
+}
+
+function scopeDeferReason(
+  taskId: string,
+  changes: readonly Change[]
+): string | null {
+  if (
+    taskId === '@libs/infra-server-ts#test' &&
+    !changes.some((change) => change.path.startsWith('libs/infra-'))
+  )
+    return 'validates infrastructure with OpenTofu and Conftest';
+  if (
+    taskId === '@apps/product-ts#verify:bundle-budget' &&
+    !isClientOrProductChange(changes)
+  )
+    return 'checks production web bundle budget';
+  return null;
+}
+
 function deferredReason(
   task: DryRunTask,
   byId: ReadonlyMap<string, DryRunTask>,
-  costs: TaskCosts
+  costs: TaskCosts,
+  changes: readonly Change[]
 ): string | null {
-  if (task.taskId === '@libs/infra-server-ts#test')
-    return 'validates infrastructure with OpenTofu and Conftest';
+  const scoped = scopeDeferReason(task.taskId, changes);
+  if (scoped !== null) return scoped;
   if (browserTask(task.taskId)) return 'drives a browser';
   if (solverTask(task.taskId)) return 'runs the model-checking solver';
+  if (toolchainsFor([task.taskId]).length > 0)
+    return 'runs formal verification toolchains';
   const prerequisite = workingPrerequisite(task, byId);
   if (prerequisite !== undefined) return `needs ${prerequisite} first`;
   const seconds = costs[task.taskId] ?? 0;
@@ -159,6 +192,7 @@ function workingPrerequisite(
     if (taskId === undefined) return undefined;
     if (seen.has(taskId)) continue;
     seen.add(taskId);
+    if (ALLOWED_PR_PREREQUISITES.has(taskId)) continue;
     const dependency = byId.get(taskId);
     if (dependency === undefined) continue;
     if (dependency.command !== NO_OP) return taskId;

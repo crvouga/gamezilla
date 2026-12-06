@@ -137,7 +137,7 @@ test('a fresh runner restores a successful task from a failed run, without cachi
     );
     expect(artifacts.has(key('bad#test'))).toBe(false);
   } finally {
-    server.stop(true);
+    await server.stop(true);
     removeTree(root, { whenLocked: 'leave' });
   }
 }, 30_000);

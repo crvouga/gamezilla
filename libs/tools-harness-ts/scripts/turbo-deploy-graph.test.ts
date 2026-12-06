@@ -6,6 +6,7 @@ import {
   parseChecked,
 } from './checked-shape';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
+import { MAX_CONTRACT_PARTS } from './spec-constants';
 import { specPackages } from './spec-packages';
 import { specPartProblems } from './spec-part-problems';
 import {
@@ -104,7 +105,7 @@ function expectSpecParts(
 describe('turbo verify/deploy graph invariants', () => {
   test('numbered contract tasks inherit the contract inputs', () => {
     const contract = loadTasks()['test:contract'];
-    for (let index = 0; index < 11; index += 1) {
+    for (let index = 0; index < MAX_CONTRACT_PARTS; index += 1) {
       const name = `test:contract:${String(index)}`;
       expect(loadTasks()[name], name).toEqual(contract);
     }

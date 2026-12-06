@@ -11,5 +11,8 @@
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-tier-words-puzzle.grit": [
     "**/libs/chess-puzzle-server-ts/src/**/*.{ts,tsx}"
+  ],
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-fs.grit": [
+    "!**/libs/chess-puzzle-server-ts/src/export-chess-puzzles-load.ts"
   ]
 }

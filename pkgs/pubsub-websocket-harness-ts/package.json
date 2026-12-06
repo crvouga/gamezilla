@@ -7,6 +7,9 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
+  "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*"
+  },
   "devDependencies": {
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
@@ -19,8 +22,5 @@
     "typescript": "catalog:"
   },
   "category": "harness",
-  "language": "typescript",
-  "dependencies": {
-    "@pkgs/assert-root-shared-ts": "workspace:*"
-  }
+  "language": "typescript"
 }

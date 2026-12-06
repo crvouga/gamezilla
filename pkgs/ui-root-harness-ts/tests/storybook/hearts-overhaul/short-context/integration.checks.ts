@@ -5,8 +5,8 @@ import { saveHeartsMetrics, startHeartsMetrics } from '../metrics';
 test.use({
   viewport: { width: 320, height: 568 },
   hasTouch: true,
-  video: { mode: 'on', size: { width: 320, height: 568 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 320, height: 568 } },
+  trace: 'retain-on-failure',
 });
 
 test('storybook integration: Hearts short passing view keeps scores and selected cards available', async ({

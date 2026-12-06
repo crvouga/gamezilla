@@ -215,8 +215,18 @@ const SOLID_RULES = {
   'solid/validate-jsx-nesting': 'error',
 } as const;
 
+const GLOBAL_TYPESCRIPT_RULES = {
+  'typescript/no-array-delete': 'error',
+  'typescript/no-floating-promises': 'error',
+  'typescript/no-for-in-array': 'error',
+  'typescript/no-implied-eval': 'error',
+  'typescript/no-meaningless-void-operator': 'error',
+  'typescript/no-misused-promises': 'error',
+  'typescript/no-unsafe-unary-minus': 'error',
+} as const;
+
 export default defineConfig({
-  plugins: [],
+  plugins: ['typescript'],
   jsPlugins: ['@shadcn/lint'],
   settings: {
     solid: { version: 2 },
@@ -226,6 +236,7 @@ export default defineConfig({
     },
   },
   rules: {
+    ...GLOBAL_TYPESCRIPT_RULES,
     'shadcn/no-arbitrary-values': 'error',
     'shadcn/no-raw-colors': 'error',
     'shadcn/no-unknown-classes': 'error',

@@ -22,8 +22,11 @@ import { formatDuration, renderReport, summarize } from './report';
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const ARTIFACT_DIR = join(REPO_ROOT, '.cache', 'coverage');
 const ARTIFACT_LABEL = '.cache/coverage';
-const DEFAULT_JOBS = 1;
 const FAILURE_TAIL_CHARS = 4000;
+
+export function defaultCoverageJobs(cpus = availableParallelism()): number {
+  return Math.max(1, cpus);
+}
 
 type Options = {
   readonly filters: readonly string[];
@@ -95,7 +98,7 @@ export function parseOptions(
 ): Options {
   const state: OptionState = {
     filters: [],
-    jobs: DEFAULT_JOBS,
+    jobs: defaultCoverageJobs(),
     verbose: false,
     pending: undefined,
     thresholds: new Map(),

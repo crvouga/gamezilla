@@ -54,13 +54,13 @@ test_production_mass_delete_denied if {
 	count(deny) == 1 with input as plan(changes, "production")
 }
 
-test_production_retired_type_mass_delete_allowed if {
+test_production_active_slo_mass_delete_denied if {
 	changes := [
 		change("grafana_slo", ["delete"]),
 		change("grafana_slo", ["delete"]),
 		change("grafana_slo", ["delete"]),
 	]
-	count(deny) == 0 with input as plan(changes, "production")
+	count(deny) == 1 with input as plan(changes, "production")
 }
 
 test_production_mass_replace_allowed if {

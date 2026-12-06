@@ -4,8 +4,8 @@ import { captureHearts, openHearts } from '../evidence';
 test.use({
   viewport: { width: 320, height: 568 },
   hasTouch: true,
-  video: { mode: 'on', size: { width: 320, height: 568 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 320, height: 568 } },
+  trace: 'retain-on-failure',
 });
 
 // regression: hearts-320-thirteen-card-targets

@@ -93,8 +93,8 @@ async function drag(
 }
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 900 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 900 } },
+  trace: 'retain-on-failure',
 });
 for (const phone of [true, false]) {
   const viewport = phone

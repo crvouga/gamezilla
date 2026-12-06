@@ -1,4 +1,4 @@
-// @io-wall-ok clock filesystem process environment
+// @io-wall-ok clock filesystem process
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -136,6 +136,22 @@ export function deploymentTools(
     '@libs/infra-server-ts#verify:repository-policy': ['opentofu', 'conftest'],
     '@libs/infra-server-ts#test': ['opentofu', 'conftest'],
     '@pkgs/auth-root-harness-ts#test': ['java', 'http:alloy', 'http:apalache'],
+    '@pkgs/alloy-server-ts#test': ['java', 'http:alloy'],
+    '@pkgs/room-formal-harness-ts#test': [
+      'java',
+      'http:alloy',
+      'http:apalache',
+      'http:lean',
+    ],
+    '@pkgs/db-schema-root-harness-ts#test': [
+      'java',
+      'http:apalache',
+      'http:lean',
+    ],
+    '@pkgs/sync-engine-harness-ts#test': ['java', 'http:apalache', 'http:lean'],
+    '@pkgs/quint-server-ts#test': ['java', 'http:apalache'],
+    '@libs/billing-harness-ts#test': ['java', 'http:apalache'],
+    '//#task:verify:coverage': ['java', 'http:apalache', 'http:lean'],
   };
   for (const { hit, taskId } of tasks) {
     if (hit) continue;
@@ -148,16 +164,14 @@ export function packPlan(): string {
   const files = Object.fromEntries(
     FILES.map((name) => [name, readFileSync(join(DIRECTORY, name), 'utf8')])
   );
-  if (process.env['VERIFY_DEPLOYMENT'] === 'true') {
-    const plan = parseJson(
-      present(files['plan.json'], "files['plan.json']"),
-      isDeployablePlan,
-      'plan.json'
-    );
-    files['deployment-tools'] = JSON.stringify(
-      plan.shards.map((shard) => deploymentTools(shard.tasks))
-    );
-  }
+  const plan = parseJson(
+    present(files['plan.json'], "files['plan.json']"),
+    isDeployablePlan,
+    'plan.json'
+  );
+  files['deployment-tools'] = JSON.stringify(
+    plan.shards.map((shard) => deploymentTools(shard.tasks))
+  );
   return encodePlan(files);
 }
 

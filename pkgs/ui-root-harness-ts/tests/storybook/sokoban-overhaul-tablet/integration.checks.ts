@@ -6,7 +6,7 @@ import { solveAndRecover } from '../sokoban-overhaul/solve-and-recover';
 const viewport = { width: 768, height: 1024 };
 test.use({
   viewport,
-  video: { mode: 'on', size: viewport },
+  video: { mode: 'retain-on-failure', size: viewport },
   trace: timingTrace,
 });
 

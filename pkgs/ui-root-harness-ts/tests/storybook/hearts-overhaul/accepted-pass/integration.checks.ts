@@ -4,8 +4,8 @@ import { saveHeartsMetrics, startHeartsMetrics } from '../metrics';
 import { pressRefusedCard } from '../refused-input';
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
+  trace: 'retain-on-failure',
 });
 
 async function activate(card: Locator, touch: boolean) {

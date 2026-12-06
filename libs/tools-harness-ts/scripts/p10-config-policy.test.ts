@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   BLOCKING_WORKFLOWS,
@@ -25,7 +25,7 @@ function tracked(pattern: string): readonly string[] {
     encoding: 'utf8',
   })
     .split('\n')
-    .filter((path) => path.length > 0);
+    .filter((path) => path.length > 0 && existsSync(join(ROOT, path)));
 }
 
 type Rules = Record<string, Record<string, unknown>>;

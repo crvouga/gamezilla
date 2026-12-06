@@ -53,11 +53,13 @@ file($body) where {
     `BeforeBatch` as $id where {
       register_diagnostic(span=$id, message="Legacy BeforeBatch is removed — use mutation upload.", severity="error")
     },
-    `from '@pkgs/rules'` as $imp where {
-      register_diagnostic(span=$imp, message="Legacy @pkgs/rules is removed — use defineMutation.", severity="error")
-    },
-    `from "@pkgs/rules"` as $imp where {
-      register_diagnostic(span=$imp, message="Legacy @pkgs/rules is removed — use defineMutation.", severity="error")
+    or {
+      JsModuleSource() as $src,
+      JsImportCallExpression() as $call where { $call <: `import($src)` },
+      JsCallExpression() as $call where { $call <: `require($src)` }
+    } where {
+      $src <: r"^['\"]@pkgs/rules(?:/.*)?['\"]$",
+      register_diagnostic(span=$src, message="Legacy @pkgs/rules is removed — use defineMutation.", severity="error")
     }
   }
 }

@@ -1,8 +1,0 @@
-language js
-
-file($body) where {
-  $body <: includes "accessibilityElementsHidden",
-  $body <: contains bubble `<$name accessibilityElementsHidden=$value>$children</$name>` as $el where {
-    register_diagnostic(span=$el, message="Do not use accessibilityElementsHidden; prefer the inert attribute.", severity="error")
-  }
-}

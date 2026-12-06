@@ -163,7 +163,7 @@ function installBunGate() {
       },
     });
     retained.add(child);
-    child.exited.finally(() => retained.delete(child));
+    void child.exited.finally(() => retained.delete(child));
     record(child.pid, request.cmd.join(' '), request.cwd);
     return child;
   };

@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 import { capture, openSokoban } from '../sokoban-overhaul/evidence';
 
 const viewport = { width: 1440, height: 844 };
-test.use({ viewport, video: { mode: 'on', size: viewport }, trace: 'on' });
+test.use({
+  viewport,
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
+});
 
 // regression: sokoban-maximum-board-pushes-pad-off-screen
 test('storybook integration: Sokoban 20x20 board leaves the whole pad on a 1440x844 screen', async ({

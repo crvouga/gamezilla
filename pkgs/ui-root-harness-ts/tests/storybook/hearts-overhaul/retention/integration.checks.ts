@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { auditHearts, captureHearts, openHearts } from '../evidence';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 
 // regression: hearts-evidence-body-attachments-not-retained
 test('storybook integration: Hearts retains PNG and accessibility JSON as artifact files', async ({

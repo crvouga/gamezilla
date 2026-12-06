@@ -127,11 +127,6 @@
       ],
       "gaps": [
         {
-          "id": "GAP-5-UNUSED-INVARIANT-HELPERS",
-          "description": "pkgs/invariants-shared-ts exports always, sometimes, reachable and unreachable plus a recording sink, but no production package imports them. The literal-id plugin matches a two-argument always call, while the helper takes an id, a condition and a location, and the plugin is scoped only to that package.",
-          "next": "Adopt the helpers at a production boundary and make the literal-id plugin match that call, or remove the unused package."
-        },
-        {
           "id": "GAP-5-MEANINGFUL-INVARIANTS",
           "description": "Whether an invariant is meaningful, side-effect free and handled safely cannot be established statically; no assertion-density quota is imposed by design.",
           "next": "Mutation testing of invariant predicates in the nightly profile."
@@ -181,6 +176,7 @@
         { "analyzer": "P10-7-TYPE-ASSERTION" },
         { "analyzer": "P10-7-NON-NULL" },
         { "analyzer": "P10-7-ANY" },
+        { "analyzer": "P10-7-UNSAFE-PREDICATE" },
         {
           "existing": "biome.json",
           "check": "nursery/noFloatingPromises and nursery/noMisusedPromises at error"
@@ -189,12 +185,12 @@
       "gaps": [
         {
           "id": "GAP-7-TYPE-AWARE-LINT-SCOPE",
-          "description": "The type-aware oxlint rules (no-unsafe-*, no-unnecessary-condition, only-throw-error and others) run only over the Solid scope, not over every first-party package.",
+          "description": "High-safety promise and eval type-aware rules run across all first-party packages, while full strict type-aware oxlint rules run over the Solid scope.",
           "next": "Extend the oxlint scope package by package as each reaches zero violations."
         },
         {
           "id": "GAP-7-USER-PREDICATES",
-          "description": "User-defined type predicates are unchecked assertions in disguise and are not rejected.",
+          "description": "Constant-boolean and unused-parameter type predicates are rejected by P10-7-UNSAFE-PREDICATE; general multi-statement predicates are still not proven sound against the type.",
           "next": "Require predicates to be generated from schemas."
         },
         {

@@ -1,36 +1,53 @@
 // @io-wall-ok filesystem process platform
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeSpecInputs } from '@libs/harness-ts/spec-inputs';
 import { capture } from '@pkgs/os-server-ts/command';
+import { isRecord } from './json-narrow';
 import { writeHostKey } from './package-hosts';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-export function writePlatformCacheKey(): void {
-  writeHostKey(REPO_ROOT);
+export function writePlatformCacheKey(root = REPO_ROOT, prStage = false): void {
+  writeHostKey(root);
   const key = {
     platform: process.platform,
     arch: process.arch,
     bun: Bun.version,
-    chrome: visualBrowserVersion(),
+    chrome: visualBrowserVersion(root, prStage),
   };
   writeFileSync(
-    join(REPO_ROOT, 'turbo-platform-key.json'),
+    join(root, 'turbo-platform-key.json'),
     `${JSON.stringify(key, null, 2)}\n`
   );
-  writeSpecInputs(REPO_ROOT);
+  if (!prStage) writeSpecInputs(root);
 }
 
-function visualBrowserVersion(): string | null {
+export function chromeVersionFromManifest(tomlText: string): string | null {
+  const parsed: unknown = Bun.TOML.parse(tomlText);
+  if (!isRecord(parsed) || !isRecord(parsed['tools'])) return null;
+  const chrome = parsed['tools']['http:chrome-for-testing'];
+  if (!isRecord(chrome) || typeof chrome['version'] !== 'string') return null;
+  return `Google Chrome for Testing ${chrome['version']}`;
+}
+
+function visualBrowserVersion(root: string, prStage: boolean): string | null {
+  if (prStage) {
+    return chromeVersionFromManifest(
+      readFileSync(join(root, 'mise.toml'), 'utf8')
+    );
+  }
   const result = capture(
     process.execPath,
-    ['run', join(REPO_ROOT, 'apps/product-ts/scripts/browser-version.ts')],
-    { cwd: REPO_ROOT }
+    ['run', join(root, 'apps/product-ts/scripts/browser-version.ts')],
+    { cwd: root }
   );
   if (result.status !== 0)
     throw new Error(`Cannot fingerprint visual renderer: ${result.stderr}`);
-  return chromeFingerprint(JSON.parse(result.stdout));
+  return (
+    chromeFingerprint(JSON.parse(result.stdout)) ??
+    chromeVersionFromManifest(readFileSync(join(root, 'mise.toml'), 'utf8'))
+  );
 }
 
 function chromeFingerprint(value: unknown): string | null {
