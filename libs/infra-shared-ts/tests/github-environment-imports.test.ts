@@ -32,7 +32,7 @@ test.each([
     if (!names || !id) throw new Error(`Missing variable import in ${stack}`);
 
     const files = sourceFiles(new Map());
-    const github = { repo: 'gamezilla' };
+    const github = { repo: 'example-repo' };
     const production = { github, suffix: 'production' };
     const imported = evaluate(names, { files, names: { var: production } });
     if (!Array.isArray(imported))
@@ -41,7 +41,7 @@ test.each([
     for (const key of variables) {
       expect(
         evaluate(id, { files, names: { var: production, each: { key } } })
-      ).toBe(`gamezilla:production:${key}`);
+      ).toBe(`example-repo:production:${key}`);
     }
     if (stack === 'foundation') {
       expect(
