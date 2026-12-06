@@ -47,7 +47,9 @@ try {
     release.versionCodes?.includes(MOBILE_BUILD_NUMBER)
   );
   if (current?.name === GITHUB_SHA && current.status === 'completed') {
-    console.log('This commit and version are already on the internal track.');
+    process.stdout.write(
+      'This commit and version are already on the internal track.\n'
+    );
     await request(path, 'DELETE');
   } else {
     if (
@@ -102,10 +104,10 @@ try {
       ],
     });
     await request(path + ':commit', 'POST');
-    console.log(
+    process.stdout.write(
       'Committed build ' +
         MOBILE_BUILD_NUMBER +
-        ' to Google Play Internal Testing.'
+        ' to Google Play Internal Testing.\n'
     );
   }
 } catch (error) {

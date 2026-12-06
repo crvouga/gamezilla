@@ -68,8 +68,8 @@ if (builds.length) {
     throw new Error(
       'Existing App Store build conflicts with this internal release'
     );
-  console.log(
-    'Internal build ' + MOBILE_BUILD_NUMBER + ' was already uploaded.'
+  process.stdout.write(
+    'Internal build ' + MOBILE_BUILD_NUMBER + ' was already uploaded.\n'
   );
 } else {
   const dir = await mkdtemp(join(RUNNER_TEMP, 'asc-upload-'));
