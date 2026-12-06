@@ -141,7 +141,11 @@ test('only the Infra and Health workflows run OpenTofu', () => {
 // regression: pr-infra-plan-reads-fixture-state-bucket
 test('every OpenTofu job runs with the configured product identity', () => {
   const { workflow } = read('infra.yml');
-  for (const [name, job] of Object.entries(workflow.jobs)) {
+  const tofuJobs = Object.entries(workflow.jobs).filter(([, job]) =>
+    job.steps.some((step) => TOFU_TASK.test(step.run ?? ''))
+  );
+  expect(tofuJobs.length).toBeGreaterThanOrEqual(4);
+  for (const [name, job] of tofuJobs) {
     const setup = job.steps.find(
       (step) => step.with?.['product-identity-mode']
     );

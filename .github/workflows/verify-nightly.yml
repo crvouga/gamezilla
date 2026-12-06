@@ -91,6 +91,8 @@ jobs:
       contents: read
       actions: write # delegated verify:end reads run state and deletes this run's transfer artifacts
     uses: ./.github/workflows/verify-full.yml
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     with:
       profile: nightly
       rotate-game-specs: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}

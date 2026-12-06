@@ -53,7 +53,7 @@ test('watches source without linked copies or runtime output', async () => {
       useFsEvents: false,
       usePolling: false,
     });
-    expect(watched).toHaveProperty(join(root, 'src'));
+    expect(watched).toHaveProperty([join(root, 'src')]);
     expect(watched[join(root, 'src')]).toContain('entry.ts');
     for (const directory of [
       'linked-src',

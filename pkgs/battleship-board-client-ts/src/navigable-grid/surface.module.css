@@ -36,7 +36,13 @@
     animation: pickup var(--ui-duration-fast) var(--ui-easing-standard);
   }
   .plane [data-shot-arrived] > span {
-    animation: settle var(--ui-duration-fast) var(--ui-easing-spring);
+    animation: settle var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+  .plane
+    [data-battleship-surface="target"]
+    :is([data-emphasis="preview"], [data-emphasis="pending"])
+    > span {
+    animation: targetLock var(--ui-duration-fast) var(--ui-easing-spring);
   }
 }
 @keyframes pickup {
@@ -48,10 +54,26 @@
   }
 }
 @keyframes settle {
-  from {
-    transform: scale(1.2);
+  0% {
+    transform: scale(1.45);
+    opacity: 0.4;
   }
-  to {
+  65% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+  100% {
     transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes targetLock {
+  0% {
+    transform: scale(1.32);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }

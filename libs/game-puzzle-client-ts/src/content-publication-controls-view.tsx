@@ -46,7 +46,7 @@ export type ContentPublicationControlsViewProps = {
   readonly onPublish: () => Promise<void>;
   readonly onViewPublication: () => void;
   /** Asks to withdraw the publication; the builder's shell confirms first. */
-  readonly onWithdraw: () => void;
+  readonly onWithdraw: (() => void) | undefined;
   /**
    * A step before the check (a puzzle's playtest), first among the
    * actions; told whether it is the one next step, to be filled. It is
@@ -291,14 +291,18 @@ function PublishedEdition(props: {
               dataSet={{ testid: 'content-view-publication' }}
             />
           </Show>
-          <Button
-            title={t`Withdraw published edition`}
-            intent="danger"
-            variant="outline"
-            onClick={() => props.controls.onWithdraw()}
-            disabled={props.controls.disabled}
-            dataSet={{ testid: 'content-withdraw' }}
-          />
+          <Show when={props.controls.onWithdraw}>
+            {(withdraw) => (
+              <Button
+                title={t`Withdraw published edition`}
+                intent="danger"
+                variant="outline"
+                onClick={() => withdraw()()}
+                disabled={props.controls.disabled}
+                dataSet={{ testid: 'content-withdraw' }}
+              />
+            )}
+          </Show>
         </StackHorizontal>
       </StackVertical>
     </Show>

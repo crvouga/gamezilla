@@ -394,3 +394,77 @@ test('cold PR overflow waits for Release after required and directly changed che
     [SECRETS, ACTIONLINT, '@libs/b#tc'].sort()
   );
 });
+
+function selectWithExtraTask(
+  extraTask: Task,
+  extraPkg: string,
+  changes: readonly Change[]
+) {
+  const source = JSON.stringify({
+    tasks: [...GRAPH, extraTask].map((task) => ({
+      taskId: task.taskId,
+      hash: task.taskId,
+      command: task.command ?? 'bun run task',
+      directory: task.directory,
+      dependencies: task.dependencies ?? [],
+      inputs: Object.fromEntries(
+        (task.inputs ?? []).map((path) => [path, 'h'])
+      ),
+    })),
+    globalCacheInputs: { files: { 'tsconfig.base.json': 'h' } },
+  });
+  const dryRun = projectTurboDryRun(
+    [source],
+    changes.map((change) => change.path)
+  );
+  return selectPrTasks(dryRun, changes, {
+    packages: new Set([...PACKAGES, extraPkg]),
+    costs: COSTS,
+  });
+}
+
+test('formal-toolchain tasks wait for Release instead of running on PR', () => {
+  const result = selectWithExtraTask(
+    {
+      taskId: '@pkgs/db-schema-root-harness-ts#test',
+      directory: 'pkgs/db-schema-root-harness-ts',
+      inputs: ['tests/a.test.ts'],
+    },
+    'pkgs/db-schema-root-harness-ts',
+    [{ path: 'pkgs/db-schema-root-harness-ts/tests/a.test.ts', deleted: false }]
+  );
+  expect(result.deferred).toContainEqual([
+    '@pkgs/db-schema-root-harness-ts#test',
+    'runs formal verification toolchains',
+  ]);
+  expect(result.tasks.map((t) => t.taskId)).not.toContain(
+    '@pkgs/db-schema-root-harness-ts#test'
+  );
+});
+
+test('bundle-budget runs on product or client changes and defers otherwise', () => {
+  const task: Task = {
+    taskId: '@apps/product-ts#verify:bundle-budget',
+    directory: 'apps/product-ts',
+    inputs: ['src/app.ts', '../../libs/spaces-client-ts/src/view.ts'],
+  };
+  const onClient = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'libs/spaces-client-ts/src/view.ts', deleted: false },
+  ]);
+  expect(onClient.tasks.map((t) => t.taskId)).toContain(
+    '@apps/product-ts#verify:bundle-budget'
+  );
+  const onProduct = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'apps/product-ts/src/app.ts', deleted: false },
+  ]);
+  expect(onProduct.tasks.map((t) => t.taskId)).toContain(
+    '@apps/product-ts#verify:bundle-budget'
+  );
+  const onRoot = selectWithExtraTask(task, 'apps/product-ts', [
+    { path: 'package.json', deleted: false },
+  ]);
+  expect(onRoot.deferred).toContainEqual([
+    '@apps/product-ts#verify:bundle-budget',
+    'checks production web bundle budget',
+  ]);
+});

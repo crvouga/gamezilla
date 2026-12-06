@@ -60,13 +60,23 @@ export const SERVICE_NAMES = [
   'web',
 ] as const satisfies readonly ServiceName[];
 
+export type ServiceTiming = {
+  readonly durationMs: number;
+  readonly readyAtMs: number;
+};
+
 type Published<T> =
-  | { readonly state: 'ready'; readonly value: T }
+  | {
+      readonly state: 'ready';
+      readonly value: T;
+      readonly durationMs?: number;
+      readonly readyAtMs?: number;
+    }
   | { readonly state: 'off' }
   | { readonly state: 'failed'; readonly reason: string };
 
 const WAIT_MS = 300_000;
-const POLL_MS = 100;
+const POLL_MS = 25;
 
 function servicePath(plan: StackPlan, name: ServiceName): string {
   return join(plan.dataDir, 'services', `${name}.json`);
@@ -87,9 +97,34 @@ function publish<K extends ServiceName>(
 export function publishReady<K extends ServiceName>(
   plan: StackPlan,
   name: K,
-  value: StackServices[K]
+  value: StackServices[K],
+  timing?: ServiceTiming
 ): void {
-  publish(plan, name, { state: 'ready', value });
+  publish(plan, name, {
+    state: 'ready',
+    value,
+    ...(timing ?? {}),
+  });
+}
+
+export function readServiceTimings(
+  plan: StackPlan
+): Readonly<Record<string, number>> {
+  const timings: Record<string, number> = {};
+  for (const name of SERVICE_NAMES) {
+    const path = servicePath(plan, name);
+    if (!existsSync(path)) continue;
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+      const record = requireRecord(parsed, `${name} service`);
+      if (typeof record['durationMs'] === 'number') {
+        timings[name] = record['durationMs'];
+      }
+    } catch {
+      continue;
+    }
+  }
+  return timings;
 }
 
 export function publishOff(plan: StackPlan, name: ServiceName): void {

@@ -5,6 +5,13 @@ import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  ArrowLeftIcon,
+  Gamepad2Icon,
+  HistoryIcon,
+  ListIcon,
+  RefreshCwIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';
@@ -24,6 +31,7 @@ function BackToSpaceButton(props: Props): JSX.Element {
   return (
     <Button
       title={<Trans>Back to the space</Trans>}
+      icon={ArrowLeftIcon}
       variant="solid"
       onClick={() => props.onBack()}
       dataSet={{ testid: 'game-session-back' }}
@@ -31,7 +39,9 @@ function BackToSpaceButton(props: Props): JSX.Element {
   );
 }
 
-function FinishedGameActions(props: Props): JSX.Element {
+function FinishedGameActions(
+  props: Props & { variant?: 'solid' | 'outline' }
+): JSX.Element {
   return (
     <GameActionButton
       title={
@@ -39,67 +49,64 @@ function FinishedGameActions(props: Props): JSX.Element {
           <Trans>Retry rematch</Trans>
         </Show>
       }
-      variant="solid"
+      icon={RefreshCwIcon}
+      variant={props.variant ?? 'solid'}
       dataSet={{ testid: 'game-session-rematch' }}
       operation={() => props.onChoose({ operation: 'rematch' })}
     />
   );
 }
 
-function CancelledGameActions(props: Props): JSX.Element {
+function ResultPrimaryAction(props: Props): JSX.Element {
   return (
-    <>
-      <GameActionButton
-        title={<Trans>New game</Trans>}
-        variant="solid"
-        dataSet={{ testid: 'game-session-new' }}
-        operation={() =>
-          props.onChoose({ operation: 'create', mode: props.mode })
-        }
-      />
-      <GameActionButton
-        title={<Trans>Rematch</Trans>}
-        dataSet={{ testid: 'game-session-rematch' }}
-        operation={() => props.onChoose({ operation: 'rematch' })}
-      />
-    </>
-  );
-}
-
-function ReplayGameActions(props: Props): JSX.Element {
-  return (
-    <>
-      <FinishedGameActions {...props} />
-      <GameActionButton
-        title={<Trans>New game</Trans>}
-        variant="outline"
-        dataSet={{ testid: 'game-session-new' }}
-        operation={() =>
-          props.onChoose({ operation: 'create', mode: props.mode })
-        }
-      />
-    </>
+    <Show
+      when={props.next.plays && props.next.canCreate}
+      fallback={<BackToSpaceButton {...props} />}
+    >
+      <Show
+        when={props.phase === 'cancelled'}
+        fallback={<FinishedGameActions {...props} />}
+      >
+        <GameActionButton
+          title={<Trans>New game</Trans>}
+          icon={Gamepad2Icon}
+          variant="solid"
+          dataSet={{ testid: 'game-session-new' }}
+          operation={() =>
+            props.onChoose({ operation: 'create', mode: props.mode })
+          }
+        />
+      </Show>
+    </Show>
   );
 }
 
 function NextActions(props: Props): JSX.Element {
   return (
     <GameActionBar aria-label={t`What next`} items={[]} width="content">
-      <Show
-        when={props.next.plays && props.next.canCreate}
-        fallback={<BackToSpaceButton {...props} />}
-      >
+      <Show when={props.next.plays && props.next.canCreate}>
         <Show
           when={props.phase === 'cancelled'}
-          fallback={<ReplayGameActions {...props} />}
+          fallback={
+            <GameActionButton
+              title={<Trans>New game</Trans>}
+              icon={Gamepad2Icon}
+              variant="outline"
+              dataSet={{ testid: 'game-session-new' }}
+              operation={() =>
+                props.onChoose({ operation: 'create', mode: props.mode })
+              }
+            />
+          }
         >
-          <CancelledGameActions {...props} />
+          <FinishedGameActions {...props} variant="outline" />
         </Show>
       </Show>
       <Show when={props.next.reviewable}>
         <Button
           title={<Trans>Review</Trans>}
           aria-label={t`Review moves`}
+          icon={HistoryIcon}
           variant="outline"
           intent="neutral"
           onClick={() => {
@@ -113,6 +120,7 @@ function NextActions(props: Props): JSX.Element {
         <Button
           title={<Trans>History</Trans>}
           aria-label={t`History and stats`}
+          icon={ListIcon}
           variant="outline"
           intent="neutral"
           onClick={() => props.onOpenHistory()}
@@ -158,6 +166,7 @@ export function FrameResultPlace(
           </Show>
         }
         status={<FrameStatusView status={props.status} spokenOnly />}
+        primaryAction={<ResultPrimaryAction {...props} />}
         actions={<NextActions {...props} />}
         history={<FrameMovesCard {...props} />}
       >

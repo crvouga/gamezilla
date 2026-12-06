@@ -84,6 +84,8 @@ function devServer() {
         '../../pkgs/feedback-client-ts/src/wall.ts',
         '../../pkgs/tailwind-shared-ts/src/tailwind.css',
         '../../pkgs/ui-root-client-ts/src/hosts.css',
+        '../../libs/runtime-shared-ts/src/app-subs.ts',
+        '../../libs/spaces-client-ts/src/spaces-screen.tsx',
       ],
     },
     ...(FROZEN ? { hmr: false, watch: null } : {}),
@@ -104,11 +106,25 @@ export default defineConfig(({ mode }) => ({
     port: DEV_PORT,
     strictPort: true,
   },
+  resolve: {
+    dedupe: ['solid-js', '@solidjs/web', '@lingui/core'],
+  },
   worker: {
     format: 'es',
   },
   optimizeDeps: {
-    entries: ['index.html', 'src/root.ts', 'src/main.tsx'],
+    entries: [
+      'index.html',
+      'src/root.ts',
+      'src/main.tsx',
+      resolve(repoRoot, 'libs/runtime-shared-ts/src/app-subs.ts'),
+      resolve(repoRoot, 'libs/runtime-client-ts/src/app-sub-clients.ts'),
+      resolve(
+        repoRoot,
+        'libs/app-root-client-ts/src/boot-browser-observability.ts'
+      ),
+      resolve(repoRoot, 'libs/spaces-client-ts/src/spaces-screen.tsx'),
+    ],
     exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
   },
   build: {

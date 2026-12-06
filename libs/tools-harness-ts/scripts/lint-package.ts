@@ -380,7 +380,7 @@ function lintRoot(): Promise<boolean> {
   const biomeFiles = files.filter((path) => BIOME_ROOT_FILE.test(path));
   const biomePromise = biomeOk(
     'root',
-    (packages) => dependencyClosure(packages, 'libs/tools-harness-ts'),
+    () => new Set<string>(),
     ['--files-ignore-unknown=true', '--no-errors-on-unmatched'],
     biomeFiles
   );

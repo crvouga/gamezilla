@@ -10,13 +10,19 @@ import {
   DefineBackButton,
   GameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
-import type { GameScreen } from '@libs/spaces-client-ts/use-game-screen';
+import type {
+  GameScreen,
+  VisitedGameScreen,
+} from '@libs/spaces-client-ts/use-game-screen';
 import {
   GameScreenProvider,
   useVisitedGameScreen,
 } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
+import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
+import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import {
   useLocalSearchParams,
@@ -27,19 +33,50 @@ import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, Show } from 'solid-js';
+import { useMyLessonProgress } from './game-classroom-screen';
 import type { GameClient } from './game-client';
 import { GameHomeScreenView } from './game-home-screen-view';
 import { gameChoices, type Offers, sharedScreens } from './game-menu-choices';
-import { GAME_MENU_PLACES } from './game-menu-places';
+import { GAME_MENU_PLACES, type GameMenuPlace } from './game-menu-places';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
-function GameChoices(props: {
+function menuBackLabel(
+  screen: string,
+  gameTitle: string,
+  games: string,
+  syllabus: string
+): string {
+  if (screen === 'home') return games;
+  if (screen === 'lesson') return syllabus;
+  return gameTitle;
+}
+
+function openMenuPlace(
+  place: GameMenuPlace,
+  hostLeads: boolean,
+  navigation: VisitedGameScreen,
+  open: (place: GameMenuPlace) => void
+): void {
+  if (place.screen === 'how-to-play' && hostLeads) {
+    navigation.showInRoom(SHARED_GAME_SCREEN.classroom);
+    return;
+  }
+  open(place);
+}
+
+function useGameChoiceModel(props: {
   game: GameClient;
   offers: Offers;
-  navigation: GameScreen;
-  onBackToGames: () => void;
-}): JSX.Element {
+  navigation: VisitedGameScreen;
+}) {
   const { t } = useLingui();
+  const session = useSpaceSessionUi();
+  const isHost = useSpaceCan(
+    () => session.spaceId,
+    PERMISSION.spacesSelectGame
+  );
+  const sharedScreen = useSpaceRoomSelector(GamesRoomAttr.screen.from);
+  const progress = useMyLessonProgress(() => props.game.shared.id);
   const nav = useScreenPlace(
     GAME_MENU_PLACES,
     () => 'open' as const,
@@ -52,24 +89,56 @@ function GameChoices(props: {
       return { screen: choice.screen, title: <Title />, caption: <Caption /> };
     })
   );
-  const Subtitle = dynamic(() => props.game.subtitle);
+  return {
+    progress,
+    nav,
+    choices,
+    Subtitle: dynamic(() => props.game.subtitle),
+    backLabel: () =>
+      menuBackLabel(
+        nav.place().screen,
+        props.game.title,
+        t`Games`,
+        t`Syllabus`
+      ),
+    open: (place: GameMenuPlace) =>
+      openMenuPlace(
+        place,
+        isHost() || sharedScreen() === SHARED_GAME_SCREEN.classroom,
+        props.navigation,
+        nav.open
+      ),
+  };
+}
+
+function GameChoices(props: {
+  game: GameClient;
+  offers: Offers;
+  navigation: VisitedGameScreen;
+  onBackToGames: () => void;
+}): JSX.Element {
+  const model = useGameChoiceModel(props);
+  const Subtitle = model.Subtitle;
   return (
     <>
       <DefineBackButton
         onPress={() => {
-          if (!nav.back()) props.onBackToGames();
+          if (!model.nav.back()) props.onBackToGames();
         }}
-        label={nav.place().screen === 'home' ? t`Games` : props.game.title}
+        label={model.backLabel()}
       />
       <GameHomeScreenView
         title={props.game.title}
+        gameId={props.game.shared.id}
+        speaker={createSpeak}
         tile={props.game.tile}
         subtitle={<Subtitle />}
         lesson={props.game.lesson}
-        choices={choices()}
+        progress={model.progress}
+        choices={model.choices()}
         onChoose={(screen) => props.navigation.show(screen)}
-        place={nav.place()}
-        onOpen={nav.open}
+        place={model.nav.place()}
+        onOpen={model.open}
       />
     </>
   );

@@ -9,6 +9,7 @@ export type JourneyScreens = {
   readonly start: string;
   readonly screens: Readonly<Record<string, readonly string[]>>;
   readonly leads: Readonly<Record<string, string>>;
+  readonly scrolls?: Readonly<Record<string, string>>;
   readonly arrives?: Readonly<Record<string, string>>;
   readonly attribute?: (id: string, name: string) => string | null;
   readonly textArrives?: Readonly<Record<string, string>>;
@@ -19,7 +20,11 @@ export type JourneyScreens = {
   ) => void;
 };
 
-type ScreenState = { current: string; readonly taps: string[] };
+type ScreenState = {
+  current: string;
+  readonly taps: string[];
+  readonly scrolls: string[];
+};
 
 const unused = (): never => {
   throw new Error('Unexpected driver operation');
@@ -80,14 +85,23 @@ function driverNode(
     input: unused,
     clear: unused,
     key: unused,
-    scroll: unused,
+    scroll: async (direction) => {
+      requireVisible(model, state, id);
+      const next = model.scrolls?.[`${state.current}:${id}:${direction}`];
+      if (next === undefined)
+        throw new Error(`Cannot scroll ${id} ${direction}`);
+      state.scrolls.push(id);
+      state.current = next;
+    },
     text: unused,
     attribute: async (name) => model.attribute?.(id, name) ?? null,
     isVisible: async () => shownOn(model, state, id),
-    wait: async (_state, options) => {
+    wait: async (condition, options) => {
       settle(model, state);
       if (options?.visibleOr?.some((other) => shownOn(model, state, other)))
         return;
+      if (condition === 'hidden' && !shownOn(model, state, id)) return;
+      if (condition === 'hidden') throw new Error(`${id} is still visible`);
       requireVisible(model, state, id);
     },
     tap: tapNode(model, state, id),
@@ -103,7 +117,7 @@ function driverNode(
 }
 
 export function journeyScreensDriver(model: JourneyScreens) {
-  const state: ScreenState = { current: model.start, taps: [] };
+  const state: ScreenState = { current: model.start, taps: [], scrolls: [] };
   const ui: Driver = {
     kind: 'script',
     launch: unused,
@@ -112,5 +126,10 @@ export function journeyScreensDriver(model: JourneyScreens) {
     snapshotHtml: unused,
     get: (id) => driverNode(model, state, id),
   };
-  return { ui, taps: state.taps, screen: () => state.current };
+  return {
+    ui,
+    taps: state.taps,
+    scrolls: state.scrolls,
+    screen: () => state.current,
+  };
 }

@@ -25,6 +25,7 @@ type FakeState = {
 function createFakeSource(sources: FakeSource[]): FakeSource {
   const source: FakeSource = {
     buffer: null,
+    loop: false,
     onended: null,
     url: '',
     offsets: [],
@@ -313,6 +314,27 @@ test('a sound effect can play while a spoken clip continues', async () => {
 
   expect(port.getStatus(speech).playing).toBe(true);
   expect(port.getStatus(click).playing).toBe(true);
+});
+
+test('a music track loops continuously and stays playing when sound effects fire', async () => {
+  const fake = fakeEngine(16);
+  const port = createWebAudioPlaybackPort(fake.options);
+  const music = port.createPlayer('/sounds/game/ocean-ambience.mp3', 'music');
+  const cannon = port.createPlayer('/sounds/game/cannon.mp3', 'effect');
+  await settle();
+
+  void music.play();
+  void cannon.play();
+
+  expect(fake.sources[0]?.loop).toBe(true);
+  expect(fake.sources[1]?.loop).toBe(false);
+  expect(fake.sources[0]?.stopped).toBe(false);
+  expect(port.getStatus(music).playing).toBe(true);
+  expect(port.getStatus(cannon).playing).toBe(true);
+
+  music.pause();
+  expect(fake.sources[0]?.stopped).toBe(true);
+  expect(port.getStatus(music).playing).toBe(false);
 });
 
 test('replacing an effect loads the new sound and stops the old one', async () => {

@@ -6,7 +6,10 @@ import {
   type GameCuePort,
   GameCuePortProvider,
 } from '@pkgs/turn-game-client-ts/game-cue-port';
-import type { GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
+import type {
+  GameAmbienceTheme,
+  GameCue,
+} from '@pkgs/turn-game-shared-ts/game-cue';
 import type { JSX } from '@solidjs/web';
 
 export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
@@ -41,6 +44,9 @@ export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
   hit: 'gameplay.hit',
   miss: 'gameplay.miss',
   sunk: 'gameplay.sunk',
+  'sonar-ping': 'gameplay.sonarPing',
+  'ship-place': 'gameplay.shipPlace',
+  'ship-rotate': 'gameplay.shipRotate',
   'card-deal': 'gameplay.cardDeal',
   'card-play': 'gameplay.cardPlay',
   'trick-taken': 'gameplay.trickTaken',
@@ -70,11 +76,18 @@ export const GAME_CUE_SOUNDS: Readonly<Record<GameCue, SoundId>> = {
   'rating-loss': 'gameplay.ratingLoss',
 };
 
+export const GAME_AMBIENCE_SOUNDS: Readonly<
+  Record<GameAmbienceTheme, SoundId>
+> = {
+  'battleship-ocean': 'music.battleshipOcean',
+};
+
 export const GAME_CUE_COOLDOWN_MS = 40;
 
 export function createGameCuePort(args: {
   readonly clock: Clock;
   readonly play: (sound: SoundId) => void;
+  readonly startMusic?: (sound: SoundId) => () => void;
 }): GameCuePort {
   const lastPlayed = new Map<GameCue, number>();
   return {
@@ -85,6 +98,8 @@ export function createGameCuePort(args: {
       lastPlayed.set(cue, now);
       args.play(GAME_CUE_SOUNDS[cue]);
     },
+    ambience: (theme) =>
+      args.startMusic?.(GAME_AMBIENCE_SOUNDS[theme]) ?? (() => undefined),
   };
 }
 
@@ -95,6 +110,7 @@ export function GameCueSoundProvider(props: {
   const port = createGameCuePort({
     clock: useClock(),
     play: (sound) => engine?.().play(sound),
+    startMusic: (sound) => engine?.().startMusic(sound) ?? (() => undefined),
   });
   return (
     <GameCuePortProvider port={port}>{props.children}</GameCuePortProvider>

@@ -62,6 +62,7 @@ function rideHere(
       id: 'ride-here',
       placement: 'session',
       label: t`Ride from this device`,
+      icon: 'play',
       enabled: true,
       run: () => claim(),
     },

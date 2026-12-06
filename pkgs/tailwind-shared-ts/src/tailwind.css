@@ -1,13 +1,19 @@
 @layer ui-sdk;
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 
 @import "../../ui-root-client-ts/src/theme.css";
 
-@source "../../../apps";
-@source "../../../libs";
-@source "../../../pkgs";
+@source "../../../apps/*/index.html";
+@source "../../../apps/*/src/**/*.{ts,tsx,html}";
+@source "../../../libs/*-client-ts/src/**/*.{ts,tsx,html}";
+@source "../../../libs/harness-ts/src/**/*.{ts,tsx,html}";
+@source "../../../libs/*-harness-ts/src/**/*.tsx";
+@source "../../../pkgs/*-client-ts/src/**/*.{ts,tsx,html}";
+@source "../../../pkgs/ui-root-harness-ts/storybook/**/*.{ts,tsx,html}";
 
 @source not "../../../**/*.generated.ts";
+@source not "../../../**/*.test.*";
+@source not "../../../**/*.spec.*";
 
 @utility color-scheme-system {
   color-scheme: light dark;

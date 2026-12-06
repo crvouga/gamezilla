@@ -57,25 +57,49 @@ async function solveBoard(page: Page, board: Locator, resting: ControlTops) {
   await expect(page.getByTestId('sokoban-solved')).toHaveText(
     'All crates are on goals'
   );
-  expect(await controlTops(page)).toEqual(resting);
+  const padTop = await page
+    .getByTestId('sokoban-move-up')
+    .evaluate((element) =>
+      Math.round(element.getBoundingClientRect().top + window.scrollY)
+    );
+  expect(padTop).toBe(resting.pad);
+  await expect(
+    page.getByRole('button', { name: 'Undo', exact: true })
+  ).toHaveCount(0);
   await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
     ratio: 1,
   });
 }
 
-async function continueAfterSolve(page: Page, info: TestInfo) {
+async function continueAfterSolve(
+  page: Page,
+  info: TestInfo,
+  viewport: { width: number; height: number }
+) {
+  await expect(page.getByTestId('puzzle-solved-title')).toBeVisible();
   const onward = page.getByTestId('content-open-progress');
   await expect(onward).toHaveAttribute('data-complete', 'true');
   await expect(onward).toBeInViewport({ ratio: 1 });
-  for (const name of ['Undo', 'Redo', 'Restart'])
-    await expect(
-      page.getByRole('button', { name, exact: true })
-    ).toBeInViewport({
-      ratio: 1,
-    });
   await capture(page, info, 'solved');
   await accessibility(page, info, 'solved');
   await contrast(page, info, 'solved');
+  await page.getByTestId('game-result-close').click();
+  await expect(onward).toBeInViewport({ ratio: 1 });
+  const tops: number[] = [];
+  for (const name of ['Undo', 'Redo', 'Restart']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeInViewport({
+      ratio: 1,
+    });
+    tops.push(
+      await button.evaluate((element) =>
+        Math.round(element.getBoundingClientRect().top + window.scrollY)
+      )
+    );
+  }
+  if (viewport.width < 880) {
+    expect(tops.every((value) => value === tops[0])).toBe(true);
+  }
   await onward.click();
   const next = page.getByTestId('content-next-puzzle');
   await expect(next).toBeInViewport({ ratio: 1 });
@@ -122,7 +146,7 @@ export async function solveAndRecover(
   });
   await restartAndUndoRedo(page, board);
   await solveBoard(page, board, resting);
-  await continueAfterSolve(page, info);
+  await continueAfterSolve(page, info, viewport);
   await withPushAndUndo(page, (step) =>
     measureSokoban(page, info, rate, { step, name: 'responsiveness-push-undo' })
   );

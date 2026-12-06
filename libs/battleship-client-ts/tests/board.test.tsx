@@ -4,6 +4,14 @@ import { battleshipFrame } from '@libs/battleship-client-ts/battleship-frame';
 import { CELLS } from '@libs/battleship-shared-ts/battleship-board';
 import { acceptFleet } from '@libs/battleship-shared-ts/battleship-fleet';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import {
+  type GameCuePort,
+  GameCuePortProvider,
+} from '@pkgs/turn-game-client-ts/game-cue-port';
+import type {
+  GameAmbienceTheme,
+  GameCue,
+} from '@pkgs/turn-game-shared-ts/game-cue';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -99,7 +107,7 @@ test('the targeting grid shows only the public shots, never a ship that was not 
     expect(element.getAttribute('data-tone')).toBe('open');
     const rank = cell.slice(1);
     const rowLabel = cell.startsWith('a') ? rank : '';
-    const columnLabel = rank === '10' ? cell.charAt(0).toUpperCase() : '';
+    const columnLabel = rank === '1' ? cell.charAt(0).toUpperCase() : '';
     expect(element.textContent).toBe('');
     expect(element.parentElement?.textContent).toBe(rowLabel + columnLabel);
     expect(element.getAttribute('aria-label')).toBe(
@@ -217,4 +225,90 @@ test('a watcher sees two public shot boards named by side, with no ships', () =>
   expect(battleshipFrame.turnStatus(POSITION, null, [], () => null)).toBe(
     'Red fleet hit C3. Blue fleet to fire.'
   );
+});
+
+test('own fleet renders all five warship silhouettes and targeting reveals only sunk enemy wrecks', () => {
+  board({ setup: FLEET });
+  const ownGrid = byTestId('board-own-grid');
+  expect(ownGrid.querySelectorAll('[data-ship-class]')).toHaveLength(5);
+
+  const targetGrid = byTestId('board-target-grid');
+  const revealed = targetGrid.querySelectorAll('[data-ship-class]');
+  expect(revealed).toHaveLength(1);
+  expect(revealed[0]?.getAttribute('data-ship-class')).toBe('destroyer');
+  expect(revealed[0]?.getAttribute('data-ship-state')).toBe('sunk');
+
+  expect(byTestId('board-own-roster').textContent).toContain('5/5 afloat');
+  expect(byTestId('board-target-roster').textContent).toContain('4/5 afloat');
+});
+
+test('tablet viewports aim directly on the whole targeting board without the cramped workbench', () => {
+  const actions: string[] = [];
+  renderBoard(
+    () => (
+      <BattleshipBoard
+        position={POSITION}
+        orientation="white"
+        interactive
+        sound={false}
+        syncKey={0}
+        setup={FLEET}
+        hand={null}
+        committed={[]}
+        commitment={null}
+        testId="tablet-board"
+        onAction={(action) => actions.push(action)}
+      />
+    ),
+    768
+  );
+  expect(
+    document.querySelector('[data-testid="tablet-board-area-0"]')
+  ).toBeNull();
+  fireEvent.click(byTestId('tablet-board-target-e5'));
+  expect(byTestId('tablet-board-fire').textContent).toContain('Fire at E5');
+  fireEvent.click(byTestId('tablet-board-fire'));
+  expect(actions).toEqual(['e5']);
+});
+
+test('active battle plays battleship-ocean ambience and sonar-ping when locking a target', () => {
+  const cues: GameCue[] = [];
+  const ambiences: GameAmbienceTheme[] = [];
+  let stopped = 0;
+  const port: GameCuePort = {
+    play(cue) {
+      cues.push(cue);
+    },
+    ambience(theme) {
+      ambiences.push(theme);
+      return () => {
+        stopped += 1;
+      };
+    },
+  };
+  const rendered = renderBoard(
+    () => (
+      <GameCuePortProvider port={port}>
+        <BattleshipBoard
+          position={POSITION}
+          orientation="white"
+          interactive
+          sound
+          syncKey={0}
+          setup={FLEET}
+          hand={null}
+          committed={[]}
+          commitment={null}
+          testId="audio-board"
+          onAction={() => undefined}
+        />
+      </GameCuePortProvider>
+    ),
+    1200
+  );
+  expect(ambiences).toEqual(['battleship-ocean']);
+  fireEvent.click(byTestId('audio-board-target-e5'));
+  expect(cues).toContain('sonar-ping');
+  rendered.unmount();
+  expect(stopped).toBe(1);
 });

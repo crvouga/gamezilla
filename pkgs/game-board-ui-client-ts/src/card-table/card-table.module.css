@@ -28,6 +28,15 @@
   box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-text);
 }
+@media (max-width: 879px) {
+  .root {
+    padding-inline: 0;
+  }
+  .table {
+    border-radius: 0;
+    border-inline: 0;
+  }
+}
 .seat {
   display: flex;
   flex-direction: column;

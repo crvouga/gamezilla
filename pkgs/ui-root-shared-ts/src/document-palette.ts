@@ -89,7 +89,12 @@ export function materialVariables() {
     'connect-four-hole': `radial-gradient(circle at 60% 85%, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')} 70%)`,
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${lit('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${shaded('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
-    'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
+    'battleship-water': `radial-gradient(ellipse at 32% 18%, color-mix(in srgb, ${v('gameBattleshipSurface')} 58%, transparent), transparent 64%), linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
+    'battleship-radar': `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${v('gameBattleshipAccent')} 16%, transparent) 0%, color-mix(in srgb, ${v('gameBattleshipWaterTop')} 52%, ${v('gameBattleshipCanvas')}) 54%, ${v('gameBattleshipCanvas')} 100%)`,
+    'battleship-bezel': `linear-gradient(160deg, color-mix(in srgb, ${v('gameBattleshipSurface')} 86%, ${v('gameBattleshipInk')}), ${v('gameBattleshipCanvas')})`,
+    'battleship-hit': `radial-gradient(circle at 38% 32%, ${v('gameBattleshipTwo')}, ${v('gameBattleshipOne')} 68%)`,
+    'battleship-splash': `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${v('gameBattleshipInk')} 26%, transparent) 0 34%, transparent 38% 64%, color-mix(in srgb, ${v('gameBattleshipAccent')} 55%, transparent) 66% 80%, transparent 84%)`,
+    'battleship-sweep': `conic-gradient(from 0deg, transparent 0deg 292deg, color-mix(in srgb, ${v('gameBattleshipAccent')} 14%, transparent) 338deg, color-mix(in srgb, ${v('gameBattleshipAccent')} 34%, transparent) 360deg)`,
     'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
   };
 
