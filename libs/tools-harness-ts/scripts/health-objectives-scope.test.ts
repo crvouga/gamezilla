@@ -113,3 +113,33 @@ test('the production check is admitted by the Release-aware admission decision',
   expect(health).toContain('libs/tools-harness-ts/scripts/checked-json.ts');
   expect(health).toContain('GH_EVENT: ${{ github.event_name }}');
 });
+
+test('health-objectives enforces production database hygiene without continue-on-error', () => {
+  const health = readFileSync(
+    join(import.meta.dirname, '../../../.github/workflows/health.yml'),
+    'utf8'
+  );
+  const parsed = requireRecord(Bun.YAML.parse(health), 'health workflow');
+  const jobs = requireRecord(parsed['jobs'], 'health workflow jobs');
+  const objectives = requireRecord(
+    jobs['health-objectives'],
+    'health-objectives'
+  );
+  const steps = objectives['steps'];
+  expect(Array.isArray(steps)).toBe(true);
+  if (!Array.isArray(steps)) return;
+  const hygieneStep = steps.find(
+    (step) =>
+      typeof step === 'object' &&
+      step !== null &&
+      'run' in step &&
+      typeof step.run === 'string' &&
+      step.run.includes('health-db-hygiene.ts')
+  );
+  expect(hygieneStep).toBeDefined();
+  expect(
+    typeof hygieneStep === 'object' &&
+      hygieneStep !== null &&
+      'continue-on-error' in hygieneStep
+  ).toBe(false);
+});

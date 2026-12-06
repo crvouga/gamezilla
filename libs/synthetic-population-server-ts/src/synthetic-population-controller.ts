@@ -13,7 +13,8 @@ import type {
   SqlClient,
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { admitted, sweepKeptAway } from './kept-away';
 import { LeaseRepository } from './lease-repository';
 import type {
@@ -107,33 +108,63 @@ export class SyntheticPopulationController {
     };
   }
 
+  private async persistBackfilledPersonas(
+    tx: SqlTx,
+    updates: readonly { readonly id: string; readonly persona: Persona }[],
+    now: string
+  ): Promise<void> {
+    await runSqlChunks(updates, 100, async (chunk) => {
+      const personalityCases = chunk.map(
+        (item) => sql`WHEN ${item.id} THEN ${JSON.stringify(item.persona)}`
+      );
+      const regionCases = chunk.map(
+        (item) => sql`WHEN ${item.id} THEN ${item.persona.homeRegion}`
+      );
+      await tx.run(sql`
+        UPDATE population_users
+        SET personality = CASE id ${join(personalityCases, ' ')} ELSE personality END,
+            region = CASE id ${join(regionCases, ' ')} ELSE region END,
+            updated_at = ${now}
+        WHERE id IN (${join(chunk.map((item) => item.id))})
+      `);
+    });
+  }
+
   private async scheduled(
     tx: SqlTx,
     games: readonly string[],
     unreachable: readonly string[]
   ): Promise<(AssignmentRow & { personality: Persona }) | null> {
-    const now = isoAt(this.ports.clock.now());
+    const nowMs = this.ports.clock.now();
+    const now = isoAt(nowMs);
     const candidates = await tx.query(
       sql<AssignmentRow>`SELECT id, username, email, checkpoint, account_id, paused, personality FROM population_users WHERE paused = ${false} AND deleted_at IS NULL AND (worker_id IS NULL OR lease_until <= ${now}) ORDER BY (kept_away_since IS NULL), kept_away_since, created_at, id LIMIT 1000`
     );
+    let cachedPopulation:
+      | Awaited<ReturnType<typeof populationPersonas>>
+      | undefined;
+    const backfilled: { readonly id: string; readonly persona: Persona }[] = [];
+    let selected: (AssignmentRow & { personality: Persona }) | null = null;
     for (const user of candidates) {
       if (unreachable.includes(user.id)) continue;
       const stored = parsePersona(jsonValue(user.personality));
-      const persona =
-        stored ??
-        readPersona(jsonValue(user.personality), user, {
+      let persona = stored;
+      if (persona === null) {
+        cachedPopulation ??= await populationPersonas(tx);
+        persona = readPersona(jsonValue(user.personality), user, {
           games,
-          population: await populationPersonas(tx),
-          nowMs: this.ports.clock.now(),
+          population: cachedPopulation,
+          nowMs,
         });
-      if (stored === null)
-        await tx.run(
-          sql`UPDATE population_users SET personality = ${JSON.stringify(persona)}, region = ${persona.homeRegion}, updated_at = ${now} WHERE id = ${user.id}`
-        );
-      if (onSchedule(persona.dailySchedule, this.ports.clock.now()))
-        return { ...user, personality: persona };
+        backfilled.push({ id: user.id, persona });
+      }
+      if (onSchedule(persona.dailySchedule, nowMs)) {
+        selected = { ...user, personality: persona };
+        break;
+      }
     }
-    return null;
+    await this.persistBackfilledPersonas(tx, backfilled, now);
+    return selected;
   }
 
   async claim(

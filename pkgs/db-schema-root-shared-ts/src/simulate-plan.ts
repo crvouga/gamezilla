@@ -113,7 +113,11 @@ function applyIndex(
   work: Working,
   op: Extract<ServerOperation, { kind: 'create_index' | 'create_unique_index' }>
 ): Step {
-  const missing = indexColumnsExist(work, op.table, op.columns);
+  const allColumns =
+    op.kind === 'create_index' && op.whereNull !== undefined
+      ? [...op.columns, ...op.whereNull]
+      : op.columns;
+  const missing = indexColumnsExist(work, op.table, allColumns);
   if (missing !== undefined) return missing;
   if (asPackageIndexName(op.name) === null) {
     return `index '${op.name}' is not a package-owned fingerprint name`;

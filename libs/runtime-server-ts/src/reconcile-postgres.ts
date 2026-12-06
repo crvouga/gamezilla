@@ -17,6 +17,7 @@ import { ensurePostgresSchema } from '@pkgs/sql-client-postgres-shared-ts/ensure
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
 import { APP_AUTH_PROVIDER } from './app-auth-provider';
 import { extractAppWorkload } from './app-workload';
@@ -41,6 +42,7 @@ export const RETIRED_DECLARED_INDEX_NAMES: readonly string[] = [
   'ix_puzzle_content_revisions_063b8045e3f78df3',
   'ix_puzzle_content_pack_items_5a29b1c89fca2a32',
   'ix_outbox_events_989100b1fc57d2d4',
+  'ix_spaces_2a0b801ef4289506',
 ];
 
 export type ReconcilePostgresDeps = {
@@ -80,7 +82,7 @@ async function retireDeclaredObsoleteIndexes(
   sqlClient: SqlClient,
   logger: Logger
 ): Promise<void> {
-  for (const name of RETIRED_DECLARED_INDEX_NAMES) {
+  await mapSqlPerTable(RETIRED_DECLARED_INDEX_NAMES, async (name) => {
     try {
       await sqlClient.run(raw(`DROP INDEX CONCURRENTLY IF EXISTS "${name}"`));
     } catch (err) {
@@ -88,7 +90,7 @@ async function retireDeclaredObsoleteIndexes(
       await sqlClient.run(raw(`DROP INDEX IF EXISTS "${name}"`));
     }
     logger.info('retired obsolete declared index', { index: name });
-  }
+  });
 }
 
 async function shouldSkipFullReconcile(

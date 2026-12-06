@@ -9,6 +9,7 @@ export const idpUsers = defineTable({
     name: 'text',
     image: 'text',
   },
+  indexes: ['email'],
 });
 
 export const idpAccounts = defineTable({

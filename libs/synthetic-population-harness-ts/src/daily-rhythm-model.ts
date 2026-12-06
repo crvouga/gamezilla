@@ -9,7 +9,7 @@ import {
   parsePersona,
 } from '@libs/synthetic-population-shared-ts/persona';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import {
   desiredSyntheticPopulation,
   givenDesiredSyntheticPopulation,
@@ -71,13 +71,23 @@ export const givenDailyRhythm = scenarioAction({
     await deployedWorkerHeartbeat(s);
     const db = s.harness.serverSql.sqlClient;
     const provisioned = await rows(s);
-    for (const [index, name] of RHYTHM_USERS.entries()) {
+    const renames = RHYTHM_USERS.map((name, index) => {
       const row = provisioned[index];
       if (row === undefined)
         throw new Error('The population was not provisioned');
-      await db.run(
-        sql`UPDATE population_users SET username = ${name} WHERE id = ${row.id}`
+      return { id: row.id, name };
+    });
+    if (renames.length > 0) {
+      const cases = renames.map(
+        (item) => sql`WHEN ${item.id} THEN ${item.name}`
       );
+      await db.run(sql`
+        UPDATE population_users
+        SET username = CASE id ${join(cases, ' ')} ELSE username END
+        WHERE id IN (${join(renames.map((item) => item.id))})
+      `);
+    }
+    for (const { name } of renames) {
       await setDay(s, name, false);
     }
     await Promise.resolve(givenDesiredSyntheticPopulation.act(s, desired));

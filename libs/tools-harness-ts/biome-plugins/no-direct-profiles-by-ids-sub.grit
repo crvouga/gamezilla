@@ -1,0 +1,15 @@
+language js
+
+file($body) where {
+  $body <: includes "profilesByIds",
+  $body <: contains bubble or {
+    `$_.subscribeQuery('profilesByIds', $_)`,
+    `$_.subscribeQuery("profilesByIds", $_)`,
+    `$_.subscribeQuery(profilesByIds.name, $_)`,
+    `$_.watchQuery('profilesByIds', $_)`,
+    `$_.watchQuery("profilesByIds", $_)`,
+    `$_.watchQuery(profilesByIds.name, $_)`
+  } as $node where {
+    register_diagnostic(span=$node, message="Do not subscribe to profilesByIds directly — use useSyncedProfiles() from @libs/profile-client-ts/use-synced-profiles so profile lookups coalesce across components.", severity="error")
+  }
+}

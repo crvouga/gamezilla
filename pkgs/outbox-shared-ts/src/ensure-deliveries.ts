@@ -1,5 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk, join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { DrainOutboxDeps } from './drain';
 
 export const OUTBOX_RECONCILIATION_WINDOW_MS = 60 * 60_000;
@@ -158,21 +159,19 @@ export async function insertDeliveries(
   candidates: readonly DeliveryCandidate[]
 ): Promise<void> {
   const nowIso = new Date(deps.clock.now()).toISOString();
-  for (let offset = 0; offset < candidates.length; offset += 99) {
-    const values = candidates
-      .slice(offset, offset + 99)
-      .map((row) => [
-        deps.createId(),
-        row.event_id,
-        row.consumer_id,
-        0,
-        row.available_at,
-        null,
-        null,
-        nowIso,
-        nowIso,
-        null,
-      ]);
+  await runSqlChunks(candidates, 99, async (chunk) => {
+    const values = chunk.map((row) => [
+      deps.createId(),
+      row.event_id,
+      row.consumer_id,
+      0,
+      row.available_at,
+      null,
+      null,
+      nowIso,
+      nowIso,
+      null,
+    ]);
     await tx.run(sql`
       INSERT INTO outbox_deliveries (
         id, event_id, consumer_id, attempts, available_at, processed_at,
@@ -180,7 +179,7 @@ export async function insertDeliveries(
       ) VALUES ${bulk(values)}
       ON CONFLICT (event_id, consumer_id) DO NOTHING
     `);
-  }
+  });
 }
 
 export async function ensureDeliveries(

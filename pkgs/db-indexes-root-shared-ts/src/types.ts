@@ -180,11 +180,22 @@ export type AccessPath = {
   readonly partialPredicate: string | null;
 };
 
+export type SqlAntiPatternReason =
+  | 'cross_column_or'
+  | 'non_sargable_function'
+  | 'correlated_select_subquery';
+
+export type SqlAntiPattern = {
+  readonly reason: SqlAntiPatternReason;
+  readonly detail: string;
+};
+
 export type ParsedStatement = {
   readonly ok: boolean;
   readonly reason?: string;
   readonly tables: readonly string[];
   readonly paths: readonly AccessPath[];
+  readonly antiPatterns?: readonly SqlAntiPattern[];
 };
 
 export function assertOwnedIndexName(

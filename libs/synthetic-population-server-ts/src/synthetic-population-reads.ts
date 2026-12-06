@@ -24,6 +24,8 @@ import type {
 } from './records';
 import { isoAt, jsonValue } from './records';
 
+const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
+
 export const USER_COLUMNS =
   'id, account_id, username, region, paused, worker_id, generation, lease_until, activity, checkpoint, application_version, last_action, last_error, inspection_requested_at, inspection, personality, created_at, updated_at';
 
@@ -100,7 +102,7 @@ export class SyntheticPopulationReads {
   async workers(): Promise<WorkerRecord[]> {
     return selectRows(
       this.reader,
-      sql<QueryRow>`SELECT id, application_version, capacity, draining, heartbeat_at, memory_bytes, cpu_milliseconds, lease_failures FROM population_workers WHERE deleted_at IS NULL ORDER BY heartbeat_at DESC LIMIT 1000`,
+      sql<QueryRow>`SELECT id, application_version, capacity, draining, heartbeat_at, memory_bytes, cpu_milliseconds, lease_failures FROM population_workers WHERE heartbeat_at >= ${EPOCH_ISO} AND deleted_at IS NULL ORDER BY heartbeat_at DESC LIMIT 1000`,
       workerRowSchema
     );
   }
@@ -108,7 +110,7 @@ export class SyntheticPopulationReads {
   async events(userId: string | null): Promise<EventRecord[]> {
     const query =
       userId === null
-        ? sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
+        ? sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE created_at >= ${EPOCH_ISO} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
         : sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE user_id = ${userId} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`;
     return selectRows(this.reader, query, eventRowSchema);
   }

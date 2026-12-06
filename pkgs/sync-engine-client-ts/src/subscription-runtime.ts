@@ -25,11 +25,18 @@ import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
 import {
+  applyBusTableVersions,
+  resolveScopeTables,
+} from './subscription-cache-keys';
+import {
+  createSweepEntry,
   type FlushWaiter,
   mergePending,
   type PendingSweep,
+  resetSweepEntry,
   resolveFlushWaiters,
   resolveWaiters,
+  sumTableVersions,
 } from './subscription-pending';
 import type {
   SubscriptionSweepContext,
@@ -105,32 +112,6 @@ export function scopeOfSpec(
   );
 }
 
-function createEntry(spec: QuerySubscriptionSpec, scope: string): Entry {
-  let resolveFirst = (): void => undefined;
-  const firstSync = new Promise<void>((resolve) => {
-    resolveFirst = resolve;
-  });
-  return {
-    spec,
-    scope,
-    firstSync,
-    resolveFirst,
-    firstDone: false,
-    refs: 0,
-    generation: 0,
-    stopped: false,
-  };
-}
-
-function resetFirst(entry: Entry): void {
-  entry.stopped = false;
-  if (!entry.firstDone) return;
-  entry.firstDone = false;
-  entry.firstSync = new Promise<void>((resolve) => {
-    entry.resolveFirst = resolve;
-  });
-}
-
 export class SubscriptionRuntime {
   private readonly queryOutcomes: ReturnType<typeof createQueryRetryOutcomes>;
   private readonly entries = new Map<string, Entry>();
@@ -156,6 +137,7 @@ export class SubscriptionRuntime {
   private inFlightDrain: Array<() => void> = [];
   private readonly cleanScopes = new Set<string>();
   private dataVersion = 0;
+  private readonly tableVersions = new Map<string, number>();
   private readonly resultSources = new Map<string, readonly string[]>();
   readonly activity: ScopeActivityStore = createScopeActivity();
   private readonly runScheduledFlush: () => void;
@@ -209,6 +191,7 @@ export class SubscriptionRuntime {
       ensureBusWatch: () => this.ensureBusWatch(),
       cleanScopes: this.cleanScopes,
       dataVersion: () => this.dataVersion,
+      scopeVersion: (scope) => this.scopeVersionOf(scope),
       isRunning: () => this.running && !signal.aborted,
     };
   }
@@ -226,13 +209,32 @@ export class SubscriptionRuntime {
     this.enqueue('all');
   }
 
+  private scopeTables(scope: string): readonly string[] | null {
+    const entry = this.entries.get(scope);
+    const contract =
+      entry === undefined
+        ? undefined
+        : this.options.queryRegistry?.[entry.spec.name];
+    return resolveScopeTables(contract, this.resultSources.get(scope));
+  }
+
+  private scopeVersionOf(scope: string): number {
+    const tables = this.scopeTables(scope);
+    return tables === null
+      ? this.dataVersion
+      : sumTableVersions(tables, this.tableVersions);
+  }
+
   private ensureBusWatch(): void {
     if (this.disposeBus !== null) return;
     try {
+      const args = {
+        tableVersions: this.tableVersions,
+        cleanScopes: this.cleanScopes,
+        scopeTables: (scope: string) => this.scopeTables(scope),
+      };
       this.disposeBus = this.options.getMergeDeps().bus.subscribe((tables) => {
-        this.cleanScopes.clear();
-        if (tables.size > 1 || !tables.has('sync_engine_query_snapshots'))
-          this.dataVersion += 1;
+        if (applyBusTableVersions({ ...args, tables })) this.dataVersion += 1;
       });
     } catch (error) {
       this.options.onError(error);
@@ -265,7 +267,7 @@ export class SubscriptionRuntime {
   }
 
   reset(): void {
-    for (const entry of this.entries.values()) resetFirst(entry);
+    for (const entry of this.entries.values()) resetSweepEntry(entry);
   }
 
   wakeAll(): void {
@@ -403,7 +405,7 @@ export class SubscriptionRuntime {
     const key = scopeOfSpec(spec, this.options.actorId());
     const existing = this.entries.get(key);
     if (existing !== undefined) return existing;
-    const entry = createEntry(spec, key);
+    const entry = createSweepEntry(spec, key);
     this.entries.set(key, entry);
     this.emitSubscriptionsChange();
     return entry;

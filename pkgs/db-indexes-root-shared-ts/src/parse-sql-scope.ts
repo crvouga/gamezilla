@@ -43,6 +43,16 @@ export function fromRelations(from: unknown): Relation[] {
   return relations;
 }
 
+export function fromJoinOns(from: unknown): unknown[] {
+  if (!Array.isArray(from)) return [];
+  const ons: unknown[] = [];
+  for (const item of from) {
+    const on = asNode(item)?.['on'];
+    if (on !== undefined && on !== null) ons.push(on);
+  }
+  return ons;
+}
+
 export type ColumnScope = {
   readonly relation: Relation;
   readonly relations: readonly Relation[];

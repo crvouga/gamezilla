@@ -19,6 +19,7 @@ export const puzzleContentEditions = defineQuery({
   limit: CONTENT_PAGE_SIZE * 2,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
   entryChannel: () => [puzzleContentTopic],
+  sharedCacheTopic: puzzleContentTopic,
   async run(ctx, { ids }) {
     const revisions = await ctx.db.query(sql`
       SELECT r.* FROM puzzle_content_revisions r
@@ -63,6 +64,7 @@ export const puzzleContentPackItems = defineQuery({
   limit: 1_000,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
   entryChannel: () => [puzzleContentTopic],
+  sharedCacheTopic: puzzleContentTopic,
   async run(ctx, { revisionId }) {
     return {
       puzzle_content_pack_items: await ctx.db.query(sql`

@@ -1,6 +1,7 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type {
   QueryChannelsCtx,
   QueryContract,
@@ -25,14 +26,18 @@ async function loadLiveRows(
   db: SqlClient,
   tables: readonly string[]
 ): Promise<Record<string, QueryRow[]>> {
-  const out: Record<string, QueryRow[]> = {};
-  for (const table of tables) {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)) continue;
+  const valid = tables.filter((table) =>
+    /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)
+  );
+  const entries = await mapSqlPerTable(valid, async (table) => {
     const rows = await db.query(sql<QueryRow>`
       SELECT * FROM ${ident(table)}
       WHERE deleted_at IS NULL
     `);
-    const live = rows.filter(isLiveRow);
+    return [table, rows.filter(isLiveRow)] as const;
+  });
+  const out: Record<string, QueryRow[]> = {};
+  for (const [table, live] of entries) {
     if (live.length > 0) out[table] = live;
   }
   return out;

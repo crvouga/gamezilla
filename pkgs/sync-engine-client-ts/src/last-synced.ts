@@ -3,6 +3,7 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import {
   confirmSnapshot,
   confirmSnapshots,
@@ -29,15 +30,14 @@ export async function stampScopesConfirmed(
 ): Promise<void> {
   if (scopeHashes.length === 0) return;
   const nowIso = now.toISOString();
-  for (let offset = 0; offset < scopeHashes.length; offset += 900) {
-    const chunk = scopeHashes.slice(offset, offset + 900);
+  await runSqlChunks(scopeHashes, 900, async (chunk) => {
     await db.run(sql`
       UPDATE sync_engine_scope_meta
       SET last_active_at = ${nowIso}
       WHERE scope_hash IN (${join(chunk)})
         AND deleted_at IS NULL
     `);
-  }
+  });
   await confirmSnapshots(db, scopeHashes, nowIso);
 }
 

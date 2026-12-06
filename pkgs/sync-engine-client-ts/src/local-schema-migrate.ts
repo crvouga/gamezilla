@@ -16,6 +16,7 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import { outboxSchema } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { runSqlStatements } from '@pkgs/sql-client-root-shared-ts/statements';
 import { raw, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
   FRAMEWORK_CACHE_TABLE_NAMES,
@@ -56,17 +57,14 @@ async function dropSqliteTables(
   existing: ReadonlySet<string>
 ): Promise<void> {
   const physical = physicalTableNames(existing);
-  for (const name of names) {
+  const statements = names.flatMap((name) => {
     const key = name.toLowerCase();
-    for (const candidate of [key, `_old_${key}`]) {
-      const table = physical.get(candidate);
-      if (table !== undefined) {
-        await client.run(
-          raw(`DROP TABLE IF EXISTS "${asPhysicalIdent(table)}"`)
-        );
-      }
-    }
-  }
+    return [key, `_old_${key}`]
+      .map((candidate) => physical.get(candidate))
+      .filter((table): table is string => table !== undefined)
+      .map((table) => raw(`DROP TABLE IF EXISTS "${asPhysicalIdent(table)}"`));
+  });
+  await runSqlStatements(client, statements);
   invalidateTableColumnsCache(client);
   invalidateOptimisticPeerCache(client);
 }

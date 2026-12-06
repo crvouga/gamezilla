@@ -17,6 +17,10 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
+  mapSqlPerTable,
+  retrySqlBounded,
+} from '@pkgs/sql-root-shared-ts/sql-batches';
+import {
   createSchemaSql,
   readPostgresCatalog,
   reconcileLockSql,
@@ -82,19 +86,22 @@ async function runBatchedBackfill(
 ): Promise<void> {
   const expression = raw(printBackfillExpression(op.expression, 'postgres'));
   let cursor: string | null = null;
-  for (let batchIndex = 0; batchIndex < MAX_BACKFILL_BATCHES; batchIndex++) {
+  const completed = await retrySqlBounded(MAX_BACKFILL_BATCHES, async () => {
     const batch = await fetchBackfillBatch(client, op, cursor);
-    if (batch.length === 0) return;
+    if (batch.length === 0) return { done: true, value: true };
     const first = present(batch[0], 'batch[0]').id;
     const last = present(batch[batch.length - 1], 'batch[batch.length - 1]').id;
     await client.run(
       sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE id >= ${first} AND id <= ${last} AND ${ident(op.column)} IS NULL`
     );
     cursor = last;
+    return { done: false };
+  });
+  if (completed === undefined) {
+    throw new Error(
+      `db-schema backfill of ${op.table}.${op.column} exceeded ${MAX_BACKFILL_BATCHES} batches`
+    );
   }
-  throw new Error(
-    `db-schema backfill of ${op.table}.${op.column} exceeded ${MAX_BACKFILL_BATCHES} batches`
-  );
 }
 
 async function runIndexOp(
@@ -119,16 +126,16 @@ export async function executeTablePlan(
   plan: SealedPlan
 ): Promise<void> {
   assertSealedPlan(plan, 'postgres');
-  for (const op of plan.operations) {
+  await mapSqlPerTable(plan.operations, async (op) => {
     if (isIndexOperation(op)) {
       throw new Error(`db-schema refused plan: ${op.kind} outside index phase`);
     }
     if (op.kind === 'backfill') {
       await runBatchedBackfill(tx, op);
-      continue;
+      return;
     }
     await tx.run(emitServerOperation(op, { concurrently: false }));
-  }
+  });
 }
 
 export async function executeIndexPlan(

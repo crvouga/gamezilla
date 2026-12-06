@@ -1,6 +1,7 @@
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
@@ -493,12 +494,12 @@ export const retouchNotes = defineMutation({
     body: z.string(),
   }),
   async run({ tx, env }, { ids, body }) {
-    for (const id of ids) {
+    await runSqlChunks(ids, 200, async (chunk) => {
       await tx.run(sql`
         UPDATE notes
         SET body = ${body}, owner_id = ${env.actorId}
-        WHERE id = ${id} AND deleted_at IS NULL
+        WHERE id IN (${join(chunk)}) AND deleted_at IS NULL
       `);
-    }
+    });
   },
 });

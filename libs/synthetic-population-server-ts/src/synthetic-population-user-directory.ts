@@ -10,7 +10,10 @@ import {
   userRowSchema,
 } from './population-rows';
 import { userViewOf } from './population-view-mappers';
+import type { UserRecord } from './records';
 import { USER_COLUMNS } from './synthetic-population-reads';
+
+const SEARCH_SCAN_LIMIT = 2_000;
 
 export type SyntheticPopulationDirectoryInput = {
   readonly q: string;
@@ -18,10 +21,10 @@ export type SyntheticPopulationDirectoryInput = {
   readonly limit?: number;
 };
 
-function matching(needle: string) {
-  if (needle.length === 0) return sql`1 = 1`;
-  const haystack = sql`LOWER(username || ' ' || id || ' ' || activity || ' ' || region || ' ' || COALESCE(worker_id, ''))`;
-  return sql`REPLACE(${haystack}, ${needle}, '') <> ${haystack}`;
+function matchesDirectorySearch(row: UserRecord, needle: string): boolean {
+  const haystack =
+    `${row.username} ${row.id} ${row.activity} ${row.region} ${row.worker_id ?? ''}`.toLowerCase();
+  return haystack.includes(needle);
 }
 
 function nextCursorOf(
@@ -39,19 +42,24 @@ export async function readSyntheticPopulationDirectory(
   const limit = input.limit ?? POPULATION_DIRECTORY_PAGE_SIZE;
   const needle = input.q.toLowerCase();
   const after = input.cursor ?? '';
+  const queryLimit =
+    needle.length === 0 ? limit + 1 : Math.max(limit + 1, SEARCH_SCAN_LIMIT);
   const rows = await selectRows(
     db,
     sql<QueryRow>`
     SELECT ${raw(USER_COLUMNS)} FROM population_users
     WHERE deleted_at IS NULL AND id > ${after}
-      AND ${matching(needle)}
-    ORDER BY id LIMIT ${limit + 1}
+    ORDER BY id LIMIT ${queryLimit}
   `,
     userRowSchema
   );
-  const page = rows.slice(0, limit);
+  const matched =
+    needle.length === 0
+      ? rows
+      : rows.filter((row) => matchesDirectorySearch(row, needle));
+  const page = matched.slice(0, limit);
   return {
     users: page.map(userViewOf),
-    nextCursor: nextCursorOf(rows, limit),
+    nextCursor: nextCursorOf(matched, limit),
   };
 }

@@ -1,0 +1,26 @@
+language js
+
+file($body) where {
+  $body <: includes ".reduce(",
+  $body <: includes "...",
+  $body <: contains bubble or {
+    `$_.reduce(($acc, $_) => $fn, $_)` where {
+      $fn <: contains `...$expr` as $spread where {
+        $expr == $acc,
+        register_diagnostic(span=$spread, message="Do not spread the accumulator inside .reduce() (causes O(N^2) allocations). Mutate a local accumulator or use a for..of loop.", severity="error")
+      }
+    },
+    `$_.reduce(($acc, $_, $_) => $fn, $_)` where {
+      $fn <: contains `...$expr` as $spread where {
+        $expr == $acc,
+        register_diagnostic(span=$spread, message="Do not spread the accumulator inside .reduce() (causes O(N^2) allocations). Mutate a local accumulator or use a for..of loop.", severity="error")
+      }
+    },
+    `$_.reduce(function($acc, $_) { $fn }, $_)` where {
+      $fn <: contains `...$expr` as $spread where {
+        $expr == $acc,
+        register_diagnostic(span=$spread, message="Do not spread the accumulator inside .reduce() (causes O(N^2) allocations). Mutate a local accumulator or use a for..of loop.", severity="error")
+      }
+    }
+  }
+}

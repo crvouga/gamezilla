@@ -7,7 +7,9 @@ import type {
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import {
+  ensureEntitySnapshot,
   parseStoredSources,
+  presentEntitySnapshotScopes,
   readSnapshotRow,
   storedResultIsIntact,
 } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
@@ -90,6 +92,7 @@ export async function requestCacheKeys(args: {
   readonly getMergeDeps: () => MergeApplierDeps;
   readonly scopeClean: boolean;
   readonly recordSources?: (scope: string, sources: readonly string[]) => void;
+  readonly onHashVerified?: (scope: string) => void;
 }): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
   const declared = args.queryRegistry?.[args.entry.spec.name];
   if (declared !== undefined && isResultQuery(declared)) {
@@ -115,7 +118,73 @@ export async function requestCacheKeys(args: {
     scopeClean: args.scopeClean,
     lastHash: basis.last_hash,
   });
+  if (holds) args.onHashVerified?.(args.entry.scope);
   return holds ? { lastHash: basis.last_hash, ...checkpoint } : checkpoint;
+}
+
+export const SYNC_METADATA_TABLES: ReadonlySet<string> = new Set([
+  'sync_engine_query_snapshots',
+  'sync_engine_scope_meta',
+]);
+
+export function resolveScopeTables(
+  contract: QueryContract | undefined,
+  recordedSources: readonly string[] | undefined
+): readonly string[] | null {
+  if (contract === undefined) return null;
+  if (isResultQuery(contract)) {
+    const sources = recordedSources ?? contract.sources;
+    return sources.length > 0 ? sources : null;
+  }
+  return contract.hydrates.length > 0 ? contract.hydrates : null;
+}
+
+export function applyBusTableVersions(args: {
+  readonly tables: ReadonlySet<string>;
+  readonly tableVersions: Map<string, number>;
+  readonly cleanScopes: Set<string>;
+  readonly scopeTables: (scope: string) => readonly string[] | null;
+}): boolean {
+  let dataChanged = false;
+  for (const table of args.tables) {
+    if (SYNC_METADATA_TABLES.has(table)) continue;
+    dataChanged = true;
+    args.tableVersions.set(table, (args.tableVersions.get(table) ?? 0) + 1);
+  }
+  if (!dataChanged) return false;
+  for (const scope of [...args.cleanScopes]) {
+    const deps = args.scopeTables(scope);
+    if (deps === null || deps.some((t) => args.tables.has(t))) {
+      args.cleanScopes.delete(scope);
+    }
+  }
+  return true;
+}
+
+export async function ensureMissingEntitySnapshots(
+  db: SqlClient,
+  items: readonly {
+    readonly entry: ScopeCacheEntry;
+    readonly contract: QueryContract | undefined;
+  }[],
+  nowIso: string
+): Promise<void> {
+  const entityItems = items.filter(
+    (item) => item.contract !== undefined && !isResultQuery(item.contract)
+  );
+  if (entityItems.length === 0) return;
+  const present = await presentEntitySnapshotScopes(
+    db,
+    entityItems.map((item) => item.entry.scope)
+  );
+  for (const item of entityItems) {
+    if (present.has(item.entry.scope)) continue;
+    await ensureEntitySnapshot(db, {
+      scope: item.entry.scope,
+      queryName: item.entry.spec.name,
+      nowIso,
+    });
+  }
 }
 
 export async function isScopeDrifted(args: {

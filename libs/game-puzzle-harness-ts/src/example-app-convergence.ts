@@ -1,6 +1,7 @@
 import { identityFor } from '@libs/permissions-shared-ts/people';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { InvariantViolation } from '@pkgs/sync-engine-harness-ts/invariant-tracker';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { contentActorId } from './content-identity';
@@ -48,10 +49,15 @@ export const contentClientsConverged =
         },
         gameIds
       );
-      for (const [table, rows] of Object.entries(expected)) {
-        const local = await client.db.query(
-          sql<QueryRow>`SELECT * FROM ${raw(table)}`
-        );
+      const tableEntries = Object.entries(expected);
+      const locals = await mapSqlPerTable(tableEntries, ([table]) =>
+        client.db.query(sql<QueryRow>`SELECT * FROM ${raw(table)}`)
+      );
+      for (let i = 0; i < tableEntries.length; i++) {
+        const entry = tableEntries[i];
+        if (entry === undefined) continue;
+        const [table, rows] = entry;
+        const local = locals[i] ?? [];
         if (canonical(local) !== canonical(rows))
           return {
             invariant: 'convergence',

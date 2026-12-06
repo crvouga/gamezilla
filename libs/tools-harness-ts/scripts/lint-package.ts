@@ -50,6 +50,7 @@ import {
   platformBoundaryOk,
   solidScopeOk,
   sourceCommentsOk,
+  sqlPerfOk,
   toolchainOk,
   tsconfigsOk,
   unsettledQueriesOk,
@@ -236,6 +237,7 @@ function sourceRules(input: PackageInput): boolean[] {
     unsettledQueriesOk(pkg, sources),
     layoutStabilityOk(pkg, [...sources, ...stylesheets]),
     notificationIndependenceOk(pkg, sources),
+    sqlPerfOk(pkg, sources),
     unusedDependenciesOk(
       pkg,
       manifest.language,

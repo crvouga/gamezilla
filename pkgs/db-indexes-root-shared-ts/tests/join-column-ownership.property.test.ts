@@ -131,3 +131,65 @@ test('CTE names are excluded from parsed tables and access paths while keeping b
     partialPredicate: 'deleted_at IS NULL',
   });
 });
+
+test('derived-table joins preserve ON equality predicates on base tables', () => {
+  const parsed = parseWithNodeSqlParser(
+    `
+      SELECT s.id
+      FROM spaces AS s
+      INNER JOIN (SELECT user_id AS uid FROM members WHERE group_id = ?) AS m
+        ON s.host_id = m.uid
+    `,
+    'Sqlite'
+  );
+  expect(parsed.ok).toBe(true);
+  expect(parsed.paths.find((path) => path.table === 'spaces')).toEqual({
+    table: 'spaces',
+    equality: ['host_id'],
+    range: [],
+    orderBy: [],
+    selectList: ['id'],
+    partialPredicate: null,
+  });
+});
+
+test('unrelated OR clauses do not erase join equality or partial predicates on other tables', () => {
+  const parsed = parseWithNodeSqlParser(
+    `
+      SELECT p.id
+      FROM links AS l
+      JOIN profiles AS p ON p.id = l.target_id AND p.deleted_at IS NULL
+      WHERE (l.left_id = $1 OR l.right_id = $1) AND l.deleted_at IS NULL
+    `,
+    'PostgreSQL'
+  );
+  expect(parsed.ok).toBe(true);
+  expect(parsed.paths.filter((path) => path.table === 'profiles')).toEqual([
+    {
+      table: 'profiles',
+      equality: ['id'],
+      range: [],
+      orderBy: [],
+      selectList: ['id'],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+  ]);
+  expect(parsed.paths.filter((path) => path.table === 'links')).toEqual([
+    {
+      table: 'links',
+      equality: ['target_id', 'left_id'],
+      range: [],
+      orderBy: [],
+      selectList: [],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+    {
+      table: 'links',
+      equality: ['target_id', 'right_id'],
+      range: [],
+      orderBy: [],
+      selectList: [],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+  ]);
+});

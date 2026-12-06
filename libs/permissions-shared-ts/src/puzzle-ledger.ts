@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { CaseInput } from './people';
 import { countInput, DMN_INPUT } from './people';
 import { ACTION } from './permission-catalog';
@@ -41,17 +42,27 @@ export async function insertStarted(
     readonly entries: readonly LedgerEntry[];
   }
 ): Promise<void> {
-  for (const [index, entry] of args.entries.entries()) {
+  const rows = args.entries.map((entry, index) => {
     const id = `started-${String(index)}`;
+    return [
+      id,
+      args.ownerId,
+      ACTION.puzzleRatedSolve,
+      id,
+      entry.amount,
+      entry.consumed_at,
+      'seeded',
+      entry.consumed_at,
+      entry.consumed_at,
+      null,
+    ];
+  });
+  await runSqlChunks(rows, 50, async (chunk) => {
     await db.run(sql`
       INSERT INTO permissions_quota_ledger (
         id, owner_id, quota, idempotency_key, amount, consumed_at,
         policy_version, created_at, updated_at, deleted_at
-      ) VALUES (
-        ${id}, ${args.ownerId}, ${ACTION.puzzleRatedSolve}, ${id},
-        ${entry.amount}, ${entry.consumed_at}, ${'seeded'},
-        ${entry.consumed_at}, ${entry.consumed_at}, ${null}
-      )
+      ) VALUES ${bulk(chunk)}
     `);
-  }
+  });
 }

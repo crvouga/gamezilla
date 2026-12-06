@@ -52,12 +52,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: matched-games-ready-within-five-seconds
-  displayName: Matched games ready within five seconds
+  name: matched-games-ready-within-two-and-a-half-seconds
+  displayName: Matched games ready within two and a half seconds
 spec:
   description: >-
     Each time a person is paired with an opponent, the time until both
-    can play the matched game. This is the share ready within five
+    can play the matched game. This is the share ready within two and a half
     seconds.
   ratioMetric:
     counter: true
@@ -67,7 +67,7 @@ spec:
         spec:
           measures: >-
             Pairings in which the matched game was ready to play
-            within five seconds.
+            within two and a half seconds.
     total:
       metricSource:
         type: product
@@ -89,7 +89,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: games
-  indicatorRef: matched-games-ready-within-five-seconds
+  indicatorRef: matched-games-ready-within-two-and-a-half-seconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -101,12 +101,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: next-puzzles-ready-within-a-second
-  displayName: Next puzzles ready within a second
+  name: next-puzzles-ready-within-half-a-second
+  displayName: Next puzzles ready within half a second
 spec:
   description: >-
     Each time a person moves on to the next puzzle, the time until it is
-    on the board. This is the share ready within a second.
+    on the board. This is the share ready within half a second.
   ratioMetric:
     counter: true
     good:
@@ -114,7 +114,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Next puzzles on the board within a second.
+            Next puzzles on the board within half a second.
     total:
       metricSource:
         type: product
@@ -136,7 +136,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: games
-  indicatorRef: next-puzzles-ready-within-a-second
+  indicatorRef: next-puzzles-ready-within-half-a-second
   timeWindow:
     - duration: 7d
       isRolling: true

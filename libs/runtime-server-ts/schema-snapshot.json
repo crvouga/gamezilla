@@ -1,5 +1,5 @@
 {
-  "release": 33,
+  "release": 34,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -590,11 +590,13 @@
       ["friends_requests", "to_user_id", "status"],
       ["permissions_quota_ledger", "owner_id", "quota", "consumed_at"],
       ["population_commands", "user_id"],
+      ["population_events", "created_at"],
       ["population_events", "user_id", "created_at"],
       ["population_live_sessions", "heartbeat_at"],
       ["population_sign_in_mail", "email", "created_at"],
       ["population_users", "lease_until"],
       ["population_users", "worker_id"],
+      ["population_workers", "heartbeat_at"],
       ["profile_activity_posts", "author_id", "created_at"],
       ["profile_activity_reactions", "target_owner_id", "target_key"],
       ["puzzle_content_attempts", "owner_id", "activity_order"],
@@ -613,7 +615,6 @@
       ["puzzle_content_publications", "owner_id"],
       ["puzzle_content_revisions", "document_id", "edition"],
       ["puzzle_content_revisions", "owner_id"],
-      ["spaces", "ended_at", "updated_at"],
       ["spaces", "host_account_id"],
       ["spaces", "host_id"],
       ["spaces", "host_member_id"],
@@ -664,6 +665,13 @@
       ["puzzle_content_pack_items", "pack_revision_id", "puzzle_id"],
       ["spaces_open_sessions", "device_id", "space_id"],
       ["spaces_users", "space_id", "user_id"]
+    ],
+    "partialIndexes": [
+      {
+        "table": "spaces",
+        "columns": ["updated_at"],
+        "whereNull": ["deleted_at", "ended_at"]
+      }
     ]
   }
 }

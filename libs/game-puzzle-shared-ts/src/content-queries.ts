@@ -13,7 +13,10 @@ import {
   contentPublishedParams,
   PUBLISHED_PAGE_START,
 } from './content-query-scope';
-import { puzzleContentTopic } from './content-topic-map';
+import {
+  puzzleContentTopic,
+  puzzlePlatformContentTopic,
+} from './content-topic-map';
 import { contentId } from './content-types';
 
 export const puzzleContentOwned = defineQuery({
@@ -68,6 +71,7 @@ export const puzzleContentPublished = defineQuery({
   limit: CONTENT_PAGE_SIZE * 2,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
   entryChannel: () => [puzzleContentTopic],
+  sharedCacheTopic: puzzleContentTopic,
   async run(ctx, params) {
     const documents = (
       await ctx.db.query(sql`
@@ -98,7 +102,8 @@ export const puzzleContentPlatformPacks = defineQuery({
   sampleParams: { gameId: 'game' },
   limit: PLATFORM_PACK_LIMIT * 2,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
-  entryChannel: () => [puzzleContentTopic],
+  entryChannel: () => [puzzlePlatformContentTopic],
+  sharedCacheTopic: puzzlePlatformContentTopic,
   async run(ctx, params) {
     const publications = (
       await ctx.db.query(sql`

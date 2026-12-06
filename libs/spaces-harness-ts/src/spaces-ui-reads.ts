@@ -6,25 +6,25 @@ import { actorHtml, bringToFront } from '@libs/harness-ts/observations';
 import { otherDevice } from '@libs/harness-ts/other-device';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 export async function openSpaceHosts(
   s: ProductHarness,
   people: readonly string[]
 ): Promise<Set<string>> {
-  const hosts = new Set<string>();
-  for (const person of people) {
-    if (!s.actors.has(person)) continue;
+  const checked = await mapSqlPerTable(people, async (person) => {
+    if (!s.actors.has(person)) return null;
     const db = actorLocalSql(s, person);
     const member = await deviceMemberIdOf(s, person);
-    if (db === null || member === null) continue;
+    if (db === null || member === null) return null;
     const rows = await db.query(sql<{ readonly id: string }>`
       SELECT id FROM spaces
       WHERE COALESCE(host_account_id, host_member_id) = ${member}
         AND ended_at IS NULL AND deleted_at IS NULL
     `);
-    if (rows.length > 0) hosts.add(person);
-  }
-  return hosts;
+    return rows.length > 0 ? person : null;
+  });
+  return new Set(checked.filter((person): person is string => person !== null));
 }
 
 async function frontUi(s: ProductHarness, actorId: string) {

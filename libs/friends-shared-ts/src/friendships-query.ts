@@ -22,7 +22,11 @@ export const friendships = defineQuery({
     const rows = await ctx.db.query(sql`
       SELECT id, user_low, user_high, created_at, source_request_id, deleted_at
       FROM friends_friendships
-      WHERE user_low = ${actor} OR user_high = ${actor}
+      WHERE user_low = ${actor}
+      UNION
+      SELECT id, user_low, user_high, created_at, source_request_id, deleted_at
+      FROM friends_friendships
+      WHERE user_high = ${actor}
 `);
     const endpoints = z.array(friendshipEndpointsSchema).parse(rows);
     const peerIds = [

@@ -2,6 +2,7 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { retryConflictingTransaction } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk, join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { OutboxConsumerRegistry } from './define-consumer';
 
 export type SyncOutboxSubscriptionsDeps = {
@@ -35,10 +36,14 @@ export async function syncOutboxSubscriptions(
       await tx.run(
         sql`DELETE FROM outbox_subscriptions WHERE id IN (${join(retired)})`
       );
-    for (let offset = 0; offset < changed.length; offset += 150) {
-      const values = changed
-        .slice(offset, offset + 150)
-        .map(([id, type]) => [id, type, nowIso, nowIso, null]);
+    await runSqlChunks(changed, 150, async (chunk) => {
+      const values = chunk.map(([id, type]) => [
+        id,
+        type,
+        nowIso,
+        nowIso,
+        null,
+      ]);
       await tx.run(sql`
         INSERT INTO outbox_subscriptions (
           id, type, created_at, updated_at, deleted_at
@@ -47,6 +52,6 @@ export async function syncOutboxSubscriptions(
            SET type = excluded.type,
                updated_at = excluded.updated_at
       `);
-    }
+    });
   });
 }

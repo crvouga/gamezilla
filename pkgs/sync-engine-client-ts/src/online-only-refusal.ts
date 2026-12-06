@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { storeRejection } from './mutation-upload-queue';
 import type { TableChangeBus } from './table-change-bus';
@@ -47,13 +48,19 @@ export async function refuseQueuedOnlineOnly(args: {
         { status: 'rejected', mutationId: row.id, ...OFFLINE_REFUSAL },
         nowIso
       );
-      await tx.run(sql`
-        UPDATE sync_engine_mutations
-        SET deleted_at = ${nowIso}, updated_at = ${nowIso}
-        WHERE id = ${row.id}
-          AND deleted_at IS NULL
-      `);
     }
+    await runSqlChunks(
+      refused.map((row) => row.id),
+      200,
+      async (chunk) => {
+        await tx.run(sql`
+          UPDATE sync_engine_mutations
+          SET deleted_at = ${nowIso}, updated_at = ${nowIso}
+          WHERE id IN (${join(chunk)})
+            AND deleted_at IS NULL
+        `);
+      }
+    );
   });
   args.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
 }

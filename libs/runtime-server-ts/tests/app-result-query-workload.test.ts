@@ -8,16 +8,6 @@ import { pkSchemaIndexes } from '@pkgs/db-indexes-root-shared-ts/schema-coverage
 import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 
-const EXISTING_EMPTY_KEYS = [
-  'syntheticPopulation.overview[1] population_workers',
-  'syntheticPopulation.overview[4] population_events',
-  'userActivityFeed[5] profile',
-  'userFriendsList[3] friends_blocks',
-  'userFriendsList[3] friends_friendships',
-  'userFriendsList[3] profile',
-  'userFriendsList[3] profile_details',
-];
-
 test('app workload captures every registered query and identifies the object-store-only result', async () => {
   const manifest = await extractAppWorkload();
   expect(manifest.queries.map(({ name }) => name)).toEqual(
@@ -48,6 +38,11 @@ test('every result query statement is classified by the PostgreSQL index analyze
     ...[...snapshot.indexes, ...snapshot.uniqueIndexes].map(
       ([table, ...columns]) => ({ table, columns })
     ),
+    ...(snapshot.partialIndexes ?? []).map((ix) => ({
+      table: ix.table,
+      columns: ix.columns,
+      predicate: ix.whereNull.map((c) => `${c} IS NULL`).join(' AND '),
+    })),
   ];
   const report = analyzeIndexability({
     manifest: { ...manifest, queries },
@@ -58,14 +53,5 @@ test('every result query statement is classified by the PostgreSQL index analyze
   expect(report.classified).toBe(
     queries.reduce((count, query) => count + query.statements.length, 0)
   );
-  expect(report.gaps.filter(({ reason }) => reason !== 'empty_key')).toEqual(
-    []
-  );
-  const emptyKeys = new Set(
-    report.gaps.map(
-      ({ queryName, statementIndex, table }) =>
-        `${queryName}[${String(statementIndex)}] ${table ?? ''}`
-    )
-  );
-  expect([...emptyKeys].sort()).toEqual(EXISTING_EMPTY_KEYS);
+  expect(report.gaps).toEqual([]);
 });

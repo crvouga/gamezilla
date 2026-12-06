@@ -1,6 +1,7 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { assertSqlIdentifier } from '@pkgs/sql-root-shared-ts/assert-sql-identifier';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import type { SqlCliCommand, SqlCliResult } from './types';
 
@@ -21,8 +22,7 @@ async function querySummary(client: SqlClient): Promise<SqlCliResult> {
     return { kind: 'message', message: 'No tables found' };
   }
 
-  const rows: Record<string, unknown>[] = [];
-  for (const table of tables) {
+  const rows = await mapSqlPerTable(tables, async (table) => {
     assertSqlIdentifier(table.table_name, 'Invalid table name', {
       tableName: table.table_name,
     });
@@ -32,11 +32,11 @@ async function querySummary(client: SqlClient): Promise<SqlCliResult> {
       )
     );
     const rowCount = countRows[0]?.row_count ?? 0;
-    rows.push({
+    return {
       table_name: table.table_name,
       row_count: Number(rowCount).toLocaleString('en-US'),
-    });
-  }
+    };
+  });
 
   return { kind: 'rows', rows };
 }

@@ -13,6 +13,7 @@ import {
   asPackageIndexName,
   asSchemaIdent,
   fingerprintForIndexDef,
+  fingerprintForPartialIndexDef,
 } from './index-fingerprint';
 import type {
   CreateTableColumn,
@@ -26,6 +27,7 @@ import type {
   IndexDef,
   IntrospectedCatalog,
   IntrospectedTable,
+  PartialIndexDef,
   ReadonlyDeclaredSchema,
 } from './types';
 import {
@@ -98,6 +100,18 @@ function indexOperation(
   };
 }
 
+function partialIndexOperation(
+  def: PartialIndexDef
+): Extract<ServerOperation, { kind: 'create_index' }> {
+  return {
+    kind: 'create_index',
+    name: fingerprintForPartialIndexDef(def),
+    table: asSchemaIdent(def.table),
+    columns: def.columns.map((c) => asSchemaIdent(c)),
+    whereNull: def.whereNull.map((c) => asSchemaIdent(c)),
+  };
+}
+
 function createTableWithUniques(
   declared: ReadonlyDeclaredSchema,
   tableName: string
@@ -128,6 +142,22 @@ function missingTableDrift(
     }));
 }
 
+function checkIndexColsExist(
+  table: string,
+  columns: readonly string[],
+  existing: IntrospectedTable,
+  drift: DriftError[]
+): void {
+  for (const column of columns) {
+    if (findColumn(existing, column) !== undefined) continue;
+    drift.push({
+      path: `${table}.${column}`,
+      message:
+        'index column is missing — the table phase must complete before the index phase',
+    });
+  }
+}
+
 function missingIndexColumnDrift(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
@@ -135,14 +165,19 @@ function missingIndexColumnDrift(
   const drift: DriftError[] = [];
   for (const def of declared.indexes) {
     const existing = catalog.tables.get(def[0]);
-    if (existing === undefined) continue;
-    for (const column of def.slice(1)) {
-      if (findColumn(existing, column) !== undefined) continue;
-      drift.push({
-        path: `${def[0]}.${column}`,
-        message:
-          'index column is missing — the table phase must complete before the index phase',
-      });
+    if (existing !== undefined) {
+      checkIndexColsExist(def[0], def.slice(1), existing, drift);
+    }
+  }
+  for (const def of declared.partialIndexes ?? []) {
+    const existing = catalog.tables.get(def.table);
+    if (existing !== undefined) {
+      checkIndexColsExist(
+        def.table,
+        [...def.columns, ...def.whereNull],
+        existing,
+        drift
+      );
     }
   }
   return drift;
@@ -161,8 +196,12 @@ function planIndexOperations(
     drops.push({ kind: 'drop_invalid_index', name: branded });
     dropped.add(branded);
   }
-  for (const def of declared.indexes) {
-    const op = indexOperation(def, false);
+  const desiredOps: ServerOperation[] = [
+    ...declared.indexes.map((def) => indexOperation(def, false)),
+    ...(declared.partialIndexes ?? []).map(partialIndexOperation),
+  ];
+  for (const op of desiredOps) {
+    if (op.kind !== 'create_index') continue;
     const present = catalog.indexes.some(
       (ix) => ix.name === op.name && !dropped.has(ix.name)
     );

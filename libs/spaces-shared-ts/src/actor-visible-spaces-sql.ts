@@ -51,20 +51,8 @@ export function actorVisibleSpaceIdsSql(
 export function actorVisibleSpacesPredicateSql(
   actorId: string
 ): Sql<Record<string, unknown>> {
-  const friendIds = friendIdsForMemberIncludingTombstonesSql(actorId);
   return sql<Record<string, unknown>>`
-    host_member_id = ${actorId}
-    OR host_account_id = ${actorId}
-    OR id IN (
-      SELECT space_id FROM spaces_users
-      WHERE user_id = ${actorId}
-    )
-    OR host_account_id IN (SELECT friend_id FROM (${friendIds}))
-    OR host_member_id IN (SELECT friend_id FROM (${friendIds}))
-    OR id IN (
-      SELECT space_id FROM spaces_users
-      WHERE user_id IN (SELECT friend_id FROM (${friendIds}))
-    )
+    id IN (${actorVisibleSpaceIdsSql(actorId)})
   `;
 }
 

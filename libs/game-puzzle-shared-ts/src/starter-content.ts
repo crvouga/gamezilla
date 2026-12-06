@@ -1,6 +1,7 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type {
   BundledPuzzle,
   PuzzleContent,
@@ -103,11 +104,23 @@ async function publishPack(
     iso
   );
   const pack = starterRevisionId(game.id, starter.id);
-  for (const [position, item] of items.entries())
+  const rows = items.map((item, position) => [
+    `${pack}:${position}`,
+    STARTER_CONTENT_OWNER,
+    pack,
+    item.puzzleId,
+    item.revisionId,
+    position,
+    iso,
+    iso,
+    null,
+  ]);
+  await runSqlChunks(rows, 100, async (chunk) => {
     await tx.run(sql`INSERT INTO puzzle_content_pack_items
       (id, owner_id, pack_revision_id, puzzle_id, puzzle_revision_id, position, created_at, updated_at, deleted_at)
-      VALUES (${`${pack}:${position}`}, ${STARTER_CONTENT_OWNER}, ${pack}, ${item.puzzleId}, ${item.revisionId}, ${position}, ${iso}, ${iso}, ${null})
+      VALUES ${bulk(chunk)}
       ON CONFLICT (id) DO NOTHING`);
+  });
 }
 
 export async function seedStarterContent(

@@ -1,7 +1,10 @@
 import { platformEditions } from '@libs/game-puzzle-shared-ts/bundled-content';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import { PLATFORM_PACK_LIMIT } from '@libs/game-puzzle-shared-ts/content-queries';
-import { puzzleContentTopic } from '@libs/game-puzzle-shared-ts/content-topic-map';
+import {
+  puzzleContentTopic,
+  puzzlePlatformContentTopic,
+} from '@libs/game-puzzle-shared-ts/content-topic-map';
 import type {
   ContentDocument,
   ContentRevision,
@@ -190,7 +193,7 @@ export class SeedPlatformPacks {
       await notifyChannels({
         sql: this.db,
         pubsub: this.ports.pubsub,
-        topics: [puzzleContentTopic],
+        topics: [puzzleContentTopic, puzzlePlatformContentTopic],
         tables: PLATFORM_TABLES,
         now: this.ports.clock.now,
         label: 'seed-platform-packs',
