@@ -40,13 +40,13 @@ const NO_BODY: ContentBody = {
 const NO_SAVE = { saving: false, dirty: false, error: null } as const;
 
 function AuthorStage(props: {
-  document: ContentDocument;
+  kind: ContentDocument['kind'];
   workspace: ContentAuthorWorkspace;
 }): JSX.Element {
   const nav = useContentPlace();
   return (
     <Show
-      when={props.document.kind === 'pack'}
+      when={props.kind === 'pack'}
       fallback={
         <ContentAuthorStage
           writer={props.workspace.writer}
@@ -136,7 +136,6 @@ function AuthorHistory(props: {
 
 type AuthorSlots = {
   readonly history: JSX.Element;
-  readonly stage: JSX.Element;
   readonly preview: JSX.Element;
   readonly publication: JSX.Element;
   readonly keptCopies: JSX.Element;
@@ -151,7 +150,6 @@ function authorSlots(input: {
   const { document, workspace, nav } = input;
   return {
     history: <AuthorHistory workspace={workspace} />,
-    stage: <AuthorStage document={document} workspace={workspace} />,
     preview: (
       <AuthorPreview
         document={document}
@@ -198,6 +196,9 @@ function AuthorWorkspaceScreen(props: {
   const nav = useContentPlace();
   const data = useContentLibraryState();
   const place = () => contentPlaceOf('builder', nav.place());
+  const stage = (
+    <AuthorStage kind={props.document.kind} workspace={workspace} />
+  );
   return (
     <ContentAuthorScreenView
       status="ready"
@@ -226,6 +227,7 @@ function AuthorWorkspaceScreen(props: {
       )}
       puzzles={decodePackDefinition(writer.body().definition)?.items.length}
       copies={copiesOf(data, props.document.id)}
+      stage={stage}
       {...authorSlots({ document: props.document, workspace, nav })}
       refusal={workspace.publication.status.refusal()}
       refused={workspace.publication.status.refused()}
@@ -296,7 +298,6 @@ function authorStatus(
   return initial === null ? 'missing' : 'ready';
 }
 
-/** `ContentAuthorScreenView` wired to the library, permissions and saves. */
 export function ContentAuthorScreen(props: {
   documentId: string;
 }): JSX.Element {
