@@ -25,7 +25,7 @@ test('asks for the series each source stored in one environment over a day', () 
     'count(count_over_time(app_experience_target_total{deployment_environment_name="prd"}[1d]))'
   );
   expect(reportQuery('background', 'prd')).toBe(
-    'count(count_over_time(app_service_target_total{deployment_environment_name="prd"}[1d]))'
+    'count(count_over_time(outbox_drain_runs_total{deployment_environment_name="prd"}[1d]))'
   );
 });
 
