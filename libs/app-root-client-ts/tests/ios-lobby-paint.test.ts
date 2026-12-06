@@ -71,6 +71,29 @@ test('the lobby waits until the native count is stored', async () => {
   expect(root.querySelector('p')?.textContent).toBe('No spaces yet');
 });
 
+test('an injected count does not read local storage', () => {
+  const saved = globalThis.localStorage;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('localStorage');
+    },
+  });
+  try {
+    globalThis.__iosLobbyCounts = '{"hosted":1,"live":0}';
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.append(root);
+    expect(paintIosLobbyFirst(document)).toBe(true);
+    expect(root.querySelector('p')?.textContent).toBe('Hosting 1 space');
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: saved,
+    });
+  }
+});
+
 test('an injected count skips the snapshot', () => {
   localStorage.setItem('sqlite-snapshot:main', 'not-a-database');
   globalThis.__iosLobbyCounts = '{"hosted":0,"live":0}';

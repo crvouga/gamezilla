@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   countValue,
+  iosLobbyCachedCounts,
   iosLobbyCountsKey,
   iosLobbyFirstCounts,
   iosLobbyLabels,
@@ -37,6 +38,15 @@ test('sqlite count cells become numbers', () => {
   expect(countValue('2')).toBe(2);
   expect(countValue(3n)).toBe(3);
   expect(countValue(null)).toBe(0);
+});
+
+test('a saved lobby count parses without treating a miss as empty', () => {
+  expect(iosLobbyCachedCounts('{"hosted":1,"live":2}')).toEqual({
+    hosted: 1,
+    live: 2,
+  });
+  expect(iosLobbyCachedCounts(null)).toBeNull();
+  expect(iosLobbyCachedCounts('not-json')).toBeNull();
 });
 
 test('a saved lobby count is painted before a snapshot lookup', () => {

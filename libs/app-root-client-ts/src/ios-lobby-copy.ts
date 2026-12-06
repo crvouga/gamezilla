@@ -72,6 +72,12 @@ function countsFromCache(cache: string | null): IosLobbyCounts | null {
   return { hosted, live };
 }
 
+export function iosLobbyCachedCounts(
+  cache: string | null
+): IosLobbyCounts | null {
+  return countsFromCache(cache);
+}
+
 export function iosLobbyFirstCounts(
   keys: readonly string[],
   cache: string | null

@@ -23,6 +23,7 @@ import { nativeStorage } from '@pkgs/device-capacitor-client-ts/wall-capacitor-s
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');
+const IOS_LOBBY_IDLE_MS = 1_000;
 
 function reloadWithCurrentModules(): void {
   void import('@libs/app-root-client-ts/wall-client-env').then((mod) =>
@@ -95,7 +96,7 @@ function openIosShell(): void {
   void Promise.resolve(paintIosLobbyFirst(document)).then(() => {
     pageTimers().setTimeout(() => {
       void startBrowserApplication(applicationStarter(loadIosLobby));
-    }, 0);
+    }, IOS_LOBBY_IDLE_MS);
   });
 }
 

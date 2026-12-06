@@ -44,53 +44,18 @@ function takeEarlySnapshotWorker(): SqliteWorkerHandle | undefined {
   return candidate.worker;
 }
 
-export function snapshotWorkerBootstrap(href: string): string {
-  const load = JSON.stringify(href);
-  return [
-    'globalThis.__iosSnapshotWorker=true;',
-    'globalThis.__iosSnapshotPort=new Promise(function(resolve){',
-    'addEventListener("message",function onFirst(event){',
-    'var port=event.ports&&event.ports[0];',
-    'if(!port)return;',
-    'removeEventListener("message",onFirst);',
-    'resolve(port);',
-    '});',
-    '});',
-    `await import(${load});`,
-  ].join('');
-}
-
-function directWorker(workerUrl: string, name: string): Worker {
-  return new Worker(workerUrl, { type: 'module', name });
-}
-
-function openSnapshotWorker(workerUrl: string, name: string): Worker {
-  if (typeof location === 'undefined') return directWorker(workerUrl, name);
-  if (typeof URL.createObjectURL !== 'function') {
-    return directWorker(workerUrl, name);
-  }
-  const href = new URL(workerUrl, location.href).href;
-  const blob = new Blob([snapshotWorkerBootstrap(href)], {
-    type: 'text/javascript',
-  });
-  return new Worker(URL.createObjectURL(blob), { type: 'module', name });
-}
-
-function bootSnapshotWorker(workerUrl: string, name: string): Worker {
-  const worker = openSnapshotWorker(workerUrl, name);
-  const channel = new MessageChannel();
-  serveSnapshotPort(channel.port1);
-  worker.postMessage({ kind: 'snapshot-store' }, [channel.port2]);
-  return worker;
-}
-
 function startWorker(workerUrl: string, name: string): SqliteWorkerHandle {
-  if (workerUrl !== SQLITE_SNAPSHOT_WORKER_URL) {
-    return directWorker(workerUrl, name);
+  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
+    const early = takeEarlySnapshotWorker();
+    if (early !== undefined) return early;
   }
-  const early = takeEarlySnapshotWorker();
-  if (early !== undefined) return early;
-  return bootSnapshotWorker(workerUrl, name);
+  const worker = new Worker(workerUrl, { type: 'module', name });
+  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
+    const channel = new MessageChannel();
+    serveSnapshotPort(channel.port1);
+    worker.postMessage({ kind: 'snapshot-store' }, [channel.port2]);
+  }
+  return worker;
 }
 
 const defaultSlot = createSqliteWorkerSlot((name) =>

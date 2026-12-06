@@ -3,6 +3,7 @@
 import {
   IOS_NEW_SPACE_LABEL,
   type IosLobbyCounts,
+  iosLobbyCachedCounts,
   iosLobbyCountsKey,
   iosLobbyFirstCounts,
   iosLobbyLabels,
@@ -96,6 +97,8 @@ function postLobbyCounts(payload: string): void {
 }
 
 function readFirstCounts(): IosLobbyCounts | null {
+  const injected = iosLobbyCachedCounts(injectedCache());
+  if (injected !== null) return injected;
   try {
     const keys = storageKeys();
     const cached = iosLobbyFirstCounts(keys, countCache());

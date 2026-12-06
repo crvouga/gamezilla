@@ -16,31 +16,9 @@ import { attachInitializingSqliteWorkerHost } from '@pkgs/sql-client-sqlite-web-
 import { sqliteWorkerUsesSnapshot } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
-declare global {
-  var __iosSnapshotWorker: boolean | undefined;
-  var __iosSnapshotPort: PromiseLike<unknown> | undefined;
-}
-
 function wantsSnapshot(): boolean {
-  if (globalThis.__iosSnapshotWorker === true) return true;
   if (typeof location === 'undefined') return false;
   return sqliteWorkerUsesSnapshot(location.href);
-}
-
-function isThenable(value: unknown): value is PromiseLike<unknown> {
-  if (typeof value !== 'object' || value === null) return false;
-  return 'then' in value && typeof value.then === 'function';
-}
-
-function bootSnapshotStore(): Promise<SnapshotStore> | undefined {
-  const pending: unknown = globalThis.__iosSnapshotPort;
-  if (!isThenable(pending)) return undefined;
-  return Promise.resolve(pending).then((value) => {
-    if (!(value instanceof MessagePort)) {
-      throw new Error('snapshot worker port is missing');
-    }
-    return messagePortSnapshotStore(value);
-  });
 }
 
 function acceptSnapshotPort(
@@ -65,8 +43,6 @@ function snapshotFromHandshake(
   scope: SqliteWorkerPort
 ): Promise<SnapshotStore | undefined> {
   if (!wantsSnapshot()) return Promise.resolve(undefined);
-  const booted = bootSnapshotStore();
-  if (booted !== undefined) return booted;
   return new Promise((resolve) => {
     queueMicrotask(() => {
       acceptSnapshotPort(scope, scope.onmessage, resolve);
