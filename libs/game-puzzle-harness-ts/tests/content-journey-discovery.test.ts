@@ -4,34 +4,33 @@ import { journeyScreensDriver } from './journey-screens-driver';
 
 const EDITION = 'content-published-cc620be7-d4cb-44c0-9da7-7afebdc5395a';
 
+const LIBRARY = ['content-library', 'content-play-packs'];
+const MORE = 'content-more-published';
 const PLAY = 'game-choice-puzzle-library';
 
-// regression: live-content-discovery-first-page
-test('discovery opens Play puzzles, then loads the next page before opening the requested edition', async () => {
+test('discovery opens Play puzzles, then scrolls through later pages before opening the requested edition', async () => {
   const device = journeyScreensDriver({
     start: 'choices',
     screens: {
       choices: ['game-choices', PLAY],
-      'page-1': [
-        'content-library',
-        'content-play-packs',
-        'content-library-browse',
-        'content-more-published',
-      ],
-      loading: ['content-library', 'content-play-packs'],
-      'page-2': ['content-library', 'content-play-packs', EDITION],
+      'page-1': [...LIBRARY, MORE],
+      'page-2': [...LIBRARY, MORE],
+      'page-3': [...LIBRARY, EDITION],
       edition: ['content-edition'],
     },
     leads: {
       [`choices:${PLAY}`]: 'page-1',
-      'page-1:content-more-published': 'loading',
-      [`page-2:${EDITION}`]: 'edition',
+      [`page-3:${EDITION}`]: 'edition',
     },
-    arrives: { loading: 'page-2' },
+    scrolls: {
+      'page-1:content-library:down': 'page-2',
+      'page-2:content-library:down': 'page-3',
+    },
   });
   await discoverJourneyContent(
-    { ui: device.ui, timeoutMs: 100 },
+    { ui: device.ui, timeoutMs: 1_000 },
     'cc620be7-d4cb-44c0-9da7-7afebdc5395a'
   );
-  expect(device.taps).toEqual([PLAY, 'content-more-published', EDITION]);
+  expect(device.taps).toEqual([PLAY, EDITION]);
+  expect(device.scrolls).toEqual(['content-library', 'content-library']);
 });
