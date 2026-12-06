@@ -15,6 +15,9 @@ import {
   text,
 } from '@libs/infra-server-ts/wire-shape';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
+import { evaluate } from '@libs/infra-shared-ts/hcl-eval';
+import { parseConfig, parseExpression } from '@libs/infra-shared-ts/hcl-parse';
+import { sourceFiles } from '@libs/infra-shared-ts/infra-source';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
 const TOFU = join(import.meta.dirname, '../../infra-shared-ts/tofu');
@@ -397,18 +400,48 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
   expect(repository).not.toMatch(/resource "github_issue_labels"/);
 });
 
-test('bootstrap creates the governance approval label without importing it', () => {
-  expect(imports).toMatch(
-    /labels_created_by_tofu\s*=\s*\[[^\]]*"allow-governance-change"/
+// regression: governance-label-import-404
+test('bootstrap creates a declared label GitHub does not have yet', () => {
+  const expectedTarget = parseExpression(
+    'module.repository.github_issue_label.this[each.value]'
   );
-  expect(imports).toMatch(
-    /for_each\s*=\s*local\.labels_adopted\s+to\s*=\s*module\.repository\.github_issue_label\.this/
+  const adoption = parseConfig(imports).blocks.find(
+    (block) =>
+      block.type === 'import' &&
+      Bun.deepEquals(block.body.attributes.get('to'), expectedTarget)
   );
+  const selection = adoption?.body.attributes.get('for_each');
+  const id = adoption?.body.attributes.get('id');
+  if (selection === undefined || id === undefined) {
+    throw new Error('Missing issue label import');
+  }
+  const present = 'bug';
+  const absent = 'allow-governance-change';
+  const env = {
+    files: sourceFiles(new Map()),
+    names: {
+      data: {
+        github_issue_labels: {
+          existing: {
+            labels: [{ name: present }, { name: 'not-declared' }],
+          },
+        },
+      },
+      each: { value: present },
+      local: {
+        declared_label_names: [present, absent],
+        labels_created_by_tofu: [absent],
+      },
+      var: { github: { repo: 'example' } },
+    },
+  };
+  expect(evaluate(selection, env)).toEqual([present]);
+  expect(evaluate(id, env)).toBe(`example:${present}`);
   const label = readFileSync(
     join(TOFU, 'modules/repository/labels/allow-governance-change.json'),
     'utf8'
   );
-  expect(JSON.parse(label)).toHaveProperty('name', 'allow-governance-change');
+  expect(JSON.parse(label)).toHaveProperty('name', absent);
 });
 
 // regression: repository-ruleset-main-outside-state
