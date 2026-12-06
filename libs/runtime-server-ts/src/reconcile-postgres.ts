@@ -25,7 +25,7 @@ import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
 import { APP_AUTH_PROVIDER } from './app-auth-provider';
 import { extractAppWorkload } from './app-workload';
-
+import { ensurePgStatStatements } from './ensure-pg-stat-statements';
 import { grantObsRead } from './grant-obs-read';
 import { reconcileIndexesWhenDue } from './index-reconcile-record';
 import { reconcileDeclaredPostgresSchemas } from './reconcile-declared-schemas';
@@ -63,7 +63,7 @@ function schemaReconcileFingerprint(deps: ReconcilePostgresDeps): string {
   return createHash('sha256')
     .update(
       JSON.stringify({
-        version: 'v1',
+        version: 'v2',
         schema: deps.dbScope.schema,
         skipSqliteCompat: Boolean(deps.skipSqliteCompat),
         retiredIndexes: RETIRED_DECLARED_INDEX_NAMES,
@@ -184,6 +184,7 @@ export async function reconcilePostgres(
     sqlClient: resolved.sqlClient,
     dbScope: resolved.dbScope,
   });
+  await ensurePgStatStatements(resolved);
   await grantObsRead(resolved.sqlClient, resolved.logger);
   if (check.kv !== null) {
     await check.kv.put(SCHEMA_RECONCILE_KEY, {
