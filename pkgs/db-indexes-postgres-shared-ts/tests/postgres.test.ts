@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { createPostgresPort } from '@pkgs/db-indexes-postgres-shared-ts/create-postgres-port';
+import { reconcileIndexes } from '@pkgs/db-indexes-root-shared-ts/reconcile';
 import type { Candidate, Stmt } from '@pkgs/db-indexes-root-shared-ts/types';
 import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 const FIXED_CLOCK = { now: () => 1_700_000_000_000 };
+
+const RETIRED_INDEX = asOwnedIndexName('autoidx_auth_account_devices_08f0066d');
 
 const SAMPLE_CANDIDATE: Candidate = {
   name: asOwnedIndexName('autoidx_notes_abcd1234'),
@@ -208,6 +211,114 @@ async function installsHypopgWhenAvailable() {
     'SELECT "public".hypopg_reset()',
   ]);
 }
+
+async function reconcilesRetiredIndex() {
+  let indexExists = true;
+  const { client } = createStubClient({
+    query: (sql) => {
+      if (sql.includes('pg_get_indexdef')) {
+        return indexExists
+          ? [
+              {
+                indexname: RETIRED_INDEX,
+                tablename: 'auth_account_devices',
+                indexdef: 'CREATE INDEX ON auth_account_devices (account_id)',
+                indisunique: false,
+                indisprimary: false,
+                indisvalid: true,
+              },
+            ]
+          : [];
+      }
+      if (sql.includes('pg_description')) {
+        return indexExists
+          ? [
+              {
+                indexname: RETIRED_INDEX,
+                description: JSON.stringify({
+                  name: RETIRED_INDEX,
+                  deprecatedAt: 1,
+                  usageAtDeprecation: 0,
+                }),
+              },
+            ]
+          : [];
+      }
+      if (sql.includes('SELECT current_schema()')) {
+        return [{ nspname: 'public' }];
+      }
+      return [];
+    },
+    run: (sql) => {
+      if (sql.startsWith('DROP INDEX')) indexExists = false;
+      if (sql.startsWith('COMMENT ON INDEX') && !indexExists) {
+        throw Object.assign(
+          new Error(`relation "${RETIRED_INDEX}" does not exist`),
+          { code: '42P01' }
+        );
+      }
+    },
+  });
+  const db = createPostgresPort(client, { clock: FIXED_CLOCK });
+  const report = await reconcileIndexes({
+    manifest: { version: 1, queries: [] },
+    db,
+    clock: FIXED_CLOCK,
+  });
+
+  expect(report.completed.map(({ kind, name }) => ({ kind, name }))).toEqual([
+    { kind: 'drop', name: RETIRED_INDEX },
+  ]);
+  expect(report.failed).toEqual([]);
+  expect(await db.readOwnedMeta()).toEqual([]);
+}
+
+describe('postgres owned index metadata', () => {
+  test(
+    'reconciles a retired index after Postgres drops its comment',
+    reconcilesRetiredIndex
+  );
+
+  test('ignores metadata from indexes outside the current schema', async () => {
+    const { client } = createStubClient({
+      query: (sql) =>
+        sql.includes('n.oid = i.relnamespace') &&
+        sql.includes('n.nspname = current_schema()')
+          ? []
+          : [{ indexname: RETIRED_INDEX, description: null }],
+    });
+    const db = createPostgresPort(client, { clock: FIXED_CLOCK });
+    expect(await db.readOwnedMeta()).toEqual([]);
+  });
+
+  test.each([
+    { payload: '{}', code: '42P01' },
+    { payload: '', code: '42501' },
+  ])(
+    'surfaces comment errors outside missing-index cleanup (%j)',
+    async ({ payload, code }) => {
+      const failure = Object.assign(new Error('comment failed'), { code });
+      const { client, ran } = createStubClient({
+        query: () => [{ nspname: 'app"schema' }],
+        run: () => {
+          throw failure;
+        },
+      });
+      const db = createPostgresPort(client, { clock: FIXED_CLOCK });
+      await expect(
+        db.writeOwnedMeta({
+          name: RETIRED_INDEX,
+          deprecatedAt: null,
+          usageAtDeprecation: null,
+          payload,
+        })
+      ).rejects.toBe(failure);
+      expect(ran[0]).toStartWith(
+        `COMMENT ON INDEX "app""schema"."${RETIRED_INDEX}"`
+      );
+    }
+  );
+});
 
 describe('postgres port contract', () => {
   test('createPostgresPort is exported', () => {
