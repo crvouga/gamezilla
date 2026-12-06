@@ -11,7 +11,44 @@ import { createSqliteWorkerSlot } from './sqlite-worker-slot';
 
 export const DEFAULT_SQLITE_WORKER_URL = SQLITE_WORKER_URL;
 
+type SnapshotWarm = {
+  readonly worker: Worker;
+  readonly port: MessagePort;
+  readonly failed?: boolean;
+};
+
+declare global {
+  var __iosSnapshotWarm: SnapshotWarm | undefined;
+}
+
+function isSnapshotWarm(value: unknown): value is SnapshotWarm {
+  if (typeof value !== 'object' || value === null) return false;
+  if (!('worker' in value) || !('port' in value)) return false;
+  const worker: unknown = value.worker;
+  const port: unknown = value.port;
+  if (typeof Worker === 'undefined' || !(worker instanceof Worker)) {
+    return false;
+  }
+  return typeof MessagePort !== 'undefined' && port instanceof MessagePort;
+}
+
+function takeEarlySnapshotWorker(): SqliteWorkerHandle | undefined {
+  const candidate: unknown = globalThis.__iosSnapshotWarm;
+  globalThis.__iosSnapshotWarm = undefined;
+  if (!isSnapshotWarm(candidate)) return undefined;
+  if (candidate.failed === true) {
+    candidate.worker.terminate();
+    return undefined;
+  }
+  serveSnapshotPort(candidate.port);
+  return candidate.worker;
+}
+
 function startWorker(workerUrl: string, name: string): SqliteWorkerHandle {
+  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
+    const early = takeEarlySnapshotWorker();
+    if (early !== undefined) return early;
+  }
   const worker = new Worker(workerUrl, { type: 'module', name });
   if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
     const channel = new MessageChannel();

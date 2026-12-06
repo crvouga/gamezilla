@@ -114,6 +114,17 @@ private func lobbyPaintSource() -> String {
     (function(){\
     var raw=globalThis.__iosLobbyCounts;\
     if(!raw)return;\
+    if(!globalThis.__iosSnapshotWarm){\
+    var snapshotWorker;\
+    try{\
+    var channel=new MessageChannel();\
+    snapshotWorker=new Worker('/sql-workers/sqlite-worker.js?opfs-disable&opfs-wl-disable&snapshot',{type:'module',name:'sqlite'});\
+    var warm={worker:snapshotWorker,port:channel.port1,failed:false};\
+    snapshotWorker.onerror=function(){warm.failed=true;};\
+    snapshotWorker.postMessage({kind:'snapshot-store'},[channel.port2]);\
+    globalThis.__iosSnapshotWarm=warm;\
+    }catch(error){if(snapshotWorker)snapshotWorker.terminate();}\
+    }\
     var counts;\
     try{counts=JSON.parse(raw);}catch(error){return;}\
     if(!counts||typeof counts.hosted!=='number'||typeof counts.live!=='number')return;\

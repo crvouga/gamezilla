@@ -20,14 +20,19 @@ type SnapshotRequest = {
   readonly op: SnapshotOp;
   readonly name: string;
   readonly bytes: Uint8Array | null;
+  readonly base64: string | null;
 };
 
-type SnapshotReply =
+type SnapshotOk =
   | {
       readonly id: number;
       readonly ok: true;
       readonly bytes: Uint8Array | null;
     }
+  | { readonly id: number; readonly ok: true; readonly base64: string };
+
+type SnapshotReply =
+  | SnapshotOk
   | { readonly id: number; readonly ok: false; readonly message: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -44,6 +49,10 @@ function payloadBytes(value: unknown): Uint8Array | null | undefined {
   return undefined;
 }
 
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
 function parseRequest(value: unknown): SnapshotRequest | undefined {
   if (!isRecord(value)) return undefined;
   const id = value['id'];
@@ -52,7 +61,18 @@ function parseRequest(value: unknown): SnapshotRequest | undefined {
   const bytes = payloadBytes(value['bytes']);
   if (typeof id !== 'number' || !isOp(op)) return undefined;
   if (typeof name !== 'string' || bytes === undefined) return undefined;
-  return { id, op, name, bytes };
+  return { id, op, name, bytes, base64: textOrNull(value['base64']) };
+}
+
+function parseOkReply(
+  value: Record<string, unknown>,
+  id: number
+): SnapshotReply | undefined {
+  const base64 = value['base64'];
+  if (typeof base64 === 'string') return { id, ok: true, base64 };
+  const bytes = payloadBytes(value['bytes']);
+  if (bytes === undefined) return undefined;
+  return { id, ok: true, bytes };
 }
 
 function parseReply(value: unknown): SnapshotReply | undefined {
@@ -60,11 +80,7 @@ function parseReply(value: unknown): SnapshotReply | undefined {
   const id = value['id'];
   const ok = value['ok'];
   if (typeof id !== 'number') return undefined;
-  if (ok === true) {
-    const bytes = payloadBytes(value['bytes']);
-    if (bytes === undefined) return undefined;
-    return { id, ok: true, bytes };
-  }
+  if (ok === true) return parseOkReply(value, id);
   const message = value['message'];
   if (ok !== false || typeof message !== 'string') return undefined;
   return { id, ok: false, message };
@@ -86,11 +102,15 @@ async function runRequest(
     await store.remove(request.name);
     return null;
   }
-  if (request.bytes === null) {
-    throw new Error('snapshot write is missing bytes');
-  }
-  await store.write(request.name, request.bytes);
+  const bytes = writeBytes(request);
+  await store.write(request.name, bytes);
   return null;
+}
+
+function writeBytes(request: SnapshotRequest): Uint8Array {
+  if (request.bytes !== null) return request.bytes;
+  if (request.base64 !== null) return decodeBytes(request.base64);
+  throw new Error('snapshot write is missing bytes');
 }
 
 export async function serveSnapshotMessage(
@@ -196,13 +216,33 @@ type SyncStorage = {
   removeItem: (key: string) => void;
 };
 
-function encodeBytes(bytes: Uint8Array): string {
+function nativeBase64Text(bytes: Uint8Array): string | undefined {
+  const encode: unknown = Reflect.get(bytes, 'toBase64');
+  if (typeof encode !== 'function') return undefined;
+  const text: unknown = Reflect.apply(encode, bytes, []);
+  if (typeof text !== 'string') return undefined;
+  return text;
+}
+
+function encodeLoop(bytes: Uint8Array): string {
   const parts: string[] = [];
   for (const byte of bytes) parts.push(String.fromCharCode(byte));
   return btoa(parts.join(''));
 }
 
-function decodeBytes(value: string): Uint8Array {
+function encodeBytes(bytes: Uint8Array): string {
+  return nativeBase64Text(bytes) ?? encodeLoop(bytes);
+}
+
+function nativeBase64Bytes(value: string): Uint8Array | undefined {
+  const decode: unknown = Reflect.get(Uint8Array, 'fromBase64');
+  if (typeof decode !== 'function') return undefined;
+  const bytes: unknown = Reflect.apply(decode, Uint8Array, [value]);
+  if (bytes instanceof Uint8Array) return bytes;
+  return undefined;
+}
+
+function decodeLoop(value: string): Uint8Array {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   let index = 0;
@@ -213,34 +253,50 @@ function decodeBytes(value: string): Uint8Array {
   return bytes;
 }
 
+function decodeBytes(value: string): Uint8Array {
+  return nativeBase64Bytes(value) ?? decodeLoop(value);
+}
+
 function idbStore(): ByteStore {
   const existing = server.idb;
   if (existing !== undefined) return existing;
-  const store = indexedStore(openDatabase());
+  const opening = openDatabase();
+  void opening.catch(() => undefined);
+  const store = indexedStore(opening);
   server.idb = store;
   return store;
 }
 
-function saveLocal(sync: SyncStorage, key: string, bytes: Uint8Array): boolean {
+function saveLocalText(sync: SyncStorage, key: string, value: string): boolean {
   try {
-    sync.setItem(key, encodeBytes(bytes));
+    sync.setItem(key, value);
     return true;
   } catch (error) {
     return error === undefined;
   }
 }
 
+function saveLocal(sync: SyncStorage, key: string, bytes: Uint8Array): boolean {
+  return saveLocalText(sync, key, encodeBytes(bytes));
+}
+
+function localKey(name: string): string {
+  return `${LOCAL_PREFIX}${name}`;
+}
+
+function idbMarkerKey(name: string): string {
+  return `${IDB_PREFIX}${name}`;
+}
+
 export function localSnapshotStore(
   sync: SyncStorage,
   durable: () => ByteStore
 ): ByteStore {
-  const localKey = (name: string) => `${LOCAL_PREFIX}${name}`;
-  const idbKey = (name: string) => `${IDB_PREFIX}${name}`;
   return {
     read: (name) => {
       const saved = sync.getItem(localKey(name));
       if (saved !== null) return Promise.resolve(decodeBytes(saved));
-      if (sync.getItem(idbKey(name)) === null) {
+      if (sync.getItem(idbMarkerKey(name)) === null) {
         return Promise.resolve(undefined);
       }
       return durable().read(name);
@@ -248,17 +304,17 @@ export function localSnapshotStore(
     write: async (name, bytes) => {
       const copy = new Uint8Array(bytes);
       if (saveLocal(sync, localKey(name), copy)) {
-        sync.removeItem(idbKey(name));
+        sync.removeItem(idbMarkerKey(name));
         return;
       }
       sync.removeItem(localKey(name));
-      sync.setItem(idbKey(name), '1');
+      sync.setItem(idbMarkerKey(name), '1');
       await durable().write(name, copy);
     },
     remove: async (name) => {
-      const storedInIdb = sync.getItem(idbKey(name)) !== null;
+      const storedInIdb = sync.getItem(idbMarkerKey(name)) !== null;
       sync.removeItem(localKey(name));
-      sync.removeItem(idbKey(name));
+      sync.removeItem(idbMarkerKey(name));
       if (storedInIdb) await durable().remove(name);
     },
   };
@@ -283,14 +339,50 @@ function postReply(port: MessagePort, reply: SnapshotReply | undefined): void {
   if (reply !== undefined) port.postMessage(reply);
 }
 
+function postedLocalRead(request: SnapshotRequest): SnapshotReply | undefined {
+  if (request.op !== 'read') return undefined;
+  const sync = browserStorage();
+  if (sync === undefined) return undefined;
+  const saved = sync.getItem(localKey(request.name));
+  if (saved === null) return undefined;
+  return { id: request.id, ok: true, base64: saved };
+}
+
+function postedLocalWrite(request: SnapshotRequest): SnapshotReply | undefined {
+  if (request.op !== 'write' || request.base64 === null) return undefined;
+  const sync = browserStorage();
+  if (sync === undefined) return undefined;
+  if (!saveLocalText(sync, localKey(request.name), request.base64)) {
+    return undefined;
+  }
+  sync.removeItem(idbMarkerKey(request.name));
+  return { id: request.id, ok: true, bytes: null };
+}
+
+function fastLocalReply(message: unknown): SnapshotReply | undefined {
+  const request = parseRequest(message);
+  if (request === undefined) return undefined;
+  return postedLocalRead(request) ?? postedLocalWrite(request);
+}
+
 export function serveSnapshotPort(port: MessagePort): void {
   const store = sharedStore();
   port.onmessage = (event: MessageEvent) => {
+    const fast = fastLocalReply(event.data);
+    if (fast !== undefined) {
+      postReply(port, fast);
+      return;
+    }
     void serveSnapshotMessage(store, event.data).then((reply) => {
       postReply(port, reply);
     });
   };
   port.start();
+}
+
+function bytesFromOk(reply: SnapshotOk): Uint8Array | null {
+  if ('base64' in reply) return decodeBytes(reply.base64);
+  return reply.bytes;
 }
 
 export function messagePortSnapshotStore(port: MessagePort): ByteStore {
@@ -306,15 +398,6 @@ export function messagePortSnapshotStore(port: MessagePort): ByteStore {
   });
   port.start();
   return store;
-}
-
-function settleReply(
-  reply: SnapshotReply,
-  resolve: (bytes: Uint8Array | null) => void,
-  reject: (error: Error) => void
-): void {
-  if (reply.ok) resolve(reply.bytes);
-  else reject(new Error(reply.message));
 }
 
 type SnapshotPort = {
@@ -336,24 +419,31 @@ export function connectSnapshotStore(port: SnapshotPort): ByteStore {
   const ask = (
     op: SnapshotOp,
     name: string,
-    bytes: Uint8Array | null
+    bytes: Uint8Array | null,
+    base64: string | null
   ): Promise<Uint8Array | null> => {
     const id = next;
     next += 1;
     return new Promise((resolve, reject) => {
       pending.set(id, (reply) => {
-        settleReply(reply, resolve, reject);
+        if (!reply.ok) {
+          reject(new Error(reply.message));
+          return;
+        }
+        resolve(bytesFromOk(reply));
       });
-      port.postMessage({ id, op, name, bytes });
+      port.postMessage({ id, op, name, bytes, base64 });
     });
   };
   return {
     read: async (name) => {
-      const bytes = await ask('read', name, null);
+      const bytes = await ask('read', name, null, null);
       return bytes ?? undefined;
     },
     write: (name, bytes) =>
-      ask('write', name, new Uint8Array(bytes)).then(() => undefined),
-    remove: (name) => ask('remove', name, null).then(() => undefined),
+      ask('write', name, null, encodeBytes(new Uint8Array(bytes))).then(
+        () => undefined
+      ),
+    remove: (name) => ask('remove', name, null, null).then(() => undefined),
   };
 }

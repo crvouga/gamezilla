@@ -66,6 +66,10 @@ function startMain(): Promise<void> {
 
 function loadIosLobby(): Promise<void> {
   const store = nativeStorage();
+  const creating = import('@libs/spaces-client-ts/ios-create-local-space');
+  void creating.catch((error: unknown) => {
+    console.warn(error);
+  });
   return Promise.all([
     import('@libs/app-root-client-ts/ios-snapshot-lobby'),
     import('@libs/spaces-client-ts/ios-hosted-count'),
@@ -82,9 +86,7 @@ function loadIosLobby(): Promise<void> {
         }),
       hostedSql: hosted.hostedSpacesCountSql,
       createSpace: (client, identity) =>
-        import('@libs/spaces-client-ts/ios-create-local-space').then((mod) =>
-          mod.createLocalSpace(client, identity)
-        ),
+        creating.then((mod) => mod.createLocalSpace(client, identity)),
     })
   );
 }
