@@ -16,7 +16,7 @@ export function ConnectionValue(props: {
       <Text
         variant="inherit"
         tone="secondary"
-        align="end"
+        align="start"
         lines={1}
         dataSet={{ 'connection-value-label': '' }}
       >
