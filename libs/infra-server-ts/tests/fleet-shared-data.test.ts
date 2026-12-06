@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { evaluate } from '@libs/infra-shared-ts/hcl-eval';
-import { parseConfig } from '@libs/infra-shared-ts/hcl-parse';
+import { parseConfig, parseExpression } from '@libs/infra-shared-ts/hcl-parse';
 import { exprRefs } from '@libs/infra-shared-ts/hcl-refs';
 import { sourceFiles } from '@libs/infra-shared-ts/infra-source';
 
@@ -26,7 +26,6 @@ const blocks = readdirSync(fleet)
     (name) => parseConfig(readFileSync(join(fleet, name), 'utf8')).blocks
   );
 
-// regression: fleet-shared-data-retirement-conflict
 test('fleet never retires a resource it also manages', () => {
   const managed = new Set(
     blocks
@@ -43,7 +42,6 @@ test('fleet never retires a resource it also manages', () => {
   }
 });
 
-// regression: fleet-branch-shared-data-deletion
 test('fleet manages every existing shared-data address without deleting it', () => {
   for (const address of LIVE_ADDRESSES) {
     const resource = address.split('[')[0];
@@ -111,11 +109,16 @@ test('fleet secret for_each marks the token null check nonsensitive', () => {
 });
 
 test('fleet imports existing shared-data variables into their managed addresses', () => {
-  const adoption = blocks.find(
+  const expectedTarget = parseExpression(
+    'github_actions_environment_variable.shared_data[each.key]'
+  );
+  const imports = blocks.filter(
     (block) =>
       block.type === 'import' &&
-      block.body.attributes.get('to')?.kind === 'index'
+      Bun.deepEquals(block.body.attributes.get('to'), expectedTarget)
   );
+  expect(imports).toHaveLength(1);
+  const [adoption] = imports;
   const selection = adoption?.body.attributes.get('for_each');
   const target = adoption?.body.attributes.get('to');
   const id = adoption?.body.attributes.get('id');
