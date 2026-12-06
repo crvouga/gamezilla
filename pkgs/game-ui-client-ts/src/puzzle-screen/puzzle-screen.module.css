@@ -42,33 +42,37 @@
   .info [data-testid="chess-puzzle-feed-puzzle-themes"] {
     display: none;
   }
+  .workspace[data-board-sizing="width"]:not(
+      :has(> .dock [data-command-part="primary"])
+    )
+    .boardColumn {
+    box-sizing: border-box;
+    padding-block-end: calc(var(--ui-control-size-md) + var(--ui-space-2));
+  }
 }
 
 .dock {
   flex: none;
   max-height: 40%;
   overflow: auto;
-  padding: var(--ui-space-2) var(--ui-space-4)
-    calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px));
+  padding: var(--ui-space-1) var(--ui-space-2)
+    calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
   border-block-start: 1px solid var(--ui-color-border);
-  background: var(--ui-color-surface);
+  background-color: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-surface);
 }
 .dock:empty {
   display: none;
 }
 .dock > * {
-  max-width: var(--ui-max-width-prose);
+  width: 100%;
   margin-inline: auto;
 }
 
 @media (max-height: 700px) {
   @container puzzle-frame (width < 880px) {
     .workspace[data-board-sizing="width"] {
-      max-width: calc(
-        var(--ui-max-width-prose) *
-        max(1, var(--ui-puzzle-column-ratio))
-      );
+      max-width: none;
       margin-inline: auto;
       gap: var(--ui-space-3);
       overflow: auto;
@@ -92,9 +96,6 @@
   @container puzzle-frame (width < 480px) {
     .workspace[data-board-sizing="width"]:has(> .dock[data-sticky="false"]) {
       overflow-y: auto;
-    }
-    .workspace[data-board-sizing="width"] > .root {
-      flex: none;
     }
     .workspace[data-board-sizing="width"] > .dock[data-sticky="true"] {
       position: sticky;
@@ -120,6 +121,7 @@
       grid-column: 1;
       grid-row: 1 / -1;
       padding-inline: 0;
+      padding-block-end: 0;
       position: sticky;
       top: 0;
       align-self: start;

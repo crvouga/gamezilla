@@ -2,7 +2,7 @@ import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-boa
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useOptionalHaptics } from '@pkgs/device-client-ts/solid';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createEffect, Show, untrack } from 'solid-js';
 import { createBoardController } from '../chess-board-controller';
 import { ChessBoardFrame } from '../chess-board-frame/index';
 import { ChessBoardInspection } from '../chess-board-inspection/index';
@@ -25,6 +25,10 @@ export function ChessBoard(props: ChessBoardProps): JSX.Element {
     timers,
     haptics: useOptionalHaptics(),
   });
+  createEffect(
+    () => (props.onSelectionChange ? ctrl.model.interaction().selected : null),
+    (square) => untrack(() => props.onSelectionChange)?.(square)
+  );
   const board = () => (
     <ChessBoardInspection fixed={props.size !== undefined} ctrl={ctrl}>
       <ChessBoardView props={props} ctrl={ctrl} />

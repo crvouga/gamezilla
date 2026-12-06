@@ -2,12 +2,31 @@ import { t } from '@lingui/core/macro';
 import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameFrameAction } from '@pkgs/turn-game-shared-ts/game-frame';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import type { FocusTarget } from '@pkgs/ui-root-client-ts/focus';
+import {
+  ArrowLeftRightIcon,
+  ArrowUpDownIcon,
+  CheckIcon,
+  ChevronsRightIcon,
+  CompassIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import { type QuoridorTool, quoridorBoundary } from './quoridor-board-cells';
+
+const TOOL_ICONS: Readonly<Record<string, IconComponent>> = {
+  move: CompassIcon,
+  'wall-h': ArrowLeftRightIcon,
+  'wall-v': ArrowUpDownIcon,
+  skip: ChevronsRightIcon,
+};
+
+function toolIconFor(action: GameFrameAction): IconComponent | undefined {
+  return action.icon !== undefined ? TOOL_ICONS[action.icon] : undefined;
+}
 
 /** The same tools in every host, directly beside the working board. */
 export function QuoridorBoardTools(props: {
@@ -31,6 +50,7 @@ export function QuoridorBoardTools(props: {
             size="sm"
             title={action().id === 'mode-move' ? t`Move` : action().label}
             aria-label={action().label}
+            icon={toolIconFor(action())}
             disabled={!action().enabled}
             aria-pressed={action().pressed}
             variant={
@@ -101,7 +121,12 @@ export function QuoridorTargetPicker(props: {
           onValueChange={props.onActivate}
         />
       </StackVertical>
-      <Button title={t`Done`} variant="ghost" onClick={props.onClose} />
+      <Button
+        title={t`Done`}
+        icon={CheckIcon}
+        variant="ghost"
+        onClick={props.onClose}
+      />
     </StackHorizontal>
   );
 }

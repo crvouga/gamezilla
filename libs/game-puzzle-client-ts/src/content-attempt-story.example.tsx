@@ -1,6 +1,13 @@
 import type { ContentAttemptPlace } from '@libs/puzzle-draft-client-ts/content-places';
 import type { PuzzleContentFrame } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  ArrowRightIcon,
+  LayoutGridIcon,
+  RedoIcon,
+  RotateCcwIcon,
+  UndoIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show, untrack } from 'solid-js';
@@ -68,6 +75,7 @@ export function StoryPackActions(props: {
         {(next) => (
           <Button
             title={`Next puzzle: ${next().title}`}
+            icon={ArrowRightIcon}
             size="sm"
             onClick={next().open}
             dataSet={{ testid: 'content-next-puzzle' }}
@@ -76,6 +84,7 @@ export function StoryPackActions(props: {
       </Show>
       <Button
         title={props.overview ?? 'Pack overview'}
+        icon={LayoutGridIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -93,6 +102,7 @@ function StoryPackAttemptControls(props: {
     <StackHorizontal gap="sm" wrap shrink>
       <Button
         title="Undo"
+        icon={UndoIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -100,6 +110,7 @@ function StoryPackAttemptControls(props: {
       />
       <Button
         title="Redo"
+        icon={RedoIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -107,6 +118,7 @@ function StoryPackAttemptControls(props: {
       />
       <Button
         title="Restart"
+        icon={RotateCcwIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -138,6 +150,7 @@ export function StoryPackAttempt(props: {
   readonly player: JSX.Element;
   readonly support?: JSX.Element;
   readonly controls?: JSX.Element;
+  readonly replay?: JSX.Element;
   readonly wayOn?: JSX.Element;
   readonly figures?: readonly AttemptFigure[] | undefined;
   readonly figuresPlacement?: PuzzleContentFrame['figuresPlacement'];
@@ -166,6 +179,7 @@ export function StoryPackAttempt(props: {
         unopenable={false}
         player={props.player}
         support={props.support}
+        replay={props.replay}
         wayOn={
           props.wayOn ?? (
             <StoryPackActions next={props.complete ? props.next : undefined} />

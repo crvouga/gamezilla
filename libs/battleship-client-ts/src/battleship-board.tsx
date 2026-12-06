@@ -24,6 +24,7 @@ import {
   requireTwoPlayerSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -90,17 +91,22 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
 }
 
 function createAim(props: GameBoardProps) {
-  const position = createMemo(() => props.position);
-  const syncKey = createMemo(() => props.syncKey);
-  const [aiming, setAiming] = createSignal<string | null>(() => {
-    position();
-    syncKey();
-    return null;
-  });
+  const [pending, setPending] = createSignal<{
+    readonly cell: string;
+    readonly position: string;
+    readonly syncKey: number;
+  } | null>(null);
   return {
-    aiming,
+    aiming: (): string | null => {
+      const current = pending();
+      return current !== null &&
+        current.position === props.position &&
+        current.syncKey === props.syncKey
+        ? current.cell
+        : null;
+    },
     fire: (cell: string): void => {
-      setAiming(cell);
+      setPending({ cell, position: props.position, syncKey: props.syncKey });
       props.onAction(cell);
     },
   };
@@ -312,6 +318,7 @@ function ShotConfirmation(props: {
       <Show when={props.selected !== null && !props.pending}>
         <Button
           title={t`Cancel aim`}
+          icon={XIcon}
           intent="neutral"
           variant="ghost"
           onClick={props.onCancel}
@@ -320,6 +327,7 @@ function ShotConfirmation(props: {
       </Show>
       <Button
         flex={1}
+        icon={CheckIcon}
         disabled={props.selected === null || props.pending}
         loading={props.pending}
         loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}

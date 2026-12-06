@@ -105,18 +105,15 @@ describe('stage overlay motion', () => {
     expect(CSS).not.toContain('infinite');
   });
 
-  test('a win celebrates with sparks a listener never hears', () => {
+  test('a win celebrates with sparks a listener never hears and without confetti', () => {
     const view = resultCard(
       () => undefined,
       () => undefined
     );
     const result = view.getByTestId('result');
-    const sparks = result.querySelectorAll(
-      '[aria-hidden="true"]:not([data-component="Confetti"]) > span'
-    );
+    const sparks = result.querySelectorAll('[aria-hidden="true"] > span');
     expect(sparks.length).toBe(8);
-    const confetti = result.querySelector('[data-component="Confetti"]');
-    expect(confetti?.getAttribute('aria-hidden')).toBe('true');
+    expect(result.querySelector('[data-component="Confetti"]')).toBeNull();
     const status = view.getByTestId('result').querySelector('[role="status"]');
     expect(status?.textContent).toBe('VictoryYou winFour in a row.');
   });

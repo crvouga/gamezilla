@@ -1,11 +1,13 @@
-import { expect, test } from 'bun:test';
-import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
+import { afterEach, expect, test } from 'bun:test';
 import { WordTileActions } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
-import { fireEvent } from '@solidjs/testing-library';
+import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { renderUi } from './render';
+
+afterEach(cleanup);
 
 test('secondary tools disclose, keep disabled semantics and restore focus without losing the primary', () => {
   const selected: string[] = [];
-  const view = render(() => (
+  const view = renderUi(() => (
     <WordTileActions
       label="Word actions"
       moreLabel="More actions"

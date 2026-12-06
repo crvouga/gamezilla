@@ -3,11 +3,15 @@ import {
   type GameLesson,
   puzzleLessonStep,
 } from '@libs/how-to-play-client-ts/lesson';
+import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
+import { EMPTY_BOARD } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import {
+  encodePuzzle,
   INITIAL_WORD_TILES_PUZZLE_STATE,
   wordTilesPuzzleContent,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
+import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { WORD_TILES_STARTER } from '@libs/word-tiles-shared-ts/word-tiles-starter';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -29,33 +33,104 @@ function Placement(props: PuzzlePlayerProps & { onLeave: () => void }) {
     />
   );
 }
+
 const rules = wordTilesPuzzleContent.rules;
-function placement(
+
+function boardWith(start: string, word: string): string {
+  const cells = EMPTY_BOARD.split('');
+  const origin = parseCell(start) ?? 0;
+  for (let index = 0; index < word.length; index++)
+    cells[origin + index] = word.charAt(index);
+  return cells.join('');
+}
+
+const crossWordDefinition = encodePuzzle({
+  ruleset: RULESET.id,
+  lexicon: DEFAULT_LEXICON_KEY,
+  board: boardWith('g8', 'CAT'),
+  rack: 'OPENART',
+  target: 8,
+});
+
+function fromDefinition(
   id: string,
-  copy: Pick<GameLesson[number], 'title' | 'prompt' | 'success'>
+  definition: string,
+  copy: Pick<
+    GameLesson[number],
+    'objective' | 'title' | 'prompt' | 'challenge' | 'success'
+  >
 ) {
-  const puzzle = WORD_TILES_STARTER.puzzles.find((entry) => entry.id === id);
-  if (!puzzle) throw new Error(`Unknown starter puzzle: ${id}`);
-  const definition = puzzle.definition;
   return puzzleLessonStep(rules, Placement, {
+    id,
     definition,
     ...copy,
     initial: () => INITIAL_WORD_TILES_PUZZLE_STATE,
     reachedGoal: (state) => rules.complete(definition, state),
   });
 }
+
+function placement(
+  id: string,
+  copy: Pick<
+    GameLesson[number],
+    'objective' | 'title' | 'prompt' | 'challenge' | 'success'
+  >
+) {
+  const puzzle = WORD_TILES_STARTER.puzzles.find((entry) => entry.id === id);
+  if (!puzzle) throw new Error(`Unknown starter puzzle: ${id}`);
+  return fromDefinition(id, puzzle.definition, copy);
+}
+
 export const wordTilesLesson: GameLesson = [
   placement('first-word', {
+    objective: () => t`Build an opening word across the centre.`,
     title: () => t`Cross the centre star`,
     prompt: () =>
       t`Make a word worth 10 across the star. Try C on G8, A on H8 and T on I8, then choose Play word.`,
     success: () => t`The centre doubled your opening word's score.`,
   }),
   placement('make-it-longer', {
+    objective: () => t`Score with tiles already on the board.`,
     title: () => t`Extend a word`,
     prompt: () =>
       t`Extend CAT for at least 8 points. Try S on J8, then play your word.`,
     success: () =>
       t`Your new tile joined the word already on the board. Only newly covered bonus squares count.`,
+  }),
+  placement('letter-bonus', {
+    objective: () => t`Place a high-value tile on a letter bonus square.`,
+    title: () => t`Use a letter bonus`,
+    prompt: () =>
+      t`Score at least 60 across the centre. Try Z on F8, O on G8, and O on H8 so Z lands on the bonus square.`,
+    success: () =>
+      t`Landing high-value letters like Z on a letter multiplier multiplies their score before word bonuses apply.`,
+  }),
+  placement('blank-tile', {
+    objective: () => t`Assign any letter to a blank wildcard tile.`,
+    title: () => t`Play a blank tile`,
+    prompt: () =>
+      t`Extend HOUSE for 8 points using your blank tile. Place the blank on K8, choose D to spell HOUSED, then play your word.`,
+    success: () =>
+      t`A blank tile stands in for any letter you pick—it scores zero itself, but unlocks high-scoring extensions.`,
+  }),
+  fromDefinition('cross-a-word', crossWordDefinition, {
+    objective: () => t`Build a vertical word branching off an existing tile.`,
+    title: () => t`Cross an existing word`,
+    challenge: () =>
+      t`Build a vertical word using one of CAT’s letters to score at least 8 points.`,
+    prompt: () =>
+      t`Build CAPE downward from the C on G8: place A on G9, P on G10, and E on G11, then choose Play word.`,
+    success: () =>
+      t`Crossing an existing word lets you branch into open bonus squares anywhere on the board.`,
+  }),
+  placement('all-seven', {
+    objective: () => t`Play all seven rack tiles in one turn for a bonus.`,
+    title: () => t`Play all seven tiles`,
+    challenge: () =>
+      t`Use every tile in your rack across the centre star to score at least 70 points.`,
+    prompt: () =>
+      t`Spell RETAINS across D8 through J8 (R on D8, E on E8, T on F8, A on G8, I on H8, N on I8, S on J8) for the full-rack bonus.`,
+    success: () =>
+      t`Using all seven tiles in a single turn awards a huge bingo bonus on top of the word score.`,
   }),
 ];

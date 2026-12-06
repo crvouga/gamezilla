@@ -82,13 +82,18 @@ describe('GameSessionLayout fixed stage outcome', () => {
     expect(dialog.closest('[data-game-slot="stage"]')).toBeNull();
     const controls = mustQuery('[data-game-slot="controls"]');
     expect(controls.querySelector('button')).toBeNull();
+    expect(controls).toHaveAttribute('data-empty', 'true');
+    expect(controls).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(screen.getByTestId('game-result-close'));
     expect(screen.queryByRole('dialog', { name: 'Game over' })).toBeNull();
+    expect(controls).not.toHaveAttribute('data-empty');
+    expect(controls).not.toHaveAttribute('aria-hidden');
     expect(
       controls.contains(screen.getByRole('button', { name: 'Resign' }))
     ).toBe(true);
     fireEvent.click(screen.getByTestId('game-show-result'));
     expect(screen.getByRole('dialog', { name: 'Game over' })).toBeTruthy();
+    expect(controls).toHaveAttribute('data-empty', 'true');
   });
 });
 

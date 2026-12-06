@@ -6,7 +6,12 @@ import {
 import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { PlusIcon, RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  PlusIcon,
+  RedoIcon,
+  RotateCcwIcon,
+  UndoIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -80,18 +85,18 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
     <StackHorizontal gap="sm" wrap>
       <Button
         title="Undo"
+        icon={UndoIcon}
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<UndoIcon size="sm" />}
         disabled={props.disabled}
       />
       <Button
         title="Redo"
+        icon={RedoIcon}
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<RedoIcon size="sm" />}
         disabled
       />
     </StackHorizontal>
@@ -261,6 +266,7 @@ export function StoryAttemptControls(props: {
     <StackHorizontal gap="sm" wrap shrink>
       <Button
         title="Undo"
+        icon={UndoIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -268,6 +274,7 @@ export function StoryAttemptControls(props: {
       />
       <Button
         title="Redo"
+        icon={RedoIcon}
         intent="neutral"
         variant="outline"
         size="sm"
@@ -275,6 +282,7 @@ export function StoryAttemptControls(props: {
       />
       <Button
         title="Restart"
+        icon={RotateCcwIcon}
         intent="neutral"
         variant="outline"
         size="sm"

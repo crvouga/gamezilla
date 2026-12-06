@@ -15,7 +15,7 @@ import {
   type JobSnapshot,
   type RunSnapshot,
 } from './ci-watchdog';
-import { runWatchdog } from './ci-watchdog-cli';
+import { ghCommand, runWatchdog } from './ci-watchdog-cli';
 
 const BUDGETS: CiBudgets = parseCiBudgets(
   readFileSync(join(import.meta.dirname, '../ci-budgets.json'), 'utf8')
@@ -26,6 +26,7 @@ const START = epochSeconds(CREATED);
 function run(overrides: Partial<RunSnapshot> = {}): RunSnapshot {
   return {
     id: 1,
+    event: 'pull_request',
     path: '.github/workflows/verify-pr.yml',
     displayTitle: 'Verify PR · pr #1',
     status: 'in_progress',
@@ -228,6 +229,7 @@ describe('the watchdog run', () => {
       budgets: BUDGETS,
       gh: fakeGh([run({ status: 'queued' })], calls),
       repo: 'o/r',
+      checkedOutWorkflows: new Set(),
       nowSeconds: START + 130,
     });
     expect(result.failed).toBe(true);
@@ -243,6 +245,7 @@ describe('the watchdog run', () => {
       budgets: BUDGETS,
       gh: fakeGh([run()], calls),
       repo: 'o/r',
+      checkedOutWorkflows: new Set(),
       nowSeconds: START + 30,
     });
     expect(result.failed).toBe(false);
@@ -257,6 +260,7 @@ describe('the watchdog run', () => {
         return args.includes('status=queued') ? JSON.stringify(run()) : '';
       },
       repo: 'o/r',
+      checkedOutWorkflows: new Set(),
       nowSeconds: START + 130,
     });
     expect(result.failed).toBe(true);
@@ -277,6 +281,7 @@ describe('a refused cancellation', () => {
         return args.includes('status=queued') ? JSON.stringify(run()) : '';
       },
       repo: 'o/r',
+      checkedOutWorkflows: new Set(),
       nowSeconds: START + 130,
     });
     expect(result.failed).toBe(false);
@@ -307,6 +312,41 @@ describe('a sweep from another workflow', () => {
       );
       expect(result.status).toBe(0);
       expect(result.stdout.toString()).toContain('exceeded its 120s ceiling');
+    } finally {
+      removeTree(dir);
+    }
+  });
+});
+
+describe('workflow scope', () => {
+  test.each([
+    ['pull_request', '.github/workflows/pr-only-watchdog-regression.yml', 0],
+    ['pull_request', '.github/workflows/deploy.yml@refs/heads/feature', 1],
+    ['push', '.github/workflows/pr-only-watchdog-regression.yml', 1],
+  ])('checks an unbudgeted %s run of %s', (event, path, status) => {
+    const dir = mkdtempSync(join(tmpdir(), 'watchdog-workflows-'));
+    try {
+      const payload = JSON.stringify(run({ event, path, status: 'queued' }));
+      writeFileSync(
+        join(dir, 'gh'),
+        `#!/bin/sh\ncase "$*" in *status=queued*) echo '${payload}';; esac\n`,
+        { mode: 0o755 }
+      );
+      const result = spawnSync(
+        'bun',
+        [join(import.meta.dirname, 'ci-watchdog-cli.ts')],
+        {
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env['PATH']}`,
+            GITHUB_REPOSITORY: 'o/r',
+          },
+        }
+      );
+      expect(result.status).toBe(status);
+      expect(result.stdout.toString().includes('has no CI stage')).toBe(
+        status === 1
+      );
     } finally {
       removeTree(dir);
     }
@@ -344,5 +384,75 @@ describe('the command line', () => {
     } finally {
       removeTree(dir);
     }
+  });
+});
+
+const GH_READ_ARGS = [
+  'api',
+  '--paginate',
+  '-X',
+  'GET',
+  'repos/example/ci/actions/runs',
+];
+
+describe('GitHub CLI retry recovery', () => {
+  test.each([
+    'gh: Server Error (HTTP 502)',
+    'gh: Server Error (HTTP 500)',
+    'gh: Server Error (HTTP 503)',
+    'gh: Server Error (HTTP 504)',
+    'Get "https://api.github.com": read tcp: connection reset by peer',
+  ])('recovers after %s', (stderr) => {
+    let attempts = 0;
+    const delays: number[] = [];
+    const output = ghCommand(
+      GH_READ_ARGS,
+      () => {
+        attempts++;
+        return {
+          pid: 1,
+          signal: null,
+          output: [],
+          status: attempts === 1 ? 1 : 0,
+          stdout: attempts === 1 ? 'partial output' : 'complete output',
+          stderr,
+        };
+      },
+      (delay) => {
+        delays.push(delay);
+      }
+    );
+    expect(output).toBe('complete output');
+    expect(attempts).toBe(2);
+    expect(delays).toEqual([1]);
+  });
+});
+
+describe('GitHub CLI retry limits', () => {
+  test.each([
+    ['gh: Not Found (HTTP 404)', 1],
+    ['gh: Forbidden (HTTP 403)', 1],
+    ['gh: Conflict (HTTP 409)', 1],
+    ['gh: Server Error (HTTP 503)', 3],
+  ])('bounds attempts for %s', (stderr, expectedAttempts) => {
+    let attempts = 0;
+    const delays: number[] = [];
+    function execute() {
+      attempts++;
+      return {
+        pid: 1,
+        signal: null,
+        output: [],
+        status: 1,
+        stdout: '',
+        stderr,
+      };
+    }
+    function sleep(delay: number) {
+      delays.push(delay);
+    }
+    expect(() => ghCommand(GH_READ_ARGS, execute, sleep)).toThrow(stderr);
+    expect(attempts).toBe(expectedAttempts);
+    expect(delays).toEqual(expectedAttempts === 1 ? [] : [1, 2]);
   });
 });

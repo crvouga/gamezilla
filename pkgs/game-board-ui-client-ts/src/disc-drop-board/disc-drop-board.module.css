@@ -58,6 +58,13 @@
   color: var(--ui-color-text);
   overflow: hidden;
 }
+@media (max-width: 879px) {
+  .board {
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+  }
+}
 @media (orientation: portrait) and (max-width: 767px) {
   [data-game-fixed="true"] [data-game-board-content]:has(.board) {
     max-width: none;

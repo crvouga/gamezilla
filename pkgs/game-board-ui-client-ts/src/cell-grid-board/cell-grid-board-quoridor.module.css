@@ -54,6 +54,20 @@
   aspect-ratio: 1;
   grid-auto-rows: minmax(0, 1fr);
 }
+@media (max-width: 879px) {
+  .board[data-board-theme="quoridor"] {
+    border-radius: 0;
+    border-inline: 0;
+  }
+  [data-quoridor-tools="true"] :global(.btn[data-size="sm"]) {
+    padding-inline: var(--ui-space-1);
+    font-size: var(--ui-text-caption-size);
+  }
+  [data-quoridor-tools="true"] :global(.btn[data-size="sm"]) svg {
+    width: 14px;
+    height: 14px;
+  }
+}
 @container game-column (min-width: 0) {
   .board[data-fill="true"][data-board-theme="quoridor"] {
     --chrome: clamp(440px, calc(500px - (100vw - 768px) * 0.09), 500px);
@@ -184,12 +198,6 @@
   [data-game-slot="stage"]
   > [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
   padding-block: 0;
-}
-[data-game-fixed="true"]
-  [data-board-workspace="true"]
-  > [data-game-board]:has([data-quoridor-surface])
-  > [data-game-board-content] {
-  margin-block: 0 auto;
 }
 
 @container quoridor-room (min-height: 0) {

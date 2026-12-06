@@ -1,0 +1,75 @@
+name: Issue Factory
+
+run-name: "Issue Factory · ${{ github.event_name == 'issues' && format('issue #{0}', github.event.issue.number) || github.event_name == 'pull_request' && format('pr #{0}', github.event.pull_request.number) || github.event_name == 'check_suite' && format('check #{0}', github.event.check_suite.id) || github.event_name == 'push' && 'push' || 'manual' }}"
+
+permissions:
+  contents: read
+
+on:
+  issues:
+    types: [opened, reopened, unlabeled]
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, labeled, unlabeled]
+  check_suite:
+    types: [completed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event.issue.number && format('issue-factory-issue-{0}', github.event.issue.number) || github.event.pull_request.number && format('issue-factory-pr-{0}', github.event.pull_request.number) || github.event.check_suite.head_branch && format('issue-factory-{0}', github.event.check_suite.head_branch) || 'issue-factory-main' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  issue-factory:
+    name: issue-factory
+    if: >-
+      github.event_name == 'issues' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          startsWith(github.event.pull_request.head.ref, 'factory/issue-') ||
+          contains(github.event.pull_request.labels.*.name, 'agent-generated')
+        )
+      ) ||
+      (
+        github.event_name == 'check_suite' &&
+        startsWith(github.event.check_suite.head_branch, 'factory/issue-') &&
+        contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.check_suite.conclusion)
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: write # update a factory pull request onto main
+      issues: read # read the issue an event names
+      pull-requests: write # squash auto-merge once required checks pass
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            libs/tools-harness-ts/scripts/issue-factory.ts
+            libs/tools-harness-ts/scripts/issue-factory-cli.ts
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        with:
+          version: 2026.9.13
+          install_args: bun
+          cache_key_prefix: mise-issue-factory-v1
+      - name: Admit the issue and arm squash auto-merge
+        env:
+          FACTORY_PASS: ${{ github.event_name == 'pull_request' && 'merge' || 'solve' }}
+          GH_TOKEN: ${{ github.token }}
+          # zizmor: ignore[secrets-outside-env]
+          ISSUE_FACTORY_WEBHOOK: ${{ github.event_name != 'pull_request' && secrets.ISSUE_FACTORY_WEBHOOK || '' }}
+        run: bun libs/tools-harness-ts/scripts/issue-factory-cli.ts

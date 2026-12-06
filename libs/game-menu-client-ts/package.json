@@ -15,11 +15,13 @@
     "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload tests"
   },
   "dependencies": {
+    "@libs/auth-client-ts": "workspace:*",
     "@libs/game-matchmaking-client-ts": "workspace:*",
     "@libs/game-matchmaking-shared-ts": "workspace:*",
     "@libs/game-puzzle-client-ts": "workspace:*",
     "@libs/game-session-client-ts": "workspace:*",
     "@libs/game-session-shared-ts": "workspace:*",
+    "@libs/game-session-sub-shared-ts": "workspace:*",
     "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
@@ -31,6 +33,9 @@
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
+    "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-client-ts": "workspace:*",
+    "@pkgs/tts-root-client-ts": "workspace:*",
     "@pkgs/turn-game-client-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
