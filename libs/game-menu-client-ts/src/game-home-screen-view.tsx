@@ -1,3 +1,4 @@
+import type { ClassroomProgress } from '@libs/how-to-play-client-ts/classroom';
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import { GameHowToPlayView } from '@libs/how-to-play-client-ts/tour';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -20,6 +21,7 @@ import {
   StatsArt,
   ThemeArt,
 } from '@pkgs/ui-root-client-ts/illustration';
+import type { SpeakingAvatarSpeaker } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { GameMenuPlace } from './game-menu-places';
@@ -50,12 +52,16 @@ const ICON: Readonly<Record<string, IconComponent>> = {
 export type GameHomeScreenViewProps = {
   /** The game's name. */
   readonly title: string;
+  readonly gameId: string;
+  readonly speaker?: SpeakingAvatarSpeaker | undefined;
   /** The game's picture (its `GameTile` motif), before its name. */
   readonly tile: GameTileMotif;
   /** One line under the name: what the game is. */
   readonly subtitle: JSX.Element;
   /** Practice steps offered behind this device's How to play row. */
   readonly lesson?: GameLesson | undefined;
+  /** Optional account-synced lesson progress when shown locally. */
+  readonly progress?: ClassroomProgress | undefined;
   /** The template screens the game offers, in the one order every game shares. */
   readonly choices: readonly GameMenuChoiceView[];
   readonly onChoose: (screen: string) => void;
@@ -119,18 +125,29 @@ function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
 export function GameHomeScreenView(
   props: GameHomeScreenViewProps
 ): JSX.Element {
+  const course = createMemo(() => {
+    const lesson = props.lesson;
+    return lesson && { lesson, gameId: props.gameId };
+  });
   return (
     <Switch>
       <Match when={props.place.screen === 'home'}>
         <GameMenuHub {...props} />
       </Match>
-      <Match when={props.place.screen === 'how-to-play'}>
-        <Show when={props.lesson} keyed>
-          {(lesson) => (
+      <Match when={props.place.screen !== 'home'}>
+        <Show when={course()} keyed>
+          {({ lesson, gameId }) => (
             <GameHowToPlayView
               title={props.title}
               lesson={lesson}
-              onLeave={() => props.onOpen({ screen: 'home' })}
+              gameId={gameId}
+              speaker={props.speaker}
+              progress={props.progress}
+              activeId={
+                props.place.screen === 'lesson' ? props.place.id : undefined
+              }
+              onOpen={(id) => props.onOpen({ screen: 'lesson', id })}
+              onSyllabus={() => props.onOpen({ screen: 'how-to-play' })}
             />
           )}
         </Show>

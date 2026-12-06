@@ -25,6 +25,8 @@ export type ChessBoardProps = {
   /** Bumps to re-apply the current `fen` when the string is unchanged. */
   fenSyncKey?: number | undefined;
   onMove?: ((m: Move) => void) | undefined;
+  /** Reports the selected piece for guided play, or null when selection clears. */
+  onSelectionChange?: ((square: Square | null) => void) | undefined;
   orientation?: BoardOrientation | undefined;
   /** Fixed width in px; omit to fill parent. Outside 196..16384 is a preview. */
   size?: number | undefined;
