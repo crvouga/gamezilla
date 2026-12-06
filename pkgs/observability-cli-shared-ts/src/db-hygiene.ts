@@ -281,7 +281,7 @@ function evaluateIndexHygiene(
       findings.push({
         kind: 'invalid_index',
         summary: `Invalid index ${ix.name} on ${ix.table} (${ix.columns.join(', ')})`,
-        remediation: `Drop and rebuild ${ix.name} with DROP INDEX CONCURRENTLY IF EXISTS "${ix.name}".`,
+        remediation: `Remove invalid index ${ix.name} concurrently and let schema reconciliation rebuild it.`,
       });
       continue;
     }

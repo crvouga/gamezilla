@@ -4,12 +4,12 @@ import { assertWithinLimit, LIMITS } from './limits';
 import type { AstNode, ColumnScope } from './parse-sql-scope';
 import {
   asNode,
+  detectSqlAntiPatterns,
   fromJoinOns,
   fromRelations,
   identifierValue,
   scopedColumn,
 } from './parse-sql-scope';
-import { detectSqlAntiPatterns } from './sql-anti-patterns';
 import type { AccessPath, ParsedStatement, SqlAntiPattern } from './types';
 
 type Dialect = 'PostgreSQL' | 'Sqlite';

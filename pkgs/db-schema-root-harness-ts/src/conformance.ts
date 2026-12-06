@@ -1,16 +1,17 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
-import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { fingerprintForIndexDef } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type { ServerOperation } from '@pkgs/db-schema-root-shared-ts/operations';
-import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import type {
   ColumnType,
+  DeclaredColumn,
+  IndexDef,
   IntrospectedCatalog,
   IntrospectedColumn,
   IntrospectedIndex,
   ReadonlyDeclaredSchema,
+  RetiredColumn,
 } from '@pkgs/db-schema-root-shared-ts/types';
 
 export const NAMES = [
@@ -269,30 +270,34 @@ export function exprJson(expr: BackfillExpression): ExprJson {
 }
 
 export function declaredFromInput(input: VectorInput): ReadonlyDeclaredSchema {
-  const columns: Record<
-    string,
-    ColumnType | { type: ColumnType; backfill?: { sql: string } }
-  > = {};
+  const columns: Record<string, DeclaredColumn> = {};
   for (const col of input.declCols) {
     columns[nameOf(col.name)] =
       col.fill === null
-        ? col.ty
+        ? { type: col.ty }
         : { type: col.ty, backfill: { sql: exprSql(col.fill) } };
   }
-  const names = (def: readonly number[]) => def.map(nameOf);
-  const table = defineTable({
-    domain: TABLE,
-    name: TABLE,
-    columns,
-    indexes: input.indexes.map(names),
-    uniqueIndexes: input.uniques.map(names),
-    retiredColumns: input.retired.map(([name, type]) => ({
-      name: nameOf(name),
+  const toIndex = (def: readonly number[]): IndexDef => [
+    TABLE,
+    ...def.map(nameOf),
+  ];
+  const retiredColumns = new Map<string, RetiredColumn>();
+  for (const [name, type] of input.retired) {
+    const colName = nameOf(name);
+    retiredColumns.set(`${TABLE}.${colName}`, {
+      name: colName,
       type,
       note: 'retired',
-    })),
-  });
-  return registerTables([table])._declared;
+    });
+  }
+  return {
+    tables: { [TABLE]: columns },
+    indexes: input.indexes.map(toIndex),
+    uniqueIndexes: input.uniques.map(toIndex),
+    partialIndexes: [],
+    retiredColumns,
+    retiredTables: new Map(),
+  };
 }
 
 const PG_PHYSICAL: Readonly<Record<string, string>> = {

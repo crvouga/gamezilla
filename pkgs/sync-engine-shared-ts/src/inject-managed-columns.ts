@@ -69,9 +69,16 @@ function sqlWithValues<T = void>(
   return new Sql<T>(parts, [...values]);
 }
 
-type ValuesTupleBounds = {
+type ValuesTuples = {
   readonly open: number;
-  readonly close: number;
+  readonly closes: readonly number[];
+};
+
+type TupleScanState = {
+  depth: number;
+  inQuote: boolean;
+  skipNext: boolean;
+  afterComma: boolean;
 };
 
 function parenDelta(ch: string | undefined): number {
@@ -80,23 +87,90 @@ function parenDelta(ch: string | undefined): number {
   return 0;
 }
 
-function closingParenIndex(text: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    depth += parenDelta(text[i]);
-    if (depth === 0 && text[i] === ')') return i;
+function stepQuotedChar(
+  text: string,
+  index: number,
+  state: TupleScanState
+): void {
+  if (text[index] !== "'") return;
+  if (text[index + 1] === "'") {
+    state.skipNext = true;
+    return;
   }
-  return -1;
+  state.inQuote = false;
 }
 
-function valuesTupleBounds(text: string): ValuesTupleBounds | null {
+function stepInsideTuple(
+  ch: string | undefined,
+  index: number,
+  state: TupleScanState,
+  closes: number[]
+): void {
+  if (ch === "'") {
+    state.inQuote = true;
+    return;
+  }
+  state.depth += parenDelta(ch);
+  if (state.depth === 0) {
+    closes.push(index);
+    state.afterComma = false;
+  }
+}
+
+function stepBetweenTuples(
+  ch: string | undefined,
+  state: TupleScanState
+): boolean {
+  if (ch !== undefined && /\s/.test(ch)) return true;
+  if (ch === ',' && !state.afterComma) {
+    state.afterComma = true;
+    return true;
+  }
+  if (ch === '(' && state.afterComma) {
+    state.depth = 1;
+    return true;
+  }
+  return false;
+}
+
+function stepTupleScan(
+  text: string,
+  index: number,
+  state: TupleScanState,
+  closes: number[]
+): boolean {
+  if (state.skipNext) {
+    state.skipNext = false;
+    return true;
+  }
+  if (state.inQuote) {
+    stepQuotedChar(text, index, state);
+    return true;
+  }
+  if (state.depth > 0) {
+    stepInsideTuple(text[index], index, state, closes);
+    return true;
+  }
+  return stepBetweenTuples(text[index], state);
+}
+
+function valuesTuples(text: string): ValuesTuples | null {
   const valuesOpen = text.search(VALUES_OPEN_RE);
   if (valuesOpen < 0) return null;
   const match = VALUES_OPEN_RE.exec(text.slice(valuesOpen));
   if (match === null) return null;
-  const parenOpen = valuesOpen + match.index + match[0].length - 1;
-  const close = closingParenIndex(text, parenOpen);
-  return close < 0 ? null : { open: valuesOpen, close };
+  const start = valuesOpen + match.index + match[0].length - 1;
+  const closes: number[] = [];
+  const state: TupleScanState = {
+    depth: 0,
+    inQuote: false,
+    skipNext: false,
+    afterComma: true,
+  };
+  for (let i = start; i < text.length; i++) {
+    if (!stepTupleScan(text, i, state, closes)) break;
+  }
+  return closes.length === 0 ? null : { open: valuesOpen, closes };
 }
 
 function managedInsertValues(
@@ -115,23 +189,32 @@ function injectInsert<T>(
   const missing = MANAGED_INSERT.filter((c) => !cols.includes(c));
   if (missing.length === 0) return query;
 
-  const extraValues = managedInsertValues(missing, env);
   const text = query.sql;
-  const bounds = valuesTupleBounds(text);
-  if (bounds === null) return query;
+  const tuples = valuesTuples(text);
+  if (tuples === null) return query;
 
-  const head = text.slice(0, bounds.open);
-  const mid = text.slice(bounds.open, bounds.close);
-  const tail = text.slice(bounds.close);
   const colSuffix = `, ${missing.join(', ')}`;
   const valSuffix = `, ${missing.map(() => '?').join(', ')}`;
-  const nextText = `${head}${colSuffix}${mid}${valSuffix}${tail}`;
-  const insertionIndex = text.slice(0, bounds.close).split('?').length - 1;
-  return sqlWithValues<T>(nextText, [
-    ...query.values.slice(0, insertionIndex),
-    ...extraValues,
-    ...query.values.slice(insertionIndex),
-  ]);
+  const textParts: string[] = [text.slice(0, tuples.open), colSuffix];
+  const nextValues: RawValue[] = [];
+  let cursor = tuples.open;
+  let valueCursor = 0;
+
+  for (const close of tuples.closes) {
+    const segment = text.slice(cursor, close);
+    const placeholders = segment.split('?').length - 1;
+    textParts.push(segment, valSuffix);
+    nextValues.push(
+      ...query.values.slice(valueCursor, valueCursor + placeholders),
+      ...managedInsertValues(missing, env)
+    );
+    valueCursor += placeholders;
+    cursor = close;
+  }
+
+  textParts.push(text.slice(cursor));
+  nextValues.push(...query.values.slice(valueCursor));
+  return sqlWithValues<T>(textParts.join(''), nextValues);
 }
 
 function injectUpdate<T>(

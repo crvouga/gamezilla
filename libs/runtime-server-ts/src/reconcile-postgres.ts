@@ -3,6 +3,10 @@ import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createPostgresPort } from '@pkgs/db-indexes-postgres-shared-ts/create-postgres-port';
 import {
+  isConcurrentlyUnsupportedError,
+  renderDropRetiredDeclaredIndexSql,
+} from '@pkgs/db-indexes-postgres-shared-ts/render-ddl';
+import {
   MIGRATE_RECONCILE_CONFIG,
   resolveConfig,
 } from '@pkgs/db-indexes-root-shared-ts/config';
@@ -73,21 +77,16 @@ function schemaReconcileFingerprint(deps: ReconcilePostgresDeps): string {
     .digest('hex');
 }
 
-function isConcurrentlyUnsupported(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /concurrently/i.test(msg);
-}
-
 async function retireDeclaredObsoleteIndexes(
   sqlClient: SqlClient,
   logger: Logger
 ): Promise<void> {
   await mapSqlPerTable(RETIRED_DECLARED_INDEX_NAMES, async (name) => {
     try {
-      await sqlClient.run(raw(`DROP INDEX CONCURRENTLY IF EXISTS "${name}"`));
+      await sqlClient.run(raw(renderDropRetiredDeclaredIndexSql(name, true)));
     } catch (err) {
-      if (!isConcurrentlyUnsupported(err)) throw err;
-      await sqlClient.run(raw(`DROP INDEX IF EXISTS "${name}"`));
+      if (!isConcurrentlyUnsupportedError(err)) throw err;
+      await sqlClient.run(raw(renderDropRetiredDeclaredIndexSql(name, false)));
     }
     logger.info('retired obsolete declared index', { index: name });
   });
