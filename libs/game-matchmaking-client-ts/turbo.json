@@ -29,7 +29,6 @@
         "@pkgs/permissions-shared-ts#src",
         "@pkgs/room-root-client-ts#src",
         "@pkgs/room-root-shared-ts#src",
-        "@pkgs/sounds-client-ts#src",
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src",

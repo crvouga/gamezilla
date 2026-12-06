@@ -155,6 +155,7 @@
         "$TURBO_ROOT$/libs/synthetic-population-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/libs/word-tiles-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/pkgs/design-system-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",

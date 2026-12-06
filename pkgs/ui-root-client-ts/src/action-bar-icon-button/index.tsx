@@ -57,6 +57,7 @@ function createSuccessFlash(timers: ActionBarTimers) {
   return { success, flash };
 }
 
+/** Render an ActionBar icon button with optional inline label and transient press feedback. */
 export function ActionBarIconButton(
   props: ActionBarIconButtonProps
 ): JSX.Element {

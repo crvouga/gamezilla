@@ -466,6 +466,10 @@
         "./pkgs/game-board-ui-client-ts/src/*"
       ],
       "@pkgs/space-ui-client-ts/*": ["./pkgs/space-ui-client-ts/src/*"],
+      "@pkgs/design-system-client-ts/*": [
+        "./pkgs/design-system-client-ts/src/*"
+      ],
+      "@pkgs/game-sensory-client-ts/*": ["./pkgs/game-sensory-client-ts/src/*"],
       "@pkgs/game-board-ui-client-ts/fixtures/*": [
         "./pkgs/game-board-ui-client-ts/storybook/fixtures/*"
       ],

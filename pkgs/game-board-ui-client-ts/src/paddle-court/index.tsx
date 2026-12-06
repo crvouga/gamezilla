@@ -321,6 +321,7 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
             court = element;
           }}
           class={styles['court']}
+          data-game-surface="pong"
           data-interactive={String(
             props.enabled && props.controlled.length > 0
           )}

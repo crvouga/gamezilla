@@ -2,16 +2,17 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  COLOR_PALETTE,
+  COLOR_PALETTES,
   isColorTokenName,
 } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-function tokenHex(name: string): string {
+function tokenHex(scheme: ColorScheme, name: string): string {
   if (!isColorTokenName(name)) return '';
-  return COLOR_PALETTE[name].slice(0, 7);
+  return COLOR_PALETTES[scheme][name].slice(0, 7);
 }
 
 function luminance(hex: string): number {
@@ -37,7 +38,10 @@ test('each direction button edge reads against the page', () => {
       sheet
     )?.[1];
   expect(border).toBe('outline');
-  const hex = (name: string) => tokenHex(name);
-  for (const page of ['background', 'surface'])
-    expect(contrast(hex('outline'), hex(page))).toBeGreaterThanOrEqual(3);
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const page of ['background', 'surface'])
+      expect(
+        contrast(tokenHex(scheme, 'outline'), tokenHex(scheme, page))
+      ).toBeGreaterThanOrEqual(3);
+  }
 });

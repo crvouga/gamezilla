@@ -12,6 +12,7 @@ export type SpaceEndedScreenViewProps = {
   readonly onBackToSpaces: () => void;
 };
 
+/** Presentational screen shown when a visited space has ended, offering a return path to Spaces. */
 export function SpaceEndedScreenView(
   props: SpaceEndedScreenViewProps
 ): JSX.Element {

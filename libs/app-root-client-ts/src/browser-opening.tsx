@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { finishOpeningAfterFonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
 import {
   createContext,
@@ -7,8 +8,6 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
-
-import { finishOpeningAfterFonts } from './finish-opening-after-fonts';
 
 type Opening = {
   readonly queryTimers: () => Timers | null;

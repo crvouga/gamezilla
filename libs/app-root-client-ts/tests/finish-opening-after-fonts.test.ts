@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import {
   finishOpeningAfterFonts,
   OPENING_FONT_WAIT_MS,
-} from '@libs/app-root-client-ts/finish-opening-after-fonts';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+} from '@pkgs/ui-root-shared-ts/fonts';
 
 const flush = async () => {
   for (let step = 0; step < 8; step++) await Promise.resolve();
 };
 
+// regression: startup-font-handoff-shift
 test('the route stays hidden until body and heading faces load', async () => {
   const body = Promise.withResolvers<FontFace[]>();
   const display = Promise.withResolvers<FontFace[]>();
@@ -75,6 +76,7 @@ test('failed font requests reveal the app with fallback text', async () => {
   stop?.();
 });
 
+// regression: splash-stuck-on-slow-font
 test('a font download that never answers reveals the app with fallback text', async () => {
   const time = createHarnessClock();
   let revealed = false;

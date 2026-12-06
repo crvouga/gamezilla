@@ -384,6 +384,7 @@ function BoardViewport(props: {
         data-drop-board={props.placement ? props.board.dropBoardId : undefined}
         ref={props.state.setRoot}
         class={styles['board']}
+        data-game-surface="word-tiles"
         data-measure={props.measure}
         data-enlarged={String(view().enlarged())}
         role="group"

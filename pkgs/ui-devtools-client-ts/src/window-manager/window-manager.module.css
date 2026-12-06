@@ -20,7 +20,7 @@
 .separator:hover::after,
 .separator:focus-visible::after,
 .separator[data-active="true"]::after {
-  background: var(--color-tint);
+  background: var(--ui-color-tint);
 }
 
 .controls {
