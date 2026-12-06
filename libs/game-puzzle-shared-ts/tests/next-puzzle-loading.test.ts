@@ -242,11 +242,10 @@ describe('§9 exhausted pool', () => {
       currentPuzzleId: 'current',
     });
     const normalized = query.sql.replace(/\s+/g, ' ');
+    expect(normalized).toContain('FROM chess_puzzle_interactions');
+    expect(normalized).toContain('INNER JOIN played p ON p.puzzle_id = e.id');
     expect(normalized).toContain(
-      'id IN ( SELECT puzzle_id FROM chess_puzzle_interactions'
-    );
-    expect(normalized).toContain(
-      'ORDER BY last_order ASC, last_at ASC, id ASC'
+      'ORDER BY p.last_order ASC, p.last_at ASC, e.id ASC'
     );
     expect(normalized).not.toContain('rating >=');
     expect(query.values).toContain('current');

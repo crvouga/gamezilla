@@ -13,13 +13,19 @@ import {
   isPkOnlyPath,
   pathKeyColumns,
 } from './schema-coverage';
-import type { AccessPath, ParsedStatement, WorkloadManifest } from './types';
+import type {
+  AccessPath,
+  ParsedStatement,
+  SqlAntiPatternReason,
+  WorkloadManifest,
+} from './types';
 
 export type IndexabilityGapReason =
   | 'parse_failed'
   | 'no_from'
   | 'empty_key'
-  | 'uncovered_path';
+  | 'uncovered_path'
+  | SqlAntiPatternReason;
 
 export type IndexabilityGap = {
   readonly queryName: string;
@@ -148,7 +154,18 @@ function classifyIngestedStatement(
       },
     ];
   }
-  return gapsForPaths(item, parsed, schemaIndexes, catalogTables);
+  const antiPatternGaps: IndexabilityGap[] = (parsed.antiPatterns ?? []).map(
+    (entry) => ({
+      queryName: item.queryName,
+      statementIndex: item.statement.index,
+      reason: entry.reason,
+      detail: entry.detail,
+    })
+  );
+  return [
+    ...antiPatternGaps,
+    ...gapsForPaths(item, parsed, schemaIndexes, catalogTables),
+  ];
 }
 
 function assertIndexabilityInputs(args: AnalyzeIndexabilityArgs): void {

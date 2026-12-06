@@ -14,6 +14,7 @@ export type ReconcileKvPostgresOptions = {
   readonly alreadyInTransaction?: boolean;
   readonly skipStorageOptimizations?: boolean;
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
+  readonly preloadedCatalog?: ReconcilePostgresSchemaOptions['preloadedCatalog'];
 };
 
 export async function reconcileKvPostgres(
@@ -29,6 +30,9 @@ export async function reconcileKvPostgres(
     alreadyInTransaction: options?.alreadyInTransaction ?? true,
     ...(options?.indexPhase !== undefined
       ? { indexPhase: options.indexPhase }
+      : {}),
+    ...(options?.preloadedCatalog !== undefined
+      ? { preloadedCatalog: options.preloadedCatalog }
       : {}),
   });
   if (!options?.skipStorageOptimizations) {

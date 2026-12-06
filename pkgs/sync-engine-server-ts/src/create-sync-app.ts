@@ -26,7 +26,11 @@ import { Hono } from 'hono';
 import type { MutationLifecycle } from './mutation-lifecycle';
 import { withFrameworkRunners } from './operation-query-runner';
 import type { SyncSqlVariables } from './resolve-request-sql';
-import type { QueryTruncation } from './run-query';
+import {
+  createSharedQueryCache,
+  type QueryTruncation,
+  type SharedQueryCache,
+} from './run-query';
 import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
 import { mountBlobRoutes } from './sync-app-blob-routes';
@@ -84,7 +88,8 @@ type SyncRegistries = {
 
 function queryRoutesDeps(
   deps: CreateSyncAppDeps,
-  registries: SyncRegistries
+  registries: SyncRegistries,
+  sharedQueryCache?: SharedQueryCache
 ): MountQueryRoutesDeps {
   return {
     resolveAuth: deps.resolveAuth,
@@ -98,6 +103,7 @@ function queryRoutesDeps(
     ...(deps.onQueryTruncated === undefined
       ? {}
       : { onQueryTruncated: deps.onQueryTruncated }),
+    ...(sharedQueryCache === undefined ? {} : { sharedQueryCache }),
   };
 }
 
@@ -166,7 +172,9 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
   assertExecutorsMatchContracts(registries.mutations, deps.executors ?? {});
   assertRunnersMatchContracts(registries.queries, registries.queryRunners);
   const app = new Hono<{ Variables: SyncSqlVariables }>();
-  mountQueryRoutes(app, queryRoutesDeps(deps, registries));
+  const sharedQueryCache =
+    deps.pubsub === undefined ? undefined : createSharedQueryCache();
+  mountQueryRoutes(app, queryRoutesDeps(deps, registries, sharedQueryCache));
   if (deps.blobs !== undefined)
     mountBlobRoutes(app, {
       resolveAuth: deps.resolveAuth,

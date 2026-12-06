@@ -1,4 +1,5 @@
 import type { SqlClient } from './interface';
+import { propagateRequestMeta } from './statement-cache';
 import { isTransientConflict } from './transient-conflict';
 
 export const CONFLICT_RETRY_ATTEMPTS = 6;
@@ -51,15 +52,24 @@ export function retryingConflicts(
   backoff: ConflictBackoff
 ): SqlClient {
   const retrying: SqlClient = {
+    ...('dbScope' in client && client.dbScope !== undefined
+      ? { dbScope: client.dbScope }
+      : {}),
     connect: () => client.connect(),
     disconnect: () => client.disconnect(),
     query: (query) => client.query(query),
     run: (query) => client.run(query),
     prepare: (query) => client.prepare(query),
     transaction: (fn) =>
-      withConflictRetry(() => client.transaction(fn), backoff),
+      withConflictRetry(
+        () => client.transaction((tx) => fn(propagateRequestMeta(client, tx))),
+        backoff
+      ),
   };
-  return Object.assign(retrying, { [RETRYING]: true as const });
+  return propagateRequestMeta(
+    client,
+    Object.assign(retrying, { [RETRYING]: true as const })
+  );
 }
 
 export function timerBackoff(input: {

@@ -8,6 +8,7 @@ const SNAKE = /^[a-z][a-z0-9_]*$/;
 export type SchemaIndex = {
   readonly table: string;
   readonly columns: readonly string[];
+  readonly predicate?: string | null;
 };
 
 export function pathKeyColumns(path: AccessPath): readonly string[] {
@@ -55,6 +56,10 @@ export function schemaCoversPath(
   assert.ok(index !== undefined, 'index required');
   assert.ok(path !== undefined, 'path required');
   if (index.table !== path.table) return false;
+  const indexPredicate = index.predicate ?? null;
+  if (indexPredicate !== null && indexPredicate !== path.partialPredicate) {
+    return false;
+  }
   const key = pathKeyColumns(path);
   if (key.length === 0) return false;
   if (index.columns.length < key.length) return false;

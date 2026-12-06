@@ -4,7 +4,8 @@ import {
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { CustomerLinks } from './customer-links';
 
 type CloseAccount = {
@@ -55,14 +56,37 @@ export const BILLING_PRIVACY: AccountPrivacyContribution = {
         provider_subscription_id: string;
       }>`SELECT provider, provider_subscription_id FROM billing_subscriptions WHERE account_id = ${ctx.env.actorId} AND deleted_at IS NULL`
     );
-    for (const row of rows) {
-      const customerId = await new CustomerLinks(ctx.tx).customerOf(
-        ctx.env.actorId,
-        row.provider
+    const confirmedAt = (ctx.env.serverNow ?? ctx.env.now)().toISOString();
+    const customerByProvider = new Map<string, string | null>();
+    const links = new CustomerLinks(ctx.tx);
+    for (const provider of new Set(rows.map((row) => row.provider))) {
+      customerByProvider.set(
+        provider,
+        await links.customerOf(ctx.env.actorId, provider)
       );
+    }
+    const closureRows = rows.map((row) => {
+      const customerId = customerByProvider.get(row.provider) ?? null;
+      return {
+        row,
+        customerId,
+        values: [
+          `${row.provider}:${row.provider_subscription_id}`,
+          ctx.env.actorId,
+          row.provider,
+          row.provider_subscription_id,
+          customerId,
+          confirmedAt,
+          'pending',
+        ] as const,
+      };
+    });
+    await runSqlChunks(closureRows, 50, async (chunk) => {
       await ctx.tx.run(
-        sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES (${`${row.provider}:${row.provider_subscription_id}`}, ${ctx.env.actorId}, ${row.provider}, ${row.provider_subscription_id}, ${customerId}, ${(ctx.env.serverNow ?? ctx.env.now)().toISOString()}, ${'pending'}) ON CONFLICT (provider, subscription_id) DO NOTHING`
+        sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES ${bulk(chunk.map((entry) => entry.values))} ON CONFLICT (provider, subscription_id) DO NOTHING`
       );
+    });
+    for (const { row, customerId } of closureRows) {
       await new Outbox(ctx).send({
         id: ctx.env.createId(),
         message: closeAccountMembership({

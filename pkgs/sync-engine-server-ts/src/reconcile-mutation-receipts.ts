@@ -63,32 +63,55 @@ function settledReceipts(args: {
 }) {
   const { persisted, rejected } = REPLAY_LOG_EVENTS;
   return sql<ReceiptRow>`
+    WITH settled AS (
+      SELECT a.id, a.mutation_id, a.client_id, a.seq, a.status, a.created_at
+        FROM sync_engine_mutations_applied a
+       WHERE a.deleted_at IS NULL
+         AND a.created_at <= ${args.settledAt}
+         AND (a.created_at > ${args.after.at}
+           OR (a.created_at = ${args.after.at} AND a.id > ${args.after.id}))
+       ORDER BY a.created_at, a.id
+       LIMIT ${args.limit}
+    ),
+    event_counts AS (
+      SELECT
+        e.mutation_id,
+        SUM(CASE WHEN e.event_name IN (${persisted}, ${rejected}) THEN 1 ELSE 0 END) AS logged,
+        SUM(CASE WHEN e.event_name = ${persisted} THEN 1 ELSE 0 END) AS persisted_count,
+        SUM(CASE WHEN e.event_name = ${rejected} THEN 1 ELSE 0 END) AS rejected_count,
+        MAX(e.user_id) AS user_id
+        FROM sync_engine_observability_events e
+       INNER JOIN settled s ON s.mutation_id = e.mutation_id
+       GROUP BY e.mutation_id
+    ),
+    prior_receipts AS (
+      SELECT
+        a.id AS settled_id,
+        b.created_at AS previous_at,
+        ROW_NUMBER() OVER (PARTITION BY a.id ORDER BY b.seq DESC) AS rn
+        FROM settled a
+        INNER JOIN event_counts ec ON ec.mutation_id = a.mutation_id
+        INNER JOIN sync_engine_mutations_applied b
+          ON b.client_id = a.client_id
+         AND b.seq < a.seq
+         AND b.deleted_at IS NULL
+       WHERE EXISTS (
+         SELECT 1 FROM sync_engine_observability_events eb
+          WHERE eb.mutation_id = b.mutation_id
+            AND eb.user_id = ec.user_id)
+    )
     SELECT a.id, a.mutation_id, a.created_at,
-      (SELECT COUNT(*) FROM sync_engine_observability_events e
-        WHERE e.mutation_id = a.mutation_id
-          AND e.event_name IN (${persisted}, ${rejected})) AS logged,
-      (SELECT COUNT(*) FROM sync_engine_observability_events e
-        WHERE e.mutation_id = a.mutation_id
-          AND ((a.status = ${'applied'} AND e.event_name = ${persisted})
-            OR (a.status = ${'rejected'} AND e.event_name = ${rejected}))) AS matching,
-      (SELECT b.created_at FROM sync_engine_mutations_applied b
-        WHERE b.client_id = a.client_id AND b.seq < a.seq
-          AND b.deleted_at IS NULL
-          AND EXISTS (
-            SELECT 1 FROM sync_engine_observability_events eb
-              JOIN sync_engine_observability_events ea
-                ON ea.user_id = eb.user_id
-             WHERE eb.mutation_id = b.mutation_id
-               AND ea.mutation_id = a.mutation_id)
-        ORDER BY b.seq DESC
-        LIMIT 1) AS previous_at
-      FROM sync_engine_mutations_applied a
-     WHERE a.deleted_at IS NULL
-       AND a.created_at <= ${args.settledAt}
-       AND (a.created_at > ${args.after.at}
-         OR (a.created_at = ${args.after.at} AND a.id > ${args.after.id}))
+      COALESCE(ec.logged, 0) AS logged,
+      CASE
+        WHEN a.status = ${'applied'} THEN COALESCE(ec.persisted_count, 0)
+        WHEN a.status = ${'rejected'} THEN COALESCE(ec.rejected_count, 0)
+        ELSE 0
+      END AS matching,
+      pr.previous_at
+      FROM settled a
+      LEFT JOIN event_counts ec ON ec.mutation_id = a.mutation_id
+      LEFT JOIN prior_receipts pr ON pr.settled_id = a.id AND pr.rn = 1
      ORDER BY a.created_at, a.id
-     LIMIT ${args.limit}
   `;
 }
 

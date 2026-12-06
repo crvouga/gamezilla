@@ -4,6 +4,7 @@ import type {
   MutationTxWrapper,
 } from '@pkgs/sync-engine-server-ts/mutation-lifecycle';
 import { drainAndNotifyOutbox } from './outbox-drain';
+import { capturedOutboxScope } from './outbox-event-scope';
 
 export function mutationOutboxCausation(
   actorId: string,
@@ -28,6 +29,19 @@ export async function drainCommittedMutationOutbox(
   >
 ): Promise<void> {
   const { batch, ...ports } = args;
+  if (batch.captures !== undefined) {
+    const scope = capturedOutboxScope(batch.captures);
+    if (scope.eventIds.length === 0) return;
+    await drainAndNotifyOutbox({
+      ...ports,
+      db: batch.db,
+      eventIds: scope.eventIds,
+      ...(scope.eventTypes === undefined
+        ? {}
+        : { eventTypes: scope.eventTypes }),
+    });
+    return;
+  }
   await drainAndNotifyOutbox({
     ...ports,
     db: batch.db,

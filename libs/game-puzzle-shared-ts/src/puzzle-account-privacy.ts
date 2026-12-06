@@ -1,5 +1,6 @@
 import type { AccountPrivacyContribution } from '@libs/sub-shared-ts/account-privacy';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { CONTENT_TABLES } from './content-tables';
 
 const PERSONAL_TABLES = [
@@ -14,20 +15,27 @@ export const PUZZLE_PRIVACY: AccountPrivacyContribution = {
   name: 'puzzle progress and preferences',
   snapshot: async (ctx) => {
     const { tx, env } = ctx;
-    const rows: Record<string, unknown> = {};
-    for (const table of PERSONAL_TABLES)
-      rows[table] = await tx.query(
-        sql<
-          Record<string, unknown>
-        >`SELECT * FROM ${raw(table)} WHERE owner_id = ${env.actorId}`
-      );
-    return rows;
+    const entries = await mapSqlPerTable(
+      PERSONAL_TABLES,
+      async (table) =>
+        [
+          table,
+          await tx.query(
+            sql<
+              Record<string, unknown>
+            >`SELECT * FROM ${raw(table)} WHERE owner_id = ${env.actorId}`
+          ),
+        ] as const
+    );
+    return Object.fromEntries(entries);
   },
   withdraw: async ({ tx, env }) => {
-    for (const table of PERSONAL_TABLES)
+    const deletedAt = (env.serverNow ?? env.now)().toISOString();
+    await mapSqlPerTable(PERSONAL_TABLES, async (table) => {
       await tx.run(
-        sql`UPDATE ${raw(table)} SET deleted_at = ${(env.serverNow ?? env.now)().toISOString()} WHERE owner_id = ${env.actorId}`
+        sql`UPDATE ${raw(table)} SET deleted_at = ${deletedAt} WHERE owner_id = ${env.actorId}`
       );
+    });
   },
   erase: async ({ tx, env }) => {
     await tx.run(sql`

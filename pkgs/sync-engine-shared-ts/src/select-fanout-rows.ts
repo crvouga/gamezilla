@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import { querySqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { MAX_FANOUT_BYTES, MAX_FANOUT_ROWS } from './bounds';
 import type { QueryRow } from './v2';
 
@@ -8,13 +9,6 @@ const MAX_SQLITE_VARS = 999;
 
 function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
-}
-
-function chunkIds(ids: readonly string[]): string[][] {
-  const chunkCount = Math.ceil(ids.length / MAX_SQLITE_VARS);
-  return Array.from({ length: chunkCount }, (_, index) =>
-    ids.slice(index * MAX_SQLITE_VARS, (index + 1) * MAX_SQLITE_VARS)
-  );
 }
 
 export async function selectFanoutRows(
@@ -27,15 +21,13 @@ export async function selectFanoutRows(
     assertTableName(table);
     const unique = [...new Set(ids)];
     if (unique.length > MAX_FANOUT_ROWS) continue;
-    const rows: QueryRow[] = [];
-    for (const chunk of chunkIds(unique)) {
+    const rows = await querySqlChunks(unique, MAX_SQLITE_VARS, (chunk) => {
       const idFrags = chunk.map((id) => sql`${id}`);
-      const part = await db.query(sql<QueryRow>`
+      return db.query(sql<QueryRow>`
         SELECT * FROM ${ident(table)}
         WHERE id IN (${join(idFrags)})
       `);
-      rows.push(...part);
-    }
+    });
     if (rows.length > 0) out[table] = rows;
   }
   return out;

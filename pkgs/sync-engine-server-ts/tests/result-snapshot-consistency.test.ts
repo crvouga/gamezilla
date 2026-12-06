@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  retryingConflicts,
+  timerBackoff,
+} from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
@@ -78,6 +82,44 @@ function tracedDb(base: SqlClient, options: { readonly postgres: boolean }) {
   return { db, trace };
 }
 
+async function singleStatementSkipsTx(): Promise<void> {
+  const base = await openGamesDb();
+  await insertGame(base, 'g1', 'bob');
+  const { db, trace } = tracedDb(base, { postgres: true });
+  const single = implementQuery(standings, {
+    singleStatement: true,
+    async run({ db: qdb }) {
+      const [row] = await qdb.query(
+        sql<{ n: number }>`SELECT COUNT(*) AS n FROM games`
+      );
+      return { entries: Number(row?.['n']), total: Number(row?.['n']) };
+    },
+  });
+  const { post } = openResultApp({
+    db,
+    contracts: [standings],
+    runners: [single],
+  });
+  const ok = okResult((await post({ name: 'standings', params: {} })).response);
+  expect(ok.result.value).toEqual({ entries: 1, total: 1 });
+  expect(trace.events).toEqual(['query:outside']);
+
+  const invalidSingle = implementQuery(standings, {
+    singleStatement: true,
+    async run(ctx, params) {
+      return runner.run(ctx, params);
+    },
+  });
+  const badApp = openResultApp({
+    db,
+    contracts: [standings],
+    runners: [invalidSingle],
+  });
+  expect((await badApp.post({ name: 'standings', params: {} })).status).toBe(
+    500
+  );
+}
+
 describe('a result is computed from one snapshot', () => {
   test('every statement of one runner executes inside the same transaction', async () => {
     const base = await openGamesDb();
@@ -98,8 +140,12 @@ describe('a result is computed from one snapshot', () => {
   test('on Postgres the snapshot is repeatable-read and read-only before any read', async () => {
     const base = await openGamesDb();
     const { db, trace } = tracedDb(base, { postgres: true });
-    const { post } = openResultApp({
+    const wrapped = retryingConflicts(
       db,
+      timerBackoff({ setTimeout: (fn) => fn(), random: () => 0 })
+    );
+    const { post } = openResultApp({
+      db: wrapped,
       contracts: [standings],
       runners: [runner],
     });
@@ -109,6 +155,11 @@ describe('a result is computed from one snapshot', () => {
     expect(trace.events[1]).toContain('READ ONLY');
     expect(trace.events.slice(2, 4)).toEqual(['query:1', 'query:1']);
   });
+
+  test(
+    'a singleStatement runner skips transactions and refuses multiple queries',
+    singleStatementSkipsTx
+  );
 });
 
 describe('createSyncApp wiring', () => {

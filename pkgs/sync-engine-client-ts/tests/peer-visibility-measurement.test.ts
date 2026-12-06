@@ -124,7 +124,7 @@ test("another person's change shown late counts against only the target it misse
   const { clock, bag, stop } = hearingDevice();
   try {
     await handlePush(bag, 'room:space', { pushSeq: '1' });
-    clock.advance(500);
+    clock.advance(300);
     await commitPendingPushSeqs(bag, ['scope:moves']);
     expect(
       outcomes.map((o) => [o['app.sync.target'], o['app.outcome']])

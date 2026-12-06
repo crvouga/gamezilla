@@ -9,7 +9,10 @@ export const ownAccountDevices = defineQuery({
       SELECT id, user_id, device_id, created_at, updated_at, deleted_at
       FROM auth_account_devices
       WHERE user_id = ${ctx.env.actorId}
-         OR device_id = ${ctx.env.deviceId}
+      UNION
+      SELECT id, user_id, device_id, created_at, updated_at, deleted_at
+      FROM auth_account_devices
+      WHERE device_id = ${ctx.env.deviceId}
 `);
     return { auth_account_devices: rows };
   },

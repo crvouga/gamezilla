@@ -4,6 +4,7 @@ import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correl
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { retrySqlBounded } from '@pkgs/sql-root-shared-ts/sql-batches';
 import {
   isMutationError,
   mutationErrorToFailure,
@@ -30,6 +31,7 @@ import { reobservePendingChoice } from '@pkgs/sync-engine-snapshots-client-ts/re
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
+import { bindTxToDb } from './merge-upsert';
 import type { MutationVerdict } from './mutation-status';
 import { OFFLINE_REFUSAL } from './online-only-refusal';
 import { recordOptimisticOwnRows } from './optimistic-own-rows';
@@ -113,7 +115,7 @@ async function nextUniqueMutationId(
   nowMs: number
 ): Promise<string> {
   const seen = new Set<string>();
-  for (let attempt = 0; attempt < 4096; attempt += 1) {
+  const allocated = await retrySqlBounded(4096, async (attempt) => {
     const mutationId = createUuidV7(nowMs, createId());
     assertUuid(mutationId, 'sync_engine_mutations id must be a UUID');
     if (seen.has(mutationId)) {
@@ -127,8 +129,11 @@ async function nextUniqueMutationId(
     const existing = await tx.query(sql<{ id: string }>`
       SELECT id FROM sync_engine_mutations WHERE id = ${mutationId} LIMIT 1
     `);
-    if (existing.length === 0) return mutationId;
-  }
+    return existing.length === 0
+      ? { done: true, value: mutationId }
+      : { done: false };
+  });
+  if (allocated !== undefined) return allocated;
   assert.fail('sync_engine mutation ID allocator produced collisions', {
     table: 'sync_engine_mutations',
     attempts: 4096,
@@ -218,6 +223,7 @@ async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
   for (let attempt = 0; attempt < 8 && !queued; attempt += 1) {
     try {
       await args.db.transaction(async (txc) => {
+        bindTxToDb(txc, args.db);
         mutationId = await nextUniqueMutationId(
           txc,
           args.createId,

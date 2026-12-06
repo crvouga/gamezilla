@@ -1,4 +1,5 @@
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import type { HarnessServer } from './server';
 import { NOTES_ALL_TOPIC } from './topics';
@@ -12,14 +13,20 @@ export async function seedLargeCatalogNotes(
 ): Promise<void> {
   const count = Math.max(1, Math.min(args.count, 5_000));
   const ownerId = 'seed';
+  const rows = Array.from({ length: count }, (_, i) => [
+    `bulk-${i}`,
+    null,
+    '',
+    'bulk-body',
+    ownerId,
+  ]);
   await server.db.transaction(async (tx) => {
-    for (let i = 0; i < count; i += 1) {
-      const id = `bulk-${i}`;
+    await runSqlChunks(rows, 150, async (chunk) => {
       await tx.run(sql`
         INSERT INTO notes (id, folder_id, title, body, owner_id)
-        VALUES (${id}, NULL, ${''}, ${'bulk-body'}, ${ownerId})
+        VALUES ${bulk(chunk)}
       `);
-    }
+    });
   });
   if (args.notify === true) {
     await server.notifyFanout({

@@ -12,38 +12,28 @@ import type {
   QueryRequestItem,
   QueryResponse,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { ensureEntitySnapshot } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
 import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import type { ScopeActivityStore } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
-import { stampScopeConfirmed } from './last-synced';
-import { computeLocalScopeHash } from './local-scope-hash';
+import { stampScopesConfirmed } from './last-synced';
 import type { MergeApplierDeps } from './merge';
 import { applyFullMerge, applyResultSnapshot, denyScope } from './merge';
+import { isOptimisticPeerCacheKnownEmpty } from './optimistic-peer-rows';
 import { postQueryBatch } from './post-query-batch';
 import {
-  loadScopeBasis,
+  ensureMissingEntitySnapshots,
+  isScopeDrifted,
   requestCacheKeys,
-  resultRequestBasis,
 } from './subscription-cache-keys';
+import {
+  type CleanCandidate,
+  commitCleanScopes,
+  currentScopeVersion,
+  type PendingEntry,
+} from './subscription-pending';
 
 const PERIOD_RETRY_MS = 1000;
 
-export type SweepEntry = {
-  readonly spec: {
-    readonly name: string;
-    readonly params: Readonly<Record<string, unknown>>;
-    readonly version?: number;
-    readonly period?: string;
-    readonly settleOnNetworkError?: boolean;
-  };
-  readonly scope: string;
-  firstSync: Promise<void>;
-  resolveFirst: () => void;
-  firstDone: boolean;
-  refs: number;
-  generation: number;
-  stopped: boolean;
-};
+export type SweepEntry = PendingEntry;
 
 export type SubscriptionSweepContext = {
   readonly db: SqlClient;
@@ -61,6 +51,8 @@ export type SubscriptionSweepContext = {
   readonly onScopeSettled?: (scope: string) => void;
   readonly ensureBusWatch: () => void;
   readonly cleanScopes: Set<string>;
+  readonly dataVersion?: () => number;
+  readonly scopeVersion?: (scope: string) => number;
   readonly isRunning: () => boolean;
   readonly activity: ScopeActivityStore;
   readonly recordSources: (scope: string, sources: readonly string[]) => void;
@@ -101,9 +93,19 @@ function contractOf(
   return ctx.queryRegistry?.[entry.spec.name];
 }
 
+function baseQueryItem(spec: SweepEntry['spec']): QueryRequestItem {
+  return {
+    name: spec.name,
+    params: spec.params,
+    ...(spec.version === undefined ? {} : { version: spec.version }),
+    ...(spec.period === undefined ? {} : { period: spec.period }),
+  };
+}
+
 export async function buildSweepRequests(
   ctx: SubscriptionSweepContext,
-  active: readonly SweepEntry[]
+  active: readonly SweepEntry[],
+  verifiedCleanScopes?: Set<string>
 ): Promise<QueryRequestItem[]> {
   ctx.ensureBusWatch();
   const requests: QueryRequestItem[] = [];
@@ -114,21 +116,14 @@ export async function buildSweepRequests(
       queryRegistry: ctx.queryRegistry,
       getMergeDeps: ctx.getMergeDeps,
       scopeClean: ctx.cleanScopes.has(entry.scope),
-    });
-    const contract = contractOf(ctx, entry);
-    if (contract !== undefined && isResultQuery(contract)) {
-      const basis = await resultRequestBasis(ctx.db, entry.scope);
-      if (basis.sources.length > 0)
-        ctx.recordSources(entry.scope, basis.sources);
-    }
-    requests.push({
-      name: entry.spec.name,
-      supportsRetryableErrors: true,
-      params: entry.spec.params,
-      ...(entry.spec.version === undefined
+      recordSources: ctx.recordSources,
+      ...(verifiedCleanScopes === undefined
         ? {}
-        : { version: entry.spec.version }),
-      ...(entry.spec.period === undefined ? {} : { period: entry.spec.period }),
+        : { onHashVerified: (scope) => verifiedCleanScopes.add(scope) }),
+    });
+    requests.push({
+      ...baseQueryItem(entry.spec),
+      supportsRetryableErrors: true,
       ...cache,
     });
   }
@@ -160,33 +155,85 @@ async function settleDenied(
   return false;
 }
 
-async function settleNotModified(
+type DeferredNotModified = {
+  readonly entry: SweepEntry;
+  readonly settlement: Settlement;
+  readonly contract: QueryContract | undefined;
+};
+
+function canKeepScopeClean(
   ctx: SubscriptionSweepContext,
-  entry: SweepEntry,
-  settlement: Settlement
-): Promise<boolean> {
-  const healed = await healNotModifiedIfDrifted(ctx, entry, settlement);
-  if (healed) return true;
-  if (!settlement.isCurrent()) return false;
+  scope: string,
+  startScopeVersions: ReadonlyMap<string, number> | undefined,
+  startDataVersion: number | undefined
+): boolean {
+  const start = startScopeVersions?.get(scope) ?? startDataVersion;
+  return (
+    (start === undefined || currentScopeVersion(ctx, scope) === start) &&
+    isOptimisticPeerCacheKnownEmpty(ctx.db)
+  );
+}
+
+function isStayedClean(
+  args: Parameters<typeof applySweepResponses>[0],
+  entry: SweepEntry
+): boolean {
+  const clean =
+    ((args.cleanBeforeSweep?.has(entry.scope) ?? false) &&
+      args.ctx.cleanScopes.has(entry.scope)) ||
+    (args.verifiedCleanScopes?.has(entry.scope) ?? false);
+  return (
+    clean &&
+    canKeepScopeClean(
+      args.ctx,
+      entry.scope,
+      args.startScopeVersions,
+      args.startDataVersion
+    )
+  );
+}
+
+async function flushConfirmedNotModified(
+  ctx: SubscriptionSweepContext,
+  deferred: readonly DeferredNotModified[],
+  newlyClean: CleanCandidate[],
+  startVersions: {
+    readonly startScopeVersions?: ReadonlyMap<string, number> | undefined;
+    readonly startDataVersion?: number | undefined;
+  }
+): Promise<void> {
+  const active = deferred.filter((item) => item.settlement.isCurrent());
+  if (active.length === 0) return;
   const deps = ctx.getMergeDeps();
   const now = deps.env.now();
-  await stampScopeConfirmed(ctx.db, entry.scope, now);
-  const contract = contractOf(ctx, entry);
-  if (contract !== undefined) {
-    if (!isResultQuery(contract))
-      await ensureEntitySnapshot(ctx.db, {
-        scope: entry.scope,
-        queryName: entry.spec.name,
-        nowIso: now.toISOString(),
-      });
+  await stampScopesConfirmed(
+    ctx.db,
+    active.map((item) => item.entry.scope),
+    now
+  );
+  await ensureMissingEntitySnapshots(ctx.db, active, now.toISOString());
+  if (active.some((item) => item.contract !== undefined))
     deps.bus.emit(['sync_engine_query_snapshots']);
+  for (const item of active) {
+    if (!item.settlement.isCurrent()) continue;
+    ctx.activity.succeeded(item.entry.scope);
+    markSweepFirst(item.entry);
+    ctx.onSynced();
+    ctx.onScopeSettled?.(item.entry.scope);
+    if (
+      canKeepScopeClean(
+        ctx,
+        item.entry.scope,
+        startVersions.startScopeVersions,
+        startVersions.startDataVersion
+      )
+    ) {
+      newlyClean.push({
+        scope: item.entry.scope,
+        version: currentScopeVersion(ctx, item.entry.scope),
+      });
+    }
   }
-  if (!settlement.isCurrent()) return false;
-  ctx.activity.succeeded(entry.scope);
-  markSweepFirst(entry);
-  ctx.onSynced();
-  ctx.onScopeSettled?.(entry.scope);
-  return true;
 }
 
 async function settleResultSnapshot(
@@ -248,31 +295,36 @@ async function settleEntitySnapshot(
   response: Extract<QueryResponse, { status: 'ok'; tables: unknown }>,
   settlement: Settlement
 ): Promise<boolean> {
-  await applyFullMerge(ctx.getMergeDeps(), {
+  let rebasedPending = false;
+  const outcome = await applyFullMerge(ctx.getMergeDeps(), {
     scopeHash: entry.scope,
     queryName: entry.spec.name,
     checkpoint: response.checkpoint,
     hash: response.hash,
     tables: response.tables,
     isCurrent: settlement.isCurrent,
+    onRebasedPending: () => {
+      rebasedPending = true;
+    },
   });
   if (!settlement.isCurrent()) return false;
   ctx.activity.succeeded(entry.scope);
   markSweepFirst(entry);
   ctx.onSynced();
   ctx.onScopeSettled?.(entry.scope);
-  return true;
+  return (
+    outcome === 'applied' &&
+    !rebasedPending &&
+    isOptimisticPeerCacheKnownEmpty(ctx.db)
+  );
 }
 
-async function handleSweepResponse(
+async function handleNonNotModifiedResponse(
   ctx: SubscriptionSweepContext,
   entry: SweepEntry,
-  response: QueryResponse,
-  capturedGen: number
+  response: Exclude<QueryResponse, { status: 'not_modified' }>,
+  settlement: Settlement
 ): Promise<boolean> {
-  const isCurrent = () =>
-    capturedGen === entry.generation && ctx.isRunning() && !entry.stopped;
-  if (!isCurrent()) return false;
   if (response.status === 'retry_later') {
     ctx.onQueryNotice?.(entry.scope, {
       code: response.code,
@@ -281,42 +333,33 @@ async function handleSweepResponse(
     return false;
   }
   ctx.onQueryNotice?.(entry.scope, null);
-  const settlement = { isCurrent };
   if (response.status === 'denied') return settleDenied(ctx, entry, settlement);
   if (response.status === 'unsupported') {
     ctx.activity.fail(entry.scope, 'incompatible');
     markSweepFirst(entry);
     return false;
   }
-  if (response.status === 'not_modified')
-    return settleNotModified(ctx, entry, settlement);
   if ('result' in response)
     return settleResultSnapshot(ctx, entry, response, settlement);
   return settleEntitySnapshot(ctx, entry, response, settlement);
 }
 
+type HealOutcome = 'none' | 'clean' | 'dirty';
+
 async function healNotModifiedIfDrifted(
   ctx: SubscriptionSweepContext,
   entry: SweepEntry,
-  settlement: Settlement
-): Promise<boolean> {
-  const contract = contractOf(ctx, entry);
-  if (contract !== undefined && isResultQuery(contract)) {
-    const basis = await resultRequestBasis(ctx.db, entry.scope);
-    if (basis.lastHash !== undefined || !settlement.isCurrent()) return false;
-    return refetchInFull(ctx, entry, settlement);
-  }
-  const basis = await loadScopeBasis(ctx.db, entry.scope);
-  if (basis.last_hash === null) return false;
-  if (contract === undefined) return false;
-  const mergeDeps = ctx.getMergeDeps();
-  const localHash = await computeLocalScopeHash({
+  settlement: Settlement,
+  stayedClean: boolean
+): Promise<HealOutcome> {
+  if (stayedClean || !settlement.isCurrent()) return 'none';
+  const drifted = await isScopeDrifted({
     db: ctx.db,
-    query: contract,
-    params: entry.spec.params,
-    env: mergeDeps.env,
+    entry,
+    contract: contractOf(ctx, entry),
+    getMergeDeps: ctx.getMergeDeps,
   });
-  if (localHash === basis.last_hash || !settlement.isCurrent()) return false;
+  if (!drifted || !settlement.isCurrent()) return 'none';
   return refetchInFull(ctx, entry, settlement);
 }
 
@@ -324,22 +367,50 @@ async function refetchInFull(
   ctx: SubscriptionSweepContext,
   entry: SweepEntry,
   settlement: Settlement
-): Promise<boolean> {
+): Promise<HealOutcome> {
   const [full] = await postQueryBatch(ctx.postQueries, [
-    {
-      name: entry.spec.name,
-      params: entry.spec.params,
-      ...(entry.spec.version === undefined
-        ? {}
-        : { version: entry.spec.version }),
-      ...(entry.spec.period === undefined ? {} : { period: entry.spec.period }),
-    },
+    baseQueryItem(entry.spec),
   ]);
   if (full === undefined || full.status !== 'ok' || !settlement.isCurrent())
-    return false;
-  if ('result' in full)
-    return settleResultSnapshot(ctx, entry, full, settlement);
-  return settleEntitySnapshot(ctx, entry, full, settlement);
+    return 'none';
+  const clean =
+    'result' in full
+      ? await settleResultSnapshot(ctx, entry, full, settlement)
+      : await settleEntitySnapshot(ctx, entry, full, settlement);
+  return clean ? 'clean' : 'dirty';
+}
+
+function recordClean(
+  ctx: SubscriptionSweepContext,
+  newlyClean: CleanCandidate[],
+  scope: string
+): void {
+  newlyClean.push({ scope, version: currentScopeVersion(ctx, scope) });
+}
+
+async function applyEntryResponse(input: {
+  readonly args: Parameters<typeof applySweepResponses>[0];
+  readonly entry: SweepEntry;
+  readonly response: QueryResponse;
+  readonly deferred: DeferredNotModified[];
+  readonly newlyClean: CleanCandidate[];
+}): Promise<void> {
+  const { args, entry, response, deferred, newlyClean } = input;
+  const capturedGen = args.gens.get(entry.scope);
+  if (capturedGen !== entry.generation) return;
+  if (!args.ctx.isRunning() || entry.stopped) return;
+  const settlement: Settlement = {
+    isCurrent: () =>
+      capturedGen === entry.generation &&
+      args.ctx.isRunning() &&
+      !entry.stopped,
+  };
+  if (response.status === 'not_modified') {
+    await collectNotModified({ args, entry, settlement, deferred, newlyClean });
+    return;
+  }
+  if (await handleNonNotModifiedResponse(args.ctx, entry, response, settlement))
+    recordClean(args.ctx, newlyClean, entry.scope);
 }
 
 export async function applySweepResponses(args: {
@@ -347,27 +418,52 @@ export async function applySweepResponses(args: {
   readonly active: readonly SweepEntry[];
   readonly gens: Map<string, number>;
   readonly responses: readonly QueryResponse[];
+  readonly cleanBeforeSweep?: ReadonlySet<string>;
+  readonly verifiedCleanScopes?: ReadonlySet<string>;
+  readonly startScopeVersions?: ReadonlyMap<string, number>;
+  readonly startDataVersion?: number;
 }): Promise<void> {
   if (args.responses.length !== args.active.length) {
     throw new Error(
       `query batch length mismatch: ${args.responses.length} responses for ${args.active.length} requests`
     );
   }
-  const newlyClean: string[] = [];
+  const newlyClean: CleanCandidate[] = [];
+  const deferred: DeferredNotModified[] = [];
   for (const [i, entry] of args.active.entries()) {
     const response = args.responses[i];
-    if (response === undefined) continue;
-    if (args.gens.get(entry.scope) !== entry.generation) continue;
-    if (!args.ctx.isRunning() || entry.stopped) continue;
-    const clean = await handleSweepResponse(
-      args.ctx,
-      entry,
-      response,
-      args.gens.get(entry.scope) ?? -1
-    );
-    if (clean) newlyClean.push(entry.scope);
+    if (response !== undefined)
+      await applyEntryResponse({ args, entry, response, deferred, newlyClean });
   }
-  for (const scope of newlyClean) args.ctx.cleanScopes.add(scope);
+  await flushConfirmedNotModified(args.ctx, deferred, newlyClean, {
+    startScopeVersions: args.startScopeVersions,
+    startDataVersion: args.startDataVersion,
+  });
+  commitCleanScopes(args.ctx, newlyClean);
+}
+
+async function collectNotModified(input: {
+  readonly args: Parameters<typeof applySweepResponses>[0];
+  readonly entry: SweepEntry;
+  readonly settlement: Settlement;
+  readonly deferred: DeferredNotModified[];
+  readonly newlyClean: CleanCandidate[];
+}): Promise<void> {
+  const { args, entry, settlement, deferred, newlyClean } = input;
+  args.ctx.onQueryNotice?.(entry.scope, null);
+  const healed = await healNotModifiedIfDrifted(
+    args.ctx,
+    entry,
+    settlement,
+    isStayedClean(args, entry)
+  );
+  if (healed !== 'none') {
+    if (healed === 'clean') recordClean(args.ctx, newlyClean, entry.scope);
+    return;
+  }
+  if (settlement.isCurrent()) {
+    deferred.push({ entry, settlement, contract: contractOf(args.ctx, entry) });
+  }
 }
 
 export async function runSubscriptionSweep(
@@ -378,11 +474,33 @@ export async function runSubscriptionSweep(
   for (const entry of active) entry.generation += 1;
   const gens = new Map(active.map((e) => [e.scope, e.generation]));
   try {
-    const requests = await buildSweepRequests(ctx, active);
+    const startDataVersion = ctx.dataVersion?.() ?? 0;
+    const startScopeVersions = new Map(
+      active.map((entry) => [
+        entry.scope,
+        currentScopeVersion(ctx, entry.scope),
+      ])
+    );
+    const cleanBeforeSweep = new Set(
+      active
+        .filter((entry) => ctx.cleanScopes.has(entry.scope))
+        .map((entry) => entry.scope)
+    );
+    const verifiedCleanScopes = new Set<string>();
+    const requests = await buildSweepRequests(ctx, active, verifiedCleanScopes);
     if (!ctx.isRunning()) return;
     const responses = await postQueryBatch(ctx.postQueries, requests);
     if (!ctx.isRunning()) return;
-    await applySweepResponses({ ctx, active, gens, responses });
+    await applySweepResponses({
+      ctx,
+      active,
+      gens,
+      responses,
+      cleanBeforeSweep,
+      verifiedCleanScopes,
+      startScopeVersions,
+      startDataVersion,
+    });
   } catch (error) {
     if (isHttpNetworkError(error)) {
       markFirstOnNetworkError(active, gens, ctx);

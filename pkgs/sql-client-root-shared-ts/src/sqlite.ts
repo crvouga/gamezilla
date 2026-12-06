@@ -1,7 +1,9 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import sql, { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk, ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { rowToDumpValues, toBindValue } from './cell-codec';
 import type { SqlClient } from './interface';
+import { runSqlStatements } from './statements';
 import type { SqlDataDump, SqlDataDumpOptions, SqlTableDump } from './types';
 import { SQL_DATA_DUMP_VERSION } from './types';
 
@@ -63,9 +65,10 @@ export async function loadSqliteData(
   await client.run(raw('PRAGMA foreign_keys = OFF'));
   try {
     const tableNames = Object.keys(dump.tables).sort();
-    for (const table of tableNames) {
-      await client.run(sql`DELETE FROM ${ident(table)}`);
-    }
+    await runSqlStatements(
+      client,
+      tableNames.map((table) => sql`DELETE FROM ${ident(table)}`)
+    );
     for (const table of tableNames) {
       const slice = dump.tables[table];
       if (slice === undefined) continue;
@@ -83,12 +86,16 @@ async function insertTableDump(
 ): Promise<void> {
   const { columns, rows } = slice;
   if (columns.length === 0 || rows.length === 0) return;
-  for (const row of rows) {
-    const values = columns.map((_, i) => sql`${toBindValue(row[i])}`);
-    await client.run(
-      sql`INSERT INTO ${ident(table)} (${join(columns.map((c) => ident(c)))}) VALUES (${join(values)})`
+  const colIdents = join(columns.map((c) => ident(c)));
+  const chunkSize = Math.max(10, Math.floor(10_000 / columns.length));
+  await runSqlChunks(rows, chunkSize, async (chunk) => {
+    const values = chunk.map((row) =>
+      columns.map((_, i) => toBindValue(row[i]))
     );
-  }
+    await client.run(
+      sql`INSERT INTO ${ident(table)} (${colIdents}) VALUES ${bulk(values)}`
+    );
+  });
 }
 
 function quoteIdent(name: string): string {

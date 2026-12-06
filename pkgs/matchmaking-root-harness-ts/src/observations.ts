@@ -8,9 +8,66 @@ import type { MatchmakingHarness } from './facade';
 import { assertReplicaAgreement } from './facade';
 import { mmOf, ownerOf } from './refs';
 
+function normalizeJsonItem(value: unknown): unknown {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean')
+    return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (value instanceof Date) return value.toISOString();
+  return value;
+}
+
+function normalizeForJson(root: unknown): unknown {
+  const box: { out: unknown } = { out: null };
+  const pending: {
+    readonly src: unknown;
+    readonly set: (v: unknown) => void;
+  }[] = [
+    {
+      src: root,
+      set: (v) => {
+        box.out = v;
+      },
+    },
+  ];
+  for (let i = 0; i < 1_000_000; i++) {
+    const task = pending.pop();
+    if (task === undefined) return box.out;
+    const raw = normalizeJsonItem(task.src);
+    if (raw === null || typeof raw !== 'object') {
+      task.set(raw === undefined ? null : raw);
+      continue;
+    }
+    if (Array.isArray(raw)) {
+      const arr: unknown[] = new Array(raw.length);
+      task.set(arr);
+      for (const [idx, item] of raw.entries()) {
+        pending.push({
+          src: item,
+          set: (v) => {
+            arr[idx] = v;
+          },
+        });
+      }
+      continue;
+    }
+    const rec: Record<string, unknown> = {};
+    task.set(rec);
+    for (const [key, val] of Object.entries(raw)) {
+      if (val === undefined) continue;
+      pending.push({
+        src: val,
+        set: (v) => {
+          rec[key] = v;
+        },
+      });
+    }
+  }
+  throw new Error('asJson: value exceeds traversal limit');
+}
+
 export function asJson(value: unknown): JsonValue {
   if (value === undefined) return null;
-  return assertJsonValue(JSON.parse(JSON.stringify(value)));
+  return assertJsonValue(normalizeForJson(value));
 }
 
 export function caps(s: MatchmakingHarness): string[] {

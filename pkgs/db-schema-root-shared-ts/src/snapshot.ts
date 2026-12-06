@@ -107,6 +107,9 @@ export function buildSnapshot(declared: ReadonlyDeclaredSchema): Snapshot {
   const uniqueIndexes = [...declared.uniqueIndexes].sort((a, b) =>
     compareCodeUnit(tupleJson(a), tupleJson(b))
   );
+  const partialIndexes = [...(declared.partialIndexes ?? [])].sort((a, b) =>
+    compareCodeUnit(JSON.stringify(a), JSON.stringify(b))
+  );
   return {
     tables: sortTables(declared.tables),
     physicalOverrides: sortPhysicalOverrides(declared.tables),
@@ -114,5 +117,6 @@ export function buildSnapshot(declared: ReadonlyDeclaredSchema): Snapshot {
     retiredTables: sortRetiredTables(declared.retiredTables),
     indexes,
     uniqueIndexes,
+    ...(partialIndexes.length > 0 ? { partialIndexes } : {}),
   };
 }

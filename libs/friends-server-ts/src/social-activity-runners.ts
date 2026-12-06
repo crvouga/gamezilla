@@ -193,6 +193,31 @@ function mapEventsToFeed(
   return [...matchItems, ...friendItems, ...spaceItems];
 }
 
+function userMatchesSql(userId: string) {
+  return sql`
+    WITH user_matches AS (
+      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+      FROM chess_multiplayer_games
+      WHERE white_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+      UNION
+      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+      FROM chess_multiplayer_games
+      WHERE black_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+      UNION
+      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+      FROM chess_multiplayer_games
+      WHERE red_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+      UNION
+      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+      FROM chess_multiplayer_games
+      WHERE blue_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+    )
+    SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
+    FROM user_matches
+    ORDER BY created_at DESC LIMIT 10
+  `;
+}
+
 async function fetchActivitySources(
   db: QueryDb,
   userId: string,
@@ -209,26 +234,23 @@ async function fetchActivitySources(
       ORDER BY created_at DESC LIMIT 15
     `),
     flags.canMatches
-      ? rowsOrEmpty(
-          db,
-          sql`
-            SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-            FROM chess_multiplayer_games
-            WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
-              AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-            ORDER BY created_at DESC LIMIT 10
-          `
-        )
+      ? rowsOrEmpty(db, userMatchesSql(userId))
       : Promise.resolve([]),
     flags.canFriends
       ? db.query(sql`
-          SELECT f.id, f.created_at,
-            CASE WHEN f.user_low = ${userId} THEN f.user_high ELSE f.user_low END AS friend_id,
-            p.username AS friend_username
-          FROM friends_friendships AS f
-          LEFT JOIN profile AS p ON p.id = (CASE WHEN f.user_low = ${userId} THEN f.user_high ELSE f.user_low END)
-          WHERE (f.user_low = ${userId} OR f.user_high = ${userId}) AND f.deleted_at IS NULL
-          ORDER BY f.created_at DESC LIMIT 8
+          WITH recent_friendships AS (
+            SELECT id, created_at, user_high AS friend_id
+            FROM friends_friendships
+            WHERE user_low = ${userId} AND deleted_at IS NULL
+            UNION ALL
+            SELECT id, created_at, user_low AS friend_id
+            FROM friends_friendships
+            WHERE user_high = ${userId} AND deleted_at IS NULL
+          )
+          SELECT rf.id, rf.created_at, rf.friend_id, p.username AS friend_username
+          FROM recent_friendships AS rf
+          LEFT JOIN profile AS p ON p.id = rf.friend_id
+          ORDER BY rf.created_at DESC LIMIT 8
         `)
       : Promise.resolve([]),
     flags.canPresence
@@ -317,29 +339,46 @@ function friendRelationOf(
 function queryUserFriendRows(db: QueryDb, viewerId: string, userId: string) {
   return Promise.all([
     db.query(sql`
-      SELECT
-        CASE WHEN f.user_low = ${userId} THEN f.user_high ELSE f.user_low END AS fid,
-        p.username, p.avatar_config, d.display_name
-      FROM friends_friendships AS f
-      INNER JOIN profile AS p
-        ON p.id = (CASE WHEN f.user_low = ${userId} THEN f.user_high ELSE f.user_low END)
-        AND p.deleted_at IS NULL
-      LEFT JOIN profile_details AS d ON d.owner_id = p.id AND d.deleted_at IS NULL
-      LEFT JOIN friends_blocks AS b ON b.deleted_at IS NULL AND (
-        (b.blocker_id = ${viewerId} AND b.blocked_id = p.id)
-        OR (b.blocker_id = p.id AND b.blocked_id = ${viewerId})
+      WITH target_friends AS (
+        SELECT user_high AS fid
+        FROM friends_friendships
+        WHERE user_low = ${userId} AND deleted_at IS NULL
+        UNION ALL
+        SELECT user_low AS fid
+        FROM friends_friendships
+        WHERE user_high = ${userId} AND deleted_at IS NULL
+      ),
+      blocked_users AS (
+        SELECT blocked_id AS user_id
+        FROM friends_blocks
+        WHERE blocker_id = ${viewerId} AND deleted_at IS NULL
+        UNION
+        SELECT blocker_id AS user_id
+        FROM friends_blocks
+        WHERE blocked_id = ${viewerId} AND deleted_at IS NULL
       )
-      WHERE (f.user_low = ${userId} OR f.user_high = ${userId})
-        AND f.deleted_at IS NULL AND b.id IS NULL
+      SELECT tf.fid, p.username, p.avatar_config, d.display_name
+      FROM target_friends AS tf
+      INNER JOIN profile AS p ON p.id = tf.fid AND p.deleted_at IS NULL
+      LEFT JOIN profile_details AS d ON d.owner_id = p.id AND d.deleted_at IS NULL
+      WHERE NOT EXISTS (
+        SELECT 1 FROM blocked_users AS bu WHERE bu.user_id = p.id
+      )
       ORDER BY p.username_norm ASC LIMIT ${USER_FRIENDS_LIST_LIMIT}
     `),
     db.query(sql`
-      SELECT CASE WHEN user_low = ${viewerId} THEN user_high ELSE user_low END AS fid
-      FROM friends_friendships WHERE (user_low = ${viewerId} OR user_high = ${viewerId}) AND deleted_at IS NULL
+      SELECT user_high AS fid
+      FROM friends_friendships WHERE user_low = ${viewerId} AND deleted_at IS NULL
+      UNION ALL
+      SELECT user_low AS fid
+      FROM friends_friendships WHERE user_high = ${viewerId} AND deleted_at IS NULL
     `),
     db.query(sql`
       SELECT from_user_id, to_user_id FROM friends_requests
-      WHERE (from_user_id = ${viewerId} OR to_user_id = ${viewerId}) AND status = 'pending' AND deleted_at IS NULL
+      WHERE from_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
+      UNION
+      SELECT from_user_id, to_user_id FROM friends_requests
+      WHERE to_user_id = ${viewerId} AND status = 'pending' AND deleted_at IS NULL
     `),
   ]);
 }

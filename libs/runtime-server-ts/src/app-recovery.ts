@@ -10,6 +10,7 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
 type RecoveryCopy = Readonly<Record<string, readonly Record<string, Value>[]>>;
@@ -31,13 +32,19 @@ export class AppRecovery {
     }
   ) {}
   async save(key: string): Promise<void> {
-    const copy: Record<string, readonly Record<string, Value>[]> = {};
-    for (const table of APP.tableNames) {
-      if (!JOURNALS.has(table))
-        copy[table] = await this.db.query(
-          sql<Record<string, Value>>`SELECT * FROM ${ident(table)}`
-        );
-    }
+    const tables = APP.tableNames.filter((table) => !JOURNALS.has(table));
+    const entries = await mapSqlPerTable(
+      tables,
+      async (table) =>
+        [
+          table,
+          await this.db.query(
+            sql<Record<string, Value>>`SELECT * FROM ${ident(table)}`
+          ),
+        ] as const
+    );
+    const copy: Record<string, readonly Record<string, Value>[]> =
+      Object.fromEntries(entries);
     await writeUtf8(
       this.ports.objectStore,
       `recovery/${key}.json`,

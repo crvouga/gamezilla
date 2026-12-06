@@ -99,6 +99,12 @@ export type RetiredTable = {
 
 export type IndexDef = readonly [string, ...string[]];
 
+export type PartialIndexDef = {
+  readonly table: string;
+  readonly columns: readonly [string, ...string[]];
+  readonly whereNull: readonly [string, ...string[]];
+};
+
 export type Snapshot = {
   readonly tables: {
     readonly [table: string]: { readonly [column: string]: ColumnType };
@@ -125,12 +131,14 @@ export type Snapshot = {
   }[];
   readonly indexes: readonly IndexDef[];
   readonly uniqueIndexes: readonly IndexDef[];
+  readonly partialIndexes?: readonly PartialIndexDef[];
 };
 
 export type ReadonlyDeclaredSchema = {
   readonly tables: DeclaredTables;
   readonly indexes: readonly IndexDef[];
   readonly uniqueIndexes: readonly IndexDef[];
+  readonly partialIndexes?: readonly PartialIndexDef[];
   readonly retiredColumns: ReadonlyMap<string, RetiredColumn>;
   readonly retiredTables: ReadonlyMap<string, RetiredTable>;
 };

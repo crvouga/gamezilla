@@ -6,8 +6,8 @@ bindObjectives(
     spec: 'sending-bug-reports',
     slis: [
       'bug-reports-taken',
+      'bug-reports-answered-within-two-and-a-half-seconds',
       'bug-reports-answered-within-five-seconds',
-      'bug-reports-answered-within-ten-seconds',
     ],
   })
 );

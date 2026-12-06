@@ -229,14 +229,14 @@ export const INDICATORS: readonly Indicator[] = [
     ],
   },
   under({
+    sli: 'saves-and-loads-answered-within-a-quarter-second',
+    groups: ['sync'],
+    seconds: 0.25,
+  }),
+  under({
     sli: 'saves-and-loads-answered-within-half-a-second',
     groups: ['sync'],
     seconds: 0.5,
-  }),
-  under({
-    sli: 'saves-and-loads-answered-within-a-second',
-    groups: ['sync'],
-    seconds: 1,
     failureCounts: SLOW_REQUEST_COUNTS,
   }),
   under({
@@ -245,15 +245,15 @@ export const INDICATORS: readonly Indicator[] = [
     seconds: 0.25,
   }),
   under({
-    sli: 'sign-in-requests-answered-within-a-second',
+    sli: 'sign-in-requests-answered-within-half-a-second',
     groups: ['session'],
-    seconds: 1,
+    seconds: 0.5,
     failureCounts: SLOW_REQUEST_COUNTS,
   }),
   under({
-    sli: 'people-requests-answered-within-two-and-a-half-seconds',
+    sli: 'people-requests-answered-within-a-second',
     groups: INTERACTIVE_ROUTE_GROUPS,
-    seconds: 2.5,
+    seconds: 1,
     failureCounts: SLOW_REQUEST_COUNTS,
   }),
   {
@@ -269,10 +269,13 @@ export const INDICATORS: readonly Indicator[] = [
     metric: PROBE_SUCCESS_METRIC.name,
     scope: [{ dimension: 'job', op: 'is', values: OPENING }],
   },
-  probeDuration({ sli: 'outside-pings-answered-within-a-second', seconds: 1 }),
   probeDuration({
-    sli: 'outside-pings-answered-within-two-and-a-half-seconds',
-    seconds: 2.5,
+    sli: 'outside-pings-answered-within-half-a-second',
+    seconds: 0.5,
+  }),
+  probeDuration({
+    sli: 'outside-pings-answered-within-a-second',
+    seconds: 1,
   }),
   {
     kind: 'sample-share',
@@ -383,12 +386,12 @@ export const INDICATORS: readonly Indicator[] = [
     good: [{ dimension: 'app.outcome', op: 'is-not', values: ['failed'] }],
   },
   bugReportSendsUnder({
-    sli: 'bug-reports-answered-within-five-seconds',
-    seconds: 5,
+    sli: 'bug-reports-answered-within-two-and-a-half-seconds',
+    seconds: 2.5,
   }),
   bugReportSendsUnder({
-    sli: 'bug-reports-answered-within-ten-seconds',
-    seconds: 10,
+    sli: 'bug-reports-answered-within-five-seconds',
+    seconds: 5,
     failureCounts: { window: '1h', push: 1, page: 3 },
   }),
   healthChecks({

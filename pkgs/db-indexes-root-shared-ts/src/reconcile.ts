@@ -4,7 +4,7 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Config } from './config';
 import { resolveConfig } from './config';
 import { assertIsOwnedName, isOwnedName } from './naming';
-import { planIndexes } from './plan';
+import { isOwnedCoveredByValidIndex, planIndexes } from './plan';
 import type {
   DbPort,
   PlanAction,
@@ -53,14 +53,23 @@ type UsageHolds = {
 async function refreshUsageHolds(
   db: DbPort,
   clock: Clock,
-  notes: string[]
+  notes: string[],
+  desiredNames: ReadonlySet<string>
 ): Promise<UsageHolds> {
   const refreshed = new Set<string>();
   const metas = await db.readOwnedMeta();
   const usage = await db.readIndexUsage();
+  const indexes = await db.introspectIndexes();
   for (let i = 0; i < metas.length; i++) {
     const m = present(metas[i], 'metas[i]');
     if (m.deprecatedAt == null) continue;
+    const ix = indexes.find((x) => x.name === m.name);
+    if (
+      ix !== undefined &&
+      isOwnedCoveredByValidIndex(ix, indexes, desiredNames)
+    ) {
+      continue;
+    }
     const u = usage.find((x) => x.name === m.name);
     const scans = u?.scans ?? 0;
     if (m.usageAtDeprecation != null && scans > m.usageAtDeprecation) {
@@ -259,10 +268,12 @@ export async function reconcileIndexes(args: {
     builds: 0,
   };
 
+  const desiredNames = new Set<string>(plan.desired.map((c) => c.name));
   const { usage, refreshed } = await refreshUsageHolds(
     args.db,
     args.clock,
-    state.notes
+    state.notes,
+    desiredNames
   );
   await runPlanActions({
     db: args.db,

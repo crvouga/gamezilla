@@ -11,7 +11,13 @@ export const friendRequests = defineQuery({
         id, from_user_id, to_user_id, status, message,
         created_at, updated_at, responded_at, deleted_at
       FROM friends_requests
-      WHERE from_user_id = ${actor} OR to_user_id = ${actor}
+      WHERE from_user_id = ${actor}
+      UNION
+      SELECT
+        id, from_user_id, to_user_id, status, message,
+        created_at, updated_at, responded_at, deleted_at
+      FROM friends_requests
+      WHERE to_user_id = ${actor}
 `);
     return { friends_requests: rows };
   },

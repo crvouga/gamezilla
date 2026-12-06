@@ -7,8 +7,8 @@ export const PRODUCTION_DATABASE = {
 } as const;
 
 export const REQUEST_BUDGET = {
-  roundTrips: 180,
-  roundTripsInOneHold: 100,
+  roundTrips: 80,
+  roundTripsInOneHold: 40,
 } as const;
 
 function describe(bill: ConnectionBill): string {

@@ -10,6 +10,7 @@ import {
 import { drainOutbox } from '@pkgs/outbox-shared-ts/drain';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
@@ -162,6 +163,80 @@ async function independentConsumerDeliveries(): Promise<void> {
   await db.disconnect();
 }
 
+function trackTransactions(db: SqlClient): {
+  readonly client: SqlClient;
+  readonly isInTx: () => boolean;
+} {
+  let inTx = false;
+  return {
+    isInTx: () => inTx,
+    client: {
+      connect: () => db.connect(),
+      disconnect: () => db.disconnect(),
+      query: (q) => db.query(q),
+      run: (q) => db.run(q),
+      prepare: (q) => db.prepare(q),
+      transaction: async (fn) =>
+        db.transaction(async (tx) => {
+          inTx = true;
+          try {
+            return await fn(tx);
+          } finally {
+            inTx = false;
+          }
+        }),
+    },
+  };
+}
+
+async function prepareRunsOutsideTransaction(): Promise<void> {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await reconcileOutbox(db);
+  const adapters = createHarnessAdapters({ seed: 3 });
+  const registry = new OutboxConsumerRegistry();
+  const tracked = trackTransactions(db);
+  const state: {
+    prepareInTx: boolean | null;
+    handlerInTx: boolean | null;
+    receivedPrepared: string;
+  } = { prepareInTx: null, handlerInTx: null, receivedPrepared: '' };
+  registry.register(
+    defineOutboxConsumer({
+      id: 'prepared-io',
+      on: Ping,
+      async prepare(_ctx, payload) {
+        state.prepareInTx = tracked.isInTx();
+        return `fetched:${String(payload.n)}`;
+      },
+      async handler(_ctx, _payload, prepared) {
+        state.handlerInTx = tracked.isInTx();
+        state.receivedPrepared = prepared;
+      },
+    })
+  );
+  await db.transaction(async (tx) => {
+    await new Outbox({
+      tx,
+      env: {
+        now: () => new Date(adapters.clock.now()),
+        createId: () => adapters.createId(),
+      },
+    }).send({ id: 'ping:prepare', message: Ping({ n: 42 }) });
+  });
+  const drained = await drainOutbox({
+    db: tracked.client,
+    clock: adapters.clock,
+    createId: adapters.createId,
+    registry,
+  });
+  expect(drained.processed).toBe(1);
+  expect(state.prepareInTx).toBe(false);
+  expect(state.handlerInTx).toBe(true);
+  expect(state.receivedPrepared).toBe('fetched:42');
+  await db.disconnect();
+}
+
 describe('outbox', () => {
   // regression: outbox-event-availability-ignored
   test(
@@ -175,5 +250,9 @@ describe('outbox', () => {
   test(
     'two consumers get independent deliveries',
     independentConsumerDeliveries
+  );
+  test(
+    'prepare runs outside the delivery transaction while handler runs inside it',
+    prepareRunsOutsideTransaction
   );
 });

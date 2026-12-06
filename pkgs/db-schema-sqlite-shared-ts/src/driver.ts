@@ -3,6 +3,7 @@ import { planClient } from '@pkgs/db-schema-root-shared-ts/plan-client';
 import { assertSealedPlan } from '@pkgs/db-schema-root-shared-ts/sealed-plan';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { runSqlStatements } from '@pkgs/sql-client-root-shared-ts/statements';
 import { readSqliteCatalog } from './catalog';
 import { emitClientOperation } from './emit';
 
@@ -15,14 +16,15 @@ export async function executeSqlitePlan(
   plan: SealedPlan
 ): Promise<void> {
   assertSealedPlan(plan, 'sqlite');
-  for (const op of plan.operations) {
+  const statements = plan.operations.map((op) => {
     if (!isClientOperation(op)) {
       throw new Error(
         `db-schema refused plan: sqlite does not permit ${op.kind}`
       );
     }
-    await tx.run(emitClientOperation(op));
-  }
+    return emitClientOperation(op);
+  });
+  await runSqlStatements(tx, statements);
 }
 
 function isClientOperation(

@@ -94,3 +94,102 @@ test('self joins keep separate access paths for each alias', () => {
     })
   );
 });
+
+test('CTE names are excluded from parsed tables and access paths while keeping base table paths', () => {
+  const parsed = parseWithNodeSqlParser(
+    `
+      WITH recent_notes AS (
+        SELECT id, owner_id FROM notes WHERE owner_id = $1 AND deleted_at IS NULL
+      )
+      SELECT rn.id, d.label
+      FROM recent_notes rn
+      JOIN devices d ON d.user_id = rn.owner_id
+      WHERE d.deleted_at IS NULL
+    `,
+    'PostgreSQL'
+  );
+  expect(parsed.ok).toBe(true);
+  expect([...parsed.tables].sort()).toEqual(['devices', 'notes']);
+  expect(parsed.paths.map((path) => path.table).sort()).toEqual([
+    'devices',
+    'notes',
+  ]);
+  expect(parsed.paths.find((path) => path.table === 'notes')).toEqual({
+    table: 'notes',
+    equality: ['owner_id'],
+    range: [],
+    orderBy: [],
+    selectList: ['id', 'owner_id'],
+    partialPredicate: 'deleted_at IS NULL',
+  });
+  expect(parsed.paths.find((path) => path.table === 'devices')).toEqual({
+    table: 'devices',
+    equality: ['user_id'],
+    range: [],
+    orderBy: [],
+    selectList: ['label'],
+    partialPredicate: 'deleted_at IS NULL',
+  });
+});
+
+test('derived-table joins preserve ON equality predicates on base tables', () => {
+  const parsed = parseWithNodeSqlParser(
+    `
+      SELECT s.id
+      FROM spaces AS s
+      INNER JOIN (SELECT user_id AS uid FROM members WHERE group_id = ?) AS m
+        ON s.host_id = m.uid
+    `,
+    'Sqlite'
+  );
+  expect(parsed.ok).toBe(true);
+  expect(parsed.paths.find((path) => path.table === 'spaces')).toEqual({
+    table: 'spaces',
+    equality: ['host_id'],
+    range: [],
+    orderBy: [],
+    selectList: ['id'],
+    partialPredicate: null,
+  });
+});
+
+test('unrelated OR clauses do not erase join equality or partial predicates on other tables', () => {
+  const parsed = parseWithNodeSqlParser(
+    `
+      SELECT p.id
+      FROM links AS l
+      JOIN profiles AS p ON p.id = l.target_id AND p.deleted_at IS NULL
+      WHERE (l.left_id = $1 OR l.right_id = $1) AND l.deleted_at IS NULL
+    `,
+    'PostgreSQL'
+  );
+  expect(parsed.ok).toBe(true);
+  expect(parsed.paths.filter((path) => path.table === 'profiles')).toEqual([
+    {
+      table: 'profiles',
+      equality: ['id'],
+      range: [],
+      orderBy: [],
+      selectList: ['id'],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+  ]);
+  expect(parsed.paths.filter((path) => path.table === 'links')).toEqual([
+    {
+      table: 'links',
+      equality: ['target_id', 'left_id'],
+      range: [],
+      orderBy: [],
+      selectList: [],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+    {
+      table: 'links',
+      equality: ['target_id', 'right_id'],
+      range: [],
+      orderBy: [],
+      selectList: [],
+      partialPredicate: 'deleted_at IS NULL',
+    },
+  ]);
+});

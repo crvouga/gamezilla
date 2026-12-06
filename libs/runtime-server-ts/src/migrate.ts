@@ -291,7 +291,12 @@ export async function claimReleaseData(
   });
   try {
     const log = createLogger({ name: 'api:release:claim', now });
-    const kv = await KvImplPostgres.open({ sqlClient, logger: log, now });
+    const kv = await KvImplPostgres.open({
+      sqlClient,
+      logger: log,
+      now,
+      skipReconcileIfPresent: true,
+    });
     return await claimDataRelease(kv, sequence);
   } finally {
     await pool.end();

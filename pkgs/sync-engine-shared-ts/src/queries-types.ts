@@ -58,6 +58,7 @@ export type QueryDef<
   readonly authorize?: QueryAuthorize<P>;
   readonly allowAnon?: boolean;
   readonly entryChannel?: QueryEntryChannel<P> | false;
+  readonly sharedCacheTopic?: Topic;
   readonly hydrates: readonly string[];
   readonly read?: QueryRead<P, Row>;
 };

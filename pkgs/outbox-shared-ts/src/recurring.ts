@@ -5,7 +5,13 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { OutboxConsumerRegistry } from './define-consumer';
 import { defineOutboxConsumer } from './define-consumer';
 import { Outbox } from './outbox';
-import type { OutboxConsumerDef } from './types';
+import type {
+  OutboxConsumerCtx,
+  OutboxConsumerDef,
+  OutboxHandlerResult,
+  OutboxPrepareCtx,
+  OutboxRetryPolicy,
+} from './types';
 
 export type OutboxRecurringSlot = { readonly slotMs: number };
 
@@ -19,17 +25,74 @@ export function isOutboxRecurringSlot(
   );
 }
 
-export function defineRecurringOutboxConsumer(
-  def: Parameters<typeof defineOutboxConsumer<OutboxRecurringSlot>>[0] & {
-    readonly everyMs: number;
-  }
-): OutboxConsumerDef<OutboxRecurringSlot> {
+export function defineRecurringOutboxConsumer<Prepared>(def: {
+  readonly id: string;
+  readonly delivery?: 'background';
+  readonly on: import('@pkgs/message-shared-ts/message').MessageTag<OutboxRecurringSlot>;
+  readonly retryPolicy?: OutboxRetryPolicy;
+  readonly everyMs: number;
+  readonly prepare: (
+    ctx: OutboxPrepareCtx,
+    payload: OutboxRecurringSlot
+  ) => Promise<Prepared>;
+  readonly handler: (
+    ctx: OutboxConsumerCtx,
+    payload: OutboxRecurringSlot,
+    prepared: Prepared
+  ) => Promise<OutboxHandlerResult>;
+}): OutboxConsumerDef<OutboxRecurringSlot>;
+export function defineRecurringOutboxConsumer(def: {
+  readonly id: string;
+  readonly delivery?: 'background';
+  readonly on: import('@pkgs/message-shared-ts/message').MessageTag<OutboxRecurringSlot>;
+  readonly retryPolicy?: OutboxRetryPolicy;
+  readonly everyMs: number;
+  readonly prepare?: undefined;
+  readonly handler: (
+    ctx: OutboxConsumerCtx,
+    payload: OutboxRecurringSlot
+  ) => Promise<OutboxHandlerResult>;
+}): OutboxConsumerDef<OutboxRecurringSlot>;
+export function defineRecurringOutboxConsumer<Prepared = undefined>(def: {
+  readonly id: string;
+  readonly delivery?: 'background';
+  readonly on: import('@pkgs/message-shared-ts/message').MessageTag<OutboxRecurringSlot>;
+  readonly retryPolicy?: OutboxRetryPolicy;
+  readonly everyMs: number;
+  readonly prepare?:
+    | ((
+        ctx: OutboxPrepareCtx,
+        payload: OutboxRecurringSlot
+      ) => Promise<Prepared>)
+    | undefined;
+  readonly handler: (
+    ctx: OutboxConsumerCtx,
+    payload: OutboxRecurringSlot,
+    prepared?: Prepared
+  ) => Promise<OutboxHandlerResult>;
+}): OutboxConsumerDef<OutboxRecurringSlot> {
   assert.ok(
     Number.isSafeInteger(def.everyMs) && def.everyMs > 0,
     'recurring outbox consumer needs a positive whole period'
   );
   const { everyMs, ...consumer } = def;
-  return { ...defineOutboxConsumer(consumer), recurEveryMs: everyMs };
+  const base = {
+    id: consumer.id,
+    on: consumer.on,
+    ...(consumer.delivery === undefined ? {} : { delivery: consumer.delivery }),
+    ...(consumer.retryPolicy === undefined
+      ? {}
+      : { retryPolicy: consumer.retryPolicy }),
+  };
+  const built =
+    consumer.prepare === undefined
+      ? defineOutboxConsumer({ ...base, handler: consumer.handler })
+      : defineOutboxConsumer({
+          ...base,
+          prepare: consumer.prepare,
+          handler: consumer.handler,
+        });
+  return { ...built, recurEveryMs: everyMs };
 }
 
 export function recurringSlotOf(nowMs: number, everyMs: number): number {

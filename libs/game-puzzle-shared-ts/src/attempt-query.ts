@@ -2,9 +2,56 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { queryRequires } from '@libs/permissions-shared-ts/query-permission';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
 import { CONTENT_PAGE_SIZE, contentIds } from './content-query-scope';
 import { contentId } from './content-types';
+
+async function loadAttemptDetails(
+  ctx: QueryCtx,
+  actor: string,
+  attempts: readonly QueryRow[]
+) {
+  const positions = attempts.map((row) => String(row['current_position_id']));
+  const editions = attempts.flatMap((row) =>
+    row['mode'] === 'ordinary' ? [String(row['source_id'])] : []
+  );
+  const packs = attempts.flatMap((row) =>
+    typeof row['pack_revision_id'] === 'string' ? [row['pack_revision_id']] : []
+  );
+  const drafts = attempts.flatMap((row) =>
+    row['mode'] === 'playtest' ? [String(row['source_id'])] : []
+  );
+  const revisionIds = [...editions, ...packs];
+  return {
+    puzzle_content_attempts: attempts,
+    puzzle_content_positions:
+      positions.length === 0
+        ? []
+        : await ctx.db.query(
+            sql`SELECT * FROM puzzle_content_positions WHERE owner_id = ${actor} AND id IN (${contentIds(positions)}) ORDER BY id`
+          ),
+    puzzle_content_completions:
+      editions.length === 0
+        ? []
+        : await ctx.db.query(
+            sql`SELECT * FROM puzzle_content_completions WHERE owner_id = ${actor} AND puzzle_revision_id IN (${contentIds(editions)}) ORDER BY id`
+          ),
+    puzzle_content_revisions:
+      revisionIds.length === 0
+        ? []
+        : await ctx.db.query(
+            sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(revisionIds)}) ORDER BY id`
+          ),
+    puzzle_content_drafts:
+      drafts.length === 0
+        ? []
+        : await ctx.db.query(
+            sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${actor} AND id IN (${contentIds(drafts)}) ORDER BY id`
+          ),
+  };
+}
 
 export const contentAttemptParams = z
   .object({
@@ -59,33 +106,7 @@ export const puzzleContentAttemptsOwned = defineQuery({
         AND ${selected} AND ${source} AND ${pack} AND ${unfinished} ORDER BY activity_order DESC, updated_at DESC, id DESC
     `)
     ).slice(0, CONTENT_PAGE_SIZE);
-    const positions = attempts.map((row) => String(row['current_position_id']));
-    const editions = attempts.flatMap((row) =>
-      row['mode'] === 'ordinary' ? [String(row['source_id'])] : []
-    );
-    const packs = attempts.flatMap((row) =>
-      typeof row['pack_revision_id'] === 'string'
-        ? [row['pack_revision_id']]
-        : []
-    );
-    const drafts = attempts.flatMap((row) =>
-      row['mode'] === 'playtest' ? [String(row['source_id'])] : []
-    );
-    return {
-      puzzle_content_attempts: attempts,
-      puzzle_content_positions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_positions WHERE owner_id = ${actor} AND id IN (${contentIds(positions)}) ORDER BY id`
-      ),
-      puzzle_content_completions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_completions WHERE owner_id = ${actor} AND puzzle_revision_id IN (${contentIds(editions)}) ORDER BY id`
-      ),
-      puzzle_content_revisions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds([...editions, ...packs])}) ORDER BY id`
-      ),
-      puzzle_content_drafts: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${actor} AND id IN (${contentIds(drafts)}) ORDER BY id`
-      ),
-    };
+    return loadAttemptDetails(ctx, actor, attempts);
   },
 });
 

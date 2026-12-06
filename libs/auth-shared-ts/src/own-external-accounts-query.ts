@@ -7,20 +7,21 @@ export const ownExternalAccounts = defineQuery({
   async run(ctx) {
     const rows = await ctx.db.query(sql<Record<string, unknown>>`
       SELECT
-        id,
-        user_id,
-        provider, 
-        external_id,
-        metadata,
-        created_at,
-        updated_at,
-        deleted_at
-      FROM auth_external_accounts
-      WHERE user_id = ${ctx.env.actorId}
-        OR (user_id IN (
-          SELECT user_id FROM auth_account_devices WHERE device_id = ${ctx.env.deviceId}
-        ))
-      ORDER BY id
+        a.id,
+        a.user_id,
+        a.provider,
+        a.external_id,
+        a.metadata,
+        a.created_at,
+        a.updated_at,
+        a.deleted_at
+      FROM (
+        SELECT ${ctx.env.actorId} AS user_id
+        UNION
+        SELECT user_id FROM auth_account_devices WHERE device_id = ${ctx.env.deviceId}
+      ) AS targets
+      JOIN auth_external_accounts AS a ON a.user_id = targets.user_id
+      ORDER BY a.id
 `);
     return {
       auth_external_accounts: rows

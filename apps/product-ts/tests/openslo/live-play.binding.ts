@@ -6,8 +6,8 @@ bindObjectives(
     spec: 'live-play',
     slis: [
       'play-refreshes-on-time',
-      'matched-games-ready-within-five-seconds',
-      'next-puzzles-ready-within-a-second',
+      'matched-games-ready-within-two-and-a-half-seconds',
+      'next-puzzles-ready-within-half-a-second',
     ],
   })
 );
