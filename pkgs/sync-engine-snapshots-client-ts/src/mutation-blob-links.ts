@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { collectBlobRefs } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
 import { BLOB_REFUSAL_MESSAGES } from '@pkgs/sync-engine-shared-ts/failures';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -38,14 +39,21 @@ export async function linkMutationBlobs(
         'blob_missing',
         BLOB_REFUSAL_MESSAGES.blob_missing
       );
+  }
+  const rows = refs.map((ref) => [
+    `${request.mutationId}:${ref.id}`,
+    request.mutationId,
+    ref.id,
+    at,
+    at,
+    null,
+  ]);
+  await runSqlChunks(rows, 100, async (chunk) => {
     await tx.run(sql`
       INSERT INTO sync_engine_staged_mutation_blobs (
         id, mutation_id, blob_id, created_at, updated_at, deleted_at
-      ) VALUES (
-        ${`${request.mutationId}:${ref.id}`}, ${request.mutationId}, ${ref.id},
-        ${at}, ${at}, ${null}
-      )
+      ) VALUES ${bulk(chunk)}
       ON CONFLICT (mutation_id, blob_id) DO NOTHING
     `);
-  }
+  });
 }

@@ -53,11 +53,12 @@ export default defineConfig({
     '**/font-readiness.checks.ts',
     '**/essentials.checks.ts',
     '**/game-layout.checks.ts',
+    '**/dual-theme-boards.checks.ts',
   ],
   outputDir: '../.cache/storybook-test-results',
   ...(shard ? { shard: storybookShard(shard) } : {}),
   fullyParallel: true,
-  workers: 2,
+  workers: 3,
   retries: 0,
   updateSnapshots: 'none',
   use: {
@@ -68,6 +69,8 @@ export default defineConfig({
     timezoneId: 'UTC',
     contextOptions: { reducedMotion: 'reduce' },
     serviceWorkers: 'block',
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
   projects: [
     {

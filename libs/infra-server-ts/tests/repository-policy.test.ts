@@ -384,6 +384,8 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
   );
   for (const name of [
     'agent-generated',
+    'agent-ready',
+    'factory-report',
     'needs-human',
     'hotfix',
     'do-not-merge',
@@ -393,6 +395,20 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
   for (const label of labels) expect(label.color).toMatch(/^[0-9a-f]{6}$/);
   expect(labels.some((label) => /^overnight:\d/.test(label.name))).toBe(false);
   expect(repository).not.toMatch(/resource "github_issue_labels"/);
+});
+
+test('bootstrap creates the governance approval label without importing it', () => {
+  expect(imports).toMatch(
+    /labels_created_by_tofu\s*=\s*\[[^\]]*"allow-governance-change"/
+  );
+  expect(imports).toMatch(
+    /for_each\s*=\s*local\.labels_adopted\s+to\s*=\s*module\.repository\.github_issue_label\.this/
+  );
+  const label = readFileSync(
+    join(TOFU, 'modules/repository/labels/allow-governance-change.json'),
+    'utf8'
+  );
+  expect(JSON.parse(label)).toHaveProperty('name', 'allow-governance-change');
 });
 
 // regression: repository-ruleset-main-outside-state

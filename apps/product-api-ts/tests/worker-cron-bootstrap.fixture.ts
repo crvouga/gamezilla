@@ -1,4 +1,4 @@
-import { mock } from 'bun:test';
+import { mock, spyOn } from 'bun:test';
 import type { createServer } from '@libs/app-root-server-ts/create-server';
 import { setOutboxConsumerRegistry } from '@libs/app-root-server-ts/outbox-drain';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
@@ -19,7 +19,7 @@ const db: SqlClient = {
     throw new Error('unexpected prepared statement');
   },
 };
-mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
+await mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
   openRequestDb: async () => ({
     kind: 'postgres',
     sqlClient: db,
@@ -30,10 +30,10 @@ mock.module('@libs/app-root-server-ts/open-request-db-postgres', () => ({
     },
   }),
 }));
-mock.module('@libs/app-root-server-ts/object-store', () => ({
+await mock.module('@libs/app-root-server-ts/object-store', () => ({
   createApiObjectStore: async () => ({}),
 }));
-mock.module('@libs/app-root-server-ts/create-server', () => ({
+await mock.module('@libs/app-root-server-ts/create-server', () => ({
   createServer: async (
     _env: unknown,
     args: Parameters<typeof createServer>[1]
@@ -43,6 +43,17 @@ mock.module('@libs/app-root-server-ts/create-server', () => ({
     return { fetch: async () => new Response('ok') };
   },
 }));
+const metricsUrl = 'https://metrics.example/v1/metrics';
+const metrics: unknown[] = [];
+async function captureMetrics(...[input, init]: Parameters<typeof fetch>) {
+  const request = new Request(input, init);
+  if (request.url !== metricsUrl) throw new Error('Unexpected export endpoint');
+  metrics.push(await request.json());
+  return new Response('{}');
+}
+spyOn(globalThis, 'fetch').mockImplementation(
+  Object.assign(captureMetrics, { preconnect: () => {} })
+);
 const { default: worker } = await import('@apps/product-api-ts/worker');
 const background: Promise<unknown>[] = [];
 const ctx = {
@@ -54,24 +65,34 @@ const ctx = {
 const env = {
   SECRETS_ENV: 'dev',
   DATABASE_URL: 'postgres://fixture:fixture@localhost/fixture',
-  OBSERVABILITY_ENABLED: '0',
+  DEPLOYMENT_PROTECTION: 'production',
+  DEPLOYMENT_ENVIRONMENT: 'prd',
+  OBSERVABILITY_METRICS_URL: metricsUrl,
 };
+await worker.fetch(new Request('https://api.example/api/health'), env, ctx);
+await Promise.all(background.splice(0));
+const fetchMetricExports = metrics.length;
 await worker.scheduled(
   { cron: '*/1 * * * *', scheduledTime: 0, noRetry: false },
   env,
   ctx
 );
-await Promise.all(background);
+await Promise.all(background.splice(0));
 await worker.scheduled(
   { cron: '*/1 * * * *', scheduledTime: 60_000, noRetry: false },
   env,
   ctx
 );
-await Promise.all(background);
+await Promise.all(background.splice(0));
+const cronMetricExports = metrics.length;
+await worker.fetch(new Request('https://api.example/api/health'), env, ctx);
+await Promise.all(background.splice(0));
 process.stdout.write(
   JSON.stringify({
     composed: counts.composed,
     queried: counts.queried > 0,
     closed: counts.closed,
+    fetchMetricExports: fetchMetricExports + metrics.length - cronMetricExports,
+    metrics,
   })
 );

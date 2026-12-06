@@ -1,8 +1,9 @@
 import { puzzleCatalogueChannels } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
-import type { Clock } from '@pkgs/clock-shared-ts/types';
+import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import { connectPostgresProbe } from '@pkgs/sql-client-postgres-server-ts/ping';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
@@ -15,6 +16,7 @@ import {
 export type PuzzleCatalogPorts = {
   readonly loadFileStore: ObjectStore;
   readonly clock: Clock;
+  readonly connectionRetryTimers?: Pick<Timers, 'setTimeout'>;
   readonly createId: CreateId;
   readonly logger: Logger;
   readonly pubsub: PubSub | null;
@@ -27,9 +29,15 @@ export class InitializePuzzleCatalog {
   ) {}
 
   async run(): Promise<PuzzleIngestSummary | null> {
-    const [activeOrDeletedPuzzle] = await this.db.query(sql<{ id: string }>`
-      SELECT id FROM chess_puzzles LIMIT 1
-    `);
+    const readCatalog = () =>
+      this.db.query(sql<{ id: string }>`
+        SELECT id FROM chess_puzzles LIMIT 1
+      `);
+    const timers = this.ports.connectionRetryTimers;
+    const [activeOrDeletedPuzzle] =
+      timers === undefined
+        ? await readCatalog()
+        : await connectPostgresProbe(readCatalog, timers);
     if (activeOrDeletedPuzzle !== undefined) return null;
 
     const summary = await new ChessPuzzleLoadFileSeeder({

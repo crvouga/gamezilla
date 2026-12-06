@@ -6,5 +6,8 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/text-must-be-trans-children.grit": [
     "**/libs/profile-client-ts/src/**/*.{ts,tsx}",
     "**/libs/profile-client-ts/tests/**/*.{ts,tsx}"
+  ],
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-direct-profiles-by-ids-sub.grit": [
+    "!**/libs/profile-client-ts/src/use-synced-profiles.ts"
   ]
 }

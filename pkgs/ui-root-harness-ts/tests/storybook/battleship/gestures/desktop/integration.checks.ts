@@ -6,8 +6,8 @@ test.use({
   viewport,
   hasTouch: true,
   contextOptions: { reducedMotion: 'no-preference' },
-  video: { mode: 'on', size: viewport },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
 });
 
 test('Battleship board gestures: drag the Carrier from C1 to C2 and cancel interrupted placement', async ({

@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logVideo } from '../pong-overhaul/log-evidence';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 
 // regression: pong-uncontrolled-paddle-contrast
 test('storybook integration: pong-overhaul spectator paddle boundaries remain visible', async ({

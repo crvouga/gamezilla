@@ -8,6 +8,10 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 import type { AccessReader } from '@libs/permissions-shared-ts/read-access';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import {
+  attachRequestReadScope,
+  bumpRequestReadVersion,
+} from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import fc from 'fast-check';
 
@@ -130,5 +134,49 @@ test('batch grants equal individual decisions across identities, scopes and key 
         );
       }
     )
+  );
+});
+
+test('scoped request cache deduplicates repeated access reads and clears on version bump', async () => {
+  const { db, replacePolicy, calls } = reader();
+  const scoped = attachRequestReadScope({ query: db.query });
+  for (let i = 0; i < 10; i++) {
+    const decision = await decideForActor(scoped, {
+      identity: IDENTITY,
+      key: PERMISSION.spacesSelectGame,
+      scope: { spacePresence: 'host' },
+      nowMs: NOW,
+      clientAtMs: NOW,
+    });
+    expect(decision.allowed).toBe(true);
+  }
+  expect(calls.filter((q) => q.includes('client_config'))).toHaveLength(1);
+  expect(calls.filter((q) => q.includes('billing_subscriptions'))).toHaveLength(
+    1
+  );
+
+  replacePolicy({
+    ...DEFAULT_PERMISSION_POLICY,
+    restrictions: {
+      ...DEFAULT_PERMISSION_POLICY.restrictions,
+      revoked: {
+        when: 'always',
+        deny: [PERMISSION.spacesSelectGame],
+        reason: 'restricted',
+      },
+    },
+  });
+  bumpRequestReadVersion(scoped, 'access');
+  const after = await decideForActor(scoped, {
+    identity: IDENTITY,
+    key: PERMISSION.spacesSelectGame,
+    scope: { spacePresence: 'host' },
+    nowMs: NOW,
+    clientAtMs: NOW,
+  });
+  expect(after.allowed).toBe(false);
+  expect(calls.filter((q) => q.includes('client_config'))).toHaveLength(2);
+  expect(calls.filter((q) => q.includes('billing_subscriptions'))).toHaveLength(
+    2
   );
 });

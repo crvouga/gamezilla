@@ -3,8 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
+import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 import { renderUi } from './render';
 
 const UI_SOURCE_ROOTS = [
@@ -32,13 +34,13 @@ function declared(body: string, property: string): string {
   return match[1].trim();
 }
 
-function tokenHex(name: string): string {
-  const value: unknown = Reflect.get(COLOR_PALETTE, name);
+function tokenHex(scheme: ColorScheme, name: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], name);
   return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
-function sokoban(name: string): string {
-  const value = tokenHex(name);
+function sokoban(scheme: ColorScheme, name: string): string {
+  const value = tokenHex(scheme, name);
   if (value === '') throw new Error(name);
   return value;
 }
@@ -50,13 +52,13 @@ function contrast(a: string, b: string): number {
   return contrastRatio(front, back);
 }
 
-function boardColor(variable: string): string {
+function boardColor(scheme: ColorScheme, variable: string): string {
   const css = readFileSync(uiPath('tile-board/tile-board.module.css'), 'utf8');
   const token = declared(css, variable.replace(/^var\((.+)\)$/, '$1'));
   const name = /--ui-color-game-(sokoban-[a-z-]+)/.exec(token)?.[1];
   if (name === undefined) throw new Error(token);
   const camel = name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-  return sokoban(`game${camel[0]?.toUpperCase()}${camel.slice(1)}`);
+  return sokoban(scheme, `game${camel[0]?.toUpperCase()}${camel.slice(1)}`);
 }
 
 function registerPuzzle16Part1(): void {
@@ -85,20 +87,24 @@ function registerPuzzle16Part1(): void {
     expect(Number.parseFloat(declared(token, 'width'))).toBeGreaterThanOrEqual(
       60
     );
-    const floor = boardColor('var(--tile-board-floor)');
     expect(
       declared(rule(css, '.tile[data-terrain="open"]'), 'background')
     ).toContain('var(--tile-board-floor)');
     expect(
       declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
     ).toBe('var(--ui-finish-piece) var(--tile-board-wall)');
-    for (const part of [
-      'var(--tile-board-wall)',
-      'var(--tile-board-actor)',
-      'var(--tile-board-object)',
-      'var(--tile-board-settled)',
-    ])
-      expect(contrast(boardColor(part), floor)).toBeGreaterThanOrEqual(3);
+    for (const scheme of ['dark', 'light'] as const) {
+      const floor = boardColor(scheme, 'var(--tile-board-floor)');
+      for (const part of [
+        'var(--tile-board-wall)',
+        'var(--tile-board-actor)',
+        'var(--tile-board-object)',
+        'var(--tile-board-settled)',
+      ])
+        expect(
+          contrast(boardColor(scheme, part), floor)
+        ).toBeGreaterThanOrEqual(3);
+    }
   });
 }
 
@@ -213,12 +219,16 @@ function registerPuzzle18Part1(): void {
 
   // regression: numberlink-light-board-cream
   test('paths use the Numberlink board canvas', () => {
-    expect(
-      declared(
-        rule('path-grid-board/path-grid-board.module.css', '.board'),
-        '--ui-color-background'
-      )
-    ).toBe('var(--ui-color-game-numberlink-canvas)');
+    expect(readFileSync(uiPath('path-grid-board/index.tsx'), 'utf8')).toContain(
+      'data-game-surface="numberlink"'
+    );
+    const numberlinkSurface =
+      renderTokensCss()
+        .split('[data-game-surface="numberlink"] {')[1]
+        ?.split('}')[0] ?? '';
+    expect(declared(numberlinkSurface, '--ui-color-background')).toBe(
+      'var(--ui-color-game-numberlink-canvas)'
+    );
   });
 }
 

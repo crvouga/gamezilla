@@ -1,4 +1,5 @@
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { PuzzleValidation } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { readContentDocument, readContentRevision } from './content-store';
@@ -133,19 +134,27 @@ export async function writePackReferences(
 ): Promise<void> {
   const pack = decodePackDefinition(definition);
   if (pack === null) throw new Error('A validated pack must be readable');
-  for (const [position, item] of pack.items.entries())
+  const rows = pack.items.map((item, position) => [
+    `${doc.working_draft_id}:${position}`,
+    doc.owner_id,
+    doc.working_draft_id,
+    item.puzzleId,
+    item.revisionId,
+    position,
+  ]);
+  await runSqlChunks(rows, 100, async (chunk) => {
     await tx.run(sql`
-    INSERT INTO puzzle_content_pack_items
-      (id, owner_id, pack_revision_id, puzzle_id, puzzle_revision_id, position)
-    VALUES (${`${doc.working_draft_id}:${position}`}, ${doc.owner_id}, ${doc.working_draft_id},
-      ${item.puzzleId}, ${item.revisionId}, ${position})
-    ON CONFLICT (id) DO UPDATE SET
-      puzzle_id = excluded.puzzle_id,
-      puzzle_revision_id = excluded.puzzle_revision_id,
-      deleted_at = NULL
-    WHERE puzzle_content_pack_items.pack_revision_id = excluded.pack_revision_id
-      AND puzzle_content_pack_items.deleted_at IS NOT NULL
-  `);
+      INSERT INTO puzzle_content_pack_items
+        (id, owner_id, pack_revision_id, puzzle_id, puzzle_revision_id, position)
+      VALUES ${bulk(chunk)}
+      ON CONFLICT (id) DO UPDATE SET
+        puzzle_id = excluded.puzzle_id,
+        puzzle_revision_id = excluded.puzzle_revision_id,
+        deleted_at = NULL
+      WHERE puzzle_content_pack_items.pack_revision_id = excluded.pack_revision_id
+        AND puzzle_content_pack_items.deleted_at IS NOT NULL
+    `);
+  });
 }
 
 export function reorderPack(

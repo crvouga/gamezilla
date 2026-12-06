@@ -15,7 +15,12 @@ test('a desktop pool keeps a persistent journal and spare files', () => {
   const plan = opfsSahPoolPlan('Mozilla/5.0 (Macintosh)');
   expect(plan).toEqual({
     capacity: 6,
-    pragmas: 'PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL',
+    pragmas: [
+      'PRAGMA journal_mode=PERSIST',
+      'PRAGMA synchronous=NORMAL',
+      'PRAGMA temp_store=MEMORY',
+      'PRAGMA cache_size=-16384',
+    ].join('; '),
     generation: '',
   });
   expect(opfsSahPoolDirectory('user_740c685e6cc0', plan.generation)).toBe(

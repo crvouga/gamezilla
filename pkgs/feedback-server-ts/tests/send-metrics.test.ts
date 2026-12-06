@@ -21,8 +21,8 @@ test('only a send the server could not take counts as failed', () => {
 test('sends are counted and timed under the bounds the objectives read', () => {
   expect(BUG_REPORT_SENDS_METRIC.type).toBe('counter');
   expect(BUG_REPORT_SEND_DURATION_METRIC.unit).toBe('s');
+  expect(HISTOGRAM_BOUNDARIES).toContain(2.5);
   expect(HISTOGRAM_BOUNDARIES).toContain(5);
-  expect(HISTOGRAM_BOUNDARIES).toContain(10);
   const record = createBugReportSendMetrics();
   expect(() => record({ status: 503, durationMs: -1 })).not.toThrow();
 });

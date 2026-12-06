@@ -91,6 +91,8 @@ jobs:
       contents: read
       actions: write # delegated verify:end reads run state and deletes this run's transfer artifacts
     uses: ./.github/workflows/verify-full.yml
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     with:
       profile: nightly
       rotate-game-specs: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}
@@ -206,6 +208,7 @@ jobs:
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          tools: bun node
       - &renderer
         uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
@@ -440,7 +443,11 @@ jobs:
     steps:
       - *budget
       - *checkout
-      - *setup
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          tools: bun node opentofu conftest java http:alloy http:apalache http:lean
       - name: verify-nightly:coverage
         timeout-minutes: 40
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:coverage

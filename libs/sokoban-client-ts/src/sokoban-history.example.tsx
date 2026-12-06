@@ -5,6 +5,11 @@ import {
 } from '@libs/game-puzzle-client-ts/content-attempt-story.example';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  RedoIcon,
+  RotateCcwIcon,
+  UndoIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -51,6 +56,7 @@ function StoryControls(props: {
       <Show when={props.readable}>
         <Button
           title="Undo"
+          icon={UndoIcon}
           intent="neutral"
           variant="outline"
           size="sm"
@@ -59,6 +65,7 @@ function StoryControls(props: {
         />
         <Button
           title="Redo"
+          icon={RedoIcon}
           intent="neutral"
           variant="outline"
           size="sm"
@@ -67,6 +74,7 @@ function StoryControls(props: {
         />
         <Button
           title="Restart"
+          icon={RotateCcwIcon}
           intent="neutral"
           variant="outline"
           size="sm"
@@ -250,6 +258,16 @@ export function SokobanHistory(props: HistoryProps) {
           definition={props.definition}
           disabled={props.disabled}
           stack={run.stack}
+        />
+      }
+      replay={
+        <Button
+          title="Play again"
+          icon={RotateCcwIcon}
+          intent="neutral"
+          variant="outline"
+          size="md"
+          onClick={run.stack.restart}
         />
       }
     />

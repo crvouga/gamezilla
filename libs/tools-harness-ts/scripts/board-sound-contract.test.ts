@@ -20,16 +20,26 @@ function issues(body: string) {
 }
 
 // regression: chess-custom-board-sound-preference
-test('boards must follow the app preference or explicitly remain silent', () => {
-  expect(issues('<ChessBoard />')).toHaveLength(1);
-  expect(issues('<ChessBoard sound={true} />')).toHaveLength(1);
-  expect(issues('<ChessBoard sound={!sounds.muted()} />')).toEqual([]);
+test('boards follow the app preference automatically or explicitly remain silent', () => {
+  expect(issues('<ChessBoard />')).toEqual([]);
   expect(issues('<ChessBoard sound={false} />')).toEqual([]);
+  expect(
+    issues('<ChessBoard sound={props.sound === false ? false : undefined} />')
+  ).toEqual([]);
+  expect(issues('<ChessBoard sound />')).toHaveLength(1);
+  expect(issues('<ChessBoard sound={true} />')).toHaveLength(1);
+  expect(issues('<ChessBoard sound={!sounds.muted()} />')).toHaveLength(1);
+  expect(issues('<ChessBoard sound={other} />')).toHaveLength(1);
+  expect(issues('<ChessBoard {...props} />')).toHaveLength(1);
   expect(issues('<ChessBoard sound={false} {...props} />')).toHaveLength(1);
 });
 
-test('sound helpers must follow the app preference or remain silent', () => {
-  expect(issues('createChessBoardSounds(() => true)')).toHaveLength(1);
-  expect(issues('createChessBoardSounds(() => !sounds.muted())')).toEqual([]);
+test('sound helpers follow the app preference automatically or remain silent', () => {
+  expect(issues('createChessBoardSounds()')).toEqual([]);
   expect(issues('createChessBoardSounds(() => false)')).toEqual([]);
+  expect(issues('createChessBoardSounds(() => true)')).toHaveLength(1);
+  expect(issues('createChessBoardSounds(() => !sounds.muted())')).toHaveLength(
+    1
+  );
+  expect(issues('createChessBoardSounds(() => other)')).toHaveLength(1);
 });

@@ -89,6 +89,7 @@ export function requireSecret(name: string): string {
 async function signIn(
   device: Device,
   target: LiveTarget,
+  devices: LiveDevices,
   options: { peer?: boolean; continuationToken?: string } = {}
 ): Promise<string> {
   const issued = await requestSyntheticMonitorSignIn({
@@ -99,11 +100,14 @@ async function signIn(
     ...options,
     callbackUrl: `${target.webOrigin}${SSO_CALLBACK_PATH}`,
   });
-  await device.view.navigate(issued.redirectUrl);
-  await journeyBrowser(device, target).waitForNavigation(
-    (url) => new URL(url).pathname !== SSO_CALLBACK_PATH,
-    JOURNEY_WAIT_MS
-  );
+  await navigateLiveDevice(devices, device, issued.redirectUrl);
+  await journeyBrowser(device, target).waitForNavigation((url) => {
+    const location = new URL(url);
+    return (
+      location.origin === target.webOrigin &&
+      location.pathname !== SSO_CALLBACK_PATH
+    );
+  }, JOURNEY_WAIT_MS);
   await confirmSignedIn(device.driver);
   return issued.continuationToken;
 }
@@ -143,7 +147,7 @@ async function openLiveDevice(
     launch: () => opened.driver.launch(),
     waitForTabShell: () => atTabShell(opened.driver),
     signIn: async () => {
-      await signIn(opened, target);
+      await signIn(opened, target, devices);
     },
     markSynthetic: () => markSynthetic(opened, target),
   });
@@ -248,7 +252,7 @@ function liveJourneyHost(
     target,
     devices,
     (device, continuationToken) =>
-      signIn(device, target, {
+      signIn(device, target, devices, {
         peer: true,
         ...(continuationToken === undefined ? {} : { continuationToken }),
       }),

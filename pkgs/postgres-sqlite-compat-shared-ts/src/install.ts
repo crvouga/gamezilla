@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { unsafe } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { SQLITE_JSON_INSTALL_STATEMENTS } from './json-functions-sql';
 
 export type PostgresSqliteCompatSqlClient = {
@@ -36,7 +37,7 @@ export async function installPostgresSqliteCompat(
   if (!(await isPostgresSqlClient(opts.sqlClient))) {
     return;
   }
-  for (const statement of SQLITE_JSON_INSTALL_STATEMENTS) {
-    await opts.sqlClient.run(unsafe(statement));
-  }
+  await mapSqlPerTable(SQLITE_JSON_INSTALL_STATEMENTS, (statement) =>
+    opts.sqlClient.run(unsafe(statement))
+  );
 }

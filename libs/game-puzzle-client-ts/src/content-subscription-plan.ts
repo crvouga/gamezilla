@@ -76,19 +76,64 @@ function definitionItems(selection: Selection, rootIds: readonly string[]) {
   );
 }
 
+function hydratedBundledPackIds(
+  selection: Selection,
+  opened: ReadonlySet<string>,
+  withPlatformPacks: boolean
+): Set<string> {
+  if (!withPlatformPacks) return new Set();
+  const loadedRevisionIds = new Set(
+    selection.content.revisions.map((edition) => edition.id)
+  );
+  const hydrated = new Set<string>();
+  for (const edition of selection.content.revisions) {
+    if (
+      !isBundledContent(edition.id) ||
+      edition.kind !== 'pack' ||
+      opened.has(edition.id)
+    )
+      continue;
+    const items = decodePackDefinition(edition.definition)?.items ?? [];
+    if (
+      items.length > 0 &&
+      items.every(
+        (item) =>
+          item.revisionId !== null && loadedRevisionIds.has(item.revisionId)
+      )
+    ) {
+      hydrated.add(edition.id);
+    }
+  }
+  return hydrated;
+}
+
 function selectedRoots(selection: Selection, withPlatformPacks: boolean) {
   const view = selection.subject;
   const attempt =
     view.kind === 'attempt'
       ? selection.play.attempts.find((entry) => entry.id === view.attemptId)
       : undefined;
+  const opened = openedRootIds(view, attempt);
   const rootIds = [
     ...new Set([
-      ...openedRootIds(view, attempt),
+      ...opened,
       ...platformPackIdsOf(selection.content, withPlatformPacks),
     ]),
   ];
-  return { attempt, rootIds, items: definitionItems(selection, rootIds) };
+  const hydrated = hydratedBundledPackIds(
+    selection,
+    new Set(opened),
+    withPlatformPacks
+  );
+  const staticRootIds = rootIds.filter((id) => !hydrated.has(id));
+  return {
+    attempt,
+    rootIds,
+    hydrated,
+    items: definitionItems(selection, rootIds),
+    staticRootIds,
+    staticItems: definitionItems(selection, staticRootIds),
+  };
 }
 
 type Roots = ReturnType<typeof selectedRoots>;
@@ -149,30 +194,48 @@ function viewRequests(selection: Selection): Plan {
   }
 }
 
-function rootBatchRequests(roots: Roots): Plan {
-  const editionIds = [
-    ...roots.rootIds,
-    ...roots.items.flatMap((item) =>
+function editionIdsOf(
+  rootIds: readonly string[],
+  items: Roots['items']
+): string[] {
+  return [
+    ...rootIds,
+    ...items.flatMap((item) =>
       item.revisionId === null ? [] : [item.revisionId]
     ),
   ];
-  const unresolvedPuzzleIds = roots.items
+}
+
+function rootBatchRequests(roots: Roots): Plan {
+  const staticEditionIds = editionIdsOf(roots.staticRootIds, roots.staticItems);
+  const completionEditionIds = editionIdsOf(roots.rootIds, roots.items);
+  const unresolvedPuzzleIds = roots.staticItems
     .filter((item) => item.revisionId === null)
     .map((item) => item.puzzleId);
   return [
-    ...batches('puzzleContentEditions', editionIds),
+    ...batches('puzzleContentEditions', staticEditionIds),
     ...batches('puzzleContentDocumentsById', unresolvedPuzzleIds),
-    ...batches('puzzleContentCompletionsOwned', editionIds, 'revisionIds'),
+    ...batches(
+      'puzzleContentCompletionsOwned',
+      completionEditionIds,
+      'revisionIds'
+    ),
   ];
 }
 
-function packRequests(selection: Selection, rootIds: readonly string[]): Plan {
+function packRequests(
+  selection: Selection,
+  rootIds: readonly string[],
+  hydrated: ReadonlySet<string>
+): Plan {
   const { gameId, content } = selection;
   const packIds = rootIds.filter((id) =>
     content.revisions.some((entry) => entry.id === id && entry.kind === 'pack')
   );
   return packIds.flatMap((revisionId) => [
-    { name: 'puzzleContentPackItems', params: { revisionId } },
+    ...(hydrated.has(revisionId)
+      ? []
+      : [{ name: 'puzzleContentPackItems', params: { revisionId } }]),
     {
       name: 'puzzleContentAttemptsOwned',
       params: { gameId, packRevisionId: revisionId, unfinishedOnly: true },
@@ -186,7 +249,7 @@ function planFor(selection: Selection, withPlatformPacks: boolean): Plan {
     ...sharedRequests(selection),
     ...viewRequests(selection),
     ...rootBatchRequests(roots),
-    ...packRequests(selection, roots.rootIds),
+    ...packRequests(selection, roots.rootIds, roots.hydrated),
   ];
 }
 

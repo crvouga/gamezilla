@@ -3,6 +3,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { bindTxToDb } from './merge-upsert';
 import type { TableChangeBus } from './table-change-bus';
 
 function changedTable(sqlText: string): string | null {
@@ -60,7 +61,7 @@ export function createTableChangeSqlClient(
   db: SqlClient,
   bus: TableChangeBus
 ): SqlClient {
-  return {
+  const client: SqlClient = {
     connect: () => db.connect(),
     disconnect: () => db.disconnect(),
     query: async (query) => {
@@ -84,22 +85,28 @@ export function createTableChangeSqlClient(
     },
     transaction: async (fn) => {
       const changed = new Set<string>();
-      const result = await db.transaction(async (tx) =>
-        fn(transactionClient(tx, changed))
-      );
+      const result = await db.transaction(async (tx) => {
+        const wrapped = transactionClient(tx, changed);
+        bindTxToDb(wrapped, client);
+        return fn(wrapped);
+      });
       bus.emit([...changed]);
       return result;
     },
   };
+  bindTxToDb(client, db);
+  return client;
 }
 
 export function relayExternalDbChanges(args: {
   readonly subscribe: ((listener: () => void) => () => void) | undefined;
   readonly bus: TableChangeBus;
   readonly tables: readonly string[];
+  readonly onChange?: () => void;
 }): (() => void) | null {
   if (args.subscribe === undefined) return null;
   return args.subscribe(() => {
+    args.onChange?.();
     args.bus.emit(args.tables);
   });
 }

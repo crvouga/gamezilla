@@ -39,6 +39,7 @@ function useSharedGameScreen(): GameScreen {
 }
 
 export type VisitedGameScreen = GameScreen & {
+  readonly showInRoom: (screen: string) => void;
   readonly backFromBoard: (personal: boolean) => void;
 };
 const ScreenContext = createContext<VisitedGameScreen | null>(null);
@@ -72,6 +73,10 @@ export function GameScreenProvider(props: {
     screen,
     show,
     showChoices: () => show(GAME_HOME_SCREEN),
+    showInRoom: (next: string) => {
+      setPersonal(null);
+      if (next !== shared.screen()) shared.show(next);
+    },
     backFromBoard: (onlyHere: boolean) => {
       const next = history.back(space() ?? '', props.game, screen());
       if (onlyHere) setPersonal(next);

@@ -2,7 +2,6 @@ import { chessPuzzleLastMove } from '@libs/chess-puzzle-shared-ts/last-move';
 import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
 import { formatUci } from '@pkgs/chess-rules-shared-ts/uci';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -12,13 +11,11 @@ import { puzzleBoardArrows } from './puzzle-board-arrows';
 import { puzzleBoardFeedback } from './puzzle-board-feedback';
 
 function PlayBoard(props: PuzzleBoardProps): JSX.Element {
-  const sounds = useSoundsPreference();
   const mode = useLayoutMode();
   const layout = useThemeLayout();
   return (
     <ChessBoard
       guidancePlacement="after"
-      sound={!sounds.muted()}
       dataSet={{ testid: props.testId }}
       fen={props.position}
       fenSyncKey={props.syncKey}
@@ -44,11 +41,9 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
 }
 
 function ReviewBoard(props: PuzzleBoardProps): JSX.Element {
-  const sounds = useSoundsPreference();
   return (
     <ChessBoard
       fitSquare
-      sound={!sounds.muted()}
       dataSet={{ testid: props.testId }}
       fen={props.position}
       fenSyncKey={props.syncKey}

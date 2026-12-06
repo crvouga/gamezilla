@@ -11,8 +11,6 @@ const TOOLING =
   'operator tooling that calls a vendor API; never ships to a client';
 const TELEMETRY = 'delivers telemetry or diagnostics; carries no feature data';
 const ROOM = 'room socket or admission; tick-rate gameplay, not synced rows';
-const INJECTED =
-  'package-level client that only calls the HttpClient it is constructed with; callers see a typed port, never a URL';
 const AUDIO = 'streams audio bytes; authorization stays with the caller';
 
 export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
@@ -301,11 +299,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     path: 'pkgs/feedback-client-ts/src/wall.ts',
     category: 'OBSERVABILITY',
     reason: WALL,
-  },
-  {
-    path: 'pkgs/matchmaking-root-client-ts/src/client.ts',
-    category: 'INJECTED_CLIENT',
-    reason: INJECTED,
   },
   {
     path: 'pkgs/observability-root-client-ts/src/browser.ts',

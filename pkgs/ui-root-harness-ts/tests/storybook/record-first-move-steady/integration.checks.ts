@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ video: 'on', trace: 'on', hasTouch: true });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  hasTouch: true,
+});
 
 // regression: record-empty-well-grows-on-first-move
 test('storybook integration: the phone record keeps the board still on the first move', async ({

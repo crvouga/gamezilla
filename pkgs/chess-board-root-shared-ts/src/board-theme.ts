@@ -3,9 +3,10 @@ import type {
   BoardTheme,
 } from '@pkgs/chess-board-core-shared-ts/types';
 import {
-  COLOR_PALETTE,
+  COLOR_PALETTES,
   isColorTokenName,
 } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import {
   bestOnColor,
   contrastRatio,
@@ -17,42 +18,58 @@ import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 
 const COLOR_VAR = /var\((--ui-color-[\w-]+)\)/g;
 
-const PALETTE_BY_VAR: ReadonlyMap<string, string> = new Map(
-  Object.entries(CSS_VAR_COLORS).flatMap(([name, reference]) => {
-    const match = /^var\((--ui-color-[\w-]+)\)$/.exec(reference);
-    if (match?.[1] === undefined || !isColorTokenName(name)) return [];
-    return [[match[1], COLOR_PALETTE[name]]];
-  })
-);
-
-export function resolveBoardColor(value: string): string {
-  return value.replace(
-    COLOR_VAR,
-    (whole, name: string) => PALETTE_BY_VAR.get(name) ?? whole
+function paletteVarMap(scheme: ColorScheme): ReadonlyMap<string, string> {
+  const palette = COLOR_PALETTES[scheme];
+  return new Map(
+    Object.entries(CSS_VAR_COLORS).flatMap(([name, reference]) => {
+      const match = /^var\((--ui-color-[\w-]+)\)$/.exec(reference);
+      if (match?.[1] === undefined || !isColorTokenName(name)) return [];
+      return [[match[1], palette[name]]];
+    })
   );
 }
 
-function defaultPromotionPalette(squares: {
-  lightSquare: string;
-  darkSquare: string;
-}): BoardPromotionPalette {
+const PALETTE_BY_SCHEME: Readonly<
+  Record<ColorScheme, ReadonlyMap<string, string>>
+> = {
+  dark: paletteVarMap('dark'),
+  light: paletteVarMap('light'),
+};
+
+export function resolveBoardColor(
+  value: string,
+  scheme: ColorScheme = 'dark'
+): string {
+  return value.replace(
+    COLOR_VAR,
+    (whole, name: string) => PALETTE_BY_SCHEME[scheme].get(name) ?? whole
+  );
+}
+
+function defaultPromotionPalette(
+  squares: {
+    lightSquare: string;
+    darkSquare: string;
+  },
+  scheme: ColorScheme = 'dark'
+): BoardPromotionPalette {
   return {
     backdrop: CSS_VAR_COLORS.scrim,
     surface: squares.lightSquare,
     surfaceActive: squares.lightSquare,
     cancel: squares.darkSquare,
-    ink: bestOnColor(resolveBoardColor(squares.darkSquare)).fg,
+    ink: bestOnColor(resolveBoardColor(squares.darkSquare, scheme)).fg,
   };
 }
 
-export function defaultBoardTheme(): BoardTheme {
+export function defaultBoardTheme(scheme: ColorScheme = 'dark'): BoardTheme {
   const c = CSS_VAR_COLORS;
   const lightSquare = c.boardLight;
   const darkSquare = c.boardDark;
   return {
     lightSquare,
     darkSquare,
-    border: c.surfaceElevated,
+    border: c.boardBorder,
     lastMove: c.boardHighlight,
     selected: c.boardSelected,
     premove: c.boardPremove,
@@ -76,18 +93,22 @@ export function defaultBoardTheme(): BoardTheme {
       danger: c.destructive,
       muted: c.textSecondary,
     },
-    promotion: defaultPromotionPalette({ lightSquare, darkSquare }),
+    promotion: defaultPromotionPalette({ lightSquare, darkSquare }, scheme),
   };
 }
 
 export function mergeBoardTheme(
   base: BoardTheme,
-  override: Partial<BoardTheme> | undefined
+  override: Partial<BoardTheme> | undefined,
+  scheme: ColorScheme = 'dark'
 ): BoardTheme {
   if (override === undefined) return base;
   const lightSquare = override.lightSquare ?? base.lightSquare;
   const darkSquare = override.darkSquare ?? base.darkSquare;
-  const derivedPromotion = defaultPromotionPalette({ lightSquare, darkSquare });
+  const derivedPromotion = defaultPromotionPalette(
+    { lightSquare, darkSquare },
+    scheme
+  );
   return {
     ...base,
     ...override,
@@ -118,10 +139,23 @@ function readableInk(tonal: string, square: string): string {
     : bestOnColor(square).fg;
 }
 
-function coordinateInks(theme: BoardTheme): Record<string, string> {
-  const border = resolveBoardColor(theme.border);
-  const light = resolveBoardColor(theme.lightSquare);
-  const dark = resolveBoardColor(theme.darkSquare);
+function coordinateInks(
+  theme: BoardTheme,
+  scheme: ColorScheme
+): Record<string, string> {
+  if (
+    theme.lightSquare === CSS_VAR_COLORS.boardLight &&
+    theme.darkSquare === CSS_VAR_COLORS.boardDark &&
+    theme.border === CSS_VAR_COLORS.boardBorder
+  ) {
+    return {
+      '--chess-coord-on-light': CSS_VAR_COLORS.boardCoordOnLight,
+      '--chess-coord-on-dark': CSS_VAR_COLORS.boardCoordOnDark,
+    };
+  }
+  const border = resolveBoardColor(theme.border, scheme);
+  const light = resolveBoardColor(theme.lightSquare, scheme);
+  const dark = resolveBoardColor(theme.darkSquare, scheme);
   return {
     '--chess-coord-on-light': readableInk(
       mixHex(border, ON_LIGHT.fg, 0.32),
@@ -131,9 +165,9 @@ function coordinateInks(theme: BoardTheme): Record<string, string> {
   };
 }
 
-function focusBand(theme: BoardTheme): string {
-  const light = parseColor(resolveBoardColor(theme.lightSquare));
-  const dark = parseColor(resolveBoardColor(theme.darkSquare));
+function focusBand(theme: BoardTheme, scheme: ColorScheme): string {
+  const light = parseColor(resolveBoardColor(theme.lightSquare, scheme));
+  const dark = parseColor(resolveBoardColor(theme.darkSquare, scheme));
   const weakest = (ink: string): number => {
     const rgb = parseColor(ink);
     if (!rgb || !light || !dark) return 0;
@@ -142,7 +176,10 @@ function focusBand(theme: BoardTheme): string {
   return weakest(ON_DARK.fg) > weakest(ON_LIGHT.fg) ? ON_DARK.fg : ON_LIGHT.fg;
 }
 
-export function boardThemeToCssVars(theme: BoardTheme): Record<string, string> {
+export function boardThemeToCssVars(
+  theme: BoardTheme,
+  scheme: ColorScheme = 'dark'
+): Record<string, string> {
   return {
     '--chess-sq-light': theme.lightSquare,
     '--chess-sq-dark': theme.darkSquare,
@@ -154,7 +191,7 @@ export function boardThemeToCssVars(theme: BoardTheme): Record<string, string> {
     '--chess-check': theme.check,
     '--chess-legal-dot': theme.legalMoveDot,
     '--chess-legal-ring': theme.legalMoveCaptureRing,
-    '--chess-focus-band': focusBand(theme),
-    ...coordinateInks(theme),
+    '--chess-focus-band': focusBand(theme, scheme),
+    ...coordinateInks(theme, scheme),
   };
 }

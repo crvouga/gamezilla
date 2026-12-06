@@ -28,25 +28,35 @@ function registeredTest(id: string): string | undefined {
   return undefined;
 }
 
-const paths =
-  process.argv[2] === '--stdin'
-    ? readFileSync(0, 'utf8').split('\0').filter(Boolean)
-    : process.argv.slice(2);
-
-for (const path of paths) {
-  if (!isSourceModule(path) && !isStylesheetOrConfig(path)) continue;
-  if (!lstatSync(path).isFile()) continue;
-  const text = readFileSync(path, 'utf8');
-  const violations = isSourceModule(path)
-    ? sourceCommentViolations(path, text, registeredTest)
-    : stylesheetConfigViolations(path, text);
-  for (const violation of violations) console.error(violation);
-  if (violations.length) process.exitCode = 1;
+export function sourceCommentViolationsForPaths(
+  paths: readonly string[],
+  root = process.cwd()
+): readonly string[] {
+  const messages: string[] = [];
+  for (const path of paths) {
+    if (!isSourceModule(path) && !isStylesheetOrConfig(path)) continue;
+    const full = resolve(root, path);
+    if (!lstatSync(full, { throwIfNoEntry: false })?.isFile()) continue;
+    const text = readFileSync(full, 'utf8');
+    const violations = isSourceModule(path)
+      ? sourceCommentViolations(path, text, registeredTest)
+      : stylesheetConfigViolations(path, text);
+    messages.push(...violations);
+  }
+  for (const { path, line } of configCommentViolations(paths, root)) {
+    messages.push(
+      `${path}:${line}: Remove the comment and express its intent in the code.`
+    );
+  }
+  return messages;
 }
 
-for (const { path, line } of configCommentViolations(paths, process.cwd())) {
-  console.error(
-    `${path}:${line}: Remove the comment and express its intent in the code.`
-  );
-  process.exitCode = 1;
+if (import.meta.main) {
+  const paths =
+    process.argv[2] === '--stdin'
+      ? readFileSync(0, 'utf8').split('\0').filter(Boolean)
+      : process.argv.slice(2);
+  const violations = sourceCommentViolationsForPaths(paths);
+  for (const violation of violations) console.error(violation);
+  if (violations.length > 0) process.exitCode = 1;
 }

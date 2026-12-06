@@ -51,8 +51,6 @@ function storybookServer(target: JsonTarget): unknown {
     return { type: 'remote', url: STORYBOOK_MCP_URL, enabled: true };
   if (target.path === '.gemini/settings.json')
     return { httpUrl: STORYBOOK_MCP_URL };
-  if (target.path === '.roo/mcp.json' || target.path.startsWith('.continue/'))
-    return { type: 'streamable-http', url: STORYBOOK_MCP_URL };
   return { type: 'http', url: STORYBOOK_MCP_URL };
 }
 
@@ -63,17 +61,6 @@ const stdio = (args: string[]) => ({
 });
 
 const JSON_TARGETS: JsonTarget[] = [
-  ...[
-    '.factory/mcp.json',
-    '.roo/mcp.json',
-    '.kiro/settings/mcp.json',
-    '.continue/mcpServers/mcp.json',
-  ].map((path) => ({
-    path,
-    container: 'mcpServers',
-    launch: { context: 'ide', project: 'cwd' as const },
-    entry: stdio,
-  })),
   {
     path: '.mcp.json',
     container: 'mcpServers',

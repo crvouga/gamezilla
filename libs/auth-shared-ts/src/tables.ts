@@ -52,6 +52,7 @@ export const authAccountDevices = defineTable({
     device_id: 'text',
   },
   uniqueIndexes: [['user_id', 'device_id']],
+  indexes: [['device_id', 'user_id']],
 });
 
 export const AUTH_TABLES = [

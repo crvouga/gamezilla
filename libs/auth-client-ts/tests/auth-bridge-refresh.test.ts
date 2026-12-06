@@ -11,7 +11,7 @@ import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interfac
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-mock.module('./collect-device-snapshot', () => ({
+await mock.module('./collect-device-snapshot', () => ({
   collectDeviceSnapshot: () => ({}),
 }));
 

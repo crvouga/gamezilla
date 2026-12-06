@@ -16,6 +16,7 @@ export type ReconcileOutboxPostgresOptions = {
   readonly skipAdvisoryLock?: boolean;
   readonly alreadyInTransaction?: boolean;
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
+  readonly preloadedCatalog?: ReconcilePostgresSchemaOptions['preloadedCatalog'];
 };
 
 export async function reconcileOutboxPostgres(
@@ -28,6 +29,9 @@ export async function reconcileOutboxPostgres(
     alreadyInTransaction: options?.alreadyInTransaction ?? true,
     ...(options?.indexPhase !== undefined
       ? { indexPhase: options.indexPhase }
+      : {}),
+    ...(options?.preloadedCatalog !== undefined
+      ? { preloadedCatalog: options.preloadedCatalog }
       : {}),
   });
 }

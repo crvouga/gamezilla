@@ -98,7 +98,6 @@
     "@pkgs/polyfill-shared-ts": "workspace:*",
     "@pkgs/postgres-local-shared-ts": "workspace:*",
     "@pkgs/s3-server-ts": "workspace:*",
-    "@pkgs/tailwind-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-shared-ts": "workspace:*",

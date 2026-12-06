@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type {
@@ -110,9 +111,9 @@ async function authorized(
   if (runner.authorize === undefined)
     return runner.allowAnon === true || deps.auth.actorId.length > 0;
   const ctx: QueryCtx = {
-    db: {
+    db: propagateRequestMeta(deps.db, {
       query: (query: Sql<unknown>) => deps.db.query(toRowQuery(query)),
-    },
+    }),
     env: runtimeEnv(deps),
   };
   try {
@@ -147,12 +148,25 @@ async function readSnapshot(
 ) {
   const def = runner.contract;
   const sources = new Set<string>(def.sources);
-  const output = await inSnapshot(deps.db, (tx) =>
+  let statementCount = 0;
+  const runRead = (tx: Pick<SnapshotDb, 'query'>) =>
     runner.run(
-      snapshotCtx(deps, def, sources, (statement) => tx.query(statement)),
+      snapshotCtx(deps, def, sources, (statement) => {
+        statementCount += 1;
+        if (runner.singleStatement === true && statementCount > 1) {
+          throw new ResultQueryContractViolation(
+            def.name,
+            'declared singleStatement but executed more than one statement'
+          );
+        }
+        return tx.query(statement);
+      }),
       params
-    )
-  );
+    );
+  const output =
+    runner.singleStatement === true
+      ? await runRead(deps.db)
+      : await inSnapshot(deps.db, runRead);
   return { output, sources: [...sources].sort(), externalAsOfMs: null };
 }
 

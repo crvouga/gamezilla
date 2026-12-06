@@ -70,11 +70,13 @@ function createEffectChannel() {
 function createElementBackend(
   url: string | null,
   volume: number,
-  events: PlayerBackendEvents
+  events: PlayerBackendEvents,
+  loop: boolean
 ): ElementBackend {
   const el = new Audio();
   el.preload = 'auto';
   el.volume = volume;
+  el.loop = loop;
   if (url !== null) el.src = url;
   for (const event of STATUS_EVENTS) {
     el.addEventListener(event, events.changed);
@@ -110,6 +112,7 @@ function createElementBackend(
 
 type WebPlayerState = {
   readonly listeners: Set<StatusListener>;
+  readonly loop: boolean;
   didJustFinish: boolean;
   volumeLevel: number;
   element: ElementBackend | null;
@@ -159,10 +162,16 @@ function openWebBackend(
       url,
       volume: state.volumeLevel,
       events,
+      loop: state.loop,
     });
   }
   if (state.element === null) {
-    state.element = createElementBackend(url, state.volumeLevel, events);
+    state.element = createElementBackend(
+      url,
+      state.volumeLevel,
+      events,
+      state.loop
+    );
   } else state.element.replace(url);
   return state.element;
 }
@@ -170,10 +179,12 @@ function openWebBackend(
 function createWebPlayer(
   engine: () => BufferAudioEngine | null,
   source: unknown,
-  effects: EffectChannel | undefined
+  effects: EffectChannel | undefined,
+  loop: boolean
 ): WebPlayer {
   const state: WebPlayerState = {
     listeners: new Set<StatusListener>(),
+    loop,
     didJustFinish: false,
     volumeLevel: 1,
     element: null,
@@ -295,14 +306,13 @@ export function createWebAudioPlaybackPort(
 ): AudioPlaybackPort {
   const engine = createEngineAccessor(options);
   const effects = createEffectChannel();
+  const music = createEffectChannel();
   const players = new WeakMap<AudioPlayerHandle, WebPlayer>();
   return {
     createPlayer: (source, kind) => {
-      const player = createWebPlayer(
-        engine,
-        source,
-        kind === 'speech' ? undefined : effects
-      );
+      const channel =
+        kind === 'speech' ? undefined : kind === 'music' ? music : effects;
+      const player = createWebPlayer(engine, source, channel, kind === 'music');
       players.set(player, player);
       return player;
     },

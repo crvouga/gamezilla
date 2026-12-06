@@ -302,6 +302,17 @@ export function finish(samples: Samples, target: FinishTarget): Samples {
   return fadeEdges(limited, 0.5, target.fadeOutMs);
 }
 
+export function finishLoop(
+  samples: Samples,
+  target: Omit<FinishTarget, 'fadeOutMs'>
+): Samples {
+  const blocked = filter(samples, 'highpass', 40);
+  const measured = windowedRms(blocked);
+  const gain =
+    decibelsToGain(target.loudnessDecibels) / Math.max(measured, 1e-9);
+  return softLimit(scale(blocked, gain), target.ceilingDecibels);
+}
+
 export function toPcm16(samples: Samples): Buffer {
   const buffer = Buffer.alloc(samples.length * 2);
   for (let index = 0; index < samples.length; index += 1) {

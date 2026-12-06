@@ -1,17 +1,18 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
+import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 
 const src = join(import.meta.dir, '../src');
 
 const camel = (token: string) =>
   token.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-const palette: Readonly<Partial<Record<string, string>>> = COLOR_PALETTE;
-
-function tokenHex(token: string): string {
-  return palette[camel(token)]?.slice(0, 7) ?? '';
+function tokenHex(scheme: ColorScheme, token: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], camel(token));
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function luminance(hex: string): number {
@@ -62,27 +63,41 @@ function themesInDir(dir: string): BoardTheme[] {
 }
 
 function boardThemes(): BoardTheme[] {
-  return readdirSync(src, { withFileTypes: true })
-    .filter((slice) => slice.isDirectory())
-    .flatMap((slice) => themesInDir(join(src, slice.name)));
+  return [
+    ...themesInSheet('tokens.css', renderTokensCss()),
+    ...readdirSync(src, { withFileTypes: true })
+      .filter((slice) => slice.isDirectory())
+      .flatMap((slice) => themesInDir(join(src, slice.name))),
+  ];
+}
+
+function illegiblePairsForTheme(
+  scheme: ColorScheme,
+  { at, tokens }: BoardTheme
+): string[] {
+  const illegible: string[] = [];
+  for (const [fill, ink] of Object.entries(PAIRS)) {
+    const fillToken = tokens.get(fill);
+    if (fillToken?.startsWith('game-') !== true) continue;
+    const inkToken = tokens.get(ink) ?? ink;
+    const ratio = contrast(
+      tokenHex(scheme, fillToken),
+      tokenHex(scheme, inkToken)
+    );
+    if (ratio < 4.5)
+      illegible.push(
+        `${scheme} ${at}: ${inkToken} on ${fillToken} is ${ratio.toFixed(2)}:1`
+      );
+  }
+  return illegible;
 }
 
 // regression: game-theme-white-on-light-accent
 test('every fill a game board repaints keeps its on-color legible on it', () => {
   const themes = boardThemes();
   expect(themes.length).toBeGreaterThanOrEqual(9);
-  const illegible: string[] = [];
-  for (const { at, tokens } of themes) {
-    for (const [fill, ink] of Object.entries(PAIRS)) {
-      const fillToken = tokens.get(fill);
-      if (fillToken?.startsWith('game-') !== true) continue;
-      const inkToken = tokens.get(ink) ?? ink;
-      const ratio = contrast(tokenHex(fillToken), tokenHex(inkToken));
-      if (ratio < 4.5)
-        illegible.push(
-          `${at}: ${inkToken} on ${fillToken} is ${ratio.toFixed(2)}:1`
-        );
-    }
-  }
+  const illegible = (['dark', 'light'] as const).flatMap((scheme) =>
+    themes.flatMap((theme) => illegiblePairsForTheme(scheme, theme))
+  );
   expect(illegible).toEqual([]);
 });

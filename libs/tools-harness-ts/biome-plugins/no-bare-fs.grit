@@ -3,58 +3,33 @@ language js
 file($body) where {
   $body <: or {
     includes "node:fs",
-    includes "'fs",
-    includes "\"fs",
+    includes "fs",
     includes "Bun",
     includes "Glob"
   },
   $body <: contains bubble or {
-    `from 'node:fs'` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store (injected ObjectStore) — node:fs only in wall FS adapters.", severity="error")
-    },
-    `from "node:fs"` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store (injected ObjectStore) — node:fs only in wall FS adapters.", severity="error")
-    },
-    `from 'node:fs/promises'` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — node:fs/promises only in wall FS adapters.", severity="error")
-    },
-    `from "node:fs/promises"` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — node:fs/promises only in wall FS adapters.", severity="error")
-    },
-    `from 'fs'` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — fs only in wall FS adapters.", severity="error")
-    },
-    `from "fs"` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — fs only in wall FS adapters.", severity="error")
-    },
-    `from 'fs/promises'` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — fs/promises only in wall FS adapters.", severity="error")
-    },
-    `from "fs/promises"` as $node where {
-      register_diagnostic(span=$node, message="Use @pkgs/object-store — fs/promises only in wall FS adapters.", severity="error")
+    or {
+      JsModuleSource() as $src,
+      JsImportCallExpression() as $call where { $call <: `import($src)` },
+      JsCallExpression() as $call where { $call <: `require($src)` }
+    } where {
+      $src <: r"^['\"](?:node:)?fs(?:/promises)?['\"]$",
+      register_diagnostic(span=$src, message="Use @pkgs/object-store (injected ObjectStore) — node:fs / fs only in wall FS adapters.", severity="error")
     },
     or {
       JsStaticMemberExpression(),
       TsQualifiedName()
     } as $node where {
       $node <: or {
-        `Bun.file` where {
-          register_diagnostic(span=$node, message="Use @pkgs/object-store — Bun.file only at @io-wall-ok entry roots.", severity="error")
-        },
-        `Bun.write` where {
-          register_diagnostic(span=$node, message="Use @pkgs/object-store — Bun.write only at @io-wall-ok entry roots.", severity="error")
-        },
-        `Bun.Glob` where {
-          register_diagnostic(span=$node, message="Use @pkgs/object-store — Bun.Glob only at @io-wall-ok entry roots.", severity="error")
-        }
-      }
+        `Bun.file`,
+        `Bun.write`,
+        `Bun.Glob`
+      },
+      register_diagnostic(span=$node, message="Use @pkgs/object-store — Bun file/Glob APIs only at @io-wall-ok entry roots.", severity="error")
     },
     JsNewExpression() as $node where {
-      $node <: or {
-        `new Glob($args)` where {
-          register_diagnostic(span=$node, message="Use @pkgs/object-store — new Glob only at @io-wall-ok entry roots.", severity="error")
-        }
-      }
+      $node <: `new Glob($args)`,
+      register_diagnostic(span=$node, message="Use @pkgs/object-store — new Glob only at @io-wall-ok entry roots.", severity="error")
     }
   }
 }

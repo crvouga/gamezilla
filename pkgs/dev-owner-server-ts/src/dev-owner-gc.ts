@@ -227,6 +227,22 @@ function signalRows(
   }
 }
 
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForRowsExit(rows: readonly OwnedProcess[]): Promise<void> {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (!rows.some((row) => pidAlive(row.pid))) return;
+    await Bun.sleep(50);
+  }
+}
+
 export async function gcDevOwner(
   checkout: string,
   intentional = false,
@@ -247,7 +263,7 @@ export async function gcDevOwner(
     return;
   }
   signalRows(rows, 'SIGTERM', snapshot, report);
-  await Bun.sleep(2000);
+  await waitForRowsExit(rows);
   const remaining = processSnapshot();
   const targets = [
     ...new Map(

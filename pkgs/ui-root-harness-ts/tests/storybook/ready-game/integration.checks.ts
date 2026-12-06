@@ -1,7 +1,7 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 
 const viewport = { width: 390, height: 844 };
-test.use({ viewport, video: { mode: 'on', size: viewport } });
+test.use({ viewport, video: { mode: 'retain-on-failure', size: viewport } });
 
 async function firstMove(
   page: Page,

@@ -10,11 +10,11 @@ type Target<Stage extends string> = {
 };
 
 export const EXPERIENCE_TARGETS = [
-  { id: 'cold-launch-fast', stage: 'cold-launch', limit: 1_500, unit: 'ms' },
-  { id: 'cold-launch-tail', stage: 'cold-launch', limit: 3_000, unit: 'ms' },
-  { id: 'relaunch-fast', stage: 'relaunch', limit: 800, unit: 'ms' },
-  { id: 'relaunch-tail', stage: 'relaunch', limit: 1_500, unit: 'ms' },
-  { id: 'first-paint-fast', stage: 'first-paint', limit: 1_000, unit: 'ms' },
+  { id: 'cold-launch-fast', stage: 'cold-launch', limit: 1_000, unit: 'ms' },
+  { id: 'cold-launch-tail', stage: 'cold-launch', limit: 2_000, unit: 'ms' },
+  { id: 'relaunch-fast', stage: 'relaunch', limit: 500, unit: 'ms' },
+  { id: 'relaunch-tail', stage: 'relaunch', limit: 1_000, unit: 'ms' },
+  { id: 'first-paint-fast', stage: 'first-paint', limit: 750, unit: 'ms' },
   {
     id: 'startup-code-size',
     stage: 'startup-code',
@@ -57,7 +57,7 @@ export const EXPERIENCE_TARGETS = [
   {
     id: 'pending-change-delivered',
     stage: 'pending-change',
-    limit: 10_000,
+    limit: 5_000,
     unit: 'ms',
   },
   {
@@ -69,13 +69,13 @@ export const EXPERIENCE_TARGETS = [
   {
     id: 'matched-game-ready',
     stage: 'matched-game-ready',
-    limit: 5_000,
+    limit: 2_500,
     unit: 'ms',
   },
   {
     id: 'next-puzzle-ready',
     stage: 'next-puzzle',
-    limit: 1_000,
+    limit: 500,
     unit: 'ms',
   },
 ] as const satisfies readonly Target<string>[];

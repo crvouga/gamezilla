@@ -21,6 +21,8 @@ export type PlacementOutcome =
   | { readonly ok: true; readonly draft: Draft }
   | { readonly ok: false; readonly refusal: PlacementRefusal };
 export type PlacementPreview = {
+  readonly ship?: ShipId | undefined;
+  readonly orientation?: Orientation | undefined;
   readonly cells: readonly string[];
   readonly valid: boolean;
 };
@@ -106,6 +108,8 @@ export function previewPlacement(
     offsetCell(placement.bow, delta, step)
   ).filter((cell): cell is string => cell !== null);
   return {
+    ship,
+    orientation: placement.orientation,
     cells,
     valid: cells.length === length && overlapping(draft, ship, cells) === null,
   };

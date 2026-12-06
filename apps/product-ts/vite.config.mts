@@ -4,14 +4,9 @@ import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
 import { feedbackDevPlugin } from '@pkgs/feedback-server-ts/vite';
 import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import {
-  documentThemeBootScript,
-  withDocumentPalette,
-} from '@pkgs/ui-root-shared-ts/document-palette';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
+import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
-import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -37,24 +32,22 @@ const DEV_PORT = Number(process.env['VITE_PORT'] ?? 5173);
 
 const FROZEN = process.env['PRODUCT_DEV_FROZEN'] === '1';
 
-const canvasColor = JSON.stringify(COLOR_PALETTE.background);
+const designSystem = designSystemViteSetup({
+  documentFragments: {
+    'browser-opening.html': resolve(
+      repoRoot,
+      'libs/app-root-client-ts/src/browser-opening.html'
+    ),
+    'browser-opening.css': resolve(
+      repoRoot,
+      'pkgs/ui-root-client-ts/src/browser-opening.css'
+    ),
+  },
+});
 
 function devPlugins(): PluginOption[] {
   return [
-    inlineDocumentFragments(
-      {
-        'browser-opening.html': resolve(
-          repoRoot,
-          'libs/app-root-client-ts/src/browser-opening.html'
-        ),
-        'browser-opening.css': resolve(
-          repoRoot,
-          'pkgs/ui-root-client-ts/src/browser-opening.css'
-        ),
-      },
-      withDocumentPalette,
-      { bootScript: documentThemeBootScript() }
-    ),
+    ...designSystem.plugins,
     brandHtmlPlugin(),
     artifactProtection(),
     feedbackDevPlugin({ repoRoot }),
@@ -84,6 +77,8 @@ function devServer() {
         '../../pkgs/feedback-client-ts/src/wall.ts',
         '../../pkgs/tailwind-shared-ts/src/tailwind.css',
         '../../pkgs/ui-root-client-ts/src/hosts.css',
+        '../../libs/runtime-shared-ts/src/app-subs.ts',
+        '../../libs/spaces-client-ts/src/spaces-screen.tsx',
       ],
     },
     ...(FROZEN ? { hmr: false, watch: null } : {}),
@@ -96,7 +91,7 @@ export default defineConfig(({ mode }) => ({
   envPrefix: ['VITE_'],
   plugins: devPlugins(),
   define: {
-    'import.meta.env.APP_CANVAS_COLOR': canvasColor,
+    ...designSystem.define,
     'import.meta.env.MODE': JSON.stringify(mode),
   },
   server: devServer(),
@@ -104,11 +99,25 @@ export default defineConfig(({ mode }) => ({
     port: DEV_PORT,
     strictPort: true,
   },
+  resolve: {
+    dedupe: ['solid-js', '@solidjs/web', '@lingui/core'],
+  },
   worker: {
     format: 'es',
   },
   optimizeDeps: {
-    entries: ['index.html', 'src/root.ts', 'src/main.tsx'],
+    entries: [
+      'index.html',
+      'src/root.ts',
+      'src/main.tsx',
+      resolve(repoRoot, 'libs/runtime-shared-ts/src/app-subs.ts'),
+      resolve(repoRoot, 'libs/runtime-client-ts/src/app-sub-clients.ts'),
+      resolve(
+        repoRoot,
+        'libs/app-root-client-ts/src/boot-browser-observability.ts'
+      ),
+      resolve(repoRoot, 'libs/spaces-client-ts/src/spaces-screen.tsx'),
+    ],
     exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
   },
   build: {

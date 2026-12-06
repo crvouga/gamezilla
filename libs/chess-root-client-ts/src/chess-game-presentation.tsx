@@ -20,6 +20,8 @@ const ChessBoard = deferredComponent(
   'ChessBoard'
 );
 
+export const loadChessBoard = ChessBoard.preload;
+
 function chessEnding(reason: string): string | undefined {
   const descriptions: Readonly<Record<string, string>> = {
     checkmate: t`By checkmate.`,
@@ -56,7 +58,15 @@ export function chessMoveSquares(
  * Chess as every game screen mounts it: the shared chess board in the
  * game's theme, a move sent as its from and to squares and any promotion.
  */
-export function ChessGameBoard(props: GameBoardProps): JSX.Element {
+export function ChessGameBoard(
+  props: GameBoardProps & {
+    readonly classroom?: boolean;
+    readonly guide?: BoardMove | null;
+    readonly onSelectionChange?: ComponentProps<
+      typeof ChessBoard
+    >['onSelectionChange'];
+  }
+): JSX.Element {
   return (
     <ChessBoard
       fen={props.position}
@@ -64,12 +74,16 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
       lastMove={chessMoveSquares(props.lastAction)}
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={props.interactive}
-      sound={props.sound}
+      sound={props.sound === false ? false : undefined}
       endSound={false}
       arrival={props.arrival}
       premoves={false}
       autoPromoteQueen={false}
       showCoordinates
+      onSelectionChange={props.onSelectionChange}
+      arrows={props.guide ? [props.guide] : undefined}
+      guidancePlacement={props.classroom ? 'after' : undefined}
+      guidanceDetail={props.classroom ? 'keyboard' : undefined}
       showGuidance
       highlightLastMove
       highlightLegalMoves

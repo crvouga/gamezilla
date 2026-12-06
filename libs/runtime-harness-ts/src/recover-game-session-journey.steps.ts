@@ -9,7 +9,7 @@ import {
   tap,
 } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
-import type { JourneyWorld } from './journey-types';
+import type { JourneyDriver, JourneyWorld } from './journey-types';
 
 const { Given, When, Then } = stepsFor<JourneyWorld>();
 
@@ -31,22 +31,25 @@ When('they choose Pong and reopen their space', async (w) => {
   await w.journey.act('openPongSetup', async (ui) => {
     await pressBackUntilVisible(ui, Handles.gameMenu('pong'), JOURNEY_WAIT_MS);
     await openGameSetupInSpace(ui, 'pong', 'vs-human');
-    await expectVisible(ui, 'game-session-content');
+    await expectVisible(ui, 'play-friend-mode');
   });
   await w.journey.reopen();
   await w.journey.openLink(link);
 });
 
+export async function offerPong(ui: JourneyDriver): Promise<void> {
+  const choice = Handles.gameChoice('vs-bot');
+  await ui.get('play-friend-mode').wait('visible', {
+    timeoutMs: JOURNEY_WAIT_MS,
+    visibleOr: [choice],
+  });
+  await pressBackUntilVisible(ui, choice, JOURNEY_WAIT_MS);
+  await tap(ui, choice);
+  await expectVisible(ui, 'game-session-start');
+}
+
 Then('they can start Pong against a bot', (w) =>
-  w.journey.act('offerPong', async (ui) => {
-    await pressBackUntilVisible(
-      ui,
-      Handles.gameChoice('vs-bot'),
-      JOURNEY_WAIT_MS
-    );
-    await tap(ui, Handles.gameChoice('vs-bot'));
-    await expectVisible(ui, 'game-session-start');
-  })
+  w.journey.act('offerPong', offerPong)
 );
 
 Then('choosing the Pong bot brings them to their paddle on the court', (w) =>

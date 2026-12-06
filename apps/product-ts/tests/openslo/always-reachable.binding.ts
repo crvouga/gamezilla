@@ -6,8 +6,8 @@ bindObjectives(
     spec: 'always-reachable',
     slis: [
       'outside-pings-answered',
+      'outside-pings-answered-within-half-a-second',
       'outside-pings-answered-within-a-second',
-      'outside-pings-answered-within-two-and-a-half-seconds',
     ],
   })
 );

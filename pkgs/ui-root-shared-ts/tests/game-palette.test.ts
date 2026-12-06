@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
-  COLOR_PALETTE,
   COLOR_PALETTES,
+  type ColorScheme,
   isColorTokenName,
 } from '@pkgs/ui-root-shared-ts/color-palette';
 import {
@@ -24,47 +24,80 @@ const GAMES = [
   'LightCycles',
 ] as const;
 
-test(`game canvases are distinct and their labels remain readable`, () => {
-  const palette = COLOR_PALETTE;
-  const canvases = new Set<string>();
-  for (const game of GAMES) {
-    const canvas = palette[`game${game}Canvas`];
-    canvases.add(canvas);
-    for (const [role, minimum] of [
-      ['Ink', 4.5],
-      ['Muted', 4.5],
-      ['Accent', 3],
-    ] as const) {
-      const name = `game${game}${role}`;
-      if (!isColorTokenName(name)) {
-        throw new Error(`Invalid palette name: ${name}`);
-      }
-      const foreground = parseColor(palette[name]);
-      const background = parseColor(canvas);
-      if (!foreground || !background)
-        throw new Error(`Invalid palette: ${game}`);
-      expect(
-        contrastRatio(foreground, background),
-        `${game}: ${role}`
-      ).toBeGreaterThanOrEqual(minimum);
+const SCHEMES: readonly ColorScheme[] = ['dark', 'light'];
+
+function assertGameCanvasReadable(
+  scheme: ColorScheme,
+  game: (typeof GAMES)[number]
+): string {
+  const palette = COLOR_PALETTES[scheme];
+  const canvas = palette[`game${game}Canvas`];
+  for (const [role, minimum] of [
+    ['Ink', 4.5],
+    ['Muted', 4.5],
+    ['Accent', 3],
+  ] as const) {
+    const name = `game${game}${role}`;
+    if (!isColorTokenName(name)) {
+      throw new Error(`Invalid palette name: ${name}`);
     }
+    const foreground = parseColor(palette[name]);
+    const background = parseColor(canvas);
+    if (!foreground || !background) throw new Error(`Invalid palette: ${game}`);
+    expect(
+      contrastRatio(foreground, background),
+      `${scheme} ${game}: ${role}`
+    ).toBeGreaterThanOrEqual(minimum);
   }
-  expect(canvases.size).toBe(GAMES.length);
+  return canvas;
+}
+
+test(`game canvases are distinct and their labels remain readable in both schemes`, () => {
+  for (const scheme of SCHEMES) {
+    const canvases = new Set(
+      GAMES.map((game) => assertGameCanvasReadable(scheme, game))
+    );
+    expect(canvases.size).toBe(GAMES.length);
+  }
 });
 
-test('the Hearts focus ring contrasts with the card face it is drawn inside', () => {
-  const palette = COLOR_PALETTE;
-  const ring = parseColor(palette.gameHeartsCanvas);
-  const face = parseColor(palette.boardCardFace);
-  if (!ring || !face) throw new Error('Invalid card palette');
-  expect(contrastRatio(ring, face)).toBeGreaterThanOrEqual(3);
+test('Hearts focus ring and card markings hold contrast in both schemes', () => {
+  for (const scheme of SCHEMES) {
+    const palette = COLOR_PALETTES[scheme];
+    const ring = parseColor(palette.gameHeartsAccent);
+    const canvas = parseColor(palette.gameHeartsCanvas);
+    const surface = parseColor(palette.gameHeartsSurface);
+    const face = parseColor(palette.boardCardFace);
+    const cardInk = parseColor(palette.boardCardInk);
+    const cardRed = parseColor(palette.boardCardInkRed);
+    if (!ring || !canvas || !surface || !face || !cardInk || !cardRed) {
+      throw new Error('Invalid Hearts or card palette');
+    }
+    expect(
+      contrastRatio(ring, canvas),
+      `${scheme} Hearts accent on canvas`
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(ring, surface),
+      `${scheme} Hearts accent on surface`
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(cardInk, face),
+      `${scheme} card ink on face`
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(cardRed, face),
+      `${scheme} card red on face`
+    ).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
-function assertGamePieceContrast(scheme: 'dark' | 'light'): void {
+function assertGamePieceContrast(scheme: ColorScheme): void {
   const palette = COLOR_PALETTES[scheme];
   for (const [ink, base] of [
-    ['gameConnectFourInk', 'gameConnectFourOne'],
-    ['gameConnectFourCanvas', 'gameConnectFourTwo'],
+    ['gameConnectFourOnOne', 'gameConnectFourOne'],
+    ['gameConnectFourOnTwo', 'gameConnectFourTwo'],
+    ['gameConnectFourInk', 'gameConnectFourCanvas'],
     ['boardCardInk', 'boardCardFace'],
     ['gameBattleshipMuted', 'gameBattleshipCanvas'],
   ] as const) {

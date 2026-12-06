@@ -9,9 +9,11 @@
         "@libs/how-to-play-client-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/battleship-board-client-ts#src",
+        "@pkgs/design-system-client-ts#src",
         "@pkgs/game-board-ui-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
+        "@pkgs/turn-game-client-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src"
       ]

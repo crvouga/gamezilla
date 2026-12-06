@@ -28,12 +28,7 @@ function database(): DirectoryDb {
         );
       }
       if (text.includes('FROM idp_users')) {
-        const wanted = String(
-          values.find((v) => typeof v === 'string' && v !== '\\s+')
-        );
-        return PROVIDER_USERS.filter(
-          (user) => user.name.toLowerCase() === wanted
-        ).map((user) => ({ id: user.id }));
+        return PROVIDER_USERS.map((user) => ({ id: user.id, name: user.name }));
       }
       return [];
     },

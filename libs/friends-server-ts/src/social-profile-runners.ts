@@ -54,17 +54,27 @@ async function countMutualFriends(
 ): Promise<number> {
   if (viewerId === targetId) return 0;
   const rows = await db.query(sql`
+    WITH viewer_friends AS (
+      SELECT user_high AS fid
+      FROM friends_friendships
+      WHERE user_low = ${viewerId} AND deleted_at IS NULL
+      UNION ALL
+      SELECT user_low AS fid
+      FROM friends_friendships
+      WHERE user_high = ${viewerId} AND deleted_at IS NULL
+    ),
+    target_friends AS (
+      SELECT user_high AS fid
+      FROM friends_friendships
+      WHERE user_low = ${targetId} AND deleted_at IS NULL
+      UNION ALL
+      SELECT user_low AS fid
+      FROM friends_friendships
+      WHERE user_high = ${targetId} AND deleted_at IS NULL
+    )
     SELECT COUNT(*) AS cnt
-    FROM (
-      SELECT CASE WHEN user_low = ${viewerId} THEN user_high ELSE user_low END AS fid
-      FROM friends_friendships
-      WHERE (user_low = ${viewerId} OR user_high = ${viewerId}) AND deleted_at IS NULL
-    ) AS v
-    INNER JOIN (
-      SELECT CASE WHEN user_low = ${targetId} THEN user_high ELSE user_low END AS fid
-      FROM friends_friendships
-      WHERE (user_low = ${targetId} OR user_high = ${targetId}) AND deleted_at IS NULL
-    ) AS t ON v.fid = t.fid
+    FROM viewer_friends AS v
+    INNER JOIN target_friends AS t ON v.fid = t.fid
   `);
   return wireCount(rows[0]?.['cnt'] ?? 0);
 }
@@ -72,21 +82,41 @@ async function countMutualFriends(
 async function loadCounts(db: QueryDb, userId: string) {
   const [friendRows, matchRows] = await Promise.all([
     db.query(sql`
-      SELECT COUNT(*) AS cnt FROM friends_friendships
-      WHERE (user_low = ${userId} OR user_high = ${userId}) AND deleted_at IS NULL
+      WITH user_friends AS (
+        SELECT id FROM friends_friendships
+        WHERE user_low = ${userId} AND deleted_at IS NULL
+        UNION ALL
+        SELECT id FROM friends_friendships
+        WHERE user_high = ${userId} AND deleted_at IS NULL
+      )
+      SELECT COUNT(*) AS cnt FROM user_friends
     `),
     rowsOrEmpty(
       db,
       sql`
+        WITH user_games AS (
+          SELECT id, outcome, white_id, black_id, red_id, blue_id
+          FROM chess_multiplayer_games
+          WHERE white_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+          UNION
+          SELECT id, outcome, white_id, black_id, red_id, blue_id
+          FROM chess_multiplayer_games
+          WHERE black_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+          UNION
+          SELECT id, outcome, white_id, black_id, red_id, blue_id
+          FROM chess_multiplayer_games
+          WHERE red_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+          UNION
+          SELECT id, outcome, white_id, black_id, red_id, blue_id
+          FROM chess_multiplayer_games
+          WHERE blue_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
+        )
         SELECT COUNT(*) AS total,
           SUM(CASE WHEN (outcome = 'white' AND white_id = ${userId})
             OR (outcome = 'black' AND black_id = ${userId})
             OR (outcome = 'red' AND red_id = ${userId})
             OR (outcome = 'blue' AND blue_id = ${userId}) THEN 1 ELSE 0 END) AS wins
-        FROM chess_multiplayer_games
-        WHERE (white_id = ${userId} OR black_id = ${userId} OR red_id = ${userId} OR blue_id = ${userId})
-          AND outcome IN ('white', 'black', 'red', 'blue', 'draw')
-          AND deleted_at IS NULL
+        FROM user_games
       `
     ),
   ]);

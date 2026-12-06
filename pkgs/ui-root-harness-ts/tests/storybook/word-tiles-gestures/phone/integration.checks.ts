@@ -31,8 +31,8 @@ test.use({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   contextOptions: { reducedMotion: 'reduce' },
-  video: 'on',
-  trace: 'on',
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
 });
 test.beforeEach(async ({ page }) => {
   await observeInput(page);

@@ -106,8 +106,14 @@ async function bootsThroughPaintGate(app: ComposedApp): Promise<void> {
 
   history.set({ value: '/more' });
   await waitForScreen('more');
-  expect(screenNode('spaces')).toBeNull();
-  expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
+  const tabsPane = document.querySelector('[data-tab-pane="__tabs__"]');
+  expect(tabsPane).not.toBeNull();
+  expect(tabsPane).toHaveAttribute('data-tab-active', 'false');
+  expect(tabsPane).toHaveAttribute('hidden');
+  expect(tabsPane).toHaveAttribute('inert');
+  expect(tabsPane).toHaveAttribute('aria-hidden', 'true');
+  expect(tabsPane?.contains(screenNode('spaces'))).toBe(true);
+  expect(tabsPane?.contains(screen.getByTestId(Handles.tabSpaces))).toBe(true);
 
   history.set({ value: '/admin' });
   await waitForScreen('admin-denied');

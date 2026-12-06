@@ -16,10 +16,16 @@ export async function openRequestDb(
     openPgClient({
       connectionString,
       dbScope,
-      clientOptions: { connectionTimeoutMillis: 2_000 },
+      skipDefaultPublicPin: true,
+      clientOptions: {
+        connectionTimeoutMillis: 2_000,
+        query_timeout: 10_000,
+      },
       observeOpen: (stage, run) => observeSync(stage, run),
     })
   );
-  const pool = adaptPgClientAsPool(client, dbScope, connectionString);
+  const pool = adaptPgClientAsPool(client, dbScope, connectionString, {
+    skipDefaultPublicPin: true,
+  });
   return { kind: 'postgres', sqlClient, pool };
 }

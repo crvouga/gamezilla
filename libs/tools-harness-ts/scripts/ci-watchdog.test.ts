@@ -15,7 +15,7 @@ import {
   type JobSnapshot,
   type RunSnapshot,
 } from './ci-watchdog';
-import { runWatchdog } from './ci-watchdog-cli';
+import { ghCommand, runWatchdog } from './ci-watchdog-cli';
 
 const BUDGETS: CiBudgets = parseCiBudgets(
   readFileSync(join(import.meta.dirname, '../ci-budgets.json'), 'utf8')
@@ -384,5 +384,75 @@ describe('the command line', () => {
     } finally {
       removeTree(dir);
     }
+  });
+});
+
+const GH_READ_ARGS = [
+  'api',
+  '--paginate',
+  '-X',
+  'GET',
+  'repos/example/ci/actions/runs',
+];
+
+describe('GitHub CLI retry recovery', () => {
+  test.each([
+    'gh: Server Error (HTTP 502)',
+    'gh: Server Error (HTTP 500)',
+    'gh: Server Error (HTTP 503)',
+    'gh: Server Error (HTTP 504)',
+    'Get "https://api.github.com": read tcp: connection reset by peer',
+  ])('recovers after %s', (stderr) => {
+    let attempts = 0;
+    const delays: number[] = [];
+    const output = ghCommand(
+      GH_READ_ARGS,
+      () => {
+        attempts++;
+        return {
+          pid: 1,
+          signal: null,
+          output: [],
+          status: attempts === 1 ? 1 : 0,
+          stdout: attempts === 1 ? 'partial output' : 'complete output',
+          stderr,
+        };
+      },
+      (delay) => {
+        delays.push(delay);
+      }
+    );
+    expect(output).toBe('complete output');
+    expect(attempts).toBe(2);
+    expect(delays).toEqual([1]);
+  });
+});
+
+describe('GitHub CLI retry limits', () => {
+  test.each([
+    ['gh: Not Found (HTTP 404)', 1],
+    ['gh: Forbidden (HTTP 403)', 1],
+    ['gh: Conflict (HTTP 409)', 1],
+    ['gh: Server Error (HTTP 503)', 3],
+  ])('bounds attempts for %s', (stderr, expectedAttempts) => {
+    let attempts = 0;
+    const delays: number[] = [];
+    function execute() {
+      attempts++;
+      return {
+        pid: 1,
+        signal: null,
+        output: [],
+        status: 1,
+        stdout: '',
+        stderr,
+      };
+    }
+    function sleep(delay: number) {
+      delays.push(delay);
+    }
+    expect(() => ghCommand(GH_READ_ARGS, execute, sleep)).toThrow(stderr);
+    expect(attempts).toBe(expectedAttempts);
+    expect(delays).toEqual(expectedAttempts === 1 ? [] : [1, 2]);
   });
 });

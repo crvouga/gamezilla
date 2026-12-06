@@ -28,6 +28,8 @@
     "typescript": "catalog:"
   },
   "category": "client",
-  "gameApi": [],
+  "gameApi": [
+    "game-cue-port"
+  ],
   "language": "typescript"
 }

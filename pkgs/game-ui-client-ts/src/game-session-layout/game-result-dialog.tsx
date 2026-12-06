@@ -1,9 +1,10 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { CrownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createEffect, createSignal } from 'solid-js';
+import { type Accessor, createEffect, createSignal, untrack } from 'solid-js';
 import styles from './game-result-dialog.module.css';
 
 export type GameResultDialogState = {
@@ -12,17 +13,29 @@ export type GameResultDialogState = {
   readonly reopen: () => void;
 };
 
+export type GameResultDialogOptions = {
+  readonly initialDismissed?: boolean | undefined;
+  readonly onDismissChange?: ((dismissed: boolean) => void) | undefined;
+};
+
 export function createGameResultDialog(
-  present: Accessor<boolean>
+  present: Accessor<boolean>,
+  options?: GameResultDialogOptions
 ): GameResultDialogState {
-  const [dismissed, setDismissed] = createSignal(false);
-  createEffect(present, (now) => {
-    if (!now) setDismissed(false);
+  const [dismissed, setDismissed] = createSignal(
+    untrack(() => options?.initialDismissed === true)
+  );
+  const update = (next: boolean) => {
+    setDismissed(next);
+    options?.onDismissChange?.(next);
+  };
+  createEffect(present, (now, previous) => {
+    if (previous !== undefined && !now) update(false);
   });
   return {
     open: () => present() && !dismissed(),
-    close: () => setDismissed(true),
-    reopen: () => setDismissed(false),
+    close: () => update(true),
+    reopen: () => update(false),
   };
 }
 
@@ -36,10 +49,16 @@ export function createGameResultDialog(
  */
 export function GameResultDialog(props: {
   readonly state: GameResultDialogState;
+  /** Accessible dialog label. Defaults to localized "Game over". */
+  readonly label?: string | undefined;
+  /** Whether clicking the dimmed backdrop dismisses the dialog. */
+  readonly dismissOnBackdrop?: boolean | undefined;
   /** The outcome card (`GameResultCard`). */
   readonly outcome: JSX.Element;
   /** The session's alerts (a refused rematch), said over the commands. */
   readonly alerts?: JSX.Element | undefined;
+  /** Promoted high-intent primary CTA above secondary actions. */
+  readonly primaryAction?: JSX.Element | undefined;
   /** The next actions, moved here from the bar while the dialog is open. */
   readonly actions: JSX.Element;
   /** Quieter ways on (other options, ratings), under the commands. */
@@ -50,15 +69,18 @@ export function GameResultDialog(props: {
     <ResponsiveSurface
       visible={props.state.open()}
       onClose={() => props.state.close()}
-      label={t`Game over`}
+      label={props.label ?? t`Game over`}
       presentation="modal"
       size="small"
+      cues={{ close: 'modal-close' }}
+      dismissOnBackdrop={props.dismissOnBackdrop}
       closeDataSet={{ testid: 'game-result-close' }}
       dataSet={{ component: 'GameResultDialog' }}
     >
       <div class={styles['body']}>
         {props.outcome}
         <div class={styles['alerts']}>{props.alerts}</div>
+        <div class={styles['primary']}>{props.primaryAction}</div>
         <div class={styles['actions']}>{props.actions}</div>
         <div class={styles['footer']}>{props.footer}</div>
       </div>
@@ -75,6 +97,7 @@ export function ShowResultButton(props: {
     <span {...dataAttrs({ component: 'GameShowResult' })}>
       <Button
         title={t`Show result`}
+        icon={CrownIcon}
         size="sm"
         variant="ghost"
         onClick={() => props.state.reopen()}

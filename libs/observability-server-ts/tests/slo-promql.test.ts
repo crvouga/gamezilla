@@ -149,14 +149,12 @@ describe('a check every environment runs', () => {
 
   test('counts a duration within its bound sample by sample', () => {
     const { good } = windowQueries({
-      indicator: indicator(
-        'outside-pings-answered-within-two-and-a-half-seconds'
-      ),
+      indicator: indicator('outside-pings-answered-within-a-second'),
       window: '5m',
       environment: 'prd',
     });
     expect(good).toBe(
-      'sum(sum_over_time((probe_duration_seconds{job=~"(app-shell|api-ready)-prd"} <= bool 2.5)[5m:1m]))'
+      'sum(sum_over_time((probe_duration_seconds{job=~"(app-shell|api-ready)-prd"} <= bool 1)[5m:1m]))'
     );
   });
 });

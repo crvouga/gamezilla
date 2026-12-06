@@ -1,6 +1,9 @@
+import { GameCommandBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { ArrowLeftIcon } from '@pkgs/ui-root-client-ts/icons';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { PuzzleActionBar } from './puzzle-action-bar';
@@ -15,20 +18,22 @@ import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 export function PuzzleLineActions(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
+  const mode = useLayoutMode();
   return (
-    <StackVertical paddingX="lg">
+    <StackVertical paddingX={mode() === 'wide' ? 'lg' : 'none'}>
       <Show
         when={props.stage === 'finished'}
         fallback={
-          <StackHorizontal>
+          <GameCommandBar>
             <Button
               title={<Trans>Back to the puzzle</Trans>}
+              icon={ArrowLeftIcon}
               intent="neutral"
               variant="outline"
               onClick={() => props.onBack()}
               dataSet={{ testid: 'chess-puzzle-line-close' }}
             />
-          </StackHorizontal>
+          </GameCommandBar>
         }
       >
         <PuzzleActionBar

@@ -3,6 +3,11 @@ import type { ClientConfigDbRow } from '@libs/app-config-shared-ts/parse-client-
 import { parseClientConfigRows } from '@libs/app-config-shared-ts/parse-client-config';
 import type { Facts } from '@pkgs/permissions-shared-ts/facts';
 import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
+import {
+  getRequestReadScope,
+  type RequestReadScope,
+  requestReadVersion,
+} from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { SubscriptionRow } from './access-facts';
@@ -59,7 +64,25 @@ function subscriptionRowsOf(rows: readonly Row[]): SubscriptionRow[] {
   }));
 }
 
-async function readAccessConfig(
+const ACCESS_CACHE_KEY = 'access';
+
+type ConfigCacheEntry = {
+  readonly version: number;
+  readonly promise: Promise<readonly ClientConfigDbRow[]>;
+};
+
+type SubscriptionCacheEntry = {
+  readonly version: number;
+  readonly byAccount: Map<string, Promise<SubscriptionRow[]>>;
+};
+
+const configReadCaches = new WeakMap<RequestReadScope, ConfigCacheEntry>();
+const subscriptionReadCaches = new WeakMap<
+  RequestReadScope,
+  SubscriptionCacheEntry
+>();
+
+async function queryAccessConfig(
   db: AccessReader
 ): Promise<readonly ClientConfigDbRow[]> {
   return clientConfigRowsOf(
@@ -69,6 +92,26 @@ async function readAccessConfig(
       AND deleted_at IS NULL
   `)
   );
+}
+
+async function readAccessConfig(
+  db: AccessReader
+): Promise<readonly ClientConfigDbRow[]> {
+  const scope = getRequestReadScope(db);
+  if (scope === undefined) return queryAccessConfig(db);
+  const version = requestReadVersion(scope, ACCESS_CACHE_KEY);
+  const cached = configReadCaches.get(scope);
+  if (cached !== undefined && cached.version === version) {
+    return cached.promise;
+  }
+  const promise = queryAccessConfig(db).catch((error: unknown) => {
+    if (configReadCaches.get(scope)?.promise === promise) {
+      configReadCaches.delete(scope);
+    }
+    throw error;
+  });
+  configReadCaches.set(scope, { version, promise });
+  return promise;
 }
 
 function policyOf(
@@ -96,22 +139,57 @@ export type AccessSnapshot = {
   readonly facts: Facts;
 };
 
-async function readSubscriptionRows(
+async function querySubscriptionRows(
   db: AccessReader,
-  identity: AccessIdentity
+  accountId: string
 ): Promise<SubscriptionRow[]> {
-  const signedIn = !identity.isAnon && identity.accountId !== null;
-  if (!signedIn) return [];
   return subscriptionRowsOf(
     await db.query(sql<Row>`
           SELECT status, current_period_end, cancel_at_period_end, confirmed_at
           FROM billing_subscriptions
-          WHERE account_id = ${identity.accountId}
+          WHERE account_id = ${accountId}
             AND deleted_at IS NULL
           ORDER BY updated_at DESC
           LIMIT 50
         `)
   );
+}
+
+function subscriptionBucketFor(
+  scope: RequestReadScope,
+  version: number
+): Map<string, Promise<SubscriptionRow[]>> {
+  const existing = subscriptionReadCaches.get(scope);
+  if (existing !== undefined && existing.version === version) {
+    return existing.byAccount;
+  }
+  const fresh: SubscriptionCacheEntry = { version, byAccount: new Map() };
+  subscriptionReadCaches.set(scope, fresh);
+  return fresh.byAccount;
+}
+
+async function readSubscriptionRows(
+  db: AccessReader,
+  identity: AccessIdentity
+): Promise<SubscriptionRow[]> {
+  const accountId = identity.accountId;
+  if (identity.isAnon || accountId === null) return [];
+  const scope = getRequestReadScope(db);
+  if (scope === undefined) return querySubscriptionRows(db, accountId);
+  const byAccount = subscriptionBucketFor(
+    scope,
+    requestReadVersion(scope, ACCESS_CACHE_KEY)
+  );
+  const cached = byAccount.get(accountId);
+  if (cached !== undefined) return cached;
+  const promise = querySubscriptionRows(db, accountId).catch(
+    (error: unknown) => {
+      if (byAccount.get(accountId) === promise) byAccount.delete(accountId);
+      throw error;
+    }
+  );
+  byAccount.set(accountId, promise);
+  return promise;
 }
 
 export async function readAccess(

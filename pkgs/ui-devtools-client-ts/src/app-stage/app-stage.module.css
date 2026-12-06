@@ -1,7 +1,7 @@
 .handle {
   cursor: grab;
   opacity: 0.8;
-  color: var(--color-text);
+  color: var(--ui-color-text);
   box-shadow: var(--ui-shadow-float);
   transition:
     left var(--ui-duration-fast) var(--ui-easing-standard),

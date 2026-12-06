@@ -8,12 +8,17 @@ import {
 import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
 import type {
   MembershipBilling,
+  MembershipChange,
+  MembershipPayment,
   MembershipStatus,
 } from '@pkgs/billing-root-shared-ts/membership';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
+import {
+  defineOutboxConsumer,
+  type OutboxConsumerRegistry,
+} from '@pkgs/outbox-shared-ts/define-consumer';
 import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -88,22 +93,63 @@ async function scheduleSuccessorRecheck(
     await scheduleMembershipRecheckAt(ctx.tx, target, { atMs, nowMs });
 }
 
-async function recheck(
-  ctx: OutboxConsumerCtx,
-  provider: MembershipBilling,
-  target: MembershipRecheckTarget
-): Promise<MembershipReconciliation | null> {
-  const readAtMs = ctx.clock.now();
+type PreparedRecheck =
+  | { readonly kind: 'provider_unavailable' }
+  | { readonly kind: 'unverifiable' }
+  | {
+      readonly kind: 'ready';
+      readonly provider: MembershipBilling;
+      readonly change: MembershipChange;
+      readonly readAtMs: number;
+      readonly payments: readonly MembershipPayment[];
+    };
+
+async function prepareRecheck(
+  providers: MembershipProviders | null,
+  target: MembershipRecheckTarget,
+  readAtMs: number
+): Promise<PreparedRecheck> {
+  const provider = providers?.byId.get(target.provider);
+  if (provider === undefined) return { kind: 'provider_unavailable' };
   const change = await provider.readMembership(target.subscriptionId);
-  if (change === null || change.provider !== provider.provider) return null;
+  if (change === null || change.provider !== provider.provider) {
+    return { kind: 'unverifiable' };
+  }
+  const payments = await provider.readPayments(change.customerId);
+  return { kind: 'ready', provider, change, readAtMs, payments };
+}
+
+function cachedProvider(
+  provider: MembershipBilling,
+  customerId: string,
+  payments: readonly MembershipPayment[]
+): MembershipBilling {
+  return {
+    ...provider,
+    readPayments: (cid) =>
+      cid === customerId
+        ? Promise.resolve(payments)
+        : provider.readPayments(cid),
+  };
+}
+
+async function applyPreparedRecheck(
+  ctx: OutboxConsumerCtx,
+  prepared: Extract<PreparedRecheck, { kind: 'ready' }>
+): Promise<MembershipReconciliation | null> {
+  const cached = cachedProvider(
+    prepared.provider,
+    prepared.change.customerId,
+    prepared.payments
+  );
   const reconciliation = await reconcileMembershipChange({
     transact: transactWithin(ctx.tx),
     clock: ctx.clock,
     createId: ctx.createId,
-    provider,
-    change,
-    readAtMs,
-    read: () => Promise.resolve(change),
+    provider: cached,
+    change: prepared.change,
+    readAtMs: prepared.readAtMs,
+    read: () => Promise.resolve(prepared.change),
     accountHint: null,
   });
   if (reconciliation.kind === 'unowned') return null;
@@ -111,15 +157,15 @@ async function recheck(
     await recordPaymentEvidence(
       ctx.tx,
       reconciliation.accountId,
-      provider.provider,
+      prepared.provider.provider,
       {
-        payments: await provider.readPayments(change.customerId),
+        payments: prepared.payments,
         nowMs: ctx.clock.now(),
       }
     );
   billingLog(ctx.clock).info('billing membership rechecked', {
-    provider: change.provider,
-    status: change.membership.status,
+    provider: prepared.change.provider,
+    status: prepared.change.membership.status,
     outcome: reconciliation.kind,
   });
   return reconciliation;
@@ -129,25 +175,30 @@ export function registerMembershipRecheck(
   registry: OutboxConsumerRegistry,
   providers: MembershipProviders | null
 ): void {
-  registry.register({
-    id: MEMBERSHIP_RECHECK_CONSUMER,
-    on: membershipRecheckDue,
-    handler: async (ctx, payload) => {
-      const provider = providers?.byId.get(payload.provider);
-      if (provider === undefined) {
-        return notifyTracked(
-          await checkAgainLater(ctx, payload, 'provider_unavailable')
-        );
-      }
-      const reconciliation = await recheck(ctx, provider, payload);
-      if (reconciliation === null) {
-        return notifyTracked(
-          await checkAgainLater(ctx, payload, 'unverifiable')
-        );
-      }
-      await scheduleSuccessorRecheck(ctx, payload);
-      const accountIds = reconciledAccounts(reconciliation);
-      return accountIds.length > 0 ? { notifyUserIds: accountIds } : undefined;
-    },
-  });
+  registry.register(
+    defineOutboxConsumer({
+      id: MEMBERSHIP_RECHECK_CONSUMER,
+      on: membershipRecheckDue,
+      prepare: (ctx, payload) =>
+        prepareRecheck(providers, payload, ctx.clock.now()),
+      handler: async (ctx, payload, prepared) => {
+        if (prepared.kind !== 'ready') {
+          return notifyTracked(
+            await checkAgainLater(ctx, payload, prepared.kind)
+          );
+        }
+        const reconciliation = await applyPreparedRecheck(ctx, prepared);
+        if (reconciliation === null) {
+          return notifyTracked(
+            await checkAgainLater(ctx, payload, 'unverifiable')
+          );
+        }
+        await scheduleSuccessorRecheck(ctx, payload);
+        const accountIds = reconciledAccounts(reconciliation);
+        return accountIds.length > 0
+          ? { notifyUserIds: accountIds }
+          : undefined;
+      },
+    })
+  );
 }

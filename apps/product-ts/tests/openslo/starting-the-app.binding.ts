@@ -5,11 +5,11 @@ bindObjectives(
   liveMetricBinding({
     spec: 'starting-the-app',
     slis: [
-      'cold-launches-usable-within-a-second-and-a-half',
-      'cold-launches-usable-within-three-seconds',
-      'relaunches-usable-within-eight-tenths-of-a-second',
-      'relaunches-usable-within-a-second-and-a-half',
-      'first-paint-within-a-second',
+      'cold-launches-usable-within-a-second',
+      'cold-launches-usable-within-two-seconds',
+      'relaunches-usable-within-half-a-second',
+      'relaunches-usable-within-a-second',
+      'first-paint-within-three-quarters-of-a-second',
       'startups-within-the-code-budget',
     ],
   })

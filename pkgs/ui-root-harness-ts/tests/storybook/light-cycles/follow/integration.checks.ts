@@ -8,7 +8,9 @@ import {
 } from '@playwright/test';
 import { logEvidence } from '../summary';
 
-test.use({ video: { mode: 'on', size: { width: 1440, height: 900 } } });
+test.use({
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 900 } },
+});
 
 async function capture(arena: Locator, info: TestInfo, name: string) {
   const rect = await arena.boundingBox();

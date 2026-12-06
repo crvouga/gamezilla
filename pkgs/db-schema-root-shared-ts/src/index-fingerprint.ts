@@ -9,6 +9,7 @@ import {
 import type {
   IndexDef,
   PackagePrefixedIndexName,
+  PartialIndexDef,
   PhysicalIdent,
   SchemaIdent,
 } from './types';
@@ -35,10 +36,15 @@ function isPhysicalIdentName(name: string): name is PhysicalIdent {
 export function indexFingerprintName(
   table: string,
   columns: readonly string[],
-  unique = false
+  unique = false,
+  whereNull?: readonly string[]
 ): PackagePrefixedIndexName {
   const prefix = unique ? 'ux' : 'ix';
-  const canonical = `${prefix}\0${table}\0${columns.join('\0')}`;
+  const wherePart =
+    whereNull !== undefined && whereNull.length > 0
+      ? `\0whereNull\0${[...whereNull].sort().join('\0')}`
+      : '';
+  const canonical = `${prefix}\0${table}\0${columns.join('\0')}${wherePart}`;
   const hex16 = bytesToHex(sha256(utf8ToBytes(canonical))).slice(0, 16);
   const tablePart = table.slice(0, 40);
   const name = `${prefix}_${tablePart}_${hex16}`;
@@ -70,6 +76,17 @@ export function fingerprintForIndexDef(
 ): PackagePrefixedIndexName {
   const [table, ...columns] = def;
   return indexFingerprintName(table, columns, unique);
+}
+
+export function partialIndexKey(def: PartialIndexDef): string {
+  const where = [...def.whereNull].sort().join('\0');
+  return `p\0${def.table}\0${def.columns.join('\0')}\0whereNull\0${where}`;
+}
+
+export function fingerprintForPartialIndexDef(
+  def: PartialIndexDef
+): PackagePrefixedIndexName {
+  return indexFingerprintName(def.table, def.columns, false, def.whereNull);
 }
 
 export function asSchemaIdent(name: string, path = 'ident'): SchemaIdent {

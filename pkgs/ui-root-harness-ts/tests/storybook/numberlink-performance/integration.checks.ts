@@ -14,7 +14,7 @@ import {
 import { rowTargets } from './row-targets';
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
   trace: 'off',
 });
 

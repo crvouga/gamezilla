@@ -1,4 +1,4 @@
-// @io-wall-ok process environment dynamic
+// @io-wall-ok process environment dynamic timers platform
 const cp = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,20 +8,58 @@ const { ownedBunArgs } = require('./dev-owner-command.cjs');
 const gate = 'kill -STOP $$; exec "$@"';
 const retained = new Set();
 
+const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepMs(ms) {
+  Atomics.wait(SLEEP_CELL, 0, 0, ms);
+}
+
+function procStatState(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const end = stat.lastIndexOf(') ');
+    if (end === -1) return 'running';
+    const code = stat[end + 2];
+    if (code === 'T' || code === 't') return 'stopped';
+    return code === 'Z' ? 'gone' : 'running';
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return 'gone';
+    return null;
+  }
+}
+
+function workerGateState(pid) {
+  if (process.platform === 'linux') {
+    const state = procStatState(pid);
+    if (state !== null) return state;
+  }
+  try {
+    const out = cp
+      .execFileSync('ps', ['-o', 'stat=', '-p', String(pid)], {
+        encoding: 'utf8',
+      })
+      .trim();
+    if (!out) return 'gone';
+    if (out.includes('T')) return 'stopped';
+    return out.includes('Z') ? 'gone' : 'running';
+  } catch {
+    return 'gone';
+  }
+}
+
 function record(pid, command, cwd) {
   if (!(pid > 1)) throw new Error('Owned worker has no PID');
   let stopped = false;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (
-      cp
-        .execFileSync('ps', ['-o', 'stat=', '-p', String(pid)], {
-          encoding: 'utf8',
-        })
-        .includes('T')
-    ) {
+  for (let attempt = 0; attempt < 2500; attempt += 1) {
+    const state = workerGateState(pid);
+    if (state === 'stopped') {
       stopped = true;
       break;
     }
+    if (state === 'gone') {
+      throw new Error('Owned worker exited before gate');
+    }
+    sleepMs(2);
   }
   if (!stopped) {
     process.kill(pid, 'SIGKILL');
@@ -125,7 +163,7 @@ function installBunGate() {
       },
     });
     retained.add(child);
-    child.exited.finally(() => retained.delete(child));
+    void child.exited.finally(() => retained.delete(child));
     record(child.pid, request.cmd.join(' '), request.cwd);
     return child;
   };

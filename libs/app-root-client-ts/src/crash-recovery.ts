@@ -10,6 +10,14 @@ export function crashRecovery(error: Error): 'reload' | 'retry' {
     : 'retry';
 }
 
+export function clearDeferredModuleRecovery(storage: () => Storage): void {
+  try {
+    storage().removeItem(DEFERRED_RELOAD_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function installDeferredModuleRecovery(options: {
   readonly document: Document;
   readonly storage: () => Storage;
@@ -19,6 +27,7 @@ export function installDeferredModuleRecovery(options: {
     if (!(event instanceof CustomEvent)) return;
     const error: unknown = event.detail;
     if (!(error instanceof Error) || crashRecovery(error) !== 'reload') return;
+    if (options.document.defaultView?.navigator.onLine === false) return;
     try {
       const storage = options.storage();
       if (storage.getItem(DEFERRED_RELOAD_KEY) !== null) return;

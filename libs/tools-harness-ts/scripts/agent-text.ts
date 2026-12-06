@@ -74,7 +74,7 @@ function skillsObject(text: string): unknown {
 }
 
 export function skillsLockErrors(text: string): readonly string[] {
-  if (text === '') return ['skills-lock.json is missing'];
+  if (text === '') return [];
   const parsed = skillsObject(text);
   if (typeof parsed !== 'object' || parsed === null)
     return ['skills-lock.json is not a JSON object'];

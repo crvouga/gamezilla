@@ -12,8 +12,9 @@ function attachPoll<T>(
   poll: () => Promise<boolean>
 ): HarnessPollablePromise<T> {
   const pollable = Object.assign(promise, { __harnessPoll: poll });
-  Object.defineProperty(pollable, '__harnessPoll', { enumerable: false });
-  return pollable;
+  return Object.defineProperty(pollable, '__harnessPoll', {
+    enumerable: false,
+  });
 }
 
 function createOutcomePromise(

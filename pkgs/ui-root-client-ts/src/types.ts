@@ -1,5 +1,10 @@
 import type { IconComponent } from './create-icon/index';
 
+export type {
+  ColorTone,
+  SpaceToken,
+} from '@pkgs/ui-root-shared-ts/token-names';
+
 export type CommandId = string;
 
 export type CommandShortcut = {

@@ -4,15 +4,18 @@ import {
   startGameSession,
   startGameSessionAgainstBot,
 } from '@libs/runtime-harness-ts/game-session-journey';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type {
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-const JOURNEYS = [
+const JOURNEYS: ReadonlyArray<
+  readonly [(ui: Driver) => Promise<void>, string]
+> = [
   [prepareGameSession, 'game-session-create'],
   [startGameSessionAgainstBot, 'game-session-start'],
-] as const;
+];
 
 function connectingDevice(
   available = true,
@@ -65,7 +68,6 @@ function connectingDevice(
   return { ui, taps };
 }
 
-// regression: game-session-journey-before-room-connected
 test.each(JOURNEYS)(
   '%p waits for a fresh room before sending its first choice',
   async (journey, choice) => {
@@ -90,8 +92,7 @@ test('the offline start gesture still attempts the choice while disconnected', a
   expect(taps).toEqual(['game-session-start']);
 });
 
-// regression: health-offline-existing-room-socket
-test('the offline start waits for the room to observe the network cut', async () => {
+test('the offline start waits for the device to observe the network cut', async () => {
   const { ui, taps } = connectingDevice(false);
   let disconnect = () => {};
   const disconnected = new Promise<void>((resolve) => {
@@ -102,7 +103,7 @@ test('the offline start waits for the room to observe the network cut', async ()
     ...ui,
     get: (id) => {
       const node = get(id);
-      return id === 'game-session-connection-needed'
+      return id === Handles.statusConnectionMissing
         ? { ...node, expect: { ...node.expect, visible: () => disconnected } }
         : node;
     },

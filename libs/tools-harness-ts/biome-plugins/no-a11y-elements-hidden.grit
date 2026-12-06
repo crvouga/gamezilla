@@ -2,7 +2,8 @@ language js
 
 file($body) where {
   $body <: includes "accessibilityElementsHidden",
-  $body <: contains bubble `<$name accessibilityElementsHidden=$value />` as $el where {
-    register_diagnostic(span=$el, message="Do not use accessibilityElementsHidden; prefer the inert attribute.", severity="error")
+  $body <: contains bubble JsxAttribute(name=$n) as $attr where {
+    $n <: "accessibilityElementsHidden",
+    register_diagnostic(span=$attr, message="Do not use accessibilityElementsHidden; prefer the inert attribute.", severity="error")
   }
 }

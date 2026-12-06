@@ -26,7 +26,6 @@ test('a scenario filter reaches the suite after Bun consumes the separator', () 
   });
 });
 
-// regression: workspace-local-shared-data-login
 test('local reference data uses disposable bindings even with deployed credentials present', () => {
   const shared = {
     SHARED_DATA_BUCKET: 'acme-shared',

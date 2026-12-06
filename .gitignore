@@ -87,8 +87,6 @@ libs/infra-shared-ts/tofu/stacks/*/*_override.tf
 /libs/*/jsconfig.json
 /pkgs/*/jsconfig.json
 
-/.superset/config.local.json
-
 /.feedback/
 
 /.overnight/
@@ -115,9 +113,6 @@ graphify-out/
 .serena/logs/
 .serena/memories/
 .serena/project.local.yml
-
-/.conductor/settings.local.toml
-/.factory/settings.local.json
 
 /apps/product-client-swift/config/product-identity.generated.xcconfig
 /apps/product-client-swift/src/product-identity.generated.swift

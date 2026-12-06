@@ -124,16 +124,28 @@ function metricOverride(
   if (options.metricsUrl === undefined || options.metricExporter !== undefined)
     return {};
   return {
-    metricExporter: new HttpOtlpExporter(
-      {
-        url: options.metricsUrl,
-        headers: options.otlpHeaders ?? {},
-        serializer: JsonMetricsSerializer,
-        rejected: (response) =>
-          Number(response.partialSuccess?.rejectedDataPoints ?? 0),
-      },
-      transport.http,
-      transport.timers
+    metricExporter: workerMetricExporter(
+      options.metricsUrl,
+      options.otlpHeaders ?? {},
+      transport
     ),
   };
+}
+
+export function workerMetricExporter(
+  url: string,
+  headers: Readonly<Record<string, string>>,
+  { http, timers }: Transport
+) {
+  return new HttpOtlpExporter(
+    {
+      url,
+      headers,
+      serializer: JsonMetricsSerializer,
+      rejected: (response) =>
+        Number(response.partialSuccess?.rejectedDataPoints ?? 0),
+    },
+    http,
+    timers
+  );
 }

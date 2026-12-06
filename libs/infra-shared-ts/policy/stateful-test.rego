@@ -54,13 +54,13 @@ test_production_mass_delete_denied if {
 	count(deny) == 1 with input as plan(changes, "production")
 }
 
-test_production_retired_type_mass_delete_allowed if {
+test_production_active_slo_mass_delete_denied if {
 	changes := [
 		change("grafana_slo", ["delete"]),
 		change("grafana_slo", ["delete"]),
 		change("grafana_slo", ["delete"]),
 	]
-	count(deny) == 0 with input as plan(changes, "production")
+	count(deny) == 1 with input as plan(changes, "production")
 }
 
 test_production_mass_replace_allowed if {
@@ -155,4 +155,22 @@ test_missing_protection_defaults_to_production_mass_delete_denied if {
 		change("cloudflare_dns_record", ["no-op"]),
 	]
 	count(deny) == 1 with input as {"resource_changes": changes}
+}
+
+test_fleet_legacy_state_can_be_forgotten if {
+	addresses := [
+		["infisical_secret.shared_data[\"SHARED_DATA_BUCKET\"]", "infisical_secret"],
+		["terraform_data.shared_data_version[\"SHARED_DATA_BUCKET\"]", "terraform_data"],
+		["terraform_data.shared_data_version[\"SHARED_DATA_ENDPOINT\"]", "terraform_data"],
+	]
+	changes := [at(entry[0], entry[1], ["forget"]) | some entry in addresses]
+	count(deny) == 0 with input as plan(changes, "production")
+}
+
+test_fleet_version_marker_mass_delete_denied if {
+	changes := [
+		at("terraform_data.shared_data_version[\"SHARED_DATA_BUCKET\"]", "terraform_data", ["delete"]),
+		at("terraform_data.shared_data_version[\"SHARED_DATA_ENDPOINT\"]", "terraform_data", ["delete"]),
+	]
+	count(deny) == 1 with input as plan(changes, "production")
 }

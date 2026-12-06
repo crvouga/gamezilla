@@ -13,10 +13,11 @@ import { testPorts } from './ports';
 test('local room commands are available while admission is pending', async () => {
   const transport = new FakeTransport();
   let release: (() => void) | undefined;
-  transport.connect = () =>
-    new Promise<void>((resolve) => {
+  transport.connect = () => {
+    void new Promise<void>((resolve) => {
       release = resolve;
     });
+  };
   const ports = testPorts();
   let opened = false;
   const opening = RoomClient.open({

@@ -2,22 +2,16 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 
-/**
- * The destructive confirm before a publication leaves discovery. The
- * builder's shell owns it, so it stays whichever of the builder's small
- * screens is under it.
- */
 export function ContentWithdrawConfirm(props: {
   visible: boolean;
-  /** The draft's title, named in the question; empty when untitled. */
   title: string;
   onClose: () => void;
-  /** Withdraws the publication; rejects with what to tell the person. */
   onWithdraw: () => Promise<void>;
 }): JSX.Element {
   return (
     <MutationModal
       visible={props.visible}
+      dataSet={{ testid: 'content-withdraw-dialog' }}
       onClose={() => props.onClose()}
       title={
         props.title.trim() === '' ? (
@@ -37,6 +31,7 @@ export function ContentWithdrawConfirm(props: {
       successTitle={<Trans>Withdrawal saved</Trans>}
       operation={() => props.onWithdraw()}
       submitDataSet={{ testid: 'content-withdraw-confirm' }}
+      cancelDataSet={{ testid: 'content-withdraw-dismiss' }}
       dismissDataSet={{ testid: 'content-withdraw-dismiss' }}
     />
   );

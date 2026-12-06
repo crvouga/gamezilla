@@ -5,7 +5,6 @@ import {
   bugReportsOf,
   requestBugReport,
 } from '@pkgs/feedback-client-ts/request-bug-report';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, onCleanup } from 'solid-js';
@@ -13,8 +12,6 @@ import { useOfflinePreference } from './offline-preference';
 import { SettingsScreenView } from './settings-screen-view';
 
 import { createConnectivity } from './use-connectivity';
-
-const PERCENT = 100;
 
 type Source<T> = { state(): T; subscribe(listener: () => void): () => void };
 
@@ -36,17 +33,11 @@ export function SettingsScreen(): JSX.Element {
   const router = useRouter();
   const connectivity = createConnectivity();
   const canViewBilling = useCan(PERMISSION.billingView);
-  const { muted, setMuted, masterVolume, setMasterVolume } =
-    useSoundsPreference();
   const { offline, setOffline } = useOfflinePreference();
   const bugReports = bugReportsOf();
   const bugReport = useBugReporting(bugReports?.controller, null);
   return (
     <SettingsScreenView
-      muted={muted()}
-      onMutedChange={setMuted}
-      volume={Math.round(masterVolume() * PERCENT)}
-      onVolumeChange={(percent) => setMasterVolume(percent / PERCENT)}
       offline={offline()}
       connectivity={connectivity.status()}
       canViewBilling={canViewBilling()}

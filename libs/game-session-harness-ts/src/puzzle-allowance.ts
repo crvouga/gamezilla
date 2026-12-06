@@ -6,7 +6,8 @@ import { actorLocalSql } from '@libs/harness-ts/identity';
 import { ACTION } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSIONS_TOPIC_MAP } from '@libs/permissions-shared-ts/topic-map';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 import {
   topicMapCtxFromEnv,
@@ -128,19 +129,27 @@ async function writeEarlierStarts(
   first: PuzzleStartLedgerRow,
   allowance: number
 ): Promise<void> {
-  for (let i = 0; i < allowance - 1; i += 1) {
+  const count = Math.max(0, allowance - 1);
+  const rows = Array.from({ length: count }, (_, i) => [
+    `quota-fixture-${String(i)}`,
+    first.owner_id,
+    PUZZLE_START_QUOTA,
+    `${PUZZLE_START_QUOTA}:fixture-${String(i)}`,
+    1,
+    first.consumed_at,
+    'fixture',
+    first.consumed_at,
+    first.consumed_at,
+    null,
+  ]);
+  await runSqlChunks(rows, 50, async (chunk) => {
     await db.run(sql`
       INSERT INTO permissions_quota_ledger (
         id, owner_id, quota, idempotency_key, amount, consumed_at,
         policy_version, created_at, updated_at, deleted_at
-      ) VALUES (
-        ${`quota-fixture-${String(i)}`}, ${first.owner_id},
-        ${PUZZLE_START_QUOTA}, ${`${PUZZLE_START_QUOTA}:fixture-${String(i)}`},
-        1, ${first.consumed_at}, 'fixture', ${first.consumed_at},
-        ${first.consumed_at}, NULL
-      )
+      ) VALUES ${bulk(chunk)}
     `);
-  }
+  });
 }
 
 export function readMsUntilNextUtcDay(s: ProductHarness): number {

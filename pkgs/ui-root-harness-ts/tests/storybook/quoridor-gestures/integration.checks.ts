@@ -13,8 +13,8 @@ import { gestureMetrics, observeDragFrames } from './metrics';
 import { center, input, type Point } from './native';
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
+  trace: 'retain-on-failure',
 });
 
 type Session = {

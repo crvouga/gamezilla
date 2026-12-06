@@ -11,8 +11,17 @@ export const multiplayerSessionQuery = defineQuery({
     const players = await ctx.db.query(
       sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${ctx.env.actorId}`
     );
-    const games = await ctx.db.query(sql`SELECT * FROM chess_multiplayer_games
-      WHERE white_id = ${ctx.env.actorId} OR black_id = ${ctx.env.actorId} OR red_id = ${ctx.env.actorId} OR blue_id = ${ctx.env.actorId}
+    const games = await ctx.db.query(sql`
+      WITH user_games AS (
+        SELECT * FROM chess_multiplayer_games WHERE white_id = ${ctx.env.actorId}
+        UNION
+        SELECT * FROM chess_multiplayer_games WHERE black_id = ${ctx.env.actorId}
+        UNION
+        SELECT * FROM chess_multiplayer_games WHERE red_id = ${ctx.env.actorId}
+        UNION
+        SELECT * FROM chess_multiplayer_games WHERE blue_id = ${ctx.env.actorId}
+      )
+      SELECT * FROM user_games
       ORDER BY created_at DESC`);
     const searches = await ctx.db.query(
       sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${ctx.env.actorId}`

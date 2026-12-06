@@ -79,3 +79,35 @@ export async function releaseLeases(
        AND processed_at IS NULL
   `);
 }
+
+export async function lockDeliveryClaim(
+  tx: SqlTx,
+  claim: ClaimRow,
+  nowIso: string
+): Promise<boolean> {
+  const locked = await tx.run(sql`
+    UPDATE outbox_deliveries SET updated_at = updated_at
+    WHERE event_id = ${claim.event_id} AND consumer_id = ${claim.consumer_id}
+      AND attempts = ${claim.attempts} AND processed_at IS NULL
+      AND deleted_at IS NULL
+      AND claimed_until = ${claim.claimed_until}
+      AND available_at <= ${nowIso}
+  `);
+  return locked.changes > 0;
+}
+
+export async function markDeliveryProcessed(
+  tx: SqlTx,
+  claim: ClaimRow,
+  clock: Clock
+): Promise<void> {
+  const nowIso = new Date(clock.now()).toISOString();
+  await tx.run(sql`
+    UPDATE outbox_deliveries
+       SET processed_at = ${nowIso},
+           claimed_until = ${null},
+           last_error = ${null}
+     WHERE event_id = ${claim.event_id}
+       AND consumer_id = ${claim.consumer_id}
+  `);
+}

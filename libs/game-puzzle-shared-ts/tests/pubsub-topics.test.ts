@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { puzzleContentTopic } from '@libs/game-puzzle-shared-ts/content-topic-map';
+import {
+  puzzleContentTopic,
+  puzzlePlatformContentTopic,
+} from '@libs/game-puzzle-shared-ts/content-topic-map';
 import { puzzleCatalogueTopic } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { GAME_PUZZLE_SERVER } from '@libs/game-puzzle-shared-ts/puzzle-sub-server';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
@@ -12,9 +15,14 @@ test('every device is granted the puzzle catalogue topic its queries subscribe t
     db: SqlClientImplMockingbirdSqlite.open(),
     nowMs: 0,
   });
-  expect(topics).toEqual([puzzleCatalogueTopic(), puzzleContentTopic]);
+  expect(topics).toEqual([
+    puzzleCatalogueTopic(),
+    puzzleContentTopic,
+    puzzlePlatformContentTopic,
+  ]);
   expect(topics).toEqual([
     'system:chess_puzzles',
     'system:game-puzzle-content',
+    'system:game-puzzle-platform-content',
   ]);
 });

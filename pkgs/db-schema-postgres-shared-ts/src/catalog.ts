@@ -11,7 +11,7 @@ import type {
 import type { PostgresSqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
 
 export type CatalogReader = Pick<PostgresSqlClient, 'query' | 'dbScope'>;
 
@@ -28,8 +28,10 @@ type IntrospectedColumnOf = IntrospectedTable['columns'][number];
 
 async function readPrimaryKeySet(
   client: CatalogReader,
-  schemaName: string
+  schemaName: string,
+  declaredSet: ReadonlySet<string>
 ): Promise<ReadonlySet<string>> {
+  if (declaredSet.size === 0) return new Set();
   const pkRows = await client.query<{
     table_name: string;
     column_name: string;
@@ -41,6 +43,7 @@ async function readPrimaryKeySet(
      AND tc.table_schema = kcu.table_schema
     WHERE tc.table_schema = ${schemaName}
       AND tc.constraint_type = 'PRIMARY KEY'
+      AND tc.table_name IN (${join([...declaredSet])})
   `);
   return new Set(pkRows.map((r) => `${r.table_name}.${r.column_name}`));
 }
@@ -87,10 +90,11 @@ async function readDeclaredPostgresTables(
     SELECT table_name, column_name, data_type, udt_name, is_nullable, column_default
     FROM information_schema.columns
     WHERE table_schema = ${schemaName}
+      AND table_name IN (${join([...declaredSet])})
     ORDER BY table_name, ordinal_position
   `);
 
-  const pkSet = await readPrimaryKeySet(client, schemaName);
+  const pkSet = await readPrimaryKeySet(client, schemaName, declaredSet);
   for (const [name, columns] of groupDeclaredColumns(
     colRows,
     declaredSet,
@@ -103,14 +107,18 @@ async function readDeclaredPostgresTables(
 
 async function readInvalidIndexNames(
   client: CatalogReader,
-  schemaName: string
+  schemaName: string,
+  declaredSet: ReadonlySet<string>
 ): Promise<ReadonlySet<string>> {
+  if (declaredSet.size === 0) return new Set();
   const rows = await client.query<{ name: string }>(sql`
     SELECT c.relname AS name
     FROM pg_index i
     JOIN pg_class c ON c.oid = i.indexrelid
+    JOIN pg_class t ON t.oid = i.indrelid
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = ${schemaName}
+      AND t.relname IN (${join([...declaredSet])})
       AND NOT i.indisvalid
   `);
   return new Set(rows.map((r) => r.name));
@@ -121,6 +129,7 @@ async function readPostgresIndexes(
   schemaName: string,
   declaredSet: ReadonlySet<string>
 ): Promise<IntrospectedIndex[]> {
+  if (declaredSet.size === 0) return [];
   const indexRows = await client.query<{
     indexname: string;
     tablename: string;
@@ -129,8 +138,9 @@ async function readPostgresIndexes(
     SELECT indexname, tablename, indexdef
     FROM pg_indexes
     WHERE schemaname = ${schemaName}
+      AND tablename IN (${join([...declaredSet])})
   `);
-  const invalid = await readInvalidIndexNames(client, schemaName);
+  const invalid = await readInvalidIndexNames(client, schemaName, declaredSet);
 
   const indexes: IntrospectedIndex[] = [];
   for (const row of indexRows) {
@@ -151,18 +161,19 @@ async function readPostgresIndexes(
   return indexes;
 }
 
-export async function readPostgresCatalog(
+export async function readPostgresCatalogForTables(
   client: CatalogReader,
-  declared: ReadonlyDeclaredSchema
+  tableNames: readonly string[]
 ): Promise<IntrospectedCatalog> {
   const schemaName = client.dbScope.schema;
-  const declaredSet = new Set(Object.keys(declared.tables));
+  const declaredSet = new Set(tableNames);
 
   const allTables = await client.query<{ table_name: string }>(sql`
-    SELECT table_name
-    FROM information_schema.tables
-    WHERE table_schema = ${schemaName}
-      AND table_type = 'BASE TABLE'
+    SELECT c.relname AS table_name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = ${schemaName}
+      AND c.relkind = 'r'
   `);
   const allTableNames = new Set(allTables.map((r) => r.table_name));
 
@@ -174,6 +185,27 @@ export async function readPostgresCatalog(
   const indexes = await readPostgresIndexes(client, schemaName, declaredSet);
 
   return { tables, indexes, allTableNames };
+}
+
+export async function readPostgresCatalog(
+  client: CatalogReader,
+  declared: ReadonlyDeclaredSchema
+): Promise<IntrospectedCatalog> {
+  return readPostgresCatalogForTables(client, Object.keys(declared.tables));
+}
+
+export function sliceCatalogForSchema(
+  full: IntrospectedCatalog,
+  declared: ReadonlyDeclaredSchema
+): IntrospectedCatalog {
+  const declaredSet = new Set(Object.keys(declared.tables));
+  const tables = new Map<string, IntrospectedTable>();
+  for (const name of declaredSet) {
+    const existing = full.tables.get(name);
+    if (existing !== undefined) tables.set(name, existing);
+  }
+  const indexes = full.indexes.filter((ix) => declaredSet.has(ix.table));
+  return { tables, indexes, allTableNames: full.allTableNames };
 }
 
 export function createSchemaSql(schemaName: string): Sql<unknown> {

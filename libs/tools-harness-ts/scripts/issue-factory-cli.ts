@@ -1,18 +1,19 @@
-// @io-wall-ok environment filesystem network process
-import { readFileSync } from 'node:fs';
+// @io-wall-ok environment network process
 import {
   autoMergeFailureIsDone,
   type DispatchCommand,
   type FactoryGitHub,
   type FactoryPass,
-  interpretBranchUpdate,
   type IssueView,
-  type PullView,
-  readFactoryEvent,
-  readListedIssue,
-  readPull,
+  interpretBranchUpdate,
   runIssueFactory,
 } from './issue-factory';
+import {
+  readFactoryEvent,
+  readListedIssue,
+  readPayloadText,
+  readPull,
+} from './issue-factory-parsers';
 
 const API = 'https://api.github.com';
 const PAGE_CAP = 10;
@@ -57,46 +58,38 @@ export function githubPageUrl(link: string | null): string | undefined {
   return url;
 }
 
-export function createFactoryGitHub(input: {
-  readonly repository: string;
-  readonly token: string;
-  readonly webhook: string;
-  readonly fetch: FactoryFetch;
-  readonly writeLine: (text: string) => void;
-}): FactoryGitHub {
-  if (!REPOSITORY.test(input.repository))
-    throw new TypeError('GITHUB_REPOSITORY does not have the expected shape');
+type FactoryTransport = {
+  call(method: string, url: string, body?: unknown): Promise<FactoryResponse>;
+  github(
+    method: string,
+    path: string,
+    body?: unknown
+  ): Promise<FactoryResponse>;
+  collection(path: string): Promise<readonly unknown[]>;
+};
+
+function createTransport(token: string, fetch: FactoryFetch): FactoryTransport {
   const headers = {
     accept: 'application/vnd.github+json',
-    authorization: `Bearer ${input.token}`,
+    authorization: `Bearer ${token}`,
     'content-type': 'application/json',
     'user-agent': 'issue-factory',
     'x-github-api-version': '2022-11-28',
   };
-  async function call(
-    method: string,
-    url: string,
-    body?: unknown
-  ): Promise<FactoryResponse> {
-    const init = {
+  const call: FactoryTransport['call'] = (method, url, body) =>
+    fetch(url, {
       method,
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    };
-    return input.fetch(url, init);
-  }
-  async function github(
-    method: string,
-    path: string,
-    body?: unknown
-  ): Promise<FactoryResponse> {
+    });
+  const github: FactoryTransport['github'] = async (method, path, body) => {
     const response = await call(method, `${API}${path}`, body);
     if (response.status >= 200 && response.status < 300) return response;
     throw new Error(
       `GitHub ${method} ${path} failed (${String(response.status)}): ${apiMessage(response.text)}`
     );
-  }
-  async function collection(path: string): Promise<readonly unknown[]> {
+  };
+  const collection: FactoryTransport['collection'] = async (path) => {
     const items: unknown[] = [];
     let next: string | undefined = `${API}${path}`;
     for (let page = 0; page < PAGE_CAP && next !== undefined; page += 1) {
@@ -109,103 +102,141 @@ export function createFactoryGitHub(input: {
     }
     if (next !== undefined) throw new Error('GitHub page cap exceeded');
     return items;
+  };
+  return { call, github, collection };
+}
+
+async function fetchIssue(
+  call: FactoryTransport['call'],
+  repo: string,
+  number: number
+): Promise<IssueView | undefined> {
+  const path = `/repos/${repo}/issues/${String(number)}`;
+  const response = await call('GET', `${API}${path}`);
+  if (response.status === 404) return undefined;
+  if (response.status < 200 || response.status >= 300)
+    throw new Error(
+      `GitHub GET ${path} failed (${String(response.status)}): ${apiMessage(response.text)}`
+    );
+  return readListedIssue(JSON.parse(response.text));
+}
+
+async function updatePullBranch(
+  call: FactoryTransport['call'],
+  repo: string,
+  number: number
+): Promise<'updated' | 'current' | 'conflict'> {
+  const path = `/repos/${repo}/pulls/${String(number)}/update-branch`;
+  const response = await call('PUT', `${API}${path}`);
+  const update = interpretBranchUpdate(
+    response.status,
+    apiMessage(response.text)
+  );
+  if (update === undefined)
+    throw new Error(
+      `GitHub PUT ${path} failed (${String(response.status)}): ${apiMessage(response.text)}`
+    );
+  return update;
+}
+
+async function enablePullAutoMerge(
+  call: FactoryTransport['call'],
+  nodeId: string
+): Promise<void> {
+  const response = await call('POST', `${API}/graphql`, {
+    query:
+      'mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){pullRequest{number}}}',
+    variables: { id: nodeId },
+  });
+  if (response.status < 200 || response.status >= 300)
+    throw new Error(`GitHub auto-merge failed (${String(response.status)})`);
+  const message = graphMessage(response.text);
+  if (message !== undefined && !autoMergeFailureIsDone(message))
+    throw new Error(`GitHub auto-merge failed: ${message}`);
+}
+
+async function dispatchWebhook(input: {
+  readonly webhook: string;
+  readonly repo: string;
+  readonly fetch: FactoryFetch;
+  readonly writeLine: (text: string) => void;
+  readonly command: DispatchCommand;
+}): Promise<void> {
+  if (input.webhook.length === 0)
+    throw new Error('Issue factory webhook is unset');
+  input.writeLine(
+    `dispatch issue ${String(input.command.issue)} (${input.command.reason})`
+  );
+  let response: FactoryResponse;
+  try {
+    response = await input.fetch(input.webhook, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'solve-issue',
+        repository: input.repo,
+        issue: input.command.issue,
+        delivery: input.command.delivery,
+        reason: input.command.reason,
+        coalesce: input.command.coalesce,
+      }),
+    });
+  } catch {
+    throw new Error('Issue factory webhook request failed');
   }
+  if (response.status < 200 || response.status >= 300)
+    throw new Error(
+      `Issue factory webhook failed (${String(response.status)})`
+    );
+}
+
+export function createFactoryGitHub(input: {
+  readonly repository: string;
+  readonly token: string;
+  readonly webhook: string;
+  readonly fetch: FactoryFetch;
+  readonly writeLine: (text: string) => void;
+}): FactoryGitHub {
+  if (!REPOSITORY.test(input.repository))
+    throw new TypeError('GITHUB_REPOSITORY does not have the expected shape');
+  const { call, github, collection } = createTransport(
+    input.token,
+    input.fetch
+  );
   const repo = input.repository;
   return {
-    async listOpenIssues(): Promise<readonly IssueView[]> {
-      const items = await collection(
-        `/repos/${repo}/issues?state=open&per_page=100`
-      );
-      return items.flatMap((item) => {
+    listOpenIssues: async () =>
+      (
+        await collection(`/repos/${repo}/issues?state=open&per_page=100`)
+      ).flatMap((item) => {
         const issue = readListedIssue(item);
         return issue === undefined ? [] : [issue];
-      });
+      }),
+    listOpenPulls: async () =>
+      (await collection(`/repos/${repo}/pulls?state=open&per_page=100`)).map(
+        (item) => readPull(item, 'pull request')
+      ),
+    getPull: async (number) =>
+      readPull(
+        JSON.parse(
+          (await github('GET', `/repos/${repo}/pulls/${String(number)}`)).text
+        ),
+        'pull request'
+      ),
+    getIssue: (number) => fetchIssue(call, repo, number),
+    setBody: async (number, body) => {
+      await github('PATCH', `/repos/${repo}/pulls/${String(number)}`, { body });
     },
-    async listOpenPulls(): Promise<readonly PullView[]> {
-      const items = await collection(
-        `/repos/${repo}/pulls?state=open&per_page=100`
-      );
-      return items.map((item) => readPull(item, 'pull request'));
-    },
-    async getPull(number: number): Promise<PullView> {
-      const response = await github(
-        'GET',
-        `/repos/${repo}/pulls/${String(number)}`
-      );
-      return readPull(JSON.parse(response.text), 'pull request');
-    },
-    async getIssue(number: number): Promise<IssueView | undefined> {
-      const path = `/repos/${repo}/issues/${String(number)}`;
-      const response = await call('GET', `${API}${path}`);
-      if (response.status === 404) return undefined;
-      if (response.status < 200 || response.status >= 300)
-        throw new Error(
-          `GitHub GET ${path} failed (${String(response.status)}): ${apiMessage(response.text)}`
-        );
-      const issue = readListedIssue(JSON.parse(response.text));
-      if (issue === undefined) return undefined;
-      return issue;
-    },
-    async setBody(number: number, body: string): Promise<void> {
-      await github('PATCH', `/repos/${repo}/pulls/${String(number)}`, {
-        body,
-      });
-    },
-    async updateBranch(number: number): Promise<'updated' | 'current' | 'conflict'> {
-      const path = `/repos/${repo}/pulls/${String(number)}/update-branch`;
-      const response = await call('PUT', `${API}${path}`);
-      const update = interpretBranchUpdate(
-        response.status,
-        apiMessage(response.text)
-      );
-      if (update === undefined)
-        throw new Error(
-          `GitHub PUT ${path} failed (${String(response.status)}): ${apiMessage(response.text)}`
-        );
-      return update;
-    },
-    async enableAutoMerge(nodeId: string): Promise<void> {
-      const response = await call('POST', `${API}/graphql`, {
-        query:
-          'mutation($id:ID!){enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH}){pullRequest{number}}}',
-        variables: { id: nodeId },
-      });
-      if (response.status < 200 || response.status >= 300)
-        throw new Error(
-          `GitHub auto-merge failed (${String(response.status)})`
-        );
-      const message = graphMessage(response.text);
-      if (message !== undefined && !autoMergeFailureIsDone(message))
-        throw new Error(`GitHub auto-merge failed: ${message}`);
-    },
-    async dispatch(command: DispatchCommand): Promise<void> {
-      if (input.webhook.length === 0)
-        throw new Error('Issue factory webhook is unset');
-      input.writeLine(
-        `dispatch issue ${String(command.issue)} (${command.reason})`
-      );
-      let response: FactoryResponse;
-      try {
-        response = await input.fetch(input.webhook, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            action: 'solve-issue',
-            repository: repo,
-            issue: command.issue,
-            delivery: command.delivery,
-            reason: command.reason,
-            coalesce: command.coalesce,
-          }),
-        });
-      } catch {
-        throw new Error('Issue factory webhook request failed');
-      }
-      if (response.status < 200 || response.status >= 300)
-        throw new Error(
-          `Issue factory webhook failed (${String(response.status)})`
-        );
-    },
+    updateBranch: (number) => updatePullBranch(call, repo, number),
+    enableAutoMerge: (nodeId) => enablePullAutoMerge(call, nodeId),
+    dispatch: (command) =>
+      dispatchWebhook({
+        webhook: input.webhook,
+        repo,
+        fetch: input.fetch,
+        writeLine: input.writeLine,
+        command,
+      }),
   };
 }
 
@@ -256,6 +287,15 @@ function apiMessage(text: string): string {
   return '';
 }
 
+function firstGraphErrorMessage(
+  errors: readonly unknown[]
+): string | undefined {
+  const first: unknown = errors[0];
+  if (typeof first !== 'object' || first === null || !('message' in first))
+    return undefined;
+  return typeof first.message === 'string' ? first.message : undefined;
+}
+
 function graphMessage(text: string): string | undefined {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -263,14 +303,8 @@ function graphMessage(text: string): string | undefined {
       return undefined;
     const { errors } = parsed;
     if (!Array.isArray(errors) || errors.length === 0) return undefined;
-    const first: unknown = errors[0];
-    if (
-      typeof first === 'object' &&
-      first !== null &&
-      'message' in first &&
-      typeof first.message === 'string'
-    )
-      return first.message;
+    const message = firstGraphErrorMessage(errors);
+    if (message !== undefined) return message;
   } catch {
     return 'auto-merge response was not JSON';
   }
@@ -280,7 +314,7 @@ function graphMessage(text: string): string | undefined {
 if (import.meta.main)
   main({
     env: process.env,
-    readText: (path) => readFileSync(path, 'utf8'),
+    readText: readPayloadText,
     fetch: async (url, init) => {
       const response = await fetch(url, init);
       return {

@@ -37,6 +37,10 @@ const SOUND_PLAYBACK_NAMES: ReadonlySet<string> = new Set([
   'warmAudioPlayers',
   'SoundEngineProvider',
   'AudioPlaybackProvider',
+  'useSoundsPreference',
+  'useOptionalSoundsPreference',
+  'SoundsPreferenceProvider',
+  'useOptionalAudioPlaybackPort',
 ]);
 
 function importsSoundPlayback(declaration: ts.ImportDeclaration): boolean {
@@ -242,7 +246,8 @@ const DESIGN_SYSTEM = [...DESIGN_SYSTEM_PACKAGES];
 const MEASUREMENT = ['pkgs/observability-root-client-ts'];
 const SOUND_OWNERS = [
   'pkgs/sounds-client-ts',
-  'libs/app-root-client-ts',
+  'pkgs/design-system-client-ts',
+  'pkgs/game-sensory-client-ts',
   'pkgs/chess-board-root-client-ts',
   'pkgs/tts-root-client-ts',
 ];
@@ -296,7 +301,7 @@ const RULES: readonly Rule[] = [
     id: 'direct-sound-playback',
     message: 'plays or names a sound itself',
     instead:
-      'a cue: a design-system component or `useUiCue` for what a person did, the game `cues` declaration for what a board made happen; the theme in the composition root decides the sound, and `useSoundsPreference` is the only sound import a screen needs',
+      'a cue: a design-system component or `useUiCue` for what a person did, the game `cues` declaration for what a board made happen, or `@pkgs/design-system-client-ts/sound-controls` for sound preferences; the theme in the composition root decides the sound',
     owners: SOUND_OWNERS,
     find: soundPlaybackImports,
   },

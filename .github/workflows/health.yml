@@ -293,6 +293,7 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
+          tofu-providers: 'true'
 
       - name: health:prd
         timeout-minutes: 33
@@ -348,6 +349,10 @@ jobs:
 
       - name: health:objectives
         run: bun run --filter @apps/product-ts health:objectives
+
+      - name: Check production database hygiene
+        if: ${{ !cancelled() }}
+        run: bun run pkgs/observability-cli-server-ts/src/health-db-hygiene.ts
 
       - name: Check CI stage duration ceilings
         if: ${{ !cancelled() }}

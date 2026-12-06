@@ -60,6 +60,7 @@ export const syntheticPopulationWorkers = defineTable({
     cpu_milliseconds: 'integer',
     lease_failures: 'integer',
   },
+  indexes: ['heartbeat_at'],
 });
 export const syntheticPopulationEvents = defineTable({
   domain: 'population',
@@ -73,7 +74,7 @@ export const syntheticPopulationEvents = defineTable({
     event: 'text',
     context: 'json',
   },
-  indexes: [['user_id', 'created_at']],
+  indexes: [['user_id', 'created_at'], 'created_at'],
 });
 export const syntheticPopulationCommands = defineTable({
   domain: 'population',

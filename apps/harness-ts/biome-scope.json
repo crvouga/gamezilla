@@ -39,6 +39,9 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/no-inline-style-prop.grit": [
     "!**/apps/harness-ts/src/**"
   ],
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-world-objects.grit": [
+    "!**/apps/harness-ts/**"
+  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-raw-create-table.grit": [
     "!**/apps/harness-ts/src/**"
   ],

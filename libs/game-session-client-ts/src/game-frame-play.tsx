@@ -1,6 +1,5 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
@@ -71,7 +70,6 @@ type BoardState = {
 };
 
 type FrameBoardPresentation = ReturnType<typeof useGamePresentation>;
-type FrameBoardSounds = ReturnType<typeof useSoundsPreference>;
 
 function frameBoardSimulationProps(
   model: GameSessionScreenModel,
@@ -132,7 +130,7 @@ function frameBoardSeats(
   }));
 }
 
-function frameBoardStateProps(state: BoardState, sounds: FrameBoardSounds) {
+function frameBoardStateProps(state: BoardState) {
   return {
     get position() {
       return state.position();
@@ -142,9 +140,6 @@ function frameBoardStateProps(state: BoardState, sounds: FrameBoardSounds) {
     },
     get interactive() {
       return state.interactive();
-    },
-    get sound() {
-      return !sounds.muted();
     },
     get syncKey() {
       return state.syncKey();
@@ -162,12 +157,11 @@ function useFrameBoardProps(
   review: GameSessionReview,
   state: BoardState
 ): GameFrameBoardProps {
-  const sounds = useSoundsPreference();
   const presentation = useGamePresentation();
   const names = useSeatNames(model);
   return mergeProps(
     frameBoardSimulationProps(model, review),
-    frameBoardStateProps(state, sounds),
+    frameBoardStateProps(state),
     frameBoardOwnProps(model, review),
     {
       get seats() {
@@ -236,6 +230,7 @@ export function frameActionItems(
     groups[action.placement ?? 'after-board'].push({
       id: action.id,
       label: action.label,
+      icon: action.icon,
       testId: `${testId}-${action.id}`,
       onPress: action.run,
       disabled: !action.enabled,

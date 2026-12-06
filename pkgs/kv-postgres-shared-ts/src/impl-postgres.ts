@@ -12,6 +12,19 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { KvImplPostgresTx } from './impl-postgres-tx';
 import { reconcileKvPostgres } from './reconcile-postgres';
 
+function isUndefinedKvTableError(error: unknown): boolean {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === '42P01'
+  ) {
+    return true;
+  }
+  const msg = error instanceof Error ? error.message : String(error);
+  return /no such table|does not exist/i.test(msg);
+}
+
 export class KvImplPostgres implements Kv {
   constructor(
     private readonly sqlClient: SqlClient,
@@ -22,7 +35,18 @@ export class KvImplPostgres implements Kv {
     sqlClient: SqlClient;
     logger: Logger;
     now: () => number;
+    skipReconcileIfPresent?: boolean;
   }): Promise<KvImplPostgres> {
+    if (args.skipReconcileIfPresent) {
+      try {
+        await args.sqlClient.query(
+          sql<{ one: number }>`SELECT 1 AS one FROM kv LIMIT 1`
+        );
+        return new KvImplPostgres(args.sqlClient, args.now);
+      } catch (error) {
+        if (!isUndefinedKvTableError(error)) throw error;
+      }
+    }
     await KvImplPostgres.reconcile(args);
     return new KvImplPostgres(args.sqlClient, args.now);
   }

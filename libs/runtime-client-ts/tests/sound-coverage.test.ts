@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
-import { UI_SOUND_THEME } from '@libs/app-root-client-ts/ui-sound-theme';
-import { GAME_CUE_SOUNDS } from '@libs/spaces-client-ts/game-cue-sounds';
+import { UI_SOUND_THEME } from '@pkgs/design-system-client-ts/ui-sound-theme';
+import {
+  GAME_AMBIENCE_SOUNDS,
+  GAME_CUE_SOUNDS,
+} from '@pkgs/game-sensory-client-ts/game-sound-theme';
 import { chessSoundUrls } from '@pkgs/sounds-shared-ts/chess-sound-urls';
 import { soundManifest } from '@pkgs/sounds-shared-ts/manifest';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
@@ -14,6 +17,7 @@ function playedByATheme(): ReadonlySet<string> {
   const played = new Set<string>([
     ...Object.values(UI_SOUND_THEME),
     ...Object.values(GAME_CUE_SOUNDS),
+    ...Object.values(GAME_AMBIENCE_SOUNDS),
   ]);
   for (const entry of soundManifest) {
     if (CHESS_BOARD_URLS.has(ASSET_URLS[entry.id] ?? '')) played.add(entry.id);

@@ -13,7 +13,10 @@ import {
   contentPublishedParams,
   PUBLISHED_PAGE_START,
 } from './content-query-scope';
-import { puzzleContentTopic } from './content-topic-map';
+import {
+  puzzleContentTopic,
+  puzzlePlatformContentTopic,
+} from './content-topic-map';
 import { contentId } from './content-types';
 
 export const puzzleContentOwned = defineQuery({
@@ -31,6 +34,7 @@ export const puzzleContentOwned = defineQuery({
     `)
     ).slice(0, CONTENT_PAGE_SIZE);
     const heads = documents.map((row) => String(row['working_draft_id']));
+    const docIds = documents.map((row) => String(row['id']));
     const editions = documents.flatMap((row) =>
       typeof row['published_revision_id'] === 'string'
         ? [row['published_revision_id']]
@@ -38,15 +42,24 @@ export const puzzleContentOwned = defineQuery({
     );
     return {
       puzzle_content_documents: documents,
-      puzzle_content_publications: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_publications WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(documents.map((row) => String(row['id'])))}) ORDER BY id`
-      ),
-      puzzle_content_drafts: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(heads)}) ORDER BY id`
-      ),
-      puzzle_content_revisions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_revisions WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(editions)}) ORDER BY id`
-      ),
+      puzzle_content_publications:
+        docIds.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_publications WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(docIds)}) ORDER BY id`
+            ),
+      puzzle_content_drafts:
+        heads.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(heads)}) ORDER BY id`
+            ),
+      puzzle_content_revisions:
+        editions.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_revisions WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(editions)}) ORDER BY id`
+            ),
     };
   },
 });
@@ -58,6 +71,7 @@ export const puzzleContentPublished = defineQuery({
   limit: CONTENT_PAGE_SIZE * 2,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
   entryChannel: () => [puzzleContentTopic],
+  sharedCacheTopic: puzzleContentTopic,
   async run(ctx, params) {
     const documents = (
       await ctx.db.query(sql`
@@ -70,9 +84,12 @@ export const puzzleContentPublished = defineQuery({
     const ids = documents.map((row) => String(row['published_revision_id']));
     return {
       puzzle_content_publications: documents,
-      puzzle_content_revisions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(ids)}) ORDER BY id`
-      ),
+      puzzle_content_revisions:
+        ids.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(ids)}) ORDER BY id`
+            ),
     };
   },
 });
@@ -85,7 +102,8 @@ export const puzzleContentPlatformPacks = defineQuery({
   sampleParams: { gameId: 'game' },
   limit: PLATFORM_PACK_LIMIT * 2,
   authorize: queryRequires(PERMISSION.puzzlesPlay),
-  entryChannel: () => [puzzleContentTopic],
+  entryChannel: () => [puzzlePlatformContentTopic],
+  sharedCacheTopic: puzzlePlatformContentTopic,
   async run(ctx, params) {
     const publications = (
       await ctx.db.query(sql`
@@ -100,9 +118,12 @@ export const puzzleContentPlatformPacks = defineQuery({
     );
     return {
       puzzle_content_publications: publications,
-      puzzle_content_revisions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(editions)}) ORDER BY id`
-      ),
+      puzzle_content_revisions:
+        editions.length === 0
+          ? []
+          : await ctx.db.query(
+              sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(editions)}) ORDER BY id`
+            ),
     };
   },
 });

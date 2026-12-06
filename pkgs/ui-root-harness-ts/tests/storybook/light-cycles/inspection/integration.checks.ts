@@ -7,7 +7,9 @@ import {
 } from '@playwright/test';
 import { logEvidence } from '../summary';
 
-test.use({ video: { mode: 'on', size: { width: 1440, height: 900 } } });
+test.use({
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 900 } },
+});
 
 async function open(page: Page, story: string) {
   await page.goto(

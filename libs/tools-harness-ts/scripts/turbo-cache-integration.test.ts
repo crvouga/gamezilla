@@ -369,7 +369,7 @@ test('real Turbo restores remote outputs and invalidates only changed inputs and
     );
     await failedBuildStoresNothing(scenario);
   } finally {
-    server.stop(true);
+    await server.stop(true);
     removeTree(root, { whenLocked: 'leave' });
   }
 }, 30_000);
@@ -396,6 +396,6 @@ test('only requested hashes with complete artifact metadata can satisfy the gate
       await query(['good', 'failed', 'truncated', 'absent', 'omitted'])
     ).toEqual(new Set(['good']));
   } finally {
-    server.stop(true);
+    await server.stop(true);
   }
 });

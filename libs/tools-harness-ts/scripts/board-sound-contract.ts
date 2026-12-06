@@ -38,56 +38,19 @@ function importedNames(file: ts.SourceFile, source: string, exported: string) {
   return names;
 }
 
-function preferenceBinding(
-  node: ts.Node,
-  factories: ReadonlySet<string>,
-  file: ts.SourceFile
-): string | undefined {
-  if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name)) {
-    return undefined;
-  }
-  const { initializer } = node;
-  if (initializer === undefined || !ts.isCallExpression(initializer)) {
-    return undefined;
-  }
-  return factories.has(initializer.expression.getText(file))
-    ? node.name.text
-    : undefined;
-}
-
-function preferenceNames(file: ts.SourceFile) {
-  const factories = importedNames(
-    file,
-    '@pkgs/sounds-client-ts/solid',
-    'useSoundsPreference'
-  );
-  const names = new Set<string>();
-  forEachNode(file, (node) => {
-    const name = preferenceBinding(node, factories, file);
-    if (name !== undefined) names.add(name);
-  });
-  return names;
-}
-
-function chosenSound(
-  node: ts.Expression | undefined,
-  preferences: Set<string>
-) {
-  if (node === undefined) return false;
-  if (node.kind === ts.SyntaxKind.FalseKeyword) return true;
-  if (
-    !ts.isPrefixUnaryExpression(node) ||
-    node.operator !== ts.SyntaxKind.ExclamationToken
-  )
-    return false;
-  const call = node.operand;
+function isSilentOrDefaultLeaf(node: ts.Expression): boolean {
   return (
-    ts.isCallExpression(call) &&
-    call.arguments.length === 0 &&
-    ts.isPropertyAccessExpression(call.expression) &&
-    call.expression.name.text === 'muted' &&
-    ts.isIdentifier(call.expression.expression) &&
-    preferences.has(call.expression.expression.text)
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    (ts.isIdentifier(node) && node.text === 'undefined')
+  );
+}
+
+function isSilentOrDefaultExpression(node: ts.Expression): boolean {
+  if (isSilentOrDefaultLeaf(node)) return true;
+  return (
+    ts.isConditionalExpression(node) &&
+    isSilentOrDefaultLeaf(node.whenTrue) &&
+    isSilentOrDefaultLeaf(node.whenFalse)
   );
 }
 
@@ -97,44 +60,45 @@ function isChessBoardElement(
   return ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
 }
 
-function soundExpression(
-  attribute: ts.JsxAttributeLike | undefined
+function soundAttributeExpression(
+  attribute: ts.JsxAttributeLike
 ): ts.Expression | undefined {
-  if (attribute === undefined || !ts.isJsxAttribute(attribute)) {
+  if (!ts.isJsxAttribute(attribute)) return undefined;
+  const { initializer } = attribute;
+  if (initializer === undefined || !ts.isJsxExpression(initializer)) {
     return undefined;
   }
-  const { initializer } = attribute;
-  return initializer !== undefined && ts.isJsxExpression(initializer)
-    ? initializer.expression
-    : undefined;
+  return initializer.expression;
 }
 
 function chessBoardSoundIsUnsound(
   node: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
-  file: ts.SourceFile,
-  preferences: Set<string>
+  file: ts.SourceFile
 ): boolean {
   const attributes = node.attributes.properties;
   const index = attributes.findIndex(
     (a) => ts.isJsxAttribute(a) && a.name.getText(file) === 'sound'
   );
-  const sound = soundExpression(attributes[index]);
+  if (index < 0) return attributes.some(ts.isJsxSpreadAttribute);
+  const attribute = attributes[index];
+  const sound =
+    attribute === undefined ? undefined : soundAttributeExpression(attribute);
   return (
-    !chosenSound(sound, preferences) ||
+    sound === undefined ||
+    !isSilentOrDefaultExpression(sound) ||
     attributes.slice(index + 1).some(ts.isJsxSpreadAttribute)
   );
 }
 
-function soundHelperIsUnsound(
-  node: ts.CallExpression,
-  preferences: Set<string>
-): boolean {
+function soundHelperIsUnsound(node: ts.CallExpression): boolean {
+  if (node.arguments.length === 0) return false;
+  if (node.arguments.length !== 1) return true;
   const accessor = node.arguments[0];
   return (
     accessor === undefined ||
     !ts.isArrowFunction(accessor) ||
     ts.isBlock(accessor.body) ||
-    !chosenSound(accessor.body, preferences)
+    accessor.body.kind !== ts.SyntaxKind.FalseKeyword
   );
 }
 
@@ -149,25 +113,24 @@ export function boardSoundIssues(file: ts.SourceFile, path: string) {
     '@pkgs/chess-board-root-client-ts/chess-board-sounds',
     'createChessBoardSounds'
   );
-  const preferences = preferenceNames(file);
   const issues: string[] = [];
   forEachNode(file, (node) => {
     if (
       isChessBoardElement(node) &&
       boards.has(node.tagName.getText(file)) &&
-      chessBoardSoundIsUnsound(node, file, preferences)
+      chessBoardSoundIsUnsound(node, file)
     ) {
       issues.push(
-        `${path}: ChessBoard must explicitly follow app sounds or be silent`
+        `${path}: ChessBoard follows app sounds automatically — omit sound or pass sound={false} to stay silent`
       );
     }
     if (
       ts.isCallExpression(node) &&
       helpers.has(node.expression.getText(file)) &&
-      soundHelperIsUnsound(node, preferences)
+      soundHelperIsUnsound(node)
     ) {
       issues.push(
-        `${path}: board sound helper must follow app sounds or be silent`
+        `${path}: board sound helper follows app sounds automatically — pass no argument or () => false to stay silent`
       );
     }
   });

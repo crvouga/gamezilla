@@ -13,7 +13,7 @@ import {
   writeSecureStorageItem,
 } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 
-mock.module('./collect-device-snapshot', () => ({
+await mock.module('./collect-device-snapshot', () => ({
   collectDeviceSnapshot: () => ({}),
 }));
 

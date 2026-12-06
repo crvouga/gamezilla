@@ -10,6 +10,10 @@ export const friendsRequests = defineTable({
     message: 'text',
     responded_at: 'timestamp',
   },
+  indexes: [
+    ['to_user_id', 'status'],
+    ['from_user_id', 'status'],
+  ],
 });
 
 export const friendsFriendships = defineTable({
@@ -21,6 +25,7 @@ export const friendsFriendships = defineTable({
     source_request_id: 'text',
   },
   uniqueIndexes: [['user_low', 'user_high']],
+  indexes: [['user_high', 'user_low']],
 });
 
 export const friendsBlocks = defineTable({
@@ -31,6 +36,7 @@ export const friendsBlocks = defineTable({
     blocked_id: 'text',
   },
   uniqueIndexes: [['blocker_id', 'blocked_id']],
+  indexes: [['blocked_id', 'blocker_id']],
 });
 
 export const FRIENDS_TABLES = [

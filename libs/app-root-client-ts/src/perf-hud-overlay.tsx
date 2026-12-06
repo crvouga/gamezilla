@@ -4,7 +4,7 @@ import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
+import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { usePerfHudPreference } from './perf-hud-preference';

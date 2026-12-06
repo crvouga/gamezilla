@@ -727,6 +727,40 @@
         "hex": "#8b5a33"
       }
     },
+    "boardBorder": {
+      "$description": "Warm walnut frame border around the chessboard.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3608, 0.2431, 0.149],
+        "alpha": 1,
+        "hex": "#5c3e26"
+      }
+    },
+    "boardCoordOnLight": {
+      "$description": "Coordinate label ink painted directly on light squares.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2588, 0.1608, 0.0784],
+        "alpha": 1,
+        "hex": "#422914"
+      }
+    },
+    "boardCoordOnDark": {
+      "$description": "Coordinate label ink painted directly on dark squares.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9686, 0.8941, 0.7922],
+        "alpha": 1,
+        "hex": "#f7e4ca"
+      }
+    },
+    "boardFocusBand": {
+      "$description": "Keyboard focus ring wash drawn over a focused board square.",
+      "$value": "{color.amber}",
+      "$extensions": {
+        "ui.alpha": 0.9
+      }
+    },
     "boardHighlight": {
       "$description": "Last-move and selected-square wash over a board square.",
       "$value": "{color.amber}",
@@ -890,6 +924,24 @@
         "hex": "#f5ca50"
       }
     },
+    "gameConnectFourOnOne": {
+      "$description": "ConnectFour disc mark ink over player one crimson discs.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "gameConnectFourOnTwo": {
+      "$description": "ConnectFour disc mark ink over player two gold discs.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0824, 0.0941, 0.1294],
+        "alpha": 1,
+        "hex": "#151821"
+      }
+    },
     "gameBattleshipCanvas": {
       "$description": "Battleship board only: deep navy water.",
       "$value": {
@@ -962,76 +1014,173 @@
         "hex": "#ffc94d"
       }
     },
+    "gameBattleshipGrid": {
+      "$description": "Battleship board only: subtle nautical chart cell hairline.",
+      "$value": "{color.gameBattleshipMuted}",
+      "$extensions": {
+        "ui.alpha": 0.22
+      }
+    },
+    "gameBattleshipShipGrid": {
+      "$description": "Battleship board only: quiet cell hairline over rendered ships.",
+      "$value": "{color.gameBattleshipMuted}",
+      "$extensions": {
+        "ui.alpha": 0.14
+      }
+    },
+    "gameBattleshipRadarGrid": {
+      "$description": "Battleship board only: targeting radar gridline.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.24
+      }
+    },
+    "gameBattleshipBezelBorder": {
+      "$description": "Battleship board only: outer command bezel edge.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.36
+      }
+    },
+    "gameBattleshipCrosshair": {
+      "$description": "Battleship board only: active row and column crosshair wash.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.14
+      }
+    },
+    "gameBattleshipHover": {
+      "$description": "Battleship board only: hovered radar cell wash.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.24
+      }
+    },
+    "gameBattleshipAim": {
+      "$description": "Battleship board only: locked target reticle fill.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.3
+      }
+    },
+    "gameBattleshipRefusal": {
+      "$description": "Battleship board only: refused ship placement wash.",
+      "$value": "{color.gameBattleshipOne}",
+      "$extensions": {
+        "ui.alpha": 0.3
+      }
+    },
+    "gameBattleshipWreckBg": {
+      "$description": "Battleship board only: dark armored backing behind sunk ship marks.",
+      "$value": "{color.gameBattleshipCanvas}",
+      "$extensions": {
+        "ui.alpha": 0.82
+      }
+    },
+    "gameBattleshipRegionBorder": {
+      "$description": "Battleship board only: mobile target region frame.",
+      "$value": "{color.gameBattleshipAccent}",
+      "$extensions": {
+        "ui.alpha": 0.42
+      }
+    },
     "gameQuoridorCanvas": {
-      "$description": "Quoridor board only: canvas.",
+      "$description": "Quoridor board only: candlelit walnut canvas.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.8549, 0.7725, 0.6235],
+        "components": [0.1725, 0.1333, 0.0941],
         "alpha": 1,
-        "hex": "#dac59f"
+        "hex": "#2c2218"
       }
     },
     "gameQuoridorSurface": {
-      "$description": "Quoridor board only: surface.",
+      "$description": "Quoridor board only: raised walnut court surface.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.9373, 0.8824, 0.7725],
+        "components": [0.2275, 0.1765, 0.1255],
         "alpha": 1,
-        "hex": "#efe1c5"
+        "hex": "#3a2d20"
+      }
+    },
+    "gameQuoridorTimber": {
+      "$description": "Quoridor board only: primary carved wood barrier stop.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3216, 0.2157, 0.1255],
+        "alpha": 1,
+        "hex": "#523720"
+      }
+    },
+    "gameQuoridorTimberMid": {
+      "$description": "Quoridor board only: secondary carved wood grain stop.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2471, 0.1608, 0.0941],
+        "alpha": 1,
+        "hex": "#3f2918"
       }
     },
     "gameQuoridorInk": {
-      "$description": "Quoridor board only: ink.",
+      "$description": "Quoridor board only: warm parchment ink.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.1882, 0.1608, 0.1216],
+        "components": [0.9569, 0.9176, 0.8431],
         "alpha": 1,
-        "hex": "#30291f"
+        "hex": "#f4ead7"
       }
     },
     "gameQuoridorMuted": {
-      "$description": "Quoridor board only: muted.",
+      "$description": "Quoridor board only: muted sandstone ink.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.3765, 0.302, 0.2078],
+        "components": [0.7961, 0.7216, 0.6118],
         "alpha": 1,
-        "hex": "#604d35"
+        "hex": "#cbb89c"
       }
     },
     "gameQuoridorAccent": {
-      "$description": "Quoridor board only: accent.",
+      "$description": "Quoridor board only: candlelit amber wall and accent.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.2784, 0.2157, 0.3412],
+        "components": [0.902, 0.702, 0.4157],
         "alpha": 1,
-        "hex": "#473757"
+        "hex": "#e6b36a"
       }
     },
     "gameQuoridorOne": {
-      "$description": "Quoridor board only: one.",
+      "$description": "Quoridor board only: player one vermilion pawn.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.6118, 0.1882, 0.1686],
+        "components": [0.9176, 0.4706, 0.4471],
         "alpha": 1,
-        "hex": "#9c302b"
+        "hex": "#ea7872"
       }
     },
     "gameQuoridorTwo": {
-      "$description": "Quoridor board only: two.",
+      "$description": "Quoridor board only: player two verdigris pawn.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.1765, 0.4, 0.3373],
+        "components": [0.298, 0.6902, 0.5843],
         "alpha": 1,
-        "hex": "#2d6656"
+        "hex": "#4cb095"
       }
     },
     "gameQuoridorThree": {
-      "$description": "Quoridor board only: third pawn ink (gold), readable on the sand board.",
+      "$description": "Quoridor board only: player three ochre pawn.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.5412, 0.3529, 0],
+        "components": [0.902, 0.6353, 0.2353],
         "alpha": 1,
-        "hex": "#8a5a00"
+        "hex": "#e6a23c"
+      }
+    },
+    "gameQuoridorFour": {
+      "$description": "Quoridor board only: player four azure pawn.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4471, 0.698, 0.9373],
+        "alpha": 1,
+        "hex": "#72b2ef"
       }
     },
     "gameSokobanCanvas": {
@@ -1250,6 +1399,24 @@
         "hex": "#b7d8f0"
       }
     },
+    "gameWordTilesTile": {
+      "$description": "WordTiles letter tile ivory-birch face.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9647, 0.9137, 0.8],
+        "alpha": 1,
+        "hex": "#f6e9cc"
+      }
+    },
+    "gameWordTilesBonusDw": {
+      "$description": "WordTiles double-word bonus square tint.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9529, 0.8431, 0.6431],
+        "alpha": 1,
+        "hex": "#f3d7a4"
+      }
+    },
     "gameHeartsCanvas": {
       "$description": "Hearts board only: canvas.",
       "$value": {
@@ -1437,6 +1604,15 @@
         "components": [0.7255, 0.6275, 1],
         "alpha": 1,
         "hex": "#b9a0ff"
+      }
+    },
+    "gameLightCyclesDanger": {
+      "$description": "LightCycles crash and elimination hazard signal.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.4941, 0.5608],
+        "alpha": 1,
+        "hex": "#ff7e8f"
       }
     },
     "reward": {
@@ -1940,21 +2116,21 @@
       }
     },
     "pathOrange": {
-      "$description": "Labeled orange game path on light canvas.",
+      "$description": "Path color orange, light scheme with >= 8 L* separation from yellow.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.651, 0.2431, 0],
+        "components": [0.5804, 0.2, 0],
         "alpha": 1,
-        "hex": "#a63e00"
+        "hex": "#943300"
       }
     },
     "pathYellow": {
-      "$description": "Labeled yellow game path on light canvas.",
+      "$description": "Path color yellow, light scheme holding AA contrast on light paper.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.5882, 0.4627, 0],
+        "components": [0.5333, 0.4157, 0],
         "alpha": 1,
-        "hex": "#967600"
+        "hex": "#886a00"
       }
     },
     "pathGreen": {
@@ -2054,6 +2230,771 @@
         "components": [0.298, 0.4863, 0],
         "alpha": 1,
         "hex": "#4c7c00"
+      }
+    },
+    "boardLight": {
+      "$description": "Light square of the chessboard in light theme: sunlit maple.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9294, 0.8392, 0.7098],
+        "alpha": 1,
+        "hex": "#edd6b5"
+      }
+    },
+    "boardDark": {
+      "$description": "Dark square of a checkered board in light theme: honey walnut.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5882, 0.4039, 0.251],
+        "alpha": 1,
+        "hex": "#966740"
+      }
+    },
+    "boardBorder": {
+      "$description": "Warm hardwood frame border around the chessboard in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4784, 0.3373, 0.2157],
+        "alpha": 1,
+        "hex": "#7a5637"
+      }
+    },
+    "boardCoordOnLight": {
+      "$description": "Coordinate label ink painted on light squares in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2314, 0.1412, 0.0627],
+        "alpha": 1,
+        "hex": "#3b2410"
+      }
+    },
+    "boardCoordOnDark": {
+      "$description": "Coordinate label ink painted on dark squares in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.9647, 0.9098],
+        "alpha": 1,
+        "hex": "#fff6e8"
+      }
+    },
+    "boardMoveDot": {
+      "$description": "Legal-move dots and capture rings in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1686, 0.0941, 0.0392],
+        "alpha": 1,
+        "hex": "#2b180a"
+      }
+    },
+    "boardCardFace": {
+      "$description": "Playing card face in light theme: warm paper.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.9922, 0.9765],
+        "alpha": 1,
+        "hex": "#fffdf9"
+      }
+    },
+    "boardCardInk": {
+      "$description": "Black suits and card text on card faces in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0824, 0.0941, 0.1294],
+        "alpha": 1,
+        "hex": "#151821"
+      }
+    },
+    "boardCardInkRed": {
+      "$description": "Red suits on card faces in light theme.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7255, 0.1098, 0.1098],
+        "alpha": 1,
+        "hex": "#b91c1c"
+      }
+    },
+    "gameConnectFourCanvas": {
+      "$description": "ConnectFour light theme: crisp coastal board frame.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.851, 0.902, 0.9686],
+        "alpha": 1,
+        "hex": "#d9e6f7"
+      }
+    },
+    "gameConnectFourSurface": {
+      "$description": "ConnectFour light theme: elevated slot & control face.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9294, 0.9529, 0.9882],
+        "alpha": 1,
+        "hex": "#edf3fc"
+      }
+    },
+    "gameConnectFourInk": {
+      "$description": "ConnectFour light theme: primary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0588, 0.1373, 0.2667],
+        "alpha": 1,
+        "hex": "#0f2344"
+      }
+    },
+    "gameConnectFourMuted": {
+      "$description": "ConnectFour light theme: secondary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2078, 0.3176, 0.4784],
+        "alpha": 1,
+        "hex": "#35517a"
+      }
+    },
+    "gameConnectFourAccent": {
+      "$description": "ConnectFour light theme: accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0627, 0.2275, 0.4784],
+        "alpha": 1,
+        "hex": "#103a7a"
+      }
+    },
+    "gameConnectFourOne": {
+      "$description": "ConnectFour light theme: player one disc.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7216, 0.1451, 0.1412],
+        "alpha": 1,
+        "hex": "#b82524"
+      }
+    },
+    "gameConnectFourTwo": {
+      "$description": "ConnectFour light theme: player two disc.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5608, 0.3255, 0],
+        "alpha": 1,
+        "hex": "#8f5300"
+      }
+    },
+    "gameConnectFourOnOne": {
+      "$description": "ConnectFour light theme: disc mark ink on player one.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "gameConnectFourOnTwo": {
+      "$description": "ConnectFour light theme: disc mark ink on player two.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "gameBattleshipCanvas": {
+      "$description": "Battleship light theme: shallow sunlit sea.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6627, 0.7843, 0.9176],
+        "alpha": 1,
+        "hex": "#a9c8ea"
+      }
+    },
+    "gameBattleshipWaterTop": {
+      "$description": "Battleship light theme: lit sea highlight stop.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7294, 0.8314, 0.9412],
+        "alpha": 1,
+        "hex": "#bad4f0"
+      }
+    },
+    "gameBattleshipSurface": {
+      "$description": "Battleship light theme: radar & grid surface.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9608, 0.9765, 1],
+        "alpha": 1,
+        "hex": "#f5f9ff"
+      }
+    },
+    "gameBattleshipInk": {
+      "$description": "Battleship light theme: primary ink and miss markers.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0471, 0.1137, 0.2118],
+        "alpha": 1,
+        "hex": "#0c1d36"
+      }
+    },
+    "gameBattleshipMuted": {
+      "$description": "Battleship light theme: secondary ink and grid lines.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.149, 0.2431, 0.3647],
+        "alpha": 1,
+        "hex": "#263e5d"
+      }
+    },
+    "gameBattleshipAccent": {
+      "$description": "Battleship light theme: radar scan and focus accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0275, 0.2941, 0.5804],
+        "alpha": 1,
+        "hex": "#074b94"
+      }
+    },
+    "gameBattleshipOne": {
+      "$description": "Battleship light theme: hit signal.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6, 0.0745, 0.1412],
+        "alpha": 1,
+        "hex": "#991324"
+      }
+    },
+    "gameBattleshipTwo": {
+      "$description": "Battleship light theme: warning / salvo marker.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4314, 0.2588, 0],
+        "alpha": 1,
+        "hex": "#6e4200"
+      }
+    },
+    "gameQuoridorCanvas": {
+      "$description": "Quoridor light theme: limestone & warm sand court.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8549, 0.7725, 0.6235],
+        "alpha": 1,
+        "hex": "#dac59f"
+      }
+    },
+    "gameQuoridorSurface": {
+      "$description": "Quoridor light theme: elevated tile face.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9373, 0.8824, 0.7725],
+        "alpha": 1,
+        "hex": "#efe1c5"
+      }
+    },
+    "gameQuoridorTimber": {
+      "$description": "Quoridor light theme: dark walnut barrier timber.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2314, 0.1373, 0.0863],
+        "alpha": 1,
+        "hex": "#3b2316"
+      }
+    },
+    "gameQuoridorTimberMid": {
+      "$description": "Quoridor light theme: midtone wood grain stop.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3569, 0.2314, 0.1569],
+        "alpha": 1,
+        "hex": "#5b3b28"
+      }
+    },
+    "gameQuoridorInk": {
+      "$description": "Quoridor light theme: primary espresso ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1804, 0.1255, 0.0706],
+        "alpha": 1,
+        "hex": "#2e2012"
+      }
+    },
+    "gameQuoridorMuted": {
+      "$description": "Quoridor light theme: secondary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3804, 0.302, 0.2118],
+        "alpha": 1,
+        "hex": "#614d36"
+      }
+    },
+    "gameQuoridorAccent": {
+      "$description": "Quoridor light theme: barrier & focus accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4157, 0.2588, 0.0706],
+        "alpha": 1,
+        "hex": "#6a4212"
+      }
+    },
+    "gameQuoridorOne": {
+      "$description": "Quoridor light theme: player one pawn.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5608, 0.1451, 0.1255],
+        "alpha": 1,
+        "hex": "#8f2520"
+      }
+    },
+    "gameQuoridorTwo": {
+      "$description": "Quoridor light theme: player two pawn.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1137, 0.3137, 0.2549],
+        "alpha": 1,
+        "hex": "#1d5041"
+      }
+    },
+    "gameQuoridorThree": {
+      "$description": "Quoridor light theme: player three pawn.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4275, 0.2627, 0],
+        "alpha": 1,
+        "hex": "#6d4300"
+      }
+    },
+    "gameQuoridorFour": {
+      "$description": "Quoridor light theme: player four pawn.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1294, 0.302, 0.4784],
+        "alpha": 1,
+        "hex": "#214d7a"
+      }
+    },
+    "gameSokobanCanvas": {
+      "$description": "Sokoban light theme: sunlit warehouse floor.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.902, 0.8863, 0.9529],
+        "alpha": 1,
+        "hex": "#e6e2f3"
+      }
+    },
+    "gameSokobanSurface": {
+      "$description": "Sokoban light theme: raised ledge & control surface.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9569, 0.949, 0.9882],
+        "alpha": 1,
+        "hex": "#f4f2fc"
+      }
+    },
+    "gameSokobanFloorDeep": {
+      "$description": "Sokoban light theme: recessed floor depth.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8235, 0.8, 0.902],
+        "alpha": 1,
+        "hex": "#d2cce6"
+      }
+    },
+    "gameSokobanWall": {
+      "$description": "Sokoban light theme: stone masonry wall.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3216, 0.298, 0.4706],
+        "alpha": 1,
+        "hex": "#524c78"
+      }
+    },
+    "gameSokobanInk": {
+      "$description": "Sokoban light theme: primary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1059, 0.0941, 0.2039],
+        "alpha": 1,
+        "hex": "#1b1834"
+      }
+    },
+    "gameSokobanMuted": {
+      "$description": "Sokoban light theme: secondary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2941, 0.2745, 0.4392],
+        "alpha": 1,
+        "hex": "#4b4670"
+      }
+    },
+    "gameSokobanAccent": {
+      "$description": "Sokoban light theme: goal & focus accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4706, 0.2863, 0],
+        "alpha": 1,
+        "hex": "#784900"
+      }
+    },
+    "gameSokobanFocus": {
+      "$description": "Sokoban light theme: keyboard focus ring.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5412, 0.3216, 0],
+        "alpha": 1,
+        "hex": "#8a5200"
+      }
+    },
+    "gameSokobanOne": {
+      "$description": "Sokoban light theme: player / active crate accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5882, 0.2745, 0],
+        "alpha": 1,
+        "hex": "#964600"
+      }
+    },
+    "gameSokobanTwo": {
+      "$description": "Sokoban light theme: docked crate success.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.051, 0.4196, 0.302],
+        "alpha": 1,
+        "hex": "#0d6b4d"
+      }
+    },
+    "gameNumberlinkCanvas": {
+      "$description": "Numberlink light theme: warm drafting paper canvas.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9686, 0.9569, 0.9255],
+        "alpha": 1,
+        "hex": "#f7f4ec"
+      }
+    },
+    "gameNumberlinkSurface": {
+      "$description": "Numberlink light theme: crisp surface & cell highlight.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      }
+    },
+    "gameNumberlinkInk": {
+      "$description": "Numberlink light theme: primary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1216, 0.1098, 0.1412],
+        "alpha": 1,
+        "hex": "#1f1c24"
+      }
+    },
+    "gameNumberlinkMuted": {
+      "$description": "Numberlink light theme: secondary ink & grid seams.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3412, 0.3137, 0.3686],
+        "alpha": 1,
+        "hex": "#57505e"
+      }
+    },
+    "gameNumberlinkAccent": {
+      "$description": "Numberlink light theme: accent & selection ring.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3569, 0.1961, 0.5882],
+        "alpha": 1,
+        "hex": "#5b3296"
+      }
+    },
+    "gameNumberlinkOne": {
+      "$description": "Numberlink light theme: player/warning highlight one.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7765, 0.1569, 0.1569],
+        "alpha": 1,
+        "hex": "#c62828"
+      }
+    },
+    "gameNumberlinkTwo": {
+      "$description": "Numberlink light theme: completion highlight two.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0824, 0.4784, 0.2353],
+        "alpha": 1,
+        "hex": "#157a3c"
+      }
+    },
+    "gameWordTilesCanvas": {
+      "$description": "WordTiles light theme: sunlit sage linen board.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8941, 0.9294, 0.9059],
+        "alpha": 1,
+        "hex": "#e4ede7"
+      }
+    },
+    "gameWordTilesSurface": {
+      "$description": "WordTiles light theme: double-letter mint square.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7255, 0.8784, 0.7922],
+        "alpha": 1,
+        "hex": "#b9e0ca"
+      }
+    },
+    "gameWordTilesInk": {
+      "$description": "WordTiles light theme: primary board ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0863, 0.1412, 0.1216],
+        "alpha": 1,
+        "hex": "#16241f"
+      }
+    },
+    "gameWordTilesMuted": {
+      "$description": "WordTiles light theme: secondary ink & cell grid seams.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2549, 0.3373, 0.3059],
+        "alpha": 1,
+        "hex": "#41564e"
+      }
+    },
+    "gameWordTilesAccent": {
+      "$description": "WordTiles light theme: accent & center star.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.051, 0.4, 0.2941],
+        "alpha": 1,
+        "hex": "#0d664b"
+      }
+    },
+    "gameWordTilesOne": {
+      "$description": "WordTiles light theme: triple-word coral square.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9608, 0.7765, 0.7216],
+        "alpha": 1,
+        "hex": "#f5c6b8"
+      }
+    },
+    "gameWordTilesTwo": {
+      "$description": "WordTiles light theme: triple-letter sky square.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7176, 0.8471, 0.9412],
+        "alpha": 1,
+        "hex": "#b7d8f0"
+      }
+    },
+    "gameWordTilesTile": {
+      "$description": "WordTiles light theme: birch letter tile face.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9647, 0.9137, 0.8],
+        "alpha": 1,
+        "hex": "#f6e9cc"
+      }
+    },
+    "gameWordTilesBonusDw": {
+      "$description": "WordTiles light theme: double-word amber square.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9686, 0.8745, 0.6667],
+        "alpha": 1,
+        "hex": "#f7dfaa"
+      }
+    },
+    "gameHeartsCanvas": {
+      "$description": "Hearts light theme: bright botanical parlor felt.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8627, 0.9255, 0.8902],
+        "alpha": 1,
+        "hex": "#dcece3"
+      }
+    },
+    "gameHeartsSurface": {
+      "$description": "Hearts light theme: elevated felt & rail surface.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9333, 0.9686, 0.9451],
+        "alpha": 1,
+        "hex": "#eef7f1"
+      }
+    },
+    "gameHeartsInk": {
+      "$description": "Hearts light theme: primary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0745, 0.1725, 0.1412],
+        "alpha": 1,
+        "hex": "#132c24"
+      }
+    },
+    "gameHeartsMuted": {
+      "$description": "Hearts light theme: secondary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2431, 0.3686, 0.3255],
+        "alpha": 1,
+        "hex": "#3e5e53"
+      }
+    },
+    "gameHeartsAccent": {
+      "$description": "Hearts light theme: focus ring & trick winner accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0588, 0.3882, 0.2863],
+        "alpha": 1,
+        "hex": "#0f6349"
+      }
+    },
+    "gameHeartsOne": {
+      "$description": "Hearts light theme: heart & queen danger suit.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7216, 0.1255, 0.1725],
+        "alpha": 1,
+        "hex": "#b8202c"
+      }
+    },
+    "gameHeartsTwo": {
+      "$description": "Hearts light theme: amber warning accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4784, 0.3255, 0],
+        "alpha": 1,
+        "hex": "#7a5300"
+      }
+    },
+    "gamePongCanvas": {
+      "$description": "Pong light theme: lavender-paper arcade court.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9216, 0.8902, 0.9725],
+        "alpha": 1,
+        "hex": "#ebe3f8"
+      }
+    },
+    "gamePongSurface": {
+      "$description": "Pong light theme: court zone & panel surface.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9647, 0.949, 0.9922],
+        "alpha": 1,
+        "hex": "#f6f2fd"
+      }
+    },
+    "gamePongInk": {
+      "$description": "Pong light theme: primary court ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1412, 0.0863, 0.2431],
+        "alpha": 1,
+        "hex": "#24163e"
+      }
+    },
+    "gamePongMuted": {
+      "$description": "Pong light theme: net & secondary markings.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3294, 0.2549, 0.451],
+        "alpha": 1,
+        "hex": "#544173"
+      }
+    },
+    "gamePongAccent": {
+      "$description": "Pong light theme: center line & accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4275, 0.1569, 0.7098],
+        "alpha": 1,
+        "hex": "#6d28b5"
+      }
+    },
+    "gamePongOne": {
+      "$description": "Pong light theme: player one paddle accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4275, 0.1569, 0.7098],
+        "alpha": 1,
+        "hex": "#6d28b5"
+      }
+    },
+    "gamePongTwo": {
+      "$description": "Pong light theme: player two paddle accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5294, 0.3412, 0],
+        "alpha": 1,
+        "hex": "#875700"
+      }
+    },
+    "gameLightCyclesCanvas": {
+      "$description": "LightCycles light theme: ice-glass circuit arena.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8627, 0.949, 0.9765],
+        "alpha": 1,
+        "hex": "#dcf2f9"
+      }
+    },
+    "gameLightCyclesSurface": {
+      "$description": "LightCycles light theme: raised arena & badge surface.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9373, 0.9804, 0.9922],
+        "alpha": 1,
+        "hex": "#effafd"
+      }
+    },
+    "gameLightCyclesInk": {
+      "$description": "LightCycles light theme: primary ink.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0314, 0.1412, 0.2],
+        "alpha": 1,
+        "hex": "#082433"
+      }
+    },
+    "gameLightCyclesMuted": {
+      "$description": "LightCycles light theme: secondary ink & grid lines.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1961, 0.3451, 0.4196],
+        "alpha": 1,
+        "hex": "#32586b"
+      }
+    },
+    "gameLightCyclesAccent": {
+      "$description": "LightCycles light theme: cyan grid accent.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0.4118, 0.502],
+        "alpha": 1,
+        "hex": "#006980"
+      }
+    },
+    "gameLightCyclesOne": {
+      "$description": "LightCycles light theme: player one trail.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6784, 0.2314, 0],
+        "alpha": 1,
+        "hex": "#ad3b00"
+      }
+    },
+    "gameLightCyclesTwo": {
+      "$description": "LightCycles light theme: player two trail.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3569, 0.1961, 0.7216],
+        "alpha": 1,
+        "hex": "#5b32b8"
+      }
+    },
+    "gameLightCyclesDanger": {
+      "$description": "LightCycles light theme: crash & elimination hazard.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7216, 0.0784, 0.1882],
+        "alpha": 1,
+        "hex": "#b81430"
       }
     }
   },

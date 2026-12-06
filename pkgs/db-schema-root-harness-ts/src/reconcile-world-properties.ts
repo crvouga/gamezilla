@@ -1,6 +1,7 @@
 import { FORBIDDEN_SERVER_DDL } from '@pkgs/db-schema-postgres-shared-ts/emit';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
-import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import { querySqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { CatalogFacts, Outcome, World } from './reconcile-world-model';
 import { versionAt } from './reconcile-world-model';
 import type { ChainVersion } from './schema-chain';
@@ -90,13 +91,18 @@ export const tablePhaseIsAtomic = defineProperty({
 export const acknowledgedRowsSurvive = defineProperty({
   name: 'acknowledgedRowsSurvive',
   check: async (s: World) => {
-    for (const [id, facts] of s.acked) {
-      const rows = await s.client.query(
+    const ids = [...s.acked.keys()];
+    const fetched = await querySqlChunks(ids, 200, (chunk) =>
+      s.client.query(
         sql<
           Record<string, unknown>
-        >`SELECT * FROM ${ident('w')} WHERE id = ${id}`
-      );
-      const row = rows[0];
+        >`SELECT * FROM ${ident('w')} WHERE id IN (${join(chunk)})`
+      )
+    );
+    const byId = new Map<string, Record<string, unknown>>();
+    for (const row of fetched) byId.set(String(row['id']), row);
+    for (const [id, facts] of s.acked) {
+      const row = byId.get(id);
       if (row === undefined) throw new Error(`acknowledged row ${id} vanished`);
       for (const [column, value] of Object.entries(facts)) {
         if (String(row[column]) !== String(value))

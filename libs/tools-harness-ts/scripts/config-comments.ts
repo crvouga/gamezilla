@@ -96,7 +96,7 @@ function isShellScript(path: string): boolean {
 }
 
 function isTokenizedText(path: string): boolean {
-  return extensionOf(path) in TOKENIZERS || baseNameOf(path) === '.replit';
+  return extensionOf(path) in TOKENIZERS;
 }
 
 function isPythonDirective(line: number, comment: string): boolean {
@@ -133,8 +133,7 @@ function isTextDirective(path: string, line: number, comment: string): boolean {
 }
 
 function tokenizedCommentLines(path: string, text: string): number[] {
-  const tokens =
-    TOKENIZERS[baseNameOf(path) === '.replit' ? '.toml' : extensionOf(path)];
+  const tokens = TOKENIZERS[extensionOf(path)];
   if (tokens === undefined) return [];
   const lines: number[] = [];
   let line = 1;

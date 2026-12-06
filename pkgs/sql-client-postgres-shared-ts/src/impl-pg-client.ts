@@ -5,6 +5,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import {
   createPgSessionClient,
@@ -76,7 +77,10 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
       if (this.pinSearchPathEachQuery) {
         await setPgSessionSchema(this.client, this.dbScope);
       }
-      const txSql = createPgSessionClient(this.client, this.dbScope);
+      const txSql = propagateRequestMeta(
+        this,
+        createPgSessionClient(this.client, this.dbScope)
+      );
       const out = await fn(txSql);
       await this.client.query('COMMIT');
       return out;

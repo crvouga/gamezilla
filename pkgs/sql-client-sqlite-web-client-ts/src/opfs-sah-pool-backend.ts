@@ -45,8 +45,12 @@ export const OPFS_SAH_POOL_ROOT = '/sqlite-web';
 const DESKTOP_POOL_CAPACITY = 6;
 const IOS_POOL_CAPACITY = 1;
 const IOS_WEBKIT = /iPhone|iPad|iPod/;
-const DESKTOP_PRAGMAS =
-  'PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL';
+const DESKTOP_PRAGMAS = [
+  'PRAGMA journal_mode=PERSIST',
+  'PRAGMA synchronous=NORMAL',
+  'PRAGMA temp_store=MEMORY',
+  'PRAGMA cache_size=-16384',
+].join('; ');
 const IOS_PRAGMAS =
   'PRAGMA journal_mode=MEMORY; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY';
 

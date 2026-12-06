@@ -30,6 +30,8 @@ export type PairedPanelsProps<K extends string> = {
    * secondary view, follows it.
    */
   readonly switchPlacement?: 'above' | 'below' | undefined;
+  /** Minimum container width before showing both panels side by side (`wide` requires desktop room). */
+  readonly sideBySide?: 'default' | 'wide' | undefined;
 };
 
 function PanelTitle(props: {
@@ -69,6 +71,7 @@ export function PairedPanels<K extends string>(
       <div
         class={styles['pair']}
         data-switch-placement={props.switchPlacement ?? 'above'}
+        data-side-by-side={props.sideBySide ?? 'default'}
       >
         <div class={styles['switch']}>
           <SegmentedControl

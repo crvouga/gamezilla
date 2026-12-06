@@ -6,7 +6,11 @@ import {
   settleMotion,
 } from '../evidence';
 
-test.use({ viewport: { width: 390, height: 844 }, video: 'on', trace: 'on' });
+test.use({
+  viewport: { width: 390, height: 844 },
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+});
 
 // regression: battleship-target-instructions-crowd-cells
 test('storybook integration: battleship targeting instructions label their surface', async ({

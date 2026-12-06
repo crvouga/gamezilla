@@ -2,6 +2,8 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/install.sh"
+WORKSPACE_LAUNCH_START_MS="$(workspace_now_ms)"
+export WORKSPACE_LAUNCH_START_MS
 export WORKSPACE_LAUNCH_LOG="$WORKSPACE_PATH/.cache/localhost-stack/dev.log"
 mkdir -p "$(dirname "$WORKSPACE_LAUNCH_LOG")"
 : > "$WORKSPACE_LAUNCH_LOG"
@@ -25,9 +27,15 @@ launch_failed() {
 trap launch_failed EXIT
 exec 2>>"$WORKSPACE_LAUNCH_LOG"
 {
+  prep_start_ms="$(workspace_now_ms)"
   workspace_prepare_launch
+  prep_end_ms="$(workspace_now_ms)"
+  export WORKSPACE_PREP_MS="$((prep_end_ms - prep_start_ms))"
   echo "==> stopping any stack this checkout already runs"
+  stop_start_ms="$(workspace_now_ms)"
   bun libs/tools-harness-ts/scripts/kill-dev-stack.ts
+  stop_end_ms="$(workspace_now_ms)"
+  export WORKSPACE_STOP_MS="$((stop_end_ms - stop_start_ms))"
   . "$(dirname "${BASH_SOURCE[0]}")/port.sh"
 } >>"$WORKSPACE_LAUNCH_LOG"
 export TURBO_UI="${TURBO_UI:-stream}"

@@ -25,8 +25,22 @@ export function renderCreateIndexSql(
   return `CREATE INDEX ${concurrentKw}IF NOT EXISTS "${name}" ON "${def.table}" (${cols})${include}${pred}`;
 }
 
+const DECLARED_FINGERPRINT_INDEX_RE = /^ix_[a-z0-9_]+_[0-9a-f]{16}$/;
+
 export function renderDropIndexSql(name: string, concurrently = true): string {
   assert.ok(isOwnedName(name), 'render drop: owned name');
+  const concurrentKw = concurrently ? 'CONCURRENTLY ' : '';
+  return `DROP INDEX ${concurrentKw}IF EXISTS "${name}"`;
+}
+
+export function renderDropRetiredDeclaredIndexSql(
+  name: string,
+  concurrently = true
+): string {
+  assert.ok(
+    DECLARED_FINGERPRINT_INDEX_RE.test(name),
+    'render drop retired declared index: fingerprinted ix_ name'
+  );
   const concurrentKw = concurrently ? 'CONCURRENTLY ' : '';
   return `DROP INDEX ${concurrentKw}IF EXISTS "${name}"`;
 }

@@ -108,7 +108,6 @@
         "@pkgs/chess-board-root-client-ts#src",
         "@pkgs/chess-rules-shared-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
-        "@pkgs/sounds-client-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src"
       ]

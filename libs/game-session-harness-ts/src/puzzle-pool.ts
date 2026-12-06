@@ -12,7 +12,11 @@ import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf, actorLocalSql } from '@libs/harness-ts/identity';
 import { writeServerFixture } from '@libs/harness-ts/write-server-fixture';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import {
+  mapSqlPerTable,
+  runSqlChunks,
+} from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { PuzzleRecord } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { HarnessGame, TurnHarnessGame } from './harness-game';
@@ -44,14 +48,25 @@ export const writeKnownPuzzlePool = scenarioAction({
     const at = new Date(s.harness.clock.now()).toISOString();
     await writeServerFixture(s, GAME_PUZZLE_SUB.topicMap, async (db) => {
       await upsertCatalogueRows(db, rows);
-      for (const fixture of knownPuzzlesOf(game)) {
-        const id = fixture.record.id;
+      const fixtureIds = knownPuzzlesOf(game).map(
+        (fixture) => fixture.record.id
+      );
+      const keepIds = fixtureIds.filter((id) => kept.has(id));
+      const dropIds = fixtureIds.filter((id) => !kept.has(id));
+      await runSqlChunks(keepIds, 200, async (chunk) => {
         await db.run(sql`
           UPDATE chess_puzzles
-          SET deleted_at = ${kept.has(id) ? null : at}, updated_at = ${at}
-          WHERE id = ${id}
+          SET deleted_at = NULL, updated_at = ${at}
+          WHERE id IN (${join(chunk)})
         `);
-      }
+      });
+      await runSqlChunks(dropIds, 200, async (chunk) => {
+        await db.run(sql`
+          UPDATE chess_puzzles
+          SET deleted_at = ${at}, updated_at = ${at}
+          WHERE id IN (${join(chunk)})
+        `);
+      });
     });
   },
 });
@@ -166,8 +181,10 @@ export const seedPuzzleRating = scenarioAction({
       owner
     );
     const at = new Date(s.harness.clock.now()).toISOString();
-    for (const db of [device, s.harness.serverSql.sqlClient]) {
-      await db.run(sql`
+    await mapSqlPerTable(
+      [device, s.harness.serverSql.sqlClient],
+      async (db) => {
+        await db.run(sql`
         INSERT INTO chess_puzzle_profiles (
           id, owner_id, rating, rating_deviation, volatility_micros,
           last_interaction_at, created_at, updated_at, deleted_at
@@ -176,7 +193,8 @@ export const seedPuzzleRating = scenarioAction({
           ${state.volatilityMicros}, ${at}, ${at}, ${at}, NULL
         )
       `);
-    }
+      }
+    );
   },
 });
 

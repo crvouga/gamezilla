@@ -3,7 +3,7 @@ import { For } from 'solid-js';
 import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
 const TRACK = [0, 1, 2] as const;
-const TIMBER = gameColor('quoridor', 'muted');
+const TIMBER = gameColor('quoridor', 'timber');
 const SAND = gameColor('quoridor', 'surface');
 
 function Pawn(props: { transform: string; fill: string }): JSX.Element {
@@ -55,7 +55,7 @@ export function Walls(): JSX.Element {
   return (
     <>
       <IconFrame fill={TIMBER} />
-      <IconWell fill={gameColor('quoridor', 'ink')} opacity={0.85} />
+      <IconWell fill={gameColor('quoridor', 'canvas')} opacity={0.85} />
       {TRACK.flatMap((row) =>
         TRACK.map((col) => (
           <rect
@@ -243,7 +243,7 @@ function LetterTile(props: {
         width="17"
         height="17.2"
         rx="3"
-        fill={gameColor('word-tiles', 'ink')}
+        fill={gameColor('word-tiles', 'tile')}
       />
       <text
         x="8"

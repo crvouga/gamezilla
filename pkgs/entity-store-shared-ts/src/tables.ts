@@ -13,10 +13,7 @@ export const entityStoreTable = defineTable({
     owner_id: 'text',
     data: 'json',
   },
-  indexes: [
-    ['namespace', 'owner_id'],
-    ['namespace', 'type'],
-  ],
+  indexes: [['namespace', 'owner_id']],
   uniqueIndexes: [['namespace', 'type', 'external_id']],
 });
 

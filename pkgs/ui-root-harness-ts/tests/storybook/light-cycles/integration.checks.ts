@@ -11,8 +11,8 @@ import { logEvidence, longTasks, percentile } from './summary';
 import { sharedNativeTouch } from './touch';
 
 test.use({
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
+  trace: 'retain-on-failure',
 });
 
 const screens = [

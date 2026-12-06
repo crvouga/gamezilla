@@ -16,18 +16,19 @@ import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
-import '@pkgs/tailwind-shared-ts/tailwind.css';
+import '@pkgs/ui-root-client-ts/application.css';
 import '@pkgs/ui-root-client-ts/fonts';
-import '@pkgs/ui-root-client-ts/tokens.css';
-import '@pkgs/ui-root-client-ts/hosts.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 import type { JSX } from '@solidjs/web';
 import { onCleanup } from 'solid-js';
 import './polyfill-entry';
 import './styles.css';
 
-const appSubs = deferredModule(
-  () => import('@libs/runtime-shared-ts/app-subs')
+const appSubs = deferredModule(() =>
+  import('@libs/runtime-shared-ts/app-subs').then((loaded) => {
+    document.dispatchEvent(new Event('product-ready'));
+    return loaded;
+  })
 );
 
 const root = document.getElementById('root');

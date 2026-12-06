@@ -29,10 +29,15 @@ export async function configureLocalPopulation(
       sqlClient,
       ports
     ).config();
-    const configured = await administration.configure(
-      localPopulationConfig(config, workers),
-      'localhost-stack'
-    );
+    const next = localPopulationConfig(config, workers);
+    if (
+      config.desired === next.desired &&
+      config.capacityPerWorker === next.capacityPerWorker &&
+      config.preferredVersion === next.preferredVersion
+    ) {
+      return;
+    }
+    const configured = await administration.configure(next, 'localhost-stack');
     if (configured === null)
       throw new Error('Local population configuration changed during startup');
   } finally {

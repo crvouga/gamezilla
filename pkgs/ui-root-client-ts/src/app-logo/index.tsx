@@ -7,13 +7,22 @@ import { Show } from 'solid-js';
 import { useThemeTokens } from '../theme-context/index';
 import mark from './mark.svg?inline';
 
+export type AppLogoSize = 'sm' | 'md' | 'lg' | 'xl';
+
+const LOGO_PX: Readonly<Record<AppLogoSize, number>> = {
+  sm: 20,
+  md: 28,
+  lg: 32,
+  xl: 48,
+};
+
 export type AppLogoProps = {
   /** Product wordmark supplied by the host. */
   name: string;
   /** Host-configured artwork. The default is a neutral application mark. */
   markSrc?: string | undefined;
-  /** Pixel size of the mark (the wordmark scales proportionally). Defaults to 28. */
-  size?: number | undefined;
+  /** Semantic size of the mark (the wordmark scales proportionally). Defaults to `md`. */
+  size?: AppLogoSize | undefined;
   /** Show the mark beside the wordmark. Defaults to true. */
   mark?: boolean | undefined;
   /** Show the wordmark alongside the mark. Defaults to true. */
@@ -35,12 +44,12 @@ const WORDMARK_HEIGHT_RATIO = 0.7;
  * @example
  * ```tsx
  * <AppLogo name="acme" markSrc="/mark.svg" /> // configured mark + wordmark
- * <AppLogo name="acme" size={48} />        // larger for splash / hero
+ * <AppLogo name="acme" size="xl" />        // larger for splash / hero
  * ```
  */
 export function AppLogo(props: AppLogoProps): JSX.Element {
   const tokens = useThemeTokens();
-  const size = () => props.size ?? 28;
+  const size = () => LOGO_PX[props.size ?? 'md'];
   const fill = () =>
     resolveColor(props.color, tokens.colors) ?? tokens.colors.text;
   const fontSize = () => Math.round(size() * WORDMARK_HEIGHT_RATIO);

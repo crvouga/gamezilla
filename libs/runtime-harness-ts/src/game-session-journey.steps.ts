@@ -1,6 +1,5 @@
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { stepsFor } from '@pkgs/gherkin-shared-ts/registry';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   acceptBlack,
   becomeReady,
@@ -26,6 +25,7 @@ import {
 import { prepareGameSessionPair } from './game-session-pair';
 import { hostDeferringEnd } from './journey-space';
 import {
+  type JourneyDriver,
   type JourneyHost,
   type JourneyWorld,
   journeyDevice,
@@ -66,7 +66,7 @@ function seatOf(actor: Actor): 'White' | 'Black' {
 async function readWith(
   act: JourneyHost['act'],
   name: string,
-  read: (ui: Driver) => Promise<string>
+  read: (ui: JourneyDriver) => Promise<string>
 ): Promise<string> {
   let value = '';
   await act(name, async (ui) => {
