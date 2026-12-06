@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { SERVER_SERVICE_NAME } from '@libs/observability-shared-ts/service-names';
 import { spawnOwned } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 
 // regression: worker-cron-cold-outbox-registry
-test('a cold cron invocation composes consumers and releases each database session', async () => {
+test('deployed cron exports bounded metrics and releases each database session', async () => {
   const child = spawnOwned(
     process.execPath,
     [
@@ -30,16 +31,72 @@ test('a cold cron invocation composes consumers and releases each database sessi
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line));
-  expect(messages).toEqual([
+  expect(messages).toContainEqual(
     expect.objectContaining({
       level: 'warn',
       msg: 'no billing provider configured; billing routes will return 503',
-    }),
-  ]);
+    })
+  );
   const lastLine = stdout.trim().split('\n').at(-1) ?? '';
-  expect(JSON.parse(lastLine)).toEqual({
+  const result = JSON.parse(lastLine);
+  expect(result).toMatchObject({
     composed: 1,
     queried: true,
     closed: 2,
+    fetchMetricExports: 0,
   });
+  expect(result.metrics).toHaveLength(2);
+  expectScheduledMetrics(result.metrics);
 }, 60_000);
+
+function expectScheduledMetrics(
+  payloads: ReadonlyArray<{
+    resourceMetrics: [
+      {
+        resource: { attributes: unknown };
+        scopeMetrics: [{ metrics: unknown[] }];
+      },
+    ];
+  }>
+) {
+  const attribute = (key: string, stringValue: string) => ({
+    key,
+    value: { stringValue },
+  });
+  for (const [index, payload] of payloads.entries()) {
+    const [entry] = payload.resourceMetrics;
+    expect(entry.resource.attributes).toEqual([
+      attribute('service.name', SERVER_SERVICE_NAME),
+      attribute('service.instance.id', 'scheduled'),
+      attribute('deployment.environment.name', 'prd'),
+    ]);
+    const [scope] = entry.scopeMetrics;
+    expect(scope.metrics).toHaveLength(2);
+    for (const { name, dimensions } of [
+      {
+        name: 'outbox.drain.runs',
+        dimensions: [attribute('app.outcome', 'success')],
+      },
+      { name: 'telemetry.pipeline.heartbeat', dimensions: [] },
+    ]) {
+      expect(scope.metrics).toContainEqual(
+        expect.objectContaining({
+          name,
+          sum: expect.objectContaining({
+            aggregationTemporality: 2,
+            isMonotonic: true,
+            dataPoints: [
+              expect.objectContaining({
+                asDouble: index + 1,
+                attributes: [
+                  attribute('deployment.environment.name', 'prd'),
+                  ...dimensions,
+                ],
+              }),
+            ],
+          }),
+        })
+      );
+    }
+  }
+}
