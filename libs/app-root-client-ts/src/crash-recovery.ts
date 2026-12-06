@@ -10,6 +10,14 @@ export function crashRecovery(error: Error): 'reload' | 'retry' {
     : 'retry';
 }
 
+export function clearDeferredModuleRecovery(storage: () => Storage): void {
+  try {
+    storage().removeItem(DEFERRED_RELOAD_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function installDeferredModuleRecovery(options: {
   readonly document: Document;
   readonly storage: () => Storage;
