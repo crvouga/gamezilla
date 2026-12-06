@@ -23,6 +23,13 @@ function schemaIndexesFromApp(): readonly SchemaIndex[] {
     const [table, ...columns] = ix;
     out.push({ table, columns });
   }
+  for (const ix of snap.partialIndexes ?? []) {
+    out.push({
+      table: ix.table,
+      columns: ix.columns,
+      predicate: ix.whereNull.map((c) => `${c} IS NULL`).join(' AND '),
+    });
+  }
   return out;
 }
 

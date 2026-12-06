@@ -9,6 +9,7 @@ import { events } from '@pkgs/observability-root-shared-ts/events';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { MAX_MUTATIONS_BATCH } from '@pkgs/sync-engine-shared-ts/bounds';
 import { mutationOriginLink } from '@pkgs/sync-engine-shared-ts/mutation-observability';
@@ -113,17 +114,14 @@ async function markMutationsDeleted(
   ids: readonly string[],
   nowIso: string
 ): Promise<void> {
-  const maxIds = Math.max(1, MAX_SQLITE_VARS);
-  const chunkCount = Math.ceil(ids.length / maxIds);
-  for (let index = 0; index < chunkCount; index++) {
-    const chunk = ids.slice(index * maxIds, (index + 1) * maxIds);
+  await runSqlChunks(ids, Math.max(2, MAX_SQLITE_VARS), async (chunk) => {
     await tx.run(sql`
       UPDATE sync_engine_mutations
       SET deleted_at = ${nowIso}, updated_at = ${nowIso}
       WHERE id IN (${join(chunk.map((id) => sql`${id}`))})
         AND deleted_at IS NULL
     `);
-  }
+  });
 }
 
 async function storeVerdicts(

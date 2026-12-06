@@ -7,6 +7,7 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type {
   ExistingPuzzleKey,
@@ -107,7 +108,7 @@ export class PuzzleSeedFastPath {
         'seed:puzzles: managed Postgres detected (CHECKPOINT denied) — conservative session tuning'
       );
     }
-    for (const stmt of stmts) {
+    await mapSqlPerTable(stmts, async (stmt) => {
       try {
         await this.db.run(raw(stmt));
       } catch (err) {
@@ -116,7 +117,7 @@ export class PuzzleSeedFastPath {
           error: err instanceof Error ? err.message : String(err),
         });
       }
-    }
+    });
     return managed;
   }
 

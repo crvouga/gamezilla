@@ -3,13 +3,13 @@
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: own-changes-shown-within-fifty-milliseconds
-  displayName: Own changes shown within 50 ms
+  name: own-changes-shown-within-twenty-five-milliseconds
+  displayName: Own changes shown within 25 ms
 spec:
   description: >-
     Each change a person makes, such as a move, the time until their own
-    device shows it. This is the share shown within fifty thousandths of
-    a second.
+    device shows it. This is the share shown within twenty-five thousandths
+    of a second.
   ratioMetric:
     counter: true
     good:
@@ -18,7 +18,7 @@ spec:
         spec:
           measures: >-
             Changes a person made that their own device showed
-            within fifty thousandths of a second.
+            within twenty-five thousandths of a second.
     total:
       metricSource:
         type: product
@@ -40,7 +40,7 @@ spec:
     outcome counts, and an outcome that could not be measured counts as
     bad; missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: own-changes-shown-within-fifty-milliseconds
+  indicatorRef: own-changes-shown-within-twenty-five-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -52,12 +52,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: own-changes-shown-within-a-tenth-of-a-second
-  displayName: Own changes shown within a tenth of a second
+  name: own-changes-shown-within-fifty-milliseconds
+  displayName: Own changes shown within 50 ms
 spec:
   description: >-
-    The same changes, counted by the share shown within a tenth of a
-    second.
+    The same changes, counted by the share shown within fifty thousandths
+    of a second.
   ratioMetric:
     counter: true
     good:
@@ -66,7 +66,7 @@ spec:
         spec:
           measures: >-
             Changes a person made that their own device showed
-            within a tenth of a second.
+            within fifty thousandths of a second.
     total:
       metricSource:
         type: product
@@ -88,7 +88,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: own-changes-shown-within-a-tenth-of-a-second
+  indicatorRef: own-changes-shown-within-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -100,13 +100,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: loads-within-three-tenths-of-a-second
-  displayName: Loads that arrive within 0.3 seconds
+  name: loads-within-a-hundred-and-fifty-milliseconds
+  displayName: Loads that arrive within 0.15 seconds
 spec:
   description: >-
     Each time a person's device brings their spaces, games and changes
     up to date from the app, the time it takes as the device sees it.
-    This is the share within three tenths of a second.
+    This is the share within 150 milliseconds.
   ratioMetric:
     counter: true
     good:
@@ -114,8 +114,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Loads that arrived on the device within three tenths
-            of a second.
+            Loads that arrived on the device within 150 milliseconds.
     total:
       metricSource:
         type: product
@@ -137,7 +136,7 @@ spec:
     outcome counts, and an outcome that could not be measured counts as
     bad; missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: loads-within-three-tenths-of-a-second
+  indicatorRef: loads-within-a-hundred-and-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -149,12 +148,11 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: loads-within-three-quarters-of-a-second
-  displayName: Loads that arrive within 0.75 seconds
+  name: loads-within-two-fifths-of-a-second
+  displayName: Loads that arrive within 0.4 seconds
 spec:
   description: >-
-    The same loads, counted by the share within three quarters of a
-    second.
+    The same loads, counted by the share within two fifths of a second.
   ratioMetric:
     counter: true
     good:
@@ -162,8 +160,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Loads that arrived on the device within three
-            quarters of a second.
+            Loads that arrived on the device within two fifths of a second.
     total:
       metricSource:
         type: product
@@ -185,7 +182,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: loads-within-three-quarters-of-a-second
+  indicatorRef: loads-within-two-fifths-of-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -197,11 +194,11 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: loads-within-two-seconds
-  displayName: Loads that arrive within two seconds
+  name: loads-within-a-second
+  displayName: Loads that arrive within a second
 spec:
   description: >-
-    The same loads, counted by the share within two seconds. Longer than
+    The same loads, counted by the share within a second. Longer than
     that, a person thinks the app is broken.
   ratioMetric:
     counter: true
@@ -210,7 +207,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Loads that arrived on the device within two seconds.
+            Loads that arrived on the device within a second.
     total:
       metricSource:
         type: product
@@ -232,7 +229,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: loads-within-two-seconds
+  indicatorRef: loads-within-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -244,13 +241,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: saves-confirmed-within-three-tenths-of-a-second
-  displayName: Saves confirmed within 0.3 seconds
+  name: saves-confirmed-within-a-hundred-and-fifty-milliseconds
+  displayName: Saves confirmed within 0.15 seconds
 spec:
   description: >-
     Each change a person's device sends to the app, the time until the
     app confirms it, as the device sees it. This is the share confirmed
-    within three tenths of a second.
+    within 150 milliseconds.
   ratioMetric:
     counter: true
     good:
@@ -258,8 +255,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Saves the device saw confirmed within three tenths
-            of a second.
+            Saves the device saw confirmed within 150 milliseconds.
     total:
       metricSource:
         type: product
@@ -281,7 +277,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: saves-confirmed-within-three-tenths-of-a-second
+  indicatorRef: saves-confirmed-within-a-hundred-and-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -293,12 +289,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: saves-confirmed-within-three-quarters-of-a-second
-  displayName: Saves confirmed within 0.75 seconds
+  name: saves-confirmed-within-two-fifths-of-a-second
+  displayName: Saves confirmed within 0.4 seconds
 spec:
   description: >-
-    The same saves, counted by the share confirmed within three quarters
-    of a second.
+    The same saves, counted by the share confirmed within two fifths of a
+    second.
   ratioMetric:
     counter: true
     good:
@@ -306,8 +302,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Saves the device saw confirmed within three quarters
-            of a second.
+            Saves the device saw confirmed within two fifths of a second.
     total:
       metricSource:
         type: product
@@ -329,7 +324,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: saves-confirmed-within-three-quarters-of-a-second
+  indicatorRef: saves-confirmed-within-two-fifths-of-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -341,11 +336,11 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: saves-confirmed-within-two-seconds
-  displayName: Saves confirmed within two seconds
+  name: saves-confirmed-within-a-second
+  displayName: Saves confirmed within a second
 spec:
   description: >-
-    The same saves, counted by the share confirmed within two seconds.
+    The same saves, counted by the share confirmed within a second.
   ratioMetric:
     counter: true
     good:
@@ -353,7 +348,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Saves the device saw confirmed within two seconds.
+            Saves the device saw confirmed within a second.
     total:
       metricSource:
         type: product
@@ -375,7 +370,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: saves-confirmed-within-two-seconds
+  indicatorRef: saves-confirmed-within-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -387,13 +382,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: others-changes-shown-within-a-fifth-of-a-second
-  displayName: Others' changes shown within a fifth of a second
+  name: others-changes-shown-within-a-hundred-and-fifty-milliseconds
+  displayName: Others' changes shown within 0.15 seconds
 spec:
   description: >-
     Each change someone else makes that a person should see, such as an
     opponent's move, the time from that person's device hearing of it
-    until it shows. This is the share within a fifth of a second.
+    until it shows. This is the share within 150 milliseconds.
   ratioMetric:
     counter: true
     good:
@@ -401,8 +396,8 @@ spec:
         type: product
         spec:
           measures: >-
-            Other people's changes shown within a fifth of a
-            second of reaching the device.
+            Other people's changes shown within 150 milliseconds of
+            reaching the device.
     total:
       metricSource:
         type: product
@@ -425,7 +420,7 @@ spec:
     outcome counts, and an outcome that could not be measured counts as
     bad; missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: others-changes-shown-within-a-fifth-of-a-second
+  indicatorRef: others-changes-shown-within-a-hundred-and-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -437,12 +432,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: others-changes-shown-within-a-second
-  displayName: Others' changes shown within a second
+  name: others-changes-shown-within-half-a-second
+  displayName: Others' changes shown within half a second
 spec:
   description: >-
     The same changes from other people, counted by the share shown
-    within a second.
+    within half a second.
   ratioMetric:
     counter: true
     good:
@@ -450,7 +445,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Other people's changes shown within a second of
+            Other people's changes shown within half a second of
             reaching the device.
     total:
       metricSource:
@@ -474,7 +469,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: others-changes-shown-within-a-second
+  indicatorRef: others-changes-shown-within-half-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -486,12 +481,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: reconnects-within-two-seconds
-  displayName: Reconnections within two seconds
+  name: reconnects-within-a-second
+  displayName: Reconnections within a second
 spec:
   description: >-
     Each time a person's device loses the app and finds it again, the
-    time until it is back in step. This is the share within two seconds.
+    time until it is back in step. This is the share within a second.
   ratioMetric:
     counter: true
     good:
@@ -499,7 +494,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Reconnections back in step within two seconds.
+            Reconnections back in step within a second.
     total:
       metricSource:
         type: product
@@ -521,7 +516,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: reconnects-within-two-seconds
+  indicatorRef: reconnects-within-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -533,12 +528,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: reconnects-within-five-seconds
-  displayName: Reconnections within five seconds
+  name: reconnects-within-two-and-a-half-seconds
+  displayName: Reconnections within two and a half seconds
 spec:
   description: >-
     The same reconnections, counted by the share back in step within
-    five seconds.
+    two and a half seconds.
   ratioMetric:
     counter: true
     good:
@@ -546,7 +541,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Reconnections back in step within five seconds.
+            Reconnections back in step within two and a half seconds.
     total:
       metricSource:
         type: product
@@ -568,7 +563,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: reconnects-within-five-seconds
+  indicatorRef: reconnects-within-two-and-a-half-seconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -580,12 +575,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: stored-answers-within-twenty-five-milliseconds
-  displayName: Stored answers within 25 ms
+  name: stored-answers-within-fifteen-milliseconds
+  displayName: Stored answers within 15 ms
 spec:
   description: >-
     Each time the app reads or writes what it stores for people, the
-    time it takes. This is the share within twenty-five thousandths of a
+    time it takes. This is the share within fifteen thousandths of a
     second.
   ratioMetric:
     counter: true
@@ -595,7 +590,7 @@ spec:
         spec:
           measures: >-
             Reads and writes of stored data that took at most
-            twenty-five thousandths of a second.
+            fifteen thousandths of a second.
     total:
       metricSource:
         type: product
@@ -618,7 +613,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: stored-answers-within-twenty-five-milliseconds
+  indicatorRef: stored-answers-within-fifteen-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -630,12 +625,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: stored-answers-within-a-tenth-of-a-second
-  displayName: Stored answers within a tenth of a second
+  name: stored-answers-within-fifty-milliseconds
+  displayName: Stored answers within 50 ms
 spec:
   description: >-
-    The same reads and writes, counted by the share within a tenth of a
-    second.
+    The same reads and writes, counted by the share within fifty
+    thousandths of a second.
   ratioMetric:
     counter: true
     good:
@@ -643,8 +638,8 @@ spec:
         type: product
         spec:
           measures: >-
-            Reads and writes of stored data that took at most a
-            tenth of a second.
+            Reads and writes of stored data that took at most fifty
+            thousandths of a second.
     total:
       metricSource:
         type: product
@@ -667,7 +662,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: stored-answers-within-a-tenth-of-a-second
+  indicatorRef: stored-answers-within-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -679,13 +674,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: changes-sent-on-within-a-quarter-second
-  displayName: Changes sent on within a quarter second
+  name: changes-sent-on-within-a-hundred-and-fifty-milliseconds
+  displayName: Changes sent on within 0.15 seconds
 spec:
   description: >-
     Each change the app has to pass on to the other people it concerns,
     the time from saving it until it is on its way to them. This is the
-    share within a quarter of a second.
+    share within 150 milliseconds.
   ratioMetric:
     counter: true
     good:
@@ -694,7 +689,7 @@ spec:
         spec:
           measures: >-
             Changes passed on to the people they concern within
-            a quarter of a second.
+            150 milliseconds.
     total:
       metricSource:
         type: product
@@ -716,7 +711,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: changes-sent-on-within-a-quarter-second
+  indicatorRef: changes-sent-on-within-a-hundred-and-fifty-milliseconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -728,11 +723,11 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: changes-sent-on-within-a-second
-  displayName: Changes sent on within a second
+  name: changes-sent-on-within-half-a-second
+  displayName: Changes sent on within half a second
 spec:
   description: >-
-    The same changes, counted by the share passed on within a second.
+    The same changes, counted by the share passed on within half a second.
   ratioMetric:
     counter: true
     good:
@@ -741,7 +736,7 @@ spec:
         spec:
           measures: >-
             Changes passed on to the people they concern within
-            a second.
+            half a second.
     total:
       metricSource:
         type: product
@@ -763,7 +758,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: changes-sent-on-within-a-second
+  indicatorRef: changes-sent-on-within-half-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -822,13 +817,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: waiting-changes-sent-within-ten-seconds
-  displayName: Waiting changes sent within ten seconds
+  name: waiting-changes-sent-within-five-seconds
+  displayName: Waiting changes sent within five seconds
 spec:
   description: >-
     Each change a person made while offline or before the app could take
     it, the time from their device being able to send it until the app
-    has it. This is the share within ten seconds.
+    has it. This is the share within five seconds.
   ratioMetric:
     counter: true
     good:
@@ -836,7 +831,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Waiting changes the app had within ten seconds of
+            Waiting changes the app had within five seconds of
             the device being able to send them.
     total:
       metricSource:
@@ -859,7 +854,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: waiting-changes-sent-within-ten-seconds
+  indicatorRef: waiting-changes-sent-within-five-seconds
   timeWindow:
     - duration: 7d
       isRolling: true

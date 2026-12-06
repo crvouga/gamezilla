@@ -6,9 +6,11 @@ import sql, {
   raw,
   type SqlFragment,
 } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { rowToDumpValues, toBindValue } from './cell-codec';
 import type { PostgresSqlClient } from './interface';
 import { quotePgIdent } from './postgres-db-scope';
+import { runSqlStatements } from './statements';
 import type {
   SqlDataDump,
   SqlDataDumpOptions,
@@ -114,9 +116,10 @@ export async function loadPostgresData(
       raw(`TRUNCATE TABLE ${quoted.join(', ')} RESTART IDENTITY CASCADE`)
     );
   } catch {
-    for (const table of [...tableNames].reverse()) {
-      await client.run(sql`DELETE FROM ${ident(table)}`);
-    }
+    await runSqlStatements(
+      client,
+      [...tableNames].reverse().map((table) => sql`DELETE FROM ${ident(table)}`)
+    );
   }
   for (const table of insertOrder) {
     const slice = dump.tables[table];
@@ -218,21 +221,18 @@ async function insertTableDump(
       .map((column) => column.column_name)
   );
   const batchSize = Math.max(
-    1,
+    2,
     Math.min(200, Math.floor(MAX_BOUND_VALUES / columns.length))
   );
-  const batchCount = Math.ceil(rows.length / batchSize);
-  for (let batch = 0; batch < batchCount; batch += 1) {
-    const offset = batch * batchSize;
-    const values = rows
-      .slice(offset, offset + batchSize)
-      .map((row) => insertRowFragment(columns, jsonColumns, row));
-    await client.run(
-      sql`INSERT INTO ${ident(table)} (${join(
-        columns.map((c) => raw(quotePgIdent(c)))
-      )}) VALUES ${join(values)}`
+  const colIdents = join(columns.map((c) => raw(quotePgIdent(c))));
+  await runSqlChunks(rows, batchSize, async (chunk) => {
+    const values = chunk.map((row) =>
+      insertRowFragment(columns, jsonColumns, row)
     );
-  }
+    await client.run(
+      sql`INSERT INTO ${ident(table)} (${colIdents}) VALUES ${join(values)}`
+    );
+  });
 }
 
 function insertRowFragment(

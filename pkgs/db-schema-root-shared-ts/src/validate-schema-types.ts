@@ -173,7 +173,12 @@ type ValidateRetiredColumnsMap<T> = T extends {
 
 type UnknownKeys<T> = Exclude<
   keyof T & string,
-  'tables' | 'indexes' | 'uniqueIndexes' | 'retiredColumns' | 'retiredTables'
+  | 'tables'
+  | 'indexes'
+  | 'uniqueIndexes'
+  | 'partialIndexes'
+  | 'retiredColumns'
+  | 'retiredTables'
 >;
 
 export type ValidateSchema<T> = [UnknownKeys<T>] extends [never]
@@ -207,6 +212,11 @@ export type SchemaLiteral = {
   readonly tables: Record<string, Record<string, string | { type: string }>>;
   readonly indexes?: readonly (readonly [string, ...string[]])[];
   readonly uniqueIndexes?: readonly (readonly [string, ...string[]])[];
+  readonly partialIndexes?: readonly {
+    readonly table: string;
+    readonly columns: readonly [string, ...string[]];
+    readonly whereNull: readonly [string, ...string[]];
+  }[];
   readonly retiredColumns?: Record<
     string,
     readonly {

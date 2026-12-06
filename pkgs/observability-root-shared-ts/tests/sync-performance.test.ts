@@ -45,7 +45,7 @@ test('unsampled work counts exact threshold boundaries and failures separately',
   try {
     expect(
       observeSyncNow('database', () => {
-        now += 25;
+        now += 15;
         return 'connected';
       })
     ).toBe('connected');

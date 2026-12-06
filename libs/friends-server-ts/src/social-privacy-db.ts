@@ -162,11 +162,10 @@ export async function isBlockedEitherWay(
   if (userA === userB) return false;
   const rows = await db.query(sql<{ readonly id: string }>`
     SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL
-      AND (
-        (blocker_id = ${userA} AND blocked_id = ${userB})
-        OR (blocker_id = ${userB} AND blocked_id = ${userA})
-      )
+    WHERE deleted_at IS NULL AND blocker_id = ${userA} AND blocked_id = ${userB}
+    UNION ALL
+    SELECT id FROM friends_blocks
+    WHERE deleted_at IS NULL AND blocker_id = ${userB} AND blocked_id = ${userA}
     LIMIT 1
   `);
   return rows.length > 0;

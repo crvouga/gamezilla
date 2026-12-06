@@ -2,8 +2,15 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { Parser } from 'node-sql-parser';
 import { assertWithinLimit, LIMITS } from './limits';
 import type { AstNode, ColumnScope } from './parse-sql-scope';
-import { asNode, fromRelations, scopedColumn } from './parse-sql-scope';
-import type { AccessPath, ParsedStatement } from './types';
+import {
+  asNode,
+  detectSqlAntiPatterns,
+  fromJoinOns,
+  fromRelations,
+  identifierValue,
+  scopedColumn,
+} from './parse-sql-scope';
+import type { AccessPath, ParsedStatement, SqlAntiPattern } from './types';
 
 type Dialect = 'PostgreSQL' | 'Sqlite';
 
@@ -61,15 +68,23 @@ function orderByColumns(orderby: unknown, scope: ColumnScope): string[] {
   return names;
 }
 
+type FlatPred = {
+  readonly equality: readonly string[];
+  readonly range: readonly string[];
+  readonly partial: string | null;
+};
+
 type PredAccum = {
   equality: string[];
   range: string[];
-  orBranches: PredAccum[];
+  orGroups: [PredAccum, PredAccum][];
   partial: string | null;
 };
 
+const EMPTY_FLAT: FlatPred = { equality: [], range: [], partial: null };
+
 function emptyPred(): PredAccum {
-  return { equality: [], range: [], orBranches: [], partial: null };
+  return { equality: [], range: [], orGroups: [], partial: null };
 }
 
 const RANGE_OPS = new Set(['>', '>=', '<', '<=', 'BETWEEN', 'LIKE', 'ILIKE']);
@@ -125,7 +140,7 @@ function whereChild(node: unknown, acc: PredAccum, depth: number): WhereFrame {
 function orChildren(o: AstNode, acc: PredAccum, depth: number): WhereFrame[] {
   const left = emptyPred();
   const right = emptyPred();
-  acc.orBranches.push(left, right);
+  acc.orGroups.push([left, right]);
   return [
     whereChild(o['left'], left, depth),
     whereChild(o['right'], right, depth),
@@ -162,17 +177,86 @@ function walkWhere(where: unknown, acc: PredAccum, scope: ColumnScope): void {
   );
 }
 
-function leafPredicates(root: PredAccum): PredAccum[] {
-  const leaves: PredAccum[] = [];
+function hasAnyPredicate(root: PredAccum): boolean {
+  let found = false;
   walkInOrder(
     [root],
     (pred) => {
-      if (pred.orBranches.length === 0) {
-        leaves.push(pred);
+      if (found) return [];
+      if (
+        pred.equality.length > 0 ||
+        pred.range.length > 0 ||
+        pred.partial !== null
+      ) {
+        found = true;
         return [];
       }
-      return pred.orBranches;
+      const next: PredAccum[] = [];
+      for (const [left, right] of pred.orGroups) next.push(left, right);
+      return next;
     },
+    MAX_WALK_STEPS,
+    'predicate scan'
+  );
+  return found;
+}
+
+function mergeFlatPred(base: FlatPred, pred: PredAccum): FlatPred {
+  return {
+    equality:
+      pred.equality.length === 0
+        ? base.equality
+        : [...base.equality, ...pred.equality],
+    range:
+      pred.range.length === 0 ? base.range : [...base.range, ...pred.range],
+    partial: pred.partial ?? base.partial,
+  };
+}
+
+type ExpandFrame = {
+  readonly base: FlatPred;
+  readonly queue: readonly PredAccum[];
+};
+
+function stepExpandFrame(
+  frame: ExpandFrame,
+  leaves: FlatPred[]
+): ExpandFrame[] {
+  const head = frame.queue[0];
+  if (head === undefined) {
+    leaves.push(frame.base);
+    return [];
+  }
+  const rest = frame.queue.slice(1);
+  const merged = mergeFlatPred(frame.base, head);
+  const active = head.orGroups.filter(
+    ([left, right]) => hasAnyPredicate(left) || hasAnyPredicate(right)
+  );
+  const first = active[0];
+  if (first === undefined) return [{ base: merged, queue: rest }];
+  const tail =
+    active.length === 1
+      ? rest
+      : [
+          {
+            equality: [],
+            range: [],
+            orGroups: active.slice(1),
+            partial: null,
+          },
+          ...rest,
+        ];
+  return [
+    { base: merged, queue: [first[0], ...tail] },
+    { base: merged, queue: [first[1], ...tail] },
+  ];
+}
+
+function leafPredicates(root: PredAccum): FlatPred[] {
+  const leaves: FlatPred[] = [];
+  walkInOrder<ExpandFrame>(
+    [{ base: EMPTY_FLAT, queue: [root] }],
+    (frame) => stepExpandFrame(frame, leaves),
     MAX_WALK_STEPS,
     'or branch walk'
   );
@@ -231,38 +315,55 @@ function collectSelectSubqueries(node: unknown, out: AstNode[]): void {
   );
 }
 
-function pathsFromSelectRoot(root: AstNode): {
+function addCteNames(withClause: unknown, names: Set<string>): void {
+  if (!Array.isArray(withClause)) return;
+  for (const entry of withClause) {
+    const cteName = identifierValue(asNode(entry)?.['name']);
+    if (cteName !== undefined) names.add(cteName);
+  }
+}
+
+function collectCteNames(nodes: readonly AstNode[]): ReadonlySet<string> {
+  const names = new Set<string>();
+  for (const node of nodes) addCteNames(node['with'], names);
+  return names;
+}
+
+function pathsFromSelectRoot(
+  root: AstNode,
+  cteNames: ReadonlySet<string>
+): {
   readonly tables: string[];
   readonly paths: AccessPath[];
 } {
   const relations = fromRelations(root['from']);
+  const joinOns = fromJoinOns(root['from']);
   const paths: AccessPath[] = [];
   for (const relation of relations) {
+    if (cteNames.has(relation.table)) continue;
     const scope = { relation, relations };
     const selectList = selectListColumns(root['columns'], scope);
     const orderBy = orderByColumns(root['orderby'], scope);
     const pred = emptyPred();
     walkWhere(root['where'], pred, scope);
-    for (const joined of relations) walkWhere(joined.on, pred, scope);
+    for (const onClause of joinOns) walkWhere(onClause, pred, scope);
     paths.push(...pathsFromPred(relation.table, pred, selectList, orderBy));
   }
-  return { tables: relations.map((relation) => relation.table), paths };
+  return {
+    tables: relations
+      .map((relation) => relation.table)
+      .filter((table) => !cteNames.has(table)),
+    paths,
+  };
 }
 
 function collectStatementTables(root: AstNode): {
   readonly allTables: Set<string>;
   readonly allPaths: AccessPath[];
+  readonly antiPatterns: SqlAntiPattern[];
 } {
   const allTables = new Set<string>();
   const allPaths: AccessPath[] = [];
-  const absorb = (part: {
-    readonly tables: readonly string[];
-    readonly paths: readonly AccessPath[];
-  }): void => {
-    for (const table of part.tables) allTables.add(table);
-    for (const path of part.paths) allPaths.push(path);
-  };
-  absorb(pathsFromSelectRoot(root));
   const subselects: AstNode[] = [];
   collectSelectSubqueries(root, subselects);
   assertWithinLimit(
@@ -270,8 +371,24 @@ function collectStatementTables(root: AstNode): {
     LIMITS.maxTablesPerStatement * 2,
     'select nodes'
   );
-  for (const subselect of subselects) absorb(pathsFromSelectRoot(subselect));
-  return { allTables, allPaths };
+  const allSelects = [root, ...subselects];
+  const cteNames = collectCteNames(allSelects);
+  const absorb = (part: {
+    readonly tables: readonly string[];
+    readonly paths: readonly AccessPath[];
+  }): void => {
+    for (const table of part.tables) allTables.add(table);
+    for (const path of part.paths) allPaths.push(path);
+  };
+  absorb(pathsFromSelectRoot(root, cteNames));
+  for (const subselect of subselects) {
+    absorb(pathsFromSelectRoot(subselect, cteNames));
+  }
+  return {
+    allTables,
+    allPaths,
+    antiPatterns: detectSqlAntiPatterns(allSelects),
+  };
 }
 
 function astifyRoot(sql: string, dialect: Dialect): AstNode | undefined {
@@ -292,7 +409,7 @@ function parseSelectStatement(sql: string, dialect: Dialect): ParsedStatement {
       paths: [],
     };
   }
-  const { allTables, allPaths } = collectStatementTables(root);
+  const { allTables, allPaths, antiPatterns } = collectStatementTables(root);
   const tableList = [...allTables];
   assertWithinLimit(
     tableList.length,
@@ -316,6 +433,7 @@ function parseSelectStatement(sql: string, dialect: Dialect): ParsedStatement {
     ok: true,
     tables: tableList,
     paths: allPaths,
+    antiPatterns,
   };
 }
 

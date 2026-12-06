@@ -1,5 +1,7 @@
 import {
+  assertNoSchemaPrefixDuplicates,
   parseIndexesLiteral,
+  parsePartialIndexesLiteral,
   parseRetiredColumnsLiteral,
   parseRetiredTablesLiteral,
   parseTablesLiteral,
@@ -47,6 +49,7 @@ const ALLOWED_TOP_LEVEL_KEYS = new Set([
   'tables',
   'indexes',
   'uniqueIndexes',
+  'partialIndexes',
   'retiredColumns',
   'retiredTables',
 ]);
@@ -134,7 +137,19 @@ export function validateRuntime(
     unique: true,
     crossSeen,
   });
-  return { tables, indexes, uniqueIndexes, retiredColumns, retiredTables };
+  const partialIndexes = parsePartialIndexesLiteral({
+    value: literal['partialIndexes'],
+    ctx: indexCtx,
+  });
+  assertNoSchemaPrefixDuplicates(indexes, uniqueIndexes, partialIndexes);
+  return {
+    tables,
+    indexes,
+    uniqueIndexes,
+    partialIndexes,
+    retiredColumns,
+    retiredTables,
+  };
 }
 
 export function sealSchema(declared: ReadonlyDeclaredSchema): Schema {

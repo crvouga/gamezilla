@@ -119,6 +119,98 @@ function throwTextDeterministic(): void {
   );
 }
 
+function sqlAntiPatternsBlocked(): void {
+  const crossOr = analyzeIndexability({
+    manifest: single(
+      'cross_or',
+      'SELECT id FROM friends WHERE user_low = ? OR user_high = ?',
+      ['friends']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['friends']),
+      { table: 'friends', columns: ['user_low'] },
+      { table: 'friends', columns: ['user_high'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(crossOr.gaps.map((g) => g.reason)).toContain('cross_column_or');
+
+  const swappedOr = analyzeIndexability({
+    manifest: single(
+      'swapped_or',
+      'SELECT id FROM friends WHERE (user_low = ? AND user_high = ?) OR (user_high = ? AND user_low = ?)',
+      ['friends']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['friends']),
+      { table: 'friends', columns: ['user_low', 'user_high'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(swappedOr.gaps.map((g) => g.reason)).toContain('cross_column_or');
+
+  const lowerFn = analyzeIndexability({
+    manifest: single(
+      'lower_fn',
+      'SELECT id FROM users WHERE LOWER(email) = ?',
+      ['users']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['users']),
+      { table: 'users', columns: ['email'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(lowerFn.gaps.map((g) => g.reason)).toContain('non_sargable_function');
+
+  const correlated = analyzeIndexability({
+    manifest: single(
+      'correlated',
+      'SELECT u.id, (SELECT COUNT(*) FROM notes n WHERE n.owner_id = u.id) AS total FROM users u WHERE u.email = ?',
+      ['users']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['users', 'notes']),
+      { table: 'users', columns: ['email'] },
+      { table: 'notes', columns: ['owner_id'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(correlated.gaps.map((g) => g.reason)).toContain(
+    'correlated_select_subquery'
+  );
+}
+
+function safeOrPatternsAllowed(): void {
+  const sameColumn = analyzeIndexability({
+    manifest: single(
+      'same_col',
+      'SELECT id FROM notes WHERE owner_id = ? AND (expires_at IS NULL OR expires_at >= ?)',
+      ['notes']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['notes']),
+      { table: 'notes', columns: ['owner_id'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(sameColumn.gaps).toEqual([]);
+
+  const keyset = analyzeIndexability({
+    manifest: single(
+      'keyset',
+      'SELECT id FROM notes WHERE owner_id = ? AND (updated_at < ? OR (updated_at = ? AND id < ?))',
+      ['notes']
+    ),
+    schemaIndexes: [
+      ...pkSchemaIndexes(['notes']),
+      { table: 'notes', columns: ['owner_id', 'updated_at'] },
+    ],
+    catalogTables: new Set(),
+  });
+  expect(keyset.gaps).toEqual([]);
+}
+
 describe('indexability PBT', () => {
   test('WHERE col = ? is always gap-free', equalityIndexable);
   test('unfiltered SELECT on non-catalog always gaps', unfilteredSelectGaps);
@@ -129,5 +221,13 @@ describe('indexability PBT', () => {
   test(
     'assertIndexableWorkload throw text is deterministic',
     throwTextDeterministic
+  );
+  test(
+    'cross-column OR, LOWER/UPPER predicates, and SELECT subqueries are rejected',
+    sqlAntiPatternsBlocked
+  );
+  test(
+    'same-column OR and keyset pagination OR remain allowed',
+    safeOrPatternsAllowed
   );
 });

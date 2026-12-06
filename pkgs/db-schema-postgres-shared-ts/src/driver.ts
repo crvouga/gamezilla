@@ -17,9 +17,14 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
+  mapSqlPerTable,
+  retrySqlBounded,
+} from '@pkgs/sql-root-shared-ts/sql-batches';
+import {
   createSchemaSql,
   readPostgresCatalog,
   reconcileLockSql,
+  sliceCatalogForSchema,
 } from './catalog';
 import { emitServerOperation, isConcurrentlyUnsupportedError } from './emit';
 
@@ -29,6 +34,7 @@ export type PostgresDriverOptions = {
   readonly skipAdvisoryLock?: boolean;
   readonly alreadyInTransaction?: boolean;
   readonly indexPhase?: 'inline' | 'skip' | 'only';
+  readonly preloadedCatalog?: IntrospectedCatalog;
 };
 
 export type PostgresDriver = {
@@ -80,19 +86,22 @@ async function runBatchedBackfill(
 ): Promise<void> {
   const expression = raw(printBackfillExpression(op.expression, 'postgres'));
   let cursor: string | null = null;
-  for (let batchIndex = 0; batchIndex < MAX_BACKFILL_BATCHES; batchIndex++) {
+  const completed = await retrySqlBounded(MAX_BACKFILL_BATCHES, async () => {
     const batch = await fetchBackfillBatch(client, op, cursor);
-    if (batch.length === 0) return;
+    if (batch.length === 0) return { done: true, value: true };
     const first = present(batch[0], 'batch[0]').id;
     const last = present(batch[batch.length - 1], 'batch[batch.length - 1]').id;
     await client.run(
       sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE id >= ${first} AND id <= ${last} AND ${ident(op.column)} IS NULL`
     );
     cursor = last;
+    return { done: false };
+  });
+  if (completed === undefined) {
+    throw new Error(
+      `db-schema backfill of ${op.table}.${op.column} exceeded ${MAX_BACKFILL_BATCHES} batches`
+    );
   }
-  throw new Error(
-    `db-schema backfill of ${op.table}.${op.column} exceeded ${MAX_BACKFILL_BATCHES} batches`
-  );
 }
 
 async function runIndexOp(
@@ -117,16 +126,16 @@ export async function executeTablePlan(
   plan: SealedPlan
 ): Promise<void> {
   assertSealedPlan(plan, 'postgres');
-  for (const op of plan.operations) {
+  await mapSqlPerTable(plan.operations, async (op) => {
     if (isIndexOperation(op)) {
       throw new Error(`db-schema refused plan: ${op.kind} outside index phase`);
     }
     if (op.kind === 'backfill') {
       await runBatchedBackfill(tx, op);
-      continue;
+      return;
     }
     await tx.run(emitServerOperation(op, { concurrently: false }));
-  }
+  });
 }
 
 export async function executeIndexPlan(
@@ -152,20 +161,29 @@ export function postgres(
   const alreadyInTransaction = options?.alreadyInTransaction ?? false;
   const indexPhase = options?.indexPhase ?? 'inline';
   const declared = schema._declared;
+  let reusableCatalog: IntrospectedCatalog | undefined;
 
   const tablePhase = async (tx: SqlClient): Promise<void> => {
     if (!skipAdvisoryLock) await tx.run(reconcileLockSql());
     await tx.run(createSchemaSql(client.dbScope.schema));
-    const catalog = await readPostgresCatalog(
-      { query: (q) => tx.query(q), dbScope: client.dbScope },
-      declared
-    );
+    const catalog =
+      options?.preloadedCatalog !== undefined
+        ? sliceCatalogForSchema(options.preloadedCatalog, declared)
+        : await readPostgresCatalog(
+            { query: (q) => tx.query(q), dbScope: client.dbScope },
+            declared
+          );
     const plan = planFor(declared, catalog, 'table');
     await executeTablePlan(tx, plan);
+    reusableCatalog = plan.operations.length === 0 ? catalog : undefined;
   };
 
   const indexesPhase = async (): Promise<void> => {
-    const catalog = await readPostgresCatalog(client, declared);
+    const catalog =
+      reusableCatalog ??
+      (options?.preloadedCatalog !== undefined && indexPhase === 'only'
+        ? sliceCatalogForSchema(options.preloadedCatalog, declared)
+        : await readPostgresCatalog(client, declared));
     const plan = planFor(declared, catalog, 'index');
     await executeIndexPlan(client, plan, !alreadyInTransaction);
   };

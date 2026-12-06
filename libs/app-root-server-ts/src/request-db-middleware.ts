@@ -25,6 +25,7 @@ import {
   timerBackoff,
 } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { attachRequestReadScope } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { MiddlewareHandler } from 'hono';
 import { notifyClientConfigChannels } from './notify-client-config-channels';
@@ -75,6 +76,7 @@ export type RequestDbMiddlewareOptions = {
     readonly accountId: string | null;
     readonly deviceId: string;
     readonly nowMs: number;
+    readonly synthetic?: boolean;
   }) => Promise<void>;
 };
 
@@ -136,12 +138,14 @@ async function openRequestSqlClient(
   options: RequestDbMiddlewareOptions
 ): Promise<SqlClient> {
   const raw = await openObservedSqlClient(options.openSqlClient);
-  return retryingConflicts(
-    wrapSqlClientForObservability(raw),
-    timerBackoff({
-      setTimeout: (fn, ms) => options.timers.setTimeout(fn, ms),
-      random: options.random,
-    })
+  return attachRequestReadScope(
+    retryingConflicts(
+      wrapSqlClientForObservability(raw),
+      timerBackoff({
+        setTimeout: (fn, ms) => options.timers.setTimeout(fn, ms),
+        random: options.random,
+      })
+    )
   );
 }
 
@@ -160,6 +164,7 @@ function createSessionAuth(
         accountId: auth.accountId,
         deviceId: auth.deviceId,
         nowMs: options.clock.now(),
+        ...(auth.synthetic === undefined ? {} : { synthetic: auth.synthetic }),
       })
   );
 }

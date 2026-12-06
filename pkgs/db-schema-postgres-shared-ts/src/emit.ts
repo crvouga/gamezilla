@@ -43,10 +43,17 @@ function emitIndexOperation(
     return sql`DROP INDEX IF EXISTS ${ident(op.name)}`;
   }
   const cols = op.columns.map((c) => ident(c));
+  const whereClause =
+    op.whereNull !== undefined && op.whereNull.length > 0
+      ? sql` WHERE ${join(
+          op.whereNull.map((c) => sql`${ident(c)} IS NULL`),
+          ' AND '
+        )}`
+      : raw('');
   if (concurrently) {
-    return sql`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+    return sql`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})${whereClause}`;
   }
-  return sql`CREATE INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+  return sql`CREATE INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})${whereClause}`;
 }
 
 function emitCreateTable(

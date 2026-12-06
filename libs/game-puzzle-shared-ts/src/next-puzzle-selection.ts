@@ -199,11 +199,6 @@ export function buildExhaustedPuzzleCandidatesSql(
     sql<void>`deleted_at IS NULL`,
     puzzleNamespaceCondition(args.namespace),
     ...qualityConditions(),
-    sql<void>`id IN (
-      SELECT puzzle_id
-      FROM chess_puzzle_interactions
-      WHERE owner_id = ${args.ownerId}
-    )`,
   ];
   const themes = buildThemeCondition(args.themes);
   if (themes !== null) conditions.push(themes);
@@ -211,24 +206,28 @@ export function buildExhaustedPuzzleCandidatesSql(
     conditions.push(sql<void>`id != ${args.currentPuzzleId}`);
   }
   return sql<PuzzleExhaustedCandidateRow>`
+    WITH eligible AS (
+      SELECT id, rating
+      FROM chess_puzzles
+      ${whereFromConditions(conditions)}
+    ),
+    played AS (
+      SELECT
+        puzzle_id,
+        MAX(at) AS last_at,
+        MAX(activity_order) AS last_order
+      FROM chess_puzzle_interactions
+      WHERE owner_id = ${args.ownerId}
+      GROUP BY puzzle_id
+    )
     SELECT
-      id,
-      rating,
-      (
-        SELECT MAX(i.at)
-        FROM chess_puzzle_interactions i
-        WHERE i.owner_id = ${args.ownerId}
-          AND i.puzzle_id = chess_puzzles.id
-      ) AS last_at
-      , (
-        SELECT MAX(i.activity_order)
-        FROM chess_puzzle_interactions i
-        WHERE i.owner_id = ${args.ownerId}
-          AND i.puzzle_id = chess_puzzles.id
-      ) AS last_order
-    FROM chess_puzzles
-    ${whereFromConditions(conditions)}
-    ORDER BY last_order ASC, last_at ASC, id ASC
+      e.id,
+      e.rating,
+      p.last_at,
+      p.last_order
+    FROM eligible e
+    INNER JOIN played p ON p.puzzle_id = e.id
+    ORDER BY p.last_order ASC, p.last_at ASC, e.id ASC
     LIMIT ${PUZZLE_CANDIDATE_LIMIT}
   `;
 }

@@ -45,10 +45,11 @@ export function createChessModule(
   return defineRoomModule<RoomState, Message, Message, string>({
     name: 'chess',
     initialState(): RoomState {
-      return modules.reduce<RoomState>(
-        (state, module) => ({ ...state, ...(module.initialState?.() ?? {}) }),
-        {}
-      );
+      const state: RoomState = {};
+      for (const module of modules) {
+        Object.assign(state, module.initialState?.() ?? {});
+      }
+      return state;
     },
 
     handle(state, command: RoomCommand, identity): HandleResult {

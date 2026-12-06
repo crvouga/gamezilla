@@ -1,5 +1,9 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import {
+  querySqlChunks,
+  runSqlChunks,
+} from '@pkgs/sql-root-shared-ts/sql-batches';
 import {
   canonicalJson,
   hashResultSnapshot,
@@ -197,6 +201,35 @@ export async function confirmSnapshot(
     SET validated_at = ${nowIso}, updated_at = ${nowIso}
     WHERE scope_hash = ${scope} AND state = 'present' AND deleted_at IS NULL
   `);
+}
+
+export async function confirmSnapshots(
+  db: SqlTx,
+  scopes: readonly string[],
+  nowIso: string
+): Promise<void> {
+  await runSqlChunks(scopes, 900, async (chunk) => {
+    await db.run(sql`
+      UPDATE sync_engine_query_snapshots
+      SET validated_at = ${nowIso}, updated_at = ${nowIso}
+      WHERE scope_hash IN (${join(chunk)})
+        AND state = 'present' AND deleted_at IS NULL
+    `);
+  });
+}
+
+export async function presentEntitySnapshotScopes(
+  db: SqlTx,
+  scopes: readonly string[]
+): Promise<Set<string>> {
+  const rows = await querySqlChunks(scopes, 900, (chunk) =>
+    db.query(sql<{ readonly scope_hash: string }>`
+      SELECT scope_hash FROM sync_engine_query_snapshots
+      WHERE scope_hash IN (${join(chunk)})
+        AND state = 'present' AND deleted_at IS NULL
+    `)
+  );
+  return new Set(rows.map((row) => row.scope_hash));
 }
 
 export async function touchSnapshotRead(

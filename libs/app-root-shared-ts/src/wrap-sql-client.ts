@@ -2,6 +2,7 @@ import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan, withSpan } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 const MAX_QUERY_TEXT_LENGTH = 2_000;
@@ -47,7 +48,10 @@ function observeSqlClient(
   inner: SqlClient,
   observeNested: SqlClientObserver
 ): SqlClient {
-  return {
+  return propagateRequestMeta(inner, {
+    ...('dbScope' in inner && inner.dbScope !== undefined
+      ? { dbScope: inner.dbScope }
+      : {}),
     connect: () => inner.connect(),
     disconnect: () => inner.disconnect(),
     query: <T extends Record<string, unknown>>(query: Sql<T>) =>
@@ -57,7 +61,10 @@ function observeSqlClient(
     transaction: <T>(fn: (tx: SqlClient) => Promise<T>) =>
       withSpan(
         'db.transaction',
-        () => inner.transaction((tx) => fn(observeNested(tx))),
+        () =>
+          inner.transaction((tx) =>
+            fn(observeNested(propagateRequestMeta(inner, tx)))
+          ),
         {
           [ATTR.DB_SYSTEM_NAME]: 'postgresql',
           [ATTR.CODE_FILE_PATH]:
@@ -67,7 +74,7 @@ function observeSqlClient(
       ),
     prepare: <T extends Record<string, unknown>>(query: Sql<T>) =>
       inner.prepare(query),
-  };
+  });
 }
 
 const sqlClientObservers: { readonly observe: SqlClientObserver } = {

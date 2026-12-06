@@ -8,7 +8,10 @@ import {
   createMessageNamespace,
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
-import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
+import {
+  defineOutboxConsumer,
+  type OutboxConsumerRegistry,
+} from '@pkgs/outbox-shared-ts/define-consumer';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -51,14 +54,17 @@ export function registerProviderTokenRevocationConsumer(
   registry: OutboxConsumerRegistry,
   auth: Pick<AuthProvider, 'revokeProviderToken'>
 ): void {
-  registry.register({
-    id: 'auth-revoke-released-provider-token',
-    delivery: 'background',
-    on: releasedProviderToken,
-    handler: async (_ctx, released) => {
-      const outcome = await auth.revokeProviderToken(released);
-      if (outcome === 'unavailable')
-        throw new ProviderTokenUnrevokedError(released.provider);
-    },
-  });
+  registry.register(
+    defineOutboxConsumer({
+      id: 'auth-revoke-released-provider-token',
+      delivery: 'background',
+      on: releasedProviderToken,
+      prepare: async (_ctx, released) => {
+        const outcome = await auth.revokeProviderToken(released);
+        if (outcome === 'unavailable')
+          throw new ProviderTokenUnrevokedError(released.provider);
+      },
+      handler: async () => {},
+    })
+  );
 }

@@ -128,66 +128,88 @@ function scoreSpace(
   };
 }
 
+function spaceCandidatesCtes(viewerId: string) {
+  return sql`
+    viewer_friends AS (
+      SELECT user_high AS friend_id
+      FROM friends_friendships
+      WHERE deleted_at IS NULL AND user_low = ${viewerId}
+      UNION
+      SELECT user_low AS friend_id
+      FROM friends_friendships
+      WHERE deleted_at IS NULL AND user_high = ${viewerId}
+    ),
+    blocked_users AS (
+      SELECT blocked_id AS user_id
+      FROM friends_blocks
+      WHERE deleted_at IS NULL AND blocker_id = ${viewerId}
+      UNION
+      SELECT blocker_id AS user_id
+      FROM friends_blocks
+      WHERE deleted_at IS NULL AND blocked_id = ${viewerId}
+    ),
+    candidate_spaces AS (
+      SELECT
+        s.id, s.title, s.host_id,
+        p.username AS host_username, p.avatar_config AS host_avatar_config
+      FROM spaces AS s
+      INNER JOIN profile AS p ON p.id = s.host_id AND p.deleted_at IS NULL
+      WHERE s.ended_at IS NULL AND s.deleted_at IS NULL AND s.host_id <> ${viewerId}
+        AND NOT EXISTS (
+          SELECT 1 FROM spaces_users AS mine
+          WHERE mine.space_id = s.id AND mine.user_id = ${viewerId}
+            AND mine.deleted_at IS NULL AND mine.joined = ${true}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM blocked_users AS bu WHERE bu.user_id = s.host_id
+        )
+      ORDER BY s.updated_at DESC
+      LIMIT 40
+    ),
+    space_stats AS (
+      SELECT
+        su.space_id,
+        COUNT(*) AS participant_count,
+        SUM(CASE WHEN vf.friend_id IS NOT NULL THEN 1 ELSE 0 END) AS friends_inside
+      FROM spaces_users AS su
+      INNER JOIN candidate_spaces AS cs ON cs.id = su.space_id
+      LEFT JOIN viewer_friends AS vf ON vf.friend_id = su.user_id
+      WHERE su.deleted_at IS NULL AND su.joined = ${true}
+      GROUP BY su.space_id
+    )
+  `;
+}
+
 function queryCandidateSpaces(db: RunnerDb, viewerId: string) {
   return db.query(sql`
+    WITH ${spaceCandidatesCtes(viewerId)}
     SELECT
-      s.id, s.title, s.host_id,
-      p.username AS host_username, p.avatar_config AS host_avatar_config,
+      cs.id, cs.title, cs.host_id, cs.host_username, cs.host_avatar_config,
       d.city AS host_city, d.region AS host_region, d.country AS host_country,
       d.favorite_games AS host_games, ps.location_visibility AS host_loc_vis,
       ps.presence_visibility AS host_presence_vis,
       ps.account_private AS host_account_private,
-      (SELECT COUNT(*) FROM friends_friendships AS ff
-        WHERE ff.deleted_at IS NULL AND (
-          (ff.user_low = ${viewerId} AND ff.user_high = s.host_id)
-          OR (ff.user_low = s.host_id AND ff.user_high = ${viewerId})
-        )) AS host_is_friend,
-      (SELECT COUNT(*) FROM spaces_users AS su
-        WHERE su.space_id = s.id AND su.deleted_at IS NULL AND su.joined = TRUE
-      ) AS participant_count,
-      (SELECT COUNT(*) FROM spaces_users AS su
-        INNER JOIN friends_friendships AS ff ON ff.deleted_at IS NULL AND (
-          (ff.user_low = ${viewerId} AND ff.user_high = su.user_id)
-          OR (ff.user_low = su.user_id AND ff.user_high = ${viewerId})
-        )
-        WHERE su.space_id = s.id AND su.deleted_at IS NULL AND su.joined = TRUE
-      ) AS friends_inside
-    FROM spaces AS s
-    INNER JOIN profile AS p ON p.id = s.host_id AND p.deleted_at IS NULL
-    LEFT JOIN profile_details AS d ON d.owner_id = s.host_id AND d.deleted_at IS NULL
-    LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = s.host_id AND ps.deleted_at IS NULL
-    WHERE s.ended_at IS NULL AND s.deleted_at IS NULL AND s.host_id <> ${viewerId}
-      AND NOT EXISTS (
-        SELECT 1 FROM spaces_users AS mine
-        WHERE mine.space_id = s.id AND mine.user_id = ${viewerId}
-          AND mine.deleted_at IS NULL AND mine.joined = TRUE
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM friends_blocks AS fb
-        WHERE fb.deleted_at IS NULL AND (
-          (fb.blocker_id = ${viewerId} AND fb.blocked_id = s.host_id)
-          OR (fb.blocker_id = s.host_id AND fb.blocked_id = ${viewerId})
-        )
-      )
-    ORDER BY s.updated_at DESC
-    LIMIT 40
+      CASE WHEN hvf.friend_id IS NOT NULL THEN 1 ELSE 0 END AS host_is_friend,
+      COALESCE(ss.participant_count, 0) AS participant_count,
+      COALESCE(ss.friends_inside, 0) AS friends_inside,
+      vd.city AS viewer_city, vd.favorite_games AS viewer_favorite_games
+    FROM candidate_spaces AS cs
+    LEFT JOIN profile_details AS d ON d.owner_id = cs.host_id AND d.deleted_at IS NULL
+    LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = cs.host_id AND ps.deleted_at IS NULL
+    LEFT JOIN viewer_friends AS hvf ON hvf.friend_id = cs.host_id
+    LEFT JOIN space_stats AS ss ON ss.space_id = cs.id
+    LEFT JOIN profile_details AS vd ON vd.owner_id = ${viewerId} AND vd.deleted_at IS NULL
   `);
 }
 
 export const recommendedSpacesRunner = implementQuery(recommendedSpaces, {
+  singleStatement: true,
   authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { limit }) {
-    const viewerId = env.actorId;
-    const [viewerRows, candidates] = await Promise.all([
-      db.query(sql`
-        SELECT city, favorite_games FROM profile_details
-        WHERE owner_id = ${viewerId} AND deleted_at IS NULL LIMIT 1
-      `),
-      queryCandidateSpaces(db, viewerId),
-    ]);
-    const v = viewerRows[0];
-    const viewerCity = strOrNull(v?.['city']);
-    const viewerGames = new Set(parseGames(v?.['favorite_games']));
+    const candidates = await queryCandidateSpaces(db, env.actorId);
+    const first = candidates[0];
+    const viewerCity = strOrNull(first?.['viewer_city']);
+    const viewerGames = new Set(parseGames(first?.['viewer_favorite_games']));
     const spaces = candidates
       .map((row) => scoreSpace(row, viewerCity, viewerGames))
       .filter((item): item is RecommendedSpace => item !== null)

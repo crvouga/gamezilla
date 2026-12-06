@@ -1,5 +1,9 @@
 import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
 import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
+import {
+  bumpRequestReadVersion,
+  propagateRequestMeta,
+} from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ClassifiedStatement } from './classify';
@@ -118,6 +122,9 @@ async function executeManagedWrite<T extends Record<string, unknown>>(
   op: WriteOp
 ): Promise<T[]> {
   deps.capture.touch(table);
+  if (table === 'client_config' || table === 'billing_subscriptions') {
+    bumpRequestReadVersion(deps.tx, 'access');
+  }
   const injected = NON_DOMAIN_WRITE_TABLES.has(table)
     ? query
     : injectManagedColumns(query, deps.env, op);
@@ -163,10 +170,10 @@ export function wrapMutationDb(
   const capture: WriteCaptureBag = createWriteCaptureBag();
   const hardDeletable = options.hardDeletable ?? new Set<string>();
   const deps: WrapDeps = { tx, env, capture, hardDeletable };
-  const wrapped: MutationDb = {
+  const wrapped: MutationDb = propagateRequestMeta(tx, {
     query: (query) => queryMutation(deps, query),
     run: (query) => runMutation(deps, query),
-  };
+  });
   return {
     tx: wrapped,
     getCapture: () => capture.snapshot(),

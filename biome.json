@@ -1875,6 +1875,47 @@
         "**/libs/synthetic-population-behavior-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/turn-game-*/src/**/*.{ts,tsx}"
       ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-fetch-in-transaction.grit",
+      "includes": [
+        "**/apps/**/src/**/*.{ts,tsx}",
+        "**/libs/**/src/**/*.{ts,tsx}",
+        "**/pkgs/**/src/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}"
+      ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-json-roundtrip-clone.grit",
+      "includes": [
+        "**/apps/**/src/**/*.{ts,tsx}",
+        "**/libs/**/src/**/*.{ts,tsx}",
+        "**/pkgs/**/src/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}"
+      ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-spread-acc-in-reduce.grit",
+      "includes": [
+        "**/apps/**/src/**/*.{ts,tsx}",
+        "**/libs/**/src/**/*.{ts,tsx}",
+        "**/pkgs/**/src/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}"
+      ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-direct-profiles-by-ids-sub.grit",
+      "includes": [
+        "**/apps/**/src/**/*.{ts,tsx}",
+        "**/libs/**/src/**/*.{ts,tsx}",
+        "**/pkgs/**/src/**/*.{ts,tsx}",
+        "!**/libs/profile-client-ts/src/use-synced-profiles.ts",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}"
+      ]
     }
   ]
 }

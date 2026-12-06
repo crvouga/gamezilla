@@ -2,6 +2,8 @@ import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { ATTEMPT_TOPIC_MAP } from './attempt-topic-map';
 
 export const puzzleContentTopic = 'system:game-puzzle-content' as const;
+export const puzzlePlatformContentTopic =
+  'system:game-puzzle-platform-content' as const;
 
 export const CONTENT_TOPIC_MAP = {
   ...ATTEMPT_TOPIC_MAP,

@@ -34,6 +34,7 @@ export async function buildDistributedLock(): Promise<DistributedLockConnection>
     sqlClient: sql,
     logger: kvLogger,
     now: cliClock.now,
+    skipReconcileIfPresent: true,
   });
   const lock = new DistributedLockImplKv(kv, {
     key: asKeyword('infra/distributed-lock'),

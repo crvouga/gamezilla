@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk, ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import { FRAMEWORK_TABLE_NAMES } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
 import {
@@ -8,19 +9,13 @@ import {
   SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
 } from '@pkgs/sync-engine-shared-ts/tables';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
+import { markOptimisticPeerRowsPresent } from './optimistic-peer-rows';
 
 const FRAMEWORK_TABLE_SET: ReadonlySet<string> = new Set(FRAMEWORK_TABLE_NAMES);
 const MAX_SQLITE_VARS = 999;
 
 function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
-}
-
-function chunksOf<Item>(items: readonly Item[], size: number): Item[][] {
-  const count = Math.ceil(items.length / size);
-  return Array.from({ length: count }, (_, index) =>
-    items.slice(index * size, (index + 1) * size)
-  );
 }
 
 export async function recordOptimisticOwnRows(
@@ -34,8 +29,9 @@ export async function recordOptimisticOwnRows(
     assertTableName(table);
     const unique = [...new Set(ids.filter((id) => id.length > 0))];
     if (unique.length === 0) continue;
-    const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / 7));
-    for (const chunk of chunksOf(unique, maxRows)) {
+    markOptimisticPeerRowsPresent(tx);
+    const maxRows = Math.max(2, Math.floor(MAX_SQLITE_VARS / 7));
+    await runSqlChunks(unique, maxRows, async (chunk) => {
       const data = chunk.map(
         (id) =>
           [
@@ -64,7 +60,7 @@ export async function recordOptimisticOwnRows(
           updated_at = excluded.updated_at,
           deleted_at = NULL
       `);
-    }
+    });
   }
 }
 

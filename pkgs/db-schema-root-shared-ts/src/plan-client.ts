@@ -8,7 +8,11 @@ import {
   uniqueIndexDrift,
 } from './compatibility';
 import { SQLITE_CAPS } from './dialect-caps';
-import { asSchemaIdent, fingerprintForIndexDef } from './index-fingerprint';
+import {
+  asSchemaIdent,
+  fingerprintForIndexDef,
+  fingerprintForPartialIndexDef,
+} from './index-fingerprint';
 import type {
   ClientOperation,
   CreateTableColumn,
@@ -20,6 +24,7 @@ import type {
   DriftError,
   IndexDef,
   IntrospectedCatalog,
+  PartialIndexDef,
   ReadonlyDeclaredSchema,
 } from './types';
 import {
@@ -140,13 +145,28 @@ function planTableOps(
   return ops;
 }
 
+function partialIndexOperation(
+  def: PartialIndexDef
+): Extract<ClientOperation, { kind: 'create_index' }> {
+  return {
+    kind: 'create_index',
+    name: fingerprintForPartialIndexDef(def),
+    table: asSchemaIdent(def.table),
+    columns: def.columns.map((c) => asSchemaIdent(c)),
+    whereNull: def.whereNull.map((c) => asSchemaIdent(c)),
+  };
+}
+
 function planIndexOps(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
 ): ClientOperation[] {
   const ops: ClientOperation[] = [];
-  for (const def of declared.indexes) {
-    const op = indexOperation(def, false);
+  const desired = [
+    ...declared.indexes.map((def) => indexOperation(def, false)),
+    ...(declared.partialIndexes ?? []).map(partialIndexOperation),
+  ];
+  for (const op of desired) {
     if (catalog.indexes.some((ix) => ix.name === op.name)) continue;
     ops.push(op);
   }

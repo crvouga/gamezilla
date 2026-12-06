@@ -36,6 +36,7 @@ import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/resu
 import { evictRetainedResults } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import {
   assertCompleteNewRowImages,
+  bindTxToDb,
   isValidTableName,
   mergeTable,
 } from './merge-upsert';
@@ -53,6 +54,7 @@ export type MergeFullInput = {
   readonly hash: string;
   readonly tables: Readonly<Record<string, readonly QueryRow[]>>;
   readonly isCurrent?: () => boolean;
+  readonly onRebasedPending?: () => void;
 };
 
 export type MergeApplierDeps = {
@@ -154,7 +156,7 @@ async function rebasePending(
   deps: Pick<MergeApplierDeps, 'registry' | 'env' | 'clientId'>,
   changed: Set<string>,
   replay: 'all' | 'marked' = 'all'
-): Promise<void> {
+): Promise<boolean> {
   const pending = await tx.query(sql<PendingMutation>`
     SELECT id, name, args, created_at
     FROM sync_engine_mutations
@@ -197,6 +199,7 @@ async function rebasePending(
     await tx.run(sql`UPDATE sync_engine_mutations SET cache_replay_required = NULL
       WHERE client_id = ${deps.clientId} AND cache_replay_required = 1 AND deleted_at IS NULL`);
   }
+  return pending.length > 0;
 }
 
 export async function reapplyPendingAfterWipe(
@@ -206,6 +209,7 @@ export async function reapplyPendingAfterWipe(
   await withMergeSingleFlight(deps.db, async () => {
     const changed = new Set<string>();
     await deps.db.transaction(async (tx) => {
+      bindTxToDb(tx, deps.db);
       await observeSync('rebase', () =>
         rebasePending(tx, deps, changed, replay)
       );
@@ -213,6 +217,26 @@ export async function reapplyPendingAfterWipe(
     if (changed.size > 0)
       observeSyncNow('notify', () => deps.bus.emit([...changed]));
   });
+}
+
+async function mergeInputTables(
+  tx: SqlClient,
+  deps: MergeApplierDeps,
+  input: MergeFullInput,
+  changed: Set<string>
+): Promise<void> {
+  for (const [table, rows] of Object.entries(input.tables)) {
+    if (await mergeTable({ tx, table, rows, env: deps.env })) {
+      changed.add(table);
+    }
+  }
+  for (const table of await healOptimisticPeerOrphans(
+    tx,
+    input.tables,
+    deps.env.now().toISOString()
+  )) {
+    changed.add(table);
+  }
 }
 
 async function runMerge(
@@ -230,27 +254,11 @@ async function runMerge(
   let applied = false;
   const changed = new Set<string>();
   await deps.db.transaction(async (tx) => {
+    bindTxToDb(tx, deps.db);
     if (input.isCurrent?.() === false) return;
-    if (await isStale(tx, input.scopeHash, input.checkpoint)) {
-      return;
-    }
+    if (await isStale(tx, input.scopeHash, input.checkpoint)) return;
     if (input.isCurrent?.() === false) return;
-    for (const [table, rows] of Object.entries(input.tables)) {
-      const ok = await mergeTable({
-        tx,
-        table,
-        rows,
-        env: deps.env,
-      });
-      if (ok) changed.add(table);
-    }
-    for (const table of await healOptimisticPeerOrphans(
-      tx,
-      input.tables,
-      deps.env.now().toISOString()
-    )) {
-      changed.add(table);
-    }
+    await mergeInputTables(tx, deps, input, changed);
     await touchScopeMeta(tx, input, deps.env.now);
     if (input.queryName !== undefined) {
       await upsertSnapshot(
@@ -266,7 +274,10 @@ async function runMerge(
       );
       changed.add('sync_engine_query_snapshots');
     }
-    await observeSync('rebase', () => rebasePending(tx, deps, changed));
+    const rebased = await observeSync('rebase', () =>
+      rebasePending(tx, deps, changed)
+    );
+    if (rebased) input.onRebasedPending?.();
     applied = true;
   });
   if (!applied) return 'stale';
@@ -314,6 +325,7 @@ export async function applyRowImages(
   await withMergeSingleFlight(deps.db, async () => {
     const changed = new Set<string>();
     await deps.db.transaction(async (tx) => {
+      bindTxToDb(tx, deps.db);
       for (const [table, rows] of Object.entries(filtered)) {
         if (rows.length === 0) continue;
         await observeSync(
@@ -388,6 +400,7 @@ export async function applyResultSnapshot(
   let applied = false;
   await withMergeSingleFlight(deps.db, async () => {
     await deps.db.transaction(async (tx) => {
+      bindTxToDb(tx, deps.db);
       if (!input.isCurrent()) return;
       if (await isStale(tx, input.scopeHash, input.checkpoint)) return;
       const stored = await readSnapshotRow(tx, input.scopeHash);
@@ -427,6 +440,7 @@ export async function denyScope(
   const nowIso = deps.env.now().toISOString();
   await withMergeSingleFlight(deps.db, async () => {
     await deps.db.transaction(async (tx) => {
+      bindTxToDb(tx, deps.db);
       const existing = await readSnapshotRow(tx, args.scopeHash);
       if (existing?.state === 'denied') return;
       await upsertSnapshot(

@@ -1,6 +1,7 @@
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 export class PuzzleSnapshotIndexDeferral {
   constructor(
@@ -35,7 +36,7 @@ export class PuzzleSnapshotIndexDeferral {
         count: rows.length,
       }
     );
-    for (const { indexname } of rows) {
+    await mapSqlPerTable(rows, async ({ indexname }) => {
       try {
         await this.db.run(raw(`DROP INDEX IF EXISTS "${indexname}"`));
       } catch (err) {
@@ -47,7 +48,7 @@ export class PuzzleSnapshotIndexDeferral {
           }
         );
       }
-    }
+    });
   }
 }
 

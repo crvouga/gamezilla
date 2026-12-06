@@ -6,7 +6,7 @@ import type { AppGrantKey } from './permission-catalog';
 import type { AccessReader } from './read-access';
 
 function readerOf(ctx: QueryCtx): AccessReader {
-  return { query: (query) => ctx.db.query(query) };
+  return ctx.db;
 }
 
 export function decideInQuery(
