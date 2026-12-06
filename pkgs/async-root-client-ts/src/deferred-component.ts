@@ -13,6 +13,7 @@ import {
 export const DeferredFallback = createContext<(() => JSX.Element) | null>(null);
 
 type AnyComponent = Component<Record<string, unknown>>;
+type Preload = { readonly preload: () => Promise<unknown> };
 
 type LoadState =
   | { readonly kind: 'loading' }
@@ -101,17 +102,17 @@ function renderNonBlocking(
 
 export function deferredComponent<T extends Component<never>>(
   load: () => Promise<{ readonly default: T }>
-): T;
+): T & Preload;
 export function deferredComponent<
   M extends Record<string, unknown>,
   K extends keyof M & string,
->(load: () => Promise<M>, exportName: K): M[K];
+>(load: () => Promise<M>, exportName: K): M[K] & Preload;
 export function deferredComponent(
   load: () => Promise<Record<string, unknown>>,
   exportName?: string
 ): unknown {
   const cache = createModuleCache(load, exportName ?? 'default');
-  return (props: Record<string, unknown>): JSX.Element => {
+  const render = (props: Record<string, unknown>): JSX.Element => {
     const resolved = cache.getResolved();
     if (resolved !== undefined) {
       return createComponent(resolved, props);
@@ -122,4 +123,5 @@ export function deferredComponent(
     }
     return renderNonBlocking(cache, props, fallback);
   };
+  return Object.assign(render, { preload: cache.ensureLoaded });
 }

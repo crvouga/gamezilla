@@ -20,6 +20,8 @@ const ChessBoard = deferredComponent(
   'ChessBoard'
 );
 
+export const loadChessBoard = ChessBoard.preload;
+
 function chessEnding(reason: string): string | undefined {
   const descriptions: Readonly<Record<string, string>> = {
     checkmate: t`By checkmate.`,

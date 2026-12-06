@@ -27,6 +27,12 @@ export const sokobanGameClient = defineGameClient({
   tile: 'crates',
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
   lesson: sokobanLesson,
+  loadBoardAssets: () =>
+    Promise.all([
+      SokobanEditor.preload(),
+      SokobanPlayer.preload(),
+      SokobanPreview.preload(),
+    ]),
   puzzleContent: {
     cues: sokobanCues,
     Player: SokobanPlayer,
