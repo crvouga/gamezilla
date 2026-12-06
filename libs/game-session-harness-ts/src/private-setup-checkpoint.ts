@@ -137,7 +137,7 @@ async function awaitFrame(
     if (frames.some(accepted)) return;
     await node.services.read(topic);
   }
-  throw new Error('The paired room did not acknowledge its operation');
+  throw new Error('The paired room did not acknowledge its operation: ' + JSON.stringify(frames.map((raw) => { const frame = parseServerToClientWire(raw); return frame?.kind; })));
 }
 
 async function choose(
