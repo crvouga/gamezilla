@@ -7,7 +7,6 @@ import { connectPostgresProbe } from '@pkgs/sql-client-postgres-server-ts/ping';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
-import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import {
   ChessPuzzleLoadFileSeeder,
   type PuzzleIngestSummary,
@@ -16,10 +15,9 @@ import {
 export type PuzzleCatalogPorts = {
   readonly loadFileStore: ObjectStore;
   readonly clock: Clock;
-  readonly connectionRetryTimers?: Pick<Timers, 'setTimeout'>;
-  readonly createId: CreateId;
   readonly logger: Logger;
   readonly pubsub: PubSub | null;
+  readonly connectionRetryTimers?: Pick<Timers, 'setTimeout'>;
 };
 
 export class InitializePuzzleCatalog {
@@ -29,28 +27,12 @@ export class InitializePuzzleCatalog {
   ) {}
 
   async run(): Promise<PuzzleIngestSummary | null> {
-    const readCatalog = () =>
-      this.db.query(sql<{ id: string }>`
-        SELECT id FROM chess_puzzles LIMIT 1
-      `);
     const timers = this.ports.connectionRetryTimers;
-    const [activeOrDeletedPuzzle] =
+    const summary =
       timers === undefined
-        ? await readCatalog()
-        : await connectPostgresProbe(readCatalog, timers);
-    if (activeOrDeletedPuzzle !== undefined) return null;
-
-    const summary = await new ChessPuzzleLoadFileSeeder({
-      loadFileStore: this.ports.loadFileStore,
-      createId: this.ports.createId,
-      now: this.ports.clock.now,
-    }).ingest({ sqlClient: this.db, logger: this.ports.logger });
-    if (summary.validRows === 0) {
-      throw new Error(
-        'The initial chess puzzle catalog contains no valid puzzles'
-      );
-    }
-    if (summary.rowsInserted > 0) {
+        ? await this.#loadOnce()
+        : await connectPostgresProbe(() => this.#loadOnce(), timers);
+    if (summary !== null && summary.rowsInserted > 0) {
       await notifyChannels({
         sql: this.db,
         pubsub: this.ports.pubsub,
@@ -59,6 +41,24 @@ export class InitializePuzzleCatalog {
         now: this.ports.clock.now,
         label: 'initialize-puzzle-catalog',
       });
+    }
+    return summary;
+  }
+
+  async #loadOnce(): Promise<PuzzleIngestSummary | null> {
+    const [activeOrDeletedPuzzle] = await this.db.query(sql<{ id: string }>`
+      SELECT id FROM chess_puzzles LIMIT 1
+    `);
+    if (activeOrDeletedPuzzle !== undefined) return null;
+
+    const summary = await new ChessPuzzleLoadFileSeeder({
+      loadFileStore: this.ports.loadFileStore,
+      now: this.ports.clock.now,
+    }).ingest({ sqlClient: this.db, logger: this.ports.logger });
+    if (summary.validRows === 0) {
+      throw new Error(
+        'The initial chess puzzle catalog contains no valid puzzles'
+      );
     }
     return summary;
   }

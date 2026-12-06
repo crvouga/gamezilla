@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { connectPostgresProbe } from '@pkgs/sql-client-postgres-server-ts/ping';
+import {
+  connectPostgresProbe,
+  isTransientPingError,
+} from '@pkgs/sql-client-postgres-server-ts/ping';
 
 // regression: release-schema-probe-connection-reset
 test('a reset during open yields a fresh session for the schema check', async () => {
@@ -36,4 +39,14 @@ test('a reset during open yields a fresh session for the schema check', async ()
     }, timers)
   ).rejects.toBe(denied);
   expect(delays).toEqual([]);
+});
+
+test('a disconnected client is transient when rollback reports it as unqueryable', () => {
+  expect(
+    isTransientPingError(
+      new Error(
+        'Client has encountered a connection error and is not queryable'
+      )
+    )
+  ).toBe(true);
 });
