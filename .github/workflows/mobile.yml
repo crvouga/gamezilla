@@ -77,7 +77,6 @@ jobs:
   mobile-ios:
     name: mobile:ios
     runs-on: xcode-27
-    # A cold Release simulator compile took 9 minutes before the test could start.
     timeout-minutes: 15
     steps:
       - *checkout
