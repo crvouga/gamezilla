@@ -64,7 +64,7 @@ function localSpaceGroup(read: () => ModuleSets) {
   return {
     name: 'local-space',
     test: bucketTest(read, 'shared'),
-    priority: 3,
+    priority: 2,
   };
 }
 
@@ -73,7 +73,7 @@ function startupOpeningGroups(read: () => ModuleSets) {
     {
       name: 'startup',
       test: bucketTest(read, 'startup'),
-      priority: 2,
+      priority: 3,
     },
     {
       name: 'opening',
