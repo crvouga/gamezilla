@@ -71,6 +71,21 @@ const solid = lazy(() => import('./solid-lazy'));
   });
 });
 
+test('a named loader passed to a deferral is declared', () => {
+  const hits = collectDynamicImports(`
+const loadNamed = () => import('./named');
+const named = deferredComponent(loadNamed, 'Named');
+const loadAsync = async () => import('./named-async');
+const namedAsync = deferredModule(loadAsync);
+const bare = () => import('./bare');
+`);
+  const declared = (specifier: string) =>
+    hits.find((h) => h.specifier === specifier)?.declared;
+  expect(declared('./named')).toBe(true);
+  expect(declared('./named-async')).toBe(true);
+  expect(declared('./bare')).toBe(false);
+});
+
 describe('critical-path undeclared imports', () => {
   test('an undeclared import() on the opening path is a violation', () => {
     const root = mkdtempSync(join(tmpdir(), 'crit-deferred-'));
