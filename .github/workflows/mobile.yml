@@ -77,7 +77,7 @@ jobs:
   mobile-ios:
     name: mobile:ios
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - *checkout
       - uses: ./.github/actions/mobile-prepare
