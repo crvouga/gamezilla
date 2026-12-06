@@ -4,30 +4,24 @@ import WebKit
 
 public final class ProductBridgeViewController: CAPBridgeViewController {
     private let lobbyCountsHandler = LobbyCountsHandler()
-    private var lobbyContentController: WKUserContentController?
 
     public override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StoreBillingPlugin())
-        installLobbyCounts()
     }
 
     public override func webView(
         with frame: CGRect,
         configuration: WKWebViewConfiguration
     ) -> WKWebView {
-        lobbyContentController = configuration.userContentController
-        return super.webView(with: frame, configuration: configuration)
-    }
-
-    private func installLobbyCounts() {
-        guard let controller = lobbyContentController else { return }
         let script = WKUserScript(
             source: lobbyCountsSource(),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
+        let controller = configuration.userContentController
         controller.add(lobbyCountsHandler, name: "lobbyCounts")
         controller.addUserScript(script)
+        return super.webView(with: frame, configuration: configuration)
     }
 }
 
