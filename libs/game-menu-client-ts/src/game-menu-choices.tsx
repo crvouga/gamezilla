@@ -20,6 +20,7 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { GameClassroomScreen } from './game-classroom-screen';
 import type { GameClient } from './game-client';
 import { GameHistoryHomeScreen } from './game-history-home-screen';
 import { GameSettingsScreen } from './game-settings-screen';
@@ -62,6 +63,7 @@ export function sharedScreens(
       : puzzleScreens(historyHub(game, offers), toHub)),
     ...historyScreens(game, offers, navigation),
     ...settingsScreen(game, back),
+    ...classroomScreen(game, navigation),
   ];
 }
 
@@ -221,6 +223,28 @@ function historyScreens(
           gameId={id}
           onBack={() => navigation.show(SHARED_GAME_SCREEN.historyHome)}
           backLabel={t`History and stats`}
+        />
+      ),
+    },
+  ];
+}
+
+function classroomScreen(
+  game: GameClient,
+  navigation: VisitedGameScreen
+): readonly SharedScreen[] {
+  const lesson = game.lesson;
+  if (lesson === undefined) return [];
+  return [
+    {
+      screen: SHARED_GAME_SCREEN.classroom,
+      Screen: () => (
+        <GameClassroomScreen
+          gameId={game.shared.id}
+          title={game.title}
+          lesson={lesson}
+          onBack={navigation.showChoices}
+          onBackFromBoard={navigation.backFromBoard}
         />
       ),
     },
