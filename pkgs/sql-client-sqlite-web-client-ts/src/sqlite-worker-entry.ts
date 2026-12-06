@@ -1,13 +1,13 @@
 // @io-wall-ok dynamic
 import {
-  indexedDbSnapshotStore,
-  type SnapshotStore,
-} from '@pkgs/sql-client-sqlite-web-client-ts/indexed-db-snapshot-store';
-import {
   isOpfsSahPoolSupported,
   OpfsSahPoolBackend,
 } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
-import { SnapshotSqliteBackend } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-sqlite-backend';
+import {
+  indexedDbSnapshotStore,
+  SnapshotSqliteBackend,
+  type SnapshotStore,
+} from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-sqlite-backend';
 import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
 import type { SqliteWorkerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
 import type { SqliteWorkerBackend } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';

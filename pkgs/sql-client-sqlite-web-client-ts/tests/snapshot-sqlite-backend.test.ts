@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import type { SnapshotStore } from '@pkgs/sql-client-sqlite-web-client-ts/indexed-db-snapshot-store';
 import {
   SNAPSHOT_VFS_NAME,
   SnapshotSqliteBackend,
+  type SnapshotStore,
 } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-sqlite-backend';
 import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
 import {

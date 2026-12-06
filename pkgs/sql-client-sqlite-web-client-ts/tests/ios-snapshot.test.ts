@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { snapshotStep } from '@pkgs/sql-client-sqlite-web-client-ts/ios-snapshot';
+import { snapshotStep } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-database';
 
 test('a commit stores the database and a read does not', () => {
   expect(snapshotStep('BEGIN', 0)).toEqual({ depth: 1, store: false });
