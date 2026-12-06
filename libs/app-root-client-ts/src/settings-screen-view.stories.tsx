@@ -9,11 +9,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { appRouter: true },
   args: {
-    muted: false,
     connectivity: 'online',
-    onMutedChange: fn(),
-    volume: 100,
-    onVolumeChange: fn(),
     offline: false,
     canViewBilling: false,
     version: '1.0.0',
@@ -33,7 +29,13 @@ export const WithBilling: Story = { args: { canViewBilling: true } };
 
 /** Every preference away from its default, as its row values say. */
 export const PreferencesChanged: Story = {
-  args: { muted: true, offline: true, connectivity: 'offline' },
+  args: { offline: true, connectivity: 'offline' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const target = await canvas.findByRole('switch', { name: 'Sound effects' });
+    await userEvent.click(target);
+    await expect(target).toHaveAttribute('aria-checked', 'false');
+  },
 };
 
 /** Bug reports that could not be sent yet are counted on the row. */
@@ -61,31 +63,32 @@ export const WorkOffline: Story = {
 
 /** Sound effects change on the settings page. */
 export const MuteSound: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const target = await canvas.findByRole('switch', { name: 'Sound effects' });
     await userEvent.click(target);
-    await expect(args.onMutedChange).toHaveBeenCalledWith(true);
+    await expect(target).toHaveAttribute('aria-checked', 'false');
+    await expect(canvas.queryByRole('slider', { name: 'Volume' })).toBeNull();
   },
 };
 
 /** The volume is offered while sounds are on and moves in steps of ten percent. */
 export const SetVolume: Story = {
-  args: { volume: 40 },
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const slider = await canvas.findByRole('slider', { name: 'Volume' });
     await expect(slider).toHaveAttribute('step', '10');
     await fireEvent.input(slider, { target: { value: '50' } });
-    await expect(args.onVolumeChange).toHaveBeenCalledWith(50);
+    await expect(await canvas.findByText('50 percent')).toBeVisible();
   },
 };
 
 /** With sounds off there is no volume to set. */
 export const NoVolumeWhileMuted: Story = {
-  args: { muted: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const target = await canvas.findByRole('switch', { name: 'Sound effects' });
+    await userEvent.click(target);
     await expect(canvas.queryByRole('slider', { name: 'Volume' })).toBeNull();
   },
 };

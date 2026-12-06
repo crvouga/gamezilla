@@ -2,10 +2,8 @@
 
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
-import '@pkgs/tailwind-shared-ts/tailwind.css';
+import '@pkgs/ui-root-client-ts/application.css';
 import '@pkgs/ui-root-client-ts/fonts';
-import '@pkgs/ui-root-client-ts/tokens.css';
-import '@pkgs/ui-root-client-ts/hosts.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 import './polyfill-entry';
 import './styles.css';

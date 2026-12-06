@@ -26,8 +26,6 @@ function AccountMenu(): JSX.Element {
     <AppHeaderGlobalMenuView
       identity={STORY_SIGNED_IN_IDENTITY}
       connectivity="online"
-      muted={false}
-      onMutedChange={fn()}
       onNavigate={fn()}
     />
   );

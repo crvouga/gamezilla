@@ -2,8 +2,8 @@ import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
+import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-system-provider';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 
@@ -18,9 +18,9 @@ export function renderChrome(
   render(() => (
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
-        <ThemeProvider fixedLayout={layout}>
+        <DesignSystemProvider fixedLayout={layout}>
           <SurfaceStackProvider>{ui()}</SurfaceStackProvider>
-        </ThemeProvider>
+        </DesignSystemProvider>
       </ClockProvider>
     </I18nProvider>
   ));
