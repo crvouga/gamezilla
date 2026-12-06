@@ -5,6 +5,7 @@ import {
   SQLITE_SNAPSHOT_WORKER_URL,
   SQLITE_WORKER_URL,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
+import { startSnapshotStoreHost } from './snapshot-store-host';
 import type { SqliteWorkerSlot, WarmFailure } from './sqlite-worker-slot';
 import { createSqliteWorkerSlot } from './sqlite-worker-slot';
 
@@ -30,6 +31,7 @@ function slotFor(workerUrl: string): SqliteWorkerSlot | undefined {
 
 export function warmSqliteWorker(snapshot = false): WarmFailure | null {
   if (typeof Worker === 'undefined') return null;
+  if (snapshot) startSnapshotStoreHost();
   const slot = snapshot ? snapshotSlot : defaultSlot;
   return slot.warm();
 }
@@ -43,6 +45,7 @@ export function spawnSqliteWorker(
   dbName: string,
   workerUrl = DEFAULT_SQLITE_WORKER_URL
 ): SqliteWorkerHandle {
+  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) startSnapshotStoreHost();
   const slot = slotFor(workerUrl);
   if (slot !== undefined) return slot.spawn(dbName);
   return startWorker(workerUrl, `sqlite:${dbName}`);

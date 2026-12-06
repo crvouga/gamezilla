@@ -4,10 +4,10 @@ import {
   OpfsSahPoolBackend,
 } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
 import {
-  indexedDbSnapshotStore,
   SnapshotSqliteBackend,
   type SnapshotStore,
 } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-sqlite-backend';
+import { connectedSnapshotStore } from '@pkgs/sql-client-sqlite-web-client-ts/snapshot-store-host';
 import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
 import type { SqliteWorkerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
 import type { SqliteWorkerBackend } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
@@ -19,7 +19,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 function openSnapshotStore(): SnapshotStore | undefined {
   if (typeof location === 'undefined') return undefined;
   if (!sqliteWorkerUsesSnapshot(location.href)) return undefined;
-  return indexedDbSnapshotStore();
+  return connectedSnapshotStore();
 }
 
 function pickBackend(
