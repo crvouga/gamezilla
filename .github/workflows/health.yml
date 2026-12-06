@@ -293,6 +293,7 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
+          tofu-providers: 'true'
 
       - name: health:prd
         timeout-minutes: 33

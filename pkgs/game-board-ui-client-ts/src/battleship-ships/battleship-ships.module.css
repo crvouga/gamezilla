@@ -1,0 +1,144 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: var(--ui-radius-sm);
+  z-index: 0;
+}
+.backdropSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.radarSweep {
+  position: absolute;
+  inset: -35%;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-finish-battleship-sweep);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.oceanShimmer {
+  position: absolute;
+  inset: 0;
+  background: var(--ui-finish-battleship-water);
+  opacity: 0.22;
+  pointer-events: none;
+}
+.shipsLayer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--bs-grid-cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--bs-grid-rows), minmax(0, 1fr));
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.shipSlot {
+  grid-column: var(--ship-col) / span var(--ship-col-span);
+  grid-row: var(--ship-row) / span var(--ship-row-span);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--ui-space-1) / 2);
+  min-width: 0;
+  min-height: 0;
+}
+.shipSlot[data-selected="true"] {
+  filter: var(--ui-drop-halo);
+}
+.shipSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--ui-drop-piece);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: var(--ui-space-3);
+}
+.badge[data-size="md"] {
+  height: var(--ui-space-4);
+}
+@media (max-width: 480px), (max-height: 860px) {
+  .badge[data-size="md"] {
+    height: var(--ui-space-3);
+  }
+}
+.badgeSvg {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+.choiceLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ui-space-1) / 2);
+  min-width: 0;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radarSweep {
+    animation: radarRotate calc(var(--ui-duration-slow) * 24) linear infinite;
+  }
+  .oceanShimmer {
+    animation: oceanBreathe calc(var(--ui-duration-slow) * 18)
+      var(--ui-easing-standard) infinite alternate;
+  }
+  .shipSlot[data-ship-state="sunk"] .shipSvg {
+    animation: hullReveal var(--ui-duration-normal) var(--ui-easing-standard);
+  }
+  .shipSlot[data-ship-state="preview"] .shipSvg {
+    animation: blueprintPulse calc(var(--ui-duration-slow) * 4)
+      var(--ui-easing-standard) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radarSweep {
+    display: none;
+  }
+  .oceanShimmer {
+    animation: none;
+  }
+}
+@keyframes radarRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes oceanBreathe {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.28;
+  }
+}
+@keyframes hullReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes blueprintPulse {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}

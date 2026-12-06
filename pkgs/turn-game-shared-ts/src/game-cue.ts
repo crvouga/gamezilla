@@ -33,6 +33,9 @@ export const TABLE_CUES = [
   'hit',
   'miss',
   'sunk',
+  'sonar-ping',
+  'ship-place',
+  'ship-rotate',
   'card-deal',
   'card-play',
   'trick-taken',
@@ -75,6 +78,9 @@ export type LifecycleCue = (typeof LIFECYCLE_CUES)[number];
 export type TableCue = (typeof TABLE_CUES)[number];
 export type PuzzleCue = (typeof PUZZLE_CUES)[number];
 export type GameCue = (typeof GAME_CUES)[number];
+
+export const GAME_AMBIENCE_THEMES = ['battleship-ocean'] as const;
+export type GameAmbienceTheme = (typeof GAME_AMBIENCE_THEMES)[number];
 
 export const GAME_CUE_MOVERS = ['viewer', 'opponent', 'watcher'] as const;
 export type GameCueMover = (typeof GAME_CUE_MOVERS)[number];

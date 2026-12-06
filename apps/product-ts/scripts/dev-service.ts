@@ -37,6 +37,7 @@ import {
 
 const REPO_ROOT = resolveDevRepoRoot(import.meta.dir, existsSync);
 const STOP_GRACE_MS = 5_000;
+const KEEP_ALIVE_MS = 60_000;
 
 function say(name: string, message: string): void {
   process.stdout.write(`[${name}] ${message}\n`);
@@ -48,9 +49,11 @@ function isServiceName(value: string | undefined): value is ServiceName {
 
 function holdUntilStopped(stop: () => Promise<void>): Promise<never> {
   let stopping = false;
+  const keepAlive = setInterval(() => undefined, KEEP_ALIVE_MS);
   const onSignal = (): void => {
     if (stopping) return;
     stopping = true;
+    clearInterval(keepAlive);
     void stop().finally(() => process.exit(0));
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
@@ -58,10 +61,40 @@ function holdUntilStopped(stop: () => Promise<void>): Promise<never> {
   return new Promise<never>(() => {});
 }
 
+function bindServiceLifecycle<K extends ServiceName>(
+  plan: StackPlan,
+  name: K,
+  service: RunningService<StackServices[K]>
+): () => Promise<void> {
+  let stopped = false;
+  const stop = async (): Promise<void> => {
+    stopped = true;
+    withdrawService(plan, name);
+    await Promise.race([service.stop(), Bun.sleep(STOP_GRACE_MS)]);
+    for (const child of service.children ?? []) {
+      if (child.exitCode === null && child.signalCode === null) {
+        expectChildExit(child);
+        child.kill('SIGKILL');
+      }
+    }
+  };
+  for (const child of service.children ?? []) {
+    child.once('exit', (code, signal) => {
+      if (stopped) return;
+      say(name, `a process exited (${signal ?? `code ${String(code)}`})`);
+      void waitForChildDiagnostics(child)
+        .then(stop)
+        .finally(() => process.exit(1));
+    });
+  }
+  return stop;
+}
+
 async function runService<K extends ServiceName>(
   plan: StackPlan,
   name: K
 ): Promise<never> {
+  const startedAtMs = Date.now();
   const context: ServiceContext = {
     plan,
     repoRoot: REPO_ROOT,
@@ -90,32 +123,11 @@ async function runService<K extends ServiceName>(
     say(name, 'off for this stack');
     process.exit(0);
   }
-  const service = running;
-  publishReady(plan, name, service.value);
-  say(name, 'ready');
-
-  let stopped = false;
-  const stop = async (): Promise<void> => {
-    stopped = true;
-    withdrawService(plan, name);
-    await Promise.race([service.stop(), Bun.sleep(STOP_GRACE_MS)]);
-    for (const child of service.children ?? []) {
-      if (child.exitCode === null && child.signalCode === null) {
-        expectChildExit(child);
-        child.kill('SIGKILL');
-      }
-    }
-  };
-  for (const child of service.children ?? []) {
-    child.once('exit', (code, signal) => {
-      if (stopped) return;
-      say(name, `a process exited (${signal ?? `code ${String(code)}`})`);
-      void waitForChildDiagnostics(child)
-        .then(stop)
-        .finally(() => process.exit(1));
-    });
-  }
-  return holdUntilStopped(stop);
+  const readyAtMs = Date.now();
+  const durationMs = readyAtMs - startedAtMs;
+  publishReady(plan, name, running.value, { durationMs, readyAtMs });
+  say(name, `ready (${(durationMs / 1000).toFixed(1)}s)`);
+  return holdUntilStopped(bindServiceLifecycle(plan, name, running));
 }
 
 async function runFrontDoor(plan: StackPlan): Promise<never> {
@@ -125,7 +137,8 @@ async function runFrontDoor(plan: StackPlan): Promise<never> {
       say(
         'stack',
         `${name} unavailable: ${error instanceof Error ? error.message : String(error)}`
-      )
+      ),
+    { includePopulation: false }
   );
   const manifest = developmentManifest(plan, services, Date.now());
   const manifestPath = writeManifest(REPO_ROOT, manifest);

@@ -4,15 +4,35 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { enterDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-entry';
 import { superviseDev } from '@pkgs/dev-owner-server-ts/dev-owner-supervisor';
-import { appLink, devLinks, devLogPath, storybookLink } from './dev-links';
+import {
+  appLink,
+  type BootPhase,
+  devLinks,
+  devLogPath,
+  formatBootTiming,
+  storybookLink,
+} from './dev-links';
 import { resolveDevRepoRoot } from './dev-repo-root';
 import { manifestPath } from './manifest';
 import { parseStackOptions } from './stack-options';
-import { stackRootDir } from './stack-plan-file';
+import { readPlan, stackRootDir } from './stack-plan-file';
+import { readServiceTimings } from './stack-services';
 
 const TASK_SLOTS = 32;
 const INSTANCE = 'dev';
-const LINK_POLL_MS = 250;
+const LINK_POLL_MS = 50;
+
+function envMs(name: string): number | null {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+const launchStartMs = envMs('WORKSPACE_LAUNCH_START_MS') ?? Date.now();
+const installMs = envMs('WORKSPACE_INSTALL_MS');
+const prepMs = envMs('WORKSPACE_PREP_MS');
+const stopMs = envMs('WORKSPACE_STOP_MS');
 
 type ManifestSummary = {
   readonly webOrigin?: string;
@@ -23,6 +43,7 @@ type StorybookSummary = {
   readonly status?: string;
   readonly pid?: number;
   readonly localUrl?: string;
+  readonly durationMs?: number;
 };
 
 type LinkState = {
@@ -32,8 +53,11 @@ type LinkState = {
 
 type LaunchState = {
   sinceMs: number;
+  reused: boolean;
   ready: boolean;
   links: LinkState;
+  productTiming: string | null;
+  storybookTiming: string | null;
 };
 
 function readJsonFile(path: string): unknown {
@@ -77,10 +101,12 @@ function readStorybookSummary(path: string): StorybookSummary | null {
   const status = stringProperty(value, 'status');
   const pid = numberProperty(value, 'pid');
   const localUrl = stringProperty(value, 'localUrl');
+  const durationMs = numberProperty(value, 'durationMs');
   return {
     ...(status === undefined ? {} : { status }),
     ...(pid === undefined ? {} : { pid }),
     ...(localUrl === undefined ? {} : { localUrl }),
+    ...(durationMs === undefined ? {} : { durationMs }),
   };
 }
 
@@ -97,16 +123,73 @@ const repoRoot = resolveDevRepoRoot(import.meta.dir, existsSync);
 mkdirSync(stackRootDir(repoRoot), { recursive: true });
 const logPath = devLogPath(stackRootDir(repoRoot));
 
-function createLinkPrinter(): { show(links: LinkState): void } {
-  const printed = new Set<string>();
-  if (process.env['WORKSPACE_LAUNCH_LOG'] === logPath)
-    printed.add(devLinks({ logPath, product: null, storybook: null })[0]);
+function optionalPhase(
+  label: string,
+  ms: number | null | undefined
+): readonly BootPhase[] {
+  return ms !== undefined && ms !== null && ms > 0 ? [{ label, ms }] : [];
+}
+
+function readPlanServiceTimings(): Readonly<Record<string, number>> {
+  try {
+    return readServiceTimings(readPlan(repoRoot, INSTANCE));
+  } catch {
+    return {};
+  }
+}
+
+function buildProductTiming(): string {
+  const totalMs = Date.now() - launchStartMs;
+  const serviceTimings = readPlanServiceTimings();
+  const phases: BootPhase[] = [
+    ...optionalPhase('install', installMs),
+    ...optionalPhase('prep', prepMs),
+    ...optionalPhase('stop', stopMs),
+    ...optionalPhase('postgres', serviceTimings['postgres']),
+    ...optionalPhase('api', serviceTimings['server']),
+    ...optionalPhase('web', serviceTimings['web']),
+  ];
+  return formatBootTiming(totalMs, phases);
+}
+
+function buildStorybookTiming(summary: StorybookSummary | null): string {
+  return formatBootTiming(
+    Date.now() - launchStartMs,
+    optionalPhase('storybook', summary?.durationMs)
+  );
+}
+
+type LinkSlot = 'logs' | 'storybook' | 'product';
+
+function createLinkPrinter(): { show(launch: LaunchState): void } {
+  const printed = new Set<LinkSlot>();
+  if (process.env['WORKSPACE_LAUNCH_LOG'] === logPath) printed.add('logs');
   return {
-    show(links) {
-      for (const line of devLinks({ logPath, ...links })) {
-        if (printed.has(line)) continue;
-        printed.add(line);
-        process.stdout.write(`${line}\n`);
+    show(launch) {
+      const lines = devLinks({
+        logPath,
+        ...launch.links,
+        productTiming: launch.productTiming,
+        storybookTiming: launch.storybookTiming,
+      });
+      const entries: { readonly slot: LinkSlot; readonly line: string }[] = [
+        { slot: 'logs', line: lines[0] },
+        ...(launch.links.product
+          ? [
+              {
+                slot: 'product' as const,
+                line: lines[launch.links.storybook ? 2 : 1] ?? '',
+              },
+            ]
+          : []),
+        ...(launch.links.storybook
+          ? [{ slot: 'storybook' as const, line: lines[1] ?? '' }]
+          : []),
+      ];
+      for (const entry of entries) {
+        if (!entry.line || printed.has(entry.slot)) continue;
+        printed.add(entry.slot);
+        process.stdout.write(`${entry.line}\n`);
       }
     },
   };
@@ -114,26 +197,46 @@ function createLinkPrinter(): { show(links: LinkState): void } {
 
 const linkPrinter = createLinkPrinter();
 
+function captureLinkTimings(
+  launch: LaunchState,
+  product: string | null,
+  storybook: string | null,
+  storybookSummary: StorybookSummary | null
+): void {
+  if (launch.reused) return;
+  if (product !== null && launch.productTiming === null) {
+    launch.productTiming = buildProductTiming();
+  }
+  if (storybook !== null && launch.storybookTiming === null) {
+    launch.storybookTiming = buildStorybookTiming(storybookSummary);
+  }
+}
+
+function isLaunchReady(
+  links: LinkState,
+  manifest: ManifestSummary | null,
+  sinceMs: number,
+  withWeb: boolean
+): boolean {
+  if (!links.storybook) return false;
+  if (manifest?.startedAtMs === undefined || manifest.startedAtMs < sinceMs) {
+    return false;
+  }
+  return Boolean(links.product) || !withWeb;
+}
+
 function announce(launch: LaunchState, withWeb: boolean): void {
   if (launch.ready) return;
   const manifest = readManifestSummary(manifestPath(repoRoot, INSTANCE));
-  launch.links = {
-    product: appLink(manifest, launch.sinceMs),
-    storybook: storybookLink(
-      readStorybookSummary(
-        join(repoRoot, 'pkgs/ui-root-harness-ts/.cache/storybook-dev.json')
-      ),
-      alive
-    ),
-  };
-  launch.ready = Boolean(
-    launch.links.storybook &&
-      manifest &&
-      manifest.startedAtMs !== undefined &&
-      manifest.startedAtMs >= launch.sinceMs &&
-      (launch.links.product || !withWeb)
+  const storybookSummary = readStorybookSummary(
+    join(repoRoot, 'pkgs/ui-root-harness-ts/.cache/storybook-dev.json')
   );
-  linkPrinter.show(launch.links);
+  const product = appLink(manifest, launch.sinceMs);
+  const storybook = storybookLink(storybookSummary, alive);
+  captureLinkTimings(launch, product, storybook, storybookSummary);
+  launch.links = { product, storybook };
+  launch.ready = isLaunchReady(launch.links, manifest, launch.sinceMs, withWeb);
+  linkPrinter.show(launch);
 }
 
 function superviseDevTurbo(
@@ -170,10 +273,13 @@ async function run(): Promise<number> {
   await enterDevOwner(repoRoot, import.meta.filename, args);
   const launch: LaunchState = {
     sinceMs: Date.now(),
+    reused: false,
     ready: false,
     links: { product: null, storybook: null },
+    productTiming: null,
+    storybookTiming: null,
   };
-  linkPrinter.show(launch.links);
+  linkPrinter.show(launch);
   const poll = setInterval(
     () => announce(launch, options.withWeb),
     LINK_POLL_MS
@@ -181,6 +287,7 @@ async function run(): Promise<number> {
   try {
     return await superviseDevTurbo(args, () => {
       launch.sinceMs = 0;
+      launch.reused = true;
       announce(launch, options.withWeb);
     });
   } finally {

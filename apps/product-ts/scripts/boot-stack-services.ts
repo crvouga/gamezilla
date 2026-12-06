@@ -27,27 +27,14 @@ import {
   waitForHttp,
 } from './free-port';
 import { localApiEnv } from './local-api-env';
-import { localProcessEnv } from './local-process-env';
 import { isolatedSharedDataEnv } from './local-shared-data-env';
 import { mockingbirdSqliteFile } from './mockingbird-sqlite';
-import {
-  expectChildExit,
-  observeChildFailures,
-  waitForChildDiagnostics,
-} from './process-observability';
+import { observeChildFailures } from './process-observability';
 import type { StackOptions } from './stack-options';
 import type { IdpState } from './start-idps';
+import { REPO_ROOT, startWeb, stopChild } from './start-web';
 
-export const REPO_ROOT = join(import.meta.dir, '../../..');
-const PRODUCT_DEV_ARGS = [
-  'run',
-  '--cwd',
-  'apps/product-ts',
-  'vite',
-  '--',
-  '--host',
-  '127.0.0.1',
-] as const;
+export { REPO_ROOT, startWeb, stopChild };
 
 function nodeId(index: number): string {
   return `api-${String.fromCharCode(97 + index)}`;
@@ -89,44 +76,6 @@ export async function startBillingProvider(args: {
     throw new Error('billing: reconcile left the simulated Stripe no webhook');
   }
   return { server, webhookSecret: endpoint.secret };
-}
-
-const childLog = createLogger({
-  name: 'localhost-stack:child',
-  now: () => Date.now(),
-});
-
-function waitForChildExit(child: ChildProcess): Promise<void> {
-  const { promise, resolve, reject } = Promise.withResolvers<void>();
-  child.once('error', reject);
-  child.once('exit', (code, signal) => {
-    if (code === 0) {
-      resolve();
-      return;
-    }
-    reject(
-      new Error(
-        `child exited with ${signal === null ? `code ${String(code)}` : signal}`
-      )
-    );
-  });
-  return promise;
-}
-
-export async function stopChild(child: ChildProcess): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) {
-    await waitForChildDiagnostics(child);
-    return;
-  }
-  expectChildExit(child);
-  const exited = waitForChildExit(child).catch(() => undefined);
-  try {
-    child.kill('SIGTERM');
-  } catch (error) {
-    childLog.warn('child could not be signalled', { error: String(error) });
-  }
-  await exited;
-  await waitForChildDiagnostics(child);
 }
 
 function startApiNode(args: {
@@ -172,32 +121,6 @@ function startApiNode(args: {
   return child;
 }
 
-export async function startWeb(args: {
-  readonly dataDir: string;
-  readonly instanceId: string;
-  readonly origin: string;
-  readonly apiOrigin: string;
-  readonly frozen: boolean;
-  readonly testHooks: boolean;
-}): Promise<ChildProcess> {
-  const child = spawn('bun', PRODUCT_DEV_ARGS, {
-    cwd: REPO_ROOT,
-    stdio: ['inherit', 'inherit', 'pipe'],
-    env: {
-      ...localProcessEnv(process.env),
-      LOCALHOST_STACK: '1',
-      VITE_PORT: new URL(args.origin).port,
-      VITE_API_URL: args.apiOrigin,
-      VITE_LOCAL_PREVIEW_API_ORIGIN: args.apiOrigin,
-      ...(args.frozen ? { PRODUCT_DEV_FROZEN: '1' } : {}),
-      ...(args.testHooks ? { VITE_TEST_HOOKS: '1' } : {}),
-    },
-  });
-  observeChildFailures(child, args, `${NAMESPACE}-web`);
-  await waitForHttp(`${args.origin}/`);
-  return child;
-}
-
 export function resolveIdpState(
   options: StackOptions,
   dataDir: string
@@ -222,6 +145,17 @@ export type BillingBinding = {
   readonly webhookSecret: string;
 };
 
+async function awaitApiBackends(
+  backends: readonly { readonly id: string; readonly origin: string }[]
+): Promise<void> {
+  await Promise.all(
+    backends.map(async ({ origin }) => {
+      await waitForHttp(`${origin}/api/health`, 90_000);
+      await waitForApiBooted(origin);
+    })
+  );
+}
+
 export async function startApiTier(args: {
   readonly sharedDataBindings?: Readonly<Record<string, string>>;
   readonly dataDir: string;
@@ -234,6 +168,9 @@ export async function startApiTier(args: {
   readonly nodeDatabaseUrl?: string | undefined;
   readonly syntheticPopulationSecrets: Readonly<Record<string, string>>;
   readonly ports?: readonly number[] | undefined;
+  readonly onSpawned?: (
+    backends: readonly { readonly id: string; readonly origin: string }[]
+  ) => void;
 }): Promise<ApiTier> {
   const sharedDataEnv =
     args.sharedDataBindings ?? isolatedSharedDataEnv(args.infraEnv);
@@ -275,9 +212,7 @@ export async function startApiTier(args: {
       origin: `http://127.0.0.1:${String(reservation.port)}`,
     });
   }
-  for (const backend of backends) {
-    await waitForHttp(`${backend.origin}/api/health`, 90_000);
-    await waitForApiBooted(backend.origin);
-  }
+  args.onSpawned?.(backends);
+  await awaitApiBackends(backends);
   return { children, backends };
 }
