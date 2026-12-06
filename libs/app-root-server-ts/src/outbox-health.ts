@@ -10,17 +10,20 @@ export function countExhaustedOutboxDeliveries(count: number): void {
   createMetric(OUTBOX_DELIVERIES_EXHAUSTED_METRIC)(count, {});
 }
 
-const drainRuns = () => createMetric(OUTBOX_DRAIN_RUNS_METRIC);
+function recordDrain(outcome: 'success' | 'failure'): void {
+  createMetric(OUTBOX_DRAIN_RUNS_METRIC)(1, { 'app.outcome': outcome });
+}
 
 export async function observeScheduledOutboxDrain<T>(
-  drain: () => Promise<T>
+  drain: () => Promise<T>,
+  record = recordDrain
 ): Promise<T> {
   try {
     const result = await drain();
-    drainRuns()(1, { 'app.outcome': 'success' });
+    record('success');
     return result;
   } catch (error: unknown) {
-    drainRuns()(1, { 'app.outcome': 'failure' });
+    record('failure');
     throw error;
   }
 }
