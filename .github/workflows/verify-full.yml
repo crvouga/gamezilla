@@ -4,6 +4,9 @@ permissions:
   actions: read # read run state (gh run list, job metadata)
 on:
   workflow_call:
+    secrets:
+      TURBO_TOKEN:
+        required: true
     outputs:
       reuse-shared:
         description: A recent Release successfully applied the current shared configuration
