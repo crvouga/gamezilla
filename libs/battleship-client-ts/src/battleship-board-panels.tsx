@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
+import { MusicToggleButton } from '@pkgs/design-system-client-ts/sound-controls';
 import {
   BattleshipFleetRoster,
   type FleetRosterShip,
@@ -14,7 +15,6 @@ import {
   CellGridLegend,
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import { MusicToggleButton } from '@pkgs/design-system-client-ts/sound-controls';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';

@@ -45,7 +45,12 @@ test('a cue sounds the sound its theme names and triggers optional haptics', () 
   port.play('win');
   port.play('refused');
   expect(heard).toEqual(['gameplay.victory', 'gameplay.invalidMove']);
-  expect(haptics.calls).toEqual([GAME_CUE_HAPTICS.win, GAME_CUE_HAPTICS.refused]);
+  const winHaptic = GAME_CUE_HAPTICS.win;
+  const refusedHaptic = GAME_CUE_HAPTICS.refused;
+  if (winHaptic === undefined || refusedHaptic === undefined) {
+    throw new Error('Expected haptic mappings for win and refused');
+  }
+  expect(haptics.calls).toEqual([winHaptic, refusedHaptic]);
 });
 
 test('the same cue within the cooldown sounds once, a different cue still sounds', () => {

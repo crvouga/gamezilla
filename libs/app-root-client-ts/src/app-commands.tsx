@@ -1,5 +1,5 @@
-import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { DesignSystemCommands } from '@pkgs/design-system-client-ts/sound-controls';
+import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {

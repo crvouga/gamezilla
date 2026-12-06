@@ -2,12 +2,12 @@ import { i18n as globalI18n, setupI18n } from '@lingui/core';
 import { compileMessage } from '@lingui/message-utils/compileMessage';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-system-provider';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import {
   type AppRouter,
   StaticAppRouterProvider,
 } from '@pkgs/ui-root-client-ts/app-router';
-import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-system-provider';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { JSX } from '@solidjs/web';

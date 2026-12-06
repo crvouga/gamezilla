@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
+import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-function tokenHex(name: string): string {
-  const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
-  return palette[name]?.slice(0, 7) ?? '';
+function tokenHex(scheme: ColorScheme, name: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], name);
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function luminance(hex: string): number {
@@ -26,16 +28,30 @@ function contrast(a: string, b: string): number {
 
 // regression: sokoban-focus-ring-faint-on-light-page
 test('the focused board ring reads against the page and the board edge', () => {
-  const hex = tokenHex;
-  const ring = hex('gameSokobanFocus');
-  expect(contrast(ring, hex('background'))).toBeGreaterThanOrEqual(3);
-  expect(contrast(ring, hex('gameSokobanCanvas'))).toBeGreaterThanOrEqual(3);
-  expect(tokenHex('gameSokobanFocus')).toBe('#ffc94d');
-  for (const sheet of [
-    'pkgs/game-board-ui-client-ts/src/tile-board/tile-board.module.css',
-    'pkgs/game-board-ui-client-ts/src/cell-grid-board/cell-grid-board.module.css',
-  ])
-    expect(read(sheet)).toContain(
-      '--ui-color-focus-ring: var(--ui-color-game-sokoban-focus);'
-    );
+  for (const scheme of ['dark', 'light'] as const) {
+    const ring = tokenHex(scheme, 'gameSokobanFocus');
+    expect(
+      contrast(ring, tokenHex(scheme, 'background'))
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(ring, tokenHex(scheme, 'gameSokobanCanvas'))
+    ).toBeGreaterThanOrEqual(3);
+  }
+  expect(tokenHex('dark', 'gameSokobanFocus')).toBe('#ffc94d');
+  expect(tokenHex('light', 'gameSokobanFocus')).toBe('#8a5200');
+  const sokobanSurface =
+    renderTokensCss()
+      .split('[data-game-surface="sokoban"] {')[1]
+      ?.split('}')[0] ?? '';
+  expect(sokobanSurface).toContain(
+    '--ui-color-focus-ring: var(--ui-color-game-sokoban-focus);'
+  );
+  expect(
+    read('pkgs/game-board-ui-client-ts/src/tile-board/index.tsx')
+  ).toContain('data-game-surface="sokoban"');
+  const cellGrid = read(
+    'pkgs/game-board-ui-client-ts/src/cell-grid-board/index.tsx'
+  );
+  expect(cellGrid).toContain("'sokoban'");
+  expect(cellGrid).toContain('data-game-surface');
 });

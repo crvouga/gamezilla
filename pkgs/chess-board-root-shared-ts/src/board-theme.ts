@@ -4,9 +4,9 @@ import type {
 } from '@pkgs/chess-board-core-shared-ts/types';
 import {
   COLOR_PALETTES,
-  type ColorScheme,
   isColorTokenName,
 } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import {
   bestOnColor,
   contrastRatio,

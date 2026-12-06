@@ -8,11 +8,11 @@ import { soundAssetUrls } from './sound-urls';
 import { getManifestVolume } from './sound-volumes';
 
 export type SoundEngineOptions = {
-  readonly muted?: () => boolean;
-  readonly musicMuted?: () => boolean;
-  readonly masterVolume?: () => number;
-  readonly respectReducedMotion?: boolean;
-  readonly reducedMotion?: () => boolean;
+  readonly muted?: (() => boolean) | undefined;
+  readonly musicMuted?: (() => boolean) | undefined;
+  readonly masterVolume?: (() => number) | undefined;
+  readonly respectReducedMotion?: boolean | undefined;
+  readonly reducedMotion?: (() => boolean) | undefined;
   readonly audio: AudioPlaybackPort;
 };
 

@@ -26,32 +26,37 @@ const GAMES = [
 
 const SCHEMES: readonly ColorScheme[] = ['dark', 'light'];
 
+function assertGameCanvasReadable(
+  scheme: ColorScheme,
+  game: (typeof GAMES)[number]
+): string {
+  const palette = COLOR_PALETTES[scheme];
+  const canvas = palette[`game${game}Canvas`];
+  for (const [role, minimum] of [
+    ['Ink', 4.5],
+    ['Muted', 4.5],
+    ['Accent', 3],
+  ] as const) {
+    const name = `game${game}${role}`;
+    if (!isColorTokenName(name)) {
+      throw new Error(`Invalid palette name: ${name}`);
+    }
+    const foreground = parseColor(palette[name]);
+    const background = parseColor(canvas);
+    if (!foreground || !background) throw new Error(`Invalid palette: ${game}`);
+    expect(
+      contrastRatio(foreground, background),
+      `${scheme} ${game}: ${role}`
+    ).toBeGreaterThanOrEqual(minimum);
+  }
+  return canvas;
+}
+
 test(`game canvases are distinct and their labels remain readable in both schemes`, () => {
   for (const scheme of SCHEMES) {
-    const palette = COLOR_PALETTES[scheme];
-    const canvases = new Set<string>();
-    for (const game of GAMES) {
-      const canvas = palette[`game${game}Canvas`];
-      canvases.add(canvas);
-      for (const [role, minimum] of [
-        ['Ink', 4.5],
-        ['Muted', 4.5],
-        ['Accent', 3],
-      ] as const) {
-        const name = `game${game}${role}`;
-        if (!isColorTokenName(name)) {
-          throw new Error(`Invalid palette name: ${name}`);
-        }
-        const foreground = parseColor(palette[name]);
-        const background = parseColor(canvas);
-        if (!foreground || !background)
-          throw new Error(`Invalid palette: ${game}`);
-        expect(
-          contrastRatio(foreground, background),
-          `${scheme} ${game}: ${role}`
-        ).toBeGreaterThanOrEqual(minimum);
-      }
-    }
+    const canvases = new Set(
+      GAMES.map((game) => assertGameCanvasReadable(scheme, game))
+    );
     expect(canvases.size).toBe(GAMES.length);
   }
 });

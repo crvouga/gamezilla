@@ -1,14 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { cleanup, render } from '@solidjs/testing-library';
 import { GameSeatSwatch } from '../src/game-seat-swatch/index';
 
 afterEach(cleanup);
 
-const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
-
-function tokenHex(name: string): string {
-  return palette[name]?.slice(0, 7) ?? '';
+function tokenHex(scheme: ColorScheme, name: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], name);
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function tokenOf(utility: string, prefix: 'text-' | 'bg-'): string {
@@ -51,9 +51,11 @@ test('disc seat chips draw their mark at 3:1 or more on the chip', () => {
     );
     expect(paint).toBeDefined();
     expect(inks).toHaveLength(1);
-    const chipHex = tokenHex(tokenOf(paint ?? '', 'bg-'));
-    const inkHex = tokenHex(tokenOf(inks[0] ?? '', 'text-'));
-    expect(ratio(inkHex, chipHex)).toBeGreaterThanOrEqual(3);
+    for (const scheme of ['dark', 'light'] as const) {
+      const chipHex = tokenHex(scheme, tokenOf(paint ?? '', 'bg-'));
+      const inkHex = tokenHex(scheme, tokenOf(inks[0] ?? '', 'text-'));
+      expect(ratio(inkHex, chipHex)).toBeGreaterThanOrEqual(3);
+    }
     cleanup();
   }
 });

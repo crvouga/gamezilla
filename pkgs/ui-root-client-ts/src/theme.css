@@ -240,14 +240,20 @@
   --color-game-battleship-two: var(--ui-color-game-battleship-two);
   --color-game-battleship-grid: var(--ui-color-game-battleship-grid);
   --color-game-battleship-ship-grid: var(--ui-color-game-battleship-ship-grid);
-  --color-game-battleship-radar-grid: var(--ui-color-game-battleship-radar-grid);
-  --color-game-battleship-bezel-border: var(--ui-color-game-battleship-bezel-border);
+  --color-game-battleship-radar-grid: var(
+    --ui-color-game-battleship-radar-grid
+  );
+  --color-game-battleship-bezel-border: var(
+    --ui-color-game-battleship-bezel-border
+  );
   --color-game-battleship-crosshair: var(--ui-color-game-battleship-crosshair);
   --color-game-battleship-hover: var(--ui-color-game-battleship-hover);
   --color-game-battleship-aim: var(--ui-color-game-battleship-aim);
   --color-game-battleship-refusal: var(--ui-color-game-battleship-refusal);
   --color-game-battleship-wreck-bg: var(--ui-color-game-battleship-wreck-bg);
-  --color-game-battleship-region-border: var(--ui-color-game-battleship-region-border);
+  --color-game-battleship-region-border: var(
+    --ui-color-game-battleship-region-border
+  );
   --color-game-quoridor-canvas: var(--ui-color-game-quoridor-canvas);
   --color-game-quoridor-surface: var(--ui-color-game-quoridor-surface);
   --color-game-quoridor-timber: var(--ui-color-game-quoridor-timber);

@@ -156,6 +156,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
+/** Presentational Settings screen organizing account, device appearance and sound preferences, connection, and help rows. */
 export function SettingsScreenView(
   props: SettingsScreenViewProps
 ): JSX.Element {

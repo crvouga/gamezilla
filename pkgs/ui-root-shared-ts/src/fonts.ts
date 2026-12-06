@@ -44,16 +44,16 @@ export function finishOpeningAfterFonts<Handle>(options: {
   readonly fonts: OpeningFonts | undefined;
   readonly timers: OpeningTimers<Handle>;
   readonly finish: () => void;
-}): void | (() => void) {
+}): (() => void) | undefined {
   if (options.fonts === undefined) {
     options.finish();
-    return;
+    return undefined;
   }
   const faces = options.fonts;
   const specs = openingFontSpecs();
   if (allFontsLoaded(faces, specs)) {
     options.finish();
-    return;
+    return undefined;
   }
   let cancelled = false;
   const finish = (): void => {

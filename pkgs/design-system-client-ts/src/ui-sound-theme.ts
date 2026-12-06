@@ -89,7 +89,7 @@ function cueWeight(cue: UiCue): number {
 export function createPolicedCuePort(
   play: (sound: SoundId, options?: PlaySoundOptions) => void,
   clock: Clock,
-  haptics?: HapticsPort | undefined
+  haptics?: HapticsPort
 ): UiCuePort {
   return createUiCuePort({
     now: () => clock.now(),

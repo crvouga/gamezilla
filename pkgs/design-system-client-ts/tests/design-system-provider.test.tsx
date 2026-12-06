@@ -179,7 +179,7 @@ test('non-mutating chrome transitions and routine presses play softly compared t
   expect(primaryVolume).toBeLessThan(successVolume);
 });
 
-describe('DesignSystemProvider', () => {
+describe('DesignSystemProvider cues', () => {
   test('a cue plays the theme sound and fires haptic feedback', async () => {
     const { audio, haptics } = mountDesignSystem();
     fireEvent.click(screen.getByRole('button', { name: 'press' }));
@@ -232,7 +232,9 @@ describe('DesignSystemProvider', () => {
     expect(loudest).toBeGreaterThan(0);
     expect(quieter).toBeCloseTo(loudest * 0.4, 5);
   });
+});
 
+describe('DesignSystemProvider controls', () => {
   test('SoundPreferenceRows and useSoundMenuAction stay synchronized', async () => {
     function PairedControls(): JSX.Element {
       const action = useSoundMenuAction();

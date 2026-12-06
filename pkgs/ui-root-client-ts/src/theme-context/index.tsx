@@ -168,18 +168,18 @@ const COLOR_SCHEME_CODEC = enumKvCodec<ThemePreference>(
 
 export type ThemeProviderProps = {
   /** An injected device preference; browser CSS also follows the system preference. */
-  reducedMotion?: boolean;
+  reducedMotion?: boolean | undefined;
   /** Pin light, dark, or system appearance instead of reading ambient storage. */
-  colorScheme?: ThemePreference;
+  colorScheme?: ThemePreference | undefined;
   /** Independent roots follow the document without owning it when unpinned. */
-  manageDocumentTheme?: boolean;
+  manageDocumentTheme?: boolean | undefined;
   /** Keep overlay roots transparent while retaining theme tokens. */
-  transparent?: boolean;
+  transparent?: boolean | undefined;
   /**
    * Fixed host size for environments without layout (tests). When omitted the
    * host is measured with `ResizeObserver`.
    */
-  fixedLayout?: ThemeLayout;
+  fixedLayout?: ThemeLayout | undefined;
   children: JSX.Element;
 };
 
@@ -352,14 +352,8 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
   const parentReducedMotion = useContext(ReducedMotionContext);
   const prefersReducedMotion = createMediaQuery(REDUCED_MOTION_QUERY);
   const reducedMotion: Accessor<boolean> = () =>
-    props.reducedMotion ??
-    parentReducedMotion?.() ??
-    prefersReducedMotion();
-  const preferenceValue = createResolvedScheme(
-    props,
-    isRoot,
-    parentPreference
-  );
+    props.reducedMotion ?? parentReducedMotion?.() ?? prefersReducedMotion();
+  const preferenceValue = createResolvedScheme(props, isRoot, parentPreference);
   const { colorScheme } = preferenceValue;
   const palette = createMemo(() => COLOR_PALETTES[colorScheme()]);
   useDocumentThemeSync(
@@ -394,7 +388,9 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
                   },
                 ]}
                 data-theme={
-                  followsDocumentTheme(props, isRoot) ? undefined : colorScheme()
+                  followsDocumentTheme(props, isRoot)
+                    ? undefined
+                    : colorScheme()
                 }
                 data-reduced-motion={
                   props.reducedMotion === true ? 'true' : undefined

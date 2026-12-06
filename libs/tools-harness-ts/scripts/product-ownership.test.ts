@@ -9,14 +9,19 @@ const ASSET = /\.(svg|png|webp|jpe?g|gif|woff2?)$/;
 const LAYOUT_ONLY = new Set([
   'display',
   'flex-direction',
+  'flex',
   'box-sizing',
   'width',
   'height',
   'min-width',
   'min-height',
+  'inline-size',
+  'min-inline-size',
+  'grid-area',
   'margin',
   'padding',
   'overflow',
+  'visibility',
 ]);
 
 function productPackages(): string[] {

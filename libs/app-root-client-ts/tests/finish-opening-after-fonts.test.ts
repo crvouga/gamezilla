@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import {
   finishOpeningAfterFonts,
   OPENING_FONT_WAIT_MS,
 } from '@pkgs/ui-root-shared-ts/fonts';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 
 const flush = async () => {
   for (let step = 0; step < 8; step++) await Promise.resolve();

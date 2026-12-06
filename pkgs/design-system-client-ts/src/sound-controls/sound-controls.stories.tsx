@@ -1,4 +1,4 @@
-import { CommandProvider } from '@pkgs/ui-root-client-ts/command-context';
+import { CommandRegistryProvider } from '@pkgs/ui-root-client-ts/command-registry-context';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -23,13 +23,13 @@ type Story = StoryObj<typeof meta>;
 export const States: Story = {
   render: () => (
     <DesignSystemProvider fixedLayout={{ width: 640, height: 360 }}>
-      <CommandProvider>
+      <CommandRegistryProvider>
         <DesignSystemCommands />
         <MenuSection title="Preferences" description="On this device">
           <SoundPreferenceRows />
         </MenuSection>
         <MusicToggleButton testId="sample-sound-controls" />
-      </CommandProvider>
+      </CommandRegistryProvider>
     </DesignSystemProvider>
   ),
   play: async ({ canvasElement }) => {

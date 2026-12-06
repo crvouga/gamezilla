@@ -18,10 +18,6 @@ export type DesignSystemViteSetup = {
   readonly define: Readonly<Record<string, string>>;
 };
 
-/**
- * Composes Vite plugins and compile-time canvas definitions required by the
- * design system's anti-FOUC document boot script and optional display font preload.
- */
 export function designSystemViteSetup(
   options: DesignSystemViteOptions
 ): DesignSystemViteSetup {

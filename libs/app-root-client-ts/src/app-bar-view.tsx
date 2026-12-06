@@ -50,11 +50,7 @@ export function AppBarView(props: AppBarViewProps): JSX.Element {
   return (
     <AppBar
       leading={
-        <AppLogo
-          name={PRODUCT_NAME}
-          markSrc={brandMarkSource()}
-          size="lg"
-        />
+        <AppLogo name={PRODUCT_NAME} markSrc={brandMarkSource()} size="lg" />
       }
       items={items()}
       trailing={props.trailing}

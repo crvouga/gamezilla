@@ -22,12 +22,9 @@
   },
   "dependencies": {
     "@lingui/core": "catalog:",
-    "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/device-shared-ts": "workspace:*",
-    "@pkgs/kv-root-client-ts": "workspace:*",
-    "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/sounds-client-ts": "workspace:*",
     "@pkgs/sounds-shared-ts": "workspace:*",

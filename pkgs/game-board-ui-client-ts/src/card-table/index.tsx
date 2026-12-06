@@ -555,11 +555,7 @@ function TableFelt(props: CardTableProps): JSX.Element {
   );
   return (
     <div
-      class={[
-        styles['table'],
-        componentStyles['table'],
-        { [componentStyles['felt'] ?? '']: true },
-      ]}
+      class={[styles['table'], componentStyles['table']]}
       data-game-surface="hearts"
       data-table-felt=""
       role="group"

@@ -347,18 +347,16 @@ function gameSurfaceFinishBlock(): string {
 }
 
 function gameSurfaceBlock(name: GameSurfaceName): string {
-  const entries = Object.entries(GAME_SURFACES[name]) as readonly [
-    keyof GameSurfaceTokens,
-    ColorTokenName,
-  ][];
-  const lines = entries.flatMap(([role, target]) => {
-    const cssRole = kebab(role);
-    const cssTarget = kebab(target);
-    return [
-      `  --ui-color-${cssRole}: var(--ui-color-${cssTarget});`,
-      `  --color-${cssRole}: var(--ui-color-${cssRole});`,
-    ];
-  });
+  const lines = Object.entries(GAME_SURFACES[name]).flatMap(
+    ([role, target]) => {
+      const cssRole = kebab(role);
+      const cssTarget = kebab(target);
+      return [
+        `  --ui-color-${cssRole}: var(--ui-color-${cssTarget});`,
+        `  --color-${cssRole}: var(--ui-color-${cssRole});`,
+      ];
+    }
+  );
   return `[data-game-surface="${name}"] {\n${lines.join('\n')}\n}`;
 }
 
@@ -468,7 +466,10 @@ function themeScaleLines(): readonly string[] {
 export function renderThemeCss(): string {
   const colors = COLOR_TOKEN_NAMES.map((name) => {
     const cssName = kebab(name);
-    return `  --color-${cssName}: var(--ui-color-${cssName});`;
+    const single = `  --color-${cssName}: var(--ui-color-${cssName});`;
+    return single.length > 80
+      ? `  --color-${cssName}: var(\n    --ui-color-${cssName}\n  );`
+      : single;
   });
   const body = [
     ...THEME_RESETS.map((line) => `  ${line}`),

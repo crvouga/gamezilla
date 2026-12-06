@@ -46,6 +46,68 @@ function useSoundsControlState() {
   };
 }
 
+function GameMusicRow(props: {
+  readonly prefs: ReturnType<typeof useSoundsControlState>;
+  readonly rowProps: SoundPreferenceRowsProps;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <MenuRow
+      title={t`Game music`}
+      caption={t`Ambient soundtrack during play`}
+      leading={
+        <Show when={props.prefs.musicMuted()} fallback={<Volume2Icon />}>
+          <VolumeXIcon />
+        </Show>
+      }
+      trailing={
+        <Switch
+          value={!props.prefs.musicMuted()}
+          onValueChange={(on) => props.prefs.setMusicMuted(!on)}
+          aria-label={t`Game music`}
+          dataSet={{
+            testid: 'settings-music-switch',
+            ...props.rowProps.musicSwitchDataSet,
+          }}
+        />
+      }
+      dataSet={{ testid: 'settings-music', ...props.rowProps.musicDataSet }}
+    />
+  );
+}
+
+function VolumeRow(props: {
+  readonly prefs: ReturnType<typeof useSoundsControlState>;
+  readonly rowProps: SoundPreferenceRowsProps;
+}): JSX.Element {
+  const { t } = useLingui();
+  const volume = () => Math.round(props.prefs.masterVolume() * PERCENT);
+  const percent = (): string => t`${volume()} percent`;
+  return (
+    <MenuRow
+      title={t`Volume`}
+      value={percent()}
+      leading={<Volume2Icon />}
+      caption={
+        <RangeControl
+          label={t`Volume`}
+          min={0}
+          max={100}
+          step={VOLUME_STEP}
+          value={volume()}
+          valueText={percent()}
+          onInput={(next) => props.prefs.setMasterVolume(next / PERCENT)}
+          dataSet={{
+            testid: 'settings-volume-control',
+            ...props.rowProps.volumeControlDataSet,
+          }}
+        />
+      }
+      dataSet={{ testid: 'settings-volume', ...props.rowProps.volumeDataSet }}
+    />
+  );
+}
+
 /**
  * Encapsulated settings rows for toggling sound effects, game music, and
  * volume directly against `DesignSystemProvider` / `SoundsPreferenceProvider`.
@@ -55,8 +117,6 @@ export function SoundPreferenceRows(
 ): JSX.Element {
   const { t } = useLingui();
   const prefs = useSoundsControlState();
-  const volume = () => Math.round(prefs.masterVolume() * PERCENT);
-  const percent = (): string => t`${volume()} percent`;
   return (
     <>
       <MenuRow
@@ -77,48 +137,8 @@ export function SoundPreferenceRows(
         dataSet={{ testid: 'settings-sound', ...props.soundDataSet }}
       />
       <Show when={!prefs.muted()}>
-        <MenuRow
-          title={t`Game music`}
-          caption={t`Ambient soundtrack during play`}
-          leading={
-            <Show when={prefs.musicMuted()} fallback={<Volume2Icon />}>
-              <VolumeXIcon />
-            </Show>
-          }
-          trailing={
-            <Switch
-              value={!prefs.musicMuted()}
-              onValueChange={(on) => prefs.setMusicMuted(!on)}
-              aria-label={t`Game music`}
-              dataSet={{
-                testid: 'settings-music-switch',
-                ...props.musicSwitchDataSet,
-              }}
-            />
-          }
-          dataSet={{ testid: 'settings-music', ...props.musicDataSet }}
-        />
-        <MenuRow
-          title={t`Volume`}
-          value={percent()}
-          leading={<Volume2Icon />}
-          caption={
-            <RangeControl
-              label={t`Volume`}
-              min={0}
-              max={100}
-              step={VOLUME_STEP}
-              value={volume()}
-              valueText={percent()}
-              onInput={(next) => prefs.setMasterVolume(next / PERCENT)}
-              dataSet={{
-                testid: 'settings-volume-control',
-                ...props.volumeControlDataSet,
-              }}
-            />
-          }
-          dataSet={{ testid: 'settings-volume', ...props.volumeDataSet }}
-        />
+        <GameMusicRow prefs={prefs} rowProps={props} />
+        <VolumeRow prefs={prefs} rowProps={props} />
       </Show>
     </>
   );

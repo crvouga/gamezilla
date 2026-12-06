@@ -160,7 +160,7 @@ export function createArbitratedGameCuePort(args: {
       }
       if (cueWeight(cue) > cueWeight(pending)) pending = cue;
     },
-    ambience: base.ambience,
+    ...(base.ambience !== undefined ? { ambience: base.ambience } : {}),
   };
 }
 
@@ -179,17 +179,23 @@ export function GameSensoryProvider(
 ): JSX.Element {
   const engine = useOptionalSoundEngine();
   const clock = useClock();
-  const haptics = props.haptics ?? useOptionalHaptics();
+  const inheritedHaptics = useOptionalHaptics();
   const reducedMotion = useOptionalReducedMotion();
   const guardedHaptics: HapticsPort = {
     selection: () => {
-      if (reducedMotion?.() !== true) haptics.selection();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).selection();
+      }
     },
     success: () => {
-      if (reducedMotion?.() !== true) haptics.success();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).success();
+      }
     },
     error: () => {
-      if (reducedMotion?.() !== true) haptics.error();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).error();
+      }
     },
   };
   const port = createArbitratedGameCuePort({

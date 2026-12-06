@@ -9,7 +9,7 @@ import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
@@ -317,8 +317,11 @@ test("the prompt under the columns is readable in the board's ink", () => {
   const start = css.indexOf('.prompt {');
   const prompt = css.slice(start, css.indexOf('}', start));
   expect(prompt).toMatch(/color:\s*var\(--ui-color-text\);/);
-  const ink = parseColor(COLOR_PALETTE.gameConnectFourInk);
-  const board = parseColor(COLOR_PALETTE.gameConnectFourSurface);
-  if (!ink || !board) throw new Error('Invalid Connect Four colors');
-  expect(contrastRatio(ink, board)).toBeGreaterThanOrEqual(7);
+  for (const scheme of ['dark', 'light'] as const) {
+    const ink = parseColor(COLOR_PALETTES[scheme].gameConnectFourInk);
+    const board = parseColor(COLOR_PALETTES[scheme].gameConnectFourSurface);
+    if (!ink || !board)
+      throw new Error(`Invalid Connect Four colors: ${scheme}`);
+    expect(contrastRatio(ink, board)).toBeGreaterThanOrEqual(7);
+  }
 });

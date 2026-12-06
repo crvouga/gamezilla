@@ -4,8 +4,8 @@ import type {
   BoardMotionEnvironment,
 } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { isLowEndDevice } from '@pkgs/chess-board-root-shared-ts/board-motion';
-import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
+import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
 
 const BoardMotionContext = createContext<BoardMotionEnvironment | null>(null);

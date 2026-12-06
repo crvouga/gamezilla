@@ -333,7 +333,7 @@ describe('messages and scope', () => {
   });
 });
 
-describe('direct-sound-playback', () => {
+describe('direct-sound-playback rules', () => {
   const engine =
     "import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';";
 
@@ -354,12 +354,45 @@ describe('direct-sound-playback', () => {
     ).toEqual(['direct-sound-playback']);
   });
 
-  test('reading the sounds preference and naming types is fine', () => {
+  test('the packages that own sound may play it', () => {
+    expect(rulesHit(engine, { pkgDir: 'libs/app-root-client-ts' })).toEqual([
+      'direct-sound-playback',
+    ]);
+    expect(rulesHit(engine, { pkgDir: 'pkgs/sounds-client-ts' })).toEqual([]);
+    expect(
+      rulesHit(engine, { pkgDir: 'pkgs/design-system-client-ts' })
+    ).toEqual([]);
+    expect(rulesHit(engine, { pkgDir: 'pkgs/game-sensory-client-ts' })).toEqual(
+      []
+    );
+    expect(
+      rulesHit(engine, { pkgDir: 'pkgs/chess-board-root-client-ts' })
+    ).toEqual([]);
+  });
+});
+
+describe('direct-sound-playback preference and types', () => {
+  test('type-only imports remain allowed while preference hooks stay inside sound owners', () => {
     expect(
       rulesHit(
         "import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';"
       )
-    ).toEqual([]);
+    ).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit(
+        "import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit(
+        "import { SoundsPreferenceProvider } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit(
+        "import { useOptionalAudioPlaybackPort } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual(['direct-sound-playback']);
     expect(
       rulesHit(
         "import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';"
@@ -367,16 +400,8 @@ describe('direct-sound-playback', () => {
     ).toEqual([]);
     expect(
       rulesHit(
-        "import { type SoundEngine, useSoundsPreference } from '@pkgs/sounds-client-ts/solid';"
+        "import type { SoundsPreference } from '@pkgs/sounds-client-ts/solid';"
       )
-    ).toEqual([]);
-  });
-
-  test('the packages that own sound may play it', () => {
-    expect(rulesHit(engine, { pkgDir: 'libs/app-root-client-ts' })).toEqual([]);
-    expect(rulesHit(engine, { pkgDir: 'pkgs/sounds-client-ts' })).toEqual([]);
-    expect(
-      rulesHit(engine, { pkgDir: 'pkgs/chess-board-root-client-ts' })
     ).toEqual([]);
   });
 });

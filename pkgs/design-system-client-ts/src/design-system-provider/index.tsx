@@ -18,6 +18,7 @@ import {
   useOptionalReducedMotion,
 } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { createPolicedCuePort } from '../ui-sound-theme';
 
 export type DesignSystemProviderProps = ThemeProviderProps & {
@@ -28,21 +29,28 @@ export type DesignSystemProviderProps = ThemeProviderProps & {
 };
 
 function CueBridge(props: {
-  readonly haptics: HapticsPort;
+  readonly haptics?: HapticsPort | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const engine = useOptionalSoundEngine();
   const clock = useClock();
+  const inheritedHaptics = useOptionalHaptics();
   const reducedMotion = useOptionalReducedMotion();
   const guardedHaptics: HapticsPort = {
     selection: () => {
-      if (reducedMotion?.() !== true) props.haptics.selection();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).selection();
+      }
     },
     success: () => {
-      if (reducedMotion?.() !== true) props.haptics.success();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).success();
+      }
     },
     error: () => {
-      if (reducedMotion?.() !== true) props.haptics.error();
+      if (reducedMotion?.() !== true) {
+        (props.haptics ?? inheritedHaptics).error();
+      }
     },
   };
   const port = createPolicedCuePort(
@@ -55,72 +63,79 @@ function CueBridge(props: {
 
 function EngineLayer(props: {
   readonly audioAvailable: boolean;
-  readonly haptics: HapticsPort;
+  readonly haptics?: HapticsPort | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const reducedMotion = useOptionalReducedMotion();
-  if (!props.audioAvailable) {
-    return (
-      <CueBridge haptics={props.haptics}>{props.children}</CueBridge>
-    );
-  }
   return (
-    <SoundEngineProvider reducedMotion={reducedMotion}>
-      <CueBridge haptics={props.haptics}>{props.children}</CueBridge>
-    </SoundEngineProvider>
+    <Show
+      when={props.audioAvailable}
+      fallback={<CueBridge haptics={props.haptics}>{props.children}</CueBridge>}
+    >
+      <SoundEngineProvider reducedMotion={reducedMotion}>
+        <CueBridge haptics={props.haptics}>{props.children}</CueBridge>
+      </SoundEngineProvider>
+    </Show>
   );
 }
 
 function PreferenceLayer(props: {
   readonly audioAvailable: boolean;
-  readonly haptics: HapticsPort;
+  readonly haptics?: HapticsPort | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const existing = useOptionalSoundsPreference();
-  if (existing !== undefined) {
-    return (
-      <EngineLayer
-        audioAvailable={props.audioAvailable}
-        haptics={props.haptics}
-      >
-        {props.children}
-      </EngineLayer>
-    );
-  }
   return (
-    <SoundsPreferenceProvider>
-      <EngineLayer
-        audioAvailable={props.audioAvailable}
-        haptics={props.haptics}
-      >
-        {props.children}
-      </EngineLayer>
-    </SoundsPreferenceProvider>
+    <Show
+      when={existing === undefined}
+      fallback={
+        <EngineLayer
+          audioAvailable={props.audioAvailable}
+          haptics={props.haptics}
+        >
+          {props.children}
+        </EngineLayer>
+      }
+    >
+      <SoundsPreferenceProvider>
+        <EngineLayer
+          audioAvailable={props.audioAvailable}
+          haptics={props.haptics}
+        >
+          {props.children}
+        </EngineLayer>
+      </SoundsPreferenceProvider>
+    </Show>
   );
 }
 
 function AudioLayer(props: {
   readonly explicitAudio: AudioPlaybackPort | undefined;
   readonly inheritedAudio: AudioPlaybackPort | undefined;
-  readonly haptics: HapticsPort;
+  readonly haptics?: HapticsPort | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
-  if (props.explicitAudio !== undefined) {
-    return (
-      <AudioPlaybackProvider value={props.explicitAudio}>
-        <PreferenceLayer audioAvailable haptics={props.haptics}>
+  return (
+    <Show
+      when={props.explicitAudio}
+      keyed
+      fallback={
+        <PreferenceLayer
+          audioAvailable={props.inheritedAudio !== undefined}
+          haptics={props.haptics}
+        >
           {props.children}
         </PreferenceLayer>
-      </AudioPlaybackProvider>
-    );
-  }
-  return (
-    <PreferenceLayer
-      audioAvailable={props.inheritedAudio !== undefined}
-      haptics={props.haptics}
+      }
     >
-      {props.children}
-    </PreferenceLayer>
+      {(audio) => (
+        <AudioPlaybackProvider value={audio}>
+          <PreferenceLayer audioAvailable haptics={props.haptics}>
+            {props.children}
+          </PreferenceLayer>
+        </AudioPlaybackProvider>
+      )}
+    </Show>
   );
 }
 
@@ -132,41 +147,43 @@ export function DesignSystemProvider(
   props: DesignSystemProviderProps
 ): JSX.Element {
   const inheritedAudio = useOptionalAudioPlaybackPort();
-  const inheritedHaptics = useOptionalHaptics();
-  const haptics = props.haptics ?? inheritedHaptics;
   const existingColorScheme = useOptionalColorScheme();
-  const reuseOuterTheme =
-    existingColorScheme !== undefined &&
-    props.colorScheme === undefined &&
-    props.reducedMotion === undefined &&
-    props.fixedLayout === undefined &&
-    props.manageDocumentTheme === false;
-  if (reuseOuterTheme) {
-    return (
-      <AudioLayer
-        explicitAudio={props.audio}
-        inheritedAudio={inheritedAudio}
-        haptics={haptics}
-      >
-        {props.children}
-      </AudioLayer>
-    );
-  }
+  const reuseOuterTheme = createMemo(
+    () =>
+      existingColorScheme !== undefined &&
+      props.colorScheme === undefined &&
+      props.reducedMotion === undefined &&
+      props.fixedLayout === undefined &&
+      props.manageDocumentTheme === false
+  );
   return (
-    <ThemeProvider
-      reducedMotion={props.reducedMotion}
-      colorScheme={props.colorScheme}
-      manageDocumentTheme={props.manageDocumentTheme}
-      transparent={props.transparent}
-      fixedLayout={props.fixedLayout}
+    <Show
+      when={reuseOuterTheme()}
+      fallback={
+        <ThemeProvider
+          reducedMotion={props.reducedMotion}
+          colorScheme={props.colorScheme}
+          manageDocumentTheme={props.manageDocumentTheme}
+          transparent={props.transparent}
+          fixedLayout={props.fixedLayout}
+        >
+          <AudioLayer
+            explicitAudio={props.audio}
+            inheritedAudio={inheritedAudio}
+            haptics={props.haptics}
+          >
+            {props.children}
+          </AudioLayer>
+        </ThemeProvider>
+      }
     >
       <AudioLayer
         explicitAudio={props.audio}
         inheritedAudio={inheritedAudio}
-        haptics={haptics}
+        haptics={props.haptics}
       >
         {props.children}
       </AudioLayer>
-    </ThemeProvider>
+    </Show>
   );
 }

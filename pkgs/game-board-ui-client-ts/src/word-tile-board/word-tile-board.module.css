@@ -13,7 +13,7 @@
   gap: var(--ui-space-hairline);
   padding: var(--ui-space-1);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-finish-slot) var(--ui-color-background);
+  background: var(--ui-finish-surface) var(--ui-color-background);
   box-shadow: var(--ui-elev-card);
   color: var(--ui-color-text);
   container-type: inline-size;
