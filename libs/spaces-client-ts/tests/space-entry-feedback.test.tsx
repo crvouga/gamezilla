@@ -11,6 +11,7 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
+import { SpinnerProvider } from '@pkgs/ui-root-client-ts/spinner-context';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
@@ -62,7 +63,6 @@ function Join(props: {
   );
 }
 
-// regression: space-host-check-has-no-feedback
 test('checking a host explains the wait, then offers Join when ready', () => {
   const [connection, setConnection] =
     createSignal<SpaceJoinConnection>('loading');
@@ -80,7 +80,6 @@ test('checking a host explains the wait, then offers Join when ready', () => {
   expect(screen.getByTestId(Handles.spaceJoin)).toBeTruthy();
 });
 
-// regression: space-offline-notice-duplicated
 test('an offline invitation explains the connection requirement once', () => {
   const view = mount(() => (
     <Join status="offline" connection="offline" needsConnection />
@@ -122,7 +121,6 @@ test('a join that cannot go on heads its centred message with the screen title, 
   }
 });
 
-// regression: space-unconfirmed-join-inline
 test('an unanswered join floats beside the check action and clears when confirmed', () => {
   const [pending, setPending] = createSignal(true);
   mount(() => (
@@ -169,4 +167,29 @@ test('an ended space uses the Spaces empty state and offers a way back', () => {
   expect(back.getAttribute('data-testid')).toBe(Handles.spaceEndedBack);
   fireEvent.click(back);
   expect(returned).toBe(true);
+});
+
+test('an unanswered space reserves the same heading and icon slots as a missing space', () => {
+  const [status, setStatus] = createSignal<SpaceJoinStatus>('loading');
+  const view = mount(() => (
+    <SpinnerProvider quietActivity={() => true}>
+      <Join status={status()} connection="ready" needsConnection={false} />
+    </SpinnerProvider>
+  ));
+  const icon = view.container.querySelector(
+    '[data-component="StateBlockIcon"]'
+  );
+  const heading = screen.getByRole('heading', { name: 'Opening the space…' });
+  expect(icon).not.toBeNull();
+  expect(heading.parentElement?.classList.contains('w-full')).toBe(true);
+
+  setStatus('missing');
+  flush();
+
+  expect(
+    view.container.querySelector('[data-component="StateBlockIcon"]')
+  ).toBe(icon);
+  expect(
+    screen.getByRole('heading', { name: "This space can't be found" })
+  ).toBe(heading);
 });
