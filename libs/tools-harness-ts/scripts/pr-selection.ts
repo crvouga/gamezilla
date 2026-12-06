@@ -265,9 +265,8 @@ export function admitPrMisses(
     .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
   for (const id of ordered) {
     const remaining = Math.max(...lanes);
-    const tier = priority(id);
-    const seconds = Math.max(1, costs[id] ?? (tier === 0 ? 1 : 5));
-    if (tier > 1 && seconds > remaining) continue;
+    const seconds = Math.max(priority(id) === 0 ? 1 : 25, costs[id] ?? 25);
+    if (priority(id) > 0 && seconds > remaining) continue;
     lanes[lanes.indexOf(remaining)] = remaining - seconds;
     selected.add(id);
   }

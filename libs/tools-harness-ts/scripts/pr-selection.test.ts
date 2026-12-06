@@ -301,20 +301,15 @@ test('the diff names every added, modified and deleted path of the commit range'
   }
 });
 
-test('fast root governance and directly changed packages are never dropped by lane budget', () => {
+test('fast root governance is admitted before package work fills the lane', () => {
   const root = '@libs/tools-harness-ts#ci:syncpack';
   const selected = admitPrMisses(
-    [
-      { taskId: '@libs/a#lint' },
-      { taskId: '@libs/b#lint' },
-      { taskId: root },
-      { taskId: SECRETS },
-    ],
+    [{ taskId: '@libs/a#lint' }, { taskId: root }, { taskId: SECRETS }],
     [{ path: 'libs/a/index.ts', deleted: false }],
-    { [SECRETS]: 1, '@libs/a#lint': 39, '@libs/b#lint': 39, [root]: 1 },
+    { [SECRETS]: 1, '@libs/a#lint': 39, [root]: 1 },
     1
   );
-  expect([...selected].sort()).toEqual([SECRETS, root, '@libs/a#lint'].sort());
+  expect([...selected].sort()).toEqual([SECRETS, root].sort());
 });
 
 test('infrastructure tests run on PR only when libs/infra- paths changed', () => {
