@@ -47,6 +47,12 @@ function snapshotCounts(keys: readonly string[]): IosLobbyCounts | null {
   return iosLobbyEmptySnapshotCounts(pages);
 }
 
+function rememberParsed(counts: IosLobbyCounts | null): IosLobbyCounts | null {
+  if (counts === null) return null;
+  rememberIosLobbyCounts(counts.hosted, counts.live);
+  return counts;
+}
+
 function readFirstCounts(): IosLobbyCounts | null {
   try {
     const keys = storageKeys();
@@ -55,7 +61,7 @@ function readFirstCounts(): IosLobbyCounts | null {
       globalThis.localStorage.getItem(iosLobbyCountsKey())
     );
     if (cached !== null) return cached;
-    return snapshotCounts(keys);
+    return rememberParsed(snapshotCounts(keys));
   } catch (error: unknown) {
     console.warn(error);
     return null;
