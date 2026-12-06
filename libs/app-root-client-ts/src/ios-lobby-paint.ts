@@ -14,6 +14,11 @@ import {
   iosSnapshotSpacesEmpty,
 } from './ios-lobby-snapshot';
 
+declare global {
+  var __iosLobbyCounts: string | undefined;
+  var __iosLobbyPost: ((body: string) => void) | undefined;
+}
+
 const tap: { handler: (() => void) | null; waiting: boolean } = {
   handler: null,
   waiting: false,
@@ -53,13 +58,32 @@ function rememberParsed(counts: IosLobbyCounts | null): IosLobbyCounts | null {
   return counts;
 }
 
+function injectedCache(): string | null {
+  const injected = globalThis.__iosLobbyCounts;
+  if (typeof injected !== 'string' || injected.length === 0) return null;
+  return injected;
+}
+
+function countCache(): string | null {
+  const injected = injectedCache();
+  if (injected !== null) return injected;
+  return globalThis.localStorage.getItem(iosLobbyCountsKey());
+}
+
+function postLobbyCounts(payload: string): void {
+  const post = globalThis.__iosLobbyPost;
+  if (post === undefined) return;
+  try {
+    post(payload);
+  } catch (error: unknown) {
+    console.warn(error);
+  }
+}
+
 function readFirstCounts(): IosLobbyCounts | null {
   try {
     const keys = storageKeys();
-    const cached = iosLobbyFirstCounts(
-      keys,
-      globalThis.localStorage.getItem(iosLobbyCountsKey())
-    );
+    const cached = iosLobbyFirstCounts(keys, countCache());
     if (cached !== null) return cached;
     return rememberParsed(snapshotCounts(keys));
   } catch (error: unknown) {
@@ -150,12 +174,11 @@ export function bindIosLobbyTap(handler: () => void): boolean {
 }
 
 export function rememberIosLobbyCounts(hosted: number, live: number): void {
+  const payload = JSON.stringify({ hosted, live });
   try {
-    globalThis.localStorage.setItem(
-      iosLobbyCountsKey(),
-      JSON.stringify({ hosted, live })
-    );
+    globalThis.localStorage.setItem(iosLobbyCountsKey(), payload);
   } catch (error: unknown) {
     console.warn(error);
   }
+  postLobbyCounts(payload);
 }

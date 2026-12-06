@@ -6,6 +6,8 @@ import { paintIosLobbyFirst } from '../src/ios-lobby-paint';
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
+  globalThis.__iosLobbyCounts = undefined;
+  globalThis.__iosLobbyPost = undefined;
 });
 
 function emptySpacesSnapshot(): string {
@@ -17,6 +19,10 @@ function emptySpacesSnapshot(): string {
 }
 
 test('an empty snapshot is remembered for the next launch', () => {
+  const posted: string[] = [];
+  globalThis.__iosLobbyPost = (body) => {
+    posted.push(body);
+  };
   localStorage.setItem('sqlite-snapshot:main', emptySpacesSnapshot());
   const root = document.createElement('div');
   root.id = 'root';
@@ -29,4 +35,15 @@ test('an empty snapshot is remembered for the next launch', () => {
   expect(localStorage.getItem(iosLobbyCountsKey())).toBe(
     '{"hosted":0,"live":0}'
   );
+  expect(posted).toEqual(['{"hosted":0,"live":0}']);
+});
+
+test('an injected count skips the snapshot', () => {
+  localStorage.setItem('sqlite-snapshot:main', 'not-a-database');
+  globalThis.__iosLobbyCounts = '{"hosted":0,"live":0}';
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.append(root);
+  expect(paintIosLobbyFirst(document)).toBe(true);
+  expect(root.querySelector('p')?.textContent).toBe('No spaces yet');
 });
