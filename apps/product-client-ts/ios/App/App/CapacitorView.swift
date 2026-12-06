@@ -100,8 +100,54 @@ private func recoveredLobbyLiteral() -> String? {
     return websiteLobbyLiteral()
 }
 
-private func lobbyLiteral(in data: Data) -> String? {
-    let needle = Data("{\"hosted\":".utf8)
+private func utf16Le(_ text: String) -> Data {
+    var encoded = Data(capacity: text.utf8.count * 2)
+    for byte in text.utf8 {
+        encoded.append(byte)
+        encoded.append(0)
+    }
+    return encoded
+}
+
+private func lobbyText(_ data: Data, _ width: Int) -> String? {
+    if width == 1 { return String(data: data, encoding: .utf8) }
+    return String(data: data, encoding: .utf16LittleEndian)
+}
+
+private func lobbyClosed(_ data: Data, _ index: Data.Index, _ width: Int) -> Bool {
+    if width == 1 { return data[index] == UInt8(ascii: "}") }
+    let next = data.index(after: index)
+    return next < data.endIndex
+        && data[index] == UInt8(ascii: "}")
+        && data[next] == 0
+}
+
+private func lobbyJsonSlice(
+    in data: Data,
+    from start: Data.Index,
+    width: Int
+) -> Data? {
+    var cursor = start
+    var units = 0
+    while units < LobbyCountsFile.limit, cursor < data.endIndex {
+        guard let next = data.index(
+            cursor,
+            offsetBy: width,
+            limitedBy: data.endIndex
+        ), data.distance(from: cursor, to: next) == width else { return nil }
+        units += 1
+        let closed = lobbyClosed(data, cursor, width)
+        cursor = next
+        if closed { return Data(data[start..<cursor]) }
+    }
+    return nil
+}
+
+private func encodedLobbyLiteral(
+    in data: Data,
+    needle: Data,
+    width: Int
+) -> String? {
     var offset = data.startIndex
     var remaining = 4
     while remaining > 0, offset < data.endIndex {
@@ -109,17 +155,37 @@ private func lobbyLiteral(in data: Data) -> String? {
         guard let found = data.range(of: needle, in: offset..<data.endIndex) else {
             return nil
         }
-        guard let end = data[found.lowerBound...].firstIndex(of: UInt8(ascii: "}")) else {
-            return nil
+        guard let slice = lobbyJsonSlice(in: data, from: found.lowerBound, width: width),
+              let text = lobbyText(slice, width),
+              let literal = lobbyCountsLiteral(text) else {
+            offset = found.upperBound
+            continue
         }
-        let slice = data[found.lowerBound...end]
-        if let text = String(data: Data(slice), encoding: .utf8),
-           let literal = lobbyCountsLiteral(text) {
-            return literal
-        }
-        offset = found.upperBound
+        return literal
     }
     return nil
+}
+
+private func lobbyLiteral(in data: Data) -> String? {
+    if let literal = encodedLobbyLiteral(
+        in: data,
+        needle: utf16Le("{\"hosted\":"),
+        width: 2
+    ) {
+        return literal
+    }
+    return encodedLobbyLiteral(
+        in: data,
+        needle: Data("{\"hosted\":".utf8),
+        width: 1
+    )
+}
+
+private func isLobbyStorageFile(_ url: URL) -> Bool {
+    let name = url.lastPathComponent
+    if name == "localstorage.sqlite3" { return true }
+    if name == "localstorage.sqlite3-wal" { return true }
+    return name.hasSuffix(".localstorage")
 }
 
 private func websiteLobbyLiteral() -> String? {
@@ -134,7 +200,7 @@ private func websiteLobbyLiteral() -> String? {
     ) else { return nil }
     let cap = 8_000_000
     while let item = found.nextObject() {
-        guard let url = item as? URL else { continue }
+        guard let url = item as? URL, isLobbyStorageFile(url) else { continue }
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard values?.isRegularFile == true,
               let size = values?.fileSize,
