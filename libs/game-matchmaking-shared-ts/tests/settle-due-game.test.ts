@@ -67,7 +67,10 @@ test('a game resigned while the sweep waited for its lock is not ended, rated or
                 white_rating_diff = ${-8}, black_rating_diff = ${8}
               WHERE id = ${DUE.id}`);
           resignationWaiting = false;
-        } else if (!statement.includes('FROM chess_multiplayer_games'))
+        } else if (
+          !statement.includes('FROM chess_multiplayer_games') &&
+          !statement.includes('FROM matchmaking_owners')
+        )
           writes.push(statement);
         return db.query(query);
       },
