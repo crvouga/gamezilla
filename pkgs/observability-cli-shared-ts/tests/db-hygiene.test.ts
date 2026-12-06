@@ -3,6 +3,8 @@ import {
   type DbHygieneSnapshot,
   evaluateDbHygiene,
   formatDbHygieneReport,
+  resolvePgStatStatementsRelation,
+  statementHygieneQuery,
 } from '@pkgs/observability-cli-shared-ts/db-hygiene';
 
 const HEALTHY_STATEMENTS: DbHygieneSnapshot['statements'] = [
@@ -266,4 +268,27 @@ test('does not flag indexes with different ordering or without covering included
     'Redundant index autoidx_spaces_d on spaces (host_account_id, id) is prefix-covered by autoidx_spaces_a (host_account_id, id)',
   ]);
   expect(report.findings[0]?.remediation).toContain('workload index plan');
+});
+
+test('resolves schema-qualified pg_stat_statements when installed outside search_path', async () => {
+  const relation = await resolvePgStatStatementsRelation({
+    query: () => Promise.resolve([{ schema_name: 'extensions' }]),
+  });
+  expect(relation).toBe('"extensions".pg_stat_statements');
+  expect(statementHygieneQuery(relation).sql).toContain(
+    'FROM "extensions".pg_stat_statements s'
+  );
+
+  const fallback = await resolvePgStatStatementsRelation({
+    query: () => Promise.resolve([]),
+  });
+  expect(fallback).toBe('pg_stat_statements');
+  expect(statementHygieneQuery(fallback).sql).toContain(
+    'FROM pg_stat_statements s'
+  );
+
+  const onError = await resolvePgStatStatementsRelation({
+    query: () => Promise.reject(new Error('permission denied')),
+  });
+  expect(onError).toBe('pg_stat_statements');
 });
