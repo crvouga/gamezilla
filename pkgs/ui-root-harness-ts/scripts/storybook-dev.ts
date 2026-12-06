@@ -1,4 +1,4 @@
-// @io-wall-ok timers network filesystem process environment
+// @io-wall-ok clock timers network filesystem process environment
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,11 +9,16 @@ type Manifest = {
   pid: number;
   status: string;
   localUrl: string;
+  startedAtMs?: number;
+  readyAtMs?: number;
+  durationMs?: number;
 };
 
 const READY_POLL_LIMIT = 1_000_000;
+const WEB_WAIT_LIMIT = 150;
 
 const pkg = join(import.meta.dirname, '..');
+const REPO_ROOT = join(pkg, '../..');
 const network = storybookNetwork(process.env);
 const localUrl = `http://${network.host}:${network.port}`;
 const manifestPath = join(pkg, '.cache/storybook-dev.json');
@@ -56,11 +61,41 @@ function assertNoActiveStorybook(path: string): void {
   );
 }
 
-function record(status: 'starting' | 'ready' | 'stopped') {
+function record(
+  status: 'starting' | 'ready' | 'stopped',
+  timing?: {
+    readonly startedAtMs?: number;
+    readonly readyAtMs?: number;
+    readonly durationMs?: number;
+  }
+) {
   writeFileSync(
     manifestPath,
-    `${JSON.stringify({ status, pid: process.pid, host: network.host, port: network.port, localUrl }, null, 2)}\n`
+    `${JSON.stringify({ status, pid: process.pid, host: network.host, port: network.port, localUrl, ...timing }, null, 2)}\n`
   );
+}
+
+function shouldWaitForProductWeb(): boolean {
+  const raw = process.env['LOCALHOST_STACK_ARGS'];
+  if (!raw) return false;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && !parsed.includes('--no-web');
+  } catch {
+    return !raw.includes('--no-web');
+  }
+}
+
+async function waitForProductWeb(): Promise<void> {
+  if (!shouldWaitForProductWeb()) return;
+  const webServicePath = join(
+    REPO_ROOT,
+    '.cache/localhost-stack/dev/services/web.json'
+  );
+  for (let attempt = 0; attempt < WEB_WAIT_LIMIT; attempt++) {
+    if (existsSync(webServicePath)) return;
+    await Bun.sleep(100);
+  }
 }
 
 async function isStorybookReady(): Promise<boolean> {
@@ -74,10 +109,18 @@ async function isStorybookReady(): Promise<boolean> {
   }
 }
 
-async function pollUntilReady(hasExited: () => boolean): Promise<void> {
+async function pollUntilReady(
+  hasExited: () => boolean,
+  startedAtMs: number
+): Promise<void> {
   for (let attempt = 0; attempt < READY_POLL_LIMIT && !hasExited(); attempt++) {
     if (await isStorybookReady()) {
-      record('ready');
+      const readyAtMs = Date.now();
+      record('ready', {
+        startedAtMs,
+        readyAtMs,
+        durationMs: readyAtMs - startedAtMs,
+      });
       return;
     }
     await Bun.sleep(100);
@@ -87,6 +130,8 @@ async function pollUntilReady(hasExited: () => boolean): Promise<void> {
 async function main(): Promise<number> {
   assertNoActiveStorybook(manifestPath);
   record('starting');
+  await waitForProductWeb();
+  const startedAtMs = Date.now();
   process.stdout.write(`[storybook] Local: ${localUrl}\n`);
   const require = createRequire(import.meta.url);
   const cli = join(
@@ -94,7 +139,7 @@ async function main(): Promise<number> {
     'dist/bin/dispatcher.js'
   );
   const child = spawn(
-    process.execPath,
+    'node',
     [
       cli,
       'dev',
@@ -115,7 +160,7 @@ async function main(): Promise<number> {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(signal, stop);
   let exited = false;
-  void pollUntilReady(() => exited);
+  void pollUntilReady(() => exited, startedAtMs);
   const code = await new Promise<number>((resolve, reject) => {
     child.once('error', reject);
     child.once('exit', (status) => resolve(status ?? 1));

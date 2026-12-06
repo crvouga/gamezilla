@@ -32,7 +32,7 @@ export function plannedPort(port: number): PortReservation {
   return { port, release: () => Promise.resolve() };
 }
 
-const RESPONSE_POLL_MS = 150;
+const RESPONSE_POLL_MS = 40;
 
 type ResponseWait = {
   readonly url: string;
@@ -56,12 +56,15 @@ function errorDetail(error: unknown): string {
 async function probeResponse(args: ResponseWait): Promise<ProbeOutcome> {
   let response: Response;
   try {
-    response = await fetch(args.url, args.init);
+    response = await fetch(args.url, {
+      ...args.init,
+      signal: AbortSignal.timeout(Math.min(args.timeoutMs, 5_000)),
+    });
   } catch (error) {
     return { accepted: false, detail: errorDetail(error) };
   }
   if (args.accept(response.status)) return { accepted: true };
-  const body = await response.text();
+  const body = await response.text().catch(errorDetail);
   const fatal = args.failOn?.(response, body) ?? null;
   if (fatal !== null) throw new Error(fatal);
   return {
@@ -99,7 +102,7 @@ export function waitForApiBooted(
       body: JSON.stringify({ queries: [] }),
     },
     timeoutMs,
-    accept: (status) => status !== 503,
+    accept: (status) => status !== 503 && status < 500,
     failOn: (_response, body) =>
       body.includes('api misconfigured')
         ? `${origin} failed to boot: ${body}`
