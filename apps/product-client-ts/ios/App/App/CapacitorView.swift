@@ -97,7 +97,9 @@ private func recoveredLobbyLiteral() -> String? {
     if let stored = LobbyCountsFile.read().flatMap(lobbyCountsLiteral) {
         return stored
     }
-    return websiteLobbyLiteral()
+    guard let recovered = websiteLobbyLiteral() else { return nil }
+    LobbyCountsFile.write(recovered)
+    return recovered
 }
 
 private func utf16Le(_ text: String) -> Data {
@@ -183,22 +185,34 @@ private func lobbyLiteral(in data: Data) -> String? {
 
 private func isLobbyStorageFile(_ url: URL) -> Bool {
     let name = url.lastPathComponent
-    if name == "localstorage.sqlite3" { return true }
-    if name == "localstorage.sqlite3-wal" { return true }
-    return name.hasSuffix(".localstorage")
+    if name.hasSuffix("-shm") { return false }
+    if name == "localstorage.sqlite3" || name == "localstorage.sqlite3-wal" {
+        return true
+    }
+    return name.contains(".localstorage")
 }
 
-private func websiteLobbyLiteral() -> String? {
+private func lobbyStorageDirectories() -> [URL] {
     guard let library = FileManager.default.urls(
         for: .libraryDirectory,
         in: .userDomainMask
-    ).first else { return nil }
-    let root = library.appendingPathComponent("WebKit", isDirectory: true)
+    ).first else { return [] }
+    let webkit = library.appendingPathComponent("WebKit", isDirectory: true)
+    let data = webkit.appendingPathComponent("WebsiteData", isDirectory: true)
+    return [
+        data.appendingPathComponent("LocalStorage", isDirectory: true),
+        webkit.appendingPathComponent("LocalStorage", isDirectory: true),
+        data.appendingPathComponent("Default", isDirectory: true),
+    ]
+}
+
+private func lobbyFileLiteral(at root: URL) -> String? {
     guard let found = FileManager.default.enumerator(
         at: root,
-        includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]
+        includingPropertiesForKeys: nil,
+        options: [.skipsPackageDescendants]
     ) else { return nil }
-    let cap = 8_000_000
+    let cap = 16_000_000
     while let item = found.nextObject() {
         guard let url = item as? URL, isLobbyStorageFile(url) else { continue }
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
@@ -209,6 +223,13 @@ private func websiteLobbyLiteral() -> String? {
               let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
               let literal = lobbyLiteral(in: data) else { continue }
         return literal
+    }
+    return nil
+}
+
+private func websiteLobbyLiteral() -> String? {
+    for root in lobbyStorageDirectories() {
+        if let literal = lobbyFileLiteral(at: root) { return literal }
     }
     return nil
 }
