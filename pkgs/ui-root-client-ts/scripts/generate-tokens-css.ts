@@ -3,7 +3,10 @@ import path from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { parseCssColor } from '@pkgs/ui-root-shared-ts/css-color';
-import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
+import {
+  renderThemeCss,
+  renderTokensCss,
+} from '@pkgs/ui-root-shared-ts/css-vars';
 import { kebab } from '@pkgs/ui-root-shared-ts/document-palette';
 import { renderTokenNamesTs } from '@pkgs/ui-root-shared-ts/render-token-names';
 import { renderTokensJson } from '@pkgs/ui-root-shared-ts/render-tokens-json';
@@ -65,6 +68,7 @@ const OUTPUTS: readonly { readonly file: string; readonly text: string }[] = [
   appleColorSet('surfaceElevated'),
   appleColorSet('text'),
   { file: path.join(PKG, 'src', 'tokens.css'), text: renderTokensCss() },
+  { file: path.join(PKG, 'src', 'theme.css'), text: renderThemeCss() },
   { file: path.join(PKG, 'src', 'tokens.json'), text: renderTokensJson() },
   {
     file: path.join(PKG, '..', 'ui-root-shared-ts', 'src', 'token-names.ts'),

@@ -2,6 +2,7 @@ import type { ChessMoveSoundPlayer } from '@pkgs/chess-board-core-shared-ts/move
 import {
   createPlayFromStartHandles,
   useAudioPlaybackPort,
+  useOptionalSoundsPreference,
   warmAudioPlayers,
 } from '@pkgs/sounds-client-ts/solid';
 import { chessSoundUrls } from '@pkgs/sounds-shared-ts/chess-sound-urls';
@@ -80,7 +81,8 @@ function warmBank(bank: Bank, handles: readonly PlayFromStartHandle[]): void {
 function boardPlayers(
   bank: Bank,
   owner: symbol,
-  audible: () => boolean
+  audible: () => boolean,
+  masterVolume: () => number
 ): Record<BoardSoundKey, PlayableAudioPlayer> {
   return soundRecord((key) => ({
     seekTo: (seconds: number) => bank.players[key].seekTo(seconds),
@@ -90,6 +92,7 @@ function boardPlayers(
     play: () => {
       if (!audible()) return;
       bank.owners.set(key, owner);
+      bank.players[key].volume = masterVolume();
       void bank.players[key].play();
     },
   }));
@@ -114,20 +117,26 @@ export function createChessBoardSounds(
   enabled: Accessor<boolean>
 ): ChessMoveSoundPlayer & { readonly cancel: () => void } {
   const port = useAudioPlaybackPort();
+  const preference = useOptionalSoundsPreference();
+  const effectiveEnabled = (): boolean =>
+    enabled() &&
+    preference?.muted() !== true &&
+    (preference?.masterVolume() ?? 1) > 0;
+  const masterVolume = (): number => preference?.masterVolume() ?? 1;
   const existing = banks.get(port);
   const bank = existing ?? createBank(port);
   if (existing === undefined) banks.set(port, bank);
   bank.boards += 1;
   let closed = false;
-  const audible = (): boolean => !closed && untrack(enabled);
+  const audible = (): boolean => !closed && untrack(effectiveEnabled);
   const owner = Symbol('board-audio');
   const handles = createPlayFromStartHandles(
-    boardPlayers(bank, owner, audible)
+    boardPlayers(bank, owner, audible, masterVolume)
   );
   const handleList = BOARD_SOUND_KEYS.map((key) => handles[key]);
   const cancel = cancelBoardSounds(bank, owner, handles);
   if (existing === undefined) warmBank(bank, handleList);
-  createEffect(enabled, (on) => {
+  createEffect(effectiveEnabled, (on) => {
     if (!on) cancel();
   });
   onCleanup(() => {

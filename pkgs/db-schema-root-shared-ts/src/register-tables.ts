@@ -3,6 +3,7 @@ import type { TableDef } from './define-table';
 import type {
   DeclaredColumn,
   IndexDef,
+  PartialIndexDef,
   RetiredColumn,
   RetiredTable,
   Schema,
@@ -12,6 +13,7 @@ type MergedTableDefs = {
   tables: Record<string, Record<string, DeclaredColumn>>;
   indexes: readonly IndexDef[];
   uniqueIndexes: readonly IndexDef[];
+  partialIndexes: readonly PartialIndexDef[];
   retiredColumns: Record<string, readonly RetiredColumn[]>;
 };
 
@@ -19,6 +21,7 @@ function mergeTableDefs(tables: readonly TableDef[]): MergedTableDefs {
   const tableMap: Record<string, Record<string, DeclaredColumn>> = {};
   const indexes: IndexDef[] = [];
   const uniqueIndexes: IndexDef[] = [];
+  const partialIndexes: PartialIndexDef[] = [];
   const retiredColumns: Record<string, readonly RetiredColumn[]> = {};
 
   for (const table of tables) {
@@ -29,12 +32,19 @@ function mergeTableDefs(tables: readonly TableDef[]): MergedTableDefs {
     tableMap[name] = { ..._slice.columns };
     indexes.push(..._slice.indexes);
     uniqueIndexes.push(..._slice.uniqueIndexes);
+    partialIndexes.push(..._slice.partialIndexes);
     if (_slice.retiredColumns.length > 0) {
       retiredColumns[name] = _slice.retiredColumns;
     }
   }
 
-  return { tables: tableMap, indexes, uniqueIndexes, retiredColumns };
+  return {
+    tables: tableMap,
+    indexes,
+    uniqueIndexes,
+    partialIndexes,
+    retiredColumns,
+  };
 }
 
 export function domainsFromTables(

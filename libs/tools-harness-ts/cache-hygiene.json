@@ -261,8 +261,8 @@
       "reason": "repository gate: finds the step definitions of every package"
     },
     "@libs/tools-harness-ts#ci:goals": {
-      "patterns": 3,
-      "reason": "repository gate: scans every package for tests and Quint models"
+      "patterns": 4,
+      "reason": "repository gate: scans every package for tests, Playwright checks and Quint models"
     },
     "@libs/tools-harness-ts#ci:package-names": {
       "patterns": 4,
@@ -295,6 +295,10 @@
     "@libs/tools-harness-ts#verify:root-lint": {
       "patterns": 1,
       "reason": "lints every file outside the packages"
+    },
+    "@pkgs/db-schema-root-harness-ts#test": {
+      "patterns": 1,
+      "reason": "repository guard: scans every package source and script for unapproved raw DDL and bypass hatches"
     }
   },
   "globalDependencies": ["tsconfig.base.json", "mise.toml"],

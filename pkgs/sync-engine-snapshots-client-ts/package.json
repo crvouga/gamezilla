@@ -16,14 +16,14 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@pkgs/uuid-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/equal-shared-ts": "workspace:*",
-    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-results-shared-ts": "workspace:*",
-    "@pkgs/sync-engine-shared-ts": "workspace:*"
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
+    "@pkgs/uuid-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/property-shared-ts": "workspace:*",

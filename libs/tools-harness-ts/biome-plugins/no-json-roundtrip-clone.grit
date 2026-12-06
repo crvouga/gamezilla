@@ -1,0 +1,9 @@
+language js
+
+file($body) where {
+  $body <: includes "JSON.parse",
+  $body <: includes "JSON.stringify",
+  $body <: contains bubble `JSON.parse(JSON.stringify($_))` as $node where {
+    register_diagnostic(span=$node, message="Avoid JSON.parse(JSON.stringify(...)) deep clones — use structuredClone() or explicit object/array construction to prevent serialization overhead.", severity="error")
+  }
+}

@@ -45,6 +45,8 @@
     "@libs/test-ids-shared-ts": "workspace:*",
     "@pkgs/auth-inhouse-client-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/design-system-client-ts": "workspace:*",
+    "@pkgs/game-sensory-client-ts": "workspace:*",
     "@pkgs/harness-root-shared-ts": "workspace:*",
     "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",

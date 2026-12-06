@@ -10,9 +10,19 @@ import {
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createBusinessEventDelivery } from '@pkgs/observability-root-server-ts/event-delivery';
-import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
+import {
+  createWorkerMetrics,
+  createWorkerTelemetry,
+} from '@pkgs/observability-root-server-ts/worker-worker';
+import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
+import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
+import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
+import {
+  PIPELINE_HEARTBEAT_METRIC,
+  pipelineHeartbeatContract,
+} from '@pkgs/observability-root-shared-ts/pipeline-metrics';
 import { createOnceCell } from './once-cell';
 
 export const ROOM_SERVICE_NAME = serviceName('room-server');
@@ -161,5 +171,66 @@ export function telemetryEndpointOptions(env: ApiWorkerEnv) {
     observabilityEnvironment: deploymentTelemetryEnvironment(
       env.DEPLOYMENT_ENVIRONMENT
     ),
+  };
+}
+
+const scheduledMetrics =
+  createOnceCell<ReturnType<typeof buildScheduledMetrics>>();
+
+export function recordScheduledHeartbeat(env: ApiWorkerEnv, http: HttpClient) {
+  const environment = deploymentTelemetryEnvironment(
+    env.DEPLOYMENT_ENVIRONMENT
+  );
+  if (!isDeployed(env)) {
+    createMetric(pipelineHeartbeatContract(environment))(1, {
+      [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: environment,
+    });
+    return undefined;
+  }
+  const url = collector(env, env.OBSERVABILITY_METRICS_URL);
+  if (url === undefined) return undefined;
+  const metrics = scheduledMetrics.get(() =>
+    buildScheduledMetrics(env, http, url)
+  );
+  metrics.recordHeartbeat();
+  return metrics;
+}
+
+function buildScheduledMetrics(
+  env: ApiWorkerEnv,
+  http: HttpClient,
+  url: string
+) {
+  const environment = deploymentTelemetryEnvironment(
+    env.DEPLOYMENT_ENVIRONMENT
+  );
+  const authorization = otlpAuthorization({
+    user: env.OBSERVABILITY_COLLECTOR_USER,
+    token: env.OBSERVABILITY_COLLECTOR_TOKEN,
+  });
+  const { meter, forceFlush } = createWorkerMetrics({
+    url,
+    headers:
+      authorization === undefined ? {} : { Authorization: authorization },
+    http,
+    timers: wallTimers,
+    environment,
+    serviceName: SERVER_SERVICE_NAME,
+    instanceId: 'scheduled',
+  });
+  const heartbeat = meter.createCounter(
+    PIPELINE_HEARTBEAT_METRIC.name,
+    PIPELINE_HEARTBEAT_METRIC
+  );
+  const runs = meter.createCounter(
+    OUTBOX_DRAIN_RUNS_METRIC.name,
+    OUTBOX_DRAIN_RUNS_METRIC
+  );
+  const dimensions = { [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: environment };
+  return {
+    recordHeartbeat: () => heartbeat.add(1, dimensions),
+    recordDrain: (outcome: 'success' | 'failure') =>
+      runs.add(1, { ...dimensions, 'app.outcome': outcome }),
+    forceFlush,
   };
 }

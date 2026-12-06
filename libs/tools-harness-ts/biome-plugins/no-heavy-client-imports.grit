@@ -8,41 +8,23 @@ file($body) where {
     includes "rxjs"
   },
   $body <: contains bubble or {
-    `import $_ from $source` where {
-      $source <: or {
-        `'lodash'`,
-        `"lodash"`,
-        `'lodash-es'`,
-        `"lodash-es"`
+    JsModuleSource() as $src,
+    JsImportCallExpression() as $call where { $call <: `import($src)` },
+    JsCallExpression() as $call where { $call <: `require($src)` }
+  } where {
+    or {
+      $src <: r"^['\"](?:lodash|lodash-es)['\"]$" where {
+        register_diagnostic(span=$src, message="low-end Android budget: do not import lodash — use a per-method import or a small local helper.", severity="error")
       },
-      register_diagnostic(span=$source, message="low-end Android budget: do not import lodash — use a per-method import or a small local helper.", severity="error")
-    },
-    `import $_ from $source` where {
-      $source <: or {
-        `'moment'`,
-        `"moment"`,
-        `'moment/$rest'`,
-        `"moment/$rest"`
+      $src <: r"^['\"]moment(?:/.*)?['\"]$" where {
+        register_diagnostic(span=$src, message="low-end Android budget: do not import moment — use injected Clock / Timers or a tiny date helper.", severity="error")
       },
-      register_diagnostic(span=$source, message="low-end Android budget: do not import moment — use injected Clock / Timers or a tiny date helper.", severity="error")
-    },
-    `import $_ from $source` where {
-      $source <: or {
-        `'jquery'`,
-        `"jquery"`,
-        `'jquery/$rest'`,
-        `"jquery/$rest"`
+      $src <: r"^['\"]jquery(?:/.*)?['\"]$" where {
+        register_diagnostic(span=$src, message="low-end Android budget: do not import jquery.", severity="error")
       },
-      register_diagnostic(span=$source, message="low-end Android budget: do not import jquery.", severity="error")
-    },
-    `import $_ from $source` where {
-      $source <: or {
-        `'rxjs'`,
-        `"rxjs"`,
-        `'rxjs/$rest'`,
-        `"rxjs/$rest"`
-      },
-      register_diagnostic(span=$source, message="low-end Android budget: do not import rxjs.", severity="error")
+      $src <: r"^['\"]rxjs(?:/.*)?['\"]$" where {
+        register_diagnostic(span=$src, message="low-end Android budget: do not import rxjs.", severity="error")
+      }
     }
   }
 }

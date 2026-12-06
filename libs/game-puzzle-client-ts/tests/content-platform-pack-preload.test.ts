@@ -155,3 +155,32 @@ test('an open attempt waits only on its own pack, never on the other platform pa
     'bundled:garden:other-0:dddddddd'
   );
 });
+
+test('hydrated bundled packs skip static edition and item preloads while keeping dynamic progress live', () => {
+  const hydratedRevisions = puzzleIds.map((id) => revision(id, 'puzzle', ''));
+  const plan = contentPreloadPlan({
+    gameId: GAME_ID,
+    subject: { kind: 'library' },
+    content: {
+      documents: [],
+      drafts: [],
+      revisions: [pack, ...hydratedRevisions],
+    },
+    play: { attempts: [], completions: [], positions: [] },
+    pages: noPages,
+  });
+  expect(plan.map((request) => request.name)).not.toContain(
+    'puzzleContentEditions'
+  );
+  expect(plan.map((request) => request.name)).not.toContain(
+    'puzzleContentPackItems'
+  );
+  expect(plan).toContainEqual({
+    name: 'puzzleContentCompletionsOwned',
+    params: { revisionIds: [PACK_ID, ...puzzleIds].sort().slice(0, 32) },
+  });
+  expect(plan).toContainEqual({
+    name: 'puzzleContentAttemptsOwned',
+    params: { gameId: GAME_ID, packRevisionId: PACK_ID, unfinishedOnly: true },
+  });
+});

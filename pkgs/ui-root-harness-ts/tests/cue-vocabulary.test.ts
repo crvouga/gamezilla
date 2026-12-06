@@ -8,7 +8,7 @@ const REPOSITORY_ROOT = join(import.meta.dir, '..', '..', '..');
 const TIERS = ['pkgs', 'libs'] as const;
 
 const SOUND_CONFIGURATION = new Set([
-  'libs/app-root-client-ts/src/ui-sound-theme.ts',
+  'pkgs/design-system-client-ts/src/ui-sound-theme.ts',
   'pkgs/ui-root-client-ts/src/ui-cue-policy.ts',
 ]);
 const VOCABULARY = /export const UI_CUES = \[[\s\S]*?\] as const;/;

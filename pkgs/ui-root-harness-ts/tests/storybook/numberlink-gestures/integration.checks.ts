@@ -16,8 +16,8 @@ import {
 test.use({
   hasTouch: true,
   contextOptions: { reducedMotion: 'no-preference' },
-  video: { mode: 'on', size: { width: 1440, height: 1024 } },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: { width: 1440, height: 1024 } },
+  trace: 'retain-on-failure',
 });
 
 async function pinchAcrossTrace(page: Page) {

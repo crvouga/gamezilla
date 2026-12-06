@@ -32,13 +32,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: bug-reports-answered-within-five-seconds
-  displayName: Bug reports sent that are answered within five seconds
+  name: bug-reports-answered-within-two-and-a-half-seconds
+  displayName: Bug reports sent that are answered within 2.5 seconds
 spec:
   description: >-
     Of the bug reports people's devices send, with their screenshots and
-    debug info, the share the app answers within five seconds of the send
-    reaching it.
+    debug info, the share the app answers within two and a half seconds of
+    the send reaching it.
   ratioMetric:
     counter: true
     good:
@@ -47,7 +47,7 @@ spec:
         spec:
           measures: >-
             Bug reports sent from people's devices that the app answered
-            within five seconds.
+            within two and a half seconds.
     total:
       metricSource:
         type: product
@@ -58,11 +58,11 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: bug-reports-answered-within-ten-seconds
-  displayName: Bug reports sent that are answered within ten seconds
+  name: bug-reports-answered-within-five-seconds
+  displayName: Bug reports sent that are answered within five seconds
 spec:
   description: >-
-    The same sends, counted by the share the app answers within ten
+    The same sends, counted by the share the app answers within five
     seconds.
   ratioMetric:
     counter: true
@@ -72,7 +72,7 @@ spec:
         spec:
           measures: >-
             Bug reports sent from people's devices that the app answered
-            within ten seconds.
+            within five seconds.
     total:
       metricSource:
         type: product
@@ -114,17 +114,17 @@ spec:
   description: >-
     Once a bug report a person sends has reached the app, the app answers
     quickly. At least 95% of bug reports people send are answered within
-    five seconds of reaching the app, over the last seven days. The time a
-    device takes to send the screenshots over its own connection is not
+    two and a half seconds of reaching the app, over the last seven days. The
+    time a device takes to send the screenshots over its own connection is not
     counted.
   service: feedback
-  indicatorRef: bug-reports-answered-within-five-seconds
+  indicatorRef: bug-reports-answered-within-two-and-a-half-seconds
   timeWindow:
     - duration: 7d
       isRolling: true
   budgetingMethod: Occurrences
   objectives:
-    - displayName: At least 95% answered within five seconds
+    - displayName: At least 95% answered within two and a half seconds
       target: 0.95
 ---
 apiVersion: openslo/v1
@@ -137,14 +137,14 @@ metadata:
 spec:
   description: >-
     A bug report that has reached the app rarely waits long. At least 99%
-    of bug reports people send are answered within ten seconds of reaching
+    of bug reports people send are answered within five seconds of reaching
     the app, over the last seven days.
   service: feedback
-  indicatorRef: bug-reports-answered-within-ten-seconds
+  indicatorRef: bug-reports-answered-within-five-seconds
   timeWindow:
     - duration: 7d
       isRolling: true
   budgetingMethod: Occurrences
   objectives:
-    - displayName: At least 99% answered within ten seconds
+    - displayName: At least 99% answered within five seconds
       target: 0.99

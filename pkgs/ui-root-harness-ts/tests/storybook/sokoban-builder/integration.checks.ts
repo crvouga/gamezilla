@@ -2,7 +2,11 @@ import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { builderControlsUncovered } from '../builder-control-visibility';
 
 const viewport = { width: 1200, height: 884 };
-test.use({ viewport, video: { mode: 'on', size: viewport }, trace: 'on' });
+test.use({
+  viewport,
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
+});
 
 async function openBuilder(page: Page) {
   await page.goto(

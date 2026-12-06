@@ -19,6 +19,7 @@ export const P10_RULE_IDS = [
   'P10-7-TYPE-ASSERTION',
   'P10-7-NON-NULL',
   'P10-7-ANY',
+  'P10-7-UNSAFE-PREDICATE',
   'P10-8-PROTOTYPE-MUTATION',
   'P10-8-ENUM',
   'P10-8-NAMESPACE',
@@ -166,7 +167,7 @@ export const P10_RULES: readonly P10Rule[] = [
     'An `as T` or `<T>` assertion other than `as const` and `as unknown`.',
     'Validate at the boundary with a schema or guard that returns the narrowed type.',
     'proof',
-    'User-defined type predicates are unchecked assertions in disguise and are not yet rejected.',
+    'Constant-boolean and unused-parameter type predicates are rejected by P10-7-UNSAFE-PREDICATE; full runtime soundness of arbitrary user predicates is not verified.',
   ]),
   rule([
     'P10-7-NON-NULL',
@@ -185,6 +186,15 @@ export const P10_RULES: readonly P10Rule[] = [
     'Use `unknown` and narrow, or a precise type.',
     'proof',
     'Implicit any is rejected by `strict`.',
+  ]),
+  rule([
+    'P10-7-UNSAFE-PREDICATE',
+    7,
+    'No unsafe type predicates',
+    'A user-defined type predicate returning a constant boolean literal or never inspecting its narrowed parameter.',
+    'Check the value with a runtime guard or schema before narrowing, or narrow only to `unknown`.',
+    'approximation',
+    'Arbitrary multi-statement predicates that reference the parameter without validating every field are not proven sound.',
   ]),
   rule([
     'P10-8-PROTOTYPE-MUTATION',

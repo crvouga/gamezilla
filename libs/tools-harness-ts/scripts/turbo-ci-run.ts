@@ -15,12 +15,50 @@ import {
 import { type Change, prChanges } from './pr-selection';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
-import { MAX_SPEC_PARTS } from './spec-constants';
 import { installTaskToolchains } from './task-toolchains';
 import { finalExitCode } from './turbo-ci-budget';
+import {
+  MAIN_VERIFY_TASKS,
+  RELEASE_JOURNEY_PARTS,
+  RELEASE_JOURNEY_TASKS,
+  STORYBOOK_GENERAL_PARTS,
+  STORYBOOK_JOURNEY_PARTS,
+  STORYBOOK_PARTS,
+  STORYBOOK_TASKS,
+} from './turbo-ci-catalog';
 import { planOrNull } from './turbo-ci-plan';
 import { inGithubActions, runTurbo, startHeartbeat } from './turbo-ci-process';
+import {
+  applyPrThreadBudget,
+  formatDurations,
+  type PhaseDurations,
+  REPLAY_BUDGET_ENV,
+  type RunMode,
+  resolveCacheFlag,
+  resolveRunMode,
+  resolveUi,
+  runModeFlags,
+} from './turbo-ci-threads';
 import { writePlatformCacheKey } from './turbo-platform-key';
+
+export {
+  formatDurations,
+  MAIN_VERIFY_TASKS,
+  type PhaseDurations,
+  RELEASE_JOURNEY_PARTS,
+  RELEASE_JOURNEY_TASKS,
+  REPLAY_BUDGET_ENV,
+  type RunMode,
+  resolveCacheFlag,
+  resolveRunMode,
+  resolveUi,
+  runModeFlags,
+  STORYBOOK_GENERAL_PARTS,
+  STORYBOOK_JOURNEY_PARTS,
+  STORYBOOK_PARTS,
+  STORYBOOK_TASKS,
+};
+
 import type { RunPlan } from './turbo-preflight';
 import { prefetchRemoteHits, restoreEveryHit } from './turbo-preflight';
 import {
@@ -37,80 +75,7 @@ import {
 } from './verify-profile';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
-export const RELEASE_JOURNEY_PARTS = 3;
-export const RELEASE_JOURNEY_TASKS = Array.from(
-  { length: RELEASE_JOURNEY_PARTS },
-  (_, part) => `@apps/product-ts#test:release-journeys:${String(part)}`
-);
-export const STORYBOOK_GENERAL_PARTS = 12;
-export const STORYBOOK_JOURNEY_PARTS = 2;
-export const STORYBOOK_PARTS =
-  STORYBOOK_GENERAL_PARTS + STORYBOOK_JOURNEY_PARTS;
-export const STORYBOOK_TASKS = Array.from(
-  { length: STORYBOOK_PARTS },
-  (_, part) => `@pkgs/ui-root-harness-ts#ci:storybook:${String(part)}`
-);
-export const MAIN_VERIFY_TASKS = [
-  '@libs/tools-harness-ts#verify:root-lint',
-  '@libs/tools-harness-ts#ci:syncpack',
-  '@libs/tools-harness-ts#ci:audit',
-  '@libs/tools-harness-ts#ci:i18n',
-  '@libs/tools-harness-ts#ci:agent-commands',
-  '@libs/tools-harness-ts#ci:workspace-lifecycle',
-  '@libs/infra-server-ts#verify:repository-policy',
-  '@libs/tools-harness-ts#ci:cache-hygiene',
-  '@libs/tools-harness-ts#ci:package-names',
-  '@libs/tools-harness-ts#ci:technology-footprint',
-  '@libs/tools-harness-ts#ci:goals',
-  '@libs/tools-harness-ts#ci:specs',
-  '@libs/tools-harness-ts#ci:conformance',
-  '@libs/tools-harness-ts#ci:spec-ownership',
-  ...STORYBOOK_TASKS,
-  'tc',
-  'lint',
-  'test',
-  'test:contract',
-  'test:contract:render',
-  ...Array.from({ length: 11 }, (_, index) => `test:contract:${String(index)}`),
-  ...Array.from(
-    { length: MAX_SPEC_PARTS },
-    (_, index) => `test:spec:${String(index)}`
-  ),
-  'test:unit:1',
-  'test:unit:2',
-  '@apps/product-ts#verify:worker-retirement',
-  ...RELEASE_JOURNEY_TASKS,
-  '@apps/product-ts#verify:worker-bundle',
-  '@apps/product-ts#verify:rendered-worker',
-  '@libs/runtime-server-ts#verify:schema-evolution',
-  '@libs/tools-harness-ts#verify:actionlint',
-  '@libs/tools-harness-ts#verify:brand-policy',
-  '@libs/tools-harness-ts#verify:rebrand',
-  '@libs/tools-harness-ts#verify:secrets',
-  '@libs/tools-harness-ts#verify:workflow-security',
-  'verify:board-contract',
-] as const;
 
-const HEALTH_TASK = 'health';
-
-export const REPLAY_BUDGET_ENV = 'QUINT_REPLAY_TRACES';
-
-export type RunMode = 'health' | 'plain';
-
-export function resolveRunMode(rawTaskArgs: readonly string[]): RunMode {
-  return rawTaskArgs.includes(HEALTH_TASK) ? 'health' : 'plain';
-}
-
-export function runModeFlags(mode: RunMode): readonly string[] {
-  return mode === 'health'
-    ? ['--only', '--continue=dependencies-successful']
-    : [];
-}
-
-const TURBO_CACHE_RE = /^(local|remote):(r|rw|w)?(,(local|remote):(r|rw|w)?)?$/;
-const TURBO_UI_VALUES = new Set(['tui', 'stream']);
-const DEFAULT_CACHE = 'local:rw,remote:rw';
-const LOCAL_ONLY_CACHE = 'local:rw';
 const CACHE_WORKERS = 16;
 
 function inCi(): boolean {
@@ -120,30 +85,6 @@ function inCi(): boolean {
 export function hasRemoteCreds(env: NodeJS.ProcessEnv): boolean {
   const token = env['TURBO_TOKEN']?.trim();
   return token !== undefined && token.length > 0;
-}
-
-function ensureRemoteCache(cache: string): string {
-  if (cache.includes('remote:')) return cache;
-  return `${cache},remote:rw`;
-}
-
-export function resolveCacheFlag(
-  env: NodeJS.ProcessEnv,
-  hasRemote: boolean
-): string {
-  if (!hasRemote) return LOCAL_ONLY_CACHE;
-  const fromEnv = env['TURBO_CACHE']?.trim();
-  if (
-    fromEnv !== undefined &&
-    fromEnv.length > 0 &&
-    TURBO_CACHE_RE.test(fromEnv)
-  ) {
-    if (fromEnv.includes(',')) return ensureRemoteCache(fromEnv);
-    if (fromEnv.startsWith('remote:')) return `local:rw,${fromEnv}`;
-    return ensureRemoteCache(fromEnv);
-  }
-
-  return DEFAULT_CACHE;
 }
 
 export function defaultVerifyConcurrency(
@@ -163,19 +104,6 @@ function resolveConcurrency(): string {
     return String(Math.max(1, Math.min(cpus, memorySlots)));
   }
   return String(defaultVerifyConcurrency(cpus));
-}
-
-export function resolveUi(env: NodeJS.ProcessEnv): string | undefined {
-  if (env['TURBO_HASH'] !== undefined) return 'stream';
-  const fromEnv = env['TURBO_UI']?.trim();
-  if (
-    fromEnv !== undefined &&
-    fromEnv.length > 0 &&
-    TURBO_UI_VALUES.has(fromEnv)
-  ) {
-    return fromEnv;
-  }
-  return undefined;
 }
 
 export function turboChildEnv(
@@ -287,23 +215,6 @@ function warnLocalCacheOnly(hasRemote: boolean): void {
   );
 }
 
-export type PhaseDurations = readonly (readonly [phase: string, ms: number])[];
-
-function formatSeconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)}s`;
-}
-
-export function formatDurations(
-  totalMs: number,
-  phases: PhaseDurations
-): string {
-  const parts = phases.map(([phase, ms]) => `${phase} ${formatSeconds(ms)}`);
-  return (
-    `turbo-ci-run: finished in ${formatSeconds(totalMs)}` +
-    (parts.length > 0 ? ` (${parts.join(', ')})` : '')
-  );
-}
-
 const STARTED = process.hrtime.bigint();
 const phases: [phase: string, ms: number][] = [];
 
@@ -407,7 +318,7 @@ async function warmInputs(
 
 async function main(): Promise<void> {
   const env = turboChildEnv();
-  writePlatformCacheKey();
+  writePlatformCacheKey(REPO_ROOT, process.env['VERIFY_CI_STAGE'] === 'pr');
   const remote = hasRemoteCreds(env);
   requireRemoteCredsInCi(remote);
   warnLocalCacheOnly(remote);
@@ -454,21 +365,38 @@ async function main(): Promise<void> {
   }
   await warmInputs(plan, env);
   const runArgs = turboRunArgs(fullRunArgs, plan, restore);
-  const flags = turboCiFlags(cache, logOrder, ui);
+  return timed('turbo', () =>
+    executeRun({ runArgs, cache, logOrder, ui, plan, deadlineSeconds, env })
+  ).then((status) => {
+    killOrphanEsbuildServices({ commandIncludes: REPO_ROOT });
+    exitWithDurations(
+      finalExitCode({ status, slowRunner, ran: true, root: REPO_ROOT })
+    );
+  });
+}
 
+function executeRun(options: {
+  readonly runArgs: readonly string[];
+  readonly cache: string;
+  readonly logOrder: string;
+  readonly ui: string | undefined;
+  readonly plan: RunPlan | null;
+  readonly deadlineSeconds: number;
+  readonly env: NodeJS.ProcessEnv;
+}): Promise<number> {
+  applyPrThreadBudget({
+    stage: process.env['VERIFY_CI_STAGE'],
+    plan: options.plan,
+    cpus: availableParallelism(),
+    concurrency: Number(resolveConcurrency()),
+    env: options.env,
+  });
+  const flags = turboCiFlags(options.cache, options.logOrder, options.ui);
   const stopHeartbeat = startHeartbeat();
-  const status = await timed('turbo', () =>
-    runTurbo([...runArgs, ...flags], env, {
-      deadlineSeconds,
-      root: REPO_ROOT,
-    })
-  );
-  stopHeartbeat();
-
-  killOrphanEsbuildServices({ commandIncludes: REPO_ROOT });
-  exitWithDurations(
-    finalExitCode({ status, slowRunner, ran: true, root: REPO_ROOT })
-  );
+  return runTurbo([...options.runArgs, ...flags], options.env, {
+    deadlineSeconds: options.deadlineSeconds,
+    root: REPO_ROOT,
+  }).finally(stopHeartbeat);
 }
 
 function runDeadlineSeconds(

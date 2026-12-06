@@ -5,7 +5,7 @@ import {
   recordEvidence,
 } from '../word-tiles/evidence';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 test.beforeEach(async ({ page }) => observeInput(page));
 test.afterEach(async ({ page }, info) => recordEvidence(page, info));
 

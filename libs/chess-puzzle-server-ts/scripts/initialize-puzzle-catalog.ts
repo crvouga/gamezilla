@@ -1,11 +1,10 @@
-// @io-wall-ok random
 import { fileURLToPath } from 'node:url';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
 import { resolveToolingDatabaseUrl } from '@libs/chess-puzzle-server-ts/tooling-database-url';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { refreshSecretsIntoEnv } from '@libs/secrets-server-ts/secrets';
-import { wallClock } from '@pkgs/clock-shared-ts/wall';
+import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
@@ -35,7 +34,7 @@ try {
       layout: 'tree',
     }),
     clock: wallClock,
-    createId: () => crypto.randomUUID(),
+    connectionRetryTimers: wallTimers,
     logger,
     pubsub: null,
   }).run();

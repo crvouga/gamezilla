@@ -1,0 +1,13 @@
+language js
+
+file($body) where {
+  $body <: includes "@pkgs/ui-testing-",
+  $body <: contains bubble or {
+    JsModuleSource() as $src,
+    JsImportCallExpression() as $call where { $call <: `import($src)` },
+    JsCallExpression() as $call where { $call <: `require($src)` }
+  } where {
+    $src <: r"^['\"]@pkgs/ui-testing-(?:root-shared-ts|solid-dom|bun-webview)(?:[-/].*)?['\"]$",
+    register_diagnostic(span=$src, message="Scenarios must use s.apply(defineAction) / openHarness — do not import @pkgs/ui-testing-* directly.", severity="error")
+  }
+}

@@ -90,13 +90,15 @@ function useLiveSessionReport(): void {
     void report.frame(clock.now());
     return () => timers.clearInterval(id);
   });
-  const leave = () => report.end();
+  const leave = () => {
+    void report.end();
+  };
   globalThis.addEventListener?.('pagehide', leave);
   onCleanup(() => {
     generation += 1;
     timers.clearTimeout(beat);
     globalThis.removeEventListener?.('pagehide', leave);
-    void leave();
+    leave();
   });
 }
 

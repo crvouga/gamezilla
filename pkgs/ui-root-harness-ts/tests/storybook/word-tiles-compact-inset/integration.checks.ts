@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 test.afterEach(async ({ page }, info) => {
   const path = info.outputPath('compact-inset.png');
   await page.screenshot({ path });

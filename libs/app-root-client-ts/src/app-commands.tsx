@@ -1,6 +1,6 @@
+import { DesignSystemCommands } from '@pkgs/design-system-client-ts/sound-controls';
 import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   GaugeIcon,
@@ -8,7 +8,6 @@ import {
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
-import { ThemeCommands } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 
@@ -49,20 +48,6 @@ function NavigationCommands(): JSX.Element {
       })
     )
   );
-  return null;
-}
-
-function SoundCommand(): JSX.Element {
-  const { t } = useLingui();
-  const { muted, setMuted } = useSoundsPreference();
-  useRegisterCommands(() => [
-    {
-      id: 'toggle-sound-effects',
-      title: muted() ? t`Unmute sound effects` : t`Mute sound effects`,
-      category: t`Preferences`,
-      run: () => setMuted(!muted()),
-    },
-  ]);
   return null;
 }
 
@@ -130,8 +115,7 @@ export function AppCommands(): JSX.Element {
   return (
     <>
       <NavigationCommands />
-      <ThemeCommands />
-      <SoundCommand />
+      <DesignSystemCommands />
       <PerformanceCommands />
       <NetworkCommands />
       <BugReportCommands />

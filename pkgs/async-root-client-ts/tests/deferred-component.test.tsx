@@ -126,3 +126,15 @@ test('under DeferredFallback renders loading screen immediately without suspendi
     expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
   );
 });
+
+test('a screen can preload its board before the player opens it offline', async () => {
+  const module = controlledModule();
+  const Board = deferredComponent(module.load, 'Screen');
+  const ready = Board.preload();
+  module.arrive();
+  await ready;
+
+  render(() => <Board name="Board" />);
+  expect(screen.getByRole('heading', { name: 'Board' })).toBeInTheDocument();
+  expect(module.attempts()).toBe(1);
+});

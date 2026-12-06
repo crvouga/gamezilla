@@ -8,7 +8,7 @@
     "./product-identity.schema.json": "./product-identity.schema.json",
     "./fixtures/verification-identity.json": "./fixtures/verification-identity.json"
   },
+  "dependencies": {},
   "category": "isomorphic",
-  "language": "neutral",
-  "dependencies": {}
+  "language": "neutral"
 }

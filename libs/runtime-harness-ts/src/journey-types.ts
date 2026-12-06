@@ -1,5 +1,7 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
+export type JourneyDriver = Driver;
+
 export type JourneyAccess = 'anonymous' | 'signed-in';
 
 export type JourneyBrowser = {

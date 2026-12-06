@@ -46,6 +46,7 @@ export type ServerOperation =
       readonly name: PackagePrefixedIndexName;
       readonly table: SchemaIdent;
       readonly columns: readonly SchemaIdent[];
+      readonly whereNull?: readonly SchemaIdent[];
     }
   | {
       readonly kind: 'drop_invalid_index';

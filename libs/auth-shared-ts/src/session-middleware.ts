@@ -20,16 +20,15 @@ async function buildAnonAppAuthContext(
   time: { readonly clock: Clock; readonly createId: CreateId }
 ): Promise<AppAuthContext | null> {
   assertDeviceId(deviceId);
-  const anonUsers = new AnonUserService(sql, time);
-  const userId = await anonUsers.findUserIdByDeviceId(deviceId);
-  if (userId === null) return null;
-  const state = await anonUsers.readUserAnonState(userId);
-  if (!state.exists || !state.isAnon) return null;
+  const state = await new AnonUserService(sql, time).findAnonStateByDeviceId(
+    deviceId
+  );
+  if (state === null || !state.isAnon) return null;
   return buildAppAuthContext({
     ...(state.synthetic ? { synthetic: true } : {}),
     deviceId,
-    accountId: userId,
-    myId: userId,
+    accountId: state.userId,
+    myId: state.userId,
     isAnon: state.isAnon,
   });
 }

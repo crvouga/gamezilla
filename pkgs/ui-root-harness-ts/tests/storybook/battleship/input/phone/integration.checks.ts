@@ -6,8 +6,8 @@ const viewport = { width: 390, height: 844 };
 test.use({
   viewport,
   hasTouch: true,
-  video: { mode: 'on', size: viewport },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
 });
 
 test.describe('phone', () => {

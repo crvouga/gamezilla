@@ -1,0 +1,106 @@
+import { expect, type Page, test } from '@playwright/test';
+
+type DualThemeStory = {
+  readonly id: string;
+  readonly selector: string;
+  readonly token: string;
+};
+
+const DUAL_THEME_STORIES: readonly DualThemeStory[] = [
+  {
+    id: 'screens-settings-index--default',
+    selector: '[data-component="ThemeProvider"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-pathgridboard--states',
+    selector: '[data-game-surface="numberlink"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-chessboard--initial',
+    selector: '[data-component="ChessBoard"]',
+    token: '--chess-sq-light',
+  },
+  {
+    id: 'product-discdropboard--winning',
+    selector: '[data-game-surface="connect-four"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-cellgridboard--states',
+    selector: '[data-game-surface="battleship"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-cardtable--states',
+    selector: '[data-game-surface="hearts"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'components-inputs-trailarena--states',
+    selector: '[data-game-surface="light-cycles"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'components-inputs-paddlecourt--states',
+    selector: '[data-game-surface="pong"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'organisms-games-gamequoridorboard--states',
+    selector: '[data-game-surface="quoridor"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-tileboard--states',
+    selector: '[data-game-surface="sokoban"]',
+    token: '--ui-color-background',
+  },
+  {
+    id: 'product-wordtileboard--states',
+    selector: '[data-game-surface="word-tiles"]',
+    token: '--ui-color-background',
+  },
+];
+
+async function resolveStoryColor(
+  page: Page,
+  story: DualThemeStory,
+  scheme: 'dark' | 'light'
+): Promise<string> {
+  const errors: string[] = [];
+  const onError = (error: Error) => errors.push(error.message);
+  page.on('pageerror', onError);
+  try {
+    await page.goto(`/iframe.html?id=${story.id}&globals=theme:${scheme}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    const target = page.locator(story.selector).first();
+    await expect(target).toBeVisible();
+    const resolved = await target.evaluate((element, cssVar) => {
+      const doc = element.ownerDocument;
+      const probe = doc.createElement('span');
+      probe.style.color = getComputedStyle(element).getPropertyValue(cssVar);
+      doc.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, story.token);
+    expect(errors, `${story.id} (${scheme})`).toEqual([]);
+    expect(resolved, `${story.id} (${scheme})`).toMatch(/^rgba?\(/);
+    return resolved;
+  } finally {
+    page.off('pageerror', onError);
+  }
+}
+
+test('storybook integration: settings and all ten game boards adapt to dark and light themes', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  for (const story of DUAL_THEME_STORIES) {
+    const darkColor = await resolveStoryColor(page, story, 'dark');
+    const lightColor = await resolveStoryColor(page, story, 'light');
+    expect(lightColor, story.id).not.toBe(darkColor);
+  }
+});

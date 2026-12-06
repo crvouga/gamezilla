@@ -78,6 +78,9 @@ test('OpenTofu applies when the stacks, the plan policy or the sources of the ge
   expect(workflow.on.push?.paths).toEqual([
     'libs/infra-shared-ts/tofu/**',
     'libs/infra-shared-ts/policy/**',
+    'libs/infra-shared-ts/src/legacy-infisical-state.ts',
+    'libs/infra-server-ts/scripts/legacy-infisical-state.ts',
+    'libs/infra-server-ts/scripts/tofu.ts',
     'libs/observability-server-ts/src/**',
     'libs/observability-server-ts/scripts/**',
     'libs/observability-server-ts/package.json',
@@ -141,12 +144,16 @@ test('only the Infra and Health workflows run OpenTofu', () => {
 // regression: pr-infra-plan-reads-fixture-state-bucket
 test('every OpenTofu job runs with the configured product identity', () => {
   const { workflow } = read('infra.yml');
+  let checked = 0;
   for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (!job.steps.some((step) => TOFU_TASK.test(step.run ?? ''))) continue;
+    checked += 1;
     const setup = job.steps.find(
       (step) => step.with?.['product-identity-mode']
     );
     expect(setup?.with?.['product-identity-mode'], name).toBe('configured');
   }
+  expect(checked).toBeGreaterThan(0);
   for (const file of ['verify-pr.yml', 'verify-full.yml']) {
     const plans = Object.values(read(file).workflow.jobs)
       .flatMap((job) => job.steps ?? [])

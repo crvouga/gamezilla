@@ -8,10 +8,11 @@ import { soundAssetUrls } from './sound-urls';
 import { getManifestVolume } from './sound-volumes';
 
 export type SoundEngineOptions = {
-  readonly muted?: () => boolean;
-  readonly musicMuted?: () => boolean;
-  readonly masterVolume?: () => number;
-  readonly respectReducedMotion?: boolean;
+  readonly muted?: (() => boolean) | undefined;
+  readonly musicMuted?: (() => boolean) | undefined;
+  readonly masterVolume?: (() => number) | undefined;
+  readonly respectReducedMotion?: boolean | undefined;
+  readonly reducedMotion?: (() => boolean) | undefined;
   readonly audio: AudioPlaybackPort;
 };
 
@@ -98,6 +99,7 @@ type MusicControllerArgs = {
   readonly isMusicMuted: () => boolean;
   readonly masterVolume: () => number;
   readonly respectReducedMotion: boolean;
+  readonly reducedMotion: () => boolean;
 };
 
 type MusicState = {
@@ -112,7 +114,7 @@ function desiredMusicVolume(
   track: MusicTrack | undefined
 ): number {
   if (track === undefined || args.isMuted() || args.isMusicMuted()) return 0;
-  if (args.respectReducedMotion && isReducedMotionEnabled()) return 0;
+  if (args.respectReducedMotion && args.reducedMotion()) return 0;
   const base = track.options?.volume ?? getManifestVolume(track.id);
   return base * args.masterVolume();
 }
@@ -198,6 +200,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   const isMusicMuted = options.musicMuted ?? (() => false);
   const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
+  const reducedMotion = options.reducedMotion ?? isReducedMotionEnabled;
   const players = new Map<SoundId, AudioPlayerLike>();
   const music = createMusicController({
     audio,
@@ -205,6 +208,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
     isMusicMuted,
     masterVolume,
     respectReducedMotion,
+    reducedMotion,
   });
 
   function getPlayer(id: SoundId): AudioPlayerLike {
@@ -226,7 +230,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
 
   function play(id: SoundId, playOptions?: PlaySoundOptions): void {
     if (isMuted()) return;
-    if (respectReducedMotion && isReducedMotionEnabled()) return;
+    if (respectReducedMotion && reducedMotion()) return;
 
     const manifestVolume = getManifestVolume(id);
     const volume = (playOptions?.volume ?? manifestVolume) * masterVolume();

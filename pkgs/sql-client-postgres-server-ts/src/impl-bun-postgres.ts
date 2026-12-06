@@ -25,8 +25,12 @@ export class SqlClientImplBunPostgres implements PostgresSqlClient {
             startupOptions(connection, dbScope)
           )
         : connection;
+    const pinSearchPathEachQuery =
+      dbScope.schema !== 'public' ||
+      ((typeof connection === 'string' || connection instanceof URL) &&
+        postgresRejectsStartupSearchPathOption(String(connection)));
     this.client = new BunPostgresSqlClient(sql, {
-      pinSearchPathEachQuery: true,
+      pinSearchPathEachQuery,
       dbScope,
     });
   }

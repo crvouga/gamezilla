@@ -23,7 +23,7 @@
     var(--ui-color-game-hearts-accent);
 }
 [data-hearts-table] [role="toolbar"] {
-  background: var(--ui-finish-slot) var(--ui-color-surface-sunken);
+  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
   border-radius: var(--ui-radius-control);
 }
 [data-hearts-table] [data-pass-tray] {

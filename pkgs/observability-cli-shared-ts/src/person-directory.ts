@@ -5,10 +5,16 @@ import type {
 import { normalizePersonName } from '@pkgs/observability-root-shared-ts/person-name';
 import sql, { ident, join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-type IdRow = { readonly id: string };
+type DirectoryRow = {
+  readonly id: string;
+  readonly name?: string | null;
+};
+
+const NAME_SCAN_LIMIT = 2_000;
+const NAME_RESULT_LIMIT = 20;
 
 export type DirectoryDb = {
-  query(statement: Sql<IdRow>): Promise<IdRow[]>;
+  query(statement: Sql<DirectoryRow>): Promise<DirectoryRow[]>;
 };
 
 export function peopleByName(db: DirectoryDb): NameLookup {
@@ -22,10 +28,11 @@ export function peopleByName(db: DirectoryDb): NameLookup {
 
 export function peopleByEmail(db: DirectoryDb): IdentityLookup {
   return async (email) => {
-    const rows = await db.query(sql<IdRow>`
+    const normalized = email.trim().toLowerCase();
+    const rows = await db.query(sql<DirectoryRow>`
       SELECT id
       FROM idp_users
-      WHERE lower(email) = ${email}
+      WHERE email = ${normalized}
         AND deleted_at IS NULL
       LIMIT 1
     `);
@@ -40,7 +47,7 @@ export async function accountsOfIdentities(
   identities: readonly string[]
 ): Promise<readonly string[]> {
   if (identities.length === 0) return [];
-  const rows = await db.query(sql<IdRow>`
+  const rows = await db.query(sql<DirectoryRow>`
     SELECT DISTINCT user_id AS id
     FROM auth_external_accounts
     WHERE provider = 'idp'
@@ -57,12 +64,21 @@ async function namedIds(
   column: 'id' | 'user_id',
   name: string
 ): Promise<readonly string[]> {
-  const rows = await db.query(sql<IdRow>`
-    SELECT ${ident(column)} AS id
+  const rows = await db.query(sql<DirectoryRow>`
+    SELECT ${ident(column)} AS id, name
     FROM ${ident(table)}
-    WHERE lower(regexp_replace(btrim(name), ${'\\s+'}, ' ', 'g')) = ${name}
+    WHERE name IS NOT NULL
       AND deleted_at IS NULL
-    LIMIT 20
+    ORDER BY id
+    LIMIT ${NAME_SCAN_LIMIT}
   `);
-  return rows.map((row) => row.id);
+  const matched: string[] = [];
+  for (const row of rows) {
+    if (typeof row.name !== 'string') continue;
+    if (normalizePersonName(row.name) === name) {
+      matched.push(row.id);
+      if (matched.length >= NAME_RESULT_LIMIT) break;
+    }
+  }
+  return matched;
 }

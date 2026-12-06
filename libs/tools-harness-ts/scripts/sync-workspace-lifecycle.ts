@@ -28,14 +28,6 @@ export interface Orchestrator {
   render: (commands: Record<Hook, string>) => unknown;
 }
 
-function commandArrays(commands: Record<Hook, string>): Record<Hook, string[]> {
-  return {
-    setup: [commands.setup],
-    teardown: [commands.teardown],
-    run: [commands.run],
-  };
-}
-
 export const ORCHESTRATORS: Orchestrator[] = [
   {
     name: 'T3 Code',
@@ -46,46 +38,6 @@ export const ORCHESTRATORS: Orchestrator[] = [
       defaultThreadEnvMode: 'worktree',
       scripts: [{ name: 'Localhost', command: commands.run, icon: 'play' }],
     }),
-  },
-  {
-    name: 'Emdash',
-    docs: 'https://emdash.com/docs/project-config',
-    configPath: '.emdash.json',
-    render: (commands) => ({
-      scripts: { teardown: commands.teardown, run: commands.run },
-    }),
-  },
-  {
-    name: 'cmux',
-    docs: 'https://cmux.com/docs/custom-commands',
-    configPath: '.cmux/cmux.json',
-    render: (commands) => ({
-      commands: HOOKS.map((hook) => ({
-        name:
-          hook === 'setup'
-            ? 'Set up project'
-            : hook === 'run'
-              ? 'Run project'
-              : 'Stop project',
-        command: `cd "$(git rev-parse --show-toplevel)" && ${commands[hook]}`,
-      })),
-    }),
-  },
-  {
-    name: 'Conductor',
-    docs: 'https://www.conductor.build/docs/reference/scripts',
-    configPath: '.conductor/settings.toml',
-    render: (commands) =>
-      [
-        '"$schema" = "https://conductor.build/schemas/settings.repo.schema.json"',
-        '',
-        '[scripts]',
-        `setup = ${JSON.stringify(commands.setup)}`,
-        `run = ${JSON.stringify(commands.run)}`,
-        `archive = ${JSON.stringify(commands.teardown)}`,
-        'run_mode = "nonconcurrent"',
-        '',
-      ].join('\n'),
   },
   {
     name: 'VS Code',
@@ -102,18 +54,6 @@ export const ORCHESTRATORS: Orchestrator[] = [
         problemMatcher: [],
       })),
     }),
-  },
-  {
-    name: 'Superset',
-    docs: 'https://docs.superset.sh/setup-teardown-scripts',
-    configPath: '.superset/config.json',
-    render: commandArrays,
-  },
-  {
-    name: 'super.engineering',
-    docs: 'https://super.engineering/docs/project-config-and-scripts/',
-    configPath: '.super.engineering/config.json',
-    render: commandArrays,
   },
 ];
 

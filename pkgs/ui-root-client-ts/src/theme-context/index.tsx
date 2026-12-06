@@ -148,6 +148,8 @@ export type ThemeLayoutValue = {
 
 export type Theme = ThemeTokens & ThemeLayoutValue;
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const ReducedMotionContext = createContext<Accessor<boolean> | null>(null);
 const ThemeTokensContext = createContext<ThemeTokens | null>(null);
 const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 const ThemeLayoutContext = createContext<ThemeLayoutValue>();
@@ -166,18 +168,18 @@ const COLOR_SCHEME_CODEC = enumKvCodec<ThemePreference>(
 
 export type ThemeProviderProps = {
   /** An injected device preference; browser CSS also follows the system preference. */
-  reducedMotion?: boolean;
+  reducedMotion?: boolean | undefined;
   /** Pin light, dark, or system appearance instead of reading ambient storage. */
-  colorScheme?: ThemePreference;
+  colorScheme?: ThemePreference | undefined;
   /** Independent roots follow the document without owning it when unpinned. */
-  manageDocumentTheme?: boolean;
+  manageDocumentTheme?: boolean | undefined;
   /** Keep overlay roots transparent while retaining theme tokens. */
-  transparent?: boolean;
+  transparent?: boolean | undefined;
   /**
    * Fixed host size for environments without layout (tests). When omitted the
    * host is measured with `ResizeObserver`.
    */
-  fixedLayout?: ThemeLayout;
+  fixedLayout?: ThemeLayout | undefined;
   children: JSX.Element;
 };
 
@@ -346,11 +348,12 @@ function createResolvedScheme(
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
   const isRoot = useContext(ThemeTokensContext) === null;
   const fixed = untrack(() => ({ layout: props.fixedLayout }));
-  const preferenceValue = createResolvedScheme(
-    props,
-    isRoot,
-    useContext(ThemePreferenceContext)
-  );
+  const parentPreference = useContext(ThemePreferenceContext);
+  const parentReducedMotion = useContext(ReducedMotionContext);
+  const prefersReducedMotion = createMediaQuery(REDUCED_MOTION_QUERY);
+  const reducedMotion: Accessor<boolean> = () =>
+    props.reducedMotion ?? parentReducedMotion?.() ?? prefersReducedMotion();
+  const preferenceValue = createResolvedScheme(props, isRoot, parentPreference);
   const { colorScheme } = preferenceValue;
   const palette = createMemo(() => COLOR_PALETTES[colorScheme()]);
   useDocumentThemeSync(
@@ -370,34 +373,46 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
   const breakpoint = createMemo(() => getBreakpoint(layout().width));
 
   return (
-    <ThemePreferenceContext value={preferenceValue}>
-      <ThemeTokensContext value={tokens}>
-        <ThemeLayoutContext value={{ layout, breakpoint }}>
-          <ThemeHostContext value={host}>
-            <div
-              ref={setHost}
-              class={[
-                'themeHost',
-                {
-                  'bg-transparent': props.transparent === true,
-                  'bg-none': props.transparent === true,
-                },
-              ]}
-              data-theme={
-                followsDocumentTheme(props, isRoot) ? undefined : colorScheme()
-              }
-              data-reduced-motion={
-                props.reducedMotion === true ? 'true' : undefined
-              }
-              data-component="ThemeProvider"
-            >
-              {props.children}
-            </div>
-          </ThemeHostContext>
-        </ThemeLayoutContext>
-      </ThemeTokensContext>
-    </ThemePreferenceContext>
+    <ReducedMotionContext value={reducedMotion}>
+      <ThemePreferenceContext value={preferenceValue}>
+        <ThemeTokensContext value={tokens}>
+          <ThemeLayoutContext value={{ layout, breakpoint }}>
+            <ThemeHostContext value={host}>
+              <div
+                ref={setHost}
+                class={[
+                  'themeHost',
+                  {
+                    'bg-transparent': props.transparent === true,
+                    'bg-none': props.transparent === true,
+                  },
+                ]}
+                data-theme={
+                  followsDocumentTheme(props, isRoot)
+                    ? undefined
+                    : colorScheme()
+                }
+                data-reduced-motion={
+                  props.reducedMotion === true ? 'true' : undefined
+                }
+                data-component="ThemeProvider"
+              >
+                {props.children}
+              </div>
+            </ThemeHostContext>
+          </ThemeLayoutContext>
+        </ThemeTokensContext>
+      </ThemePreferenceContext>
+    </ReducedMotionContext>
   );
+}
+
+export function useOptionalColorScheme(): Accessor<ColorScheme> | undefined {
+  return useContext(ThemePreferenceContext)?.colorScheme;
+}
+
+export function useOptionalReducedMotion(): Accessor<boolean> | undefined {
+  return useContext(ReducedMotionContext) ?? undefined;
 }
 
 export function useThemeTokens(): ThemeTokens {

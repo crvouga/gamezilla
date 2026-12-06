@@ -95,7 +95,7 @@ function TabStripLabelButton(
       <Show when={props.item.icon}>
         <Icon
           size={iconPixels(15)}
-          color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
+          color={props.active ? 'tint' : 'textSecondary'}
         />
       </Show>
       <span class={labelClass()}>{props.item.label}</span>

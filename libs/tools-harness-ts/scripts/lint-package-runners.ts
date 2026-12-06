@@ -15,7 +15,7 @@ import { tcProject } from './tc-scope';
 
 function run(tool: string, args: readonly string[]): Promise<boolean> {
   return new Promise((resolveRun) => {
-    const child = spawn('bunx', [tool, ...args], {
+    const child = spawn(join(REPO_ROOT, 'node_modules/.bin', tool), args, {
       cwd: REPO_ROOT,
       stdio: 'inherit',
     });
@@ -54,19 +54,29 @@ function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
   return packages;
 }
 
-export async function biomeOk(
-  scope: string,
-  keep: (
+export type BiomeCheckOptions = {
+  readonly scope: string;
+  readonly keep: (
     packages: ReadonlyMap<string, WorkspacePackage>
-  ) => ReadonlySet<string>,
-  flags: readonly string[],
-  targets: readonly string[]
-): Promise<boolean> {
+  ) => ReadonlySet<string>;
+  readonly flags: readonly string[];
+  readonly targets: readonly string[];
+  readonly targetDir?: string | undefined;
+  readonly files?: readonly string[] | undefined;
+};
+
+export async function biomeOk(options: BiomeCheckOptions): Promise<boolean> {
+  const { scope, keep, flags, targets, targetDir, files } = options;
   const packages = workspacePackages();
+  const pluginScope =
+    targetDir !== undefined && files !== undefined
+      ? { targetDir, files }
+      : undefined;
   const config = scopedBiomeConfig(
     readChecked('biome.json', isBiomeFile),
     [...packages.values()].map((p) => p.dir),
-    keep(packages)
+    keep(packages),
+    pluginScope
   );
   const configPath = join(REPO_ROOT, `.biome-scope.${scope}.json`);
   writeFileSync(configPath, JSON.stringify(config));

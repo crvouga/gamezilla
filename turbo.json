@@ -178,6 +178,7 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-syntax-bans.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-platform-loads.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/source-comments.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/sql-perf-lint.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/storybook-source-comments.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/stylesheet-config-comments.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/checked-shape.ts",
@@ -312,72 +313,6 @@
       "outputs": []
     },
     "test:contract:4": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:5": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:6": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:7": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:8": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:9": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/turbo-platform-key.json"
-      ],
-      "env": ["HARNESS_FIDELITY", "PBT_NUM_RUNS", "PBT_RANDOM", "FC_SEED"],
-      "outputLogs": "errors-only",
-      "outputs": []
-    },
-    "test:contract:10": {
       "dependsOn": ["^src"],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -580,6 +515,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-6.json"
       ],
       "env": [
@@ -599,6 +535,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-7.json"
       ],
       "env": [
@@ -618,6 +555,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-8.json"
       ],
       "env": [
@@ -637,6 +575,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-9.json"
       ],
       "env": [
@@ -656,6 +595,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-10.json"
       ],
       "env": [
@@ -675,6 +615,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-11.json"
       ],
       "env": [
@@ -694,6 +635,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-12.json"
       ],
       "env": [
@@ -713,6 +655,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-13.json"
       ],
       "env": [
@@ -732,6 +675,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-14.json"
       ],
       "env": [
@@ -751,6 +695,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!**/*.md",
+        "$/libs/harness-ts/scripts/**",
         ".cache/spec-inputs/part-15.json"
       ],
       "env": [
@@ -1906,6 +1851,7 @@
         "libs/synthetic-population-client-ts/src/**/*.{ts,tsx}",
         "libs/word-tiles-client-ts/src/**/*.{ts,tsx}",
         "pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/design-system-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",
@@ -4146,489 +4092,9 @@
       "outputLogs": "errors-only",
       "outputs": [".cache/harness-report/part-167/**"]
     },
-    "test:spec:168": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-168.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-168/**"]
-    },
-    "test:spec:169": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-169.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-169/**"]
-    },
-    "test:spec:170": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-170.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-170/**"]
-    },
-    "test:spec:171": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-171.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-171/**"]
-    },
-    "test:spec:172": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-172.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-172/**"]
-    },
-    "test:spec:173": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-173.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-173/**"]
-    },
-    "test:spec:174": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-174.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-174/**"]
-    },
-    "test:spec:175": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-175.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-175/**"]
-    },
-    "test:spec:176": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-176.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-176/**"]
-    },
-    "test:spec:177": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-177.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-177/**"]
-    },
-    "test:spec:178": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-178.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-178/**"]
-    },
-    "test:spec:179": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-179.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-179/**"]
-    },
-    "test:spec:180": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-180.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-180/**"]
-    },
     "//#task:alerts": {
       "cache": false,
       "passThroughEnv": ["*"]
-    },
-    "test:spec:181": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-181.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-181/**"]
-    },
-    "test:spec:182": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-182.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-182/**"]
-    },
-    "test:spec:183": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-183.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-183/**"]
-    },
-    "test:spec:184": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-184.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-184/**"]
-    },
-    "test:spec:185": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-185.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-185/**"]
-    },
-    "test:spec:186": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-186.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-186/**"]
-    },
-    "test:spec:187": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-187.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-187/**"]
-    },
-    "test:spec:188": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-188.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-188/**"]
-    },
-    "test:spec:189": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-189.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-189/**"]
-    },
-    "test:spec:190": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-190.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-190/**"]
-    },
-    "test:spec:191": {
-      "dependsOn": ["^src"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!**/*.md",
-        "$TURBO_ROOT$/libs/harness-ts/scripts/**",
-        ".cache/spec-inputs/part-191.json"
-      ],
-      "env": [
-        "HARNESS_MODE",
-        "HARNESS_WITH_DOM",
-        "HARNESS_FIDELITY",
-        "PBT_NUM_RUNS",
-        "PBT_RANDOM",
-        "FC_SEED",
-        "QUINT_REPLAY_TRACES"
-      ],
-      "outputLogs": "errors-only",
-      "outputs": [".cache/harness-report/part-191/**"]
     }
   }
 }

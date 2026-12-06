@@ -1,5 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { withScopedRequestCache } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -13,7 +15,11 @@ import type { QueryBatchItem } from './parse-batch-body';
 import { parseQueryBatchBody } from './parse-batch-body';
 import type { SyncSqlVariables } from './resolve-request-sql';
 import { resolveRequestSql } from './resolve-request-sql';
-import { type QueryTruncation, runQuery } from './run-query';
+import {
+  type QueryTruncation,
+  runQuery,
+  type SharedQueryCache,
+} from './run-query';
 import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
 import { assertSyncProtocol } from './sync-protocol-gate';
@@ -27,6 +33,8 @@ type RunQueryDeps = {
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;
   readonly onTruncated?: (clip: QueryTruncation) => void;
+  readonly sharedQueryCache?: SharedQueryCache;
+  readonly batchTopicSeqs?: Map<Topic, string | null>;
 };
 
 async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
@@ -87,6 +95,7 @@ export type MountQueryRoutesDeps = {
   readonly now: () => number;
   readonly strictQueryLimits?: boolean;
   readonly onQueryTruncated?: (clip: QueryTruncation) => void;
+  readonly sharedQueryCache?: SharedQueryCache;
 };
 
 export function mountQueryRoutes(
@@ -95,7 +104,7 @@ export function mountQueryRoutes(
 ): void {
   const now = (): Date => new Date(deps.now());
   app.post('/query', syncBodyCap(MAX_QUERY_BODY_BYTES), async (c) => {
-    const db = resolveRequestSql(c, deps.getSql);
+    const db = withScopedRequestCache(resolveRequestSql(c, deps.getSql));
     const protocolErr = assertSyncProtocol(c.req.raw);
     if (protocolErr !== null) return c.json(protocolErr, 401);
     const auth = await deps.resolveAuth(c.req.raw);
@@ -117,6 +126,12 @@ export function mountQueryRoutes(
       ...(deps.onQueryTruncated === undefined
         ? {}
         : { onTruncated: deps.onQueryTruncated }),
+      ...(deps.sharedQueryCache === undefined
+        ? {}
+        : {
+            sharedQueryCache: deps.sharedQueryCache,
+            batchTopicSeqs: new Map<Topic, string | null>(),
+          }),
     };
     const responses = await runBatch(runDeps, parsed.queries);
     assert.equals(

@@ -21,6 +21,7 @@
     "@lingui/conf": "catalog:",
     "@pkgs/fs-server-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
+    "@pkgs/ui-root-shared-ts": "workspace:*",
     "vite": "catalog:"
   },
   "devDependencies": {

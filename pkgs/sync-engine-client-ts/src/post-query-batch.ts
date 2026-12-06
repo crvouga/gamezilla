@@ -37,6 +37,8 @@ function protocolChunks(
   return chunks;
 }
 
+const MAX_CONCURRENT_BATCHES = 3;
+
 export async function postQueryBatch(
   postQueries: (
     requests: readonly QueryRequestItem[]
@@ -45,13 +47,29 @@ export async function postQueryBatch(
 ): Promise<readonly QueryResponse[]> {
   if (requests.length === 0) return [];
   assert.ok(requests.length <= MAX_QUERY_BATCH * 256, 'query sweep batch cap');
-  const out: QueryResponse[] = [];
-  for (const chunk of protocolChunks(requests)) {
-    const responses = validateWireQueryBatch(
-      await postQueries(chunk),
-      chunk.length
+  const chunks = protocolChunks(requests);
+  if (chunks.length === 1 && chunks[0] !== undefined) {
+    return validateWireQueryBatch(
+      await postQueries(chunks[0]),
+      chunks[0].length
     );
-    out.push(...responses);
   }
-  return out;
+  const out: (readonly QueryResponse[])[] = new Array(chunks.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(MAX_CONCURRENT_BATCHES, chunks.length);
+  const runWorker = async (): Promise<void> => {
+    for (let step = 0; step < chunks.length; step++) {
+      const index = nextIndex;
+      if (index >= chunks.length) return;
+      nextIndex += 1;
+      const chunk = chunks[index];
+      if (chunk === undefined) return;
+      out[index] = validateWireQueryBatch(
+        await postQueries(chunk),
+        chunk.length
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return out.flat();
 }

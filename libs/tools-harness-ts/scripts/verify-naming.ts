@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-// @io-wall-ok process
+// @io-wall-ok filesystem process
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { findNamingViolations } from '../naming/naming-rules';
@@ -13,7 +14,11 @@ const listing = execFileSync(
   { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
 );
 
-const violations = findNamingViolations(listing.split('\0'));
+const violations = findNamingViolations(
+  listing
+    .split('\0')
+    .filter((path) => path.length > 0 && existsSync(join(ROOT, path)))
+);
 
 if (violations.length > 0) {
   const lines = violations.map((v) => {

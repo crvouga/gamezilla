@@ -6,7 +6,12 @@ import {
   validateColumnLifecycle,
 } from './column-spec';
 import { assertSnakeCaseIdent } from './snake-case';
-import type { DeclaredColumn, IndexDef, RetiredColumn } from './types';
+import type {
+  DeclaredColumn,
+  IndexDef,
+  PartialIndexDef,
+  RetiredColumn,
+} from './types';
 import { MANAGED_IMPLICIT_SET } from './types';
 
 function assertMatchesDomain(
@@ -95,12 +100,86 @@ function normalizeRetiredColumns(
   return out;
 }
 
+export type PartialIndexInput = {
+  readonly columns: string | readonly string[];
+  readonly whereNull: readonly string[];
+};
+
+function normalizePartialIndexEntry(
+  tableName: string,
+  index: number,
+  entry: PartialIndexInput
+): PartialIndexDef {
+  const path = `defineTable(${tableName}).partialIndexes[${index}]`;
+  const cols =
+    typeof entry.columns === 'string' ? [entry.columns] : [...entry.columns];
+  const firstCol = cols[0];
+  if (firstCol === undefined) throw new Error(`${path}: empty columns`);
+  for (const col of cols) assertSnakeCaseIdent(col, `${path}.columns`);
+  const where = [...new Set(entry.whereNull)].sort();
+  const firstWhere = where[0];
+  if (firstWhere === undefined) throw new Error(`${path}: empty whereNull`);
+  for (const col of where) assertSnakeCaseIdent(col, `${path}.whereNull`);
+  return {
+    table: tableName,
+    columns: [firstCol, ...cols.slice(1)],
+    whereNull: [firstWhere, ...where.slice(1)],
+  };
+}
+
+function normalizePartialIndexEntries(
+  tableName: string,
+  entries: readonly PartialIndexInput[] | undefined
+): PartialIndexDef[] {
+  if (entries === undefined) return [];
+  const out: PartialIndexDef[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < entries.length; i++) {
+    const entry = present(entries[i], 'entries[i]');
+    const normalized = normalizePartialIndexEntry(tableName, i, entry);
+    const key = `${normalized.columns.join('\0')}\0whereNull\0${normalized.whereNull.join('\0')}`;
+    if (seen.has(key)) {
+      throw new Error(
+        `defineTable(${tableName}).partialIndexes[${i}]: duplicate partial index definition`
+      );
+    }
+    seen.add(key);
+    out.push(normalized);
+  }
+  return out;
+}
+
+function assertNoPrefixDuplicatePartialIndexes(
+  tableName: string,
+  partialIndexes: readonly PartialIndexDef[]
+): void {
+  for (let i = 0; i < partialIndexes.length; i++) {
+    const ix = present(partialIndexes[i], 'partialIndexes[i]');
+    const whereKey = ix.whereNull.join('\0');
+    const duplicate = partialIndexes.find(
+      (other) =>
+        other !== ix &&
+        other.whereNull.join('\0') === whereKey &&
+        isColumnPrefix(
+          [tableName, ...ix.columns],
+          [tableName, ...other.columns]
+        )
+    );
+    if (duplicate !== undefined) {
+      throw new Error(
+        `defineTable(${tableName}).partialIndexes[${i}]: (${ix.columns.join(', ')}) is prefix-covered by (${duplicate.columns.join(', ')})`
+      );
+    }
+  }
+}
+
 export type TableDefInput = {
   readonly domain: string;
   readonly name: string;
   readonly columns: Record<string, ColumnSpecInput>;
   readonly indexes?: readonly (string | readonly string[])[];
   readonly uniqueIndexes?: readonly (string | readonly string[])[];
+  readonly partialIndexes?: readonly PartialIndexInput[];
   readonly retiredColumns?: readonly RetiredColumn[];
 };
 
@@ -110,6 +189,7 @@ export type TableDefSlice = {
   readonly columns: Record<string, DeclaredColumn>;
   readonly indexes: readonly IndexDef[];
   readonly uniqueIndexes: readonly IndexDef[];
+  readonly partialIndexes: readonly PartialIndexDef[];
   readonly retiredColumns: readonly RetiredColumn[];
 };
 
@@ -119,6 +199,39 @@ export type TableDef<Name extends string = string> = {
   readonly _slice: TableDefSlice;
   readonly kind: 'table';
 };
+
+function isColumnPrefix(
+  shorter: readonly string[],
+  longer: readonly string[]
+): boolean {
+  if (shorter.length > longer.length) return false;
+  for (let i = 1; i < shorter.length; i++) {
+    if (shorter[i] !== longer[i]) return false;
+  }
+  return true;
+}
+
+function assertNoPrefixDuplicateIndexes(
+  tableName: string,
+  indexes: readonly IndexDef[],
+  uniqueIndexes: readonly IndexDef[]
+): void {
+  const all = [
+    ...indexes.map((def) => ({ kind: 'indexes' as const, def })),
+    ...uniqueIndexes.map((def) => ({ kind: 'uniqueIndexes' as const, def })),
+  ];
+  for (let i = 0; i < indexes.length; i++) {
+    const ix = present(indexes[i], 'indexes[i]');
+    const duplicate = all.find(
+      (other) => other.def !== ix && isColumnPrefix(ix, other.def)
+    );
+    if (duplicate !== undefined) {
+      throw new Error(
+        `defineTable(${tableName}).indexes[${i}]: (${ix.slice(1).join(', ')}) is prefix-covered by ${duplicate.kind} (${duplicate.def.slice(1).join(', ')})`
+      );
+    }
+  }
+}
 
 export function defineTable<const T extends TableDefInput>(
   input: T
@@ -133,6 +246,12 @@ export function defineTable<const T extends TableDefInput>(
     'uniqueIndexes',
     input.uniqueIndexes
   );
+  assertNoPrefixDuplicateIndexes(input.name, indexes, uniqueIndexes);
+  const partialIndexes = normalizePartialIndexEntries(
+    input.name,
+    input.partialIndexes
+  );
+  assertNoPrefixDuplicatePartialIndexes(input.name, partialIndexes);
   const retiredColumns = normalizeRetiredColumns(
     input.name,
     input.retiredColumns
@@ -159,6 +278,7 @@ export function defineTable<const T extends TableDefInput>(
       columns,
       indexes,
       uniqueIndexes,
+      partialIndexes,
       retiredColumns,
     }),
   });

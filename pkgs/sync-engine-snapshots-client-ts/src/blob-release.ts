@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { querySqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { STAGED_ORPHAN_TTL_MS } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
 import { deleteStagedBlobs, idChunks } from './staged-blobs';
 
@@ -18,14 +19,19 @@ async function releaseChunk(
       DELETE FROM sync_engine_staged_mutation_blobs
       WHERE mutation_id IN (${ids})
     `);
-    const released: string[] = [];
-    for (const { blob_id } of linked) {
-      const [still] = await tx.query(sql<{ blob_id: string }>`
-        SELECT blob_id FROM sync_engine_staged_mutation_blobs
-        WHERE blob_id = ${blob_id} LIMIT 1
-      `);
-      if (still === undefined) released.push(blob_id);
-    }
+    const stillRows = await querySqlChunks(
+      linked.map((row) => row.blob_id),
+      200,
+      (chunk) =>
+        tx.query(sql<{ blob_id: string }>`
+          SELECT DISTINCT blob_id FROM sync_engine_staged_mutation_blobs
+          WHERE blob_id IN (${join(chunk)})
+        `)
+    );
+    const stillReferenced = new Set(stillRows.map((row) => row.blob_id));
+    const released = linked
+      .filter(({ blob_id }) => !stillReferenced.has(blob_id))
+      .map(({ blob_id }) => blob_id);
     await deleteStagedBlobs(tx, released);
   });
 }

@@ -32,6 +32,12 @@ export const GITHUB_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Source control',
     links: settings('Labels', '/labels'),
   },
+  github_issue_labels: {
+    title: 'Issue label inventory',
+    logo: 'github',
+    category: 'Source control',
+    links: settings('Labels', '/labels'),
+  },
   github_actions_variable: {
     title: 'Actions variable',
     logo: 'github-actions',
@@ -52,6 +58,12 @@ export const GITHUB_KINDS: Readonly<Record<string, Kind>> = {
   },
   github_actions_environment_variable: {
     title: 'Environment variable',
+    logo: 'github-actions',
+    category: 'Secrets',
+    links: settings('Environments', '/settings/environments'),
+  },
+  github_actions_environment_variables: {
+    title: 'Environment variable inventory',
     logo: 'github-actions',
     category: 'Secrets',
     links: settings('Environments', '/settings/environments'),

@@ -3,12 +3,30 @@ description: Install the fixed Chrome release and Playwright video recorder for 
 runs:
   using: composite
   steps:
+    - name: Restore cached visual renderer and ffmpeg
+      id: renderer-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: visual-renderer-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'bun.lock') }}
+        path: |
+          ~/.local/share/mise/installs/http-chrome-for-testing
+          ~/.cache/ms-playwright
     - name: Install the pinned Chrome
+      if: steps.renderer-cache.outputs.cache-hit != 'true'
       shell: bash
       run: mise install http:chrome-for-testing
     - name: Install the pinned video recorder
+      if: steps.renderer-cache.outputs.cache-hit != 'true'
       shell: bash
       run: bunx turbo run storybook:video:install --filter=@pkgs/ui-root-harness-ts
+    - name: Save cached visual renderer and ffmpeg
+      if: steps.renderer-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: visual-renderer-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'bun.lock') }}
+        path: |
+          ~/.local/share/mise/installs/http-chrome-for-testing
+          ~/.cache/ms-playwright
     - name: Select visual renderer
       id: chrome
       shell: bash

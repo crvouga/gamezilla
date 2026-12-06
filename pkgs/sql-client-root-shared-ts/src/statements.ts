@@ -1,5 +1,14 @@
-import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
-import type { SqlClient } from './interface';
+import { type Sql, unsafe } from '@pkgs/sql-root-shared-ts/sql';
+import type { SqlClient, SqlTx } from './interface';
+
+export async function runSqlStatements(
+  tx: Pick<SqlTx, 'run'>,
+  statements: readonly Sql<unknown>[]
+): Promise<void> {
+  for (const statement of statements) {
+    await tx.run(statement);
+  }
+}
 
 export type SqlStatement = {
   readonly kind: 'query' | 'run';

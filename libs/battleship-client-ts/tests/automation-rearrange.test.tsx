@@ -141,3 +141,28 @@ test('a refused bow leaves a previously placed ship where it was before turning'
   expect(mounted.changes).toEqual(['fleet:carrier@a1v', fleet]);
   expect(mounted.setup()).toBe(fleet);
 });
+
+test('consecutive placements in the same region keep the enlarged grid in use', async () => {
+  const { board, setup } = setupBoardDriver('');
+  session.driver = board;
+  await board.launch();
+  await board.get('setup-enlarge').key('enter');
+  const region = board.document.querySelector('[data-testid="setup-area-1"]');
+  if (!region) throw new Error('The top-right region is missing');
+  let regionPresses = 0;
+  region.addEventListener('click', () => regionPresses++);
+
+  await placeShipOnSetupBoard(board, 'setup', {
+    ship: 'carrier',
+    cell: 'f2',
+    orientation: 'h',
+  });
+  await placeShipOnSetupBoard(board, 'setup', {
+    ship: 'battleship',
+    cell: 'f4',
+    orientation: 'h',
+  });
+
+  expect(setup()).toBe('fleet:carrier@f2h;battleship@f4h');
+  expect(regionPresses).toBe(1);
+});

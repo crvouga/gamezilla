@@ -1,9 +1,0 @@
-language js
-
-file($body) where {
-  $body <: includes "always",
-  $body <: contains bubble `always($id, $args)` as $call where {
-    not $id <: r"^\"[^\"]+\"$",
-    register_diagnostic(span=$id, message="Invariant id must be a string literal.", severity="error")
-  }
-}

@@ -69,7 +69,7 @@ test('allowed root markdown files obey strict byte budgets', () => {
 
 test('the skills lock stays empty and errors combine cleanly', () => {
   expect(skillsLockErrors('{"version":2,"skills":{}}')).toEqual([]);
-  expect(skillsLockErrors('')).toEqual(['skills-lock.json is missing']);
+  expect(skillsLockErrors('')).toEqual([]);
   expect(skillsLockErrors('{"version":2,"skills":{"ast-grep":{}}}')).toEqual([
     'skills-lock.json lists 1 skills',
   ]);

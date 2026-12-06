@@ -180,3 +180,38 @@ test('a missing Chess board chunk reloads the current route once and keeps saved
     localStorage.removeItem('lazy-route-regression-work');
   }
 });
+
+test('a missing board stylesheet leaves the current document open while offline', () => {
+  const reload = spyOn(globalThis.location, 'reload').mockImplementation(
+    () => undefined
+  );
+  let online = false;
+  Object.defineProperty(globalThis.navigator, 'onLine', {
+    configurable: true,
+    get: () => online,
+  });
+  sessionStorage.clear();
+  const removeRecovery = installDeferredModuleRecovery({
+    document,
+    storage: () => sessionStorage,
+    reload: () => globalThis.location.reload(),
+  });
+  const report = () =>
+    document.dispatchEvent(
+      new CustomEvent('product-crash', {
+        detail: new Error('Unable to preload CSS for /assets/board.css'),
+      })
+    );
+  try {
+    report();
+    expect(reload).not.toHaveBeenCalled();
+    online = true;
+    report();
+    expect(reload).toHaveBeenCalledTimes(1);
+  } finally {
+    removeRecovery();
+    Reflect.deleteProperty(globalThis.navigator, 'onLine');
+    reload.mockRestore();
+    sessionStorage.clear();
+  }
+});

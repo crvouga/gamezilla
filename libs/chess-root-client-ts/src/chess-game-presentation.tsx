@@ -20,6 +20,8 @@ const ChessBoard = deferredComponent(
   'ChessBoard'
 );
 
+export const loadChessBoard = ChessBoard.preload;
+
 function chessEnding(reason: string): string | undefined {
   const descriptions: Readonly<Record<string, string>> = {
     checkmate: t`By checkmate.`,
@@ -72,7 +74,7 @@ export function ChessGameBoard(
       lastMove={chessMoveSquares(props.lastAction)}
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={props.interactive}
-      sound={props.sound}
+      sound={props.sound === false ? false : undefined}
       endSound={false}
       arrival={props.arrival}
       premoves={false}

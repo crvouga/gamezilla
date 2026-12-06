@@ -1,6 +1,6 @@
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { soundSourceKey } from '@libs/harness-ts/sound-source';
-import { GAME_CUE_SOUNDS } from '@libs/spaces-client-ts/game-cue-sounds';
+import { GAME_CUE_SOUNDS } from '@pkgs/game-sensory-client-ts/game-sound-theme';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import { GAME_CUES, type GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { TurnHarnessGame } from './harness-game';

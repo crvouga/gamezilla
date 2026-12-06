@@ -19,7 +19,6 @@
     "storybook:build": {
       "dependsOn": [
         "^src",
-        "@pkgs/assistant-client-ts#src",
         "@pkgs/collab-ui-client-ts#src",
         "@pkgs/feedback-client-ts#src",
         "@pkgs/battleship-board-client-ts#src",

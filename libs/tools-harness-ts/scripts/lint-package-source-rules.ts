@@ -22,6 +22,7 @@ import {
 } from './platform-boundaries';
 import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { isSourceModule, sourceCommentViolations } from './source-comments';
+import { sqlPerfViolations } from './sql-perf-lint';
 import {
   isStylesheetOrConfig,
   stylesheetConfigViolations,
@@ -111,6 +112,19 @@ export function notificationIndependenceOk(
     pkg,
     'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
     notificationIndependenceViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+export function sqlPerfOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'SQL performance standard — no N+1 SQL in loops, no LOWER/UPPER in predicates, no SELECT-list subqueries, no >3-branch constant UNION ALL (libs/tools-harness-ts/scripts/sql-perf-lint.ts)',
+    sqlPerfViolations(
       sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
     )
   );

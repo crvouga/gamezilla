@@ -3,7 +3,6 @@ import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-glo
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { labelInName } from '@pkgs/a11y-shared-ts/name-rules';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
 import { renderChrome } from './render-chrome';
 
 afterEach(cleanup);
@@ -17,8 +16,6 @@ test('in the app bar the trigger is the face alone, named as the account menu', 
         avatar: null,
       }}
       connectivity="online"
-      muted={false}
-      onMutedChange={() => undefined}
       onNavigate={() => undefined}
     />
   ));
@@ -31,18 +28,13 @@ test('in the app bar the trigger is the face alone, named as the account menu', 
 
 test('the account menu mutes and unmutes sound effects in place', () => {
   const navigate = mock();
-  renderChrome(() => {
-    const [muted, setMuted] = createSignal(false);
-    return (
-      <AppHeaderGlobalMenuView
-        identity={{ usernameLabel: '@avery', email: null, avatar: null }}
-        connectivity="online"
-        muted={muted()}
-        onMutedChange={setMuted}
-        onNavigate={navigate}
-      />
-    );
-  });
+  renderChrome(() => (
+    <AppHeaderGlobalMenuView
+      identity={{ usernameLabel: '@avery', email: null, avatar: null }}
+      connectivity="online"
+      onNavigate={navigate}
+    />
+  ));
   const trigger = screen.getByRole('button', { name: 'Account menu' });
   for (const action of ['Mute sound effects', 'Unmute sound effects']) {
     fireEvent.click(trigger);

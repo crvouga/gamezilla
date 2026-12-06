@@ -1,11 +1,10 @@
 import type { SubRoute } from '@libs/sub-client-ts/client';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { onSettled } from 'solid-js';
+import { type Component, createComponent, onSettled } from 'solid-js';
+import MoreScreen from './more';
 
 export type AppRouteEntry = SubRoute;
-
-const MoreScreen = deferredComponent(() => import('./more'));
 
 const AccountScreen = deferredComponent(() => import('./account'));
 const AccountDeviceScreen = deferredComponent(() => import('./account-device'));
@@ -32,18 +31,18 @@ const PrivacyPolicyScreen = deferredComponent(() => import('./privacy'));
 const TermsOfServiceScreen = deferredComponent(() => import('./terms'));
 const SsoCallbackScreen = deferredComponent(() => import('./sso-callback'));
 
-function redirectTo(href: string) {
+function redirectTo(href: string, Screen: Component) {
   return () => {
     const router = useRouter();
     onSettled(() => router.replace(href));
-    return null;
+    return createComponent(Screen, {});
   };
 }
 
 export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more', component: MoreScreen },
   { path: '/more/performance', component: MorePerformanceScreen },
-  { path: '/more/sound', component: redirectTo('/more') },
+  { path: '/more/sound', component: redirectTo('/more', MoreScreen) },
   { path: '/more/about', component: MoreAboutScreen },
   { path: '/privacy', component: PrivacyPolicyScreen },
   { path: '/terms', component: TermsOfServiceScreen },
@@ -51,7 +50,7 @@ export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more/troubleshooting', component: MoreTroubleshootingScreen },
   {
     path: '/more/server-status',
-    component: redirectTo('/more/troubleshooting'),
+    component: redirectTo('/more/troubleshooting', MoreTroubleshootingScreen),
   },
   {
     path: '/more/client-config',

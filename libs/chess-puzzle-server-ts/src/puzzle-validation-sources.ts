@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { retrySqlBounded } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import { PuzzleRowIterator } from './puzzle-row-iterator';
 import type { PuzzleValidationReport } from './puzzle-validation-report';
@@ -38,7 +39,7 @@ export async function validatePuzzleTable(
   pageSize: number = DB_PAGE_SIZE
 ): Promise<void> {
   let after = '';
-  for (let page = 0; page < MAX_TABLE_PAGES; page += 1) {
+  const completed = await retrySqlBounded(MAX_TABLE_PAGES, async () => {
     const rows = await db.query(sql<StoredPuzzleRow>`
       SELECT id, fen, moves, rating, rating_deviation, popularity, nb_plays,
         themes, game_url, opening_tags
@@ -49,10 +50,15 @@ export async function validatePuzzleTable(
     `);
     for (const row of rows) report.add('chess_puzzles', row);
     const last = rows.at(-1);
-    if (last === undefined || rows.length < pageSize) return;
+    if (last === undefined || rows.length < pageSize) {
+      return { done: true, value: true };
+    }
     after = last.id;
-  }
-  assert.fail('chess_puzzles validation exceeded the page bound', {
-    maxTablePages: MAX_TABLE_PAGES,
+    return { done: false };
   });
+  if (completed === undefined) {
+    assert.fail('chess_puzzles validation exceeded the page bound', {
+      maxTablePages: MAX_TABLE_PAGES,
+    });
+  }
 }

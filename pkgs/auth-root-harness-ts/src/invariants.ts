@@ -63,10 +63,17 @@ async function sessionOwners(s: AuthSurface): Promise<string[]> {
     has_user: unknown;
     identities: unknown;
   }>`
+    WITH account_counts AS (
+      SELECT user_id, COUNT(*) AS identities
+      FROM idp_accounts
+      GROUP BY user_id
+    )
     SELECT s.user_id,
-      (SELECT COUNT(*) FROM idp_users u WHERE u.id = s.user_id) AS has_user,
-      (SELECT COUNT(*) FROM idp_accounts a WHERE a.user_id = s.user_id) AS identities
+      CASE WHEN u.id IS NULL THEN 0 ELSE 1 END AS has_user,
+      COALESCE(a.identities, 0) AS identities
     FROM idp_sessions s
+    LEFT JOIN idp_users u ON u.id = s.user_id
+    LEFT JOIN account_counts a ON a.user_id = s.user_id
   `);
   const out: string[] = [];
   for (const row of rows) {

@@ -39,7 +39,7 @@ export const METRIC_DIMENSION_KEYS = [
 ] as const;
 
 export const HISTOGRAM_BOUNDARIES: readonly number[] = [
-  0.25, 0.5, 1, 2.5, 5, 10,
+  0.1, 0.25, 0.5, 1, 2.5, 5,
 ];
 
 export const SERIES_BUDGET = 256;
@@ -131,22 +131,22 @@ function validDimensions(
 }
 
 export const SYNC_PERFORMANCE_TARGETS = [
-  { id: 'local-write-fast', stage: 'local-write', ms: 50, share: 0.95 },
-  { id: 'local-write-tail', stage: 'local-write', ms: 100, share: 0.99 },
-  { id: 'read-fast', stage: 'read', ms: 300, share: 0.95 },
-  { id: 'read-tail', stage: 'read', ms: 750, share: 0.99 },
-  { id: 'read-deadline', stage: 'read', ms: 2000, share: 0.999 },
-  { id: 'write-fast', stage: 'write', ms: 300, share: 0.95 },
-  { id: 'write-tail', stage: 'write', ms: 750, share: 0.99 },
-  { id: 'write-deadline', stage: 'write', ms: 2000, share: 0.999 },
-  { id: 'peer-fast', stage: 'peer', ms: 200, share: 0.95 },
-  { id: 'peer-tail', stage: 'peer', ms: 1000, share: 0.99 },
-  { id: 'reconnect-fast', stage: 'reconnect', ms: 2000, share: 0.95 },
-  { id: 'reconnect-tail', stage: 'reconnect', ms: 5000, share: 0.99 },
-  { id: 'database-fast', stage: 'database', ms: 25, share: 0.95 },
-  { id: 'database-tail', stage: 'database', ms: 100, share: 0.99 },
-  { id: 'delivery-fast', stage: 'delivery', ms: 250, share: 0.95 },
-  { id: 'delivery-tail', stage: 'delivery', ms: 1000, share: 0.99 },
+  { id: 'local-write-fast', stage: 'local-write', ms: 25, share: 0.95 },
+  { id: 'local-write-tail', stage: 'local-write', ms: 50, share: 0.99 },
+  { id: 'read-fast', stage: 'read', ms: 150, share: 0.95 },
+  { id: 'read-tail', stage: 'read', ms: 400, share: 0.99 },
+  { id: 'read-deadline', stage: 'read', ms: 1000, share: 0.999 },
+  { id: 'write-fast', stage: 'write', ms: 150, share: 0.95 },
+  { id: 'write-tail', stage: 'write', ms: 400, share: 0.99 },
+  { id: 'write-deadline', stage: 'write', ms: 1000, share: 0.999 },
+  { id: 'peer-fast', stage: 'peer', ms: 150, share: 0.95 },
+  { id: 'peer-tail', stage: 'peer', ms: 500, share: 0.99 },
+  { id: 'reconnect-fast', stage: 'reconnect', ms: 1000, share: 0.95 },
+  { id: 'reconnect-tail', stage: 'reconnect', ms: 2500, share: 0.99 },
+  { id: 'database-fast', stage: 'database', ms: 15, share: 0.95 },
+  { id: 'database-tail', stage: 'database', ms: 50, share: 0.99 },
+  { id: 'delivery-fast', stage: 'delivery', ms: 150, share: 0.95 },
+  { id: 'delivery-tail', stage: 'delivery', ms: 500, share: 0.99 },
 ] as const;
 
 export const SYNC_PERFORMANCE_STAGES = [

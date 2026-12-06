@@ -57,6 +57,7 @@ type GameClientParts = {
   readonly caption: string;
   readonly tile: GameTileMotif;
   readonly subtitle: () => JSX.Element;
+  readonly loadBoardAssets?: () => Promise<unknown>;
   readonly lesson?: GameLesson;
   readonly settings?: GameSettings;
   readonly mode?: GameClientMode;
@@ -97,8 +98,16 @@ class DefinedGameClient implements GameClientDefinition {
       this.presentation = { ...game.presentation, id };
     if (game.puzzleContent !== undefined)
       this.puzzleContent = game.puzzleContent;
+    const loadBoardAssets = game.loadBoardAssets;
+    const Menu =
+      loadBoardAssets === undefined
+        ? GameMenu
+        : deferredComponent(async () => {
+            await Promise.all([GameMenu.preload(), loadBoardAssets()]);
+            return { GameMenu };
+          }, 'GameMenu');
     this.MainMenu = (props) => (
-      <GameMenu game={game} onBackToGames={props.onBackToGames} />
+      <Menu game={game} onBackToGames={props.onBackToGames} />
     );
     const puzzles = game.puzzles;
     if (puzzles !== undefined) {

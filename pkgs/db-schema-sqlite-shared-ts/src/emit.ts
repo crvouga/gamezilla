@@ -46,7 +46,14 @@ export function emitClientOperation(op: ClientOperation): Sql<unknown> {
     }
     case 'create_index': {
       const cols = op.columns.map((c) => ident(c));
-      return sql`CREATE INDEX ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+      const whereClause =
+        op.whereNull !== undefined && op.whereNull.length > 0
+          ? sql` WHERE ${join(
+              op.whereNull.map((c) => sql`${ident(c)} IS NULL`),
+              ' AND '
+            )}`
+          : raw('');
+      return sql`CREATE INDEX ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})${whereClause}`;
     }
   }
 }

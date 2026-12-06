@@ -15,6 +15,7 @@ import type {
 } from '@pkgs/chess-board-core-shared-ts/types';
 import { boardThemeToCssVars } from '@pkgs/chess-board-root-shared-ts/board-theme';
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
+import { useOptionalColorScheme } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
@@ -259,7 +260,10 @@ export function ChessBoardView(args: {
   const helpId = createUniqueId();
   const boardTestId = () =>
     args.props.dataSet?.['testid'] ?? DEFAULT_CHESS_BOARD_TEST_ID;
-  const themeVars = createMemo(() => boardThemeToCssVars(args.ctrl.theme()));
+  const colorScheme = useOptionalColorScheme();
+  const themeVars = createMemo(() =>
+    boardThemeToCssVars(args.ctrl.theme(), colorScheme?.() ?? 'dark')
+  );
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div

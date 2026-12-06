@@ -6,7 +6,11 @@ import {
 } from '../word-tiles/evidence';
 import { retainEvidence } from '../word-tiles/retained-evidence';
 
-test.use({ video: 'on', trace: 'on', viewport: { width: 320, height: 740 } });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  viewport: { width: 320, height: 740 },
+});
 test.beforeEach(async ({ page }) => observeInput(page));
 test.afterEach(async ({ page }, info) => recordEvidence(page, info));
 

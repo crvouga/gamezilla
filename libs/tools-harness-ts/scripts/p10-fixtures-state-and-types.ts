@@ -10,6 +10,7 @@ export const STATE_AND_TYPE_FIXTURES: Pick<
   | 'P10-7-TYPE-ASSERTION'
   | 'P10-7-NON-NULL'
   | 'P10-7-ANY'
+  | 'P10-7-UNSAFE-PREDICATE'
   | 'P10-8-PROTOTYPE-MUTATION'
   | 'P10-8-ENUM'
   | 'P10-8-NAMESPACE'
@@ -184,6 +185,40 @@ export const STATE_AND_TYPE_FIXTURES: Pick<
       {
         name: 'a name that contains any',
         source: 'declare const anyone: number;\nvoid anyone;',
+      },
+    ],
+  },
+  'P10-7-UNSAFE-PREDICATE': {
+    violations: [
+      {
+        name: 'arrow returning constant true',
+        source: 'const isStr = (v: unknown): v is string => true;',
+      },
+      {
+        name: 'function returning constant false',
+        source: 'function isNum(v: unknown): v is number { return false; }',
+      },
+      {
+        name: 'predicate ignoring its parameter',
+        source:
+          'function isStr(v: unknown, other: unknown): v is string { return typeof other === "string"; }',
+      },
+    ],
+    allowed: [
+      {
+        name: 'runtime typeof check on parameter',
+        source:
+          'const isStr = (v: unknown): v is string => typeof v === "string";',
+      },
+      {
+        name: 'predicate narrowing to unknown',
+        source:
+          'export function acceptAny(_v: unknown): _v is unknown { return true; }',
+      },
+      {
+        name: 'object property check on parameter',
+        source:
+          'function hasA(v: unknown): v is { a: string } { return typeof v === "object" && v !== null && "a" in v; }',
       },
     ],
   },

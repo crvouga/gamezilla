@@ -456,7 +456,7 @@ function createBoardIndexes(props: PathGridBoardProps) {
 
 /**
  * A fitted rectangular path surface. Rules and every interaction decision
- * belong to its consumer. Its game palette supplies the night canvas and bright paths.
+ * belong to its consumer. Its game surface adapts across light and dark themes.
  */
 export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   const [focus, setFocus] = createSignal(0);
@@ -482,6 +482,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       board={props}
       ref={controls.attach}
       class={styles['board']}
+      data-game-surface="numberlink"
       role="group"
       aria-label={props.label}
       aria-describedby={props.describedBy}

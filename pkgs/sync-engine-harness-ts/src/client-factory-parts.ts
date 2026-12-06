@@ -2,6 +2,7 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { runSqlStatements } from '@pkgs/sql-client-root-shared-ts/statements';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
@@ -88,9 +89,10 @@ async function wipeIdentityDb(db: SqlClient): Promise<void> {
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`
     )
   );
-  for (const row of rows) {
-    await db.run(unsafe(`DROP TABLE IF EXISTS "${row.name}"`));
-  }
+  await runSqlStatements(
+    db,
+    rows.map((row) => unsafe(`DROP TABLE IF EXISTS "${row.name}"`))
+  );
 }
 
 export function withHarnessAuthRetry<T>(

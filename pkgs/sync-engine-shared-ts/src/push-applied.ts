@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import { managedUpdatedAtIso } from './managed-columns';
 import { topicRowId } from './tables';
@@ -185,13 +186,15 @@ export async function clearRemovedPushApplied(
     SELECT topic FROM sync_engine_push_applied
     WHERE deleted_at IS NULL
   `);
-  for (const row of rows) {
-    if (retainedTopics.has(row.topic)) continue;
+  const removed = rows
+    .filter((row) => !retainedTopics.has(row.topic))
+    .map((row) => row.topic);
+  await runSqlChunks(removed, 200, async (chunk) => {
     await db.run(sql`
       UPDATE sync_engine_push_applied
       SET deleted_at = ${ts}, updated_at = ${ts}
-      WHERE topic = ${row.topic}
+      WHERE topic IN (${join(chunk)})
         AND deleted_at IS NULL
     `);
-  }
+  });
 }

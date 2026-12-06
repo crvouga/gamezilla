@@ -4,12 +4,7 @@ import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
 import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import {
-  documentThemeBootScript,
-  withDocumentPalette,
-} from '@pkgs/ui-root-shared-ts/document-palette';
-import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
+import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -40,16 +35,16 @@ function servedBuildEnv(): void {
   process.env['VITE_COMMIT_DATE'] ??= git(['log', '-1', '--format=%cI']);
 }
 
-const canvasColor = JSON.stringify(COLOR_PALETTE.background);
+const designSystem = designSystemViteSetup({
+  documentFragments: {
+    'opening.css': resolve(harnessDir, 'src/opening.css'),
+  },
+});
 
 export default defineConfig(({ mode }) => {
   servedBuildEnv();
   const plugins: PluginOption[] = [
-    inlineDocumentFragments(
-      { 'opening.css': resolve(harnessDir, 'src/opening.css') },
-      withDocumentPalette,
-      { bootScript: documentThemeBootScript() }
-    ),
+    ...designSystem.plugins,
     brandHtmlPlugin(),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
     sqliteWebAssets({
@@ -67,7 +62,7 @@ export default defineConfig(({ mode }) => {
     envPrefix: ['VITE_'],
     plugins,
     define: {
-      'import.meta.env.APP_CANVAS_COLOR': canvasColor,
+      ...designSystem.define,
       'import.meta.env.MODE': JSON.stringify(mode),
     },
     server: {

@@ -5,8 +5,8 @@ const viewport = { width: 1440, height: 900 };
 test.use({
   hasTouch: true,
   viewport,
-  video: { mode: 'on', size: viewport },
-  trace: 'on',
+  video: { mode: 'retain-on-failure', size: viewport },
+  trace: 'retain-on-failure',
 });
 
 test('storybook integration: Sokoban wide touch pad keeps full targets and sends one move per tap', async ({

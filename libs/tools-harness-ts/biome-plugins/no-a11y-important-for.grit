@@ -2,7 +2,8 @@ language js
 
 file($body) where {
   $body <: includes "importantForAccessibility",
-  $body <: contains bubble `<$name importantForAccessibility=$value />` as $el where {
-    register_diagnostic(span=$el, message="Do not use importantForAccessibility; prefer the inert attribute.", severity="error")
+  $body <: contains bubble JsxAttribute(name=$n) as $attr where {
+    $n <: "importantForAccessibility",
+    register_diagnostic(span=$attr, message="Do not use importantForAccessibility; prefer the inert attribute.", severity="error")
   }
 }

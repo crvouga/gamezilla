@@ -45,10 +45,11 @@ async function targetAllowsMatchView(
 ): Promise<boolean> {
   const blocked = await db.query(sql<{ readonly id: string }>`
     SELECT id FROM friends_blocks
-    WHERE deleted_at IS NULL AND (
-      (blocker_id = ${viewerId} AND blocked_id = ${targetId})
-      OR (blocker_id = ${targetId} AND blocked_id = ${viewerId})
-    ) LIMIT 1
+    WHERE deleted_at IS NULL AND blocker_id = ${viewerId} AND blocked_id = ${targetId}
+    UNION ALL
+    SELECT id FROM friends_blocks
+    WHERE deleted_at IS NULL AND blocker_id = ${targetId} AND blocked_id = ${viewerId}
+    LIMIT 1
   `);
   if (blocked.length > 0) return false;
   const rows = await db.query(sql`
@@ -99,11 +100,29 @@ const authorizeMatches = (ctx: QueryCtx, params: OwnParams) =>
 const authorizeStats = (ctx: QueryCtx, params: OwnParams) =>
   canViewUserMatchData(ctx, params, 'stats_visibility');
 
-function involving(viewer: string) {
-  return sql`(white_id = ${viewer} OR black_id = ${viewer} OR red_id = ${viewer} OR blue_id = ${viewer})`;
-}
-
 const FINISHED = sql`outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL`;
+
+function userFinishedGamesCte(viewer: string) {
+  return sql`
+    WITH user_games AS (
+      SELECT id, fen, time_control, outcome, created_at, white_id, black_id, red_id, blue_id
+      FROM chess_multiplayer_games
+      WHERE white_id = ${viewer} AND ${FINISHED}
+      UNION
+      SELECT id, fen, time_control, outcome, created_at, white_id, black_id, red_id, blue_id
+      FROM chess_multiplayer_games
+      WHERE black_id = ${viewer} AND ${FINISHED}
+      UNION
+      SELECT id, fen, time_control, outcome, created_at, white_id, black_id, red_id, blue_id
+      FROM chess_multiplayer_games
+      WHERE red_id = ${viewer} AND ${FINISHED}
+      UNION
+      SELECT id, fen, time_control, outcome, created_at, white_id, black_id, red_id, blue_id
+      FROM chess_multiplayer_games
+      WHERE blue_id = ${viewer} AND ${FINISHED}
+    )
+  `;
+}
 
 const matchRecordRunner = implementQuery(matchRecord, {
   authorize: authorizeStats,
@@ -113,6 +132,7 @@ const matchRecordRunner = implementQuery(matchRecord, {
       drawn: number | string | null;
       won: number | string | null;
     }>`
+      ${userFinishedGamesCte(userId)}
       SELECT
         COUNT(*) AS finished,
         SUM(CASE WHEN outcome = 'draw' THEN 1 ELSE 0 END) AS drawn,
@@ -120,8 +140,7 @@ const matchRecordRunner = implementQuery(matchRecord, {
           OR (outcome = 'black' AND black_id = ${userId})
           OR (outcome = 'red' AND red_id = ${userId})
           OR (outcome = 'blue' AND blue_id = ${userId}) THEN 1 ELSE 0 END) AS won
-      FROM chess_multiplayer_games
-      WHERE ${involving(userId)} AND ${FINISHED}
+      FROM user_games
     `);
     return {
       finished: wireCount(row?.['finished'] ?? 0),
@@ -137,10 +156,10 @@ function activityRunner(rules: TurnGames) {
     authorize: authorizeMatches,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
+        ${userFinishedGamesCte(userId)}
         SELECT id, fen, time_control, outcome, created_at,
           white_id, black_id, red_id, blue_id
-        FROM chess_multiplayer_games
-        WHERE ${involving(userId)} AND ${FINISHED}
+        FROM user_games
         ORDER BY created_at DESC, id ASC
         LIMIT ${PROFILE_ACTIVITY_LIMIT}
       `);
@@ -165,9 +184,9 @@ function leaderboardRunner(rules: TurnGames) {
     authorize: authorizeStats,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
+        ${userFinishedGamesCte(userId)}
         SELECT fen, time_control, outcome, white_id, black_id, red_id, blue_id
-        FROM chess_multiplayer_games
-        WHERE ${involving(userId)} AND ${FINISHED}
+        FROM user_games
       `);
       const matches = rows.map(finishedMatchOf);
       return {

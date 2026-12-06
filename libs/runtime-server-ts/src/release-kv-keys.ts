@@ -8,6 +8,9 @@ const REGISTERED_RELEASE_KEYS: ReadonlySet<string> = new Set([
   'release/index-reconcile',
   'release/index-fingerprint',
   'release/index-at',
+  'release/schema-reconcile',
+  'release/schema-fingerprint',
+  'release/schema-mode',
 ]);
 
 function isRegisteredReleaseKey(raw: string): raw is ReleaseKvKey {

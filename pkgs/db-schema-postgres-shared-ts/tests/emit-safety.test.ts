@@ -160,3 +160,21 @@ describe('postgres server emit safety', () => {
     ).toThrow('not allowlisted');
   });
 });
+
+test('partial indexes emit structured WHERE ... IS NULL predicates safely', () => {
+  const partial: ServerOperation = {
+    kind: 'create_index',
+    name: fingerprintForIndexDef(['notes', 'body'], false),
+    table: asSchemaIdent('notes'),
+    columns: [asSchemaIdent('body')],
+    whereNull: [asSchemaIdent('deleted_at'), asSchemaIdent('archived_at')],
+  };
+  const concurrentSql = emitServerOperation(partial).sql;
+  expect(concurrentSql).toContain(
+    'WHERE deleted_at IS NULL AND archived_at IS NULL'
+  );
+  expect(concurrentSql).not.toMatch(FORBIDDEN_SERVER_DDL);
+  expect(emitServerOperation(partial, { concurrently: false }).sql).toContain(
+    'WHERE deleted_at IS NULL AND archived_at IS NULL'
+  );
+});

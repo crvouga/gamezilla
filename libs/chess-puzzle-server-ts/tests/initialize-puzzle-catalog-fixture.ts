@@ -42,11 +42,9 @@ export async function openCatalog(csv: string) {
   const pubsub = createInMemoryPubSub({ logger });
   const pushes: unknown[] = [];
   pubsub.subscribe(puzzleCatalogueTopic(), (push) => pushes.push(push));
-  let id = 0;
   const initialize = new InitializePuzzleCatalog(db, {
     loadFileStore: store,
     clock,
-    createId: () => `catalog-${id++}`,
     logger,
     pubsub,
   });

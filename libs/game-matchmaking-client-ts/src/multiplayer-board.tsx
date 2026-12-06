@@ -9,7 +9,6 @@ import {
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
-import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -138,7 +137,6 @@ function useStageBoardProps(
   props: StageProps,
   nearSide: () => MultiplayerSide
 ): GameFrameBoardProps {
-  const sounds = useSoundsPreference();
   const presentation = useGamePresentation();
   return {
     get position() {
@@ -155,9 +153,6 @@ function useStageBoardProps(
     },
     get interactive() {
       return props.canMove && props.view.earlier() === null;
-    },
-    get sound() {
-      return !sounds.muted();
     },
     get syncKey() {
       return props.syncKey;

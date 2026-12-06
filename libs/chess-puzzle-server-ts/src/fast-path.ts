@@ -7,6 +7,7 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type {
   ExistingPuzzleKey,
@@ -78,6 +79,21 @@ export type InsertPuzzleTableRowsIo = {
   readonly now: Clock['now'];
 };
 
+export async function insertPuzzleBatch(
+  tx: SqlTx,
+  rows: readonly CatalogueRow[],
+  io: Pick<InsertPuzzleTableRowsIo, 'now'>
+): Promise<PuzzleInsertOutcome> {
+  const nowIso = new Date(io.now()).toISOString();
+  const split = partitionPuzzleBatch(rows, await readExistingKeys(tx, rows));
+  const inserted = await insertNewCatalogueRows(tx, split.novel, nowIso);
+  return {
+    inserted,
+    duplicateId: split.duplicateId,
+    duplicatePosition: split.duplicatePosition,
+  };
+}
+
 type PuzzleSeedFastPathDeps = {
   readonly timers: Timers;
   readonly log: Logger;
@@ -107,7 +123,7 @@ export class PuzzleSeedFastPath {
         'seed:puzzles: managed Postgres detected (CHECKPOINT denied) — conservative session tuning'
       );
     }
-    for (const stmt of stmts) {
+    await mapSqlPerTable(stmts, async (stmt) => {
       try {
         await this.db.run(raw(stmt));
       } catch (err) {
@@ -116,7 +132,7 @@ export class PuzzleSeedFastPath {
           error: err instanceof Error ? err.message : String(err),
         });
       }
-    }
+    });
     return managed;
   }
 
@@ -133,25 +149,7 @@ export class PuzzleSeedFastPath {
     if (rows.length === 0) {
       return { inserted: 0, duplicateId: 0, duplicatePosition: 0 };
     }
-    const nowIso = new Date(io.now()).toISOString();
-    let outcome: PuzzleInsertOutcome = {
-      inserted: 0,
-      duplicateId: 0,
-      duplicatePosition: 0,
-    };
-    await this.db.transaction(async (tx) => {
-      const split = partitionPuzzleBatch(
-        rows,
-        await readExistingKeys(tx, rows)
-      );
-      const inserted = await insertNewCatalogueRows(tx, split.novel, nowIso);
-      outcome = {
-        inserted,
-        duplicateId: split.duplicateId,
-        duplicatePosition: split.duplicatePosition,
-      };
-    });
-    return outcome;
+    return this.db.transaction((tx) => insertPuzzleBatch(tx, rows, io));
   }
 
   async flushPuzzleBatchFast(args: {

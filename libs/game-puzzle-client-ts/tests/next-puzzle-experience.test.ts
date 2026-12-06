@@ -39,10 +39,10 @@ test('a Next press and the move on it requests are one wait, ended by a playable
     () => 'first',
     () => timing.moveOn('first')
   )();
-  now = 400;
+  now = 200;
   timing.board('second', false);
   expect(outcomes).toEqual([]);
-  now = 700;
+  now = 450;
   timing.board('second', true);
   timing.board('second', true);
   expect(outcomes).toEqual(['good']);

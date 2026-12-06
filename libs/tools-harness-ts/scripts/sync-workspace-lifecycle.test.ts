@@ -29,45 +29,10 @@ function expectVscodeTasks(content: string): void {
   });
 }
 
-function expectTomlScripts(content: string): void {
-  expect(Bun.TOML.parse(content)).toMatchObject({
-    scripts: {
-      run: hookCommand('run'),
-      archive: hookCommand('teardown'),
-      run_mode: 'nonconcurrent',
-    },
-  });
-}
-
-function expectEmdashScripts(content: string): void {
-  expect(jsonField(JSON.parse(content), 'scripts')).toEqual({
-    run: hookCommand('run'),
-    teardown: hookCommand('teardown'),
-  });
-}
-
-function expectCmuxCommands(content: string): void {
-  expect(JSON.parse(content)).toMatchObject({
-    commands: HOOKS.map((hook) => ({
-      command: `cd "$(git rev-parse --show-toplevel)" && ${hookCommand(hook)}`,
-    })),
-  });
-}
-
-function expectRecordHooks(content: string): void {
-  const config = JSON.parse(content);
-  for (const hook of HOOKS)
-    expect(jsonField(config, hook)).toEqual([hookCommand(hook)]);
-}
-
 function expectHooksWired(file: RenderedFile): void {
   if (file.path === 't3.json') return;
-  if (file.path === '.vscode/tasks.json')
-    return expectVscodeTasks(file.content);
-  if (file.path.endsWith('.toml')) return expectTomlScripts(file.content);
-  if (file.path === '.emdash.json') return expectEmdashScripts(file.content);
-  if (file.path === '.cmux/cmux.json') return expectCmuxCommands(file.content);
-  expectRecordHooks(file.content);
+  expect(file.path).toBe('.vscode/tasks.json');
+  expectVscodeTasks(file.content);
 }
 
 describe('renderConfigs', () => {

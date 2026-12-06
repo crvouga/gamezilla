@@ -240,7 +240,6 @@
         "@pkgs/sql-client-postgres-server-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
-        "@pkgs/tailwind-shared-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-testing-bun-webview-server-ts#src",
         "@pkgs/ui-testing-bun-webview-shared-ts#src",
@@ -348,6 +347,12 @@
     "deploy": {
       "cache": false,
       "dependsOn": ["release:prepare"]
+    },
+    "verify:bundle-budget": {
+      "dependsOn": ["^src", "build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "outputLogs": "errors-only",
+      "outputs": []
     },
     "verify:worker-bundle": {
       "dependsOn": ["^src", "build"],

@@ -15,6 +15,7 @@ export const REQUIRED_COMPILER_OPTIONS: Readonly<Record<string, boolean>> = {
   noUnusedLocals: true,
   noUnusedParameters: true,
   verbatimModuleSyntax: true,
+  isolatedModules: true,
   noUncheckedSideEffectImports: true,
 };
 
@@ -215,6 +216,7 @@ export function oxlintViolations(configSource: string): string[] {
 
 export const BLOCKING_WORKFLOWS = [
   'verify-pr.yml',
+  'verify-full.yml',
   'deploy.yml',
   'verify-nightly.yml',
   'infra.yml',
@@ -225,16 +227,30 @@ const EVASIONS = [
   /^\s*if:\s*false\s*$/m,
 ];
 
+function blockingText(name: string, text: string): string {
+  if (name !== 'verify-full.yml') return text;
+  return text
+    .replaceAll(
+      "continue-on-error: ${{ github.workflow != 'Release' }}",
+      'continue-on-error: false'
+    )
+    .replaceAll(
+      /continue-on-error:[ \t]*true(?=[ \t]*\n[ \t]*uses:[ \t]*actions\/upload-artifact@[^\n]*\n[ \t]*with:[ \t]*\n[ \t]*name:[ \t]*(?:observability-traces-|turbo-summary-))/g,
+      'continue-on-error: false'
+    );
+}
+
 export function workflowViolations(
   workflows: ReadonlyMap<string, string>
 ): string[] {
   const issues: string[] = [];
   for (const name of BLOCKING_WORKFLOWS) {
-    const text = workflows.get(name);
-    if (text === undefined) {
+    const raw = workflows.get(name);
+    if (raw === undefined) {
       issues.push(`.github/workflows/${name}: a required workflow is missing`);
       continue;
     }
+    const text = blockingText(name, raw);
     for (const evasion of EVASIONS)
       if (evasion.test(text))
         issues.push(

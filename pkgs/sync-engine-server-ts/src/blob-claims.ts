@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type {
   BlobRange,
   BlobReader,
@@ -50,16 +51,23 @@ export async function claimBlobRefs(
       throw missing();
     const expired = Date.parse(record.expires_at) <= claim.nowMs;
     if (expired && !(await referenced(tx, ref.id))) throw missing();
+  }
+  const rows = claim.refs.map((ref) => [
+    `${claim.mutationId}:${ref.id}`,
+    ref.id,
+    claim.mutationId,
+    at,
+    at,
+    null,
+  ]);
+  await runSqlChunks(rows, 100, async (chunk) => {
     await tx.run(sql`
       INSERT INTO sync_engine_blob_refs (
         id, blob_id, mutation_id, created_at, updated_at, deleted_at
-      ) VALUES (
-        ${`${claim.mutationId}:${ref.id}`}, ${ref.id}, ${claim.mutationId},
-        ${at}, ${at}, ${null}
-      )
+      ) VALUES ${bulk(chunk)}
       ON CONFLICT (blob_id, mutation_id) DO NOTHING
     `);
-  }
+  });
 }
 
 export function unavailableBlobReader(): BlobReader {

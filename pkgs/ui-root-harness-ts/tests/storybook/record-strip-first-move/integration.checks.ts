@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 
 async function boardGeometry(page: Page, story: string) {
   await page.goto(

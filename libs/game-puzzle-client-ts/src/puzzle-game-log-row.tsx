@@ -4,7 +4,7 @@ import { CircleCheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
+import type { ColorTone } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 

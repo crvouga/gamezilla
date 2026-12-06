@@ -1,10 +1,16 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertColumnType, parseTableColumnMap } from './column-spec';
-import { fingerprintForIndexDef, indexKey } from './index-fingerprint';
+import {
+  fingerprintForIndexDef,
+  fingerprintForPartialIndexDef,
+  indexKey,
+  partialIndexKey,
+} from './index-fingerprint';
 import { assertSnakeCaseIdent } from './snake-case';
 import type {
   DeclaredColumn,
   IndexDef,
+  PartialIndexDef,
   RetiredColumn,
   RetiredTable,
 } from './types';
@@ -214,4 +220,122 @@ export function parseIndexesLiteral(args: {
     indexes.push(def);
   }
   return indexes;
+}
+
+function requireStringArray(value: unknown, path: string): string[] {
+  if (!Array.isArray(value) || value.length === 0 || !isStringArray(value)) {
+    throw new Error(`${path}: must be a non-empty string array`);
+  }
+  return value;
+}
+
+function parsePartialIndexEntry(
+  entry: unknown,
+  path: string,
+  ctx: IndexParseCtx
+): PartialIndexDef {
+  if (!isPlainObject(entry)) {
+    throw new Error(
+      `${path}: partial index must be { table, columns, whereNull }`
+    );
+  }
+  const table = entry['table'];
+  if (typeof table !== 'string' || !(table in ctx.tables)) {
+    throw new Error(`${path}: unknown table '${String(table)}'`);
+  }
+  const rawCols = requireStringArray(entry['columns'], `${path}.columns`);
+  const rawWhere = requireStringArray(entry['whereNull'], `${path}.whereNull`);
+  assertIndexColumns(`${path}.columns`, table, rawCols, ctx);
+  const whereNull = [...new Set(rawWhere)].sort();
+  assertIndexColumns(`${path}.whereNull`, table, whereNull, ctx);
+  const firstCol = present(rawCols[0], `${path}.columns[0]`);
+  const firstWhere = present(whereNull[0], `${path}.whereNull[0]`);
+  const def: PartialIndexDef = {
+    table,
+    columns: [firstCol, ...rawCols.slice(1)],
+    whereNull: [firstWhere, ...whereNull.slice(1)],
+  };
+  if (fingerprintForPartialIndexDef(def).length > 63) {
+    throw new Error(`${path}: computed index name exceeds 63 bytes`);
+  }
+  return def;
+}
+
+export function parsePartialIndexesLiteral(args: {
+  value: unknown;
+  ctx: IndexParseCtx;
+}): PartialIndexDef[] {
+  const { value, ctx } = args;
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error('partialIndexes: must be an array');
+  }
+  const out: PartialIndexDef[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < value.length; i++) {
+    const path = `partialIndexes[${i}]`;
+    const def = parsePartialIndexEntry(value[i], path, ctx);
+    const key = partialIndexKey(def);
+    if (seen.has(key)) {
+      throw new Error(`${path}: duplicate partial index definition`);
+    }
+    seen.add(key);
+    out.push(def);
+  }
+  return out;
+}
+
+function isColumnPrefix(
+  shorter: readonly string[],
+  longer: readonly string[]
+): boolean {
+  if (shorter.length > longer.length) return false;
+  for (let i = 1; i < shorter.length; i++) {
+    if (shorter[i] !== longer[i]) return false;
+  }
+  return true;
+}
+
+export function assertNoSchemaPrefixDuplicates(
+  indexes: readonly IndexDef[],
+  uniqueIndexes: readonly IndexDef[],
+  partialIndexes: readonly PartialIndexDef[]
+): void {
+  const all = [
+    ...indexes.map((def) => ({ kind: 'indexes' as const, def })),
+    ...uniqueIndexes.map((def) => ({ kind: 'uniqueIndexes' as const, def })),
+  ];
+  for (let i = 0; i < indexes.length; i++) {
+    const ix = present(indexes[i], 'indexes[i]');
+    const duplicate = all.find(
+      (other) =>
+        other.def !== ix &&
+        other.def[0] === ix[0] &&
+        isColumnPrefix(ix, other.def)
+    );
+    if (duplicate !== undefined) {
+      throw new Error(
+        `indexes[${i}]: (${ix.join(', ')}) is prefix-covered by ${duplicate.kind} (${duplicate.def.join(', ')})`
+      );
+    }
+  }
+  for (let i = 0; i < partialIndexes.length; i++) {
+    const ix = present(partialIndexes[i], 'partialIndexes[i]');
+    const whereKey = ix.whereNull.join('\0');
+    const duplicate = partialIndexes.find(
+      (other) =>
+        other !== ix &&
+        other.table === ix.table &&
+        other.whereNull.join('\0') === whereKey &&
+        isColumnPrefix(
+          [ix.table, ...ix.columns],
+          [other.table, ...other.columns]
+        )
+    );
+    if (duplicate !== undefined) {
+      throw new Error(
+        `partialIndexes[${i}]: (${ix.table}: ${ix.columns.join(', ')}) is prefix-covered by (${duplicate.columns.join(', ')})`
+      );
+    }
+  }
 }

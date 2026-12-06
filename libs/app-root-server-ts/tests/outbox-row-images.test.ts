@@ -33,7 +33,11 @@ const notes = registerTables([
 ]);
 const Ready = createMessageNamespace('outbox-images')(
   'ready',
-  (_value): _value is Record<string, never> => true
+  (value): value is Record<string, never> =>
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
 );
 
 type PublishOptions = {

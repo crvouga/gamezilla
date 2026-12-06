@@ -24,7 +24,14 @@ const Renamed = demoNs('renamed', (p): p is { title: string } => {
     typeof p.title === 'string'
   );
 });
-const Ignored = demoNs('ignored', (_p): _p is Record<string, never> => true);
+const Ignored = demoNs(
+  'ignored',
+  (p): p is Record<string, never> =>
+    typeof p === 'object' &&
+    p !== null &&
+    !Array.isArray(p) &&
+    Object.keys(p).length === 0
+);
 
 const router = createMessageRouter<void, LogLineContext, LogLineDraft | null>(
   demoNs

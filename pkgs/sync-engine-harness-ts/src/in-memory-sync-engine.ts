@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { runSqlStatements } from '@pkgs/sql-client-root-shared-ts/statements';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { assertSqlIdentifier } from '@pkgs/sql-root-shared-ts/assert-sql-identifier';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
@@ -261,10 +262,11 @@ async function clearCacheTables(
   db: SqlClient,
   schema: LocalDomainSchema
 ): Promise<void> {
-  for (const name of schema.cacheTableNames) {
+  const statements = schema.cacheTableNames.map((name) => {
     assertSqlIdentifier(name, 'Invalid sync table name', { name });
-    await db.run(sql<void>`DELETE FROM ${raw(name)}`);
-  }
+    return sql<void>`DELETE FROM ${raw(name)}`;
+  });
+  await runSqlStatements(db, statements);
 }
 
 export async function createInMemorySyncEngine(

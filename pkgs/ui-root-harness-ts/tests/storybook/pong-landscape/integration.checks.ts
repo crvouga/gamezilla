@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary, logVideo } from '../pong-overhaul/log-evidence';
 
-test.use({ video: 'on', trace: 'on' });
+test.use({ video: 'retain-on-failure', trace: 'retain-on-failure' });
 
 // regression: pong-landscape-court-overflows-window
 // regression: pong-landscape-court-below-fold-on-load

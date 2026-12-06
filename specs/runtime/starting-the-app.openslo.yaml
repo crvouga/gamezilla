@@ -3,13 +3,13 @@
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: cold-launches-usable-within-a-second-and-a-half
-  displayName: Cold launches usable within a second and a half
+  name: cold-launches-usable-within-a-second
+  displayName: Cold launches usable within a second
 spec:
   description: >-
     Each time a person opens the app when it was not already running,
     the time from opening it until they can use the tabs. This is the
-    share usable within a second and a half. An opening that never
+    share usable within a second. An opening that never
     becomes usable counts against it.
   ratioMetric:
     counter: true
@@ -18,8 +18,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Openings from cold that were usable within a second
-            and a half.
+            Openings from cold that were usable within a second.
     total:
       metricSource:
         type: product
@@ -42,7 +41,7 @@ spec:
     outcome that could not be measured counts as bad; missing evidence
     cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: cold-launches-usable-within-a-second-and-a-half
+  indicatorRef: cold-launches-usable-within-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -54,12 +53,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: cold-launches-usable-within-three-seconds
-  displayName: Cold launches usable within three seconds
+  name: cold-launches-usable-within-two-seconds
+  displayName: Cold launches usable within two seconds
 spec:
   description: >-
     The same openings from cold, counted by the share usable within
-    three seconds.
+    two seconds.
   ratioMetric:
     counter: true
     good:
@@ -67,7 +66,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Openings from cold that were usable within three
+            Openings from cold that were usable within two
             seconds.
     total:
       metricSource:
@@ -91,7 +90,7 @@ spec:
     an outcome that could not be measured counts as bad; missing
     evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: cold-launches-usable-within-three-seconds
+  indicatorRef: cold-launches-usable-within-two-seconds
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -103,13 +102,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: relaunches-usable-within-eight-tenths-of-a-second
-  displayName: Relaunches usable within 0.8 seconds
+  name: relaunches-usable-within-half-a-second
+  displayName: Relaunches usable within 0.5 seconds
 spec:
   description: >-
     Each time a person comes back to the app that already holds their
     things on the device, the time until they can use it again. This is
-    the share usable within eight tenths of a second.
+    the share usable within half a second.
   ratioMetric:
     counter: true
     good:
@@ -117,8 +116,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Returns to the app that were usable within eight
-            tenths of a second.
+            Returns to the app that were usable within half a second.
     total:
       metricSource:
         type: product
@@ -140,7 +138,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: relaunches-usable-within-eight-tenths-of-a-second
+  indicatorRef: relaunches-usable-within-half-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -152,12 +150,12 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: relaunches-usable-within-a-second-and-a-half
-  displayName: Relaunches usable within a second and a half
+  name: relaunches-usable-within-a-second
+  displayName: Relaunches usable within a second
 spec:
   description: >-
     The same returns to the app, counted by the share usable within a
-    second and a half.
+    second.
   ratioMetric:
     counter: true
     good:
@@ -165,8 +163,7 @@ spec:
         type: product
         spec:
           measures: >-
-            Returns to the app that were usable within a second
-            and a half.
+            Returns to the app that were usable within a second.
     total:
       metricSource:
         type: product
@@ -188,7 +185,7 @@ spec:
     counts, and an outcome that could not be measured counts as bad;
     missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: relaunches-usable-within-a-second-and-a-half
+  indicatorRef: relaunches-usable-within-a-second
   timeWindow:
     - duration: 7d
       isRolling: true
@@ -200,12 +197,13 @@ spec:
 apiVersion: openslo/v1
 kind: SLI
 metadata:
-  name: first-paint-within-a-second
-  displayName: First paint within a second
+  name: first-paint-within-three-quarters-of-a-second
+  displayName: First paint within 0.75 seconds
 spec:
   description: >-
     Each time a person opens the app from cold, the time until anything
-    of it shows on screen. This is the share that shows within a second.
+    of it shows on screen. This is the share that shows within three
+    quarters of a second.
   ratioMetric:
     counter: true
     good:
@@ -213,8 +211,8 @@ spec:
         type: product
         spec:
           measures: >-
-            Openings from cold that showed something within a
-            second.
+            Openings from cold that showed something within three
+            quarters of a second.
     total:
       metricSource:
         type: product
@@ -237,7 +235,7 @@ spec:
     outcome counts, and an outcome that could not be measured counts as
     bad; missing evidence cannot establish that the promise is kept.
   service: runtime
-  indicatorRef: first-paint-within-a-second
+  indicatorRef: first-paint-within-three-quarters-of-a-second
   timeWindow:
     - duration: 7d
       isRolling: true

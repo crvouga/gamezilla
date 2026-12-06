@@ -1,5 +1,6 @@
 import { changeAvailability } from '@pkgs/matchmaking-sql-shared-ts/owner-repository';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { requireTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { MultiplayerGameRepository } from './game-repository';
@@ -93,16 +94,23 @@ export async function eraseMultiplayer(ctx: MutationCtx): Promise<void> {
     blue_id: string | null;
   }>`SELECT id, white_id, black_id, red_id, blue_id
     FROM chess_multiplayer_games WHERE white_id = ${ctx.env.actorId} OR black_id = ${ctx.env.actorId} OR red_id = ${ctx.env.actorId} OR blue_id = ${ctx.env.actorId}`);
-  const repository = new MultiplayerGameRepository(ctx.tx);
-  for (const game of games) {
-    await ctx.tx.run(sql`UPDATE chess_multiplayer_games
-    SET white_id = ${game.white_id === ctx.env.actorId ? `deleted:${game.id}:white` : game.white_id},
-      black_id = ${game.black_id === ctx.env.actorId ? `deleted:${game.id}:black` : game.black_id},
-      red_id = ${game.red_id === ctx.env.actorId ? `deleted:${game.id}:red` : game.red_id},
-      blue_id = ${game.blue_id === ctx.env.actorId ? `deleted:${game.id}:blue` : game.blue_id},
-      draw_offer_by = ${''}, rematch_offer_by = ${''}, draw_votes = ${null}, rematch_votes = ${null}
-    WHERE id = ${game.id}`);
-    if (ctx.env.serverNow !== undefined) {
+  const actorId = ctx.env.actorId;
+  await runSqlChunks(
+    games.map((game) => game.id),
+    200,
+    async (chunk) => {
+      await ctx.tx.run(sql`UPDATE chess_multiplayer_games
+        SET white_id = CASE WHEN white_id = ${actorId} THEN 'deleted:' || id || ':white' ELSE white_id END,
+          black_id = CASE WHEN black_id = ${actorId} THEN 'deleted:' || id || ':black' ELSE black_id END,
+          red_id = CASE WHEN red_id = ${actorId} THEN 'deleted:' || id || ':red' ELSE red_id END,
+          blue_id = CASE WHEN blue_id = ${actorId} THEN 'deleted:' || id || ':blue' ELSE blue_id END,
+          draw_offer_by = ${''}, rematch_offer_by = ${''}, draw_votes = ${null}, rematch_votes = ${null}
+        WHERE id IN (${join(chunk)})`);
+    }
+  );
+  if (ctx.env.serverNow !== undefined) {
+    const repository = new MultiplayerGameRepository(ctx.tx);
+    for (const game of games) {
       const updated = await repository.byId(game.id);
       if (updated) await publishMatchGame(ctx, updated);
     }

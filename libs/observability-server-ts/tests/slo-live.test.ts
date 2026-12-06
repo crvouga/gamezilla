@@ -70,11 +70,11 @@ async function verdicts(
 
 const SUCCESS_SLIS = ['people-requests-served', 'changes-saved-first-time'];
 const SPEED_SLIS = [
+  'saves-and-loads-answered-within-a-quarter-second',
   'saves-and-loads-answered-within-half-a-second',
-  'saves-and-loads-answered-within-a-second',
   'sign-in-requests-answered-within-a-quarter-second',
-  'sign-in-requests-answered-within-a-second',
-  'people-requests-answered-within-two-and-a-half-seconds',
+  'sign-in-requests-answered-within-half-a-second',
+  'people-requests-answered-within-a-second',
 ];
 
 describe('a product that behaves', () => {
@@ -160,7 +160,7 @@ describe('a product that degrades: who is failing', () => {
 describe('a product that degrades: how slowly', () => {
   test('slow answers people wait on break both speed objectives by their own bound', async () => {
     const slowish = healthyTraffic.map((t) =>
-      t.group === 'sync' ? { ...t, seconds: 1 } : t
+      t.group === 'sync' ? { ...t, seconds: 0.5 } : t
     );
     const results = await verdicts(SPEED, productSeries(slowish), SPEED_SLIS);
     expect(results['saves-and-loads-are-quick']?.evaluation.met).toBe(false);

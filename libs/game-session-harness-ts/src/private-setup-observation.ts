@@ -7,6 +7,7 @@ import {
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { mapSqlPerTable } from '@pkgs/sql-root-shared-ts/sql-batches';
 import { readGameSessionIdentity } from './game-session-identity';
 
 export async function roomHistorySentTo(
@@ -73,12 +74,10 @@ export async function deviceRowsOf(
   if (db === null) return '';
   const tables = await db.query(sql<{ name: string }>`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`);
-  const rows: unknown[] = [];
-  for (const table of tables)
-    rows.push(
-      ...(await db.query(
-        sql<Record<string, unknown>>`SELECT * FROM ${raw(`"${table.name}"`)}`
-      ))
-    );
-  return JSON.stringify(rows);
+  const perTable = await mapSqlPerTable(tables, (table) =>
+    db.query(
+      sql<Record<string, unknown>>`SELECT * FROM ${raw(`"${table.name}"`)}`
+    )
+  );
+  return JSON.stringify(perTable.flat());
 }

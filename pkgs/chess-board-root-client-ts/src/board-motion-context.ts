@@ -4,6 +4,7 @@ import type {
   BoardMotionEnvironment,
 } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { isLowEndDevice } from '@pkgs/chess-board-root-shared-ts/board-motion';
+import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
 import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
 
@@ -59,10 +60,12 @@ function hiddenSignal(): () => boolean {
   return hidden;
 }
 
-export function createWallMotionEnvironment(): BoardMotionEnvironment {
+export function createWallMotionEnvironment(
+  reducedMotion?: () => boolean
+): BoardMotionEnvironment {
   return {
     animate: webAnimate(),
-    prefersReducedMotion: reducedMotionSignal(),
+    prefersReducedMotion: reducedMotion ?? reducedMotionSignal(),
     lowEnd: isLowEndDevice(globalThis.navigator),
     hidden: hiddenSignal(),
     paintedTransform: (element) =>
@@ -72,5 +75,7 @@ export function createWallMotionEnvironment(): BoardMotionEnvironment {
 }
 
 export function useBoardMotionEnvironment(): BoardMotionEnvironment {
-  return useContext(BoardMotionContext) ?? createWallMotionEnvironment();
+  const existing = useContext(BoardMotionContext);
+  if (existing !== null) return existing;
+  return createWallMotionEnvironment(useOptionalReducedMotion());
 }

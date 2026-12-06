@@ -29,13 +29,6 @@ const CSV = [
   'badFen,8/8/8/8/8/8/8 w - - 0 1,e2e4 e7e5,1250,90,100,50,opening,,',
 ].join('\n');
 
-function sequentialIds(prefix: string): () => string {
-  let next = 0;
-  return () => `${prefix}-${(next += 1)}`;
-}
-
-const createId = sequentialIds('gen');
-
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
@@ -49,7 +42,6 @@ async function ingest(db: SqlClient, csv: string) {
   return new ChessPuzzleLoadFileSeeder({
     loadFileStore: store,
     loadFileKey: 'in.csv',
-    createId,
     now: () => 1_700_000_000_000,
   }).ingest({
     sqlClient: db,
@@ -57,27 +49,31 @@ async function ingest(db: SqlClient, csv: string) {
   });
 }
 
+async function describeIndexes(db: SqlClient) {
+  const indexes = await db.query(sql<{ name: string; unique: number }>`
+    SELECT name, "unique" FROM pragma_index_list('chess_puzzles')
+  `);
+  return Promise.all(
+    indexes.map(async (ix) => ({
+      columns: (
+        await db.query(sql<{ name: string }>`
+          SELECT name FROM pragma_index_info(${ix.name})
+        `)
+      ).map((row) => row.name),
+      unique: ix.unique === 1,
+    }))
+  );
+}
+
 describe('ingest into chess_puzzles (real SQL)', () => {
   test('declares rating / popularity indexes and a unique position key', async () => {
-    const db = await openDb();
-    const indexes = await db.query(sql<{ name: string; unique: number }>`
-      SELECT name, "unique" FROM pragma_index_list('chess_puzzles')
-    `);
-    const columnsOf = async (index: string) =>
-      (
-        await db.query(sql<{ name: string }>`
-          SELECT name FROM pragma_index_info(${index})
-        `)
-      ).map((row) => row.name);
-    const described = await Promise.all(
-      indexes.map(async (ix) => ({
-        columns: await columnsOf(ix.name),
-        unique: ix.unique === 1,
-      }))
-    );
-    expect(described).toContainEqual({ columns: ['rating'], unique: false });
+    const described = await describeIndexes(await openDb());
     expect(described).toContainEqual({
-      columns: ['popularity'],
+      columns: ['rating', 'popularity', 'nb_plays'],
+      unique: false,
+    });
+    expect(described).toContainEqual({
+      columns: ['popularity', 'nb_plays'],
       unique: false,
     });
     expect(described).toContainEqual({

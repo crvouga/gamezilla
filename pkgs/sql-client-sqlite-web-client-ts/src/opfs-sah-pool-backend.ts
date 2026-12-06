@@ -88,7 +88,9 @@ export class OpfsSahPoolBackend implements SqliteWorkerBackend {
     const openDb = (): WasmDatabase => {
       const handle = util.openDb(filename);
       try {
-        handle.exec('PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL');
+        handle.exec(
+          'PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16384'
+        );
         return handle;
       } catch (error) {
         handle.close();

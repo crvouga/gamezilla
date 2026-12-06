@@ -3,15 +3,15 @@ import {
   type GameSeatColor,
   GameSeatSwatch,
 } from '@pkgs/game-ui-client-ts/game-seat-swatch';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { cleanup, render } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
-
-function tokenHex(name: string): string {
-  return palette[name]?.slice(0, 7) ?? '';
+function tokenHex(scheme: ColorScheme, name: string): string {
+  const value: unknown = Reflect.get(COLOR_PALETTES[scheme], name);
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function luminance(hex: string): number {
@@ -65,13 +65,15 @@ test('every painted seat swatch stands out from every card at 3:1 or more', () =
       (name) => name.startsWith('border-') && name !== 'border'
     );
     expect(ring).toBe('border-outline');
-    const hex = (name: string) => tokenHex(name);
-    for (const card of CARDS) {
-      const best = Math.max(
-        contrast(hex(tokenOf(paint, 'bg-')), hex(card)),
-        contrast(hex(tokenOf(ring ?? '', 'border-')), hex(card))
-      );
-      expect(best).toBeGreaterThanOrEqual(3);
+    for (const scheme of ['dark', 'light'] as const) {
+      const hex = (name: string) => tokenHex(scheme, name);
+      for (const card of CARDS) {
+        const best = Math.max(
+          contrast(hex(tokenOf(paint, 'bg-')), hex(card)),
+          contrast(hex(tokenOf(ring ?? '', 'border-')), hex(card))
+        );
+        expect(best).toBeGreaterThanOrEqual(3);
+      }
     }
     view.unmount();
   }

@@ -1,4 +1,7 @@
 {
+  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-fs.grit": [
+    "!**/libs/db-server-ts/src/dev-vars.ts"
+  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-wall-io-defaults.grit": [
     "!**/libs/db-server-ts/src/database-url-policy-tooling.ts"
   ],

@@ -6,7 +6,11 @@ import {
 } from './evidence';
 import { exerciseQuoridorNativeInput } from './native-input';
 
-test.use({ video: 'on', trace: 'on', hasTouch: true });
+test.use({
+  video: 'retain-on-failure',
+  trace: 'retain-on-failure',
+  hasTouch: true,
+});
 
 const journeys = {
   classic: [

@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { finishOpeningAfterFonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
 import {
   createContext,
@@ -8,9 +9,8 @@ import {
   useContext,
 } from 'solid-js';
 
-import { finishOpeningAfterFonts } from './finish-opening-after-fonts';
-
 type Opening = {
+  readonly queryTimers: () => Timers | null;
   readonly ready: () => void | (() => void);
   readonly quietActivity: () => boolean;
   readonly afterReveal: (callback: () => void) => void;
@@ -20,11 +20,6 @@ const OpeningContext = createContext<Opening | null>(null);
 export const useBrowserOpening = (): Opening | null =>
   useContext(OpeningContext);
 
-/**
- * The document shows only the app's canvas. The app stays hidden until its
- * first route or recovery has settled and the faces it asks for have answered
- * (or a slow font download has used up its wait), then appears in one frame: no interim layout is ever drawn, so nothing can shift.
- */
 export function BrowserOpening(props: {
   readonly root: HTMLElement;
   readonly timers: Timers;
@@ -55,6 +50,7 @@ export function BrowserOpening(props: {
   return (
     <OpeningContext
       value={{
+        queryTimers: () => (opening === null ? null : timers),
         ready: () =>
           opening === null
             ? undefined
@@ -75,7 +71,6 @@ export function BrowserOpening(props: {
   );
 }
 
-/** Inside the loading boundary so a suspended route keeps the app hidden. */
 export function OpeningContent(props: {
   readonly children: JSX.Element;
 }): JSX.Element {

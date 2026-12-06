@@ -7179,7 +7179,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-are-answered-quickly-fast-burn-over-5m
 spec:
-  description: "page: Sent bug reports are answered quickly is spending its error budget at a rate that ends it within hours: \"At least 95% answered within five seconds\" burns at 3.36x or more over 1h and over 5m."
+  description: "page: Sent bug reports are answered quickly is spending its error budget at a rate that ends it within hours: \"At least 95% answered within two and a half seconds\" burns at 3.36x or more over 1h and over 5m."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7202,7 +7202,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-are-answered-quickly-slow-burn-over-30m
 spec:
-  description: "page: Sent bug reports are answered quickly is spending its error budget steadily enough to end it within days: \"At least 95% answered within five seconds\" burns at 1.4x or more over 6h and over 30m."
+  description: "page: Sent bug reports are answered quickly is spending its error budget steadily enough to end it within days: \"At least 95% answered within two and a half seconds\" burns at 1.4x or more over 6h and over 30m."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7225,7 +7225,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-are-answered-quickly-daily-burn-over-2h
 spec:
-  description: "ticket: Sent bug reports are answered quickly is spending its error budget fast enough to end it within the window: \"At least 95% answered within five seconds\" burns at 0.7x or more over 1d and over 2h."
+  description: "ticket: Sent bug reports are answered quickly is spending its error budget fast enough to end it within the window: \"At least 95% answered within two and a half seconds\" burns at 0.7x or more over 1d and over 2h."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7248,7 +7248,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-are-answered-quickly-budget-drift-over-6h
 spec:
-  description: "ticket: Sent bug reports are answered quickly is spending its error budget faster than the window renews it: \"At least 95% answered within five seconds\" burns at 1x or more over 3d and over 6h."
+  description: "ticket: Sent bug reports are answered quickly is spending its error budget faster than the window renews it: \"At least 95% answered within two and a half seconds\" burns at 1x or more over 3d and over 6h."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7271,7 +7271,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-rarely-wait-long-fast-burn-over-5m
 spec:
-  description: "page: Sent bug reports rarely wait long for an answer is spending its error budget at a rate that ends it within hours: \"At least 99% answered within ten seconds\" burns at 3.36x or more over 1h and over 5m."
+  description: "page: Sent bug reports rarely wait long for an answer is spending its error budget at a rate that ends it within hours: \"At least 99% answered within five seconds\" burns at 3.36x or more over 1h and over 5m."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7294,7 +7294,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-rarely-wait-long-slow-burn-over-30m
 spec:
-  description: "page: Sent bug reports rarely wait long for an answer is spending its error budget steadily enough to end it within days: \"At least 99% answered within ten seconds\" burns at 1.4x or more over 6h and over 30m."
+  description: "page: Sent bug reports rarely wait long for an answer is spending its error budget steadily enough to end it within days: \"At least 99% answered within five seconds\" burns at 1.4x or more over 6h and over 30m."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7317,7 +7317,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-rarely-wait-long-daily-burn-over-2h
 spec:
-  description: "ticket: Sent bug reports rarely wait long for an answer is spending its error budget fast enough to end it within the window: \"At least 99% answered within ten seconds\" burns at 0.7x or more over 1d and over 2h."
+  description: "ticket: Sent bug reports rarely wait long for an answer is spending its error budget fast enough to end it within the window: \"At least 99% answered within five seconds\" burns at 0.7x or more over 1d and over 2h."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
@@ -7340,7 +7340,7 @@ metadata:
   annotations:
     openslo-alerting/and-conditions: sent-bug-reports-rarely-wait-long-budget-drift-over-6h
 spec:
-  description: "ticket: Sent bug reports rarely wait long for an answer is spending its error budget faster than the window renews it: \"At least 99% answered within ten seconds\" burns at 1x or more over 3d and over 6h."
+  description: "ticket: Sent bug reports rarely wait long for an answer is spending its error budget faster than the window renews it: \"At least 99% answered within five seconds\" burns at 1x or more over 3d and over 6h."
   alertWhenNoData: false
   alertWhenResolved: true
   alertWhenBreaching: true
