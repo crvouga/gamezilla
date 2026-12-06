@@ -4,6 +4,7 @@ import {
   iosLobbyCountsKey,
   iosLobbyFirstCounts,
   iosLobbyLabels,
+  iosSnapshotStorageKey,
 } from '../src/ios-lobby-copy';
 
 test('an empty local database is the empty lobby', () => {
@@ -61,5 +62,7 @@ test('no local database is an empty lobby', () => {
 });
 
 test('the lobby count key is not a snapshot key', () => {
-  expect(iosLobbyCountsKey().startsWith('sqlite-snapshot:')).toBe(false);
+  expect(iosSnapshotStorageKey(iosLobbyCountsKey())).toBe(false);
+  expect(iosSnapshotStorageKey('sqlite-snapshot-idb:main')).toBe(false);
+  expect(iosSnapshotStorageKey('sqlite-snapshot:main')).toBe(true);
 });

@@ -6,7 +6,13 @@ import {
   iosLobbyCountsKey,
   iosLobbyFirstCounts,
   iosLobbyLabels,
+  iosSnapshotStorageKey,
 } from './ios-lobby-copy';
+import {
+  iosLobbyEmptySnapshotCounts,
+  iosSnapshotBytes,
+  iosSnapshotSpacesEmpty,
+} from './ios-lobby-snapshot';
 
 const tap: { handler: (() => void) | null; waiting: boolean } = {
   handler: null,
@@ -23,12 +29,33 @@ function storageKeys(): readonly string[] {
   return keys;
 }
 
+function snapshotEmpty(key: string): boolean | null {
+  const saved = globalThis.localStorage.getItem(key);
+  if (saved === null) return null;
+  const bytes = iosSnapshotBytes(saved);
+  if (bytes === null) return null;
+  return iosSnapshotSpacesEmpty(bytes);
+}
+
+function snapshotCounts(keys: readonly string[]): IosLobbyCounts | null {
+  const pages: (boolean | null)[] = [];
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index];
+    if (key === undefined || !iosSnapshotStorageKey(key)) continue;
+    pages.push(snapshotEmpty(key));
+  }
+  return iosLobbyEmptySnapshotCounts(pages);
+}
+
 function readFirstCounts(): IosLobbyCounts | null {
   try {
-    return iosLobbyFirstCounts(
-      storageKeys(),
+    const keys = storageKeys();
+    const cached = iosLobbyFirstCounts(
+      keys,
       globalThis.localStorage.getItem(iosLobbyCountsKey())
     );
+    if (cached !== null) return cached;
+    return snapshotCounts(keys);
   } catch (error: unknown) {
     console.warn(error);
     return null;

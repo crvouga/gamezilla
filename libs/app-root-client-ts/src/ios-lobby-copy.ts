@@ -4,6 +4,10 @@ export const IOS_NEW_SPACE_LABEL = 'New space';
 
 const SNAPSHOT_KEY_PREFIX = 'sqlite-snapshot:';
 
+export function iosSnapshotStorageKey(key: string): boolean {
+  return key.startsWith(SNAPSHOT_KEY_PREFIX);
+}
+
 export type IosLobbyLabels = {
   readonly empty: string | null;
   readonly hosting: string | null;
