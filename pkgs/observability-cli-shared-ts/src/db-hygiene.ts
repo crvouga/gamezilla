@@ -1,5 +1,5 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
 export type StatementHygieneRow = {
   readonly query_id: string;
@@ -455,29 +455,67 @@ export type DbHygieneSql = {
   ): Promise<Row[]>;
 };
 
+export type ExtensionSchemaRow = {
+  readonly schema_name: string;
+};
+
+export type ExtensionSchemaDb = {
+  query(statement: Sql<ExtensionSchemaRow>): Promise<ExtensionSchemaRow[]>;
+};
+
+const SIMPLE_PG_IDENT = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+
+export async function resolvePgStatStatementsRelation(
+  db: ExtensionSchemaDb
+): Promise<string> {
+  try {
+    const rows = await db.query(sql<ExtensionSchemaRow>`
+      SELECT n.nspname AS schema_name
+      FROM pg_extension e
+      JOIN pg_namespace n ON n.oid = e.extnamespace
+      WHERE e.extname = 'pg_stat_statements'
+      LIMIT 1
+    `);
+    const schema = rows[0]?.schema_name;
+    if (typeof schema === 'string' && SIMPLE_PG_IDENT.test(schema)) {
+      return `"${schema}".pg_stat_statements`;
+    }
+  } catch {
+    return 'pg_stat_statements';
+  }
+  return 'pg_stat_statements';
+}
+
+export function statementHygieneQuery(
+  relation: string
+): Sql<StatementHygieneRow> {
+  return sql<StatementHygieneRow>`
+    WITH current_db AS (
+      SELECT oid FROM pg_database WHERE datname = current_database()
+    )
+    SELECT
+      s.queryid::text AS query_id,
+      s.query,
+      s.calls,
+      s.total_exec_time AS total_exec_ms,
+      s.mean_exec_time AS mean_exec_ms,
+      s.rows
+    FROM ${raw(relation)} s
+    JOIN current_db d ON d.oid = s.dbid
+    WHERE s.query NOT LIKE '%pg_stat_statements%'
+    ORDER BY s.total_exec_time DESC
+    LIMIT 200
+  `;
+}
+
 async function readStatementRows(db: DbHygieneSql): Promise<{
   readonly available: boolean;
   readonly note?: string;
   readonly rows: readonly StatementHygieneRow[];
 }> {
   try {
-    const rows = await db.query(sql<StatementHygieneRow>`
-      WITH current_db AS (
-        SELECT oid FROM pg_database WHERE datname = current_database()
-      )
-      SELECT
-        s.queryid::text AS query_id,
-        s.query,
-        s.calls,
-        s.total_exec_time AS total_exec_ms,
-        s.mean_exec_time AS mean_exec_ms,
-        s.rows
-      FROM pg_stat_statements s
-      JOIN current_db d ON d.oid = s.dbid
-      WHERE s.query NOT LIKE '%pg_stat_statements%'
-      ORDER BY s.total_exec_time DESC
-      LIMIT 200
-    `);
+    const relation = await resolvePgStatStatementsRelation(db);
+    const rows = await db.query(statementHygieneQuery(relation));
     return { available: true, rows };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
