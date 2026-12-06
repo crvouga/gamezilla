@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
@@ -36,9 +36,16 @@ async function openCatalog(csv: string) {
   const pushes: unknown[] = [];
   pubsub.subscribe(puzzleCatalogueTopic(), (push) => pushes.push(push));
   let id = 0;
+  const retryDelays: number[] = [];
   const initialize = new InitializePuzzleCatalog(db, {
     loadFileStore: store,
     clock,
+    connectionRetryTimers: {
+      setTimeout(fn, ms) {
+        retryDelays.push(ms);
+        fn();
+      },
+    },
     createId: () => `catalog-${id++}`,
     logger,
     pubsub,
@@ -48,6 +55,7 @@ async function openCatalog(csv: string) {
     store,
     initialize,
     pushes,
+    retryDelays,
     close: async () => {
       pubsub.close();
       await db.disconnect();
@@ -135,6 +143,40 @@ test('an unusable initial catalog fails deployment instead of leaving an empty p
   try {
     await expect(catalog.initialize.run()).rejects.toThrow('no valid puzzles');
     expect(catalog.pushes).toEqual([]);
+  } finally {
+    await catalog.close();
+  }
+});
+
+test('catalog initialization recovers when its first database query resets', async () => {
+  const catalog = await openCatalog('');
+  try {
+    await catalog.db.run(sql`
+      INSERT INTO chess_puzzles (id, created_at, updated_at)
+      VALUES ('existing', '2026-10-05T07:25:00Z', '2026-10-05T07:25:00Z')
+    `);
+    const query = spyOn(catalog.db, 'query').mockRejectedValueOnce(
+      Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
+    );
+    expect(await catalog.initialize.run()).toBeNull();
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(catalog.retryDelays).toEqual([500]);
+    expect(catalog.pushes).toEqual([]);
+  } finally {
+    await catalog.close();
+  }
+});
+
+test('catalog initialization fails immediately when its database query is denied', async () => {
+  const catalog = await openCatalog('');
+  try {
+    const denied = Object.assign(new Error('permission denied'), {
+      code: '42501',
+    });
+    const query = spyOn(catalog.db, 'query').mockRejectedValueOnce(denied);
+    await expect(catalog.initialize.run()).rejects.toBe(denied);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(catalog.retryDelays).toEqual([]);
   } finally {
     await catalog.close();
   }
