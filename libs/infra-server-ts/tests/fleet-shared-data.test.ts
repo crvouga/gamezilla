@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { evaluate } from '@libs/infra-shared-ts/hcl-eval';
 import { parseConfig } from '@libs/infra-shared-ts/hcl-parse';
 import { exprRefs } from '@libs/infra-shared-ts/hcl-refs';
+import { sourceFiles } from '@libs/infra-shared-ts/infra-source';
 
 const LIVE_ADDRESSES = [
   'cloudflare_r2_bucket.shared_data',
@@ -106,4 +108,44 @@ test('fleet secret for_each marks the token null check nonsensitive', () => {
       args: [{ kind: 'tuple', items: [] }],
     },
   });
+});
+
+test('fleet imports existing shared-data variables into their managed addresses', () => {
+  const adoption = blocks.find(
+    (block) =>
+      block.type === 'import' &&
+      block.body.attributes.get('to')?.kind === 'index'
+  );
+  const selection = adoption?.body.attributes.get('for_each');
+  const target = adoption?.body.attributes.get('to');
+  const id = adoption?.body.attributes.get('id');
+  if (selection === undefined || target === undefined || id === undefined) {
+    throw new Error('Missing shared-data variable import');
+  }
+
+  const existing = 'SHARED_DATA_REGION';
+  const env = {
+    names: {
+      data: {
+        github_actions_environment_variables: {
+          shared_data: {
+            variables: [{ name: 'UNRELATED' }, { name: existing }],
+          },
+        },
+      },
+      each: { key: existing },
+      github_actions_environment_variable: {
+        shared_data: { [existing]: 'managed variable' },
+      },
+      local: {
+        shared_data_environment: 'production',
+        shared_data_var_names: ['SHARED_DATA_BUCKET', existing],
+      },
+      var: { github: { repo: 'example' } },
+    },
+    files: sourceFiles(new Map()),
+  };
+  expect(evaluate(selection, env)).toEqual([existing]);
+  expect(evaluate(target, env)).toBe('managed variable');
+  expect(evaluate(id, env)).toBe('example:production:SHARED_DATA_REGION');
 });
