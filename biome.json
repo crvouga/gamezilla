@@ -264,10 +264,14 @@
     }
   },
   "plugins": [
-    "./libs/tools-harness-ts/biome-plugins/no-aria-hidden.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-aria-hidden-block.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden.grit",
-    "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for.grit",
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-a11y-elements-hidden.grit",
+      "includes": ["**/*.{tsx,jsx}"]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-a11y-important-for.grit",
+      "includes": ["**/*.{tsx,jsx}"]
+    },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/text-use-label.grit",
       "includes": [
@@ -935,7 +939,10 @@
         "!**/libs/harness-ts/src/**"
       ]
     },
-    "./libs/tools-harness-ts/biome-plugins/no-vitest.grit",
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-vitest.grit",
+      "includes": ["**/*.{ts,tsx,js,jsx,mjs,cjs}"]
+    },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-native-relative-path.grit",
       "includes": [

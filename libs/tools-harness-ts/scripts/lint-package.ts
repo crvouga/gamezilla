@@ -11,7 +11,7 @@ import {
   unstructuredTextPathErrors,
 } from './agent-text';
 import { behaviorTestViolations } from './behavior-tests';
-import { dependencyClosure } from './biome-scope';
+import { directDependencies } from './biome-scope';
 import {
   DATA_TRANSPORT_REGISTRY,
   dataBoundaryViolations,
@@ -104,12 +104,14 @@ function externalTools(
   files: readonly string[]
 ): Promise<boolean>[] {
   const tools = [
-    biomeOk(
-      pkg.replaceAll('/', '-'),
-      (packages) => dependencyClosure(packages, pkg),
-      [],
-      [pkg]
-    ),
+    biomeOk({
+      scope: pkg.replaceAll('/', '-'),
+      keep: (packages) => directDependencies(packages, pkg),
+      flags: [],
+      targets: [pkg],
+      targetDir: pkg,
+      files,
+    }),
   ];
   const solid = solidTargets(pkg);
   if (solid.length > 0) tools.push(oxlintOk(pkg, solid));
@@ -378,12 +380,14 @@ function lintRoot(): Promise<boolean> {
   if (all === null) return Promise.resolve(false);
   const files = all.filter((path) => !PACKAGE_TIER.test(path));
   const biomeFiles = files.filter((path) => BIOME_ROOT_FILE.test(path));
-  const biomePromise = biomeOk(
-    'root',
-    () => new Set<string>(),
-    ['--files-ignore-unknown=true', '--no-errors-on-unmatched'],
-    biomeFiles
-  );
+  const biomePromise = biomeOk({
+    scope: 'root',
+    keep: () => new Set<string>(),
+    flags: ['--files-ignore-unknown=true', '--no-errors-on-unmatched'],
+    targets: biomeFiles,
+    targetDir: '',
+    files: biomeFiles,
+  });
   const scripts = readChecked('package.json', isPackageManifest).scripts ?? {};
   const tasks = readTurboTasks(REPO_ROOT);
   const rules = [
