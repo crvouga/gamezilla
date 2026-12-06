@@ -56,6 +56,12 @@ export const GITHUB_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Secrets',
     links: settings('Environments', '/settings/environments'),
   },
+  github_actions_environment_variables: {
+    title: 'Environment variable inventory',
+    logo: 'github-actions',
+    category: 'Secrets',
+    links: settings('Environments', '/settings/environments'),
+  },
   github_actions_repository_permissions: {
     title: 'Actions policy',
     logo: 'github-actions',
