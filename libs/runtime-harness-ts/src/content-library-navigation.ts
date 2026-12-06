@@ -28,28 +28,8 @@ export async function openContentLibrary(
   });
   if (!(await anyVisible(ui, GAME_OPEN)))
     await tapOrObserve(ui, Handles.gameMenu(gameId), GAME_OPEN);
-  const choice = Handles.gameChoice(SECTION_SCREEN[section]);
-  const mark = SECTION_MARK[section];
-  await ui
-    .get(mark)
-    .wait('visible', { timeoutMs: JOURNEY_WAIT_MS, visibleOr: [choice] })
-    .catch(() => undefined);
-  if (!(await ui.get(mark).isVisible()) && (await ui.get(choice).isVisible()))
-    await tapOrObserve(ui, choice, [mark, ...RESTORED]);
   await openContentSection({ ui, timeoutMs: JOURNEY_WAIT_MS }, section);
 }
-
-const SECTION_SCREEN: Record<ContentJourneySection, string> = {
-  play: 'puzzle-library',
-  build: 'puzzle-build',
-  history: 'puzzle-history',
-};
-
-const SECTION_MARK: Record<ContentJourneySection, string> = {
-  play: 'content-play-packs',
-  build: 'content-library-mine',
-  history: 'content-library-history',
-};
 
 async function anyVisible(
   ui: Driver,

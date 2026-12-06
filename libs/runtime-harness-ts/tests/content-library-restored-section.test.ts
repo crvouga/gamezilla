@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { openContentSection } from '@libs/game-puzzle-harness-ts/content-journey-device';
 import { openContentLibrary } from '@libs/runtime-harness-ts/content-library-navigation';
 import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -13,7 +14,7 @@ const SCREENS: Record<string, readonly string[]> = {
   play: ['content-library', 'content-play-packs', Handles.navBack],
 };
 
-function restoringHistory() {
+function restoringSection(destination: string) {
   let screen = 'choices';
   let restored = false;
   const taps: string[] = [];
@@ -49,7 +50,7 @@ function restoringHistory() {
         taps.push(id);
         if (!restored) {
           restored = true;
-          screen = 'history';
+          screen = destination;
           throw new Error('the element is gone');
         }
         if (!shown(id)) throw new Error(`${id} is not on ${screen}`);
@@ -67,14 +68,20 @@ function restoringHistory() {
   return { ui, taps };
 }
 
-// regression: content-library-restored-another-section
 test('a choice replaced by another restored section still opens the section asked for', async () => {
-  const fixture = restoringHistory();
+  const fixture = restoringSection('history');
   await openContentLibrary(fixture.ui, 'numberlink', 'play');
   expect(fixture.taps).toEqual([
     Handles.gameChoice('puzzle-library'),
     Handles.navBack,
     Handles.gameChoice('puzzle-library'),
   ]);
+  expect(await fixture.ui.get('content-play-packs').isVisible()).toBe(true);
+});
+
+test('a choice disappearing into the requested section still opens the library', async () => {
+  const fixture = restoringSection('play');
+  await openContentSection({ ui: fixture.ui, timeoutMs: 100 }, 'play');
+  expect(fixture.taps).toEqual([Handles.gameChoice('puzzle-library')]);
   expect(await fixture.ui.get('content-play-packs').isVisible()).toBe(true);
 });
