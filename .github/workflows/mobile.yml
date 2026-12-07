@@ -80,7 +80,7 @@ jobs:
   mobile-ios:
     name: mobile:ios
     runs-on: xcode-27
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - *checkout
       - uses: ./.github/actions/mobile-prepare
@@ -88,6 +88,12 @@ jobs:
           tools: bun node
           identity: ${{ vars.PRODUCT_IDENTITY_JSON }}
           api-origin: https://offline.invalid
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/mobile-ios-derived
+          key: ios-derived-${{ runner.os }}-${{ hashFiles('apps/product-client-ts/ios/App/CapApp-SPM/Package.swift', 'apps/product-client-ts/ios/App/App.xcodeproj/project.pbxproj', 'bun.lock') }}
+          restore-keys: |
+            ios-derived-${{ runner.os }}-
       - name: Test local gameplay storage on iOS Simulator
         working-directory: apps/product-client-ts/ios/App
         env:
