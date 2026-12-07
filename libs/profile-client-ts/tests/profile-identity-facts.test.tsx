@@ -3,6 +3,8 @@ import { ModerationProvider } from '@libs/moderation-client-ts/moderation-contex
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import { STORY_IDENTITY } from '@libs/profile-client-ts/profile-story.example';
+import { SocialProfileTabsView } from '@libs/profile-client-ts/social-profile-tabs-view';
+import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -22,7 +24,34 @@ const router: AppRouter = {
   canGoBack: () => false,
 };
 
-const PHONE = { width: 390, height: 844 };
+const PHONE = { width: 414, height: 714 };
+const SOCIAL_VIEW: UserProfileViewResult = {
+  userId: STORY_IDENTITY.profileId,
+  username: 'DeterminedSparrow2026',
+  displayName: null,
+  bio: null,
+  locationLabel: null,
+  timezone: null,
+  languages: [],
+  favoriteGames: [],
+  interests: [],
+  playStyle: null,
+  joinedAt: null,
+  friendsCount: 0,
+  mutualFriendsCount: 0,
+  matchesCount: 0,
+  winsCount: 0,
+  distanceKm: null,
+  isPrivateAccount: false,
+  canViewProfile: true,
+  canViewActivity: true,
+  canViewFriends: true,
+  canViewMatches: true,
+  canViewStats: true,
+  canViewPresence: true,
+  canSendFriendRequest: false,
+  canInviteToSpace: false,
+};
 const DESKTOP = { width: 1280, height: 900 };
 
 const STILL = {
@@ -38,7 +67,8 @@ const STILL = {
 function mountProfile(
   friends: boolean,
   onChangeAvatar = () => {},
-  viewport = PHONE
+  viewport = PHONE,
+  social?: { readonly onOpenFriends?: () => void }
 ): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
@@ -49,7 +79,11 @@ function mountProfile(
               <ModerationProvider rules={shippedModerationRules()}>
                 <ProfileScreenView
                   status="ready"
-                  identity={STORY_IDENTITY}
+                  identity={
+                    social === undefined
+                      ? STORY_IDENTITY
+                      : { ...STORY_IDENTITY, username: SOCIAL_VIEW.username }
+                  }
                   standInName={null}
                   usernameChange={null}
                   friendsCount={
@@ -57,6 +91,21 @@ function mountProfile(
                       <span data-testid={Handles.profileFriendsCount}>11</span>
                     ) : undefined
                   }
+                  profileView={social === undefined ? null : SOCIAL_VIEW}
+                  tabsContent={
+                    social !== undefined ? (
+                      <SocialProfileTabsView
+                        userId={STORY_IDENTITY.profileId}
+                        isOwnProfile
+                        activeTab="stats"
+                        onTabChange={() => undefined}
+                        profileView={SOCIAL_VIEW}
+                      />
+                    ) : undefined
+                  }
+                  onOpenFriends={social?.onOpenFriends}
+                  onOpenPrivacy={() => undefined}
+                  onShareProfile={() => undefined}
                   onChangeAvatar={onChangeAvatar}
                   onEditProfile={() => undefined}
                   onOpenSettings={() => undefined}
@@ -136,4 +185,49 @@ test('the picture itself is the change-avatar control, with no separate button t
   expect(changes).toHaveLength(1);
   expect(changes[0]?.querySelector('[data-component="Avatar"]')).not.toBeNull();
   expect(changes[0]?.textContent).toBe('');
+});
+
+test('the mobile profile action row fills its available width and wraps', () => {
+  mountProfile(true, undefined, PHONE, {});
+  const share = screen.getByRole('button', { name: 'Share' });
+  const row = share.closest('[data-component="StackHorizontal"]');
+  expect(row?.classList.contains('w-full')).toBe(true);
+  expect(row?.classList.contains('flex-wrap')).toBe(true);
+  expect(row?.contains(screen.getByRole('button', { name: 'Privacy' }))).toBe(
+    true
+  );
+  expect(
+    row?.contains(screen.getByRole('button', { name: 'Edit profile' }))
+  ).toBe(true);
+});
+
+test('the mobile tabbed profile omits the redundant destinations below the tabs', () => {
+  mountProfile(true, undefined, PHONE, {});
+  expect(
+    screen.getByRole('tablist', { name: 'Profile sections' })
+  ).toBeDefined();
+  expect(
+    screen.queryByRole('heading', { name: 'People and settings' }) === null
+  ).toBe(true);
+});
+
+test('the social profile presents the friends count once above the tabs', () => {
+  const openFriends = mock(() => {});
+  mountProfile(true, undefined, PHONE, { onOpenFriends: openFriends });
+  const friends = screen.getByTestId(Handles.profileFriendsStats);
+  expect(
+    friends.contains(screen.getByTestId(Handles.profileFriendsCount))
+  ).toBe(true);
+  expect(screen.getAllByText('Friends', { selector: 'p' })).toHaveLength(1);
+  friends.click();
+  expect(openFriends).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('tab', { name: 'Friends' })).toBeDefined();
+  expect(screen.getByRole('tab', { name: 'Matches' })).toBeDefined();
+});
+
+test('the mobile profile can wrap a long username', () => {
+  mountProfile(true, undefined, PHONE, {});
+  const name = screen.getByTestId(Handles.profileDisplayUsername);
+  expect(name.textContent).toBe('@DeterminedSparrow2026');
+  expect(name.classList.contains('truncate')).toBe(false);
 });
