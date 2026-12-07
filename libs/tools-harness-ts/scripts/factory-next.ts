@@ -10,6 +10,7 @@ import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
 import {
   type FactoryDeps,
   linkedLabels,
+  threadTitle,
   UNTRUSTED_NOTICE,
   workerId,
   wrapUntrusted,
@@ -95,6 +96,7 @@ async function abandon(
 
 type Prepared = {
   readonly held: HeldClaim;
+  readonly threadTitle: string;
   readonly workspace: Workspace;
   readonly task: (path: string, base: string) => TaskState;
   readonly describe: (task: TaskState) => Promise<Record<string, unknown>>;
@@ -109,6 +111,7 @@ async function start(deps: FactoryDeps, prepared: Prepared): Promise<Outcome> {
     const details = await prepared.describe(task);
     return done(`claimed ${task.kind} #${String(task.target)}`, {
       ...details,
+      threadTitle: prepared.threadTitle,
       kind: task.kind,
       number: task.target,
       worktreePath: path,
@@ -148,6 +151,7 @@ async function startIssue(
   const branch = issueBranch(issue.number);
   return start(deps, {
     held,
+    threadTitle: threadTitle(`fix #${String(issue.number)}`, issue.title),
     workspace: {
       slug: `issue-${String(issue.number)}`,
       branch,
@@ -202,6 +206,10 @@ async function startRepair(
   const labels = [...pull.labels, ...(await linkedLabels(deps, issue))];
   return start(deps, {
     held,
+    threadTitle: threadTitle(
+      `repair PR #${String(pull.number)} (round ${String(round)}/${String(deps.config.maxRepairRounds)})`,
+      pull.title
+    ),
     workspace: {
       slug: `pr-${String(pull.number)}-r${String(round)}`,
       branch: pull.headRef,
@@ -247,6 +255,7 @@ async function startGoal(
 ): Promise<Outcome> {
   return start(deps, {
     held,
+    threadTitle: threadTitle(`plan goal #${String(goal.number)}`, goal.title),
     workspace: {
       slug: `goal-${String(goal.number)}`,
       branch: undefined,

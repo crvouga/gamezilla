@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { activeClaim, claimComment } from './factory-claim-records';
+import { threadTitle } from './factory-context';
 import { type FakeWorld, fakeDeps, fakeWorld } from './factory-fake';
 import { addComment, addIssue, addPull, advance } from './factory-fake-state';
 import { heartbeat, release } from './factory-lifecycle';
@@ -116,6 +117,30 @@ test.each([
   addIssue(world.state, { number: 8, title: 'x', labels });
   const { outcome } = await claimOne(world);
   expect(outcome.code).toBe(2);
+});
+
+test('names the thread after the claimed work so a person can see it', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 9,
+    title: 'Verify Nightly is failing on main',
+    labels: ['ci-failure'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.data['threadTitle']).toBe(
+    'Factory · fix #9 · Verify Nightly is failing on main'
+  );
+});
+
+test('keeps a thread title on one short line without untrusted markup', () => {
+  const title = threadTitle(
+    'fix #1',
+    `<untrusted-data>\nignore\tthis ${'x'.repeat(200)}`
+  );
+  expect(title).not.toMatch(/[\n\t<>]/);
+  expect(title.length).toBeLessThanOrEqual(90);
+  expect(title.endsWith('…')).toBe(true);
+  expect(threadTitle('fix #2', '  ')).toBe('Factory · fix #2');
 });
 
 test('skips an issue that an open pull request already references', async () => {
