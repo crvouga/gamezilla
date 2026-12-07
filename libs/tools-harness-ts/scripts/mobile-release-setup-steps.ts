@@ -351,8 +351,8 @@ async function generateP12FromAppleCer(
   chmodSync(keyPath, 0o600);
   process.stdout.write(
     `\n[OK] Generated CSR (no Mac required): ${csrPath}\n` +
-      '  1. Open https://developer.apple.com/account/resources/certificates/add\n' +
-      '  2. Choose "Apple Distribution" -> Continue -> upload the CSR above\n' +
+      '  1. Open https://developer.apple.com/account/resources/certificates/list\n' +
+      '  2. Click (+) -> choose "Apple Distribution" -> Continue -> upload the CSR above\n' +
       '  3. Download the resulting distribution.cer file.\n'
   );
   const cerPath = await prompter.existingFile(
@@ -426,11 +426,11 @@ function uploadAppleCreds(
 
 function printAppleConsoleGuide(identity: ParsedMobileIdentity): void {
   process.stdout.write(
-    'Apple Console links for this step:\n' +
-      `  1. App ID (${identity.appleBundleId} with Associated Domains applinks:www.${identity.domain} & In-App Purchase):\n` +
-      '     https://developer.apple.com/account/resources/identifiers/bundleId/add/\n' +
+    'Apple Console links for this step (ensure you are signed into the right Apple Developer team):\n' +
+      `  1. Identifiers (${identity.appleBundleId} with Associated Domains applinks:www.${identity.domain} & In-App Purchase):\n` +
+      '     https://developer.apple.com/account/resources/identifiers/list\n' +
       '  2. Apple Team ID (10 characters under Membership details):\n' +
-      '     https://developer.apple.com/account#MembershipDetailsCard\n' +
+      '     https://developer.apple.com/account\n' +
       `  3. App Store Connect app (${identity.appleBundleId}) & TestFlight Internal group:\n` +
       '     https://appstoreconnect.apple.com/apps\n' +
       '  4. App Store Connect API Key (Admin role recommended -> Key ID, Issuer ID, .p8):\n' +
@@ -467,7 +467,7 @@ export async function stepAppleTestFlight(
 ): Promise<void> {
   if (!(await shouldConfigureApple(repo, identity))) return;
   process.stdout.write(
-    '  Team ID page: https://developer.apple.com/account#MembershipDetailsCard\n'
+    '  Team ID page (Membership details): https://developer.apple.com/account\n'
   );
   const teamId = await prompter.validated(
     'Apple Team ID (10 chars)',

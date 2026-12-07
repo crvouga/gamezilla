@@ -41,9 +41,9 @@ function parseScope(argv: readonly string[]): SetupScope {
 function printAppleBundleGuide(identity: ParsedMobileIdentity): void {
   process.stdout.write(
     `Current Apple Bundle ID "${identity.appleBundleId}" is a local placeholder.\n` +
-      'Register your App ID in Apple Developer Portal first:\n' +
-      '  Register new App ID: https://developer.apple.com/account/resources/identifiers/bundleId/add/\n' +
-      '  Existing App IDs:    https://developer.apple.com/account/resources/identifiers/list/bundleId\n' +
+      'Register your App ID in Apple Developer Portal (make sure you are signed into the right Apple Developer team):\n' +
+      '  Identifiers:         https://developer.apple.com/account/resources/identifiers/list\n' +
+      '  Steps:               Click (+) -> App IDs -> App -> enter Explicit Bundle ID\n' +
       `  Enable capabilities: Associated Domains (applinks:www.${identity.domain}) and In-App Purchase\n` +
       'Create the matching app record in App Store Connect:\n' +
       '  https://appstoreconnect.apple.com/apps\n\n'
