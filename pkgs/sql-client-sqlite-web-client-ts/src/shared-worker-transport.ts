@@ -468,14 +468,21 @@ export function createSharedWorkerTransport(args: {
   return new SharedWorkerTransport(args);
 }
 
-export function canUseSharedWorker(
-  scope: {
-    readonly SharedWorker?: unknown;
-    readonly location?: { readonly protocol?: string };
-  } = globalThis
-): boolean {
-  if (typeof scope.SharedWorker === 'undefined') return false;
-  const protocol = scope.location?.protocol;
+export function canUseSharedWorker(scope?: {
+  readonly SharedWorker?: unknown;
+  readonly location?: { readonly protocol?: string };
+}): boolean {
+  const hasSharedWorker =
+    scope !== undefined
+      ? typeof scope.SharedWorker !== 'undefined'
+      : typeof SharedWorker !== 'undefined';
+  if (!hasSharedWorker) return false;
+  const protocol =
+    scope !== undefined
+      ? scope.location?.protocol
+      : typeof location !== 'undefined'
+        ? location.protocol
+        : undefined;
   return (
     protocol === undefined || protocol === 'http:' || protocol === 'https:'
   );

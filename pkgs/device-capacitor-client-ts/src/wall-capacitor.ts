@@ -8,6 +8,7 @@ import {
 } from '@pkgs/device-shared-ts/network-state';
 import { readWebNetworkState } from '@pkgs/device-shared-ts/web-network-state';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
+import { DOCUMENT_THEME_ATTRIBUTE } from '@pkgs/ui-root-shared-ts/document-palette';
 import { createCapacitorStoreBilling } from './wall-capacitor-billing';
 import {
   capacitorNavigation,
@@ -21,7 +22,7 @@ function syncSystemBarsWithTheme(): void {
   const root = document.documentElement;
   const apply = () => {
     const style =
-      root.getAttribute('data-theme') === 'light'
+      root.getAttribute(DOCUMENT_THEME_ATTRIBUTE) === 'light'
         ? SystemBarsStyle.Light
         : SystemBarsStyle.Dark;
     void SystemBars.setStyle({ style }).catch(() => undefined);
@@ -30,7 +31,7 @@ function syncSystemBarsWithTheme(): void {
   if (typeof MutationObserver !== 'undefined') {
     new MutationObserver(apply).observe(root, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: [DOCUMENT_THEME_ATTRIBUTE],
     });
   }
 }

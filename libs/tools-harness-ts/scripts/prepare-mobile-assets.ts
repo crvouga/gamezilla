@@ -1,13 +1,14 @@
 // @io-wall-ok filesystem environment
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { renderBrandImage } from './brand-image-artifacts';
 
 const client = resolve(import.meta.dirname, '../../../apps/product-client-ts');
 const bundle = resolve(client, 'dist-mobile');
 for (const path of ['pwa', 'sw.js', 'unregister.html', '.vite']) {
-  await rm(resolve(bundle, path), { recursive: true, force: true });
+  await removeTree(resolve(bundle, path));
 }
 const html = await readFile(resolve(bundle, 'index.html'), 'utf8');
 if (!html.includes('Content-Security-Policy'))
@@ -53,7 +54,17 @@ for (const [density, size] of Object.entries({
   await icon(dir + '/ic_launcher_foreground.png', size * 2.25, false, true);
 }
 
-const pkg = JSON.parse(await readFile(resolve(client, 'package.json'), 'utf8'));
+const pkg: unknown = JSON.parse(
+  await readFile(resolve(client, 'package.json'), 'utf8')
+);
+if (
+  typeof pkg !== 'object' ||
+  pkg === null ||
+  !('version' in pkg) ||
+  typeof pkg.version !== 'string'
+) {
+  throw new Error('Invalid product-client package.json version');
+}
 const build = process.env['MOBILE_BUILD_NUMBER'] ?? '1';
 if (!/^[1-9]\d*$/.test(build) || Number(build) > 2100000000)
   throw new Error('Invalid mobile build number');
@@ -61,7 +72,7 @@ const settings = {
   MOBILE_DISPLAY_NAME: PRODUCT.brand.name,
   MOBILE_WEB_HOST: 'www.' + PRODUCT.brand.domain,
   PRODUCT_BUNDLE_IDENTIFIER: PRODUCT.external.appleBundleId,
-  MARKETING_VERSION: String(pkg.version),
+  MARKETING_VERSION: pkg.version,
   CURRENT_PROJECT_VERSION: build,
 };
 for (const value of Object.values(settings)) {

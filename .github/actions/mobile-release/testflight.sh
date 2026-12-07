@@ -19,7 +19,7 @@ key="$dir/AuthKey_${ASC_KEY_ID}.p8"
 printf '%s' "$ASC_KEY_P8_B64" | base64 -D > "$key"
 sign=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 project=apps/product-client-ts/ios/App/App.xcodeproj
-xcodebuild -quiet -project "$project" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$dir/App.xcarchive" "${sign[@]}" "DEVELOPMENT_TEAM=$APPLE_TEAM_ID" archive
+xcodebuild -quiet -project "$project" -scheme mobile -configuration Release -destination 'generic/platform=iOS' -archivePath "$dir/App.xcarchive" "${sign[@]}" "DEVELOPMENT_TEAM=$APPLE_TEAM_ID" archive
 plist="$dir/export.plist"
 plutil -create xml1 "$plist"
 plutil -insert method -string app-store-connect "$plist"

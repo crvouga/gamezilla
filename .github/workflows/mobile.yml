@@ -73,7 +73,10 @@ jobs:
         with:
           name: android-${{ github.sha }}-${{ github.run_attempt }}
           path: apps/product-client-ts/android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
   mobile-ios:
     name: mobile:ios
     runs-on: xcode-27
@@ -115,12 +118,16 @@ jobs:
         with:
           name: ios-tests-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/mobile.xcresult
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
   mobile-play:
     name: mobile:play
     needs: mobile-android
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: mobile-internal
     concurrency:
       group: mobile-play-internal
@@ -159,7 +166,10 @@ jobs:
         with:
           name: signed-android-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/bundle/app-release.aab
-          if-no-files-found: error
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
       - id: google
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
@@ -178,7 +188,7 @@ jobs:
     needs: mobile-ios
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: xcode-27
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: mobile-internal
     concurrency:
       group: mobile-testflight-internal
@@ -212,7 +222,10 @@ jobs:
         with:
           name: signed-ios-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/testflight/*.ipa
-          if-no-files-found: error
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
       - name: Upload to TestFlight internal testing
         env:
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}

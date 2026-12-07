@@ -37,6 +37,7 @@
     "PS_*",
     "SECRETS_*",
     "GOOGLE_IDP_ORIGIN",
+    "GOOGLE_PLAY_*",
     "APPLE_*",
     "WEB_CLIENT_*",
     "MISE_*",
