@@ -36,6 +36,7 @@ jobs:
           product-identity-mode: configured
 
       - name: Collect bounded diagnostics
+        shell: bash
         env:
           DIAGNOSTICS_WINDOW_END: ${{ inputs.window_end_utc }}
           DIAGNOSTICS_PRODUCT_IDENTITY: ${{ vars.PRODUCT_IDENTITY_JSON }}
@@ -45,4 +46,6 @@ jobs:
           OBS_TEMPO_URL: ${{ vars.OBS_TEMPO_URL }}
           OBS_TEMPO_USER: ${{ vars.OBS_TEMPO_USER }}
           OBS_TEMPO_TOKEN: ${{ secrets.OBS_TEMPO_TOKEN }}
-        run: bun --no-env-file pkgs/observability-cli-server-ts/src/cli-io.ts production-diagnostics >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          bun --no-env-file pkgs/observability-cli-server-ts/src/cli-io.ts production-diagnostics |
+            tee -a "$GITHUB_STEP_SUMMARY"
