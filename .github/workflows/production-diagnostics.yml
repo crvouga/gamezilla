@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: production-diagnostics
+  cancel-in-progress: false
+
 jobs:
   production-diagnostics-collect:
     name: production-diagnostics:collect
