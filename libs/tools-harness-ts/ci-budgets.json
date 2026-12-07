@@ -1,5 +1,6 @@
 {
   "requiredChecks": {
+    "factory-scope": "factory-scope.yml",
     "verify:end": "verify-pr.yml"
   },
   "mandatedMaxSeconds": {
@@ -142,6 +143,12 @@
         },
         {
           "file": "ci-watchdog.yml"
+        },
+        {
+          "file": "factory-scope.yml"
+        },
+        {
+          "file": "factory-reaper.yml"
         }
       ]
     },

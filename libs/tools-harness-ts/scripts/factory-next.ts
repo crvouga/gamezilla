@@ -1,0 +1,340 @@
+import { join } from 'node:path';
+import {
+  goalLockBranch,
+  issueBranch,
+  linkedIssue,
+  repairLockBranch,
+} from './factory-branches';
+import type { ClaimKind } from './factory-claim-records';
+import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
+import {
+  type FactoryDeps,
+  linkedLabels,
+  UNTRUSTED_NOTICE,
+  workerId,
+  wrapUntrusted,
+} from './factory-context';
+import type { FactoryIssue, FactoryPull } from './factory-github';
+import { escalate, reap, updateBehind } from './factory-housekeeping';
+import { done, errorText, failed, idle, type Outcome } from './factory-outcome';
+import { escalations, failingChecks, repairCandidates } from './factory-pulls';
+import {
+  goalCandidates,
+  isPaused,
+  issueCandidates,
+  type QueueView,
+} from './factory-queue';
+import { type TaskState, writeTask } from './factory-task';
+
+export type Role = 'worker' | 'planner';
+
+type Workspace = {
+  readonly slug: string;
+  readonly branch: string | undefined;
+  readonly remoteRef: string;
+};
+
+async function claim(
+  deps: FactoryDeps,
+  kind: ClaimKind,
+  target: number,
+  branch: string
+): Promise<HeldClaim | undefined> {
+  return acquireClaim(deps.gh, {
+    kind,
+    target,
+    branch,
+    worker: await workerId(deps),
+    base: deps.config.baseBranch,
+    leaseMinutes: deps.config.leaseMinutes,
+    claimedLabel: deps.config.labels.claimed,
+    now: deps.now(),
+  });
+}
+
+async function openWorktree(
+  deps: FactoryDeps,
+  held: HeldClaim,
+  workspace: Workspace
+): Promise<{ readonly path: string; readonly base: string }> {
+  const top = await deps.git.topLevel(deps.cwd);
+  const base = await deps.git.fetch(top, workspace.remoteRef);
+  const path = join(
+    deps.worktreeRoot,
+    `${workspace.slug}-${held.claim.claim.slice(0, 7)}`
+  );
+  await deps.git.addWorktree(top, {
+    path,
+    branch: workspace.branch,
+    remoteRef: workspace.remoteRef,
+  });
+  for (const command of deps.config.worktreeSetup) {
+    const result = await deps.shell(command, path);
+    if (result.status !== 0)
+      throw new Error(`worktree setup \`${command}\` failed: ${result.stderr}`);
+  }
+  return { path, base };
+}
+
+async function abandon(
+  deps: FactoryDeps,
+  held: HeldClaim,
+  reason: string
+): Promise<Outcome> {
+  await deps.gh.createComment(
+    held.claim.target,
+    `**Software factory** — \`${held.claim.worker}\` could not start: ${reason}`
+  );
+  await updateClaim(deps.gh, held, { status: 'released' });
+  await deps.gh.deleteBranch(held.claim.branch);
+  await deps.gh.removeLabel(held.claim.target, deps.config.labels.claimed);
+  return failed(
+    `claimed #${String(held.claim.target)} but could not start: ${reason}`
+  );
+}
+
+type Prepared = {
+  readonly held: HeldClaim;
+  readonly workspace: Workspace;
+  readonly task: (path: string, base: string) => TaskState;
+  readonly describe: (task: TaskState) => Promise<Record<string, unknown>>;
+};
+
+async function start(deps: FactoryDeps, prepared: Prepared): Promise<Outcome> {
+  const { held } = prepared;
+  try {
+    const { path, base } = await openWorktree(deps, held, prepared.workspace);
+    const task = prepared.task(path, base);
+    await writeTask(deps, task);
+    const details = await prepared.describe(task);
+    return done(`claimed ${task.kind} #${String(task.target)}`, {
+      ...details,
+      kind: task.kind,
+      number: task.target,
+      worktreePath: path,
+      branch: task.branch,
+      worker: held.claim.worker,
+      leaseExpiresAt: held.claim.expires_at,
+      heartbeatEveryMinutes: Math.min(
+        15,
+        Math.floor(deps.config.leaseMinutes / 3)
+      ),
+      commitTrailer: `Factory-Worker: ${held.claim.worker}`,
+      protectedPaths: deps.config.protectedPaths,
+      allowGovernanceChange: task.allowGovernance,
+      cli: deps.cli,
+      instructionsFile: deps.instructionsFile,
+      instructions: deps.instructions[task.kind],
+      untrustedNotice: UNTRUSTED_NOTICE,
+    });
+  } catch (error) {
+    return abandon(deps, held, errorText(error));
+  }
+}
+
+function issueFields(issue: FactoryIssue): Record<string, unknown> {
+  return {
+    title: wrapUntrusted(`issue #${String(issue.number)} title`, issue.title),
+    body: wrapUntrusted(`issue #${String(issue.number)} body`, issue.body),
+    labels: issue.labels,
+  };
+}
+
+async function startIssue(
+  deps: FactoryDeps,
+  issue: FactoryIssue,
+  held: HeldClaim
+): Promise<Outcome> {
+  const branch = issueBranch(issue.number);
+  return start(deps, {
+    held,
+    workspace: {
+      slug: `issue-${String(issue.number)}`,
+      branch,
+      remoteRef: branch,
+    },
+    task: (worktreePath, base) => ({
+      kind: 'issue',
+      target: issue.number,
+      issue: issue.number,
+      branch,
+      base,
+      round: 0,
+      worktreePath,
+      allowGovernance: issue.labels.includes(
+        deps.config.labels.allowGovernance
+      ),
+      held,
+      finished: false,
+    }),
+    describe: async () => ({
+      ...issueFields(issue),
+      failingLogs: '',
+      repairRound: 0,
+    }),
+  });
+}
+
+async function repairLogs(
+  deps: FactoryDeps,
+  pull: FactoryPull
+): Promise<string> {
+  const parts: string[] = [];
+  if (pull.mergeState === 'DIRTY')
+    parts.push(
+      `The branch conflicts with ${deps.config.baseBranch}: merge origin/${deps.config.baseBranch} and resolve the conflicts.`
+    );
+  for (const name of failingChecks(deps.config, pull)) {
+    const check = pull.checks.find((entry) => entry.name === name);
+    const log = check === undefined ? '' : await deps.gh.failedLog(check.url);
+    parts.push(`## ${name} failed (${check?.url ?? 'no url'})\n${log}`);
+  }
+  return parts.join('\n\n');
+}
+
+async function startRepair(
+  deps: FactoryDeps,
+  pull: FactoryPull,
+  round: number,
+  held: HeldClaim
+): Promise<Outcome> {
+  const issue = linkedIssue(pull);
+  const labels = [...pull.labels, ...(await linkedLabels(deps, issue))];
+  return start(deps, {
+    held,
+    workspace: {
+      slug: `pr-${String(pull.number)}-r${String(round)}`,
+      branch: pull.headRef,
+      remoteRef: pull.headRef,
+    },
+    task: (worktreePath, base) => ({
+      kind: 'repair',
+      target: pull.number,
+      ...(issue === undefined ? {} : { issue }),
+      branch: pull.headRef,
+      base,
+      round,
+      worktreePath,
+      allowGovernance: labels.includes(deps.config.labels.allowGovernance),
+      held,
+      finished: false,
+    }),
+    describe: async () => ({
+      title: wrapUntrusted(
+        `pull request #${String(pull.number)} title`,
+        pull.title
+      ),
+      body: wrapUntrusted(
+        `pull request #${String(pull.number)} body`,
+        pull.body
+      ),
+      labels: pull.labels,
+      linkedIssue: issue ?? null,
+      failingLogs: wrapUntrusted(
+        `pull request #${String(pull.number)} failing checks`,
+        await repairLogs(deps, pull)
+      ),
+      repairRound: round,
+      maxRepairRounds: deps.config.maxRepairRounds,
+    }),
+  });
+}
+
+async function startGoal(
+  deps: FactoryDeps,
+  goal: FactoryIssue,
+  held: HeldClaim
+): Promise<Outcome> {
+  return start(deps, {
+    held,
+    workspace: {
+      slug: `goal-${String(goal.number)}`,
+      branch: undefined,
+      remoteRef: deps.config.baseBranch,
+    },
+    task: (worktreePath, base) => ({
+      kind: 'goal',
+      target: goal.number,
+      issue: goal.number,
+      branch: '',
+      base,
+      round: 0,
+      worktreePath,
+      allowGovernance: false,
+      held,
+      finished: false,
+    }),
+    describe: async () => ({
+      ...issueFields(goal),
+      failingLogs: '',
+      repairRound: 0,
+      maxChildIssues: deps.config.maxChildIssuesPerGoal,
+    }),
+  });
+}
+
+async function claimWork(
+  deps: FactoryDeps,
+  view: QueueView
+): Promise<Outcome | undefined> {
+  for (const pull of escalations(deps.config, view)) await escalate(deps, pull);
+  for (const candidate of repairCandidates(deps.config, view)) {
+    const branch = repairLockBranch(candidate.pull.number, candidate.round);
+    const held = await claim(deps, 'repair', candidate.pull.number, branch);
+    if (held !== undefined)
+      return startRepair(deps, candidate.pull, candidate.round, held);
+  }
+  for (const issue of issueCandidates(deps.config, view)) {
+    const held = await claim(
+      deps,
+      'issue',
+      issue.number,
+      issueBranch(issue.number)
+    );
+    if (held !== undefined) return startIssue(deps, issue, held);
+  }
+  return undefined;
+}
+
+async function claimGoal(
+  deps: FactoryDeps,
+  view: QueueView
+): Promise<Outcome | undefined> {
+  for (const goal of goalCandidates(deps.config, view)) {
+    const held = await claim(
+      deps,
+      'goal',
+      goal.number,
+      goalLockBranch(goal.number)
+    );
+    if (held !== undefined) return startGoal(deps, goal, held);
+  }
+  return undefined;
+}
+
+async function housekeeping(
+  deps: FactoryDeps,
+  pulls: readonly FactoryPull[]
+): Promise<void> {
+  try {
+    await reap(deps, pulls);
+    await updateBehind(deps, pulls);
+  } catch (error) {
+    deps.log(`housekeeping skipped: ${errorText(error)}`);
+  }
+}
+
+export async function next(deps: FactoryDeps, role: Role): Promise<Outcome> {
+  const issues = await deps.gh.openIssues();
+  if (isPaused(deps.config, issues))
+    return idle('the factory is paused', { paused: true });
+  const pulls = await deps.gh.openPulls();
+  await housekeeping(deps, pulls);
+  const branches = await deps.gh.branches('factory');
+  const view: QueueView = { issues, pulls, branches };
+  const outcome =
+    role === 'planner'
+      ? await claimGoal(deps, view)
+      : await claimWork(deps, view);
+  return outcome ?? idle('nothing to do', { paused: false });
+}
