@@ -1,10 +1,13 @@
 import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 import {
   INDEX_RECONCILE_MAX_AGE_MS,
   type IndexReconcileStore,
   indexReconcileDue,
+  indexReconcileFingerprint,
   reconcileIndexesWhenDue,
 } from '@libs/runtime-server-ts/index-reconcile-record';
+import type { WorkloadManifest } from '@pkgs/db-indexes-root-shared-ts/types';
 
 function memoryStore(): IndexReconcileStore {
   let record: Awaited<ReturnType<IndexReconcileStore['get']>> = null;
@@ -121,4 +124,31 @@ test('reconciling runs at most once per workload and day in every release histor
       });
     }
   }
+});
+
+test('a legacy record or changed declared schema forces reconciliation of the same workload', () => {
+  const manifest: WorkloadManifest = { version: 1, queries: [] };
+  const legacy = createHash('sha256')
+    .update(JSON.stringify(manifest))
+    .digest('hex');
+  const fingerprint = indexReconcileFingerprint(manifest, 'schema-a');
+  for (const previous of [
+    legacy,
+    indexReconcileFingerprint(manifest, 'schema-b'),
+  ]) {
+    expect(
+      indexReconcileDue({
+        recorded: { fingerprint: previous, at: NOW },
+        fingerprint,
+        nowMs: NOW,
+      })
+    ).toBe(true);
+  }
+  expect(
+    indexReconcileDue({
+      recorded: { fingerprint, at: NOW },
+      fingerprint: indexReconcileFingerprint(manifest, 'schema-a'),
+      nowMs: NOW,
+    })
+  ).toBe(false);
 });

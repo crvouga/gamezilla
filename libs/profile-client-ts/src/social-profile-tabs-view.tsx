@@ -14,7 +14,7 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
+import { type TabItem, Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
@@ -299,19 +299,11 @@ export function SocialProfileTabsView(props: {
   readonly leaderboard?: JSX.Element | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  const items = () => [
-    { value: 'activity' as const, label: t`Activity` },
-    {
-      value: 'friends' as const,
-      label: t`Friends`,
-      badge: props.profileView?.friendsCount ?? undefined,
-    },
-    {
-      value: 'matches' as const,
-      label: t`Matches`,
-      badge: props.profileView?.matchesCount ?? undefined,
-    },
-    { value: 'stats' as const, label: t`Stats` },
+  const items = (): readonly TabItem<ProfileTabKey>[] => [
+    { value: 'activity', label: t`Activity` },
+    { value: 'friends', label: t`Friends` },
+    { value: 'matches', label: t`Matches` },
+    { value: 'stats', label: t`Stats` },
   ];
   return (
     <StackVertical gap="md">

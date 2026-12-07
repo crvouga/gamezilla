@@ -10,6 +10,7 @@ import {
   MIGRATE_RECONCILE_CONFIG,
   resolveConfig,
 } from '@pkgs/db-indexes-root-shared-ts/config';
+import type { WorkloadManifest } from '@pkgs/db-indexes-root-shared-ts/types';
 import { entityStoreSchema } from '@pkgs/entity-store-shared-ts/tables';
 import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import { applyKvStorageOptimizations } from '@pkgs/kv-postgres-shared-ts/postgres-storage-knobs';
@@ -27,7 +28,10 @@ import { APP_AUTH_PROVIDER } from './app-auth-provider';
 import { extractAppWorkload } from './app-workload';
 import { ensurePgStatStatements } from './ensure-pg-stat-statements';
 import { grantObsRead } from './grant-obs-read';
-import { reconcileIndexesWhenDue } from './index-reconcile-record';
+import {
+  indexReconcileFingerprint,
+  reconcileIndexesWhenDue,
+} from './index-reconcile-record';
 import { reconcileDeclaredPostgresSchemas } from './reconcile-declared-schemas';
 import { releaseKvKey } from './release-kv-keys';
 import { runMigrateIndexReconcile } from './run-migrate-index-reconcile';
@@ -113,7 +117,8 @@ async function shouldSkipFullReconcile(
 }
 
 export async function reconcileWorkloadIndexes(
-  deps: ReconcilePostgresDeps
+  deps: ReconcilePostgresDeps,
+  workload?: WorkloadManifest
 ): Promise<void> {
   if (deps.skipIndexReconcile) return;
   if (deps.clock === undefined) {
@@ -122,7 +127,7 @@ export async function reconcileWorkloadIndexes(
     );
   }
   const migrateConfig = resolveConfig(MIGRATE_RECONCILE_CONFIG);
-  const manifest = await extractAppWorkload();
+  const manifest = workload ?? (await extractAppWorkload());
   const db = createPostgresPort(deps.sqlClient, { clock: deps.clock });
   await runMigrateIndexReconcile({
     manifest,
@@ -141,9 +146,10 @@ export async function reconcileWorkloadIndexesWhenDue(
     throw new Error('reconcileWorkloadIndexesWhenDue: clock required');
   }
   const manifest = await extractAppWorkload();
-  const fingerprint = createHash('sha256')
-    .update(JSON.stringify(manifest))
-    .digest('hex');
+  const fingerprint = indexReconcileFingerprint(
+    manifest,
+    schemaReconcileFingerprint(deps)
+  );
   const store = await KvImplPostgres.open({
     sqlClient: deps.sqlClient,
     logger: deps.logger,
@@ -154,7 +160,7 @@ export async function reconcileWorkloadIndexesWhenDue(
     store,
     fingerprint,
     nowMs: clock.now(),
-    reconcile: () => reconcileWorkloadIndexes(deps),
+    reconcile: () => reconcileWorkloadIndexes(deps, manifest),
   });
 }
 

@@ -1,0 +1,4 @@
+{
+  "summary": "Numberlink packs could stay empty while loading. When one pack finished, the library regrouped the remaining puzzle editions into new query scopes and discarded in-flight responses for those packs. Each pack now keeps its preload scopes as other packs load and as the player opens a pack.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-platform-pack-preload.test.ts"
+}

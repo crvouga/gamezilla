@@ -25,6 +25,7 @@ import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { platformCommand } from './platform-command';
+import { collectProductionDiagnostics } from './production-diagnostics-io';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
 
@@ -176,4 +177,15 @@ function nodeStore(rootDir: string) {
   });
 }
 
-await main();
+if (process.argv[2] === 'production-diagnostics' && process.argv.length === 3) {
+  const result = await collectProductionDiagnostics({
+    env: process.env,
+    fetch: (input, init) => globalThis.fetch(input, init),
+    now: wallClock.now(),
+    signal: AbortSignal.timeout(15_000),
+  });
+  process.stdout.write(`${result.text}\n`);
+  process.exitCode = result.ok ? 0 : 1;
+} else {
+  await main();
+}

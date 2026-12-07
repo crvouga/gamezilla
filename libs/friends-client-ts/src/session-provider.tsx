@@ -11,6 +11,7 @@ import { FriendRequestDecisionProvider } from './friend-request-decision-state';
 import { FriendRequestsAside } from './friend-requests-aside';
 import { FriendRequestsEntry } from './friend-requests-entry';
 import { createFriendsNotificationProvider } from './friends-notification-provider';
+import { FriendsProfileRoute } from './friends-profile-routes';
 import { ProfileFriendsActions } from './profile-friends-actions-view';
 import { ProfileFriendsPlaying } from './profile-friends-playing';
 import {
@@ -19,6 +20,7 @@ import {
 } from './profile-friends-stats-view';
 import { RecommendedFriendsSection } from './recommended-friends-section';
 import { SearchFriendResultRow } from './search-friend-result-row';
+import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
 
 const PROFILE_SLOTS = {
   stats: () => <ProfileFriendsStats />,
@@ -40,6 +42,7 @@ const SEARCH_SLOTS = {
 export default function FriendsSession(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
+  const navigate = useFriendsProfileNavigation();
   const canReceive = useCan(PERMISSION.notificationsReceive);
   const sources = createMemo(() =>
     canReceive() ? [createFriendsNotificationProvider()] : []
@@ -47,7 +50,12 @@ export default function FriendsSession(props: {
   return (
     <NotificationSourceProvider sources={sources}>
       <FriendRequestDecisionProvider>
-        <ProfileScreenSlotsProvider value={PROFILE_SLOTS}>
+        <ProfileScreenSlotsProvider
+          value={{
+            ...PROFILE_SLOTS,
+            openFriends: () => navigate(FriendsProfileRoute.Friends),
+          }}
+        >
           <SearchResultSlotsProvider value={SEARCH_SLOTS}>
             {props.children}
           </SearchResultSlotsProvider>

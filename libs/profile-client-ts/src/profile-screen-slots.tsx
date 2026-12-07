@@ -6,6 +6,7 @@ export type ProfileScreenSlots = {
   readonly matchActivity?: (userId?: string) => JSX.Element;
   readonly leaderboard?: (userId?: string) => JSX.Element;
   readonly stats?: () => JSX.Element;
+  readonly openFriends?: () => void;
   readonly count?: () => JSX.Element;
   readonly actions?: () => JSX.Element;
   readonly playing?: () => JSX.Element;
