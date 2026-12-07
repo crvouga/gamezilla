@@ -4,6 +4,7 @@ import WebKit
 
 public final class ProductBridgeViewController: CAPBridgeViewController {
     private let lobbyCountsHandler = LobbyCountsHandler()
+    private let lobbyStoreHandler = LobbyStoreHandler()
 
     public override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StoreBillingPlugin())
@@ -19,6 +20,7 @@ public final class ProductBridgeViewController: CAPBridgeViewController {
             forMainFrameOnly: true
         )
         let controller = configuration.userContentController
+        controller.add(lobbyStoreHandler, name: "lobbyStore")
         controller.addScriptMessageHandler(
             lobbyCountsHandler,
             contentWorld: .page,
@@ -95,6 +97,10 @@ private func postedLobbyText(_ body: Any) -> String? {
     return text
 }
 
+private func storedLobbyBody(_ body: Any) -> String? {
+    postedLobbyText(body).flatMap(lobbyCountsLiteral)
+}
+
 private func recoveredLobbyLiteral() -> String? {
     if let stored = LobbyCountsFile.read().flatMap(lobbyCountsLiteral) {
         return stored
@@ -153,9 +159,7 @@ private func encodedLobbyLiteral(
     width: Int
 ) -> String? {
     var offset = data.startIndex
-    var remaining = 64
-    while remaining > 0, offset < data.endIndex {
-        remaining -= 1
+    while offset < data.endIndex {
         guard let found = data.range(of: needle, in: offset..<data.endIndex) else {
             return nil
         }
@@ -186,15 +190,20 @@ private func lobbyLiteral(in data: Data) -> String? {
 }
 
 private let lobbyCountsKey = "lobby-counts"
-private let lobbyCountsWindow = 512
+private let lobbyCountsWindow = 4096
 
-private func lobbyWindow(in data: Data, from start: Data.Index) -> Data {
+private func lobbySpan(in data: Data, around index: Data.Index) -> Range<Data.Index> {
+    let start = data.index(
+        index,
+        offsetBy: -lobbyCountsWindow,
+        limitedBy: data.startIndex
+    ) ?? data.startIndex
     let end = data.index(
-        start,
+        index,
         offsetBy: lobbyCountsWindow,
         limitedBy: data.endIndex
     ) ?? data.endIndex
-    return Data(data[start..<end])
+    return start..<end
 }
 
 private func lobbyKeyLiteral(in data: Data, key: Data) -> String? {
@@ -203,8 +212,8 @@ private func lobbyKeyLiteral(in data: Data, key: Data) -> String? {
         guard let found = data.range(of: key, in: offset..<data.endIndex) else {
             return nil
         }
-        let window = lobbyWindow(in: data, from: found.upperBound)
-        if let literal = lobbyLiteral(in: window) { return literal }
+        let span = lobbySpan(in: data, around: found.lowerBound)
+        if let literal = lobbyLiteral(in: Data(data[span])) { return literal }
         offset = found.upperBound
     }
     return nil
@@ -277,9 +286,12 @@ private func lobbyCountsSource() -> String {
     globalThis.__iosLobbyCounts='\(literal)';\
     globalThis.__iosLobbyPost=function(body){\
     var handlers=globalThis.webkit&&globalThis.webkit.messageHandlers;\
+    var store=handlers&&handlers.lobbyStore;\
+    if(store)store.postMessage(body);\
     var poster=handlers&&handlers.lobbyCounts;\
-    if(!poster)return Promise.reject(new Error('lobby'));\
-    return poster.postMessage(body);\
+    if(poster){try{var pending=poster.postMessage(body);if(pending&&pending.then)pending.then(function(){},function(){});}catch(error){}}\
+    if(store||poster)return Promise.resolve(true);\
+    return Promise.reject(new Error('lobby'));\
     };\
     \(lobbyPaintSource())
     """
@@ -331,13 +343,25 @@ private func lobbyPaintSource() -> String {
     """
 }
 
-private final class LobbyCountsHandler: NSObject, WKScriptMessageHandlerWithReply {
+@objc(LobbyStoreHandler)
+final class LobbyStoreHandler: NSObject, WKScriptMessageHandler {
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        guard let stored = storedLobbyBody(message.body) else { return }
+        LobbyCountsFile.write(stored)
+    }
+}
+
+@objc(LobbyCountsHandler)
+final class LobbyCountsHandler: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage,
         replyHandler: @escaping (Any?, String?) -> Void
     ) {
-        let stored = postedLobbyText(message.body).flatMap(lobbyCountsLiteral)
+        let stored = storedLobbyBody(message.body)
         if let stored {
             LobbyCountsFile.write(stored)
         }
