@@ -119,3 +119,10 @@ test('no competing cross-platform UI or third-party subscription SaaS frameworks
     expect(pkg).not.toContain('revenuecat');
   }
 });
+
+test('compact SpaceShell clears the top safe area inset on edge-to-edge mobile devices', () => {
+  const spaceShellCss = readText(
+    'pkgs/space-ui-client-ts/src/space-shell/space-shell.module.css'
+  );
+  expect(spaceShellCss).toContain('env(safe-area-inset-top');
+});

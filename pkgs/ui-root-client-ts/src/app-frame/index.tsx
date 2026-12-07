@@ -51,7 +51,7 @@ function AppFrameWideColumn(props: AppFrameProps): JSX.Element {
 function AppFrameWide(props: AppFrameProps): JSX.Element {
   return (
     <main
-      class="box flex-1 min-h-0 min-w-0 w-full max-w-full overflow-clip"
+      class="box flex-1 min-h-0 min-w-0 w-full max-w-full overflow-clip safeTop safeBottom"
       data-component="AppFrame"
       data-mode="wide"
     >

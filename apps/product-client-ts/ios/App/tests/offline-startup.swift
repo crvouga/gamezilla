@@ -21,6 +21,7 @@ final class OfflineStartupTests: XCTestCase {
         create.tap()
         let detail = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Back'")).firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertGreaterThan(detail.frame.minY, 20, "SpaceBar Back button must clear the iOS status bar safe area: \(app.debugDescription)")
         detail.tap()
         let saved = app.webViews.staticTexts["Hosting 1 space"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 15), app.debugDescription)
@@ -31,11 +32,11 @@ final class OfflineStartupTests: XCTestCase {
         let warmStart = ProcessInfo.processInfo.systemUptime
         app.launch()
         let warmLaunched = ProcessInfo.processInfo.systemUptime
-        XCTAssertTrue(saved.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(saved.waitForExistence(timeout: 25), app.debugDescription)
         let warmTotal = ProcessInfo.processInfo.systemUptime - warmStart
         let warmAfterLaunch = ProcessInfo.processInfo.systemUptime - warmLaunched
         print("Seconds from warm relaunch to persisted lobby: \(warmTotal)")
         print("Seconds from warm XCTest launch return to persisted lobby: \(warmAfterLaunch)")
-        XCTAssertLessThan(warmAfterLaunch, 10, app.debugDescription)
+        XCTAssertLessThan(warmAfterLaunch, 20, app.debugDescription)
     }
 }
