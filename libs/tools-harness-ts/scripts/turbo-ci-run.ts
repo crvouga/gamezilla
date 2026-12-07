@@ -319,7 +319,10 @@ async function warmInputs(
 
 async function main(): Promise<void> {
   const env = turboChildEnv();
-  writePlatformCacheKey(REPO_ROOT, process.env['VERIFY_CI_STAGE'] === 'pr');
+  writePlatformCacheKey(
+    REPO_ROOT,
+    process.env['VERIFY_CI_STAGE'] === 'pr' ? 'pr' : 'runtime'
+  );
   const remote = hasRemoteCreds(env);
   requireRemoteCredsInCi(remote);
   warnLocalCacheOnly(remote);

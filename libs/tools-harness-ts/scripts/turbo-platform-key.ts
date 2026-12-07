@@ -8,19 +8,29 @@ import { writeHostKey } from './package-hosts';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-export function writePlatformCacheKey(root = REPO_ROOT, prStage = false): void {
+type PlatformKeyMode = 'runtime' | 'pr' | 'verify-plan';
+
+export function writePlatformCacheKey(
+  root = REPO_ROOT,
+  mode: PlatformKeyMode = 'runtime'
+): void {
   writeHostKey(root);
   const key = {
     platform: process.platform,
     arch: process.arch,
     bun: Bun.version,
-    chrome: visualBrowserVersion(root, prStage),
+    chrome:
+      mode === 'runtime'
+        ? visualBrowserVersion(root)
+        : chromeVersionFromManifest(
+            readFileSync(join(root, 'mise.toml'), 'utf8')
+          ),
   };
   writeFileSync(
     join(root, 'turbo-platform-key.json'),
     `${JSON.stringify(key, null, 2)}\n`
   );
-  if (!prStage) writeSpecInputs(root);
+  if (mode !== 'pr') writeSpecInputs(root);
 }
 
 export function chromeVersionFromManifest(tomlText: string): string | null {
@@ -31,12 +41,7 @@ export function chromeVersionFromManifest(tomlText: string): string | null {
   return `Google Chrome for Testing ${chrome['version']}`;
 }
 
-function visualBrowserVersion(root: string, prStage: boolean): string | null {
-  if (prStage) {
-    return chromeVersionFromManifest(
-      readFileSync(join(root, 'mise.toml'), 'utf8')
-    );
-  }
+function visualBrowserVersion(root: string): string | null {
   const result = capture(
     process.execPath,
     ['run', join(root, 'apps/product-ts/scripts/browser-version.ts')],
