@@ -119,7 +119,7 @@ public final class NativeSqlitePlugin: CAPPlugin, CAPBridgedPlugin {
         do {
             try execScript(
                 opened,
-                sql: "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY;"
+                sql: "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -16384;"
             )
         } catch {
             sqlite3_close_v2(opened)
