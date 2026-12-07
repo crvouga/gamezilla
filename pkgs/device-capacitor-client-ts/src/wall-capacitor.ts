@@ -1,5 +1,10 @@
 import { App } from '@capacitor/app';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import {
+  Capacitor,
+  registerPlugin,
+  SystemBars,
+  SystemBarsStyle,
+} from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { type ConnectionStatus, Network } from '@capacitor/network';
 import {
@@ -8,6 +13,7 @@ import {
 } from '@pkgs/device-shared-ts/network-state';
 import { readWebNetworkState } from '@pkgs/device-shared-ts/web-network-state';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { DOCUMENT_THEME_ATTRIBUTE } from '@pkgs/ui-root-shared-ts/document-palette';
 import { createCapacitorStoreBilling } from './wall-capacitor-billing';
 import {
@@ -17,15 +23,32 @@ import {
 import { createCapacitorSqlClientFactory } from './wall-capacitor-sqlite';
 import { nativeStorage } from './wall-capacitor-storage';
 
+type SystemChromePlugin = {
+  setBackgroundColor(options: { readonly color: string }): Promise<void>;
+};
+
+const SystemChrome = registerPlugin<SystemChromePlugin>('SystemChrome');
+
 function syncSystemBarsWithTheme(): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const isAndroid = Capacitor.getPlatform() === 'android';
   const apply = () => {
-    const style =
+    const scheme =
       root.getAttribute(DOCUMENT_THEME_ATTRIBUTE) === 'light'
-        ? SystemBarsStyle.Light
-        : SystemBarsStyle.Dark;
-    void SystemBars.setStyle({ style }).catch(() => undefined);
+        ? 'light'
+        : 'dark';
+    const style =
+      scheme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark;
+    void SystemBars.setStyle({ style })
+      .then(() =>
+        isAndroid
+          ? SystemChrome.setBackgroundColor({
+              color: COLOR_PALETTES[scheme].background,
+            })
+          : undefined
+      )
+      .catch(() => undefined);
   };
   apply();
   if (typeof MutationObserver !== 'undefined') {

@@ -64,6 +64,7 @@ test('first-party native billing and iOS SQLite plugins are wired without privat
     'apps/product-client-ts/android/app/src/main/java/app/product/mobile/MainActivity.java'
   );
   expect(mainActivity).toContain('registerPlugin(StoreBillingPlugin.class)');
+  expect(mainActivity).toContain('registerPlugin(SystemChromePlugin.class)');
 
   const gradle = readText('apps/product-client-ts/android/app/build.gradle');
   expect(gradle).toContain('com.android.billingclient:billing:');
