@@ -8,7 +8,7 @@ const LIBRARY = ['content-library', 'content-play-packs'];
 const MORE = 'content-more-published';
 const PLAY = 'game-choice-puzzle-library';
 
-test('discovery opens Play puzzles, then scrolls through later pages before opening the requested edition', async () => {
+test('discovery opens Play puzzles, then scrolls through later pages before opening the requested edition (regression: live-content-discovery-first-page)', async () => {
   const device = journeyScreensDriver({
     start: 'choices',
     screens: {

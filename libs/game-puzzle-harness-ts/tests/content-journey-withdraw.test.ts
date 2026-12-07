@@ -46,7 +46,7 @@ test.each([
   ['closed', []],
   ['redrawn', ['content-withdraw-confirm', 'content-withdraw-dismiss']],
 ])(
-  'withdraws after the publication read settles with a %s dialog',
+  'withdraws after the publication read settles with a %s dialog (regression: journey-withdraw-pressed-while-publication-reads)',
   async (outcome, actions) => {
     const device = journeyScreensDriver({
       start: 'library',

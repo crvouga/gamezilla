@@ -207,6 +207,8 @@ jobs:
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
       - name: Check the copy holds what production held
         id: check
+        env:
+          OBS_READONLY_DATABASE_URL: ${{ secrets.OBS_READONLY_DATABASE_URL }}
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#verify:restore-drill
       - name: Remove the copy
         if: always()

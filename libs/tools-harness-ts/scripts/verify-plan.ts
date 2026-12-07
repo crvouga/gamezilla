@@ -121,7 +121,7 @@ function prepareEnv(): NodeJS.ProcessEnv {
   if (env['CI'] === 'true' && !env['TURBO_TOKEN'])
     throw new Error('CI requires TURBO_TOKEN');
   env[SECRETS_RANGE_ENV] = secretsScanRange(env);
-  writePlatformCacheKey();
+  writePlatformCacheKey(ROOT, 'verify-plan');
   return env;
 }
 

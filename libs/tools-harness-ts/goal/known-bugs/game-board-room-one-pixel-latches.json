@@ -1,0 +1,4 @@
+{
+  "summary": "At 1440 by 844 the completed Connect Four board could keep a provisional 535 pixel width even after the available room fit 536 pixels, unlike its live board. Use the measured fractional board height and accept the settled fit from the resize observer.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/completion/integration.checks.ts"
+}

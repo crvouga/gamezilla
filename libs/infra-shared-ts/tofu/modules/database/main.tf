@@ -51,6 +51,10 @@ resource "planetscale_postgres_branch" "production" {
   cluster_size       = local.cluster_size
   deletion_protected = true
 
+  parameters = {
+    pgconf = { shared_preload_libraries = "pg_stat_statements" }
+  }
+
   lifecycle {
     prevent_destroy = true
   }

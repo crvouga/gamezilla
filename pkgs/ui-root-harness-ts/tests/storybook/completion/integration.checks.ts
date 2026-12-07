@@ -1,4 +1,10 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import {
   expectActionBelowBoard,
   expectFinalBoardReachable,
@@ -274,47 +280,67 @@ async function boardWidth(page: Page, story: string) {
   return (await box(page.getByTestId('game-session-board'))).width;
 }
 
-for (const sample of [
-  {
-    story: 'screens-game-sessions-result--you-win',
-    played: 'screens-game-sessions-stage--your-turn',
-  },
-  {
-    story: 'screens-game-sessions-stage-board-priority--win',
-    played: 'screens-game-sessions-stage-board-priority--two-players',
-  },
-  {
-    story: 'screens-game-sessions-stage-board-priority--drawn',
-    played: 'screens-game-sessions-stage-board-priority--two-players',
-  },
-]) {
-  const { story } = sample;
-
-  test(`storybook integration: ${story} final board is keyboard reachable at 1440x844/dark`, async ({
-    page,
-  }, info) => {
-    await page.setViewportSize({ width: 1440, height: 844 });
-    const played = await boardWidth(page, sample.played);
-    expect(await boardWidth(page, story)).toBe(played);
-    const headline = page.getByTestId('game-session-result-headline');
-    await expect(headline).toHaveCount(1);
-    await expect(headline).toBeInViewport({ ratio: 1 });
-    const close = page.getByTestId('game-result-close');
-    await close.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    const actions = page.locator(
-      '[data-testid="game-session-rematch"], [data-testid="game-session-new"], [data-testid="game-session-review-start"]'
-    );
-    expect(await actions.count()).toBeGreaterThan(0);
-    const board = page.getByTestId('game-session-board');
-    for (const action of await actions.all()) {
-      await expect(action).toBeInViewport({ ratio: 1 });
-      await expectActionBelowBoard(action, board);
-    }
-    await expect(board.locator('[data-winning="true"]')).toHaveCount(
-      story.endsWith('--drawn') ? 0 : 4
-    );
-    await expectFinalBoardReachable(page, info);
-  });
+async function expectCompletedBoard(
+  page: Page,
+  info: TestInfo,
+  story: string,
+  liveStory: string
+): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 844 });
+  const played = await boardWidth(page, liveStory);
+  expect(await boardWidth(page, story)).toBe(played);
+  const headline = page.getByTestId('game-session-result-headline');
+  await expect(headline).toHaveCount(1);
+  await expect(headline).toBeInViewport({ ratio: 1 });
+  const close = page.getByTestId('game-result-close');
+  await close.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const actions = page.locator(
+    '[data-testid="game-session-rematch"], [data-testid="game-session-new"], [data-testid="game-session-review-start"]'
+  );
+  expect(await actions.count()).toBeGreaterThan(0);
+  const board = page.getByTestId('game-session-board');
+  for (const action of await actions.all()) {
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await expectActionBelowBoard(action, board);
+  }
+  await expect(board.locator('[data-winning="true"]')).toHaveCount(
+    story.endsWith('--drawn') ? 0 : 4
+  );
+  await expectFinalBoardReachable(page, info);
 }
+
+test('storybook integration: screens-game-sessions-result--you-win final board is keyboard reachable at 1440x844/dark', async ({
+  page,
+}, info) => {
+  await expectCompletedBoard(
+    page,
+    info,
+    'screens-game-sessions-result--you-win',
+    'screens-game-sessions-stage--your-turn'
+  );
+});
+
+// regression: game-board-room-one-pixel-latches
+test('storybook integration: screens-game-sessions-stage-board-priority--win final board is keyboard reachable at 1440x844/dark', async ({
+  page,
+}, info) => {
+  await expectCompletedBoard(
+    page,
+    info,
+    'screens-game-sessions-stage-board-priority--win',
+    'screens-game-sessions-stage-board-priority--two-players'
+  );
+});
+
+test('storybook integration: screens-game-sessions-stage-board-priority--drawn final board is keyboard reachable at 1440x844/dark', async ({
+  page,
+}, info) => {
+  await expectCompletedBoard(
+    page,
+    info,
+    'screens-game-sessions-stage-board-priority--drawn',
+    'screens-game-sessions-stage-board-priority--two-players'
+  );
+});

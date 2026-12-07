@@ -26,7 +26,7 @@ const blocks = readdirSync(fleet)
     (name) => parseConfig(readFileSync(join(fleet, name), 'utf8')).blocks
   );
 
-test('fleet never retires a resource it also manages', () => {
+test('fleet never retires a resource it also manages (regression: fleet-shared-data-retirement-conflict)', () => {
   const managed = new Set(
     blocks
       .filter((block) => block.type === 'resource')
@@ -42,7 +42,7 @@ test('fleet never retires a resource it also manages', () => {
   }
 });
 
-test('fleet manages every existing shared-data address without deleting it', () => {
+test('fleet manages every existing shared-data address without deleting it (regression: fleet-branch-shared-data-deletion)', () => {
   for (const address of LIVE_ADDRESSES) {
     const resource = address.split('[')[0];
     const block = blocks.find(
@@ -106,6 +106,35 @@ test('fleet secret for_each marks the token null check nonsensitive', () => {
       args: [{ kind: 'tuple', items: [] }],
     },
   });
+});
+
+test('fleet adopts the retained R2 bucket when enabled (regression: fleet-shared-data-forgotten-adoption)', () => {
+  const bucketImport = blocks.find(
+    (block) =>
+      block.type === 'import' &&
+      Bun.deepEquals(
+        block.body.attributes.get('to'),
+        parseExpression('cloudflare_r2_bucket.shared_data')
+      )
+  );
+  const selection = bucketImport?.body.attributes.get('for_each');
+  const id = bucketImport?.body.attributes.get('id');
+  if (selection === undefined || id === undefined) {
+    throw new Error('Missing shared R2 bucket import');
+  }
+  const environment = (shared_data: boolean) => ({
+    names: {
+      var: {
+        global_imports: { shared_data },
+        shared_data: { account_id: 'account', bucket: 'shared' },
+      },
+      each: { value: 'shared' },
+    },
+    files: sourceFiles(new Map()),
+  });
+  expect(evaluate(selection, environment(true))).toEqual(['shared']);
+  expect(evaluate(id, environment(true))).toBe('account/shared/default');
+  expect(evaluate(selection, environment(false))).toEqual([]);
 });
 
 test('fleet imports existing shared-data variables into their managed addresses', () => {

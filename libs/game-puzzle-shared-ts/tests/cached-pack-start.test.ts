@@ -31,7 +31,7 @@ async function cachePackWithoutPuzzleDocument(fixture: ContentFixture) {
   );
 }
 
-test('a cached pack starts its pinned puzzle with only the puzzle revision cached', async () => {
+test('a cached pack starts its pinned puzzle with only the puzzle revision cached (regression: cached-pack-requires-derived-membership)', async () => {
   await withContentFixture(async (fixture) => {
     await cachePackWithoutPuzzleDocument(fixture);
     const start = (

@@ -60,6 +60,7 @@ const dispose = renderApplication(
       <client.App />
     </BrowserOpening>
   ),
-  root
+  root,
+  deferredModule
 );
 if (import.meta.hot) import.meta.hot.dispose(dispose);

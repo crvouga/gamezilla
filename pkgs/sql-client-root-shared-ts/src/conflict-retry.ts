@@ -60,9 +60,13 @@ export function retryingConflicts(
     query: (query) => client.query(query),
     run: (query) => client.run(query),
     prepare: (query) => client.prepare(query),
-    transaction: (fn) =>
+    transaction: (fn, mode) =>
       withConflictRetry(
-        () => client.transaction((tx) => fn(propagateRequestMeta(client, tx))),
+        () =>
+          client.transaction(
+            (tx) => fn(propagateRequestMeta(client, tx)),
+            mode
+          ),
         backoff
       ),
   };

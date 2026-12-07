@@ -4,6 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { SpaceToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
+import styles from './example-root.module.css';
 
 export type ExampleRootMinHeight = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -16,11 +17,11 @@ export type ExampleRootProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const MIN_HEIGHT: Readonly<Record<ExampleRootMinHeight, string>> = {
-  sm: 'min-h-50',
-  md: 'min-h-90',
-  lg: 'min-h-100',
-  xl: 'min-h-160',
+const MIN_HEIGHT = {
+  sm: styles['small'],
+  md: styles['medium'],
+  lg: styles['large'],
+  xl: styles['extraLarge'],
 };
 
 export function ExampleRoot(props: ExampleRootProps): JSX.Element {
@@ -31,9 +32,7 @@ export function ExampleRoot(props: ExampleRootProps): JSX.Element {
         spacingClass({ gap: props.gap ?? 'lg' }),
         props.grow === true ? 'flex-1' : undefined,
         props.minHeight === undefined ? undefined : MIN_HEIGHT[props.minHeight],
-        props.bounded === true
-          ? 'h-160 min-h-0 overflow-hidden rounded-card border border-border'
-          : undefined,
+        props.bounded === true ? styles['bounded'] : undefined,
       ])}
       {...dataAttrs({ component: 'ExampleRoot', ...props.dataSet })}
     >

@@ -185,6 +185,7 @@
   }
 }
 .commands {
+  --game-command-height: 48px;
   display: flex;
   flex: none;
   align-items: center;
@@ -198,7 +199,8 @@
   box-shadow: none;
   overflow: visible;
   min-height: calc(
-    48px +
+    var(--game-command-height) +
+    var(--game-command-extra, 0px) +
     2 *
     var(--ui-space-1) +
     var(--ui-space-hairline) +
@@ -208,6 +210,11 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+}
+:global([data-component="AppFrame"][data-mode="compact"])
+  .fixed:not([data-puzzle-attempt])
+  > .commands[data-result-two-rows="true"] {
+  --game-command-extra: calc(var(--ui-control-size-md) + var(--ui-space-2));
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .commands {
   padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
@@ -261,13 +268,7 @@
     height: 36px;
   }
   .commands {
-    min-height: calc(
-      var(--ui-control-size-md) +
-      var(--ui-space-1) *
-      2 +
-      var(--ui-space-hairline) +
-      env(safe-area-inset-bottom, 0px)
-    );
+    --game-command-height: var(--ui-control-size-md);
   }
 }
 

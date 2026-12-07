@@ -1,7 +1,10 @@
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan, withSpan } from '@pkgs/observability-root-shared-ts/span';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTransactionMode,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
@@ -58,12 +61,16 @@ function observeSqlClient(
       runObservedSql(query, (observed) => inner.query(observed)),
     run: (query: Sql<unknown>) =>
       runObservedSql(query, (observed) => inner.run(observed)),
-    transaction: <T>(fn: (tx: SqlClient) => Promise<T>) =>
+    transaction: <T>(
+      fn: (tx: SqlClient) => Promise<T>,
+      mode?: SqlTransactionMode
+    ) =>
       withSpan(
         'db.transaction',
         () =>
-          inner.transaction((tx) =>
-            fn(observeNested(propagateRequestMeta(inner, tx)))
+          inner.transaction(
+            (tx) => fn(observeNested(propagateRequestMeta(inner, tx))),
+            mode
           ),
         {
           [ATTR.DB_SYSTEM_NAME]: 'postgresql',

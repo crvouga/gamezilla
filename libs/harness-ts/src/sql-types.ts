@@ -26,7 +26,7 @@ export function sharedSqlClient(sqlClient: SqlClient): SqlClient {
     query: (query) => sqlClient.query(query),
     run: (query) => sqlClient.run(query),
     prepare: (query) => sqlClient.prepare(query),
-    transaction: (fn) => sqlClient.transaction(fn),
+    transaction: (fn, mode) => sqlClient.transaction(fn, mode),
   };
 }
 
@@ -37,6 +37,6 @@ export function handleBoundSqlClient(handle: HarnessSql): SqlClient {
     query: (query) => handle.sqlClient.query(query),
     run: (query) => handle.sqlClient.run(query),
     prepare: (query) => handle.sqlClient.prepare(query),
-    transaction: (fn) => handle.sqlClient.transaction(fn),
+    transaction: (fn, mode) => handle.sqlClient.transaction(fn, mode),
   });
 }

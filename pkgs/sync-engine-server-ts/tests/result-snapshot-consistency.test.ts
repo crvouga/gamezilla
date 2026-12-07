@@ -3,7 +3,10 @@ import {
   retryingConflicts,
   timerBackoff,
 } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTransactionMode,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
@@ -40,10 +43,13 @@ const runner = implementQuery(standings, {
   },
 });
 
-type Trace = { readonly events: string[] };
+type Trace = {
+  readonly events: string[];
+  readonly modes: (SqlTransactionMode | undefined)[];
+};
 
 function tracedDb(base: SqlClient, options: { readonly postgres: boolean }) {
-  const trace: Trace = { events: [] };
+  const trace: Trace = { events: [], modes: [] };
   let transactions = 0;
   const db = {
     connect: () => base.connect(),
@@ -54,10 +60,11 @@ function tracedDb(base: SqlClient, options: { readonly postgres: boolean }) {
       trace.events.push('query:outside');
       return base.query(query);
     },
-    transaction: async (fn) => {
+    transaction: async (fn, mode) => {
       transactions += 1;
       const id = transactions;
       trace.events.push(`begin:${String(id)}`);
+      trace.modes.push(mode);
       const result = await base.transaction(async (tx) =>
         fn({
           connect: () => tx.connect(),
@@ -137,7 +144,7 @@ describe('a result is computed from one snapshot', () => {
     expect(trace.events).toEqual(['begin:1', 'query:1', 'query:1', 'end:1']);
   });
 
-  test('on Postgres the snapshot is repeatable-read and read-only before any read', async () => {
+  test('the read-only snapshot mode reaches transaction start through request wrappers', async () => {
     const base = await openGamesDb();
     const { db, trace } = tracedDb(base, { postgres: true });
     const wrapped = retryingConflicts(
@@ -150,10 +157,8 @@ describe('a result is computed from one snapshot', () => {
       runners: [runner],
     });
     await post({ name: 'standings', params: {} });
-    expect(trace.events[0]).toBe('begin:1');
-    expect(trace.events[1]).toContain('REPEATABLE READ');
-    expect(trace.events[1]).toContain('READ ONLY');
-    expect(trace.events.slice(2, 4)).toEqual(['query:1', 'query:1']);
+    expect(trace.modes).toEqual(['read-only-snapshot']);
+    expect(trace.events).toEqual(['begin:1', 'query:1', 'query:1', 'end:1']);
   });
 
   test(
