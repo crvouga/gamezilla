@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { isPrefixCovered } from '@pkgs/db-indexes-root-shared-ts/consolidate';
+import { resolveConfig } from '@pkgs/db-indexes-root-shared-ts/config';
+import {
+  consolidateCandidates,
+  isPrefixCovered,
+} from '@pkgs/db-indexes-root-shared-ts/consolidate';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import {
   definitionsEqual,
@@ -117,4 +121,72 @@ describe('consolidation PBT', () => {
     expect(isPrefixCovered(longer, short)).toBe(true);
     expect(isPrefixCovered(short, longer)).toBe(false);
   });
+});
+
+function workloadCandidate(
+  columns: Candidate['definition']['columns'],
+  include: readonly string[]
+): Candidate {
+  const definition = { table: 'notes', columns, include, predicate: null };
+  return {
+    name: ownedIndexName(definition),
+    definition,
+    weight: 1,
+    sourceQuery: 'notes',
+    sourceStatementIndex: 0,
+  };
+}
+
+test('consolidation keeps the shorter covering index when its payload is missing', () => {
+  const shorter = workloadCandidate(
+    [{ name: 'owner_id', order: 'asc' }],
+    ['title']
+  );
+  const longer = workloadCandidate(
+    [...shorter.definition.columns, { name: 'created_at', order: 'asc' }],
+    []
+  );
+  const config = resolveConfig({
+    minTableRows: 0,
+    requireEvalImprovement: false,
+  });
+  const tables = [{ name: 'notes', estimatedRows: 100 }];
+  expect(
+    consolidateCandidates([shorter, longer], [], tables, config).kept
+  ).toEqual(expect.arrayContaining([shorter, longer]));
+  const covering = workloadCandidate(longer.definition.columns, ['title']);
+  expect(
+    consolidateCandidates([shorter, covering], [], tables, config).kept
+  ).toEqual([covering]);
+});
+
+test('consolidation preserves operator class and collation requirements', () => {
+  const shorter = workloadCandidate([{ name: 'owner_id', order: 'asc' }], []);
+  const differentOpclass = workloadCandidate(
+    [{ name: 'owner_id', order: 'asc', opclass: 'text_pattern_ops' }],
+    []
+  );
+  const differentCollation = workloadCandidate(
+    [{ name: 'owner_id', order: 'asc', collation: 'C' }],
+    []
+  );
+  expect(isPrefixCovered(differentOpclass, shorter)).toBe(false);
+  expect(isPrefixCovered(differentCollation, shorter)).toBe(false);
+});
+
+test('consolidation keeps separate payloads when their union exceeds the include budget', () => {
+  const columns: Candidate['definition']['columns'] = [
+    { name: 'owner_id', order: 'asc' },
+  ];
+  const first = workloadCandidate(columns, ['title']);
+  const second = workloadCandidate(columns, ['slug']);
+  const config = resolveConfig({
+    minTableRows: 0,
+    requireEvalImprovement: false,
+    maxIncludeColumns: 1,
+  });
+  const tables = [{ name: 'notes', estimatedRows: 100 }];
+  expect(
+    consolidateCandidates([first, second], [], tables, config).kept
+  ).toEqual(expect.arrayContaining([first, second]));
 });
