@@ -59,7 +59,8 @@ function wrapConflictingTransactions(
 
 export async function conflictHost(
   failures: readonly unknown[],
-  afterCommit?: () => Promise<void>
+  afterCommit?: () => Promise<void>,
+  wrapClient = (client: SqlClient) => client
 ) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
@@ -70,10 +71,9 @@ export async function conflictHost(
   let ids = 0;
   const wrapper = wrapConflictingTransactions(db, () => {
     const attempt = attempts++;
-    return attempt < currentFailures.length
-      ? currentFailures[attempt]
-      : undefined;
+    return currentFailures[attempt];
   });
+  const client = wrapClient(wrapper);
   const app = createSyncApp({
     resolveAuth: async () => ({
       actorId: 'alice',
@@ -81,7 +81,7 @@ export async function conflictHost(
       accountId: 'alice',
       isAnon: false,
     }),
-    getSql: () => wrapper,
+    getSql: () => client,
     queries: {},
     mutations: mutationRegistry([
       defineMutation({ name: 'save', args: z.object({}), async run() {} }),

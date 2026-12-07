@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { retryingConflicts } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { conflictHost } from './mutation-conflict-fixture';
 
@@ -80,6 +81,21 @@ test('a post-commit listener failure never replays the committed transaction', a
         }>`SELECT mutation_id FROM sync_engine_mutations_applied`
       )
     ).toEqual([{ mutation_id: 'save-1' }]);
+  } finally {
+    await host.db.disconnect();
+  }
+});
+
+test('a request client that already retries uses one save retry budget', async () => {
+  const host = await conflictHost(
+    Array.from({ length: 36 }, () => serialization),
+    undefined,
+    (db) => retryingConflicts(db, { wait: async () => {}, random: () => 0 })
+  );
+  try {
+    expect((await host.post()).status).toBe(500);
+    expect(host.attempts()).toBe(6);
+    expect(host.committed()).toBe(0);
   } finally {
     await host.db.disconnect();
   }

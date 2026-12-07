@@ -43,7 +43,12 @@ async function prepareMutationNotify(
 ) {
   return countMutationReplays(mutationRows.length, () =>
     retryMutationTransaction(db, (tx) =>
-      prepareMutationNotifyIn(deps, auth, mutationRows, tx)
+      prepareMutationNotifyIn(
+        deps,
+        auth,
+        mutationRows,
+        withScopedRequestCache(tx)
+      )
     )
   );
 }
@@ -148,7 +153,7 @@ export function mountMutationsRoute(
   deps: MountMutationsRouteDeps
 ): void {
   app.post('/mutations', syncBodyCap(MAX_MUTATIONS_BODY_BYTES), async (c) => {
-    const db = withScopedRequestCache(resolveRequestSql(c, deps.getSql));
+    const db = resolveRequestSql(c, deps.getSql);
     const protocolErr = assertSyncProtocol(c.req.raw);
     if (protocolErr !== null) return c.json(protocolErr, 401);
     const auth = await deps.resolveAuth(c.req.raw);
@@ -173,7 +178,11 @@ export function mountMutationsRoute(
       db
     );
     const { result, push } = notified;
-    await notifyAfterCommit(deps, { db, auth, notified });
+    await notifyAfterCommit(deps, {
+      db: withScopedRequestCache(db),
+      auth,
+      notified,
+    });
     return c.json(
       {
         ok: result.ok,
