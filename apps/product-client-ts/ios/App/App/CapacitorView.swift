@@ -1,6 +1,7 @@
 import SwiftUI
 import Capacitor
 import WebKit
+import SQLite3
 
 public final class ProductBridgeViewController: CAPBridgeViewController {
     private let lobbyCountsHandler = LobbyCountsHandler()
@@ -8,6 +9,7 @@ public final class ProductBridgeViewController: CAPBridgeViewController {
 
     public override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StoreBillingPlugin())
+        bridge?.registerPluginInstance(LobbyCountsPlugin())
     }
 
     public override func webView(
@@ -315,12 +317,75 @@ private func lobbyFileLiteral(at root: URL) -> String? {
             found.skipDescendants()
             continue
         }
-        guard isLobbyStorageFile(url), let literal = literalFromStorageFile(url) else {
-            continue
+        guard isLobbyStorageFile(url) else { continue }
+        if url.lastPathComponent.hasSuffix("-wal") { continue }
+        if url.lastPathComponent == "localstorage.sqlite3" {
+            switch readLobbyDatabase(url) {
+            case .literal(let literal):
+                return literal
+            case .empty:
+                continue
+            case .failed:
+                break
+            }
         }
+        guard let literal = literalFromStorageFile(url) else { continue }
         return literal
     }
     return nil
+}
+
+private enum LobbyDatabaseRead {
+    case literal(String)
+    case empty
+    case failed
+}
+
+private func readLobbyDatabase(_ url: URL) -> LobbyDatabaseRead {
+    var db: OpaquePointer?
+    let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+    let opened = url.path.withCString { path in
+        sqlite3_open_v2(path, &db, flags, nil)
+    }
+    guard opened == SQLITE_OK, let db else {
+        sqlite3_close(db)
+        return .failed
+    }
+    defer { sqlite3_close(db) }
+    sqlite3_busy_timeout(db, 200)
+    guard let statement = lobbyValueStatement(db) else { return .failed }
+    defer { sqlite3_finalize(statement) }
+    while sqlite3_step(statement) == SQLITE_ROW {
+        if let literal = lobbyColumnLiteral(statement) { return .literal(literal) }
+    }
+    return .empty
+}
+
+private func lobbyValueStatement(_ db: OpaquePointer) -> OpaquePointer? {
+    var statement: OpaquePointer?
+    let sql = "SELECT value FROM ItemTable WHERE instr(key, 'lobby-counts') > 0 LIMIT 8"
+    let prepared = sql.withCString { query in
+        sqlite3_prepare_v2(db, query, -1, &statement, nil)
+    }
+    guard prepared == SQLITE_OK else {
+        sqlite3_finalize(statement)
+        return nil
+    }
+    return statement
+}
+
+private func lobbyColumnLiteral(_ statement: OpaquePointer) -> String? {
+    let count = Int(sqlite3_column_bytes(statement, 0))
+    guard count > 0, count <= 256, let bytes = sqlite3_column_blob(statement, 0) else {
+        return nil
+    }
+    let data = Data(bytes: bytes, count: count)
+    if let text = String(data: data, encoding: .utf16LittleEndian),
+       let literal = lobbyCountsLiteral(text) {
+        return literal
+    }
+    guard let text = String(data: data, encoding: .utf8) else { return nil }
+    return lobbyCountsLiteral(text)
 }
 
 private func websiteLobbyLiteral() -> String? {
@@ -337,6 +402,10 @@ private func lobbyCountsSource() -> String {
     return """
     globalThis.__iosLobbyCounts='\(literal)';\
     globalThis.__iosLobbyPost=function(body){\
+    var cap=globalThis.Capacitor;\
+    var plugins=cap&&cap.Plugins;\
+    var lobby=plugins&&plugins.LobbyCounts;\
+    if(lobby&&lobby.store){try{var saved=lobby.store({body:body});if(saved&&saved.then)return saved.then(function(){return true;},function(){return false;});}catch(error){}}\
     var handlers=globalThis.webkit&&globalThis.webkit.messageHandlers;\
     var store=handlers&&handlers.lobbyStore;\
     if(store)store.postMessage(body);\
@@ -393,6 +462,23 @@ private func lobbyPaintSource() -> String {
     observer.observe(document.documentElement,{childList:true,subtree:true});\
     })();
     """
+}
+
+@objc(LobbyCountsPlugin)
+public final class LobbyCountsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LobbyCountsPlugin"
+    public let jsName = "LobbyCounts"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "store", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func store(_ call: CAPPluginCall) {
+        let body = call.getString("body") ?? ""
+        if let literal = lobbyCountsLiteral(body) {
+            LobbyCountsFile.write(literal)
+        }
+        call.resolve()
+    }
 }
 
 @objc(LobbyStoreHandler)
