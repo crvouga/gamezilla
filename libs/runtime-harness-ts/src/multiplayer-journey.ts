@@ -1,11 +1,13 @@
 import { TURN_GAMES } from '@libs/game-catalog-shared-ts/turn-games';
 import { pressBackUntilVisible } from '@libs/harness-ts/driver-gestures';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   atTabShell,
   check,
   hostSpace,
   JOURNEY_WAIT_MS,
+  openGameSetupInSpace,
   settlesWithin,
   tap,
 } from './journey-gestures';
@@ -29,19 +31,16 @@ async function showsAnotherGame(ui: Driver): Promise<boolean> {
 
 export async function openMultiplayerJourney(ui: Driver): Promise<void> {
   await atTabShell(ui);
-  if (
-    (await showsAnotherGame(ui)) ||
-    (!(await ui.get('game-choice-multiplayer').isVisible()) &&
-      !(await ui.get('multiplayer-game').isVisible()))
-  ) {
+  if (await showsAnotherGame(ui)) {
     await hostSpace(ui);
-    await tap(ui, 'game-menu-chess');
+  } else if (await ui.get(Handles.gameChoice('multiplayer')).isVisible()) {
+    await pressBackUntilVisible(ui, Handles.gameMenu('chess'), JOURNEY_WAIT_MS);
+  } else if (await ui.get('multiplayer-game').isVisible()) {
+    return;
+  } else {
+    await hostSpace(ui);
   }
-  if (await ui.get('game-choice-multiplayer').isVisible()) {
-    await pressBackUntilVisible(ui, 'game-menu-chess', JOURNEY_WAIT_MS);
-    await tap(ui, 'game-menu-chess');
-    await tap(ui, 'game-choice-multiplayer');
-  }
+  await openGameSetupInSpace(ui, 'chess', 'multiplayer');
 }
 
 const FIND_ATTEMPTS = 3;

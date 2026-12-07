@@ -39,12 +39,13 @@ When('they choose Pong and reopen their space', async (w) => {
 
 Then('they can start Pong against a bot', (w) =>
   w.journey.act('offerPong', async (ui) => {
-    await pressBackUntilVisible(
-      ui,
-      Handles.gameChoice('vs-bot'),
-      JOURNEY_WAIT_MS
-    );
-    await tap(ui, Handles.gameChoice('vs-bot'));
+    const bot = Handles.gameChoice('vs-bot');
+    await ui.get(bot).wait('visible', {
+      timeoutMs: JOURNEY_WAIT_MS,
+      visibleOr: [Handles.navBack],
+    });
+    await pressBackUntilVisible(ui, bot, JOURNEY_WAIT_MS);
+    await tap(ui, bot);
     await expectVisible(ui, 'game-session-start');
   })
 );

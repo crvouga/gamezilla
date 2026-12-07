@@ -24,9 +24,7 @@ export async function prepareGameSession(ui: Driver): Promise<void> {
 }
 
 export async function startGameSession(ui: Driver): Promise<void> {
-  await ui.get('game-session-connection-needed').expect.visible({
-    timeoutMs: 30_000,
-  });
+  await expectVisible(ui, Handles.statusConnectionMissing);
   await tap(ui, 'game-session-start');
 }
 

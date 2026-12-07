@@ -4,6 +4,7 @@ import {
   startGameSession,
   startGameSessionAgainstBot,
 } from '@libs/runtime-harness-ts/game-session-journey';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type {
   Driver,
   DriverNode,
@@ -91,7 +92,7 @@ test('the offline start gesture still attempts the choice while disconnected', a
 });
 
 // regression: health-offline-existing-room-socket
-test('the offline start waits for the room to observe the network cut', async () => {
+test('the offline start waits for the device to observe the network cut', async () => {
   const { ui, taps } = connectingDevice(false);
   let disconnect = () => {};
   const disconnected = new Promise<void>((resolve) => {
@@ -102,9 +103,18 @@ test('the offline start waits for the room to observe the network cut', async ()
     ...ui,
     get: (id) => {
       const node = get(id);
-      return id === 'game-session-connection-needed'
-        ? { ...node, expect: { ...node.expect, visible: () => disconnected } }
-        : node;
+      return {
+        ...node,
+        expect: {
+          ...node.expect,
+          visible: () =>
+            id === Handles.statusConnectionMissing
+              ? disconnected
+              : Promise.reject(
+                  new Error('the bot setup shows no connection warning')
+                ),
+        },
+      };
     },
   };
   const starting = startGameSession(delayed);

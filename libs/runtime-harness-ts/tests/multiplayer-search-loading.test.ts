@@ -155,3 +155,36 @@ test.each(['result', 'hub', 'folded result'])(
     );
   }
 );
+
+test('the fresh Chess menu can finish painting after the game tile is tapped', async () => {
+  const { ui, taps } = loadingScreen();
+  const get = ui.get.bind(ui);
+  let choices = false;
+  ui.get = (id) => {
+    const node = get(id);
+    return {
+      ...node,
+      isVisible: async () => {
+        if (id === Handles.spaceCreate) return true;
+        if (id === 'multiplayer-game') return false;
+        if (id === 'game-choice-multiplayer') return choices;
+        return node.isVisible();
+      },
+      expect: {
+        ...node.expect,
+        visible: async () => {
+          if (id === Handles.gameChoices) choices = true;
+        },
+      },
+      tap: async () => {
+        if (id === 'game-choice-multiplayer') expect(choices).toBe(true);
+        await node.tap();
+      },
+    };
+  };
+  await openMultiplayerJourney(ui);
+  expect(taps.slice(-2)).toEqual([
+    'game-menu-chess',
+    'game-choice-multiplayer',
+  ]);
+});
