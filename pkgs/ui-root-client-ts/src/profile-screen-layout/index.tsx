@@ -17,6 +17,7 @@ export type ProfileScreenLayoutProps = Pick<
   avatar?: JSX.Element | undefined;
   identity: JSX.Element;
   identityActions?: JSX.Element | undefined;
+  identityBanner?: boolean | undefined;
   /** The main sections: what is happening now. */
   children?: JSX.Element | undefined;
   /**
@@ -88,7 +89,9 @@ export function ProfileScreenLayout(
   const rail = createScreenSlot(() => props.rail);
   const arrangement = (): ProfileArrangement => {
     if (rail.present()) return 'rail';
-    return sections.present() ? 'split' : 'stack';
+    return sections.present() && props.identityBanner !== true
+      ? 'split'
+      : 'stack';
   };
   return (
     <ContentScreen
@@ -103,6 +106,11 @@ export function ProfileScreenLayout(
           class={styles['profile']}
           data-split={arrangement() === 'split' ? 'true' : 'false'}
           data-rail={arrangement() === 'rail' ? 'true' : 'false'}
+          data-identity-banner={
+            props.identityBanner === true || arrangement() === 'rail'
+              ? 'true'
+              : 'false'
+          }
         >
           <div class={styles['profileAside']}>
             <ProfileIdentity

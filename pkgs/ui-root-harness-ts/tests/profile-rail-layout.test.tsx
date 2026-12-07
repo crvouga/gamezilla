@@ -46,7 +46,8 @@ function ruleIn(css: string, query: string, selector: string): string {
 
 const DESKTOP = '(min-width: 56rem)';
 const WIDE_CARD = '(min-width: 40rem)';
-const HERO = '.profile[data-rail="true"] > .profileAside > .identity';
+const HERO =
+  '.profile[data-identity-banner="true"] > .profileAside > .identity';
 
 // regression: profile-desktop-ragged-columns
 // regression: profile-desktop-l-shaped-gap
