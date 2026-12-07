@@ -37,6 +37,7 @@
     "PS_*",
     "SECRETS_*",
     "GOOGLE_IDP_ORIGIN",
+    "GOOGLE_PLAY_*",
     "APPLE_*",
     "WEB_CLIENT_*",
     "MISE_*",
@@ -4093,6 +4094,10 @@
       "outputs": [".cache/harness-report/part-167/**"]
     },
     "//#task:alerts": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "//#task:mobile:status": {
       "cache": false,
       "passThroughEnv": ["*"]
     }

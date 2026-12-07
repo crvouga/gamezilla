@@ -19,7 +19,9 @@ import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 
-warmLocalDatabase();
+if (location.protocol !== 'capacitor:') {
+  warmLocalDatabase();
+}
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
 const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');

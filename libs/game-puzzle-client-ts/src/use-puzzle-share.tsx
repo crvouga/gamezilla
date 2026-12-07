@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { puzzleLink } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useClipboard } from '@pkgs/device-client-ts/solid';
@@ -24,6 +25,7 @@ export function usePuzzleShare(
   puzzleId: Accessor<string | null>
 ): Accessor<PuzzleShareModel | null> {
   const clipboard = useClipboard();
+  const shareLink = useOptionalClientEnv()?.shareLink;
   const timers = useTimers();
   const [state, setState] = createSignal<PuzzleShareState>('idle');
   let reset: unknown = null;
@@ -34,8 +36,11 @@ export function usePuzzleShare(
   onCleanup(clearReset);
   const share = (id: string): void => {
     clearReset();
-    void clipboard.writeText(puzzleLink(appOrigin(), id)).then(
-      () => setState('copied'),
+    const action = shareLink
+      ? shareLink(puzzleLink(null, id))
+      : clipboard.writeText(puzzleLink(appOrigin(), id));
+    void action.then(
+      () => setState(shareLink ? 'idle' : 'copied'),
       () => setState('failed')
     );
     reset = timers.setTimeout(() => setState('idle'), COPIED_RESET_MS);

@@ -12,6 +12,7 @@ import { renderElevations } from './shadows.ts';
 
 export const THEME_PREFERENCE_STORAGE_KEY = 'ui.prefs/color-scheme';
 export const THEME_PREFERENCE_VALUE_ATTR = 'ui.prefs/value';
+export const DOCUMENT_THEME_ATTRIBUTE = 'data-theme';
 
 export const COLOR_TOKEN_NAMES: ColorTokenName[] = tokenNames(
   designTokens.color

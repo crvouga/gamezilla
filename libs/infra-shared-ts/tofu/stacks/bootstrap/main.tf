@@ -35,7 +35,7 @@ module "repository" {
   owner_is_organization  = var.github.owner_is_organization
   settings               = var.github.settings
   environments           = var.github.environments
-  main_only_environments = ["production"]
+  main_only_environments = ["production", "mobile-internal", "mobile-production"]
   variables              = {}
 }
 

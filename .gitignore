@@ -51,8 +51,6 @@ app-example
 
 /ios
 /android
-apps/product-client-ts/ios/
-apps/product-client-ts/android/
 
 
 *.log
@@ -178,3 +176,5 @@ apps/product-client-swift/src/assets.xcassets/table-*.colorset/Contents.json
 /apps/product-ts/public/favicon.ico
 /libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json
 /libs/product-identity/product-identity.json
+
+/apps/product-client-ts/dist-mobile/

@@ -41,6 +41,13 @@ export function distHeadersFile(files: readonly string[]): string {
     `\tCross-Origin-Embedder-Policy: ${SQLITE_WEB_COEP}`,
     `\tCache-Control: ${DOCUMENT_CACHE_CONTROL}`,
     '',
+    ...(files.includes('.well-known/apple-app-site-association')
+      ? [
+          '/.well-known/apple-app-site-association',
+          '\tContent-Type: application/json',
+          '',
+        ]
+      : []),
     SSO_CALLBACK_PATH,
     `\tCross-Origin-Opener-Policy: ${SSO_CALLBACK_COOP}`,
     '',

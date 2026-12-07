@@ -15,7 +15,10 @@
   gap: var(--ui-space-xs);
 }
 .shell[data-layout="compact"] > :first-child {
-  padding: var(--ui-space-xs) var(--ui-space-xs) var(--ui-space-none);
+  padding: calc(var(--ui-space-xs) + env(safe-area-inset-top, 0px))
+    calc(var(--ui-space-xs) + env(safe-area-inset-right, 0px))
+    var(--ui-space-none)
+    calc(var(--ui-space-xs) + env(safe-area-inset-left, 0px));
 }
 .shell[data-layout="compact"] > :first-child > * {
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));

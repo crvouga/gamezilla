@@ -43,6 +43,7 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'deploy.yml': { name: 'Release', jobs: 'deploy' },
   'infra.yml': { name: 'Infra', jobs: 'infra' },
   'health.yml': { name: 'Health', jobs: 'health' },
+  'mobile.yml': { name: 'Mobile', jobs: 'mobile' },
   'production-diagnostics.yml': {
     name: 'Production diagnostics',
     jobs: 'production-diagnostics',

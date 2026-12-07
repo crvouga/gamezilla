@@ -1,1 +1,2 @@
-{}
+self-hosted-runner:
+  labels: [xcode-27]

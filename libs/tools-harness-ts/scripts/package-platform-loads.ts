@@ -45,6 +45,26 @@ function clientLoadViolation(
     : undefined;
 }
 
+const CAPACITOR_IMPORT = /^(?:@capacitor\/|capacitor-secure-storage-plugin$)/;
+const CAPACITOR_WALL_FILE = /^src\/wall-capacitor(?:-[a-z0-9-]+)?\.ts$/;
+
+function isAllowedCapacitorImport(
+  reference: SourceImport,
+  context: { readonly packageName: string; readonly path: string }
+): boolean {
+  if (
+    context.packageName === '@pkgs/device-capacitor-client-ts' &&
+    CAPACITOR_WALL_FILE.test(context.path)
+  )
+    return true;
+  return (
+    reference.typeOnly &&
+    reference.specifier === '@capacitor/cli' &&
+    context.path === 'capacitor.config.ts' &&
+    context.packageName === '@apps/product-client-ts'
+  );
+}
+
 export function platformLoadViolation(
   reference: SourceImport,
   context: {
@@ -53,6 +73,11 @@ export function platformLoadViolation(
     readonly category: Category;
   }
 ): string | undefined {
+  if (
+    CAPACITOR_IMPORT.test(reference.specifier) &&
+    !isAllowedCapacitorImport(reference, context)
+  )
+    return `${context.path}: inject a ClientEnv port instead of importing ${reference.specifier}`;
   if (reference.typeOnly) return undefined;
   const spec = reference.specifier;
   if (context.category === 'isomorphic')

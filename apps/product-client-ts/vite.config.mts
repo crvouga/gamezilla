@@ -20,6 +20,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type PluginOption } from 'vite';
 
+import { mobileHtml } from './scripts/mobile-html.mts';
+
 const clientDir = import.meta.dirname;
 const repoRoot = resolve(clientDir, '../..');
 
@@ -114,6 +116,7 @@ function productOptimizeDeps() {
 export default defineConfig(({ mode }) => {
   const analyze = process.env['ANALYZE'] === '1';
   const plugins = productPlugins(analyze);
+  if (mode === 'mobile') plugins.push(mobileHtml(process.env['VITE_API_URL']));
   return {
     root: clientDir,
     publicDir: resolve(clientDir, 'public'),
@@ -137,7 +140,7 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: productOptimizeDeps(),
     build: {
       target: 'es2022',
-      outDir: resolve(clientDir, 'dist'),
+      outDir: resolve(clientDir, mode === 'mobile' ? 'dist-mobile' : 'dist'),
       emptyOutDir: true,
       manifest: true,
       sourcemap: false,

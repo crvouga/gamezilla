@@ -1,12 +1,9 @@
-export type OpenAuthSessionResult = {
-  readonly type: 'success' | 'cancel' | 'dismiss' | 'locked';
-  readonly url?: string | null;
-};
+import type { OpenAuthSession } from '@pkgs/auth-root-shared-ts/open-auth-session';
 
-export type OpenAuthSession = (
-  authorizationUrl: string,
-  callbackUrl: string
-) => Promise<OpenAuthSessionResult>;
+export type {
+  OpenAuthSession,
+  OpenAuthSessionResult,
+} from '@pkgs/auth-root-shared-ts/open-auth-session';
 
 export function createWallOpenAuthSession(): OpenAuthSession {
   return (authorizationUrl) => {

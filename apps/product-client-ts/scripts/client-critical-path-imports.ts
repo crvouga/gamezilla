@@ -41,6 +41,28 @@ const DECLARED_DEFERRAL_RE = new RegExp(
   `\\b(?:${DEFERRAL_CALLS.join('|')})(?:<[^>]*>)?\\(\\s*(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*$`
 );
 
+const NAMED_LOADER_RE =
+  /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*\)\s*=>\s*$/;
+
+function loaderBinding(before: string): string | undefined {
+  const match = NAMED_LOADER_RE.exec(before);
+  if (match === null) return undefined;
+  return match[1];
+}
+
+function bindingFeedsDeferral(source: string, name: string): boolean {
+  const call = new RegExp(
+    `\\b(?:${DEFERRAL_CALLS.join('|')})(?:<[^>]*>)?\\(\\s*${name}\\b`
+  );
+  return call.test(source);
+}
+
+function namedLoaderIsDeclared(source: string, before: string): boolean {
+  const name = loaderBinding(before);
+  if (name === undefined) return false;
+  return bindingFeedsDeferral(source, name);
+}
+
 type TsconfigPaths = Record<string, string[]>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -181,7 +203,8 @@ function toDynamicImportHit(args: {
     specifier,
     line: lineOfSnippet(source, match[0], before),
     topLevel: depth === 0 && !ARROW_BODY_RE.test(before),
-    declared: DECLARED_DEFERRAL_RE.test(before),
+    declared:
+      DECLARED_DEFERRAL_RE.test(before) || namedLoaderIsDeclared(text, before),
   };
 }
 

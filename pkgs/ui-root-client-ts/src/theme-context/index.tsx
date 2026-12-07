@@ -12,6 +12,7 @@ import type {
 } from '@pkgs/ui-root-shared-ts/colors-types';
 import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import {
+  DOCUMENT_THEME_ATTRIBUTE,
   THEME_PREFERENCE_STORAGE_KEY,
   THEME_PREFERENCE_VALUE_ATTR,
 } from '@pkgs/ui-root-shared-ts/document-palette';
@@ -185,7 +186,9 @@ export type ThemeProviderProps = {
 
 function paintedScheme(): ColorScheme | undefined {
   if (typeof document === 'undefined') return undefined;
-  const scheme = document.documentElement.getAttribute('data-theme');
+  const scheme = document.documentElement.getAttribute(
+    DOCUMENT_THEME_ATTRIBUTE
+  );
   return scheme === 'light' || scheme === 'dark' ? scheme : undefined;
 }
 
@@ -204,7 +207,7 @@ function observeDocumentScheme(
     const observer = new MutationObserver(() => setScheme(paintedScheme()));
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: [DOCUMENT_THEME_ATTRIBUTE],
     });
     return () => observer.disconnect();
   });

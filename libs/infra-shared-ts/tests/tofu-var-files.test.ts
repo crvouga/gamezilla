@@ -52,7 +52,12 @@ describe('resolved OpenTofu var files', () => {
         owner: OWNER,
         repo: REPO,
         settings: { homepage_url: '' },
-        environments: [...PRODUCT.external.githubEnvironments, 'production'],
+        environments: [
+          ...PRODUCT.external.githubEnvironments,
+          'production',
+          'mobile-internal',
+          'mobile-production',
+        ],
       },
       global_imports: { github_repository: REPO },
       shared_data: { account_id: ACCOUNT, bucket: technicalName(['shared']) },
