@@ -4,7 +4,10 @@ import { PuzzleFrame } from '@libs/game-puzzle-client-ts/puzzle-frame';
 import { GameSessionSeatsNote } from '@libs/game-session-client-ts/game-session-seats-note';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { SpaceOffer } from '@libs/spaces-client-ts/space-offer-context';
-import { spaceDetailHref } from '@libs/spaces-client-ts/space-routes';
+import {
+  SPACE_GAME_PARAM,
+  spaceDetailHref,
+} from '@libs/spaces-client-ts/space-routes';
 import { useSpaceSessionUi } from '@libs/spaces-client-ts/space-session-ui-context';
 import {
   DefineBackButton,
@@ -145,10 +148,14 @@ function GameChoices(props: {
 }
 
 function useOpenLinkedMultiplayer(
+  gameId: () => string,
   navigation: GameScreen,
   offered: () => boolean
 ): void {
-  const params = useLocalSearchParams<{ multiplayer?: string | undefined }>();
+  const params = useLocalSearchParams<{
+    game?: string | undefined;
+    multiplayer?: string | undefined;
+  }>();
   const router = useRouter();
   const session = useSpaceSessionUi();
   const isHost = useSpaceCan(
@@ -157,14 +164,18 @@ function useOpenLinkedMultiplayer(
   );
   let opened = false;
   createEffect(
-    () => ({
-      linked:
-        params()[LINKED_MULTIPLAYER_PARAM] !== undefined &&
-        offered() &&
-        isHost(),
-      spaceId: session.spaceId,
-      screen: navigation.screen(),
-    }),
+    () => {
+      const linkedGame = params()[SPACE_GAME_PARAM];
+      return {
+        linked:
+          params()[LINKED_MULTIPLAYER_PARAM] !== undefined &&
+          (linkedGame === undefined || linkedGame === gameId()) &&
+          offered() &&
+          isHost(),
+        spaceId: session.spaceId,
+        screen: navigation.screen(),
+      };
+    },
     ({ linked, spaceId, screen }) => {
       if (!linked || opened) return;
       opened = true;
@@ -199,7 +210,11 @@ function GameMenuContent(props: GameMenuProps): JSX.Element {
   const navigation = useVisitedGameScreen();
   const offers: Offers = (capability) =>
     props.game.shared.registration?.capabilities[capability] !== undefined;
-  useOpenLinkedMultiplayer(navigation, () => offers('matchmaking'));
+  useOpenLinkedMultiplayer(
+    () => props.game.shared.id,
+    navigation,
+    () => offers('matchmaking')
+  );
   const screens = createMemo(
     () =>
       new Map(

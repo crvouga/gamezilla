@@ -70,9 +70,9 @@ async function refuseWhenAlreadyLooking(ctx: MutationCtx): Promise<void> {
 }
 
 async function endRematchOffer(ctx: MutationCtx, iso: string): Promise<void> {
-  await ctx.tx.run(sql`UPDATE chess_multiplayer_games SET rematch_offer_by = ${''}, updated_at = ${iso}
+  await ctx.tx.run(sql`UPDATE chess_multiplayer_games SET rematch_offer_by = ${''}, rematch_votes = ${null}, updated_at = ${iso}
     WHERE id IN (SELECT game_id FROM chess_multiplayer_players WHERE owner_id = ${ctx.env.actorId} AND deleted_at IS NULL)
-      AND rematch_offer_by <> ${''} AND deleted_at IS NULL`);
+      AND (rematch_offer_by <> ${''} OR rematch_votes IS NOT NULL) AND deleted_at IS NULL`);
 }
 
 async function searchedRatingFor(

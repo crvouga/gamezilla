@@ -27,6 +27,8 @@ const meta = {
       goal: storyArgs().goal,
       timeControl: '5+3',
       seconds: 42,
+      rating: '1623',
+      range: { radius: 400, maxRadius: 400, widest: true },
     },
   },
 } satisfies Meta<typeof MatchmakingScreenView>;

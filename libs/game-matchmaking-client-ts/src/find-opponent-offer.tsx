@@ -1,3 +1,4 @@
+import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
@@ -5,6 +6,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
+import { useMultiplayerScopeQueries } from './use-multiplayer-data';
 import { useUnfinishedGame } from './use-unfinished-game';
 
 export const FIND_OPPONENT_OFFER = 'game-choice-multiplayer-offer';
@@ -19,9 +21,12 @@ export function FindOpponentOffer(props: {
   /** What seeking is for, as the game says it. */
   readonly children: JSX.Element;
 }): JSX.Element {
+  const myId = useMyId();
   const { game, isLoading } = useUnfinishedGame();
   const spaceId = useSpaceRoomSessionId();
   const hosts = useSpaceCan(() => spaceId() ?? '', PERMISSION.spacesSelectGame);
+  const scope = useMultiplayerScopeQueries(myId, spaceId);
+  const searching = () => scope.searches.rows()[0]?.standing === 'waiting';
   const offer = (): string => {
     if (game() !== null) return 'return';
     return hosts() ? 'seek' : 'watch';
@@ -42,6 +47,9 @@ export function FindOpponentOffer(props: {
           </Match>
           <Match when={game()?.kind === 'matched'}>
             <Trans>Finish your matched game first</Trans>
+          </Match>
+          <Match when={searching()}>
+            <Trans>Searching for an opponent…</Trans>
           </Match>
         </Switch>
       </Text>

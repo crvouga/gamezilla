@@ -4,9 +4,28 @@ import {
   type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
+const TENTHS_THRESHOLD_MS = 10_000;
+
 export function clockLabel(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
   return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function liveClockLabel(ms: number): string {
+  const left = Math.max(0, ms);
+  if (left > 0 && left < TENTHS_THRESHOLD_MS) {
+    const tenths = Math.ceil(left / 100);
+    const whole = Math.floor(tenths / 10);
+    const frac = tenths % 10;
+    return `0:${String(whole).padStart(2, '0')}.${String(frac)}`;
+  }
+  return clockLabel(left);
+}
+
+export function liveClockStepMs(ms: number): number {
+  const left = Math.max(1, ms);
+  if (left <= TENTHS_THRESHOLD_MS) return ((left - 1) % 100) + 1;
+  return ((left - 1) % 1000) + 1;
 }
 
 const MINUTE_MS = 60_000;

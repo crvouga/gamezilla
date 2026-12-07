@@ -2,8 +2,10 @@ import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-stat
 import {
   awaitingSetups,
   bothHaveMoved,
+  setupReadySides,
 } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerDeadlineMs } from '@libs/game-matchmaking-shared-ts/multiplayer-clock';
+import { multiplayerOfferStatus } from '@libs/game-matchmaking-shared-ts/multiplayer-offer';
 import {
   MULTIPLAYER_SIDES,
   multiplayerOwner,
@@ -185,27 +187,47 @@ function PlayerTurnWords(props: TurnStatusProps): JSX.Element {
   );
 }
 
+function PlayerSetupLine(props: StatusProps): JSX.Element {
+  const ready = () => setupReadySides(props.game).includes(ownSide(props));
+  const many = () => multiplayerSides(props.game).length > 2;
+  return (
+    <Show when={ready()} fallback={<Trans>Choose your private setup.</Trans>}>
+      <Show
+        when={many()}
+        fallback={<Trans>Waiting for the other player's setup.</Trans>}
+      >
+        <Trans>Waiting for the other players' setups.</Trans>
+      </Show>
+    </Show>
+  );
+}
+
 function PlayerTurnFallback(props: TurnStatusProps): JSX.Element {
   const count = () => multiplayerSides(props.game).length;
   return (
     <Show
-      when={props.game.turn !== ''}
-      fallback={<Trans>Game in progress.</Trans>}
+      when={!awaitingSetups(props.game)}
+      fallback={<PlayerSetupLine {...props} />}
     >
       <Show
-        when={props.game.turn === props.viewer.myId}
-        fallback={
-          <Show
-            when={count() > 2}
-            fallback={<Trans>Your opponent's turn.</Trans>}
-          >
-            <Show when={props.turnName()}>
-              <Trans>{props.turnName()}'s turn.</Trans>
-            </Show>
-          </Show>
-        }
+        when={props.game.turn !== ''}
+        fallback={<Trans>Game in progress.</Trans>}
       >
-        <Trans>Your turn.</Trans>
+        <Show
+          when={props.game.turn === props.viewer.myId}
+          fallback={
+            <Show
+              when={count() > 2}
+              fallback={<Trans>Your opponent's turn.</Trans>}
+            >
+              <Show when={props.turnName()}>
+                <Trans>{props.turnName()}'s turn.</Trans>
+              </Show>
+            </Show>
+          }
+        >
+          <Trans>Your turn.</Trans>
+        </Show>
       </Show>
     </Show>
   );
@@ -391,6 +413,9 @@ function Reason(props: { readonly game: MultiplayerGame }): JSX.Element {
       <Match when={props.game.reason === 'first move missed'}>
         <Trans>The first move wasn't made in time.</Trans>
       </Match>
+      <Match when={props.game.reason === 'setup missed'}>
+        <Trans>Private setup wasn't finished in time.</Trans>
+      </Match>
       <Match when={props.game.reason === 'account deletion'}>
         <Trans>An account was deleted.</Trans>
       </Match>
@@ -405,6 +430,15 @@ function Reason(props: { readonly game: MultiplayerGame }): JSX.Element {
 
 function RatingChange(props: StatusProps): JSX.Element {
   const diff = () => props.game[`${ownSide(props)}_rating_diff`] ?? null;
+  const nextRating = (): number | null => {
+    const delta = diff();
+    if (delta === null) return null;
+    const prior = Number.parseInt(
+      props.game[`${ownSide(props)}_rating`] ?? '',
+      10
+    );
+    return Number.isFinite(prior) ? prior + delta : null;
+  };
   return (
     <Show when={props.viewer.participant && diff() !== null}>
       <Badge
@@ -430,6 +464,7 @@ function RatingChange(props: StatusProps): JSX.Element {
               <VisuallyHidden> changed by</VisuallyHidden>{' '}
               {(diff() ?? 0) > 0 ? '+' : ''}
               {diff() ?? 0}
+              <Show when={nextRating() !== null}> ({nextRating()})</Show>
               <VisuallyHidden>.</VisuallyHidden>
             </Trans>
           </Show>
@@ -441,30 +476,93 @@ function RatingChange(props: StatusProps): JSX.Element {
   );
 }
 
-function Offers(props: StatusProps): JSX.Element {
+function drawStatusOf(props: StatusProps) {
+  return multiplayerOfferStatus({
+    game: props.game,
+    open: props.game.outcome === 'ongoing',
+    actorId: props.viewer.myId,
+    offerBy: props.game.draw_offer_by,
+    votes: props.game.draw_votes,
+  });
+}
+
+function rematchStatusOf(props: StatusProps) {
+  return multiplayerOfferStatus({
+    game: props.game,
+    open: props.game.outcome !== 'ongoing' && props.game.outcome !== 'aborted',
+    actorId: props.viewer.myId,
+    offerBy: props.game.rematch_offer_by,
+    votes: props.game.rematch_votes,
+  });
+}
+
+function DrawOfferWords(props: StatusProps): JSX.Element {
   const drawName = useShownName(() => props.game.draw_offer_by ?? '');
-  const rematchName = useShownName(() => props.game.rematch_offer_by ?? '');
-  const offeredToMe = (by: string | null) =>
-    props.viewer.participant &&
-    Boolean(
-      by &&
-        by !== props.viewer.myId &&
-        multiplayerSideOf(props.game, by) !== null
-    );
+  const status = () => drawStatusOf(props);
   return (
     <>
-      <Show when={offeredToMe(props.game.draw_offer_by) && drawName()}>
+      <Show when={status().state === 'answer' && drawName()}>
         <Trans>
           {drawName()} offered you a
           <VisuallyHidden> multiplayer</VisuallyHidden> draw.
-        </Trans>{' '}
+        </Trans>
+        <Show when={status().total > 2}>
+          {' '}
+          <Trans>
+            ({status().agreed} of {status().total} agreed)
+          </Trans>
+        </Show>{' '}
       </Show>
-      <Show when={offeredToMe(props.game.rematch_offer_by) && rematchName()}>
+      <Show when={status().state === 'offered'}>
+        <Show
+          when={status().total > 2}
+          fallback={<Trans>You offered a draw.</Trans>}
+        >
+          <Trans>
+            Draw offered ({status().agreed} of {status().total} agreed).
+          </Trans>
+        </Show>{' '}
+      </Show>
+    </>
+  );
+}
+
+function RematchOfferWords(props: StatusProps): JSX.Element {
+  const rematchName = useShownName(() => props.game.rematch_offer_by ?? '');
+  const status = () => rematchStatusOf(props);
+  return (
+    <>
+      <Show when={status().state === 'answer' && rematchName()}>
         <Trans>
           {rematchName()} offered you a
           <VisuallyHidden> multiplayer</VisuallyHidden> rematch.
-        </Trans>{' '}
+        </Trans>
+        <Show when={status().total > 2}>
+          {' '}
+          <Trans>
+            ({status().agreed} of {status().total} agreed)
+          </Trans>
+        </Show>{' '}
       </Show>
+      <Show when={status().state === 'offered'}>
+        <Show
+          when={status().total > 2}
+          fallback={<Trans>Rematch offered. Waiting for your opponent.</Trans>}
+        >
+          <Trans>
+            Rematch offered ({status().agreed} of {status().total} agreed).
+          </Trans>
+        </Show>{' '}
+      </Show>
+    </>
+  );
+}
+
+function Offers(props: StatusProps): JSX.Element {
+  return (
+    <>
+      <DrawOfferWords {...props} />
+      <RematchOfferWords {...props} />
     </>
   );
 }
@@ -498,28 +596,19 @@ export function multiplayerStatusHasDetail(props: StatusProps): boolean {
   const game = props.game;
   if (game.outcome !== 'ongoing') return true;
   if (!props.viewer.participant) return false;
-  const offered = (by: string | null) =>
-    Boolean(
-      by && by !== props.viewer.myId && multiplayerSideOf(game, by) !== null
-    );
+  const draw = drawStatusOf(props).state;
+  const rematch = rematchStatusOf(props).state;
   return (
-    offered(game.draw_offer_by) ||
-    offered(game.rematch_offer_by) ||
+    draw === 'answer' ||
+    draw === 'offered' ||
+    rematch === 'answer' ||
+    rematch === 'offered' ||
     game[`${ownSide(props)}_rating_diff`] != null
   );
 }
 
 function drawOfferedToMe(props: StatusProps): boolean {
-  const by = props.game.draw_offer_by;
-  return (
-    props.game.outcome === 'ongoing' &&
-    props.viewer.participant &&
-    Boolean(
-      by &&
-        by !== props.viewer.myId &&
-        multiplayerSideOf(props.game, by) !== null
-    )
-  );
+  return props.viewer.participant && drawStatusOf(props).state === 'answer';
 }
 
 const ownClockLow = (props: StatusProps): boolean =>
@@ -544,21 +633,38 @@ function emphasis(props: StatusProps): GameTurnPillEmphasis {
 function FirstMoveCountdown(props: StatusProps): JSX.Element {
   const offlineSince = useOfflineSince();
   const cues = useGameCuePort();
-  const own = () => props.game.turn === props.viewer.myId;
+  const setupPhase = () => awaitingSetups(props.game);
+  const needsMyAction = () =>
+    setupPhase()
+      ? props.viewer.participant &&
+        !setupReadySides(props.game).includes(ownSide(props))
+      : props.game.turn === props.viewer.myId;
   return (
     <GameCountdown
       deadline={multiplayerDeadlineMs(props.game)}
       pausedAt={offlineSince()}
       onSecond={(left) => {
         const cue = countdownCue(left);
-        if (own() && cue !== null) cues.play(cue);
+        if (needsMyAction() && cue !== null) cues.play(cue);
       }}
       label={
         <Show
-          when={props.game.turn === props.viewer.myId}
-          fallback={<Trans>Waiting for the first move</Trans>}
+          when={setupPhase()}
+          fallback={
+            <Show
+              when={props.game.turn === props.viewer.myId}
+              fallback={<Trans>Waiting for the first move</Trans>}
+            >
+              <Trans>Make your first move</Trans>
+            </Show>
+          }
         >
-          <Trans>Make your first move</Trans>
+          <Show
+            when={needsMyAction()}
+            fallback={<Trans>Waiting for private setup</Trans>}
+          >
+            <Trans>Finish your setup</Trans>
+          </Show>
         </Show>
       }
       dataSet={{ testid: 'multiplayer-first-move-countdown' }}

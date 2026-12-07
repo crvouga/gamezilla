@@ -1,3 +1,4 @@
+import type { OpponentSearchRange } from '@libs/game-matchmaking-shared-ts/search-config';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
 import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
@@ -8,7 +9,7 @@ import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import { timeControlWords } from './time-control-name';
 
 export type MultiplayerSearchView = {
@@ -18,6 +19,8 @@ export type MultiplayerSearchView = {
   readonly goal?: string | undefined;
   readonly timeControl: string | null;
   readonly seconds: number;
+  readonly rating?: string | undefined;
+  readonly range?: OpponentSearchRange | undefined;
 };
 
 function WaitingDescription(props: {
@@ -93,6 +96,7 @@ export function MultiplayerStopSearch(props: {
         </Show>
       }
       operation={() => props.onStop()}
+      successHoldMs={0}
       dataSet={{ testid: 'multiplayer-stop' }}
     />
   );
@@ -106,11 +110,28 @@ export type MultiplayerSearchYou = {
 function SearchSeat(props: {
   readonly you: MultiplayerSearchYou;
   readonly timeControl: string | null;
+  readonly rating?: string | undefined;
 }): JSX.Element {
   return (
     <GamePlayerBar
       avatar={props.you.avatar}
-      name={props.you.name}
+      name={
+        <Show when={props.rating} fallback={props.you.name}>
+          {(rating) => (
+            <>
+              {props.you.name}{' '}
+              <Text
+                variant="inherit"
+                tone="secondary"
+                numeral
+                testId="multiplayer-search-rating"
+              >
+                ({rating()})
+              </Text>
+            </>
+          )}
+        </Show>
+      }
       trailing={
         <Show when={props.timeControl}>
           {(control) => (
@@ -154,35 +175,65 @@ function WaitingElapsed(props: {
   readonly search: MultiplayerSearchView;
   readonly offline: boolean;
 }): JSX.Element {
+  const seconds = () => props.search.seconds;
   return (
     <>
       <Show when={props.offline}>
         <Trans>Searched</Trans>{' '}
       </Show>
-      <Show
-        when={props.search.seconds >= 86_400}
+      <Switch
         fallback={
           <>
             <Text variant="inherit" testId="multiplayer-waiting-seconds">
-              {props.search.seconds}
+              {seconds()}
             </Text>{' '}
-            <Trans>seconds</Trans>
+            <Plural value={seconds()} one="second" other="seconds" />
           </>
         }
       >
-        <Plural
-          value={Math.floor(props.search.seconds / 86_400)}
-          one="# day"
-          other="# days"
-        />
-      </Show>
+        <Match when={seconds() >= 86_400}>
+          <Plural
+            value={Math.floor(seconds() / 86_400)}
+            one="# day"
+            other="# days"
+          />
+        </Match>
+        <Match when={seconds() >= 3_600}>
+          <Trans>
+            {Math.floor(seconds() / 3_600)}h{' '}
+            {Math.floor((seconds() % 3_600) / 60)}m
+          </Trans>
+        </Match>
+        <Match when={seconds() >= 60}>
+          <Trans>
+            {Math.floor(seconds() / 60)}m{' '}
+            {String(seconds() % 60).padStart(2, '0')}s
+          </Trans>
+        </Match>
+      </Switch>
     </>
+  );
+}
+
+function WaitingRange(props: {
+  readonly range: OpponentSearchRange;
+}): JSX.Element {
+  return (
+    <Text variant="inherit" testId="multiplayer-waiting-range">
+      <Show
+        when={props.range.widest}
+        fallback={<Trans>Matching within ±{props.range.radius} rating</Trans>}
+      >
+        <Trans>Widest rating range (±{props.range.maxRadius})</Trans>
+      </Show>
+    </Text>
   );
 }
 
 /**
  * A waiting search, on the board's place: its state (`Searching…`, what is
- * sought, how long) over the person's seat with the clock they chose.
+ * sought, how long, and the live rating range) over the person's seat with
+ * their rating and the clock they chose.
  */
 export function MultiplayerWaiting(props: {
   readonly search: MultiplayerSearchView;
@@ -202,7 +253,11 @@ export function MultiplayerWaiting(props: {
       seat={
         <Show when={props.you}>
           {(you) => (
-            <SearchSeat you={you()} timeControl={props.search.timeControl} />
+            <SearchSeat
+              you={you()}
+              timeControl={props.search.timeControl}
+              rating={props.search.rating}
+            />
           )}
         </Show>
       }
@@ -215,6 +270,11 @@ export function MultiplayerWaiting(props: {
         <WaitingDescriptionSlot search={props.search} offline={offline()} />
       }
       elapsed={<WaitingElapsed search={props.search} offline={offline()} />}
+      detail={
+        <Show when={!offline() ? props.search.range : undefined}>
+          {(range) => <WaitingRange range={range()} />}
+        </Show>
+      }
     />
   );
 }
