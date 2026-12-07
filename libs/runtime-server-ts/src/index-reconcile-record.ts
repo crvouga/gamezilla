@@ -1,7 +1,29 @@
+import { createHash } from 'node:crypto';
+import {
+  MIGRATE_RECONCILE_CONFIG,
+  resolveConfig,
+} from '@pkgs/db-indexes-root-shared-ts/config';
+import type { WorkloadManifest } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import { releaseKvKey } from './release-kv-keys';
 
 export const INDEX_RECONCILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+export function indexReconcileFingerprint(
+  manifest: WorkloadManifest,
+  schemaFingerprint: string
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify({
+        version: 2,
+        schemaFingerprint,
+        config: resolveConfig(MIGRATE_RECONCILE_CONFIG),
+        manifest,
+      })
+    )
+    .digest('hex');
+}
 
 export type IndexReconcileStore = Pick<KvImplPostgres, 'get' | 'put'>;
 

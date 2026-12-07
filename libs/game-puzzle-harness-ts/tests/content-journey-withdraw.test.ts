@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
+import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   type JourneyScreens,
   journeyScreensDriver,
@@ -20,13 +21,33 @@ const expectSettledPublication: JourneyScreens['expectText'] = (
   expect(options?.exact).toBe(false);
 };
 
+function redrawDismissControl(ui: Driver): Driver {
+  let redrawing = true;
+  return {
+    ...ui,
+    get: (id) => {
+      const node = ui.get(id);
+      if (id !== 'content-withdraw-dismiss') return node;
+      return {
+        ...node,
+        isVisible: async () => {
+          if (!redrawing) return node.isVisible();
+          redrawing = false;
+          return false;
+        },
+      };
+    },
+  };
+}
+
 test.each([
   ['success', ['content-withdraw-dismiss']],
   ['reset', ['content-withdraw-confirm', 'content-withdraw-dismiss']],
   ['closed', []],
+  ['redrawn', ['content-withdraw-confirm', 'content-withdraw-dismiss']],
 ])(
   'withdraws after the publication read settles with a %s dialog',
-  async (_outcome, actions) => {
+  async (outcome, actions) => {
     const device = journeyScreensDriver({
       start: 'library',
       screens: {
@@ -70,7 +91,10 @@ test.each([
       expectText: expectSettledPublication,
     });
     await withdrawJourneyPublications({
-      device: { ui: device.ui, timeoutMs: 20_000 },
+      device: {
+        ui: outcome === 'redrawn' ? redrawDismissControl(device.ui) : device.ui,
+        timeoutMs: 20_000,
+      },
       documentIds: ['p'],
     });
     expect(device.taps).toEqual([

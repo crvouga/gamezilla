@@ -3,6 +3,8 @@ import {
   type DbHygieneSnapshot,
   evaluateDbHygiene,
   formatDbHygieneReport,
+  resolvePgStatStatementsRelation,
+  statementHygieneQuery,
 } from '@pkgs/observability-cli-shared-ts/db-hygiene';
 
 const HEALTHY_STATEMENTS: DbHygieneSnapshot['statements'] = [
@@ -32,6 +34,10 @@ const HEALTHY_STATEMENTS: DbHygieneSnapshot['statements'] = [
   },
 ];
 
+function indexKey(column: string) {
+  return { column, options: 0, opclass: '3126', collation: '100' };
+}
+
 const HEALTHY_INDEXES: DbHygieneSnapshot['indexes'] = [
   {
     table_name: 'spaces',
@@ -40,7 +46,9 @@ const HEALTHY_INDEXES: DbHygieneSnapshot['indexes'] = [
     is_unique: true,
     is_valid: true,
     predicate: null,
-    columns_csv: 'id',
+    access_method: 'btree',
+    included_columns: [],
+    keys: [indexKey('id')],
   },
   {
     table_name: 'spaces',
@@ -49,7 +57,9 @@ const HEALTHY_INDEXES: DbHygieneSnapshot['indexes'] = [
     is_unique: false,
     is_valid: true,
     predicate: '((deleted_at IS NULL) AND (ended_at IS NULL))',
-    columns_csv: 'updated_at',
+    access_method: 'btree',
+    included_columns: [],
+    keys: [indexKey('updated_at')],
   },
 ];
 
@@ -132,37 +142,28 @@ test('flags catalog introspection storm and dominant slow app queries', () => {
   expect(formatDbHygieneReport(report)).toContain('Status: FAIL (3 findings)');
 });
 
+const FRIENDS_INDEX = {
+  table_name: 'friends_requests',
+  is_primary: false,
+  is_unique: false,
+  is_valid: true,
+  predicate: null,
+  access_method: 'btree',
+  included_columns: [],
+  keys: [indexKey('from_user_id')],
+};
+
 test('flags invalid indexes, prefix-duplicate indexes, unused large indexes, and hot seq scans', () => {
   const report = evaluateDbHygiene({
     ...healthySnapshot(),
     indexes: [
-      ...healthySnapshot().indexes,
+      ...HEALTHY_INDEXES,
+      { ...FRIENDS_INDEX, index_name: 'ix_fr_broken', is_valid: false },
+      { ...FRIENDS_INDEX, index_name: 'ix_fr_narrow' },
       {
-        table_name: 'friends_requests',
-        index_name: 'ix_fr_broken',
-        is_primary: false,
-        is_unique: false,
-        is_valid: false,
-        predicate: null,
-        columns_csv: 'from_user_id',
-      },
-      {
-        table_name: 'friends_requests',
-        index_name: 'ix_fr_narrow',
-        is_primary: false,
-        is_unique: false,
-        is_valid: true,
-        predicate: null,
-        columns_csv: 'from_user_id',
-      },
-      {
-        table_name: 'friends_requests',
+        ...FRIENDS_INDEX,
         index_name: 'ix_fr_wide',
-        is_primary: false,
-        is_unique: false,
-        is_valid: true,
-        predicate: null,
-        columns_csv: 'from_user_id,to_user_id',
+        keys: [...FRIENDS_INDEX.keys, indexKey('to_user_id')],
       },
     ],
     indexUsage: [
@@ -226,4 +227,68 @@ test('flags unavailable pg_stat_statements and avoids unused-index false alarms 
     ],
   });
   expect(idle.ok).toBe(true);
+});
+
+test('does not flag indexes with different ordering or without covering included columns', () => {
+  const index = {
+    table_name: 'spaces',
+    is_primary: false,
+    is_unique: false,
+    is_valid: true,
+    predicate: null,
+    access_method: 'btree',
+    included_columns: [],
+  };
+  const host = indexKey('host_account_id');
+  const id = indexKey('id');
+  const report = evaluateDbHygiene({
+    ...healthySnapshot(),
+    indexes: [
+      { ...index, index_name: 'autoidx_spaces_a', keys: [host, id] },
+      {
+        ...index,
+        index_name: 'autoidx_spaces_b',
+        keys: [host, { ...id, options: 3 }],
+      },
+      {
+        ...index,
+        index_name: 'autoidx_spaces_c',
+        keys: [host],
+        included_columns: ['updated_at'],
+      },
+      {
+        ...index,
+        index_name: 'autoidx_spaces_d',
+        keys: [host],
+        included_columns: ['id'],
+      },
+    ],
+  });
+  expect(report.findings.map((finding) => finding.summary)).toEqual([
+    'Redundant index autoidx_spaces_d on spaces (host_account_id, id) is prefix-covered by autoidx_spaces_a (host_account_id, id)',
+  ]);
+  expect(report.findings[0]?.remediation).toContain('workload index plan');
+});
+
+test('resolves schema-qualified pg_stat_statements when installed outside search_path', async () => {
+  const relation = await resolvePgStatStatementsRelation({
+    query: () => Promise.resolve([{ schema_name: 'extensions' }]),
+  });
+  expect(relation).toBe('"extensions".pg_stat_statements');
+  expect(statementHygieneQuery(relation).sql).toContain(
+    'FROM "extensions".pg_stat_statements s'
+  );
+
+  const fallback = await resolvePgStatStatementsRelation({
+    query: () => Promise.resolve([]),
+  });
+  expect(fallback).toBe('pg_stat_statements');
+  expect(statementHygieneQuery(fallback).sql).toContain(
+    'FROM pg_stat_statements s'
+  );
+
+  const onError = await resolvePgStatStatementsRelation({
+    query: () => Promise.reject(new Error('permission denied')),
+  });
+  expect(onError).toBe('pg_stat_statements');
 });

@@ -184,3 +184,45 @@ test('hydrated bundled packs skip static edition and item preloads while keeping
     params: { gameId: GAME_ID, packRevisionId: PACK_ID, unfinishedOnly: true },
   });
 });
+
+// regression: platform-pack-preload-scope-churn
+test('an incomplete platform pack keeps its edition batches while another pack loads and it opens', () => {
+  const otherId = 'bundled:garden:other:cccccccc';
+  const otherPuzzleId = 'bundled:garden:other-0:dddddddd';
+  const other = revision(
+    otherId,
+    'pack',
+    JSON.stringify({
+      items: [
+        { puzzleId: 'bundled:garden:other-0', revisionId: otherPuzzleId },
+      ],
+    })
+  );
+  const selection = {
+    gameId: GAME_ID,
+    subject: { kind: 'library' },
+    content: { documents: [], drafts: [], revisions: [pack, other] },
+    play: { attempts: [], completions: [], positions: [] },
+    pages: noPages,
+  } satisfies Parameters<typeof contentPreloadPlan>[0];
+
+  const editions = {
+    name: 'puzzleContentEditions',
+    params: { ids: [otherId, otherPuzzleId].sort() },
+  };
+  expect(contentPreloadPlan(selection)).toContainEqual(editions);
+
+  const opened = {
+    ...selection,
+    subject: { kind: 'edition', revisionId: otherId, packRevisionId: null },
+    content: {
+      ...selection.content,
+      revisions: [
+        ...selection.content.revisions,
+        ...puzzleIds.map((id) => revision(id, 'puzzle', '')),
+      ],
+    },
+  } satisfies Parameters<typeof contentPreloadPlan>[0];
+  expect(contentPreloadPlan(opened)).toContainEqual(editions);
+  expect(contentSubscriptionPlan(opened)).toContainEqual(editions);
+});

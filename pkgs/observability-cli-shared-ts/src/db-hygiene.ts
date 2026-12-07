@@ -1,5 +1,5 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
 export type StatementHygieneRow = {
   readonly query_id: string;
@@ -10,6 +10,13 @@ export type StatementHygieneRow = {
   readonly rows: number | string;
 };
 
+type IndexKey = {
+  readonly column: string;
+  readonly options: number;
+  readonly opclass: string;
+  readonly collation: string;
+};
+
 export type IndexHygieneRow = {
   readonly table_name: string;
   readonly index_name: string;
@@ -17,7 +24,9 @@ export type IndexHygieneRow = {
   readonly is_unique: boolean | string;
   readonly is_valid: boolean | string;
   readonly predicate: string | null;
-  readonly columns_csv: string;
+  readonly access_method: string;
+  readonly keys: readonly IndexKey[];
+  readonly included_columns: readonly string[];
 };
 
 export type IndexUsageHygieneRow = {
@@ -240,34 +249,64 @@ type ParsedIndex = {
   readonly isUnique: boolean;
   readonly isValid: boolean;
   readonly predicate: string;
-  readonly columns: readonly string[];
+  readonly accessMethod: string;
+  readonly keys: readonly IndexKey[];
+  readonly includedColumns: readonly string[];
 };
 
 function parseIndexRow(row: IndexHygieneRow): ParsedIndex {
-  const columns = row.columns_csv
-    .split(',')
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0);
   return {
     table: row.table_name,
     name: row.index_name,
     isPrimary: bool(row.is_primary),
     isUnique: bool(row.is_unique),
     isValid: bool(row.is_valid),
-    predicate: (row.predicate ?? '').replace(/\s+/g, ' ').trim(),
-    columns,
+    predicate: row.predicate ?? '',
+    accessMethod: row.access_method,
+    keys: row.keys,
+    includedColumns: row.included_columns,
   };
 }
 
-function isColumnPrefix(
-  shorter: readonly string[],
-  longer: readonly string[]
-): boolean {
-  if (shorter.length === 0 || shorter.length > longer.length) return false;
-  for (let i = 0; i < shorter.length; i++) {
-    if (shorter[i] !== longer[i]) return false;
+function coversIndex(covering: ParsedIndex, index: ParsedIndex): boolean {
+  return (
+    covering.accessMethod === 'btree' &&
+    index.accessMethod === 'btree' &&
+    covering.predicate === index.predicate &&
+    index.keys.length > 0 &&
+    index.keys.every((key, position) => {
+      const other = covering.keys[position];
+      return (
+        other !== undefined &&
+        key.column === other.column &&
+        key.options === other.options &&
+        key.opclass === other.opclass &&
+        key.collation === other.collation
+      );
+    }) &&
+    index.includedColumns.every(
+      (column) =>
+        covering.includedColumns.includes(column) ||
+        covering.keys.some((key) => key.column === column)
+    )
+  );
+}
+
+function describeIndexColumns(index: ParsedIndex): string {
+  return [
+    ...index.keys.map((key) => key.column),
+    ...index.includedColumns,
+  ].join(', ');
+}
+
+function redundantIndexRemediation(name: string): string {
+  if (name.startsWith('autoidx_')) {
+    return `Review the workload index plan for ${name} and let index reconciliation retire it after the plan no longer requires it.`;
   }
-  return true;
+  if (name.startsWith('ix_')) {
+    return `Remove ${name} from table definitions and add it to RETIRED_DECLARED_INDEX_NAMES.`;
+  }
+  return `Confirm that ${name} is unnecessary and retire it through the schema that manages it.`;
 }
 
 function evaluateIndexHygiene(
@@ -280,7 +319,7 @@ function evaluateIndexHygiene(
     if (!ix.isValid) {
       findings.push({
         kind: 'invalid_index',
-        summary: `Invalid index ${ix.name} on ${ix.table} (${ix.columns.join(', ')})`,
+        summary: `Invalid index ${ix.name} on ${ix.table} (${describeIndexColumns(ix)})`,
         remediation: `Remove invalid index ${ix.name} concurrently and let schema reconciliation rebuild it.`,
       });
       continue;
@@ -295,9 +334,8 @@ function evaluateIndexHygiene(
       const covering = indexes.find(
         (other) =>
           other.name !== ix.name &&
-          other.predicate === ix.predicate &&
-          isColumnPrefix(ix.columns, other.columns) &&
-          (other.columns.length > ix.columns.length ||
+          coversIndex(other, ix) &&
+          (!coversIndex(ix, other) ||
             other.isUnique ||
             other.isPrimary ||
             other.name < ix.name)
@@ -305,8 +343,8 @@ function evaluateIndexHygiene(
       if (covering !== undefined) {
         findings.push({
           kind: 'redundant_index',
-          summary: `Redundant index ${ix.name} on ${table} (${ix.columns.join(', ')}) is prefix-covered by ${covering.name} (${covering.columns.join(', ')})`,
-          remediation: `Remove ${ix.name} from table definitions and add it to RETIRED_DECLARED_INDEX_NAMES.`,
+          summary: `Redundant index ${ix.name} on ${table} (${describeIndexColumns(ix)}) is prefix-covered by ${covering.name} (${describeIndexColumns(covering)})`,
+          remediation: redundantIndexRemediation(ix.name),
         });
       }
     }
@@ -417,29 +455,67 @@ export type DbHygieneSql = {
   ): Promise<Row[]>;
 };
 
+export type ExtensionSchemaRow = {
+  readonly schema_name: string;
+};
+
+export type ExtensionSchemaDb = {
+  query(statement: Sql<ExtensionSchemaRow>): Promise<ExtensionSchemaRow[]>;
+};
+
+const SIMPLE_PG_IDENT = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+
+export async function resolvePgStatStatementsRelation(
+  db: ExtensionSchemaDb
+): Promise<string> {
+  try {
+    const rows = await db.query(sql<ExtensionSchemaRow>`
+      SELECT n.nspname AS schema_name
+      FROM pg_extension e
+      JOIN pg_namespace n ON n.oid = e.extnamespace
+      WHERE e.extname = 'pg_stat_statements'
+      LIMIT 1
+    `);
+    const schema = rows[0]?.schema_name;
+    if (typeof schema === 'string' && SIMPLE_PG_IDENT.test(schema)) {
+      return `"${schema}".pg_stat_statements`;
+    }
+  } catch {
+    return 'pg_stat_statements';
+  }
+  return 'pg_stat_statements';
+}
+
+export function statementHygieneQuery(
+  relation: string
+): Sql<StatementHygieneRow> {
+  return sql<StatementHygieneRow>`
+    WITH current_db AS (
+      SELECT oid FROM pg_database WHERE datname = current_database()
+    )
+    SELECT
+      s.queryid::text AS query_id,
+      s.query,
+      s.calls,
+      s.total_exec_time AS total_exec_ms,
+      s.mean_exec_time AS mean_exec_ms,
+      s.rows
+    FROM ${raw(relation)} s
+    JOIN current_db d ON d.oid = s.dbid
+    WHERE s.query NOT LIKE '%pg_stat_statements%'
+    ORDER BY s.total_exec_time DESC
+    LIMIT 200
+  `;
+}
+
 async function readStatementRows(db: DbHygieneSql): Promise<{
   readonly available: boolean;
   readonly note?: string;
   readonly rows: readonly StatementHygieneRow[];
 }> {
   try {
-    const rows = await db.query(sql<StatementHygieneRow>`
-      WITH current_db AS (
-        SELECT oid FROM pg_database WHERE datname = current_database()
-      )
-      SELECT
-        s.queryid::text AS query_id,
-        s.query,
-        s.calls,
-        s.total_exec_time AS total_exec_ms,
-        s.mean_exec_time AS mean_exec_ms,
-        s.rows
-      FROM pg_stat_statements s
-      JOIN current_db d ON d.oid = s.dbid
-      WHERE s.query NOT LIKE '%pg_stat_statements%'
-      ORDER BY s.total_exec_time DESC
-      LIMIT 200
-    `);
+    const relation = await resolvePgStatStatementsRelation(db);
+    const rows = await db.query(statementHygieneQuery(relation));
     return { available: true, rows };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -455,23 +531,32 @@ function readIndexRows(db: DbHygieneSql): Promise<IndexHygieneRow[]> {
   return db.query(sql<IndexHygieneRow>`
     WITH index_cols AS (
       SELECT ix.indexrelid,
-        string_agg(
-          COALESCE(a.attname, pg_get_indexdef(ix.indexrelid, k.ord::int, true)),
-          ',' ORDER BY k.ord
-        ) AS columns_csv
+        jsonb_agg(
+          jsonb_build_object(
+            'column', pg_get_indexdef(ix.indexrelid, k.ord::int, true),
+            'options', ix.indoption[k.ord::int - 1],
+            'opclass', ix.indclass[k.ord::int - 1]::text,
+            'collation', ix.indcollation[k.ord::int - 1]::text
+          ) ORDER BY k.ord
+        ) FILTER (WHERE k.ord <= ix.indnkeyatts) AS keys,
+        jsonb_agg(
+          pg_get_indexdef(ix.indexrelid, k.ord::int, true) ORDER BY k.ord
+        ) FILTER (WHERE k.ord > ix.indnkeyatts) AS included_columns
       FROM pg_index ix
       CROSS JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, ord)
-      LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid AND a.attnum = k.attnum
       GROUP BY ix.indexrelid
     )
     SELECT t.relname AS table_name, i.relname AS index_name,
       ix.indisprimary AS is_primary, ix.indisunique AS is_unique,
       ix.indisvalid AS is_valid,
       pg_get_expr(ix.indpred, ix.indrelid) AS predicate,
-      COALESCE(ic.columns_csv, '') AS columns_csv
+      am.amname AS access_method,
+      COALESCE(ic.keys, '[]'::jsonb) AS keys,
+      COALESCE(ic.included_columns, '[]'::jsonb) AS included_columns
     FROM pg_index ix
     JOIN pg_class t ON t.oid = ix.indrelid
     JOIN pg_class i ON i.oid = ix.indexrelid
+    JOIN pg_am am ON am.oid = i.relam
     JOIN pg_namespace n ON n.oid = t.relnamespace
     LEFT JOIN index_cols ic ON ic.indexrelid = ix.indexrelid
     WHERE n.nspname = current_schema() AND t.relkind IN ('r', 'p')
