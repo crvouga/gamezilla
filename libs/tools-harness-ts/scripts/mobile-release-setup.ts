@@ -38,6 +38,18 @@ function parseScope(argv: readonly string[]): SetupScope {
   };
 }
 
+function printAppleBundleGuide(identity: ParsedMobileIdentity): void {
+  process.stdout.write(
+    `Current Apple Bundle ID "${identity.appleBundleId}" is a local placeholder.\n` +
+      'Register your App ID in Apple Developer Portal first:\n' +
+      '  Register new App ID: https://developer.apple.com/account/resources/identifiers/bundleId/add/\n' +
+      '  Existing App IDs:    https://developer.apple.com/account/resources/identifiers/list/bundleId\n' +
+      `  Enable capabilities: Associated Domains (applinks:www.${identity.domain}) and In-App Purchase\n` +
+      'Create the matching app record in App Store Connect:\n' +
+      '  https://appstoreconnect.apple.com/apps\n\n'
+  );
+}
+
 async function stepIdentityAndEnvironments(
   repo: string
 ): Promise<ParsedMobileIdentity> {
@@ -50,9 +62,7 @@ async function stepIdentityAndEnvironments(
   }
   let identity = parseMobileIdentityJson(raw);
   if (MOBILE_VALIDATORS.appleBundleId(identity.appleBundleId) !== null) {
-    process.stdout.write(
-      `Current Apple Bundle ID "${identity.appleBundleId}" is a local placeholder.\n`
-    );
+    printAppleBundleGuide(identity);
     const nextBundleId = await prompter.validated(
       'Enter your registered Apple Bundle ID',
       MOBILE_VALIDATORS.appleBundleId,
@@ -79,6 +89,9 @@ async function stepIdentityAndEnvironments(
       `[OK] GitHub environment "${envName}" locked to main branch\n`
     );
   }
+  process.stdout.write(
+    `     Environments: https://github.com/${repo}/settings/environments\n`
+  );
   return identity;
 }
 
@@ -91,8 +104,13 @@ async function stepDeepLinks(repo: string): Promise<void> {
     );
     return;
   }
+  process.stdout.write(
+    'Find your Play App Signing SHA-256 fingerprint in Google Play Console:\n' +
+      '  https://play.google.com/console\n' +
+      '  (Select app -> Test and release / Setup -> App integrity -> App signing)\n'
+  );
   const setPlayFp = await prompter.confirm(
-    'Set PLAY_APP_SIGNING_CERTIFICATES now? (Found in Play Console -> App integrity -> App signing key SHA-256)',
+    'Set PLAY_APP_SIGNING_CERTIFICATES now?',
     false
   );
   if (!setPlayFp) return;
@@ -133,6 +151,10 @@ async function main(): Promise<void> {
   const finalState = readMobileReadinessSnapshot(repo);
   const report = evaluateMobileReadiness(finalState.snapshot);
   process.stdout.write(`${formatReadinessReport(report)}\n\n`);
+  process.stdout.write(
+    `GitHub Environments: https://github.com/${repo}/settings/environments\n` +
+      `Mobile Workflow:     https://github.com/${repo}/actions/workflows/mobile.yml\n`
+  );
   if (report.iosReady || report.androidReady) {
     process.stdout.write(
       'Next step: merge PR into main (or run `gh workflow run mobile.yml --ref main`) to deploy to internal testing.\n'

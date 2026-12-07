@@ -119,7 +119,10 @@ async function maybeBuildBootstrapAab(params: {
   );
   if (!signed.ok) throw new Error(`jarsigner failed: ${signed.stderr}`);
   process.stdout.write(
-    `[OK] Signed first Release AAB ready to upload manually in Play Console:\n  ${aabPath}\n`
+    `[OK] Signed first Release AAB ready to upload manually in Play Console:\n` +
+      `  File:         ${aabPath}\n` +
+      '  Play Console: https://play.google.com/console\n' +
+      `  Steps:        Create app (${params.identity.androidPackageId}) -> Testing -> Internal testing -> Create new release\n`
   );
 }
 
@@ -261,6 +264,11 @@ export async function stepGcpPlayPublisherIaC(
   ) {
     return;
   }
+  process.stdout.write(
+    'Google Cloud Console (create or view your dedicated project):\n' +
+      '  Create project: https://console.cloud.google.com/projectcreate\n' +
+      '  All projects:   https://console.cloud.google.com/cloud-resource-manager\n\n'
+  );
   const gcpProjectId = await prompter.validated(
     `Enter dedicated GCP project ID for ${identity.brandName} (do NOT reuse any other app's project)`,
     MOBILE_VALIDATORS.gcpProjectId,
@@ -270,10 +278,11 @@ export async function stepGcpPlayPublisherIaC(
   const serviceAccount = applyPlayPublisherTofu(identity, gcpProjectId);
   process.stdout.write(
     '\n[MANUAL STEP — Google Play Console]\n' +
-      '  1. Open https://play.google.com/console -> Users and permissions -> Invite new users\n' +
-      `  2. Invite Service Account: ${serviceAccount}\n` +
-      `  3. Grant App permission on "${identity.androidPackageId}": Release to testing tracks\n` +
-      '  4. Ensure your first signed .aab is uploaded manually once under Testing -> Internal testing.\n'
+      '  Play Console:    https://play.google.com/console\n' +
+      '  1. Left menu  -> Users and permissions -> Invite new users\n' +
+      `  2. Email:        ${serviceAccount}\n` +
+      `  3. App access -> ${identity.androidPackageId} -> Release to testing tracks -> Invite user\n` +
+      '  4. Testing    -> Internal testing -> upload your first signed .aab manually once\n'
   );
 }
 
@@ -417,12 +426,14 @@ function uploadAppleCreds(
 
 function printAppleConsoleGuide(identity: ParsedMobileIdentity): void {
   process.stdout.write(
-    'Ensure these one-time Apple Console records exist:\n' +
-      `  1. Bundle ID "${identity.appleBundleId}" with Associated Domains (applinks:www.${identity.domain}) & In-App Purchase:\n` +
-      '     https://developer.apple.com/account/resources/identifiers/list\n' +
-      `  2. App Store Connect app record matching "${identity.appleBundleId}" + TestFlight Internal group:\n` +
+    'Apple Console links for this step:\n' +
+      `  1. App ID (${identity.appleBundleId} with Associated Domains applinks:www.${identity.domain} & In-App Purchase):\n` +
+      '     https://developer.apple.com/account/resources/identifiers/bundleId/add/\n' +
+      '  2. Apple Team ID (10 characters under Membership details):\n' +
+      '     https://developer.apple.com/account#MembershipDetailsCard\n' +
+      `  3. App Store Connect app (${identity.appleBundleId}) & TestFlight Internal group:\n` +
       '     https://appstoreconnect.apple.com/apps\n' +
-      '  3. App Store Connect API Key (Admin role recommended for automatic provisioning):\n' +
+      '  4. App Store Connect API Key (Admin role recommended -> Key ID, Issuer ID, .p8):\n' +
       '     https://appstoreconnect.apple.com/access/integrations/api\n\n'
   );
 }
@@ -455,9 +466,15 @@ export async function stepAppleTestFlight(
   identity: ParsedMobileIdentity
 ): Promise<void> {
   if (!(await shouldConfigureApple(repo, identity))) return;
+  process.stdout.write(
+    '  Team ID page: https://developer.apple.com/account#MembershipDetailsCard\n'
+  );
   const teamId = await prompter.validated(
     'Apple Team ID (10 chars)',
     MOBILE_VALIDATORS.appleTeamId
+  );
+  process.stdout.write(
+    '  ASC API Keys: https://appstoreconnect.apple.com/access/integrations/api\n'
   );
   const keyId = await prompter.validated(
     'App Store Connect Key ID',
