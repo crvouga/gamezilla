@@ -81,15 +81,31 @@ function jobNamed(workflow: Workflow, id: string): Fixture {
   );
 }
 
-function assertMetadataOnlyReporter(workflow: Workflow): void {
-  expect(keysOf(jsonField(workflow, 'on'))).toEqual(['workflow_run']);
+type MetadataOnlySpec = {
+  readonly trigger: string;
+  readonly job: string;
+  readonly permissions: Readonly<Record<string, string>>;
+};
+
+const METADATA_ONLY: Readonly<Record<string, MetadataOnlySpec>> = {
+  'ci-failure-issues.yml': {
+    trigger: 'workflow_run',
+    job: 'ci-failure-issues',
+    permissions: { issues: 'write', actions: 'read' },
+  },
+  'factory-scope.yml': {
+    trigger: 'pull_request_target',
+    job: 'factory-scope',
+    permissions: { contents: 'read', 'pull-requests': 'read' },
+  },
+};
+
+function assertMetadataOnly(workflow: Workflow, spec: MetadataOnlySpec): void {
+  expect(keysOf(jsonField(workflow, 'on'))).toEqual([spec.trigger]);
   expect(jsonField(workflow, 'permissions')).toEqual({ contents: 'none' });
-  expect(keysOf(jsonField(workflow, 'jobs'))).toEqual(['ci-failure-issues']);
-  const job = jobNamed(workflow, 'ci-failure-issues');
-  expect(jsonField(job, 'permissions')).toEqual({
-    issues: 'write',
-    actions: 'read',
-  });
+  expect(keysOf(jsonField(workflow, 'jobs'))).toEqual([spec.job]);
+  const job = jobNamed(workflow, spec.job);
+  expect(jsonField(job, 'permissions')).toEqual(spec.permissions);
   expect(stepsIn(job)).toHaveLength(1);
   const step = present(stepsIn(job)[0], 'job.steps[0]');
   expect(step['run']).toBeUndefined();
@@ -103,6 +119,13 @@ function assertMetadataOnlyReporter(workflow: Workflow): void {
   );
 }
 
+function assertMetadataOnlyReporter(workflow: Workflow): void {
+  assertMetadataOnly(
+    workflow,
+    present(METADATA_ONLY['ci-failure-issues.yml'], 'reporter spec')
+  );
+}
+
 test('no workflow has a privileged trigger a fork can start', () => {
   const privileged = [
     'pull_request_target',
@@ -113,8 +136,9 @@ test('no workflow has a privileged trigger a fork can start', () => {
   ];
   for (const file of workflowYamlNames()) {
     const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
-    if (file === 'ci-failure-issues.yml') {
-      assertMetadataOnlyReporter(workflow);
+    const metadataOnly = METADATA_ONLY[file];
+    if (metadataOnly !== undefined) {
+      assertMetadataOnly(workflow, metadataOnly);
       continue;
     }
     for (const trigger of privileged)
@@ -174,4 +198,28 @@ test('completion reporting cannot acquire source or execute run-controlled code'
   const permissions = read();
   permissions['permissions'] = { contents: 'write' };
   expect(() => assertMetadataOnlyReporter(permissions)).toThrow();
+});
+
+test('the factory scope check cannot acquire or execute pull request code', () => {
+  const spec = present(METADATA_ONLY['factory-scope.yml'], 'scope spec');
+  const read = (): Workflow =>
+    readYamlFixture(join(ROOT, '.github/workflows/factory-scope.yml'));
+  assertMetadataOnly(read(), spec);
+  const checkout = read();
+  stepsIn(jobNamed(checkout, 'factory-scope')).push({
+    uses: 'actions/checkout@' + 'a'.repeat(40),
+  });
+  expect(() => assertMetadataOnly(checkout, spec)).toThrow();
+  const shell = read();
+  present(
+    stepsIn(jobNamed(shell, 'factory-scope'))[0],
+    "shell.jobs['factory-scope'].steps[0]"
+  )['run'] = 'bun install';
+  expect(() => assertMetadataOnly(shell, spec)).toThrow();
+  const writes = read();
+  jobNamed(writes, 'factory-scope')['permissions'] = {
+    contents: 'write',
+    'pull-requests': 'read',
+  };
+  expect(() => assertMetadataOnly(writes, spec)).toThrow();
 });

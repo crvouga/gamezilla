@@ -1,0 +1,153 @@
+import { expect, test } from 'bun:test';
+import { activeClaim } from './factory-claim-records';
+import { type FakeWorld, fakeDeps, fakeWorld } from './factory-fake';
+import { addIssue, addPull, advance } from './factory-fake-state';
+import { reap, updateBehind } from './factory-housekeeping';
+import { next } from './factory-next';
+
+const REAPER = { login: 'github-actions[bot]', host: 'runner' };
+
+async function reapNow(world: FakeWorld) {
+  const deps = fakeDeps(world, REAPER);
+  return reap(deps, await deps.gh.openPulls());
+}
+
+async function claimedIssue(world: FakeWorld) {
+  addIssue(world.state, { number: 30, title: 'Fix the scoreboard' });
+  const outcome = await next(fakeDeps(world, { host: 'gone' }), 'worker');
+  expect(outcome.code).toBe(0);
+}
+
+function expiryNotes(world: FakeWorld) {
+  return [...world.state.comments.values()].filter((comment) =>
+    comment.body.includes('factory-expired')
+  );
+}
+
+function staleBranch(world: FakeWorld, branch: string, minutesOld: number) {
+  const date = new Date(
+    world.state.clock.now.getTime() - minutesOld * 60_000
+  ).toISOString();
+  world.state.commits.set(`sha-${branch}`, { tree: 't', date, message: 'x' });
+  world.state.branches.set(branch, `sha-${branch}`);
+}
+
+test('expires a lapsed claim, frees the issue and deletes its branch', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  advance(world.state, 46);
+  const report = await reapNow(world);
+  expect(report).toEqual({
+    expired: ['factory/issue-30'],
+    deleted: ['factory/issue-30'],
+  });
+  expect(world.state.branches.has('factory/issue-30')).toBe(false);
+  expect(world.state.issues.get(30)?.labels).not.toContain('claimed');
+  expect(expiryNotes(world)).toHaveLength(1);
+  expect(
+    activeClaim([...world.state.comments.values()], world.state.clock.now)
+  ).toBeUndefined();
+});
+
+test('a killed worker frees its issue within the lease plus one reaper interval', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  advance(world.state, 45 + 10);
+  await reapNow(world);
+  const outcome = await next(
+    fakeDeps(world, { login: 'owner', host: 'other' }),
+    'worker'
+  );
+  expect(outcome.data).toMatchObject({ number: 30, worker: 'owner@other' });
+});
+
+test('leaves a live claim alone', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  advance(world.state, 30);
+  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(world.state.branches.has('factory/issue-30')).toBe(true);
+  expect(world.state.issues.get(30)?.labels).toContain('claimed');
+});
+
+test('expires the claim but keeps a branch that backs an open pull request', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  addPull(world.state, { number: 31, headRef: 'factory/issue-30' });
+  advance(world.state, 46);
+  expect(await reapNow(world)).toEqual({
+    expired: ['factory/issue-30'],
+    deleted: [],
+  });
+  expect(world.state.branches.has('factory/issue-30')).toBe(true);
+});
+
+test('gives a claimless branch the grace period before deleting it', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, { number: 7, title: 'x' });
+  staleBranch(world, 'factory/issue-7', 2);
+  staleBranch(world, 'factory-lock/pr-8-r1', 6);
+  expect(await reapNow(world)).toEqual({
+    expired: [],
+    deleted: ['factory-lock/pr-8-r1'],
+  });
+  advance(world.state, 4);
+  expect((await reapNow(world)).deleted).toEqual(['factory/issue-7']);
+});
+
+test('ignores branches that are not factory locks', async () => {
+  const world = fakeWorld();
+  staleBranch(world, 'factory-notes', 600);
+  staleBranch(world, 'factory/issue-x', 600);
+  staleBranch(world, 'feature/issue-3', 600);
+  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(world.state.branches.has('factory-notes')).toBe(true);
+  expect(world.state.branches.has('factory/issue-x')).toBe(true);
+});
+
+test('is idempotent: a second pass posts no second expiry note', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  addPull(world.state, { number: 31, headRef: 'factory/issue-30' });
+  advance(world.state, 46);
+  await reapNow(world);
+  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(expiryNotes(world)).toHaveLength(1);
+});
+
+function behindWorld() {
+  const world = fakeWorld();
+  addPull(world.state, {
+    number: 1,
+    headRef: 'factory/issue-1',
+    mergeState: 'BEHIND',
+  });
+  addPull(world.state, {
+    number: 2,
+    headRef: 'feature',
+    mergeState: 'BEHIND',
+    labels: [],
+  });
+  addPull(world.state, {
+    number: 3,
+    headRef: 'factory/issue-3',
+    mergeState: 'BEHIND',
+    autoMerge: false,
+  });
+  addPull(world.state, { number: 4, headRef: 'factory/issue-4' });
+  return world;
+}
+
+test('updates only armed agent pull requests that fell behind', async () => {
+  const world = behindWorld();
+  const deps = fakeDeps(world, REAPER);
+  expect(await updateBehind(deps, await deps.gh.openPulls())).toEqual([1]);
+  expect(world.state.calls).toContain('update-branch #1');
+});
+
+test('leaves updating to the merge queue when one exists', async () => {
+  const world = behindWorld();
+  world.state.queue.enabled = true;
+  const deps = fakeDeps(world, REAPER);
+  expect(await updateBehind(deps, await deps.gh.openPulls())).toEqual([]);
+});
