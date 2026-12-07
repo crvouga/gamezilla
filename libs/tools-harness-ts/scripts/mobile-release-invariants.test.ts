@@ -126,3 +126,32 @@ test('compact SpaceShell clears the top safe area inset on edge-to-edge mobile d
   );
   expect(spaceShellCss).toContain('env(safe-area-inset-top');
 });
+
+test('mobile release infrastructure is declared in OpenTofu with draft-app Play fallback', () => {
+  const globalVars = readText('libs/infra-shared-ts/tofu/global.tfvars.json');
+  expect(globalVars).toContain('"mobile-internal"');
+  expect(globalVars).toContain('"mobile-production"');
+
+  const playMain = readText(
+    'apps/product-client-ts/infra/play-publisher/main.tf'
+  );
+  expect(playMain).toContain('androidpublisher.googleapis.com');
+  expect(playMain).toContain('google_iam_workload_identity_pool_provider');
+  expect(playMain).toContain("assertion.ref == 'refs/heads/main'");
+  expect(playMain).toContain('PLAY_WORKLOAD_IDENTITY_PROVIDER');
+  expect(playMain).toContain('PLAY_PUBLISHER_SERVICE_ACCOUNT');
+  expect(
+    existsSync(
+      join(
+        ROOT,
+        'apps/product-client-ts/infra/play-publisher/.terraform.lock.hcl'
+      )
+    )
+  ).toBe(true);
+
+  const playInternal = readText(
+    '.github/actions/mobile-release/play-internal.mjs'
+  );
+  expect(playInternal).toContain("setInternalRelease('completed')");
+  expect(playInternal).toContain("setInternalRelease('draft')");
+});

@@ -46,9 +46,14 @@ try {
   const current = releases.find((release) =>
     release.versionCodes?.includes(MOBILE_BUILD_NUMBER)
   );
-  if (current?.name === GITHUB_SHA && current.status === 'completed') {
+  if (
+    current?.name === GITHUB_SHA &&
+    (current.status === 'completed' || current.status === 'draft')
+  ) {
     process.stdout.write(
-      'This commit and version are already on the internal track.\n'
+      'This commit and version are already on the internal track (' +
+        current.status +
+        ').\n'
     );
     await request(path, 'DELETE');
   } else {
@@ -93,19 +98,37 @@ try {
       )
         throw new Error('Play bundle digest or version mismatch');
     }
-    await request(path + '/tracks/internal', 'PUT', {
-      track: 'internal',
-      releases: [
-        {
-          name: GITHUB_SHA,
-          versionCodes: [MOBILE_BUILD_NUMBER],
-          status: 'completed',
-        },
-      ],
-    });
+    const setInternalRelease = (status) =>
+      request(path + '/tracks/internal', 'PUT', {
+        track: 'internal',
+        releases: [
+          {
+            name: GITHUB_SHA,
+            versionCodes: [MOBILE_BUILD_NUMBER],
+            status,
+          },
+        ],
+      });
+    let releaseStatus = 'completed';
+    try {
+      await setInternalRelease('completed');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (
+        msg.includes('Play PUT failed: 400') &&
+        /draft app|status draft/i.test(msg)
+      ) {
+        releaseStatus = 'draft';
+        await setInternalRelease('draft');
+      } else {
+        throw error;
+      }
+    }
     await request(path + ':commit', 'POST');
     process.stdout.write(
-      'Committed build ' +
+      'Committed ' +
+        releaseStatus +
+        ' build ' +
         MOBILE_BUILD_NUMBER +
         ' to Google Play Internal Testing.\n'
     );

@@ -4096,6 +4096,15 @@
     "//#task:alerts": {
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "//#task:mobile:setup": {
+      "cache": false,
+      "interactive": true,
+      "passThroughEnv": ["*"]
+    },
+    "//#task:mobile:status": {
+      "cache": false,
+      "passThroughEnv": ["*"]
     }
   }
 }

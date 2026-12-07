@@ -190,18 +190,23 @@ test('security configuration excludes fields the pinned provider cannot read or 
   expect(repository).toMatch(/\bsecret_scanning_push_protection\s*\{/);
 });
 
-test('only main may deploy to production, and a branch Health run stays outside it', () => {
+test('only main may deploy to production and mobile release environments, and a branch Health run stays outside it', () => {
   const bootstrap = readFileSync(
     join(TOFU, 'stacks/bootstrap/main.tf'),
     'utf8'
   );
-  expect(bootstrap).toMatch(/main_only_environments\s*=\s*\["production"\]/);
+  expect(bootstrap).toMatch(
+    /main_only_environments\s*=\s*\["production",\s*"mobile-internal",\s*"mobile-production"\]/
+  );
   expect(actions).toMatch(/custom_branch_policies\s*=\s*true/);
   expect(actions).toMatch(
     /resource "github_repository_environment_deployment_policy" "main" \{[^}]*branch_pattern\s*=\s*"main"/
   );
   expect(imports).toContain(
     'module.repository.github_repository_environment_deployment_policy.main["production"]'
+  );
+  expect(imports).toContain(
+    'module.repository.github_repository_environment_deployment_policy.main["mobile-internal"]'
   );
   const health = readFileSync(
     join(import.meta.dirname, '../../../.github/workflows/health.yml'),

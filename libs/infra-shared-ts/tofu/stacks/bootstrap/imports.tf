@@ -37,7 +37,7 @@ import {
 }
 
 import {
-  for_each = var.github.environments
+  for_each = setsubtract(var.github.environments, toset(["mobile-production"]))
   to       = module.repository.github_repository_environment.this[each.value]
   id       = "${var.github.repo}:${each.value}"
 }
@@ -45,6 +45,11 @@ import {
 import {
   to = module.repository.github_repository_environment_deployment_policy.main["production"]
   id = "${var.github.repo}:production:64748019"
+}
+
+import {
+  to = module.repository.github_repository_environment_deployment_policy.main["mobile-internal"]
+  id = "${var.github.repo}:mobile-internal:69660891"
 }
 
 import {
