@@ -131,9 +131,12 @@ export async function expectQuoridorGoalMarker(
   await expect(marker.borderTopStyle).toBe('none');
   await expect(parseFloat(marker.width)).toBe(4);
   await expect(parseFloat(marker.height)).toBe(4);
-  await expect(luminance(marker.backgroundColor)).toBeLessThan(
-    luminance(view.getComputedStyle(goal).backgroundColor)
-  );
+  await expect(
+    contrastRatio(
+      marker.backgroundColor,
+      view.getComputedStyle(goal).backgroundColor
+    )
+  ).toBeGreaterThanOrEqual(3);
 }
 
 export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
@@ -145,12 +148,9 @@ export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   const style = view.getComputedStyle(quiet);
   await expect(style.borderRadius).toBe('0px');
   await expect(style.borderTopWidth).toBe('1px');
-  const luminances = [style.borderTopColor, style.backgroundColor].map(
-    luminance
-  );
-  const contrast =
-    (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
-  await expect(contrast).toBeGreaterThanOrEqual(3);
+  await expect(
+    contrastRatio(style.borderTopColor, style.backgroundColor)
+  ).toBeGreaterThanOrEqual(3);
   await expect(legal).toHaveTextContent('○');
   const glyph = legal.querySelector('span');
   if (!glyph) throw new Error('Legal destination glyph missing');
@@ -210,6 +210,11 @@ function paintedBackground(pawn: HTMLElement, view: DocumentView): string {
 
 function isOpaqueColor(color: string): boolean {
   return color !== '' && !color.endsWith(', 0)');
+}
+
+function contrastRatio(first: string, second: string): number {
+  const luminances = [luminance(first), luminance(second)];
+  return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
 }
 
 function luminance(color: string): number {

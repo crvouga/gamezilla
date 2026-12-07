@@ -69,7 +69,7 @@ function connectingDevice(
 }
 
 test.each(JOURNEYS)(
-  '%p waits for a fresh room before sending its first choice',
+  '%p waits for a fresh room before sending its first choice (regression: game-session-journey-before-room-connected)',
   async (journey, choice) => {
     const { ui, taps } = connectingDevice(true, choice);
     await journey(ui);
@@ -92,7 +92,7 @@ test('the offline start gesture still attempts the choice while disconnected', a
   expect(taps).toEqual(['game-session-start']);
 });
 
-test('the offline start waits for the device to observe the network cut', async () => {
+test('the offline start waits for the device to observe the network cut (regression: health-offline-existing-room-socket)', async () => {
   const { ui, taps } = connectingDevice(false);
   let disconnect = () => {};
   const disconnected = new Promise<void>((resolve) => {

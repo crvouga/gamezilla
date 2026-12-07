@@ -2,7 +2,10 @@ import { Database, Snapshot } from '@crvouga/mockingbird-service-postgres';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { installMockingbirdPostgresSqliteCompat } from '@pkgs/postgres-sqlite-compat-shared-ts/install-mockingbird-postgres';
-import { readLastInsertRowid } from '@pkgs/sql-client-postgres-shared-ts/impl-pg-shared';
+import {
+  postgresTransactionClause,
+  readLastInsertRowid,
+} from '@pkgs/sql-client-postgres-shared-ts/impl-pg-shared';
 import {
   encodeMockingbirdPostgresSnapshotEnvelope,
   parseMockingbirdPostgresSnapshotEnvelope,
@@ -18,6 +21,7 @@ import type {
   PreparedStatement,
   RunResult,
   SqlClient,
+  SqlTransactionMode,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { questionMarkParamsToDollarParams } from '@pkgs/sql-client-root-shared-ts/positional-params';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
@@ -430,17 +434,23 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     };
   }
 
-  async transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> {
+  async transaction<T>(
+    fn: (tx: SqlClient) => Promise<T>,
+    mode?: SqlTransactionMode
+  ): Promise<T> {
     return mockingbirdSession(this.requireDb()).run(() =>
-      this.executeTransaction(fn)
+      this.executeTransaction(fn, mode)
     );
   }
 
   private async executeTransaction<T>(
-    fn: (tx: SqlClient) => Promise<T>
+    fn: (tx: SqlClient) => Promise<T>,
+    mode: SqlTransactionMode | undefined
   ): Promise<T> {
     const db = this.requireDb();
-    db.exec('BEGIN');
+    db.exec(
+      mode === undefined ? 'BEGIN' : `BEGIN ${postgresTransactionClause(mode)}`
+    );
     try {
       const result = await fn(createSessionClient(db));
       db.exec('COMMIT');

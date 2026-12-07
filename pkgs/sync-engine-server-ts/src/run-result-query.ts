@@ -3,7 +3,6 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type {
   ComposedRunner,
   ExternalReads,
@@ -47,7 +46,7 @@ export type ComposedQueryEnv = {
 export type ResultQueryDeps = {
   readonly composed?: ComposedQueryEnv;
   readonly db: Pick<SqlClient, 'query'> &
-    Partial<Pick<SqlClient, 'transaction' | 'run'>>;
+    Partial<Pick<SqlClient, 'transaction'>>;
   readonly auth: {
     readonly actorId: string;
     readonly deviceId: string;
@@ -68,22 +67,12 @@ export type ResultQueryInput = {
 
 type SnapshotDb = ResultQueryDeps['db'];
 
-function isPostgres(db: SnapshotDb): boolean {
-  return 'dbScope' in db;
-}
-
 async function inSnapshot<T>(
   db: SnapshotDb,
   read: (tx: Pick<SnapshotDb, 'query'>) => Promise<T>
 ): Promise<T> {
   if (db.transaction === undefined) return read(db);
-  return db.transaction(async (tx) => {
-    if (isPostgres(db))
-      await tx.run(
-        raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-      );
-    return read(tx);
-  });
+  return db.transaction(read, 'read-only-snapshot');
 }
 
 function runtimeEnv(deps: ResultQueryDeps): QueryCtx['env'] {

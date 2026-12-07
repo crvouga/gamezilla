@@ -67,7 +67,7 @@ function openDocument(content: () => JSX.Element) {
   return { view, shell, dispose };
 }
 
-test('the app stays hidden behind the canvas until its route commits, then shows without a spinner', () => {
+test('the app stays hidden behind the canvas until its route commits, then shows without a spinner (regression: boot-spinner-size-jump)', () => {
   const [ready, setReady] = createSignal(false);
   const [working, setWorking] = createSignal(false);
   const { view, shell, dispose } = openDocument(() => (
@@ -154,7 +154,7 @@ test('work deferred out of the opening starts only once the app has replaced it'
   }
 });
 
-test('a wait after the opening shows the activity indicator, never bare text', () => {
+test('a wait after the opening shows the activity indicator, never bare text (regression: loading-shell-text-flash)', () => {
   const time = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   const view = render(() => (

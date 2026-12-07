@@ -58,7 +58,7 @@ function expectSetupCallers(name: string): void {
   }
 }
 
-test('composite identity configuration travels through declared inputs', () => {
+test('composite identity configuration travels through declared inputs (regression: composite-identity-input-scope)', () => {
   const setupText = readFileSync(
     join(root, '.github/actions/setup/action.yml'),
     'utf8'
