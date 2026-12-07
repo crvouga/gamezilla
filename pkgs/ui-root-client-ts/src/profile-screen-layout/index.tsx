@@ -2,8 +2,8 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ContentScreen } from '../content-screen/index';
-import styles from '../profile-screen-layout.module.css';
 import type { ScreenBaseProps } from '../screen-base-types';
+import styles from '../screen-layouts.module.css';
 import { createScreenSlot } from '../screen-slot';
 
 export type ProfileScreenLayoutProps = Pick<
