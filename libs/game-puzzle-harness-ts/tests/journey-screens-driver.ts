@@ -9,8 +9,10 @@ export type JourneyScreens = {
   readonly start: string;
   readonly screens: Readonly<Record<string, readonly string[]>>;
   readonly leads: Readonly<Record<string, string>>;
+  readonly scrolls?: Readonly<Record<string, string>>;
   readonly arrives?: Readonly<Record<string, string>>;
   readonly attribute?: (id: string, name: string) => string | null;
+  readonly enabledArrives?: Readonly<Record<string, string>>;
   readonly textArrives?: Readonly<Record<string, string>>;
   readonly expectText?: (
     at: { readonly id: string; readonly screen: string },
@@ -80,14 +82,23 @@ function driverNode(
     input: unused,
     clear: unused,
     key: unused,
-    scroll: unused,
+    scroll: async (direction) => {
+      requireVisible(model, state, id);
+      const next = model.scrolls?.[`${state.current}:${id}:${direction}`];
+      if (next === undefined) throw new Error(`Unexpected scroll on ${id}`);
+      state.current = next;
+    },
     text: unused,
     attribute: async (name) => model.attribute?.(id, name) ?? null,
     isVisible: async () => shownOn(model, state, id),
-    wait: async (_state, options) => {
+    wait: async (condition, options) => {
       settle(model, state);
+      if (condition === 'enabled')
+        state.current =
+          model.enabledArrives?.[`${state.current}:${id}`] ?? state.current;
       if (options?.visibleOr?.some((other) => shownOn(model, state, other)))
         return;
+      if (condition === 'hidden' && !shownOn(model, state, id)) return;
       requireVisible(model, state, id);
     },
     tap: tapNode(model, state, id),
@@ -96,7 +107,10 @@ function driverNode(
         settle(model, state);
         requireVisible(model, state, id);
       },
-      hidden: unused,
+      hidden: async () => {
+        if (shownOn(model, state, id))
+          throw new Error(`${id} is still visible`);
+      },
       text: textNode(model, state, id),
     },
   };

@@ -24,8 +24,16 @@ const SCREENS: Readonly<Record<string, readonly string[]>> = {
     'content-publication-status',
     'content-withdraw',
   ],
-  confirm: ['content-author', 'content-withdraw-confirm'],
-  success: ['content-author', 'content-withdraw-dismiss'],
+  confirm: [
+    'content-author',
+    'content-withdraw-dialog',
+    'content-withdraw-confirm',
+  ],
+  success: [
+    'content-author',
+    'content-withdraw-dialog',
+    'content-withdraw-dismiss',
+  ],
 };
 
 const LEADS: Readonly<Record<string, string>> = {
@@ -49,7 +57,9 @@ export function cleanupDriver() {
     throw new Error('Unexpected cleanup operation');
   };
   const shown = (id: string): boolean =>
-    id === 'nav-back' || (SCREENS[screen] ?? []).includes(id);
+    id === 'nav-back' ||
+    ((id !== 'content-withdraw' || !withdrawn) &&
+      (SCREENS[screen] ?? []).includes(id));
   const requireVisible = (id: string): void => {
     if (!shown(id)) throw new Error(`${id} unavailable on ${screen}`);
   };
@@ -70,8 +80,9 @@ export function cleanupDriver() {
       clear: unused,
       key: unused,
       scroll: unused,
-      wait: async (_state, options) => {
+      wait: async (state, options) => {
         if (options?.visibleOr?.some(shown)) return;
+        if (state === 'hidden' && !shown(id)) return;
         requireVisible(id);
       },
       isVisible: async () => shown(id),
@@ -81,13 +92,15 @@ export function cleanupDriver() {
         const next = LEADS[`${screen}:${id}`];
         if (next === undefined)
           throw new Error(`${id} leads nowhere from ${screen}`);
-        if (id === 'content-withdraw-dismiss') withdrawn = true;
+        if (id === 'content-withdraw-confirm') withdrawn = true;
         screen = next;
         visited.push(next);
       },
       expect: {
         visible: async () => requireVisible(id),
-        hidden: unused,
+        hidden: async () => {
+          if (shown(id)) throw new Error(`${id} is still visible on ${screen}`);
+        },
         text: async () => requireVisible(id),
       },
     }),

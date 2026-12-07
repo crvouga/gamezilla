@@ -41,6 +41,7 @@ export type ContentPublicationControlsViewProps = {
   readonly publishDenial?: DenialView | undefined;
   /** An edition is published, so it can be viewed or withdrawn. */
   readonly published: boolean;
+  readonly withdrawn?: boolean | undefined;
   readonly disabled: boolean;
   readonly onValidate: () => Promise<void>;
   readonly onPublish: () => Promise<void>;
@@ -291,14 +292,19 @@ function PublishedEdition(props: {
               dataSet={{ testid: 'content-view-publication' }}
             />
           </Show>
-          <Button
-            title={t`Withdraw published edition`}
-            intent="danger"
-            variant="outline"
-            onClick={() => props.controls.onWithdraw()}
-            disabled={props.controls.disabled}
-            dataSet={{ testid: 'content-withdraw' }}
-          />
+          <Show when={props.controls.withdrawn !== true}>
+            <Button
+              title={t`Withdraw published edition`}
+              intent="danger"
+              variant="outline"
+              onClick={() => props.controls.onWithdraw()}
+              disabled={
+                props.controls.disabled ||
+                props.controls.copyState.kind === 'reading'
+              }
+              dataSet={{ testid: 'content-withdraw' }}
+            />
+          </Show>
         </StackHorizontal>
       </StackVertical>
     </Show>

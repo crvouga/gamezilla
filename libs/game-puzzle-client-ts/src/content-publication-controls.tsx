@@ -90,6 +90,7 @@ export function ContentPublicationControls(props: {
       copyState={props.publication.copyState()}
       publishDenial={publishDenial()}
       published={props.document.published_revision_id !== null}
+      withdrawn={props.document.status === 'withdrawn'}
       disabled={props.disabled}
       playable={props.publication.playable()}
       onValidate={tools().validate}

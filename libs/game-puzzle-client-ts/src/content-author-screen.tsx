@@ -140,7 +140,6 @@ type AuthorSlots = {
   readonly preview: JSX.Element;
   readonly publication: JSX.Element;
   readonly keptCopies: JSX.Element;
-  readonly confirms: JSX.Element;
 };
 
 function authorSlots(input: {
@@ -171,7 +170,6 @@ function authorSlots(input: {
         onSelect={workspace.copyChoice.select}
       />
     ),
-    confirms: <ContentAuthorConfirms workspace={workspace} />,
   };
 }
 
@@ -194,6 +192,7 @@ function AuthorWorkspaceScreen(props: {
     () => props.initial
   );
   const { writer } = workspace;
+  const confirms = <ContentAuthorConfirms workspace={workspace} />;
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
@@ -201,6 +200,7 @@ function AuthorWorkspaceScreen(props: {
   return (
     <ContentAuthorScreenView
       status="ready"
+      confirms={confirms}
       documentId={props.document.id}
       draftId={writer.draftId()}
       kind={props.document.kind}
