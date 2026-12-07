@@ -111,7 +111,7 @@ const engine = (profiles: Profiles): SyncEngine => ({
   refreshQueries: unused('refreshQueries'),
   subscribeQuery: () => ({
     unsubscribe: () => undefined,
-    waitForFirstSync: unused('waitForFirstSync'),
+    waitForFirstSync: () => Promise.resolve(),
   }),
   subscribeQueries: unused('subscribeQueries'),
   status: {

@@ -8,6 +8,10 @@ import { PG_TYPE_SQL } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
 
+export function pgStatStatementsExtensionSql(): Sql<void> {
+  return sql`CREATE EXTENSION IF NOT EXISTS pg_stat_statements SCHEMA public`;
+}
+
 function pgTypeOf(col: {
   type: keyof typeof PG_TYPE_SQL;
   physicalPostgres?: string;
