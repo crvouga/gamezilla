@@ -336,7 +336,6 @@ private func lobbyFileLiteral(at root: URL) -> String? {
             continue
         }
         if let literal = literalFromStorageFile(url) { return literal }
-        blocked = true
     }
     guard sawEmpty, !blocked else { return nil }
     return lobbyCountsLiteral("{\"hosted\":0,\"live\":0}")
@@ -408,15 +407,97 @@ private func classifyLobbyDatabase(_ db: OpaquePointer) -> LobbyDatabaseRead {
             if let literal = lobbyColumnLiteral(statement) { return .literal(literal) }
         }
     }
-    let snapshots = "SELECT 1 FROM ItemTable WHERE key LIKE 'sqlite-snapshot:%' LIMIT 1"
-    switch lobbyQuery(db, snapshots) {
+    switch lobbySnapshots(db) {
+    case .none, .empty:
+        return .empty
+    case .blocked:
+        return .snapshot
+    }
+}
+
+private enum SnapshotRead {
+    case none
+    case empty
+    case blocked
+}
+
+private func lobbySnapshots(_ db: OpaquePointer) -> SnapshotRead {
+    let sql = "SELECT value FROM ItemTable WHERE key LIKE 'sqlite-snapshot:%' LIMIT 8"
+    switch lobbyQuery(db, sql) {
     case .failed:
-        return .failed
+        return .blocked
     case .rows(let statement):
         defer { sqlite3_finalize(statement) }
-        if sqlite3_step(statement) == SQLITE_ROW { return .snapshot }
+        var found = false
+        while sqlite3_step(statement) == SQLITE_ROW {
+            found = true
+            if !snapshotValueEmpty(statement) { return .blocked }
+        }
+        return found ? .empty : .none
     }
-    return .empty
+}
+
+private func snapshotValueEmpty(_ statement: OpaquePointer) -> Bool {
+    guard let bytes = snapshotDatabaseBytes(statement) else { return false }
+    return spacesTableEmpty(bytes)
+}
+
+private func snapshotDatabaseBytes(_ statement: OpaquePointer) -> Data? {
+    let count = Int(sqlite3_column_bytes(statement, 0))
+    guard count > 0, count <= 8_000_000,
+          let raw = sqlite3_column_blob(statement, 0) else { return nil }
+    let data = Data(bytes: raw, count: count)
+    let text = lobbyText(data, 2) ?? lobbyText(data, 1)
+    guard let text else { return nil }
+    return Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
+private func spacesTableEmpty(_ bytes: Data) -> Bool {
+    var mem: OpaquePointer?
+    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+    let opened = ":memory:".withCString { path in
+        sqlite3_open_v2(path, &mem, flags, nil)
+    }
+    guard opened == SQLITE_OK, let mem else {
+        sqlite3_close(mem)
+        return false
+    }
+    let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bytes.count)
+    bytes.copyBytes(to: buffer, count: bytes.count)
+    defer { buffer.deallocate() }
+    defer { sqlite3_close(mem) }
+    guard attachSnapshot(mem, buffer, bytes.count) else { return false }
+    guard let count = spacesRowCount(mem) else { return false }
+    return count == 0
+}
+
+private func attachSnapshot(
+    _ db: OpaquePointer,
+    _ buffer: UnsafeMutablePointer<UInt8>,
+    _ count: Int
+) -> Bool {
+    let attached = "main".withCString { schema in
+        sqlite3_deserialize(
+            db,
+            schema,
+            buffer,
+            sqlite3_int64(count),
+            sqlite3_int64(count),
+            UInt32(4)
+        )
+    }
+    return attached == SQLITE_OK
+}
+
+private func spacesRowCount(_ db: OpaquePointer) -> Int? {
+    switch lobbyQuery(db, "SELECT count(*) FROM spaces") {
+    case .failed:
+        return nil
+    case .rows(let statement):
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+        return Int(sqlite3_column_int(statement, 0))
+    }
 }
 
 private func lobbyQuery(_ db: OpaquePointer, _ sql: String) -> LobbyQuery {
@@ -433,16 +514,17 @@ private func lobbyQuery(_ db: OpaquePointer, _ sql: String) -> LobbyQuery {
 
 private func lobbyColumnLiteral(_ statement: OpaquePointer) -> String? {
     let count = Int(sqlite3_column_bytes(statement, 0))
-    guard count > 0, count <= 256, let bytes = sqlite3_column_blob(statement, 0) else {
+    guard count > 0, count <= 8192, let bytes = sqlite3_column_blob(statement, 0) else {
         return nil
     }
     let data = Data(bytes: bytes, count: count)
-    if let text = String(data: data, encoding: .utf16LittleEndian),
-       let literal = lobbyCountsLiteral(text) {
+    if let text = lobbyText(data, 2), let literal = lobbyCountsLiteral(text) {
         return literal
     }
-    guard let text = String(data: data, encoding: .utf8) else { return nil }
-    return lobbyCountsLiteral(text)
+    if let text = lobbyText(data, 1), let literal = lobbyCountsLiteral(text) {
+        return literal
+    }
+    return storedLobbyLiteral(in: data)
 }
 
 private func websiteLobbyLiteral() -> String? {
