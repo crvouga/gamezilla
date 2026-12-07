@@ -4,9 +4,24 @@ import { compareNames, compareSkipped } from './compare';
 import type { Config } from './config';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
-import type { Candidate, Eval, SkippedItem, TableInfo } from './types';
+import type {
+  Candidate,
+  Eval,
+  IndexColumn,
+  SkippedItem,
+  TableInfo,
+} from './types';
 
-export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
+function sameKeyColumn(actual: IndexColumn, target: IndexColumn): boolean {
+  return (
+    actual.name === target.name &&
+    actual.order === target.order &&
+    (actual.collation ?? '') === (target.collation ?? '') &&
+    (actual.opclass ?? '') === (target.opclass ?? '')
+  );
+}
+
+function hasKeyPrefix(kept: Candidate, cand: Candidate): boolean {
   assert.ok(kept !== undefined && cand !== undefined, 'candidates required');
   if (kept.definition.table !== cand.definition.table) return false;
   const kp = kept.definition.predicate ?? '';
@@ -15,13 +30,20 @@ export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
   const kc = kept.definition.columns;
   const cc = cand.definition.columns;
   if (kc.length < cc.length) return false;
-  for (let i = 0; i < cc.length; i++) {
-    if (present(kc[i], 'kc[i]').name !== present(cc[i], 'cc[i]').name)
-      return false;
-    if (present(kc[i], 'kc[i]').order !== present(cc[i], 'cc[i]').order)
-      return false;
-  }
-  return true;
+  return cc.every((column, i) =>
+    sameKeyColumn(present(kc[i], 'kc[i]'), column)
+  );
+}
+
+export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
+  return (
+    hasKeyPrefix(kept, cand) &&
+    cand.definition.include.every(
+      (column) =>
+        kept.definition.include.includes(column) ||
+        kept.definition.columns.some((key) => key.name === column)
+    )
+  );
 }
 
 function score(cand: Candidate, evals: ReadonlyMap<string, Eval>): number {
@@ -30,11 +52,15 @@ function score(cand: Candidate, evals: ReadonlyMap<string, Eval>): number {
   return improvement * cand.weight;
 }
 
-function mergeInclude(a: Candidate, b: Candidate): Candidate {
+function mergeInclude(
+  a: Candidate,
+  b: Candidate,
+  maxIncludeColumns: number
+): Candidate | null {
   assert.ok(a.definition.table === b.definition.table, 'same table');
   const set = new Set([...a.definition.include, ...b.definition.include]);
   const include = [...set].sort();
-  assertWithinLimit(include.length, LIMITS.maxIncludeColumns, 'merged include');
+  if (include.length > maxIncludeColumns) return null;
   const definition = { ...a.definition, include };
   return {
     ...a,
@@ -105,23 +131,32 @@ function filterCandidates(
   return { filtered, skipped };
 }
 
-function tryCoverOrKeep(list: Candidate[], c: Candidate): void {
-  for (let k = 0; k < list.length; k++) {
-    if (!isPrefixCovered(present(list[k], 'list[k]'), c)) continue;
+function tryCoverOrKeep(
+  list: Candidate[],
+  candidate: Candidate,
+  maxIncludeColumns: number
+): void {
+  for (let i = 0; i < list.length; i++) {
+    const kept = present(list[i], 'list[i]');
     if (
-      present(list[k], 'list[k]').definition.columns.length ===
-      c.definition.columns.length
+      kept.definition.columns.length === candidate.definition.columns.length &&
+      hasKeyPrefix(kept, candidate)
     ) {
-      list[k] = mergeInclude(present(list[k], 'list[k]'), c);
+      const merged = mergeInclude(kept, candidate, maxIncludeColumns);
+      if (merged !== null) {
+        list[i] = merged;
+        return;
+      }
     }
-    return;
+    if (isPrefixCovered(kept, candidate)) return;
   }
-  list.push(c);
+  list.push(candidate);
 }
 
 function greedyByPrefix(
   filtered: readonly Candidate[],
-  evalMap: ReadonlyMap<string, Eval>
+  evalMap: ReadonlyMap<string, Eval>,
+  maxIncludeColumns: number
 ): Map<string, Candidate[]> {
   const sorted = [...filtered];
   sorted.sort((a, b) => {
@@ -137,7 +172,7 @@ function greedyByPrefix(
       list = [];
       byTable.set(c.definition.table, list);
     }
-    tryCoverOrKeep(list, c);
+    tryCoverOrKeep(list, c, maxIncludeColumns);
   }
   return byTable;
 }
@@ -188,7 +223,7 @@ export function consolidateCandidates(
     rowMap,
     config
   );
-  const byTable = greedyByPrefix(filtered, evalMap);
+  const byTable = greedyByPrefix(filtered, evalMap, config.maxIncludeColumns);
   const { kept, skipped: budgetSkipped } = applyTableBudgets(
     byTable,
     evalMap,
