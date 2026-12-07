@@ -160,7 +160,7 @@ function createPrecisionCenter(
     (element) => {
       if (!element) return undefined;
       const fit = () => {
-        element.style.setProperty(
+        element.parentElement?.style.setProperty(
           '--word-tile-gutter-x',
           `${element.offsetWidth - element.clientWidth}px`
         );
@@ -461,16 +461,16 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
         <Show when={view.enlarged() && !view.compact()}>
           <BoardOverview board={props} view={view} details />
         </Show>
+        <Show when={placement() && view.compact()}>
+          <BoardViewMenu
+            board={props}
+            view={view}
+            open={state.viewing()}
+            onOpen={() => state.setViewing(true)}
+            onClose={() => state.setViewing(false)}
+          />
+        </Show>
       </div>
-      <Show when={placement() && view.compact()}>
-        <BoardViewMenu
-          board={props}
-          view={view}
-          open={state.viewing()}
-          onOpen={() => state.setViewing(true)}
-          onClose={() => state.setViewing(false)}
-        />
-      </Show>
       <Show when={placement() && !view.compact() && !view.enlarged()}>
         <WordTileSquareDetails
           testId={props.testId}

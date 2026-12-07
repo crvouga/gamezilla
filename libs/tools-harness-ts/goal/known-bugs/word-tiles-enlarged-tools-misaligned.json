@@ -1,0 +1,4 @@
+{
+  "summary": "At 390 by 844, Board tools started at x0 although the centered precision board started at x3. The phone tools share the precision board's pitch-rounded width while it is enlarged.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-round-eight.checks.ts"
+}

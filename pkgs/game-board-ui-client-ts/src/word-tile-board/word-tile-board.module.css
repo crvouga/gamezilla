@@ -131,17 +131,20 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.viewport[data-enlarged="true"] {
+.precision {
   --word-tile-pitch: calc(
     var(--word-tile-cell-size, var(--ui-control-size-md)) +
     var(--ui-space-hairline)
   );
   --word-tile-edge-x: calc(var(--word-tile-gutter-x, 0px) + var(--ui-space-6));
-  --word-tile-edge-y: calc(var(--word-tile-gutter-y, 0px) + var(--ui-space-6));
-  width: calc(
+  --word-tile-enlarged-width: calc(
     round(down, 100% - var(--word-tile-edge-x), var(--word-tile-pitch)) +
     var(--word-tile-edge-x)
   );
+}
+.viewport[data-enlarged="true"] {
+  --word-tile-edge-y: calc(var(--word-tile-gutter-y, 0px) + var(--ui-space-6));
+  width: var(--word-tile-enlarged-width);
   --word-tile-seven-rows: calc(var(--word-tile-pitch) * 7 + var(--ui-space-6));
   height: calc(
     round(
@@ -188,6 +191,16 @@
 }
 .precision > .viewport {
   flex: none;
+}
+.precision[data-view-menu="true"] {
+  gap: 0;
+}
+.precision[data-view-menu="true"] > .viewport[data-enlarged="true"],
+.precision > .viewport[data-enlarged="true"] + [data-view-bar] {
+  align-self: center;
+}
+.precision > .viewport[data-enlarged="true"] + [data-view-bar] {
+  width: var(--word-tile-enlarged-width);
 }
 
 .board[data-measure="compact"][data-enlarged="false"] {

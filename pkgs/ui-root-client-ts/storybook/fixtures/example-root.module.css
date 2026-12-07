@@ -1,0 +1,19 @@
+.small {
+  min-height: 12.5rem;
+}
+.medium {
+  min-height: 22.5rem;
+}
+.large {
+  min-height: 25rem;
+}
+.extraLarge {
+  min-height: 40rem;
+}
+.bounded {
+  height: 40rem;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-card);
+}

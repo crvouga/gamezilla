@@ -1,0 +1,4 @@
+{
+  "summary": "The page context menu opened in a zero-height Storybook surface host because Tailwind did not emit the fixture's minimum-height utility. The fixture styles supply its size directly so all menu items remain reachable.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-round-eight.checks.ts"
+}

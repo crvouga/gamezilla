@@ -1,0 +1,4 @@
+{
+  "summary": "Closing the win dialog at 390 by 844 moved the board 26 pixels upward when the primary and secondary commands returned to two separate rows. The compact layout reserves those rows while the dialog is open.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-round-eight.checks.ts"
+}
