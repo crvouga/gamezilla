@@ -1,10 +1,12 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { postgresTransactionClause } from '@pkgs/sql-client-postgres-shared-ts/impl-pg-shared';
 import { bigintToJsonSafe } from '@pkgs/sql-client-postgres-shared-ts/normalize-pg-int8';
 import { sqlBundledWithSearchPath } from '@pkgs/sql-client-postgres-shared-ts/session-schema';
 import type {
   PreparedStatement,
   RunResult,
   SqlClient,
+  SqlTransactionMode,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { questionMarkParamsToDollarParams } from '@pkgs/sql-client-root-shared-ts/positional-params';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
@@ -139,8 +141,11 @@ export class BunPostgresSqlClient implements SqlClient {
       (conn, text, vals) => bunRunStatement(conn, text, vals)
     );
 
-  readonly transaction = <T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> =>
-    this.sql.begin('ISOLATION LEVEL SERIALIZABLE', async (tx) => {
+  readonly transaction = <T>(
+    fn: (tx: SqlClient) => Promise<T>,
+    mode?: SqlTransactionMode
+  ): Promise<T> =>
+    this.sql.begin(postgresTransactionClause(mode), async (tx) => {
       if (this.options.pinSearchPathEachQuery) {
         await tx.unsafe(
           `SET LOCAL search_path TO ${quotePgIdent(this.options.dbScope.schema)}`

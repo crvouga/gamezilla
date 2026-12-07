@@ -63,7 +63,7 @@ function Join(props: {
   );
 }
 
-test('checking a host explains the wait, then offers Join when ready', () => {
+test('checking a host explains the wait, then offers Join when ready (regression: space-host-check-has-no-feedback)', () => {
   const [connection, setConnection] =
     createSignal<SpaceJoinConnection>('loading');
   mount(() => (
@@ -80,7 +80,7 @@ test('checking a host explains the wait, then offers Join when ready', () => {
   expect(screen.getByTestId(Handles.spaceJoin)).toBeTruthy();
 });
 
-test('an offline invitation explains the connection requirement once', () => {
+test('an offline invitation explains the connection requirement once (regression: space-offline-notice-duplicated)', () => {
   const view = mount(() => (
     <Join status="offline" connection="offline" needsConnection />
   ));
@@ -121,7 +121,7 @@ test('a join that cannot go on heads its centred message with the screen title, 
   }
 });
 
-test('an unanswered join floats beside the check action and clears when confirmed', () => {
+test('an unanswered join floats beside the check action and clears when confirmed (regression: space-unconfirmed-join-inline)', () => {
   const [pending, setPending] = createSignal(true);
   mount(() => (
     <Join

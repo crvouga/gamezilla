@@ -1,4 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
+import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
+import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
+import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
+import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { z } from 'zod';
 import {
   insertNotes,
@@ -83,6 +89,33 @@ describe('result queries on a Postgres dialect', () => {
       await db.disconnect();
     }
   });
+});
+
+test('result snapshots execute through the Postgres wire server used by the browser stack', async () => {
+  const wire = await startMockingbirdPostgres({
+    port: 0,
+    store: new ObjectStoreImplInMemory(),
+  });
+  try {
+    const dbScope = createPostgresDbScope('public');
+    const { sqlClient } = await openPgClient({
+      connectionString: wire.url,
+      dbScope,
+      skipDefaultPublicPin: true,
+    });
+    try {
+      await reconcilePostgresSchema(sqlClient, exampleAppSchema, dbScope, {
+        skipAdvisoryLock: true,
+      });
+      await insertNotes(sqlClient, ROWS);
+      const ask = resultApp(sqlClient, 'alice', DAY);
+      expect(resultValue(await ask('notesTotal'))).toBe(5);
+    } finally {
+      await sqlClient.disconnect();
+    }
+  } finally {
+    await wire.stop();
+  }
 });
 
 describe('result queries on a Postgres dialect', () => {

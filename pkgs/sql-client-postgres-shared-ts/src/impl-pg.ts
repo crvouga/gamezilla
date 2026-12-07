@@ -3,6 +3,7 @@ import type {
   PreparedStatement,
   RunResult,
   SqlClient,
+  SqlTransactionMode,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
@@ -12,6 +13,7 @@ import {
   pgQueryRows,
   pgQueryWithOptionalSearchPathPin,
   pgRunResultFromQuery,
+  postgresTransactionClause,
 } from './impl-pg-shared';
 import type { Pool, QueryResult, QueryResultRow } from './pg-types';
 import { assertPgSessionSchema, setPgSessionSchema } from './session-schema';
@@ -71,10 +73,13 @@ export class SqlClientImplPg implements PostgresSqlClient {
     };
   }
 
-  async transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> {
+  async transaction<T>(
+    fn: (tx: SqlClient) => Promise<T>,
+    mode?: SqlTransactionMode
+  ): Promise<T> {
     const client = await this.pool.connect();
     try {
-      await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
+      await client.query(`BEGIN ${postgresTransactionClause(mode)}`);
       if (this.pinSearchPathEachQuery) {
         await setPgSessionSchema(client, this.dbScope);
       }

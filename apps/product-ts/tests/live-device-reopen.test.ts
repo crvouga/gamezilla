@@ -9,7 +9,7 @@ import { measureAppOpening } from '../src/measure-app-opening';
 import { okReply, scriptedWorker } from './scripted-isolated-worker';
 
 test.each([undefined, 'https://web.example/sso-callback'])(
-  'waits for the new document after navigating to %s',
+  'waits for the new document after navigating to %s (regression: live-device-reopen-returns-before-new-document)',
   async (destination) => {
     let page: Record<string, unknown> = {};
     let pollsUntilCommit = -1;

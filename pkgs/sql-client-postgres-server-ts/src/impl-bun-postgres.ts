@@ -5,6 +5,7 @@ import type {
   PreparedStatement,
   RunResult,
   SqlClient,
+  SqlTransactionMode,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
@@ -64,8 +65,11 @@ export class SqlClientImplBunPostgres implements PostgresSqlClient {
     return this.client.prepare(query);
   }
 
-  transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> {
-    return this.client.transaction(fn);
+  transaction<T>(
+    fn: (tx: SqlClient) => Promise<T>,
+    mode?: SqlTransactionMode
+  ): Promise<T> {
+    return this.client.transaction(fn, mode);
   }
 }
 
