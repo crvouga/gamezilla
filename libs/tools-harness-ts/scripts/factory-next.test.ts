@@ -112,12 +112,15 @@ test('claims an open ci-failure issue that was never labelled agent-ready', asyn
 test.each([
   ['needs-human', ['ci-failure', 'needs-human']],
   ['do-not-merge', ['ci-failure', 'do-not-merge']],
-])('leaves a ci-failure issue labelled %s to a person', async (_name, labels) => {
-  const world = fakeWorld();
-  addIssue(world.state, { number: 8, title: 'x', labels });
-  const { outcome } = await claimOne(world);
-  expect(outcome.code).toBe(2);
-});
+])(
+  'leaves a ci-failure issue labelled %s to a person',
+  async (_name, labels) => {
+    const world = fakeWorld();
+    addIssue(world.state, { number: 8, title: 'x', labels });
+    const { outcome } = await claimOne(world);
+    expect(outcome.code).toBe(2);
+  }
+);
 
 test('names the thread after the claimed work so a person can see it', async () => {
   const world = fakeWorld();
