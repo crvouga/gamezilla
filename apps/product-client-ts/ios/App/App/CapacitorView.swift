@@ -311,6 +311,8 @@ private func lobbyFileLiteral(at root: URL) -> String? {
         includingPropertiesForKeys: nil,
         options: [.skipsPackageDescendants]
     ) else { return nil }
+    var sawEmpty = false
+    var blocked = false
     while let item = found.nextObject() {
         guard let url = item as? URL else { continue }
         if skipsLobbyDirectory(url.lastPathComponent) {
@@ -323,55 +325,110 @@ private func lobbyFileLiteral(at root: URL) -> String? {
             switch readLobbyDatabase(url) {
             case .literal(let literal):
                 return literal
+            case .snapshot:
+                blocked = true
             case .empty:
-                continue
+                sawEmpty = true
             case .failed:
-                break
+                if let literal = literalFromStorageFile(url) { return literal }
+                blocked = true
             }
+            continue
         }
-        guard let literal = literalFromStorageFile(url) else { continue }
-        return literal
+        if let literal = literalFromStorageFile(url) { return literal }
+        blocked = true
     }
-    return nil
+    guard sawEmpty, !blocked else { return nil }
+    return lobbyCountsLiteral("{\"hosted\":0,\"live\":0}")
 }
 
 private enum LobbyDatabaseRead {
     case literal(String)
+    case snapshot
     case empty
     case failed
 }
 
-private func readLobbyDatabase(_ url: URL) -> LobbyDatabaseRead {
+private enum LobbyQuery {
+    case rows(OpaquePointer)
+    case failed
+}
+
+private func openLobbyDatabase(_ url: URL, _ flags: Int32) -> OpaquePointer? {
     var db: OpaquePointer?
-    let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
     let opened = url.path.withCString { path in
         sqlite3_open_v2(path, &db, flags, nil)
     }
     guard opened == SQLITE_OK, let db else {
         sqlite3_close(db)
+        return nil
+    }
+    sqlite3_busy_timeout(db, 200)
+    return db
+}
+
+private func readLobbyDatabase(_ url: URL) -> LobbyDatabaseRead {
+    let writing = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+    if let db = openLobbyDatabase(url, writing) {
+        defer { sqlite3_close(db) }
+        guard enableQueryOnly(db) else { return .failed }
+        return classifyLobbyDatabase(db)
+    }
+    let reading = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+    guard let db = openLobbyDatabase(url, reading) else { return .failed }
+    defer { sqlite3_close(db) }
+    switch classifyLobbyDatabase(db) {
+    case .literal(let literal):
+        return .literal(literal)
+    case .snapshot:
+        return .snapshot
+    case .empty, .failed:
         return .failed
     }
-    defer { sqlite3_close(db) }
-    sqlite3_busy_timeout(db, 200)
-    guard let statement = lobbyValueStatement(db) else { return .failed }
-    defer { sqlite3_finalize(statement) }
-    while sqlite3_step(statement) == SQLITE_ROW {
-        if let literal = lobbyColumnLiteral(statement) { return .literal(literal) }
+}
+
+private func enableQueryOnly(_ db: OpaquePointer) -> Bool {
+    switch lobbyQuery(db, "PRAGMA query_only = ON") {
+    case .failed:
+        return false
+    case .rows(let statement):
+        defer { sqlite3_finalize(statement) }
+        return sqlite3_step(statement) == SQLITE_ROW
+    }
+}
+
+private func classifyLobbyDatabase(_ db: OpaquePointer) -> LobbyDatabaseRead {
+    let values = "SELECT value FROM ItemTable WHERE instr(key, 'lobby-counts') > 0 LIMIT 8"
+    switch lobbyQuery(db, values) {
+    case .failed:
+        return .failed
+    case .rows(let statement):
+        defer { sqlite3_finalize(statement) }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let literal = lobbyColumnLiteral(statement) { return .literal(literal) }
+        }
+    }
+    let snapshots = "SELECT 1 FROM ItemTable WHERE key LIKE 'sqlite-snapshot:%' LIMIT 1"
+    switch lobbyQuery(db, snapshots) {
+    case .failed:
+        return .failed
+    case .rows(let statement):
+        defer { sqlite3_finalize(statement) }
+        if sqlite3_step(statement) == SQLITE_ROW { return .snapshot }
     }
     return .empty
 }
 
-private func lobbyValueStatement(_ db: OpaquePointer) -> OpaquePointer? {
+private func lobbyQuery(_ db: OpaquePointer, _ sql: String) -> LobbyQuery {
     var statement: OpaquePointer?
-    let sql = "SELECT value FROM ItemTable WHERE instr(key, 'lobby-counts') > 0 LIMIT 8"
     let prepared = sql.withCString { query in
         sqlite3_prepare_v2(db, query, -1, &statement, nil)
     }
-    guard prepared == SQLITE_OK else {
+    guard prepared == SQLITE_OK, let statement else {
         sqlite3_finalize(statement)
-        return nil
+        return .failed
     }
-    return statement
+    return .rows(statement)
 }
 
 private func lobbyColumnLiteral(_ statement: OpaquePointer) -> String? {
