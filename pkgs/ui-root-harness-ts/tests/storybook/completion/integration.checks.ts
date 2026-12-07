@@ -274,6 +274,7 @@ async function boardWidth(page: Page, story: string) {
   return (await box(page.getByTestId('game-session-board'))).width;
 }
 
+// regression: game-board-room-one-pixel-latches
 for (const sample of [
   {
     story: 'screens-game-sessions-result--you-win',

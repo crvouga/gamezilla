@@ -1,0 +1,4 @@
+{
+  "summary": "At the 200-trial Nightly budget, the lifecycle property repeatedly searched identical Medium and Hard games until the test exceeded five seconds. Generated Easy choices still exercise full games, and Medium and Hard complete their deterministic games with a random callback that fails if called.",
+  "regressionTest": "libs/connect-four-shared-ts/tests/connect-four.test.ts"
+}
