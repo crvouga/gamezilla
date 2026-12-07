@@ -33,6 +33,7 @@ public final class ProductBridgeViewController: CAPBridgeViewController {
 
 private enum LobbyCountsFile {
     static let limit = 80
+    static let defaultsKey = "lobby-counts"
 
     static func url() -> URL? {
         FileManager.default
@@ -42,17 +43,29 @@ private enum LobbyCountsFile {
     }
 
     static func read() -> String? {
+        if let stored = textFile(), let literal = lobbyCountsLiteral(stored) {
+            return literal
+        }
+        guard let saved = UserDefaults.standard.string(forKey: defaultsKey) else {
+            return nil
+        }
+        return lobbyCountsLiteral(saved)
+    }
+
+    static func write(_ stored: String) {
+        guard let literal = lobbyCountsLiteral(stored) else { return }
+        UserDefaults.standard.set(literal, forKey: defaultsKey)
+        guard let file = url() else { return }
+        try? literal.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    private static func textFile() -> String? {
         guard let file = url(),
               let data = try? Data(contentsOf: file),
               data.count > 0,
               data.count <= limit,
               let text = String(data: data, encoding: .utf8) else { return nil }
         return text
-    }
-
-    static func write(_ stored: String) {
-        guard stored.count <= limit, let file = url() else { return }
-        try? stored.write(to: file, atomically: true, encoding: .utf8)
     }
 }
 
@@ -245,27 +258,66 @@ private func skipsLobbyDirectory(_ name: String) -> Bool {
     }
 }
 
+private let lobbyFullRead = 32_000_000
+private let lobbyEdgeRead = 8_000_000
+private let lobbyEdgeOverlap = 8192
+
+private func storageFileSize(_ url: URL) -> Int? {
+    let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+    guard values?.isRegularFile == true, let size = values?.fileSize, size > 0 else {
+        return nil
+    }
+    return size
+}
+
+private func storageSlice(_ url: URL, offset: Int, count: Int) -> Data? {
+    guard count > 0, let handle = try? FileHandle(forReadingFrom: url) else {
+        return nil
+    }
+    defer { try? handle.close() }
+    do {
+        try handle.seek(toOffset: UInt64(offset))
+        return try handle.read(upToCount: count)
+    } catch {
+        return nil
+    }
+}
+
+private func literalFromStorageFile(_ url: URL) -> String? {
+    guard let size = storageFileSize(url) else { return nil }
+    if size <= lobbyFullRead {
+        guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]) else {
+            return nil
+        }
+        return storedLobbyLiteral(in: data)
+    }
+    let edge = lobbyEdgeRead + lobbyEdgeOverlap
+    if let head = storageSlice(url, offset: 0, count: edge),
+       let literal = storedLobbyLiteral(in: head) {
+        return literal
+    }
+    let tailStart = max(size - edge, 0)
+    guard let tail = storageSlice(url, offset: tailStart, count: edge) else {
+        return nil
+    }
+    return storedLobbyLiteral(in: tail)
+}
+
 private func lobbyFileLiteral(at root: URL) -> String? {
     guard let found = FileManager.default.enumerator(
         at: root,
         includingPropertiesForKeys: nil,
         options: [.skipsPackageDescendants]
     ) else { return nil }
-    let cap = 16_000_000
     while let item = found.nextObject() {
         guard let url = item as? URL else { continue }
         if skipsLobbyDirectory(url.lastPathComponent) {
             found.skipDescendants()
             continue
         }
-        guard isLobbyStorageFile(url) else { continue }
-        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard values?.isRegularFile == true,
-              let size = values?.fileSize,
-              size > 0,
-              size <= cap,
-              let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
-              let literal = storedLobbyLiteral(in: data) else { continue }
+        guard isLobbyStorageFile(url), let literal = literalFromStorageFile(url) else {
+            continue
+        }
         return literal
     }
     return nil
@@ -289,8 +341,8 @@ private func lobbyCountsSource() -> String {
     var store=handlers&&handlers.lobbyStore;\
     if(store)store.postMessage(body);\
     var poster=handlers&&handlers.lobbyCounts;\
-    if(poster){try{var pending=poster.postMessage(body);if(pending&&pending.then)pending.then(function(){},function(){});}catch(error){}}\
-    if(store||poster)return Promise.resolve(true);\
+    if(poster){try{var pending=poster.postMessage(body);if(pending&&pending.then)return pending.then(function(){return true;},function(){return false;});}catch(error){}}\
+    if(store)return Promise.resolve(true);\
     return Promise.reject(new Error('lobby'));\
     };\
     \(lobbyPaintSource())
