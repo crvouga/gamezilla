@@ -52,10 +52,10 @@ test('a tap on the early lobby still reaches the handler', () => {
 });
 
 test('the lobby waits until the native count is stored', async () => {
-  let release: (() => void) | null = null;
+  const gate: { run: (() => void) | null } = { run: null };
   globalThis.__iosLobbyPost = () =>
     new Promise((resolve) => {
-      release = () => {
+      gate.run = () => {
         resolve(true);
       };
     });
@@ -65,8 +65,9 @@ test('the lobby waits until the native count is stored', async () => {
   document.body.append(root);
   const painted = paintIosLobbyFirst(document);
   expect(root.querySelector('button')).toBeNull();
-  if (release === null) throw new Error('missing release');
-  release();
+  const run = gate.run;
+  if (run === null) throw new Error('missing release');
+  run();
   expect(await painted).toBe(true);
   expect(root.querySelector('p')?.textContent).toBe('No spaces yet');
 });

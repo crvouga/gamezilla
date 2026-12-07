@@ -21,15 +21,10 @@ export async function createLocalSpace(
     createId: () => crypto.randomUUID(),
   });
   const spaceId = crypto.randomUUID();
-  try {
-    await migrateIosLocalSchema(client);
-    await client.transaction(async (tx) => {
-      const wrapped = wrapMutationDb(tx, env);
-      await createSpaceMutation.run({ tx: wrapped.tx, env }, { spaceId });
-    });
-    return true;
-  } catch (error: unknown) {
-    console.warn(error);
-    return false;
-  }
+  await migrateIosLocalSchema(client);
+  await client.transaction(async (tx) => {
+    const wrapped = wrapMutationDb(tx, env);
+    await createSpaceMutation.run({ tx: wrapped.tx, env }, { spaceId });
+  });
+  return true;
 }

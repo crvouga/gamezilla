@@ -209,6 +209,38 @@ function scheduleFullApp(run: LobbyRun): void {
   }, FULL_APP_DELAY_MS);
 }
 
+function clipFailure(message: string): string {
+  if (message.length === 0) return 'create failed';
+  if (message.length > 160) return message.slice(0, 160);
+  return message;
+}
+
+function failureText(error: unknown): string {
+  if (typeof error === 'string') return clipFailure(error);
+  if (error instanceof Error) return clipFailure(error.message);
+  if (typeof error !== 'object' || error === null) return 'create failed';
+  if (!('message' in error)) return 'create failed';
+  const message = Reflect.get(error, 'message');
+  return typeof message === 'string' ? clipFailure(message) : 'create failed';
+}
+
+function showFailure(
+  run: LobbyRun,
+  button: HTMLButtonElement,
+  message: string
+): void {
+  button.disabled = false;
+  const current = run.root.querySelector('p[data-lobby-line="failure"]');
+  const line =
+    current instanceof HTMLParagraphElement
+      ? current
+      : run.root.ownerDocument.createElement('p');
+  line.dataset['lobbyLine'] = 'failure';
+  line.textContent = message;
+  if (current === null) run.root.append(line);
+  scheduleFullApp(run);
+}
+
 function lobbyRun(
   input: IosSnapshotLobby,
   client: SqlClient,
@@ -257,8 +289,7 @@ const ui = {
     created: boolean
   ): void {
     if (!created) {
-      button.disabled = false;
-      scheduleFullApp(run);
+      showFailure(run, button, 'create returned false');
       return;
     }
     ui.noteCreated(run);
@@ -272,8 +303,7 @@ const ui = {
       .then((created) => ui.afterCreate(run, button, created))
       .catch((error: unknown) => {
         console.warn(error);
-        button.disabled = false;
-        scheduleFullApp(run);
+        showFailure(run, button, failureText(error));
       });
   },
   bindCreate(run: LobbyRun, button: HTMLButtonElement): boolean {
