@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ContentAuthorCopiesListView } from '@libs/game-puzzle-client-ts/content-author-copies-list';
+import { ContentAuthorCopiesListView } from '@libs/puzzle-workspace-client-ts/content-author-copies-list';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';

@@ -15,6 +15,7 @@ import {
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
+import { timeControlText } from './time-control-name';
 
 export type DailyMatchPreview = {
   readonly game: string;
@@ -22,6 +23,13 @@ export type DailyMatchPreview = {
   readonly myTurn: boolean;
   readonly lastMove: string | null;
   readonly figures: string | null;
+};
+
+export type LiveMatchPreview = {
+  readonly game: string;
+  readonly playerId: string;
+  readonly myTurn: boolean;
+  readonly timeControl: string;
 };
 
 export type UnfinishedGame =
@@ -34,6 +42,7 @@ export type UnfinishedGame =
       readonly kind: 'matched';
       readonly gameId: string;
       readonly daily: DailyMatchPreview | null;
+      readonly live?: LiveMatchPreview | undefined;
       readonly href: string;
     };
 
@@ -130,12 +139,28 @@ function useMatchedRows(myId: Accessor<string>) {
   return matched;
 }
 
+function livePreview(
+  game: MatchedRow,
+  { me, presentation }: DailyContext
+): LiveMatchPreview | undefined {
+  if (isDailyTimeControl(game.time_control)) return undefined;
+  const myTurn = game.turn === me;
+  const players = playersOf(game, me);
+  return {
+    game: presentation(game.fen).name(),
+    playerId: opponentIdOf(game, players.other, myTurn),
+    myTurn,
+    timeControl: timeControlText(game.time_control),
+  };
+}
+
 function matchedGame(row: MatchedRow, context: DailyContext): UnfinishedGame {
   const gameId = context.rules.forPosition(row.fen).id;
   return {
     kind: 'matched',
     gameId,
     daily: dailyPreview(row, context),
+    live: livePreview(row, context),
     href: multiplayerLinkRoute(gameId),
   };
 }

@@ -26,23 +26,24 @@ import {
 import { useSpaceCan } from './use-space-can';
 import { useSpaceRoomSelector } from './use-space-room-selector';
 
-function OpenLinkedGame(props: {
-  readonly games: readonly GameClientDefinition[];
-  readonly canSelectGame: boolean;
-  readonly onSelectGame: (game: SelectedGameId) => void;
-}): null {
+function useOpenLinkedGame(
+  games: readonly GameClientDefinition[],
+  selectedGame: () => SelectedGameId,
+  canSelectGame: () => boolean,
+  onSelectGame: (game: SelectedGameId) => void
+): void {
   const params = useLocalSearchParams<{ game?: string | undefined }>();
   createEffect(
     () => {
       const game = params()[SPACE_GAME_PARAM];
-      if (game === undefined || !props.canSelectGame) return undefined;
-      return props.games.find((g) => g.id === game)?.id;
+      if (game === undefined || !canSelectGame()) return undefined;
+      return games.find((g) => g.id === game)?.id;
     },
     (linked) => {
-      if (linked !== undefined) untrack(() => props.onSelectGame(linked));
+      if (linked !== undefined && linked !== untrack(selectedGame))
+        untrack(() => onSelectGame(linked));
     }
   );
-  return null;
 }
 
 function gameModes(
@@ -70,23 +71,6 @@ type GamesProps = {
   readonly canSelectGame: boolean;
   readonly chooseGame: (game: SelectedGameId) => void;
 };
-
-function GameChoice(props: GamesProps): JSX.Element {
-  return (
-    <>
-      <OpenLinkedGame
-        games={props.games}
-        canSelectGame={props.canSelectGame}
-        onSelectGame={props.chooseGame}
-      />
-      <SpaceHomeScreenView
-        games={props.games}
-        canSelectGame={props.canSelectGame}
-        onSelectGame={props.chooseGame}
-      />
-    </>
-  );
-}
 
 function SelectedGameMenu(
   props: GamesProps & {
@@ -146,19 +130,19 @@ export function GamesMainMenu(props: {
     }
     showList();
   };
+  useOpenLinkedGame(games, shownGame, canSelectGame, chooseGame);
   const selectedMenu = createMemo(
     () => games.find((g) => g.id === shownGame()) ?? null
   );
-
   return (
     <Show
       when={selectedMenu()}
       keyed
       fallback={
-        <GameChoice
+        <SpaceHomeScreenView
           games={games}
           canSelectGame={canSelectGame()}
-          chooseGame={chooseGame}
+          onSelectGame={chooseGame}
         />
       }
     >

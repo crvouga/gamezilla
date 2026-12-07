@@ -1,4 +1,8 @@
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import {
+  ContentPackEditorView,
+  ContentPackItemRow,
+} from '@libs/puzzle-pack-builder-client-ts/content-pack-editor-view';
 import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -15,10 +19,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
-import {
-  ContentPackEditorView,
-  ContentPackItemRow,
-} from './content-pack-editor-view';
 
 export const COUNTING_BODY: ContentBody = {
   title: 'Count to seven',
@@ -82,7 +82,7 @@ export function StoryCountingEditor(props: {
 
 export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
   return (
-    <>
+    <StackHorizontal gap="sm" wrap>
       <Button
         title="Undo"
         icon={UndoIcon}
@@ -99,7 +99,7 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
         size="sm"
         disabled
       />
-    </>
+    </StackHorizontal>
   );
 }
 

@@ -1,16 +1,16 @@
+import {
+  type ContentPackPreviewItem,
+  ContentPackPreviewView,
+} from '@libs/puzzle-pack-builder-client-ts/content-pack-preview';
+import { ContentAuthorScreenView } from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { ContentAuthorScreenView } from './content-author-screen-view';
 import {
   AUTHOR_STORY_ARGS,
   AUTHOR_STORY_PACK,
   AUTHOR_STORY_PARAMETERS,
   renderAuthorStory,
 } from './content-author-story.example';
-import {
-  type ContentPackPreviewItem,
-  ContentPackPreviewView,
-} from './content-pack-preview';
 import { StoryCountingPlayer } from './content-story.example';
 
 const meta = {

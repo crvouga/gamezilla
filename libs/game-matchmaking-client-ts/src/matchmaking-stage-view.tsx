@@ -53,6 +53,7 @@ export function multiplayerHasCommands(
   return (
     game.leave !== null ||
     game.draw === 'offer' ||
+    game.draw === 'offered' ||
     game.flip !== null ||
     (stage === 'playing' && game.moves !== null)
   );
@@ -83,6 +84,7 @@ function DrawAcceptAction(props: PlayProps): JSX.Element {
     <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.acceptDraw}
+        successHoldMs={0}
         icon={CheckIcon}
         variant="solid"
         title={
@@ -101,6 +103,7 @@ function DrawDeclineAction(props: PlayProps): JSX.Element {
     <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.declineDraw}
+        successHoldMs={0}
         icon={XIcon}
         title={
           <Trans>
@@ -113,12 +116,39 @@ function DrawDeclineAction(props: PlayProps): JSX.Element {
   );
 }
 
+function DrawOfferedAction(props: PlayProps): JSX.Element {
+  return (
+    <Show when={props.game.draw === 'offered'}>
+      <Button
+        icon={CheckIcon}
+        variant="outline"
+        intent="neutral"
+        disabled
+        title={
+          <Show
+            when={props.game.drawVotes}
+            fallback={<Trans>Draw offered</Trans>}
+          >
+            {(votes) => (
+              <Trans>
+                Draw offered ({votes().agreed}/{votes().total})
+              </Trans>
+            )}
+          </Show>
+        }
+        dataSet={{ testid: 'multiplayer-draw-offered' }}
+      />
+    </Show>
+  );
+}
+
 function QuickCommands(props: PlayProps): JSX.Element {
   return (
     <>
       <Show when={props.game.draw === 'offer'}>
         <GameActionButton
           operation={props.commands.offerDraw}
+          successHoldMs={0}
           icon={ArrowLeftRightIcon}
           title={
             <Trans>
@@ -130,6 +160,7 @@ function QuickCommands(props: PlayProps): JSX.Element {
           dataSet={{ testid: 'multiplayer-offer-draw-now' }}
         />
       </Show>
+      <DrawOfferedAction {...props} />
       <Show when={props.game.draw === 'answer' ? null : props.game.leave}>
         {(leave) => (
           <Button

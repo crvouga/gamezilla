@@ -1,4 +1,21 @@
 import {
+  CONTENT_PLACES,
+  type ContentSection,
+  type ContentSubject,
+  contentStageOf,
+  decodeContentTrail,
+  encodeContentTrail,
+  openContentSubject,
+} from '@libs/puzzle-draft-client-ts/content-places';
+import {
+  type ContentGame,
+  ContentGameProvider,
+  ContentPlaceProvider,
+} from '@libs/puzzle-draft-client-ts/game-context';
+import { ContentLibraryProvider } from '@libs/puzzle-draft-client-ts/library-context';
+import type { PuzzleContentClient } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
+import { useContentPages } from '@libs/puzzle-draft-client-ts/use-content-pages';
+import {
   DefineBackButton,
   useGameChoicesName,
 } from '@libs/spaces-client-ts/spaces-nav-context';
@@ -15,31 +32,14 @@ import { ContentAttemptScreen } from './content-attempt-screen';
 import { ContentAuthorScreen } from './content-author-screen';
 import { ContentConnectionStatus } from './content-connection-status';
 import { ContentEditionScreen } from './content-edition-screen';
-import {
-  type ContentGame,
-  ContentGameProvider,
-  ContentPlaceProvider,
-} from './content-game-context';
-import { ContentLibraryProvider } from './content-library-context';
 import { ContentLibraryScreen } from './content-library-screen';
-import {
-  CONTENT_PLACES,
-  type ContentSection,
-  type ContentSubject,
-  contentStageOf,
-  decodeContentTrail,
-  encodeContentTrail,
-  openContentSubject,
-} from './content-places';
 import {
   contentPreloadPlan,
   contentSubscriptionPlan,
 } from './content-subscription-plan';
 import { isTransientConnectionError } from './content-sync-error';
-import type { PuzzleContentClient } from './puzzle-content-client';
 import { useContentAttempts } from './use-content-attempts';
 import { useContentLibrary } from './use-content-library';
-import { useContentPages } from './use-content-pages';
 import { useContentSubscriptions } from './use-content-subscriptions';
 
 function ContentScreen(props: { subject: ContentSubject }): JSX.Element {

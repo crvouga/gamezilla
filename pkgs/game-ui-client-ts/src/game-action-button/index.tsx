@@ -27,10 +27,14 @@ export function GameActionButton(props: {
   endIcon?: JSX.Element | undefined;
   loadingLabel?: JSX.Element;
   successLabel?: JSX.Element;
+  successHoldMs?: number | undefined;
   dataSet?: ComponentDataSet;
 }): JSX.Element {
   const action = useMutationButton({
     operation: () => props.operation(),
+    get successHoldMs() {
+      return props.successHoldMs;
+    },
     labels: {
       get idle() {
         return props.title;

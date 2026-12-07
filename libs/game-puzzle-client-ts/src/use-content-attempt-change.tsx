@@ -6,14 +6,14 @@ import {
   decodeAttemptHistory,
 } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { changePuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/change-attempt-mutation';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { boundedAttemptsAsync } from '@pkgs/async-root-shared-ts/bounded-iteration';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
-import { useContentGame } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
 
 type QueuedChange = {
   readonly command: AttemptCommand;

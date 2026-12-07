@@ -3,7 +3,9 @@ import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-stat
 import { MULTIPLAYER_GAME_COLUMNS } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { MatchRoomGame } from '@libs/game-matchmaking-shared-ts/match-room';
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
+import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -13,7 +15,15 @@ import {
   awaitsMatchRoom,
   matchingMultiplayerRoomGame,
 } from './multiplayer-room-game';
+import {
+  applyOptimisticGame,
+  applyOptimisticSearch,
+  isOptimisticGameSettled,
+  isOptimisticSearchSettled,
+  type OptimisticMatchmaking,
+} from './optimistic-matchmaking';
 import { useMatchRoom } from './use-match-room';
+import { useMatchedGameToday } from './use-matched-game-today';
 
 export type MultiplayerSearchRow = {
   readonly search_id: string;
@@ -44,7 +54,7 @@ function withRoom(
   return { ...row, ...defined };
 }
 
-function useScopeQueries(
+export function useMultiplayerScopeQueries(
   myId: Accessor<string>,
   spaceId: Accessor<string | null | undefined>
 ) {
@@ -58,18 +68,45 @@ function useScopeQueries(
   const games = createQuery(
     () => sql<MultiplayerGame>`SELECT ${GAME_COLUMNS} FROM chess_multiplayer_games AS g
     JOIN chess_multiplayer_players AS p ON p.game_id = g.id
-    WHERE p.owner_id = ${hostId()} AND p.deleted_at IS NULL AND g.deleted_at IS NULL`
+    JOIN spaces AS s ON s.host_member_id = p.owner_id
+    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND s.ended_at IS NULL
+      AND p.deleted_at IS NULL AND g.deleted_at IS NULL`
   );
   const searches = createQuery(
     () => sql<MultiplayerSearchRow>`
-    SELECT search_id, standing, time_control, joined_at_ms FROM chess_opponent_searches
-    WHERE owner_id = ${hostId()} AND deleted_at IS NULL`
+    SELECT c.search_id, c.standing, c.time_control, c.joined_at_ms
+    FROM chess_opponent_searches AS c
+    JOIN spaces AS s ON s.host_member_id = c.owner_id
+    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND s.ended_at IS NULL
+      AND c.deleted_at IS NULL`
   );
   const ratings = createQuery(
     () => sql<MultiplayerRatingRow>`SELECT speed, rating, games FROM chess_multiplayer_ratings
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
   return { spaces, games, searches, ratings, hostId };
+}
+
+export function useMultiplayerSpaceWarming(): void {
+  const myId = useMyId();
+  const spaceId = useSpaceRoomSessionId();
+  const sync = useSyncEngineInstance();
+  const canWatch = useSpaceCan(
+    () => spaceId() ?? '',
+    PERMISSION.gameMultiplayerWatch
+  );
+  useMultiplayerScopeQueries(myId, spaceId);
+  useMatchedGameToday();
+  createEffect(
+    () => (canWatch() ? spaceId() : null),
+    (id) => {
+      if (!id) return;
+      const held = sync.subscribeQueries([
+        { name: 'chessMultiplayerSpace', params: { spaceId: id } },
+      ]);
+      return () => held.unsubscribe();
+    }
+  );
 }
 
 function useSpaceSubscription(
@@ -87,7 +124,7 @@ function useSpaceSubscription(
 }
 
 function useOwnGame(
-  games: ReturnType<typeof useScopeQueries>['games'],
+  games: ReturnType<typeof useMultiplayerScopeQueries>['games'],
   gameId: () => string
 ): () => MultiplayerGame | null {
   const rules = useTurnGames();
@@ -102,35 +139,66 @@ function useOwnGame(
       ) ?? null;
 }
 
-export function useMultiplayerData(gameId: () => string) {
+function useOptimisticReconcile(
+  rawSearch: Accessor<MultiplayerSearchRow | null>,
+  rawGame: Accessor<MultiplayerGame | null>,
+  optimistic: OptimisticMatchmaking | undefined
+): void {
+  if (optimistic === undefined) return;
+  createEffect(
+    () =>
+      isOptimisticSearchSettled(rawSearch(), rawGame(), optimistic.search()),
+    (settled) => {
+      if (settled) optimistic.settleSearch();
+    }
+  );
+  createEffect(
+    () => isOptimisticGameSettled(rawGame(), optimistic.game()),
+    (settled) => {
+      if (settled) optimistic.settleGame();
+    }
+  );
+}
+
+export function useMultiplayerData(
+  gameId: () => string,
+  optimistic?: OptimisticMatchmaking
+) {
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
   const sync = useSyncEngineInstance();
   const rules = useTurnGames();
-  const scope = useScopeQueries(myId, spaceId);
+  const scope = useMultiplayerScopeQueries(myId, spaceId);
   const { searches, ratings, hostId, spaces, games } = scope;
   useSpaceSubscription(spaceId, sync);
   const ownGame = useOwnGame(games, gameId);
   const roomGame = useMatchRoom(() => ownGame()?.id);
   const awaitingRoom = () =>
     awaitsMatchRoom(ownGame(), roomGame.opening(), rules);
-  const game = () => {
+  const rawGame = () => {
     const row = ownGame();
     return row === null || awaitingRoom()
       ? null
       : withRoom(row, roomGame.game());
   };
+  const rawSearch = () => searches.rows()[0] ?? null;
+  useOptimisticReconcile(rawSearch, rawGame, optimistic);
+  const game = () => applyOptimisticGame(rawGame(), optimistic?.game() ?? null);
+  const search = () =>
+    applyOptimisticSearch(rawSearch(), rawGame(), optimistic?.search() ?? null);
   return {
     gameId,
     myId,
     spaceId,
     hostId,
     game,
+    rawGame,
     stored: ownGame,
     room: roomGame.room,
     execution: () =>
       matchingMultiplayerRoomGame(ownGame(), roomGame.game())?.execution,
-    search: () => searches.rows()[0] ?? null,
+    search,
+    rawSearch,
     ratings: ratings.rows,
     participant: () => {
       const current = game();

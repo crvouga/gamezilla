@@ -28,7 +28,13 @@ test('rematch commands follow connectivity without losing the offered game', () 
   expect(screen.getByTestId('multiplayer-announcement')).toBeTruthy();
   expect(
     screen.getByTestId('multiplayer-new-opponent').hasAttribute('disabled')
+  ).toBe(true);
+  expect(
+    screen.getByTestId('multiplayer-open-moves').hasAttribute('disabled')
   ).toBe(false);
   view.set({ online: true });
   expect(offer).not.toHaveAttribute('disabled');
+  expect(screen.getByTestId('multiplayer-new-opponent')).not.toHaveAttribute(
+    'disabled'
+  );
 });

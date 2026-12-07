@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ContentPackEditorView } from '@libs/game-puzzle-client-ts/content-pack-editor-view';
+import { ContentPackEditorView } from '@libs/puzzle-pack-builder-client-ts/content-pack-editor-view';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import {
@@ -109,20 +109,24 @@ test('a pack row opens on a tap anywhere, its status a chip, the rest in one men
     true
   );
   const order = screen.getByTestId('content-pack-order');
-  expect(order.closest('[data-component="ContentPackEditor"]')).not.toBeNull();
-  expect(order.parentElement?.className).toContain('canvas');
+  expect(order.closest('[data-testid="content-pack-editor"]')).not.toBeNull();
+  expect(order.parentElement?.className).toContain('grid');
 });
 
-test('a puzzle whose board cannot be played says so in the line above it', () => {
+test('the board warning follows the editor and leaves the save line in place', () => {
   mount(() =>
     builder({ kind: 'puzzle', place: { screen: 'board' }, playable: false })
   );
   const status = screen
     .getByTestId('content-draft-save-status')
     .closest('[data-component="EditorStageStatus"]');
-  expect(status?.textContent).toBe(
-    'Board · Saved on this device. Changes share when connected. · Cannot be played yet. Fix the board.'
-  );
+  expect(status?.textContent).toBe('Board · Saved on this device.');
+  expect(
+    before(
+      screen.getByTestId('editor'),
+      screen.getByTestId('content-author-board-unplayable')
+    )
+  ).toBe(true);
   cleanup();
   mount(() =>
     builder({ kind: 'pack', place: { screen: 'board' }, playable: false })
@@ -163,3 +167,35 @@ for (const [size, name] of [
     ).toBeNull();
     expect(document.querySelector('[data-component="StepFooter"]')).toBeNull();
   });
+
+test('filtering the catalogue keeps the ordered list in place and adds the selected revision', () => {
+  const added: string[] = [];
+  mount(() => (
+    <ContentPackEditorView
+      readable
+      count={1}
+      order={<span data-testid="kept-row">First</span>}
+      candidates={[
+        { id: 'river', title: 'River bend', caption: '' },
+        { id: 'valley', title: 'Valley', caption: '' },
+      ]}
+      onAdd={(id) => added.push(id)}
+      addDisabled={false}
+    />
+  ));
+  const row = screen.getByTestId('kept-row');
+  const search = screen.getByRole('searchbox', {
+    name: 'Find a published puzzle',
+  });
+  fireEvent.input(search, { target: { value: '  RIVER ' } });
+  expect(screen.queryByTestId('content-add-puzzle-valley')).toBeNull();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Add River bend to the pack' })
+  );
+  expect(added).toEqual(['river']);
+  fireEvent.input(search, { target: { value: 'No such puzzle' } });
+  expect(screen.getByText('No matching puzzles.')).toBeDefined();
+  expect(screen.getByTestId('kept-row')).toBe(row);
+  fireEvent.input(search, { target: { value: '' } });
+  expect(screen.getByTestId('content-add-puzzle-valley')).toBeDefined();
+});
