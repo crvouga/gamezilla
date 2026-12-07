@@ -235,3 +235,27 @@ test('GoogleMembershipBilling verifies purchase, acknowledges, and handles RTDN 
   expect(timingSafeEqualStrings('abc', 'abc')).toBe(true);
   expect(timingSafeEqualStrings('abc', 'abd')).toBe(false);
 });
+
+test('AppleMembershipBilling normalizes uppercase StoreKit UUID appAccountToken', async () => {
+  const billing = makeAppleBilling({
+    jwsMap: {
+      'tx-uuid': {
+        originalTransactionId: 'orig_3003',
+        productId: 'subscription_monthly',
+        bundleId: 'app.exampleproduct.mobile',
+        expiresDate: FUTURE_MS,
+        appAccountToken: '550E8400-E29B-41D4-A716-446655440000',
+      },
+    },
+    fetch: async (input) => {
+      const url = String(input);
+      if (url.includes('/inApps/v1/transactions/tx_uuid')) {
+        return jsonResponse({ signedTransactionInfo: 'tx-uuid' });
+      }
+      return jsonResponse({}, 404);
+    },
+  });
+
+  const paid = await billing.readPaidCheckout('tx_uuid');
+  expect(paid?.accountId).toBe('550e8400-e29b-41d4-a716-446655440000');
+});
