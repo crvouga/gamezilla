@@ -1,4 +1,10 @@
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import {
+  ContentKindChip,
+  ContentRowCaption,
+  ContentStatusChip,
+} from '@libs/puzzle-publication-client-ts/content-chips';
+import { ContentLoadMore } from '@libs/puzzle-workspace-client-ts/content-load-more';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { BooksArt, PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -8,11 +14,6 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import {
-  ContentKindChip,
-  ContentRowCaption,
-  ContentStatusChip,
-} from './content-chips';
-import {
   type ContentAttemptList,
   ContentAttemptSection,
 } from './content-library-attempts';
@@ -21,7 +22,6 @@ import {
   ContentCreateRows,
   ContentPlaytestsRow,
 } from './content-library-hub-view';
-import { ContentLoadMore } from './content-load-more';
 import type {
   ContentLibraryAttempt,
   PuzzlePacksHomeScreenViewProps,

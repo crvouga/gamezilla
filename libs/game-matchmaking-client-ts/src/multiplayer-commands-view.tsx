@@ -22,6 +22,8 @@ type CommandsProps = MultiplayerPlaceFrame & {
   /** Returns to the game. */
   readonly onBack: () => void;
   readonly onBrowse: () => void;
+  /** No connection: draw, resign and abort stay held back. */
+  readonly offline?: boolean | undefined;
 };
 
 function useSending(onAccepted: () => void) {
@@ -55,7 +57,7 @@ function LeaveRows(
                 caption={<Trans>No result and no rating change.</Trans>}
                 tone="destructive"
                 hideChevron
-                disabled={props.busy}
+                disabled={props.busy || props.offline === true}
                 onClick={() => props.commands.ask('abort')}
                 dataSet={{ testid: 'multiplayer-abort' }}
               />
@@ -69,7 +71,7 @@ function LeaveRows(
               }
               tone="destructive"
               hideChevron
-              disabled={props.busy}
+              disabled={props.busy || props.offline === true}
               onClick={() => props.commands.ask('resign')}
               dataSet={{ testid: 'multiplayer-resign' }}
             />
@@ -119,6 +121,53 @@ function BoardRows(
   );
 }
 
+function DrawRows(
+  props: CommandsProps & { readonly draw: ReturnType<typeof useSending> }
+): JSX.Element {
+  return (
+    <>
+      <Show when={props.game.draw === 'offer'}>
+        <MenuRow
+          title={
+            <Trans>
+              Offer a<VisuallyHidden> multiplayer</VisuallyHidden> draw
+            </Trans>
+          }
+          trailing={
+            props.draw.sending() ? (
+              <Spinner size="sm" label={t`Sending`} />
+            ) : undefined
+          }
+          hideChevron
+          disabled={props.draw.sending() || props.offline === true}
+          onClick={() => props.draw.send(props.commands.offerDraw)}
+          dataSet={{ testid: 'multiplayer-offer-draw' }}
+        />
+      </Show>
+      <Show when={props.game.draw === 'offered'}>
+        <MenuRow
+          title={<Trans>Draw offered</Trans>}
+          caption={
+            <Show
+              when={props.game.drawVotes}
+              fallback={<Trans>Waiting for your opponent to answer.</Trans>}
+            >
+              {(votes) => (
+                <Trans>
+                  {votes().agreed} of {votes().total} players agreed.
+                </Trans>
+              )}
+            </Show>
+          }
+          hideChevron
+          disabled
+          dataSet={{ testid: 'multiplayer-draw-offered-row' }}
+        />
+      </Show>
+    </>
+  );
+}
+
 /**
  * The matched game's commands, one row each: offering a draw, turning the
  * board around, stepping through the moves, then, apart, the one that ends
@@ -142,29 +191,13 @@ export function MultiplayerCommandsView(props: CommandsProps): JSX.Element {
         <Show
           when={
             props.game.draw === 'offer' ||
+            props.game.draw === 'offered' ||
             props.game.flip !== null ||
             reviewable()
           }
         >
           <MenuSection>
-            <Show when={props.game.draw === 'offer'}>
-              <MenuRow
-                title={
-                  <Trans>
-                    Offer a<VisuallyHidden> multiplayer</VisuallyHidden> draw
-                  </Trans>
-                }
-                trailing={
-                  draw.sending() ? (
-                    <Spinner size="sm" label={t`Sending`} />
-                  ) : undefined
-                }
-                hideChevron
-                disabled={draw.sending()}
-                onClick={() => draw.send(props.commands.offerDraw)}
-                dataSet={{ testid: 'multiplayer-offer-draw' }}
-              />
-            </Show>
+            <DrawRows {...props} draw={draw} />
             <BoardRows {...props} busy={draw.sending()} />
           </MenuSection>
         </Show>

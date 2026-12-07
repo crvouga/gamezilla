@@ -53,5 +53,7 @@ export const requestGameOpponent = scenarioAction({
       },
       { maxMs: 15000, description: 'opponent search accepted or assigned' }
     );
+    if (typeof s.session.waitForIdle === 'function')
+      await s.session.waitForIdle();
   },
 });

@@ -3,9 +3,9 @@ import {
   contentPreloadPlan,
   contentSubscriptionPlan,
 } from '@libs/game-puzzle-client-ts/content-subscription-plan';
-import type { ContentPages } from '@libs/game-puzzle-client-ts/use-content-pages';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
+import type { ContentPages } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createSignal } from 'solid-js';
 

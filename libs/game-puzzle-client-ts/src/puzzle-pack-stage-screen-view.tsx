@@ -1,5 +1,7 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { ContentAttemptPlace } from '@libs/puzzle-draft-client-ts/content-places';
+import type { PuzzleContentFrame } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
@@ -19,8 +21,6 @@ import {
   ContentAttemptProgressView,
   ContentAttemptSaveStatus,
 } from './content-attempt-progress-view';
-import type { ContentAttemptPlace } from './content-places';
-import type { PuzzleContentFrame } from './puzzle-content-client';
 
 export type ContentAttemptStatus = 'loading' | 'gone' | 'missing' | 'ready';
 

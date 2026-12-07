@@ -220,12 +220,12 @@ export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
           }
           notes={
             <>
-              <Feedback editor={editor} board={board()} />
               <SokobanSizeControls
                 board={board()}
                 disabled={props.disabled}
                 onResize={editor.resize}
               />
+              <Feedback editor={editor} board={board()} />
               <P variant="caption" tone="secondary">
                 <Trans>
                   Choose a tool, then a square. Walls and outside squares remove

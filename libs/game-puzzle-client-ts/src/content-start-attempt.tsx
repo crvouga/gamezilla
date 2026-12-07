@@ -3,6 +3,8 @@ import { startPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/start-at
 import { DenialSurface } from '@libs/permissions-client-ts/denial-surface';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -15,8 +17,6 @@ import {
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
-import { useContentGame } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
 import { useContentPackChoiceReady } from './use-content-pack-choice-ready';
 
 function useStartLabels(): MutationButtonLabels {

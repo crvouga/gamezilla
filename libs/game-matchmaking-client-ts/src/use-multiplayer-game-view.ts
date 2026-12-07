@@ -5,6 +5,10 @@ import {
   isFinished,
 } from '@libs/game-matchmaking-shared-ts/game-state';
 import {
+  type MultiplayerOfferStatus,
+  multiplayerOfferStatus,
+} from '@libs/game-matchmaking-shared-ts/multiplayer-offer';
+import {
   multiplayerPeople,
   multiplayerSideOf,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
@@ -22,7 +26,6 @@ import type {
   MultiplayerGameCommands,
   MultiplayerGameView,
   MultiplayerMovesShown,
-  MultiplayerOffer,
   MultiplayerRecordView,
 } from './multiplayer-game-view';
 import { timeControlText } from './time-control-name';
@@ -51,19 +54,6 @@ function useGameRecord(
   });
 }
 
-function offeredTo(
-  game: MultiplayerGame,
-  myId: string,
-  by: string | null
-): boolean {
-  return Boolean(by && by !== myId && multiplayerPeople(game).includes(by));
-}
-
-function offerOf(open: boolean, offered: boolean): MultiplayerOffer {
-  if (!open) return 'none';
-  return offered ? 'answer' : 'offer';
-}
-
 function movesOf(
   view: OwnBoard,
   lookOf: (ply: number) => GameSeatLook | undefined
@@ -83,11 +73,20 @@ type GameViewDeps = {
   readonly presentation: ReturnType<typeof useGamePresentation>;
 };
 
+function offerVotes(status: MultiplayerOfferStatus) {
+  return status.agreed > 0 && status.total > 2
+    ? { agreed: status.agreed, total: status.total }
+    : undefined;
+}
+
 function commandsOf(
   game: MultiplayerGame,
   data: MultiplayerData,
   hasTurns: boolean
-): Pick<MultiplayerGameView, 'leave' | 'draw' | 'rematch' | 'newOpponent'> {
+): Pick<
+  MultiplayerGameView,
+  'leave' | 'draw' | 'drawVotes' | 'rematch' | 'rematchVotes' | 'newOpponent'
+> {
   const myId = data.myId();
   const playing = multiplayerSideOf(game, myId) !== null;
   const ongoing = playing && game.outcome === 'ongoing';
@@ -95,13 +94,26 @@ function commandsOf(
   const started = hasTurns
     ? bothHaveMoved(game)
     : data.execution()?.started === true;
+  const drawStatus = multiplayerOfferStatus({
+    game,
+    open: ongoing,
+    actorId: myId,
+    offerBy: game.draw_offer_by,
+    votes: game.draw_votes,
+  });
+  const rematchStatus = multiplayerOfferStatus({
+    game,
+    open: over && isFinished(game.outcome),
+    actorId: myId,
+    offerBy: game.rematch_offer_by,
+    votes: game.rematch_votes,
+  });
   return {
     leave: ongoing ? (started ? 'resign' : 'abort') : null,
-    draw: offerOf(ongoing, offeredTo(game, myId, game.draw_offer_by)),
-    rematch: offerOf(
-      over && isFinished(game.outcome),
-      offeredTo(game, myId, game.rematch_offer_by)
-    ),
+    draw: drawStatus.state,
+    drawVotes: offerVotes(drawStatus),
+    rematch: rematchStatus.state,
+    rematchVotes: offerVotes(rematchStatus),
     newOpponent: over,
   };
 }

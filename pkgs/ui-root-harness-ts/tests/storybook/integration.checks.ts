@@ -232,3 +232,20 @@ test.afterEach(async ({ page }, testInfo) => {
     fullPage: true,
   });
 });
+
+test('storybook integration: autosave keeps the puzzle canvas anchored on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const tops: number[] = [];
+  for (const state of ['editing', 'saving', 'unsaved']) {
+    await page.goto(
+      `/iframe.html?id=screens-puzzle-packs-builder--${state}&viewMode=story`
+    );
+    const canvas = page.locator('[data-component="EditorStageCanvas"]');
+    await expect(canvas).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    tops.push(await canvas.evaluate((el) => el.getBoundingClientRect().top));
+  }
+  expect(tops).toEqual([tops[0], tops[0], tops[0]]);
+});

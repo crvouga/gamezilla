@@ -1,3 +1,5 @@
+import type { ContentAttemptPlace } from '@libs/puzzle-draft-client-ts/content-places';
+import type { PuzzleContentFrame } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowRightIcon,
@@ -10,8 +12,6 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
-import type { ContentAttemptPlace } from './content-places';
-import type { PuzzleContentFrame } from './puzzle-content-client';
 import {
   type AttemptFigure,
   type ContentAttemptPack,

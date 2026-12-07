@@ -10,7 +10,7 @@ import {
   encodeContentTrail,
   openContentSubject,
   contentStageOf as stageOf,
-} from '@libs/game-puzzle-client-ts/content-places';
+} from '@libs/puzzle-draft-client-ts/content-places';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   type OpenedPlace,

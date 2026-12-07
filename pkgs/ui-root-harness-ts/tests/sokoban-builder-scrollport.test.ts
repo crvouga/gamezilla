@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 function builderFixture(covered = false, reachable = true) {
-  document.body.innerHTML = `<section data-screen="puzzle-pack-builder-board"><div data-testid="content-author-stage"><button aria-label="Undo">Undo</button></div></section><header>Header</header>`;
+  document.body.innerHTML = `<section data-screen="puzzle-builder-board"><div data-testid="content-author-stage"><button aria-label="Undo">Undo</button></div></section><header>Header</header>`;
   const scroller = document.querySelector<HTMLElement>('section');
   const control = document.querySelector('button');
   const header = document.querySelector('header');

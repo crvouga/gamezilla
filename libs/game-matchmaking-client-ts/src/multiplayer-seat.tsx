@@ -29,21 +29,74 @@ export type MultiplayerViewer = {
   readonly opponentRating: string;
 };
 
+function SeatRatingDiff(props: {
+  readonly diff: number | null | undefined;
+  readonly side: MultiplayerSide;
+}): JSX.Element {
+  const delta = () => props.diff ?? 0;
+  const tone = () =>
+    delta() > 0 ? 'success' : delta() < 0 ? 'destructive' : 'secondary';
+  const formatted = () =>
+    delta() > 0 ? `+${String(delta())}` : String(delta());
+  return (
+    <Show when={props.diff !== null && props.diff !== undefined}>
+      {' '}
+      <Text
+        variant="inherit"
+        tone={tone()}
+        numeral
+        testId={`multiplayer-seat-${props.side}-rating-diff`}
+      >
+        {formatted()}
+      </Text>
+    </Show>
+  );
+}
+
 function SeatName(props: {
+  readonly game: MultiplayerGame;
+  readonly side: MultiplayerSide;
   readonly profileId: string;
   readonly own: boolean;
   readonly viewer: MultiplayerViewer;
   readonly multiple?: boolean;
 }): JSX.Element {
+  const rating = () => props.game[`${props.side}_rating`] ?? '';
+  const diff = () =>
+    props.game.outcome === 'ongoing'
+      ? null
+      : props.game[`${props.side}_rating_diff`];
   return (
-    <Show
-      when={!props.own && !props.multiple}
-      fallback={<UserUsername profileId={props.profileId} withAt={false} />}
-    >
-      <Text variant="inherit" testId="multiplayer-opponent">
-        {props.viewer.opponentName} ({props.viewer.opponentRating})
-      </Text>
-    </Show>
+    <>
+      <Show
+        when={!props.own && !props.multiple}
+        fallback={
+          <>
+            <UserUsername profileId={props.profileId} withAt={false} />
+            <Show when={rating()}>
+              {(value) => (
+                <>
+                  {' '}
+                  <Text
+                    variant="inherit"
+                    tone="secondary"
+                    numeral
+                    testId={`multiplayer-seat-${props.side}-rating`}
+                  >
+                    ({value()})
+                  </Text>
+                </>
+              )}
+            </Show>
+          </>
+        }
+      >
+        <Text variant="inherit" testId="multiplayer-opponent">
+          {props.viewer.opponentName} ({props.viewer.opponentRating})
+        </Text>
+      </Show>
+      <SeatRatingDiff diff={diff()} side={props.side} />
+    </>
   );
 }
 
@@ -150,6 +203,8 @@ export function MultiplayerSeat(props: SeatProps): JSX.Element {
       }
       name={
         <SeatName
+          game={props.game}
+          side={props.side}
           profileId={profileId()}
           own={props.own}
           multiple={Boolean(props.game.red_id)}

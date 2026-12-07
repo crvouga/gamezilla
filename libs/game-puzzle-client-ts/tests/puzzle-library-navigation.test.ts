@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { ContentGameProvider } from '@libs/game-puzzle-client-ts/content-game-context';
-import { usePuzzleLibraryNavigation } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import { ContentGameProvider } from '@libs/puzzle-draft-client-ts/game-context';
+import { usePuzzleLibraryNavigation } from '@libs/puzzle-draft-client-ts/puzzle-content-client';
 import { render } from '@solidjs/web';
 import { createComponent } from 'solid-js';
 

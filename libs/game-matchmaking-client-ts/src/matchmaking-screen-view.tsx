@@ -129,7 +129,15 @@ function ConfirmModal(props: Props): JSX.Element {
       }
       operation={() => props.onConfirm()}
       submitLabel={<Trans>Confirm</Trans>}
-      successTitle={<Trans>Multiplayer command accepted</Trans>}
+      cancelLabel={<Trans>Keep playing</Trans>}
+      successTitle={
+        <Show
+          when={props.confirming === 'abort'}
+          fallback={<Trans>Game resigned</Trans>}
+        >
+          <Trans>Game aborted</Trans>
+        </Show>
+      }
       variant="destructive"
       submitDataSet={{ testid: 'multiplayer-confirm' }}
       dismissDataSet={{ testid: 'multiplayer-dismiss' }}
@@ -212,6 +220,7 @@ function TimeControlPlace(props: Props): JSX.Element {
     <MultiplayerTimeControlView
       {...frameOf(props)}
       timeControl={props.find.timeControl}
+      ratings={props.ratings}
       onChoose={(timeControl) => {
         props.onChooseTimeControl(timeControl);
         props.onBack();
@@ -302,6 +311,7 @@ function CommandsPlace(props: Props): JSX.Element {
           onOpen={props.onOpen}
           onBack={props.onBack}
           onBrowse={props.onLeave}
+          offline={!props.online}
         />
       )}
     </Show>
@@ -366,15 +376,26 @@ function Places(props: Props): JSX.Element {
       <Match when={props.place.screen === 'searching'}>
         <SearchingPlace {...props} />
       </Match>
-      <Match when={props.place.screen === 'private-setup'}>
+      <Match
+        when={
+          props.place.screen === 'private-setup' ||
+          (props.stage === 'setup' && props.place.screen === 'commands')
+        }
+      >
         <PrivateSetupPlace {...props} />
+        <Show when={props.place.screen === 'commands'}>
+          <CommandsPlace {...props} />
+        </Show>
       </Match>
-      <Match when={props.place.screen === 'stage'}>
+      <Match
+        when={
+          props.place.screen === 'stage' || props.place.screen === 'commands'
+        }
+      >
         <PlayPlace {...props} />
-      </Match>
-      <Match when={props.place.screen === 'commands'}>
-        <PlayPlace {...props} />
-        <CommandsPlace {...props} />
+        <Show when={props.place.screen === 'commands'}>
+          <CommandsPlace {...props} />
+        </Show>
       </Match>
       <Match when={props.place.screen === 'moves'}>
         <MovesPlace {...props} />

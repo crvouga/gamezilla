@@ -54,15 +54,52 @@ function AcceptRematchButton(props: ResultProps): JSX.Element {
   return (
     <GameActionButton
       operation={props.commands.acceptRematch}
+      successHoldMs={0}
       icon={CheckIcon}
       disabled={!props.online}
       variant="solid"
       title={
-        <Trans>
-          Accept<VisuallyHidden> the multiplayer</VisuallyHidden> rematch
-        </Trans>
+        <Show
+          when={props.game.rematchVotes}
+          fallback={
+            <Trans>
+              Accept<VisuallyHidden> the multiplayer</VisuallyHidden> rematch
+            </Trans>
+          }
+        >
+          {(votes) => (
+            <Trans>
+              Accept<VisuallyHidden> the multiplayer</VisuallyHidden> rematch (
+              {votes().agreed}/{votes().total})
+            </Trans>
+          )}
+        </Show>
       }
       dataSet={{ testid: 'multiplayer-accept-rematch' }}
+    />
+  );
+}
+
+function RematchOfferedIndicator(props: ResultProps): JSX.Element {
+  return (
+    <Button
+      icon={CheckIcon}
+      variant="outline"
+      intent="neutral"
+      disabled
+      title={
+        <Show
+          when={props.game.rematchVotes}
+          fallback={<Trans>Rematch offered</Trans>}
+        >
+          {(votes) => (
+            <Trans>
+              Rematch offered ({votes().agreed}/{votes().total})
+            </Trans>
+          )}
+        </Show>
+      }
+      dataSet={{ testid: 'multiplayer-rematch-offered' }}
     />
   );
 }
@@ -72,24 +109,33 @@ function RematchSecondary(props: ResultProps): JSX.Element {
     <Show
       when={props.game.rematch === 'answer'}
       fallback={
-        <Show when={props.game.rematch === 'offer'}>
-          <GameActionButton
-            operation={props.commands.offerRematch}
-            icon={RefreshCwIcon}
-            disabled={!props.online}
-            title={
-              <Trans>
-                <VisuallyHidden>Offer a multiplayer </VisuallyHidden>Rematch
-              </Trans>
-            }
-            successLabel={<Trans>Multiplayer rematch offered</Trans>}
-            dataSet={{ testid: 'multiplayer-offer-rematch' }}
-          />
+        <Show
+          when={props.game.rematch === 'offered'}
+          fallback={
+            <Show when={props.game.rematch === 'offer'}>
+              <GameActionButton
+                operation={props.commands.offerRematch}
+                successHoldMs={0}
+                icon={RefreshCwIcon}
+                disabled={!props.online}
+                title={
+                  <Trans>
+                    <VisuallyHidden>Offer a multiplayer </VisuallyHidden>Rematch
+                  </Trans>
+                }
+                successLabel={<Trans>Multiplayer rematch offered</Trans>}
+                dataSet={{ testid: 'multiplayer-offer-rematch' }}
+              />
+            </Show>
+          }
+        >
+          <RematchOfferedIndicator {...props} />
         </Show>
       }
     >
       <GameActionButton
         operation={props.commands.declineRematch}
+        successHoldMs={0}
         icon={XIcon}
         disabled={!props.online}
         title={
@@ -107,24 +153,30 @@ function NewOpponent(
   props: ResultProps & { variant?: 'solid' | 'outline' }
 ): JSX.Element {
   const many = () => props.game.players > 2;
+  const clock = () => props.game.timeControl;
   return (
     <Show when={props.game.newOpponent}>
       <GameActionButton
         operation={props.commands.newOpponent}
+        successHoldMs={0}
         icon={UsersIcon}
+        disabled={!props.online}
         title={
-          <Show
-            when={many()}
-            fallback={
+          <>
+            <Show
+              when={many()}
+              fallback={
+                <Trans>
+                  <VisuallyHidden>Find a </VisuallyHidden>New opponent
+                </Trans>
+              }
+            >
               <Trans>
-                <VisuallyHidden>Find a </VisuallyHidden>New opponent
+                <VisuallyHidden>Find </VisuallyHidden>New players
               </Trans>
-            }
-          >
-            <Trans>
-              <VisuallyHidden>Find </VisuallyHidden>New players
-            </Trans>
-          </Show>
+            </Show>
+            <Show when={clock()}>{(control) => <> · {control()}</>}</Show>
+          </>
         }
         variant={props.variant ?? 'solid'}
         successLabel={

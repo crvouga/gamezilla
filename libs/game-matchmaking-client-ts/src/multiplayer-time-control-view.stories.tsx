@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { MatchmakingScreenView } from './matchmaking-screen-view';
 import {
   renderStory,
+  SPEED_RATINGS,
   STORY_PARAMETERS,
   storyArgs,
 } from './matchmaking-screen-view.example';
@@ -20,6 +21,7 @@ const meta = {
     stage: 'idle',
     place: { screen: 'time-control' },
     find: { players: 2, timed: true, timeControl: '5+0' },
+    ratings: SPEED_RATINGS,
   },
 } satisfies Meta<typeof MatchmakingScreenView>;
 export default meta;

@@ -4,9 +4,9 @@ import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import { CONTENT_PAGE_SIZE } from '@libs/game-puzzle-shared-ts/content-query-scope';
 import type { PackDefinition } from '@libs/game-puzzle-shared-ts/content-types';
+import type { ContentSubject } from '@libs/puzzle-draft-client-ts/content-places';
+import type { ContentPages } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import type { SyncEngineQuerySubscriptionSpec } from '@pkgs/sync-engine-client-ts/sync-engine-port';
-import type { ContentSubject } from './content-places';
-import type { ContentPages } from './use-content-pages';
 
 type Plan = SyncEngineQuerySubscriptionSpec[];
 type Selection = {

@@ -230,9 +230,7 @@ for (const [size, name] of [
     const save = screen.getByTestId('content-draft-save-status');
     const status = save.closest('[data-component="EditorStageStatus"]');
     if (status === null) throw new Error('no status line');
-    expect(status.textContent).toBe(
-      'Board · Saved on this device. Changes share when connected.'
-    );
+    expect(status.textContent).toBe('Board · Saved on this device.');
     const bar = screen.getByRole('group', { name: 'Building commands' });
     expect(before(header, status)).toBe(true);
     expect(before(status, screen.getByTestId('editor'))).toBe(true);

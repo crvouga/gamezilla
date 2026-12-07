@@ -1,16 +1,16 @@
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { ContentPreview } from '@libs/puzzle-draft-client-ts/content-preview';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
+import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { contentEditionAvailable } from './content-availability';
 import { ContentEditionScreenView } from './content-edition-screen-view';
-import { useContentGame } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
 import { ContentPackOverview } from './content-pack-overview';
-import { ContentPreview } from './content-preview';
 import { ContentStartAttempt } from './content-start-attempt';
-import { useDeniedView } from './use-denied-view';
 
 function EditionBody(props: {
   revisionId: string;
