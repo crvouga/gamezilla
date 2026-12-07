@@ -352,7 +352,9 @@ jobs:
 
       - name: Check production database hygiene
         if: ${{ !cancelled() }}
-        run: bun run pkgs/observability-cli-server-ts/src/health-db-hygiene.ts
+        run: |
+          set -o pipefail
+          bun run pkgs/observability-cli-server-ts/src/health-db-hygiene.ts | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Check CI stage duration ceilings
         if: ${{ !cancelled() }}

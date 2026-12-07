@@ -8,7 +8,6 @@ import {
 } from '@pkgs/observability-cli-shared-ts/db-hygiene';
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import { appendStepSummary } from './step-summary';
 
 async function main(): Promise<void> {
   const connectionString = process.env['OBS_READONLY_DATABASE_URL']?.trim();
@@ -30,7 +29,6 @@ async function main(): Promise<void> {
     const snapshot = await queryDbHygieneSnapshot(opened.sqlClient);
     const report = evaluateDbHygiene(snapshot);
     const markdown = formatDbHygieneReport(report);
-    appendStepSummary(process.env['GITHUB_STEP_SUMMARY'], markdown);
     process.stdout.write(`${markdown}\n`);
     if (!report.ok) {
       process.stderr.write(
