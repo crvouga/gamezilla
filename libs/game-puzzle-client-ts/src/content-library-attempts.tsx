@@ -1,8 +1,11 @@
+import {
+  ContentChips,
+  ContentDifficultyChip,
+} from '@libs/puzzle-publication-client-ts/content-chips';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { PreviewCardGrid } from '@pkgs/ui-root-client-ts/preview-card-grid';
 import type { JSX } from '@solidjs/web';
 import { For, Match, Show, Switch } from 'solid-js';
-import { ContentChips, ContentDifficultyChip } from './content-chips';
 import {
   ContentLibraryCard,
   type ContentLibraryProgress,

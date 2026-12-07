@@ -1,8 +1,8 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
-import type { ContentGame } from './content-game-context';
-import type { useContentLibraryState } from './content-library-context';
+import type { ContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import type { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import type {
   AttemptFigure,
   ContentAttemptPack,

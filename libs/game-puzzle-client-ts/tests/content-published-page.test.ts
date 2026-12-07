@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import { createPublishedPage } from '@libs/game-puzzle-client-ts/use-content-pages';
 import {
   CONTENT_PAGE_SIZE,
   PUBLISHED_PAGE_START,
 } from '@libs/game-puzzle-shared-ts/content-query-scope';
 import type { ContentDocument } from '@libs/game-puzzle-shared-ts/content-types';
+import { createPublishedPage } from '@libs/puzzle-draft-client-ts/use-content-pages';
 import { createRoot, createSignal, flush } from 'solid-js';
 
 const STAMP = Date.parse('2026-11-01T00:00:00.000Z');

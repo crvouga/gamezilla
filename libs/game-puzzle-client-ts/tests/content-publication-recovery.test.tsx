@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { PublicationSteps } from '@libs/game-puzzle-client-ts/content-publication-steps';
+import { PublicationSteps } from '@libs/puzzle-publication-client-ts/content-publication-steps';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import {

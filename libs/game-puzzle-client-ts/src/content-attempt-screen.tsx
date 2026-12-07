@@ -7,6 +7,13 @@ import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { contentPlaceOf } from '@libs/puzzle-draft-client-ts/content-places';
+import {
+  useContentGame,
+  useContentPlace,
+} from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
+import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -30,14 +37,11 @@ import {
   summaryOf,
 } from './content-attempt-standing';
 import { contentAttemptStatus } from './content-attempt-status';
-import { useContentGame, useContentPlace } from './content-game-context';
 import {
   ContentKeptPositions,
   ContentPositionConfirm,
   useContentPositionChoice,
 } from './content-kept-positions';
-import { useContentLibraryState } from './content-library-context';
-import { contentPlaceOf } from './content-places';
 import { isTransientConnectionError } from './content-sync-error';
 import {
   type ContentAttemptStatus,
@@ -49,7 +53,6 @@ import {
   createPlayedAction,
   useContentAttemptCues,
 } from './use-content-attempt-cues';
-import { useDeniedView } from './use-denied-view';
 
 type ShownPosition = {
   readonly attemptId: string;

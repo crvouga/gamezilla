@@ -27,6 +27,7 @@ export const previewDuringPackReorder = defineAction({
           view.queryByTestId(`content-pack-item-${puzzleId}`) !== null
         )
       );
+      const puzzlePreview = `content-preview-puzzle-${puzzleId}`;
       const row = view.getByTestId(`content-pack-item-${puzzleId}`);
       movePackRowUp(view, row);
       s.notices.set(
@@ -41,6 +42,10 @@ export const previewDuringPackReorder = defineAction({
             .queryByTestId('content-pack-order')
             ?.textContent.startsWith('Puzzles in this pack1Valley') === true
         )
+      );
+      await openContentPlace(wait, view, 'preview');
+      await waitForContent(s, () =>
+        Promise.resolve(view.queryByTestId(puzzlePreview) !== null)
       );
     } finally {
       view.unmount();

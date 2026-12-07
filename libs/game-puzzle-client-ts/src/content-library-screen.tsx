@@ -15,20 +15,23 @@ import type {
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { contentPlaceOf } from '@libs/puzzle-draft-client-ts/content-places';
+import {
+  useContentGame,
+  useContentPlace,
+} from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
+import { byContentId } from '@libs/puzzle-draft-client-ts/use-content-pages';
+import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { useContentGame, useContentPlace } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
-import { contentPlaceOf } from './content-places';
 import {
   type ContentLibraryAttempt,
   type ContentLibraryDraft,
   PuzzlePacksHomeScreenView,
 } from './puzzle-packs-home-screen-view';
 import { useContentCreate } from './use-content-create';
-import { byContentId } from './use-content-pages';
 import { useContentPlay } from './use-content-play';
-import { useDeniedView } from './use-denied-view';
 
 function previewOf(
   content: ContentLibrary,

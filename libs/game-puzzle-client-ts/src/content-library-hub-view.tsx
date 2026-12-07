@@ -1,5 +1,12 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import {
+  ContentDifficultyChip,
+  ContentKindChip,
+  ContentRowCaption,
+} from '@libs/puzzle-publication-client-ts/content-chips';
+import { ContentLoadMore } from '@libs/puzzle-workspace-client-ts/content-load-more';
+import { ContentThumbnail } from '@libs/puzzle-workspace-client-ts/content-thumbnail';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -12,14 +19,7 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
-import {
-  ContentDifficultyChip,
-  ContentKindChip,
-  ContentRowCaption,
-} from './content-chips';
 import type { ContentLibraryProgress } from './content-library-card';
-import { ContentLoadMore } from './content-load-more';
-import { ContentThumbnail } from './content-thumbnail';
 import type {
   ContentLibraryEdition,
   PuzzlePacksHomeScreenViewProps,

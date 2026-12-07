@@ -24,7 +24,7 @@ export function builderControlsUncovered() {
   }
 
   const scroller = document.querySelector<HTMLElement>(
-    '[data-screen="puzzle-pack-builder-board"]'
+    '[data-screen="puzzle-builder-board"], [data-screen="puzzle-pack-builder-board"]'
   );
   if (scroller === null) return ["the builder's board screen is missing"];
   const controls = scroller.querySelectorAll<HTMLElement>('button, input');

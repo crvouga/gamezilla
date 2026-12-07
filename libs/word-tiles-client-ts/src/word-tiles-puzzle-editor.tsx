@@ -13,6 +13,7 @@ import {
 import { t } from '@lingui/core/macro';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -147,36 +148,44 @@ type EditorContentProps = {
 function EditorContent(props: EditorContentProps): JSX.Element {
   const cells = createMemo(() => editorCells(props.puzzle, props.disabled));
   return (
-    <StackVertical gap="md">
-      <Fields
-        puzzle={props.puzzle}
-        disabled={props.disabled}
-        onChange={props.onChange}
-      />
-      <Select
-        label={t`Square tool`}
-        options={brushOptions()}
-        value={props.brush}
-        disabled={props.disabled}
-        onValueChange={(value) => props.onBrushChange(value)}
-        dataSet={{ testid: 'word-tiles-editor-brush' }}
-      />
-      <WordTileBoard
-        label={t`Puzzle board to edit, fifteen columns and fifteen rows`}
-        testId="word-tiles-editor"
-        columnLabels={COLUMN_LABELS}
-        rowLabels={ROW_LABELS}
-        cells={cells()}
-        squareText={squareText}
-        onActivate={(id) => {
-          const next = paintedPuzzle(props.puzzle, id, brushFor(props.brush));
-          if (next !== null) props.onChange(next);
-        }}
-      />
-      <P variant="caption" tone="secondary">
-        {t`Board tiles must join up through the centre square ${cellName(112)} and spell words from the list.`}
-      </P>
-    </StackVertical>
+    <EditorWorkbench
+      tools={
+        <Select
+          label={t`Square tool`}
+          options={brushOptions()}
+          value={props.brush}
+          disabled={props.disabled}
+          onValueChange={(value) => props.onBrushChange(value)}
+          dataSet={{ testid: 'word-tiles-editor-brush' }}
+        />
+      }
+      canvas={
+        <WordTileBoard
+          label={t`Puzzle board to edit, fifteen columns and fifteen rows`}
+          testId="word-tiles-editor"
+          columnLabels={COLUMN_LABELS}
+          rowLabels={ROW_LABELS}
+          cells={cells()}
+          squareText={squareText}
+          onActivate={(id) => {
+            const next = paintedPuzzle(props.puzzle, id, brushFor(props.brush));
+            if (next !== null) props.onChange(next);
+          }}
+        />
+      }
+      notes={
+        <StackVertical gap="md">
+          <Fields
+            puzzle={props.puzzle}
+            disabled={props.disabled}
+            onChange={props.onChange}
+          />
+          <P variant="caption" tone="secondary">
+            {t`Board tiles must join up through the centre square ${cellName(112)} and spell words from the list.`}
+          </P>
+        </StackVertical>
+      }
+    />
   );
 }
 

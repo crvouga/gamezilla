@@ -1,6 +1,6 @@
+import { ContentAuthorScreenView } from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { ContentAuthorScreenView } from './content-author-screen-view';
 import {
   AUTHOR_STORY_ARGS,
   AUTHOR_STORY_PACK,

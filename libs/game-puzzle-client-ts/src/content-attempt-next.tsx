@@ -1,5 +1,7 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { useContentGame } from '@libs/puzzle-draft-client-ts/game-context';
+import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
@@ -9,8 +11,6 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
-import { useContentGame } from './content-game-context';
-import { useContentLibraryState } from './content-library-context';
 import { useContentPlay } from './use-content-play';
 
 export function useNextPuzzle(
