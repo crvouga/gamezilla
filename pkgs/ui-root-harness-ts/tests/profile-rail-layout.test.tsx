@@ -45,9 +45,10 @@ function ruleIn(css: string, query: string, selector: string): string {
 }
 
 const DESKTOP = '(min-width: 56rem)';
-const WIDE_CARD = '(min-width: 40rem)';
 const HERO =
   '.profile[data-identity-banner="true"] > .profileAside > .identity';
+const ACTIONS = `${HERO.replaceAll(' > ', '\n  > ')}\n  > .identityActions`;
+const IDENTITY_TEXT = `${HERO.replaceAll(' > ', '\n  > ')}\n  > .identityText`;
 
 // regression: profile-desktop-ragged-columns
 // regression: profile-desktop-l-shaped-gap
@@ -69,8 +70,20 @@ test('the identity is one framed card with a banner, on every size, and a row of
   expect(card).toMatch(/border-radius:\s*var\(--ui-radius-card\);/);
   expect(card).toMatch(/overflow:\s*hidden;/);
   expect(rule(css, `${HERO}::before`)).toMatch(/background-image:/);
-  const wide = ruleIn(css, WIDE_CARD, `  ${HERO}`);
+  const wide = ruleIn(css, DESKTOP, `  ${HERO}`);
   expect(wide).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
+});
+
+test('a 700px profile keeps its actions below the identity and lets long names wrap', () => {
+  const css = readFileSync(LAYOUTS_CSS, 'utf8');
+  const belowDesktop = css.slice(0, css.indexOf(`@container ${DESKTOP} {`));
+  expect(
+    belowDesktop.match(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/g)
+  ).toBeNull();
+  expect(rule(belowDesktop, ACTIONS)).toMatch(/grid-column:\s*1 \/ -1;/);
+  expect(rule(belowDesktop, IDENTITY_TEXT)).toMatch(
+    /overflow-wrap:\s*anywhere;/
+  );
 });
 
 test('a profile with a rail draws its identity apart from the picture and the rail after the main sections', () => {
