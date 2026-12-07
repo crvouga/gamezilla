@@ -1,8 +1,9 @@
-// @io-wall-ok process
+// @io-wall-ok process network
 
 import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
 import {
   SQLITE_SNAPSHOT_WORKER_URL,
+  SQLITE_WASM_URL,
   SQLITE_WORKER_URL,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import { serveSnapshotPort } from './snapshot-store-host';
@@ -44,6 +45,40 @@ function takeEarlySnapshotWorker(): SqliteWorkerHandle | undefined {
   return candidate.worker;
 }
 
+type SnapshotTarget = {
+  postMessage(message: unknown, transfer: Transferable[]): void;
+};
+
+async function readSnapshotWasm(): Promise<ArrayBuffer | undefined> {
+  if (typeof fetch !== 'function') return undefined;
+  const response = await fetch(SQLITE_WASM_URL);
+  if (!response.ok) return undefined;
+  return response.arrayBuffer();
+}
+
+function postSnapshotStore(
+  worker: SnapshotTarget,
+  port: MessagePort,
+  wasm: ArrayBuffer | undefined
+): void {
+  if (wasm === undefined) {
+    worker.postMessage({ kind: 'snapshot-store' }, [port]);
+    return;
+  }
+  worker.postMessage({ kind: 'snapshot-store', wasm }, [port, wasm]);
+}
+
+export function deliverSnapshotStore(
+  worker: SnapshotTarget,
+  port: MessagePort,
+  readWasm: () => Promise<ArrayBuffer | undefined> = readSnapshotWasm
+): Promise<void> {
+  return readWasm().then(
+    (wasm) => postSnapshotStore(worker, port, wasm),
+    () => postSnapshotStore(worker, port, undefined)
+  );
+}
+
 function startWorker(workerUrl: string, name: string): SqliteWorkerHandle {
   if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
     const early = takeEarlySnapshotWorker();
@@ -53,7 +88,7 @@ function startWorker(workerUrl: string, name: string): SqliteWorkerHandle {
   if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
     const channel = new MessageChannel();
     serveSnapshotPort(channel.port1);
-    worker.postMessage({ kind: 'snapshot-store' }, [channel.port2]);
+    void deliverSnapshotStore(worker, channel.port2);
   }
   return worker;
 }
