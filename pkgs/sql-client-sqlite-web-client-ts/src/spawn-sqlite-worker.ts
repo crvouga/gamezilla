@@ -103,7 +103,9 @@ function snapshotWorkerHref(): string {
 
 export function snapshotWorkerScript(source: string): string {
   const href = JSON.stringify(snapshotWorkerHref());
-  const rewritten = source.replaceAll('globalThis.location.href', href);
+  const rewritten = source
+    .replaceAll('globalThis.location.href', href)
+    .replaceAll('import.meta.url', href);
   return `${SNAPSHOT_WORKER_MARKER}${rewritten}`;
 }
 
@@ -207,7 +209,7 @@ function openBlobWorker(source: string, name: string): Worker {
   const blob = new Blob([snapshotWorkerScript(source)], {
     type: 'text/javascript',
   });
-  return new Worker(URL.createObjectURL(blob), { type: 'module', name });
+  return new Worker(URL.createObjectURL(blob), { name });
 }
 
 function startSnapshotWorker(name: string): SqliteWorkerHandle {
