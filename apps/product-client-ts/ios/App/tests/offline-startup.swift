@@ -21,7 +21,7 @@ final class OfflineStartupTests: XCTestCase {
             XCTFail(app.debugDescription)
             return
         }
-        XCTAssertLessThan(ready, 8)
+        XCTAssertLessThan(ready, 8, app.debugDescription)
         create.tap()
         let detail = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Back'")).firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 10), app.debugDescription)

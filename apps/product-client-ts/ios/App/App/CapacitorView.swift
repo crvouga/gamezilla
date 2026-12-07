@@ -305,12 +305,26 @@ private func literalFromStorageFile(_ url: URL) -> String? {
     return storedLobbyLiteral(in: tail)
 }
 
+private var lobbyBlockReason = "no-database"
+
+private func noteLobbyBlock(_ reason: String) {
+    lobbyBlockReason = reason
+}
+
+private func emptyLobbyLiteral() -> String? {
+    lobbyCountsLiteral("{\"hosted\":0,\"live\":0}")
+}
+
 private func lobbyFileLiteral(at root: URL) -> String? {
     guard let found = FileManager.default.enumerator(
         at: root,
         includingPropertiesForKeys: nil,
         options: [.skipsPackageDescendants]
-    ) else { return nil }
+    ) else {
+        noteLobbyBlock("unlisted")
+        return nil
+    }
+    var sawStorage = false
     var sawEmpty = false
     var blocked = false
     while let item = found.nextObject() {
@@ -320,7 +334,11 @@ private func lobbyFileLiteral(at root: URL) -> String? {
             continue
         }
         guard isLobbyStorageFile(url) else { continue }
-        if url.lastPathComponent.hasSuffix("-wal") { continue }
+        sawStorage = true
+        if url.lastPathComponent.hasSuffix("-wal") {
+            if lobbyBlockReason == "no-database" { noteLobbyBlock("wal") }
+            continue
+        }
         if url.lastPathComponent == "localstorage.sqlite3" {
             switch readLobbyDatabase(url) {
             case .literal(let literal):
@@ -336,9 +354,13 @@ private func lobbyFileLiteral(at root: URL) -> String? {
             continue
         }
         if let literal = literalFromStorageFile(url) { return literal }
+        if lobbyBlockReason == "no-database" || lobbyBlockReason == "wal" {
+            noteLobbyBlock("legacy")
+        }
     }
+    if !sawStorage && !blocked { return emptyLobbyLiteral() }
     guard sawEmpty, !blocked else { return nil }
-    return lobbyCountsLiteral("{\"hosted\":0,\"live\":0}")
+    return emptyLobbyLiteral()
 }
 
 private enum LobbyDatabaseRead {
@@ -370,11 +392,17 @@ private func readLobbyDatabase(_ url: URL) -> LobbyDatabaseRead {
     let writing = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
     if let db = openLobbyDatabase(url, writing) {
         defer { sqlite3_close(db) }
-        guard enableQueryOnly(db) else { return .failed }
+        guard enableQueryOnly(db) else {
+            noteLobbyBlock("query-only")
+            return .failed
+        }
         return classifyLobbyDatabase(db)
     }
     let reading = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
-    guard let db = openLobbyDatabase(url, reading) else { return .failed }
+    guard let db = openLobbyDatabase(url, reading) else {
+        noteLobbyBlock("open-failed")
+        return .failed
+    }
     defer { sqlite3_close(db) }
     switch classifyLobbyDatabase(db) {
     case .literal(let literal):
@@ -382,6 +410,7 @@ private func readLobbyDatabase(_ url: URL) -> LobbyDatabaseRead {
     case .snapshot:
         return .snapshot
     case .empty, .failed:
+        noteLobbyBlock("readonly")
         return .failed
     }
 }
@@ -415,6 +444,7 @@ private func classifyLobbyDatabase(_ db: OpaquePointer) -> LobbyDatabaseRead {
     let values = "SELECT value FROM ItemTable WHERE instr(key, 'lobby-counts') > 0 LIMIT 8"
     switch lobbyQuery(db, values) {
     case .failed:
+        noteLobbyBlock("query-failed")
         return .failed
     case .rows(let statement):
         defer { sqlite3_finalize(statement) }
@@ -426,6 +456,7 @@ private func classifyLobbyDatabase(_ db: OpaquePointer) -> LobbyDatabaseRead {
     case .none, .empty:
         return .empty
     case .blocked:
+        noteLobbyBlock("snapshot")
         return .snapshot
     }
 }
@@ -543,16 +574,25 @@ private func lobbyColumnLiteral(_ statement: OpaquePointer) -> String? {
 }
 
 private func websiteLobbyLiteral() -> String? {
+    noteLobbyBlock("no-database")
     guard let library = FileManager.default.urls(
         for: .libraryDirectory,
         in: .userDomainMask
-    ).first else { return nil }
+    ).first else {
+        noteLobbyBlock("no-library")
+        return nil
+    }
     let root = library.appendingPathComponent("WebKit", isDirectory: true)
+    var isDirectory: ObjCBool = false
+    if !FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory) {
+        return emptyLobbyLiteral()
+    }
     return lobbyFileLiteral(at: root)
 }
 
 private func lobbyCountsSource() -> String {
     let literal = recoveredLobbyLiteral() ?? ""
+    let reason = lobbyBlockReason
     return """
     globalThis.__iosLobbyCounts='\(literal)';\
     globalThis.__iosLobbyPost=function(body){\
@@ -568,15 +608,30 @@ private func lobbyCountsSource() -> String {
     if(store)return Promise.resolve(true);\
     return Promise.reject(new Error('lobby'));\
     };\
-    \(lobbyPaintSource())
+    \(lobbyPaintSource(reason))
     """
 }
 
-private func lobbyPaintSource() -> String {
+private func lobbyPaintSource(_ reason: String) -> String {
     """
     (function(){\
     var raw=globalThis.__iosLobbyCounts;\
-    if(!raw)return;\
+    if(!raw){\
+    var reason='\(reason)';\
+    function mark(){\
+    var parent=document.documentElement;\
+    if(!parent||document.getElementById('ios-lobby-reason'))return;\
+    var note=document.createElement('p');\
+    note.id='ios-lobby-reason';\
+    note.textContent=reason;\
+    note.style.position='absolute';\
+    note.style.left='-9999px';\
+    parent.appendChild(note);\
+    }\
+    if(document.documentElement)mark();\
+    else document.addEventListener('DOMContentLoaded',mark);\
+    return;\
+    }\
     var counts;\
     try{counts=JSON.parse(raw);}catch(error){return;}\
     if(!counts||typeof counts.hosted!=='number'||typeof counts.live!=='number')return;\
