@@ -392,7 +392,22 @@ private func enableQueryOnly(_ db: OpaquePointer) -> Bool {
         return false
     case .rows(let statement):
         defer { sqlite3_finalize(statement) }
-        return sqlite3_step(statement) == SQLITE_ROW
+        let stepped = sqlite3_step(statement)
+        guard stepped == SQLITE_ROW || stepped == SQLITE_DONE else {
+            return false
+        }
+    }
+    return queryOnlyEnabled(db)
+}
+
+private func queryOnlyEnabled(_ db: OpaquePointer) -> Bool {
+    switch lobbyQuery(db, "PRAGMA query_only") {
+    case .failed:
+        return false
+    case .rows(let statement):
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else { return false }
+        return sqlite3_column_int(statement, 0) != 0
     }
 }
 
