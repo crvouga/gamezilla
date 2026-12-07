@@ -68,13 +68,29 @@ export const setWorkOfflineFromCurrentPlace = scenarioAction({
   },
 });
 
+async function pressAbout(s: ProductHarness, actorId: string): Promise<void> {
+  const ui = await actorUi(s, actorId);
+  await ui.get(Handles.settingsAbout).tap({ timeoutMs: WAIT_MS });
+  await ui.get(Handles.aboutVersion).expect.visible({ timeoutMs: WAIT_MS });
+}
+
 export const openAbout = scenarioAction({
   name: 'openAbout',
   act: async (s, actorId: string) => {
     await Promise.resolve(openSettings.act(s, actorId));
-    const ui = await actorUi(s, actorId);
-    await ui.get(Handles.settingsAbout).tap({ timeoutMs: WAIT_MS });
-    await ui.get(Handles.aboutVersion).expect.visible({ timeoutMs: WAIT_MS });
+    await pressAbout(s, actorId);
+  },
+});
+
+const SETTINGS_SOUND_SETTLE_MS = 1000;
+
+export const pressAboutAfterSettingsSettles = scenarioAction({
+  name: 'pressAboutAfterSettingsSettles',
+  act: async (s, actorId: string) => {
+    await Promise.resolve(openSettings.act(s, actorId));
+    await s.session.advanceTime(SETTINGS_SOUND_SETTLE_MS);
+    await markSoundBoundary(s, actorId);
+    await pressAbout(s, actorId);
   },
 });
 

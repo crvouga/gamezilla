@@ -4,7 +4,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { mountApplication } from '@pkgs/ui-root-client-ts/mount';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import { render } from '@solidjs/testing-library';
+import { render, waitFor } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 import { createSignal, flush } from 'solid-js';
 
@@ -62,7 +62,9 @@ test('browser agents can discover and follow app links and tools leave with the 
     { rootId: host.id }
   );
   try {
-    expect([...tools.keys()].sort()).toEqual(['act', 'query', 'snapshot']);
+    await waitFor(() =>
+      expect([...tools.keys()].sort()).toEqual(['act', 'query', 'snapshot'])
+    );
     const snapshot = await tools.get('snapshot')?.execute({});
     expect(JSON.stringify(snapshot)).toContain('Account settings');
     await tools
