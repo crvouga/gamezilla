@@ -118,9 +118,22 @@ export const Watching: Story = {
   },
 };
 
-/** A bigger game finds new players. */
+/** A rematch offered by this person waits calmly for the opponent's answer. */
+export const RematchRequested: Story = {
+  args: { game: { ...STORY_FINISHED_GAME, rematch: 'offered' } },
+};
+
+/** A bigger game finds new players and shows rematch agreement progress. */
 export const ManyPlayers: Story = {
-  args: { title: 'Hearts', game: { ...STORY_FINISHED_GAME, players: 4 } },
+  args: {
+    title: 'Hearts',
+    game: {
+      ...STORY_FINISHED_GAME,
+      players: 4,
+      rematch: 'offered',
+      rematchVotes: { agreed: 2, total: 4 },
+    },
+  },
 };
 
 /** Offline: a rematch waits for the connection. */

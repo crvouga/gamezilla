@@ -317,6 +317,7 @@ function DockFindButton(props: FindProps): JSX.Element {
       operation={() =>
         props.onFind(props.find.timed ? props.find.timeControl : undefined)
       }
+      successHoldMs={0}
       variant="solid"
       size="lg"
       fullWidth

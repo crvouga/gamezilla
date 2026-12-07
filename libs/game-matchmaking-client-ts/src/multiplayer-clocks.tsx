@@ -18,6 +18,8 @@ import {
   clockLabel,
   dailyClockParts,
   dailyClockStepMs,
+  liveClockLabel,
+  liveClockStepMs,
 } from './multiplayer-format';
 import { daysText, hoursText, minutesText } from './multiplayer-time-left';
 import { useOfflineSince } from './use-offline-since';
@@ -68,7 +70,11 @@ export function MultiplayerClock(props: {
       const low = clockLowOnTime(props.game, props.side, at);
       return daily()
         ? { shown: dailyClockLabel(left), spoken: dailyClockSpoken(left), low }
-        : { shown: clockLabel(left), spoken: clockLabel(left), low };
+        : {
+            shown: liveClockLabel(left),
+            spoken: clockLabel(left),
+            low,
+          };
     },
     (_value, now) => {
       if (
@@ -79,7 +85,7 @@ export function MultiplayerClock(props: {
         return null;
       const left = clockLeftMs(props.game, props.side, now);
       if (left <= 0) return null;
-      return now + (daily() ? dailyClockStepMs(left) : ((left - 1) % 1000) + 1);
+      return now + (daily() ? dailyClockStepMs(left) : liveClockStepMs(left));
     }
   );
   return (

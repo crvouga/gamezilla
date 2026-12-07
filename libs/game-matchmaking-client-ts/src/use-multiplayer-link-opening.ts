@@ -22,7 +22,7 @@ import {
 
 type SpaceRow = { readonly id: string };
 
-function useHostedSpaceId(myId: Accessor<string>): {
+export function useHostedSpaceId(myId: Accessor<string>): {
   readonly id: Accessor<string | null>;
   readonly ready: Accessor<boolean>;
 } {

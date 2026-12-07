@@ -150,9 +150,10 @@ export async function shownMultiplayerClock(
     actor,
     `multiplayer-${side}-clock`
   );
-  const parts = /^(\d+):(\d{2})$/.exec(text?.trim() ?? '');
+  const parts = /^(\d+):(\d{2})(?:\.(\d))?$/.exec(text?.trim() ?? '');
   if (parts === null) return null;
-  return Number(parts[1]) * 60 + Number(parts[2]);
+  const tenths = parts[3] === undefined ? 0 : Number(parts[3]);
+  return Number(parts[1]) * 60 + Number(parts[2]) + (tenths > 0 ? 1 : 0);
 }
 
 export async function shownMultiplayerClockDays(
