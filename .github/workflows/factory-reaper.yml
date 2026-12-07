@@ -48,17 +48,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun libs/tools-harness-ts/scripts/factory.ts reap
-      - name: Mint an app token whose pushes start pull request checks
-        id: app
-        if: vars.FACTORY_APP_ID != ''
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          app-id: ${{ vars.FACTORY_APP_ID }}
-          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Update agent pull requests that fell behind main
-        if: steps.app.outputs.token != ''
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: bun libs/tools-harness-ts/scripts/factory.ts update-behind

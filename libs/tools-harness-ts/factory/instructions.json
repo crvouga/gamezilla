@@ -43,7 +43,6 @@
     "Run `bun libs/tools-harness-ts/scripts/factory.ts init` and fix anything it reports.",
     "Ask a maintainer to add your GitHub login to `trusted` in libs/tools-harness-ts/factory/config.json if you will also plan goals, because child issues must be authored by a trusted login.",
     "In any agent harness (T3 Code, Claude Code, Codex, Cursor, a shell loop), schedule `bun libs/tools-harness-ts/scripts/factory.ts prompt` output as a recurring prompt, every 10 to 30 minutes, in the repository root.",
-    "Watch the factory with `bun libs/tools-harness-ts/scripts/factory.ts status`. Pause every worker by adding the `factory-paused` label to any open issue; remove it to resume.",
-    "Workers bring pull requests that fell behind main up to date during `next`. To have the reaper do it between worker runs too, add a GitHub App with contents and pull-requests write, then provide FACTORY_APP_ID through the repository module's variables and FACTORY_APP_PRIVATE_KEY as an Actions secret."
+    "Watch the factory with `bun libs/tools-harness-ts/scripts/factory.ts status`. Pause every worker by adding the `factory-paused` label to any open issue; remove it to resume."
   ]
 }
