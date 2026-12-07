@@ -54,6 +54,20 @@ export function resolveUi(env: NodeJS.ProcessEnv): string | undefined {
   return undefined;
 }
 
+const FAST_PR_GOVERNANCE_TASKS: ReadonlySet<string> = new Set([
+  '@libs/tools-harness-ts#verify:secrets',
+  '@libs/tools-harness-ts#verify:actionlint',
+  '@libs/tools-harness-ts#verify:root-lint',
+  '@libs/tools-harness-ts#verify:workflow-security',
+]);
+
+export function isFastPrGovernanceTask(taskId: string): boolean {
+  return (
+    FAST_PR_GOVERNANCE_TASKS.has(taskId) ||
+    taskId.startsWith('@libs/tools-harness-ts#ci:')
+  );
+}
+
 export function prTaskThreads(
   cpus: number,
   concurrency: number,
@@ -63,21 +77,60 @@ export function prTaskThreads(
   return Math.max(1, Math.floor(cpus / active));
 }
 
+export function prExecutionBudget(options: {
+  readonly cpus: number;
+  readonly concurrency: number;
+  readonly taskIds: readonly string[];
+}): { readonly concurrency: number; readonly threads: number } {
+  const { cpus, concurrency, taskIds } = options;
+  const boundedConcurrency = Math.max(1, concurrency);
+  if (taskIds.length === 0)
+    return { concurrency: boundedConcurrency, threads: 1 };
+  const heavyCount = taskIds.filter((id) => !isFastPrGovernanceTask(id)).length;
+  if (cpus >= 4) {
+    if (heavyCount <= 1) {
+      return {
+        concurrency: Math.max(1, Math.min(boundedConcurrency, taskIds.length)),
+        threads: cpus,
+      };
+    }
+    const execConcurrency = Math.max(
+      1,
+      Math.min(boundedConcurrency, Math.floor(cpus / 2))
+    );
+    return {
+      concurrency: execConcurrency,
+      threads: Math.max(1, Math.floor(cpus / execConcurrency)),
+    };
+  }
+  return {
+    concurrency: boundedConcurrency,
+    threads: prTaskThreads(cpus, boundedConcurrency, Math.max(1, heavyCount)),
+  };
+}
+
 export function applyPrThreadBudget(options: {
   readonly stage: string | undefined;
-  readonly plan: { readonly toExecute: readonly unknown[] } | null;
+  readonly plan: {
+    readonly toExecute: readonly { readonly taskId: string }[];
+  } | null;
   readonly cpus: number;
   readonly concurrency: number;
   readonly env: NodeJS.ProcessEnv;
-}): void {
+}): number {
   const { stage, plan, cpus, concurrency, env } = options;
-  if (stage !== 'pr' || plan === null || plan.toExecute.length === 0) return;
-  const threads = String(
-    prTaskThreads(cpus, concurrency, plan.toExecute.length)
-  );
+  if (stage !== 'pr' || plan === null || plan.toExecute.length === 0)
+    return concurrency;
+  const budget = prExecutionBudget({
+    cpus,
+    concurrency,
+    taskIds: plan.toExecute.map((task) => task.taskId),
+  });
+  const threads = String(budget.threads);
   env['RAYON_NUM_THREADS'] = threads;
   env['VERIFY_LINT_THREADS'] = threads;
   env['GOMAXPROCS'] = threads;
+  return budget.concurrency;
 }
 
 export type PhaseDurations = readonly (readonly [phase: string, ms: number])[];

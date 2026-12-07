@@ -142,9 +142,19 @@
         },
         {
           "file": "ci-watchdog.yml"
-        },
+        }
+      ]
+    },
+    "diagnostics": {
+      "targetSeconds": {
+        "min": 20,
+        "max": 180
+      },
+      "ceilingSeconds": 480,
+      "cancelOnBreach": true,
+      "workflows": [
         {
-          "file": "issue-factory.yml"
+          "file": "production-diagnostics.yml"
         }
       ]
     },

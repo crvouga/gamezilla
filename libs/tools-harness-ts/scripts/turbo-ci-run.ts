@@ -239,12 +239,13 @@ function exitWithDurations(code: number): never {
 function turboCiFlags(
   cache: string,
   logOrder: string,
-  ui: string | undefined
+  ui: string | undefined,
+  concurrency: string
 ): string[] {
   const TURBO_OUTPUT_LOGS =
     process.env['TURBO_OUTPUT_LOGS']?.trim() || 'errors-only';
   const TURBO_CI_FLAGS = [
-    `--concurrency=${resolveConcurrency()}`,
+    `--concurrency=${concurrency}`,
     `--cache-workers=${String(verifyCacheConcurrency(process.env, CACHE_WORKERS))}`,
     `--cache=${cache}`,
     '--framework-inference=false',
@@ -384,14 +385,19 @@ function executeRun(options: {
   readonly deadlineSeconds: number;
   readonly env: NodeJS.ProcessEnv;
 }): Promise<number> {
-  applyPrThreadBudget({
+  const execConcurrency = applyPrThreadBudget({
     stage: process.env['VERIFY_CI_STAGE'],
     plan: options.plan,
     cpus: availableParallelism(),
     concurrency: Number(resolveConcurrency()),
     env: options.env,
   });
-  const flags = turboCiFlags(options.cache, options.logOrder, options.ui);
+  const flags = turboCiFlags(
+    options.cache,
+    options.logOrder,
+    options.ui,
+    String(execConcurrency)
+  );
   const stopHeartbeat = startHeartbeat();
   return runTurbo([...options.runArgs, ...flags], options.env, {
     deadlineSeconds: options.deadlineSeconds,
