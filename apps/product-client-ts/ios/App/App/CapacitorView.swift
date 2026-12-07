@@ -185,6 +185,39 @@ private func lobbyLiteral(in data: Data) -> String? {
     )
 }
 
+private let lobbyCountsKey = "lobby-counts"
+private let lobbyCountsWindow = 512
+
+private func lobbyWindow(in data: Data, from start: Data.Index) -> Data {
+    let end = data.index(
+        start,
+        offsetBy: lobbyCountsWindow,
+        limitedBy: data.endIndex
+    ) ?? data.endIndex
+    return Data(data[start..<end])
+}
+
+private func lobbyKeyLiteral(in data: Data, key: Data) -> String? {
+    var offset = data.startIndex
+    while offset < data.endIndex {
+        guard let found = data.range(of: key, in: offset..<data.endIndex) else {
+            return nil
+        }
+        let window = lobbyWindow(in: data, from: found.upperBound)
+        if let literal = lobbyLiteral(in: window) { return literal }
+        offset = found.upperBound
+    }
+    return nil
+}
+
+private func storedLobbyLiteral(in data: Data) -> String? {
+    let utf8 = lobbyKeyLiteral(in: data, key: Data(lobbyCountsKey.utf8))
+    if let utf8 { return utf8 }
+    let wide = lobbyKeyLiteral(in: data, key: utf16Le(lobbyCountsKey))
+    if let wide { return wide }
+    return lobbyLiteral(in: data)
+}
+
 private func isLobbyStorageFile(_ url: URL) -> Bool {
     let name = url.lastPathComponent
     if name.hasSuffix("-shm") { return false }
@@ -223,7 +256,7 @@ private func lobbyFileLiteral(at root: URL) -> String? {
               size > 0,
               size <= cap,
               let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
-              let literal = lobbyLiteral(in: data) else { continue }
+              let literal = storedLobbyLiteral(in: data) else { continue }
         return literal
     }
     return nil
@@ -246,9 +279,7 @@ private func lobbyCountsSource() -> String {
     var handlers=globalThis.webkit&&globalThis.webkit.messageHandlers;\
     var poster=handlers&&handlers.lobbyCounts;\
     if(!poster)return Promise.reject(new Error('lobby'));\
-    var message=body;\
-    try{message=JSON.parse(body);}catch(error){message=body;}\
-    return poster.postMessage(message);\
+    return poster.postMessage(body);\
     };\
     \(lobbyPaintSource())
     """
