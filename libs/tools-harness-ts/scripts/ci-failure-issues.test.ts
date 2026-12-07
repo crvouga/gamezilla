@@ -146,7 +146,6 @@ test('completion reporting covers all important workflows without running failed
     'Infra',
     'Health',
     'CI Watchdog',
-    'Issue Factory',
   ]);
   expect(workflow.on.workflow_run.branches).toEqual(['main']);
   expect(ciFailureJob.if).toContain(

@@ -136,6 +136,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           tools: bun node
+          generate: runtime
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
       - if: steps.order.outputs.superseded != 'true'
@@ -261,6 +262,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           tools: bun node
+          generate: runtime
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
       - *reserve-production
@@ -329,6 +331,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           tools: bun node
+          generate: runtime
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
       - if: steps.order.outputs.superseded != 'true'
@@ -371,6 +374,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           tools: bun node
+          generate: runtime
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
       - name: Sweep runs past their stage ceiling

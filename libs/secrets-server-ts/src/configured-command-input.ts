@@ -1,6 +1,7 @@
 export function configuredCommandInput(
   args: readonly string[],
-  environmentMode: string | undefined
+  environmentMode: string | undefined,
+  preparedMode?: string | undefined
 ): {
   readonly mode: 'fixture' | 'configured';
   readonly command: string[];
@@ -14,7 +15,11 @@ export function configuredCommandInput(
   const mode = resolveMode(fixture, environmentMode);
   if (isolated && mode !== 'fixture')
     throw new Error('Isolated preparation requires fixture mode');
-  return { mode, command, prepareIdentity: !isolated };
+  return {
+    mode,
+    command,
+    prepareIdentity: !isolated && preparedMode !== mode,
+  };
 }
 
 function skipLeadingFlag(command: string[], flag: string): boolean {

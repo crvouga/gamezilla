@@ -50,7 +50,6 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   },
   'populate.yml': { name: 'Populate', jobs: 'populate' },
   'ci-watchdog.yml': { name: 'CI Watchdog', jobs: 'ci-watchdog' },
-  'issue-factory.yml': { name: 'Issue Factory', jobs: 'issue-factory' },
 };
 
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
