@@ -38,14 +38,7 @@ export async function allocateTopicPushSeq(
 }
 
 function dedupeTopics(topics: readonly Topic[]): Topic[] {
-  const out: Topic[] = [];
-  const seen = new Set<Topic>();
-  for (const topic of topics) {
-    if (seen.has(topic)) continue;
-    seen.add(topic);
-    out.push(topic);
-  }
-  return out;
+  return [...new Set(topics)].sort();
 }
 
 export async function allocateTopicPushSeqs(

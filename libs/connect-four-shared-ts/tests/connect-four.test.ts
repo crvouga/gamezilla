@@ -8,7 +8,10 @@ import {
   newConnectFour,
   replayConnectFour,
 } from '@libs/connect-four-shared-ts/connect-four';
-import { chooseConnectFourColumn } from '@libs/connect-four-shared-ts/connect-four-bot';
+import {
+  type BotDifficulty,
+  chooseConnectFourColumn,
+} from '@libs/connect-four-shared-ts/connect-four-bot';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
@@ -146,34 +149,26 @@ function untrustedHistoriesStayRejected(): void {
     expect(() => decodeConnectFour(value)).toThrow();
 }
 function difficultyCompletesLegalGames(
-  difficulty: 'easy' | 'medium' | 'hard',
-  pick: number
+  difficulty: BotDifficulty,
+  random: () => number
 ): void {
   let game = newConnectFour();
   for (let turn = 0; turn < 42 && game.result === 0; turn++) {
-    const selected = chooseConnectFourColumn(
-      game,
-      difficulty,
-      () => pick / 100
-    );
+    const selected = chooseConnectFourColumn(game, difficulty, random);
     expect(selected).not.toBeNull();
-    expect(chooseConnectFourColumn(game, difficulty, () => pick / 100)).toBe(
-      selected
-    );
+    expect(chooseConnectFourColumn(game, difficulty, random)).toBe(selected);
     const next = dropDisc(game, present(selected, 'selected'));
     expect(next).not.toBeNull();
     game = present(next, 'next');
   }
   check(game);
-  expect(chooseConnectFourColumn(game, difficulty, () => 0)).toBeNull();
+  expect(chooseConnectFourColumn(game, difficulty, random)).toBeNull();
 }
 function botLifecycleCompletes(): void {
   assertProperty(
-    'Connect Four bot lifecycle',
-    fc.property(
-      fc.constantFrom('easy', 'medium', 'hard'),
-      fc.integer({ min: 0, max: 99 }),
-      difficultyCompletesLegalGames
+    'Connect Four easy bot lifecycle',
+    fc.property(fc.integer({ min: 0, max: 99 }), (pick) =>
+      difficultyCompletesLegalGames('easy', () => pick / 100)
     ),
     { numRuns: 6 }
   );
@@ -226,9 +221,17 @@ describe('classic rules integrity', () => {
 });
 describe('bounded bot decisions', () => {
   test(
-    'every difficulty completes legal deterministic games',
+    'easy completes legal games for generated random choices',
     botLifecycleCompletes
   );
+  // regression: connect-four-lifecycle-repeated-search
+  test('medium and hard complete deterministic games without reading randomness', () => {
+    for (const difficulty of ['medium', 'hard'] as const) {
+      difficultyCompletesLegalGames(difficulty, () => {
+        throw new Error(`${difficulty} unexpectedly read a random choice`);
+      });
+    }
+  });
   test(
     'planning takes immediate wins and blocks all single immediate threats',
     tacticsBeatImmediateThreats

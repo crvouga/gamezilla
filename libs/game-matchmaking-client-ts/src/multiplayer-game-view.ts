@@ -19,7 +19,12 @@ export type MultiplayerRecordView = {
   readonly finalPosition: string;
 };
 
-export type MultiplayerOffer = 'none' | 'offer' | 'answer';
+export type MultiplayerOffer = 'none' | 'offer' | 'offered' | 'answer';
+
+export type MultiplayerOfferVotes = {
+  readonly agreed: number;
+  readonly total: number;
+};
 
 export type MultiplayerConfirm = 'resign' | 'abort';
 
@@ -29,7 +34,9 @@ export type MultiplayerGameView = {
   readonly players: number;
   readonly leave: MultiplayerConfirm | null;
   readonly draw: MultiplayerOffer;
+  readonly drawVotes?: MultiplayerOfferVotes | undefined;
   readonly rematch: MultiplayerOffer;
+  readonly rematchVotes?: MultiplayerOfferVotes | undefined;
   readonly newOpponent: boolean;
   readonly flip: { readonly flipped: boolean } | null;
   readonly moves: MultiplayerMovesShown | null;

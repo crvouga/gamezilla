@@ -1,5 +1,6 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { awaitingSetups } from '@libs/game-matchmaking-shared-ts/game-state';
+import { multiplayerOfferStatus } from '@libs/game-matchmaking-shared-ts/multiplayer-offer';
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import {
   type GameCueEnding,
@@ -45,16 +46,21 @@ export function matchedEnding(
   return game.outcome === side ? 'win' : lossEnding(game.reason);
 }
 
-function offeredToViewer(
-  game: MultiplayerGame,
-  myId: string,
-  offer: string | null
-): boolean {
+function offeredToViewer(args: {
+  readonly game: MultiplayerGame;
+  readonly myId: string;
+  readonly offer: string | null;
+  readonly votes: string | null | undefined;
+  readonly open: boolean;
+}): boolean {
   return (
-    multiplayerSideOf(game, myId) !== null &&
-    Boolean(offer) &&
-    offer !== myId &&
-    multiplayerSideOf(game, offer ?? '') !== null
+    multiplayerOfferStatus({
+      game: args.game,
+      open: args.open,
+      actorId: args.myId,
+      offerBy: args.offer,
+      votes: args.votes,
+    }).state === 'answer'
   );
 }
 
@@ -80,10 +86,20 @@ export function matchedMoment(facts: MatchedFacts): GameCueMoment {
     watching: side === null,
     viewerToMove: viewerToMove(game, facts.myId, side, simulated),
     ending: matchedEnding(game, side),
-    drawOffered:
-      game.outcome === 'ongoing' &&
-      offeredToViewer(game, facts.myId, game.draw_offer_by),
-    rematchOffered: offeredToViewer(game, facts.myId, game.rematch_offer_by),
+    drawOffered: offeredToViewer({
+      game,
+      myId: facts.myId,
+      offer: game.draw_offer_by,
+      votes: game.draw_votes,
+      open: game.outcome === 'ongoing',
+    }),
+    rematchOffered: offeredToViewer({
+      game,
+      myId: facts.myId,
+      offer: game.rematch_offer_by,
+      votes: game.rematch_votes,
+      open: true,
+    }),
     opponentAway: false,
     watchers: 0,
   };

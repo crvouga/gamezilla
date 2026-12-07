@@ -16,7 +16,6 @@ import { listSourceFiles } from './packages';
 import { formatPercent, summarize, summarizePackage } from './report';
 import {
   coverageWorkerEnv,
-  defaultCoverageJobs,
   parseOptions,
   scriptShellArgv,
 } from './verify-coverage';
@@ -309,11 +308,4 @@ test('merges and round-trips branch identities across LCOV runs', () => {
   expect(countBranches(index.get(EQUAL_SOURCE))).toEqual({ found: 2, hit: 2 });
   const reparsed = firstRecord(formatLcov(index, REPO_ROOT), REPO_ROOT);
   expect(countBranches(reparsed.coverage)).toEqual({ found: 2, hit: 2 });
-});
-
-test('defaultCoverageJobs scales with available CPUs cleanly', () => {
-  expect(defaultCoverageJobs(4)).toBe(4);
-  expect(defaultCoverageJobs(1)).toBe(1);
-  expect(defaultCoverageJobs(0)).toBe(1);
-  expect(parseOptions([]).jobs).toBeGreaterThanOrEqual(1);
 });

@@ -8,7 +8,8 @@ import { fieldOf } from '@libs/secrets-server-ts/json-shape';
 const root = join(import.meta.dirname, '../../..');
 const input = configuredCommandInput(
   process.argv.slice(2),
-  process.env['PRODUCT_IDENTITY_MODE']
+  process.env['PRODUCT_IDENTITY_MODE'],
+  process.env['PRODUCT_IDENTITY_PREPARED']
 );
 const mode = input.mode;
 const requested = input.command;
@@ -67,9 +68,13 @@ if (input.prepareIdentity) {
   if (configured.status !== 0) process.exit(configured.status ?? 1);
 }
 
+const childEnv: NodeJS.ProcessEnv = input.prepareIdentity
+  ? { ...configuredEnv, PRODUCT_IDENTITY_PREPARED: mode }
+  : configuredEnv;
+
 const result = spawnSync(requested[0] ?? '', requested.slice(1), {
   cwd: root,
-  env: configuredEnv,
+  env: childEnv,
   stdio: 'inherit',
   shell: requested.length === 1,
 });

@@ -1,3 +1,4 @@
+import { pgStatStatementsExtensionSql } from '@pkgs/db-schema-postgres-shared-ts/emit';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
@@ -40,9 +41,7 @@ export async function ensurePgStatStatements(
     return;
   }
   try {
-    await deps.sqlClient.run(
-      sql`CREATE EXTENSION IF NOT EXISTS pg_stat_statements SCHEMA public`
-    );
+    await deps.sqlClient.run(pgStatStatementsExtensionSql());
     deps.logger.info('enabled pg_stat_statements extension in public');
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

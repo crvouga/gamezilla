@@ -1,6 +1,7 @@
 import {
   GAME_HOME_SCREEN,
   GamesRoomAttr,
+  SelectGame,
   ShowGameScreen,
 } from '@libs/spaces-shared-ts/games';
 import type { JSX } from '@solidjs/web';
@@ -94,4 +95,21 @@ export function useVisitedGameScreen(): VisitedGameScreen {
   const navigation = useContext(ScreenContext);
   if (!navigation) throw new Error('GameScreenProvider missing');
   return navigation;
+}
+
+export function useOpenSpaceGameScreen(): (
+  game: string,
+  screen: string
+) => void {
+  const selected = useSpaceRoomSelector(GamesRoomAttr.selected.from);
+  const dispatch = useSpaceRoomDispatch();
+  const navigation = useGameScreen();
+  return (game, screen) => {
+    if (selected() === game) {
+      navigation.show(screen);
+      return;
+    }
+    dispatch(SelectGame({ game }));
+    dispatch(ShowGameScreen({ screen }));
+  };
 }

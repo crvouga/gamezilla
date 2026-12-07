@@ -212,7 +212,9 @@ test('workspace jobs install frozen dependencies and never archives the linked t
   const source = readFileSync(join(root, SETUP_ACTION), 'utf8');
   const steps = setupSteps(source);
   const install = steps.findIndex(
-    (step) => jsonField(step, 'run') === 'bun install --frozen-lockfile'
+    (step) =>
+      jsonField(step, 'run') ===
+      'bun install --frozen-lockfile --ignore-scripts'
   );
   expect(install).toBeGreaterThan(-1);
   expect(jsonField(steps[install], 'if')).toBe("inputs.workspace == 'true'");
@@ -259,7 +261,12 @@ test('setup installs with no secret in the environment, restoring generation fro
     isCacheStep(step, 'actions/cache/restore')
   );
   const install = steps.findIndex(
-    (step) => jsonField(step, 'run') === 'bun install --frozen-lockfile'
+    (step) =>
+      jsonField(step, 'run') ===
+      'bun install --frozen-lockfile --ignore-scripts'
+  );
+  const generate = steps.findIndex(
+    (step) => jsonField(step, 'name') === 'Restore generated workspace outputs'
   );
   const save = steps.findIndex((step) =>
     isCacheStep(step, 'actions/cache/save')
@@ -271,13 +278,17 @@ test('setup installs with no secret in the environment, restoring generation fro
   expect(pinTurbo).toBeGreaterThan(save);
   expect(jsonField(steps[pinTurbo], 'if')).toBe("inputs.workspace == 'true'");
   expect(restore).toBeGreaterThan(-1);
-  expect(restore).toBeLessThan(install);
-  expect(save).toBeGreaterThan(install);
+  expect(install).toBeGreaterThan(restore);
+  expect(generate).toBeGreaterThan(install);
+  expect(save).toBeGreaterThan(generate);
   expect(jsonField(steps[restore], 'if')).toBe("inputs.workspace == 'true'");
   expect(
-    jsonField(jsonRecordField(steps[install], 'env'), 'TURBO_CACHE_DIR')
+    jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_CACHE_DIR')
   ).toBe('.cache/setup-generation');
-  expect(jsonField(steps[install], 'if')).toBe("inputs.workspace == 'true'");
+  expect(
+    jsonField(jsonRecordField(steps[generate], 'env'), 'TURBO_TOKEN')
+  ).toBe('');
+  expect(jsonField(steps[generate], 'if')).toBe("inputs.workspace == 'true'");
   expect(jsonField(steps[save], 'if')).toBe(
     "inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'"
   );

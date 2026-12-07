@@ -1,6 +1,16 @@
+import { matchChoiceOf } from '@libs/game-matchmaking-shared-ts/match-choice';
+import {
+  formatMultiplayerRating,
+  NEW_MULTIPLAYER_RATING,
+} from '@libs/game-matchmaking-shared-ts/multiplayer-rating';
+import { opponentSearchRange } from '@libs/game-matchmaking-shared-ts/search-config';
 import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
+import { useGamesRegistry } from '@libs/spaces-client-ts/games-registry-context';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
-import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import {
+  GAME_TILE_MOTIFS,
+  type GameTileMotif,
+} from '@pkgs/game-ui-client-ts/game-tile';
 import {
   useGamePresentation,
   useTurnGames,
@@ -9,16 +19,38 @@ import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
 import type { MultiplayerSearchView } from './multiplayer-waiting';
 import { timeControlText } from './time-control-name';
-import type { MultiplayerSearchRow } from './use-multiplayer-data';
+import type {
+  MultiplayerRatingRow,
+  MultiplayerSearchRow,
+} from './use-multiplayer-data';
 import { useOfflineSince } from './use-offline-since';
+
+function ratingForSearch(
+  timeControl: string | null,
+  ratings: readonly MultiplayerRatingRow[] | undefined
+): string | undefined {
+  if (ratings === undefined) return undefined;
+  const choice = matchChoiceOf(timeControl);
+  if (choice === null) return undefined;
+  const found = ratings.find(
+    (candidate) => candidate.speed === choice.ratingPool
+  );
+  return formatMultiplayerRating(
+    found === undefined
+      ? NEW_MULTIPLAYER_RATING
+      : { ...NEW_MULTIPLAYER_RATING, rating: found.rating, games: found.games }
+  );
+}
 
 export function useMultiplayerSearch(
   search: Accessor<MultiplayerSearchRow | null>,
-  motif: Accessor<GameTileMotif>
+  motif: Accessor<GameTileMotif>,
+  ratings?: Accessor<readonly MultiplayerRatingRow[]>
 ): Accessor<MultiplayerSearchView | null> {
   const offlineSince = useOfflineSince();
   const rules = useTurnGames();
   const presentation = useGamePresentation();
+  const registry = useGamesRegistry();
   const waiting = () => {
     const row = search();
     return row?.standing === 'waiting' ? row : null;
@@ -41,16 +73,22 @@ export function useMultiplayerSearch(
     if (row === null) return null;
     const game = rules.forControl(row.time_control ?? '');
     const shown = presentation(game.initial());
+    const waited = seconds();
+    const entryMotif = registry.find((entry) => entry.id === game.id)?.motif;
+    const resolvedMotif =
+      GAME_TILE_MOTIFS.find((candidate) => candidate === entryMotif) ?? motif();
     return {
       players: gameSides(game).length,
       gameName: shown.name(),
-      motif: motif(),
+      motif: resolvedMotif,
       goal: shown.goal?.(),
       timeControl:
         timeControlOf(row.time_control) === null
           ? null
           : timeControlText(row.time_control),
-      seconds: seconds(),
+      seconds: waited,
+      rating: ratingForSearch(row.time_control, ratings?.()),
+      range: opponentSearchRange(waited),
     };
   });
 }

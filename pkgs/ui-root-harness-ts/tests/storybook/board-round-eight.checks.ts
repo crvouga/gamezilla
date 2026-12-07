@@ -41,3 +41,28 @@ test('screens-game-sessions-stage-board-priority--drawn regression shared-frame-
 }) => {
   await verify(page, 'screens-game-sessions-stage-board-priority--drawn', 390);
 });
+
+// regression: game-result-command-bar-shifts-board
+test('screens-game-sessions-stage-board-priority--win keeps the same board geometry through dismissal and reopening', async ({
+  page,
+}) => {
+  await verify(page, 'screens-game-sessions-stage-board-priority--win', 390);
+});
+
+// regression: word-tiles-enlarged-tools-misaligned
+test('screens-games-word-tiles-board--enlarged-coordinates keeps phone tools inside the precision board edges', async ({
+  page,
+}) => {
+  await verify(
+    page,
+    'screens-games-word-tiles-board--enlarged-coordinates',
+    390
+  );
+});
+
+// regression: storybook-menu-host-clips
+test('components-overlays-contextmenu--page gives every menu item room in the surface host', async ({
+  page,
+}) => {
+  await verify(page, 'components-overlays-contextmenu--page', 390);
+});

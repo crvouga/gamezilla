@@ -80,6 +80,7 @@ test('seat statistics follow changing displayed values independently of board or
       flush();
       expect(view.getByText(String(walls + 1))).toBeInTheDocument();
       view.unmount();
-    })
+    }),
+    { examples: [[0]] }
   );
 });

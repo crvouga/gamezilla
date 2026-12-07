@@ -292,3 +292,72 @@ test('resolves schema-qualified pg_stat_statements when installed outside search
   });
   expect(onError).toBe('pg_stat_statements');
 });
+
+test('retiring indexes cannot justify removing active indexes', () => {
+  const index = {
+    table_name: 'profile',
+    is_primary: false,
+    is_unique: false,
+    is_valid: true,
+    predicate: null,
+    access_method: 'btree',
+    included_columns: [],
+    keys: [indexKey('id'), indexKey('username_norm')],
+  };
+  const active = { ...index, index_name: 'autoidx_profile_ed38797d' };
+  const retiring = {
+    ...index,
+    index_name: 'autoidx_profile_49f53ea1',
+    index_comment: JSON.stringify({
+      name: 'autoidx_profile_49f53ea1',
+      deprecatedAt: 1796608648282,
+      usageAtDeprecation: 34166,
+    }),
+    included_columns: ['avatar_config', 'username'],
+  };
+  const report = evaluateDbHygiene({
+    ...healthySnapshot(),
+    indexes: [active, retiring],
+    indexUsage: [
+      {
+        table_name: 'profile',
+        index_name: retiring.index_name,
+        idx_scan: 0,
+        index_bytes: 8 * 1024 * 1024,
+      },
+    ],
+  });
+  expect(report.findings.map((finding) => finding.kind)).toEqual([
+    'unused_large_index',
+  ]);
+});
+
+test('an equivalent active index covers a retiring index regardless of its name', () => {
+  const index = {
+    table_name: 'spaces',
+    is_primary: false,
+    is_unique: false,
+    is_valid: true,
+    predicate: null,
+    access_method: 'btree',
+    included_columns: [],
+    keys: [indexKey('host_account_id'), indexKey('id')],
+  };
+  const retiring = {
+    ...index,
+    index_name: 'autoidx_spaces_00000001',
+    index_comment: JSON.stringify({
+      name: 'autoidx_spaces_00000001',
+      deprecatedAt: 1796608648282,
+      usageAtDeprecation: 17,
+    }),
+  };
+  const active = { ...index, index_name: 'autoidx_spaces_00000002' };
+  const report = evaluateDbHygiene({
+    ...healthySnapshot(),
+    indexes: [retiring, active],
+  });
+  expect(report.findings.map((finding) => finding.summary)).toEqual([
+    'Redundant index autoidx_spaces_00000001 on spaces (host_account_id, id) is prefix-covered by autoidx_spaces_00000002 (host_account_id, id)',
+  ]);
+});

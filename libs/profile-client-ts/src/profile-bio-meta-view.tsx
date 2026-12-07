@@ -57,10 +57,13 @@ function ProfileMetaBadges(props: {
 
 function ProfileStatsBar(props: {
   readonly view: UserProfileViewResult;
+  readonly hideFriendsCount?: boolean | undefined;
   readonly onSelectTab?:
     | ((tab: 'friends' | 'matches' | 'stats') => void)
     | undefined;
 }): JSX.Element {
+  const friendsCount = () =>
+    props.hideFriendsCount === true ? null : props.view.friendsCount;
   const winRate = () => {
     const { matchesCount, winsCount } = props.view;
     if (matchesCount === null || winsCount === null) return null;
@@ -71,16 +74,16 @@ function ProfileStatsBar(props: {
   return (
     <Show
       when={
-        props.view.friendsCount !== null ||
+        friendsCount() !== null ||
         props.view.matchesCount !== null ||
         winRate() !== null
       }
     >
       <StackHorizontal wrap gap="lg" align="center">
-        <Show when={props.view.friendsCount !== null}>
+        <Show when={friendsCount() !== null}>
           <Pressable onPress={() => props.onSelectTab?.('friends')}>
             <StackHorizontal gap="xs" align="center">
-              <P variant="label">{String(props.view.friendsCount ?? 0)}</P>
+              <P variant="label">{String(friendsCount() ?? 0)}</P>
               <P variant="caption" tone="secondary">
                 <Trans>Friends</Trans>
               </P>
@@ -114,6 +117,7 @@ function ProfileStatsBar(props: {
 
 export function ProfileBioMetaView(props: {
   readonly view: UserProfileViewResult | null;
+  readonly hideFriendsCount?: boolean | undefined;
   readonly onSelectTab?:
     | ((tab: 'friends' | 'matches' | 'stats') => void)
     | undefined;
@@ -143,7 +147,11 @@ export function ProfileBioMetaView(props: {
               </For>
             </StackHorizontal>
           </Show>
-          <ProfileStatsBar view={view()} onSelectTab={props.onSelectTab} />
+          <ProfileStatsBar
+            view={view()}
+            hideFriendsCount={props.hideFriendsCount}
+            onSelectTab={props.onSelectTab}
+          />
         </StackVertical>
       )}
     </Show>

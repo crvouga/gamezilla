@@ -99,8 +99,8 @@ export function withScopedRequestCache(db: SqlClient): SqlClient {
     query: (q) => db.query(q),
     run: (q) => db.run(q),
     prepare: (q) => db.prepare(q),
-    transaction: (fn) =>
-      db.transaction((tx) => fn(attachRequestReadScope(tx, scope))),
+    transaction: (fn, mode) =>
+      db.transaction((tx) => fn(attachRequestReadScope(tx, scope)), mode),
   };
   return attachRequestReadScope(scoped, scope);
 }

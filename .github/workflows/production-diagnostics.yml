@@ -1,0 +1,52 @@
+name: Production diagnostics
+
+run-name: Production diagnostics · manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      window_end_utc:
+        description: End of Tempo windows in UTC (YYYY-MM-DDTHH:MM:SSZ). Empty uses collection time.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  production-diagnostics-collect:
+    name: production-diagnostics:collect
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node
+          generate: runtime
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+
+      - name: Collect bounded diagnostics
+        shell: bash
+        env:
+          DIAGNOSTICS_WINDOW_END: ${{ inputs.window_end_utc }}
+          DIAGNOSTICS_PRODUCT_IDENTITY: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          PLANETSCALE_SERVICE_TOKEN_ID: ${{ secrets.PLANETSCALE_SERVICE_TOKEN_ID }}
+          PLANETSCALE_SERVICE_TOKEN: ${{ secrets.PLANETSCALE_SERVICE_TOKEN }}
+          OBS_READONLY_DATABASE_URL: ${{ secrets.OBS_READONLY_DATABASE_URL }}
+          OBS_TEMPO_URL: ${{ vars.OBS_TEMPO_URL }}
+          OBS_TEMPO_USER: ${{ vars.OBS_TEMPO_USER }}
+          OBS_TEMPO_TOKEN: ${{ secrets.OBS_TEMPO_TOKEN }}
+        run: |
+          bun --no-env-file pkgs/observability-cli-server-ts/src/cli-io.ts production-diagnostics |
+            tee -a "$GITHUB_STEP_SUMMARY"

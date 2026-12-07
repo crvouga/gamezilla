@@ -1,5 +1,8 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { evaluateIndexHygiene, type IndexHygieneRow } from './db-index-hygiene';
+
+export type { IndexHygieneRow } from './db-index-hygiene';
 
 export type StatementHygieneRow = {
   readonly query_id: string;
@@ -8,25 +11,6 @@ export type StatementHygieneRow = {
   readonly total_exec_ms: number | string;
   readonly mean_exec_ms: number | string;
   readonly rows: number | string;
-};
-
-type IndexKey = {
-  readonly column: string;
-  readonly options: number;
-  readonly opclass: string;
-  readonly collation: string;
-};
-
-export type IndexHygieneRow = {
-  readonly table_name: string;
-  readonly index_name: string;
-  readonly is_primary: boolean | string;
-  readonly is_unique: boolean | string;
-  readonly is_valid: boolean | string;
-  readonly predicate: string | null;
-  readonly access_method: string;
-  readonly keys: readonly IndexKey[];
-  readonly included_columns: readonly string[];
 };
 
 export type IndexUsageHygieneRow = {
@@ -127,10 +111,6 @@ const LOCK_QUERY_RE = /\bpg_advisory_(?:xact_)?lock\b/i;
 function num(value: number | string | null | undefined): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function bool(value: boolean | string): boolean {
-  return value === true || value === 't' || value === 'true';
 }
 
 function compactSql(text: string): string {
@@ -238,115 +218,6 @@ function checkAppStatementHotspots(
         remediation:
           'Inspect EXPLAIN (ANALYZE, BUFFERS) and add an index or reduce scanned rows.',
       });
-    }
-  }
-}
-
-type ParsedIndex = {
-  readonly table: string;
-  readonly name: string;
-  readonly isPrimary: boolean;
-  readonly isUnique: boolean;
-  readonly isValid: boolean;
-  readonly predicate: string;
-  readonly accessMethod: string;
-  readonly keys: readonly IndexKey[];
-  readonly includedColumns: readonly string[];
-};
-
-function parseIndexRow(row: IndexHygieneRow): ParsedIndex {
-  return {
-    table: row.table_name,
-    name: row.index_name,
-    isPrimary: bool(row.is_primary),
-    isUnique: bool(row.is_unique),
-    isValid: bool(row.is_valid),
-    predicate: row.predicate ?? '',
-    accessMethod: row.access_method,
-    keys: row.keys,
-    includedColumns: row.included_columns,
-  };
-}
-
-function coversIndex(covering: ParsedIndex, index: ParsedIndex): boolean {
-  return (
-    covering.accessMethod === 'btree' &&
-    index.accessMethod === 'btree' &&
-    covering.predicate === index.predicate &&
-    index.keys.length > 0 &&
-    index.keys.every((key, position) => {
-      const other = covering.keys[position];
-      return (
-        other !== undefined &&
-        key.column === other.column &&
-        key.options === other.options &&
-        key.opclass === other.opclass &&
-        key.collation === other.collation
-      );
-    }) &&
-    index.includedColumns.every(
-      (column) =>
-        covering.includedColumns.includes(column) ||
-        covering.keys.some((key) => key.column === column)
-    )
-  );
-}
-
-function describeIndexColumns(index: ParsedIndex): string {
-  return [
-    ...index.keys.map((key) => key.column),
-    ...index.includedColumns,
-  ].join(', ');
-}
-
-function redundantIndexRemediation(name: string): string {
-  if (name.startsWith('autoidx_')) {
-    return `Review the workload index plan for ${name} and let index reconciliation retire it after the plan no longer requires it.`;
-  }
-  if (name.startsWith('ix_')) {
-    return `Remove ${name} from table definitions and add it to RETIRED_DECLARED_INDEX_NAMES.`;
-  }
-  return `Confirm that ${name} is unnecessary and retire it through the schema that manages it.`;
-}
-
-function evaluateIndexHygiene(
-  rows: readonly IndexHygieneRow[],
-  findings: DbHygieneFinding[]
-): void {
-  const parsed = rows.map(parseIndexRow);
-  const byTable = new Map<string, ParsedIndex[]>();
-  for (const ix of parsed) {
-    if (!ix.isValid) {
-      findings.push({
-        kind: 'invalid_index',
-        summary: `Invalid index ${ix.name} on ${ix.table} (${describeIndexColumns(ix)})`,
-        remediation: `Remove invalid index ${ix.name} concurrently and let schema reconciliation rebuild it.`,
-      });
-      continue;
-    }
-    const list = byTable.get(ix.table) ?? [];
-    list.push(ix);
-    byTable.set(ix.table, list);
-  }
-  for (const [table, indexes] of byTable) {
-    for (const ix of indexes) {
-      if (ix.isPrimary || ix.isUnique) continue;
-      const covering = indexes.find(
-        (other) =>
-          other.name !== ix.name &&
-          coversIndex(other, ix) &&
-          (!coversIndex(ix, other) ||
-            other.isUnique ||
-            other.isPrimary ||
-            other.name < ix.name)
-      );
-      if (covering !== undefined) {
-        findings.push({
-          kind: 'redundant_index',
-          summary: `Redundant index ${ix.name} on ${table} (${describeIndexColumns(ix)}) is prefix-covered by ${covering.name} (${describeIndexColumns(covering)})`,
-          remediation: redundantIndexRemediation(ix.name),
-        });
-      }
     }
   }
 }
@@ -552,7 +423,8 @@ function readIndexRows(db: DbHygieneSql): Promise<IndexHygieneRow[]> {
       pg_get_expr(ix.indpred, ix.indrelid) AS predicate,
       am.amname AS access_method,
       COALESCE(ic.keys, '[]'::jsonb) AS keys,
-      COALESCE(ic.included_columns, '[]'::jsonb) AS included_columns
+      COALESCE(ic.included_columns, '[]'::jsonb) AS included_columns,
+      obj_description(i.oid, 'pg_class') AS index_comment
     FROM pg_index ix
     JOIN pg_class t ON t.oid = ix.indrelid
     JOIN pg_class i ON i.oid = ix.indexrelid

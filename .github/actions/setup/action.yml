@@ -21,6 +21,10 @@ inputs:
     description: Restore and save the OpenTofu provider cache (jobs that run tofu init)
     required: false
     default: 'false'
+  generate:
+    description: full runs all workspace generators; runtime skips spec-only generators unused by PR and Release jobs
+    required: false
+    default: full
 
 runs:
   using: composite
@@ -139,16 +143,26 @@ runs:
       id: generation
       with:
         path: .cache/setup-generation
-        key: setup-generation-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-${{ github.sha }}
-        restore-keys: setup-generation-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-
+        key: setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-${{ github.sha }}
+        restore-keys: setup-generation-v2-${{ inputs.generate }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'mise.toml') }}-
 
-    - name: Install dependencies and restore generated outputs
+    - name: Install frozen workspace dependencies
+      if: inputs.workspace == 'true'
+      shell: bash
+      run: bun install --frozen-lockfile --ignore-scripts
+
+    - name: Restore generated workspace outputs
       if: inputs.workspace == 'true'
       shell: bash
       env:
         TURBO_CACHE_DIR: .cache/setup-generation
         TURBO_TOKEN: ''
-      run: bun install --frozen-lockfile
+        SETUP_GENERATE: ${{ inputs.generate }}
+      run: |
+        if [[ "$SETUP_GENERATE" == 'runtime' ]]; then
+          exec bunx turbo run //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile @libs/tools-harness-ts#generate:brand-artifacts @libs/observability-server-ts#generate:slo
+        fi
+        exec bun run generate
 
     - name: Save generation artifacts
       if: inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'
@@ -176,4 +190,7 @@ runs:
     - name: Configure deployment identity
       if: inputs.product-identity-mode == 'configured'
       shell: bash
-      run: bun run identity:configure
+      run: |  # zizmor: ignore[github-env]
+        set -euo pipefail
+        bun run identity:configure
+        echo "PRODUCT_IDENTITY_PREPARED=configured" >> "$GITHUB_ENV"

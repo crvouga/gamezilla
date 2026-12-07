@@ -15,6 +15,8 @@ export type GameSearchStageProps = {
   description: JSX.Element;
   /** The elapsed time, already worded by the caller ("12 seconds"). */
   elapsed: JSX.Element;
+  /** Quiet progress detail under the elapsed time (e.g. expanding rating range). */
+  detail?: JSX.Element | undefined;
   /**
    * In place of the spinner while the search cannot run (no connection):
    * a still mark, so nothing seems to be looking.
@@ -45,14 +47,22 @@ export type GameSearchStageProps = {
  */
 export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
   const seat = createScreenSlot(() => props.seat);
+  const detail = createScreenSlot(() => props.detail);
+  const active = () => props.mark === undefined;
   return (
     <section
       class={styles['stage']}
+      data-searching={String(active())}
       {...dataAttrs({ component: 'GameSearchStage', ...props.dataSet })}
     >
       <div class={styles['board']} data-game-slot="search-board">
         <div class={styles['state']}>
-          <GameTile motif={props.motif} size="xl" />
+          <div class={styles['tileFrame']} data-active={String(active())}>
+            <Show when={active()}>
+              <span class={styles['pulse']} aria-hidden="true" />
+            </Show>
+            <GameTile motif={props.motif} size="xl" />
+          </div>
           <div class={styles['headline']}>
             <Show when={props.mark} fallback={<Spinner size="md" />}>
               {props.mark}
@@ -65,6 +75,9 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
           <div class={styles['elapsed']} role="timer" aria-live="off">
             {props.elapsed}
           </div>
+          <Show when={detail.present()}>
+            <div class={styles['detail']}>{detail.content()}</div>
+          </Show>
         </div>
       </div>
       <Show when={seat.present()}>

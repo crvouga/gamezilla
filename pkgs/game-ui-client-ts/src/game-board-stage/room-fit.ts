@@ -107,10 +107,8 @@ function wholeHeight(
 }
 
 function boardContentHeight(surface: HTMLElement): number {
-  return Math.max(
-    wholeHeight(surface, Math.ceil, surface.offsetHeight),
-    surface.scrollHeight
-  );
+  if (surface.scrollHeight > surface.offsetHeight) return surface.scrollHeight;
+  return surface.getBoundingClientRect().height || surface.offsetHeight;
 }
 
 function heightAt(
@@ -137,13 +135,7 @@ export function createStageRoomFit(
     ([stage, box, surface]) => {
       const view = stage?.ownerDocument.defaultView;
       if (!stage || !box || !surface || !view) return undefined;
-      const read = createRoomFitRead({ stage, box, surface, view }, (next) =>
-        setLimit((last) =>
-          last !== undefined && next !== undefined && Math.abs(last - next) <= 1
-            ? last
-            : next
-        )
-      );
+      const read = createRoomFitRead({ stage, box, surface, view }, setLimit);
       read();
       const observer = createFrameResizeObserver(view, read);
       for (const target of [stage.parentElement, stage, box, surface])

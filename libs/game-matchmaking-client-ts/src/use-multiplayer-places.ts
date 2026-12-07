@@ -1,6 +1,13 @@
 import { awaitingSetups } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerSides } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
-import { DEFAULT_TIME_CONTROL } from '@libs/game-matchmaking-shared-ts/time-control';
+import {
+  DEFAULT_TIME_CONTROL,
+  timeControlOf,
+} from '@libs/game-matchmaking-shared-ts/time-control';
+import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
+import { createKvState, useKvOptional } from '@pkgs/kv-root-client-ts/solid';
+import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
+import { jsonKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import {
   type ScreenPlaceNavigation,
@@ -87,9 +94,53 @@ export function useMultiplayerPlaces(
   return nav;
 }
 
+const TIME_CONTROLS_KEY = asKeyword('chess.multiplayer/chosen-time-control');
+
+function isTimeControlMap(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((entry) => typeof entry === 'string')
+  );
+}
+
+const TIME_CONTROLS_CODEC = jsonKvCodec<Record<string, string>>(
+  TIME_CONTROLS_KEY,
+  isTimeControlMap
+);
+
+function validPlainClock(id: string | null | undefined): string | null {
+  if (!id || timeControlOf(id) === null) return null;
+  return id.split('/').at(-1) ?? null;
+}
+
+const rememberedTimeControls = new WeakMap<Kv, Record<string, string>>();
+
 export function useMultiplayerFind(data: MultiplayerData) {
   const rules = useTurnGames();
-  const [timeControl, setTimeControl] = createSignal(DEFAULT_TIME_CONTROL);
+  const kv = useKvOptional();
+  const [saved, setSaved] = createKvState<Record<string, string>>({
+    key: TIME_CONTROLS_KEY,
+    default: kv === undefined ? {} : (rememberedTimeControls.get(kv) ?? {}),
+    codec: TIME_CONTROLS_CODEC,
+  });
+  createEffect(saved, (current) => {
+    if (kv !== undefined) rememberedTimeControls.set(kv, current);
+  });
+  const timeControl = (): string =>
+    validPlainClock(saved()[data.gameId()]) ??
+    validPlainClock(data.game()?.time_control) ??
+    DEFAULT_TIME_CONTROL;
+  const choose = (next: string): void => {
+    const plain = validPlainClock(next);
+    if (plain === null) return;
+    setSaved((prev) => {
+      const updated = { ...prev, [data.gameId()]: plain };
+      if (kv !== undefined) rememberedTimeControls.set(kv, updated);
+      return updated;
+    });
+  };
   const find = createMemo(
     (): MultiplayerFindChoice => ({
       players: gameSides(rules.byId(data.gameId())).length,
@@ -99,7 +150,7 @@ export function useMultiplayerFind(data: MultiplayerData) {
       fresh: data.game() === null && data.search() === null,
     })
   );
-  return { find, choose: setTimeControl };
+  return { find, choose };
 }
 
 export function useMultiplayerConfirm(

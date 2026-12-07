@@ -8,6 +8,7 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -35,17 +36,20 @@ function SetupChooser(props: {
         />
       </Show>
       <GameActions>
-        <GameActionButton
+        <Button
           title={<Trans>Random setup</Trans>}
+          variant="outline"
+          intent="neutral"
           dataSet={{ testid: 'multiplayer-setup-random' }}
           disabled={props.offline}
-          operation={async () => props.setup.random()}
+          onClick={() => props.setup.random()}
         />
         <GameActionButton
           title={<Trans>Choose this setup</Trans>}
           variant="solid"
+          successHoldMs={0}
           dataSet={{ testid: 'multiplayer-setup-choose' }}
-          disabled={!props.setup.complete()}
+          disabled={!props.setup.complete() || props.offline}
           operation={() => props.onChoose(props.setup.draft())}
         />
       </GameActions>

@@ -14,6 +14,8 @@ export interface PreparedStatement<
   run(params?: Value[]): Promise<RunResult>;
 }
 
+export type SqlTransactionMode = 'read-only-snapshot';
+
 export interface SqlClient {
   connect(): Promise<void>;
 
@@ -23,7 +25,10 @@ export interface SqlClient {
 
   run(query: Sql<unknown>): Promise<RunResult>;
 
-  transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T>;
+  transaction<T>(
+    fn: (tx: SqlClient) => Promise<T>,
+    mode?: SqlTransactionMode
+  ): Promise<T>;
 
   prepare<T extends Record<string, unknown>>(
     query: Sql<T>

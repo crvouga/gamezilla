@@ -68,7 +68,7 @@ function restoringSection(destination: string) {
   return { ui, taps };
 }
 
-test('a choice replaced by another restored section still opens the section asked for', async () => {
+test('a choice replaced by another restored section still opens the section asked for (regression: content-library-restored-another-section)', async () => {
   const fixture = restoringSection('history');
   await openContentLibrary(fixture.ui, 'numberlink', 'play');
   expect(fixture.taps).toEqual([

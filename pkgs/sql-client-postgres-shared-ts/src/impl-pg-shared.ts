@@ -3,6 +3,7 @@ import type {
   PreparedStatement,
   RunResult,
   SqlClient,
+  SqlTransactionMode,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { questionMarkParamsToDollarParams } from '@pkgs/sql-client-root-shared-ts/positional-params';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
@@ -16,6 +17,14 @@ import type {
   QueryResult,
   QueryResultRow,
 } from './pg-types';
+
+export function postgresTransactionClause(
+  mode: SqlTransactionMode | undefined
+): string {
+  return mode === 'read-only-snapshot'
+    ? 'ISOLATION LEVEL REPEATABLE READ READ ONLY'
+    : 'ISOLATION LEVEL SERIALIZABLE';
+}
 
 export function readLastInsertRowid(
   rows: readonly Record<string, unknown>[] | undefined | null
