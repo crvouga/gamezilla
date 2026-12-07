@@ -44,6 +44,7 @@
   "tofuProviders": {
     "cloudflare/cloudflare": "Workers, Durable Objects, R2 and DNS: the one runtime platform",
     "grafana/grafana": "dashboards, alerts and synthetic monitoring",
+    "hashicorp/google": "Google Cloud IAM Workload Identity Federation and Service Account required by Google Play Android Publisher API",
     "hashicorp/http": "reads public endpoints during a plan",
     "hashicorp/random": "generates resource suffixes",
     "integrations/github": "repository settings and rulesets",
