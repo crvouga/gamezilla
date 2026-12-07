@@ -13,7 +13,7 @@ import {
   runModeFlags,
   turboChildEnv,
 } from './turbo-ci-run';
-import { prTaskThreads } from './turbo-ci-threads';
+import { prExecutionBudget, prTaskThreads } from './turbo-ci-threads';
 
 describe('turbo-ci-run cache flags', () => {
   test('hasRemoteCreds requires a non-blank token', () => {
@@ -199,4 +199,61 @@ test('prTaskThreads scales thread count inversely with active PR tasks', () => {
   expect(prTaskThreads(4, 4, 1)).toBe(4);
   expect(prTaskThreads(4, 4, 3)).toBe(1);
   expect(prTaskThreads(4, 2, 10)).toBe(2);
+});
+
+test('prExecutionBudget avoids starving heavy PR tasks with fast root governance checks', () => {
+  const fastTasks = [
+    '@libs/tools-harness-ts#verify:secrets',
+    '@libs/tools-harness-ts#verify:actionlint',
+    '@libs/tools-harness-ts#verify:root-lint',
+    '@libs/tools-harness-ts#verify:workflow-security',
+    '@libs/tools-harness-ts#ci:syncpack',
+    '@libs/tools-harness-ts#ci:cache-hygiene',
+  ];
+  expect(
+    prExecutionBudget({
+      cpus: 4,
+      concurrency: 4,
+      taskIds: ['@apps/harness-ts#tc', ...fastTasks],
+    })
+  ).toEqual({ concurrency: 4, threads: 4 });
+  expect(
+    prExecutionBudget({
+      cpus: 4,
+      concurrency: 4,
+      taskIds: [
+        '@apps/harness-ts#tc',
+        '@apps/harness-ts#lint',
+        '@pkgs/sync-engine-server-ts#lint',
+        '@pkgs/sync-engine-server-ts#tc',
+        ...fastTasks.slice(0, 2),
+      ],
+    })
+  ).toEqual({ concurrency: 2, threads: 2 });
+  expect(
+    prExecutionBudget({
+      cpus: 4,
+      concurrency: 4,
+      taskIds: fastTasks.slice(0, 3),
+    })
+  ).toEqual({ concurrency: 3, threads: 4 });
+  expect(
+    prExecutionBudget({
+      cpus: 2,
+      concurrency: 2,
+      taskIds: ['@apps/harness-ts#tc', '@apps/harness-ts#lint'],
+    })
+  ).toEqual({ concurrency: 2, threads: 1 });
+  expect(
+    prExecutionBudget({
+      cpus: 8,
+      concurrency: 4,
+      taskIds: [
+        '@apps/harness-ts#tc',
+        '@apps/harness-ts#lint',
+        '@pkgs/sync-engine-server-ts#lint',
+        '@pkgs/sync-engine-server-ts#tc',
+      ],
+    })
+  ).toEqual({ concurrency: 4, threads: 2 });
 });

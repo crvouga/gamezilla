@@ -42,6 +42,35 @@ test('the fixture flag and command delimiter never become the executable', () =>
   );
 });
 
+test('prepared identity skips repeated configure when modes match', () => {
+  const command = ['bun', 'run', 'deploy'];
+  expect(
+    configuredCommandInput(['--', ...command], 'configured', 'configured')
+  ).toEqual({
+    mode: 'configured',
+    command,
+    prepareIdentity: false,
+  });
+  expect(
+    configuredCommandInput(
+      ['--fixture', '--', ...command],
+      'configured',
+      'configured'
+    )
+  ).toEqual({
+    mode: 'fixture',
+    command,
+    prepareIdentity: true,
+  });
+  expect(
+    configuredCommandInput(['--', ...command], 'configured', undefined)
+  ).toEqual({
+    mode: 'configured',
+    command,
+    prepareIdentity: true,
+  });
+});
+
 test('configuration preparation preserves every requested command argument', () => {
   assertProperty(
     'configuration flags preserve child arguments',
