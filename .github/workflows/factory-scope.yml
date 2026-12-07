@@ -1,0 +1,50 @@
+name: Factory Scope
+run-name: "Factory Scope · ${{ format('pr #{0}', github.event.pull_request.number) }}"
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+permissions:
+  contents: none # the job reads the base branch config through the API only
+concurrency:
+  group: factory-scope-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  factory-scope:
+    name: factory-scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: read # list changed files and labels
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const repo = context.repo;
+            const { data: raw } = await github.rest.repos.getContent({
+              ...repo, path: 'libs/tools-harness-ts/factory/config.json', ref: pr.base.sha, mediaType: { format: 'raw' }
+            });
+            const config = JSON.parse(String(raw));
+            const labels = (await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              ...repo, issue_number: pr.number, per_page: 100
+            })).map(label => label.name);
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...repo, pull_number: pr.number, per_page: 100
+            });
+            const paths = files.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
+            const tokens = { '**/': '(?:.*/)?', '/**': '(?:/.*)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
+            const toRegExp = glob => new RegExp('^' + glob
+              .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+              .replace(/\*\*\/|\/\*\*$|\*\*|\*|\?/g, token => tokens[token]) + '$');
+            const patterns = config.protectedPaths.map(toRegExp);
+            const agent = labels.includes(config.labels.agent)
+              || pr.head.ref.startsWith('factory/')
+              || /^Factory-Worker:/m.test(pr.body || '');
+            const allowed = labels.includes(config.labels.allowGovernance);
+            const hits = [...new Set(paths.filter(path => patterns.some(pattern => pattern.test(path))))].sort();
+            if (agent && !allowed && hits.length > 0) {
+              core.setFailed(`An agent pull request changed protected paths without the ${config.labels.allowGovernance} label: ${hits.join(', ')}`);
+            } else {
+              core.info(agent ? `Agent pull request within scope (${hits.length} protected paths, allowed: ${allowed}).` : 'Not an agent pull request.');
+            }

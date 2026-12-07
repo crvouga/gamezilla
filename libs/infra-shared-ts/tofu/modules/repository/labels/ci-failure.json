@@ -1,0 +1,5 @@
+{
+  "name": "ci-failure",
+  "color": "b60205",
+  "description": "A workflow failed on main; the factory repairs it"
+}

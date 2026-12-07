@@ -36,6 +36,10 @@ jobs:
           script: |
             const run = context.payload.workflow_run;
             const repo = context.repo;
+            const factory = {
+              ready: 'agent-ready', claimed: 'claimed', paused: 'factory-paused', bot: 'github-actions[bot]',
+              control: 'Software factory control', maxIssues: 3, windowMinutes: 60
+            };
             const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
               ? 'main' : `${run.head_repository.full_name}:${run.head_branch}`;
             const title = `${context.payload.workflow.name} is failing on ${scope}`;
@@ -48,6 +52,7 @@ jobs:
               ...repo, run_id: run.id, filter: 'latest', per_page: 100
             });
             const failed = jobs.filter(job => ['failure', 'timed_out', 'action_required', 'startup_failure'].includes(job.conclusion));
+            const marker = `<!-- ci-failure-report:${run.id}:${run.run_attempt} -->`;
             const report = [
               `Run: ${run.html_url} (attempt ${run.run_attempt})`,
               `Commit: ${run.head_sha}`,
@@ -57,20 +62,44 @@ jobs:
               '',
               'Read the linked job logs, fix the root cause in a pull request, and add regression coverage. Close this issue after verifying recovery.',
               '',
-              `<!-- ci-failure-report:${run.id}:${run.run_attempt} -->`
+              marker
             ].join('\n');
             if (existing) {
               const comments = await github.paginate(github.rest.issues.listComments, {
                 ...repo, issue_number: existing.number, per_page: 100
               });
-              const marker = `<!-- ci-failure-report:${run.id}:${run.run_attempt} -->`;
               if (![existing, ...comments].some(entry => entry.body?.includes(marker))) {
                 await github.rest.issues.createComment({...repo, issue_number: existing.number, body: report});
+                await github.rest.issues.addLabels({...repo, issue_number: existing.number, labels: [factory.ready]});
+                if ((existing.labels || []).some(entry => entry.name === factory.claimed)) {
+                  await github.rest.issues.removeLabel({...repo, issue_number: existing.number, name: factory.claimed});
+                }
               }
-            } else {
-              const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {...repo, per_page: 100});
-              if (!labels.some(entry => entry.name === label)) {
-                await github.rest.issues.createLabel({...repo, name: label, color: 'B60205'});
-              }
-              await github.rest.issues.create({...repo, title, body: report, labels: [label], assignees: [process.env.CI_TRIAGE_OWNER]});
+              return;
             }
+            const since = new Date(Date.parse(run.updated_at) - factory.windowMinutes * 60000).toISOString();
+            const recent = (await github.paginate(github.rest.issues.listForRepo, {
+              ...repo, state: 'all', labels: label, creator: factory.bot, since, per_page: 100
+            })).filter(issue => !issue.pull_request && issue.created_at >= since);
+            if (recent.length >= factory.maxIssues) {
+              const open = await github.paginate(github.rest.issues.listForRepo, {...repo, state: 'open', per_page: 100});
+              const control = open.find(issue => !issue.pull_request && issue.title === factory.control);
+              const note = [
+                `The software factory is paused: ${recent.length} CI failure issues opened in the last ${factory.windowMinutes} minutes, so this failure was not queued. Investigate, then remove the ${factory.paused} label to resume.`,
+                '',
+                `${title}:`,
+                report
+              ].join('\n');
+              if (control) {
+                await github.rest.issues.addLabels({...repo, issue_number: control.number, labels: [factory.paused]});
+                await github.rest.issues.createComment({...repo, issue_number: control.number, body: note});
+              } else {
+                await github.rest.issues.create({...repo, title: factory.control, body: note, labels: [factory.paused]});
+              }
+              return;
+            }
+            const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {...repo, per_page: 100});
+            if (!labels.some(entry => entry.name === label)) {
+              await github.rest.issues.createLabel({...repo, name: label, color: 'B60205'});
+            }
+            await github.rest.issues.create({...repo, title, body: report, labels: [label, factory.ready], assignees: [process.env.CI_TRIAGE_OWNER]});
