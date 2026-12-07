@@ -19,6 +19,10 @@ import {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
+declare global {
+  var __iosSnapshotWorker: boolean | undefined;
+}
+
 type SnapshotHandshake = {
   readonly store: SnapshotStore;
   readonly wasm: Uint8Array | undefined;
@@ -28,7 +32,12 @@ type SqliteWasmInit = (options?: {
   readonly wasmBinary: Uint8Array;
 }) => Promise<Sqlite3Static>;
 
+function markedSnapshotWorker(): boolean {
+  return globalThis.__iosSnapshotWorker === true;
+}
+
 function wantsSnapshot(): boolean {
+  if (markedSnapshotWorker()) return true;
   if (typeof location === 'undefined') return false;
   return sqliteWorkerUsesSnapshot(location.href);
 }

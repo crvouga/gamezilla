@@ -4,6 +4,7 @@ import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/s
 import {
   SQLITE_SNAPSHOT_WORKER_URL,
   SQLITE_WASM_URL,
+  SQLITE_WORKER_FLAGS,
   SQLITE_WORKER_URL,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';
 import { serveSnapshotPort } from './snapshot-store-host';
@@ -79,18 +80,172 @@ export function deliverSnapshotStore(
   );
 }
 
+export const SNAPSHOT_WORKER_MARKER = 'globalThis.__iosSnapshotWorker=true;\n';
+
+type QueuedPost = {
+  readonly message: unknown;
+  readonly transfer: Transferable[];
+};
+
+type BlobProxy = {
+  worker: Worker | undefined;
+  cancelled: boolean;
+  sawSnapshot: boolean;
+  queue: QueuedPost[];
+  onmessage: ((event: MessageEvent) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+};
+
+function snapshotWorkerHref(): string {
+  const query = [...SQLITE_WORKER_FLAGS, 'snapshot'].join('&');
+  return `https://localhost/sql-workers/sqlite-worker.js?${query}`;
+}
+
+export function snapshotWorkerScript(source: string): string {
+  const href = JSON.stringify(snapshotWorkerHref());
+  const rewritten = source.replaceAll('globalThis.location.href', href);
+  return `${SNAPSHOT_WORKER_MARKER}${rewritten}`;
+}
+
+function isSnapshotStoreMessage(message: unknown): boolean {
+  if (typeof message !== 'object' || message === null) return false;
+  return 'kind' in message && message.kind === 'snapshot-store';
+}
+
+export function orderedWorkerPosts(
+  posts: readonly QueuedPost[]
+): readonly QueuedPost[] {
+  const first: QueuedPost[] = [];
+  const rest: QueuedPost[] = [];
+  for (const item of posts) {
+    if (isSnapshotStoreMessage(item.message)) first.push(item);
+    else rest.push(item);
+  }
+  return [...first, ...rest];
+}
+
+function postToWorker(worker: Worker, item: QueuedPost): void {
+  worker.postMessage(item.message, item.transfer);
+}
+
+function drainSnapshotPosts(proxy: BlobProxy): void {
+  const worker = proxy.worker;
+  if (worker === undefined || !proxy.sawSnapshot || proxy.cancelled) return;
+  const queued = proxy.queue;
+  if (queued.length === 0) return;
+  proxy.queue = [];
+  for (const item of orderedWorkerPosts(queued)) postToWorker(worker, item);
+}
+
+function enqueueSnapshotPost(
+  proxy: BlobProxy,
+  message: unknown,
+  transfer: Transferable[]
+): void {
+  if (proxy.cancelled) return;
+  proxy.queue.push({ message, transfer });
+  if (isSnapshotStoreMessage(message)) proxy.sawSnapshot = true;
+  drainSnapshotPosts(proxy);
+}
+
+function bindBlobWorker(proxy: BlobProxy, worker: Worker): void {
+  if (proxy.cancelled) {
+    worker.terminate();
+    return;
+  }
+  proxy.worker = worker;
+  if (proxy.onmessage !== null) worker.onmessage = proxy.onmessage;
+  if (proxy.onerror !== null) worker.onerror = proxy.onerror;
+  drainSnapshotPosts(proxy);
+}
+
+function proxyHandle(proxy: BlobProxy): SqliteWorkerHandle {
+  return {
+    postMessage(message: unknown, transfer?: Transferable[]) {
+      enqueueSnapshotPost(proxy, message, transfer ?? []);
+    },
+    get onmessage() {
+      return proxy.onmessage;
+    },
+    set onmessage(handler) {
+      proxy.onmessage = handler;
+      const worker = proxy.worker;
+      if (worker !== undefined) worker.onmessage = handler;
+    },
+    get onerror() {
+      return proxy.onerror;
+    },
+    set onerror(handler) {
+      proxy.onerror = handler;
+      const worker = proxy.worker;
+      if (worker !== undefined) worker.onerror = handler;
+    },
+    terminate() {
+      proxy.cancelled = true;
+      proxy.queue = [];
+      proxy.worker?.terminate();
+    },
+  };
+}
+
+function failSnapshotProxy(proxy: BlobProxy): void {
+  if (proxy.cancelled) return;
+  proxy.cancelled = true;
+  proxy.onerror?.(
+    new ErrorEvent('error', { message: 'snapshot worker script' })
+  );
+}
+
+async function readWorkerSource(): Promise<string> {
+  if (typeof fetch !== 'function') throw new Error('snapshot worker script');
+  const response = await fetch(SQLITE_SNAPSHOT_WORKER_URL);
+  if (!response.ok) throw new Error('snapshot worker script');
+  return response.text();
+}
+
+function openBlobWorker(source: string, name: string): Worker {
+  const blob = new Blob([snapshotWorkerScript(source)], {
+    type: 'text/javascript',
+  });
+  return new Worker(URL.createObjectURL(blob), { type: 'module', name });
+}
+
+function startSnapshotWorker(name: string): SqliteWorkerHandle {
+  const proxy: BlobProxy = {
+    worker: undefined,
+    cancelled: false,
+    sawSnapshot: false,
+    queue: [],
+    onmessage: null,
+    onerror: null,
+  };
+  const channel = new MessageChannel();
+  serveSnapshotPort(channel.port1);
+  const handle = proxyHandle(proxy);
+  void deliverSnapshotStore(handle, channel.port2);
+  void readWorkerSource().then(
+    (source) => {
+      try {
+        bindBlobWorker(proxy, openBlobWorker(source, name));
+      } catch (error: unknown) {
+        console.warn(error);
+        failSnapshotProxy(proxy);
+      }
+    },
+    () => {
+      failSnapshotProxy(proxy);
+    }
+  );
+  return handle;
+}
+
 function startWorker(workerUrl: string, name: string): SqliteWorkerHandle {
   if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
     const early = takeEarlySnapshotWorker();
     if (early !== undefined) return early;
+    return startSnapshotWorker(name);
   }
-  const worker = new Worker(workerUrl, { type: 'module', name });
-  if (workerUrl === SQLITE_SNAPSHOT_WORKER_URL) {
-    const channel = new MessageChannel();
-    serveSnapshotPort(channel.port1);
-    void deliverSnapshotStore(worker, channel.port2);
-  }
-  return worker;
+  return new Worker(workerUrl, { type: 'module', name });
 }
 
 const defaultSlot = createSqliteWorkerSlot((name) =>
