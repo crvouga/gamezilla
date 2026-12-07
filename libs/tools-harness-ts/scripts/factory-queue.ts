@@ -33,6 +33,13 @@ export function compareText(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
+function readyForWorker(config: FactoryConfig, issue: FactoryIssue): boolean {
+  return (
+    issue.labels.includes(config.labels.ready) ||
+    issue.labels.includes(config.labels.ciFailure)
+  );
+}
+
 function eligibleIssue(config: FactoryConfig, issue: FactoryIssue): boolean {
   return (
     issue.open &&
@@ -70,7 +77,7 @@ export function issueCandidates(
   const open = new Set(view.issues.map((issue) => issue.number));
   const taken = new Set(view.branches.map((entry) => entry.branch));
   return view.issues
-    .filter((issue) => issue.labels.includes(config.labels.ready))
+    .filter((issue) => readyForWorker(config, issue))
     .filter((issue) => eligibleIssue(config, issue))
     .filter((issue) => !taken.has(issueBranch(issue.number)))
     .filter(
