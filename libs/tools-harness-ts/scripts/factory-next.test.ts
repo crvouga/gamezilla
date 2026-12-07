@@ -94,6 +94,30 @@ test.each([
   expect(world.state.branches.has('factory/issue-5')).toBe(false);
 });
 
+test('claims an open ci-failure issue that was never labelled agent-ready', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 7,
+    title: 'Verify Nightly is failing on main',
+    author: 'github-actions[bot]',
+    labels: ['ci-failure'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.code).toBe(0);
+  expect(outcome.data['number']).toBe(7);
+  expect(world.state.branches.has('factory/issue-7')).toBe(true);
+});
+
+test.each([
+  ['needs-human', ['ci-failure', 'needs-human']],
+  ['do-not-merge', ['ci-failure', 'do-not-merge']],
+])('leaves a ci-failure issue labelled %s to a person', async (_name, labels) => {
+  const world = fakeWorld();
+  addIssue(world.state, { number: 8, title: 'x', labels });
+  const { outcome } = await claimOne(world);
+  expect(outcome.code).toBe(2);
+});
+
 test('skips an issue that an open pull request already references', async () => {
   const world = fakeWorld();
   addIssue(world.state, { number: 6, title: 'x' });
