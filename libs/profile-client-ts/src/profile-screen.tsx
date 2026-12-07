@@ -60,6 +60,7 @@ export function ProfileScreen(): JSX.Element {
       friendsStats={slots.stats?.()}
       friendsActions={slots.actions?.()}
       friendsCount={slots.count?.()}
+      onOpenFriends={slots.openFriends}
       friendsPlaying={slots.playing?.()}
       matchActivity={slots.matchActivity?.()}
       leaderboard={slots.leaderboard?.()}

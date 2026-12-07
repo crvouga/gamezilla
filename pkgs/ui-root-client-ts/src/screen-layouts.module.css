@@ -31,9 +31,6 @@
   min-width: 0;
   gap: var(--ui-space-3);
 }
-.identity > * {
-  max-width: 100%;
-}
 .identityAvatar {
   display: flex;
   flex-shrink: 0;
@@ -46,6 +43,7 @@
   min-width: 0;
   gap: var(--ui-space-3);
 }
+.identity > *,
 .identityText > * {
   max-width: 100%;
 }
@@ -60,24 +58,21 @@
   width: 100%;
   min-width: 0;
 }
-.profile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-section);
-  min-width: 0;
-}
 .profileAside {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.profileSections {
+.profile,
+.profileSections,
+.profileRail {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-section);
   min-width: 0;
 }
-.profileSections:empty {
+.profileSections:empty,
+.profileRail:empty {
   display: none;
 }
 @container (min-width: 40rem) {
@@ -97,16 +92,7 @@
     box-shadow: var(--ui-elev-card);
   }
 }
-.profileRail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-section);
-  min-width: 0;
-}
-.profileRail:empty {
-  display: none;
-}
-.profile[data-rail="true"] > .profileAside > .identity {
+.profile[data-identity-banner="true"] > .profileAside > .identity {
   --ui-accent: var(--ui-color-primary);
   --profile-banner-block-size: 4rem;
   --profile-identity-inset-top: var(--ui-space-lg);
@@ -132,7 +118,7 @@
   background-image: var(--ui-finish-surface);
   box-shadow: var(--ui-elev-card);
 }
-.profile[data-rail="true"] > .profileAside > .identity::before {
+.profile[data-identity-banner="true"] > .profileAside > .identity::before {
   content: "";
   position: absolute;
   inset-block-start: 0;
@@ -142,13 +128,19 @@
   background-color: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-bar-accent);
 }
-.profile[data-rail="true"] > .profileAside > .identity > .identityAvatar {
+.profile[data-identity-banner="true"]
+  > .profileAside
+  > .identity
+  > .identityAvatar {
   grid-column: 1;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   border-radius: var(--ui-radius-full);
   box-shadow: 0 0 0 var(--ui-ring-band) var(--ui-color-surface);
 }
-.profile[data-rail="true"] > .profileAside > .identity > .identityText {
+.profile[data-identity-banner="true"]
+  > .profileAside
+  > .identity
+  > .identityText {
   grid-column: 2;
   align-items: flex-start;
   align-self: start;
@@ -156,21 +148,25 @@
   margin-block-start: var(--profile-words-offset-top);
   text-align: start;
 }
-.profile[data-rail="true"] > .profileAside > .identity > .identityActions {
-  grid-column: 2;
+.profile[data-identity-banner="true"]
+  > .profileAside
+  > .identity
+  > .identityActions {
+  grid-column: 1 / -1;
+  min-width: 0;
   flex-wrap: wrap;
 }
 @container (min-width: 40rem) {
-  .profile[data-rail="true"] > .profileAside > .identity {
+  .profile[data-identity-banner="true"] > .profileAside > .identity {
     --profile-banner-block-size: 5rem;
     --profile-identity-inset-top: var(--ui-space-xl);
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-inline: var(--ui-space-xl);
   }
-  .profile[data-rail="true"] > .profileAside > .identity > .identityAvatar {
-    grid-row: 1;
-  }
-  .profile[data-rail="true"] > .profileAside > .identity > .identityActions {
+  .profile[data-identity-banner="true"]
+    > .profileAside
+    > .identity
+    > .identityActions {
     grid-column: 3;
     grid-row: 1;
     align-self: start;

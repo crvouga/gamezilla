@@ -70,6 +70,7 @@ export type ProfileScreenViewProps = {
   readonly tabsContent?: JSX.Element | undefined;
   readonly shareCopied?: boolean | undefined;
   readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
+  readonly onOpenFriends?: (() => void) | undefined;
   readonly onOpenPrivacy?: (() => void) | undefined;
   readonly onShareProfile?: (() => void) | undefined;
   readonly onChangeAvatar: () => void;
@@ -93,7 +94,6 @@ function ProfileName(
               username={identity().username}
               isBot={identity().isBot}
               variant="title"
-              numberOfLines={1}
               align="start"
               dataSet={{ testid: Handles.profileDisplayUsername }}
             />
@@ -146,8 +146,37 @@ function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   };
 }
 
+function ProfileFriendsFact(props: {
+  readonly count: JSX.Element;
+  readonly onOpenFriends: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  const fact = () => (
+    <StackHorizontal align="center" gap="xs">
+      {props.count}
+      <P variant="caption">
+        <Trans>Friends</Trans>
+      </P>
+    </StackHorizontal>
+  );
+  return (
+    <Show when={props.onOpenFriends} fallback={fact()}>
+      {(open) => (
+        <Pressable
+          onPress={open()}
+          aria-label={t`All friends`}
+          testId={Handles.profileFriendsStats}
+        >
+          {fact()}
+        </Pressable>
+      )}
+    </Show>
+  );
+}
+
 function ProfileFacts(props: {
   readonly friendsCount: JSX.Element | undefined;
+  readonly onOpenFriends: (() => void) | undefined;
   readonly joinedAt: string | null;
 }): JSX.Element {
   const joined = useJoinedLabel(() => props.joinedAt);
@@ -160,12 +189,10 @@ function ProfileFacts(props: {
         testId={Handles.profileFacts}
       >
         <Show when={props.friendsCount !== undefined}>
-          <StackHorizontal align="center" gap="xs">
-            {props.friendsCount}
-            <P variant="caption">
-              <Trans>Friends</Trans>
-            </P>
-          </StackHorizontal>
+          <ProfileFriendsFact
+            count={props.friendsCount}
+            onOpenFriends={props.onOpenFriends}
+          />
         </Show>
         <Show when={joined()}>
           {(month) => (
@@ -219,6 +246,7 @@ function ProfileIdentityColumn(
     | 'usernameChange'
     | 'notice'
     | 'friendsCount'
+    | 'onOpenFriends'
     | 'profileView'
     | 'onSelectTab'
     | 'onRetry'
@@ -235,10 +263,12 @@ function ProfileIdentityColumn(
       <Show when={props.status !== 'loading'}>
         <ProfileFacts
           friendsCount={props.friendsCount}
+          onOpenFriends={props.onOpenFriends}
           joinedAt={props.identity?.joinedAt ?? null}
         />
         <ProfileBioMetaView
           view={props.profileView ?? null}
+          hideFriendsCount={props.friendsCount !== undefined}
           onSelectTab={(tab) => props.onSelectTab?.(tab)}
         />
       </Show>
@@ -262,7 +292,7 @@ function ProfileIdentityActions(
 ): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackHorizontal wrap gap="sm">
+    <StackHorizontal width="full" wrap gap="sm">
       <Button
         title={t`Edit profile`}
         intent="neutral"
@@ -344,6 +374,9 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           usernameChange={props.usernameChange}
           notice={props.notice}
           friendsCount={props.friendsCount}
+          onOpenFriends={
+            props.tabsContent === undefined ? undefined : props.onOpenFriends
+          }
           profileView={props.profileView}
           onSelectTab={props.onSelectTab}
           onRetry={props.onRetry}
@@ -358,28 +391,24 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           shareCopied={props.shareCopied}
         />
       }
+      identityBanner
       rail={
-        <ProfileRail
-          leaderboard={
-            props.tabsContent === undefined ? props.leaderboard : undefined
-          }
-          friendsStats={props.friendsStats}
-          friendsActions={props.friendsActions}
-          onOpenSettings={props.onOpenSettings}
-        />
+        props.tabsContent === undefined ? (
+          <ProfileRail
+            leaderboard={props.leaderboard}
+            friendsStats={props.friendsStats}
+            friendsActions={props.friendsActions}
+            onOpenSettings={props.onOpenSettings}
+          />
+        ) : undefined
       }
     >
-      <Show
-        when={props.tabsContent}
-        fallback={
-          <>
-            {props.matchActivity}
-            {props.friendsPlaying}
-          </>
-        }
-      >
-        {(tabs) => tabs()}
-      </Show>
+      {props.tabsContent ?? (
+        <>
+          {props.matchActivity}
+          {props.friendsPlaying}
+        </>
+      )}
     </ProfileScreenLayout>
   );
 }
