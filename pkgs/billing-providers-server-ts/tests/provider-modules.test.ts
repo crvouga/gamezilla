@@ -46,15 +46,13 @@ const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   apple: {
     [AppleSecretKeys.keyId]: 'KEY1234567',
     [AppleSecretKeys.issuerId]: 'issuer-id',
-    [AppleSecretKeys.privateKey]:
-      'fixture-key-unused-by-provider-construction',
+    [AppleSecretKeys.privateKey]: 'fixture-key-unused-by-provider-construction',
     [AppleSecretKeys.bundleId]: 'app.exampleproduct.mobile',
   },
   google: {
     [GoogleSecretKeys.serviceAccountJson]: JSON.stringify({
       client_email: 'billing@test.iam.gserviceaccount.com',
-      private_key:
-        'fixture-key-unused-by-provider-construction',
+      private_key: 'fixture-key-unused-by-provider-construction',
     }),
     [GoogleSecretKeys.packageName]: 'app.exampleproduct.mobile',
   },
