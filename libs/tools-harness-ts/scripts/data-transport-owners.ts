@@ -32,7 +32,7 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     reason: WALL,
   },
   {
-    path: 'apps/product-client-ts/src/boot-main.ts',
+    path: 'apps/product-client-ts/src/root.ts',
     category: 'OBSERVABILITY',
     reason: 'startup bug-report endpoint before the app exists',
   },
@@ -314,12 +314,6 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     path: 'pkgs/observability-root-client-ts/src/http-span-exporter.ts',
     category: 'OBSERVABILITY',
     reason: TELEMETRY,
-  },
-  {
-    path: 'pkgs/sql-client-sqlite-web-client-ts/src/spawn-sqlite-worker.ts',
-    category: 'BINARY_TRANSFER',
-    reason:
-      'loads the local sqlite wasm bytes and hands them to the snapshot worker',
   },
   {
     path: 'pkgs/tts-root-client-ts/src/solid.tsx',

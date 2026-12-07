@@ -4,28 +4,6 @@ import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { DEVICE_ID_KEY, SESSION_TOKEN_KEY } from './auth-storage-keys';
 
-export type StoredAccount = {
-  readonly userId: string;
-  readonly deviceId: string;
-  readonly sessionToken: string | null;
-};
-
-export function storedAccountMutationEnv(
-  identity: StoredAccount,
-  ports: { readonly clock: Clock; readonly createId: CreateId }
-): MutationEnv {
-  const now = (): Date => new Date(ports.clock.now());
-  return {
-    actorId: identity.userId,
-    deviceId: identity.deviceId,
-    accountId: identity.userId,
-    isAnon: identity.sessionToken === null,
-    now,
-    serverNow: now,
-    createId: ports.createId,
-  };
-}
-
 export function deviceMutationEnv(
   ownerId: string,
   ports: {

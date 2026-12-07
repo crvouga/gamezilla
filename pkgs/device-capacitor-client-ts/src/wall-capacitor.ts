@@ -13,7 +13,7 @@ import {
   capacitorNavigation,
   type LinkPolicy,
 } from './wall-capacitor-navigation';
-import { usesIosSnapshotSql } from './wall-capacitor-snapshot';
+import { createCapacitorSqlClientFactory } from './wall-capacitor-sqlite';
 import { nativeStorage } from './wall-capacitor-storage';
 
 function syncSystemBarsWithTheme(): void {
@@ -98,11 +98,12 @@ export async function createCapacitorPlatform(policy: LinkPolicy) {
     capacitorNavigation(policy),
   ]);
   const storeBilling = createCapacitorStoreBilling();
+  const createSqlClient = createCapacitorSqlClientFactory();
   return {
     ...device,
     ...navigation,
     secureStorage: nativeStorage(),
     ...(storeBilling !== undefined ? { storeBilling } : {}),
-    ...(usesIosSnapshotSql() ? { snapshotSql: true } : {}),
+    ...(createSqlClient !== undefined ? { createSqlClient } : {}),
   };
 }

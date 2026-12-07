@@ -19,7 +19,6 @@ export type CreateWebSqlClient = (
     readonly logger: Logger;
     readonly wipeChannel: string;
     readonly forceLeaderElection?: boolean;
-    readonly sqliteWorkerUrl?: string;
   }
 ) => SqlClient;
 

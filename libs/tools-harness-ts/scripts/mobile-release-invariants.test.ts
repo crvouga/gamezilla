@@ -23,6 +23,7 @@ describe('mobile release and store compliance invariants', () => {
     );
     expect(pbxproj).toContain('PrivacyInfo.xcprivacy in Resources');
     expect(pbxproj).toContain('store-billing-plugin.swift in Sources');
+    expect(pbxproj).toContain('native-sqlite-plugin.swift in Sources');
 
     const infoPlist = readText('apps/product-client-ts/ios/App/App/Info.plist');
     expect(infoPlist).toContain('<key>ITSAppUsesNonExemptEncryption</key>');
@@ -53,11 +54,14 @@ describe('mobile release and store compliance invariants', () => {
     expect(mobileHtml).toContain("form-action 'none'");
   });
 
-  test('first-party native billing plugins are wired on both iOS and Android', () => {
+  test('first-party native billing and iOS SQLite plugins are wired without private WebKit scraping', () => {
     const capView = readText(
       'apps/product-client-ts/ios/App/App/CapacitorView.swift'
     );
     expect(capView).toContain('registerPluginInstance(StoreBillingPlugin())');
+    expect(capView).toContain('registerPluginInstance(NativeSqlitePlugin())');
+    expect(capView).not.toContain('UserDefaults');
+    expect(capView).not.toContain('localstorage.sqlite3');
 
     const mainActivity = readText(
       'apps/product-client-ts/android/app/src/main/java/app/product/mobile/MainActivity.java'
