@@ -3,7 +3,10 @@ import { sqlite } from '@pkgs/db-schema-sqlite-shared-ts/driver';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { allocateTopicPushSeq } from '@pkgs/sync-engine-server-ts/allocate-topic-push-seq';
+import {
+  allocateTopicPushSeq,
+  allocateTopicPushSeqs,
+} from '@pkgs/sync-engine-server-ts/allocate-topic-push-seq';
 import {
   createSharedQueryCache,
   runQuery,
@@ -173,4 +176,33 @@ test('shared query cache bypasses safely when no sync_engine_topic_seq row exist
   );
   expect(rows).toHaveLength(0);
   await db.disconnect();
+});
+
+test('multi-topic allocations lock the same rows in the same order regardless of caller order', async () => {
+  const fixture = await openSeededFixture();
+  const sqlParameters: unknown[][] = [];
+  const db: SqlClient = {
+    ...fixture.db,
+    query: (statement) => {
+      sqlParameters.push([...statement.values]);
+      return fixture.db.query(statement);
+    },
+  };
+  try {
+    const first = await allocateTopicPushSeqs(
+      db,
+      ['user:b', 'user:a'],
+      () => 1000
+    );
+    const second = await allocateTopicPushSeqs(
+      db,
+      ['user:a', 'user:b'],
+      () => 1000
+    );
+    expect(sqlParameters[0]).toEqual(sqlParameters[1]);
+    expect(first.get('user:a')).toBe('1');
+    expect(second.get('user:a')).toBe('2');
+  } finally {
+    await db.disconnect();
+  }
 });
