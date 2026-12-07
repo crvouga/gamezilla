@@ -146,6 +146,7 @@
   align-self: start;
   gap: var(--ui-space-1);
   margin-block-start: var(--profile-words-offset-top);
+  overflow-wrap: anywhere;
   text-align: start;
 }
 .profile[data-identity-banner="true"]
@@ -156,7 +157,7 @@
   min-width: 0;
   flex-wrap: wrap;
 }
-@container (min-width: 40rem) {
+@container (min-width: 56rem) {
   .profile[data-identity-banner="true"] > .profileAside > .identity {
     --profile-banner-block-size: 5rem;
     --profile-identity-inset-top: var(--ui-space-xl);
@@ -173,8 +174,6 @@
     justify-content: flex-end;
     margin-block-start: var(--profile-words-offset-top);
   }
-}
-@container (min-width: 56rem) {
   .profile[data-rail="true"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 23rem;
