@@ -88,6 +88,21 @@ test('mobile workflow gates store credentials away from pull requests', () => {
     )
   ).toBe(true);
   expect(testflight).toContain('testFlightInternalTestingOnly -bool YES');
+
+  const playInternal = readText(
+    '.github/actions/mobile-release/play-internal.mjs'
+  );
+  expect(playInternal).toContain('/tracks/internal');
+  expect(playInternal).not.toContain('/tracks/production');
+
+  const uploadIos = readText('.github/actions/mobile-release/upload-ios.mjs');
+  expect(uploadIos).toContain("buildAudienceType !== 'INTERNAL_ONLY'");
+
+  const playPromote = readText(
+    '.github/actions/mobile-release/play-promote.mjs'
+  );
+  expect(playPromote).toContain('/tracks/internal');
+  expect(workflow).toContain('environment: mobile-production');
 });
 
 test('no competing cross-platform UI or third-party subscription SaaS frameworks are installed', () => {
