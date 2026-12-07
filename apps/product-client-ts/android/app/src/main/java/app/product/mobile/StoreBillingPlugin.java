@@ -188,6 +188,12 @@ public class StoreBillingPlugin extends Plugin implements PurchasesUpdatedListen
             return;
         }
         Purchase purchase = purchases.get(0);
+        if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) {
+            JSObject pending = new JSObject();
+            pending.put("canceled", true);
+            call.resolve(pending);
+            return;
+        }
         String productId = purchase.getProducts().isEmpty() ? fallbackProduct : purchase.getProducts().get(0);
         JSObject payload = new JSObject();
         payload.put("canceled", false);

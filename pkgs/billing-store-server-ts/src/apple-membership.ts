@@ -55,6 +55,14 @@ type DecodedAppleTx = {
   readonly appAccountToken: string | null;
 };
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeAccountToken(value: string | null): string | null {
+  if (value === null) return null;
+  return UUID_PATTERN.test(value) ? value.toLowerCase() : value;
+}
+
 function parseAppleTransaction(
   payload: Record<string, unknown>
 ): DecodedAppleTx | null {
@@ -67,7 +75,9 @@ function parseAppleTransaction(
     expiresDate: readNumber(payload, 'expiresDate'),
     revocationDate: readNumber(payload, 'revocationDate'),
     offerType: readNumber(payload, 'offerType'),
-    appAccountToken: readString(payload, 'appAccountToken'),
+    appAccountToken: normalizeAccountToken(
+      readString(payload, 'appAccountToken')
+    ),
   };
 }
 
