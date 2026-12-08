@@ -112,7 +112,10 @@ export function mountBrowserBugReports(
       ? { applicationErrorEvent: options.applicationErrorEvent }
       : {}),
   });
-  wallTimers.setTimeout(screenshot.prepare, PREPARE_AFTER_MS);
+  wallTimers.setTimeout(() => {
+    screenshot.prepare();
+    bugReports.prepareSurface();
+  }, PREPARE_AFTER_MS);
   replayEarlyBugReportEvents(early);
   return bugReports;
 }
