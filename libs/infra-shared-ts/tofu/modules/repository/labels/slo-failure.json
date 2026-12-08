@@ -1,0 +1,5 @@
+{
+  "name": "slo-failure",
+  "color": "b60205",
+  "description": "An objective is failing in production; the factory repairs it"
+}
