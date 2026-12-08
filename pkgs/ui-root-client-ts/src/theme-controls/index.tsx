@@ -7,8 +7,6 @@ import { MenuRow } from '../menu-row/index';
 import { SegmentedControl } from '../segmented-control/index';
 import { useThemePreference } from '../theme-context/index';
 
-export { ThemeCommands, useThemeMenuAction } from '../theme-commands/index';
-
 export type ThemePreferenceRowProps = {
   /** Optional DOM `data-*` identifiers (`testid`, …). */
   readonly dataSet?: ComponentDataSet | undefined;

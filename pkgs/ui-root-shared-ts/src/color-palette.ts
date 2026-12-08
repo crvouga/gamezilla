@@ -1,4 +1,5 @@
 import type { ColorScheme, ColorTokenName, ColorTokens } from './colors-types';
+import { colorVar } from './colors-types.ts';
 import designTokens from './design-tokens.json' with { type: 'json' };
 import {
   aliasPath,
@@ -8,7 +9,6 @@ import {
   tokenNames,
 } from './design-tokens.ts';
 import { recordOf } from './record-of.ts';
-import { colorVar } from './theme-meta.ts';
 
 export type { ColorScheme } from './colors-types';
 

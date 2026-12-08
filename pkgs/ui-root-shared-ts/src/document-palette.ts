@@ -5,17 +5,17 @@ import {
   LIGHT_COLOR_OVERRIDES,
 } from './color-palette.ts';
 import type { ColorScheme, ColorTokenName } from './colors-types';
-import designTokens from './design-tokens.json' with { type: 'json' };
-import { tokenNames } from './design-tokens.ts';
-import { documentMetrics } from './document-metrics.ts';
-import { renderElevations } from './shadows.ts';
 import {
   colorVar,
   DOCUMENT_THEME_ATTRIBUTE,
   kebab,
   THEME_PREFERENCE_STORAGE_KEY,
   THEME_PREFERENCE_VALUE_ATTR,
-} from './theme-meta.ts';
+} from './colors-types.ts';
+import designTokens from './design-tokens.json' with { type: 'json' };
+import { tokenNames } from './design-tokens.ts';
+import { documentMetrics } from './document-metrics.ts';
+import { renderElevations } from './shadows.ts';
 
 export {
   colorVar,

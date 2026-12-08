@@ -1,6 +1,9 @@
 import type { GlobalMenuIdentity } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useSoundMenuAction } from '@pkgs/design-system-client-ts/design-system-commands';
+import {
+  useSoundMenuAction,
+  useThemeMenuAction,
+} from '@pkgs/design-system-client-ts/design-system-commands';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
@@ -12,7 +15,6 @@ import type {
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
-import { useThemeMenuAction } from '@pkgs/ui-root-client-ts/theme-commands';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo } from 'solid-js';
 

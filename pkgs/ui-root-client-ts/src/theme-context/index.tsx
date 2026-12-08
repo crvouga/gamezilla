@@ -8,19 +8,17 @@ import {
   COLOR_PALETTES,
   CSS_VAR_COLORS,
 } from '@pkgs/ui-root-shared-ts/color-palette';
-import type {
-  ColorScheme,
-  ColorTokens,
-  ThemePreference,
-} from '@pkgs/ui-root-shared-ts/colors-types';
-import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
-import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
 import {
+  type ColorScheme,
+  type ColorTokens,
   DOCUMENT_BACKGROUND_COLORS,
   DOCUMENT_THEME_ATTRIBUTE,
   THEME_PREFERENCE_STORAGE_KEY,
   THEME_PREFERENCE_VALUE_ATTR,
-} from '@pkgs/ui-root-shared-ts/theme-meta';
+  type ThemePreference,
+} from '@pkgs/ui-root-shared-ts/colors-types';
+import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
+import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,

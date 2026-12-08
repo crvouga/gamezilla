@@ -1,8 +1,8 @@
+export { ThemePreferenceRow } from '@pkgs/ui-root-client-ts/theme-controls';
 export {
   ThemeCommands,
-  ThemePreferenceRow,
   useThemeMenuAction,
-} from '@pkgs/ui-root-client-ts/theme-controls';
+} from './design-system-commands';
 export {
   DesignSystemProvider,
   type DesignSystemProviderProps,

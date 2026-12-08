@@ -2,7 +2,7 @@ import { readFontStack, readGroup } from './design-tokens';
 import { font } from './design-tokens.json';
 import { fontWeight } from './scale';
 
-export { DISPLAY_FONT_PRELOAD_PATTERN } from './theme-meta';
+export { DISPLAY_FONT_PRELOAD_PATTERN } from './colors-types';
 
 export type FontStacks = {
   sans: string;

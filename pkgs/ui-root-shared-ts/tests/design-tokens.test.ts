@@ -5,6 +5,7 @@ import {
   COLOR_PALETTE,
   COLOR_PALETTES,
 } from '@pkgs/ui-root-shared-ts/color-palette';
+import { DOCUMENT_BACKGROUND_COLORS } from '@pkgs/ui-root-shared-ts/colors-types';
 import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 import {
   designTokenPaths,
@@ -27,7 +28,6 @@ import {
   spacing,
 } from '@pkgs/ui-root-shared-ts/scale';
 import { controlSize, iconSize, maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
-import { DOCUMENT_BACKGROUND_COLORS } from '@pkgs/ui-root-shared-ts/theme-meta';
 import {
   COLOR_TONES,
   SPACE_TOKENS,

@@ -12,9 +12,9 @@ import type {
   CodeSelection,
   CodeTokenKind,
 } from '@pkgs/ui-root-shared-ts/code-editor-types';
+import { colorVar } from '@pkgs/ui-root-shared-ts/colors-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { spacingScale } from '@pkgs/ui-root-shared-ts/scale';
-import { colorVar } from '@pkgs/ui-root-shared-ts/theme-meta';
 import type { JSX } from '@solidjs/web';
 import { Textarea } from '@ui-sdk/solid/textarea';
 import { createMemo, createSignal, For, Show } from 'solid-js';

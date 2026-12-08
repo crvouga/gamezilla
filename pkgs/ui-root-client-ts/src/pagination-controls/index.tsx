@@ -1,9 +1,9 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { PaginationWindowItem } from '@pkgs/ui-root-shared-ts/build-pagination-window';
 import { buildPaginationWindow } from '@pkgs/ui-root-shared-ts/build-pagination-window';
+import { colorVar } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { colorVar } from '@pkgs/ui-root-shared-ts/theme-meta';
 import { dynamic, type JSX } from '@solidjs/web';
 import {
   Pagination,
