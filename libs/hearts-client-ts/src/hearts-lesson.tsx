@@ -69,6 +69,8 @@ export const heartsLesson: GameLesson = [
       id: 'lead-the-trick',
       objective: () => t`Start a hand with the opening lead.`,
       title: () => t`Lead the trick`,
+      explanation: () =>
+        t`In Hearts, whoever holds the two of clubs always plays it to open the first trick. Points are bad in Hearts—your goal is to finish with the lowest score.`,
       prompt: () =>
         t`After the pass, the two of clubs leads the first trick. Play it from your hand.`,
       success: () =>
@@ -84,6 +86,8 @@ export const heartsLesson: GameLesson = [
       id: 'follow-suit',
       objective: () => t`Choose a legal card when another player leads.`,
       title: () => t`Follow suit`,
+      explanation: () =>
+        t`You must play a card of the led suit whenever you have one, and the highest card of that suit wins the trick and leads next.`,
       prompt: () =>
         t`Try the next seat. Follow suit with your lowest club, the four of clubs.`,
       success: () =>
@@ -100,6 +104,8 @@ export const heartsLesson: GameLesson = [
       objective: () =>
         t`Play a lower card to let another player win the trick.`,
       title: () => t`Duck under a high card`,
+      explanation: () =>
+        t`Playing a card lower than the current winning card lets you duck the trick, keeping yourself out of the lead and away from penalty points.`,
       prompt: () =>
         t`East led the king of diamonds. Play the three of diamonds to duck safely underneath it.`,
       mistakePrompt: (card) =>
@@ -120,6 +126,8 @@ export const heartsLesson: GameLesson = [
       objective: () =>
         t`Discard the queen of spades when void in the led suit.`,
       title: () => t`Dump the queen`,
+      explanation: () =>
+        t`When you hold no cards in the led suit, you may discard any card—an ideal moment to unload high penalty cards like the queen of spades onto whoever wins the trick.`,
       prompt: () =>
         t`You have no diamonds, so you may play any card. Discard the queen of spades onto East’s ace.`,
       success: () =>
@@ -139,6 +147,8 @@ export const heartsLesson: GameLesson = [
       objective: () =>
         t`Follow suit without winning a trick that holds points.`,
       title: () => t`Avoid taking hearts`,
+      explanation: () =>
+        t`Every heart taken in a trick adds one penalty point to your score. When a heart has already been discarded into the trick, staying under the winning card avoids those points.`,
       challenge: () =>
         t`West discarded a heart into this diamond trick. Follow diamonds without taking the penalty point.`,
       prompt: () =>
@@ -163,6 +173,8 @@ export const heartsLesson: GameLesson = [
       id: 'duck-a-heart-lead',
       objective: () => t`Stay low after hearts have been broken.`,
       title: () => t`Duck a heart lead`,
+      explanation: () =>
+        t`Hearts cannot be led until a heart has been discarded on an earlier trick. Once hearts are broken, low hearts let you follow suit safely without winning the trick.`,
       challenge: () =>
         t`Hearts are broken and South led the nine of hearts. Follow suit without taking the trick.`,
       prompt: () =>

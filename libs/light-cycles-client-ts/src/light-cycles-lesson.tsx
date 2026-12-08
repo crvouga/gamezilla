@@ -64,6 +64,8 @@ function trailStep(arena: PracticeArena): LessonStep {
     id: 'leave-a-trail',
     objective: () => t`Make a turn and leave a solid trail.`,
     title: () => t`Leave a trail`,
+    explanation: () =>
+      t`Riders move continuously and leave a solid light wall behind them. Steering left, right, up, or down changes direction at right angles.`,
     prompt: () =>
       t`Comet is riding right. Turn up with the direction pad or the Up arrow while the arena has focus.`,
     success: () =>
@@ -83,6 +85,8 @@ function openSpaceStep(
     id: 'stay-in-open-space',
     objective: () => t`Change direction without crossing your trail.`,
     title: () => t`Stay in open space`,
+    explanation: () =>
+      t`Crashing into the arena wall, an opponent’s trail, or your own trail eliminates your rider. The last rider still moving wins the round.`,
     prompt: () =>
       t`You cannot reverse into your own trail. Turn right into open ground.`,
     success: () => t`You stayed clear. The last rider moving wins the round.`,
@@ -98,6 +102,8 @@ function laneStep(arena: PracticeArena, initial: () => string): LessonStep {
     id: 'carve-a-lane',
     objective: () => t`Drop into the open lower lane away from your trail.`,
     title: () => t`Carve a lane`,
+    explanation: () =>
+      t`Claiming large pockets of open floor gives you room to manoeuvre while forcing rivals into tighter corners.`,
     challenge: () =>
       t`Comet is riding right above open space. Turn into the lower half of the arena without crossing your trail.`,
     prompt: () => t`Turn down into the open lane below Comet.`,
@@ -125,6 +131,8 @@ function chainStep(arena: PracticeArena, initial: () => string): LessonStep {
     id: 'chain-two-turns',
     objective: () => t`Chain two turns in a row to weave through open space.`,
     title: () => t`Chain two turns`,
+    explanation: () =>
+      t`Planning one turn ahead prevents you from curling back into a closed loop and trapping yourself inside your own trail.`,
     challenge: () =>
       t`Weave forward in two turns: first head down into open space, then sweep right to avoid closing a loop on yourself.`,
     prompt: () => t`Start by turning down into the open lane.`,

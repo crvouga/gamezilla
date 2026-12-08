@@ -151,6 +151,8 @@ export const numberlinkLesson: GameLesson = [
     id: 'join-matching-numbers',
     objective: () => t`Draw an unbroken path between a pair.`,
     title: () => t`Join matching numbers`,
+    explanation: () =>
+      t`Connect each matching pair of numbers with an unbroken orthogonal path. Paths cannot branch or cross over one another.`,
     prompt: () =>
       t`Join the 1s across the top row. Drag between them, or press Enter at a 1, use the arrows and press Enter again.`,
     success: () =>
@@ -168,6 +170,8 @@ export const numberlinkLesson: GameLesson = [
     id: 'fill-the-board',
     objective: () => t`Route the last path through the empty cells.`,
     title: () => t`Fill the board`,
+    explanation: () =>
+      t`In full-coverage Numberlink puzzles, every pair must be connected and every single square on the grid must belong to a path.`,
     prompt: () =>
       t`Connect the 2s through the remaining cells in the bottom row.`,
     success: () => t`Both pairs are joined and every cell is covered.`,
@@ -178,6 +182,8 @@ export const numberlinkLesson: GameLesson = [
     id: 'turn-a-corner',
     objective: () => t`Bend paths around corners to fill every square.`,
     title: () => t`Turn a corner`,
+    explanation: () =>
+      t`A path does not have to take the shortest straight line—bending around corners lets you cover every empty square without blocking other pairs.`,
     prompt: () =>
       t`Route the 1s across the top and down the right edge, then loop the 2s through the bottom-left corner so every cell is covered.`,
     success: () =>
@@ -189,6 +195,8 @@ export const numberlinkLesson: GameLesson = [
     id: 'hug-the-edges',
     objective: () => t`Wrap an outer pair around the border without crossing.`,
     title: () => t`Hug the edges`,
+    explanation: () =>
+      t`Routing outer pairs along the board’s perimeter keeps the middle open for interior pairs so paths never cut each other off.`,
     challenge: () =>
       t`The 2s sit right between the 1s. Connect both pairs and cover all nine squares.`,
     prompt: () =>
@@ -202,6 +210,8 @@ export const numberlinkLesson: GameLesson = [
     id: 'connect-three-pairs',
     objective: () => t`Route three pairs cleanly with full board coverage.`,
     title: () => t`Connect three pairs`,
+    explanation: () =>
+      t`Corner cells only have two neighbours, so any path entering an empty corner must immediately turn out of it. Checking corners first narrows down the layout.`,
     challenge: () =>
       t`Connect all three pairs and leave no empty squares behind.`,
     prompt: () =>

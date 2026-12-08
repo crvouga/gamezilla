@@ -57,7 +57,7 @@ function fromDefinition(
   definition: string,
   copy: Pick<
     GameLesson[number],
-    'objective' | 'title' | 'prompt' | 'challenge' | 'success'
+    'objective' | 'title' | 'explanation' | 'prompt' | 'challenge' | 'success'
   >
 ) {
   return puzzleLessonStep(rules, Placement, {
@@ -73,7 +73,7 @@ function placement(
   id: string,
   copy: Pick<
     GameLesson[number],
-    'objective' | 'title' | 'prompt' | 'challenge' | 'success'
+    'objective' | 'title' | 'explanation' | 'prompt' | 'challenge' | 'success'
   >
 ) {
   const puzzle = WORD_TILES_STARTER.puzzles.find((entry) => entry.id === id);
@@ -85,6 +85,8 @@ export const wordTilesLesson: GameLesson = [
   placement('first-word', {
     objective: () => t`Build an opening word across the centre.`,
     title: () => t`Cross the centre star`,
+    explanation: () =>
+      t`Every game begins with a word placed across the centre star square, which doubles the score of that opening word.`,
     prompt: () =>
       t`Make a word worth 10 across the star. Try C on G8, A on H8 and T on I8, then choose Play word.`,
     success: () => t`The centre doubled your opening word's score.`,
@@ -92,6 +94,8 @@ export const wordTilesLesson: GameLesson = [
   placement('make-it-longer', {
     objective: () => t`Score with tiles already on the board.`,
     title: () => t`Extend a word`,
+    explanation: () =>
+      t`Every new play must connect to tiles already on the board. You score the full value of the extended word, though bonus squares only trigger when first covered.`,
     prompt: () =>
       t`Extend CAT for at least 8 points. Try S on J8, then play your word.`,
     success: () =>
@@ -100,6 +104,8 @@ export const wordTilesLesson: GameLesson = [
   placement('letter-bonus', {
     objective: () => t`Place a high-value tile on a letter bonus square.`,
     title: () => t`Use a letter bonus`,
+    explanation: () =>
+      t`Letter bonus squares multiply the tile placed on them before any word multipliers are applied, making them strongest with high-point letters.`,
     prompt: () =>
       t`Score at least 60 across the centre. Try Z on F8, O on G8, and O on H8 so Z lands on the bonus square.`,
     success: () =>
@@ -108,6 +114,8 @@ export const wordTilesLesson: GameLesson = [
   placement('blank-tile', {
     objective: () => t`Assign any letter to a blank wildcard tile.`,
     title: () => t`Play a blank tile`,
+    explanation: () =>
+      t`A blank tile can stand in for any letter you choose. It contributes zero letter points itself, but lets you complete words and reach bonus squares.`,
     prompt: () =>
       t`Extend HOUSE for 8 points using your blank tile. Place the blank on K8, choose D to spell HOUSED, then play your word.`,
     success: () =>
@@ -116,6 +124,8 @@ export const wordTilesLesson: GameLesson = [
   fromDefinition('cross-a-word', crossWordDefinition, {
     objective: () => t`Build a vertical word branching off an existing tile.`,
     title: () => t`Cross an existing word`,
+    explanation: () =>
+      t`You can intersect an existing word at right angles using one of its letters as an anchor, opening up fresh lanes and bonus squares.`,
     challenge: () =>
       t`Build a vertical word using one of CAT’s letters to score at least 8 points.`,
     prompt: () =>
@@ -126,6 +136,8 @@ export const wordTilesLesson: GameLesson = [
   placement('all-seven', {
     objective: () => t`Play all seven rack tiles in one turn for a bonus.`,
     title: () => t`Play all seven tiles`,
+    explanation: () =>
+      t`Using every tile from your seven-tile rack in a single turn earns a large bingo bonus on top of the normal word score.`,
     challenge: () =>
       t`Use every tile in your rack across the centre star to score at least 70 points.`,
     prompt: () =>

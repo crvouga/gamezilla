@@ -9,6 +9,7 @@ import type { JSX } from '@solidjs/web';
 
 export type PracticeBoardProps = {
   readonly position: string;
+  readonly lastAction?: string | null | undefined;
   readonly moveCount: number;
   readonly syncKey: number;
   readonly complete: boolean;
@@ -23,6 +24,7 @@ type StepCopy = {
   readonly id: string;
   readonly objective: () => string;
   readonly title: () => string;
+  readonly explanation?: () => string;
   readonly prompt: () => string;
   readonly challenge?: () => string;
   readonly focusPrompt?: (
@@ -42,6 +44,7 @@ type StepCopy = {
 export type LessonStep = StepCopy & {
   readonly Board: (props: PracticeBoardProps) => JSX.Element;
   readonly initial: () => string;
+  readonly definition?: string | undefined;
   readonly play: (
     position: string,
     action: string,
@@ -83,6 +86,7 @@ export function practiceBoard(
     return (
       <Board
         position={props.position}
+        lastAction={props.lastAction}
         moveCount={props.moveCount}
         orientation={options.side ?? 'white'}
         interactive={!props.complete && !props.readOnly}
@@ -91,7 +95,7 @@ export function practiceBoard(
         committed={[]}
         commitment={null}
         syncKey={props.syncKey}
-        sound={false}
+        sound={true}
         testId="practice-board"
         onAction={props.onAction}
         showGuide={props.showGuide}

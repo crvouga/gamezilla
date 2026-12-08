@@ -16,6 +16,8 @@ import {
   SoundsPreferenceProvider,
 } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
+import { GameCuePortProvider } from '@pkgs/turn-game-client-ts/game-cue-port';
+import type { GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { SpeakingAvatarSpeaker } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -50,6 +52,8 @@ function LessonMenu(props: {
   speaker: SpeakingAvatarSpeaker | undefined;
   kv: KvImplInMemory;
   progress: ClassroomProgress | undefined;
+  audio: ReturnType<typeof createInMemoryAudioPlaybackPort>;
+  onCue: ((cue: GameCue) => void) | undefined;
   place: GameMenuPlace;
   onOpen: (place: GameMenuPlace) => void;
   i18n: ReturnType<typeof setupI18n>;
@@ -66,24 +70,32 @@ function LessonMenu(props: {
           }}
         >
           <SurfaceStackProvider>
-            <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
+            <AudioPlaybackProvider value={props.audio}>
               <KvProvider value={props.kv}>
                 <SoundsPreferenceProvider>
-                  <GameHomeScreenView
-                    gameId={props.game.id}
-                    speaker={props.speaker}
-                    progress={props.progress}
-                    title={props.game.title}
-                    tile={props.game.motif}
-                    subtitle={props.game.caption}
-                    choices={[]}
-                    onChoose={() => {
-                      throw new Error('Unexpected shared game screen');
-                    }}
-                    lesson={props.game.lesson}
-                    place={props.place}
-                    onOpen={props.onOpen}
-                  />
+                  <GameCuePortProvider
+                    port={{ play: (cue) => props.onCue?.(cue) }}
+                  >
+                    <GameHomeScreenView
+                      gameId={props.game.id}
+                      speaker={props.speaker}
+                      progress={props.progress}
+                      cues={
+                        props.game.puzzleContent?.cues ??
+                        props.game.presentation?.cues
+                      }
+                      title={props.game.title}
+                      tile={props.game.motif}
+                      subtitle={props.game.caption}
+                      choices={[]}
+                      onChoose={() => {
+                        throw new Error('Unexpected shared game screen');
+                      }}
+                      lesson={props.game.lesson}
+                      place={props.place}
+                      onOpen={props.onOpen}
+                    />
+                  </GameCuePortProvider>
                 </SoundsPreferenceProvider>
               </KvProvider>
             </AudioPlaybackProvider>
@@ -94,12 +106,22 @@ function LessonMenu(props: {
   );
 }
 
+type MountMenuOptions = {
+  readonly speaker?: SpeakingAvatarSpeaker | undefined;
+  readonly kv?: KvImplInMemory | undefined;
+  readonly progress?: ClassroomProgress | undefined;
+  readonly audio?:
+    | ReturnType<typeof createInMemoryAudioPlaybackPort>
+    | undefined;
+  readonly onCue?: ((cue: GameCue) => void) | undefined;
+};
+
 function mountMenu(
   game: GameClientRegistration,
-  speaker?: SpeakingAvatarSpeaker,
-  kv = new KvImplInMemory(),
-  progress?: ClassroomProgress
+  options: MountMenuOptions = {}
 ) {
+  const kv = options.kv ?? new KvImplInMemory();
+  const audio = options.audio ?? createInMemoryAudioPlaybackPort();
   const { clock, timers } = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   return createSolidDomDriver({
@@ -116,9 +138,11 @@ function mountMenu(
         return (
           <LessonMenu
             game={game}
-            speaker={speaker}
+            speaker={options.speaker}
             kv={kv}
-            progress={progress}
+            progress={options.progress}
+            audio={audio}
+            onCue={options.onCue}
             place={place()}
             onOpen={setPlace}
             i18n={i18n}
@@ -140,6 +164,9 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
     const lesson = present(game.lesson, `${id} lesson`);
     expect(lesson.some((step) => step.challenge === undefined)).toBe(true);
     expect(lesson.some((step) => step.challenge !== undefined)).toBe(true);
+    expect(
+      lesson.every((step) => (step.explanation?.().trim().length ?? 0) > 0)
+    ).toBe(true);
     expect(new Set(lesson.map((step) => step.id)).size).toBe(lesson.length);
     const ui = mountMenu(game);
     try {
@@ -154,7 +181,9 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       expect(first).toBeTruthy();
       for (const action of present(actions, 'actions')) {
         expect(await ui.get('practice-next').isVisible()).toBe(false);
+        expect(await ui.get('practice-explanation').isVisible()).toBe(true);
         await action(ui);
+        await ui.get('practice-complete-dialog').wait('visible');
         await ui.get('practice-next').tap();
       }
       expect(await ui.get('practice-lesson-1').text()).toContain('Completed');
@@ -251,12 +280,10 @@ async function expectRememberedLessons(
   kv: KvImplInMemory,
   saved: ReadonlySet<string>
 ) {
-  const reopened = mountMenu(
-    game,
-    undefined,
+  const reopened = mountMenu(game, {
     kv,
-    memoryProgress([...saved]).progress
-  );
+    progress: memoryProgress([...saved]).progress,
+  });
   try {
     await reopened.launch();
     await reopened.get('game-choice-how-to-play').tap();
@@ -285,15 +312,14 @@ test('the chess coach guides piece selection, reveals skill-check hints on deman
     text: '',
     enabled: false,
   });
-  const ui = mountMenu(
-    game,
-    (args) => {
+  const ui = mountMenu(game, {
+    speaker: (args) => {
       speech = args;
       return { isLoading: () => false, isSpeaking: () => false };
     },
     kv,
-    store.progress
-  );
+    progress: store.progress,
+  });
   try {
     await playGuidedKnight(ui, () => speech());
     await playKnightFork(ui, () => speech());
@@ -301,4 +327,54 @@ test('the chess coach guides piece selection, reveals skill-check hints on deman
     await ui.close();
   }
   await expectRememberedLessons(game, kv, store.saved);
+});
+
+test('game lessons play board sounds and game cues on moves and completion', async () => {
+  const connectFour = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'connect-four'),
+    'connect-four'
+  );
+  const cues: GameCue[] = [];
+  const connectFourUi = mountMenu(connectFour, {
+    onCue: (cue) => cues.push(cue),
+  });
+  try {
+    await connectFourUi.launch();
+    await connectFourUi.get('game-choice-how-to-play').tap();
+    await connectFourUi.get('practice-lesson-1').tap();
+    await connectFourUi.get('practice-prompt').wait('visible');
+    await connectFourUi.get('practice-board-column-4').tap();
+    await connectFourUi.get('practice-complete-dialog').wait('visible');
+    expect(cues).toContain('drop');
+    expect(cues).toContain('land');
+    expect(cues).toContain('puzzle-solved');
+  } finally {
+    await connectFourUi.close();
+  }
+
+  const chess = present(
+    GAME_CLIENT_DEFINITIONS.find((client) => client.id === 'chess'),
+    'chess'
+  );
+  const chessAudio = createInMemoryAudioPlaybackPort();
+  const chessCues: GameCue[] = [];
+  const chessUi = mountMenu(chess, {
+    audio: chessAudio,
+    onCue: (cue) => chessCues.push(cue),
+  });
+  try {
+    await chessUi.launch();
+    await chessUi.get('game-choice-how-to-play').tap();
+    await chessUi.get('practice-lesson-1').tap();
+    await chessUi.get('practice-prompt').wait('visible');
+    const playsBefore = chessAudio.playedSources().length;
+    await chessUi.get('practice-board-square-e2').key('enter');
+    await chessUi.get('practice-board-square-e4').key('enter');
+    await chessUi.get('practice-complete-dialog').wait('visible');
+    const playsAfter = chessAudio.playedSources().length;
+    expect(playsAfter).toBeGreaterThan(playsBefore);
+    expect(chessCues).toContain('puzzle-solved');
+  } finally {
+    await chessUi.close();
+  }
 });

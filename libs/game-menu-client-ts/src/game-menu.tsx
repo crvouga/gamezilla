@@ -137,6 +137,7 @@ function GameChoices(props: {
         tile={props.game.tile}
         subtitle={<Subtitle />}
         lesson={props.game.lesson}
+        cues={props.game.puzzleContent?.cues ?? props.game.presentation?.cues}
         progress={model.progress}
         choices={model.choices()}
         onChoose={(screen) => props.navigation.show(screen)}
