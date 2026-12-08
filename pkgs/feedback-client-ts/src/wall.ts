@@ -10,6 +10,7 @@ const FALLBACK_BOOT_MS = 5000;
 type EarlyBuffers = {
   readonly errors: EarlyErrorRecord[];
   readonly rejections: { readonly reason: unknown }[];
+  readonly applicationErrors: unknown[];
   readonly requests: Event[];
 };
 
@@ -18,37 +19,55 @@ function createBootTrigger(
   host: HTMLElement,
   buffers: EarlyBuffers,
   early: AbortController
-): () => void {
+): { readonly loadNow: () => void; readonly dispose: () => void } {
   let started = false;
+  let disposed = false;
+  let mounted: { readonly dispose: () => void } | null = null;
   let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
-  const loadNow = (): void => {
-    if (started) return;
-    started = true;
-    early.abort();
+  const clearFallback = (): void => {
     if (fallbackTimer !== null) {
       clearTimeout(fallbackTimer);
       fallbackTimer = null;
     }
-    void import('./wall-boot').then(({ mountBrowserBugReports }) =>
-      mountBrowserBugReports(options, host, {
+  };
+  const loadNow = (): void => {
+    if (started || disposed) return;
+    started = true;
+    early.abort();
+    clearFallback();
+    void import('./wall-boot').then(({ mountBrowserBugReports }) => {
+      if (disposed) return;
+      mounted = mountBrowserBugReports(options, host, {
         errors: buffers.errors.splice(0),
         rejections: buffers.rejections.splice(0),
+        applicationErrors: buffers.applicationErrors.splice(0),
         requests: buffers.requests.splice(0),
-      })
-    );
+      });
+    });
   };
   fallbackTimer = setTimeout(loadNow, FALLBACK_BOOT_MS);
-  return loadNow;
+  return {
+    loadNow,
+    dispose: () => {
+      disposed = true;
+      early.abort();
+      clearFallback();
+      mounted?.dispose();
+      mounted = null;
+      host.remove();
+    },
+  };
 }
 
 function attachEarlyListeners(args: {
   readonly win: EventTarget;
   readonly doc: EventTarget;
+  readonly applicationErrorEvent?: string;
   readonly buffers: EarlyBuffers;
   readonly signal: AbortSignal;
   readonly loadNow: () => void;
 }): void {
-  const { win, doc, buffers, signal, loadNow } = args;
+  const { win, doc, applicationErrorEvent, buffers, signal, loadNow } = args;
   win.addEventListener(
     'error',
     (event: Event) => {
@@ -78,6 +97,18 @@ function attachEarlyListeners(args: {
   );
   win.addEventListener('contextmenu', loadNow, { once: true, signal });
   doc.addEventListener(FEEDBACK_READY_EVENT, loadNow, { once: true, signal });
+  if (applicationErrorEvent !== undefined) {
+    doc.addEventListener(
+      applicationErrorEvent,
+      (event: Event) => {
+        const detail: unknown =
+          event instanceof CustomEvent ? event.detail : undefined;
+        buffers.applicationErrors.push(detail);
+        loadNow();
+      },
+      { signal }
+    );
+  }
   doc.addEventListener(
     BUG_REPORT_REQUEST_EVENT,
     (event: Event) => {
@@ -88,7 +119,9 @@ function attachEarlyListeners(args: {
   );
 }
 
-export function bootBrowserBugReports(options: BrowserBugReportsOptions): void {
+export function bootBrowserBugReports(
+  options: BrowserBugReportsOptions
+): () => void {
   const host = document.createElement('aside');
   host.setAttribute('data-component', 'BugReportHost');
   host.setAttribute('data-feedback-root', '');
@@ -97,15 +130,23 @@ export function bootBrowserBugReports(options: BrowserBugReportsOptions): void {
   const http: HttpClient = options.http ?? {
     fetch: (input, init) => fetch(input, init),
   };
-  const buffers: EarlyBuffers = { errors: [], rejections: [], requests: [] };
+  const buffers: EarlyBuffers = {
+    errors: [],
+    rejections: [],
+    applicationErrors: [],
+    requests: [],
+  };
   const early = new AbortController();
-  const loadNow = createBootTrigger({ ...options, http }, host, buffers, early);
+  const trigger = createBootTrigger({ ...options, http }, host, buffers, early);
   attachEarlyListeners({
     win: window,
     doc: document,
+    ...(options.applicationErrorEvent !== undefined
+      ? { applicationErrorEvent: options.applicationErrorEvent }
+      : {}),
     buffers,
     signal: early.signal,
-    loadNow,
+    loadNow: trigger.loadNow,
   });
 
   const failed = (error: unknown): void => {
@@ -116,4 +157,5 @@ export function bootBrowserBugReports(options: BrowserBugReportsOptions): void {
   } catch (error) {
     failed(error);
   }
+  return trigger.dispose;
 }

@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
+  BattleshipConfirmationSlot,
   BattleshipRegionOverview,
   BattleshipTargetHeader,
   BattleshipTargetLayout,
@@ -244,6 +245,8 @@ export type BattleshipTargetGridProps = {
   finished?: boolean | undefined;
   /** Fire and its instruction, under the cells; given the open region. */
   confirmation?: (region: () => string) => JSX.Element;
+  /** Keep the confirmation row's height on whole boards while a match is active. */
+  reserveConfirmation?: boolean | undefined;
 };
 
 /**
@@ -278,7 +281,16 @@ export function BattleshipTargetGrid(
         ships={props.ships}
         activeCell={props.activeCell}
         roster={props.roster}
-        wholeConfirmation={props.confirmation?.(() => '')}
+        wholeConfirmation={
+          <Show
+            when={props.reserveConfirmation === true}
+            fallback={props.confirmation?.(() => '')}
+          >
+            <BattleshipConfirmationSlot>
+              {props.confirmation?.(() => '')}
+            </BattleshipConfirmationSlot>
+          </Show>
+        }
         aim={canAim()}
         onAim={props.onAim}
         legend={props.legend}

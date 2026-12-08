@@ -3,6 +3,8 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, For, Show } from 'solid-js';
+import { useEnsureGamesLoaded } from './games-provider';
+import { useSpaceModuleReady } from './space-module-context';
 import {
   SpaceOpenRoomsStoreProvider,
   useSpaceOpenRooms,
@@ -99,14 +101,22 @@ function SpaceRoomCandidate(props: {
     () => props.spaceId,
     () => true
   );
+  const moduleReady = useSpaceModuleReady();
+  const ensureGamesLoaded = useEnsureGamesLoaded();
+  const needsRoom = createMemo(
+    () =>
+      (props.isOpen && host.value() === myId()) ||
+      (rooms.viewingIds().has(props.spaceId) &&
+        (props.isOpen || preview().status === 'live'))
+  );
+  createEffect(
+    () => needsRoom() && !moduleReady(),
+    (pending) => {
+      if (pending) ensureGamesLoaded();
+    }
+  );
   return (
-    <Show
-      when={
-        (props.isOpen && host.value() === myId()) ||
-        (rooms.viewingIds().has(props.spaceId) &&
-          (props.isOpen || preview().status === 'live'))
-      }
-    >
+    <Show when={moduleReady() && needsRoom()}>
       <Show
         when={admitted()}
         fallback={

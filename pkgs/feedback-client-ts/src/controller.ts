@@ -3,7 +3,6 @@ import {
   MAX_DESCRIPTION_LENGTH,
   pictureType,
 } from '@pkgs/feedback-shared-ts/bug-report';
-import { collectDiagnostics } from '@pkgs/feedback-shared-ts/diagnostics';
 import type {
   BugReportSubject,
   ScreenshotFile,
@@ -13,10 +12,10 @@ import {
   type BugReportControllerOptions,
   type BugReportPhase,
   type BugReportState,
+  buildDraftPayload,
   DraftSaveDebounce,
   hasStartedDraft,
   INITIAL_BUG_REPORT_STATE,
-  mergeEvents,
   startScreenshotCapture,
 } from './controller-support';
 import type { BugReportNotice } from './copy';
@@ -49,6 +48,7 @@ export class BugReportController {
   private sending: Promise<void> | null = null;
   private capturing: Promise<void> | null = null;
   private activeCapture: ActiveScreenshotCapture | null = null;
+  private activeCompression: AbortController | null = null;
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
   private readonly draftSave: DraftSaveDebounce;
@@ -138,6 +138,11 @@ export class BugReportController {
   private abortCapture(): void {
     this.activeCapture?.abort();
     this.activeCapture = null;
+  }
+
+  private abortCompression(): void {
+    this.activeCompression?.abort();
+    this.activeCompression = null;
   }
 
   private captureScreenshot(draft: Draft): Promise<ScreenshotFile | null> {
@@ -254,9 +259,7 @@ export class BugReportController {
   readonly close = (): void => {
     this.pendingOpen = false;
     this.draftSave.flush();
-    if (this.current.phase === 'done')
-      this.set({ open: false, phase: 'draft', notice: null });
-    else this.set({ open: false });
+    this.set({ open: false });
   };
 
   readonly describe = (description: string): void => {
@@ -274,6 +277,7 @@ export class BugReportController {
     if (!draft || this.current.phase !== 'draft') return Promise.resolve();
     this.draftSave.cancel();
     this.abortCapture();
+    this.abortCompression();
     return this.enqueue(async () => {
       this.draft = await this.options.storage.clearDraft(draft);
       this.urls.clear();
@@ -310,15 +314,28 @@ export class BugReportController {
   }
 
   private async addFile(draft: Draft, file: ChosenFile): Promise<void> {
-    const outcome = await addToDraft(
-      {
-        storage: this.options.storage,
-        createId: this.options.createId,
-        capturing: this.capturing !== null,
-      },
-      draft,
-      file
-    );
+    const compression = new AbortController();
+    this.activeCompression = compression;
+    let outcome: Awaited<ReturnType<typeof addToDraft>>;
+    try {
+      outcome = await addToDraft(
+        {
+          storage: this.options.storage,
+          createId: this.options.createId,
+          capturing: this.capturing !== null,
+          compressVideo: this.options.compressVideo,
+          signal: compression.signal,
+          onCompressing: (active) => {
+            if (!this.disposed) this.set({ compressing: active });
+          },
+        },
+        draft,
+        file
+      );
+    } finally {
+      if (this.activeCompression === compression) this.activeCompression = null;
+    }
+    if ('cancelled' in outcome || this.draft !== draft || this.disposed) return;
     if ('refused' in outcome) {
       this.refuse(outcome.refused);
       return;
@@ -371,42 +388,11 @@ export class BugReportController {
     return this.sending;
   };
 
-  private async payload(draft: Draft): Promise<KeptBugReport> {
-    const { storage, clock, timers, providers, debug } = this.options;
-    const pictures = [];
-    for (const screenshot of draft.screenshots) {
-      const picture = await storage.readPicture(screenshot);
-      if (picture) pictures.push(picture);
-    }
-    const attachments = [];
-    for (const attachment of draft.attachments) {
-      const file = await storage.readAttachment(attachment);
-      if (file) attachments.push(file);
-    }
-    return {
-      submission: {
-        schema: 'bug-report/v1',
-        id: draft.reportId,
-        reporterId: await storage.reporterId(),
-        description: draft.description.trim(),
-        createdAt: new Date(clock.now()).toISOString(),
-        debugInfo: {
-          events: mergeEvents(draft.events, debug.snapshot()),
-          details: await collectDiagnostics(
-            providers(),
-            timers,
-            DETAILS_DEADLINE_MS
-          ),
-        },
-        ...(draft.subject ? { subject: draft.subject } : {}),
-      },
-      files: { pictures, attachments },
-    };
-  }
-
   private async deliver(draft: Draft): Promise<void> {
     await this.capturing;
-    const ready = await this.enqueue(() => this.payload(draft));
+    const ready = await this.enqueue(() =>
+      buildDraftPayload(this.options, draft, DETAILS_DEADLINE_MS)
+    );
     if (!ready) {
       this.set({ phase: 'draft', notice: 'failed' });
       return;
@@ -533,6 +519,7 @@ export class BugReportController {
     this.disposed = true;
     this.draftSave.cancel();
     this.abortCapture();
+    this.abortCompression();
     this.retry.cancel();
     this.listeners.clear();
   }

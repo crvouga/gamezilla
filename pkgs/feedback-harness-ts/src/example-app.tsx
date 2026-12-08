@@ -146,6 +146,7 @@ function mountApp(
     timers,
     createId,
     screenshot: parts.phone.screenshot,
+    compressVideo: parts.phone.compressVideo,
     connection: parts.phone.connection,
     providers: providersOf(parts.phone),
     applicationErrorEvent: TROUBLE_EVENT,
