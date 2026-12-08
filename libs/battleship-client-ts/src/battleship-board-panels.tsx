@@ -264,7 +264,7 @@ export function BattlePanels(props: {
           onAim={props.onAim}
           inspect={props.inspect}
           finished={props.finished}
-          reserveConfirmation={props.ships && !props.finished}
+          reserveConfirmation={props.ships}
           confirmation={props.confirmation}
         />
       }

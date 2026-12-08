@@ -164,9 +164,6 @@
   );
   margin-inline: auto;
 }
-.whole[data-finished="true"] {
-  --whole-board-room: 26rem;
-}
 .confirmationSlot {
   display: flex;
   flex-direction: column;
