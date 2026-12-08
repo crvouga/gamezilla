@@ -7,7 +7,6 @@ import {
   ArrowLeftRightIcon,
   CheckIcon,
   CrownIcon,
-  EllipsisIcon,
   FlagIcon,
   PlayIcon,
   XIcon,
@@ -16,6 +15,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { FrameGameMenu } from './game-frame-commands-view';
 import {
   FrameDrawOfferLine,
   FrameStageConditionLine,
@@ -147,14 +147,7 @@ function StoppedActions(props: Props): JSX.Element {
         dataSet={{ testid: 'game-session-reopen' }}
       />
       <Show when={commandsOffered(props)}>
-        <Button
-          title={<Trans>Game menu</Trans>}
-          variant="outline"
-          intent="neutral"
-          icon={EllipsisIcon}
-          onClick={() => props.onOpen({ screen: 'commands' })}
-          dataSet={{ testid: 'game-session-commands' }}
-        />
+        <FrameGameMenu {...props} />
       </Show>
     </GameActionBar>
   );
@@ -218,14 +211,7 @@ function LiveActions(props: Props): JSX.Element {
       </Show>
       <HeldActions {...props} />
       <Show when={commandsOffered(props)}>
-        <Button
-          title={<Trans>Game menu</Trans>}
-          variant="outline"
-          intent="neutral"
-          icon={EllipsisIcon}
-          onClick={() => props.onOpen({ screen: 'commands' })}
-          dataSet={{ testid: 'game-session-commands' }}
-        />
+        <FrameGameMenu {...props} />
       </Show>
     </GameActionBar>
   );

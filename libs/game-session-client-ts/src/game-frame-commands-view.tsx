@@ -1,8 +1,9 @@
-import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CheckCheckIcon,
+  EllipsisIcon,
   FlagIcon,
   HistoryIcon,
   ListIcon,
@@ -10,7 +11,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
+import { Popover } from '@pkgs/ui-root-client-ts/popover';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -106,22 +107,39 @@ function EndingCommands(props: {
 /**
  * The game's commands while it is played, each a row: offering a draw,
  * looking back at the moves or the space's history, and, apart and
- * confirmed first, resigning or cancelling. A few commands make a sheet
- * over the stage, never a page of their own: the board stays in view
- * behind it, and closing it is back to the game.
+ * confirmed first, resigning or cancelling. They drop down from the
+ * "Game menu" button itself, so the board stays in view and a press
+ * outside closes it: back to the game.
  */
-export function FrameCommandsPlace(props: Props): JSX.Element {
+export function FrameGameMenu(props: Props): JSX.Element {
   const choices = createFrameChoices(() => props.onClose());
   const ending = (): boolean => props.play.canResign || props.play.canCancel;
   const looking = (): boolean =>
     recordPlayed(props.record) || props.record?.history === true;
   return (
-    <ResponsiveSurface
-      visible
-      onClose={() => props.onClose()}
-      title={<Trans>Game menu</Trans>}
-      size="small"
-      dataSet={{ screen: 'game-session-stage-menu' }}
+    <Popover
+      label={t`Game menu`}
+      size="sm"
+      placement="top-end"
+      testId="game-session-stage-menu"
+      open={props.place.screen === 'commands'}
+      onOpenChange={(open) => {
+        if (open) props.onOpen({ screen: 'commands' });
+        else if (props.place.screen === 'commands') props.onClose();
+      }}
+      trigger={(trigger) => (
+        <Button
+          title={<Trans>Game menu</Trans>}
+          variant="outline"
+          intent="neutral"
+          icon={EllipsisIcon}
+          onClick={() => trigger.onPress()}
+          aria-haspopup={trigger['aria-haspopup']}
+          aria-expanded={trigger['aria-expanded']}
+          aria-controls={trigger['aria-controls']}
+          dataSet={{ testid: 'game-session-commands' }}
+        />
+      )}
     >
       <StackVertical gap="md">
         {props.otherGame}
@@ -142,15 +160,13 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
         <Show when={ending()}>
           <EndingCommands play={props.play} onConfirm={props.onConfirm} />
         </Show>
-        <GameActions sizing="fill">
-          <Button
-            title={<Trans>Back to the game</Trans>}
-            variant="solid"
-            onClick={() => props.onClose()}
-            dataSet={{ testid: 'game-session-resume' }}
-          />
-        </GameActions>
+        <Button
+          title={<Trans>Back to the game</Trans>}
+          variant="solid"
+          onClick={() => props.onClose()}
+          dataSet={{ testid: 'game-session-resume' }}
+        />
       </StackVertical>
-    </ResponsiveSurface>
+    </Popover>
   );
 }
