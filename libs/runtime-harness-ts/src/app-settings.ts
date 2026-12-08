@@ -109,6 +109,7 @@ export const setVolumeInSettings = scenarioAction({
     );
     await volume.input(String(percent));
     await s.session.waitForIdle();
+    await s.session.advanceTime(SETTINGS_SOUND_SETTLE_MS);
     await markSoundBoundary(s, actorId);
   },
 });

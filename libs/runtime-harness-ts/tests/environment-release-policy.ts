@@ -172,10 +172,12 @@ function checkIsPerChange(check: Workflow): boolean {
 }
 
 function releaseCheckIsRequired(
-  check: Workflow,
+  checks: readonly Workflow[],
   required: readonly string[]
 ): boolean {
-  const checkNames = Object.values(check.jobs).map((job) => job.name);
+  const checkNames = checks.flatMap((check) =>
+    Object.values(check.jobs).map((job) => job.name)
+  );
   return (
     required.length > 0 && required.every((name) => checkNames.includes(name))
   );
@@ -229,16 +231,18 @@ function startedReleaseCanUndo(deploy: Workflow): boolean {
 }
 
 export async function readReleasePolicy(): Promise<ReleasePolicy> {
-  const [deploy, check, required, guarded] = await Promise.all([
+  const [deploy, check, scopeCheck, required, guarded] = await Promise.all([
     workflow('deploy.yml'),
     workflow('verify-pr.yml'),
+    workflow('factory-scope.yml'),
     requiredChecks(),
     mainTakesOnlyCheckedChanges(),
   ]);
   return {
     shipNeedsPassingCheck:
       shipsOnlyMain(deploy) &&
-      releaseCheckIsRequired(check, required) &&
+      releaseCheckIsRequired([check, scopeCheck], required) &&
+      Object.values(check.jobs).some((job) => job.name === 'verify:end') &&
       guarded,
     newerProposalReplacesCheck: proposalReplacesCheck(check),
     releaseCheckIsNotReplaced: releaseCheckIsReplaced(check, deploy),

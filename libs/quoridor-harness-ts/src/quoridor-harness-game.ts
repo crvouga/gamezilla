@@ -11,7 +11,10 @@ import {
   establishQuoridorBotVictory,
   playQuoridorBot,
 } from './quoridor-bot-actions';
-import { movePracticePawn } from './quoridor-lesson-actions';
+import {
+  movePracticePawn,
+  openFirstPracticeLesson,
+} from './quoridor-lesson-actions';
 import { QUORIDOR_MODEL_ACTIONS } from './quoridor-model';
 import { QUORIDOR_HILL_PLAYABLE, QUORIDOR_PLAYABLE } from './quoridor-playable';
 import { readQuoridorRecord } from './quoridor-record-reading';
@@ -23,6 +26,7 @@ export const QUORIDOR_HARNESS_GAME = assertHarnessGame({
     ...QUORIDOR_ACTIONS,
     ...QUORIDOR_MODEL_ACTIONS,
     movePracticePawn,
+    openFirstPracticeLesson,
     establishQuoridorBotVictory,
     playQuoridorBot,
   ],

@@ -7,6 +7,7 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
   movePracticePawn,
+  openFirstPracticeLesson,
   practiceMoveFinished,
   practiceOpening,
 } from '@libs/quoridor-harness-ts/quoridor-lesson-actions';
@@ -20,9 +21,11 @@ Given('{actor} has chosen Classic Quoridor for her space', chooseClassic);
 Given("{actor} is practising South's first move", async (w, actor: string) => {
   await chooseClassic(w, actor);
   await w.s.apply(openGameChoice, actor, 'how-to-play');
+  await w.s.apply(openFirstPracticeLesson, actor);
 });
 When('{actor} opens its lesson', async (w, actor: string) => {
   await w.s.apply(openGameChoice, actor, 'how-to-play');
+  await w.s.apply(openFirstPracticeLesson, actor);
 });
 When(
   '{actor} moves the practice pawn to {word}',
