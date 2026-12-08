@@ -245,7 +245,7 @@ export type BattleshipTargetGridProps = {
   finished?: boolean | undefined;
   /** Fire and its instruction, under the cells; given the open region. */
   confirmation?: (region: () => string) => JSX.Element;
-  /** Keep the confirmation row's height on whole boards while a match is active. */
+  /** Keep the confirmation row's height on whole boards for seated players. */
   reserveConfirmation?: boolean | undefined;
 };
 
