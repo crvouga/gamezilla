@@ -155,11 +155,29 @@ test('wait until their blocker closes', async () => {
   const { deps } = await plannerFor(world);
   await planSubmit(deps, 50, JSON.stringify(PLAN));
   const [first, second] = children(world);
-  const taken = await next(fakeDeps(world, { host: 'a' }), 'worker');
+  const taken = await next(fakeDeps(world, { platform: 't3code' }), 'worker');
   expect(taken.data['number']).toBe(first?.number);
-  expect((await next(fakeDeps(world, { host: 'b' }), 'worker')).code).toBe(2);
+  expect(
+    (await next(fakeDeps(world, { platform: 'paradev' }), 'worker')).code
+  ).toBe(2);
   if (first !== undefined)
     world.state.issues.set(first.number, { ...first, open: false });
-  const unblocked = await next(fakeDeps(world, { host: 'b' }), 'worker');
+  const unblocked = await next(
+    fakeDeps(world, { platform: 'paradev' }),
+    'worker'
+  );
   expect(unblocked.data['number']).toBe(second?.number);
+});
+
+test('rejects plan-submit when factory-paused is active', async () => {
+  const world = fakeWorld();
+  const { deps } = await plannerFor(world);
+  addIssue(world.state, {
+    number: 99,
+    title: 'pause',
+    labels: ['factory-paused'],
+  });
+  const outcome = await planSubmit(deps, 50, JSON.stringify(PLAN));
+  expect(outcome.code).toBe(1);
+  expect(outcome.message).toContain('paused');
 });

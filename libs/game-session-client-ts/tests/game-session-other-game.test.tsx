@@ -185,11 +185,9 @@ test('while the game is played the reason never lies over the board: it waits in
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     cleanup();
     mountPlayed(mode, { screen: 'commands' });
-    const menu = document.querySelector(
-      '[data-screen="game-session-stage-menu"]'
-    );
+    const menu = screen.getByTestId('game-session-stage-menu');
     const why = screen.getByTestId(WHY);
-    expect(menu?.contains(why)).toBe(true);
+    expect(menu.contains(why)).toBe(true);
     expect(why.closest('[data-game-fixed="true"]')).toBeNull();
     expect(why.textContent).toContain('still under way');
     expect(screen.queryByTestId('game-session-resign')).not.toBeNull();

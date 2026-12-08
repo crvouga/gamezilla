@@ -63,6 +63,27 @@ type GameClientParts = {
   readonly mode?: GameClientMode;
 };
 
+function createBoardAssetWarmer(
+  loadBoardAssets: (() => Promise<unknown>) | undefined
+): (() => Promise<void>) | undefined {
+  if (loadBoardAssets === undefined) return undefined;
+  let ready = false;
+  let warming: Promise<void> | undefined;
+  return () => {
+    if (ready) return Promise.resolve();
+    warming ??= loadBoardAssets().then(
+      () => {
+        ready = true;
+        warming = undefined;
+      },
+      () => {
+        warming = undefined;
+      }
+    );
+    return warming;
+  };
+}
+
 class DefinedGameClient implements GameClientDefinition {
   readonly #defined = true;
   readonly id: string;
@@ -98,17 +119,18 @@ class DefinedGameClient implements GameClientDefinition {
       this.presentation = { ...game.presentation, id };
     if (game.puzzleContent !== undefined)
       this.puzzleContent = game.puzzleContent;
-    const loadBoardAssets = game.loadBoardAssets;
+    const warmBoardAssets = createBoardAssetWarmer(game.loadBoardAssets);
     const Menu =
-      loadBoardAssets === undefined
+      warmBoardAssets === undefined
         ? GameMenu
         : deferredComponent(async () => {
-            await Promise.all([GameMenu.preload(), loadBoardAssets()]);
+            await Promise.all([GameMenu.preload(), warmBoardAssets()]);
             return { GameMenu };
           }, 'GameMenu');
-    this.MainMenu = (props) => (
-      <Menu game={game} onBackToGames={props.onBackToGames} />
-    );
+    this.MainMenu = (props) => {
+      if (warmBoardAssets !== undefined) void warmBoardAssets();
+      return <Menu game={game} onBackToGames={props.onBackToGames} />;
+    };
     const puzzles = game.puzzles;
     if (puzzles !== undefined) {
       this.puzzles = puzzles;

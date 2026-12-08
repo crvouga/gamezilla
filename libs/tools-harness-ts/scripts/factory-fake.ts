@@ -1,3 +1,4 @@
+import type { FactoryConfig } from './factory-config';
 import type { FactoryDeps, TextFiles } from './factory-context';
 import { TEST_CONFIG, TEST_INSTRUCTIONS } from './factory-fake-config';
 import {
@@ -9,7 +10,8 @@ import {
   nextId,
 } from './factory-fake-state';
 import type { FactoryGit, LocalCommit } from './factory-git';
-import type { FactoryGitHub, LabelSpec } from './factory-github';
+import type { FactoryGitHub, LabelSpec, NewPull } from './factory-github';
+import { inferVendor } from './factory-provenance';
 import type { CommandResult } from './factory-shell';
 
 function labelsOf(state: FakeState, number: number): readonly string[] {
@@ -143,18 +145,16 @@ function pulls(state: FakeState) {
       if (pull === undefined) throw new Error(`no pull ${String(number)}`);
       return pull;
     },
-    createPull: async (pull: {
-      title: string;
-      body: string;
-      head: string;
-      base: string;
-    }) => {
-      state.calls.push(`open pull ${pull.head}`);
+    createPull: async (pull: NewPull) => {
+      state.calls.push(
+        pull.draft ? `open draft pull ${pull.head}` : `open pull ${pull.head}`
+      );
       return addPull(state, {
         headRef: pull.head,
         title: pull.title,
         body: pull.body,
         labels: [],
+        isDraft: pull.draft ?? false,
         autoMerge: false,
       }).number;
     },
@@ -163,6 +163,13 @@ function pulls(state: FakeState) {
         `auto-merge #${String(number)}${deleteBranch ? ' delete-branch' : ''}`
       );
       state.autoMerge.set(number, deleteBranch);
+    },
+    disableAutoMerge: async (number: number) => {
+      state.calls.push(`disable-auto-merge #${String(number)}`);
+      state.autoMerge.delete(number);
+      const pull = state.pulls.get(number);
+      if (pull !== undefined)
+        state.pulls.set(number, { ...pull, autoMerge: false });
     },
     closePull: async (number: number) => {
       state.calls.push(`close pull #${String(number)}`);
@@ -338,14 +345,23 @@ export function fakeWorld(): FakeWorld {
 export function fakeDeps(
   world: FakeWorld,
   options: {
+    readonly config?: FactoryConfig;
     readonly login?: string;
-    readonly host?: string;
+    readonly platform?: string;
+    readonly cli?: string;
+    readonly model?: string;
+    readonly vendor?: string;
+    readonly meteredEnvKeys?: readonly string[];
     readonly cwd?: string;
   } = {}
 ): FactoryDeps {
   const login = options.login ?? 'alice';
+  const platform = options.platform ?? 't3code';
+  const cli = options.cli ?? 'claude';
+  const model = options.model ?? 'claude-sonnet-4-6';
+  const vendor = inferVendor(cli, model, options.vendor);
   return {
-    config: TEST_CONFIG,
+    config: options.config ?? TEST_CONFIG,
     gh: fakeGitHub(world.state, login),
     git: fakeGit(world.state, world.git),
     shell: async (command, cwd) => {
@@ -361,7 +377,8 @@ export function fakeDeps(
     files: world.files,
     now: () => world.state.clock.now,
     id: () => String(nextId(world.state)),
-    host: options.host ?? 'laptop',
+    provenance: { platform, cli, model, vendor },
+    meteredEnvKeys: options.meteredEnvKeys ?? [],
     cwd: options.cwd ?? '/repo',
     worktreeRoot: '/worktrees',
     cli: 'bun /repo/libs/tools-harness-ts/scripts/factory.ts',

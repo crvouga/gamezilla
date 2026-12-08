@@ -70,15 +70,12 @@ async function pinchOutAtMark(
 export async function verifyInspection(
   page: Page,
   info: TestInfo,
-  width: number
+  _width: number
 ) {
   await openBattleStory(page, 'screens-games-battleship-board--opening');
-  const phone = width === 390;
-  const grid = page.getByTestId(
-    phone ? 'game-session-board-aim-grid' : 'game-session-board-target-grid'
-  );
+  const grid = page.getByTestId('game-session-board-target-grid');
   const view = grid.locator('xpath=../..');
-  const mark = grid.locator(phone ? '[data-cell="c1"]' : '[data-cell="e5"]');
+  const mark = grid.locator('[data-cell="e5"]');
   await grid.scrollIntoViewIfNeeded();
   const mid = await pinchOutAtMark(page, view, mark, info);
   await page.mouse.move(mid.x, mid.y);
@@ -88,7 +85,7 @@ export async function verifyInspection(
   await expect(page.getByTestId('game-session-board-fire')).toBeDisabled();
   await mark.click();
   await expect(page.getByTestId('game-session-board-fire')).toContainText(
-    phone ? 'Fire at C1' : 'Fire at E5'
+    'Fire at E5'
   );
   await snapshot(view, info, 'inspection');
   await page.getByRole('button', { name: 'Fit board' }).click();

@@ -323,6 +323,7 @@ jobs:
     permissions:
       actions: read # measure workflow creation to verdict
       contents: read
+      issues: write # queue each failing objective as an issue for the software factory
     env:
       SECRETS_ENV: prd
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -367,6 +368,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: bun run libs/observability-server-ts/scripts/health-alerts.ts
+
+      - name: Queue failing objectives as factory issues
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
+        run: bun run libs/observability-server-ts/scripts/slo-failure-issues.ts
 
       - name: Upload alert work items
         if: ${{ !cancelled() }}

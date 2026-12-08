@@ -96,7 +96,91 @@ test('active seated play keeps the confirmation slot mounted across turn switche
   ).not.toBeNull();
 });
 
-test('spectators and finished games do not reserve an empty confirmation slot', () => {
+test('phone seated play keeps the confirmation slot mounted across turn switches', () => {
+  const [interactive, setInteractive] = createSignal(true);
+  renderBoard(
+    () => (
+      <BattleshipBoard
+        position={MIDGAME}
+        orientation="white"
+        interactive={interactive()}
+        sound={false}
+        syncKey={0}
+        setup={FLEET}
+        hand={null}
+        committed={[]}
+        commitment={null}
+        testId="phone-turns"
+        onAction={() => undefined}
+      />
+    ),
+    390
+  );
+
+  const slot = () =>
+    document.querySelector('[data-component="BattleshipConfirmationSlot"]');
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+  ).toBe(true);
+
+  setInteractive(false);
+  flush();
+
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') === null
+  ).toBe(true);
+
+  setInteractive(true);
+  flush();
+
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+  ).toBe(true);
+});
+
+test('seated play keeps the confirmation slot mounted when the game finishes', () => {
+  const [position, setPosition] = createSignal(MIDGAME);
+  const [interactive, setInteractive] = createSignal(true);
+  renderBoard(
+    () => (
+      <BattleshipBoard
+        position={position()}
+        orientation="white"
+        interactive={interactive()}
+        sound={false}
+        syncKey={0}
+        setup={FLEET}
+        hand={null}
+        committed={[]}
+        commitment={null}
+        testId="finish"
+        onAction={() => undefined}
+      />
+    ),
+    1440
+  );
+
+  const slot = () =>
+    document.querySelector('[data-component="BattleshipConfirmationSlot"]');
+  expect(slot()).not.toBeNull();
+  expect(
+    document.querySelector('[data-testid="finish-confirmation"]')
+  ).not.toBeNull();
+
+  setPosition(encodeBattleshipPosition(WON_SHOTS));
+  setInteractive(false);
+  flush();
+
+  expect(slot()).not.toBeNull();
+  expect(
+    document.querySelector('[data-testid="finish-confirmation"]')
+  ).toBeNull();
+});
+
+test('spectators do not reserve an empty confirmation slot', () => {
   renderBoard(
     () => (
       <BattleshipBoard
@@ -118,32 +202,9 @@ test('spectators and finished games do not reserve an empty confirmation slot', 
   expect(
     document.querySelector('[data-component="BattleshipConfirmationSlot"]')
   ).toBeNull();
-  cleanup();
-
-  renderBoard(
-    () => (
-      <BattleshipBoard
-        position={encodeBattleshipPosition(WON_SHOTS)}
-        orientation="white"
-        interactive={false}
-        sound={false}
-        syncKey={0}
-        setup={FLEET}
-        hand={null}
-        committed={[]}
-        commitment={null}
-        testId="done"
-        onAction={() => undefined}
-      />
-    ),
-    1440
-  );
-  expect(
-    document.querySelector('[data-component="BattleshipConfirmationSlot"]')
-  ).toBeNull();
 });
 
-test('the confirmation slot reserves the control height in CSS', () => {
+test('the confirmation slot reserves the control height and finished boards keep the same room in CSS', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
@@ -154,4 +215,5 @@ test('the confirmation slot reserves the control height in CSS', () => {
   expect(css).toMatch(
     /\.confirmationSlot\s*\{[^}]*min-block-size:\s*var\(--ui-control-size-md\);/s
   );
+  expect(css).not.toMatch(/\.whole\[data-finished="true"\]/);
 });

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readYamlFixture, valueAt } from './yaml-fixture';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const CLIENT = join(ROOT, 'apps/product-client-ts');
@@ -154,4 +155,44 @@ test('mobile release infrastructure is declared in OpenTofu with draft-app Play 
   );
   expect(playInternal).toContain("setInternalRelease('completed')");
   expect(playInternal).toContain("setInternalRelease('draft')");
+});
+
+test('mobile builds cancel superseded runs without serializing whole main pushes', () => {
+  const workflow = readYamlFixture(join(ROOT, '.github/workflows/mobile.yml'));
+  expect(valueAt(workflow, 'concurrency')).toBeUndefined();
+  expect(valueAt(workflow, 'jobs', 'mobile-android', 'concurrency')).toEqual({
+    group:
+      'mobile-android-${{ github.event.pull_request.number || github.ref }}',
+    'cancel-in-progress': true,
+  });
+  expect(valueAt(workflow, 'jobs', 'mobile-ios', 'concurrency')).toEqual({
+    group: 'mobile-ios-${{ github.event.pull_request.number || github.ref }}',
+    'cancel-in-progress': true,
+  });
+  expect(valueAt(workflow, 'jobs', 'mobile-play', 'concurrency')).toEqual({
+    group: 'mobile-play-internal',
+    'cancel-in-progress': false,
+  });
+  expect(valueAt(workflow, 'jobs', 'mobile-testflight', 'concurrency')).toEqual(
+    {
+      group: 'mobile-testflight-internal',
+      'cancel-in-progress': false,
+    }
+  );
+  expect(
+    valueAt(workflow, 'jobs', 'mobile-play-promote', 'concurrency')
+  ).toEqual({
+    group: 'mobile-play-production',
+    'cancel-in-progress': false,
+  });
+
+  const rawWorkflow = readText('.github/workflows/mobile.yml');
+  expect(rawWorkflow).toContain('SWIFT_OPTIMIZATION_LEVEL=-Onone');
+  expect(rawWorkflow).toContain('GCC_OPTIMIZATION_LEVEL=0');
+  expect(rawWorkflow).toContain('SWIFT_COMPILATION_MODE=singlefile');
+  expect(rawWorkflow).toContain('DEBUG_INFORMATION_FORMAT=dwarf');
+
+  const testflight = readText('.github/actions/mobile-release/testflight.sh');
+  expect(testflight).toContain('-configuration Release');
+  expect(testflight).not.toContain('SWIFT_OPTIMIZATION_LEVEL=-Onone');
 });

@@ -133,14 +133,24 @@ function jobTiming(job: JobSnapshot, nowSeconds: number): JobTiming {
     job.completedAt === null ? nowSeconds : epochSeconds(job.completedAt);
   return {
     name: job.name,
-    queued: (started ?? nowSeconds) - created,
-    running: started === null ? 0 : ended - started,
+    queued: Math.max(0, (started ?? nowSeconds) - created),
+    running: started === null ? 0 : Math.max(0, ended - started),
     state: job.conclusion ?? job.status,
   };
 }
 
 function runningStep(job: JobSnapshot): string | undefined {
   return job.steps.find((step) => step.status === 'in_progress')?.name;
+}
+
+function workflowQueueSeconds(
+  breach: Breach,
+  jobs: readonly JobSnapshot[]
+): number {
+  const earliestJobCreated = Math.min(
+    ...jobs.map((job) => epochSeconds(job.createdAt))
+  );
+  return Math.max(0, earliestJobCreated - epochSeconds(breach.run.createdAt));
 }
 
 export function classifyBottleneck(
@@ -150,6 +160,9 @@ export function classifyBottleneck(
 ): string {
   if (jobs.length === 0)
     return 'no job was ever created: the run is stuck before scheduling (GitHub admission or concurrency queue)';
+  const workflowQueued = workflowQueueSeconds(breach, jobs);
+  if (workflowQueued * 2 >= breach.elapsedSeconds)
+    return `queueing: workflow waited ${String(workflowQueued)}s before its first job was created (concurrency queue or GitHub admission)`;
   const timings = jobs.map((job) => jobTiming(job, nowSeconds));
   const slowestQueue = [...timings].sort((a, b) => b.queued - a.queued)[0];
   const slowestRun = [...timings].sort((a, b) => b.running - a.running)[0];

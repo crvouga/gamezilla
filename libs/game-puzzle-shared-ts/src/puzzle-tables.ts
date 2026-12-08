@@ -52,6 +52,7 @@ export const chessPuzzleRatingEvents = defineTable({
     volatility_micros_after: 'integer',
     at: 'timestamp',
   },
+  indexes: [['owner_id', 'outcome', 'at']],
 });
 
 export const chessPuzzleInteractions = defineTable({

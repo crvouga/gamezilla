@@ -1,8 +1,10 @@
 import { isColorTokenName } from './color-palette';
 import type { ColorTokenName } from './colors-types';
 import { readAliasTargets, tokenNames } from './design-tokens';
-import { tone } from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
 import { recordOf } from './record-of';
+
+const { tone } = designTokens;
 
 function colorTokenNameOf(name: string): ColorTokenName {
   if (!isColorTokenName(name)) {

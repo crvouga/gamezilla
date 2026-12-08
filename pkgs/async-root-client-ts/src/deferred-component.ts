@@ -1,9 +1,10 @@
 import {
   deferredModule,
+  isDeferredDownloadError,
   registerDeferred,
 } from '@pkgs/async-root-shared-ts/deferred';
 
-export { deferredModule };
+export { deferredModule, isDeferredDownloadError };
 
 import type { JSX } from '@solidjs/web';
 import {

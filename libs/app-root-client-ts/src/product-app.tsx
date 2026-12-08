@@ -91,17 +91,18 @@ function PrefetchAfterOpening(props: {
   return null;
 }
 
-function createGoToSpaces(
-  reloadOnError: () => boolean,
-  hardReload: (path: string) => void,
-  navigate: ReturnType<typeof useNavigate>
-): (reset: () => void) => void {
+function createGoToSpaces(args: {
+  readonly reloadOnError: () => boolean;
+  readonly isOnline: () => boolean;
+  readonly hardReload: (path: string) => void;
+  readonly navigate: ReturnType<typeof useNavigate>;
+}): (reset: () => void) => void {
   return (reset) => {
-    if (reloadOnError()) {
-      hardReload('/');
+    if (args.reloadOnError() && args.isOnline()) {
+      args.hardReload('/');
       return;
     }
-    navigate('/');
+    args.navigate('/');
     reset();
   };
 }
@@ -175,11 +176,12 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
   const host = (): AppHostCapabilities =>
     props.host ?? (props.embedded ? EMBEDDED_APP_HOST : BROWSER_APP_HOST);
   const availability = originAvailabilityFor(env);
-  const goToSpaces = createGoToSpaces(
-    () => host().reloadOnError,
-    env.hardReload,
-    useNavigate()
-  );
+  const goToSpaces = createGoToSpaces({
+    reloadOnError: () => host().reloadOnError,
+    isOnline: () => env.lifecycle.isOnline(),
+    hardReload: env.hardReload,
+    navigate: useNavigate(),
+  });
   const [openingActive, setOpeningActive] = createSignal(true);
   useOriginAvailabilityLifecycle(availability);
   return (

@@ -3,6 +3,7 @@ import type { FactoryConfig } from './factory-config';
 import type { FactoryGit } from './factory-git';
 import type { FactoryGitHub } from './factory-github';
 import { errorText } from './factory-outcome';
+import type { WorkerProvenance } from './factory-provenance';
 import type { CommandResult } from './factory-shell';
 
 export type FactoryInstructions = {
@@ -36,7 +37,8 @@ export type FactoryDeps = {
   readonly files: TextFiles;
   readonly now: () => Date;
   readonly id: () => string;
-  readonly host: string;
+  readonly provenance: WorkerProvenance;
+  readonly meteredEnvKeys: readonly string[];
   readonly cwd: string;
   readonly worktreeRoot: string;
   readonly cli: string;
@@ -45,8 +47,21 @@ export type FactoryDeps = {
   readonly log: (line: string) => void;
 };
 
-export async function workerId(deps: FactoryDeps): Promise<string> {
-  return `${await deps.gh.viewer()}@${deps.host}`;
+export async function workerId(
+  deps: FactoryDeps,
+  platform: string = deps.provenance.platform
+): Promise<string> {
+  return `${await deps.gh.viewer()}@${platform}`;
+}
+
+export function roleIdentityError(
+  config: FactoryConfig,
+  role: keyof FactoryConfig['roles'],
+  login: string
+): string | undefined {
+  const allowed = config.roles[role];
+  if (allowed.length === 0 || allowed.includes(login)) return undefined;
+  return `${login} is not in scoped roles.${role} (${allowed.join(', ')}); use a scoped ${role} GitHub credential rather than a personal account`;
 }
 
 export function wrapUntrusted(what: string, text: string): string {

@@ -7,16 +7,24 @@ import {
   userFriendsList,
 } from '@libs/profile-shared-ts/social-result-queries';
 import {
-  type ActivityPostKind,
   canViewByVisibility,
   type ReactionEmoji,
-  type VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { wireInstant } from '@pkgs/sync-engine-results-shared-ts/result-values';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { rowsOrEmpty } from './missing-relation';
+import {
+  coreSocialActivitySql,
+  emptyItem,
+  mapCoreSocialToFeed,
+  mapLessonsToFeed,
+  mapPuzzlesToFeed,
+  userLessonsSql,
+  userMatchesSql,
+  userPuzzlesSql,
+} from './social-activity-sql';
 import {
   isBlockedEitherWay,
   loadPrivacySettings,
@@ -40,40 +48,6 @@ function asReactionEmoji(raw: unknown): ReactionEmoji | null {
     return raw;
   }
   return null;
-}
-
-function asPostKind(raw: unknown): ActivityPostKind {
-  if (raw === 'lfg' || raw === 'milestone') return raw;
-  return 'status';
-}
-
-function asVisibility(raw: unknown): VisibilityLevel {
-  if (raw === 'friends' || raw === 'nobody') return raw;
-  return 'everyone';
-}
-
-function emptyItem(
-  id: string,
-  kind: ActivityFeedItem['kind'],
-  createdAt: string
-): ActivityFeedItem {
-  return {
-    id,
-    targetKey: id,
-    kind,
-    postKind: null,
-    createdAt,
-    body: null,
-    gameId: null,
-    matchResult: null,
-    relatedUserId: null,
-    relatedUsername: null,
-    spaceId: null,
-    spaceTitle: null,
-    canDelete: false,
-    reactions: [],
-    myReaction: null,
-  };
 }
 
 async function attachReactions(
@@ -131,41 +105,11 @@ function matchResultOf(
   return String(winnerMap[outcome] ?? '') === userId ? 'won' : 'lost';
 }
 
-function mapPostsToFeed(
-  posts: readonly Record<string, unknown>[],
-  relation: 'self' | 'friend' | 'other',
-  accountPrivate: boolean
-): ActivityFeedItem[] {
-  const items: ActivityFeedItem[] = [];
-  for (const post of posts) {
-    if (
-      !canViewByVisibility(
-        asVisibility(post['visibility']),
-        relation,
-        accountPrivate
-      )
-    ) {
-      continue;
-    }
-    const id = `post:${String(post['id'] ?? '')}`;
-    items.push({
-      ...emptyItem(id, 'post', wireInstant(post['created_at'])),
-      postKind: asPostKind(post['kind']),
-      body: strOrNull(post['body']) ?? '',
-      gameId: strOrNull(post['game_id']),
-      canDelete: relation === 'self',
-    });
-  }
-  return items;
-}
-
-function mapEventsToFeed(
+function mapMatchesToFeed(
   userId: string,
-  matches: readonly Record<string, unknown>[],
-  friendships: readonly Record<string, unknown>[],
-  spaces: readonly Record<string, unknown>[]
+  matches: readonly Record<string, unknown>[]
 ): ActivityFeedItem[] {
-  const matchItems = matches.map((match) => ({
+  return matches.map((match) => ({
     ...emptyItem(
       `match:${String(match['id'] ?? '')}`,
       'match',
@@ -173,49 +117,6 @@ function mapEventsToFeed(
     ),
     matchResult: matchResultOf(match, userId),
   }));
-  const friendItems = friendships.map((f) => ({
-    ...emptyItem(
-      `friendship:${String(f['id'] ?? '')}`,
-      'friendship',
-      wireInstant(f['created_at'])
-    ),
-    relatedUserId: strOrNull(f['friend_id']),
-    relatedUsername: strOrNull(f['friend_username']),
-  }));
-  const spaceItems = spaces.map((sp) => {
-    const rawId = String(sp['id'] ?? '');
-    return {
-      ...emptyItem(`space:${rawId}`, 'space', wireInstant(sp['created_at'])),
-      spaceId: rawId,
-      spaceTitle: strOrNull(sp['title']) ?? '',
-    };
-  });
-  return [...matchItems, ...friendItems, ...spaceItems];
-}
-
-function userMatchesSql(userId: string) {
-  return sql`
-    WITH user_matches AS (
-      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-      FROM chess_multiplayer_games
-      WHERE white_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-      UNION
-      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-      FROM chess_multiplayer_games
-      WHERE black_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-      UNION
-      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-      FROM chess_multiplayer_games
-      WHERE red_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-      UNION
-      SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-      FROM chess_multiplayer_games
-      WHERE blue_id = ${userId} AND outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL
-    )
-    SELECT id, outcome, white_id, black_id, red_id, blue_id, created_at
-    FROM user_matches
-    ORDER BY created_at DESC LIMIT 10
-  `;
 }
 
 async function fetchActivitySources(
@@ -228,37 +129,12 @@ async function fetchActivitySources(
   }
 ) {
   return Promise.all([
-    db.query(sql`
-      SELECT id, body, kind, game_id, visibility, created_at
-      FROM profile_activity_posts WHERE author_id = ${userId} AND deleted_at IS NULL
-      ORDER BY created_at DESC LIMIT 15
-    `),
+    db.query(coreSocialActivitySql(userId, flags)),
     flags.canMatches
       ? rowsOrEmpty(db, userMatchesSql(userId))
       : Promise.resolve([]),
-    flags.canFriends
-      ? db.query(sql`
-          WITH recent_friendships AS (
-            SELECT id, created_at, user_high AS friend_id
-            FROM friends_friendships
-            WHERE user_low = ${userId} AND deleted_at IS NULL
-            UNION ALL
-            SELECT id, created_at, user_low AS friend_id
-            FROM friends_friendships
-            WHERE user_high = ${userId} AND deleted_at IS NULL
-          )
-          SELECT rf.id, rf.created_at, rf.friend_id, p.username AS friend_username
-          FROM recent_friendships AS rf
-          LEFT JOIN profile AS p ON p.id = rf.friend_id
-          ORDER BY rf.created_at DESC LIMIT 8
-        `)
-      : Promise.resolve([]),
-    flags.canPresence
-      ? db.query(sql`
-          SELECT id, title, created_at FROM spaces
-          WHERE host_id = ${userId} AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 6
-        `)
-      : Promise.resolve([]),
+    rowsOrEmpty(db, userLessonsSql(userId)),
+    rowsOrEmpty(db, userPuzzlesSql(userId)),
   ]);
 }
 
@@ -286,7 +162,7 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
     ) {
       return { restricted: true, items: [] };
     }
-    const [posts, matches, friendships, spaces] = await fetchActivitySources(
+    const [coreRows, matches, lessons, puzzles] = await fetchActivitySources(
       db,
       userId,
       {
@@ -308,8 +184,10 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
       }
     );
     const combined = [
-      ...mapPostsToFeed(posts, relation, privacy.accountPrivate),
-      ...mapEventsToFeed(userId, matches, friendships, spaces),
+      ...mapCoreSocialToFeed(coreRows, relation, privacy.accountPrivate),
+      ...mapMatchesToFeed(userId, matches),
+      ...mapLessonsToFeed(lessons),
+      ...mapPuzzlesToFeed(puzzles),
     ].sort(compareDescIso);
     const items = await attachReactions(
       db,

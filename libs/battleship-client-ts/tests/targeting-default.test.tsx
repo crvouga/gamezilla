@@ -4,7 +4,7 @@ import { fireEvent } from '@solidjs/testing-library';
 import { byTestId, renderBoard } from './render';
 
 // regression: battleship-default-precision-loses-whole-field
-test('default precise aiming keeps all 100 outcomes and changes regions without spending a shot', () => {
+test('default aiming keeps all 100 outcomes directly interactive without spending a shot', () => {
   const aims: string[] = [];
   const cells = Array.from({ length: 100 }, (_, n) => ({
     id: `${String.fromCharCode(97 + (n % 10))}${Math.floor(n / 10) + 1}`,
@@ -29,18 +29,15 @@ test('default precise aiming keeps all 100 outcomes and changes regions without 
     byTestId('precise-target-grid').querySelectorAll('[data-cell]')
   ).toHaveLength(100);
   expect(
-    byTestId('precise-aim-grid').querySelectorAll('[data-cell]')
-  ).toHaveLength(10);
-  fireEvent.click(byTestId('precise-aim-a1'));
+    document.querySelector('[data-testid="precise-aim-grid"]') === null
+  ).toBe(true);
+  fireEvent.click(byTestId('precise-target-a1'));
   expect(aims).toEqual([]);
-  fireEvent.click(byTestId('precise-aim-b1'));
-  fireEvent.click(byTestId('precise-area-9'));
+  fireEvent.click(byTestId('precise-target-b1'));
   expect(aims).toEqual(['b1']);
   expect(byTestId('precise-target-a1').getAttribute('aria-label')).toBe(
     'A1: miss'
   );
-  fireEvent.click(byTestId('precise-aim-j10'));
+  fireEvent.click(byTestId('precise-target-j10'));
   expect(aims).toEqual(['b1', 'j10']);
-  fireEvent.click(byTestId('precise-area-0'));
-  expect(byTestId('precise-aim-b1')).toBeDefined();
 });

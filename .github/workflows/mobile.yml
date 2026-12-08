@@ -34,9 +34,6 @@ on:
         description: Optional internal versionCode to explicitly promote to Google Play production
         required: false
         type: string
-concurrency:
-  group: mobile-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
@@ -46,6 +43,9 @@ jobs:
     name: mobile:android
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    concurrency:
+      group: mobile-android-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     outputs:
       artifact: ${{ steps.bundle.outputs.artifact-id }}
     steps:
@@ -81,6 +81,9 @@ jobs:
     name: mobile:ios
     runs-on: xcode-27
     timeout-minutes: 25
+    concurrency:
+      group: mobile-ios-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     steps:
       - *checkout
       - uses: ./.github/actions/mobile-prepare
@@ -91,9 +94,9 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/mobile-ios-derived
-          key: ios-derived-${{ runner.os }}-${{ hashFiles('apps/product-client-ts/ios/App/CapApp-SPM/Package.swift', 'apps/product-client-ts/ios/App/App.xcodeproj/project.pbxproj', 'bun.lock') }}
+          key: ios-derived-v2-${{ runner.os }}-${{ hashFiles('apps/product-client-ts/ios/App/CapApp-SPM/Package.swift', 'apps/product-client-ts/ios/App/App.xcodeproj/project.pbxproj', 'bun.lock') }}
           restore-keys: |
-            ios-derived-${{ runner.os }}-
+            ios-derived-v2-${{ runner.os }}-
       - name: Test local gameplay storage on iOS Simulator
         working-directory: apps/product-client-ts/ios/App
         env:
@@ -104,7 +107,7 @@ jobs:
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b &
           boot_pid=$!
-          xcodebuild -quiet -project App.xcodeproj -scheme mobile -configuration Release -destination "id=$device" -derivedDataPath "$HOME/Library/Caches/mobile-ios-derived" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build-for-testing &
+          xcodebuild -quiet -project App.xcodeproj -scheme mobile -configuration Release -destination "id=$device" -derivedDataPath "$HOME/Library/Caches/mobile-ios-derived" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-Onone GCC_OPTIMIZATION_LEVEL=0 SWIFT_COMPILATION_MODE=singlefile DEBUG_INFORMATION_FORMAT=dwarf build-for-testing &
           build_pid=$!
           boot_status=0
           wait "$boot_pid" || boot_status=$?
@@ -118,7 +121,7 @@ jobs:
             echo "iOS build-for-testing failed with status ${build_status}" >&2
             exit "$build_status"
           fi
-          xcodebuild -project App.xcodeproj -scheme mobile -configuration Release -destination "id=$device" -derivedDataPath "$HOME/Library/Caches/mobile-ios-derived" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO -resultBundlePath "$RUNNER_TEMP/mobile.xcresult" test-without-building
+          xcodebuild -project App.xcodeproj -scheme mobile -configuration Release -destination "id=$device" -derivedDataPath "$HOME/Library/Caches/mobile-ios-derived" -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-Onone GCC_OPTIMIZATION_LEVEL=0 SWIFT_COMPILATION_MODE=singlefile DEBUG_INFORMATION_FORMAT=dwarf -resultBundlePath "$RUNNER_TEMP/mobile.xcresult" test-without-building
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

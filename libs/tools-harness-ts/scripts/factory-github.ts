@@ -61,6 +61,7 @@ export type NewPull = {
   readonly body: string;
   readonly head: string;
   readonly base: string;
+  readonly draft?: boolean;
 };
 
 export type NewCommit = {
@@ -107,6 +108,7 @@ export type FactoryGitHub = {
     number: number,
     deleteBranch: boolean
   ) => Promise<void>;
+  readonly disableAutoMerge: (number: number) => Promise<void>;
   readonly mergeQueueEnabled: (branch: string) => Promise<boolean>;
   readonly updateBranch: (number: number) => Promise<void>;
   readonly failedLog: (url: string) => Promise<string>;

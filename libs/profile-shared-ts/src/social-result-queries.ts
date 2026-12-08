@@ -59,7 +59,17 @@ export const reactionSummarySchema = z.object({
 export const activityFeedItemSchema = z.object({
   id: z.string().min(1),
   targetKey: z.string().min(1),
-  kind: z.enum(['post', 'match', 'friendship', 'space']),
+  kind: z.enum([
+    'post',
+    'match',
+    'friendship',
+    'space',
+    'space_joined',
+    'lesson',
+    'puzzle',
+    'publication',
+    'joined',
+  ]),
   postKind: activityPostKindSchema.nullable(),
   createdAt: z.string(),
   body: z.string().nullable(),
