@@ -1,7 +1,9 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { DesignSystemCommands } from '@pkgs/design-system-client-ts/design-system-commands';
 import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
 import {
   GaugeIcon,
   WifiIcon,
@@ -119,6 +121,18 @@ export function AppCommands(): JSX.Element {
       <PerformanceCommands />
       <NetworkCommands />
       <BugReportCommands />
+    </>
+  );
+}
+
+export function AppCommandPalette(): JSX.Element {
+  return (
+    <>
+      <AppCommands />
+      <CommandPalette
+        dataSet={{ testid: Handles.commandPalette }}
+        inputDataSet={{ testid: Handles.commandPaletteInput }}
+      />
     </>
   );
 }

@@ -22,7 +22,7 @@ import {
   useConfirmNavigation,
   usePendingNavigation,
 } from '../pending-navigation';
-import { PendingNavigationProvider } from '../pending-navigation-provider/index';
+import { PendingNavigationProvider } from '../pending-navigation-provider/provider';
 import { ScreenKeyContext, screenScrollMemory } from '../scroll';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
