@@ -1,14 +1,14 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import {
-  type Segment,
-  SegmentedControl,
-} from '@pkgs/ui-root-client-ts/segmented-control';
+import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import type { JSX } from '@solidjs/web';
 import { createContext, Show, useContext } from 'solid-js';
 
 export const GameSetupModeContext = createContext<{
-  readonly segments: readonly Segment[];
+  readonly segments: readonly {
+    readonly key: string;
+    readonly label: string;
+  }[];
   readonly selected: string;
   readonly onSelect: ((game: string) => void) | undefined;
 } | null>(null);
@@ -20,9 +20,12 @@ export function GameSetupMode(props: { disabled?: boolean }): JSX.Element {
   return (
     <Show when={mode !== null && mode.segments.length > 1 ? mode : undefined}>
       {(choice) => (
-        <SegmentedControl
+        <ChipGroup
           aria-label={t`Mode`}
-          segments={choice().segments}
+          options={choice().segments.map((segment) => ({
+            ...segment,
+            testid: Handles.gameMode(segment.key),
+          }))}
           selected={choice().selected}
           disabled={props.disabled === true || choice().onSelect === undefined}
           onSelect={(id) => choice().onSelect?.(id)}
