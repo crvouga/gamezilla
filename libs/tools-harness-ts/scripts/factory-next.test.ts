@@ -304,6 +304,27 @@ test('ten workers racing over three issues claim each issue exactly once', async
   expect(outcomes.filter((outcome) => outcome.code === 2)).toHaveLength(7);
 });
 
+test('skips an issue that already has a live trusted claim even if the lock branch is gone', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, { number: 16, title: 'already claimed' });
+  addComment(world.state, 16, {
+    author: 'alice',
+    association: 'OWNER',
+    body: claimComment({
+      worker: 'alice@host',
+      kind: 'issue',
+      target: 16,
+      claim: 'abc1234',
+      branch: 'factory/issue-16',
+      expires_at: '2099-01-01T00:00:00Z',
+      status: 'active',
+    }),
+  });
+  const outcome = await next(fakeDeps(world), 'worker');
+  expect(outcome.code).toBe(2);
+  expect(world.state.branches.has('factory/issue-16')).toBe(false);
+});
+
 test('a forged claim comment from a non-collaborator does not block or count', async () => {
   const world = fakeWorld();
   addIssue(world.state, { number: 15, title: 'x' });
@@ -369,16 +390,17 @@ test('release explains why, frees the issue and deletes the untouched branch', a
     )
   ).toBe(true);
   expect((await release(deps, 'again')).code).toBe(1);
-  expect((await claimOne(world)).outcome.data['number']).toBe(18);
+  expect(world.state.issues.get(18)?.labels).toContain('triage');
+  expect((await claimOne(world)).outcome.code).toBe(2);
 });
 
-test('a released issue goes back in the queue without any hold label', async () => {
+test('a released issue is parked in triage so workers do not loop on it', async () => {
   const world = fakeWorld();
   addIssue(world.state, { number: 19, title: 'x' });
   const { deps } = await claimOne(world);
   await release(deps, 'which behavior is intended?');
-  expect(world.state.issues.get(19)?.labels).toEqual(['agent-ready']);
-  expect((await claimOne(world)).outcome.data['number']).toBe(19);
+  expect(world.state.issues.get(19)?.labels).toEqual(['agent-ready', 'triage']);
+  expect((await claimOne(world)).outcome.code).toBe(2);
 });
 
 test('commands outside a factory worktree fail clearly', async () => {

@@ -72,6 +72,7 @@ export async function release(
     task,
     `**Software factory** — \`${task.held.claim.worker}\` released this: ${plain(reason)}`
   );
+  await deps.gh.addLabels(task.target, [deps.config.labels.triage]);
   return done(`released #${String(task.target)}`);
 }
 
