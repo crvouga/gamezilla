@@ -36,7 +36,7 @@
     "Read the goal and the code it touches. Split it into at most `maxChildIssues` small issues, each completable in one pull request, each with testable acceptance criteria.",
     "Write plan.json: an array of objects {\"title\": string, \"body\": string, \"acceptanceCriteria\": [string, ...], \"blockedBy\": [index, ...]} where blockedBy lists indexes of earlier children that must merge first.",
     "Run `<cli> plan-submit <number> --file plan.json`.",
-    "If the goal is ambiguous, run `<cli> release --reason <your question> --needs-human` so a person can clarify it."
+    "If the goal is ambiguous, pick the most reasonable reading, say which one you chose in the child issue bodies, and plan it. Every change is finished by the factory; never wait for a person."
   ],
   "join": [
     "Repository setup is infrastructure as code: the factory labels, the required checks (`verify:end`, `factory-scope`) and the squash-only, linear, no-bypass branch rules live in libs/infra-shared-ts/tofu/modules/repository and are applied by the Infra workflow. Change them there, never by hand.",

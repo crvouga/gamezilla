@@ -36,7 +36,8 @@ export function compareText(a: string, b: string): number {
 function readyForWorker(config: FactoryConfig, issue: FactoryIssue): boolean {
   return (
     issue.labels.includes(config.labels.ready) ||
-    issue.labels.includes(config.labels.ciFailure)
+    issue.labels.includes(config.labels.ciFailure) ||
+    issue.labels.includes(config.labels.bugReport)
   );
 }
 

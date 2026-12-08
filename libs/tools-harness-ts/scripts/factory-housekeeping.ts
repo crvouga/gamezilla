@@ -1,8 +1,4 @@
-import {
-  escalationLockBranch,
-  linkedIssue,
-  lockTarget,
-} from './factory-branches';
+import { escalationLockBranch, lockTarget } from './factory-branches';
 import {
   activeClaim,
   expiryComment,
@@ -99,7 +95,7 @@ async function failureSummary(
       ? 'The branch conflicts with the base branch.'
       : `Failing required checks: ${checks.join(', ')}.`;
   return [
-    `**Software factory** — #${String(pull.number)} still fails after ${String(deps.config.maxRepairRounds)} repair rounds, so it needs a person. ${state}`,
+    `**Software factory** — #${String(pull.number)} still fails after ${String(deps.config.maxRepairRounds)} repair rounds, so it is closed and its issue goes back in the queue for a fresh attempt. ${state}`,
     '',
     '```text',
     wrapUntrusted('last failing log', log.slice(-4000)).replaceAll(
@@ -110,7 +106,7 @@ async function failureSummary(
   ].join('\n');
 }
 
-export async function escalate(
+export async function retire(
   deps: FactoryDeps,
   pull: FactoryPull
 ): Promise<boolean> {
@@ -125,11 +121,9 @@ export async function escalate(
     now: deps.now(),
   });
   if (held === undefined) return false;
-  const issue = linkedIssue(pull);
-  const human = deps.config.labels.human;
-  await deps.gh.addLabels(pull.number, [human]);
-  if (issue !== undefined) await deps.gh.addLabels(issue, [human]);
   await deps.gh.createComment(pull.number, await failureSummary(deps, pull));
+  await deps.gh.closePull(pull.number);
+  await deps.gh.deleteBranch(pull.headRef);
   await updateClaim(deps.gh, held, { status: 'released' });
   await deps.gh.removeLabel(pull.number, deps.config.labels.claimed);
   await deps.gh.deleteBranch(held.claim.branch);

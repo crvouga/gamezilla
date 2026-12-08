@@ -84,7 +84,7 @@ test('records the claim in a commit whose message names the worker', async () =>
 test.each([
   ['an untrusted author', { author: 'stranger' }],
   ['no ready label', { labels: ['bug'] }],
-  ['an excluded label', { labels: ['agent-ready', 'needs-human'] }],
+  ['an excluded label', { labels: ['agent-ready', 'do-not-merge'] }],
   ['triage', { labels: ['agent-ready', 'triage'] }],
   ['a closed issue', { open: false }],
 ])('skips an issue with %s', async (_name, change) => {
@@ -109,18 +109,42 @@ test('claims an open ci-failure issue that was never labelled agent-ready', asyn
   expect(world.state.branches.has('factory/issue-7')).toBe(true);
 });
 
-test.each([
-  ['needs-human', ['ci-failure', 'needs-human']],
-  ['do-not-merge', ['ci-failure', 'do-not-merge']],
-])(
-  'leaves a ci-failure issue labelled %s to a person',
-  async (_name, labels) => {
-    const world = fakeWorld();
-    addIssue(world.state, { number: 8, title: 'x', labels });
-    const { outcome } = await claimOne(world);
-    expect(outcome.code).toBe(2);
-  }
-);
+test('leaves a ci-failure issue labelled do-not-merge alone', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 8,
+    title: 'x',
+    labels: ['ci-failure', 'do-not-merge'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.code).toBe(2);
+});
+
+test('claims a bug report that was never labelled agent-ready', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 9,
+    title: 'Bug report: the button text color is wrong',
+    author: 'owner',
+    labels: ['bug', 'bug-report', 'env:prd'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.code).toBe(0);
+  expect(outcome.data['number']).toBe(9);
+});
+
+test('ignores a needs-human label: no change ever waits for a person', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 10,
+    title: 'Health is failing on main',
+    author: 'github-actions[bot]',
+    labels: ['ci-failure', 'needs-human'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.code).toBe(0);
+  expect(outcome.data['number']).toBe(10);
+});
 
 test('names the thread after the claimed work so a person can see it', async () => {
   const world = fakeWorld();
@@ -171,7 +195,7 @@ test('skips an issue blocked by an open issue until the blocker closes', async (
   addIssue(world.state, {
     number: 7,
     title: 'blocker',
-    labels: ['needs-human'],
+    labels: ['do-not-merge'],
   });
   addIssue(world.state, {
     number: 8,
@@ -329,8 +353,7 @@ test('release explains why, frees the issue and deletes the untouched branch', a
   const { deps } = await claimOne(world);
   const outcome = await release(
     deps,
-    'needs a protected path <!-- factory-claim {} -->',
-    false
+    'needs a protected path <!-- factory-claim {} -->'
   );
   expect(outcome.code).toBe(0);
   expect(world.state.branches.has('factory/issue-18')).toBe(false);
@@ -345,17 +368,17 @@ test('release explains why, frees the issue and deletes the untouched branch', a
       )
     )
   ).toBe(true);
-  expect((await release(deps, 'again', false)).code).toBe(1);
+  expect((await release(deps, 'again')).code).toBe(1);
   expect((await claimOne(world)).outcome.data['number']).toBe(18);
 });
 
-test('release with needs-human hands the issue to a person', async () => {
+test('a released issue goes back in the queue without any hold label', async () => {
   const world = fakeWorld();
   addIssue(world.state, { number: 19, title: 'x' });
   const { deps } = await claimOne(world);
-  await release(deps, 'which behavior is intended?', true);
-  expect(world.state.issues.get(19)?.labels).toContain('needs-human');
-  expect((await claimOne(world)).outcome.code).toBe(2);
+  await release(deps, 'which behavior is intended?');
+  expect(world.state.issues.get(19)?.labels).toEqual(['agent-ready']);
+  expect((await claimOne(world)).outcome.data['number']).toBe(19);
 });
 
 test('commands outside a factory worktree fail clearly', async () => {

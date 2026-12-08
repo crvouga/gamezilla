@@ -70,7 +70,6 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
       goal: 1,
       triage: 0,
       'ci-failure': 1,
-      'needs-human': 0,
       claimed: 0,
     },
     eligibleIssues: [1, 2],
@@ -114,15 +113,10 @@ test('reports the factory as paused when any open issue carries the pause label'
 });
 
 test('parses positional arguments, valued flags and boolean flags', () => {
-  const args = parseArgs([
-    'release',
-    '--reason',
-    'blocked on #3',
-    '--needs-human',
-  ]);
+  const args = parseArgs(['release', '--reason', 'blocked on #3', '--help']);
   expect(args.command).toBe('release');
   expect(args.flags.get('reason')).toBe('blocked on #3');
-  expect(args.flags.get('needs-human')).toBe('true');
+  expect(args.flags.get('help')).toBe('true');
   expect(
     parseArgs(['close-fixed', '12', '--evidence=passes']).flags.get('evidence')
   ).toBe('passes');

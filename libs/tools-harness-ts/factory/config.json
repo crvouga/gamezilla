@@ -6,7 +6,7 @@
     "triage": "triage",
     "claimed": "claimed",
     "agent": "agent-generated",
-    "human": "needs-human",
+    "bugReport": "bug-report",
     "paused": "factory-paused",
     "allowGovernance": "allow-governance-change",
     "repairPrefix": "repair-",
@@ -14,7 +14,6 @@
     "ciFailure": "ci-failure"
   },
   "excludeLabels": [
-    "needs-human",
     "do-not-merge",
     "wontfix",
     "duplicate",

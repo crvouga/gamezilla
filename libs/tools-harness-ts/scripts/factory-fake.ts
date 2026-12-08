@@ -164,6 +164,11 @@ function pulls(state: FakeState) {
       );
       state.autoMerge.set(number, deleteBranch);
     },
+    closePull: async (number: number) => {
+      state.calls.push(`close pull #${String(number)}`);
+      const pull = state.pulls.get(number);
+      if (pull !== undefined) state.pulls.set(number, { ...pull, open: false });
+    },
     mergeQueueEnabled: async () => state.queue.enabled,
     updateBranch: async (number: number) => {
       state.calls.push(`update-branch #${String(number)}`);

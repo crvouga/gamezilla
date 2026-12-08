@@ -256,8 +256,38 @@ async function failedLog(t: Tools, url: string): Promise<string> {
   return tail(result.status === 0 ? result.stdout : result.stderr, 12_000);
 }
 
+function pullActionMethods(t: Tools) {
+  return {
+    enableAutoMerge: async (number: number, deleteBranch: boolean) => {
+      await t.gh([
+        'pr',
+        'merge',
+        String(number),
+        '--auto',
+        '--squash',
+        ...(deleteBranch ? ['--delete-branch'] : []),
+      ]);
+    },
+    mergeQueueEnabled: async (branch: string) =>
+      checked(
+        isRuleList,
+        await t.json(`${REPO}/rules/branches/${branch}`),
+        'branch rules'
+      ).some((rule) => rule.type === 'merge_queue'),
+    closePull: async (number: number) => {
+      await t.send('PATCH', `${REPO}/pulls/${String(number)}`, {
+        state: 'closed',
+      });
+    },
+    updateBranch: async (number: number) => {
+      await t.api(`${REPO}/pulls/${String(number)}/update-branch`, '-X', 'PUT');
+    },
+  };
+}
+
 function pullMethods(t: Tools) {
   return {
+    ...pullActionMethods(t),
     openPulls: async () =>
       checked(
         arrayOf(isAny),
@@ -292,25 +322,6 @@ function pullMethods(t: Tools) {
         await t.send('POST', `${REPO}/pulls`, pull),
         'a pull request'
       ).number,
-    enableAutoMerge: async (number: number, deleteBranch: boolean) => {
-      await t.gh([
-        'pr',
-        'merge',
-        String(number),
-        '--auto',
-        '--squash',
-        ...(deleteBranch ? ['--delete-branch'] : []),
-      ]);
-    },
-    mergeQueueEnabled: async (branch: string) =>
-      checked(
-        isRuleList,
-        await t.json(`${REPO}/rules/branches/${branch}`),
-        'branch rules'
-      ).some((rule) => rule.type === 'merge_queue'),
-    updateBranch: async (number: number) => {
-      await t.api(`${REPO}/pulls/${String(number)}/update-branch`, '-X', 'PUT');
-    },
     failedLog: (url: string) => failedLog(t, url),
   };
 }

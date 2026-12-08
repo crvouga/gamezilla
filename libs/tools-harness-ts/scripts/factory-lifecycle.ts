@@ -56,8 +56,7 @@ async function letGo(
 
 export async function release(
   deps: FactoryDeps,
-  reason: string,
-  needsHuman: boolean
+  reason: string
 ): Promise<Outcome> {
   const task = await currentTask(deps);
   if (isOutcome(task)) return task;
@@ -68,14 +67,12 @@ export async function release(
       `the claim had already lapsed (${check.reason}); nothing to release`
     );
   }
-  if (needsHuman)
-    await deps.gh.addLabels(task.target, [deps.config.labels.human]);
   await letGo(
     deps,
     task,
-    `**Software factory** — \`${task.held.claim.worker}\` released this${needsHuman ? ' and asks a person to step in' : ''}: ${plain(reason)}`
+    `**Software factory** — \`${task.held.claim.worker}\` released this: ${plain(reason)}`
   );
-  return done(`released #${String(task.target)}`, { needsHuman });
+  return done(`released #${String(task.target)}`);
 }
 
 export async function closeFixed(

@@ -16,9 +16,13 @@ import {
   wrapUntrusted,
 } from './factory-context';
 import type { FactoryIssue, FactoryPull } from './factory-github';
-import { escalate, reap, updateBehind } from './factory-housekeeping';
+import { reap, retire, updateBehind } from './factory-housekeeping';
 import { done, errorText, failed, idle, type Outcome } from './factory-outcome';
-import { escalations, failingChecks, repairCandidates } from './factory-pulls';
+import {
+  exhaustedPulls,
+  failingChecks,
+  repairCandidates,
+} from './factory-pulls';
 import {
   goalCandidates,
   isPaused,
@@ -286,7 +290,8 @@ async function claimWork(
   deps: FactoryDeps,
   view: QueueView
 ): Promise<Outcome | undefined> {
-  for (const pull of escalations(deps.config, view)) await escalate(deps, pull);
+  for (const pull of exhaustedPulls(deps.config, view))
+    await retire(deps, pull);
   for (const candidate of repairCandidates(deps.config, view)) {
     const branch = repairLockBranch(candidate.pull.number, candidate.round);
     const held = await claim(deps, 'repair', candidate.pull.number, branch);
