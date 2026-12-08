@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, mock, spyOn, test } from 'bun:test';
 import type { Classroom } from '@libs/how-to-play-client-ts/classroom';
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import { ClassroomView } from '@libs/how-to-play-client-ts/tour';
@@ -252,6 +252,45 @@ test('host receives contextual mistake feedback and can retry saving progress wh
     expect(finishes).toEqual(['guided-opening', 'guided-opening']);
     expect(view.queryByTestId('practice-retry-save')).toBeNull();
   } finally {
+    view.unmount();
+  }
+});
+
+function captureFocusCalls() {
+  const calls: { element: HTMLElement; options: FocusOptions | undefined }[] =
+    [];
+  const original = HTMLElement.prototype.focus;
+  const spy = spyOn(HTMLElement.prototype, 'focus').mockImplementation(
+    function (this: HTMLElement, options?: FocusOptions) {
+      calls.push({ element: this, options });
+      original.call(this, options);
+    }
+  );
+  return { calls, restore: () => spy.mockRestore() };
+}
+
+test('completing a lesson focuses the next-lesson button without scrolling the viewport', () => {
+  const [board, setBoard] = createSignal<LessonAttempt | null>(
+    startLesson('guided-opening', 'run-1')
+  );
+  const view = mountSharedClassroom({
+    watching: false,
+    board,
+    onChange: (change) =>
+      setBoard((prev) => (prev ? applyLessonChange(prev, change) : null)),
+  });
+  const focusSpy = captureFocusCalls();
+
+  try {
+    view.getByTestId('mock-move-good').click();
+    const nextButton = view.getByTestId('practice-next');
+    expect(document.activeElement).toBe(nextButton);
+    const nextFocus = focusSpy.calls.find(
+      (call) => call.element === nextButton
+    );
+    expect(nextFocus?.options).toEqual({ preventScroll: true });
+  } finally {
+    focusSpy.restore();
     view.unmount();
   }
 });
