@@ -4,7 +4,7 @@ import { Show } from 'solid-js';
 import { ConfirmationModal } from '../confirmation-modal/index';
 import { usePendingNavigation } from '../pending-navigation';
 
-export { PendingNavigationProvider } from './provider';
+export { PendingNavigationProvider } from '../pending-navigation';
 
 /** Mount inside the app's localization and surface portal providers. */
 export function PendingNavigationConfirmation(): JSX.Element {

@@ -9,17 +9,17 @@ import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
-import { useSwipeDismiss } from '../presence';
 import {
   DismissibleBannerPortalContext,
   type DismissibleBannerPosition,
-} from './portal';
+} from '../overlay-portal/index';
+import { useSwipeDismiss } from '../presence';
 
 export {
   DismissibleBannerPortalProvider,
   type DismissibleBannerPortalProviderProps,
   type DismissibleBannerPosition,
-} from './portal';
+} from '../overlay-portal/index';
 
 export type DismissibleBannerTone = 'paper' | 'warning' | 'info';
 

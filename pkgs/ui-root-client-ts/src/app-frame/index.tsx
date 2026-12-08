@@ -5,7 +5,7 @@ import {
   useAppFrameHeaderOverridden,
 } from '../app-frame-chrome/index';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
-import { DismissibleBannerPortalProvider } from '../dismissible-top-banner/portal';
+import { DismissibleBannerPortalProvider } from '../overlay-portal/index';
 import { ScreenFocusProvider } from '../screen-focus/index';
 import { useLayoutMode } from '../use-layout-mode';
 
