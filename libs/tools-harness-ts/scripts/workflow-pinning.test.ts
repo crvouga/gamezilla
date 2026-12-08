@@ -82,26 +82,26 @@ function jobNamed(workflow: Workflow, id: string): Fixture {
 }
 
 type MetadataOnlySpec = {
-  readonly trigger: string;
+  readonly triggers: readonly string[];
   readonly job: string;
   readonly permissions: Readonly<Record<string, string>>;
 };
 
 const METADATA_ONLY: Readonly<Record<string, MetadataOnlySpec>> = {
   'ci-failure-issues.yml': {
-    trigger: 'workflow_run',
+    triggers: ['workflow_run'],
     job: 'ci-failure-issues',
     permissions: { issues: 'write', actions: 'read' },
   },
   'factory-scope.yml': {
-    trigger: 'pull_request_target',
+    triggers: ['pull_request_target', 'pull_request_review'],
     job: 'factory-scope',
-    permissions: { contents: 'read', 'pull-requests': 'read' },
+    permissions: { contents: 'read', issues: 'read', 'pull-requests': 'read' },
   },
 };
 
 function assertMetadataOnly(workflow: Workflow, spec: MetadataOnlySpec): void {
-  expect(keysOf(jsonField(workflow, 'on'))).toEqual([spec.trigger]);
+  expect(keysOf(jsonField(workflow, 'on'))).toEqual([...spec.triggers]);
   expect(jsonField(workflow, 'permissions')).toEqual({ contents: 'none' });
   expect(keysOf(jsonField(workflow, 'jobs'))).toEqual([spec.job]);
   const job = jobNamed(workflow, spec.job);

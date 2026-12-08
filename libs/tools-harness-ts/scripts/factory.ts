@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// @io-wall-ok process
-import { homedir, hostname } from 'node:os';
+// @io-wall-ok process environment
+import { homedir } from 'node:os';
 import type { FactoryDeps } from './factory-context';
 import { realDeps } from './factory-deps';
 import { readText } from './factory-files';
@@ -9,6 +9,11 @@ import { closeFixed, heartbeat, release } from './factory-lifecycle';
 import { next } from './factory-next';
 import { errorText, failed, type Outcome } from './factory-outcome';
 import { planSubmit } from './factory-plan';
+import {
+  detectMeteredEnvKeys,
+  mergeProvenance,
+  resolveProvenance,
+} from './factory-provenance';
 import { init, status } from './factory-status';
 import { submit } from './factory-submit';
 
@@ -18,7 +23,7 @@ export type ParsedArgs = {
   readonly flags: ReadonlyMap<string, string>;
 };
 
-const BOOLEAN_FLAGS = new Set(['help']);
+const BOOLEAN_FLAGS = new Set(['help', 'propose-protected']);
 
 export function parseArgs(argv: readonly string[]): ParsedArgs {
   const positional: string[] = [];
@@ -57,8 +62,8 @@ function requiredFlag(args: ParsedArgs, name: string): string {
 const USAGE = [
   'usage: bun libs/tools-harness-ts/scripts/factory.ts <command>',
   '  init | status | prompt',
-  '  next [--role worker|planner]',
-  '  heartbeat | submit',
+  '  next [--role worker|planner] [--platform <name>] [--cli <name>] [--model <name>] [--vendor <name>]',
+  '  heartbeat | submit [--propose-protected] [--platform <name>] [--cli <name>] [--model <name>] [--vendor <name>]',
   '  release --reason <text>',
   '  close-fixed <issue> --evidence <text>',
   '  plan-submit <goal> --file <plan.json>',
@@ -79,10 +84,14 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
     const role = args.flags.get('role') ?? 'worker';
     if (role !== 'worker' && role !== 'planner')
       throw new Error('--role must be worker or planner');
-    return next(deps, role);
+    return next(deps, role, mergeProvenance(deps.provenance, args.flags));
   },
   heartbeat: (deps) => heartbeat(deps),
-  submit: (deps) => submit(deps),
+  submit: (deps, args) =>
+    submit(deps, {
+      proposeProtected: args.flags.has('propose-protected'),
+      provenance: mergeProvenance(deps.provenance, args.flags),
+    }),
   release: (deps, args) => release(deps, requiredFlag(args, 'reason')),
   'close-fixed': (deps, args) =>
     closeFixed(deps, numberArg(args), requiredFlag(args, 'evidence')),
@@ -126,9 +135,15 @@ export async function runFactory(
 }
 
 if (import.meta.main) {
-  const outcome = await runFactory(process.argv.slice(2), () =>
+  const argv = process.argv.slice(2);
+  const parsed = parseArgs(argv);
+  const outcome = await runFactory(argv, () =>
     realDeps({
-      host: hostname(),
+      provenance: mergeProvenance(
+        resolveProvenance(parsed.flags, process.env),
+        parsed.flags
+      ),
+      meteredEnvKeys: detectMeteredEnvKeys(process.env),
       home: homedir(),
       cwd: process.cwd(),
       log: (line) => {

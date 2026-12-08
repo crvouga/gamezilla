@@ -80,6 +80,7 @@ function hashes(root: string): Record<string, string> {
 
 // regression: verify-generated-catalog-timestamp-hash-drift
 test('generated catalog timestamps do not change check hashes, but source copy does', () => {
+  mkdirSync(join(REPO, '.cache'), { recursive: true });
   const root = mkdtempSync(join(REPO, '.cache/catalog-hash-'));
   try {
     fixture(root);

@@ -3,15 +3,11 @@ import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import {
-  CrownIcon,
-  EllipsisIcon,
-  FlagIcon,
-  PlayIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { CrownIcon, FlagIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import { FrameGameMenu } from './game-frame-commands-view';
 import {
   FrameFactsView,
   FrameStageConditionLine,
@@ -117,14 +113,7 @@ function PlayActions(props: Props): JSX.Element {
           />
         </Show>
         <Show when={commandsOffered(props)}>
-          <Button
-            title={<Trans>Game menu</Trans>}
-            variant="outline"
-            intent="neutral"
-            icon={EllipsisIcon}
-            onClick={() => props.onOpen({ screen: 'commands' })}
-            dataSet={{ testid: 'game-session-commands' }}
-          />
+          <FrameGameMenu {...props} />
         </Show>
       </GameActionBar>
     </Show>
