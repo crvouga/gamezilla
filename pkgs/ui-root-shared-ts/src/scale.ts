@@ -1,10 +1,7 @@
 import { readGroup, readNumber, readPx } from './design-tokens';
-import {
-  font,
-  opacity as opacityTokens,
-  radius,
-  space,
-} from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
+
+const { font, opacity: opacityTokens, radius, space } = designTokens;
 
 export const spacing = readGroup({ space }, space.scale, readPx);
 

@@ -1,6 +1,8 @@
 import { readFontStack, readGroup } from './design-tokens';
-import { font } from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
 import { fontWeight } from './scale';
+
+const { font } = designTokens;
 
 export { DISPLAY_FONT_PRELOAD_PATTERN } from './colors-types';
 
