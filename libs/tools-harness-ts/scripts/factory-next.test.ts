@@ -109,6 +109,25 @@ test('claims an open ci-failure issue that was never labelled agent-ready', asyn
   expect(world.state.branches.has('factory/issue-7')).toBe(true);
 });
 
+test('lets a ci-failure issue change protected paths without the governance label', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 9,
+    title: 'Infra is failing on main',
+    author: 'github-actions[bot]',
+    labels: ['ci-failure'],
+  });
+  const { outcome } = await claimOne(world);
+  expect(outcome.data['allowGovernanceChange']).toBe(true);
+});
+
+test('keeps governance changes off an ordinary issue', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, { number: 10, title: 'x', labels: ['agent-ready'] });
+  const { outcome } = await claimOne(world);
+  expect(outcome.data['allowGovernanceChange']).toBe(false);
+});
+
 test('leaves a ci-failure issue labelled do-not-merge alone', async () => {
   const world = fakeWorld();
   addIssue(world.state, {

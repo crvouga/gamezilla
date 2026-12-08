@@ -29,6 +29,7 @@ import {
   issueCandidates,
   type QueueView,
 } from './factory-queue';
+import { allowsGovernance } from './factory-scope';
 import { type TaskState, writeTask } from './factory-task';
 
 export type Role = 'worker' | 'planner';
@@ -169,9 +170,7 @@ async function startIssue(
       base,
       round: 0,
       worktreePath,
-      allowGovernance: issue.labels.includes(
-        deps.config.labels.allowGovernance
-      ),
+      allowGovernance: allowsGovernance(deps.config, issue.labels),
       held,
       finished: false,
     }),
@@ -227,7 +226,7 @@ async function startRepair(
       base,
       round,
       worktreePath,
-      allowGovernance: labels.includes(deps.config.labels.allowGovernance),
+      allowGovernance: allowsGovernance(deps.config, labels),
       held,
       finished: false,
     }),

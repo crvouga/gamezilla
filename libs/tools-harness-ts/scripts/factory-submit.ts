@@ -3,7 +3,7 @@ import { updateClaim, verifyClaim } from './factory-claims';
 import { repairLabel } from './factory-config';
 import { type FactoryDeps, linkedLabels } from './factory-context';
 import { done, errorText, failed, type Outcome } from './factory-outcome';
-import { scopeViolations } from './factory-scope';
+import { allowsGovernance, scopeViolations } from './factory-scope';
 import { tail } from './factory-shell';
 import {
   currentTask,
@@ -122,7 +122,7 @@ async function preflight(
     `origin/${deps.config.baseBranch}`
   );
   const labels = await freshLabels(deps, task);
-  const allowGovernance = labels.includes(deps.config.labels.allowGovernance);
+  const allowGovernance = allowsGovernance(deps.config, labels);
   const violations = scopeViolations(deps.config, {
     labels: allowGovernance ? [deps.config.labels.allowGovernance] : [],
     headRef: task.branch,

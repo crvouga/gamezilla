@@ -15,6 +15,16 @@ function isFactoryPull(config: FactoryConfig, input: ScopeInput): boolean {
   );
 }
 
+export function allowsGovernance(
+  config: FactoryConfig,
+  labels: readonly string[]
+): boolean {
+  return (
+    labels.includes(config.labels.allowGovernance) ||
+    labels.includes(config.labels.ciFailure)
+  );
+}
+
 export function scopeViolations(
   config: FactoryConfig,
   input: ScopeInput

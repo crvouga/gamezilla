@@ -141,6 +141,17 @@ test('carries the governance label to the pull request when the issue has it', a
   ]);
 });
 
+test('lets a ci-failure issue carry protected paths and the governance label to its pull request', async () => {
+  const world = fakeWorld();
+  const { cwd, deps } = await claimIssue(world, ['ci-failure']);
+  commit(world.git, cwd, 'edit workflow', ['.github/workflows/deploy.yml']);
+  expect((await submit(deps)).code).toBe(0);
+  expect(pullFor(world, 'factory/issue-30')?.labels).toEqual([
+    'agent-generated',
+    'allow-governance-change',
+  ]);
+});
+
 test('aborts when the claim lapsed, before verifying or pushing', async () => {
   const world = fakeWorld();
   const { cwd, deps } = await claimIssue(world);

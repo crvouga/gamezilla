@@ -307,6 +307,13 @@ test('a recurring failure re-queues its issue and frees a stale claim', async ()
   expect(labelNames(report.issues[0])).toEqual(['ci-failure', 'agent-ready']);
 });
 
+test('a recurring failure takes its issue back out of triage', async () => {
+  const report = reporter();
+  report.seed('Infra is failing on main', ['ci-failure', 'triage'], 5);
+  await report.run();
+  expect(labelNames(report.issues[0])).toEqual(['ci-failure', 'agent-ready']);
+});
+
 test('a fourth failure issue within the hour pauses the factory instead', async () => {
   const report = reporter();
   for (const name of ['Health', 'Release', 'Verify Full']) {
@@ -346,6 +353,7 @@ test('uses the label names and control issue title from the factory config', () 
   const config = loadFactoryConfig(join(import.meta.dirname, '../../..'));
   expect(script).toContain(`ready: '${config.labels.ready}'`);
   expect(script).toContain(`claimed: '${config.labels.claimed}'`);
+  expect(script).toContain(`triage: '${config.labels.triage}'`);
   expect(script).toContain(`paused: '${config.labels.paused}'`);
   expect(script).toContain(`'${config.labels.ciFailure}'`);
   expect(script).toContain(`control: '${config.controlIssueTitle}'`);
