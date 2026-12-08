@@ -1,0 +1,5 @@
+{
+  "name": "bug-report",
+  "color": "d93f0b",
+  "description": "Sent by a person from inside the app; carries debug info for reproducing"
+}

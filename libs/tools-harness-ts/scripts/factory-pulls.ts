@@ -58,7 +58,7 @@ export function repairCandidates(
     .toSorted((a, b) => a.pull.number - b.pull.number);
 }
 
-export function escalations(
+export function exhaustedPulls(
   config: FactoryConfig,
   view: QueueView
 ): readonly FactoryPull[] {

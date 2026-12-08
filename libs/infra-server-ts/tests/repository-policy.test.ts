@@ -397,7 +397,6 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
     'agent-generated',
     'agent-ready',
     'factory-report',
-    'needs-human',
     'hotfix',
     'do-not-merge',
     'stale',

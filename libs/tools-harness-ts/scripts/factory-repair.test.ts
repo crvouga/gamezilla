@@ -143,13 +143,14 @@ test('a repair whose worker vanished is reaped and picked up by another worker',
   expect(notes).toHaveLength(1);
 });
 
-test('labels the pull request and its issue needs-human with the last failure, once', async () => {
+test('closes an exhausted pull request with the last failure and requeues its issue, once', async () => {
   const world = fakeWorld();
   failingPull(world, { labels: ['agent-generated', 'repair-3'] });
   const { outcome } = await claimRepair(world);
+  expect(world.state.pulls.get(41)?.open).toBe(false);
+  expect(world.state.issues.get(40)?.labels).toEqual(['agent-ready', 'bug']);
   expect(outcome.code).toBe(2);
-  expect(world.state.pulls.get(41)?.labels).toContain('needs-human');
-  expect(world.state.issues.get(40)?.labels).toContain('needs-human');
+  expect(world.state.branches.has('factory/issue-40')).toBe(false);
   const summaries = [...world.state.comments.values()].filter((comment) =>
     comment.body.includes('still fails after 3 repair rounds')
   );
@@ -157,7 +158,8 @@ test('labels the pull request and its issue needs-human with the last failure, o
   expect(summaries[0]?.body).toContain('Failing required checks: verify:end.');
   expect(summaries[0]?.body).toContain('error: expected 3 to be 4');
   expect(world.state.branches.has('factory-lock/pr-41-escalate')).toBe(false);
-  await claimRepair(world);
+  const again = await claimRepair(world);
+  expect(again.outcome.data).toMatchObject({ kind: 'issue', number: 40 });
   expect(
     [...world.state.comments.values()].filter((comment) =>
       comment.body.includes('still fails after')

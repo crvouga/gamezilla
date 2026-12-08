@@ -112,4 +112,5 @@ export type FactoryGitHub = {
   readonly failedLog: (url: string) => Promise<string>;
   readonly createIssue: (issue: NewIssue) => Promise<number>;
   readonly closeIssue: (number: number) => Promise<void>;
+  readonly closePull: (number: number) => Promise<void>;
 };

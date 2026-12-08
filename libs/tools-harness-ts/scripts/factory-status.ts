@@ -93,7 +93,6 @@ function countByLabel(
     labels.goal,
     labels.triage,
     labels.ciFailure,
-    labels.human,
     labels.claimed,
   ];
   return Object.fromEntries(

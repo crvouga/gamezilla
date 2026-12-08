@@ -21,8 +21,8 @@ export type Machine = {
 function worktreeRoot(root: string, home: string): string {
   const override = process.env['FACTORY_WORKTREE_ROOT'];
   if (override !== undefined && override !== '') return override;
-  const cache = process.env['XDG_CACHE_HOME'] ?? join(home, '.cache');
-  return join(cache, 'software-factory', basename(root));
+  const data = process.env['XDG_DATA_HOME'] ?? join(home, '.local', 'share');
+  return join(data, 'software-factory', basename(root));
 }
 
 export function realDeps(machine: Machine): FactoryDeps {

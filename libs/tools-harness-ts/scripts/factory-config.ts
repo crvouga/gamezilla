@@ -22,7 +22,7 @@ const LABEL_KEYS = [
   'triage',
   'claimed',
   'agent',
-  'human',
+  'bugReport',
   'paused',
   'allowGovernance',
   'repairPrefix',

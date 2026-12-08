@@ -18,7 +18,7 @@ export type ParsedArgs = {
   readonly flags: ReadonlyMap<string, string>;
 };
 
-const BOOLEAN_FLAGS = new Set(['needs-human', 'help']);
+const BOOLEAN_FLAGS = new Set(['help']);
 
 export function parseArgs(argv: readonly string[]): ParsedArgs {
   const positional: string[] = [];
@@ -59,7 +59,7 @@ const USAGE = [
   '  init | status | prompt',
   '  next [--role worker|planner]',
   '  heartbeat | submit',
-  '  release --reason <text> [--needs-human]',
+  '  release --reason <text>',
   '  close-fixed <issue> --evidence <text>',
   '  plan-submit <goal> --file <plan.json>',
   '  reap | update-behind',
@@ -83,8 +83,7 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
   },
   heartbeat: (deps) => heartbeat(deps),
   submit: (deps) => submit(deps),
-  release: (deps, args) =>
-    release(deps, requiredFlag(args, 'reason'), args.flags.has('needs-human')),
+  release: (deps, args) => release(deps, requiredFlag(args, 'reason')),
   'close-fixed': (deps, args) =>
     closeFixed(deps, numberArg(args), requiredFlag(args, 'evidence')),
   'plan-submit': (deps, args) =>
