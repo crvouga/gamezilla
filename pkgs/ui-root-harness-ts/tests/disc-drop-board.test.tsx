@@ -325,3 +325,28 @@ test("the prompt under the columns is readable in the board's ink", () => {
     expect(contrastRatio(ink, board)).toBeGreaterThanOrEqual(7);
   }
 });
+
+test('portrait phones keep the Connect Four board fitted to its stage room instead of cutting it off', () => {
+  const boardCss = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
+    ),
+    'utf8'
+  );
+  expect(boardCss).not.toMatch(
+    /\[data-game-board-content\]:has\(\.board\)\s*\{\s*max-width:\s*none;/
+  );
+
+  const stageCss = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../game-ui-client-ts/src/game-session-layout/fixed-stage-compact.module.css'
+    ),
+    'utf8'
+  );
+  expect(stageCss).toMatch(/@media\s*\(max-height:\s*760px\)/);
+  expect(stageCss).toMatch(
+    /@media\s*\(max-height:\s*760px\)\s*\{[\s\S]*?\[data-seat-count="2"\]\s*>\s*\[data-game-players\]\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,/
+  );
+});

@@ -9,9 +9,9 @@ import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ChevronLeftIcon,
-  CircleStopIcon,
   LogOutIcon,
   Minimize2Icon,
+  PowerIcon,
   SettingsIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -223,7 +223,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         action="end"
         label={t`End space`}
         shortLabel={t`End`}
-        icon={CircleStopIcon}
+        icon={PowerIcon}
         destructive
         onPress={props.onEnd}
         testId={props.testIds?.end}

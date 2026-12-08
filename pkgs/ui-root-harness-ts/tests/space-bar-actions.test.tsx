@@ -50,6 +50,14 @@ test.each([
     expect(minimize).toHaveBeenCalledTimes(1);
     expect(leave).not.toHaveBeenCalled();
     expect(end).not.toHaveBeenCalled();
+    if (role === 'host') {
+      const endButton = within(bar).getByRole('button', { name: 'End space' });
+      const path = endButton.querySelector('svg path')?.getAttribute('d') ?? '';
+      expect(path).not.toBe('');
+      expect(path).not.toBe(
+        'M15.5 4c.28 0 .5.22.5.5v11a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11c0-.28.22-.5.5-.5zm-11-1C3.67 3 3 3.67 3 4.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5z'
+      );
+    }
   }
 );
 

@@ -2314,66 +2314,66 @@
       }
     },
     "gameConnectFourCanvas": {
-      "$description": "ConnectFour light theme: crisp coastal board frame.",
+      "$description": "ConnectFour light theme: deep royal blue rack canvas.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.851, 0.902, 0.9686],
+        "components": [0.0902, 0.2353, 0.4706],
         "alpha": 1,
-        "hex": "#d9e6f7"
+        "hex": "#173c78"
       }
     },
     "gameConnectFourSurface": {
-      "$description": "ConnectFour light theme: elevated slot & control face.",
+      "$description": "ConnectFour light theme: classic royal blue board face.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.9294, 0.9529, 0.9882],
+        "components": [0.1412, 0.3294, 0.6078],
         "alpha": 1,
-        "hex": "#edf3fc"
+        "hex": "#24549b"
       }
     },
     "gameConnectFourInk": {
       "$description": "ConnectFour light theme: primary ink.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0588, 0.1373, 0.2667],
+        "components": [1, 1, 1],
         "alpha": 1,
-        "hex": "#0f2344"
+        "hex": "#ffffff"
       }
     },
     "gameConnectFourMuted": {
       "$description": "ConnectFour light theme: secondary ink.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.2078, 0.3176, 0.4784],
+        "components": [0.8314, 0.8941, 1],
         "alpha": 1,
-        "hex": "#35517a"
+        "hex": "#d4e4ff"
       }
     },
     "gameConnectFourAccent": {
       "$description": "ConnectFour light theme: accent.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0627, 0.2275, 0.4784],
+        "components": [1, 1, 1],
         "alpha": 1,
-        "hex": "#103a7a"
+        "hex": "#ffffff"
       }
     },
     "gameConnectFourOne": {
       "$description": "ConnectFour light theme: player one disc.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.7216, 0.1451, 0.1412],
+        "components": [0.7843, 0.2235, 0.2196],
         "alpha": 1,
-        "hex": "#b82524"
+        "hex": "#c83938"
       }
     },
     "gameConnectFourTwo": {
       "$description": "ConnectFour light theme: player two disc.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.5608, 0.3255, 0],
+        "components": [0.9608, 0.7922, 0.3137],
         "alpha": 1,
-        "hex": "#8f5300"
+        "hex": "#f5ca50"
       }
     },
     "gameConnectFourOnOne": {
@@ -2389,9 +2389,9 @@
       "$description": "ConnectFour light theme: disc mark ink on player two.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 1, 1],
+        "components": [0.0824, 0.0941, 0.1294],
         "alpha": 1,
-        "hex": "#ffffff"
+        "hex": "#151821"
       }
     },
     "gameBattleshipCanvas": {

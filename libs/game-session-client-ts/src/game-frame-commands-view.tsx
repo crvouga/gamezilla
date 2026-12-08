@@ -3,7 +3,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CheckCheckIcon,
-  CircleStopIcon,
+  FlagIcon,
   HistoryIcon,
   ListIcon,
   XIcon,
@@ -81,7 +81,7 @@ function EndingCommands(props: {
     <MenuSection>
       <Show when={props.play.canResign}>
         <MenuRow
-          leading={<CircleStopIcon size="md" tone="destructive" />}
+          leading={<FlagIcon size="md" tone="destructive" />}
           title={<Trans>Resign</Trans>}
           tone="destructive"
           hideChevron

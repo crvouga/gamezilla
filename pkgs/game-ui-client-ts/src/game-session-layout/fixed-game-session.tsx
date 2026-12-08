@@ -13,6 +13,7 @@ import { children, createSignal, Show } from 'solid-js';
 import { GameCommandBar } from '../game-action-bar/index';
 import { GameActions } from '../game-section/index';
 import styles from './fixed-stage.module.css';
+import compactStyles from './fixed-stage-compact.module.css';
 import {
   createGameResultDialog,
   GameResultDialog,
@@ -202,11 +203,14 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const alerts = children(() => props.notices);
   return (
     <div
-      class={styles['fixed']}
+      class={`${styles['fixed']} ${compactStyles['fixed']}`}
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >
-      <div class={styles['stage']} data-game-slot="stage">
+      <div
+        class={`${styles['stage']} ${compactStyles['stage']}`}
+        data-game-slot="stage"
+      >
         {props.children(
           <StageInformation source={props} outcome={outcome} dialog={dialog} />
         )}

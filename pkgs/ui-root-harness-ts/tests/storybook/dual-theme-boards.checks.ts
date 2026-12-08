@@ -159,3 +159,69 @@ test('storybook integration: button label colors follow theme tokens inside data
   await checkButtonFaceColors(page, 'light');
   await checkButtonFaceColors(page, 'dark');
 });
+
+const PLAIN_STOP_SQUARE_PATH =
+  'M15.5 4c.28 0 .5.22.5.5v11a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11c0-.28.22-.5.5-.5zm-11-1C3.67 3 3 3.67 3 4.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5z';
+
+function measureConnectFourMobileFit() {
+  const region = document.querySelector<HTMLElement>('[data-game-board]');
+  const board = document.querySelector<HTMLElement>(
+    '[data-testid="game-session-board"]'
+  );
+  const prompt = document.querySelector<HTMLElement>(
+    '[data-testid="game-session-board-prompt"]'
+  );
+  const controls = document.querySelector<HTMLElement>(
+    '[data-game-slot="controls"]'
+  );
+  if (!region || !board || !prompt || !controls) return null;
+  return {
+    regionScrollHeight: region.scrollHeight,
+    regionClientHeight: region.clientHeight,
+    boardBottom: board.getBoundingClientRect().bottom,
+    regionBottom: region.getBoundingClientRect().bottom,
+    promptBottom: prompt.getBoundingClientRect().bottom,
+    controlsTop: controls.getBoundingClientRect().top,
+    resignPath:
+      document
+        .querySelector('[data-testid="game-session-resign-now"] svg path')
+        ?.getAttribute('d') ?? '',
+    endPath:
+      document
+        .querySelector('[aria-label="End space"] svg path')
+        ?.getAttribute('d') ?? '',
+  };
+}
+
+test('storybook integration: connect-four 414x714 light mode fits without cutoff and avoids square icons', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 414, height: 714 });
+  await page.goto(
+    '/iframe.html?id=screens-games-connect-four-board--your-turn&viewMode=story&globals=theme:light;motion:reduced'
+  );
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await info.attach('connect-four-414x714-light', {
+    body: await page.screenshot({
+      path: info.outputPath('connect-four-414x714-light.png'),
+    }),
+    contentType: 'image/png',
+  });
+  const fit = await page.evaluate(measureConnectFourMobileFit);
+  expect(fit).not.toBeNull();
+  if (!fit) return;
+  expect(fit.regionScrollHeight).toBeLessThanOrEqual(
+    fit.regionClientHeight + 1
+  );
+  expect(fit.boardBottom).toBeLessThanOrEqual(fit.regionBottom + 1);
+  expect(fit.promptBottom).toBeLessThanOrEqual(fit.controlsTop + 1);
+  expect(fit.resignPath).not.toBe('');
+  expect(fit.resignPath).not.toBe(PLAIN_STOP_SQUARE_PATH);
+  expect(fit.endPath).not.toBe('');
+  expect(fit.endPath).not.toBe(PLAIN_STOP_SQUARE_PATH);
+  expect(fit.resignPath).not.toBe(fit.endPath);
+});
