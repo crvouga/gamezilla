@@ -14,7 +14,11 @@ import {
   simulationReplicaMeasures,
 } from '@libs/game-session-shared-ts/simulation-telemetry';
 import type { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
-import { useClock } from '@pkgs/clock-client-ts/solid';
+import {
+  useClock,
+  useOptionalFramePort,
+  useOptionalVisibilityPort,
+} from '@pkgs/clock-client-ts/solid';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -52,13 +56,25 @@ type PresentationWiring = {
   readonly current: Accessor<MultiplayerGame>;
   readonly rules: ReturnType<typeof useTurnGames>;
   readonly clock: ReturnType<typeof useClock>;
+  readonly framePort: ReturnType<typeof useOptionalFramePort>;
+  readonly visibilityPort: ReturnType<typeof useOptionalVisibilityPort>;
   readonly online: Accessor<boolean>;
   readonly link: PresentationLink;
   readonly setShown: (value: SimulationPresentation) => void;
 };
 
 function connectPresentation(wiring: PresentationWiring): () => void {
-  const { live, current, rules, clock, online, link, setShown } = wiring;
+  const {
+    live,
+    current,
+    rules,
+    clock,
+    framePort,
+    visibilityPort,
+    online,
+    link,
+    setShown,
+  } = wiring;
   const definition = rules.simulation(
     rules.forPosition(untrack(current).fen).id
   );
@@ -73,6 +89,15 @@ function connectPresentation(wiring: PresentationWiring): () => void {
   const connection = connectSimulationPresentation({
     simulation: definition,
     clock,
+    ...(framePort === undefined
+      ? {}
+      : {
+          frames: {
+            requestAnimationFrame: framePort.request,
+            cancelAnimationFrame: framePort.cancel,
+          },
+        }),
+    ...(visibilityPort === undefined ? {} : { visibility: visibilityPort }),
     generation: () => executionGeneration(acceptedRoom()?.execution),
     isReady: () =>
       untrack(online) &&
@@ -95,6 +120,17 @@ function connectPresentation(wiring: PresentationWiring): () => void {
   };
 }
 
+function ownedMatchedSides(
+  game: MultiplayerGame,
+  myId: string,
+  active: boolean
+): GameSimulationControls['sides'] {
+  if (!active) return [];
+  return multiplayerSides(game).filter(
+    (side) => multiplayerOwner(game, side) === myId
+  );
+}
+
 export function useMatchedSimulation(
   current: Accessor<MultiplayerGame>,
   room: Accessor<MatchRoomClient | null>,
@@ -103,6 +139,8 @@ export function useMatchedSimulation(
 ) {
   const rules = useTurnGames();
   const clock = useClock();
+  const framePort = useOptionalFramePort();
+  const visibilityPort = useOptionalVisibilityPort();
   const [shown, setShown] = createSignal<SimulationPresentation>(
     idlePresentation()
   );
@@ -131,6 +169,8 @@ export function useMatchedSimulation(
         current,
         rules,
         clock,
+        framePort,
+        visibilityPort,
         online,
         link,
         setShown,
@@ -138,11 +178,7 @@ export function useMatchedSimulation(
     }
   );
   const sides = createMemo(() =>
-    !online() || key() === ''
-      ? []
-      : multiplayerSides(current()).filter(
-          (side) => multiplayerOwner(current(), side) === myId()
-        )
+    ownedMatchedSides(current(), myId(), online() && key() !== '')
   );
   const stale = createSettledConnectionLoss(() => shown().stale || !online());
   const controls = createMemo<GameSimulationControls>(() =>

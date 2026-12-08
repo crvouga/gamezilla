@@ -41,10 +41,15 @@ export async function currentDeviceMarked(
   actorId: string
 ): Promise<boolean> {
   try {
-    const env = await s.harness.client(actorId);
-    const deviceId = env.secureStorage.getValue(DEVICE_ID_KEY);
-    if (typeof deviceId !== 'string' || deviceId.length === 0) return false;
     const ui = await actorUi(s, actorId);
+    const actor = s.actors.get(actorId);
+    const deviceId =
+      actor !== undefined
+        ? await actor.deviceId()
+        : (await s.harness.client(actorId)).secureStorage.getValue(
+            DEVICE_ID_KEY
+          );
+    if (typeof deviceId !== 'string' || deviceId.length === 0) return false;
     await focus(ui);
     return await ui
       .get(Handles.accountDevice(deviceId))

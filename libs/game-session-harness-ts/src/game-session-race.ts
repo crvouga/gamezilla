@@ -1,4 +1,7 @@
-import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import {
+  DEVICE_ID_KEY,
+  SESSION_TOKEN_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
 import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
@@ -23,13 +26,20 @@ export const raceGameSessionChoices = scenarioAction({
     );
     await Promise.all(
       prepared.map(async ({ attempt, env, identity }) => {
-        const installId = env.secureStorage.getValue(DEVICE_ID_KEY);
+        const actor = s.actors.get(attempt.actor);
+        const installId =
+          (actor !== undefined ? await actor.deviceId() : null) ??
+          env.secureStorage.getValue(DEVICE_ID_KEY);
+        const sessionToken =
+          (actor !== undefined ? await actor.sessionToken() : null) ??
+          env.secureStorage.getValue(SESSION_TOKEN_KEY);
         if (installId === null)
           throw new Error('racing device has no identity');
         await answerOfRoomCommand(s.harness.roomNode, {
           spaceId: args.spaceId,
           identity,
           installId,
+          sessionToken,
           payload: ChangeGameSession(attempt.choice),
           commandId: env.createId(),
           nowMs: s.harness.clock.now(),

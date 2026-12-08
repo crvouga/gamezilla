@@ -57,6 +57,11 @@ export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
     reason: WALL_ADAPTER,
   },
   {
+    rule: 'frame-loop',
+    path: 'libs/app-root-client-ts/src/wall-client-env.ts',
+    reason: WALL_ADAPTER,
+  },
+  {
     rule: 'history-manipulation',
     path: 'libs/app-root-client-ts/src/wall-open-auth-session.ts',
     reason: 'redirecting to the identity provider leaves the app by design',
@@ -71,15 +76,5 @@ export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
     rule: 'history-manipulation',
     path: 'pkgs/assert-crash-browser-client-ts/src/crash-handler-browser.ts',
     reason: 'crash overlay offers a document reload when the app cannot run',
-  },
-  {
-    rule: 'viewport-read',
-    path: 'pkgs/chess-board-root-client-ts/src/board-motion-context.ts',
-    reason: 'wall environment for board animation: reduced motion',
-  },
-  {
-    rule: 'global-listener',
-    path: 'pkgs/chess-board-root-client-ts/src/board-motion-context.ts',
-    reason: 'wall environment for board animation: page visibility',
   },
 ];

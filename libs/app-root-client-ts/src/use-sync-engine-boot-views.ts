@@ -23,10 +23,55 @@ import type {
   SyncEngineBootAttempt,
 } from './create-sync-engine-boot-state';
 import { createSyncEngineBootState } from './create-sync-engine-boot-state';
+import { useAppHost } from './embedded-app-context';
 import { useLocalIdentity } from './identity-context';
 import { originAvailabilityFor } from './origin-availability-for-env';
 
 const BOOT_STUCK_MS = 30_000;
+
+function buildSyncPoolOptions(args: {
+  readonly env: ReturnType<typeof useClientEnv>;
+  readonly loadApp: ReturnType<typeof useAppData>;
+  readonly auth: SyncClientAuth;
+  readonly getFreshAuthToken: ReturnType<typeof useGetFreshAuthToken>;
+  readonly availability: ReturnType<typeof originAvailabilityFor>;
+  readonly databaseName: string;
+  readonly userId: string;
+}) {
+  const { env, availability } = args;
+  return {
+    loadApp: args.loadApp,
+    openSqlClient: (openArgs: Parameters<typeof env.openSqlClient>[0]) =>
+      env.openSqlClient(openArgs),
+    syncLease: env.syncLease,
+    ...(env.reconcileIntervalMs !== undefined
+      ? { reconcileIntervalMs: env.reconcileIntervalMs }
+      : {}),
+    createPubSub: env.createPubSub,
+    ...(env.canSubscribe !== undefined
+      ? { canSubscribe: env.canSubscribe }
+      : {}),
+    config: { getApiUrl: () => env.serverUrl },
+    fetchFn: env.server satisfies SyncApiFetch,
+    auth: args.auth,
+    clock: env.clock,
+    timers: env.timers,
+    createId: env.createId,
+    random: env.random,
+    network: env.network,
+    lifecycle: env.lifecycle,
+    moderation: env.moderation,
+    getFreshAuthToken: args.getFreshAuthToken,
+    databaseName: args.databaseName,
+    userId: args.userId,
+    ...(availability.kind === 'health'
+      ? {
+          waitUntilAvailable: (signal?: AbortSignal | null) =>
+            availability.waitUntilAvailable(signal),
+        }
+      : {}),
+  };
+}
 
 function useSyncBootAttempt(args: {
   readonly userId: Accessor<string>;
@@ -36,7 +81,6 @@ function useSyncBootAttempt(args: {
   const pool = useSyncEnginePool();
   const identity = useLocalIdentity();
   const getFreshAuthToken = useGetFreshAuthToken();
-  const fetchFn: SyncApiFetch = env.server;
   const availability = originAvailabilityFor(env);
   const auth: SyncClientAuth = {
     getAccountId: () => untrack(identity.userId),
@@ -48,35 +92,17 @@ function useSyncBootAttempt(args: {
   );
 
   return createMemo<SyncEngineBootAttempt>(() => {
-    const engine = pool.getOrCreate({
-      loadApp,
-      openSqlClient: (openArgs) => env.openSqlClient(openArgs),
-      ...(env.reconcileIntervalMs !== undefined
-        ? { reconcileIntervalMs: env.reconcileIntervalMs }
-        : {}),
-      createPubSub: env.createPubSub,
-      ...(env.canSubscribe !== undefined
-        ? { canSubscribe: env.canSubscribe }
-        : {}),
-      config: { getApiUrl: () => env.serverUrl },
-      fetchFn,
-      auth,
-      clock: env.clock,
-      timers: env.timers,
-      createId: env.createId,
-      random: env.random,
-      network: env.network,
-      moderation: env.moderation,
-      getFreshAuthToken,
-      databaseName: databaseName(),
-      userId: args.userId(),
-      ...(availability.kind === 'health'
-        ? {
-            waitUntilAvailable: (signal?: AbortSignal | null) =>
-              availability.waitUntilAvailable(signal),
-          }
-        : {}),
-    });
+    const engine = pool.getOrCreate(
+      buildSyncPoolOptions({
+        env,
+        loadApp,
+        auth,
+        getFreshAuthToken,
+        availability,
+        databaseName: databaseName(),
+        userId: args.userId(),
+      })
+    );
     const ready: Promise<ReadySyncEngine> = Promise.all([
       engine,
       loadApp(),
@@ -99,6 +125,7 @@ export function useSyncEngineBootViews(args: {
   readonly userId: Accessor<string>;
 }): SyncEngineBootViews {
   const timers = useTimers();
+  const host = useAppHost();
   const log = useLogger('sync-engine-boot');
   const attempt = useSyncBootAttempt({ userId: args.userId });
 
@@ -118,7 +145,7 @@ export function useSyncEngineBootViews(args: {
         error: error instanceof Error ? error.message : String(error),
       })
     );
-    return exposeLocalSqlForTests(engine.db);
+    return host.documentHistory ? exposeLocalSqlForTests(engine.db) : undefined;
   });
 
   const [stuck, setStuck] = createSignal(false);

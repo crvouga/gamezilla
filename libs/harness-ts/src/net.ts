@@ -41,6 +41,13 @@ function assertReachableIn(
   }
 }
 
+function isPartitionedIn(state: Reachability, a: string, b: string): boolean {
+  if (a === b) return false;
+  return (
+    state.partitions.has(pairKey(a, b)) || state.isPartitioned?.(a, b) === true
+  );
+}
+
 function isReachableIn(state: Reachability, from: string, to: string): boolean {
   try {
     assertReachableIn(state, from, to);
@@ -136,6 +143,8 @@ export function createHarnessNet(opts?: {
     },
     assertReachable,
     isReachable,
+    isPartitioned: (a: string, b: string) =>
+      isPartitionedIn(reachability, a, b),
     isCrashed(id: string): boolean {
       return crashed.has(id);
     },

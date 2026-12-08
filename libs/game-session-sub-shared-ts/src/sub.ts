@@ -3,7 +3,10 @@ import { multiplayerSessionQuery } from '@libs/game-matchmaking-shared-ts/multip
 import { multiplayerSpaceQuery } from '@libs/game-matchmaking-shared-ts/multiplayer-space-query';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { PROFILE_MATCH_QUERIES } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
-import { MULTIPLAYER_TOPIC_MAP } from '@libs/game-matchmaking-shared-ts/topic-map';
+import {
+  MULTIPLAYER_FOREIGN_TOPICS,
+  MULTIPLAYER_TOPIC_MAP,
+} from '@libs/game-matchmaking-shared-ts/topic-map';
 import { defineSub } from '@libs/sub-shared-ts/manifest';
 import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
@@ -39,6 +42,7 @@ export function createGameSessionSub(games: readonly RegisteredGame[]) {
       ...GAME_SESSION_SEATS_TOPIC_MAP,
       game_lesson_completions: lessonCompletionTopic,
     },
+    foreignTopics: MULTIPLAYER_FOREIGN_TOPICS,
     accountPrivacy: GAME_SESSION_PRIVACY,
     queries: [
       multiplayerSessionQuery,
@@ -89,6 +93,7 @@ export function createDeferredGameSessionSub(
       ...GAME_SESSION_SEATS_TOPIC_MAP,
       game_lesson_completions: lessonCompletionTopic,
     },
+    foreignTopics: MULTIPLAYER_FOREIGN_TOPICS,
     accountPrivacy: GAME_SESSION_PRIVACY,
     queries: [
       multiplayerSessionQuery,

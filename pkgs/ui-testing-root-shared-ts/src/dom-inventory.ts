@@ -99,7 +99,8 @@ function textOf(element: Element): string {
 function screenOf(document: Document, visible: Visibility): string | null {
   return (
     [...document.querySelectorAll('[data-screen]')]
-      .find(visible)
+      .filter(visible)
+      .at(-1)
       ?.getAttribute('data-screen') ?? null
   );
 }
@@ -127,4 +128,30 @@ export function readDomInventory(document: Document): Inventory {
     screen: screenOf(document, visible),
     errors: errorsOf(document, visible),
   };
+}
+
+const INVENTORY_HELPERS = [
+  ancestry,
+  hidesOwn,
+  visibleFrom,
+  visibilityOf,
+  controlOf,
+  isDisabled,
+  entryFor,
+  textOf,
+  screenOf,
+  errorsOf,
+  readDomInventory,
+]
+  .map((helper) => helper.toString())
+  .join('\n');
+
+export function readDomInventoryScript(): string {
+  return `(function(){
+const MAX_DOM_DEPTH = ${String(MAX_DOM_DEPTH)};
+const CONTROL_SELECTOR = ${JSON.stringify(CONTROL_SELECTOR)};
+const FIELD_SELECTOR = ${JSON.stringify(FIELD_SELECTOR)};
+${INVENTORY_HELPERS}
+return readDomInventory(document);
+})()`;
 }

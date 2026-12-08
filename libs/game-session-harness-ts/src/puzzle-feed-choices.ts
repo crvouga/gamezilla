@@ -74,7 +74,7 @@ export async function readSavedFeedChoice(
   gameId: string
 ): Promise<string> {
   const ui = await actorUi(s, actor);
-  await ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+  await ui.activate?.();
   const description = (
     (await ui.get('chess-puzzle-feed-description').text()) ?? ''
   )

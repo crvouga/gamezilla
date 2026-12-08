@@ -1,6 +1,5 @@
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
-import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 import { multiplayerClient } from './multiplayer-client';
 
 export const refreshMultiplayerConnection = scenarioAction({
@@ -23,7 +22,8 @@ export const setMultiplayerConnection = scenarioAction({
   name: 'setMultiplayerConnection',
   act: async (s, actor: string, online: boolean) => {
     if (!s.session.caps.has('partition')) {
-      await chooseOfflineCommand(s, actor, !online);
+      if (online) await Promise.resolve(restoreActorConnection.act(s, actor));
+      else await Promise.resolve(partition.act(s, actor));
       return;
     }
     const change = online

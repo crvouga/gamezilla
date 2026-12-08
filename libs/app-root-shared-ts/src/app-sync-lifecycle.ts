@@ -27,10 +27,14 @@ function reachable(state: NetworkState): boolean {
   return state.isConnected !== false && state.isInternetReachable !== false;
 }
 
+export type DisposableAppLifecycle = AppLifecycle & {
+  readonly dispose: () => void;
+};
+
 export function withNetworkState(
   lifecycle: AppLifecycle,
   network: NetworkStatePort
-): AppLifecycle {
+): DisposableAppLifecycle {
   const listeners = new Set<(event: AppLifecycleEvent) => void>();
   const emit = (event: AppLifecycleEvent): void => {
     for (const listener of [...listeners]) listener(event);
@@ -44,11 +48,11 @@ export function withNetworkState(
     online = next;
     emit(next ? 'online' : 'offline');
   };
-  lifecycle.subscribe((event) => {
+  const stopLifecycle = lifecycle.subscribe((event) => {
     if (event === 'online' || event === 'offline') report();
     else emit(event);
   });
-  network.subscribe((state) => {
+  const stopNetwork = network.subscribe((state) => {
     networkOnline = reachable(state);
     report();
   });
@@ -64,11 +68,17 @@ export function withNetworkState(
         listeners.delete(cb);
       };
     },
+    dispose: () => {
+      stopLifecycle();
+      stopNetwork();
+      listeners.clear();
+    },
   };
 }
 
 export function createAppSyncLifecycle(
-  network: NetworkStatePort
-): AppLifecycle {
-  return withNetworkState(browserLifecycle(), network);
+  network: NetworkStatePort,
+  lifecycle?: AppLifecycle
+): DisposableAppLifecycle {
+  return withNetworkState(lifecycle ?? browserLifecycle(), network);
 }

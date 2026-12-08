@@ -13,6 +13,7 @@ import { createHostFrame, ZERO_PORTAL_HOST_FRAME } from '../portal-host-frame';
 export type OverlayPortalApi = {
   readonly host: Accessor<HTMLElement | undefined>;
   readonly frame: Accessor<PortalHostFrame>;
+  readonly containFixedPortals: boolean;
 };
 
 const OverlayPortalContext = createContext<OverlayPortalApi | null>(null);
@@ -21,6 +22,7 @@ export const OVERLAY_PORTAL_Z_INDEX = layer.overlay;
 
 export type OverlayPortalProviderProps = {
   children: JSX.Element;
+  containFixedPortals?: boolean | undefined;
 };
 
 /**
@@ -39,7 +41,13 @@ export function OverlayPortalProvider(
 ): JSX.Element {
   const [root, setRoot] = createSignal<HTMLElement>();
   const [host, setHost] = createSignal<HTMLElement>();
-  const api: OverlayPortalApi = { host, frame: createHostFrame(root) };
+  const api: OverlayPortalApi = {
+    host,
+    frame: createHostFrame(root),
+    get containFixedPortals() {
+      return props.containFixedPortals === true;
+    },
+  };
   return (
     <OverlayPortalContext value={api}>
       <div
@@ -62,6 +70,11 @@ export function OverlayPortalProvider(
 
 export function useOverlayPortal(): OverlayPortalApi | null {
   return useContext(OverlayPortalContext);
+}
+
+export function useContainedPortalHost(): Accessor<HTMLElement | undefined> {
+  const api = useContext(OverlayPortalContext);
+  return () => (api?.containFixedPortals ? api.host() : undefined);
 }
 
 export function useOverlayPortalHostFrame(): Accessor<PortalHostFrame> {

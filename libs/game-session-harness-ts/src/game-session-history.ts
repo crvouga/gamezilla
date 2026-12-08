@@ -1,4 +1,7 @@
-import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import {
+  DEVICE_ID_KEY,
+  SESSION_TOKEN_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
@@ -65,7 +68,10 @@ type HistoryArgs = {
   readonly moves: readonly string[];
 };
 
-type SeatDevice = Awaited<ReturnType<ProductHarness['harness']['client']>>;
+type SeatDevice = {
+  readonly actorName: string;
+  readonly env: Awaited<ReturnType<ProductHarness['harness']['client']>>;
+};
 type SeatProbeOf = (
   side: GameSession['turn'],
   person: string
@@ -77,10 +83,32 @@ async function seatDevices(
 ): Promise<ReadonlyMap<string, SeatDevice>> {
   const devices = new Map<string, SeatDevice>();
   for (const side of ['white', 'black', 'red', 'blue'] as const) {
-    const person = args[side];
-    if (person !== undefined) devices.set(side, await s.harness.client(person));
+    const actorName = args[side];
+    if (actorName !== undefined) {
+      devices.set(side, {
+        actorName,
+        env: await s.harness.client(actorName),
+      });
+    }
   }
   return devices;
+}
+
+async function seatCredentials(
+  s: ProductHarness,
+  seat: SeatDevice
+): Promise<{
+  readonly installId: string | null;
+  readonly sessionToken: string | null;
+}> {
+  const actor = s.actors.get(seat.actorName);
+  const installId =
+    (actor !== undefined ? await actor.deviceId() : null) ??
+    seat.env.secureStorage.getValue(DEVICE_ID_KEY);
+  const sessionToken =
+    (actor !== undefined ? await actor.sessionToken() : null) ??
+    seat.env.secureStorage.getValue(SESSION_TOKEN_KEY);
+  return { installId, sessionToken };
 }
 
 function seatProbes(
@@ -92,17 +120,20 @@ function seatProbes(
   const probeOf: SeatProbeOf = async (side, person) => {
     const known = probes.get(side);
     if (known !== undefined) return known;
-    const env = devices.get(side);
-    const installId = env?.secureStorage.getValue(DEVICE_ID_KEY) ?? null;
-    if (env === undefined || installId === null)
+    const seat = devices.get(side);
+    if (seat === undefined)
+      throw new Error('history has no device for the seat');
+    const { installId, sessionToken } = await seatCredentials(s, seat);
+    if (installId === null)
       throw new Error('history has no device for the seat');
     const probe = await openRoomCommandProbe(s.harness.roomNode, {
       spaceId,
       identity: person,
       installId,
-      clientId: env.createId(),
-      clock: env.clock,
-      timers: env.timers,
+      sessionToken,
+      clientId: seat.env.createId(),
+      clock: seat.env.clock,
+      timers: seat.env.timers,
     });
     if (probe === null) throw new Error('history seat is not in the space');
     probes.set(side, probe);
@@ -142,7 +173,7 @@ async function sendHistoryMove(
         commandId: present(
           devices.get(choice.side),
           'devices.get(choice.side)'
-        ).createId(),
+        ).env.createId(),
         nowMs: s.harness.clock.now(),
       })
     );

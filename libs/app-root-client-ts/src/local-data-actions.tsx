@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { OPFS_WIPE_CHANNEL } from '@libs/app-env-client-ts/open-main-sql-client';
 import { SyncLocalDataActionsContext } from '@libs/auth-client-ts/sync-local-data-actions-context';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
@@ -15,11 +16,19 @@ export type SyncLocalDataDeps = {
   readonly store: SecureStorageStore;
   readonly clearLocalData: () => Promise<void>;
   readonly wipeWebOpfsAndReload: () => Promise<void>;
+  readonly resetLocalStorage?: (returnTo?: string) => Promise<void>;
 };
 
 export async function clearLocalDatabaseAndReloadWithDeps(
   d: SyncLocalDataDeps
 ): Promise<void> {
+  if (d.resetLocalStorage !== undefined) {
+    await d.clearLocalData();
+    await new SessionCapabilityStore(d.store).clear();
+    await d.store.write(LAST_LOCAL_ACCOUNT_ID_KEY, null);
+    await d.resetLocalStorage('/');
+    return;
+  }
   if (typeof window !== 'undefined') {
     await clearWebClientPersistentState();
   }
@@ -32,6 +41,7 @@ export async function clearLocalDatabaseAndReloadWithDeps(
 export function SyncLocalDataActions(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
+  const env = useOptionalClientEnv();
   const store = useSecureStorageStore();
   const engine = useSyncEngineInstance();
   const timers = useTimers();
@@ -40,6 +50,9 @@ export function SyncLocalDataActions(props: {
   const deps: SyncLocalDataDeps = {
     store,
     clearLocalData: () => engine.clearLocalData(),
+    ...(env?.resetLocalStorage === undefined
+      ? {}
+      : { resetLocalStorage: env.resetLocalStorage }),
     wipeWebOpfsAndReload: () =>
       runWebOpfsRecoveryAndReload({
         timers,

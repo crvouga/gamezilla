@@ -44,11 +44,6 @@ export function sanitizeSignInReturnHref(
 }
 
 export function resolveSignInReturnHref(pathname: string): string | undefined {
-  if (typeof window !== 'undefined') {
-    return sanitizeSignInReturnHref(
-      `${window.location.pathname}${window.location.search}`
-    );
-  }
   return sanitizeSignInReturnHref(pathname);
 }
 

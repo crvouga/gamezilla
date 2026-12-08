@@ -12,6 +12,15 @@ export type CdpCommands = {
   cdp(method: string, params?: Record<string, unknown>): Promise<unknown>;
 };
 
+export function createCdpQueue() {
+  let pending: Promise<unknown> = Promise.resolve();
+  return <T>(run: () => Promise<T>): Promise<T> => {
+    const result = pending.then(run);
+    pending = result.catch(() => undefined);
+    return result;
+  };
+}
+
 type FrameEvent = {
   readonly sessionId: number;
   readonly metadata: { readonly timestamp: number };
@@ -39,12 +48,8 @@ function parseFrameEvent(data: unknown): FrameEvent | undefined {
 }
 
 function serializeCommands(view: CdpCommands): CdpCommands['cdp'] {
-  let pending: Promise<unknown> = Promise.resolve();
-  return (method, params) => {
-    const result = pending.then(() => view.cdp(method, params));
-    pending = result.catch(() => undefined);
-    return result;
-  };
+  const enqueue = createCdpQueue();
+  return (method, params) => enqueue(() => view.cdp(method, params));
 }
 
 function createRecording(cdp: CdpCommands['cdp']) {

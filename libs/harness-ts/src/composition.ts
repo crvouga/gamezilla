@@ -19,6 +19,7 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { RoomActor, RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { Pool } from '@pkgs/sql-client-postgres-shared-ts/pg-types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
 import type { ProductHarness } from './harness';
@@ -36,11 +37,19 @@ export type HarnessRoomInspect = {
   readonly storage: RoomStorageTopicSnapshot | null;
 };
 
+export type ResolvedHarnessRoomActor = RoomGrantsCtx['actor'] & {
+  readonly sessionUnrecognised: boolean;
+};
+
 export type HarnessRoomGateway = {
   readonly roomGrants: (args: {
     readonly topic: string;
     readonly actor: RoomGrantsCtx['actor'];
   }) => Promise<readonly string[]>;
+  readonly resolveActor?: (args: {
+    readonly token: string | null;
+    readonly deviceId: string;
+  }) => Promise<ResolvedHarnessRoomActor>;
 };
 
 export type HarnessRoomNode = {
@@ -69,6 +78,7 @@ export type HarnessComposition = {
   readonly servers: (deps: {
     readonly billing: MembershipProviders | null;
     readonly rooms: RoomServicePort;
+    readonly externalReads?: () => ExternalReads | null;
   }) => readonly SubServer[];
   readonly migratePostgres?: MigrateHarnessPostgres;
   readonly migrateFingerprint?: string;

@@ -88,11 +88,16 @@ export const connectSignInMethod = scenarioAction({
     await ui
       .get(Handles.accountLinkProvider(provider))
       .tap({ timeoutMs: WAIT_MS });
-    await pollUntil(
-      s,
-      () => Promise.resolve(s.harness.browser(actorId).tab() !== null || null),
-      { maxMs: WAIT_MS, description: `the ${provider} window` }
-    );
+    const isExternalOpen = async () => {
+      const actor = s.actors.get(actorId);
+      return actor !== undefined
+        ? await actor.externalPage.isOpen()
+        : s.harness.browser(actorId).tab() !== null;
+    };
+    await pollUntil(s, async () => ((await isExternalOpen()) ? true : null), {
+      maxMs: WAIT_MS,
+      description: `the ${provider} window`,
+    });
     await completeProviderSignIn({
       s,
       ui,
@@ -102,7 +107,7 @@ export const connectSignInMethod = scenarioAction({
         email: connectEmail(s, actorId, provider, options),
         emailChoice: options.hideEmail === true ? 'hide' : 'share',
       },
-      done: () => Promise.resolve(s.harness.browser(actorId).tab() === null),
+      done: async () => !(await isExternalOpen()),
     });
   },
 });

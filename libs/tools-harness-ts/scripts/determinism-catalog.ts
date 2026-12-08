@@ -143,6 +143,9 @@ export const GLOBAL_RULES: ReadonlyMap<string, Capability> = new Map([
   ['screen', 'platform'],
   ['innerWidth', 'platform'],
   ['innerHeight', 'platform'],
+  ['Audio', 'platform'],
+  ['AudioContext', 'platform'],
+  ['webkitAudioContext', 'platform'],
   ['eval', 'dynamic'],
 ]);
 

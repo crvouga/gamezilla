@@ -77,12 +77,16 @@ function usePopoverLifecycle(args: {
     if (!panel.contains(document.activeElement))
       (collectTabbable(panel)[0] ?? panel).focus();
     const onPointerDown = (event: PointerEvent): void => {
+      if (!panel.isConnected) return;
       if (contains(panel, event.target)) return;
       if (contains(args.anchor(), event.target)) return;
       args.close('outside');
     };
     document.addEventListener('pointerdown', onPointerDown, true);
-    const unsubscribe = pushEscapeDismissHandler(() => args.close('escape'));
+    const unsubscribe = pushEscapeDismissHandler(
+      () => args.close('escape'),
+      () => panel.isConnected
+    );
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       unsubscribe();

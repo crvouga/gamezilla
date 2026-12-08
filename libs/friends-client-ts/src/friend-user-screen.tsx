@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
@@ -56,11 +56,13 @@ function useFriendUserDanger(userId: () => string) {
 }
 
 function useShareUserLink(userId: () => string) {
+  const env = useOptionalClientEnv();
   const timers = useTimers();
   const [copied, setCopied] = createSignal(false);
   const share = () => {
-    const url = `${window.location.origin}/profile/user/${userId()}`;
-    void navigator.clipboard?.writeText(url).then(() => {
+    const origin = env?.origin() ?? '';
+    const url = `${origin}/profile/user/${userId()}`;
+    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(() => {
       setCopied(true);
       timers.setTimeout(() => setCopied(false), 2000);
     });

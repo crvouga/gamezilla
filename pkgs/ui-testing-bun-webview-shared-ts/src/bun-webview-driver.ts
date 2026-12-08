@@ -1,7 +1,8 @@
 // @io-wall-ok clock timers platform
-import type { Timers } from '@pkgs/clock-shared-ts/types';
-import { readDomInventory } from '@pkgs/ui-testing-root-shared-ts/dom-inventory';
+import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import { readDomInventoryScript } from '@pkgs/ui-testing-root-shared-ts/dom-inventory';
 import type {
+  ActiveFocus,
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -23,14 +24,31 @@ export type BunWebviewDriverOptions = {
   readonly view: BunWebView;
   readonly baseUrl?: string;
   readonly readDocumentVisibility?: (expression: string) => Promise<boolean>;
+  readonly activateView?: () => Promise<void>;
   readonly actorId?: string;
   readonly drawnBoxes?: boolean;
   readonly popupOptions?: PopupViewOptions;
   readonly logger?: PopupLogger;
+  readonly clock?: Clock;
   readonly timers: Timers;
 };
 
+function isActiveFocus(value: unknown): value is ActiveFocus {
+  if (typeof value !== 'object' || value === null) return false;
+  const testId: unknown = Reflect.get(value, 'testId');
+  const screen: unknown = Reflect.get(value, 'screen');
+  const tagName: unknown = Reflect.get(value, 'tagName');
+  const role: unknown = Reflect.get(value, 'role');
+  return (
+    (testId === null || typeof testId === 'string') &&
+    (screen === null || typeof screen === 'string') &&
+    typeof tagName === 'string' &&
+    (role === null || typeof role === 'string')
+  );
+}
+
 export class BunWebviewDriver implements Driver, BunWebviewHost {
+  readonly clock?: Clock;
   readonly timers: Timers;
   readonly kind = 'bun-webview';
   readonly drawnBoxes: boolean;
@@ -38,14 +56,18 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
   readonly nextPressId = createPressIdSequence();
   private readonly baseUrl: string | undefined;
   private readonly actorId: string | undefined;
+  private readonly activateView: (() => Promise<void>) | undefined;
   private readonly popups: BunWebviewPopups;
   private readonly documentHost: BunWebviewHost;
 
   constructor(options: BunWebviewDriverOptions) {
+    if (options.clock !== undefined) this.clock = options.clock;
     this.timers = options.timers;
     this.view = options.view;
     this.drawnBoxes = options.drawnBoxes === true;
+    this.activateView = options.activateView;
     this.documentHost = {
+      ...(options.clock !== undefined ? { clock: options.clock } : {}),
       timers: options.timers,
       drawnBoxes: this.drawnBoxes,
       nextPressId: this.nextPressId,
@@ -116,13 +138,27 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     return typeof html === 'string' ? html : null;
   }
   async inventory(): Promise<Inventory> {
-    const inventory = await this.view.evaluate(
-      `(${readDomInventory.toString()})(document)`
-    );
+    const inventory = await this.view.evaluate(readDomInventoryScript());
     if (!isInventory(inventory))
       throw new UiTestError(
         'Bun.WebView: inventory returned an unexpected shape'
       );
     return inventory;
+  }
+
+  async activate(): Promise<void> {
+    await this.activateView?.();
+  }
+
+  async activeFocus(): Promise<ActiveFocus | null> {
+    const focus = await this.view.evaluate(
+      `(function(){ const active = document.activeElement; if (!active || active === document.body || active === document.documentElement) return null; return { testId: active.getAttribute('data-testid'), screen: active.closest('[data-screen]')?.getAttribute('data-screen') ?? null, tagName: active.tagName.toLowerCase(), role: active.getAttribute('role') }; })()`
+    );
+    if (focus === null || focus === undefined) return null;
+    if (!isActiveFocus(focus))
+      throw new UiTestError(
+        'Bun.WebView: activeFocus returned an unexpected shape'
+      );
+    return focus;
   }
 }

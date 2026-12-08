@@ -34,6 +34,7 @@ type ProbeIdentity = {
   readonly spaceId: string;
   readonly identity: string;
   readonly installId: string;
+  readonly sessionToken?: string | null;
   readonly clock: Clock;
   readonly timers: Timers;
 };
@@ -67,7 +68,7 @@ function createProbeTransport(
     identity: identity.identity,
     installId: identity.installId,
     clientId,
-    getSessionToken: () => null,
+    getSessionToken: () => identity.sessionToken ?? null,
     clock: identity.clock,
     timers: identity.timers,
     random: () => 0.5,

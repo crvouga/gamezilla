@@ -34,7 +34,9 @@ import type { BunWebviewHost } from './bun-webview-host';
 import { nativeClick } from './native-click';
 import { diagnosePress } from './press-diagnosis';
 import { pressableTargetScript } from './pressable-target';
-import { visibilityScript } from './visibility-script';
+import { firstVisibleExpr, visibilityScript } from './visibility-script';
+
+const ELEMENT_NOT_FOUND_SENTINEL = '__uiTestingElementNotFound';
 
 const IS_TEXT_FIELD = `(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)`;
 
@@ -53,8 +55,28 @@ const VISIBLE_TEXT = `function visibleText(node) {
   return out;
 }`;
 
+const FIND_SCROLLER = `function findScroller(el) {
+  function isScroller(node) {
+    const comp = node.getAttribute('data-component');
+    if (comp !== null && /(Scroll|ScrollView|VirtualList)$/.test(comp)) return true;
+    const style = getComputedStyle(node);
+    return ['overflow', 'overflowX', 'overflowY'].some(function(k) {
+      return style[k] === 'auto' || style[k] === 'scroll';
+    });
+  }
+  if (isScroller(el)) return el;
+  const all = el.querySelectorAll('*');
+  for (let i = 0; i < all.length; i++) {
+    if (isScroller(all[i])) return all[i];
+  }
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (isScroller(p)) return p;
+  }
+  return el;
+}`;
+
 function textFieldExpr(sel: string): string {
-  return `(function(){ const el = document.querySelector(${sel}); if (!el) return null; return ${IS_TEXT_FIELD} ? el : el.querySelector('input, textarea'); })()`;
+  return `(function(){ const el = ${firstVisibleExpr(sel)}; if (!el) return null; return ${IS_TEXT_FIELD} ? el : el.querySelector('input, textarea'); })()`;
 }
 
 const DISPATCH_DRAG = `function (pts) {
@@ -178,8 +200,9 @@ export class BunWebviewDriverNode implements DriverNode {
   }
 
   async layout(): Promise<ElementLayout | null> {
+    const sel = JSON.stringify(cssPath(this.path));
     const box = await (await this.view()).evaluate(
-      `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`
+      `(function(){ const el = ${firstVisibleExpr(sel)}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`
     );
     if (box === null || typeof box !== 'object') return null;
     if (!isElementLayout(box))
@@ -201,7 +224,7 @@ export class BunWebviewDriverNode implements DriverNode {
   async clear(): Promise<void> {
     const sel = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ const el = ${textFieldExpr(sel)}; if (!el) return; el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); })()`
+      `(function(){ const el = ${textFieldExpr(sel)}; if (!el) return; el.focus(); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); })()`
     );
   }
 
@@ -210,8 +233,9 @@ export class BunWebviewDriverNode implements DriverNode {
     readonly bytes: readonly number[];
   }): Promise<void> {
     await this.waitVisible();
+    const sel = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ const root = document.querySelector(${JSON.stringify(cssPath(this.path))}); const input = root?.matches('input[type="file"]') ? root : root?.querySelector('input[type="file"]'); if (!input) throw new Error('File input not found'); const file = ${JSON.stringify(file)}; const data = new DataTransfer(); data.items.add(new File([new Uint8Array(file.bytes)], file.name)); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`
+      `(function(){ const root = ${firstVisibleExpr(sel)}; const input = root?.matches('input[type="file"]') ? root : root?.querySelector('input[type="file"]'); if (!input) throw new Error('File input not found'); const file = ${JSON.stringify(file)}; const data = new DataTransfer(); data.items.add(new File([new Uint8Array(file.bytes)], file.name)); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`
     );
   }
 
@@ -228,8 +252,45 @@ export class BunWebviewDriverNode implements DriverNode {
     const delta = scrollDelta(direction, amount);
     const sel = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ const el = document.querySelector(${sel}); el?.scrollBy(${delta.x}, ${delta.y}); })()`
+      `(function(){ ${FIND_SCROLLER} const el = ${firstVisibleExpr(sel)}; if (!el) return; const target = findScroller(el); target.scrollBy(${delta.x}, ${delta.y}); })()`
     );
+  }
+
+  private async checkWaitCondition(
+    state: WaitState | WaitTextCondition,
+    options?: DriverWaitOptions
+  ): Promise<boolean> {
+    if (
+      (state === 'visible' || state === 'hidden') &&
+      options?.visibleOr !== undefined
+    ) {
+      const parent = this.path.slice(0, -1);
+      const selectors = [
+        this.path,
+        ...options.visibleOr.map((id) => [...parent, id]),
+      ].map(cssPath);
+      const view = await this.host.resolveView(selectors.join(', '));
+      return (
+        (await view.evaluate(
+          visibilityScript(selectors, state, this.host.drawnBoxes === true)
+        )) === true
+      );
+    }
+    if (isWaitTextCondition(state)) {
+      const text = await this.text().catch(() => null);
+      return waitTextMatches(
+        state.exact === false ? text : (text?.trim() ?? null),
+        state
+      );
+    }
+    const visible = await this.isVisible();
+    if (state !== 'enabled') return state === 'visible' ? visible : !visible;
+    if (!visible) return false;
+    const sel = JSON.stringify(cssPath(this.path));
+    const enabled = await (await this.view()).evaluate(
+      `(function(){ const el = ${firstVisibleExpr(sel)}; return el !== null && (${controlIsEnabled.toString()})(el.getAttribute('disabled'), el.getAttribute('aria-disabled')); })()`
+    );
+    return enabled === true;
   }
 
   async wait(
@@ -241,52 +302,12 @@ export class BunWebviewDriverNode implements DriverNode {
       options?.description ??
       `${formatTestIdPath(this.path)} wait ${JSON.stringify(state)}`;
     try {
-      await waitUntil(
-        async () => {
-          if (
-            (state === 'visible' || state === 'hidden') &&
-            options?.visibleOr !== undefined
-          ) {
-            const parent = this.path.slice(0, -1);
-            const paths = [
-              this.path,
-              ...options.visibleOr.map((id) => [...parent, id]),
-            ];
-            const selectors = paths.map(cssPath);
-            const view = await this.host.resolveView(selectors.join(', '));
-            return (
-              (await view.evaluate(
-                visibilityScript(
-                  selectors,
-                  state,
-                  this.host.drawnBoxes === true
-                )
-              )) === true
-            );
-          }
-          if (isWaitTextCondition(state)) {
-            const text = await this.text().catch(() => null);
-            return waitTextMatches(
-              state.exact === false ? text : (text?.trim() ?? null),
-              state
-            );
-          }
-          const visible = await this.isVisible();
-          if (state !== 'enabled')
-            return state === 'visible' ? visible : !visible;
-          if (!visible) return false;
-          const enabled = await (await this.view()).evaluate(
-            `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); return el !== null && (${controlIsEnabled.toString()})(el.getAttribute('disabled'), el.getAttribute('aria-disabled')); })()`
-          );
-          return enabled === true;
-        },
-        {
-          timeoutMs,
-          description,
-          now: wallClock.now,
-          timers: wallTimers,
-        }
-      );
+      await waitUntil(() => this.checkWaitCondition(state, options), {
+        timeoutMs,
+        description,
+        now: this.host.clock ? this.host.clock.now : wallClock.now,
+        timers: this.host.clock ? this.host.timers : wallTimers,
+      });
     } catch (err) {
       if (err instanceof TimeoutError) throw err;
       throw new TimeoutError(description, timeoutMs, { cause: err });
@@ -304,18 +325,21 @@ export class BunWebviewDriverNode implements DriverNode {
   }
 
   async text(): Promise<string | null> {
+    const sel = JSON.stringify(cssPath(this.path));
     const result = await (await this.view()).evaluate(
-      `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); if (!el) return null; if (${IS_TEXT_FIELD}) return el.value; const fields = el.querySelectorAll('input, textarea'); if (fields.length === 1) return fields[0].value; const shown = (${VISIBLE_TEXT})(el).replace(/\\s+/g, ' ').trim(); if (shown.length > 0) return shown; return el.getAttribute('aria-label') || ''; })()`
+      `(function(){ const el = ${firstVisibleExpr(sel)}; if (!el) return ${JSON.stringify(ELEMENT_NOT_FOUND_SENTINEL)}; if (${IS_TEXT_FIELD}) return el.value; const fields = el.querySelectorAll('input, textarea'); if (fields.length === 1) return fields[0].value; const shown = (${VISIBLE_TEXT})(el).replace(/\\s+/g, ' ').trim(); if (shown.length > 0) return shown; const label = el.getAttribute('aria-label'); return label !== null && label.length > 0 ? label : null; })()`
     );
-    if (result === null) {
+    if (result === ELEMENT_NOT_FOUND_SENTINEL) {
       throw new ElementNotFoundError(formatTestIdPath(this.path));
     }
+    if (result === null) return null;
     return typeof result === 'string' ? result : String(result);
   }
 
   async attribute(name: string): Promise<string | null> {
+    const sel = JSON.stringify(cssPath(this.path));
     const result = await (await this.view()).evaluate(
-      `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); return el?.getAttribute(${JSON.stringify(name)}) ?? null; })()`
+      `(function(){ const el = ${firstVisibleExpr(sel)}; return el?.getAttribute(${JSON.stringify(name)}) ?? null; })()`
     );
     return typeof result === 'string' ? result : null;
   }
@@ -327,7 +351,7 @@ export class BunWebviewDriverNode implements DriverNode {
   private async scrollIntoView(): Promise<void> {
     const selector = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ document.querySelector(${selector})?.scrollIntoView({ block: 'center', inline: 'center' }); })()`
+      `(function(){ const el = ${firstVisibleExpr(selector)}; el?.scrollIntoView({ block: 'center', inline: 'center' }); })()`
     );
   }
 

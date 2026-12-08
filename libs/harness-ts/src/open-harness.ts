@@ -63,19 +63,36 @@ async function pinHarness(s: Run<ProductHarness>): Promise<ProductHarness> {
   return pin.current;
 }
 
+async function runSystemInMode(
+  system: ProductSystem,
+  options: OpenHarnessOptions | undefined
+): Promise<Run<ProductHarness>> {
+  const mode = resolveHarnessMode(options);
+  const previousMode = process.env['HARNESS_MODE'];
+  const changedMode = options?.mode !== undefined && mode !== 'fast';
+  if (changedMode) process.env['HARNESS_MODE'] = mode;
+  try {
+    return await system.run({
+      seed: options?.seed ?? (mode === 'stack' ? stackRunSeed() : 1),
+      runtime: resolveHostName(options),
+    });
+  } finally {
+    if (changedMode) {
+      if (previousMode === undefined) {
+        Reflect.deleteProperty(process.env, 'HARNESS_MODE');
+      } else {
+        process.env['HARNESS_MODE'] = previousMode;
+      }
+    }
+  }
+}
+
 export async function openHarness(
   system: ProductSystem,
   options?: OpenHarnessOptions
 ): Promise<OpenHarness> {
   ensureNodeLocalStoragePolyfill();
-  const mode = resolveHarnessMode(options);
-  if (mode !== 'fast') {
-    process.env['HARNESS_MODE'] = mode;
-  }
-  const s = await system.run({
-    seed: options?.seed ?? (mode === 'stack' ? stackRunSeed() : 1),
-    runtime: resolveHostName(options),
-  });
+  const s = await runSystemInMode(system, options);
   const surface = await pinHarness(s);
   const snapshot =
     options?.snapshot !== undefined
@@ -89,7 +106,7 @@ export async function openHarness(
   if (extra.http.kind === 'localhost') {
     httpListener = await listenHarnessHttpServer(surface.harness);
   }
-  wireProductRuntime(surface, {
+  const runtimeOptions = {
     ...(snapshot !== undefined ? { snapshot } : {}),
     onDispose: async () => {
       if (httpListener !== null) {
@@ -100,6 +117,11 @@ export async function openHarness(
         harnessNodeTimers.setTimeout(resolve, 50);
       });
     },
-  });
+  };
+  if (surface.runtime.configure !== undefined) {
+    surface.runtime.configure(runtimeOptions);
+  } else {
+    wireProductRuntime(surface, runtimeOptions);
+  }
   return s;
 }

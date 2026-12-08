@@ -429,3 +429,27 @@ describe('navigation transition boundaries', () => {
     ).toEqual(['animation-library-import']);
   });
 });
+
+describe('direct-clipboard and direct-geolocation', () => {
+  test('clipboard access goes through ClipboardPort outside device owners', () => {
+    expect(rulesHit('navigator.clipboard.writeText("hi");')).toEqual([
+      'direct-clipboard',
+    ]);
+    expect(
+      rulesHit('navigator.clipboard.writeText("hi");', {
+        pkgDir: 'pkgs/device-client-ts',
+      })
+    ).toEqual([]);
+  });
+
+  test('geolocation access goes through GeolocationPort outside device/app-root walls', () => {
+    expect(
+      rulesHit('navigator.geolocation.getCurrentPosition(ok, err);')
+    ).toEqual(['direct-geolocation']);
+    expect(
+      rulesHit('navigator.geolocation.getCurrentPosition(ok, err);', {
+        pkgDir: 'libs/app-root-client-ts',
+      })
+    ).toEqual([]);
+  });
+});

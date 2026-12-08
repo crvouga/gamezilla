@@ -87,11 +87,26 @@ export async function tabTo(
   actorId: string,
   testId: string
 ): Promise<void> {
-  const page = await actorPage(s, actorId);
-  const lap = sequentialFocusOrder(page).length + 1;
-  for (let press = 0; press <= lap; press += 1) {
-    if (keyboardElement(page)?.getAttribute('data-testid') === testId) return;
-    await pressTab(s, page);
+  if (productExtra(s).ui.kind === 'solid-dom') {
+    const page = await actorPage(s, actorId);
+    const lap = sequentialFocusOrder(page).length + 1;
+    for (let press = 0; press <= lap; press += 1) {
+      if (keyboardElement(page)?.getAttribute('data-testid') === testId) return;
+      await pressTab(s, page);
+    }
+    throw new Error(`${actorId}'s keyboard never reached ${testId}`);
+  }
+  const ui = await actorUi(s, actorId);
+  if (ui.activeFocus === undefined) {
+    throw hostLimit('this host does not expose the focused element');
+  }
+  await bringToFront(s, actorId);
+  const maxTabs = 200;
+  for (let press = 0; press <= maxTabs; press += 1) {
+    const focus = await ui.activeFocus();
+    if (focus?.testId === testId) return;
+    await ui.key('tab');
+    await s.session.waitForIdle();
   }
   throw new Error(`${actorId}'s keyboard never reached ${testId}`);
 }

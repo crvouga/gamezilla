@@ -1,7 +1,13 @@
+import type { ForeignTopicMap } from '@libs/sub-shared-ts/manifest';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { HeldRows, TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
+import type {
+  HeldRows,
+  TopicMap,
+  TopicMapCtx,
+} from '@pkgs/sync-engine-shared-ts/topic-map';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
 function hostTopics(row: Record<string, unknown>): Topic[] {
   const out: Topic[] = [];
@@ -153,3 +159,118 @@ export const SPACES_TOPIC_MAP = {
     },
   },
 } satisfies TopicMap;
+
+type SpaceUserRow = {
+  readonly space_id: string;
+  readonly user_id: string;
+};
+
+function profileIdOf(row: QueryRow, ctx: TopicMapCtx): string {
+  const value = row['id'];
+  return typeof value === 'string' && value.length > 0 ? value : ctx.actorId;
+}
+
+async function openSpacesForUsers(
+  db: MutationDb,
+  ids: readonly string[]
+): Promise<Map<string, Set<Topic>>> {
+  const rows = await db.query(sql<SpaceUserRow>`
+    SELECT id AS space_id, host_member_id AS user_id
+    FROM spaces
+    WHERE ended_at IS NULL
+      AND deleted_at IS NULL
+      AND host_member_id IN (${join(ids)})
+    UNION
+    SELECT id AS space_id, host_account_id AS user_id
+    FROM spaces
+    WHERE ended_at IS NULL
+      AND deleted_at IS NULL
+      AND host_account_id IN (${join(ids)})
+    UNION
+    SELECT su.space_id, su.user_id
+    FROM spaces_users AS su
+    INNER JOIN spaces AS s ON s.id = su.space_id
+    WHERE su.deleted_at IS NULL
+      AND s.ended_at IS NULL
+      AND s.deleted_at IS NULL
+      AND su.user_id IN (${join(ids)})
+  `);
+  const byUser = new Map<string, Set<Topic>>();
+  for (const row of rows) {
+    if (row.space_id.length === 0 || row.user_id.length === 0) continue;
+    let topics = byUser.get(row.user_id);
+    if (topics === undefined) {
+      topics = new Set();
+      byUser.set(row.user_id, topics);
+    }
+    topics.add(`room:${row.space_id}`);
+  }
+  return byUser;
+}
+
+async function profileSpaceTopicsByRow(
+  rows: readonly QueryRow[],
+  ctx: TopicMapCtx,
+  db?: MutationDb
+): Promise<readonly (readonly Topic[])[]> {
+  if (db === undefined || rows.length === 0) return rows.map(() => []);
+  const rowIds = rows.map((row) => profileIdOf(row, ctx));
+  const ids = [...new Set(rowIds.filter((id) => id.length > 0))];
+  if (ids.length === 0) return rows.map(() => []);
+  const byUser = await openSpacesForUsers(db, ids);
+  return rowIds.map((id) => [...(byUser.get(id) ?? [])]);
+}
+
+function isUserInHeldSpace(
+  space: QueryRow,
+  memberships: readonly QueryRow[],
+  userId: string
+): boolean {
+  if (space['host_member_id'] === userId || space['host_account_id'] === userId)
+    return true;
+  const spaceId = space['id'];
+  return memberships.some(
+    (membership) =>
+      membership['space_id'] === spaceId &&
+      membership['user_id'] === userId &&
+      membership['deleted_at'] == null
+  );
+}
+
+function openSpaceId(space: QueryRow): string | null {
+  if (space['ended_at'] != null || space['deleted_at'] != null) return null;
+  const id = space['id'];
+  return typeof id === 'string' && id.length > 0 ? id : null;
+}
+
+function profileSpaceSubscribeTopics(
+  row: QueryRow,
+  ctx: TopicMapCtx,
+  held: HeldRows
+): readonly Topic[] {
+  const profileId = profileIdOf(row, ctx);
+  if (profileId.length === 0 || profileId === ctx.actorId) return [];
+  const memberships = held['spaces_users'] ?? [];
+  const topics: Topic[] = [];
+  for (const space of held['spaces'] ?? []) {
+    const spaceId = openSpaceId(space);
+    if (spaceId === null) continue;
+    if (
+      isUserInHeldSpace(space, memberships, ctx.actorId) &&
+      isUserInHeldSpace(space, memberships, profileId)
+    ) {
+      topics.push(`room:${spaceId}`);
+    }
+  }
+  return topics;
+}
+
+export const SPACES_FOREIGN_TOPICS = {
+  profile: {
+    async topics(row, ctx, db) {
+      return (await profileSpaceTopicsByRow([row], ctx, db))[0] ?? [];
+    },
+    topicsByRow: profileSpaceTopicsByRow,
+    subscribeTopics: profileSpaceSubscribeTopics,
+  },
+} satisfies ForeignTopicMap;

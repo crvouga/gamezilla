@@ -2,6 +2,7 @@ import {
   DEVICE_ID_KEY,
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
+import { refreshActorConnection } from '@libs/harness-ts/actions';
 import { ensureActor, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogleAsAccount } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -32,6 +33,7 @@ export const tryDeletedDeviceJoin = scenarioAction({
     if (!spaceId) throw new Error('Open space missing');
     s.harness.heal(id, 'server-a');
     s.harness.heal(id, 'server-b');
+    await Promise.resolve(refreshActorConnection.act(s, id));
     const response = await env.server('http://harness.local/api/mutations', {
       method: 'POST',
       headers: {

@@ -17,6 +17,7 @@ import { SpaceModuleProvider } from './space-module-context';
 export type GamesBootstrapFromPluginsProps = {
   readonly games: readonly GameDefinition[];
   readonly clients: readonly GameClientDefinition[];
+  readonly ready?: boolean | undefined;
   readonly children: JSX.Element;
 };
 
@@ -30,7 +31,7 @@ export function GamesBootstrapFromPlugins(
   const clock = useClock();
   const random = useRandom();
   const spaceRoomModule = createMemo<SpaceRoomModule | undefined>(() =>
-    props.games.length === 0
+    props.ready === false
       ? undefined
       : composeSpaceRoomModule(props.games, {
           now: clock.now,

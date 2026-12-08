@@ -23,14 +23,7 @@ const mockingbirdStatement = createStatementCache(
   (db: Database, text: string) => db.prepare(text)
 );
 
-type MockingbirdSqliteBind =
-  | string
-  | number
-  | boolean
-  | bigint
-  | null
-  | Uint8Array
-  | ArrayBuffer;
+type MockingbirdSqliteBind = string | number | boolean | null | Uint8Array;
 
 export type MockingbirdSqliteOpenOptions = {
   readonly now?: () => Date;
@@ -45,9 +38,7 @@ function isMockingbirdSqliteBind(
     typeof value === 'string' ||
     typeof value === 'number' ||
     typeof value === 'boolean' ||
-    typeof value === 'bigint' ||
-    value instanceof Uint8Array ||
-    value instanceof ArrayBuffer
+    value instanceof Uint8Array
   );
 }
 
@@ -103,14 +94,6 @@ function base64ToBytes(b64: string): Uint8Array {
 function readUserVersion(db: Database): number {
   const rows = db.query<{ user_version: number }>('PRAGMA user_version');
   return rows[0]?.user_version ?? 0;
-}
-
-function adaptSql(sqlText: string): string {
-  return sqlText
-    .replace(/\bIS\s+NOT\s+TRUE\b/gi, '!= 1')
-    .replace(/\bIS\s+NOT\s+FALSE\b/gi, '!= 0')
-    .replace(/\bIS\s+TRUE\b/gi, '= 1')
-    .replace(/\bIS\s+FALSE\b/gi, '= 0');
 }
 
 function patchTableInfoRows<T extends Record<string, unknown>>(
@@ -271,7 +254,7 @@ export class SqlClientImplMockingbirdSqlite implements SqlClient {
   private queryInConnection<T extends Record<string, unknown>>(
     query: Sql<T>
   ): Promise<T[]> {
-    const sqlText = adaptSql(query.sql);
+    const sqlText = query.sql;
     const rows = mockingbirdStatement(this.requireDb(), sqlText).all<T>(
       ...toBinds(query.values)
     );
@@ -279,17 +262,16 @@ export class SqlClientImplMockingbirdSqlite implements SqlClient {
   }
 
   private runInConnection(query: Sql<unknown>): Promise<RunResult> {
-    const result = mockingbirdStatement(
-      this.requireDb(),
-      adaptSql(query.sql)
-    ).run(...toBinds(query.values));
+    const result = mockingbirdStatement(this.requireDb(), query.sql).run(
+      ...toBinds(query.values)
+    );
     return Promise.resolve(toRunResult(result));
   }
 
   private prepareInConnection<T extends Record<string, unknown>>(
     query: Sql<T>
   ): PreparedStatement<T> {
-    const sqlText = adaptSql(query.sql);
+    const sqlText = query.sql;
     const stmt = mockingbirdStatement(this.requireDb(), sqlText);
     return {
       query: (params?: Value[]) => {
@@ -306,9 +288,17 @@ export class SqlClientImplMockingbirdSqlite implements SqlClient {
     fn: (tx: SqlClient) => Promise<T>
   ): Promise<T> {
     const db = this.requireDb();
+    const tx: SqlClient = {
+      connect: () => Promise.resolve(),
+      disconnect: () => Promise.resolve(),
+      query: (query) => this.queryInConnection(query),
+      run: (query) => this.runInConnection(query),
+      prepare: (query) => this.prepareInConnection(query),
+      transaction: (inner) => inner(tx),
+    };
     db.exec('BEGIN');
     try {
-      const result = await fn(this.connection);
+      const result = await fn(tx);
       db.exec('COMMIT');
       return result;
     } catch (e) {

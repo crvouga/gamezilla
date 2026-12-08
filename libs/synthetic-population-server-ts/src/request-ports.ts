@@ -34,7 +34,8 @@ export async function notifyPopulationChanged(
   target: PopulationNotifyTarget
 ): Promise<void> {
   await notifyChannels({
-    pubsub: serverPubSub() ?? null,
+    pubsub:
+      apiRequestAsyncLocalStorage.getStore()?.pubsub ?? serverPubSub() ?? null,
     sql: target.sql,
     topics: [SYNTHETIC_POPULATION_TOPIC],
     tables: SYNTHETIC_POPULATION_NOTIFIED_TABLES,

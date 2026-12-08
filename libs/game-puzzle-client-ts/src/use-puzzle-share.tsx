@@ -13,9 +13,7 @@ import { PuzzleShareLabel } from './puzzle-share-label';
 
 const COPIED_RESET_MS = 2000;
 
-function appOrigin(): string | null {
-  const location = globalThis.location;
-  const origin = location?.origin;
+function shareOrigin(origin: string | undefined): string | null {
   return typeof origin === 'string' && origin.startsWith('http')
     ? origin
     : null;
@@ -24,8 +22,9 @@ function appOrigin(): string | null {
 export function usePuzzleShare(
   puzzleId: Accessor<string | null>
 ): Accessor<PuzzleShareModel | null> {
+  const env = useOptionalClientEnv();
   const clipboard = useClipboard();
-  const shareLink = useOptionalClientEnv()?.shareLink;
+  const shareLink = env?.shareLink;
   const timers = useTimers();
   const [state, setState] = createSignal<PuzzleShareState>('idle');
   let reset: unknown = null;
@@ -38,7 +37,7 @@ export function usePuzzleShare(
     clearReset();
     const action = shareLink
       ? shareLink(puzzleLink(null, id))
-      : clipboard.writeText(puzzleLink(appOrigin(), id));
+      : clipboard.writeText(puzzleLink(shareOrigin(env?.origin()), id));
     void action.then(
       () => setState(shareLink ? 'idle' : 'copied'),
       () => setState('failed')

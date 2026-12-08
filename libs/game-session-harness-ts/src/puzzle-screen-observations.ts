@@ -199,6 +199,10 @@ export async function readDeviceHaptics(
   s: ProductHarness,
   actorId: string
 ): Promise<readonly string[]> {
+  const actor = s.actors.get(actorId);
+  if (actor !== undefined) {
+    return await actor.device.hapticCalls();
+  }
   const env = await s.harness.client(actorId);
   if (!isRecordingHaptics(env.haptics))
     throw new Error(`${actorId} does not record its haptics`);

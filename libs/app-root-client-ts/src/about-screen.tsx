@@ -1,4 +1,5 @@
 // @io-wall-ok build
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import {
   APP_VERSION,
   getCommitDate,
@@ -29,13 +30,14 @@ function useCommitProvenance(): Accessor<CommitProvenance | null> {
 /** `/more/about`: wires `AboutScreenView` to the build-time metadata. */
 export function AboutScreen(): JSX.Element {
   const provenance = useCommitProvenance();
+  const env = useOptionalClientEnv();
   return (
     <AboutScreenView
       version={APP_VERSION}
       buildMode={import.meta.env.DEV ? 'development' : 'production'}
       provenance={provenance()}
       securityContact={SECURITY_CONTACT}
-      copy={writeClipboardText}
+      copy={env !== undefined ? env.clipboard.writeText : writeClipboardText}
     />
   );
 }

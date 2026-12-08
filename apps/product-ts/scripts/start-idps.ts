@@ -142,6 +142,7 @@ function startAppleIdp(
           teamId: APPLE_TEAM_ID,
           keyId: APPLE_KEY_ID,
           publicKey: keys.publicJwk,
+          notificationUrl: `${args.apiOrigin}/api/auth/apple/notifications`,
         },
       },
     ],

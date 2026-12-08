@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
@@ -11,6 +12,7 @@ const AppUpdateRequiredBannerView = deferredComponent(
 );
 
 export function AppUpdateRequiredBanner(): JSX.Element {
+  const env = useOptionalClientEnv();
   const syncStatus = useSyncStatus();
   const [dismissed, setDismissed] = createSignal(false);
   const visible = (): boolean => syncStatus().upgradeRequired && !dismissed();
@@ -19,7 +21,7 @@ export function AppUpdateRequiredBanner(): JSX.Element {
       <AppUpdateRequiredBannerView
         visible
         onDismiss={() => setDismissed(true)}
-        onUpdate={() => reloadApp()}
+        onUpdate={() => (env !== undefined ? env.hardReload('/') : reloadApp())}
       />
     </Show>
   );

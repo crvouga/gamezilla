@@ -44,6 +44,12 @@ export async function bringToFront(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
+  const handle = s.actors.get(actorId);
+  if (handle === undefined) return;
+  if (handle.ui.activate !== undefined) {
+    await handle.ui.activate();
+    return;
+  }
   await nodeAt(s, actorId, [Handles.statusCurrentUser])
     ?.layout()
     .catch(() => null);
@@ -68,6 +74,22 @@ export async function nodeText(
   if (node === null) return null;
   try {
     return await node.text();
+  } catch (err) {
+    if (err instanceof ElementNotFoundError) return null;
+    throw err;
+  }
+}
+
+export async function nodeAttribute(
+  s: UiNodeHarness,
+  actorId: string,
+  path: readonly string[],
+  name: string
+): Promise<string | null> {
+  const node = nodeAt(s, actorId, path);
+  if (node === null) return null;
+  try {
+    return await node.attribute(name);
   } catch (err) {
     if (err instanceof ElementNotFoundError) return null;
     throw err;

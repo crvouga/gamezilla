@@ -2,6 +2,7 @@ import type { SubRoute } from '@libs/sub-client-ts/client';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { type Component, createComponent, onSettled } from 'solid-js';
+import { DEV_INSPECTOR_ENABLED } from './dev-inspector-enabled';
 import MoreScreen from './more';
 
 export type AppRouteEntry = SubRoute;
@@ -39,7 +40,12 @@ function redirectTo(href: string, Screen: Component) {
   };
 }
 
-export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
+export const DEV_SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
+  { path: '/client/sql', component: ClientSqlScreen },
+  { path: '/client/events', component: ClientEventsScreen },
+];
+
+export const PRODUCTION_SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more', component: MoreScreen },
   { path: '/more/performance', component: MorePerformanceScreen },
   { path: '/more/sound', component: redirectTo('/more', MoreScreen) },
@@ -69,15 +75,22 @@ export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
     path: '/more/account/device/:deviceId',
     component: AccountDeviceScreen,
   },
-  { path: '/client/sql', component: ClientSqlScreen },
-  { path: '/client/events', component: ClientEventsScreen },
   { path: '/sso-callback', component: SsoCallbackScreen },
 ];
 
+export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = DEV_INSPECTOR_ENABLED
+  ? [...PRODUCTION_SHELL_ROUTE_TABLE, ...DEV_SHELL_ROUTE_TABLE]
+  : PRODUCTION_SHELL_ROUTE_TABLE;
+
 export function buildRouteTable(
-  subRoutes: readonly AppRouteEntry[]
+  subRoutes: readonly AppRouteEntry[],
+  options?: { readonly includeDevRoutes?: boolean | undefined }
 ): readonly AppRouteEntry[] {
-  return [...subRoutes, ...SHELL_ROUTE_TABLE];
+  const includeDev = options?.includeDevRoutes ?? DEV_INSPECTOR_ENABLED;
+  const shell = includeDev
+    ? [...PRODUCTION_SHELL_ROUTE_TABLE, ...DEV_SHELL_ROUTE_TABLE]
+    : PRODUCTION_SHELL_ROUTE_TABLE;
+  return [...subRoutes, ...shell];
 }
 
 export const NOT_FOUND_ROUTE_PATH = '/*all';

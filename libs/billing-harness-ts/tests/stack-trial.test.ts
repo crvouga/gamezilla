@@ -69,7 +69,18 @@ test('the billing phone can go offline and return on the native host', async () 
     actors: new Map([
       [
         'alice-phone',
-        { ui: { get: () => ({ isVisible: async () => offline }) } },
+        {
+          network: {
+            isOffline: () => offline,
+            cut: async () => {
+              offline = true;
+            },
+            restore: async () => {
+              offline = false;
+            },
+          },
+          ui: { get: () => ({ isVisible: async () => offline }) },
+        },
       ],
     ]),
     session: {

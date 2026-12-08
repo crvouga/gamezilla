@@ -20,7 +20,7 @@ export function createMaxFidelityStack(): MaxFidelityStack {
   return {
     ensure() {
       started ??= (async () => {
-        const stack = await bootLocalStack();
+        const stack = await bootLocalStack({ skipPostgres: true });
         active = stack;
         applyEnv(stack.s3);
       })();

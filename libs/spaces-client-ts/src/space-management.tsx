@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { JSX } from '@solidjs/web';
@@ -23,9 +23,9 @@ type Props = Pick<
   'page' | 'spaceName' | 'onNavigate' | 'onClose' | 'onRename'
 > & { readonly spaceId: string };
 
-function spaceShareUrl(spaceId: string): string {
-  if (typeof window !== 'undefined') {
-    return `${window.location.origin}/space/${spaceId}`;
+function spaceShareUrl(origin: string | undefined, spaceId: string): string {
+  if (origin !== undefined && origin.length > 0) {
+    return `${origin}/space/${spaceId}`;
   }
   return `/space/${spaceId}`;
 }
@@ -54,6 +54,7 @@ function SpaceSharingTab(props: {
   readonly spaceId: string;
   readonly onRemovePerson: (person: SpacePerson) => void;
 }): JSX.Element {
+  const env = useOptionalClientEnv();
   const myId = useMyId();
   const canManageMembers = useSpaceCan(
     () => props.spaceId,
@@ -66,7 +67,9 @@ function SpaceSharingTab(props: {
   return (
     <SpaceSharingPanel
       onCopyLink={async () => {
-        await navigator.clipboard.writeText(spaceShareUrl(props.spaceId));
+        await env?.clipboard.writeText(
+          spaceShareUrl(env.origin(), props.spaceId)
+        );
       }}
       canManage={canManageMembers()}
       addPeople={

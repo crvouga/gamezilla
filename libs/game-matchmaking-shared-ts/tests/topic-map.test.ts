@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { MULTIPLAYER_TOPIC_MAP } from '@libs/game-matchmaking-shared-ts/topic-map';
+import {
+  MULTIPLAYER_FOREIGN_TOPICS,
+  MULTIPLAYER_TOPIC_MAP,
+} from '@libs/game-matchmaking-shared-ts/topic-map';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
@@ -148,6 +151,32 @@ test('hosted-space routing reads fresh ownership and closure state on every call
       db,
     });
     expect(ended.has('room:room')).toBe(false);
+  } finally {
+    await db.disconnect();
+  }
+});
+
+test('profile updates fan out to active multiplayer opponents', async () => {
+  const db = SqlClientImplBunSqlite.openMemory();
+  try {
+    await db.run(sql`CREATE TABLE chess_multiplayer_players (
+      id TEXT PRIMARY KEY, owner_id TEXT, game_id TEXT, deleted_at TEXT)`);
+    await db.run(sql`CREATE TABLE chess_multiplayer_games (
+      id TEXT PRIMARY KEY, white_id TEXT, black_id TEXT, red_id TEXT, blue_id TEXT, deleted_at TEXT)`);
+    await db.run(sql`INSERT INTO chess_multiplayer_games VALUES
+      ('g1', 'alice', 'bob', NULL, NULL, NULL),
+      ('g2', 'alice', 'carol', NULL, NULL, '2026-10-01')`);
+    await db.run(sql`INSERT INTO chess_multiplayer_players VALUES
+      ('p1', 'alice', 'g1', NULL),
+      ('p2', 'bob', 'g1', NULL),
+      ('p3', 'carol', 'g2', NULL)`);
+
+    const topics = await MULTIPLAYER_FOREIGN_TOPICS.profile.topics(
+      { id: 'alice', username: 'calm_rook' },
+      CTX,
+      db
+    );
+    expect(topics).toEqual(['user:bob']);
   } finally {
     await db.disconnect();
   }

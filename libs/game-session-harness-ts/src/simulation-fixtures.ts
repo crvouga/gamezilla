@@ -237,7 +237,7 @@ export async function restoreDeviceSimulation(
   device: { readonly actor: string; readonly gameId: string },
   arrange: (position: string) => string | null
 ): Promise<void> {
-  if (productExtra(s).http.kind === 'stack')
+  if (productExtra(s).ui.kind !== 'solid-dom')
     throw hostLimit("this host cannot rewrite a real browser's saved game");
   const prefix = `${s.harness.clientNamespace(device.actor)}.`;
   const arranged = deviceArrangements.get(s) ?? new Map<string, string>();

@@ -7,6 +7,8 @@ import type {
 } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 
+export type { ExternalReads };
+
 const DEFAULT_EXTERNAL_TIMEOUT_MS = 5_000;
 const DEFAULT_EXTERNAL_FAILURE_BACKOFF_MS = 5_000;
 const DEFAULT_EXTERNAL_CONCURRENCY = 8;

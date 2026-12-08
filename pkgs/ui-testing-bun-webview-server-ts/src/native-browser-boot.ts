@@ -6,6 +6,7 @@ import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
 import { crashAwareView } from './chrome-renderer-crash';
+import { chromeScreencast, createCdpQueue } from './chrome-screencast';
 import { chromeExposedControl } from './document-region';
 import { isRecord } from './remote-browser-driver';
 import type { BrowserDeviceOptions } from './wall-io';
@@ -36,6 +37,73 @@ function parseBrowserDeviceOptions(raw: unknown): BrowserDeviceOptions {
   };
 }
 
+function serializeOpenerCdp(opener: ReturnType<typeof crashAwareView>) {
+  const enqueueCdp = createCdpQueue();
+  return {
+    get url() {
+      return opener.url;
+    },
+    get title() {
+      return opener.title;
+    },
+    get loading() {
+      return opener.loading;
+    },
+    navigate: opener.navigate,
+    evaluate: opener.evaluate,
+    click: opener.click,
+    press: opener.press,
+    screenshot: opener.screenshot,
+    close: opener.close,
+    cdp: <T = unknown>(method: string, params?: Record<string, unknown>) =>
+      enqueueCdp(() => opener.cdp<T>(method, params)),
+  };
+}
+
+function createChromeControls(
+  view: Bun.WebView,
+  serializedOpener: ReturnType<typeof serializeOpenerCdp>,
+  diagnostics: ReturnType<typeof browserCallDiagnostics>
+) {
+  const runCdp = <T = unknown>(
+    method: string,
+    params?: Record<string, unknown>
+  ) =>
+    diagnostics.watch(`opener.cdp(${method})`, () =>
+      serializedOpener.cdp<T>(method, params)
+    );
+  let networkEnabled = false;
+  const setOffline = async (offline: boolean): Promise<boolean> => {
+    if (!networkEnabled) {
+      await runCdp('Network.enable', {});
+      networkEnabled = true;
+    }
+    await runCdp('Network.emulateNetworkConditions', {
+      offline,
+      latency: 0,
+      downloadThroughput: offline ? 0 : -1,
+      uploadThroughput: offline ? 0 : -1,
+    });
+    return true;
+  };
+  const activateView = async () => {
+    await runCdp('Page.bringToFront', {});
+  };
+  return {
+    screencast: chromeScreencast({
+      addEventListener: view.addEventListener.bind(view),
+      removeEventListener: view.removeEventListener.bind(view),
+      dispatchEvent: view.dispatchEvent.bind(view),
+      cdp: serializedOpener.cdp,
+    }),
+    setOffline,
+    activateView,
+    readExposedControl: chromeExposedControl((method, params) =>
+      runCdp(method, params)
+    ),
+  };
+}
+
 serveBrowserProcess(async (raw: unknown) => {
   const options = parseBrowserDeviceOptions(raw);
   const backend: Bun.WebView.Backend =
@@ -48,11 +116,19 @@ serveBrowserProcess(async (raw: unknown) => {
   });
   const diagnostics = browserCallDiagnostics(wallClock, wallTimers);
   const documentLoad = chromeDocumentLoad(view);
-  const opener = crashAwareView(view);
+  const serializedOpener = serializeOpenerCdp(crashAwareView(view));
+  const chrome =
+    backend !== 'webkit'
+      ? createChromeControls(view, serializedOpener, diagnostics)
+      : undefined;
   const driver = new BunWebviewDriver({
-    view: diagnostics.view(opener, 'opener'),
-    ...(backend !== 'webkit' && {
-      readDocumentVisibility: chromeDocumentVisibility(opener, diagnostics),
+    view: diagnostics.view(serializedOpener, 'opener'),
+    ...(chrome !== undefined && {
+      readDocumentVisibility: chromeDocumentVisibility(
+        serializedOpener,
+        diagnostics
+      ),
+      activateView: chrome.activateView,
     }),
     baseUrl: options.initialUrl,
     drawnBoxes: true,
@@ -67,16 +143,12 @@ serveBrowserProcess(async (raw: unknown) => {
   return {
     view,
     driver,
-    ...(backend !== 'webkit' && {
+    ...(chrome !== undefined && {
+      screencast: chrome.screencast,
       documentLoad,
-      readExposedControl: chromeExposedControl((method, params) =>
-        diagnostics.watch(`opener.cdp(${method})`, () =>
-          opener.cdp(method, params)
-        )
-      ),
-      activateBeforeNavigate: async () => {
-        await opener.cdp('Page.bringToFront', {});
-      },
+      setOffline: chrome.setOffline,
+      readExposedControl: chrome.readExposedControl,
+      activateBeforeNavigate: chrome.activateView,
     }),
     traceCall: diagnostics.traceCall,
     close: () => driver.close(),

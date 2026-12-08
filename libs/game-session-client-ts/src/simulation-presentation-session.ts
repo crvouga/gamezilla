@@ -17,10 +17,16 @@ export type FrameScheduler = {
   readonly cancelAnimationFrame: (handle: number) => void;
 };
 
+export type PresentationVisibility = {
+  readonly isVisible: () => boolean;
+  readonly subscribe: (onChange: () => void) => () => void;
+};
+
 type PresentationOptions = {
   readonly simulation: RegisteredSimulation;
   readonly clock: Clock;
   readonly frames?: FrameScheduler;
+  readonly visibility?: PresentationVisibility;
   readonly framed?: (intervalMs: number) => void;
   readonly generation: () => string | undefined;
   readonly isReady: () => boolean;
@@ -32,6 +38,34 @@ type PresentationOptions = {
   >[0]['measure'];
   readonly changed: (view: SimulationPresentation) => void;
 };
+
+function startPresentationLoop(
+  options: PresentationOptions,
+  replica: SimulationReplica,
+  refresh: () => void
+): () => void {
+  let position: string | null = null;
+  return presentationFrames({
+    frames: options.frames ?? documentFrames(document),
+    ...(options.visibility !== undefined && { visibility: options.visibility }),
+    ...(options.framed !== undefined && { framed: options.framed }),
+    refresh,
+    release: () => replica.release(),
+    frame: () => {
+      const stale = !options.isReady() || replica.isStale();
+      if (!stale) {
+        replica.pump();
+        const state = replica.sample();
+        if (state !== null) position = options.simulation.codec.encode(state);
+      }
+      options.changed({
+        position,
+        paused: stale || replica.isPaused(),
+        stale,
+      });
+    },
+  });
+}
 
 export function connectSimulationPresentation(options: PresentationOptions) {
   const replica = new SimulationReplica({
@@ -62,26 +96,7 @@ export function connectSimulationPresentation(options: PresentationOptions) {
     { replica, synced },
     refresh
   );
-  let position: string | null = null;
-  const stopFrames = presentationFrames({
-    frames: options.frames ?? documentFrames(document),
-    ...(options.framed === undefined ? {} : { framed: options.framed }),
-    refresh,
-    release: () => replica.release(),
-    frame: () => {
-      const stale = !options.isReady() || replica.isStale();
-      if (!stale) {
-        replica.pump();
-        const state = replica.sample();
-        if (state !== null) position = options.simulation.codec.encode(state);
-      }
-      options.changed({
-        position,
-        paused: stale || replica.isPaused(),
-        stale,
-      });
-    },
-  });
+  const stopFrames = startPresentationLoop(options, replica, refresh);
   return {
     replica,
     refresh,
@@ -122,8 +137,22 @@ function documentFrames(ownerDocument: Document): FrameScheduler {
   };
 }
 
+function documentVisibility(): PresentationVisibility {
+  const ownerDocument = document;
+  return {
+    isVisible: () => ownerDocument.visibilityState !== 'hidden',
+    subscribe: (onChange) => {
+      ownerDocument.addEventListener('visibilitychange', onChange);
+      return () => {
+        ownerDocument.removeEventListener('visibilitychange', onChange);
+      };
+    },
+  };
+}
+
 function presentationFrames(options: {
   frames: FrameScheduler;
+  visibility?: PresentationVisibility;
   framed?: (intervalMs: number) => void;
   frame: () => void;
   refresh: () => void;
@@ -132,8 +161,8 @@ function presentationFrames(options: {
   let handle: number | null = null;
   let stopped = false;
   let previous = Number.NaN;
-  const ownerDocument = document;
-  const visible = () => ownerDocument.visibilityState !== 'hidden';
+  const visibility = options.visibility ?? documentVisibility();
+  const visible = visibility.isVisible;
   const nextFrame: { callback: (at: number) => void } = {
     callback: () => undefined,
   };
@@ -163,7 +192,7 @@ function presentationFrames(options: {
       scheduleFrame();
     }
   };
-  ownerDocument.addEventListener('visibilitychange', change);
+  const unsubscribeVisibility = visibility.subscribe(change);
   if (visible()) {
     options.frame();
     scheduleFrame();
@@ -171,6 +200,6 @@ function presentationFrames(options: {
   return () => {
     stopped = true;
     cancel();
-    ownerDocument.removeEventListener('visibilitychange', change);
+    unsubscribeVisibility();
   };
 }

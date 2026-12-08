@@ -4,6 +4,10 @@ import type {
   BoardMotionEnvironment,
 } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { isLowEndDevice } from '@pkgs/chess-board-root-shared-ts/board-motion';
+import {
+  useOptionalVisibilityPort,
+  type VisibilityPort,
+} from '@pkgs/clock-client-ts/solid';
 import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
 import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
@@ -32,42 +36,25 @@ function webAnimate(): AnimateTransform | null {
   };
 }
 
-function reducedMotionSignal(): () => boolean {
-  const mq =
-    typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-  const [reduced, setReduced] = createSignal(mq?.matches === true);
-  if (mq !== null) {
-    const onChange = (): void => {
-      setReduced(mq.matches);
-    };
-    mq.addEventListener('change', onChange);
-    onCleanup(() => mq.removeEventListener('change', onChange));
-  }
-  return reduced;
-}
-
-function hiddenSignal(): () => boolean {
-  const [hidden, setHidden] = createSignal(
-    document.visibilityState === 'hidden'
-  );
-  const onChange = (): void => {
-    setHidden(document.visibilityState === 'hidden');
-  };
-  document.addEventListener('visibilitychange', onChange);
-  onCleanup(() => document.removeEventListener('visibilitychange', onChange));
+function hiddenSignal(visibility?: VisibilityPort): () => boolean {
+  if (visibility === undefined) return () => false;
+  const [hidden, setHidden] = createSignal(!visibility.isVisible());
+  const unsub = visibility.subscribe(() => {
+    setHidden(!visibility.isVisible());
+  });
+  onCleanup(unsub);
   return hidden;
 }
 
 export function createWallMotionEnvironment(
-  reducedMotion?: () => boolean
+  reducedMotion?: () => boolean,
+  visibility?: VisibilityPort
 ): BoardMotionEnvironment {
   return {
     animate: webAnimate(),
-    prefersReducedMotion: reducedMotion ?? reducedMotionSignal(),
+    prefersReducedMotion: reducedMotion ?? (() => false),
     lowEnd: isLowEndDevice(globalThis.navigator),
-    hidden: hiddenSignal(),
+    hidden: hiddenSignal(visibility),
     paintedTransform: (element) =>
       element.ownerDocument.defaultView?.getComputedStyle(element).transform ??
       '',
@@ -77,5 +64,8 @@ export function createWallMotionEnvironment(
 export function useBoardMotionEnvironment(): BoardMotionEnvironment {
   const existing = useContext(BoardMotionContext);
   if (existing !== null) return existing;
-  return createWallMotionEnvironment(useOptionalReducedMotion());
+  return createWallMotionEnvironment(
+    useOptionalReducedMotion(),
+    useOptionalVisibilityPort()
+  );
 }

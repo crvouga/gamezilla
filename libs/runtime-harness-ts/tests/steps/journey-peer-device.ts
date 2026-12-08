@@ -1,8 +1,11 @@
-import { restartApp } from '@libs/harness-ts/actions';
+import {
+  partition,
+  restartApp,
+  restoreActorConnection,
+} from '@libs/harness-ts/actions';
 import { signInWithGoogleAsAccount } from '@libs/harness-ts/auth-actions';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { setWorkOfflineFromCurrentPlace } from '@libs/runtime-harness-ts/app-settings';
 import { confirmSignedIn } from '@libs/runtime-harness-ts/journey-gestures';
 import type {
   JourneyHost,
@@ -30,11 +33,13 @@ export function harnessJourneyPeerDevice(
       }),
     reopen: () => w.s.apply(restartApp, peer.current()),
     offline: async () => {
-      await w.s.apply(setWorkOfflineFromCurrentPlace, peer.current(), true);
+      await w.s.apply(partition, peer.current());
       await w.s.advanceTime(1000);
     },
-    online: () =>
-      w.s.apply(setWorkOfflineFromCurrentPlace, peer.current(), false),
+    online: async () => {
+      await w.s.apply(restoreActorConnection, peer.current());
+      await w.s.advanceTime(100);
+    },
     anotherSignedInDevice: async () => {
       if ((await w.s.read(accountIdOf, peer.account)) === null)
         throw new Error(

@@ -14,7 +14,12 @@ export type JourneyBrowser = {
 };
 
 export type OpeningResult =
-  | { readonly kind: 'simulated'; readonly settingsVisible: boolean }
+  | {
+      readonly kind: 'simulated';
+      readonly settingsVisible: boolean;
+      readonly spinnerShown: boolean;
+      readonly settingsAtMs: number;
+    }
   | {
       readonly kind: 'browser';
       readonly settingsAtMs: number | null;
@@ -31,8 +36,16 @@ export type ScreenOpening = {
   readonly settled: boolean;
 };
 
+export type SimulatedScreenOpening = {
+  readonly path: string;
+  readonly settled: boolean;
+};
+
 export type ScreensOpening =
-  | { readonly kind: 'simulated'; readonly screens: readonly string[] }
+  | {
+      readonly kind: 'simulated';
+      readonly screens: readonly SimulatedScreenOpening[];
+    }
   | { readonly kind: 'browser'; readonly openings: readonly ScreenOpening[] };
 
 export type JourneyGestures = (ui: Driver) => Promise<void>;

@@ -104,17 +104,29 @@ const roomTopics = new WeakMap<object, string>();
 function answerRoomUpgrade(topic: string, request: Request): Response {
   const url = new URL(request.url);
   const ticket = request.headers.get(UPGRADE_HEADER) ?? '';
-  const data = rooms.accept({
+  const admitted = rooms.admit({
     topic,
     moduleName: url.searchParams.get('module') ?? '',
     actorId: request.headers.get('x-actor-id') ?? '',
     clientId: request.headers.get('x-actor-client-id') ?? crypto.randomUUID(),
     grants: decodeRoomGrants(request.headers.get(ROOM_GRANTS_HEADER)),
   });
-  if (data === null || ticket.length === 0) {
-    return new Response('unknown room module', { status: 400 });
+  if (!admitted.ok) {
+    return new Response(JSON.stringify({ error: admitted.error }), {
+      status: admitted.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
-  pendingUpgrades.set(ticket, data);
+  if (ticket.length === 0) {
+    return new Response(
+      JSON.stringify({ error: 'expected WebSocket upgrade' }),
+      {
+        status: 426,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
+  }
+  pendingUpgrades.set(ticket, admitted.data);
   return new Response(null, { status: 101 });
 }
 
@@ -280,7 +292,7 @@ const server = Bun.serve<SocketData>({
               (raw) => {
                 ws.send(raw);
               },
-              () => ws.close()
+              (code, reason) => ws.close(code, reason)
             )
         );
       } catch {
@@ -321,11 +333,56 @@ const server = Bun.serve<SocketData>({
   },
 });
 
+const DEFAULT_CRON_INTERVAL_MS = 15_000;
+
+function startLocalScheduledCron(): () => void {
+  const configured = process.env['API_CRON_INTERVAL_MS'];
+  const intervalMs =
+    configured === undefined ? DEFAULT_CRON_INTERVAL_MS : Number(configured);
+  if (NODE_ID !== 'api-a' || !Number.isFinite(intervalMs) || intervalMs <= 0) {
+    return () => undefined;
+  }
+  let inFlight = false;
+  let stopped = false;
+  const runTick = (): void => {
+    if (stopped || inFlight) return;
+    inFlight = true;
+    void runHttpInvocation(localHttp, (waitUntil) =>
+      workerHandler.scheduled(
+        {
+          cron: '*/1 * * * *',
+          scheduledTime: wallClock.now(),
+          noRetry: false,
+        },
+        workerEnv(),
+        {
+          waitUntil,
+          passThroughOnException: () => undefined,
+        }
+      )
+    )
+      .catch((error: unknown) => {
+        if (!stopped) log.error('local scheduled cron failed', { error });
+      })
+      .finally(() => {
+        inFlight = false;
+      });
+  };
+  const timerId = wallTimers.setInterval(runTick, intervalMs);
+  return () => {
+    stopped = true;
+    wallTimers.clearInterval(timerId);
+  };
+}
+
+const stopCron = startLocalScheduledCron();
+
 process.stdout.write(
   `${JSON.stringify({ node: NODE_ID, origin: server.url.origin })}\n`
 );
 
 const stop = (): void => {
+  stopCron();
   rooms.dispose();
   void server.stop(true).then(() => process.exit(0));
 };

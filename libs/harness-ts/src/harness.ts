@@ -19,6 +19,7 @@ import type { DeviceMutations } from './webview-mutations';
 
 export type HarnessDevice = {
   readonly clipboardWrites: () => Promise<readonly string[]>;
+  readonly hapticCalls: () => Promise<readonly string[]>;
   readonly soundsOn: () => Promise<boolean>;
   readonly playedAudioSources: () => Promise<readonly unknown[]>;
   readonly audioState: () => Promise<
@@ -29,6 +30,18 @@ export type HarnessDevice = {
   readonly setReducedMotion: (reduced: boolean) => Promise<void>;
 };
 
+export type ActorNetworkPort = {
+  readonly cut: () => Promise<void>;
+  readonly restore: () => Promise<void>;
+  readonly isOffline: () => boolean;
+};
+
+export type ActorExternalPagePort = {
+  readonly isOpen: () => Promise<boolean>;
+  readonly currentUrl: () => Promise<string | null>;
+  readonly close: () => Promise<void>;
+};
+
 export type HarnessActor = {
   readonly browser?: BrowserNavigation & {
     readonly readyDocument: (
@@ -36,11 +49,13 @@ export type HarnessActor = {
     ) => Promise<BrowserDocument | null>;
     readonly documentControls: (remainingMs: () => number) => DocumentControls;
   };
-  readonly checkpoint?: ActorCheckpointPort;
+  readonly externalPage: ActorExternalPagePort;
+  readonly checkpoint: ActorCheckpointPort;
   readonly device: HarnessDevice;
+  readonly network: ActorNetworkPort;
   readonly id: string;
   readonly ui: Driver;
-  readonly mutations?: DeviceMutations;
+  readonly mutations: DeviceMutations;
   readonly localSql: () => SqlTx | null;
   readonly executeStatements: ExecuteSqlStatements;
   readonly sessionToken: () => Promise<string | null>;
@@ -60,6 +75,10 @@ export type ProductRuntime = {
   restartActor: (id: string) => Promise<void>;
   damageDeviceData: (id: string) => Promise<void>;
   disposeResources: () => Promise<void>;
+  configure?: (options: {
+    readonly snapshot?: HarnessSystemSnapshot;
+    readonly onDispose?: () => Promise<void>;
+  }) => void;
 };
 
 export type ProductProbes = {

@@ -10,8 +10,20 @@ import {
   createInMemoryPubSub,
 } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { gatedPubSub } from './notification-channels';
 import type { SharedServerServices } from './shared-server-services';
+
+function sharedRequestSqlClient(shared: SqlClient): SqlClient {
+  return {
+    connect: () => shared.connect(),
+    disconnect: () => Promise.resolve(),
+    query: (query) => shared.query(query),
+    run: (query) => shared.run(query),
+    transaction: (fn, mode) => shared.transaction(fn, mode),
+    prepare: (query) => shared.prepare(query),
+  };
+}
 
 type ServerEnvDeps = {
   readonly serverEvents: PubSub | undefined;
@@ -34,7 +46,8 @@ export function buildServerEnv(args: ServerEnvDeps): ServerEnv {
     createId: session.ports.createId,
     random: session.ports.random,
     seed,
-    openSqlClient: () => Promise.resolve(shared.sqlClient),
+    openSqlClient: () =>
+      Promise.resolve(sharedRequestSqlClient(shared.sqlClient)),
     events: gatedPubSub(
       args.serverEvents ??
         createInMemoryPubSub({

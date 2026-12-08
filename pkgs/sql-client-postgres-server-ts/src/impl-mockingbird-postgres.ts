@@ -263,16 +263,8 @@ function createSessionClient(db: Database): SqlClient {
         },
       };
     },
-    transaction: async <T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> => {
-      db.exec('BEGIN');
-      try {
-        const result = await fn(client);
-        db.exec('COMMIT');
-        return result;
-      } catch (e) {
-        rollbackAfterFailure(db, e);
-      }
-    },
+    transaction: async <T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> =>
+      fn(client),
   };
   return client;
 }
@@ -448,9 +440,7 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     mode: SqlTransactionMode | undefined
   ): Promise<T> {
     const db = this.requireDb();
-    db.exec(
-      mode === undefined ? 'BEGIN' : `BEGIN ${postgresTransactionClause(mode)}`
-    );
+    db.exec(`BEGIN ${postgresTransactionClause(mode)}`);
     try {
       const result = await fn(createSessionClient(db));
       db.exec('COMMIT');

@@ -1,8 +1,14 @@
+import { isInventory } from '@pkgs/ui-testing-bun-webview-shared-ts/inventory-guard';
 import type {
+  ActiveFocus,
   Driver,
   DriverNode,
   ElementLayout,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
+import type {
+  Inventory,
+  InventoryCapable,
+} from '@pkgs/ui-testing-root-shared-ts/inventory';
 import type { ScreencastFrame } from './chrome-screencast';
 import type { VisibleRegion } from './document-region';
 
@@ -128,6 +134,22 @@ export function replyFrames(value: unknown): readonly ScreencastFrame[] {
   return value.map(replyFrame);
 }
 
+export function replyInventory(value: unknown): Inventory {
+  if (isInventory(value)) return value;
+  throw invalidReply('an inventory', value);
+}
+
+export function replyActiveFocus(value: unknown): ActiveFocus | null {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) throw invalidReply('an active focus', value);
+  return {
+    testId: replyStringOrNull(Reflect.get(value, 'testId')),
+    screen: replyStringOrNull(Reflect.get(value, 'screen')),
+    tagName: stringField(value, 'tagName'),
+    role: replyStringOrNull(Reflect.get(value, 'role')),
+  };
+}
+
 function callTarget(value: unknown): BrowserCall['target'] {
   if (
     value === 'driver' ||
@@ -218,7 +240,9 @@ export function documentControls(rpc: BrowserRpc): DocumentControls {
   };
 }
 
-export function remoteBrowserDriver(rpc: BrowserRpc): Driver {
+export function remoteBrowserDriver(
+  rpc: BrowserRpc
+): Driver & InventoryCapable {
   const nodes = nodeFactory(rpc);
   const driver = callOn(rpc, 'driver', []);
   return {
@@ -229,5 +253,8 @@ export function remoteBrowserDriver(rpc: BrowserRpc): Driver {
     key: (key) => acknowledged(driver('key', key)),
     snapshotHtml: (options) =>
       driver('snapshotHtml', options).then(replyStringOrNull),
+    inventory: () => driver('inventory').then(replyInventory),
+    activate: () => acknowledged(driver('activate')),
+    activeFocus: () => driver('activeFocus').then(replyActiveFocus),
   };
 }

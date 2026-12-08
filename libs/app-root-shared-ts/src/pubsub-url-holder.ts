@@ -19,3 +19,7 @@ export function setPubSubUrlForDatabase(
 ): void {
   pubsubUrlHolderFor(databaseName).url = url;
 }
+
+export function releasePubSubUrlForDatabase(databaseName: string): void {
+  holders.delete(databaseName);
+}

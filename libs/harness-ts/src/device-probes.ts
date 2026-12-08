@@ -106,6 +106,7 @@ const DEVICE_RESULT_CHECKS: {
   ) => value is Awaited<ReturnType<TestDevicePorts[M]>>;
 } = {
   clipboardWrites: isStringArray,
+  hapticCalls: isStringArray,
   soundsOn: isBoolean,
   playedAudioSources: isUnknownArray,
   audioState: isAudioStateList,
@@ -115,7 +116,7 @@ const DEVICE_RESULT_CHECKS: {
 };
 
 export function inProcessDevice(
-  env: Pick<ClientEnv, 'audio' | 'motion' | 'kv' | 'clipboard'>
+  env: Pick<ClientEnv, 'audio' | 'motion' | 'kv' | 'clipboard' | 'haptics'>
 ): HarnessDevice {
   const audio = () => recordingAudioOf(env.audio);
   return {
@@ -131,6 +132,15 @@ export function inProcessDevice(
           'The device clipboard does not retain completed writes'
         );
       return Promise.resolve([...env.clipboard.writes]);
+    },
+    hapticCalls: () => {
+      if (
+        !('calls' in env.haptics) ||
+        !Array.isArray(env.haptics.calls) ||
+        !env.haptics.calls.every((value: unknown) => typeof value === 'string')
+      )
+        throw new Error('The device haptics do not retain completed calls');
+      return Promise.resolve([...env.haptics.calls]);
     },
     soundsOn: () => readPersistedSoundsOn(env.kv),
     playedAudioSources: () => Promise.resolve(audio().playedSources()),
@@ -174,6 +184,7 @@ export function webviewDevice(view: {
   }
   return {
     clipboardWrites: () => call('clipboardWrites'),
+    hapticCalls: () => call('hapticCalls'),
     soundsOn: () => call('soundsOn'),
     playedAudioSources: () => call('playedAudioSources'),
     audioState: () => call('audioState'),

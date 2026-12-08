@@ -1,9 +1,15 @@
 import {
+  corsHeadersForRequest,
+  preflightResponse,
+} from '@libs/app-root-shared-ts/cors';
+import {
   type ApiWorkerEnv,
   readDeploymentProtection,
   readOptionalApiUrlOverride,
 } from '@libs/app-root-shared-ts/env';
 import { resolveWebClientOrigin } from '@libs/app-root-shared-ts/web-client-origin';
+
+export { corsHeadersForRequest, preflightResponse };
 
 export function hidesErrorDetail(env: ApiWorkerEnv): boolean {
   try {
@@ -11,37 +17,6 @@ export function hidesErrorDetail(env: ApiWorkerEnv): boolean {
   } catch {
     return true;
   }
-}
-
-export function corsHeadersForRequest(
-  request: Request
-): Record<string, string> {
-  const origin = request.headers.get('Origin')?.trim() ?? '';
-  if (origin.length > 0) {
-    return {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Credentials': 'true',
-      Vary: 'Origin',
-    };
-  }
-  return { 'Access-Control-Allow-Origin': '*' };
-}
-
-export function preflightResponse(request: Request): Response {
-  const requested = request.headers.get('Access-Control-Request-Headers');
-  const allowHeaders =
-    requested !== null && requested.trim().length > 0
-      ? requested
-      : 'Authorization, Cache-Control, Content-Type, Pragma, x-anon-id';
-  return new Response(null, {
-    status: 204,
-    headers: {
-      ...corsHeadersForRequest(request),
-      'Access-Control-Allow-Methods':
-        'GET, HEAD, PUT, POST, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': allowHeaders,
-    },
-  });
 }
 
 export function fatalConfigResponse(

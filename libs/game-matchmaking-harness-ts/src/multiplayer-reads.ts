@@ -9,7 +9,7 @@ import {
   localAccountIdOf,
   playerIdOf,
 } from '@libs/harness-ts/identity';
-import { actorHtml, bringToFront } from '@libs/harness-ts/observations';
+import { bringToFront } from '@libs/harness-ts/observations';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
   multiplayerPlaceHolding,
@@ -46,8 +46,9 @@ async function shownAccountOf(
   const live = await playerIdOf(s, actor);
   if (live !== null) return live;
   const cutOff =
-    s.session.caps.has('partition') &&
-    s.session.network.isPartitioned(s.harness.loadBalancer.id, actor);
+    s.actors.get(actor)?.network.isOffline() === true ||
+    (s.session.caps.has('partition') &&
+      s.session.network.isPartitioned(s.harness.loadBalancer.id, actor));
   return cutOff ? localAccountIdOf(s, actor) : null;
 }
 
@@ -215,12 +216,10 @@ export async function matchedGamesLeftShown(
 ): Promise<number | null> {
   const ui = await actorUi(s, actor);
   if (!(await ui.get('multiplayer-games-left').isVisible())) return null;
-  const html = (await actorHtml(s, actor)) ?? '';
-  const tag = html.match(
-    /<[^>]*data-testid="multiplayer-games-left"[^>]*>/
-  )?.[0];
-  const left = tag?.match(/data-left="(\d+)"/)?.[1];
-  return left === undefined ? null : Number(left);
+  const left = await ui.get('multiplayer-games-left').attribute('data-left');
+  if (left === null) return null;
+  const parsed = Number(left);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export async function findOffered(

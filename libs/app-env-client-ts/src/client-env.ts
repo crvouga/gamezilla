@@ -1,4 +1,5 @@
 import type { DevMenuPort } from '@libs/app-root-shared-ts/ports';
+import type { SyncLeasePort } from '@libs/app-root-shared-ts/sync-lease-port';
 import type { ModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import type {
   ChannelsCtx,
@@ -41,6 +42,20 @@ export type CreateRoomTransport = (
   args: CreateRoomTransportArgs
 ) => ClientTransport;
 
+export type AnimationFramePort = {
+  readonly request: (callback: (timestampMs: number) => void) => number;
+  readonly cancel: (handle: number) => void;
+};
+
+export type GeolocationCoords = {
+  readonly latitude: number;
+  readonly longitude: number;
+};
+
+export type GeolocationPort = {
+  readonly getCurrentPosition: () => Promise<GeolocationCoords>;
+};
+
 export function createNoopDevMenuPort(): DevMenuPort {
   return { registerItems: () => Promise.resolve() };
 }
@@ -49,6 +64,7 @@ export type ClientEnv = {
   readonly motion: MotionPreferencePort;
   readonly clock: Clock;
   readonly timers: Timers;
+  readonly frame: AnimationFramePort;
   readonly createId: CreateId;
   readonly random: Random;
   readonly seed: bigint;
@@ -57,6 +73,7 @@ export type ClientEnv = {
   readonly createPubSub: (args: ClientPubSubArgs) => PubSub | null;
   readonly canSubscribe?: (topic: Topic, ctx: ChannelsCtx) => boolean;
   readonly openSqlClient: OpenSqlClient;
+  readonly syncLease: SyncLeasePort;
   readonly reconcileIntervalMs?: number;
   readonly kv: Kv;
   readonly secureStorage: SecureStorageStore;
@@ -69,6 +86,10 @@ export type ClientEnv = {
   readonly devMenu: DevMenuPort;
   readonly objectStore: ObjectStore;
   readonly serverUrl: string;
+  readonly origin: () => string;
+  readonly hardReload: (path: string) => void;
+  readonly resetLocalStorage?: (returnTo?: string) => Promise<void>;
+  readonly geolocation?: GeolocationPort;
   readonly createAuthClient: (http: ServerHttp) => AuthClientPort;
   readonly emailSignIn?: boolean;
   readonly openExternalUrl: OpenExternalUrl;

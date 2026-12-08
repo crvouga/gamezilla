@@ -1,5 +1,5 @@
-// @io-wall-ok timers dynamic
 import { createScreenExperience } from '@libs/app-env-client-ts/browser-boundaries';
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { useBeforeLeave, useIsRouting, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
@@ -14,25 +14,18 @@ type Frames = {
   readonly cancel: (handle: number) => void;
 };
 
-function displayFrames(): Frames | null {
-  const view = globalThis;
-  const request = view.requestAnimationFrame;
-  const cancel = view.cancelAnimationFrame;
-  if (request === undefined || cancel === undefined) return null;
-  return {
-    request: (run) => request.call(globalThis, run),
-    cancel: (handle) => cancel.call(globalThis, handle),
-  };
-}
-
-function useScreenExperience(frames: Frames): void {
+function useScreenExperience(
+  frames: Frames,
+  isVisible: () => boolean,
+  measureNow: () => number
+): void {
   const location = useLocation();
   const routing = useIsRouting();
   const screens = createScreenExperience(useClock().now);
   let frame: number | null = null;
   let leaveWallMs: number | null = null;
   useBeforeLeave(() => {
-    leaveWallMs = monotonicPerfNow();
+    leaveWallMs = measureNow();
     screens.leaving();
   });
   createEffect(
@@ -43,9 +36,9 @@ function useScreenExperience(frames: Frames): void {
       frame = frames.request(() => {
         frame = null;
         if (leaveWallMs !== null) {
-          const elapsedMs = monotonicPerfNow() - leaveWallMs;
+          const elapsedMs = measureNow() - leaveWallMs;
           leaveWallMs = null;
-          assertRouteTransitionBudget(elapsedMs, path);
+          assertRouteTransitionBudget(elapsedMs, path, isVisible);
         }
         screens.shown(path);
       });
@@ -57,7 +50,13 @@ function useScreenExperience(frames: Frames): void {
 }
 
 export function ScreenExperience(): JSX.Element {
-  const frames = displayFrames();
-  if (frames !== null) useScreenExperience(frames);
+  const env = useOptionalClientEnv();
+  if (env !== undefined) {
+    useScreenExperience(
+      env.frame,
+      () => env.lifecycle.isForeground(),
+      monotonicPerfNow
+    );
+  }
   return null;
 }

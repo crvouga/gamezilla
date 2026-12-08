@@ -141,6 +141,8 @@ export function recordingDriver(
     path,
     nodes,
   });
+  const activate = driver.activate;
+  const activeFocus = driver.activeFocus;
   const wrapped: Driver = {
     kind: driver.kind,
     launch: () => driver.launch(),
@@ -150,6 +152,8 @@ export function recordingDriver(
     key: (key: DriverKey) =>
       step(rootCtx([]), ui(`key ${key}`), () => driver.key(key)),
     snapshotHtml: (snapshotOptions) => driver.snapshotHtml(snapshotOptions),
+    ...(activate ? { activate: () => activate.call(driver) } : {}),
+    ...(activeFocus ? { activeFocus: () => activeFocus.call(driver) } : {}),
   };
   if (hasInventory(driver)) {
     return Object.assign(wrapped, { inventory: () => driver.inventory() });

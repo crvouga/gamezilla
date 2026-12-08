@@ -1,7 +1,9 @@
 import type { EnvTime } from '@libs/sub-shared-ts/sync';
+import type { AuthProviderModule } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
+import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import type { HarnessComposition, HarnessRoomNode } from './composition';
 import { noRoomNode } from './composition';
 import { harnessRoomGateway } from './room-gateway';
@@ -27,9 +29,11 @@ export function createHarnessRooms(args: {
   readonly seed: bigint;
   readonly timers: Timers;
   readonly serverSql: HarnessSql;
+  readonly auth: AuthProviderModule;
+  readonly secrets: SecretStore;
   readonly serverRooms?: RoomServicePort | undefined;
 }) {
-  const { session, composition, seed, timers, serverSql } = args;
+  const { session, composition, seed, timers, serverSql, auth, secrets } = args;
   if (args.serverRooms !== undefined) {
     return {
       roomNode: { ...noRoomNode(composition.name), services: args.serverRooms },
@@ -53,7 +57,10 @@ export function createHarnessRooms(args: {
         composition,
         serverSql,
         clock: session.ports.clock,
+        createId: session.ports.createId,
         rooms,
+        auth,
+        secrets,
       })
     ) ?? noRoomNode(composition.name);
   return { roomNode, rooms };

@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
@@ -17,13 +17,15 @@ import { useUserProfileView } from './use-social-profile';
 import { useUsernameChange } from './use-username-change';
 
 function useProfileShare(userId: () => string) {
+  const env = useOptionalClientEnv();
   const timers = useTimers();
   const [copied, setCopied] = createSignal(false);
   const share = () => {
     const id = userId();
     if (id.length === 0) return;
-    const url = `${window.location.origin}/profile/user/${id}`;
-    void navigator.clipboard?.writeText(url).then(() => {
+    const origin = env?.origin() ?? '';
+    const url = `${origin}/profile/user/${id}`;
+    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(() => {
       setCopied(true);
       timers.setTimeout(() => setCopied(false), 2000);
     });

@@ -90,6 +90,7 @@ export function AppGamesProvider(props: {
       <GamesBootstrapFromPlugins
         games={loaded()?.games ?? []}
         clients={loaded()?.clients ?? []}
+        ready={loaded() !== null}
       >
         {props.children}
       </GamesBootstrapFromPlugins>

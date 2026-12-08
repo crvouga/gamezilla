@@ -1,3 +1,4 @@
+import { hasInventory } from '@pkgs/ui-testing-root-shared-ts/inventory';
 import { actorUi } from './actor-ui';
 import type { ProductHarness } from './harness';
 import { actorHtml } from './observations';
@@ -21,6 +22,11 @@ export async function onScreen(
   actorId: string,
   screenId: string
 ): Promise<boolean> {
+  const handle = s.actors.get(actorId);
+  if (handle !== undefined && hasInventory(handle.ui)) {
+    const inventory = await handle.ui.inventory();
+    return inventory.screen === screenId;
+  }
   const html = await actorHtml(s, actorId);
   return html?.includes(`data-screen="${screenId}"`) ?? false;
 }

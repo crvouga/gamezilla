@@ -1,4 +1,4 @@
-import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
 export type BunWebView = {
   navigate(url: string): Promise<void>;
@@ -15,6 +15,7 @@ export type BunWebView = {
 };
 
 export type BunWebviewHost = {
+  readonly clock?: Clock;
   readonly timers: Timers;
   readonly drawnBoxes?: boolean;
   readonly nextPressId: () => number;

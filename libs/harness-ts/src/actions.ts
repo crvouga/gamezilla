@@ -9,7 +9,6 @@ import type { ProductHarness, ProductSession } from './harness';
 import { productExtra } from './harness';
 import { deviceMemberIdOf } from './identity';
 import { caps } from './observations';
-import { chooseOfflineCommand } from './offline-gestures';
 import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 
 export const spawnActor = defineAction({
@@ -45,19 +44,43 @@ export const damageDeviceData = defineAction({
   },
 });
 
+function partitionFabric(s: ProductHarness, id: string): void {
+  s.session.network.partition(HARNESS_PRIMARY_SERVER_ID, id);
+  s.harness.partition(HARNESS_PRIMARY_SERVER_ID, id);
+  s.harness.loadBalancer.requests.dropHeld(id);
+}
+
+function healFabric(s: RestoreHarness, id: string): void {
+  s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, id);
+  s.harness.heal(HARNESS_PRIMARY_SERVER_ID, id);
+}
+
 export const partition = defineAction({
   name: 'partition',
   enabled: (s: ProductHarness) =>
     caps(s).includes('partition') || productExtra(s).ui.kind === 'bun-webview',
   act: async (s: ProductHarness, id: string) => {
     if (id === '') return;
-    if (!caps(s).includes('partition')) {
-      await chooseOfflineCommand(s, id.replace(/:events$/, ''), true);
+    const isWebview = productExtra(s).ui.kind === 'bun-webview';
+    if (id.endsWith(':events')) {
+      if (!caps(s).includes('partition')) {
+        throw hostLimit(
+          'this browser host cannot partition only the realtime channel'
+        );
+      }
+      partitionFabric(s, id);
       return;
     }
-    s.session.network.partition(HARNESS_PRIMARY_SERVER_ID, id);
-    s.harness.partition(HARNESS_PRIMARY_SERVER_ID, id);
-    s.harness.loadBalancer.requests.dropHeld(id);
+    if (isWebview) await ensureActor(s, id);
+    const existing = s.actors.get(id);
+    if (existing !== undefined) await existing.network.cut();
+    if (
+      caps(s).includes('partition') &&
+      (existing === undefined || isWebview)
+    ) {
+      partitionFabric(s, id);
+    }
+    if (isWebview) await s.session.waitForIdle();
   },
 });
 
@@ -86,14 +109,17 @@ export const restoreNetwork = defineAction({
   name: 'restoreNetwork',
   enabled: restoreEnabled,
   act: async (s: RestoreHarness) => {
-    if (!s.session.caps.has('partition')) {
-      for (const id of s.actors.keys())
-        await chooseOfflineCommand(s, id, false);
-      return;
+    for (const actor of s.actors.values()) {
+      if (actor.network?.isOffline()) await actor.network.restore();
     }
-    s.session.network.healAll();
-    s.harness.heal();
-    for (const id of s.actors.keys()) await refreshOrigin(s, id);
+    if (s.session.caps.has('partition')) {
+      s.session.network.healAll();
+      s.harness.heal();
+      for (const id of s.actors.keys()) await refreshOrigin(s, id);
+    }
+    if (s.session.ports.ui.kind === 'bun-webview') {
+      await s.session.waitForIdle();
+    }
   },
 });
 
@@ -101,13 +127,25 @@ export const restoreActorConnection = defineAction({
   name: 'restoreActorConnection',
   enabled: restoreEnabled,
   act: async (s: RestoreHarness, id: string) => {
-    if (!s.session.caps.has('partition')) {
-      await chooseOfflineCommand(s, id.replace(/:events$/, ''), false);
+    const isWebview = s.session.ports.ui.kind === 'bun-webview';
+    if (id.endsWith(':events')) {
+      if (!s.session.caps.has('partition')) {
+        throw hostLimit(
+          'this browser host cannot restore only the realtime channel'
+        );
+      }
+      healFabric(s, id);
+      await refreshOrigin(s, id);
       return;
     }
-    s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, id);
-    s.harness.heal(HARNESS_PRIMARY_SERVER_ID, id);
-    await refreshOrigin(s, id);
+    if (isWebview) await ensureActor(s, id);
+    const existing = s.actors.get(id);
+    if (existing?.network !== undefined) await existing.network.restore();
+    if (s.session.caps.has('partition')) {
+      if (existing?.network === undefined || isWebview) healFabric(s, id);
+      await refreshOrigin(s, id);
+    }
+    if (isWebview) await s.session.waitForIdle();
   },
 });
 

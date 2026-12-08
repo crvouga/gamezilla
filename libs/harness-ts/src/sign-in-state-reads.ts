@@ -42,7 +42,12 @@ export async function deviceShowsSignedIn(
   s: ProductHarness,
   device: string
 ): Promise<boolean> {
-  const env = await s.harness.client(device);
-  const token = env.secureStorage.getValue(SESSION_TOKEN_KEY);
+  const actor = s.actors.get(device);
+  const token =
+    actor !== undefined
+      ? await actor.sessionToken()
+      : (await s.harness.client(device)).secureStorage.getValue(
+          SESSION_TOKEN_KEY
+        );
   return typeof token === 'string' && token.length > 0;
 }

@@ -1,5 +1,3 @@
-// @io-wall-ok platform
-
 import { recordAudioFailure } from './audio-failure';
 import type { AudioPlaybackPort } from './ports';
 import { playAudioOrIgnoreAutoplayBlock } from './safe-audio-play';
@@ -58,16 +56,6 @@ async function playFromStart(player: AudioPlayerLike): Promise<void> {
   } catch (error) {
     recordAudioFailure('play from start', error);
   }
-}
-
-function isReducedMotionEnabled(): boolean {
-  if (
-    typeof window === 'undefined' ||
-    typeof window.matchMedia !== 'function'
-  ) {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export type SoundEngine = {
@@ -200,7 +188,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   const isMusicMuted = options.musicMuted ?? (() => false);
   const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
-  const reducedMotion = options.reducedMotion ?? isReducedMotionEnabled;
+  const reducedMotion = options.reducedMotion ?? (() => false);
   const players = new Map<SoundId, AudioPlayerLike>();
   const music = createMusicController({
     audio,

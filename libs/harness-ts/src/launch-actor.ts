@@ -5,6 +5,7 @@ import {
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import {
@@ -20,9 +21,16 @@ import type { ActorBrowserStorage } from './actor-browser-storage';
 import { createBrowserNavigation } from './browser-navigation';
 import type { Harness } from './create-harness';
 import { inProcessDevice, webviewDevice } from './device-probes';
-import type { HarnessActor } from './harness';
+import type {
+  ActorExternalPagePort,
+  ActorNetworkPort,
+  HarnessActor,
+} from './harness';
+import { inProcessCheckpoint } from './in-process-checkpoint';
+import { inProcessMutations } from './in-process-mutations';
 import { injectWebViewSnapshotAuth } from './inject-webview-snapshot-auth';
 import type { ProductUi } from './ports';
+import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 import { solidActorRoot } from './solid-actor-root';
 import { createHarnessWaitPump } from './wait-pump';
 import { webviewAppBuild } from './webview-app-build';
@@ -101,10 +109,17 @@ function reactiveViewport(runFor: (ms: number) => Promise<void>) {
   return { viewport, changeViewport };
 }
 
+export type ActorOfflineState = {
+  readonly get: () => boolean;
+  readonly set: (offline: boolean) => void;
+};
+
 type LaunchActorBase = {
   readonly id: string;
   readonly initialPath?: string | undefined;
   readonly snapshot?: HarnessSystemSnapshot;
+  readonly offlineState?: ActorOfflineState;
+  readonly relaunchAfterRestore?: (path?: string) => Promise<void>;
 };
 
 type SolidLaunchArgs = LaunchActorBase & {
@@ -125,7 +140,10 @@ type DeviceBrowserView = Awaited<
 type WebviewView = Pick<
   DeviceBrowserView,
   'documentControls' | 'readyDocument' | 'loadedUrl' | 'navigate' | 'resize'
-> & { readonly evaluate: (script: string) => Promise<unknown> };
+> & {
+  readonly evaluate: (script: string) => Promise<unknown>;
+  readonly setOffline?: (offline: boolean) => Promise<boolean>;
+};
 
 export type WebviewBrowserStorage = {
   readonly reopenPath?: string | undefined;
@@ -155,6 +173,95 @@ function storedWebviewValue(view: WebviewView, key: string) {
       `localStorage.getItem(${JSON.stringify(key)})`
     );
     return typeof value === 'string' ? value : null;
+  };
+}
+
+function webviewNetworkPort(
+  view: WebviewView,
+  offlineState?: ActorOfflineState
+): ActorNetworkPort {
+  let localOffline = offlineState?.get() ?? false;
+  const read = (): boolean => offlineState?.get() ?? localOffline;
+  const write = (next: boolean): void => {
+    localOffline = next;
+    offlineState?.set(next);
+  };
+  const apply = async (next: boolean): Promise<void> => {
+    const supported = view.setOffline ? await view.setOffline(next) : false;
+    if (!supported) {
+      throw hostLimit(
+        'this browser host cannot emulate offline network conditions'
+      );
+    }
+    write(next);
+  };
+  return {
+    cut: () => apply(true),
+    restore: () => apply(false),
+    isOffline: read,
+  };
+}
+
+function webviewExternalPagePort(
+  view: WebviewView,
+  webOrigin: string,
+  openLink: (path: string) => Promise<void>
+): ActorExternalPagePort {
+  const appOrigin = new URL(webOrigin).origin;
+  const externalUrl = async (): Promise<string | null> => {
+    const href = await view.loadedUrl();
+    if (!URL.canParse(href)) return null;
+    return new URL(href).origin === appOrigin ? null : href;
+  };
+  return {
+    isOpen: async () => (await externalUrl()) !== null,
+    currentUrl: externalUrl,
+    close: () => openLink('/'),
+  };
+}
+
+function inProcessExternalPagePort(
+  harness: Harness,
+  actorId: string
+): ActorExternalPagePort {
+  return {
+    isOpen: () => Promise.resolve(harness.browser(actorId).tab() !== null),
+    currentUrl: () => Promise.resolve(harness.browser(actorId).address()),
+    close: () => {
+      harness.browser(actorId).close();
+      return Promise.resolve();
+    },
+  };
+}
+function activeHarnessServerIds(harness: Harness): readonly string[] {
+  const ids = harness.serverIds();
+  return ids.length > 0 ? ids : [HARNESS_PRIMARY_SERVER_ID];
+}
+
+function inProcessNetworkPort(
+  harness: Harness,
+  actorId: string
+): ActorNetworkPort {
+  return {
+    cut: () => {
+      for (const serverId of activeHarnessServerIds(harness)) {
+        harness.session.network.partition(serverId, actorId);
+        harness.partition(serverId, actorId);
+      }
+      harness.loadBalancer.requests.dropHeld(actorId);
+      return Promise.resolve();
+    },
+    restore: () => {
+      for (const serverId of activeHarnessServerIds(harness)) {
+        harness.session.network.heal(serverId, actorId);
+        harness.heal(serverId, actorId);
+      }
+      return Promise.resolve();
+    },
+    isOffline: () =>
+      activeHarnessServerIds(harness).every((serverId) =>
+        harness.session.network.isPartitioned(serverId, actorId)
+      ),
   };
 }
 
@@ -198,6 +305,9 @@ async function startWebviewPage(
       });
     }
     await page.appBuild.apply();
+    if (args.offlineState?.get() === true) {
+      await page.view.setOffline?.(true);
+    }
   } catch (error) {
     await closeResources();
     throw error;
@@ -246,6 +356,7 @@ async function launchWebview(args: WebviewLaunchArgs) {
       readyDocument: view.readyDocument,
       documentControls: view.documentControls,
     },
+    externalPage: webviewExternalPagePort(view, webOrigin, openLink),
     checkpoint: webviewCheckpoint(view, openLink),
     executeStatements: webviewSqlStatements(view),
     mutations: webviewMutations(view),
@@ -254,6 +365,7 @@ async function launchWebview(args: WebviewLaunchArgs) {
     currentPath,
     setViewport,
     device,
+    network: webviewNetworkPort(view, args.offlineState),
     sessionToken: storedWebviewValue(view, SESSION_TOKEN_KEY),
     deviceId: storedWebviewValue(view, DEVICE_ID_KEY),
     memberId: storedWebviewValue(view, LAST_LOCAL_ACCOUNT_ID_KEY),
@@ -267,6 +379,33 @@ function storedHarnessValue(harness: Harness, id: string, key: string) {
   };
 }
 
+function inProcessActorPorts(
+  harness: Harness,
+  id: string,
+  hooks: {
+    readonly currentPath: () => Promise<string>;
+    readonly relaunchAfterRestore?: (path?: string) => Promise<void>;
+  }
+) {
+  const stored = (key: string) => storedHarnessValue(harness, id, key);
+  return {
+    localSql: () => harness.clientSql(id)?.sqlClient ?? null,
+    executeStatements: async (statements: readonly SqlStatement[]) => {
+      const db = harness.clientSql(id)?.sqlClient;
+      if (db === undefined)
+        throw new Error(`Device ${id} database unavailable`);
+      return executeSqlStatements(db, statements);
+    },
+    network: inProcessNetworkPort(harness, id),
+    externalPage: inProcessExternalPagePort(harness, id),
+    checkpoint: inProcessCheckpoint(harness, id, hooks),
+    mutations: inProcessMutations(harness, id),
+    sessionToken: stored(SESSION_TOKEN_KEY),
+    deviceId: stored(DEVICE_ID_KEY),
+    memberId: stored(LAST_LOCAL_ACCOUNT_ID_KEY),
+  };
+}
+
 async function launchSolid(args: SolidLaunchArgs) {
   const session = args.ui.session;
   if (session === undefined) {
@@ -277,21 +416,14 @@ async function launchSolid(args: SolidLaunchArgs) {
   const runFor = args.ui.runFor;
   const history = await actorHistory(args.harness, args.id, args.initialPath);
   const device = inProcessDevice(await args.harness.client(args.id));
-  const stored = (key: string) =>
-    storedHarnessValue(args.harness, args.id, key);
-  const sessionToken = stored(SESSION_TOKEN_KEY);
-  const deviceId = stored(DEVICE_ID_KEY);
-  const memberId = stored(LAST_LOCAL_ACCOUNT_ID_KEY);
   const { viewport, changeViewport } = reactiveViewport(runFor);
-  const setViewport = changeViewport;
-  const localSql = () => args.harness.clientSql(args.id)?.sqlClient ?? null;
+  const setViewport = async (next: { width: number; height: number }) => {
+    session.setActorViewport(args.id, next);
+    await changeViewport(next);
+  };
   const stopReturns = args.harness
     .browser(args.id)
     .onReturnToApp((path) => history.set({ value: path, replace: true }));
-  const closeResources = () => {
-    stopReturns();
-    return Promise.resolve();
-  };
   const raw = await createSolidDomClientDriver({
     harness: args.harness,
     id: args.id,
@@ -301,26 +433,24 @@ async function launchSolid(args: SolidLaunchArgs) {
     viewport,
     shortcutsActive: () => args.ui.focusedActor() === args.id,
   });
-  const openLink = (path: string) => navigateActor(history, runFor, path);
-  const currentPath = () => Promise.resolve(history.get());
   await raw.launch();
+  const currentPath = () => Promise.resolve(history.get());
   return {
     raw,
-    localSql,
-    closeResources,
-    executeStatements: async (statements: readonly SqlStatement[]) => {
-      const db = args.harness.clientSql(args.id)?.sqlClient;
-      if (db === undefined)
-        throw new Error(`Device ${args.id} database unavailable`);
-      return executeSqlStatements(db, statements);
+    closeResources: () => {
+      stopReturns();
+      return Promise.resolve();
     },
-    openLink,
+    openLink: (path: string) => navigateActor(history, runFor, path),
     currentPath,
     setViewport,
     device,
-    sessionToken,
-    deviceId,
-    memberId,
+    ...inProcessActorPorts(args.harness, args.id, {
+      currentPath,
+      ...(args.relaunchAfterRestore === undefined
+        ? {}
+        : { relaunchAfterRestore: args.relaunchAfterRestore }),
+    }),
   };
 }
 

@@ -197,3 +197,82 @@ test('every request for the pub/sub hub reaches one instance, as one Durable Obj
     for (const backend of backends) await backend.stop(true);
   }
 });
+
+test('room WebSocket upgrades forward auth headers and close codes', async () => {
+  const seenAuth: string[] = [];
+  const backend = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch(request, server) {
+      seenAuth.push(request.headers.get('authorization') ?? '');
+      if (server.upgrade(request)) return;
+      return new Response(null, { status: 400 });
+    },
+    websocket: {
+      open(socket) {
+        socket.close(4001, 'space access ended');
+      },
+      message() {},
+    },
+  });
+  const balancer = startLoadBalancer({
+    port: 0,
+    backends: [{ id: 'room', origin: backend.url.origin }],
+  });
+  try {
+    const closed = await new Promise<{ code: number; reason: string }>(
+      (resolve, reject) => {
+        const ws: unknown = Reflect.construct(WebSocket, [
+          `${balancer.origin.replace('http:', 'ws:')}/api/room?topic=space:test`,
+          { headers: { Authorization: 'Bearer secret-token' } },
+        ]);
+        if (!(ws instanceof WebSocket)) {
+          reject(new Error('WebSocket failed to construct'));
+          return;
+        }
+        ws.addEventListener('close', (event) =>
+          resolve({ code: event.code, reason: event.reason })
+        );
+        ws.addEventListener('error', () =>
+          reject(new Error('unexpected websocket error'))
+        );
+      }
+    );
+    expect(seenAuth).toEqual(['Bearer secret-token']);
+    expect(closed).toEqual({ code: 4001, reason: 'space access ended' });
+  } finally {
+    await balancer.stop();
+    await backend.stop(true);
+  }
+});
+
+test('room WebSocket upgrades do not open the client socket when upstream rejects with 403', async () => {
+  const backend = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch() {
+      return Response.json({ error: 'not in the space' }, { status: 403 });
+    },
+  });
+  const balancer = startLoadBalancer({
+    port: 0,
+    backends: [{ id: 'room', origin: backend.url.origin }],
+  });
+  try {
+    let openedRejected = false;
+    await new Promise<void>((resolve) => {
+      const ws = new WebSocket(
+        `${balancer.origin.replace('http:', 'ws:')}/api/room?topic=space:test`
+      );
+      ws.addEventListener('open', () => {
+        openedRejected = true;
+      });
+      ws.addEventListener('close', () => resolve());
+      ws.addEventListener('error', () => resolve());
+    });
+    expect(openedRejected).toBe(false);
+  } finally {
+    await balancer.stop();
+    await backend.stop(true);
+  }
+});

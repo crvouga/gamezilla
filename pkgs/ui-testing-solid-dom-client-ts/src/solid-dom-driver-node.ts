@@ -45,6 +45,35 @@ export type SolidDomNodeHost = {
 
 const DEFAULT_SCROLL_AMOUNT = 100;
 
+function fileListOf(
+  document: Document,
+  file: { readonly name: string; readonly bytes: readonly number[] }
+): FileList {
+  const view = document.defaultView;
+  const FileCtor = view?.File ?? File;
+  const selected = new FileCtor([new Uint8Array(file.bytes)], file.name);
+  const DataTransferCtor = view?.DataTransfer;
+  if (typeof DataTransferCtor === 'function') {
+    try {
+      const data = new DataTransferCtor();
+      data.items.add(selected);
+      return data.files;
+    } catch {
+      return fallbackFileList(selected);
+    }
+  }
+  return fallbackFileList(selected);
+}
+
+function fallbackFileList(selected: File): FileList {
+  return {
+    0: selected,
+    length: 1,
+    item: (index: number) => (index === 0 ? selected : null),
+    [Symbol.iterator]: () => [selected].values(),
+  };
+}
+
 export class SolidDomDriverNode implements DriverNode {
   readonly expect: DriverNode['expect'] = {
     visible: (options) => runExpectVisible(this, options),
@@ -107,10 +136,9 @@ export class SolidDomDriverNode implements DriverNode {
       ? root
       : root.querySelector('input[type="file"]');
     if (!input) throw new Error('File input not found');
-    const selected = new File([new Uint8Array(file.bytes)], file.name);
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [selected],
+      value: fileListOf(input.ownerDocument, file),
     });
     dispatchSettled(input, new Event('change', { bubbles: true }));
   }
@@ -174,11 +202,12 @@ export class SolidDomDriverNode implements DriverNode {
   }
 
   private matchesState(state: WaitState): boolean {
-    const visible = this.visibleNow();
-    if (state !== 'enabled') return state === 'visible' ? visible : !visible;
-    if (!visible) return false;
     const app = this.host.requireApp();
-    const element = this.requireElement();
+    const element = this.queryElement();
+    if (element === null || !app.isVisible(element)) {
+      return state === 'hidden';
+    }
+    if (state !== 'enabled') return state === 'visible';
     return controlIsEnabled(
       app.getAttribute(element, 'disabled'),
       app.getAttribute(element, 'aria-disabled')
@@ -244,7 +273,10 @@ export class SolidDomDriverNode implements DriverNode {
       await this.waitUntil(
         () => {
           lastActual = readText();
-          return waitTextMatches(lastActual, state);
+          return waitTextMatches(
+            state.exact === false ? lastActual : (lastActual?.trim() ?? null),
+            state
+          );
         },
         description,
         options?.timeoutMs

@@ -192,7 +192,7 @@ function createAppReturns(): {
     notify: (hop) => {
       const url = hopUrl(hop);
       for (const listener of [...listeners]) {
-        listener(`${url.pathname}${url.search}`);
+        listener(`${url.pathname}${url.search}${url.hash}`);
       }
     },
     subscribe: (listener) => {

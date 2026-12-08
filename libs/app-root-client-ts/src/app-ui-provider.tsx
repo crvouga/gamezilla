@@ -5,7 +5,7 @@ import { useCommandPalette } from '@pkgs/ui-root-client-ts/use-command-palette';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { AppUpdateRequiredBanner } from './app-update-required';
-import { useEmbeddedApp } from './embedded-app-context';
+import { useAppHost } from './embedded-app-context';
 import { usePerfHudPreference } from './perf-hud-preference';
 
 const AppCommandPalette = deferredComponent(
@@ -41,10 +41,10 @@ function DeferredPerfHudOverlay(): JSX.Element {
 function AppCommandRegistry(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
-  const embedded = useEmbeddedApp();
+  const host = useAppHost();
   return (
     <Show
-      when={embedded}
+      when={!host.manageShortcutScope}
       fallback={
         <KeyboardShortcutScope active>
           <CommandRegistryProvider enableDefaultShortcuts>

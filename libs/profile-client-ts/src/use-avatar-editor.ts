@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import {
   AvatarSeedGenerator,
@@ -47,6 +47,7 @@ function usePersistedConfig() {
 const COPIED_HOLD_MS = 2000;
 
 function useSeedCopy(seed: Accessor<string>) {
+  const env = useOptionalClientEnv();
   const timers = useTimers();
   const [copied, setCopied] = createSignal(false);
   createEffect(
@@ -58,7 +59,9 @@ function useSeedCopy(seed: Accessor<string>) {
     }
   );
   const copy = () => {
-    void navigator.clipboard.writeText(seed()).then(() => setCopied(true));
+    void (env?.clipboard.writeText(seed()) ?? Promise.resolve()).then(() =>
+      setCopied(true)
+    );
   };
   return { copied, copy };
 }

@@ -17,8 +17,13 @@ export type HarnessSqlEngines = {
     clock: Clock;
     seedBytes?: Uint8Array;
     logicalName?: string;
+    seed?: number | bigint;
   }): Promise<HarnessSql>;
-  openClient(args: { logicalName: string; clock: Clock }): Promise<HarnessSql>;
+  openClient(args: {
+    logicalName: string;
+    clock: Clock;
+    seed?: number | bigint;
+  }): Promise<HarnessSql>;
 };
 
 function createMemSqlEngines(): HarnessSqlEngines {
@@ -30,12 +35,12 @@ function createMemSqlEngines(): HarnessSqlEngines {
       if (args.seedBytes !== undefined) {
         return openMemServerSqlFromSeed(name, args.clock, args.seedBytes);
       }
-      const handle = openMemServerSql(name, args.clock);
+      const handle = openMemServerSql(name, args.clock, args.seed);
       await handle.sqlClient.connect();
       return handle;
     },
     async openClient(args) {
-      const handle = openMemClientSql(args.logicalName, args.clock);
+      const handle = openMemClientSql(args.logicalName, args.clock, args.seed);
       await handle.sqlClient.connect();
       return handle;
     },

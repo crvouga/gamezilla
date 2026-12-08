@@ -67,7 +67,9 @@ export function WordTileActions(props: {
       ?.focus({ preventScroll: true });
   };
   createEffect(open, (shown) =>
-    shown ? pushEscapeDismissHandler(close) : undefined
+    shown
+      ? pushEscapeDismissHandler(close, () => root?.isConnected === true)
+      : undefined
   );
   return (
     <Show when={props.items.length > 0}>

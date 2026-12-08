@@ -15,6 +15,7 @@ import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { ConflictBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import { retryingConflicts } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import { createApiObjectStore } from './object-store';
@@ -22,6 +23,25 @@ import { openRequestDb } from './open-request-db-postgres';
 import type { drainAndNotifyOutbox } from './outbox-drain';
 import { runScheduledOutboxRound } from './scheduled-outbox-round';
 import type { ServerHosts } from './server-hosts';
+
+async function resolveCronDbUrl(
+  env: ApiWorkerEnv,
+  secretStore: ReturnType<typeof createApiSecretStore>,
+  secretsEnv: ReturnType<typeof assertSecretsEnvBinding>
+): Promise<string> {
+  const override = readOptionalDatabaseUrlOverride(env);
+  const dbUrl =
+    override !== null && override.length > 0
+      ? override
+      : (await secretStore.getRequired(ApiSecretName.dbUrl)).readSecretValue();
+  if (readDeploymentProtection(env) !== 'production') {
+    await assertNonProdDatabaseUrl(dbUrl, {
+      surface: 'api-worker-cron',
+      secretsEnv,
+    });
+  }
+  return dbUrl;
+}
 
 export async function drainOutboxOnCron(
   env: ApiWorkerEnv,
@@ -31,6 +51,7 @@ export async function drainOutboxOnCron(
       'consumerRegistry' | 'topicMap'
     >;
     readonly hosts?: ServerHosts;
+    readonly pubsub?: PubSub | null;
     readonly http: HttpClient;
     readonly clock: Clock;
     readonly createId: ServerEnv['createId'];
@@ -43,17 +64,7 @@ export async function drainOutboxOnCron(
     workerEnvToSecretRecord(env),
     clock.now
   );
-  const override = readOptionalDatabaseUrlOverride(env);
-  const dbUrl =
-    override !== null && override.length > 0
-      ? override
-      : (await secretStore.getRequired(ApiSecretName.dbUrl)).readSecretValue();
-  if (readDeploymentProtection(env) !== 'production') {
-    await assertNonProdDatabaseUrl(dbUrl, {
-      surface: 'api-worker-cron',
-      secretsEnv,
-    });
-  }
+  const dbUrl = await resolveCronDbUrl(env, secretStore, secretsEnv);
   const opened = await openRequestDb(
     postgresConnectionString(env, dbUrl),
     appPostgresDbScope()
@@ -66,7 +77,8 @@ export async function drainOutboxOnCron(
     return await runScheduledOutboxRound({
       ...ports.consumers,
       ...(hosts === undefined ? {} : { hosts }),
-      pubsub: serverPubSub() ?? null,
+      pubsub:
+        ports.pubsub !== undefined ? ports.pubsub : (serverPubSub() ?? null),
       objectStore: await createApiObjectStore(secretStore, {
         secretsEnv,
         now: clock.now,

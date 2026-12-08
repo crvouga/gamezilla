@@ -19,6 +19,7 @@ import { useAppSubs } from './app-subs-context';
 import { AppUiProvider } from './app-ui-provider';
 import type { ReadySyncEngine } from './create-sync-engine-boot-state';
 import { DeviceEntityBootstrap } from './device-bootstrap';
+import { useAppHost } from './embedded-app-context';
 import { SyncLocalDataActions } from './local-data-actions';
 import { SyncStatusLiveBridge } from './sync-status-context';
 
@@ -61,12 +62,15 @@ function SyncStatusBridge(props: {
 function MutationsTestHook(props: {
   readonly ready: ReadySyncEngine;
 }): JSX.Element {
+  const host = useAppHost();
   const client = useMutationClient();
   const ready = untrack(() => props.ready);
-  exposeMutationsForTests(
-    client.mutate,
-    ready.registry ?? ready.loadRegistry ?? (() => Promise.resolve({}))
-  );
+  if (host.documentHistory) {
+    exposeMutationsForTests(
+      client.mutate,
+      ready.registry ?? ready.loadRegistry ?? (() => Promise.resolve({}))
+    );
+  }
   return null;
 }
 

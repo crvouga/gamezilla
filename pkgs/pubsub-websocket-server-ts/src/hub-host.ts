@@ -99,6 +99,9 @@ export function createHubHost(args: HostArgs) {
   return {
     namespace,
     publish,
+    async publishDirect(topic: Topic, data: unknown): Promise<void> {
+      await hub.publish(topic, JSON.stringify(data));
+    },
     takeUpgrade(ticket: string): HubSocketData | undefined {
       const data = pending.get(ticket);
       pending.delete(ticket);

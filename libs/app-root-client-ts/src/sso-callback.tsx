@@ -1,7 +1,8 @@
-// @io-wall-ok storage
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useAuthClientPort } from '@libs/auth-client-ts/auth-client-provider';
+import { SIGN_IN_PENDING_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import {
-  readSignInPendingSync,
+  parseSignInPending,
   signInReturnHrefFromPending,
 } from '@libs/auth-shared-ts/sign-in-pending-parse';
 import { useClock } from '@pkgs/clock-client-ts/solid';
@@ -11,14 +12,21 @@ import { onSettled } from 'solid-js';
 import { SsoCallbackScreenView } from './sso-callback-screen-view';
 
 export default function SsoCallbackRoute(): JSX.Element {
+  const env = useOptionalClientEnv();
   const router = useRouter();
   const port = useAuthClientPort();
   const clock = useClock();
   onSettled(() => {
+    const raw = env?.secureStorage.peekValue(SIGN_IN_PENDING_KEY) ?? null;
     const target = signInReturnHrefFromPending(
-      readSignInPendingSync(globalThis.localStorage, () => clock.now())
+      parseSignInPending(raw, () => clock.now())
     );
-    void (port.completeHostedAuthRedirect?.() ?? Promise.resolve())
+    const current = router.currentHref?.();
+    const callbackHref =
+      current !== undefined && env !== undefined
+        ? new URL(current, env.origin()).href
+        : undefined;
+    void (port.completeHostedAuthRedirect?.(callbackHref) ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => router.replace(target));
   });

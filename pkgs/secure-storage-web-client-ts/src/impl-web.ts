@@ -14,6 +14,15 @@ export function createNamespacedWebSecureStorage(
 
 function persistentStorage(prefix: string): SecureStorage {
   return wrapSecureStorage({
+    peekItem(key: string): string | null {
+      if (typeof globalThis.localStorage === 'undefined') return null;
+      const physicalKey = prefix + key;
+      return (
+        globalThis.localStorage.getItem(physicalKey) ??
+        globalThis.sessionStorage?.getItem(physicalKey) ??
+        null
+      );
+    },
     async getItem(key: string): Promise<string | null> {
       assertLocalStorageAvailable();
       const physicalKey = prefix + key;

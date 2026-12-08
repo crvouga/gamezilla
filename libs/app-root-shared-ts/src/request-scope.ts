@@ -5,6 +5,7 @@ import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -19,6 +20,7 @@ export type ApiRequestAsyncStore = {
   readonly timers: Timers;
   readonly http: HttpClient;
   readonly createId: CreateId;
+  readonly pubsub?: PubSub | undefined;
 };
 
 export const apiRequestAsyncLocalStorage =

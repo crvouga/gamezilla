@@ -14,7 +14,10 @@ export function clientEnvDouble(overrides: Partial<ClientEnv> = {}): ClientEnv {
   const harness = createHarnessClock();
   let ids = 0;
   return {
-    ...createInMemoryClientPorts(),
+    ...createInMemoryClientPorts({
+      clock: harness.clock,
+      timers: harness.timers,
+    }),
     clock: harness.clock,
     timers: harness.timers,
     createId: () => `id-${++ids}`,

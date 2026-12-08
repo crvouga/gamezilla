@@ -41,10 +41,16 @@ function requestBlobStore() {
   return createObjectStoreBlobStore(store.objectStore);
 }
 
-function createServerScopedPubSub(): PubSub {
+function resolveScopedPubSub(explicit?: PubSub): PubSub | undefined {
+  return (
+    explicit ?? apiRequestAsyncLocalStorage.getStore()?.pubsub ?? serverPubSub()
+  );
+}
+
+function createServerScopedPubSub(explicit?: PubSub): PubSub {
   return {
     async publish(topic, data) {
-      const pubsub = serverPubSub();
+      const pubsub = resolveScopedPubSub(explicit);
       if (pubsub === undefined) return;
       await pubsub.publish(topic, data);
     },
@@ -60,7 +66,8 @@ function createServerScopedPubSub(): PubSub {
 async function runAcceptedOperations(
   operations: OperationHost,
   consumerRegistry: OutboxConsumerRegistry,
-  nextCheckpoint: () => string
+  nextCheckpoint: () => string,
+  deps: Pick<SyncAppDeps, 'app' | 'pubsub'>
 ): Promise<void> {
   const store = apiRequestAsyncLocalStorage.getStore();
   assert.defined(store, 'operations: request store missing');
@@ -71,6 +78,8 @@ async function runAcceptedOperations(
     createId: store.createId,
     objectStore: store.objectStore,
     consumerRegistry,
+    topicMap: deps.app.topicMap,
+    ...(deps.pubsub === undefined ? {} : { pubsub: deps.pubsub }),
     nextCheckpoint,
   });
 }
@@ -83,6 +92,7 @@ type SyncAppDeps = {
   readonly executors?: MutationExecutorRegistry;
   readonly timers: Timers;
   readonly hosts: ServerHosts;
+  readonly pubsub?: PubSub | undefined;
   readonly rooms?: RoomServicePort;
   readonly now: () => number;
   readonly createId: () => string;
@@ -116,6 +126,8 @@ function committedMutationsDrain(
     await drainCommittedMutationOutbox({
       batch,
       consumerRegistry: requestOutboxRegistry(deps.outboxConsumers),
+      topicMap: deps.app.topicMap,
+      ...(deps.pubsub === undefined ? {} : { pubsub: deps.pubsub }),
       nextCheckpoint,
       objectStore: store.objectStore,
       clock: store.clock,
@@ -151,7 +163,7 @@ function syncEngineRequestSettings(
     turnGames: deps.app.turnGames,
     ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
     contentRulesAt: (atMs) => deps.moderation.at(atMs),
-    pubsub: createServerScopedPubSub(),
+    pubsub: createServerScopedPubSub(deps.pubsub),
     rowImageFanout: true,
     topicMap: deps.app.topicMap,
     nextCheckpoint,
@@ -174,7 +186,7 @@ export async function createSyncApp(deps: SyncAppDeps) {
     createId: deps.createId,
     timers: deps.timers,
     authorize,
-    pubsub: () => serverPubSub() ?? null,
+    pubsub: () => resolveScopedPubSub(deps.pubsub) ?? null,
   });
   deps.hosts.operations.install(operations);
   const external = createExternalReads({ now: deps.now, timers: deps.timers });
@@ -187,7 +199,8 @@ export async function createSyncApp(deps: SyncAppDeps) {
       runAcceptedOperations(
         operations,
         requestOutboxRegistry(deps.outboxConsumers),
-        nextCheckpoint
+        nextCheckpoint,
+        deps
       ),
     onCommittedMutations: committedMutationsDrain(deps, nextCheckpoint),
   });

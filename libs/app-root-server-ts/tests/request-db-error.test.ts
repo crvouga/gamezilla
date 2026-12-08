@@ -37,7 +37,14 @@ function requestApp(
         },
         protection: 'standard',
         skipDatabaseUrlPolicy: true,
-        openSqlClient: async () => db,
+        openSqlClient: async () => ({
+          connect: () => db.connect(),
+          disconnect: async () => {},
+          query: (q) => db.query(q),
+          run: (q) => db.run(q),
+          transaction: (fn, mode) => db.transaction(fn, mode),
+          prepare: (q) => db.prepare(q),
+        }),
         desiredClientConfig,
       })
     )

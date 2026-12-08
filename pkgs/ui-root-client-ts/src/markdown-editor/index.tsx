@@ -240,7 +240,12 @@ function useSuggestionEffects(
   createEffect(
     () => editor.suggestion() !== null,
     (suggesting) =>
-      suggesting ? pushEscapeDismissHandler(editor.dismiss) : undefined
+      suggesting
+        ? pushEscapeDismissHandler(
+            editor.dismiss,
+            () => editor.view()?.dom.isConnected === true
+          )
+        : undefined
   );
   createEffect(
     () =>

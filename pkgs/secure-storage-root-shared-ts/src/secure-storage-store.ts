@@ -32,6 +32,11 @@ export class SecureStorageStore {
     return this.values.get(key) ?? null;
   }
 
+  peekValue(key: string): string | null {
+    if (this.hydrated.has(key)) return this.values.get(key) ?? null;
+    return this.values.get(key) ?? this.storage.peekItem?.(key) ?? null;
+  }
+
   isHydrated(key: string): boolean {
     return this.hydrated.has(key);
   }

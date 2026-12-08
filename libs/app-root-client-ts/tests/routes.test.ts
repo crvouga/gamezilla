@@ -58,6 +58,13 @@ describe('route table', () => {
     expect(matchAppRoute(table, '/ui/button')).toBeNull();
   });
 
+  it('excludes developer SQL and event inspector routes in production route tables', () => {
+    const table = buildRouteTable([], { includeDevRoutes: false });
+    expect(matchAppRoute(table, '/client/sql')).toBeNull();
+    expect(matchAppRoute(table, '/client/events')).toBeNull();
+    expect(matchAppRoute(table, '/more')).not.toBeNull();
+  });
+
   it('mounts what the composed subs contributed, and nothing more', () => {
     const empty = buildRouteTable([]);
     expect(matchAppRoute(empty, '/fake')).toBeNull();
