@@ -88,10 +88,11 @@ function PrefetchAfterOpening(props: {
 
 function createGoToSpaces(
   embedded: () => boolean,
+  isOnline: () => boolean,
   navigate: ReturnType<typeof useNavigate>
 ): (reset: () => void) => void {
   return (reset) => {
-    if (!embedded()) {
+    if (!embedded() && isOnline()) {
       openAppAt('/');
       return;
     }
@@ -167,7 +168,11 @@ function ProductAppBody(
 export function ProductApp(props: ProductAppProps): JSX.Element {
   const env = useClientEnv();
   const availability = originAvailabilityFor(env);
-  const goToSpaces = createGoToSpaces(() => props.embedded, useNavigate());
+  const goToSpaces = createGoToSpaces(
+    () => props.embedded,
+    () => env.lifecycle.isOnline(),
+    useNavigate()
+  );
   const [openingActive, setOpeningActive] = createSignal(true);
   useOriginAvailabilityLifecycle(availability);
   return (

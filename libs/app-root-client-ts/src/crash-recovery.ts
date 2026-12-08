@@ -1,13 +1,10 @@
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
+import { isDeferredDownloadError } from '@pkgs/async-root-shared-ts/deferred';
 
 const DEFERRED_RELOAD_KEY = technicalKey('deferred-module-reload', ':');
 
 export function crashRecovery(error: Error): 'reload' | 'retry' {
-  return /^(?:Failed to fetch dynamically imported module\b|error loading dynamically imported module\b|Importing a module script failed\b|Unable to preload CSS for\b)/i.test(
-    error.message
-  )
-    ? 'reload'
-    : 'retry';
+  return isDeferredDownloadError(error) ? 'reload' : 'retry';
 }
 
 export function clearDeferredModuleRecovery(storage: () => Storage): void {
