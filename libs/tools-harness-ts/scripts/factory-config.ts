@@ -187,6 +187,22 @@ export function protectedMatches(
     .sort();
 }
 
+/**
+ * A `ci-failure` issue is opened by a trusted login about a broken workflow on
+ * main, and the broken part is usually governance code (workflows, infra,
+ * harness). It therefore carries governance authority itself; every other issue
+ * needs the explicit `allow-governance-change` label.
+ */
+export function allowsGovernance(
+  config: FactoryConfig,
+  labels: readonly string[]
+): boolean {
+  return (
+    labels.includes(config.labels.allowGovernance) ||
+    labels.includes(config.labels.ciFailure)
+  );
+}
+
 export function repairLabel(config: FactoryConfig, round: number): string {
   return `${config.labels.repairPrefix}${String(round)}`;
 }

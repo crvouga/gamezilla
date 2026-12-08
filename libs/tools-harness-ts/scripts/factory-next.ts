@@ -7,6 +7,7 @@ import {
 } from './factory-branches';
 import type { ClaimKind } from './factory-claim-records';
 import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
+import { allowsGovernance } from './factory-config';
 import {
   type FactoryDeps,
   linkedLabels,
@@ -169,9 +170,7 @@ async function startIssue(
       base,
       round: 0,
       worktreePath,
-      allowGovernance: issue.labels.includes(
-        deps.config.labels.allowGovernance
-      ),
+      allowGovernance: allowsGovernance(deps.config, issue.labels),
       held,
       finished: false,
     }),
@@ -227,7 +226,7 @@ async function startRepair(
       base,
       round,
       worktreePath,
-      allowGovernance: labels.includes(deps.config.labels.allowGovernance),
+      allowGovernance: allowsGovernance(deps.config, labels),
       held,
       finished: false,
     }),

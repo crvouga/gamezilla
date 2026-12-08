@@ -17,7 +17,7 @@
     "Reproduce first: write a regression test that fails on the current code for the reason the issue describes, and run it to watch it fail.",
     "If you cannot reproduce it because main already behaves correctly, gather evidence (the passing test or command output) and run `<cli> close-fixed <number> --evidence <text>`.",
     "Make the smallest change that makes the test pass. Follow every repository rule enforced by lint, typecheck and the repository's checks.",
-    "Never edit a path matched by `protectedPaths` unless `allowGovernanceChange` is true; the server rejects such pull requests.",
+    "Never edit a path matched by `protectedPaths` unless `allowGovernanceChange` is true; the server rejects such pull requests. A `ci-failure` issue always has `allowGovernanceChange` true, because a broken workflow, infrastructure or harness is the thing it asks you to repair.",
     "Commit with `git commit --trailer \"<commitTrailer>\"`. Never force-push and never rewrite the claim commit.",
     "Run `<cli> heartbeat` at least every 15 minutes.",
     "When done, run `<cli> submit`. It runs the local verification, the scope check, pushes, opens the pull request and arms auto-merge. If it fails, fix the cause and run it again.",

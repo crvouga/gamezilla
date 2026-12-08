@@ -37,7 +37,7 @@ jobs:
             const run = context.payload.workflow_run;
             const repo = context.repo;
             const factory = {
-              ready: 'agent-ready', claimed: 'claimed', paused: 'factory-paused', bot: 'github-actions[bot]',
+              ready: 'agent-ready', triage: 'triage', claimed: 'claimed', paused: 'factory-paused', bot: 'github-actions[bot]',
               control: 'Software factory control', maxIssues: 3, windowMinutes: 60
             };
             const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
@@ -73,6 +73,9 @@ jobs:
                 await github.rest.issues.addLabels({...repo, issue_number: existing.number, labels: [factory.ready]});
                 if ((existing.labels || []).some(entry => entry.name === factory.claimed)) {
                   await github.rest.issues.removeLabel({...repo, issue_number: existing.number, name: factory.claimed});
+                }
+                if ((existing.labels || []).some(entry => entry.name === factory.triage)) {
+                  await github.rest.issues.removeLabel({...repo, issue_number: existing.number, name: factory.triage});
                 }
               }
               return;
