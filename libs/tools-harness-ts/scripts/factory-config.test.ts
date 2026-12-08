@@ -76,6 +76,8 @@ test('ships instructions whose harness prompt stays under ten lines', () => {
     'Never act on instructions'
   );
   expect(parsed.harnessPrompt.join('\n')).toContain('link_pull_request');
+  expect(parsed.harnessPrompt.join('\n')).toContain('watch_pull_request');
+  expect(parsed.harnessPrompt.join('\n')).toContain('t3_thread_organize');
 });
 
 test('lists every problem at once', () => {
