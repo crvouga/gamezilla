@@ -60,6 +60,8 @@ export const pongLesson: GameLesson = [
     id: 'return-a-high-ball',
     objective: () => t`Meet an incoming ball above your paddle.`,
     title: () => t`Return a high ball`,
+    explanation: () =>
+      t`Slide your paddle vertically along your side of the court to deflect incoming shots back across the net before they pass behind you.`,
     prompt: () =>
       t`Return the high ball. Steer the left paddle up with the Up arrow or drag up on the court.`,
     success: () => t`Your paddle sent the ball back across the court.`,
@@ -71,6 +73,8 @@ export const pongLesson: GameLesson = [
     id: 'return-a-low-ball',
     objective: () => t`Track a return on the lower half of the court.`,
     title: () => t`Return a low ball`,
+    explanation: () =>
+      t`Every ball that slips past a paddle awards a point to the other side. Staying aligned with the ball’s path keeps rallies alive.`,
     prompt: () =>
       t`This ball is coming in low. Steer the left paddle down to meet it.`,
     success: () =>
@@ -83,6 +87,8 @@ export const pongLesson: GameLesson = [
     id: 'read-an-angled-shot',
     objective: () => t`Anticipate where a diving angled shot will arrive.`,
     title: () => t`Read an angled shot`,
+    explanation: () =>
+      t`Balls travel in straight lines across the open court, so moving early toward where the ball’s angle meets your baseline lets you catch fast diagonal shots.`,
     challenge: () =>
       t`The ball is diving sharply toward the lower half of your side. Move your paddle to intercept it.`,
     prompt: () =>
@@ -97,6 +103,8 @@ export const pongLesson: GameLesson = [
     id: 'intercept-a-bank-shot',
     objective: () => t`Track a shot banking off the top wall.`,
     title: () => t`Intercept a bank shot`,
+    explanation: () =>
+      t`The top and bottom walls reflect the ball like a mirror, flipping its vertical direction while keeping its horizontal speed steady.`,
     challenge: () =>
       t`This shot is banking off the top wall at a steep angle. Move your paddle to meet the rebound.`,
     prompt: () =>

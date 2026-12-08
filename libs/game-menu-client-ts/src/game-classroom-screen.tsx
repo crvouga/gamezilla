@@ -26,6 +26,8 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { createSpeak } from '@pkgs/tts-root-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
+import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
@@ -149,10 +151,12 @@ export function GameClassroomScreen(props: {
   readonly gameId: string;
   readonly title: string;
   readonly lesson: GameLesson;
+  readonly cues?: GameCues | undefined;
   readonly onBack: () => void;
   readonly onBackFromBoard: (personal: boolean) => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const cuePort = useGameCuePort();
   const room = useSharedClassroom(props);
   const inLesson = () => lessonOpen(props.lesson, room.board());
   return (
@@ -169,6 +173,8 @@ export function GameClassroomScreen(props: {
         title={props.title}
         lesson={props.lesson}
         speaker={createSpeak}
+        cues={props.cues}
+        onCue={cuePort.play}
         room={room}
       />
     </>

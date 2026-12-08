@@ -8,6 +8,8 @@ import {
 } from '@pkgs/game-ui-client-ts/game-menu-screen';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
+import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   AutomationArt,
@@ -60,6 +62,8 @@ export type GameHomeScreenViewProps = {
   readonly subtitle: JSX.Element;
   /** Practice steps offered behind this device's How to play row. */
   readonly lesson?: GameLesson | undefined;
+  /** Sound cues for the game's board transitions during lessons. */
+  readonly cues?: GameCues | undefined;
   /** Optional account-synced lesson progress when shown locally. */
   readonly progress?: ClassroomProgress | undefined;
   /** The template screens the game offers, in the one order every game shares. */
@@ -125,6 +129,7 @@ function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
 export function GameHomeScreenView(
   props: GameHomeScreenViewProps
 ): JSX.Element {
+  const cuePort = useGameCuePort();
   const course = createMemo(() => {
     const lesson = props.lesson;
     return lesson && { lesson, gameId: props.gameId };
@@ -142,6 +147,8 @@ export function GameHomeScreenView(
               lesson={lesson}
               gameId={gameId}
               speaker={props.speaker}
+              cues={props.cues}
+              onCue={cuePort.play}
               progress={props.progress}
               activeId={
                 props.place.screen === 'lesson' ? props.place.id : undefined

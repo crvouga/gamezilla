@@ -11,6 +11,8 @@ import {
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import type { GameCue, GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { createSignal } from 'solid-js';
 
@@ -51,6 +53,7 @@ const LESSON: GameLesson = [
     id: 'guided-opening',
     title: () => 'Guided opening',
     objective: () => 'Play the guided first move.',
+    explanation: () => 'Control the centre on your opening turn.',
     prompt: () => 'Play the good move.',
     mistakePrompt: (action) =>
       action === 'bad' ? 'Try again. Avoid the bad square.' : null,
@@ -63,6 +66,8 @@ const LESSON: GameLesson = [
     id: 'skill-check-tactic',
     title: () => 'Skill check tactic',
     objective: () => 'Find the winning move without a guide.',
+    explanation: () =>
+      'Tactics combine threats so your opponent cannot stop both.',
     challenge: () => 'Find the winning tactic on your own.',
     prompt: () => 'Hint: play the good move.',
     success: () => 'Tactic solved!',
@@ -80,6 +85,8 @@ function mountSharedClassroom(options: {
   readonly completed?: (id: string) => boolean;
   readonly onFinish?: (id: string) => void;
   readonly saveFailed?: () => boolean;
+  readonly cues?: GameCues;
+  readonly onCue?: (cue: GameCue) => void;
 }) {
   const { clock, timers } = createHarnessClock();
   const room: Classroom = {
@@ -94,7 +101,15 @@ function mountSharedClassroom(options: {
   return renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider fixedLayout={{ width: 1280, height: 900 }}>
-        <ClassroomView title="Chess" lesson={LESSON} room={room} />
+        <SurfaceStackProvider>
+          <ClassroomView
+            title="Chess"
+            lesson={LESSON}
+            room={room}
+            cues={options.cues}
+            onCue={options.onCue}
+          />
+        </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
@@ -291,6 +306,58 @@ test('completing a lesson focuses the next-lesson button without scrolling the v
     expect(nextFocus?.options).toEqual({ preventScroll: true });
   } finally {
     focusSpy.restore();
+    view.unmount();
+  }
+});
+
+test('lessons show concept explanations, play game cues, and celebrate completion in a dismissible modal', () => {
+  const [board, setBoard] = createSignal<LessonAttempt | null>(
+    startLesson('skill-check-tactic', 'run-1')
+  );
+  const completed = new Set<string>(['guided-opening']);
+  const playedCues: GameCue[] = [];
+  const view = mountSharedClassroom({
+    watching: false,
+    board,
+    completed: (id) => completed.has(id),
+    onFinish: (id) => completed.add(id),
+    onChange: (change) =>
+      setBoard((prev) => (prev ? applyLessonChange(prev, change) : null)),
+    cues: ({ before, after }) => (before !== after ? ['move'] : []),
+    onCue: (cue) => playedCues.push(cue),
+  });
+
+  try {
+    expect(view.getByTestId('practice-explanation').textContent).toContain(
+      'Tactics combine threats so your opponent cannot stop both.'
+    );
+
+    view.getByTestId('mock-move-bad').click();
+    expect(playedCues).toContain('puzzle-wrong');
+
+    view.getByTestId('practice-hint').click();
+    expect(playedCues).toContain('puzzle-hint');
+
+    view.getByTestId('mock-move-good').click();
+    expect(playedCues).toContain('move');
+    expect(playedCues).toContain('pack-completed');
+
+    const dialog = view.getByRole('dialog');
+    expect(dialog.textContent).toContain('Course complete!');
+    expect(dialog.textContent).toContain('Tactic solved!');
+    expect(view.getByTestId('practice-complete-dialog')).toBeTruthy();
+    expect(view.getByTestId('practice-next')).toBeTruthy();
+
+    view.getByTestId('game-result-close').click();
+    expect(view.queryByRole('dialog')).toBeNull();
+    expect(view.getByTestId('practice-next')).toBeTruthy();
+    expect(view.getByTestId('practice-explanation').textContent).toContain(
+      'Tactic solved!'
+    );
+
+    view.getByTestId('game-show-result').click();
+    expect(view.getByRole('dialog')).toBeTruthy();
+  } finally {
     view.unmount();
   }
 });
