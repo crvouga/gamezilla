@@ -243,6 +243,7 @@ function classroomScreen(
           gameId={game.shared.id}
           title={game.title}
           lesson={lesson}
+          cues={game.puzzleContent?.cues ?? game.presentation?.cues}
           onBack={navigation.showChoices}
           onBackFromBoard={navigation.backFromBoard}
         />

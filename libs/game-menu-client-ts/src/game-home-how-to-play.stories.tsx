@@ -33,6 +33,7 @@ const meta = {
             tile={game.motif}
             subtitle={game.caption}
             lesson={game.lesson}
+            cues={game.puzzleContent?.cues ?? game.presentation?.cues}
             choices={[]}
             place={place()}
             onOpen={setPlace}

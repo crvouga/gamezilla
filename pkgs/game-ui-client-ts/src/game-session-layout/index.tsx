@@ -14,6 +14,12 @@ export {
   type GameSessionAllMoves,
   StageDetails,
 } from './fixed-game-session';
+export {
+  createGameResultDialog,
+  GameResultDialog,
+  type GameResultDialogState,
+  ShowResultButton,
+} from './game-result-dialog';
 
 export type GameSessionLayoutProps = {
   /** The title row: a `GameSessionHeader` (watchers, change game). */
