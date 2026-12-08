@@ -29,7 +29,11 @@ const spaces = defineTable({
 const spacesUsers = defineTable({
   domain: 'spaces',
   name: 'spaces_users',
-  columns: { space_id: 'text', user_id: 'text' },
+  columns: {
+    space_id: 'text',
+    user_id: 'text',
+    joined: { type: 'boolean', backfill: { sql: 'TRUE' } },
+  },
 });
 
 const SOCIAL_TABLES = [
