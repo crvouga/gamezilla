@@ -1,4 +1,5 @@
 import {
+  activeClaim,
   type Claim,
   type ClaimKind,
   claimComment,
@@ -29,6 +30,8 @@ export async function acquireClaim(
   gh: FactoryGitHub,
   request: ClaimRequest
 ): Promise<HeldClaim | undefined> {
+  const existing = activeClaim(await gh.comments(request.target), request.now);
+  if (existing !== undefined) return undefined;
   const base = await gh.branchHead(request.base);
   if (base === undefined)
     throw new Error(`base branch ${request.base} does not exist`);
@@ -48,9 +51,17 @@ export async function acquireClaim(
     expires_at: leaseEnd(request.now, request.leaseMinutes),
     status: 'active',
   };
-  const commentId = await gh.createComment(request.target, claimComment(claim));
-  await gh.addLabels(request.target, [request.claimedLabel]);
-  return { claim, commentId };
+  try {
+    const commentId = await gh.createComment(
+      request.target,
+      claimComment(claim)
+    );
+    await gh.addLabels(request.target, [request.claimedLabel]);
+    return { claim, commentId };
+  } catch (error) {
+    await gh.deleteBranch(request.branch);
+    throw error;
+  }
 }
 
 export type ClaimCheck =

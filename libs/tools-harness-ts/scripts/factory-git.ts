@@ -74,6 +74,21 @@ function writeGit(git: Git) {
       ).trim();
     },
     addWorktree: async (cwd: string, request: WorktreeRequest) => {
+      if (request.branch !== undefined) {
+        await git(cwd, ['worktree', 'prune']);
+        const list = await git(cwd, ['worktree', 'list', '--porcelain']);
+        let currentPath: string | undefined;
+        for (const line of list.split('\n')) {
+          if (line.startsWith('worktree '))
+            currentPath = line.slice('worktree '.length).trim();
+          else if (
+            line === `branch refs/heads/${request.branch}` &&
+            currentPath !== undefined
+          ) {
+            await git(cwd, ['worktree', 'remove', '--force', currentPath]);
+          } else if (line.trim() === '') currentPath = undefined;
+        }
+      }
       const start = `refs/remotes/origin/${request.remoteRef}`;
       const args =
         request.branch === undefined
