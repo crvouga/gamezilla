@@ -1,5 +1,5 @@
 {
-  "contract": "Gamezilla Software Factory Protocol",
+  "contract": "Software Factory Protocol",
   "purpose": "Platform-agnostic contract between external agent platforms (t3code, paradev, orca, super.engineering, claude-routines, codex-automations, antigravity) and the repository. The factory owns only this contract, not worker hosting or dispatchers.",
   "subscriptionConstraint": {
     "policy": "Flat-rate subscription authentication only; zero AI SDK imports, zero direct model endpoints, zero dollar/token budgets.",

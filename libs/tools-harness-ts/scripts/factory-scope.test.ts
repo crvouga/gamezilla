@@ -289,7 +289,7 @@ test('detects agent pull requests from commit trailers and bot authors', async (
       body: '',
       changedPaths: ['specs/runtime/request-success.openslo.yaml'],
     },
-    { user: { login: 'gamezilla-worker[bot]', type: 'Bot' } }
+    { user: { login: 'factory-worker[bot]', type: 'Bot' } }
   );
   expect(byBot.failed).toContain('specs/runtime/request-success.openslo.yaml');
 });
@@ -333,7 +333,7 @@ test('requires a current-head human approval for bot PRs changing protected path
     body: '',
     changedPaths: ['.github/workflows/deploy.yml'],
   };
-  const botUser: Actor = { login: 'gamezilla-worker[bot]', type: 'Bot' };
+  const botUser: Actor = { login: 'factory-worker[bot]', type: 'Bot' };
 
   const unapproved = await serverCheck(baseInput, { user: botUser });
   expect(unapproved.failed).toContain('approving review');
