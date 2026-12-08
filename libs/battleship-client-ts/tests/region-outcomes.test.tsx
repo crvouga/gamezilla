@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
 import { shotGridCells } from '@libs/battleship-client-ts/battleship-grid-cells';
 import { BattleshipTargetGrid } from '@libs/battleship-client-ts/battleship-target-grid';
+import { BattleshipRegionOverview } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
 // regression: battleship-overview-hides-shot-outcomes
-test('every region describes its shot outcomes without first changing the working area', () => {
+test('every target cell exposes its shot outcome directly without changing a working area', () => {
   const [cells, setCells] = createSignal(
     shotGridCells({
       shots: [
@@ -27,19 +28,15 @@ test('every region describes its shot outcomes without first changing the workin
       onAim={() => {}}
     />
   ));
-  expect(screen.getByRole('button', { description: 'A1: miss' })).toBe(
-    byTestId('outcomes-area-0')
+  expect(byTestId('outcomes-target-a1').getAttribute('aria-label')).toBe(
+    'A1: miss'
   );
-  expect(
-    screen.getByRole('button', {
-      description:
-        'F10: hit, sunk Destroyer; G10: hit, sunk Destroyer, latest shot',
-    })
-  ).toBe(byTestId('outcomes-area-9'));
-  expect(
-    screen.getAllByRole('button', { description: 'No shots in this region' })
-  ).toContain(byTestId('outcomes-area-8'));
-  expect(byTestId('outcomes-area-0').getAttribute('aria-pressed')).toBe('true');
+  expect(byTestId('outcomes-target-f10').getAttribute('aria-label')).toBe(
+    'F10: hit, sunk Destroyer'
+  );
+  expect(byTestId('outcomes-target-g10').getAttribute('aria-label')).toBe(
+    'G10: hit, sunk Destroyer, latest shot'
+  );
   setCells(
     shotGridCells({
       shots: [{ cell: 'j10', outcome: 'miss' }],
@@ -48,23 +45,22 @@ test('every region describes its shot outcomes without first changing the workin
     })
   );
   flush();
-  expect(
-    screen.getByRole('button', { description: 'J10: miss, latest shot' })
-  ).toBe(byTestId('outcomes-area-9'));
+  expect(byTestId('outcomes-target-j10').getAttribute('aria-label')).toBe(
+    'J10: miss, latest shot'
+  );
 });
 
 // regression: battleship-region-description-unsupported-aria
 test('region outcomes use a linked accessible description', () => {
   renderBoard(() => (
-    <BattleshipTargetGrid
-      label="Targeting"
+    <BattleshipRegionOverview
+      label="Choose a region"
+      region={0}
+      regions={['A1–E2', 'F1–J2']}
+      descriptions={['A1: miss, latest shot', 'No shots in this region']}
+      onRegion={() => {}}
       testId="linked-outcomes"
-      cells={shotGridCells({
-        shots: [{ cell: 'a1', outcome: 'miss' }],
-        interactive: true,
-        aiming: null,
-      })}
-      onAim={() => {}}
+      overview={<div />}
     />
   ));
   const region = byTestId('linked-outcomes-area-0');

@@ -18,24 +18,28 @@ test('storybook integration: battleship targeting instructions label their surfa
 }, info) => {
   await openBattleStory(page, 'screens-games-battleship-board--opening');
   try {
-    const heading = page.getByText('Choose a region', { exact: true });
+    const heading = page.getByText('Choose a cell', { exact: true }).first();
     const map = page.getByTestId('game-session-board-target-grid');
-    const aim = page.getByTestId('game-session-board-aim-grid');
+    const roster = page.getByTestId('game-session-board-target-roster');
     const fire = page.getByTestId('game-session-board-fire');
-    await expect(fire).toHaveText('Choose a cell in A1–E2');
+    await expect(page.getByTestId('game-session-board-region')).toHaveCount(0);
+    await expect(fire).toHaveText('Choose a cell');
     const headingBounds = await heading.boundingBox();
     const mapBounds = await map.boundingBox();
-    const aimBounds = await aim.boundingBox();
+    const rosterBounds = await roster.boundingBox();
     const fireBounds = await fire.boundingBox();
-    if (!headingBounds || !mapBounds || !aimBounds || !fireBounds)
-      throw new Error('Target workbench is not visible');
+    if (!headingBounds || !mapBounds || !rosterBounds || !fireBounds)
+      throw new Error('Target board is not visible');
     expect(headingBounds.y + headingBounds.height).toBeLessThanOrEqual(
       mapBounds.y
     );
-    expect(aimBounds.y + aimBounds.height).toBeLessThanOrEqual(fireBounds.y);
-    expect(fireBounds.y - (aimBounds.y + aimBounds.height)).toBeLessThan(16);
-    expect(aimBounds.x).toBeGreaterThanOrEqual(0);
-    expect(aimBounds.x + aimBounds.width).toBeLessThanOrEqual(390);
+    expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(rosterBounds.y);
+    expect(rosterBounds.y + rosterBounds.height).toBeLessThanOrEqual(
+      fireBounds.y
+    );
+    expect(mapBounds.x).toBeGreaterThanOrEqual(12);
+    expect(mapBounds.x + mapBounds.width).toBeLessThanOrEqual(378);
+    expect(mapBounds.width).toBeGreaterThanOrEqual(320);
   } finally {
     await captureBattleEvidence(page, info);
   }

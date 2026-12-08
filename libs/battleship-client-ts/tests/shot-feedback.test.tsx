@@ -27,22 +27,19 @@ test('J10 submission shows a busy action until the existing refusal reset permit
       onAction={(cell) => actions.push(cell)}
     />
   ));
-  fireEvent.click(byTestId('feedback-area-9'));
-  fireEvent.click(byTestId('feedback-aim-j10'));
+  fireEvent.click(byTestId('feedback-target-j10'));
   fireEvent.click(byTestId('feedback-fire'));
   expect(byTestId('feedback-fire').getAttribute('aria-busy')).toBe('true');
   expect(byTestId('feedback-fire').textContent).toContain('Firing at J10');
-  fireEvent.click(byTestId('feedback-aim-i10'));
+  fireEvent.click(byTestId('feedback-target-i10'));
   expect(byTestId('feedback-fire').textContent).toContain('Firing at J10');
   fireEvent.click(byTestId('feedback-fire'));
   expect(actions).toEqual(['j10']);
   reset(1);
   flush();
   expect(byTestId('feedback-fire').hasAttribute('aria-busy')).toBe(false);
-  expect(byTestId('feedback-fire').textContent).toContain(
-    'Choose a cell in F9–J10'
-  );
-  fireEvent.click(byTestId('feedback-aim-j10'));
+  expect(byTestId('feedback-fire').textContent).toContain('Choose a cell');
+  fireEvent.click(byTestId('feedback-target-j10'));
   fireEvent.click(byTestId('feedback-fire'));
   expect(actions).toEqual(['j10', 'j10']);
 });
