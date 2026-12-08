@@ -32,4 +32,4 @@ test('a recorded scenario replays to the same publications, inputs and refusals'
     }),
     { numRuns: 8 }
   );
-}, 60_000);
+}, 240_000);

@@ -74,14 +74,15 @@ export const chooseMatchedPrivateSetup = scenarioAction({
     const { game, ui } = await matchedGameShown(s, actor);
     const control = ui.get(CHOOSE);
     const setup = arranged.get(s)?.get(`${game.id}:${actor}`);
-    if (
-      setup === undefined ||
-      !(await control.isVisible()) ||
-      !controlIsEnabled(
+    const enabled =
+      (await control.isVisible()) &&
+      controlIsEnabled(
         await control.attribute('disabled'),
         await control.attribute('aria-disabled')
-      )
-    ) {
+      );
+    const offlineBlocked =
+      !enabled && (await ui.get('multiplayer-offline').isVisible());
+    if (setup === undefined || (!enabled && !offlineBlocked)) {
       forgetMultiplayerReply(s, actor);
       return;
     }
