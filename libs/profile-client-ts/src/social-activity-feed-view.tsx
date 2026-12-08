@@ -163,6 +163,13 @@ function ActivityReactionBar(props: {
   );
 }
 
+function formatSlugLabel(slug: string | null): string | null {
+  if (slug === null) return null;
+  const spaced = slug.replace(/[-_]+/g, ' ').trim();
+  if (spaced.length === 0) return null;
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 function ActivityKindBadge(props: {
   readonly item: ActivityFeedItem;
 }): JSX.Element {
@@ -195,7 +202,107 @@ function ActivityKindBadge(props: {
       <Match when={props.item.kind === 'space'}>
         <Badge label={t`Hosted a space`} intent="neutral" size="sm" />
       </Match>
+      <Match when={props.item.kind === 'space_joined'}>
+        <Badge label={t`Joined a space`} intent="neutral" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'lesson'}>
+        <Badge label={t`Lesson completed`} intent="success" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'puzzle'}>
+        <Badge label={t`Solved a puzzle`} intent="success" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'publication'}>
+        <Badge label={t`Published a puzzle`} intent="info" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'joined'}>
+        <Badge label={t`Joined`} intent="info" size="sm" />
+      </Match>
     </Switch>
+  );
+}
+
+function LessonActivityText(props: {
+  readonly item: ActivityFeedItem;
+}): JSX.Element {
+  const { t } = useLingui();
+  const text = () => {
+    const game = formatSlugLabel(props.item.gameId);
+    const lesson = formatSlugLabel(props.item.body);
+    if (lesson !== null && game !== null) {
+      return t`Completed the ${lesson} lesson in ${game}.`;
+    }
+    if (game !== null) return t`Completed a ${game} lesson.`;
+    return t`Completed a solo lesson.`;
+  };
+  return <P variant="body">{text()}</P>;
+}
+
+function PublicationActivityText(props: {
+  readonly item: ActivityFeedItem;
+}): JSX.Element {
+  const { t } = useLingui();
+  const text = () => {
+    const game = formatSlugLabel(props.item.gameId);
+    const title = props.item.body;
+    if (title !== null && game !== null) {
+      return t`Published ${title} in ${game}.`;
+    }
+    if (title !== null) return t`Published ${title}.`;
+    if (game !== null) return t`Published a ${game} puzzle.`;
+    return t`Published a puzzle.`;
+  };
+  return <P variant="body">{text()}</P>;
+}
+
+function PuzzleActivityText(props: {
+  readonly item: ActivityFeedItem;
+}): JSX.Element {
+  const { t } = useLingui();
+  const text = () => {
+    const game = formatSlugLabel(props.item.gameId);
+    const title = props.item.body;
+    if (title !== null && game !== null) return t`Solved ${title} in ${game}.`;
+    if (title !== null) return t`Solved ${title}.`;
+    if (game !== null) return t`Solved a ${game} puzzle.`;
+    return t`Solved a solo puzzle.`;
+  };
+  return <P variant="body">{text()}</P>;
+}
+
+function SoloActivityText(props: {
+  readonly item: ActivityFeedItem;
+}): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.item.kind === 'lesson'}>
+        <LessonActivityText item={props.item} />
+      </Match>
+      <Match when={props.item.kind === 'publication'}>
+        <PublicationActivityText item={props.item} />
+      </Match>
+      <Match when={props.item.kind === 'puzzle'}>
+        <PuzzleActivityText item={props.item} />
+      </Match>
+    </Switch>
+  );
+}
+
+function SpaceActivityBody(props: {
+  readonly item: ActivityFeedItem;
+  readonly joined: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <P variant="body">
+      {props.joined ? <Trans>Joined space</Trans> : <Trans>Opened space</Trans>}{' '}
+      <Show when={props.item.spaceId} fallback={props.item.spaceTitle ?? ''}>
+        {(sid) => (
+          <TextLink href={`/space/${sid()}`}>
+            {props.item.spaceTitle ?? t`Space`}
+          </TextLink>
+        )}
+      </Show>
+    </P>
   );
 }
 
@@ -221,20 +328,13 @@ function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
           </Show>
         </P>
       </Match>
-      <Match when={props.item.kind === 'space'}>
-        <P variant="body">
-          <Trans>Opened space</Trans>{' '}
-          <Show
-            when={props.item.spaceId}
-            fallback={props.item.spaceTitle ?? ''}
-          >
-            {(sid) => (
-              <TextLink href={`/space/${sid()}`}>
-                {props.item.spaceTitle ?? t`Space`}
-              </TextLink>
-            )}
-          </Show>
-        </P>
+      <Match
+        when={props.item.kind === 'space' || props.item.kind === 'space_joined'}
+      >
+        <SpaceActivityBody
+          item={props.item}
+          joined={props.item.kind === 'space_joined'}
+        />
       </Match>
       <Match when={props.item.kind === 'match'}>
         <P variant="body">
@@ -245,6 +345,20 @@ function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
           ) : (
             <Trans>Completed a multiplayer match.</Trans>
           )}
+        </P>
+      </Match>
+      <Match
+        when={
+          props.item.kind === 'lesson' ||
+          props.item.kind === 'puzzle' ||
+          props.item.kind === 'publication'
+        }
+      >
+        <SoloActivityText item={props.item} />
+      </Match>
+      <Match when={props.item.kind === 'joined'}>
+        <P variant="body">
+          <Trans>Joined Gamezilla.</Trans>
         </P>
       </Match>
     </Switch>
@@ -313,8 +427,8 @@ function ActivityEmptyState(props: {
       body={
         props.isOwnProfile ? (
           <Trans>
-            Play matches, add friends, open spaces, or post a status update
-            above.
+            Play matches, complete solo lessons and puzzles, add friends, open
+            spaces, or post a status update above.
           </Trans>
         ) : (
           <Trans>Recent activity will show up here.</Trans>
