@@ -11,6 +11,7 @@ import {
   createDeferredGameRegistry,
   type DeferredGameRegistry,
   type GameRegistry,
+  type GameRegistrySource,
 } from '@libs/spaces-client-ts/games-provider';
 import { RoomTransportFactoryProvider } from '@libs/spaces-client-ts/room-transport-factory';
 import { SpaceOpenRoomsProvider } from '@libs/spaces-client-ts/space-open-rooms-context';
@@ -148,7 +149,7 @@ function hostedStorageStore(): SecureStorageStore {
 }
 
 function HostedSpaceProviders(props: {
-  readonly registry: DeferredGameRegistry;
+  readonly registry: GameRegistrySource;
   readonly onTransport: () => void;
   readonly children: JSX.Element;
 }): JSX.Element {
@@ -191,7 +192,7 @@ function HostedSpaceProviders(props: {
   );
 }
 
-function mountHostedSpace(registry: DeferredGameRegistry) {
+function mountHostedSpace(registry: GameRegistrySource) {
   const errors: unknown[] = [];
   let openedRoom = false;
   let transportCreations = 0;
@@ -256,6 +257,15 @@ test('hosted open space waits for deferred SpaceModule instead of crashing on bo
   deferred.resolve({ games: [stubGame], clients: [] });
   await flushAsync();
 
+  expect(mounted.errors).toEqual([]);
+  expect(mounted.transportCreations()).toBeGreaterThanOrEqual(1);
+  expect(mounted.openedRoom()).toBe(true);
+  mounted.unmount();
+});
+
+test('eager empty game registry opens space without blocking', async () => {
+  const mounted = mountHostedSpace({ games: [], clients: [] });
+  await flushAsync();
   expect(mounted.errors).toEqual([]);
   expect(mounted.transportCreations()).toBeGreaterThanOrEqual(1);
   expect(mounted.openedRoom()).toBe(true);

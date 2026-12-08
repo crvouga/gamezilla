@@ -1,6 +1,21 @@
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 
+const LESSON_WAIT_MS = 10_000;
+
+export const openFirstPracticeLesson = scenarioAction({
+  name: 'openFirstPracticeLesson',
+  act: async (s, actor: string) => {
+    const ui = await actorUi(s, actor);
+    const lesson = ui.get('practice-lesson-1');
+    await lesson.expect.visible({ timeoutMs: LESSON_WAIT_MS });
+    await lesson.tap({ timeoutMs: LESSON_WAIT_MS });
+    await ui
+      .get('practice-board-action-e1')
+      .expect.visible({ timeoutMs: LESSON_WAIT_MS });
+  },
+});
+
 export const movePracticePawn = scenarioAction({
   name: 'movePracticePawn',
   act: async (s, actor: string, cell: string) => {

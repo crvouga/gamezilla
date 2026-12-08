@@ -9,6 +9,8 @@ import { compactDesignTokens } from '@pkgs/vite-workspace-resolver-server-ts/com
 import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
+import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
+import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
 import { splitIllustrations } from '@pkgs/vite-workspace-resolver-server-ts/split-illustrations';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -45,6 +47,7 @@ const designSystem = designSystemViteSetup({
       'pkgs/ui-root-client-ts/src/browser-opening.css'
     ),
   },
+  preloadDisplayFont: true,
 });
 
 function devPlugins(): PluginOption[] {
@@ -57,6 +60,8 @@ function devPlugins(): PluginOption[] {
     feedbackDevPlugin({ repoRoot }),
     devFastReload({ preloadEntry: '/src/main.tsx' }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
+    preloadDynamicEntry('/src/main.tsx'),
+    openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),
     sqliteWebAssets({
       repoRoot,
       sqlWorkersDir: resolve(publicDir, 'sql-workers'),
@@ -131,5 +136,6 @@ export default defineConfig(({ mode }) => ({
     sourcemap: false,
     cssCodeSplit: true,
     assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 2600,
   },
 }));

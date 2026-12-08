@@ -157,7 +157,9 @@ test('a 390px board centers the selected tile in the space between classic scrol
     clientHeight: { value: 299 },
   });
   fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
-  expect(viewport.style.getPropertyValue('--word-tile-gutter-x')).toBe('15px');
+  expect(
+    viewport.parentElement?.style.getPropertyValue('--word-tile-gutter-x')
+  ).toBe('15px');
   expect(viewport.style.getPropertyValue('--word-tile-gutter-y')).toBe('15px');
 });
 
