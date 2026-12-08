@@ -41,6 +41,8 @@ export const sokobanLesson: GameLesson = [
     id: 'line-up-the-push',
     objective: () => t`Position the worker behind a crate.`,
     title: () => t`Line up the push`,
+    explanation: () =>
+      t`In Sokoban you move a warehouse worker one square at a time and can only push crates forward—never pull them—so you must step behind a crate first.`,
     prompt: () =>
       t`Tap the square to the worker’s right, or press Right. Get behind the crate to push it.`,
     success: () =>
@@ -53,6 +55,8 @@ export const sokobanLesson: GameLesson = [
     id: 'push-onto-the-goal',
     objective: () => t`Push a crate onto its marked goal.`,
     title: () => t`Push onto the goal`,
+    explanation: () =>
+      t`Walking into a crate pushes it one square ahead when the space beyond it is clear. A puzzle is solved once every crate rests on a marked goal.`,
     prompt: () => t`Move right into the crate to push it onto the goal.`,
     success: () => t`Every crate is on a goal. You solved First push.`,
   }),
@@ -62,6 +66,8 @@ export const sokobanLesson: GameLesson = [
     objective: () =>
       t`Walk around a crate to change the direction you push it.`,
     title: () => t`Push around a corner`,
+    explanation: () =>
+      t`Because crates cannot be pulled, turning a crate around a corner requires leaving open space beside it so the worker can walk around to the new pushing side.`,
     prompt: () =>
       t`You can only push crates, never pull them. Push the crate one square down, then walk around its left side and push it right onto the goal.`,
     reachedGoal: (state) => rules.complete(aroundCorner.definition, state),
@@ -74,6 +80,8 @@ export const sokobanLesson: GameLesson = [
     objective: () =>
       t`Deliver two crates onto goals without trapping either one.`,
     title: () => t`Push two crates`,
+    explanation: () =>
+      t`A crate pushed into a wall corner without a goal can never be rescued. Check that each push keeps enough room to reach the crate’s other sides.`,
     challenge: () =>
       t`Push both crates onto the two corner goals without pushing either crate against a dead wall.`,
     prompt: () =>
@@ -87,6 +95,8 @@ export const sokobanLesson: GameLesson = [
     id: 'plan-the-order',
     objective: () => t`Decide which crate to move first in a tight corridor.`,
     title: () => t`Plan the order`,
+    explanation: () =>
+      t`You can only push one crate at a time. In tight rooms, clearing the blocking crate first—or working backward from the goals—reveals a safe sequence.`,
     challenge: () =>
       t`A crate pushed in the wrong order blocks the corridor. Place both crates onto the two goals.`,
     prompt: () =>

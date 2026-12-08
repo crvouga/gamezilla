@@ -66,6 +66,8 @@ export const chessLesson: GameLesson = [
     id: 'advance-a-pawn',
     objective: () => t`Take the centre with a pawn’s opening move.`,
     title: () => t`Advance a pawn`,
+    explanation: () =>
+      t`Pawns move straight forward one square at a time, except on their first move when they may advance one or two squares if both are empty. Claiming central squares early opens lines for your other pieces.`,
     prompt: () =>
       t`Open the centre. Select the white pawn on e2, then select e4.`,
     success: () =>
@@ -77,6 +79,8 @@ export const chessLesson: GameLesson = [
     id: 'capture-diagonally',
     objective: () => t`Capture an opposing pawn on the diagonal.`,
     title: () => t`Capture diagonally`,
+    explanation: () =>
+      t`Unlike every other chess piece, pawns capture differently from how they move: they advance straight forward but capture one square diagonally ahead.`,
     prompt: () =>
       t`Black has moved beside your path. Capture the pawn on d5 with your pawn on e4.`,
     success: () => t`Pawns move straight ahead and capture diagonally.`,
@@ -87,6 +91,8 @@ export const chessLesson: GameLesson = [
     action: 'g1f3',
     objective: () => t`Jump over pieces to attack the centre.`,
     title: () => t`Develop a knight`,
+    explanation: () =>
+      t`Knights move in an L shape—two squares in one direction and one square sideways—and are the only pieces that can leap over other pieces in their path.`,
     prompt: () =>
       t`Knights jump in an L shape. Move the knight on g1 to f3 to attack the pawn on e5.`,
     success: () =>
@@ -98,6 +104,8 @@ export const chessLesson: GameLesson = [
     action: 'f1c4',
     objective: () => t`Bring a bishop into play along a clear diagonal.`,
     title: () => t`Open a diagonal`,
+    explanation: () =>
+      t`Bishops glide any number of empty squares diagonally and stay on the same square colour for the entire game.`,
     prompt: () =>
       t`Your e-pawn cleared a path for the bishop. Slide the bishop from f1 to c4.`,
     success: () =>
@@ -109,6 +117,8 @@ export const chessLesson: GameLesson = [
     action: 'e1g1',
     objective: () => t`Move your king to safety with its rook.`,
     title: () => t`Castle your king`,
+    explanation: () =>
+      t`When neither your king nor rook has moved and the squares between them are clear and not under attack, castling tucks your king safely to the side and brings your rook into the centre in one turn.`,
     prompt: () =>
       t`Your king and rook have a clear path. Move the king two squares from e1 to g1 to castle.`,
     mistakePrompt: (action) =>
@@ -124,6 +134,8 @@ export const chessLesson: GameLesson = [
     action: 'f1e1',
     objective: () => t`Place a rook behind a pawn to defend it.`,
     title: () => t`Activate a rook`,
+    explanation: () =>
+      t`Rooks move any distance horizontally or vertically along unobstructed ranks and files, making them strongest on open or central files.`,
     prompt: () =>
       t`Rooks travel in straight lines. Slide the rook from f1 to e1 to support your e-pawn.`,
     success: () =>
@@ -135,6 +147,8 @@ export const chessLesson: GameLesson = [
     action: 'g2g3',
     objective: () => t`Block a check when your king is attacked.`,
     title: () => t`Escape check`,
+    explanation: () =>
+      t`Whenever your king is in check, your very next move must remove the threat—by moving the king to a safe square, capturing the checking piece, or blocking the line of attack.`,
     prompt: () =>
       t`Black’s queen is checking your king on e1. Push your pawn from g2 to g3 to block the check and attack the queen.`,
     mistakePrompt: (action) =>
@@ -150,6 +164,8 @@ export const chessLesson: GameLesson = [
     id: 'trap-the-king',
     objective: () => t`Deliver checkmate with two pieces working together.`,
     title: () => t`Trap the king`,
+    explanation: () =>
+      t`Checkmate ends the game immediately when the opposing king is in check and cannot move away, block the attack, or capture the attacker because another piece protects it.`,
     challenge: () =>
       t`Black’s king is vulnerable on f7. Find checkmate in one move.`,
     prompt: () =>
@@ -161,6 +177,8 @@ export const chessLesson: GameLesson = [
     before: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'f3g5', 'd7d6'],
     objective: () => t`Attack two valuable pieces at once with a knight fork.`,
     title: () => t`Fork two pieces`,
+    explanation: () =>
+      t`A fork uses a single move to threaten two opposing targets at the same time. Because the opponent can only rescue one piece on their turn, you win the other.`,
     challenge: () =>
       t`Spot the knight capture that attacks Black’s queen and rook at the same time.`,
     prompt: () =>
@@ -185,6 +203,8 @@ export const chessLesson: GameLesson = [
     action: 'e5d6',
     objective: () => t`Capture a pawn that just jumped two squares past yours.`,
     title: () => t`Capture en passant`,
+    explanation: () =>
+      t`When an opposing pawn advances two squares from its starting rank and lands beside your pawn, you may capture it on the very next turn as if it had only stepped one square.`,
     challenge: () =>
       t`Black just pushed the d-pawn two squares past your pawn on e5. Capture it en passant.`,
     prompt: () =>

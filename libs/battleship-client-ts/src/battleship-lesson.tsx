@@ -56,6 +56,8 @@ export const battleshipLesson: GameLesson = [
     id: 'find-a-ship',
     objective: () => t`Recognize a hit in opposing waters.`,
     title: () => t`Find a ship`,
+    explanation: () =>
+      t`Your opponent’s fleet is hidden on their grid. Each turn you pick a coordinate to fire on and see whether your shot hits a ship or misses in open water.`,
     prompt: () =>
       t`Aim at F10 in opposing waters, then choose Fire to reveal what is there.`,
     success: () =>
@@ -68,6 +70,8 @@ export const battleshipLesson: GameLesson = [
     id: 'sink-the-destroyer',
     objective: () => t`Use a hit to find the rest of a ship.`,
     title: () => t`Sink the destroyer`,
+    explanation: () =>
+      t`Ships lie horizontally or vertically in unbroken lines. Once you score a hit, firing at adjacent squares reveals the rest of that ship until every square is sunk.`,
     prompt: () => t`Your opponent missed. Try G10 beside your hit, then fire.`,
     success: () =>
       t`You hit both squares of the destroyer and sank it. Sink the whole fleet to win.`,
@@ -80,6 +84,8 @@ export const battleshipLesson: GameLesson = [
     id: 'reverse-after-a-miss',
     objective: () => t`Switch sides when a shot beside a hit misses.`,
     title: () => t`Reverse after a miss`,
+    explanation: () =>
+      t`When one end of a hit turns up empty water, the rest of the ship must extend in another direction from your original hit.`,
     prompt: () =>
       t`F6 was a hit and E6 to its left missed. Fire to the right at G6 to trace the ship.`,
     success: () =>
@@ -93,6 +99,8 @@ export const battleshipLesson: GameLesson = [
     id: 'sink-the-cruiser',
     objective: () => t`Follow a hit across three squares to sink a cruiser.`,
     title: () => t`Sink the cruiser`,
+    explanation: () =>
+      t`Two adjacent hits lock in a ship’s orientation. Keep firing along that same row or column until the ship is confirmed sunk.`,
     challenge: () =>
       t`A cruiser lies along row 6 starting at F6. Track it right and sink it in two shots.`,
     prompt: () => t`Start by firing at G6 to extend your hit rightward.`,
@@ -112,6 +120,8 @@ export const battleshipLesson: GameLesson = [
     id: 'finish-the-battleship',
     objective: () => t`Sink a four-square battleship from three aligned hits.`,
     title: () => t`Finish the battleship`,
+    explanation: () =>
+      t`Each vessel has a fixed length—from a two-square destroyer up to a five-square carrier. If a ship is still afloat after three hits, at least one square remains along its line.`,
     challenge: () =>
       t`Three hits are lined up on row 4, and the ship is still afloat. Deliver the final shot.`,
     prompt: () =>

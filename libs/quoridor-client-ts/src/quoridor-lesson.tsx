@@ -119,6 +119,8 @@ function advanceStep(rules: LessonRules, board: LessonBoard) {
     id: 'advance-your-pawn',
     objective: () => t`Use your turn to move one square.`,
     title: () => t`Advance your pawn`,
+    explanation: () =>
+      t`On each turn in Quoridor you either move your pawn one square orthogonally or place a wall to slow down opponents.`,
     prompt: () =>
       t`Move South's circle one square forward, from e1 to e2. Tap e2 or choose it with the keyboard.`,
     success: () => t`Your pawn is on e2. Moving one square uses your turn.`,
@@ -132,6 +134,8 @@ function blockStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     id: 'block-a-crossing',
     objective: () => t`Preview and place a wall across two paths.`,
     title: () => t`Block a crossing`,
+    explanation: () =>
+      t`Every wall spans two squares and forces pawns to walk around it, but you may never completely seal off a pawn’s last route to its goal.`,
     prompt: () =>
       t`Tap the gap above the right half of d6 to preview a wall. Tap the same gap again to place it. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
     success: () =>
@@ -146,6 +150,8 @@ function jumpStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     id: 'jump-an-opponent',
     objective: () => t`Leap straight over an adjacent opposing pawn.`,
     title: () => t`Jump an opponent`,
+    explanation: () =>
+      t`When two pawns stand face-to-face with no wall between them and an open square directly behind, you can leap straight over the opposing pawn in one turn.`,
     prompt: () =>
       hill
         ? t`An opponent stands directly in front of you on d3. Jump straight over them onto d4.`
@@ -162,6 +168,10 @@ function reachStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     id: 'reach-your-goal',
     objective: () => t`Win by reaching your destination.`,
     title: () => t`Reach your goal`,
+    explanation: () =>
+      hill
+        ? t`In King of the Hill, the first pawn to reach the central star square wins the match.`
+        : t`In Classic Quoridor, the first pawn to reach any square on the opposite edge of the board wins the match.`,
     prompt: () =>
       hill
         ? t`South is one move from the hill. Move to the star on e5.`
@@ -185,6 +195,8 @@ function diagonalStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     objective: () =>
       t`Jump diagonally when a wall blocks the square behind a pawn.`,
     title: () => t`Diagonal sidestep`,
+    explanation: () =>
+      t`If a wall or the board edge blocks the square directly behind an adjacent opponent, you may sidestep diagonally to an open square beside them instead.`,
     challenge: () =>
       t`A wall blocks the straight jump behind the opposing pawn. Find a diagonal jump around them.`,
     prompt: () =>
@@ -203,6 +215,8 @@ function detourStep(rules: LessonRules, board: LessonBoard, hill: boolean) {
     id: 'place-a-vertical-wall',
     objective: () => t`Use a vertical wall to seal a side corridor.`,
     title: () => t`Place a vertical wall`,
+    explanation: () =>
+      t`Vertical walls close sideways escape routes and connect with horizontal walls to steer an opponent into a longer detour.`,
     challenge: () =>
       t`Seal the right side of North’s lane with a vertical wall at e7.`,
     prompt: () =>
