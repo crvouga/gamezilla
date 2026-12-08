@@ -148,6 +148,50 @@ describe('optimistic search overlays', () => {
   });
 });
 
+describe('optimistic search reconciliation guards', () => {
+  test('reconciling and replacedSearchId prevent premature settling on stale server rows', () => {
+    const staleSearch = {
+      search_id: 'srv-1',
+      standing: 'waiting',
+      time_control: 'fixture/5+0',
+      joined_at_ms: 5_000,
+    };
+    const stoppingPending = {
+      kind: 'stopping' as const,
+      token: 2,
+      stoppedSearchId: null,
+      reconciling: true,
+    };
+    expect(isOptimisticSearchSettled(null, null, stoppingPending)).toBe(false);
+    expect(
+      applyOptimisticSearch(staleSearch, null, stoppingPending)
+    ).toBeNull();
+
+    const restarting = {
+      kind: 'searching' as const,
+      token: 3,
+      requestId: 'req-2',
+      timeControl: 'fixture/5+0',
+      joinedAtMs: 6_000,
+      previousGameId: null,
+      replacedSearchId: 'srv-1',
+      reconciling: false,
+    };
+    expect(isOptimisticSearchSettled(staleSearch, null, restarting)).toBe(
+      false
+    );
+    expect(
+      applyOptimisticSearch(staleSearch, null, restarting)?.search_id
+    ).toBe('pending:req-2');
+
+    const freshSearch = { ...staleSearch, search_id: 'srv-2' };
+    expect(isOptimisticSearchSettled(freshSearch, null, restarting)).toBe(true);
+    expect(applyOptimisticSearch(freshSearch, null, restarting)).toEqual(
+      freshSearch
+    );
+  });
+});
+
 describe('optimistic offer patches', () => {
   test('draw and rematch offers apply immediately for 2-seat and 4-seat games and settle on sync', () => {
     const game2 = makeGame();
