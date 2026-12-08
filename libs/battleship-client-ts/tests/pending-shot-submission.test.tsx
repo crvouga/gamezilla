@@ -31,19 +31,18 @@ test('while the frame submits J10 the busy Fire stays and the cells are not offe
       }}
     />
   ));
-  fireEvent.click(byTestId('sending-area-9'));
-  fireEvent.click(byTestId('sending-aim-j10'));
+  fireEvent.click(byTestId('sending-target-j10'));
   fireEvent.click(byTestId('sending-fire'));
   expect(actions).toEqual(['j10']);
   const fire = byTestId('sending-fire');
   expect(fire.getAttribute('aria-busy')).toBe('true');
   expect(fire.textContent).toContain('Firing at J10');
-  expect(byTestId('sending-target-tools').textContent).not.toContain('Inspect');
+  expect(document.body.textContent).not.toContain('Shots so far');
   setInteractive(true);
   reset(1);
   flush();
   expect(byTestId('sending-fire').hasAttribute('aria-busy')).toBe(false);
-  expect(byTestId('sending-fire').textContent).toContain('Choose a cell in');
+  expect(byTestId('sending-fire').textContent).toContain('Choose a cell');
 });
 
 test('a viewer who cannot act, with no shot pending, still inspects', () => {

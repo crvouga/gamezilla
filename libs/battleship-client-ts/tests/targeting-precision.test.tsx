@@ -36,11 +36,9 @@ test('a mistaken edge target can be corrected before spending the shot', () => {
   // regression: battleship-touch-spends-mistarget
   // regression: battleship-confirmation-label-empty
   const actions = mount();
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j9'));
+  fireEvent.click(byTestId('precision-target-j9'));
   expect(actions).toEqual([]);
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j10'));
+  fireEvent.click(byTestId('precision-target-j10'));
   expect(byTestId('precision-fire').textContent).toContain('Fire at J10');
   fireEvent.click(byTestId('precision-view-own'));
   fireEvent.click(byTestId('precision-view-target'));
@@ -52,7 +50,7 @@ test('a mistaken edge target can be corrected before spending the shot', () => {
 test('keyboard selection previews a shot before confirmation', async () => {
   // regression: battleship-working-confirmation-keyboard-order
   const actions = mount();
-  const cell = byTestId('precision-aim-a1');
+  const cell = byTestId('precision-target-a1');
   cell.focus();
   const user = userEvent.setup({ delay: null });
   await user.keyboard('{Enter}');
@@ -89,8 +87,7 @@ test('a refreshed game record preserves the selected target when its position is
       onAction={(cell) => actions.push(cell)}
     />
   ));
-  fireEvent.click(byTestId('refresh-area-9'));
-  fireEvent.click(byTestId('refresh-aim-f10'));
+  fireEvent.click(byTestId('refresh-target-f10'));
   setRecord({ position, syncKey: 0 });
   flush();
   expect(byTestId('refresh-fire').textContent).toContain('Fire at F10');
@@ -98,31 +95,20 @@ test('a refreshed game record preserves the selected target when its position is
   expect(actions).toEqual(['f10']);
   setRecord({ position, syncKey: 1 });
   flush();
-  expect(byTestId('refresh-fire').textContent).toContain(
-    'Choose a cell in F9–J10'
-  );
+  expect(byTestId('refresh-fire').textContent).toContain('Choose a cell');
 });
 
-test('large targeting areas partition all 100 cells and allow correction and cancellation', () => {
+test('all 100 target cells are directly interactive and allow correction and cancellation', () => {
   // regression: battleship-large-targets-unavailable
   const actions = mount();
-  const seen = new Set<string>();
-  for (let area = 0; area < 10; area += 1) {
-    fireEvent.click(byTestId(`precision-area-${area}`));
-    const cells = byTestId('precision-aim-grid').querySelectorAll('button');
-    expect(cells.length).toBe(10);
-    for (const cell of cells) seen.add(cell.getAttribute('data-testid') ?? '');
-  }
-  expect(seen.size).toBe(100);
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j9'));
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j10'));
+  const cells = byTestId('precision-target-grid').querySelectorAll('button');
+  expect(cells.length).toBe(100);
+  fireEvent.click(byTestId('precision-target-j9'));
+  fireEvent.click(byTestId('precision-target-j10'));
   expect(actions).toEqual([]);
   fireEvent.click(byTestId('precision-cancel-aim'));
   expect(byTestId('precision-fire').hasAttribute('disabled')).toBe(true);
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j10'));
+  fireEvent.click(byTestId('precision-target-j10'));
   fireEvent.click(byTestId('precision-fire'));
   expect(actions).toEqual(['j10']);
 });
@@ -130,20 +116,19 @@ test('large targeting areas partition all 100 cells and allow correction and can
 // regression: battleship-target-confirmation-competes-with-navigation
 test('J10 confirmation is the only primary action and stays beside Cancel', () => {
   mount();
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j10'));
+  fireEvent.click(byTestId('precision-target-j10'));
   const fire = byTestId('precision-fire');
   const cancel = byTestId('precision-cancel-aim');
   expect(fire.getAttribute('data-face')).toBe('primary');
   expect(cancel.getAttribute('data-face')).toBe('neutral-ghost');
   expect(cancel.parentElement).toBe(fire.parentElement);
   expect(
-    document.querySelector('[data-testid="precision-large-targets"]')
-  ).toBeNull();
+    document.querySelector('[data-testid="precision-large-targets"]') === null
+  ).toBe(true);
 });
 
 // regression: battleship-enlargement-loses-aim-context
-test('switching spatial regions preserves J10 aim and all outcomes', () => {
+test('aiming at J10 keeps all 100 cells and shot outcomes visible', () => {
   const actions = mount(
     encodeBattleshipPosition([
       'a1:hit',
@@ -152,15 +137,10 @@ test('switching spatial regions preserves J10 aim and all outcomes', () => {
       'c3:hit',
     ])
   );
-  fireEvent.click(byTestId('precision-area-9'));
-  fireEvent.click(byTestId('precision-aim-j10'));
-  expect(byTestId('precision-area-9').getAttribute('aria-pressed')).toBe(
-    'true'
-  );
+  fireEvent.click(byTestId('precision-target-j10'));
   expect(byTestId('precision-target-j10').getAttribute('data-emphasis')).toBe(
     'preview'
   );
-  fireEvent.click(byTestId('precision-area-0'));
   expect(
     byTestId('precision-target-grid').querySelectorAll('button').length
   ).toBe(100);

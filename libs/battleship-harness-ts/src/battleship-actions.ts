@@ -224,25 +224,34 @@ export const shootBattleship = scenarioAction<
   act: async (s, actor: string, cell: string, keyboard?: boolean) => {
     const screen = await readGameSessionScreen(s, actor);
     if (screen?.current == null) throw new Error(`${actor} sees no game`);
-    const target = (await actorUi(s, actor)).get(
-      `${GAME_SESSION_BOARD}-target-${cell}`
-    );
-    if (
-      (await (
-        await actorUi(s, actor)
-      )
-        .get(`${GAME_SESSION_BOARD}-region`)
-        .isVisible()) &&
-      (await target.attribute('aria-disabled')) === 'false'
-    ) {
+    const ui = await actorUi(s, actor);
+    const target = ui.get(`${GAME_SESSION_BOARD}-target-${cell}`);
+    const hasRegion = await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible();
+    const canAim =
+      (await ui.get(`${GAME_SESSION_BOARD}-fire`).isVisible()) &&
+      (await target.attribute('aria-disabled')) === 'false';
+    if (canAim) {
       await playOnGameSessionBoard(s, actor, async () => {
-        const ui = await actorUi(s, actor);
-        const area =
-          Number(cell.charAt(0) >= 'f') +
-          Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-        await press(ui.get(`${GAME_SESSION_BOARD}-area-${area}`), keyboard);
-        await press(ui.get(`${GAME_SESSION_BOARD}-aim-${cell}`), keyboard);
-        const fire = ui.get(`${GAME_SESSION_BOARD}-fire`);
+        const boardUi = await actorUi(s, actor);
+        if (hasRegion) {
+          const area =
+            Number(cell.charAt(0) >= 'f') +
+            Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
+          await press(
+            boardUi.get(`${GAME_SESSION_BOARD}-area-${area}`),
+            keyboard
+          );
+          await press(
+            boardUi.get(`${GAME_SESSION_BOARD}-aim-${cell}`),
+            keyboard
+          );
+        } else {
+          await press(
+            boardUi.get(`${GAME_SESSION_BOARD}-target-${cell}`),
+            keyboard
+          );
+        }
+        const fire = boardUi.get(`${GAME_SESSION_BOARD}-fire`);
         await fire.wait('enabled');
         await press(fire, keyboard);
         return 'made';
@@ -261,11 +270,15 @@ export const chooseBattleshipTarget = scenarioAction({
   name: 'chooseBattleshipTarget',
   act: async (s, actor: string, cell: string) => {
     const ui = await actorUi(s, actor);
-    const area =
-      Number(cell.charAt(0) >= 'f') +
-      Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-    await ui.get(`${GAME_SESSION_BOARD}-area-${area}`).key('enter');
-    await ui.get(`${GAME_SESSION_BOARD}-aim-${cell}`).key('enter');
+    if (await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible()) {
+      const area =
+        Number(cell.charAt(0) >= 'f') +
+        Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
+      await ui.get(`${GAME_SESSION_BOARD}-area-${area}`).key('enter');
+      await ui.get(`${GAME_SESSION_BOARD}-aim-${cell}`).key('enter');
+    } else {
+      await ui.get(`${GAME_SESSION_BOARD}-target-${cell}`).key('enter');
+    }
     await s.session.waitForIdle();
   },
 });

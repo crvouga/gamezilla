@@ -54,11 +54,7 @@ function board(options: {
 const own = (cell: string) => byTestId(`board-own-${cell}`);
 const target = (cell: string) => byTestId(`board-target-${cell}`);
 const aim = (cell: string) => {
-  const area =
-    Number(cell.charAt(0) >= 'f') +
-    Math.floor((Number(cell.slice(1)) - 1) / 2) * 2;
-  fireEvent.click(byTestId(`board-area-${area}`));
-  fireEvent.click(byTestId(`board-aim-${cell}`));
+  fireEvent.click(target(cell));
 };
 
 test('the own grid shows the viewer’s fleet from its setup and the shots fired at it', () => {
