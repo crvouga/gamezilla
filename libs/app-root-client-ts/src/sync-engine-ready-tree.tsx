@@ -2,7 +2,7 @@ import { exposeMutationsForTests } from '@libs/app-root-shared-ts/test-mutations
 import { AuthModalsProviderCore } from '@libs/auth-client-ts/auth-modals-context';
 import { AuthSyncBridge } from '@libs/auth-client-ts/auth-sync-bridge';
 import { MutationClientProvider } from '@libs/auth-client-ts/mutation-client-provider';
-import { SignedOutNoticeBanner } from '@libs/auth-client-ts/signed-out-notice-banner';
+import { useSignedOutNotice } from '@libs/auth-client-ts/signed-out-notice';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { SqlClientProvider } from '@pkgs/sql-client-root-client-ts/solid';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
@@ -12,7 +12,7 @@ import {
   useSyncEngine,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
-import { untrack } from 'solid-js';
+import { Show, untrack } from 'solid-js';
 import { AppClientConfig } from './app-client-config';
 import { AppSignInCapabilities } from './app-sign-in-capabilities';
 import { useAppSubs } from './app-subs-context';
@@ -32,6 +32,20 @@ const DeferredSignOutConfirmationModal = deferredComponent(
   'SignOutConfirmationModal',
   { fallback: () => null }
 );
+const DeferredSignedOutNoticeBanner = deferredComponent(
+  () => import('@libs/auth-client-ts/signed-out-notice-banner'),
+  'SignedOutNoticeBanner',
+  { fallback: () => null }
+);
+
+function SignedOutNoticeBannerGate(): JSX.Element {
+  const { notice } = useSignedOutNotice();
+  return (
+    <Show when={notice() !== null}>
+      <DeferredSignedOutNoticeBanner />
+    </Show>
+  );
+}
 
 function SyncStatusBridge(props: {
   readonly children: JSX.Element;
@@ -98,7 +112,7 @@ export default function ReadyEngineTree(
                       signInModal={DeferredSignInModal}
                       signOutModal={DeferredSignOutConfirmationModal}
                     >
-                      <SignedOutNoticeBanner />
+                      <SignedOutNoticeBannerGate />
                       <AppClientConfig>
                         <SessionSubProviders>
                           {props.children}

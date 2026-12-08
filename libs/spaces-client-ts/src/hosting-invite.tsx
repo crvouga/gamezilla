@@ -1,9 +1,9 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import { DenialModal } from '@libs/permissions-client-ts/denial-modal';
 import { useLimitDecision } from '@libs/permissions-client-ts/use-can';
 import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';
 import { endSpaceMutation } from '@libs/spaces-shared-ts/end-space-mutation';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -25,6 +25,12 @@ import { SpaceProbe } from './space-probe';
 import { openSpaceDetail, useSpaceRouteId } from './space-routes';
 import { takeUnattempted } from './take-unattempted';
 import { useHostedSpaceCount } from './use-hosted-space-count';
+
+const DenialModal = deferredComponent(
+  () => import('@libs/permissions-client-ts/denial-modal'),
+  'DenialModal',
+  { fallback: () => null }
+);
 
 type HostedRow = { readonly id: string; readonly host_id: string | null };
 

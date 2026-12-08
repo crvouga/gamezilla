@@ -1,35 +1,10 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { createEffect, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import { ConfirmationModal } from '../confirmation-modal/index';
-import {
-  PendingNavigationContext,
-  usePendingNavigation,
-} from '../pending-navigation';
-import { createPendingNavigation } from '../pending-navigation-state';
+import { usePendingNavigation } from '../pending-navigation';
 
-/** State lives above route outlets so a blocked departure keeps their owner alive. */
-export function PendingNavigationProvider(props: {
-  children: JSX.Element;
-}): JSX.Element {
-  const navigation = createPendingNavigation();
-  createEffect(
-    () => navigation.blocked(),
-    (blocked) => {
-      if (!blocked) return undefined;
-      const beforeUnload = (event: BeforeUnloadEvent): void => {
-        if (navigation.pendingOperations().length > 0) event.preventDefault();
-      };
-      window.addEventListener('beforeunload', beforeUnload);
-      return () => window.removeEventListener('beforeunload', beforeUnload);
-    }
-  );
-  return (
-    <PendingNavigationContext value={navigation}>
-      {props.children}
-    </PendingNavigationContext>
-  );
-}
+export { PendingNavigationProvider } from '../pending-navigation';
 
 /** Mount inside the app's localization and surface portal providers. */
 export function PendingNavigationConfirmation(): JSX.Element {

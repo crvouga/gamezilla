@@ -1,5 +1,7 @@
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
+  createComponent,
   createContext,
   createEffect,
   createMemo,
@@ -66,4 +68,27 @@ export function useConfirmNavigation(): PendingNavigation['request'] {
     if (navigation) navigation.request(proceed, affected);
     else proceed();
   };
+}
+
+export function PendingNavigationProvider(props: {
+  children: JSX.Element;
+}): JSX.Element {
+  const navigation = createPendingNavigation();
+  createEffect(
+    () => navigation.blocked(),
+    (blocked) => {
+      if (!blocked) return undefined;
+      const beforeUnload = (event: BeforeUnloadEvent): void => {
+        if (navigation.pendingOperations().length > 0) event.preventDefault();
+      };
+      window.addEventListener('beforeunload', beforeUnload);
+      return () => window.removeEventListener('beforeunload', beforeUnload);
+    }
+  );
+  return createComponent(PendingNavigationContext, {
+    value: navigation,
+    get children() {
+      return props.children;
+    },
+  });
 }

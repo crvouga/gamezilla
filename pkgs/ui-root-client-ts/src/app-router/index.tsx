@@ -19,10 +19,10 @@ import {
   useContext,
 } from 'solid-js';
 import {
+  PendingNavigationProvider,
   useConfirmNavigation,
   usePendingNavigation,
 } from '../pending-navigation';
-import { PendingNavigationProvider } from '../pending-navigation-provider/index';
 import { ScreenKeyContext, screenScrollMemory } from '../scroll';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
