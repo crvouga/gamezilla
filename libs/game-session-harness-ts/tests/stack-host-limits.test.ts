@@ -14,7 +14,7 @@ function stackHarness() {
   return fakeProductHarness({
     session: {
       caps: new Set<string>(),
-      ports: { http: { kind: 'stack' } },
+      ports: { http: { kind: 'stack' }, ui: { kind: 'bun-webview' } },
       waitForIdle: () => Promise.resolve(),
     },
     harness: { roomNode: {} },
