@@ -1,6 +1,7 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { readDomInventory } from '@pkgs/ui-testing-root-shared-ts/dom-inventory';
 import type {
+  ActiveFocus,
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -145,6 +146,25 @@ export class SolidDomDriver<TContext = void> implements Driver {
 
   async activate(): Promise<void> {
     await this.requireApp().activate?.();
+  }
+
+  async activeFocus(): Promise<ActiveFocus | null> {
+    await this.activate();
+    const active = this.document.activeElement;
+    if (
+      active === null ||
+      active === this.document.body ||
+      active === this.document.documentElement
+    ) {
+      return null;
+    }
+    return {
+      testId: active.getAttribute('data-testid'),
+      screen:
+        active.closest('[data-screen]')?.getAttribute('data-screen') ?? null,
+      tagName: active.tagName.toLowerCase(),
+      role: active.getAttribute('role'),
+    };
   }
 }
 

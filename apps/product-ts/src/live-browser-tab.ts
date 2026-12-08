@@ -1,5 +1,8 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
-import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
+import {
+  chromeScreencast,
+  createCdpQueue,
+} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 import {
@@ -26,6 +29,38 @@ export type LiveBrowserView = BunWebView &
   CdpSession &
   EventTarget;
 
+async function prepareLiveBrowserCdp(
+  runCdp: CdpSession['cdp'],
+  viewport: { readonly width: number; readonly height: number },
+  capture: 'phone' | 'desktop' | undefined
+): Promise<void> {
+  if (capture) {
+    await runCdp('Emulation.setDeviceMetricsOverride', {
+      ...viewport,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+  }
+  await runCdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: LIVE_CRASH_EVIDENCE_SCRIPT,
+  });
+  await runCdp('Network.enable');
+}
+
+function createOfflineToggle(
+  runCdp: CdpSession['cdp']
+): (offline: boolean) => Promise<boolean> {
+  return async (offline) => {
+    await runCdp('Network.emulateNetworkConditions', {
+      offline,
+      latency: 0,
+      downloadThroughput: offline ? 0 : -1,
+      uploadThroughput: offline ? 0 : -1,
+    });
+    return true;
+  };
+}
+
 export async function openBrowserTab(
   target: Pick<LiveTarget, 'webOrigin' | 'apiOrigin'>,
   createView: (options: Bun.WebView.ConstructorOptions) => LiveBrowserView = (
@@ -47,29 +82,31 @@ export async function openBrowserTab(
       consoleLines.push(`[${type}] ${args.map(formatConsoleArg).join(' ')}`);
     },
   });
+  const enqueueCdp = createCdpQueue();
+  const runCdp: CdpSession['cdp'] = (method, params) =>
+    enqueueCdp(() => view.cdp(method, params));
   await view.navigate('about:blank');
-  if (capture) {
-    await view.cdp('Emulation.setDeviceMetricsOverride', {
-      ...viewport,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-  }
-  await view.cdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: LIVE_CRASH_EVIDENCE_SCRIPT,
-  });
-  await view.cdp('Network.enable');
+  await prepareLiveBrowserCdp(runCdp, viewport, capture);
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,
     baseUrl: target.webOrigin,
     drawnBoxes: true,
+    activateView: async () => {
+      await runCdp('Page.bringToFront', {});
+    },
     popupOptions: { dataStore, backend: CHROME_BACKEND },
     timers: wallTimers,
   });
   return {
     apiOrigin: target.apiOrigin,
-    screencast: chromeScreencast(view),
+    screencast: chromeScreencast({
+      addEventListener: view.addEventListener.bind(view),
+      removeEventListener: view.removeEventListener.bind(view),
+      dispatchEvent: view.dispatchEvent.bind(view),
+      cdp: runCdp,
+    }),
+    setOffline: createOfflineToggle(runCdp),
     view,
     driver,
     console: consoleLines,

@@ -1,4 +1,5 @@
-// @io-wall-ok locale platform
+// @io-wall-ok locale
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import {
   coordsToMicros,
   type PlayStyle,
@@ -363,20 +364,22 @@ function useGeolocationCapture(
   getTimezone: () => string,
   patch: (p: Partial<DraftState>) => void
 ) {
+  const env = useOptionalClientEnv();
   const { t } = useLingui();
   const [geoStatus, setGeoStatus] = createSignal<string | null>(null);
   const captureGeo = () => {
-    if (!('geolocation' in navigator)) {
+    const geolocation = env?.geolocation;
+    if (geolocation === undefined) {
       setGeoStatus(t`Geolocation is not supported on this device.`);
       return;
     }
     const existingTz = getTimezone();
     setGeoStatus(t`Detecting location…`);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
+    void geolocation.getCurrentPosition().then(
+      (coords) => {
         patch({
-          latMicros: coordsToMicros(pos.coords.latitude),
-          lngMicros: coordsToMicros(pos.coords.longitude),
+          latMicros: coordsToMicros(coords.latitude),
+          lngMicros: coordsToMicros(coords.longitude),
           timezone:
             existingTz ||
             Intl.DateTimeFormat().resolvedOptions().timeZone ||

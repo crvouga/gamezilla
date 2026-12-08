@@ -1,6 +1,7 @@
 // @io-wall-ok platform
 import { type JSX, Portal } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
+import { useContainedPortalHost } from '../overlay-portal/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import styles from '../tooltip/tooltip.module.css';
 
@@ -13,6 +14,7 @@ export function FloatingTooltip(props: {
   placement: () => TooltipPlacement;
   children: JSX.Element;
 }) {
+  const containedPortalHost = useContainedPortalHost();
   const [position, setPosition] = createSignal<JSX.CSSProperties>({});
   let bubble: HTMLDivElement | undefined;
   const shown = () =>
@@ -49,7 +51,7 @@ export function FloatingTooltip(props: {
     };
   });
   return (
-    <Portal>
+    <Portal mount={containedPortalHost() ?? document.body}>
       <div
         ref={bubble}
         class={[

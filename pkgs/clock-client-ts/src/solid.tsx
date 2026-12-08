@@ -9,9 +9,21 @@ import {
   type ParentProps,
 } from 'solid-js';
 
+export type FramePort = {
+  readonly request: (callback: (timestampMs: number) => void) => number;
+  readonly cancel: (handle: number) => void;
+};
+
+export type VisibilityPort = {
+  readonly isVisible: () => boolean;
+  readonly subscribe: (onChange: () => void) => () => void;
+};
+
 export type ClockContextValue = {
   readonly clock: Clock;
   readonly timers: Timers;
+  readonly frame?: FramePort | undefined;
+  readonly visibility?: VisibilityPort | undefined;
 };
 
 const ClockContext = defineContext<ClockContextValue>('Clock');
@@ -40,6 +52,14 @@ export function useClock(): Clock {
 
 export function useTimers(): Timers {
   return ClockContext.use().timers;
+}
+
+export function useOptionalFramePort(): FramePort | undefined {
+  return ClockContext.use().frame;
+}
+
+export function useOptionalVisibilityPort(): VisibilityPort | undefined {
+  return ClockContext.use().visibility;
 }
 
 export function createTimedValue<T>(

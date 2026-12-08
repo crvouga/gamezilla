@@ -99,7 +99,7 @@ function useMenuFocus(
         ? document.activeElement
         : null;
     moveFocus(menuItems(el)[0] ?? el);
-    const unsubscribe = pushEscapeDismissHandler(onClose);
+    const unsubscribe = pushEscapeDismissHandler(onClose, () => el.isConnected);
     return () => {
       unsubscribe();
       const now = document.activeElement;

@@ -1,5 +1,6 @@
 import { createAppSyncLifecycle } from '@libs/app-root-shared-ts/app-sync-lifecycle';
 import { pubsubUrlHolderFor } from '@libs/app-root-shared-ts/pubsub-url-holder';
+import type { SyncLeasePort } from '@libs/app-root-shared-ts/sync-lease-port';
 import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
 import { localSyncActor } from '@libs/auth-shared-ts/auth-context';
 import type { ConfigService } from '@libs/auth-shared-ts/config-service-types';
@@ -57,6 +58,7 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly mutationRegistry?: MutationRegistry | undefined;
   readonly loadMutationRegistry?: (() => Promise<MutationRegistry>) | undefined;
   readonly openSqlClient?: OpenSqlClient | undefined;
+  readonly syncLease?: SyncLeasePort | undefined;
   readonly createPubSub: (args: ClientPubSubArgs) => PubSub | null;
   readonly canSubscribe?:
     | ((topic: Topic, ctx: ChannelsCtx) => boolean)
@@ -256,8 +258,8 @@ function buildEngine(
 }
 
 async function acquireSyncLease(args: CreateAppLocalSyncEngineArgs) {
-  if (args.openSqlClient !== undefined) {
-    return { isOwner: true as const, release: () => undefined };
+  if (args.syncLease !== undefined) {
+    return args.syncLease.acquire(args.databaseName);
   }
   return tryAcquireSyncOwnerLease(args.databaseName);
 }

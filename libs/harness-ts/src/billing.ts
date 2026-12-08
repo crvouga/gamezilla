@@ -23,6 +23,7 @@ import {
 } from '@pkgs/billing-stripe-server-ts/stripe-membership';
 import { reconcileStripeOffer } from '@pkgs/billing-stripe-shared-ts/offer-reconcile';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type Stripe from 'stripe';
@@ -109,9 +110,20 @@ export type HarnessBillingProvider = {
   readonly stripe: Stripe;
   now(): number;
   advanceClock(ms: number): Promise<void>;
+  advanceSubscriptionClock?(
+    subscription: Stripe.Subscription,
+    targetMs: number
+  ): Promise<void>;
+  endSubscriptionTrial?(subscription: Stripe.Subscription): Promise<void>;
   resendEvent(eventId: string): void;
   injectFault(fault: HarnessBillingFault): Promise<void>;
   clearFaults(): Promise<void>;
+};
+
+export type StackBillingTarget = {
+  readonly origin: string;
+  readonly stripe: Stripe;
+  readonly secretKey: string;
 };
 
 type ProviderDeps = {
@@ -205,6 +217,28 @@ async function reconcileProvider(
   return { stripe, webhookSecret: endpoint.secret };
 }
 
+function providerTimeControls(
+  clock: ReturnType<typeof providerClock>,
+  admin: ReturnType<typeof providerAdmin>
+): Pick<
+  HarnessBillingProvider,
+  'now' | 'advanceClock' | 'advanceSubscriptionClock' | 'endSubscriptionTrial'
+> {
+  const advanceTo = async (targetMs: number) => {
+    const ahead = targetMs - clock.now();
+    if (ahead > 0) await admin('clock', 'POST', { advance: ahead });
+  };
+  return {
+    now: () => clock.now(),
+    advanceClock: (ms) => admin('clock', 'POST', { advance: ms }),
+    advanceSubscriptionClock: (_subscription, targetMs) => advanceTo(targetMs),
+    endSubscriptionTrial: (subscription) =>
+      advanceTo(
+        (subscription.items.data[0]?.current_period_end ?? 0) * 1000 + 1000
+      ),
+  };
+}
+
 async function bootProvider(
   deps: ProviderDeps,
   id: string
@@ -242,8 +276,7 @@ async function bootProvider(
     netNode,
     fetch,
     stripe,
-    now: () => clock.now(),
-    advanceClock: (ms) => admin('clock', 'POST', { advance: ms }),
+    ...providerTimeControls(clock, admin),
     resendEvent: (eventId) => relay.resend(eventId),
     injectFault: (fault) =>
       admin('faults', 'POST', {
@@ -261,6 +294,72 @@ async function bootProvider(
       relay.dispose();
       runtime.stop();
     },
+  };
+}
+
+async function advanceStackSubscriptionClock(
+  stripe: Stripe,
+  subscription: Stripe.Subscription,
+  targetMs: number
+): Promise<void> {
+  const clock = subscription.test_clock;
+  if (clock === null) {
+    throw new Error(
+      'Advancing time on a shared Stripe account requires a customer test clock'
+    );
+  }
+  await stripe.testHelpers.testClocks.advance(
+    typeof clock === 'string' ? clock : clock.id,
+    { frozen_time: Math.floor(targetMs / 1000) }
+  );
+}
+
+function bootStackProvider(
+  deps: ProviderDeps,
+  id: string,
+  target: StackBillingTarget
+): ProviderNode {
+  const provider: HarnessBillingProvider = {
+    id,
+    offer: deps.offer,
+    origin: target.origin,
+    secretKey: target.secretKey,
+    webhookSecret: '',
+    netNode: netNodeOf(id),
+    fetch: () =>
+      Promise.reject(
+        hostLimit('stack billing does not expose raw in-process Stripe fetch')
+      ),
+    stripe: target.stripe,
+    now: () => deps.clock.now(),
+    advanceClock: () =>
+      Promise.reject(
+        hostLimit(
+          'stack billing advances time per customer test clock, not globally'
+        )
+      ),
+    advanceSubscriptionClock: (subscription, targetMs) =>
+      advanceStackSubscriptionClock(target.stripe, subscription, targetMs),
+    endSubscriptionTrial: async (subscription) => {
+      await target.stripe.subscriptions.update(subscription.id, {
+        trial_end: 'now',
+      });
+    },
+    resendEvent: () => {
+      throw hostLimit(
+        'stack billing cannot resend webhook events from an in-process relay'
+      );
+    },
+    injectFault: () =>
+      Promise.reject(
+        hostLimit('stack billing cannot inject in-process provider faults')
+      ),
+    clearFaults: () => Promise.resolve(),
+  };
+  return {
+    provider,
+    settled: () => Promise.resolve(),
+    dispose: () => undefined,
   };
 }
 
@@ -289,11 +388,19 @@ export async function openHarnessBillingProviders(args: {
   readonly timers: Timers;
   readonly toApi: (netNode: string) => ServerHttp;
   readonly notifications: NotificationGate;
+  readonly stackBilling?: StackBillingTarget;
 }): Promise<HarnessBillingProviders | null> {
   const offer = args.offer;
   if (offer === undefined) return null;
   const deps: ProviderDeps = { ...args, offer };
-  const first = await bootProvider(deps, HARNESS_FIRST_BILLING_PROVIDER);
+  const first =
+    args.stackBilling !== undefined
+      ? bootStackProvider(
+          deps,
+          HARNESS_FIRST_BILLING_PROVIDER,
+          args.stackBilling
+        )
+      : await bootProvider(deps, HARNESS_FIRST_BILLING_PROVIDER);
   const nodes = new Map([[first.provider.id, first]]);
   let checkoutId = first.provider.id;
   const providers = () => [...nodes.values()].map((n) => n.provider);

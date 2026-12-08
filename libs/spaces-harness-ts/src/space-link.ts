@@ -20,7 +20,7 @@ export async function openSpaceLinkOnDevice(
     return 0;
   }
   await actor.openLink(link);
-  await actor.ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+  await actor.ui.activate?.();
   return waitForActorRestart(s, actor);
 }
 

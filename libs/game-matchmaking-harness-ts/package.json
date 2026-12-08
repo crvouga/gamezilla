@@ -30,7 +30,6 @@
     "@pkgs/sounds-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
-    "@pkgs/sync-engine-client-ts": "workspace:*",
     "@pkgs/sync-engine-server-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*"
   },

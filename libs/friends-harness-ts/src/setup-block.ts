@@ -1,8 +1,3 @@
-import {
-  DEVICE_ID_KEY,
-  LAST_LOCAL_ACCOUNT_ID_KEY,
-} from '@libs/auth-shared-ts/auth-storage-keys';
-import { deviceMutationEnv } from '@libs/auth-shared-ts/device-mutation-env';
 import { blockUserMutation } from '@libs/friends-shared-ts/block-user-mutation';
 import {
   ensureActor,
@@ -13,15 +8,13 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { runScopedCreateId } from '@libs/harness-ts/run-scope';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
-import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 const VERDICT_MS = 5_000;
 
 export type ReadVerdict = () => Promise<MutateResult | null>;
 
-async function sendBrowserBlock(
+async function sendDeviceBlock(
   device: DeviceMutations,
   args: { userId: string; blockId: string }
 ): Promise<ReadVerdict> {
@@ -34,57 +27,11 @@ async function sendBrowserBlock(
   };
 }
 
-async function sendInProcessBlock(
-  s: ProductHarness,
-  blocker: string,
-  userId: string
-): Promise<ReadVerdict> {
-  const live = await s.harness.spawnClient(blocker);
-  const env = live.env;
-  const owner = env.secureStorage.getValue(LAST_LOCAL_ACCOUNT_ID_KEY);
-  if (!owner) throw new Error(`${blocker} has no account to block from`);
-  const engine = live.syncEnginePool.peekReady(
-    env.resolveDatabaseName({ userId: owner })
-  );
-  if (engine === null) throw new Error(`${blocker}'s app is not ready`);
-  const client = createMutationClient({
-    db: engine.db,
-    registry: await live.syncEnginePool.mutationRegistry(),
-    env: deviceMutationEnv(owner, env),
-    ids: { clientId: String(env.secureStorage.getValue(DEVICE_ID_KEY)) },
-    createId: env.createId,
-    connectivity: { isOnline: () => engine.status.getSnapshot().online },
-    awaitVerdict: (id) => awaitMutationVerdict(engine, id),
-    onQueued: ({ mutation, args, capture }) => {
-      engine.wakeUploads();
-      engine.notifyLocalMutation(mutation, args, capture);
-    },
-  });
-  let result: MutateResult | null = null;
-  let failure: unknown;
-  client.mutate(blockUserMutation, { userId, blockId: env.createId() }).then(
-    (value) => {
-      result = value;
-    },
-    (error: unknown) => {
-      failure = error;
-    }
-  );
-  return async () => {
-    if (failure !== undefined) throw failure;
-    return result;
-  };
-}
-
 export type BlockSteps = {
   readonly accountOf: (actor: string) => Promise<string | null>;
   readonly ensureActor: (actor: string) => Promise<void>;
   readonly deviceOf: (actor: string) => DeviceMutations | undefined;
   readonly newBlockId: () => string;
-  readonly sendInProcess: (
-    actor: string,
-    userId: string
-  ) => Promise<ReadVerdict>;
   readonly pollVerdict: (
     probe: ReadVerdict,
     description: string
@@ -97,7 +44,6 @@ function productBlockSteps(s: ProductHarness): BlockSteps {
     ensureActor: (actor) => ensureActor(s, actor),
     deviceOf: (actor) => s.actors.get(actor)?.mutations,
     newBlockId: () => runScopedCreateId(s)(),
-    sendInProcess: (actor, userId) => sendInProcessBlock(s, actor, userId),
     pollVerdict: (probe, description) =>
       pollUntil(s, probe, { maxMs: VERDICT_MS, description }),
   };
@@ -112,9 +58,12 @@ export async function runBlock(
   if (userId === null) throw new Error(`${blocked} has no account to block`);
   await steps.ensureActor(blocker);
   const device = steps.deviceOf(blocker);
-  const readVerdict = device
-    ? await sendBrowserBlock(device, { userId, blockId: steps.newBlockId() })
-    : await steps.sendInProcess(blocker, userId);
+  if (device === undefined)
+    throw new Error(`${blocker} has no launched device to block from`);
+  const readVerdict = await sendDeviceBlock(device, {
+    userId,
+    blockId: steps.newBlockId(),
+  });
   const verdict = await steps.pollVerdict(
     readVerdict,
     `${blocker}'s block of ${blocked}`

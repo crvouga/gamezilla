@@ -9,17 +9,20 @@ import { createSignal, onCleanup, untrack } from 'solid-js';
 export function AppThemeProvider(props: {
   readonly kv: Kv;
   readonly motion: MotionPreferencePort;
+  readonly manageDocumentTheme?: boolean | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const kv = untrack(() => props.kv);
   const viewport = useTestViewport();
   const motion = untrack(() => props.motion);
+  const manageDocumentTheme = untrack(() => props.manageDocumentTheme);
   const [reduced, setReduced] = createSignal(motion.reduced());
   onCleanup(motion.subscribe(setReduced));
   return (
     <KvProvider value={kv}>
       <ThemeProvider
         reducedMotion={reduced()}
+        {...(manageDocumentTheme === undefined ? {} : { manageDocumentTheme })}
         {...(viewport ? { fixedLayout: viewport } : {})}
       >
         {props.children}

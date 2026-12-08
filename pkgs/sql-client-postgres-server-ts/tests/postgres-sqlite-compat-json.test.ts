@@ -104,7 +104,6 @@ function registerJsonFunctionTests(backends: Backend[]): void {
 
   test('json_valid', async () => {
     for (const b of backends) {
-      if (b.name.startsWith('mockingbird-postgres')) continue;
       const ok = await b.client.query(
         sql<{ v: number | boolean }>`
           SELECT json_valid(${'{"a":1}'}) AS v`

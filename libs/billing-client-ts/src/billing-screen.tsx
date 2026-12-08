@@ -206,6 +206,7 @@ async function restoreStorePurchases(args: {
 function runSubscribeAction(args: {
   readonly storeBilling: StoreBillingPort | undefined;
   readonly accountId: string;
+  readonly origin: () => string;
   readonly confirm: (sessionId: string, provider?: string) => Promise<boolean>;
   readonly subscribe: (input: {
     readonly returnUrl: string;
@@ -231,7 +232,7 @@ function runSubscribeAction(args: {
     setAwaiting: args.setAwaitingPlus,
     start: () =>
       args.subscribe({
-        returnUrl: `${window.location.origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
+        returnUrl: `${args.origin()}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
       }),
     open: (url) => {
       args.allowDeparture();
@@ -262,6 +263,7 @@ function useCheckoutActions(
     runSubscribeAction({
       storeBilling,
       accountId: currentUser.id,
+      origin: () => env?.origin() ?? '',
       confirm,
       subscribe,
       openExternalUrl,

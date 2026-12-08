@@ -69,7 +69,9 @@ export async function openHarness(
 ): Promise<OpenHarness> {
   ensureNodeLocalStoragePolyfill();
   const mode = resolveHarnessMode(options);
-  if (mode !== 'fast') {
+  const previousMode = process.env['HARNESS_MODE'];
+  const changedMode = options?.mode !== undefined && mode !== 'fast';
+  if (changedMode) {
     process.env['HARNESS_MODE'] = mode;
   }
   const s = await system.run({
@@ -89,17 +91,29 @@ export async function openHarness(
   if (extra.http.kind === 'localhost') {
     httpListener = await listenHarnessHttpServer(surface.harness);
   }
-  wireProductRuntime(surface, {
+  const runtimeOptions = {
     ...(snapshot !== undefined ? { snapshot } : {}),
     onDispose: async () => {
       if (httpListener !== null) {
         await httpListener.stop();
       }
       clearNodeLocalStoragePolyfill();
+      if (changedMode) {
+        if (previousMode === undefined) {
+          Reflect.deleteProperty(process.env, 'HARNESS_MODE');
+        } else {
+          process.env['HARNESS_MODE'] = previousMode;
+        }
+      }
       await new Promise<void>((resolve) => {
         harnessNodeTimers.setTimeout(resolve, 50);
       });
     },
-  });
+  };
+  if (surface.runtime.configure !== undefined) {
+    surface.runtime.configure(runtimeOptions);
+  } else {
+    wireProductRuntime(surface, runtimeOptions);
+  }
   return s;
 }

@@ -317,24 +317,6 @@ $fn$
 `.trim(),
 ];
 
-export const SQLITE_JSON_VALID_SQL_FOR_MEM = `
-CREATE OR REPLACE FUNCTION json_valid(p_text text)
-RETURNS boolean
-LANGUAGE sql
-IMMUTABLE
-AS $fn$
-  SELECT CASE
-    WHEN p_text IS NULL THEN false
-    ELSE length(p_text::jsonb::text) >= 0
-  END
-$fn$
-`.trim();
-
 export function sqliteJsonInstallStatementsForMockingbirdPostgres(): readonly string[] {
-  return SQLITE_JSON_INSTALL_STATEMENTS.map((statement) =>
-    statement.includes('LANGUAGE plpgsql') &&
-    statement.includes('json_valid(p_text text)')
-      ? SQLITE_JSON_VALID_SQL_FOR_MEM
-      : statement
-  );
+  return SQLITE_JSON_INSTALL_STATEMENTS;
 }

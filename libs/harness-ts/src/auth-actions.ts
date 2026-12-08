@@ -248,7 +248,7 @@ export async function signInAsked(
 ): Promise<boolean> {
   try {
     const ui = await actorUi(s, actorId);
-    await ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+    await ui.activate?.();
     return await ui.get(Handles.authMethodGoogle).isVisible();
   } catch {
     return false;
@@ -270,7 +270,12 @@ export const abandonSignIn = scenarioAction({
     ).catch(() => false);
     if (offered) {
       await method.tap({ timeoutMs: WAIT_MS });
-      s.harness.browser(actorId).close();
+      const actor = s.actors.get(actorId);
+      if (actor !== undefined) {
+        await actor.externalPage.close();
+      } else {
+        s.harness.browser(actorId).close();
+      }
       await ui
         .get(Handles.authSignInFailed)
         .expect.visible({ timeoutMs: WAIT_MS });

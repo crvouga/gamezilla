@@ -2,7 +2,7 @@ import type { JSX } from '@solidjs/web';
 import type { LayoutProvider } from './dom-layout';
 import type { SolidMount } from './mount-solid-app';
 import { mountSolidRoot } from './mount-solid-app';
-import type { SolidDomRenderedApp, UserEvent } from './renderer-solid-dom';
+import type { SolidDomRenderedApp } from './renderer-solid-dom';
 import { createDomUser, createSolidDomRenderedApp } from './renderer-solid-dom';
 
 export const MULTI_APP_HOST_COMPONENT = 'MultiAppHost';
@@ -19,6 +19,10 @@ export type FocusedRenderedApp = SolidDomRenderedApp;
 export type MultiAppSolidDomSession = {
   mountActor(actorId: string, component: () => JSX.Element): FocusedRenderedApp;
   unmountActor(actorId: string): void;
+  setActorViewport(
+    actorId: string,
+    size: { readonly width: number; readonly height: number }
+  ): void;
   clearFocus(): void;
   activeActorId(): string | undefined;
   dispose(): void;
@@ -32,14 +36,27 @@ type ActorRecord = {
 class SessionCore {
   readonly actors = new Map<string, ActorRecord>();
   private readonly mounts = new Map<string, SolidMount>();
+  private readonly viewports = new Map<
+    string,
+    { readonly width: number; readonly height: number }
+  >();
   readonly document: Document;
-  readonly user: UserEvent;
   private host: HTMLElement | null = null;
   private active: string | undefined;
 
   constructor(readonly options: MultiAppSolidDomSessionOptions) {
     this.document = options.document ?? document;
-    this.user = createDomUser(this.document);
+  }
+
+  setViewport(
+    actorId: string,
+    size: { readonly width: number; readonly height: number }
+  ): void {
+    this.viewports.set(actorId, size);
+    const mount = this.mounts.get(actorId);
+    if (mount === undefined) return;
+    mount.container.style.width = `${size.width}px`;
+    mount.container.style.height = `${size.height}px`;
   }
 
   activeId(): string | undefined {
@@ -112,10 +129,18 @@ class SessionCore {
     const host = this.ensureHost();
     const parked = this.mounts.get(actorId);
     if (parked === undefined) {
-      this.mounts.set(
-        actorId,
-        mountSolidRoot(record.component, this.document, host, actorId)
+      const mount = mountSolidRoot(
+        record.component,
+        this.document,
+        host,
+        actorId
       );
+      const viewport = this.viewports.get(actorId);
+      if (viewport !== undefined) {
+        mount.container.style.width = `${viewport.width}px`;
+        mount.container.style.height = `${viewport.height}px`;
+      }
+      this.mounts.set(actorId, mount);
     } else {
       host.appendChild(parked.container);
     }
@@ -133,7 +158,7 @@ function createActorFacade(
     container: () => core.containerOf(actorId),
     activate: () => core.focus(actorId),
     layoutProvider: core.options.layoutProvider,
-    user: core.user,
+    user: createDomUser(core.document),
     unmount,
   });
 }
@@ -165,6 +190,9 @@ export function createMultiAppSolidDomSession(
       if (!core.actors.delete(actorId)) return;
       core.disposeActor(actorId);
       core.removeHostIfEmpty();
+    },
+    setActorViewport(actorId, size) {
+      core.setViewport(actorId, size);
     },
     clearFocus() {
       core.detachActive();

@@ -29,7 +29,7 @@ When('they open the app and choose Settings', async (w) => {
 Then('they can open Settings without seeing an opening screen', (w) => {
   const result = observedOpening(w);
   if (result.kind === 'simulated') {
-    if (!result.settingsVisible) throw new Error('Settings did not open');
+    if (!result.settingsVisible || result.spinnerShown) throw missed(result);
     return;
   }
   if (
@@ -45,7 +45,12 @@ Then(
   (w) => {
     const result = observedOpening(w);
     if (result.kind === 'simulated') {
-      if (!result.settingsVisible) throw new Error('Settings did not open');
+      if (
+        !result.settingsVisible ||
+        result.spinnerShown ||
+        result.settingsAtMs >= 1000
+      )
+        throw missed(result);
       return;
     }
     if (
@@ -72,6 +77,13 @@ Then('nothing on any screen moved while it opened', (w) => {
   const result = observedScreens(w);
   if (result.kind === 'simulated') {
     if (result.screens.length === 0) throw new Error('The app has no screens');
+    const unsettled = result.screens
+      .filter((screen) => !screen.settled)
+      .map((screen) => screen.path);
+    if (unsettled.length > 0)
+      throw new Error(
+        `Screens that did not settle while reopening: ${JSON.stringify(unsettled)}`
+      );
     return;
   }
   const moved = movedScreens(result.openings);

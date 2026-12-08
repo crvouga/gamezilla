@@ -5,6 +5,7 @@ import {
   scenarioAction,
 } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
+import { expectShellShown } from '@libs/harness-ts/driver-gestures';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { openSettings } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
@@ -18,6 +19,8 @@ import type {
   JourneyGestures,
   JourneyHost,
   OpeningResult,
+  ScreensOpening,
+  SimulatedScreenOpening,
 } from '@libs/runtime-harness-ts/journey-types';
 import { spaceLinkFromLocation } from '@libs/runtime-harness-ts/journey-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -37,7 +40,7 @@ const focusActor = scenarioAction({
   name: 'focusActor',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    await ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+    await ui.activate?.();
   },
 });
 
@@ -49,7 +52,10 @@ const openActorLink = scenarioAction({
     if (actor === undefined) throw new Error(`${actorId} has no app`);
     await actor.openLink(link);
     await s.session.waitForIdle();
-    await actor.ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+    await expectShellShown(actor.ui, 15_000);
+    await actor.ui
+      .get(Handles.bootLoading)
+      .expect.hidden({ timeoutMs: 15_000 });
   },
 });
 
@@ -115,13 +121,39 @@ async function openHostSettings(
   w: HarnessJourneyWorld
 ): Promise<OpeningResult> {
   const returning = await w.s.read((s) => s.actors.has(HOST));
+  const startedAt = await w.s.read((s) => s.session.ports.clock.now());
   if (returning) await w.s.apply(restartApp, HOST);
   else await w.s.apply(spawnActor, HOST);
+  const spinnerShown = await w.s.read(async (s) =>
+    (await actorUi(s, HOST)).get(Handles.bootLoading).isVisible()
+  );
   await w.s.apply(openSettings, HOST);
+  const settingsAtMs =
+    (await w.s.read((s) => s.session.ports.clock.now())) - startedAt;
   const settingsVisible = await w.s.read(async (s) =>
     (await actorUi(s, HOST)).get(Handles.settingsSound).isVisible()
   );
-  return { kind: 'simulated', settingsVisible };
+  return { kind: 'simulated', settingsVisible, spinnerShown, settingsAtMs };
+}
+
+async function reopenHostScreens(
+  w: HarnessJourneyWorld
+): Promise<ScreensOpening> {
+  const paths = appScreenPaths();
+  const screens: SimulatedScreenOpening[] = [];
+  for (const path of paths) {
+    try {
+      await w.s.apply(openActorLink, HOST, path);
+    } catch (err) {
+      throw new Error(`reopenHostScreens failed on ${path}`, { cause: err });
+    }
+    const settled = await w.s.read(async (s) => {
+      const ui = await actorUi(s, HOST);
+      return !(await ui.get(Handles.bootLoading).isVisible());
+    });
+    screens.push({ path, settled });
+  }
+  return { kind: 'simulated', screens };
 }
 
 async function openGuestDevice(
@@ -161,10 +193,7 @@ export function harnessJourneyHost(w: HarnessJourneyWorld): JourneyHost {
     showsPuzzleAnswers: true,
     open: (access) => openHost(w, state, access),
     openAndChooseSettings: () => openHostSettings(w),
-    reopenEachScreen: async () => ({
-      kind: 'simulated',
-      screens: appScreenPaths(),
-    }),
+    reopenEachScreen: () => reopenHostScreens(w),
     act,
     peerDevice: harnessJourneyPeerDevice(w, {
       current: () => state.guestId,

@@ -3,6 +3,7 @@ import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import type {
   Ports,
   Runtime,
+  Session,
 } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { virtualTimeRuntime } from '@pkgs/harness-root-shared-ts/virtual-time-runtime';
 import type { MultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
@@ -12,6 +13,7 @@ import { loadSolidDomSessionFactory } from './in-process-dom';
 import { compositionMigratePostgres } from './migrate-composition';
 import type { ProductExtra } from './ports';
 import { HARNESS_START_MS } from './ports';
+import { sessionSeed } from './session-defaults';
 import {
   openFreshHarnessServerSql,
   openHarnessServerSqlFromSeedBytes,
@@ -52,9 +54,14 @@ async function openSeededServerSql(
 
 async function openMigratedFreshServerSql(
   composition: HarnessComposition,
-  clock: Clock
+  clock: Clock,
+  seed: bigint
 ): Promise<HarnessSql> {
-  const serverSql = await openFreshHarnessServerSql('harness_server', clock);
+  const serverSql = await openFreshHarnessServerSql(
+    'harness_server',
+    clock,
+    seed
+  );
   const pool = serverSql.pool;
   if (pool !== undefined) {
     await compositionMigratePostgres(composition)({
@@ -64,6 +71,21 @@ async function openMigratedFreshServerSql(
     });
   }
   return serverSql;
+}
+
+async function openInProcessServerSql(
+  opts: InProcessRuntimeOptions,
+  skipSeed: boolean,
+  session: Session
+): Promise<HarnessSql> {
+  if (opts.serverSql !== undefined) return opts.serverSql;
+  return skipSeed
+    ? openMigratedFreshServerSql(
+        opts.composition,
+        session.ports.clock,
+        sessionSeed(session)
+      )
+    : openSeededServerSql(opts.composition, session.ports.clock);
 }
 
 export function inProcessRuntime(
@@ -89,14 +111,7 @@ export function inProcessRuntime(
       await runFor(ms);
     },
   }).with(async (session) => {
-    const sql =
-      opts.serverSql ??
-      (skipSeed
-        ? await openMigratedFreshServerSql(
-            opts.composition,
-            session.ports.clock
-          )
-        : await openSeededServerSql(opts.composition, session.ports.clock));
+    const sql = await openInProcessServerSql(opts, skipSeed, session);
     const drainServerHttp: { current: () => Promise<void> } = {
       current: () => Promise.resolve(),
     };

@@ -140,6 +140,7 @@ const MAX_POLL_STEPS = 1_000_000;
 
 export type ActorHandle = Pick<HarnessActor, 'id' | 'ui' | 'currentPath'> & {
   readonly browser?: BrowserNavigation;
+  readonly network?: HarnessActor['network'];
 };
 
 export type PollHarness = {

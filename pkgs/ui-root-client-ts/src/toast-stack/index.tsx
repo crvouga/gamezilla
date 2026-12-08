@@ -15,6 +15,7 @@ import {
 } from 'solid-js';
 import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import { CloseIconButton } from '../close-icon-button/index';
+import { useContainedPortalHost } from '../overlay-portal/index';
 import { createPresence, endingStyleAttr, useSwipeDismiss } from '../presence';
 import styles from './toast-stack.module.css';
 
@@ -57,9 +58,13 @@ function hostedPlacement(
   return placement === 'top' || placement === 'dialog' ? placement : 'bottom';
 }
 
-function toastHost(placement: ToastPlacement): HTMLElement {
+function toastHost(
+  placement: ToastPlacement,
+  root: HTMLElement | undefined
+): HTMLElement {
   const anchor = hostedPlacement(placement);
-  const found = document.querySelector<HTMLElement>(
+  const parent = root ?? document.body;
+  const found = parent.querySelector<HTMLElement>(
     `[data-toast-host="${anchor}"]`
   );
   if (found !== null) return found;
@@ -67,7 +72,7 @@ function toastHost(placement: ToastPlacement): HTMLElement {
   host.className = styles['host'] ?? '';
   host.dataset['toastHost'] = anchor;
   host.dataset['placement'] = anchor;
-  document.body.append(host);
+  parent.append(host);
   return host;
 }
 
@@ -190,11 +195,14 @@ function StackBody(
     nodes().length > 0 ? nodes() : (prev ?? [])
   );
   const presence = createPresence(shown);
+  const containedPortalHost = useContainedPortalHost();
   const dockedPill = useAppFrameDockedPill();
   const swipe = useToastSwipe(props, () => setDismissed(key()));
   return (
     <Show when={presence.mounted()}>
-      <Portal mount={toastHost(props.placement ?? 'bottom')}>
+      <Portal
+        mount={toastHost(props.placement ?? 'bottom', containedPortalHost())}
+      >
         <div
           class={styles['stack']}
           role="region"

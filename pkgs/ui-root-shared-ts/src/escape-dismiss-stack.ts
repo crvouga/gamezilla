@@ -1,16 +1,25 @@
 type EscapeDismissHandler = () => void;
 
+type EscapeDismissEntry = {
+  readonly handler: EscapeDismissHandler;
+  readonly isActive?: (() => boolean) | undefined;
+};
+
 function createEscapeDismissStack() {
-  const stack: EscapeDismissHandler[] = [];
+  const stack: EscapeDismissEntry[] = [];
   let listening = false;
 
   function onDocumentKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
-    const handler = stack[stack.length - 1];
-    if (handler === undefined) return;
-    event.preventDefault();
-    event.stopPropagation();
-    handler();
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+      const entry = stack[i];
+      if (entry === undefined) continue;
+      if (entry.isActive !== undefined && !entry.isActive()) continue;
+      event.preventDefault();
+      event.stopPropagation();
+      entry.handler();
+      return;
+    }
   }
 
   function ensureListener(): void {
@@ -26,11 +35,12 @@ function createEscapeDismissStack() {
   }
 
   return {
-    push(handler: EscapeDismissHandler): () => void {
-      stack.push(handler);
+    push(handler: EscapeDismissHandler, isActive?: () => boolean): () => void {
+      const entry: EscapeDismissEntry = { handler, isActive };
+      stack.push(entry);
       ensureListener();
       return () => {
-        const index = stack.lastIndexOf(handler);
+        const index = stack.lastIndexOf(entry);
         if (index >= 0) stack.splice(index, 1);
         teardownListenerIfIdle();
       };
@@ -41,9 +51,10 @@ function createEscapeDismissStack() {
 const escapeDismissStack = createEscapeDismissStack();
 
 export function pushEscapeDismissHandler(
-  handler: EscapeDismissHandler
+  handler: EscapeDismissHandler,
+  isActive?: () => boolean
 ): () => void {
-  return escapeDismissStack.push(handler);
+  return escapeDismissStack.push(handler, isActive);
 }
 
 export type SwipeDismissDirection = 'down' | 'up' | 'right' | 'left';

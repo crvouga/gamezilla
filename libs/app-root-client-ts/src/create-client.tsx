@@ -15,6 +15,12 @@ import type { JSX } from '@solidjs/web';
 import { type Component, untrack } from 'solid-js';
 import type { AppComposition, LoadComposedSubs } from './app-subs-context';
 import { AppCompositionProvider } from './app-subs-context';
+import {
+  type AppHostCapabilities,
+  BROWSER_APP_HOST,
+  EMBEDDED_APP_HOST,
+  mergeAppHost,
+} from './embedded-app-context';
 import { createOfflineClientEnv } from './offline-client-env';
 import type { OfflineNetworkController } from './offline-network-controller';
 import { OfflinePreferenceProvider } from './offline-preference';
@@ -31,6 +37,7 @@ export type EmbeddedHistory = Pick<
 
 export type ClientAppProps = {
   readonly embedded?: boolean | undefined;
+  readonly host?: Partial<AppHostCapabilities> | undefined;
   readonly history?: EmbeddedHistory | undefined;
 };
 
@@ -88,18 +95,24 @@ export function createClient(env: ClientEnv, args: CreateClientArgs): Client {
   };
   const routes = buildAppRoutes(buildRouteTable(composition.clients.routes));
   const App = (props: ClientAppProps): JSX.Element => {
-    const { embedded, history } = untrack(() => ({
+    const { embedded, host, history } = untrack(() => ({
       embedded: props.embedded === true,
+      host: mergeAppHost(
+        props.embedded === true ? EMBEDDED_APP_HOST : BROWSER_APP_HOST,
+        props.host
+      ),
       history: props.history,
     }));
-    const Router = createAppRouter(routes, history, embedded);
+    const Router = createAppRouter(routes, history, !host.documentHistory);
     return (
       <OfflinePreferenceProvider controller={network.offline}>
         <ClientEnvProvider env={network.env} syncEnginePool={syncEnginePool}>
           <AppCompositionProvider value={composition}>
             <Router>
               {(route) => (
-                <ProductApp embedded={embedded}>{route.children}</ProductApp>
+                <ProductApp embedded={embedded} host={host}>
+                  {route.children}
+                </ProductApp>
               )}
             </Router>
           </AppCompositionProvider>

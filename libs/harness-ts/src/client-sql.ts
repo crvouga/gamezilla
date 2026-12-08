@@ -57,6 +57,7 @@ export function harnessClientSql(input: {
   readonly id: string;
   readonly handles: Map<string, HarnessSql>;
   readonly clock: ClientEnv['clock'];
+  readonly seed?: number | bigint;
   readonly storage: ClientEnv['secureStorage'];
   readonly unusable?: () => boolean;
 }): OpenSqlClient {
@@ -70,7 +71,8 @@ export function harnessClientSql(input: {
     if (opened === undefined) {
       opened = openFreshHarnessClientSql(
         `harness_client_${input.id}_${userId}`,
-        input.clock
+        input.clock,
+        input.seed
       );
       state.files.set(userId, opened);
     }

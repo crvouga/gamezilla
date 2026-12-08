@@ -23,6 +23,7 @@ import { forwardLocalSimulation } from './local-simulation-forwarding';
 import {
   connectSimulationPresentation,
   type FrameScheduler,
+  type PresentationVisibility,
 } from './simulation-presentation-session';
 
 type RoomSimulationOptions = {
@@ -33,6 +34,7 @@ type RoomSimulationOptions = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly frames?: FrameScheduler;
+  readonly visibility?: PresentationVisibility;
   readonly createId: CreateId;
   readonly changed: (value: {
     position: string | null;
@@ -105,6 +107,9 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
     simulation: definition,
     clock,
     ...(options.frames === undefined ? {} : { frames: options.frames }),
+    ...(options.visibility === undefined
+      ? {}
+      : { visibility: options.visibility }),
     framed: simulationFrameMeasures(mode),
     generation: () => roomExecutionGeneration(room),
     isReady: () =>

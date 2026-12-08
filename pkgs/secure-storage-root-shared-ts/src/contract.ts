@@ -26,8 +26,17 @@ export function assertSecureStorageValue(value: string): void {
 
 export function wrapSecureStorage(storage: SecureStorage): SecureStorage {
   const subscribe = storage.subscribe?.bind(storage);
+  const peek = storage.peekItem?.bind(storage);
   return {
     ...(subscribe === undefined ? {} : { subscribe }),
+    ...(peek === undefined
+      ? {}
+      : {
+          peekItem(key: string): string | null {
+            assertSecureStorageKey(key);
+            return peek(key);
+          },
+        }),
     async getItem(key: string): Promise<string | null> {
       assertSecureStorageKey(key);
       return storage.getItem(key);

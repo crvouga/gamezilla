@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import {
   confirmCheckoutReturn,
   openBillingPortal,
@@ -37,11 +38,13 @@ export function useSubscribe(): (args: {
 export function useManageSubscription(): (
   allowDeparture: () => void
 ) => Promise<void> {
+  const env = useOptionalClientEnv();
   const deps = useBillingOperationDeps();
   const openExternalUrl = useOpenExternalUrl();
   return async (allowDeparture) => {
+    const origin = env?.origin() ?? '';
     const url = await runProviderHandoff(deps, openBillingPortal, {
-      returnUrl: `${window.location.origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
+      returnUrl: `${origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
     });
     allowDeparture();
     await openExternalUrl(url);

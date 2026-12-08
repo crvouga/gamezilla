@@ -1,13 +1,20 @@
 // @io-wall-ok storage dynamic
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
+import { assembleClientEnv } from '@libs/app-root-client-ts/assemble-client-env';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
-import { setOriginAvailability } from '@libs/app-root-client-ts/origin-availability-for-env';
-import { createAppBearerTokenStore } from '@libs/app-root-shared-ts/auth-client-storage';
+import {
+  createAppBearerTokenStore,
+  createSecureStoreAuthClientStorage,
+} from '@libs/app-root-shared-ts/auth-client-storage';
 import { setPendingSignupUsername } from '@libs/auth-shared-ts/pending-signup-username';
 import { HARNESS_SERVER_URL } from '@libs/sub-shared-ts/harness-constants';
-import { createNamespacedAuthClientStorage } from '@pkgs/auth-inhouse-client-ts/bearer-token-storage-web';
 import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inhouse-auth-client';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import {
+  createInMemoryNetworkStatePort,
+  networkStateNone,
+  networkStateWifi,
+} from '@pkgs/device-shared-ts/network-state';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { KvImplWebNamespaced } from '@pkgs/kv-web-client-ts/impl-kv-web-namespaced';
@@ -17,6 +24,7 @@ import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import { createInMemorySecureStorage } from '@pkgs/secure-storage-root-shared-ts/impl-memory';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createNamespacedWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
+import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { createSeededCreateId } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import type { HarnessAccountReadyDelays } from './account-ready-delay';
@@ -29,6 +37,7 @@ import { createHarnessBrowser } from './browser';
 import { harnessClientServerFetch } from './client-server-fetch';
 import { harnessClientSql } from './client-sql';
 import type { HarnessComposition, HarnessRoomNode } from './composition';
+import { harnessFramePort } from './harness-frame-port';
 import type { HarnessIdps } from './idp';
 import { harnessBrowserFetch } from './idp';
 import type { HarnessLoadBalancer } from './load-balancer';
@@ -124,6 +133,7 @@ function clientSqlOpener(
     id,
     handles,
     clock: deps.session.ports.clock,
+    seed: deps.seed,
     storage,
     unusable: () => deps.unusableDeviceData.has(id),
   });
@@ -161,25 +171,80 @@ function clientRoomTransport(
     });
 }
 
-function clientAuthClientFactory(args: {
+function createPartitionAwareDeviceSignals(args: {
   readonly session: Session;
-  readonly timers: Timers;
-  readonly ns: string;
-  readonly browser: HarnessBrowser;
+  readonly net: HarnessNet;
+  readonly id: string;
+}) {
+  const isOnline = () =>
+    args.net.isReachable(args.id, HARNESS_PRIMARY_SERVER_ID);
+  const initialOnline = isOnline();
+  const network = createInMemoryNetworkStatePort(
+    initialOnline ? networkStateWifi() : networkStateNone()
+  );
+  const lifecycleControl = createControllableLifecycle({
+    foreground: true,
+    online: initialOnline,
+  });
+  let lastOnline = initialOnline;
+  const unsub = args.net.subscribe(() => {
+    const nextOnline = isOnline();
+    if (nextOnline === lastOnline) return;
+    lastOnline = nextOnline;
+    network.emit(nextOnline ? networkStateWifi() : networkStateNone());
+    lifecycleControl.setOnline(nextOnline);
+  });
+  args.session.onDispose(() => {
+    unsub();
+  });
+  return { network, lifecycle: lifecycleControl.lifecycle };
+}
+
+function harnessAuthClientFactory(args: {
+  readonly clock: ClientEnv['clock'];
+  readonly timers: ClientEnv['timers'];
+  readonly secureStorage: ClientEnv['secureStorage'];
+  readonly openAuthSession: HarnessBrowser['openAuthSession'];
 }): ClientEnv['createAuthClient'] {
-  let authClient: ReturnType<typeof createInhouseAuthClient> | undefined;
-  return (http) =>
-    (authClient ??= createInhouseAuthClient({
+  let cached: ReturnType<typeof createInhouseAuthClient> | undefined;
+  return (http) => {
+    cached ??= createInhouseAuthClient({
       baseURL: HARNESS_SERVER_URL,
-      clock: args.session.ports.clock,
+      clock: args.clock,
       timers: args.timers,
       fetch: http,
       bearerStore: createAppBearerTokenStore(
-        createNamespacedAuthClientStorage(args.ns)
+        createSecureStoreAuthClientStorage(args.secureStorage)
       ),
-      openAuthSession: args.browser.openAuthSession,
+      openAuthSession: args.openAuthSession,
       callbackUrl: `${HARNESS_SERVER_URL}/sso-callback`,
-    }));
+    });
+    return cached;
+  };
+}
+
+function harnessDeviceModeration(deps: HarnessClientEnvDeps, id: string) {
+  return deps.teamRules.forDevice({
+    reachable: () => deps.net.isReachable(id, HARNESS_PRIMARY_SERVER_ID),
+    subscribeReachability: deps.net.subscribe,
+  });
+}
+
+function harnessBasePorts(deps: HarnessClientEnvDeps, id: string) {
+  const { session, timers, net } = deps;
+  const signals = createPartitionAwareDeviceSignals({ session, net, id });
+  return {
+    ...createInMemoryClientPorts({
+      clock: session.ports.clock,
+      timers,
+      origin: HARNESS_SERVER_URL,
+    }),
+    frame: harnessFramePort(session.ports.clock, timers),
+    network: signals.network,
+    lifecycle: signals.lifecycle,
+    clock: session.ports.clock,
+    timers,
+  };
 }
 
 export function makeHarnessClientEnv(
@@ -190,11 +255,9 @@ export function makeHarnessClientEnv(
     readonly namespace: string;
   }
 ): { readonly env: ClientEnv; readonly browser: HarnessBrowser } {
-  const { session, seed, timers, net } = deps;
-  const { id, clientSql } = args;
-  const ns = args.namespace;
+  const { session, seed, timers } = deps;
+  const { id, clientSql, namespace: ns } = args;
   const { server, browserFetch } = clientNetwork(deps, id);
-  const serverFetch = server.fetch;
   const browser = createHarnessBrowser({
     network: browserFetch,
     appOrigin: () =>
@@ -204,37 +267,32 @@ export function makeHarnessClientEnv(
   });
   const events = clientEvents(deps, id);
   const secureStorage = clientSecureStorage(ns);
-  const env: ClientEnv = {
-    clock: session.ports.clock,
-    timers,
+  const env = assembleClientEnv({
+    ...harnessBasePorts(deps, id),
     createId: createSeededCreateId(
       createSeededRng(`${seed.toString()}:client:${ns}`).random
     ),
     random: deps.roomNode.clientRandom ?? session.ports.random,
     seed,
-    server: serverFetch,
-    get events() {
-      return events.current();
-    },
+    server: server.fetch,
+    getEvents: events.current,
     createPubSub: events.recreate,
     openSqlClient: clientSqlOpener(deps, id, clientSql, secureStorage),
     kv: clientKv(ns),
     secureStorage,
     room: clientRoomTransport(deps, id),
-    ...createInMemoryClientPorts(),
     serverUrl: HARNESS_SERVER_URL,
-    createAuthClient: clientAuthClientFactory({ session, timers, ns, browser }),
-    get emailSignIn() {
-      return deps.syntheticUserDevices.has(id);
-    },
+    createAuthClient: harnessAuthClientFactory({
+      clock: session.ports.clock,
+      timers,
+      secureStorage,
+      openAuthSession: browser.openAuthSession,
+    }),
+    originAvailability: server.availability,
+    isEmailSignIn: () => deps.syntheticUserDevices.has(id),
     openExternalUrl: browser.openExternalUrl,
     resolveDatabaseName: ({ userId }) => `${ns}_${userId}`,
-    mutationSuccessHoldMs: 900,
-    moderation: deps.teamRules.forDevice({
-      reachable: () => net.isReachable(id, HARNESS_PRIMARY_SERVER_ID),
-      subscribeReachability: net.subscribe,
-    }),
-  };
-  setOriginAvailability(env, server.availability);
+    moderation: harnessDeviceModeration(deps, id),
+  });
   return { env, browser };
 }

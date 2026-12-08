@@ -13,11 +13,51 @@ function browserKeyInit(key: string): KeyboardEventInit {
   };
 }
 
+function isHiddenByAttrs(el: Element): boolean {
+  return (
+    el.hasAttribute('hidden') ||
+    el.hasAttribute('inert') ||
+    el.getAttribute('aria-hidden') === 'true'
+  );
+}
+
+function isHiddenAncestor(el: Element): boolean {
+  if (isHiddenByAttrs(el)) return true;
+  const style = getComputedStyle(el);
+  return style.display === 'none' || style.opacity === '0';
+}
+
+function isElementShown(el: Element): boolean {
+  if (isHiddenByAttrs(el)) return false;
+  const style = getComputedStyle(el);
+  if (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse'
+  ) {
+    return false;
+  }
+  let parent = el.parentElement;
+  for (let depth = 0; depth < 256; depth++) {
+    if (parent === null) return true;
+    if (isHiddenAncestor(parent)) return false;
+    parent = parent.parentElement;
+  }
+  return true;
+}
+
+function selectKeyRoot(selector: string): Element | null {
+  const matches = document.querySelectorAll(selector);
+  for (let i = 0; i < matches.length; i++) {
+    const candidate = matches[i];
+    if (candidate && isElementShown(candidate)) return candidate;
+  }
+  return matches[0] ?? null;
+}
+
 function keyTargetFor(selector: string | null): HTMLElement | null {
   const root =
-    selector === null
-      ? document.activeElement
-      : document.querySelector(selector);
+    selector === null ? document.activeElement : selectKeyRoot(selector);
   if (!(root instanceof HTMLElement))
     throw new Error('Keyboard target not found');
   if (!root.contains(document.activeElement)) root.focus();
@@ -55,11 +95,12 @@ function editsText(
   target: HTMLElement,
   traits: KeyTraits
 ): boolean {
+  if (key === 'Tab') return true;
+  if (key === 'Control+k' || key === 'Escape') return false;
   return (
-    key === 'Tab' ||
-    (traits.field &&
-      !traits.button &&
-      (key !== 'Enter' || target instanceof HTMLTextAreaElement))
+    traits.field &&
+    !traits.button &&
+    (key !== 'Enter' || target instanceof HTMLTextAreaElement)
   );
 }
 
@@ -75,15 +116,20 @@ function dispatchBrowserKey(
     target.dispatchEvent(new KeyboardEvent(phase, init));
     return false;
   }
-  const accepted = target.dispatchEvent(new KeyboardEvent('keydown', init));
   const traits = keyTraits(target);
+  if (editsText(key, target, traits)) return true;
+  const accepted = target.dispatchEvent(new KeyboardEvent('keydown', init));
   if (accepted && key === 'Enter') activateOnEnter(target);
   const released = target.dispatchEvent(new KeyboardEvent('keyup', init));
   if (accepted && released && key === ' ' && traits.button) target.click();
-  return accepted && editsText(key, target, traits);
+  return false;
 }
 
 const PAGE_KEY_HELPERS = [
+  isHiddenByAttrs,
+  isHiddenAncestor,
+  isElementShown,
+  selectKeyRoot,
   keyTargetFor,
   keyTraits,
   activateOnEnter,

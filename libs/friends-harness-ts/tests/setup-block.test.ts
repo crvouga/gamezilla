@@ -22,11 +22,6 @@ function browserBlocker(mutations: DeviceMutations): BlockSteps {
     ensureActor: async () => {},
     deviceOf: () => mutations,
     newBlockId: () => BLOCK_ID,
-    sendInProcess: async () => {
-      throw new Error(
-        'the launched device should block, not the in-process app'
-      );
-    },
     pollVerdict: pollAttempts,
   };
 }

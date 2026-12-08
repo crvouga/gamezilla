@@ -9,7 +9,6 @@ import type { ProductHarness, ProductSession } from './harness';
 import { productExtra } from './harness';
 import { deviceMemberIdOf } from './identity';
 import { caps } from './observations';
-import { chooseOfflineCommand } from './offline-gestures';
 import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 
 export const spawnActor = defineAction({
@@ -52,7 +51,16 @@ export const partition = defineAction({
   act: async (s: ProductHarness, id: string) => {
     if (id === '') return;
     if (!caps(s).includes('partition')) {
-      await chooseOfflineCommand(s, id.replace(/:events$/, ''), true);
+      if (id.endsWith(':events')) {
+        throw hostLimit(
+          'this browser host cannot partition only the realtime channel'
+        );
+      }
+      await ensureActor(s, id);
+      const actor = s.actors.get(id);
+      if (actor === undefined) throw new Error(`actor ${id} missing`);
+      await actor.network.cut();
+      await s.session.waitForIdle();
       return;
     }
     s.session.network.partition(HARNESS_PRIMARY_SERVER_ID, id);
@@ -87,8 +95,10 @@ export const restoreNetwork = defineAction({
   enabled: restoreEnabled,
   act: async (s: RestoreHarness) => {
     if (!s.session.caps.has('partition')) {
-      for (const id of s.actors.keys())
-        await chooseOfflineCommand(s, id, false);
+      for (const actor of s.actors.values()) {
+        if (actor.network?.isOffline()) await actor.network.restore();
+      }
+      await s.session.waitForIdle();
       return;
     }
     s.session.network.healAll();
@@ -102,7 +112,15 @@ export const restoreActorConnection = defineAction({
   enabled: restoreEnabled,
   act: async (s: RestoreHarness, id: string) => {
     if (!s.session.caps.has('partition')) {
-      await chooseOfflineCommand(s, id.replace(/:events$/, ''), false);
+      if (id.endsWith(':events')) {
+        throw hostLimit(
+          'this browser host cannot restore only the realtime channel'
+        );
+      }
+      await ensureActor(s, id);
+      const actor = s.actors.get(id);
+      if (actor?.network !== undefined) await actor.network.restore();
+      await s.session.waitForIdle();
       return;
     }
     s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, id);

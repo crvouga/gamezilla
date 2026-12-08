@@ -4,7 +4,7 @@ import { DesignSystemProvider } from '@pkgs/design-system-client-ts/design-syste
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { SpinnerProvider } from '@pkgs/ui-root-client-ts/spinner-context';
 import type { JSX } from '@solidjs/web';
-import { useBrowserOpening } from './browser-opening';
+import { useOpening } from './browser-opening';
 import { DevicePortsProvider } from './device-ports-context';
 import { PerfRoot } from './perf-root';
 
@@ -12,7 +12,7 @@ export function AppShellProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const env = useClientEnv();
-  const opening = useBrowserOpening();
+  const opening = useOpening();
   return (
     <DevicePortsProvider network={env.network} devMenu={env.devMenu}>
       <DesignSystemProvider
@@ -22,7 +22,7 @@ export function AppShellProvider(props: {
         transparent
       >
         <I18nProvider i18n={i18n}>
-          <SpinnerProvider quietActivity={opening?.quietActivity}>
+          <SpinnerProvider quietActivity={opening.quietActivity}>
             <PerfRoot>{props.children}</PerfRoot>
           </SpinnerProvider>
         </I18nProvider>

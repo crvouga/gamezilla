@@ -459,3 +459,64 @@ test('close unmounts the tree and launch requires a harness root', async () => {
   const closedError = await rejection(driver.get('email').isVisible());
   expect(errorOf(closedError).message).toContain('Driver not launched');
 });
+
+test('separates block and br text, treats opacity:0 like the browser, and reports activeFocus', async () => {
+  const driver = track(
+    customDriver(() => (
+      <div data-screen="parity">
+        <div data-testid="blocks">
+          <p>Alpha</p>
+          <p>Beta</p>
+          <span>
+            Gamma
+            <br />
+            Delta
+          </span>
+        </div>
+        <button
+          data-testid="ghost-button"
+          style={{ opacity: '0' }}
+          type="button"
+        >
+          Ghost
+        </button>
+        <label>
+          5+0
+          <input
+            data-testid="transparent-radio"
+            style={{ opacity: '0' }}
+            type="radio"
+          />
+        </label>
+        <button data-testid="focus-target" type="button">
+          Focus me
+        </button>
+        <div style={{ visibility: 'hidden' }}>
+          <button data-testid="inherited-hidden" type="button">
+            Hidden child
+          </button>
+          <button
+            data-testid="overridden-visible"
+            style={{ visibility: 'visible' }}
+            type="button"
+          >
+            Visible child
+          </button>
+        </div>
+      </div>
+    ))
+  );
+  await driver.launch();
+  expect(await driver.get('blocks').text()).toBe('Alpha Beta Gamma Delta');
+  expect(await driver.get('ghost-button').isVisible()).toBe(false);
+  expect(await driver.get('transparent-radio').isVisible()).toBe(true);
+  expect(await driver.get('inherited-hidden').isVisible()).toBe(false);
+  expect(await driver.get('overridden-visible').isVisible()).toBe(true);
+  await driver.get('focus-target').key('space');
+  expect(await driver.activeFocus()).toEqual({
+    testId: 'focus-target',
+    screen: 'parity',
+    tagName: 'button',
+    role: null,
+  });
+});

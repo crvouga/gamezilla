@@ -51,6 +51,7 @@ function useSyncBootAttempt(args: {
     const engine = pool.getOrCreate({
       loadApp,
       openSqlClient: (openArgs) => env.openSqlClient(openArgs),
+      syncLease: env.syncLease,
       ...(env.reconcileIntervalMs !== undefined
         ? { reconcileIntervalMs: env.reconcileIntervalMs }
         : {}),

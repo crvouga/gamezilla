@@ -1,5 +1,3 @@
-import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
-import { deviceMutationEnv } from '@libs/auth-shared-ts/device-mutation-env';
 import { MULTIPLAYER_MUTATIONS } from '@libs/game-matchmaking-shared-ts/multiplayer-mutations';
 import {
   actorUi,
@@ -9,18 +7,11 @@ import {
 } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
-import { actorHtml } from '@libs/harness-ts/observations';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
-import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
-import type {
-  MutateResult,
-  Mutation,
-} from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { multiplayerClient } from './multiplayer-client';
+import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { describeCommandWait } from './multiplayer-command-wait';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
@@ -36,46 +27,6 @@ const results = new WeakMap<
 
 type Verdict = () => Promise<MutateResult | null>;
 type CommandArgs = () => Promise<Record<string, unknown>>;
-
-async function sendInProcess(
-  s: ProductHarness,
-  actor: string,
-  mutation: Mutation<unknown>,
-  commandArgs: CommandArgs
-): Promise<Verdict> {
-  const { live, env, owner, engine } = await multiplayerClient(s, actor);
-  const client = createMutationClient({
-    db: engine.db,
-    registry: await live.syncEnginePool.mutationRegistry(),
-    env: {
-      ...deviceMutationEnv(owner, env),
-      turnGames: s.harness.composition.app.turnGames,
-    },
-    ids: { clientId: String(env.secureStorage.getValue(DEVICE_ID_KEY)) },
-    createId: env.createId,
-    connectivity: { isOnline: () => engine.status.getSnapshot().online },
-    awaitVerdict: (id) => awaitMutationVerdict(engine, id),
-    onQueued: ({ mutation: def, args, capture }) => {
-      engine.wakeUploads();
-      engine.notifyLocalMutation(def, args, capture);
-    },
-  });
-  const args = await commandArgs();
-  let result: MutateResult | null = null;
-  let failure: unknown;
-  void client.mutate(mutation, args).then(
-    (value) => {
-      result = value;
-    },
-    (error) => {
-      failure = error;
-    }
-  );
-  return async () => {
-    if (failure !== undefined) throw failure;
-    return result;
-  };
-}
 
 async function sendFromDevice(
   mutations: DeviceMutations,
@@ -104,10 +55,9 @@ export const sendMultiplayerCommand = scenarioAction({
       ...command.args,
     });
     const device = s.actors.get(actor)?.mutations;
-    const verdict =
-      device === undefined
-        ? await sendInProcess(s, actor, mutation, commandArgs)
-        : await sendFromDevice(device, command.name, commandArgs);
+    if (device === undefined)
+      throw new Error(`${actor} has no launched device for ${command.name}`);
+    const verdict = await sendFromDevice(device, command.name, commandArgs);
     const result = await pollUntil(s, verdict, {
       maxMs: 5000,
       stepMs: 1,
@@ -142,19 +92,9 @@ export async function multiplayerRefusalCode(
   const reply = multiplayerCommandReply(s, actor);
   if (reply !== null)
     return reply.result.ok ? null : (reply.result.failures[0]?.code ?? null);
-  if (
-    !(await (
-      await actorUi(s, actor)
-    )
-      .get('multiplayer-command-denial')
-      .isVisible())
-  )
-    return null;
-  const html = (await actorHtml(s, actor)) ?? '';
-  const tag = html.match(
-    /<[^>]*data-testid="multiplayer-command-denial"[^>]*>/
-  )?.[0];
-  return tag?.match(/data-reason="([^"]+)"/)?.[1] ?? null;
+  const denial = (await actorUi(s, actor)).get('multiplayer-command-denial');
+  if (!(await denial.isVisible())) return null;
+  return await denial.attribute('data-reason');
 }
 
 function unlockRefOf(

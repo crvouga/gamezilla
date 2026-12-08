@@ -2,7 +2,6 @@ import { partition, restoreNetwork } from '@libs/harness-ts/actions';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { partitioned } from '@libs/harness-ts/observations';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 
 import { checkoutPlusAtProvider, subscribeToPlus } from './billing-actions';
@@ -59,19 +58,15 @@ async function providerView(s: ProductHarness): Promise<ProviderView> {
   };
 }
 
-export async function billingDeviceOffline(
+export function billingDeviceOffline(
   s: ProductHarness,
   actor: string
 ): Promise<boolean> {
-  if (productExtra(s).ui.kind === 'bun-webview') {
-    return (
-      (await s.actors
-        .get(actor)
-        ?.ui.get(Handles.statusWorkOffline)
-        .isVisible()) === true
-    );
-  }
-  return partitioned(s).some((pair) => pair.split('|').includes(actor));
+  const handle = s.actors.get(actor);
+  if (handle !== undefined) return Promise.resolve(handle.network.isOffline());
+  return Promise.resolve(
+    partitioned(s).some((pair) => pair.split('|').includes(actor))
+  );
 }
 
 function subscriptionStimulus(view: ProviderView): BillingStimulus {

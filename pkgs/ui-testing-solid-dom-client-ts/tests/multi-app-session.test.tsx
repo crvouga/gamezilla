@@ -130,3 +130,32 @@ test('unmountActor disposes the root and dispose clears everything', () => {
   expect(document.querySelector('[data-component="MultiAppHost"]')).toBeNull();
   expect(() => session.mountActor('alice', () => <Tracked />)).not.toThrow();
 });
+
+test('setActorViewport updates actor container geometry and layout measurement', async () => {
+  const session = openSession();
+  const harness = createDemoClock();
+  const driver = createSolidDomDriver({
+    clock: harness.clock,
+    pump: harness.pump,
+    harness: {
+      mount: () =>
+        Promise.resolve(
+          session.mountActor('alice', () => (
+            <div data-testid="full" style={{ width: '100%', height: '100%' }}>
+              Full
+            </div>
+          ))
+        ),
+    },
+  });
+  await driver.launch();
+  const before = await driver.get('full').layout();
+  expect(before?.width).toBe(390);
+  expect(before?.height).toBe(844);
+
+  session.setActorViewport('alice', { width: 1280, height: 800 });
+  const after = await driver.get('full').layout();
+  expect(after?.width).toBe(1280);
+  expect(after?.height).toBe(800);
+  await driver.close();
+});

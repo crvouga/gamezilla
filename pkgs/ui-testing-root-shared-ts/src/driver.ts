@@ -40,6 +40,13 @@ export type ElementLayout = {
   readonly height: number;
 };
 
+export type ActiveFocus = {
+  readonly testId: string | null;
+  readonly screen: string | null;
+  readonly tagName: string;
+  readonly role: string | null;
+};
+
 export function isWaitTextCondition(
   state: WaitState | WaitTextCondition
 ): state is WaitTextCondition {
@@ -71,6 +78,10 @@ export interface Driver {
   snapshotHtml(options?: {
     readonly stylesheetHref?: string;
   }): Promise<string | null>;
+
+  activate?(): Promise<void>;
+
+  activeFocus?(): Promise<ActiveFocus | null>;
 }
 
 export type DriverNode = {

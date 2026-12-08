@@ -4,6 +4,7 @@ import { usePendingNavigation } from '@pkgs/ui-root-client-ts/pending-navigation
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import type { JSX } from '@solidjs/web';
 import { createEffect, Show } from 'solid-js';
+import { useAppHost } from './embedded-app-context';
 
 const DeferredPendingNavigationConfirmation = deferredComponent(
   () => import('@pkgs/ui-root-client-ts/pending-navigation-provider'),
@@ -29,8 +30,9 @@ function PendingNavigationConfirmationGate(): JSX.Element {
 export function AppUiPortals(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
+  const host = useAppHost();
   return (
-    <OverlayPortalProvider>
+    <OverlayPortalProvider containFixedPortals={host.containFixedPortals}>
       <SurfaceStackProvider>
         {props.children}
         <PendingNavigationConfirmationGate />

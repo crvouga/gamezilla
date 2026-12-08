@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { createInMemorySyncLeasePort } from '@libs/app-root-shared-ts/sync-lease-port';
 import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
 
 type Lock = (callback: (lock: unknown) => unknown) => Promise<unknown>;
@@ -69,5 +70,21 @@ describe('the sync owner lease', () => {
       throw new TypeError('locks.request is not a function');
     });
     expect((await tryAcquireSyncOwnerLease('db')).isOwner).toBe(true);
+  });
+
+  test('in-memory SyncLeasePort grants exclusive ownership per dbName until released', async () => {
+    const port = createInMemorySyncLeasePort();
+    const first = await port.acquire('app-db');
+    const second = await port.acquire('app-db');
+    const otherDb = await port.acquire('other-db');
+    expect(first.isOwner).toBe(true);
+    expect(second.isOwner).toBe(false);
+    expect(otherDb.isOwner).toBe(true);
+    first.release();
+    first.release();
+    const third = await port.acquire('app-db');
+    expect(third.isOwner).toBe(true);
+    third.release();
+    otherDb.release();
   });
 });

@@ -7,14 +7,20 @@ import { AppServicesProvider } from './app-services-provider';
 import { AppShellProvider } from './app-shell-provider';
 import { AppThemeProvider } from './app-theme-provider';
 import { AppUiPortals } from './app-ui-portals';
-import { EmbeddedAppProvider } from './embedded-app-context';
+import {
+  type AppHostCapabilities,
+  BROWSER_APP_HOST,
+  EMBEDDED_APP_HOST,
+  EmbeddedAppProvider,
+} from './embedded-app-context';
 
 export function AppProvidersOuter(props: {
   readonly children: JSX.Element;
   readonly embedded?: boolean | undefined;
+  readonly host?: AppHostCapabilities | undefined;
 }): JSX.Element {
   return (
-    <EmbeddedAppProvider embedded={props.embedded ?? false}>
+    <EmbeddedAppProvider embedded={props.embedded ?? false} host={props.host}>
       <AppShellProvider>
         <AppInfrastructureProvider>
           <AppAuthProvider>
@@ -38,11 +44,19 @@ export function AppProvidersSession(props: {
 export function AppProviders(props: {
   readonly children: JSX.Element;
   readonly embedded?: boolean | undefined;
+  readonly host?: AppHostCapabilities | undefined;
 }): JSX.Element {
   const env = useClientEnv();
+  const host = (): AppHostCapabilities =>
+    props.host ??
+    (props.embedded === true ? EMBEDDED_APP_HOST : BROWSER_APP_HOST);
   return (
-    <AppThemeProvider kv={env.kv} motion={env.motion}>
-      <AppProvidersOuter embedded={props.embedded}>
+    <AppThemeProvider
+      kv={env.kv}
+      motion={env.motion}
+      manageDocumentTheme={host().manageDocumentTheme}
+    >
+      <AppProvidersOuter embedded={props.embedded} host={host()}>
         <AppProvidersSession>{props.children}</AppProvidersSession>
       </AppProvidersOuter>
     </AppThemeProvider>

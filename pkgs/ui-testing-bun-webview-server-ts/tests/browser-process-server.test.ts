@@ -4,6 +4,7 @@ import {
   type BrowserDevice,
   createBrowserRequestHandler,
 } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
+import { remoteBrowserDriver } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
 import { fakeDriver, messageField } from './browser-driver.fixture';
 
 function device() {
@@ -159,4 +160,85 @@ test('native navigation metadata and closing are answered while a page call is s
   );
   expect(d.closed()).toBe(1);
   expect(handler.device()).toBeNull();
+});
+
+const SAMPLE_INVENTORY = {
+  pressables: [
+    {
+      testId: 'nav-back',
+      role: 'button',
+      accessibleName: 'Back',
+      structuralPath: 'nav-back',
+      text: 'Back',
+    },
+  ],
+  inputs: [],
+  canGoBack: true,
+  screen: 'more',
+  errors: [],
+};
+
+const SAMPLE_FOCUS = {
+  testId: 'nav-back',
+  screen: 'more',
+  tagName: 'button',
+  role: 'button',
+};
+
+function makeForwardingBrowserDevice() {
+  let activated = 0;
+  const offlineCalls: boolean[] = [];
+  const browser: BrowserDevice = {
+    ...device().value,
+    setOffline: async (offline: boolean) => {
+      offlineCalls.push(offline);
+      return true;
+    },
+    driver: Object.assign(fakeDriver(), {
+      inventory: async () => SAMPLE_INVENTORY,
+      activate: async () => {
+        activated += 1;
+      },
+      activeFocus: async () => SAMPLE_FOCUS,
+    }),
+  };
+  return { browser, activated: () => activated, offlineCalls };
+}
+
+test('remoteBrowserDriver forwards inventory, activate, activeFocus and setOffline across IPC', async () => {
+  const fixture = makeForwardingBrowserDevice();
+  const sent: unknown[] = [];
+  const handler = createBrowserRequestHandler(
+    async () => fixture.browser,
+    (message) => sent.push(message)
+  );
+  await handler.handle({ id: 1, open: {} });
+  let nextId = 2;
+  const rpc = async (call: {
+    readonly target:
+      | 'driver'
+      | 'node'
+      | 'document-node'
+      | 'view'
+      | 'screencast';
+    readonly path: readonly string[];
+    readonly method: string;
+    readonly args: readonly unknown[];
+  }) => {
+    const id = nextId++;
+    await handler.handle({ id, call });
+    return replyValue(sent, id);
+  };
+  const remote = remoteBrowserDriver(rpc);
+  expect(await remote.inventory()).toEqual(SAMPLE_INVENTORY);
+  await remote.activate?.();
+  expect(fixture.activated()).toBe(1);
+  expect(await remote.activeFocus?.()).toEqual(SAMPLE_FOCUS);
+  expect(
+    await rpc({ target: 'view', path: [], method: 'setOffline', args: [true] })
+  ).toBe(true);
+  expect(
+    await rpc({ target: 'view', path: [], method: 'setOffline', args: [false] })
+  ).toBe(true);
+  expect(fixture.offlineCalls).toEqual([true, false]);
 });

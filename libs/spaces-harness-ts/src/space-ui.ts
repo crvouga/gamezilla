@@ -245,7 +245,7 @@ export async function waitForOneOf(
       }
       return null;
     },
-    { maxMs: SPACE_WAIT_MS, description }
+    { maxMs: SPACE_WAIT_MS, description, actor: actorId }
   );
 }
 

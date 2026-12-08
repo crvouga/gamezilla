@@ -1,17 +1,15 @@
 // @io-wall-ok platform
+import {
+  OWNER_WITHOUT_LOCK,
+  type SyncLeasePort,
+  type SyncOwnerLease,
+} from './sync-lease-port';
+
+export type { SyncLeasePort, SyncOwnerLease };
+
 export function syncOwnerLockName(dbName: string): string {
   return `sync-owner:${dbName}`;
 }
-
-export type SyncOwnerLease = {
-  readonly isOwner: boolean;
-  readonly release: () => void;
-};
-
-const OWNER_WITHOUT_LOCK: SyncOwnerLease = {
-  isOwner: true,
-  release: () => undefined,
-};
 
 function readLockManager(): LockManager | null {
   const locks: LockManager | undefined =
@@ -70,4 +68,10 @@ export async function tryAcquireSyncOwnerLease(
       ownAlone();
     }
   });
+}
+
+export function wallWebSyncLeasePort(): SyncLeasePort {
+  return {
+    acquire: (dbName) => tryAcquireSyncOwnerLease(dbName),
+  };
 }

@@ -16,11 +16,21 @@ export type LocalStackHandle = {
   stop(): Promise<void>;
 };
 
-export async function bootLocalStack(): Promise<LocalStackHandle> {
-  const postgres = await startMockingbirdPostgres();
+export type BootLocalStackOptions = {
+  readonly skipPostgres?: boolean | undefined;
+};
+
+export async function bootLocalStack(
+  options?: BootLocalStackOptions
+): Promise<LocalStackHandle> {
+  const postgres = options?.skipPostgres
+    ? null
+    : await startMockingbirdPostgres();
   const s3 = await startS3Server();
-  await runLocalMigrate();
-  await runLocalSeed();
+  if (postgres !== null) {
+    await runLocalMigrate();
+    await runLocalSeed();
+  }
   return {
     s3: {
       S3_ACCESS_KEY_ID,
@@ -31,7 +41,7 @@ export async function bootLocalStack(): Promise<LocalStackHandle> {
     },
     async stop() {
       await s3.stop();
-      await postgres.stop();
+      await postgres?.stop();
     },
   };
 }

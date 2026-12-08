@@ -1,7 +1,6 @@
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { caps, visible } from '@libs/harness-ts/observations';
-import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 import { HARNESS_PRIMARY_SERVER_ID } from '@libs/harness-ts/server-nodes';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
@@ -57,7 +56,10 @@ export const updateApp = scenarioAction({
     if (modelled) s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, actorId);
     await s.runtime.restartActor(actorId);
     await actorUi(s, actorId);
-    if (!modelled) await chooseOfflineCommand(s, actorId, false);
+    if (!modelled) {
+      const actor = s.actors.get(actorId);
+      if (actor?.network.isOffline()) await actor.network.restore();
+    }
   },
 });
 

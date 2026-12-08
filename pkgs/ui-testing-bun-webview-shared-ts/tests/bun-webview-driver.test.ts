@@ -36,10 +36,10 @@ function createFakeView(): BunWebView & {
       if (script.includes('visibleText') || script.includes('.value')) {
         return 'typed';
       }
-      if (script.includes('getComputedStyle')) return true;
-      if (script.includes('getBoundingClientRect')) {
+      if (script.includes('x: r.x')) {
         return { x: 0, y: 0, width: 100, height: 100 };
       }
+      if (script.includes('getComputedStyle')) return true;
       if (script.includes('outerHTML')) return '<html><body>ok</body></html>';
       return undefined;
     }),

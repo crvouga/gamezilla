@@ -4,16 +4,26 @@ import type { HarnessSql } from './sql-types';
 
 export async function openFreshHarnessClientSql(
   logicalName: string,
-  clock: Clock
+  clock: Clock,
+  seed?: number | bigint
 ): Promise<HarnessSql> {
-  return getHarnessSqlEngines().openClient({ logicalName, clock });
+  return getHarnessSqlEngines().openClient({
+    logicalName,
+    clock,
+    ...(seed === undefined ? {} : { seed }),
+  });
 }
 
 export async function openFreshHarnessServerSql(
   logicalName: string,
-  clock: Clock
+  clock: Clock,
+  seed?: number | bigint
 ): Promise<HarnessSql> {
-  return getHarnessSqlEngines().openServer({ logicalName, clock });
+  return getHarnessSqlEngines().openServer({
+    logicalName,
+    clock,
+    ...(seed === undefined ? {} : { seed }),
+  });
 }
 
 export async function openHarnessServerSqlFromSeedBytes(

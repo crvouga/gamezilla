@@ -10,16 +10,25 @@ import {
   useContext,
 } from 'solid-js';
 
-type Opening = {
+export type Opening = {
   readonly queryTimers: () => Timers | null;
   readonly ready: () => void | (() => void);
   readonly quietActivity: () => boolean;
   readonly afterReveal: (callback: () => void) => void;
 };
 
+export const PASS_THROUGH_OPENING: Opening = {
+  queryTimers: () => null,
+  ready: () => undefined,
+  quietActivity: () => false,
+  afterReveal: (callback) => callback(),
+};
+
 const OpeningContext = createContext<Opening | null>(null);
 export const useBrowserOpening = (): Opening | null =>
   useContext(OpeningContext);
+export const useOpening = (): Opening =>
+  useContext(OpeningContext) ?? PASS_THROUGH_OPENING;
 
 export function BrowserOpening(props: {
   readonly root: HTMLElement;
@@ -78,7 +87,7 @@ export function BrowserOpening(props: {
 export function OpeningContent(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
-  const opening = useBrowserOpening();
-  if (opening !== null) onSettled(opening.ready);
+  const opening = useOpening();
+  onSettled(opening.ready);
   return <>{props.children}</>;
 }

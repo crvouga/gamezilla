@@ -143,10 +143,12 @@ Then(
 Given(
   '{actor} is also signed in on another device',
   async (w, actor: Actor) => {
-    const offline = await w.s.read((s) =>
-      s.session.network
-        .partitions()
-        .some((pair) => pair[0] === actor || pair[1] === actor)
+    const offline = await w.s.read(
+      (s) =>
+        s.actors.get(actor)?.network.isOffline() === true ||
+        s.session.network
+          .partitions()
+          .some((pair) => pair[0] === actor || pair[1] === actor)
     );
     if (!offline && (await w.s.read(signedInAccountOf, actor)) === null) {
       await w.s.apply(signInWithGoogle, actor);

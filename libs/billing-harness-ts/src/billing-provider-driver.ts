@@ -161,6 +161,16 @@ async function useCard(at: At, card: string): Promise<void> {
 }
 
 async function runProviderClockTo(at: At, ms: number): Promise<void> {
+  if (
+    at.stripe === at.provider.stripe &&
+    at.provider.advanceSubscriptionClock
+  ) {
+    await at.provider.advanceSubscriptionClock(
+      await latestSubscription(at),
+      ms
+    );
+    return;
+  }
   if (at.stripe !== at.provider.stripe) {
     const subscription = await latestSubscription(at);
     const clock = subscription.test_clock;
@@ -183,9 +193,17 @@ async function runProviderClockTo(at: At, ms: number): Promise<void> {
 
 async function runOutPeriodAtProvider(at: At): Promise<void> {
   const subscription = await latestSubscription(at);
-  if (at.stripe !== at.provider.stripe && subscription.status === 'trialing') {
-    await at.stripe.subscriptions.update(subscription.id, { trial_end: 'now' });
-    return;
+  if (subscription.status === 'trialing') {
+    if (at.stripe === at.provider.stripe && at.provider.endSubscriptionTrial) {
+      await at.provider.endSubscriptionTrial(subscription);
+      return;
+    }
+    if (at.stripe !== at.provider.stripe) {
+      await at.stripe.subscriptions.update(subscription.id, {
+        trial_end: 'now',
+      });
+      return;
+    }
   }
   await runProviderClockTo(at, periodEndMs(subscription) + 1000);
 }

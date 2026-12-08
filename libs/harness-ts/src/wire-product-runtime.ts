@@ -18,7 +18,8 @@ export type WireProductRuntimeOptions = {
 
 type ProductWiring = {
   readonly surface: ProductHarness;
-  readonly options: WireProductRuntimeOptions | undefined;
+  snapshot: HarnessSystemSnapshot | undefined;
+  readonly disposeHooks: (() => Promise<void>)[];
   readonly entries: Map<string, ActorEntry>;
   readonly browserDevices: Map<string, ActorBrowserStorage>;
   readonly damagedBrowserDevices: Set<string>;
@@ -30,7 +31,8 @@ export function wireProductRuntime(
 ): { readonly entries: Map<string, ActorEntry> } {
   const wiring: ProductWiring = {
     surface,
-    options,
+    snapshot: options?.snapshot,
+    disposeHooks: options?.onDispose ? [options.onDispose] : [],
     entries: new Map<string, ActorEntry>(),
     browserDevices: new Map<string, ActorBrowserStorage>(),
     damagedBrowserDevices: new Set<string>(),
@@ -46,6 +48,11 @@ export function wireProductRuntime(
     },
     resetActor: (id) => resetProductActor(wiring, id),
     disposeResources: () => disposeProductResources(wiring),
+    configure(next) {
+      if (next.snapshot !== undefined) wiring.snapshot = next.snapshot;
+      if (next.onDispose !== undefined)
+        wiring.disposeHooks.push(next.onDispose);
+    },
   };
   surface.runtime = runtime;
   return { entries: wiring.entries };
@@ -56,7 +63,7 @@ async function launchProductActor(
   id: string,
   initialPath: string | undefined
 ) {
-  const { surface, options, entries, browserDevices } = wiring;
+  const { surface, entries, browserDevices } = wiring;
   const extra = productExtra(surface);
   let browserStorage = browserDevices.get(id);
   if (extra.ui.kind === 'bun-webview' && browserStorage === undefined) {
@@ -76,7 +83,7 @@ async function launchProductActor(
     id,
     initialPath,
     ...(browserStorage === undefined ? {} : { browserStorage }),
-    ...(options?.snapshot !== undefined ? { snapshot: options.snapshot } : {}),
+    ...(wiring.snapshot !== undefined ? { snapshot: wiring.snapshot } : {}),
   });
   entries.set(id, entry);
   return entry.handle;
@@ -120,7 +127,7 @@ async function resetProductActor(
 }
 
 async function disposeProductResources(wiring: ProductWiring): Promise<void> {
-  const { surface, options, entries, browserDevices } = wiring;
+  const { surface, disposeHooks, entries, browserDevices } = wiring;
   const extra = productExtra(surface);
   for (const entry of entries.values()) {
     await closeActorEntry(entry);
@@ -132,7 +139,7 @@ async function disposeProductResources(wiring: ProductWiring): Promise<void> {
     extra.ui.session?.dispose();
   }
   await surface.harness.dispose();
-  if (options?.onDispose !== undefined) {
-    await options.onDispose();
+  for (const hook of disposeHooks) {
+    await hook();
   }
 }

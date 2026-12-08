@@ -27,6 +27,7 @@ export type BrowserDevice = {
   readonly network?: readonly string[];
   readonly traceCall?: TraceBrowserCall;
   readonly activateBeforeNavigate?: () => Promise<void>;
+  readonly setOffline?: (offline: boolean) => Promise<boolean>;
   readonly readExposedControl?: (testId: string) => Promise<boolean>;
   readonly documentLoad?: () => {
     readonly loading: boolean;
@@ -46,6 +47,7 @@ const NATIVE_VIEW_READS = new Set([
   'readyDocument',
   'visibleRegion',
   'exposedControl',
+  'setOffline',
 ]);
 
 function invalidRequest(): Error {
@@ -148,6 +150,12 @@ async function readNativeView(
   if (call.method === 'readyDocument') return readyDocument(device);
   if (call.method === 'visibleRegion')
     return readVisibleRegion(device, call.args);
+  if (call.method === 'setOffline') {
+    const offline = call.args[0];
+    if (typeof offline !== 'boolean')
+      throw new Error('Browser call setOffline requires a boolean');
+    return device.setOffline ? device.setOffline(offline) : false;
+  }
   return readExposedControl(device, call.args);
 }
 

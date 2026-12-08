@@ -5,7 +5,6 @@ import {
 } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { i18n } from '@libs/app-root-shared-ts/i18n-boot';
-import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
 import { DeferredFallback } from '@pkgs/async-root-client-ts/deferred-component';
 import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
@@ -24,8 +23,13 @@ import { AppProvidersOuter, AppProvidersSession } from './app-providers';
 import { useAppSubs } from './app-subs-context';
 import { AppThemeProvider } from './app-theme-provider';
 import { BootLoadingShell } from './boot-loading-shell';
-import { OpeningContent, useBrowserOpening } from './browser-opening';
+import { OpeningContent, useOpening } from './browser-opening';
 import { ConnectionNotice } from './connection-notice';
+import {
+  type AppHostCapabilities,
+  BROWSER_APP_HOST,
+  EMBEDDED_APP_HOST,
+} from './embedded-app-context';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
 import { installLongTaskPerfAssertion } from './perf-assertions';
@@ -38,6 +42,8 @@ import { WorkOfflineStatus } from './work-offline-status';
 export type ProductAppProps = {
   /** Multi-App product-harness: in-memory router, no document-level shortcuts. */
   readonly embedded: boolean;
+  /** Optional explicit host capability profile overriding embedded defaults. */
+  readonly host?: AppHostCapabilities | undefined;
   /** Router outlet. */
   readonly children: JSX.Element;
 };
@@ -56,12 +62,12 @@ function AppStatus(): JSX.Element {
 }
 
 function PrefetchAfterOpening(props: {
-  readonly embedded: boolean;
+  readonly installPerfAssertions: boolean;
   readonly onOpened: () => void;
 }): JSX.Element {
   const subs = useAppSubs();
   const pool = useSyncEnginePool();
-  const opening = useBrowserOpening();
+  const opening = useOpening();
   let disposeLongTasks: (() => void) | null = null;
   onCleanup(() => {
     disposeLongTasks?.();
@@ -70,7 +76,7 @@ function PrefetchAfterOpening(props: {
   onSettled(() => {
     const start = (): void => {
       props.onOpened();
-      if (!props.embedded) {
+      if (props.installPerfAssertions) {
         disposeLongTasks ??= installLongTaskPerfAssertion();
       }
       reportAppUsable();
@@ -80,19 +86,19 @@ function PrefetchAfterOpening(props: {
       void pool.mutationRegistry().catch(() => undefined);
       void subs.prefetch();
     };
-    if (opening === null) start();
-    else opening.afterReveal(start);
+    opening.afterReveal(start);
   });
   return null;
 }
 
 function createGoToSpaces(
-  embedded: () => boolean,
+  reloadOnError: () => boolean,
+  hardReload: (path: string) => void,
   navigate: ReturnType<typeof useNavigate>
 ): (reset: () => void) => void {
   return (reset) => {
-    if (!embedded()) {
-      openAppAt('/');
+    if (reloadOnError()) {
+      hardReload('/');
       return;
     }
     navigate('/');
@@ -109,16 +115,16 @@ function useOriginAvailabilityLifecycle(
   });
 }
 
-function ProductAppBody(
-  props: ProductAppProps & {
-    readonly openingActive: () => boolean;
-    readonly onOpened: () => void;
-  }
-): JSX.Element {
+function ProductAppBody(props: {
+  readonly host: AppHostCapabilities;
+  readonly children: JSX.Element;
+  readonly openingActive: () => boolean;
+  readonly onOpened: () => void;
+}): JSX.Element {
   const subs = useAppSubs();
   return (
-    <AppProvidersOuter embedded={props.embedded}>
-      <Show when={props.embedded}>
+    <AppProvidersOuter host={props.host}>
+      <Show when={props.host.persistHref}>
         <EmbeddedHrefPersistence />
       </Show>
       <SyncStatusRoot>
@@ -140,13 +146,13 @@ function ProductAppBody(
                   <Loading fallback={<BootLoadingShell />}>
                     <OpeningContent>
                       <PrefetchAfterOpening
-                        embedded={props.embedded}
+                        installPerfAssertions={props.host.installPerfAssertions}
                         onOpened={props.onOpened}
                       />
                       <DeferredFallback value={() => <BootLoadingShell />}>
                         <PersistentTabDeck
                           prewarmReady={() =>
-                            !props.openingActive() && !props.embedded
+                            !props.openingActive() && props.host.prewarmTabs
                           }
                         >
                           {props.children}
@@ -166,23 +172,33 @@ function ProductAppBody(
 
 export function ProductApp(props: ProductAppProps): JSX.Element {
   const env = useClientEnv();
+  const host = (): AppHostCapabilities =>
+    props.host ?? (props.embedded ? EMBEDDED_APP_HOST : BROWSER_APP_HOST);
   const availability = originAvailabilityFor(env);
-  const goToSpaces = createGoToSpaces(() => props.embedded, useNavigate());
+  const goToSpaces = createGoToSpaces(
+    () => host().reloadOnError,
+    env.hardReload,
+    useNavigate()
+  );
   const [openingActive, setOpeningActive] = createSignal(true);
   useOriginAvailabilityLifecycle(availability);
   return (
     <OriginAvailabilityProvider value={availability}>
-      <AppThemeProvider kv={env.kv} motion={env.motion}>
+      <AppThemeProvider
+        kv={env.kv}
+        motion={env.motion}
+        manageDocumentTheme={host().manageDocumentTheme}
+      >
         <RootErrorBoundary
           copyError={env.clipboard.writeText}
           goToSpaces={goToSpaces}
         >
-          <AppRouterProvider documentHistory={!props.embedded}>
-            <Show when={!props.embedded}>
+          <AppRouterProvider documentHistory={host().documentHistory}>
+            <Show when={host().trackScreenExperience}>
               <ScreenExperience />
             </Show>
             <ProductAppBody
-              embedded={props.embedded}
+              host={host()}
               openingActive={openingActive}
               onOpened={() => setOpeningActive(false)}
             >

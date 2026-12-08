@@ -252,11 +252,15 @@ export async function deviceMemberships(
   return local === null ? [] : await recordsIn(local, accountId);
 }
 
-export function providerPageShown(
+export async function providerPageShown(
   s: ProductHarness,
   actorId: string
-): string | null {
-  const address = s.harness.browser(actorId).address();
+): Promise<string | null> {
+  const actor = s.actors.get(actorId);
+  const address =
+    actor !== undefined
+      ? await actor.externalPage.currentUrl()
+      : s.harness.browser(actorId).address();
   if (address === null) return null;
   return s.harness.billing?.at(address)?.id ?? null;
 }

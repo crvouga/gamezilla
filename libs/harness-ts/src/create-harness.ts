@@ -16,7 +16,7 @@ import type { HarnessAccountReadyDelays } from './account-ready-delay';
 import { createHarnessAccountReadyDelays } from './account-ready-delay';
 import type { HarnessAppBuilds } from './app-build';
 import { createHarnessAppBuilds } from './app-build';
-import type { HarnessBillingProviders } from './billing';
+import type { HarnessBillingProviders, StackBillingTarget } from './billing';
 import {
   harnessMembershipBilling,
   openHarnessBillingProviders,
@@ -65,6 +65,7 @@ export type CreateHarnessOptions = {
   readonly clientConfigOwner?: 'this-server' | 'external';
   readonly serverEvents?: PubSub;
   readonly serverRooms?: RoomServicePort;
+  readonly stackBilling?: StackBillingTarget;
   readonly sharedDataStore?: ServerEnv['blob'];
   readonly secretValues?: Readonly<Record<string, string>>;
   readonly composition: HarnessComposition;
@@ -249,6 +250,7 @@ async function openKernelNotifiers(args: {
   readonly session: Session;
   readonly timers: Timers;
   readonly toApi: (netNode: string) => ServerHttp;
+  readonly stackBilling?: StackBillingTarget;
 }): Promise<{
   readonly notifications: NotificationGate;
   readonly billing: HarnessBillingProviders | null;
@@ -260,6 +262,9 @@ async function openKernelNotifiers(args: {
     timers: args.timers,
     toApi: args.toApi,
     notifications,
+    ...(args.stackBilling === undefined
+      ? {}
+      : { stackBilling: args.stackBilling }),
   });
   return { notifications, billing };
 }
@@ -334,6 +339,9 @@ async function openKernelServices(
     session,
     timers: deps.timers,
     toApi: deps.toApi,
+    ...(opts.stackBilling === undefined
+      ? {}
+      : { stackBilling: opts.stackBilling }),
   });
   const { roomNode, rooms } = createHarnessRooms({
     session,

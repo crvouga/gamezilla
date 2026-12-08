@@ -11,19 +11,32 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import type { HarnessSql } from './sql-types';
 import { nextHarnessSqlDatabaseName } from './sql-types';
 
-function openMockingbirdSqlite(clock: Clock): SqlClientImplMockingbirdSqlite {
+function normalizeSqliteSeed(seed: number | bigint | undefined): number {
+  if (seed === undefined) return 1;
+  const raw =
+    typeof seed === 'bigint' ? Number(seed & 0x7fffffffn) : Math.trunc(seed);
+  return Number.isSafeInteger(raw) && raw !== 0 ? Math.abs(raw) : 1;
+}
+
+function openMockingbirdSqlite(
+  clock: Clock,
+  seed?: number | bigint
+): SqlClientImplMockingbirdSqlite {
   return SqlClientImplMockingbirdSqlite.open({
-    seed: 1,
+    seed: normalizeSqliteSeed(seed),
     now: () => new Date(clock.now()),
   });
 }
 
-function openMockingbirdPostgres(clock: Clock): {
+function openMockingbirdPostgres(
+  clock: Clock,
+  seed?: number | bigint
+): {
   client: SqlClientImplMockingbirdPostgres;
   pool: Pool;
 } {
   const client = SqlClientImplMockingbirdPostgres.open({
-    seed: 1,
+    seed: seed ?? 1,
     now: () => new Date(clock.now()),
     dbScope: createPostgresDbScope('public'),
   });
@@ -32,10 +45,11 @@ function openMockingbirdPostgres(clock: Clock): {
 
 export function openMemClientSql(
   logicalName: string,
-  clock: Clock
+  clock: Clock,
+  seed?: number | bigint
 ): HarnessSql {
   let databaseName = nextHarnessSqlDatabaseName(logicalName);
-  let live = openMockingbirdSqlite(clock);
+  let live = openMockingbirdSqlite(clock, seed);
   return {
     get sqlClient() {
       return live;
@@ -47,7 +61,7 @@ export function openMemClientSql(
     reset: async () => {
       const prev = live;
       databaseName = nextHarnessSqlDatabaseName(logicalName);
-      live = openMockingbirdSqlite(clock);
+      live = openMockingbirdSqlite(clock, seed);
       await live.connect();
       await prev.disconnect();
     },
@@ -61,10 +75,11 @@ export function openMemClientSql(
 
 export function openMemServerSql(
   logicalName: string,
-  clock: Clock
+  clock: Clock,
+  seed?: number | bigint
 ): HarnessSql {
   let databaseName = nextHarnessSqlDatabaseName(logicalName);
-  let live = openMockingbirdPostgres(clock);
+  let live = openMockingbirdPostgres(clock, seed);
   return {
     get sqlClient() {
       return live.client;
@@ -79,7 +94,7 @@ export function openMemServerSql(
     reset: async () => {
       const prev = live;
       databaseName = nextHarnessSqlDatabaseName(logicalName);
-      live = openMockingbirdPostgres(clock);
+      live = openMockingbirdPostgres(clock, seed);
       await live.client.connect();
       await prev.client.disconnect();
     },

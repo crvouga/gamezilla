@@ -81,7 +81,15 @@ function useTrapLifecycle(props: FocusTrapProps, host: () => HTMLElement) {
   createEffect(
     () => (active() ? props.onEscape : undefined),
     (onEscape) =>
-      onEscape === undefined ? undefined : pushEscapeDismissHandler(onEscape)
+      onEscape === undefined
+        ? undefined
+        : pushEscapeDismissHandler(onEscape, () => {
+            try {
+              return host().isConnected;
+            } catch {
+              return false;
+            }
+          })
   );
 }
 

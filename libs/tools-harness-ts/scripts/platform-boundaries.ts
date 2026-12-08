@@ -298,6 +298,41 @@ const RULES: readonly Rule[] = [
       chainMatches(source, (chain) => chain === 'navigator.vibrate'),
   },
   {
+    id: 'direct-clipboard',
+    message: 'reads or writes the system clipboard directly',
+    instead:
+      'the ClipboardPort (`env.clipboard` or `useClipboard` from `@pkgs/device-client-ts/solid`) so multi-actor and headless tests stay isolated',
+    owners: [
+      ...PLATFORM,
+      'pkgs/assert-crash-browser-client-ts',
+      'pkgs/feedback-client-ts',
+      'pkgs/harness-console-client-ts',
+    ],
+    adapters: true,
+    find: (source) =>
+      chainMatches(
+        source,
+        (chain) =>
+          chain === 'navigator.clipboard' ||
+          chain.startsWith('navigator.clipboard.')
+      ),
+  },
+  {
+    id: 'direct-geolocation',
+    message: 'reads device geolocation directly',
+    instead:
+      'the GeolocationPort (`env.geolocation`) on `ClientEnv` so location access is injected at the composition root',
+    owners: [...PLATFORM, 'libs/app-root-client-ts'],
+    adapters: true,
+    find: (source) =>
+      chainMatches(
+        source,
+        (chain) =>
+          chain === 'navigator.geolocation' ||
+          chain.startsWith('navigator.geolocation.')
+      ),
+  },
+  {
     id: 'direct-sound-playback',
     message: 'plays or names a sound itself',
     instead:

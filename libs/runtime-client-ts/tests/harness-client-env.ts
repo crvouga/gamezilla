@@ -104,7 +104,7 @@ export async function harnessClientEnv(
     kv: new KvImplInMemory(),
     secureStorage,
     room: unavailableHarnessRoom,
-    ...createInMemoryClientPorts(),
+    ...createInMemoryClientPorts({ clock, timers, origin: serverUrl }),
     serverUrl,
     createAuthClient: createHarnessAuthClientFactory(
       serverUrl,

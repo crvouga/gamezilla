@@ -24,10 +24,22 @@ export function ClientEnvProvider(props: ClientEnvProviderProps): JSX.Element {
   const env = untrack(() => props.env);
   const pool = untrack(() => props.syncEnginePool);
   const http: HttpClient = { fetch: env.server };
+  const visibility = {
+    isVisible: () => env.lifecycle.isForeground(),
+    subscribe: (onChange: () => void) =>
+      env.lifecycle.subscribe((event) => {
+        if (event === 'foreground' || event === 'background') onChange();
+      }),
+  };
   return (
     <EnvContext value={env}>
       <PoolContext value={pool}>
-        <ClockProvider clock={env.clock} timers={env.timers}>
+        <ClockProvider
+          clock={env.clock}
+          timers={env.timers}
+          frame={env.frame}
+          visibility={visibility}
+        >
           <HttpClientProvider value={http}>
             <ExternalUrlProvider value={env.openExternalUrl}>
               <IdProvider createId={env.createId} random={env.random}>

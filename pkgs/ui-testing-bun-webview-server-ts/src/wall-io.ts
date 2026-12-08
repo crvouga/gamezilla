@@ -9,6 +9,7 @@ import {
   type BrowserDocument,
   documentControls,
   remoteBrowserDriver,
+  replyBoolean,
   replyDocument,
   replyFrames,
   replyString,
@@ -56,6 +57,8 @@ function remoteView(rpc: Rpc) {
       }),
     resize: (width: number, height: number) =>
       acknowledged(view('resize', width, height)),
+    setOffline: (offline: boolean) =>
+      view('setOffline', offline).then(replyBoolean),
     screenshot: async (options: { encoding: 'buffer' }) =>
       Buffer.from(
         await view('screenshot', options).then(replyString),

@@ -76,7 +76,6 @@
         "@pkgs/harness-root-shared-ts#src",
         "@pkgs/quint-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
-        "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src"
       ]
     }

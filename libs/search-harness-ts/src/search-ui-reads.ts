@@ -23,7 +23,7 @@ export async function searchResultVisible(
 
 async function focused(s: ProductHarness, actorId: string) {
   const ui = await actorUi(s, actorId);
-  await ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+  await ui.activate?.();
   return ui;
 }
 

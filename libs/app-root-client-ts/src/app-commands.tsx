@@ -12,6 +12,7 @@ import {
 import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
+import { DEV_INSPECTOR_ENABLED } from './dev-inspector-enabled';
 
 import { useOfflinePreference } from './offline-preference';
 import { usePerfHudPreference } from './perf-hud-preference';
@@ -31,8 +32,12 @@ const NAV_TARGETS: readonly {
   { href: '/more/billing', title: 'Billing' },
   { href: '/more/sync', title: 'Sync' },
   { href: '/more/troubleshooting', title: 'Connection status' },
-  { href: '/client/sql', title: 'Client SQL' },
-  { href: '/client/events', title: 'Client events' },
+  ...(DEV_INSPECTOR_ENABLED
+    ? [
+        { href: '/client/sql', title: 'Client SQL' },
+        { href: '/client/events', title: 'Client events' },
+      ]
+    : []),
 ];
 
 function NavigationCommands(): JSX.Element {

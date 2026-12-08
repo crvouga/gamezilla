@@ -44,6 +44,12 @@ export async function bringToFront(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
+  const handle = s.actors.get(actorId);
+  if (handle === undefined) return;
+  if (handle.ui.activate !== undefined) {
+    await handle.ui.activate();
+    return;
+  }
   await nodeAt(s, actorId, [Handles.statusCurrentUser])
     ?.layout()
     .catch(() => null);

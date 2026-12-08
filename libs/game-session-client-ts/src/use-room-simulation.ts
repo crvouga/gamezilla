@@ -7,7 +7,12 @@ import {
 } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
+import {
+  useClock,
+  useOptionalFramePort,
+  useOptionalVisibilityPort,
+  useTimers,
+} from '@pkgs/clock-client-ts/solid';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -58,6 +63,8 @@ function useSimulationLink(
   const rules = useTurnGames();
   const clock = useClock();
   const timers = useTimers();
+  const framePort = useOptionalFramePort();
+  const visibilityPort = useOptionalVisibilityPort();
   const createId = useCreateId();
   const logger = useLogger('local-simulation');
   let connection: ReturnType<typeof connectRoomSimulation> | null = null;
@@ -69,6 +76,15 @@ function useSimulationLink(
       rules,
       clock,
       timers,
+      ...(framePort === undefined
+        ? {}
+        : {
+            frames: {
+              requestAnimationFrame: framePort.request,
+              cancelAnimationFrame: framePort.cancel,
+            },
+          }),
+      ...(visibilityPort === undefined ? {} : { visibility: visibilityPort }),
       createId,
       changed: (next) => {
         signals.setPosition(next.position);

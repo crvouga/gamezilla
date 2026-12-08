@@ -1,3 +1,4 @@
+import { STACK_BILLING_TEST_KEY } from '@libs/sub-shared-ts/harness-constants';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
@@ -133,6 +134,15 @@ async function createProductSurface(
     ...(extra.serverEvents === undefined
       ? {}
       : { serverEvents: extra.serverEvents }),
+    ...(extra.http.kind === 'stack' && extra.stackStripe !== undefined
+      ? {
+          stackBilling: {
+            origin: extra.http.billingOrigin,
+            stripe: extra.stackStripe,
+            secretKey: STACK_BILLING_TEST_KEY,
+          },
+        }
+      : {}),
   });
   extra.drainServerHttp.current = () => harness.drainServerFetch();
   await harness.spawnServer();
