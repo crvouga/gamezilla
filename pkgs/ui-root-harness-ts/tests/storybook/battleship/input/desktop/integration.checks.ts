@@ -130,22 +130,26 @@ test('storybook integration: battleship desktop boards stay put when turns switc
     const yourTurn = await measureBoards(
       'screens-games-battleship-board--your-turn'
     );
-    const waiting = await measureBoards(
-      'screens-games-battleship-board--waiting-for-opponent'
-    );
-    for (const grid of ['own', 'target'] as const) {
-      expect(
-        Math.abs(yourTurn[grid].y - waiting[grid].y),
-        `${size.width}x${size.height} ${grid} y`
-      ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(yourTurn[grid].height - waiting[grid].height),
-        `${size.width}x${size.height} ${grid} height`
-      ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(yourTurn[grid].width - waiting[grid].width),
-        `${size.width}x${size.height} ${grid} width`
-      ).toBeLessThanOrEqual(1);
+    for (const story of [
+      'screens-games-battleship-board--waiting-for-opponent',
+      'screens-games-battleship-board--won',
+      'screens-games-battleship-board--lost',
+    ]) {
+      const next = await measureBoards(story);
+      for (const grid of ['own', 'target'] as const) {
+        expect(
+          Math.abs(yourTurn[grid].y - next[grid].y),
+          `${size.width}x${size.height} ${story} ${grid} y`
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(yourTurn[grid].height - next[grid].height),
+          `${size.width}x${size.height} ${story} ${grid} height`
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(yourTurn[grid].width - next[grid].width),
+          `${size.width}x${size.height} ${story} ${grid} width`
+        ).toBeLessThanOrEqual(1);
+      }
     }
   }
 });
