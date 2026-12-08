@@ -14,7 +14,8 @@ import { useSpaceJoinSnapshot } from './use-space-join-snapshot';
 
 const SpaceOpenRoomSlot = deferredComponent(
   () => import('./space-open-room-slot'),
-  'SpaceOpenRoomSlot'
+  'SpaceOpenRoomSlot',
+  { fallback: () => null }
 );
 
 /**

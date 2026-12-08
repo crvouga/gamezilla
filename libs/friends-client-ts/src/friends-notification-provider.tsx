@@ -11,12 +11,14 @@ import type { FriendRequestNotificationCard as FriendRequestCardType } from './f
 const FriendAcceptedNotificationCard: typeof FriendAcceptedCardType =
   deferredComponent(
     () => import('./friend-accepted-notification-card'),
-    'FriendAcceptedNotificationCard'
+    'FriendAcceptedNotificationCard',
+    { fallback: () => null }
   );
 const FriendRequestNotificationCard: typeof FriendRequestCardType =
   deferredComponent(
     () => import('./friend-request-notification-card'),
-    'FriendRequestNotificationCard'
+    'FriendRequestNotificationCard',
+    { fallback: () => null }
   );
 
 type FriendsCard = (props: {

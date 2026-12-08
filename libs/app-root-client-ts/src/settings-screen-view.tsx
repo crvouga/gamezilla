@@ -1,8 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import {
-  SoundPreferenceRows,
-  ThemePreferenceRow,
-} from '@pkgs/design-system-client-ts/index';
+import { SoundPreferenceRows } from '@pkgs/design-system-client-ts/sound-controls';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
@@ -19,6 +16,7 @@ import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
+import { ThemePreferenceRow } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';

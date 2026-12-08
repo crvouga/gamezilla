@@ -8,8 +8,13 @@ import { useSpaceCardData } from './use-space-card-data';
 
 const LeaveSpaceConfirmModal = deferredComponent(
   () => import('./leave-space-confirm-modal'),
-  'LeaveSpaceConfirmModal'
+  'LeaveSpaceConfirmModal',
+  { fallback: () => null }
 );
+
+export function prefetchLeaveSpaceConfirmModal(): Promise<unknown> {
+  return LeaveSpaceConfirmModal.preload();
+}
 
 export type RequestLeaveSpaceOptions = {
   onSuccess?: () => void;

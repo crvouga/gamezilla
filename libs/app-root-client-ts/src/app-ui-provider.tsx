@@ -12,12 +12,14 @@ import { usePerfHudPreference } from './perf-hud-preference';
 
 const CommandPalette = deferredComponent(
   () => import('@pkgs/ui-root-client-ts/command-palette'),
-  'CommandPalette'
+  'CommandPalette',
+  { fallback: () => null }
 );
 
 const PerfHudOverlay = deferredComponent(
   () => import('./perf-hud-overlay'),
-  'PerfHudOverlay'
+  'PerfHudOverlay',
+  { fallback: () => null }
 );
 
 function DeferredCommandPalette(): JSX.Element {

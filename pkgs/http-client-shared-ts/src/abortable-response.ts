@@ -1,9 +1,12 @@
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
 export function trackAbortableResponse(
   response: Response,
   signal: AbortSignal,
   release: () => void
 ): Response {
-  if (response.body === null) {
+  if (response.body === null || NULL_BODY_STATUSES.has(response.status)) {
+    void response.body?.cancel().catch(() => undefined);
     release();
     return response;
   }

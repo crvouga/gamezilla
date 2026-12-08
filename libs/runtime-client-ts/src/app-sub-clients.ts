@@ -6,7 +6,6 @@ import { createMultiplayerLinkClient } from '@libs/game-matchmaking-client-ts/mu
 import { createPuzzleCatalogueClient } from '@libs/game-puzzle-client-ts/puzzle-catalogue-client';
 import { createPuzzleLinkClient } from '@libs/game-puzzle-client-ts/puzzle-link-client';
 import { NOTIFICATIONS_CLIENT } from '@libs/notifications-client-ts/sub-client';
-import { LIVE_REPORTING_CLIENT } from '@libs/observatory-client-ts/reporting-client';
 import { OBSERVATORY_CLIENT } from '@libs/observatory-client-ts/sub-client';
 import {
   ADMINISTRATION_PATH,
@@ -18,6 +17,10 @@ import { createDeferredGameRegistry } from '@libs/spaces-client-ts/games-provide
 import { createSpacesClient } from '@libs/spaces-client-ts/sub-client';
 import { defineSubClient, type SubClient } from '@libs/sub-client-ts/client';
 import { createSyntheticPopulationClient } from '@libs/synthetic-population-client-ts/sub-client';
+import {
+  DeferredLiveSessionReporter,
+  prefetchLiveSessionReporter,
+} from './deferred-live-reporter';
 
 const GAME_PLUGINS = deferredModule(() => import('./game-plugins-bundle'));
 
@@ -83,8 +86,10 @@ export const APP_SUB_CLIENTS: readonly SubClient[] = [
   SEARCH_CLIENT,
   BILLING_CLIENT,
   defineSubClient({
-    ...LIVE_REPORTING_CLIENT,
+    name: 'observatory',
     routes: OBSERVATORY_CLIENT.routes,
+    session: DeferredLiveSessionReporter,
+    prefetch: prefetchLiveSessionReporter,
   }),
   SYNTHETIC_POPULATION_CLIENT,
   PUZZLE_CATALOGUE_CLIENT,

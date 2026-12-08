@@ -8,11 +8,13 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
+import { prefetchEndSpaceConfirmModal } from './end-space-modal-provider';
 import {
   AppGamesProvider,
   type GameRegistrySource,
   isDeferredGameRegistry,
 } from './games-provider';
+import { prefetchLeaveSpaceConfirmModal } from './leave-space-modal-provider';
 import SessionProvider from './session-provider';
 import {
   createSpaceAdmissionsInFlight,
@@ -28,19 +30,31 @@ function spacesTabLabel(): string {
   return t`Spaces`;
 }
 
+function prefetchSpaceConfirmationModals(): Promise<void> {
+  return Promise.all([
+    prefetchEndSpaceConfirmModal(),
+    prefetchLeaveSpaceConfirmModal(),
+  ]).then(() => undefined);
+}
+
+function createSpaceScreen(registry: GameRegistrySource) {
+  return deferredComponent(async () => {
+    const tasks: readonly Promise<unknown>[] = isDeferredGameRegistry(registry)
+      ? [
+          registry.load(),
+          prefetchSpaceConfirmationModals().catch(() => undefined),
+        ]
+      : [prefetchSpaceConfirmationModals().catch(() => undefined)];
+    const [loaded] = await Promise.all([SPACE_SCREEN.load(), ...tasks]);
+    return loaded;
+  });
+}
+
 export function createSpacesClient(options: {
   readonly registry: GameRegistrySource;
 }): SubClient {
   const registry = options.registry;
-  const SpaceScreen = isDeferredGameRegistry(registry)
-    ? deferredComponent(async () => {
-        const [, loaded] = await Promise.all([
-          registry.load(),
-          SPACE_SCREEN.load(),
-        ]);
-        return loaded;
-      })
-    : deferredComponent(SPACE_SCREEN.load);
+  const SpaceScreen = createSpaceScreen(registry);
   function SpacesChrome(props: {
     readonly children: JSX.Element;
   }): JSX.Element {
@@ -73,8 +87,10 @@ export function createSpacesClient(options: {
     chrome: SpacesChrome,
     session: SessionProvider,
     tabsDock: SpaceMiniplayer,
-    ...(isDeferredGameRegistry(registry)
-      ? { prefetch: () => registry.load().then(() => undefined) }
-      : {}),
+    prefetch: () =>
+      Promise.all([
+        prefetchSpaceConfirmationModals(),
+        ...(isDeferredGameRegistry(registry) ? [registry.load()] : []),
+      ]).then(() => undefined),
   });
 }

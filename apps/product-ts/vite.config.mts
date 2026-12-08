@@ -9,6 +9,7 @@ import { compactDesignTokens } from '@pkgs/vite-workspace-resolver-server-ts/com
 import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
+import { splitIllustrations } from '@pkgs/vite-workspace-resolver-server-ts/split-illustrations';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -49,6 +50,7 @@ const designSystem = designSystemViteSetup({
 function devPlugins(): PluginOption[] {
   return [
     compactDesignTokens(),
+    splitIllustrations(),
     ...designSystem.plugins,
     brandHtmlPlugin(),
     artifactProtection(),
