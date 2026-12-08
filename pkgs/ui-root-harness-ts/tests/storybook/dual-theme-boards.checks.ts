@@ -104,3 +104,58 @@ test('storybook integration: settings and all ten game boards adapt to dark and 
     expect(lightColor, story.id).not.toBe(darkColor);
   }
 });
+
+type ButtonFaceToken = readonly [face: string, token: string];
+
+const BUTTON_FACE_TOKENS: readonly ButtonFaceToken[] = [
+  ['primary', '--ui-color-on-primary'],
+  ['reward', '--ui-color-on-amber'],
+  ['danger', '--ui-color-on-destructive'],
+  ['feedback-success', '--ui-color-on-success'],
+  ['primary-outline', '--ui-color-tint'],
+  ['danger-outline', '--ui-color-destructive'],
+  ['primary-ghost', '--ui-color-tint'],
+  ['disabled', '--ui-color-text-secondary'],
+  ['locked', '--ui-color-text-secondary'],
+];
+
+async function checkButtonFaceColors(
+  page: Page,
+  scheme: 'dark' | 'light'
+): Promise<void> {
+  await page.goto(
+    `/iframe.html?id=components-inputs-button--states&globals=theme:${scheme}`
+  );
+  await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-app-shell', '');
+  });
+  for (const [face, token] of BUTTON_FACE_TOKENS) {
+    const button = page.locator(`button.btn[data-face="${face}"]`).first();
+    await expect(button, `${scheme} ${face}`).toBeVisible();
+    const { labelColor, expectedColor } = await button.evaluate(
+      (element, cssVar) => {
+        const doc = element.ownerDocument;
+        const label = element.querySelector('p');
+        const probe = doc.createElement('span');
+        probe.style.color = getComputedStyle(element).getPropertyValue(cssVar);
+        doc.body.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+          labelColor: label ? getComputedStyle(label).color : '',
+          expectedColor: expected,
+        };
+      },
+      token
+    );
+    expect(labelColor, `${scheme} ${face} (${token})`).toBe(expectedColor);
+  }
+}
+
+test('storybook integration: button label colors follow theme tokens inside data-app-shell', async ({
+  page,
+}) => {
+  await checkButtonFaceColors(page, 'light');
+  await checkButtonFaceColors(page, 'dark');
+});
