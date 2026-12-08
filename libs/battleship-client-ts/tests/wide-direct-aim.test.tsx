@@ -40,7 +40,8 @@ test('on a wide screen a cell of the whole board is aimed at directly', () => {
   expect(actions).toEqual(['j10']);
 });
 
-test('on a phone aiming keeps the region workbench', () => {
+test('on a phone a cell of the whole board is aimed at directly without the region workbench', () => {
+  const actions: string[] = [];
   renderBoard(() => (
     <BattleshipBoard
       position={encodeBattleshipPosition([])}
@@ -53,11 +54,27 @@ test('on a phone aiming keeps the region workbench', () => {
       committed={[]}
       commitment={null}
       testId="phone"
-      onAction={() => undefined}
+      onAction={(cell) => actions.push(cell)}
     />
   ));
-  expect(byTestId('phone-area-9')).toBeTruthy();
-  expect(byTestId('phone-fire').textContent).toContain(
-    'Choose a cell in A1–E2'
+  expect(document.querySelector('[data-testid="phone-region"]') === null).toBe(
+    true
   );
+  expect(document.querySelector('[data-testid="phone-area-0"]') === null).toBe(
+    true
+  );
+  expect(
+    document.querySelector('[data-testid="phone-aim-grid"]') === null
+  ).toBe(true);
+  expect(byTestId('phone-target-grid').closest('[inert]') === null).toBe(true);
+  expect(byTestId('phone-target-roster').textContent).toContain('5/5 afloat');
+  expect(byTestId('phone-fire').textContent).toContain('Choose a cell');
+  expect(byTestId('phone-fire').textContent).not.toContain('in A1–E2');
+  fireEvent.click(byTestId('phone-target-j10'));
+  expect(byTestId('phone-target-j10').getAttribute('data-emphasis')).toBe(
+    'preview'
+  );
+  expect(byTestId('phone-fire').textContent).toContain('Fire at J10');
+  fireEvent.click(byTestId('phone-fire'));
+  expect(actions).toEqual(['j10']);
 });

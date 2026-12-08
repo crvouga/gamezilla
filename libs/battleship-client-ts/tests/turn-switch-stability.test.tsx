@@ -96,6 +96,51 @@ test('active seated play keeps the confirmation slot mounted across turn switche
   ).not.toBeNull();
 });
 
+test('phone seated play keeps the confirmation slot mounted across turn switches', () => {
+  const [interactive, setInteractive] = createSignal(true);
+  renderBoard(
+    () => (
+      <BattleshipBoard
+        position={MIDGAME}
+        orientation="white"
+        interactive={interactive()}
+        sound={false}
+        syncKey={0}
+        setup={FLEET}
+        hand={null}
+        committed={[]}
+        commitment={null}
+        testId="phone-turns"
+        onAction={() => undefined}
+      />
+    ),
+    390
+  );
+
+  const slot = () =>
+    document.querySelector('[data-component="BattleshipConfirmationSlot"]');
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+  ).toBe(true);
+
+  setInteractive(false);
+  flush();
+
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') === null
+  ).toBe(true);
+
+  setInteractive(true);
+  flush();
+
+  expect(slot() !== null).toBe(true);
+  expect(
+    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+  ).toBe(true);
+});
+
 test('seated play keeps the confirmation slot mounted when the game finishes', () => {
   const [position, setPosition] = createSignal(MIDGAME);
   const [interactive, setInteractive] = createSignal(true);
