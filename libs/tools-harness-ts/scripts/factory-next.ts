@@ -7,7 +7,6 @@ import {
 } from './factory-branches';
 import type { ClaimKind } from './factory-claim-records';
 import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
-import { allowsGovernance } from './factory-config';
 import {
   type FactoryDeps,
   linkedLabels,
@@ -30,6 +29,7 @@ import {
   issueCandidates,
   type QueueView,
 } from './factory-queue';
+import { allowsGovernance } from './factory-scope';
 import { type TaskState, writeTask } from './factory-task';
 
 export type Role = 'worker' | 'planner';

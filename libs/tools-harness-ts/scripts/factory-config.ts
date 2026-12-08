@@ -187,16 +187,6 @@ export function protectedMatches(
     .sort();
 }
 
-export function allowsGovernance(
-  config: FactoryConfig,
-  labels: readonly string[]
-): boolean {
-  return (
-    labels.includes(config.labels.allowGovernance) ||
-    labels.includes(config.labels.ciFailure)
-  );
-}
-
 export function repairLabel(config: FactoryConfig, round: number): string {
   return `${config.labels.repairPrefix}${String(round)}`;
 }

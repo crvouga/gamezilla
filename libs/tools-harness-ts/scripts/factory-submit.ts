@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { updateClaim, verifyClaim } from './factory-claims';
-import { allowsGovernance, repairLabel } from './factory-config';
+import { repairLabel } from './factory-config';
 import { type FactoryDeps, linkedLabels } from './factory-context';
 import { done, errorText, failed, type Outcome } from './factory-outcome';
-import { scopeViolations } from './factory-scope';
+import { allowsGovernance, scopeViolations } from './factory-scope';
 import { tail } from './factory-shell';
 import {
   currentTask,
