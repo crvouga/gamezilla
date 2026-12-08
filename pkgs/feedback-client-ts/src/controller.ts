@@ -259,9 +259,7 @@ export class BugReportController {
   readonly close = (): void => {
     this.pendingOpen = false;
     this.draftSave.flush();
-    if (this.current.phase === 'done')
-      this.set({ open: false, phase: 'draft', notice: null });
-    else this.set({ open: false });
+    this.set({ open: false });
   };
 
   readonly describe = (description: string): void => {

@@ -67,6 +67,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
   const world = {
     store,
     clock,
+    timers,
     sent,
     answer: outcome('sent'),
     unanswered: false,
