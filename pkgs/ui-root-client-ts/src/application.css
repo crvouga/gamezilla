@@ -2,62 +2,66 @@
 @import "./tokens.css";
 @import "./hosts.css";
 
-html[data-app-shell] {
-  &,
-  body {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    color: var(--ui-color-text);
-    overscroll-behavior: none;
-  }
+@layer base {
+  html[data-app-shell] {
+    &,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      color: var(--ui-color-text);
+      overscroll-behavior: none;
+    }
 
-  body {
-    overflow: hidden;
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
-  }
+    body {
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-  #root {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
+    #root {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
 
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
 
-  * {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
+    * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
 
-  input,
-  textarea,
-  [contenteditable="true"] {
-    -webkit-user-select: text;
-    user-select: text;
-    -webkit-touch-callout: default;
-  }
+    input,
+    textarea,
+    [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
 
-  button,
-  a {
-    touch-action: manipulation;
-  }
+    button,
+    a {
+      touch-action: manipulation;
+    }
 
-  button,
-  input,
-  textarea,
-  select {
-    font: inherit;
-    color: inherit;
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+    }
   }
+}
 
-  .safe-bottom {
+@layer components {
+  html[data-app-shell] .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
