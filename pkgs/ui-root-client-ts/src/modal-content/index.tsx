@@ -10,7 +10,7 @@ import { spacing } from '@pkgs/ui-root-shared-ts/scale';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
-import { useModalDismissSwipe } from '../modal-dismiss-context/index';
+import { useModalDismissSwipe } from '../modal-title-id/index';
 import { OnColorReset } from '../on-color-context/index';
 import { useThemeLayout } from '../theme-context/index';
 

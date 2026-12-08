@@ -1,9 +1,9 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import type { JSX } from '@solidjs/web';
-import { ModalDismissContext } from '../modal-dismiss-context/index';
-import { useSwipeDismiss } from '../use-swipe-dismiss';
+import { ModalDismissContext } from '../modal-title-id/index';
+import { useSwipeDismiss } from '../presence';
 
 export type ModalBackdropProps = {
   /** Fired on click outside the content (when `dismissOnBackdrop`). */

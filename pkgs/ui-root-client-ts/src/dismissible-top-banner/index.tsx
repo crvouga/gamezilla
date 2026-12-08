@@ -15,7 +15,7 @@ import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
-import { useSwipeDismiss } from '../use-swipe-dismiss';
+import { useSwipeDismiss } from '../presence';
 
 export type DismissibleBannerPosition = 'top' | 'bottom';
 

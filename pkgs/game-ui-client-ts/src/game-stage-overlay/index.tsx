@@ -1,15 +1,15 @@
 import { CloseIconButton } from '@pkgs/ui-root-client-ts/close-icon-button';
 import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
-import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
-import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type SwipeDismissHandle,
   useSwipeDismiss,
-} from '@pkgs/ui-root-client-ts/use-swipe-dismiss';
+} from '@pkgs/ui-root-client-ts/presence';
+import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createSignal, For, onSettled, Show } from 'solid-js';

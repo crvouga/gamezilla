@@ -2,6 +2,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { useAppFrameGlobalTrailing } from '../app-frame-chrome/index';
+import { useSwipeDismiss } from '../presence';
 import { ScreenBaseCompactBody } from '../screen-base-compact-body/index';
 import { ScreenBaseHeader } from '../screen-base-header/index';
 import { deriveHeaderLayout, lastBreadcrumbTitle } from '../screen-base-logic';
@@ -14,7 +15,6 @@ import { ScreenTitleProvider } from '../screen-title-context/index';
 import { useBreadcrumbClick } from '../use-breadcrumb-click';
 import type { ScreenTitleScrollProps } from '../use-screen-title-scroll';
 import { useScreenTitleScroll } from '../use-screen-title-scroll';
-import { useSwipeDismiss } from '../use-swipe-dismiss';
 
 const EDGE_BACK_ZONE_PX = 28;
 

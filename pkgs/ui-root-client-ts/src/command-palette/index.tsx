@@ -4,8 +4,8 @@ import {
   nextPaletteSelection,
 } from '@pkgs/ui-root-shared-ts/command-palette-keyboard';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import { MODAL_CONTENT_MARGIN_STEP } from '@pkgs/ui-root-shared-ts/modal-size';
-import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
 import type { JSX } from '@solidjs/web';
 import { command } from '@ui-sdk/core/command';
 import { createParts } from '@ui-sdk/solid/primitive';
@@ -28,12 +28,12 @@ import {
 import type { CommandRegistryContextValue } from '../command-registry-context/index';
 import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
-import { ModalDismissContext } from '../modal-dismiss-context/index';
 import { ModalRoot } from '../modal-root/index';
+import { ModalDismissContext } from '../modal-title-id/index';
+import { useSwipeDismiss } from '../presence';
 import { Spinner } from '../spinner/index';
 import { useUiCue } from '../theme-context/index';
 import { isCommandEnabled } from '../types';
-import { useSwipeDismiss } from '../use-swipe-dismiss';
 
 const { Root: Command, Status: CommandStatus } = createParts(command, {
   root: 'div',

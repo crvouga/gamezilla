@@ -15,8 +15,7 @@ import {
 } from 'solid-js';
 import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import { CloseIconButton } from '../close-icon-button/index';
-import { createPresence, endingStyleAttr } from '../presence';
-import { useSwipeDismiss } from '../use-swipe-dismiss';
+import { createPresence, endingStyleAttr, useSwipeDismiss } from '../presence';
 import styles from './toast-stack.module.css';
 
 export type ToastPlacement =
