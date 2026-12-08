@@ -127,6 +127,10 @@ function useCommands(
     online: () => sync.status().online,
     now: () => clock.now(),
     refresh: sync.refreshQueries,
+    clearError: () => {
+      refusals.clearError();
+      refusals.clearDenial();
+    },
     optimistic,
   };
 }
