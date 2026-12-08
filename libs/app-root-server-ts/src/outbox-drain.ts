@@ -359,13 +359,19 @@ function capturedPass(
   return { deps, attempted: tracker.attempted, committed: tracker.committed };
 }
 
+function resolveDrainPubSub(args: DrainAndNotifyArgs): PubSub | null {
+  if (args.pubsub !== undefined) return args.pubsub;
+  const store = apiRequestAsyncLocalStorage.getStore();
+  if (store?.pubsub !== undefined) return store.pubsub;
+  return store === undefined ? null : (serverPubSub() ?? null);
+}
+
 async function notifyCommittedPass(
   args: DrainAndNotifyArgs,
   consumers: OutboxConsumerRegistry,
   captures: readonly ReturnType<typeof wrapMutationDb>[],
   notifyUserIds: readonly string[]
 ): Promise<void> {
-  const store = apiRequestAsyncLocalStorage.getStore();
   const plan = await outboxNotificationPlan({
     topicMap: args.topicMap ?? topicMaps.get(consumers),
     captures: captures.map((capture) => capture.getCapture()),
@@ -376,11 +382,8 @@ async function notifyCommittedPass(
     ),
   });
   if (plan.topics.length === 0) return;
-  const pubsub =
-    args.pubsub ?? (store === undefined ? undefined : serverPubSub());
-  if (pubsub == null) {
-    return;
-  }
+  const pubsub = resolveDrainPubSub(args);
+  if (pubsub === null) return;
   await notifyChannels({
     pubsub,
     sql: args.db,

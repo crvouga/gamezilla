@@ -24,5 +24,5 @@ export interface AuthClientPort {
   unlinkProvider(provider: SignInMethodId): Promise<readonly AuthIdentity[]>;
   createSeparateAccount(pendingLinkToken: string): Promise<void>;
   getFreshToken(options?: GetFreshTokenOptions): Promise<string | null>;
-  completeHostedAuthRedirect?(): Promise<void>;
+  completeHostedAuthRedirect?(href?: string): Promise<void>;
 }

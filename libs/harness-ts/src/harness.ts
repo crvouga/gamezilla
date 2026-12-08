@@ -19,6 +19,7 @@ import type { DeviceMutations } from './webview-mutations';
 
 export type HarnessDevice = {
   readonly clipboardWrites: () => Promise<readonly string[]>;
+  readonly hapticCalls: () => Promise<readonly string[]>;
   readonly soundsOn: () => Promise<boolean>;
   readonly playedAudioSources: () => Promise<readonly unknown[]>;
   readonly audioState: () => Promise<

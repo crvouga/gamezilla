@@ -16,6 +16,7 @@ import type {
 } from '@pkgs/harness-root-shared-ts/effect';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
 import { withHome } from './bare-home-client';
 import type {
   HarnessComposition,
@@ -32,6 +33,7 @@ export type HarnessSlice = {
   readonly server?: (deps: {
     readonly billing: MembershipProviders | null;
     readonly rooms: RoomServicePort;
+    readonly externalReads?: () => ExternalReads | null;
     readonly app: ReturnType<typeof composeSubs>;
   }) => SubServer;
   readonly roomNode?: (

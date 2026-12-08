@@ -109,10 +109,17 @@ function reactiveViewport(runFor: (ms: number) => Promise<void>) {
   return { viewport, changeViewport };
 }
 
+export type ActorOfflineState = {
+  readonly get: () => boolean;
+  readonly set: (offline: boolean) => void;
+};
+
 type LaunchActorBase = {
   readonly id: string;
   readonly initialPath?: string | undefined;
   readonly snapshot?: HarnessSystemSnapshot;
+  readonly offlineState?: ActorOfflineState;
+  readonly relaunchAfterRestore?: (path?: string) => Promise<void>;
 };
 
 type SolidLaunchArgs = LaunchActorBase & {
@@ -169,8 +176,16 @@ function storedWebviewValue(view: WebviewView, key: string) {
   };
 }
 
-function webviewNetworkPort(view: WebviewView): ActorNetworkPort {
-  let offline = false;
+function webviewNetworkPort(
+  view: WebviewView,
+  offlineState?: ActorOfflineState
+): ActorNetworkPort {
+  let localOffline = offlineState?.get() ?? false;
+  const read = (): boolean => offlineState?.get() ?? localOffline;
+  const write = (next: boolean): void => {
+    localOffline = next;
+    offlineState?.set(next);
+  };
   const apply = async (next: boolean): Promise<void> => {
     const supported = view.setOffline ? await view.setOffline(next) : false;
     if (!supported) {
@@ -178,12 +193,12 @@ function webviewNetworkPort(view: WebviewView): ActorNetworkPort {
         'this browser host cannot emulate offline network conditions'
       );
     }
-    offline = next;
+    write(next);
   };
   return {
     cut: () => apply(true),
     restore: () => apply(false),
-    isOffline: () => offline,
+    isOffline: read,
   };
 }
 
@@ -218,24 +233,35 @@ function inProcessExternalPagePort(
     },
   };
 }
+function activeHarnessServerIds(harness: Harness): readonly string[] {
+  const ids = harness.serverIds();
+  return ids.length > 0 ? ids : [HARNESS_PRIMARY_SERVER_ID];
+}
+
 function inProcessNetworkPort(
   harness: Harness,
   actorId: string
 ): ActorNetworkPort {
   return {
     cut: () => {
-      harness.session.network.partition(HARNESS_PRIMARY_SERVER_ID, actorId);
-      harness.partition(HARNESS_PRIMARY_SERVER_ID, actorId);
+      for (const serverId of activeHarnessServerIds(harness)) {
+        harness.session.network.partition(serverId, actorId);
+        harness.partition(serverId, actorId);
+      }
       harness.loadBalancer.requests.dropHeld(actorId);
       return Promise.resolve();
     },
     restore: () => {
-      harness.session.network.heal(HARNESS_PRIMARY_SERVER_ID, actorId);
-      harness.heal(HARNESS_PRIMARY_SERVER_ID, actorId);
+      for (const serverId of activeHarnessServerIds(harness)) {
+        harness.session.network.heal(serverId, actorId);
+        harness.heal(serverId, actorId);
+      }
       return Promise.resolve();
     },
     isOffline: () =>
-      harness.session.network.isPartitioned(HARNESS_PRIMARY_SERVER_ID, actorId),
+      activeHarnessServerIds(harness).every((serverId) =>
+        harness.session.network.isPartitioned(serverId, actorId)
+      ),
   };
 }
 
@@ -279,6 +305,9 @@ async function startWebviewPage(
       });
     }
     await page.appBuild.apply();
+    if (args.offlineState?.get() === true) {
+      await page.view.setOffline?.(true);
+    }
   } catch (error) {
     await closeResources();
     throw error;
@@ -336,7 +365,7 @@ async function launchWebview(args: WebviewLaunchArgs) {
     currentPath,
     setViewport,
     device,
-    network: webviewNetworkPort(view),
+    network: webviewNetworkPort(view, args.offlineState),
     sessionToken: storedWebviewValue(view, SESSION_TOKEN_KEY),
     deviceId: storedWebviewValue(view, DEVICE_ID_KEY),
     memberId: storedWebviewValue(view, LAST_LOCAL_ACCOUNT_ID_KEY),
@@ -350,7 +379,14 @@ function storedHarnessValue(harness: Harness, id: string, key: string) {
   };
 }
 
-function inProcessActorPorts(harness: Harness, id: string) {
+function inProcessActorPorts(
+  harness: Harness,
+  id: string,
+  hooks: {
+    readonly currentPath: () => Promise<string>;
+    readonly relaunchAfterRestore?: (path?: string) => Promise<void>;
+  }
+) {
   const stored = (key: string) => storedHarnessValue(harness, id, key);
   return {
     localSql: () => harness.clientSql(id)?.sqlClient ?? null,
@@ -362,7 +398,7 @@ function inProcessActorPorts(harness: Harness, id: string) {
     },
     network: inProcessNetworkPort(harness, id),
     externalPage: inProcessExternalPagePort(harness, id),
-    checkpoint: inProcessCheckpoint(harness, id),
+    checkpoint: inProcessCheckpoint(harness, id, hooks),
     mutations: inProcessMutations(harness, id),
     sessionToken: stored(SESSION_TOKEN_KEY),
     deviceId: stored(DEVICE_ID_KEY),
@@ -398,6 +434,7 @@ async function launchSolid(args: SolidLaunchArgs) {
     shortcutsActive: () => args.ui.focusedActor() === args.id,
   });
   await raw.launch();
+  const currentPath = () => Promise.resolve(history.get());
   return {
     raw,
     closeResources: () => {
@@ -405,10 +442,15 @@ async function launchSolid(args: SolidLaunchArgs) {
       return Promise.resolve();
     },
     openLink: (path: string) => navigateActor(history, runFor, path),
-    currentPath: () => Promise.resolve(history.get()),
+    currentPath,
     setViewport,
     device,
-    ...inProcessActorPorts(args.harness, args.id),
+    ...inProcessActorPorts(args.harness, args.id, {
+      currentPath,
+      ...(args.relaunchAfterRestore === undefined
+        ? {}
+        : { relaunchAfterRestore: args.relaunchAfterRestore }),
+    }),
   };
 }
 

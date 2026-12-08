@@ -57,7 +57,6 @@
         "@pkgs/feedback-server-ts#src",
         "@pkgs/fs-server-ts#src",
         "@pkgs/http-client-shared-ts#src",
-        "@pkgs/llm-root-server-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/object-store-node-fs-server-ts#src",
         "@pkgs/observability-root-server-ts#src",

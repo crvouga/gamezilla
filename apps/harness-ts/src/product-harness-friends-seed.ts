@@ -157,7 +157,7 @@ async function signIn(
   breathe: Breathe
 ): Promise<SignedIn> {
   const env = await harness.client(id);
-  const server = breathingFetch(env.server, breathe);
+  const server = breathingFetch(harness.loadBalancer.fetchFrom(id), breathe);
   const session = await providerSession(harness, id, server);
   const deviceId = harness.server.createId();
   const { accountId } = await refreshAuth({

@@ -8,7 +8,10 @@ import {
 } from '@pkgs/ui-root-client-ts/app-router';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import { screenScrollMemory } from '@pkgs/ui-root-client-ts/scroll';
+import {
+  type ScrollMemory,
+  useScrollMemory,
+} from '@pkgs/ui-root-client-ts/scroll';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { render } from '@solidjs/testing-library';
@@ -35,11 +38,13 @@ function mountRouterApp(options?: {
   let routerRef: AppRouter | undefined;
   let pathRef: (() => string) | undefined;
   let navStateRef: ReturnType<typeof useNavigationState> | undefined;
+  let scrollMemoryRef: ScrollMemory | undefined;
 
   function Capture(): JSX.Element {
     routerRef = useRouter();
     pathRef = usePathname();
     navStateRef = useNavigationState('filter');
+    scrollMemoryRef = useScrollMemory();
     if (options?.blocked !== undefined) {
       usePendingOperation(options.blocked, () => undefined);
     }
@@ -73,6 +78,11 @@ function mountRouterApp(options?: {
       if (navStateRef === undefined) throw new Error('navState not mounted');
       return navStateRef;
     },
+    scrollMemory: () => {
+      if (scrollMemoryRef === undefined)
+        throw new Error('scrollMemory not mounted');
+      return scrollMemoryRef;
+    },
   };
 }
 
@@ -105,17 +115,22 @@ test('push, replace, query updates, and back bypass browser view transitions', (
 
 describe('navigation scroll preservation and guards', () => {
   test('preserves scroll memory on back navigation and forgets on forward push', () => {
-    screenScrollMemory.remember('/', 420);
-    screenScrollMemory.remember('/more', 180);
     const app = mountRouterApp();
+    const sibling = mountRouterApp();
+    const memory = app.scrollMemory();
+    memory.remember('/', 420);
+    memory.remember('/more', 180);
+    sibling.scrollMemory().remember('/more', 999);
 
     app.router().push('/more');
-    expect(screenScrollMemory.recall('/more')).toBe(0);
-    expect(screenScrollMemory.recall('/')).toBe(420);
+    expect(memory.recall('/more')).toBe(0);
+    expect(memory.recall('/')).toBe(420);
+    expect(sibling.scrollMemory().recall('/more')).toBe(999);
 
     app.router().back();
-    expect(screenScrollMemory.recall('/')).toBe(420);
+    expect(memory.recall('/')).toBe(420);
     app.view.unmount();
+    sibling.view.unmount();
   });
 
   test('does not start a transition when pending-operation guard blocks navigation', () => {

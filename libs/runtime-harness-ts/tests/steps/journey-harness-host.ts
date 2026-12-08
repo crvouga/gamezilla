@@ -1,4 +1,9 @@
-import { restartApp, spawnActor } from '@libs/harness-ts/actions';
+import {
+  partition,
+  restartApp,
+  restoreActorConnection,
+  spawnActor,
+} from '@libs/harness-ts/actions';
 import {
   actorUi,
   ensureActor,
@@ -10,7 +15,6 @@ import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { openSettings } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { appScreenPaths } from '@libs/runtime-harness-ts/app-screen-paths';
-import { setWorkOfflineFromCurrentPlace } from '@libs/runtime-harness-ts/app-settings';
 import { harnessJourneyBrowser } from '@libs/runtime-harness-ts/harness-journey-browser';
 import { confirmSignedIn } from '@libs/runtime-harness-ts/journey-gestures';
 import type {
@@ -177,14 +181,18 @@ async function reopenHost(
   await readBrowser(w, state);
 }
 
+const harnessRunSequence = { next: 0 };
+
 export function harnessJourneyHost(w: HarnessJourneyWorld): JourneyHost {
+  harnessRunSequence.next += 1;
+  const runId = `harness-${harnessRunSequence.next}`;
   const state: HostState = { browser: null, guestId: GUEST };
   const act: JourneyHost['act'] = (name, gestures) =>
     actOnHost(w, name, gestures);
   const actAsGuest: JourneyHost['actAsGuest'] = (name, gestures) =>
     actOnGuest(w, state, name, gestures);
   return {
-    runId: 'harness',
+    runId,
     now: () => w.s.read((s) => s.session.ports.clock.now()),
     elapse: (milliseconds) => w.s.advanceTime(milliseconds),
     get browser() {
@@ -209,10 +217,13 @@ export function harnessJourneyHost(w: HarnessJourneyWorld): JourneyHost {
     openLink: (link) => w.s.apply(openActorLink, HOST, link),
     openGuest: (link) => w.s.apply(openActorLink, state.guestId, link),
     offline: async () => {
-      await w.s.apply(setWorkOfflineFromCurrentPlace, HOST, true);
+      await w.s.apply(partition, HOST);
       await w.s.advanceTime(1000);
     },
-    online: () => w.s.apply(setWorkOfflineFromCurrentPlace, HOST, false),
+    online: async () => {
+      await w.s.apply(restoreActorConnection, HOST);
+      await w.s.advanceTime(100);
+    },
     reopen: () => reopenHost(w, state),
     defer: () => undefined,
     settle: () => undefined,

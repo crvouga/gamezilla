@@ -50,10 +50,11 @@ export function assertTabSwitchSyncBudget(
 export function assertTabSwitchFrameBudget(
   startedAtMs: number,
   targetPath: string,
-  now: () => number = wallNow
+  now: () => number = wallNow,
+  isVisible: () => boolean = isDocumentVisible
 ): void {
   const check: Assert = hotAssert();
-  if (!check.isEnabled() || !isDocumentVisible()) return;
+  if (!check.isEnabled() || !isVisible()) return;
   const elapsedMs = now() - startedAtMs;
   check.ok(
     elapsedMs <= PERF_BUDGET_MS.tabSwitchFrame,
@@ -68,10 +69,11 @@ export function assertTabSwitchFrameBudget(
 
 export function assertRouteTransitionBudget(
   elapsedMs: number,
-  targetPath: string
+  targetPath: string,
+  isVisible: () => boolean = isDocumentVisible
 ): void {
   const check: Assert = hotAssert();
-  if (!check.isEnabled() || !isDocumentVisible()) return;
+  if (!check.isEnabled() || !isVisible()) return;
   check.ok(
     elapsedMs <= PERF_BUDGET_MS.routeTransition,
     'Route navigation exceeded non-blocking performance budget',
@@ -138,7 +140,9 @@ export function createRenderStormGuard(
   };
 }
 
-export function installLongTaskPerfAssertion(): () => void {
+export function installLongTaskPerfAssertion(
+  isVisible: () => boolean = isDocumentVisible
+): () => void {
   const check: Assert = hotAssert();
   if (
     !check.isEnabled() ||
@@ -149,7 +153,7 @@ export function installLongTaskPerfAssertion(): () => void {
     return () => undefined;
   }
   const observer = new PerformanceObserver((list) => {
-    if (!isDocumentVisible()) return;
+    if (!isVisible()) return;
     const assertActive: Assert = hotAssert();
     for (const entry of list.getEntries()) {
       assertActive.ok(

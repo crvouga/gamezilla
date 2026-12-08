@@ -16,6 +16,13 @@ export type TopicMapFor<TableName extends string> = {
   readonly [K in TableName]?: TopicMapEntry;
 };
 
+export type ForeignTopicMapEntry = Pick<
+  TopicMapEntry,
+  'topics' | 'topicsByRow' | 'subscribeTopics'
+>;
+
+export type ForeignTopicMap = Readonly<Record<string, ForeignTopicMapEntry>>;
+
 export type LoadMutations = () => Promise<readonly Mutation<unknown>[]>;
 
 export type SubManifest<
@@ -26,6 +33,7 @@ export type SubManifest<
   readonly subs?: readonly SubManifest[];
   readonly tables: Tables;
   readonly topicMap: TopicMapFor<TableNamesOf<Tables>>;
+  readonly foreignTopics?: ForeignTopicMap;
   readonly readsForeign?: readonly string[];
   readonly queries: readonly QueryContract[];
   readonly turnGames?: readonly RegisteredGame[];

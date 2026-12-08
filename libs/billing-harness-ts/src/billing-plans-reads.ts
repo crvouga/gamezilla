@@ -1,7 +1,11 @@
 // @io-wall-ok locale
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
-import { actorHtml, nodeText, visible } from '@libs/harness-ts/observations';
+import {
+  nodeAttribute,
+  nodeText,
+  visible,
+} from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 import {
@@ -18,13 +22,6 @@ export type PlanShown = {
   readonly savingPercent: number | null;
   readonly current: boolean;
 };
-
-function markedCurrent(html: string | null, priceKey: string): boolean {
-  if (html === null) return false;
-  const testId = Handles.billingPrice(priceKey);
-  const tag = new RegExp(`<[^>]*\\sdata-testid="${testId}"[^>]*>`).exec(html);
-  return tag !== null && /\saria-current="true"/.test(tag[0]);
-}
 
 function perOf(terms: string | null): PlanShown['per'] {
   if (terms?.startsWith('per month') === true) return 'month';
@@ -51,7 +48,8 @@ export async function planShown(
     perMonth: /·\s*(\S+)\/month/.exec(terms ?? '')?.[1] ?? null,
     savingPercent:
       percent === undefined || percent === null ? null : Number(percent),
-    current: markedCurrent(await actorHtml(s, actorId), priceKey),
+    current:
+      (await nodeAttribute(s, actorId, [tile], 'aria-current')) === 'true',
   };
 }
 

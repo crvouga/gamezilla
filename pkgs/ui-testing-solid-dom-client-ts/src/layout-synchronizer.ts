@@ -40,6 +40,7 @@ export function createLayoutSynchronizer(container: () => HTMLElement | null) {
           attributeFilter: ['class', 'style', 'hidden'],
         });
       }
+      if (observer.takeRecords().length > 0) dirty = true;
       const frame = containerFrame(root);
       if (frame.width !== lastWidth || frame.height !== lastHeight) {
         dirty = true;

@@ -21,7 +21,12 @@ export default function SsoCallbackRoute(): JSX.Element {
     const target = signInReturnHrefFromPending(
       parseSignInPending(raw, () => clock.now())
     );
-    void (port.completeHostedAuthRedirect?.() ?? Promise.resolve())
+    const current = router.currentHref?.();
+    const callbackHref =
+      current !== undefined && env !== undefined
+        ? new URL(current, env.origin()).href
+        : undefined;
+    void (port.completeHostedAuthRedirect?.(callbackHref) ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => router.replace(target));
   });

@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { OPFS_WIPE_CHANNEL } from '@libs/app-env-client-ts/open-main-sql-client';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
@@ -36,12 +37,17 @@ function bootErrorKind(error: Error): LocalDatabaseBootErrorKind {
 export function LocalDatabaseBootErrorScreen(props: {
   readonly error: Error;
 }): JSX.Element {
+  const env = useOptionalClientEnv();
   const timers = useTimers();
   const log = useLogger('local-database-boot');
   const kind = (): LocalDatabaseBootErrorKind => bootErrorKind(props.error);
 
   const onReset = async (): Promise<void> => {
     try {
+      if (env?.resetLocalStorage !== undefined) {
+        await env.resetLocalStorage();
+        return;
+      }
       await runWebOpfsRecoveryAndReload({
         timers,
         logger: log,
@@ -55,12 +61,17 @@ export function LocalDatabaseBootErrorScreen(props: {
     }
   };
 
+  const onReload = (): void => {
+    if (env !== undefined) env.hardReload('/');
+    else reloadApp();
+  };
+
   return (
     <OpeningContent>
       <LocalDatabaseBootErrorScreenView
         kind={kind()}
         message={props.error.message}
-        onReload={reloadApp}
+        onReload={onReload}
         onReset={onReset}
         onReportBug={() => requestBugReport()}
       />

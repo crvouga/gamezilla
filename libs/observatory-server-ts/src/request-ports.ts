@@ -7,9 +7,9 @@ import type { ObservatoryPorts, SyntheticPopulationPortFactory } from './ports';
 
 function requestWake(announce: typeof presenceWake): () => Promise<void> {
   return async () => {
-    const pubsub = serverPubSub();
-    if (pubsub === undefined) return;
     const store = requireRequestStore();
+    const pubsub = store.pubsub ?? serverPubSub();
+    if (pubsub === undefined) return;
     await announce({
       pubsub,
       sql: store.sqlClient,

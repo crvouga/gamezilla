@@ -1,7 +1,6 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
-import { classifyHttpFetchError } from '@pkgs/http-client-shared-ts/errors';
-import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import { createHealthOriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
+import { createOriginAwareFetch } from '@pkgs/http-client-shared-ts/origin-aware-fetch';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
 export function harnessClientServerFetch(args: {
@@ -18,15 +17,9 @@ export function harnessClientServerFetch(args: {
   });
   return {
     availability,
-    fetch: (async (input, init?: RequestInit) => {
-      try {
-        return await args.fetch(input, init);
-      } catch (cause) {
-        const error = classifyHttpFetchError(cause);
-        if (error instanceof HttpNetworkError)
-          availability.noteNetworkFailure();
-        throw error;
-      }
-    }) satisfies HttpFetch,
+    fetch: createOriginAwareFetch({
+      fetch: args.fetch,
+      availability,
+    }),
   };
 }

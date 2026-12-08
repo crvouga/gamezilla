@@ -62,14 +62,14 @@ export function createOfflineAuthClient(
     ...(inner.completeHostedAuthRedirect === undefined
       ? {}
       : {
-          completeHostedAuthRedirect: async () => {
+          completeHostedAuthRedirect: async (href) => {
             if (offline.isOffline()) throw offlineNetworkError();
             if (!canConnect())
               await waitUntilConnectable().catch(() => undefined);
             return await present(
               inner.completeHostedAuthRedirect,
               'inner.completeHostedAuthRedirect'
-            )();
+            )(href);
           },
         }),
   };

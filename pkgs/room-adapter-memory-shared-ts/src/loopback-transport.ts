@@ -1,3 +1,5 @@
+import { exceedsClientFrameLimit } from '@pkgs/room-root-shared-ts/bounds';
+import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   ClientTransport,
   ClientTransportHandlers,
@@ -54,6 +56,9 @@ export class LoopbackRoomTransport implements ClientTransport {
   }
 
   async connect(): Promise<void> {
+    if (isReservedRoomIdentity(this.identity)) {
+      throw new Error('identity is reserved for the room itself');
+    }
     if (!this.registered) {
       this.server.registerConnection(
         this.connectionId,
@@ -72,14 +77,17 @@ export class LoopbackRoomTransport implements ClientTransport {
   }
 
   sendJson(payload: unknown): void {
+    const raw = JSON.stringify(payload);
+    if (typeof raw !== 'string') return;
+    if (exceedsClientFrameLimit(raw)) {
+      this.closeFromServer();
+      return;
+    }
+    const wire: unknown = JSON.parse(raw);
     this.sendChain = this.sendChain
       .catch(() => undefined)
       .then(() =>
-        this.server.handleClientMessage(
-          this.connectionId,
-          this.identity,
-          payload
-        )
+        this.server.handleClientMessage(this.connectionId, this.identity, wire)
       )
       .catch((err: unknown) => {
         for (const h of this.handlerSets) {
@@ -100,8 +108,10 @@ export class LoopbackRoomTransport implements ClientTransport {
   }
 
   deliverToClient(payload: unknown): void {
+    const raw = JSON.stringify(payload);
+    const wire: unknown = typeof raw === 'string' ? JSON.parse(raw) : payload;
     for (const h of this.handlers) {
-      h(payload);
+      h(wire);
     }
   }
 

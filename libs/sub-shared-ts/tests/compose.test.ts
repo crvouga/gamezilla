@@ -131,6 +131,76 @@ describe('composeSubs topic maps', () => {
   });
 });
 
+function foreignTopicsFixture() {
+  const owner = defineSub({
+    name: 'widget',
+    tables: [widget] as const,
+    topicMap: {
+      widget: {
+        topics: () => ['user:a'],
+        subscribeTopics: () => ['user:a'],
+        fallbackTopics: () => ['user:fallback'],
+        rowImage: { publish: (row) => row['label'] !== '' },
+      },
+    },
+    queries: [listWidgets],
+    mutations: () => Promise.resolve([]),
+  });
+  const extender = defineSub({
+    name: 'gadget',
+    tables: [gadget] as const,
+    topicMap: { gadget: { topics: () => ['user:a'] } },
+    foreignTopics: {
+      widget: {
+        topics: () => ['room:shared', 'user:a'],
+        topicsByRow: (rows) => rows.map(() => ['room:shared']),
+        subscribeTopics: () => ['room:shared'],
+      },
+      absent_table: { topics: () => ['room:ignored'] },
+    },
+    queries: [listGadgets],
+    mutations: () => Promise.resolve([]),
+  });
+  return composeSubs([owner, extender]);
+}
+
+describe('composeSubs foreignTopics', () => {
+  test('extends an owned table entry and preserves base metadata', async () => {
+    const ctx = { actorId: 'a', deviceId: 'd', accountId: 'a', isAnon: false };
+    const app = foreignTopicsFixture();
+    const entry = app.topicMap['widget'];
+    expect(entry).toBeDefined();
+    expect(app.topicMap['absent_table']).toBeUndefined();
+    expect(await entry?.topics({ id: 'w1', label: 'ok' }, ctx)).toEqual([
+      'user:a',
+      'room:shared',
+    ]);
+    expect(
+      await entry?.topicsByRow?.([{ id: 'w1', label: 'ok' }], ctx)
+    ).toEqual([['user:a', 'room:shared']]);
+    expect(entry?.subscribeTopics?.({ id: 'w1' }, ctx, {})).toEqual([
+      'user:a',
+      'room:shared',
+    ]);
+    expect(entry?.fallbackTopics?.(ctx)).toEqual(['user:fallback']);
+    expect(entry?.rowImage?.publish?.({ label: '' }, ctx)).toBe(false);
+  });
+
+  test('a sub cannot place its own table in foreignTopics', () => {
+    const misconfigured = defineSub({
+      name: 'gadget',
+      tables: [gadget] as const,
+      topicMap: { gadget: { topics: () => ['user:a'] } },
+      foreignTopics: { gadget: { topics: () => ['room:x'] } },
+      queries: [listGadgets],
+      mutations: () => Promise.resolve([]),
+    });
+    expect(() => composeSubs([misconfigured])).toThrow(
+      /puts own table 'gadget' in foreignTopics/
+    );
+  });
+});
+
 const parentRow = defineTable({
   domain: 'parent',
   name: 'parent_row',

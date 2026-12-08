@@ -11,7 +11,10 @@ import {
   type ClientPubSubArgs,
   pubsubSocketUrl,
 } from '@libs/app-env-client-ts/create-client-pubsub';
-import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client';
+import {
+  OPFS_WIPE_CHANNEL,
+  openMainSqlClient,
+} from '@libs/app-env-client-ts/open-main-sql-client';
 import { getServerBaseUrl } from '@libs/app-root-shared-ts/api-url';
 import {
   createAppBearerTokenStore,
@@ -23,6 +26,7 @@ import { wallWebSyncLeasePort } from '@libs/app-root-shared-ts/sync-owner-lock';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inhouse-auth-client';
 import { oauthClientCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/oauth-client-callback-url';
+import { clearWebClientPersistentState } from '@pkgs/browser-client-ts/clear-web-client-state';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import {
   wallWebAppLifecycle,
@@ -44,8 +48,10 @@ import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
+import { runWebOpfsRecoveryAndReload } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import { createWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { assembleClientEnv } from './assemble-client-env';
+import { createTimerAnimationFramePort } from './in-memory-client-ports';
 import type { OfflineNetworkController } from './offline-network-controller';
 import { offlineNetworkError } from './offline-network-http';
 import { webDevicePorts } from './test-device-ports';
@@ -53,7 +59,7 @@ import {
   createWallOpenAuthSession,
   type OpenAuthSession,
 } from './wall-open-auth-session';
-import { createWallOfflineHttp, wallCreateId } from './wall-startup';
+import { createWallTracedHttp, wallCreateId } from './wall-startup';
 
 export {
   createWallOfflineHttp,
@@ -91,17 +97,19 @@ function readBrowserOrigin(): string | undefined {
 }
 
 function wallWebAnimationFramePort(): AnimationFramePort {
+  const fallback = createTimerAnimationFramePort(wallClock, wallTimers);
   return {
     request: (callback) => {
       if (typeof globalThis.requestAnimationFrame === 'function') {
         return globalThis.requestAnimationFrame(callback);
       }
-      return Number(wallTimers.setTimeout(() => callback(wallClock.now()), 16));
+      return fallback.request(callback);
     },
     cancel: (handle) => {
       if (typeof globalThis.cancelAnimationFrame === 'function') {
         globalThis.cancelAnimationFrame(handle);
       }
+      fallback.cancel(handle);
     },
   };
 }
@@ -154,13 +162,10 @@ export type WallClientEnvArgs = {
 };
 
 function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
-  return measureApiRequests(
-    createWallOfflineHttp(args.offline, args.http).fetch,
-    {
-      apiOrigin: new URL(serverUrl).origin,
-      online: () => !args.offline.isOffline() && navigator.onLine,
-    }
-  );
+  return measureApiRequests(createWallTracedHttp(args.http).fetch, {
+    apiOrigin: new URL(serverUrl).origin,
+    online: () => !args.offline.isOffline() && navigator.onLine,
+  });
 }
 
 function createWallPubSub(
@@ -248,6 +253,18 @@ function wallAuthClientFactory(
     });
 }
 
+async function resetWallLocalStorage(returnTo?: string): Promise<void> {
+  if (typeof window !== 'undefined') {
+    await clearWebClientPersistentState();
+  }
+  await runWebOpfsRecoveryAndReload({
+    timers: wallTimers,
+    logger: createLogger({ name: 'local-storage-reset', now: wallClock.now }),
+    wipeChannel: OPFS_WIPE_CHANNEL,
+    ...(returnTo === undefined ? {} : { returnTo }),
+  });
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
   const innerFetch = measuredApiFetch(args, serverUrl);
@@ -263,12 +280,13 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const kv = new KvImplWeb();
   const geolocation = wallWebGeolocationPort();
   return assembleClientEnv({
+    ...platform,
     ...webDevicePorts(
       createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
       kv,
-      wallWebClipboard()
+      wallWebClipboard(),
+      platform.haptics
     ),
-    ...platform,
     clock: wallClock,
     timers: wallTimers,
     frame: wallWebAnimationFramePort(),
@@ -290,6 +308,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     serverUrl,
     origin: () => readBrowserOrigin() ?? serverUrl,
     hardReload: openAppAt,
+    resetLocalStorage: resetWallLocalStorage,
     ...(geolocation === undefined ? {} : { geolocation }),
     createAuthClient: wallAuthClientFactory(
       args,

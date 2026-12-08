@@ -77,14 +77,4 @@ export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
     path: 'pkgs/assert-crash-browser-client-ts/src/crash-handler-browser.ts',
     reason: 'crash overlay offers a document reload when the app cannot run',
   },
-  {
-    rule: 'viewport-read',
-    path: 'pkgs/chess-board-root-client-ts/src/board-motion-context.ts',
-    reason: 'wall environment for board animation: reduced motion',
-  },
-  {
-    rule: 'global-listener',
-    path: 'pkgs/chess-board-root-client-ts/src/board-motion-context.ts',
-    reason: 'wall environment for board animation: page visibility',
-  },
 ];

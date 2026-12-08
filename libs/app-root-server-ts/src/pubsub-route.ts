@@ -1,10 +1,14 @@
 import { resolveSessionReplayAuth } from '@libs/app-root-shared-ts/query-auth';
-import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
+import {
+  apiRequestAsyncLocalStorage,
+  requireRequestStore,
+} from '@libs/app-root-shared-ts/request-scope';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
 import { ANON_ID_HEADER } from '@libs/auth-shared-ts/session-middleware';
 import { pubsubTopicsForActor } from '@libs/pubsub-server-ts/actor-topics';
 import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { ComposedSubServers } from '@libs/sub-shared-ts/compose-server';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import {
   encodeHubGrants,
   HUB_GRANTS_HEADER,
@@ -29,10 +33,16 @@ function isWebSocketUpgrade(request: Request): boolean {
   return request.headers.get('upgrade')?.toLowerCase() === 'websocket';
 }
 
-export function createPubSubApp(servers: ComposedSubServers) {
+export function createPubSubApp(
+  servers: ComposedSubServers,
+  explicitPubSub?: PubSub
+) {
   return new Hono<ApiHonoEnv>()
     .get('/pubsub/health', async (c) => {
-      const pubsub = serverPubSub();
+      const pubsub =
+        explicitPubSub ??
+        apiRequestAsyncLocalStorage.getStore()?.pubsub ??
+        serverPubSub();
       if (pubsub === undefined) return c.json({ error: 'unavailable' }, 503);
       try {
         await pubsub.publish(PUBSUB_HEALTH_TOPIC, { ok: true });

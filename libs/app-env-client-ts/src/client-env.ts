@@ -88,6 +88,7 @@ export type ClientEnv = {
   readonly serverUrl: string;
   readonly origin: () => string;
   readonly hardReload: (path: string) => void;
+  readonly resetLocalStorage?: (returnTo?: string) => Promise<void>;
   readonly geolocation?: GeolocationPort;
   readonly createAuthClient: (http: ServerHttp) => AuthClientPort;
   readonly emailSignIn?: boolean;

@@ -53,6 +53,27 @@ function inspector(state: Databases): HarnessSql {
   };
 }
 
+export async function clearHarnessClientSql(
+  handles: Map<string, HarnessSql>,
+  id: string
+): Promise<void> {
+  const existing = handles.get(id);
+  handles.delete(id);
+  if (existing !== undefined) {
+    await existing.disconnect();
+  }
+  const clients = owners.get(handles);
+  const state = clients?.get(id);
+  if (state !== undefined) {
+    for (const opened of state.files.values()) {
+      await (await opened).disconnect();
+    }
+    state.files.clear();
+    state.active = null;
+    clients?.delete(id);
+  }
+}
+
 export function harnessClientSql(input: {
   readonly id: string;
   readonly handles: Map<string, HarnessSql>;

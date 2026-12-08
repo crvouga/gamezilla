@@ -67,6 +67,13 @@ function wallFetch(
   return runInInteractionRequestContext(traceparent, run);
 }
 
+export function createWallTracedHttp(http: HttpClient): HttpClient {
+  const { fetch: send } = http;
+  return {
+    fetch: (input, init) => wallFetch(send, input, init),
+  };
+}
+
 export function createWallOfflineHttp(
   offline: OfflineNetworkController,
   http: HttpClient

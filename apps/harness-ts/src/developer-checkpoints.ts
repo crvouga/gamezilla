@@ -36,9 +36,7 @@ async function snapshotContext(s: ProductHarness): Promise<SnapshotSessionCtx> {
     ...(extra.checkpointSqlFormat === undefined
       ? {}
       : { checkpointSqlFormat: extra.checkpointSqlFormat }),
-    ...(extra.ui.kind === 'bun-webview'
-      ? { clientCheckpoints: browserClientCheckpoints(s) }
-      : {}),
+    clientCheckpoints: browserClientCheckpoints(s),
     store: tools(s).snapshotStore,
     harness: s.harness,
     clock: s.harness.clock,

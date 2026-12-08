@@ -11,7 +11,10 @@ import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useSecureStorageStore } from '@pkgs/secure-storage-root-client-ts/solid';
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
-import { usePathname } from '@pkgs/ui-root-client-ts/app-router';
+import {
+  useOptionalRouter,
+  usePathname,
+} from '@pkgs/ui-root-client-ts/app-router';
 import { type Accessor, createEffect, createSignal, untrack } from 'solid-js';
 import { useAuthClientPort } from './auth-client-provider';
 import { useFreshAuthToken } from './use-fresh-auth-token';
@@ -199,6 +202,7 @@ export function useSignInModalLifecycle({
 }: UseSignInModalLifecycleParams): UseSignInModalLifecycleResult {
   const store = useSecureStorageStore();
   const port = useAuthClientPort();
+  const router = useOptionalRouter();
   const pathname = usePathname();
   const clock = useClock();
   const authState = createSubscriptionSignal(port.session);
@@ -236,7 +240,7 @@ export function useSignInModalLifecycle({
 
   const start = createSignInStart({
     store,
-    pathname,
+    pathname: () => router?.currentHref?.() ?? pathname(),
     now: () => clock.now(),
     startInFlightRef,
     onError,

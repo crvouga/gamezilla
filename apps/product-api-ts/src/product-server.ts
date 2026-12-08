@@ -68,7 +68,6 @@ import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import { createScopedHttpClient } from '@pkgs/http-client-shared-ts/scoped-http-client';
-import { InMemoryLlmProvider } from '@pkgs/llm-root-server-ts/in-memory-llm-provider';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { observeBackgroundWork } from '@pkgs/observability-root-server-ts/observe-background-work';
 import {
@@ -242,7 +241,7 @@ function buildServerEnv(args: {
     blob: objectStore,
     billing,
     tts: localStack ? new InMemoryTtsProvider() : null,
-    llm: localStack ? new InMemoryLlmProvider() : null,
+    llm: null,
     secrets: secretStore,
     auth: APP_AUTH_PROVIDER,
     moderation: shippedModerationRules(),
@@ -486,6 +485,10 @@ const workerImplementation = {
               );
             return drainOutboxOnCron(env, {
               hosts: booted.hosts,
+              pubsub:
+                env.PUBSUB_HUB === undefined
+                  ? null
+                  : createHubPublisher(env.PUBSUB_HUB),
               http: workerHttp,
               clock: wallClock,
               createId: () => crypto.randomUUID(),

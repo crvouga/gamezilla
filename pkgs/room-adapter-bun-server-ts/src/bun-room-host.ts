@@ -43,6 +43,12 @@ export type BunRoomHostDeps = {
   >['authorize'];
 };
 
+export type BunRoomCloseFn = (code?: number, reason?: string) => void;
+
+export type BunRoomAdmitResult =
+  | { readonly ok: true; readonly data: BunRoomSocketData }
+  | { readonly ok: false; readonly status: 400 | 403; readonly error: string };
+
 export type BunRoomHost = {
   accept(args: {
     readonly topic: string;
@@ -51,10 +57,17 @@ export type BunRoomHost = {
     readonly clientId: string;
     readonly grants?: readonly string[];
   }): BunRoomSocketData | null;
+  admit(args: {
+    readonly topic: string;
+    readonly moduleName: string;
+    readonly actorId: string;
+    readonly clientId: string;
+    readonly grants?: readonly string[];
+  }): BunRoomAdmitResult;
   open(
     data: BunRoomSocketData,
     send: (raw: string) => void,
-    close: () => void
+    close: BunRoomCloseFn
   ): Promise<void>;
   message(data: BunRoomSocketData, raw: string): Promise<void>;
   close(data: BunRoomSocketData): void;
@@ -113,7 +126,14 @@ function createEntry(
   };
 }
 
-type HostedSocket = { data: BunRoomSocketData; close: () => void };
+const WS_CLOSE = {
+  invalidFrame: 1003,
+  frameTooLarge: 1009,
+  sessionTakenOver: 4000,
+  accessEnded: 4001,
+} as const;
+
+type HostedSocket = { data: BunRoomSocketData; close: BunRoomCloseFn };
 
 function createService(
   entryFor: (topic: string, moduleName: string) => Entry | null,
@@ -135,7 +155,7 @@ function createService(
             continue;
           if (identity !== null && socket.data.actor.id !== identity) continue;
           sockets.delete(id);
-          socket.close();
+          socket.close(WS_CLOSE.accessEnded, 'Space access ended');
         }
       },
     });
@@ -150,13 +170,16 @@ async function routeSocketMessage(
 ): Promise<void> {
   if (entry === null) return;
   if (exceedsClientFrameLimit(raw)) {
-    sockets.get(data.connId)?.close();
+    sockets.get(data.connId)?.close(WS_CLOSE.frameTooLarge, 'frame too large');
     return;
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
+    sockets
+      .get(data.connId)
+      ?.close(WS_CLOSE.invalidFrame, 'invalid JSON frame');
     return;
   }
   await entry.server.handleClientMessage(data.connId, data.actor.id, parsed);
@@ -179,6 +202,46 @@ function createEntryFor(
   };
 }
 
+function admitSocket(
+  deps: BunRoomHostDeps,
+  modules: ReadonlyMap<string, AnyModule>,
+  args: {
+    readonly topic: string;
+    readonly moduleName: string;
+    readonly actorId: string;
+    readonly clientId: string;
+    readonly grants?: readonly string[];
+  }
+): BunRoomAdmitResult {
+  if (args.topic.length === 0) {
+    return { ok: false, status: 400, error: 'missing topic' };
+  }
+  if (!modules.has(args.moduleName)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `unknown module: ${args.moduleName}`,
+    };
+  }
+  if (isReservedRoomIdentity(args.actorId)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'identity is reserved for the room itself',
+    };
+  }
+  return {
+    ok: true,
+    data: {
+      topic: args.topic,
+      moduleName: args.moduleName,
+      connId: deps.createId(),
+      actor: { id: args.actorId, clientId: args.clientId },
+      grants: args.grants ?? [],
+    },
+  };
+}
+
 function acceptSocket(
   deps: BunRoomHostDeps,
   modules: ReadonlyMap<string, AnyModule>,
@@ -190,16 +253,8 @@ function acceptSocket(
     readonly grants?: readonly string[];
   }
 ): BunRoomSocketData | null {
-  if (args.topic.length === 0) return null;
-  if (!modules.has(args.moduleName)) return null;
-  if (isReservedRoomIdentity(args.actorId)) return null;
-  return {
-    topic: args.topic,
-    moduleName: args.moduleName,
-    connId: deps.createId(),
-    actor: { id: args.actorId, clientId: args.clientId },
-    grants: args.grants ?? [],
-  };
+  const admitted = admitSocket(deps, modules, args);
+  return admitted.ok ? admitted.data : null;
 }
 
 async function openSocket(
@@ -209,7 +264,7 @@ async function openSocket(
   },
   data: BunRoomSocketData,
   send: (raw: string) => void,
-  close: () => void
+  close: BunRoomCloseFn
 ): Promise<void> {
   const { entryFor, sockets } = hostState;
   sockets.set(data.connId, { data, close });
@@ -221,6 +276,9 @@ async function openSocket(
     data.actor.id,
     data.actor.clientId
   )) {
+    const staleSocket = sockets.get(stale);
+    sockets.delete(stale);
+    staleSocket?.close(WS_CLOSE.sessionTakenOver, 'session taken over');
     entry.server.unregisterConnection(stale);
   }
   entry.server.registerConnection(
@@ -267,6 +325,7 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
 
   return {
     accept: (args) => acceptSocket(deps, modules, args),
+    admit: (args) => admitSocket(deps, modules, args),
     open: (data, send, close) =>
       openSocket({ entryFor, sockets }, data, send, close),
     message: (data, raw) =>

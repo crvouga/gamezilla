@@ -80,6 +80,7 @@
     "@pkgs/postgres-local-shared-ts": "workspace:*",
     "@pkgs/postgres-mockingbird-server-ts": "workspace:*",
     "@pkgs/pubsub-root-shared-ts": "workspace:*",
+    "@pkgs/pubsub-websocket-server-ts": "workspace:*",
     "@pkgs/pubsub-websocket-shared-ts": "workspace:*",
     "@pkgs/quint-server-ts": "workspace:*",
     "@pkgs/quint-shared-ts": "workspace:*",

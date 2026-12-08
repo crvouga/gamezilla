@@ -149,11 +149,17 @@ async function completeRedirect(ctx: SignInCtx, href: string): Promise<void> {
 
 async function completeHostedRedirect(
   ctx: SignInCtx,
-  session: AuthSessionStore & { fail(error: Error): void }
+  session: AuthSessionStore & { fail(error: Error): void },
+  href?: string
 ): Promise<void> {
-  if (typeof globalThis.location === 'undefined') return;
+  const target =
+    href ??
+    (typeof globalThis.location !== 'undefined'
+      ? globalThis.location.href
+      : undefined);
+  if (target === undefined) return;
   try {
-    await completeRedirect(ctx, globalThis.location.href);
+    await completeRedirect(ctx, target);
   } catch (err) {
     const error = err instanceof Error ? err : new Error(String(err));
     session.fail(error);
@@ -212,6 +218,7 @@ export function createInhouseAuthClient(
       if (options?.skipCache === true) await session.refresh();
       return bearerStore.read();
     },
-    completeHostedAuthRedirect: () => completeHostedRedirect(ctx, session),
+    completeHostedAuthRedirect: (href) =>
+      completeHostedRedirect(ctx, session, href),
   };
 }

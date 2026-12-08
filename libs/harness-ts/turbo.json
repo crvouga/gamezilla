@@ -73,6 +73,7 @@
         "@pkgs/postgres-local-shared-ts#src",
         "@pkgs/postgres-mockingbird-server-ts#src",
         "@pkgs/pubsub-root-shared-ts#src",
+        "@pkgs/pubsub-websocket-server-ts#src",
         "@pkgs/pubsub-websocket-shared-ts#src",
         "@pkgs/quint-server-ts#src",
         "@pkgs/quint-shared-ts#src",

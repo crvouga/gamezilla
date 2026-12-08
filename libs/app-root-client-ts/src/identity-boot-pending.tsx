@@ -1,3 +1,4 @@
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
@@ -9,6 +10,7 @@ export const IDENTITY_BOOT_DEADLINE_MS = 10_000;
 
 /** Runs the identity deadline and renders `IdentityBootScreenView`. */
 export function IdentityBootPending(): JSX.Element {
+  const env = useOptionalClientEnv();
   const timers = useTimers();
   const log = useLogger('identity-boot');
   const [stuck, setStuck] = createSignal(false);
@@ -22,7 +24,7 @@ export function IdentityBootPending(): JSX.Element {
   return (
     <IdentityBootScreenView
       status={stuck() ? 'stuck' : 'pending'}
-      onReload={reloadApp}
+      onReload={() => (env !== undefined ? env.hardReload('/') : reloadApp())}
     />
   );
 }

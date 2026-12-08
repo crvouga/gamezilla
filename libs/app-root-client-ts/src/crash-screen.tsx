@@ -1,4 +1,5 @@
 import { reportSolidBoundaryError } from '@libs/app-env-client-ts/browser-boundaries';
+import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import {
   APP_VERSION,
   getShortCommitHash,
@@ -108,11 +109,16 @@ export function crashCopyText(args: {
 
 /** Wires `CrashScreenView` to telemetry, the clipboard and recovery. */
 export function CrashScreen(props: CrashScreenProps): JSX.Element {
+  const env = useOptionalClientEnv();
   const title = useCrashTitle();
   const traceId = useCrashTrace(() => props.error);
   const copier = useCrashCopy((text) => props.copyError(text));
   const message = (): string =>
     props.error.message.trim() || String(props.error);
+  const onReload = (): void => {
+    if (env !== undefined) env.hardReload('/');
+    else reloadApp();
+  };
   return (
     <CrashScreenView
       recovery={crashRecovery(props.error)}
@@ -121,7 +127,7 @@ export function CrashScreen(props: CrashScreenProps): JSX.Element {
       copyPhase={copier.phase()}
       onTryAgain={() => props.reset()}
       onGoToSpaces={() => props.goToSpaces(props.reset)}
-      onReload={reloadApp}
+      onReload={onReload}
       onReportBug={() => requestBugReport()}
       onCopy={() => {
         void copier.copy(

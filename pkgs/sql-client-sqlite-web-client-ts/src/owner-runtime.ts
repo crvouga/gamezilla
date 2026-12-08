@@ -4,7 +4,7 @@ import type {
   PreparedStatement,
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
-import { applySqliteConnectionPragmas } from '@pkgs/sql-client-sqlite-root-shared-ts/connection-pragmas';
+import { applySqliteSessionPragmas } from '@pkgs/sql-client-sqlite-root-shared-ts/connection-pragmas';
 import type {
   ActiveTx,
   OwnerHandlerDeps,
@@ -235,7 +235,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       logger: this.logger,
       signal,
       migrate: async (client) => {
-        await applySqliteConnectionPragmas(client);
+        await applySqliteSessionPragmas(client);
         await this.migrate?.(client);
       },
     });
@@ -374,7 +374,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
     this.stmts.clear();
     const client = await this.ensureOpen();
     await importClientBytes(client, bytes);
-    await applySqliteConnectionPragmas(client);
+    await applySqliteSessionPragmas(client);
     await this.migrate?.(client);
   }
 

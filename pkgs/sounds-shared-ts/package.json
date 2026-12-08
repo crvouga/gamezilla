@@ -24,7 +24,6 @@
   "category": "isomorphic",
   "language": "typescript",
   "wallModules": {
-    "src/sound-engine.ts": "Reads the reduced-motion media query the sound engine honours.",
     "src/web-audio-playback-port.ts": "Adapts browser HTMLAudioElement and AudioContext APIs behind AudioPlaybackPort."
   }
 }

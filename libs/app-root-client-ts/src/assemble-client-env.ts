@@ -33,6 +33,7 @@ function optionalEnvFields(
   Pick<
     ClientEnv,
     | 'reconcileIntervalMs'
+    | 'resetLocalStorage'
     | 'geolocation'
     | 'emailSignIn'
     | 'shareLink'
@@ -42,6 +43,9 @@ function optionalEnvFields(
   return {
     ...(args.reconcileIntervalMs !== undefined && {
       reconcileIntervalMs: args.reconcileIntervalMs,
+    }),
+    ...(args.resetLocalStorage !== undefined && {
+      resetLocalStorage: args.resetLocalStorage,
     }),
     ...(args.geolocation !== undefined && { geolocation: args.geolocation }),
     ...(args.isEmailSignIn === undefined &&

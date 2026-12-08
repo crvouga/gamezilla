@@ -1,5 +1,6 @@
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { ClientPubSubArgs } from '@libs/app-env-client-ts/create-client-pubsub';
+import { withNetworkState } from '@libs/app-root-shared-ts/app-sync-lifecycle';
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { createDeadlineFetch } from '@pkgs/http-client-shared-ts/deadline-fetch';
 import { requestHref } from '@pkgs/http-client-shared-ts/origin-href';
@@ -55,6 +56,8 @@ export function createOfflineClientEnv(
       },
     })
   );
+  const network = createOfflineNetworkState(offline, source.network);
+  const lifecycle = withNetworkState(source.lifecycle, network);
   const env: ClientEnv = {
     ...source,
     server,
@@ -64,7 +67,8 @@ export function createOfflineClientEnv(
     createPubSub: (args) => configuredOfflinePubSub(source, offline, args),
     room: (args) =>
       createOfflineRoomTransport(offline, () => source.room(args)),
-    network: createOfflineNetworkState(offline, source.network),
+    network,
+    lifecycle,
     audio: createOfflineAudioPlayback(offline, source.audio),
     createAuthClient: () =>
       (auth ??= createOfflineAuthClient(

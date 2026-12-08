@@ -1,7 +1,7 @@
 import { catalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { deviceMemberIdOf } from '@libs/harness-ts/identity';
+import { actorLocalSql } from '@libs/harness-ts/identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { twoPartPuzzleFile } from './puzzle-file-fixtures';
 import { puzzleFileGameOf } from './puzzle-file-game';
@@ -36,14 +36,9 @@ export const controlPuzzleFileCheck = scenarioAction({
 export const forgetPuzzleFileChecks = scenarioAction({
   name: 'forgetPuzzleFileChecks',
   act: async (s, actor: string = 'alice') => {
-    const client = await s.harness.spawnClient(actor);
-    const identity = await deviceMemberIdOf(s, actor);
-    if (identity === null) return;
-    const engine = client.syncEnginePool.peekReady(
-      client.env.resolveDatabaseName({ userId: identity })
-    );
-    if (engine === null) return;
-    await engine.db.run(
+    const db = actorLocalSql(s, actor);
+    if (db === null) return;
+    await db.run(
       sql`DELETE FROM sync_engine_query_snapshots WHERE query_name = ${catalogueSource.name}`
     );
   },

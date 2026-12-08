@@ -21,7 +21,7 @@ export const BILLING_HARNESS_SLICE: HarnessSlice = {
   name: 'billing',
   sub: BILLING_SUB,
   client: BILLING_CLIENT,
-  server: (deps) => createBillingServer(deps.billing),
+  server: (deps) => createBillingServer(deps.billing, deps.externalReads),
   billingOffer: PLUS_MEMBERSHIP_OFFER,
   actions: [
     setupCancellationFeedback,

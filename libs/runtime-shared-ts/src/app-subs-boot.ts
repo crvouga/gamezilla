@@ -14,12 +14,18 @@ import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { BILLING_TOPIC_MAP } from '@libs/billing-shared-ts/topic-map';
 import { FRIENDS_QUERIES } from '@libs/friends-shared-ts/queries';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
-import { FRIENDS_TOPIC_MAP } from '@libs/friends-shared-ts/topic-map';
+import {
+  FRIENDS_FOREIGN_TOPICS,
+  FRIENDS_TOPIC_MAP,
+} from '@libs/friends-shared-ts/topic-map';
 import { multiplayerSessionQuery } from '@libs/game-matchmaking-shared-ts/multiplayer-session-query';
 import { multiplayerSpaceQuery } from '@libs/game-matchmaking-shared-ts/multiplayer-space-query';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { PROFILE_MATCH_QUERIES } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
-import { MULTIPLAYER_TOPIC_MAP } from '@libs/game-matchmaking-shared-ts/topic-map';
+import {
+  MULTIPLAYER_FOREIGN_TOPICS,
+  MULTIPLAYER_TOPIC_MAP,
+} from '@libs/game-matchmaking-shared-ts/topic-map';
 import { catalogueLoadQuery } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-query';
 import { catalogueLoadTable } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-table';
 import { CATALOGUE_LOAD_TOPIC_MAP } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-topic-map';
@@ -64,7 +70,10 @@ import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { PROFILE_TOPIC_MAP } from '@libs/profile-shared-ts/topic-map';
 import { SPACE_QUERIES } from '@libs/spaces-shared-ts/queries';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
-import { SPACES_TOPIC_MAP } from '@libs/spaces-shared-ts/topic-map';
+import {
+  SPACES_FOREIGN_TOPICS,
+  SPACES_TOPIC_MAP,
+} from '@libs/spaces-shared-ts/topic-map';
 import { type ComposedSubs, composeSubs } from '@libs/sub-shared-ts/compose';
 import { defineSub, type SubManifest } from '@libs/sub-shared-ts/manifest';
 import { SYNTHETIC_POPULATION_QUERIES } from '@libs/synthetic-population-shared-ts/population-queries';
@@ -149,6 +158,7 @@ const BOOT_SUBS: readonly SubManifest[] = [
     name: 'spaces',
     tables: SPACES_TABLES,
     topicMap: SPACES_TOPIC_MAP,
+    foreignTopics: SPACES_FOREIGN_TOPICS,
     sessionQueries: ['openSpaceSessions', 'mySpaces', 'mySpaceUsers'],
     queries: SPACE_QUERIES,
     mutations: NO_BOOT_MUTATIONS,
@@ -157,6 +167,7 @@ const BOOT_SUBS: readonly SubManifest[] = [
     name: 'friends',
     tables: FRIENDS_TABLES,
     topicMap: FRIENDS_TOPIC_MAP,
+    foreignTopics: FRIENDS_FOREIGN_TOPICS,
     readsForeign: ['profile', 'profile_privacy_settings'],
     sessionQueries: ['friendships', 'friendRequests', 'userBlocks'],
     queries: FRIENDS_QUERIES,
@@ -213,6 +224,7 @@ const BOOT_SUBS: readonly SubManifest[] = [
       ...GAME_SESSION_SEATS_TOPIC_MAP,
       game_lesson_completions: lessonCompletionTopic,
     },
+    foreignTopics: MULTIPLAYER_FOREIGN_TOPICS,
     queries: [
       multiplayerSessionQuery,
       multiplayerSpaceQuery,

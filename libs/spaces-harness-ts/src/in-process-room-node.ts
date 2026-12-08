@@ -253,6 +253,14 @@ function admissionDenied(
   );
 }
 
+function refusalReason(
+  args: TransportArgs,
+  sessionUnrecognised: boolean
+): string {
+  if (sessionUnrecognised) return 'session not recognised';
+  return args.module === 'space' ? 'not in the space' : 'not in a match space';
+}
+
 function buildLoopbackTransport(
   env: EnvTime,
   entry: TopicEntry,
@@ -264,6 +272,7 @@ function buildLoopbackTransport(
   const { args, gateway } = admission;
   const connectionId = env.createId();
   let grants: readonly string[] = [];
+  let resolvedIdentity = args.identity;
   const transport: LoopbackRoomTransport = new LoopbackRoomTransport({
     server: loopbackHostFor(
       entry,
@@ -277,13 +286,27 @@ function buildLoopbackTransport(
   return withReadyGate(transport, async (cancelled) => {
     await entry.ready;
     if (cancelled()) return;
-    await args.getSessionToken();
+    const token = await args.getSessionToken();
     if (cancelled()) return;
+    const resolved =
+      gateway.resolveActor === undefined
+        ? { ...actorOf(args), sessionUnrecognised: false }
+        : await gateway.resolveActor({
+            token: token ?? null,
+            deviceId: args.installId,
+          });
+    if (cancelled()) return;
+    resolvedIdentity = resolved.memberId;
     grants = await gateway.roomGrants({
       topic: entry.server.topic,
-      actor: actorOf(args),
+      actor: resolved,
     });
-    if (admissionDenied(args, grants)) throw new Error('not in the space');
+    if (admissionDenied(args, grants)) {
+      throw new Error(refusalReason(args, resolved.sessionUnrecognised));
+    }
+    if (resolvedIdentity !== args.identity) {
+      throw new Error('session identity mismatch');
+    }
   });
 }
 

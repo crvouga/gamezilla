@@ -5,6 +5,7 @@ import {
   registerTables,
 } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
+import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
 import type {
   Mutation,
@@ -16,11 +17,12 @@ import type {
   QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import type {
-  TopicMap,
-  TopicMapEntry,
+import {
+  defineTopicMap,
+  resolveTopicsByRow,
+  type TopicMap,
+  type TopicMapEntry,
 } from '@pkgs/sync-engine-shared-ts/topic-map';
-import { defineTopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import {
   createTurnGames,
   type TurnGames,
@@ -31,7 +33,7 @@ import {
 } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
 import type { AccountPrivacyContribution } from './account-privacy';
 import { flattenSubs } from './flatten';
-import type { SubManifest } from './manifest';
+import type { ForeignTopicMapEntry, SubManifest } from './manifest';
 
 export type ComposedSubs = {
   readonly turnGames: TurnGames;
@@ -87,6 +89,76 @@ function collectSessionQueries(
   return out;
 }
 
+function uniqueTopics(
+  first: readonly Topic[],
+  second: readonly Topic[]
+): Topic[] {
+  if (second.length === 0) return [...first];
+  if (first.length === 0) return [...second];
+  return [...new Set([...first, ...second])];
+}
+
+function mergeTopicEntry(
+  base: TopicMapEntry,
+  extra: ForeignTopicMapEntry
+): TopicMapEntry {
+  const hasBatch =
+    base.topicsByRow !== undefined || extra.topicsByRow !== undefined;
+  const hasSubscribe =
+    base.subscribeTopics !== undefined || extra.subscribeTopics !== undefined;
+  return {
+    ...base,
+    topics: async (row, ctx, db) => {
+      const [left, right] = await Promise.all([
+        base.topics(row, ctx, db),
+        extra.topics(row, ctx, db),
+      ]);
+      return uniqueTopics(left, right);
+    },
+    ...(hasBatch
+      ? {
+          topicsByRow: async (rows, ctx, db) => {
+            const dbOpt = db === undefined ? {} : { db };
+            const [left, right] = await Promise.all([
+              resolveTopicsByRow({ entry: base, rows, ctx, ...dbOpt }),
+              resolveTopicsByRow({ entry: extra, rows, ctx, ...dbOpt }),
+            ]);
+            return rows.map((_, i) =>
+              uniqueTopics(left[i] ?? [], right[i] ?? [])
+            );
+          },
+        }
+      : {}),
+    ...(hasSubscribe
+      ? {
+          subscribeTopics: (row, ctx, held) =>
+            uniqueTopics(
+              base.subscribeTopics?.(row, ctx, held) ?? [],
+              extra.subscribeTopics?.(row, ctx, held) ?? []
+            ),
+        }
+      : {}),
+  };
+}
+
+function applyForeignTopics(
+  merged: Record<string, TopicMapEntry>,
+  subs: readonly SubManifest[],
+  ownerOfTable: ReadonlyMap<string, string>
+): void {
+  for (const sub of subs) {
+    for (const [table, extra] of Object.entries(sub.foreignTopics ?? {})) {
+      assert.ok(
+        ownerOfTable.get(table) !== sub.name,
+        `composeSubs: sub '${sub.name}' puts own table '${table}' in foreignTopics — declare it in topicMap`
+      );
+      const base = merged[table];
+      if (base === undefined) continue;
+      merged[table] = mergeTopicEntry(base, extra);
+    }
+  }
+}
+
 function collectTopicMap(
   subs: readonly SubManifest[],
   ownerOfTable: ReadonlyMap<string, string>
@@ -102,6 +174,7 @@ function collectTopicMap(
       merged[table] = entry;
     }
   }
+  applyForeignTopics(merged, subs, ownerOfTable);
   return defineTopicMap(merged);
 }
 

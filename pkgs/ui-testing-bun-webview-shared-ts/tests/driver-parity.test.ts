@@ -148,3 +148,49 @@ test('BunWebviewDriver parity: activate invokes activateView and activeFocus des
     await window.happyDOM.close();
   }
 });
+
+test('BunWebviewDriver parity: clear focuses field, scroll walks to enclosing scroller, and key unwraps single input wrapper', async () => {
+  const { window, driver } = createWindowDriver();
+  try {
+    const scrolledBy: Array<[number, number]> = [];
+    const submitted: string[] = [];
+    window.document.body.innerHTML = `
+      <div data-component="ScreenBodyScrollView" data-testid="scroller">
+        <div data-testid="inner-row">Row</div>
+      </div>
+      <div data-testid="field-wrapper">
+        <input data-testid="raw-input" value="initial" />
+      </div>`;
+    const scroller = window.document.querySelector('[data-testid="scroller"]');
+    if (scroller instanceof window.HTMLElement) {
+      Object.defineProperty(scroller, 'scrollBy', {
+        configurable: true,
+        value: (x: number, y: number) => {
+          scrolledBy.push([x, y]);
+        },
+      });
+    }
+    const input = window.document.querySelector('[data-testid="raw-input"]');
+    if (!(input instanceof window.HTMLInputElement)) {
+      throw new Error('raw-input not mounted');
+    }
+    input.addEventListener('keydown', (e) => {
+      if (e instanceof window.KeyboardEvent) submitted.push(e.key);
+    });
+
+    await driver.get('inner-row').scroll('down', 140);
+    expect(scrolledBy).toEqual([[0, 140]]);
+
+    await driver.get('field-wrapper').clear();
+    expect(window.document.activeElement === input).toBe(true);
+    expect(await driver.get('field-wrapper').text()).toBe('');
+
+    window.document.body.focus();
+    await driver.get('field-wrapper').key('enter');
+    expect(window.document.activeElement === input).toBe(true);
+    expect(submitted).toContain('Enter');
+  } finally {
+    await driver.close();
+    await window.happyDOM.close();
+  }
+});

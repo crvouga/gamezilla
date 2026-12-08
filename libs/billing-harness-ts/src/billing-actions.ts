@@ -1,4 +1,5 @@
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
+import { requireVirtualTime } from '@libs/harness-ts/actions';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { reachAccountMenu } from '@libs/harness-ts/driver-gestures';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -357,7 +358,7 @@ export const repeatProviderNews = scenarioAction({
 export const advanceBillingClock = scenarioAction({
   name: 'advanceBillingClock',
   act: async (s, _actorId: string, ms: number) => {
-    if (!s.session.caps.has('virtualTime')) return;
+    requireVirtualTime(s);
     await s.session.advanceTime(ms);
     await s.session.waitForIdle();
   },

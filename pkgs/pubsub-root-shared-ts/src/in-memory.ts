@@ -10,15 +10,22 @@ type Handler = (data: unknown) => void;
 
 export const IN_MEMORY_PUBSUB_MAX_BUFFER = 256;
 
+export type InMemoryBusPublishListener = (
+  topic: Topic,
+  encoded: string
+) => void;
+
 export type InMemoryBus = {
   publish(topic: Topic, encoded: string, source: InMemoryPubSub): void;
   register(instance: InMemoryPubSub): void;
   unregister(instance: InMemoryPubSub): void;
   listInstances(): readonly InMemoryPubSub[];
+  onPublish(listener: InMemoryBusPublishListener): () => void;
 };
 
 export function createInMemoryBus(): InMemoryBus {
   const instances = new Set<InMemoryPubSub>();
+  const publishListeners = new Set<InMemoryBusPublishListener>();
   return {
     register(instance) {
       instances.add(instance);
@@ -30,9 +37,18 @@ export function createInMemoryBus(): InMemoryBus {
       for (const instance of instances) {
         instance.receiveEncoded(topic, encoded, source);
       }
+      for (const listener of publishListeners) {
+        listener(topic, encoded);
+      }
     },
     listInstances() {
       return [...instances];
+    },
+    onPublish(listener) {
+      publishListeners.add(listener);
+      return () => {
+        publishListeners.delete(listener);
+      };
     },
   };
 }

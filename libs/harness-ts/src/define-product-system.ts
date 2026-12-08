@@ -3,7 +3,7 @@ import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { noErrorBoundary } from '@pkgs/ui-testing-root-shared-ts/observations';
+import { errors } from '@pkgs/ui-testing-root-shared-ts/observations';
 import {
   partition,
   resetActor,
@@ -21,7 +21,6 @@ import { expectShellShown, shellShown } from './driver-gestures';
 import type { HarnessActor, ProductHarness, ProductSession } from './harness';
 import { createProductHarness, productSessionOf } from './harness';
 import { inProcessRuntime } from './in-process';
-import { anyActor } from './observations';
 import type { ProductExtra, ProductUi } from './ports';
 import { captureSnapshot } from './probes';
 import { atConfiguredGoogleHandoff } from './provider-handoff';
@@ -46,9 +45,24 @@ function extraOf(session: { readonly ports: unknown }): ProductExtra {
   return ports;
 }
 
-export const noErrorBoundaryAnyActor = defineProperty(
-  noErrorBoundary(anyActor)
-);
+export const noErrorBoundaryAnyActor = defineProperty({
+  name: 'noErrorBoundary',
+  check: async (s: ProductHarness) => {
+    const failures: string[] = [];
+    for (const [id, handle] of s.actors) {
+      const errs = await errors(s, () => handle.ui);
+      const boundary = errs.filter((e) =>
+        e.toLowerCase().includes('error boundary')
+      );
+      if (boundary.length > 0) {
+        failures.push(`${id}: ${boundary.join('; ')}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(failures.join(' | '));
+    }
+  },
+});
 
 const WALL_TIME_SETTLE_MS = 30_000;
 

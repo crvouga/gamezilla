@@ -1,3 +1,7 @@
+import {
+  DEVICE_ID_KEY,
+  SESSION_TOKEN_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
 import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
@@ -13,23 +17,27 @@ export async function puzzleClosingTransport(
   const env = await s.harness.client(actor);
   const http = productExtra(s).http;
   const topic = `space:${spaceId}`;
+  const device = s.actors.get(actor);
+  const sessionToken =
+    (device !== undefined ? await device.sessionToken() : null) ??
+    env.secureStorage.getValue(SESSION_TOKEN_KEY);
+  const installId =
+    (device !== undefined ? await device.deviceId() : null) ??
+    env.secureStorage.getValue(DEVICE_ID_KEY);
   if (http.kind === 'in-process')
     return s.harness.roomNode.createTransport({
       topic,
       module: 'space',
       apiUrl: '',
       identity,
-      installId: `${actor}-finish`,
-      clientId: `${actor}-finish`,
-      getSessionToken: () => null,
+      installId: installId ?? `${actor}-finish`,
+      clientId: `${actor}-finish-${env.createId()}`,
+      getSessionToken: () => sessionToken,
       clock: env.clock,
       timers: env.timers,
       random: env.random,
     });
-  const device = s.actors.get(actor);
   if (device === undefined) throw new Error(`${actor} has no open device`);
-  const sessionToken = await device.sessionToken();
-  const installId = await device.deviceId();
   if (sessionToken === null || installId === null)
     throw new Error(`${actor} has no admitted device session`);
   return new WebSocketRoomTransport({

@@ -55,6 +55,26 @@ const VISIBLE_TEXT = `function visibleText(node) {
   return out;
 }`;
 
+const FIND_SCROLLER = `function findScroller(el) {
+  function isScroller(node) {
+    const comp = node.getAttribute('data-component');
+    if (comp !== null && /(Scroll|ScrollView|VirtualList)$/.test(comp)) return true;
+    const style = getComputedStyle(node);
+    return ['overflow', 'overflowX', 'overflowY'].some(function(k) {
+      return style[k] === 'auto' || style[k] === 'scroll';
+    });
+  }
+  if (isScroller(el)) return el;
+  const all = el.querySelectorAll('*');
+  for (let i = 0; i < all.length; i++) {
+    if (isScroller(all[i])) return all[i];
+  }
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (isScroller(p)) return p;
+  }
+  return el;
+}`;
+
 function textFieldExpr(sel: string): string {
   return `(function(){ const el = ${firstVisibleExpr(sel)}; if (!el) return null; return ${IS_TEXT_FIELD} ? el : el.querySelector('input, textarea'); })()`;
 }
@@ -204,7 +224,7 @@ export class BunWebviewDriverNode implements DriverNode {
   async clear(): Promise<void> {
     const sel = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ const el = ${textFieldExpr(sel)}; if (!el) return; el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); })()`
+      `(function(){ const el = ${textFieldExpr(sel)}; if (!el) return; el.focus(); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); })()`
     );
   }
 
@@ -232,7 +252,7 @@ export class BunWebviewDriverNode implements DriverNode {
     const delta = scrollDelta(direction, amount);
     const sel = JSON.stringify(cssPath(this.path));
     await (await this.view()).evaluate(
-      `(function(){ const el = ${firstVisibleExpr(sel)}; el?.scrollBy(${delta.x}, ${delta.y}); })()`
+      `(function(){ ${FIND_SCROLLER} const el = ${firstVisibleExpr(sel)}; if (!el) return; const target = findScroller(el); target.scrollBy(${delta.x}, ${delta.y}); })()`
     );
   }
 

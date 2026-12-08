@@ -55,14 +55,24 @@ function selectKeyRoot(selector: string): Element | null {
   return matches[0] ?? null;
 }
 
+function findKeyField(root: HTMLElement): HTMLElement | null {
+  if (root instanceof HTMLInputElement || root instanceof HTMLTextAreaElement) {
+    return root;
+  }
+  const fields = root.querySelectorAll('input, textarea');
+  const only = fields.length === 1 ? fields[0] : undefined;
+  return only instanceof HTMLElement ? only : null;
+}
+
 function keyTargetFor(selector: string | null): HTMLElement | null {
   const root =
     selector === null ? document.activeElement : selectKeyRoot(selector);
   if (!(root instanceof HTMLElement))
     throw new Error('Keyboard target not found');
-  if (!root.contains(document.activeElement)) root.focus();
+  const focusable = findKeyField(root) ?? root;
+  if (!focusable.contains(document.activeElement)) focusable.focus();
   const focused = document.activeElement;
-  const target = root.contains(focused) ? focused : root;
+  const target = root.contains(focused) ? focused : focusable;
   return target instanceof HTMLElement ? target : null;
 }
 
@@ -130,6 +140,7 @@ const PAGE_KEY_HELPERS = [
   isHiddenAncestor,
   isElementShown,
   selectKeyRoot,
+  findKeyField,
   keyTargetFor,
   keyTraits,
   activateOnEnter,

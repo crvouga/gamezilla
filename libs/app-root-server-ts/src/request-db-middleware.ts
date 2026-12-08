@@ -19,6 +19,7 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { bindIdentity } from '@pkgs/observability-root-shared-ts/identity-scope';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import {
   retryingConflicts,
@@ -70,6 +71,7 @@ export type RequestDbMiddlewareOptions = {
   readonly createId: CreateId;
   readonly desiredClientConfig: DesiredClientConfig | null;
   readonly openSqlClient: OpenSqlClient;
+  readonly pubsub?: PubSub | undefined;
   readonly skipDatabaseUrlPolicy?: boolean;
   readonly authorizeSession?: (ctx: {
     readonly db: SqlClient;
@@ -130,7 +132,10 @@ async function materializeClientConfigIfNeeded(
   ).execute(options.desiredClientConfig);
   latch.done = true;
   if (result.updated) {
-    await notifyClientConfigChannels('client-config-materialize');
+    await notifyClientConfigChannels(
+      'client-config-materialize',
+      options.pubsub
+    );
   }
 }
 
@@ -169,11 +174,7 @@ function createSessionAuth(
   );
 }
 
-async function disconnectRequestSqlClient(
-  sqlClient: SqlClient,
-  options: RequestDbMiddlewareOptions
-): Promise<void> {
-  if (options.skipDatabaseUrlPolicy === true) return;
+async function disconnectRequestSqlClient(sqlClient: SqlClient): Promise<void> {
   try {
     await sqlClient.disconnect();
   } catch (error: unknown) {
@@ -204,6 +205,7 @@ async function attachRequestDatabase(
     clock,
     timers,
     createId,
+    ...(options.pubsub === undefined ? {} : { pubsub: options.pubsub }),
   };
   return await apiRequestAsyncLocalStorage.run(store, async () => {
     c.set('sqlClient', sqlClient);
@@ -217,7 +219,7 @@ async function attachRequestDatabase(
       );
       return await next();
     } finally {
-      await disconnectRequestSqlClient(sqlClient, options);
+      await disconnectRequestSqlClient(sqlClient);
     }
   });
 }

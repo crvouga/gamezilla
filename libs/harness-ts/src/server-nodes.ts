@@ -2,6 +2,7 @@ import {
   type CreateServerArgs,
   createServer,
 } from '@libs/app-root-server-ts/create-server';
+import { createServerHosts } from '@libs/app-root-server-ts/server-hosts';
 import type { RoomNamespace } from '@libs/app-root-shared-ts/env';
 import { serveFetch } from '@libs/app-root-shared-ts/serve-fetch';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
@@ -59,13 +60,19 @@ async function openHarnessServer(args: {
 }) {
   const http = createScopedHttpClient({ fetch: args.env.fetch });
   const env = { ...args.env, fetch: http.fetch };
+  const hosts = createServerHosts();
   const subServers = composeSubServers(
-    args.composition.servers({ billing: env.billing, rooms: args.rooms })
+    args.composition.servers({
+      billing: env.billing,
+      rooms: args.rooms,
+      externalReads: hosts.externalReads.current,
+    })
   );
   const app = await http.run(() =>
     createServer(env, {
       clientConfigOwner: args.clientConfigOwner,
       rooms: args.rooms,
+      hosts,
       app: args.composition.app,
       servers: subServers,
     })

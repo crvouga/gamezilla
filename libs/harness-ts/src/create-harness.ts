@@ -103,7 +103,9 @@ export type Harness = {
   spawnClient(id: string, env?: ClientEnv): Promise<Client>;
   dropClient(id: string): Promise<void>;
   clientIds(): readonly string[];
-  bumpClientEpoch(): void;
+  bumpClientEpoch(id?: string): void;
+  resetClient(id: string): Promise<void>;
+  setClientForeground(id: string, foreground: boolean): void;
   readonly appBuilds: HarnessAppBuilds;
   setAccountReadyDelay(id: string, delayMs: number): void;
   hostSyntheticUser(id: string): void;
@@ -349,6 +351,8 @@ async function openKernelServices(
     seed: deps.seed,
     timers: deps.timers,
     serverSql,
+    auth: shared.auth,
+    secrets: shared.secrets,
     serverRooms: opts.serverRooms,
   });
   return {

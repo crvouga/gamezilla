@@ -5,6 +5,7 @@ import type {
 import {
   multiplayerTopics,
   multiplayerTopicsByRow,
+  profileMatchPeerTopicsByRow,
 } from './multiplayer-topics';
 
 const ownedRows: TopicMapEntry = {
@@ -71,3 +72,14 @@ export const MULTIPLAYER_TOPIC_MAP = {
     },
   },
 } satisfies TopicMap;
+
+export const MULTIPLAYER_FOREIGN_TOPICS = {
+  profile: {
+    async topics(row, ctx, db) {
+      return (await profileMatchPeerTopicsByRow([row], ctx, db))[0] ?? [];
+    },
+    topicsByRow: profileMatchPeerTopicsByRow,
+  },
+} satisfies Readonly<
+  Record<string, Pick<TopicMapEntry, 'topics' | 'topicsByRow'>>
+>;

@@ -23,6 +23,7 @@ type ProductWiring = {
   readonly entries: Map<string, ActorEntry>;
   readonly browserDevices: Map<string, ActorBrowserStorage>;
   readonly damagedBrowserDevices: Set<string>;
+  readonly offlineActors: Set<string>;
 };
 
 export function wireProductRuntime(
@@ -36,6 +37,7 @@ export function wireProductRuntime(
     entries: new Map<string, ActorEntry>(),
     browserDevices: new Map<string, ActorBrowserStorage>(),
     damagedBrowserDevices: new Set<string>(),
+    offlineActors: new Set<string>(),
   };
   const runtime: ProductRuntime = {
     launchActor: (id, initialPath) =>
@@ -82,6 +84,18 @@ async function launchProductActor(
     harness: surface.harness,
     id,
     initialPath,
+    offlineState: {
+      get: () => wiring.offlineActors.has(id),
+      set: (offline) => {
+        if (offline) wiring.offlineActors.add(id);
+        else wiring.offlineActors.delete(id);
+      },
+    },
+    relaunchAfterRestore: async (path) => {
+      await surface.runtime.restartActor(id);
+      const handle = await surface.runtime.launchActor(id, path);
+      surface.actors.set(id, handle);
+    },
     ...(browserStorage === undefined ? {} : { browserStorage }),
     ...(wiring.snapshot !== undefined ? { snapshot: wiring.snapshot } : {}),
   });
@@ -113,15 +127,22 @@ async function resetProductActor(
   wiring: ProductWiring,
   id: string
 ): Promise<void> {
-  const { surface, entries, browserDevices } = wiring;
+  const {
+    surface,
+    entries,
+    browserDevices,
+    damagedBrowserDevices,
+    offlineActors,
+  } = wiring;
   const existing = entries.get(id);
   if (existing !== undefined) {
     await closeActorEntry(existing);
     entries.delete(id);
   }
   surface.actors.delete(id);
-  await surface.harness.dropClient(id);
-  surface.harness.bumpClientEpoch();
+  await surface.harness.resetClient(id);
+  damagedBrowserDevices.delete(id);
+  offlineActors.delete(id);
   await browserDevices.get(id)?.cleanup();
   browserDevices.delete(id);
 }

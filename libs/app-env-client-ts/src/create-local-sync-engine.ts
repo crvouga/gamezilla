@@ -1,5 +1,11 @@
-import { createAppSyncLifecycle } from '@libs/app-root-shared-ts/app-sync-lifecycle';
-import { pubsubUrlHolderFor } from '@libs/app-root-shared-ts/pubsub-url-holder';
+import {
+  createAppSyncLifecycle,
+  type DisposableAppLifecycle,
+} from '@libs/app-root-shared-ts/app-sync-lifecycle';
+import {
+  pubsubUrlHolderFor,
+  releasePubSubUrlForDatabase,
+} from '@libs/app-root-shared-ts/pubsub-url-holder';
 import type { SyncLeasePort } from '@libs/app-root-shared-ts/sync-lease-port';
 import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
 import { localSyncActor } from '@libs/auth-shared-ts/auth-context';
@@ -24,6 +30,7 @@ import type {
 } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { prewarmSpecs } from '@pkgs/sync-engine-results-shared-ts/session-queries';
+import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import { traceBrowserStartup } from './browser-boundaries';
@@ -54,6 +61,7 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly createId: CreateId;
   readonly random: Random;
   readonly network: NetworkStatePort;
+  readonly lifecycle?: AppLifecycle | undefined;
   readonly moderation: ModerationRules;
   readonly mutationRegistry?: MutationRegistry | undefined;
   readonly loadMutationRegistry?: (() => Promise<MutationRegistry>) | undefined;
@@ -211,12 +219,14 @@ function webChangeBridge(db: SqlClient) {
   };
 }
 
-function buildEngine(
-  args: CreateAppLocalSyncEngineArgs,
-  app: ComposedSubs,
-  db: SqlClient,
-  isOwner: boolean
-): Promise<SyncEngine> {
+function buildEngine(params: {
+  readonly args: CreateAppLocalSyncEngineArgs;
+  readonly app: ComposedSubs;
+  readonly db: SqlClient;
+  readonly isOwner: boolean;
+  readonly lifecycle: DisposableAppLifecycle;
+}): Promise<SyncEngine> {
+  const { args, app, db, isOwner, lifecycle } = params;
   const pushCtx = createMembershipChannels({
     auth: args.auth,
     userId: args.userId,
@@ -244,7 +254,7 @@ function buildEngine(
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: () => deleteEngineDatabase(args, db),
-    lifecycle: createAppSyncLifecycle(args.network),
+    lifecycle,
     now: args.clock.now,
     timers: args.timers,
     createId: args.createId,
@@ -308,7 +318,8 @@ type DurableOpen = {
 async function buildOnUsableDb(
   args: CreateAppLocalSyncEngineArgs,
   app: ComposedSubs,
-  durable: DurableOpen
+  durable: DurableOpen,
+  lifecycle: DisposableAppLifecycle
 ): Promise<OpenedEngine> {
   const { result, held } = durable;
   try {
@@ -317,7 +328,14 @@ async function buildOnUsableDb(
     const engine = await traceBrowserStartup('db.migrate', () =>
       initializeWithOwnerHandoff(
         db,
-        () => buildEngine(args, app, db, durable.isOwner),
+        () =>
+          buildEngine({
+            args,
+            app,
+            db,
+            isOwner: durable.isOwner,
+            lifecycle,
+          }),
         () =>
           createLogger({ name: 'local-database', now: args.clock.now }).warn(
             'database owner exited during startup: reconnecting saved data'
@@ -330,7 +348,10 @@ async function buildOnUsableDb(
     await held.db?.disconnect().catch(() => undefined);
     const db = await openDisposableSqlClient(args, error);
     held.db = db;
-    return { engine: await buildEngine(args, app, db, true), db };
+    return {
+      engine: await buildEngine({ args, app, db, isOwner: true, lifecycle }),
+      db,
+    };
   }
 }
 
@@ -340,6 +361,7 @@ export async function createAppLocalSyncEngine(
   const syncLease = await traceBrowserStartup('client.boot.lease', () =>
     acquireSyncLease(args)
   );
+  const lifecycle = createAppSyncLifecycle(args.network, args.lifecycle);
   const held: { db?: SqlClient | undefined } = {};
   try {
     const [appResult, dbResult] = await Promise.allSettled([
@@ -349,11 +371,16 @@ export async function createAppLocalSyncEngine(
     if (dbResult.status === 'fulfilled') held.db = dbResult.value;
     else if (!isUnusableDeviceData(dbResult.reason)) throw dbResult.reason;
     if (appResult.status === 'rejected') throw appResult.reason;
-    const { engine, db } = await buildOnUsableDb(args, appResult.value, {
-      result: dbResult,
-      held,
-      isOwner: syncLease.isOwner,
-    });
+    const { engine, db } = await buildOnUsableDb(
+      args,
+      appResult.value,
+      {
+        result: dbResult,
+        held,
+        isOwner: syncLease.isOwner,
+      },
+      lifecycle
+    );
     pubsubUrlHolderFor(args.databaseName).url = await traceBrowserStartup(
       'client.boot.config',
       () => readPubSubUrl(db)
@@ -371,11 +398,15 @@ export async function createAppLocalSyncEngine(
         try {
           await disconnect();
         } finally {
+          releasePubSubUrlForDatabase(args.databaseName);
+          lifecycle.dispose();
           syncLease.release();
         }
       },
     };
   } catch (error: unknown) {
+    releasePubSubUrlForDatabase(args.databaseName);
+    lifecycle.dispose();
     await held.db?.disconnect().catch(() => undefined);
     syncLease.release();
     throw error;

@@ -153,6 +153,7 @@ async function leaveAccountStack(
 }
 
 function accountIsOffline(s: ProductHarness, actorId: string): boolean {
+  if (s.actors.get(actorId)?.network.isOffline() === true) return true;
   return s.session.network
     .partitions()
     .some(([from, to]) => from === actorId || to === actorId);

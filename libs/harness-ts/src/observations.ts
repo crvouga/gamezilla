@@ -80,6 +80,22 @@ export async function nodeText(
   }
 }
 
+export async function nodeAttribute(
+  s: UiNodeHarness,
+  actorId: string,
+  path: readonly string[],
+  name: string
+): Promise<string | null> {
+  const node = nodeAt(s, actorId, path);
+  if (node === null) return null;
+  try {
+    return await node.attribute(name);
+  } catch (err) {
+    if (err instanceof ElementNotFoundError) return null;
+    throw err;
+  }
+}
+
 export async function shownText(
   s: UiNodeHarness,
   actorId: string,

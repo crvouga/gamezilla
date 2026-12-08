@@ -157,6 +157,13 @@ export function createScrollMemory(capacity: number): ScrollMemory {
 
 export const screenScrollMemory = createScrollMemory(REMEMBERED_SCREEN_SCROLLS);
 
+export const ScrollMemoryContext =
+  createContext<ScrollMemory>(screenScrollMemory);
+
+export function useScrollMemory(): ScrollMemory {
+  return useContext(ScrollMemoryContext);
+}
+
 const USER_INPUT_EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
 
 export type ScrollRestoration = {
@@ -200,6 +207,7 @@ function settleAt(
 export function useScrollRestoration(
   enabled: Accessor<boolean>
 ): ScrollRestoration {
+  const scrollMemory = useScrollMemory();
   const screen = useScreenKey();
   const active = useScreenActive();
   const [scrollerEl, setScrollerEl] = createSignal<HTMLElement>();
@@ -220,7 +228,7 @@ export function useScrollRestoration(
       restoring = false;
       key = state?.nextKey;
       if (state?.nextKey === undefined) return;
-      const target = screenScrollMemory.recall(state.nextKey);
+      const target = scrollMemory.recall(state.nextKey);
       if (target <= 0) return;
       lastTop = target;
       restoring = true;
@@ -250,7 +258,7 @@ export function useScrollRestoration(
       if (scroller instanceof HTMLElement) {
         lastTop = scroller.scrollTop;
         if (key !== undefined) {
-          screenScrollMemory.remember(key, lastTop);
+          scrollMemory.remember(key, lastTop);
         }
       }
     },

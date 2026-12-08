@@ -2,7 +2,11 @@ import { MembershipRepository } from '@libs/billing-shared-ts/membership-reposit
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
-import { actorHtml, nodeText } from '@libs/harness-ts/observations';
+import {
+  nodeAttribute,
+  nodeText,
+  visible,
+} from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -43,19 +47,18 @@ export async function billingTier(
   return await nodeText(s, actorId, [Handles.billingTier]);
 }
 
-function openingTag(html: string, testId: string): string | null {
-  const match = new RegExp(`<[^>]*\\sdata-testid="${testId}"[^>]*>`).exec(html);
-  return match?.[0] ?? null;
-}
-
-function attribute(tag: string, name: string): string | null {
-  return new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? null;
-}
-
-function creditCentsIn(html: string): number {
-  const tag = openingTag(html, Handles.billingCredit);
-  if (tag === null) return 0;
-  const parsed = Number(attribute(tag, 'data-credit-cents'));
+async function creditCentsShown(
+  s: ProductHarness,
+  actorId: string
+): Promise<number> {
+  const raw = await nodeAttribute(
+    s,
+    actorId,
+    [Handles.billingCredit],
+    'data-credit-cents'
+  );
+  if (raw === null) return 0;
+  const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
@@ -70,16 +73,23 @@ export async function membershipShown(
   s: ProductHarness,
   actorId: string
 ): Promise<MembershipShown | null> {
-  const html = await actorHtml(s, actorId);
-  const tag = html === null ? null : openingTag(html, Handles.billingStatus);
-  if (html === null || tag === null) return null;
-  const end = attribute(tag, 'data-period-end');
-  const accessEnd = attribute(tag, 'data-access-end');
+  const state = await nodeAttribute(
+    s,
+    actorId,
+    [Handles.billingStatus],
+    'data-state'
+  );
+  if (state === null) return null;
+  const [end, accessEnd, creditCents] = await Promise.all([
+    nodeAttribute(s, actorId, [Handles.billingStatus], 'data-period-end'),
+    nodeAttribute(s, actorId, [Handles.billingStatus], 'data-access-end'),
+    creditCentsShown(s, actorId),
+  ]);
   return {
-    state: attribute(tag, 'data-state') ?? 'none',
+    state,
     periodEndMs: end === null ? null : Date.parse(end),
     accessEndMs: accessEnd === null ? null : Date.parse(accessEnd),
-    creditCents: creditCentsIn(html),
+    creditCents,
   };
 }
 
@@ -88,11 +98,14 @@ export async function currentPlan(
   actorId: string,
   priceKeys: readonly string[]
 ): Promise<string | null> {
-  const html = await actorHtml(s, actorId);
-  if (html === null) return null;
   for (const key of priceKeys) {
-    const tag = openingTag(html, Handles.billingPrice(key));
-    if (tag !== null && attribute(tag, 'aria-current') === 'true') return key;
+    const current = await nodeAttribute(
+      s,
+      actorId,
+      [Handles.billingPrice(key)],
+      'aria-current'
+    );
+    if (current === 'true') return key;
   }
   return null;
 }
@@ -101,9 +114,12 @@ export async function billingNotice(
   s: ProductHarness,
   actorId: string
 ): Promise<string | null> {
-  const html = await actorHtml(s, actorId);
-  const tag = html === null ? null : openingTag(html, Handles.billingNotice);
-  return tag === null ? null : attribute(tag, 'data-notice');
+  return await nodeAttribute(
+    s,
+    actorId,
+    [Handles.billingNotice],
+    'data-notice'
+  );
 }
 
 export async function billingButtonVisible(
@@ -126,22 +142,28 @@ export async function billingButtonEnabled(
   actorId: string,
   which: 'subscribe' | 'manage'
 ): Promise<boolean> {
-  const html = await actorHtml(s, actorId);
   const handle = {
     subscribe: Handles.billingSubscribe,
     manage: Handles.billingManage,
   }[which];
-  const tag = html === null ? null : openingTag(html, handle);
-  return tag !== null && !/\sdisabled(?:[\s=>]|$)/.test(tag);
+  if (!(await visible(s, actorId, [handle]))) return false;
+  const [disabled, ariaDisabled] = await Promise.all([
+    nodeAttribute(s, actorId, [handle], 'disabled'),
+    nodeAttribute(s, actorId, [handle], 'aria-disabled'),
+  ]);
+  return disabled === null && ariaDisabled !== 'true';
 }
 
 export async function subscribeButtonPhase(
   s: ProductHarness,
   actorId: string
 ): Promise<string | null> {
-  const html = await actorHtml(s, actorId);
-  const tag = html === null ? null : openingTag(html, Handles.billingSubscribe);
-  return tag === null ? null : attribute(tag, 'data-phase');
+  return await nodeAttribute(
+    s,
+    actorId,
+    [Handles.billingSubscribe],
+    'data-phase'
+  );
 }
 
 export async function membershipRow(

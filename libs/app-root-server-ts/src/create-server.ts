@@ -238,6 +238,7 @@ function createSyncAppMount(
     executors: args.servers.mutationExecutors,
     timers: env.timers,
     hosts,
+    ...(env.events === null ? {} : { pubsub: env.events }),
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,
@@ -292,6 +293,7 @@ function createServerRouter(args: {
 
   const shell = new Hono<ApiHonoEnv<AuthContext>>()
     .use('*', createRequestTelemetryMiddleware(env.clock.now))
+    .use('*', apiCors)
     .use(
       '*',
       createRequestDbMiddleware(secrets, {
@@ -307,10 +309,10 @@ function createServerRouter(args: {
         createId: env.createId,
         desiredClientConfig,
         openSqlClient: env.openSqlClient,
+        ...(env.events === null ? {} : { pubsub: env.events }),
         ...(env.skipDatabaseUrlPolicy ? { skipDatabaseUrlPolicy: true } : {}),
       })
     )
-    .use('*', apiCors)
     .route('/', createHealthApp({ clock: env.clock, timers: env.timers }));
   mountBrowserTelemetryIngress(shell, env);
   mountAuthHandler(shell, auth);
@@ -318,11 +320,13 @@ function createServerRouter(args: {
     .route(
       '/',
       new AuthApiRoutes(env.clock, env.createId, (userIds) =>
-        notifyUserChannels(userIds, 'auth-domain-write')
+        notifyUserChannels(userIds, 'auth-domain-write', {
+          pubsub: env.events ?? undefined,
+        })
       ).build()
     )
     .route('/', sync)
-    .route('/', createPubSubApp(servers))
+    .route('/', createPubSubApp(servers, env.events ?? undefined))
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));

@@ -4,6 +4,11 @@ import { userEventKeyFromDom } from '@pkgs/ui-testing-solid-dom-shared-ts/dom-ke
 import type { SerializeDomHtmlOptions } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
 import { serializeDomHtml } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
 import userEvent from '@testing-library/user-event';
+import {
+  assertPointerActionable,
+  assertTapActionable,
+  nextTabbableElement,
+} from './dom-actionability';
 import { ancestorChain } from './dom-bounds';
 import { fireDrag, fireTapAt } from './dom-gestures';
 import type { LayoutProvider } from './dom-layout';
@@ -143,24 +148,98 @@ function inputField(element: Element, text: string): void {
   );
 }
 
-function keyboardInput(
+function actorRoots(
   document: Document,
+  container: HTMLElement | null
+): readonly ParentNode[] {
+  return container === null
+    ? [document.body]
+    : collectActorNodes(document, container);
+}
+
+function isMacPlatform(document: Document): boolean {
+  const platform = document.defaultView?.navigator.platform ?? '';
+  return /Mac|iPhone|iPod|iPad/i.test(platform);
+}
+
+function domKeyEventInit(
+  document: Document,
+  domKey: string
+): KeyboardEventInit {
+  if (domKey === 'Control+k') {
+    const primaryMeta = isMacPlatform(document);
+    return {
+      key: 'k',
+      ctrlKey: !primaryMeta,
+      metaKey: primaryMeta,
+      bubbles: true,
+      cancelable: true,
+    };
+  }
+  if (domKey === 'Shift+Tab') {
+    return {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    };
+  }
+  return {
+    key: domKey,
+    bubbles: true,
+    cancelable: true,
+  };
+}
+
+function pressTabKey(scope: SolidDomAppScope, reverse: boolean): void {
+  const doc = scope.document;
+  const active = doc.activeElement ?? doc.body;
+  const init: KeyboardEventInit = {
+    key: 'Tab',
+    shiftKey: reverse,
+    bubbles: true,
+    cancelable: true,
+  };
+  const keydown = new KeyboardEvent('keydown', init);
+  active.dispatchEvent(keydown);
+  if (!keydown.defaultPrevented) {
+    const next = nextTabbableElement(
+      actorRoots(doc, scope.container()),
+      doc.activeElement,
+      reverse ? 'backward' : 'forward'
+    );
+    if (next !== null) next.focus();
+  }
+  const after = doc.activeElement ?? doc.body;
+  after.dispatchEvent(new KeyboardEvent('keyup', init));
+}
+
+function keyboardInput(
+  scope: SolidDomAppScope,
   user: UserEvent
 ): RenderedApp['pressKey'] {
   return async (domKey, target, phase) => {
+    const doc = scope.document;
     if (target !== undefined) focusInto(asElement(target));
     if (phase) {
-      document.activeElement?.dispatchEvent(
-        new KeyboardEvent(phase, {
-          key: domKey === 'Control+k' ? 'k' : domKey,
-          ctrlKey: domKey === 'Control+k',
-          bubbles: true,
-          cancelable: true,
-        })
+      const recipient = doc.activeElement ?? doc.body;
+      recipient.dispatchEvent(
+        new KeyboardEvent(phase, domKeyEventInit(doc, domKey))
       );
-    } else {
-      await user.keyboard(userEventKeyFromDom(domKey));
+      settle();
+      return;
     }
+    if (domKey === 'Tab' || domKey === 'Shift+Tab') {
+      pressTabKey(scope, domKey === 'Shift+Tab');
+      settle();
+      return;
+    }
+    if (domKey === 'Control+k' && isMacPlatform(doc)) {
+      await user.keyboard('{Meta>}k{/Meta}');
+      settle();
+      return;
+    }
+    await user.keyboard(userEventKeyFromDom(domKey));
     settle();
   };
 }
@@ -180,21 +259,38 @@ function createGestureMethods(
         queryActorTestIdPath(scope.document, scope.container(), path) ??
         resolved;
       const node = asElement(live);
-      ensureElementLayout(node, provider);
-      if (node.getAttribute('role') === 'option' && node instanceof HTMLElement)
-        node.click();
-      else await user.click(node);
+      const box = ensureElementLayout(node, provider);
+      assertTapActionable(node, actorRoots(scope.document, scope.container()));
+      const centerX = box.x + box.width / 2;
+      const centerY = box.y + box.height / 2;
+      await user.pointer({
+        keys: '[MouseLeft]',
+        target: node,
+        coords: { x: centerX, y: centerY },
+      });
       settle();
       syncLayout();
     },
     tapAt: (element, position, options) => {
+      const node = asElement(element);
       syncLayout();
-      fireTapAt(asElement(element), position, provider, options);
+      assertPointerActionable(
+        node,
+        actorRoots(scope.document, scope.container())
+      );
+      fireTapAt(node, position, provider, options);
+      syncLayout();
       return Promise.resolve();
     },
     drag: (element, from, to, options) => {
+      const node = asElement(element);
       syncLayout();
-      fireDrag(asElement(element), { from, to }, provider, options);
+      assertPointerActionable(
+        node,
+        actorRoots(scope.document, scope.container())
+      );
+      fireDrag(node, { from, to }, provider, options);
+      syncLayout();
       return Promise.resolve();
     },
     layout: (element) => {
@@ -219,7 +315,7 @@ function createEntryMethods(
       writeFieldText(field, '');
       return Promise.resolve();
     },
-    pressKey: keyboardInput(scope.document, user),
+    pressKey: keyboardInput(scope, user),
     scroll: (element, direction, amount) => {
       scrollBy(asElement(element), direction, amount);
       return Promise.resolve();
