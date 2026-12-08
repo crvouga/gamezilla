@@ -5,7 +5,6 @@ import {
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
-import { FrameCommandsPlace } from './game-frame-commands-view';
 import { FrameMovesPlace } from './game-frame-moves-view';
 import { FrameResultPlace } from './game-frame-result-place-view';
 import { createFrameConfirm, FrameConfirmDialog } from './game-frame-shell';
@@ -68,9 +67,6 @@ function SessionPlaces(
       </Match>
       <Match when={props.phase === 'active'}>
         <props.Stage {...props} />
-        <Show when={screen() === 'commands'}>
-          <FrameCommandsPlace {...props} />
-        </Show>
       </Match>
       <Match when={over() && screen() !== 'home'}>
         <FrameResultPlace {...props} confirming={props.confirming} />
