@@ -2,6 +2,7 @@ import type { ScreenBox, ScreenshotFile } from '@pkgs/feedback-shared-ts/types';
 
 export type ScreenshotOptions = {
   readonly highlight?: ScreenBox | undefined;
+  readonly signal?: AbortSignal | undefined;
 };
 
 export type ScreenshotPort = {

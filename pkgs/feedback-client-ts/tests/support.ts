@@ -66,7 +66,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     answer: outcome('sent'),
     unanswered: false,
     highlights,
-    capture: (): Promise<ScreenshotFile | null> =>
+    capture: (_options?: ScreenshotOptions): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),
   };
   let ids = 0;
@@ -81,7 +81,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     screenshot: {
       capture: (options) => {
         world.highlights.push(options?.highlight ?? null);
-        return world.capture();
+        return world.capture(options);
       },
     },
     connection: { online: () => true, subscribe: () => () => undefined },
