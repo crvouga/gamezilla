@@ -1,17 +1,22 @@
 export const AGENT_RESTRICTED_PATHS: readonly string[] = [
   '.github/workflows/',
   '.github/actions/',
+  '.gitguardian.yaml',
+  '.gitleaks.toml',
   'bun.lock',
   'biome.json',
   'biome.shared.json',
   'oxlint.config.mts',
+  'mise-tasks/',
   'mise.toml',
   'tsconfig.base.json',
   'turbo.json',
   'libs/infra-',
-  'libs/tools-harness-ts/',
+  'libs/secrets-',
   'libs/srp-lint-harness-ts/',
-  '.gitleaks.toml',
+  'libs/tools-harness-ts/',
+  'pkgs/secret-',
+  'pkgs/secrets-',
 ];
 
 export const ALLOW_GOVERNANCE_LABEL = 'allow-governance-change';
@@ -46,6 +51,7 @@ export function isAgentPrActor(
 }
 
 export function isRestrictedGovernancePath(path: string): boolean {
+  if (path.endsWith('.tf')) return true;
   return AGENT_RESTRICTED_PATHS.some((entry) =>
     entry.endsWith('/') || entry.endsWith('-')
       ? path.startsWith(entry)

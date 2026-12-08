@@ -28,23 +28,133 @@
   "maxChildIssuesPerGoal": 5,
   "protectedPaths": [
     ".github/**",
+    ".gitguardian.yaml",
+    ".gitleaks.toml",
     "**/*.tf",
     "**/*.lock",
     "**/*.lockb",
     "**/*-lock.json",
     "**/*-lock.yaml",
     "**/.terraform.lock.hcl",
-    "libs/infra-*/**",
-    "libs/tools-harness-ts/**",
-    "libs/srp-lint-harness-ts/**",
-    "mise-tasks/**",
     "biome.json",
     "biome.shared.json",
-    "oxlint.config.mts",
+    "libs/infra-*/**",
+    "libs/secrets-*/**",
+    "libs/srp-lint-harness-ts/**",
+    "libs/tools-harness-ts/**",
+    "mise-tasks/**",
     "mise.toml",
+    "oxlint.config.mts",
+    "pkgs/secret-*/**",
+    "pkgs/secrets-*/**",
     "tsconfig.base.json",
-    "turbo.json",
-    ".gitleaks.toml"
+    "turbo.json"
+  ],
+  "reviewProtectedPaths": [
+    "apps/product-ts/wrangler.toml",
+    "libs/auth-*/**",
+    "libs/billing-*/**",
+    "libs/observability-server-ts/**",
+    "libs/permissions-*/**",
+    "package.json",
+    "pkgs/auth-*/**",
+    "pkgs/billing-*/**",
+    "pkgs/openslo-*/**",
+    "pkgs/permissions-*/**",
+    "specs/**/*.openslo.yaml"
+  ],
+  "platforms": {
+    "t3code": {
+      "authMode": "subscription-cli",
+      "allowed": true,
+      "notes": "Wraps native CLIs (claude, codex, gemini, opencode, antigravity) via local/remote subscription OAuth logins. Refuse runs if metered API key env vars are set."
+    },
+    "paradev": {
+      "authMode": "subscription-cli",
+      "allowed": true,
+      "notes": "Bring-your-own-CLI workspace (no model proxy). Uses subscription OAuth logins from Settings -> Agents in local or cloud workspaces. Never use API key mode."
+    },
+    "orca": {
+      "authMode": "subscription-cli",
+      "allowed": true,
+      "notes": "Bring-your-own-subscription ADE reading local CLI OAuth credentials and subscription rate limits. Never hot-swap to metered API keys."
+    },
+    "super.engineering": {
+      "authMode": "subscription-cli",
+      "allowed": true,
+      "notes": "Native desktop control plane wrapping local CLI agents without usage resale. Uses CLI subscription logins; refuse runs if API key env vars are set."
+    },
+    "claude-routines": {
+      "authMode": "subscription-oauth",
+      "allowed": true,
+      "notes": "Web-configured Claude Code cloud routines using Claude Pro/Max/Team subscription context. Refuse if ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is injected."
+    },
+    "codex-automations": {
+      "authMode": "subscription-cli",
+      "allowed": true,
+      "notes": "Codex automations using ChatGPT subscription login (codex login). Refuse headless setups that inject OPENAI_API_KEY."
+    },
+    "antigravity": {
+      "authMode": "subscription-oauth",
+      "allowed": true,
+      "notes": "Antigravity IDE/CLI using Google subscription account login. Refuse if GEMINI_API_KEY or GOOGLE_API_KEY is injected."
+    },
+    "cursor-automations": {
+      "authMode": "metered-api",
+      "allowed": false,
+      "notes": "FLAGGED: Cursor Automations / Cloud Agents meter third-party frontier models (Claude, GPT, Gemini) at API list price / prepaid credits with usage-based overages. Do not route factory work here."
+    },
+    "github-copilot-coding-agent": {
+      "authMode": "metered-overage",
+      "allowed": false,
+      "notes": "FLAGGED: Metered premium-request billing when overages are enabled and opaque provider routing. Do not route factory work here."
+    }
+  },
+  "roles": {
+    "worker": [],
+    "planner": [],
+    "reviewer": []
+  },
+  "reviewers": [],
+  "quotaBudgets": {
+    "claude": { "maxActiveClaims": 2, "cooldownMinutes": 5 },
+    "codex": { "maxActiveClaims": 2, "cooldownMinutes": 5 },
+    "gemini": { "maxActiveClaims": 2, "cooldownMinutes": 5 }
+  },
+  "idleAlertMinutes": 120,
+  "operatorActions": [
+    {
+      "id": "scoped-role-identities",
+      "summary": "Create dedicated scoped GitHub identities for worker, planner, and reviewer roles",
+      "steps": [
+        "1. Provision least-privilege non-personal GitHub accounts for worker, planner, and reviewer roles (never give any worker platform the maintainer's personal GitHub credential).",
+        "2. Populate roles.worker, roles.planner, roles.reviewer, reviewers, and trusted (for planners) in libs/tools-harness-ts/factory/config.json.",
+        "3. Configure each reviewer entry with its login plus a different platform and CLI model vendor than the PR builder."
+      ]
+    },
+    {
+      "id": "platform-schedules",
+      "summary": "Schedule recurring or event automations inside verified subscription platforms",
+      "steps": [
+        "1. Configure automations in t3code, paradev, orca, super.engineering, claude-routines, codex-automations, or antigravity using libs/tools-harness-ts/factory/protocol.json and `factory.ts prompt`.",
+        "2. Pass `--platform`, `--cli`, and `--model` on `factory.ts next` / `submit`, supply the scoped role GitHub credential, and ensure zero metered API key env vars are present.",
+        "3. Do not route factory automations to flagged metered platforms (cursor-automations, github-copilot-coding-agent)."
+      ]
+    },
+    {
+      "id": "mobile-store-secrets",
+      "summary": "Populate mobile-internal environment secrets for Play Console and TestFlight",
+      "steps": [
+        "1. Add APPLE_TEAM_ID, App Store Connect API key, and Play service account secrets to the mobile-internal GitHub environment."
+      ]
+    },
+    {
+      "id": "restore-drill-db-url",
+      "summary": "Configure OBS_READONLY_DATABASE_URL in the infra restore-drill environment",
+      "steps": [
+        "1. Ensure OBS_READONLY_DATABASE_URL is stored in the Infisical/GitHub secrets read by secrets-run for infra-restore-drill."
+      ]
+    }
   ],
   "requiredChecks": ["verify:end", "factory-scope"],
   "baseBranch": "main",

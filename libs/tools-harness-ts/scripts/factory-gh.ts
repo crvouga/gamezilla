@@ -14,7 +14,7 @@ import {
   toIssue,
   toPull,
 } from './factory-gh-parse';
-import type { FactoryGitHub } from './factory-github';
+import type { FactoryGitHub, NewPull } from './factory-github';
 import { CommandError, type Runner, runChecked, tail } from './factory-shell';
 
 const REPO = 'repos/{owner}/{repo}';
@@ -268,6 +268,19 @@ function pullActionMethods(t: Tools) {
         ...(deleteBranch ? ['--delete-branch'] : []),
       ]);
     },
+    disableAutoMerge: async (number: number) => {
+      try {
+        await t.gh(['pr', 'merge', String(number), '--disable-auto']);
+      } catch (error) {
+        if (
+          !(
+            error instanceof CommandError &&
+            /auto-merge|not enabled|already/i.test(error.result.stderr)
+          )
+        )
+          throw error;
+      }
+    },
     mergeQueueEnabled: async (branch: string) =>
       checked(
         isRuleList,
@@ -311,12 +324,7 @@ function pullMethods(t: Tools) {
           await t.gh(['pr', 'view', String(number), '--json', PULL_FIELDS])
         )
       ),
-    createPull: async (pull: {
-      title: string;
-      body: string;
-      head: string;
-      base: string;
-    }) =>
+    createPull: async (pull: NewPull) =>
       checked(
         isNumbered,
         await t.send('POST', `${REPO}/pulls`, pull),

@@ -14,6 +14,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   issues: "format('issue #{0}', github.event.issue.number)",
   pull_request: "format('pr #{0}', github.event.pull_request.number)",
   pull_request_target: "format('pr #{0}', github.event.pull_request.number)",
+  pull_request_review: "format('pr #{0}', github.event.pull_request.number)",
   push: "'push'",
   schedule: "'schedule'",
   workflow_dispatch: "'manual'",

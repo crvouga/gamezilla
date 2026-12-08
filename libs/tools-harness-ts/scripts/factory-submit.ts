@@ -1,9 +1,15 @@
 import { join } from 'node:path';
 import { updateClaim, verifyClaim } from './factory-claims';
-import { repairLabel } from './factory-config';
-import { type FactoryDeps, linkedLabels } from './factory-context';
+import { type FactoryConfig, repairLabel } from './factory-config';
+import { type FactoryDeps, roleIdentityError } from './factory-context';
 import { done, errorText, failed, type Outcome } from './factory-outcome';
-import { allowsGovernance, scopeViolations } from './factory-scope';
+import {
+  platformGuardError,
+  provenanceTrailers,
+  type WorkerProvenance,
+} from './factory-provenance';
+import { isPaused } from './factory-queue';
+import { classifyProtectedPaths, scopeViolations } from './factory-scope';
 import { tail } from './factory-shell';
 import {
   currentTask,
@@ -80,33 +86,102 @@ export async function regressionGuard(
   }
 }
 
-async function freshLabels(
-  deps: FactoryDeps,
-  task: TaskState
-): Promise<readonly string[]> {
-  const target =
-    task.kind === 'repair' ? (await deps.gh.pull(task.target)).labels : [];
-  const issue = await linkedLabels(deps, task.issue);
-  return [...target, ...issue];
-}
+export type SubmitOptions = {
+  readonly proposeProtected?: boolean;
+  readonly provenance?: WorkerProvenance;
+};
 
 type Checked = {
   readonly verification: readonly string[];
   readonly changed: readonly string[];
-  readonly allowGovernance: boolean;
+  readonly tier1Hits: readonly string[];
+  readonly tier2Hits: readonly string[];
+  readonly provenance: WorkerProvenance;
 };
+
+type ScopeContext = {
+  readonly task: TaskState;
+  readonly provenance: WorkerProvenance;
+  readonly changed: readonly string[];
+  readonly hits: readonly string[];
+};
+
+function tier1Error(
+  deps: FactoryDeps,
+  scope: ScopeContext,
+  options: SubmitOptions
+): Outcome | undefined {
+  if (scope.hits.length === 0 || options.proposeProtected) return undefined;
+  return failed(
+    'the change touches Tier 1 protected paths; revert them or submit a human-reviewed proposal with --propose-protected',
+    {
+      tier1: scope.hits,
+      violations: scopeViolations(deps.config, {
+        labels: [],
+        headRef: scope.task.branch,
+        body: '',
+        changedPaths: scope.changed,
+      }),
+    }
+  );
+}
+
+function tier2Error(
+  deps: FactoryDeps,
+  scope: ScopeContext,
+  options: SubmitOptions
+): Outcome | undefined {
+  if (scope.hits.length === 0) return undefined;
+  if (deps.config.reviewers.length === 0) {
+    if (options.proposeProtected) return undefined;
+    return failed(
+      'the change touches Tier 2 review-protected paths and no independent reviewer is configured yet; revert them or submit a draft proposal with --propose-protected',
+      {
+        tier2: scope.hits,
+        violations: scopeViolations(deps.config, {
+          labels: [],
+          headRef: scope.task.branch,
+          body: '',
+          changedPaths: scope.changed,
+        }),
+      }
+    );
+  }
+  if (
+    scope.provenance.platform === 'unknown' ||
+    scope.provenance.vendor === 'unknown'
+  )
+    return failed(
+      'Tier 2 review-protected changes require recorded platform and vendor provenance (--platform and --cli/--model or --vendor) so an independent reviewer on a different platform and vendor can verify them',
+      { tier2: scope.hits, provenance: scope.provenance }
+    );
+  return undefined;
+}
+
+function scopeCheckError(
+  deps: FactoryDeps,
+  target: { readonly task: TaskState; readonly provenance: WorkerProvenance },
+  changed: readonly string[],
+  options: SubmitOptions
+): Outcome | undefined {
+  const { tier1, tier2 } = classifyProtectedPaths(deps.config, changed);
+  const first = tier1Error(deps, { ...target, changed, hits: tier1 }, options);
+  if (first !== undefined || tier1.length > 0) return first;
+  return tier2Error(deps, { ...target, changed, hits: tier2 }, options);
+}
 
 async function preflight(
   deps: FactoryDeps,
-  task: TaskState
+  target: { readonly task: TaskState; readonly provenance: WorkerProvenance },
+  options: SubmitOptions
 ): Promise<Checked | Outcome> {
-  const path = task.worktreePath;
+  const path = target.task.worktreePath;
   const dirty = await deps.git.dirty(path);
   if (dirty.length > 0)
     return failed('commit or discard every change before submitting', {
       dirty,
     });
-  if ((await deps.git.commitsSince(path, task.base)).length === 0)
+  if ((await deps.git.commitsSince(path, target.task.base)).length === 0)
     return failed(
       'there are no commits to submit; use release or close-fixed instead'
     );
@@ -121,20 +196,59 @@ async function preflight(
     path,
     `origin/${deps.config.baseBranch}`
   );
-  const labels = await freshLabels(deps, task);
-  const allowGovernance = allowsGovernance(deps.config, labels);
-  const violations = scopeViolations(deps.config, {
-    labels: allowGovernance ? [deps.config.labels.allowGovernance] : [],
-    headRef: task.branch,
-    body: '',
-    changedPaths: changed,
-  });
-  if (violations.length > 0)
-    return failed('the change touches protected paths', { violations });
-  return { verification: verified.lines, changed, allowGovernance };
+  const scopeError = scopeCheckError(deps, target, changed, options);
+  if (scopeError !== undefined) return scopeError;
+  const { tier1, tier2 } = classifyProtectedPaths(deps.config, changed);
+  return {
+    verification: verified.lines,
+    changed,
+    tier1Hits: tier1,
+    tier2Hits: tier2,
+    provenance: target.provenance,
+  };
 }
 
-function pullBody(task: TaskState, checked: Checked, guard: string): string {
+function isProposal(config: FactoryConfig, checked: Checked): boolean {
+  return (
+    checked.tier1Hits.length > 0 ||
+    (checked.tier2Hits.length > 0 && config.reviewers.length === 0)
+  );
+}
+
+function scopeSections(
+  config: FactoryConfig,
+  checked: Checked
+): readonly string[] {
+  if (checked.tier1Hits.length > 0)
+    return [
+      '',
+      '## Governance proposal',
+      `This draft pull request changes Tier 1 protected paths and cannot auto-merge. A maintainer must review it, apply \`${config.labels.allowGovernance}\`, mark it ready, and merge manually:`,
+      ...checked.tier1Hits.map((path) => `- \`${path}\``),
+    ];
+  if (checked.tier2Hits.length > 0 && config.reviewers.length === 0)
+    return [
+      '',
+      '## Review-protected proposal (Tier 2)',
+      `No independent cross-platform reviewer is configured yet, so this draft pull request queues as a proposal without auto-merge. A maintainer can apply \`${config.labels.allowGovernance}\`, mark it ready, and merge manually:`,
+      ...checked.tier2Hits.map((path) => `- \`${path}\``),
+    ];
+  if (checked.tier2Hits.length > 0)
+    return [
+      '',
+      '## Review-protected scope (Tier 2)',
+      `This pull request changes Tier 2 review-protected paths and needs an independent APPROVE review from a configured reviewer on a different platform and vendor than \`${checked.provenance.platform}/${checked.provenance.vendor}\` before \`factory-scope\` passes:`,
+      ...checked.tier2Hits.map((path) => `- \`${path}\``),
+    ];
+  return [];
+}
+
+function pullBody(
+  deps: FactoryDeps,
+  task: TaskState,
+  checked: Checked,
+  guard: string
+): string {
   return [
     ...(task.kind === 'issue' ? [`Fixes #${String(task.target)}`, ''] : []),
     '## Verification',
@@ -145,15 +259,17 @@ function pullBody(task: TaskState, checked: Checked, guard: string): string {
     '',
     '## Scope',
     `${String(checked.changed.length)} files changed.`,
+    ...scopeSections(deps.config, checked),
     '',
-    `Factory-Worker: ${task.held.claim.worker}`,
+    ...provenanceTrailers(task.held.claim.worker, checked.provenance),
   ].join('\n');
 }
 
 async function openPull(
   deps: FactoryDeps,
   task: TaskState,
-  body: string
+  body: string,
+  draft: boolean
 ): Promise<number> {
   if (task.kind === 'repair') return task.target;
   const existing = (await deps.gh.openPulls()).find(
@@ -166,20 +282,17 @@ async function openPull(
     body,
     head: task.branch,
     base: deps.config.baseBranch,
+    ...(draft ? { draft: true } : {}),
   });
 }
 
 async function label(
   deps: FactoryDeps,
   task: TaskState,
-  pull: number,
-  checked: Checked
+  pull: number
 ): Promise<void> {
   const { labels } = deps.config;
-  await deps.gh.addLabels(pull, [
-    labels.agent,
-    ...(checked.allowGovernance ? [labels.allowGovernance] : []),
-  ]);
+  await deps.gh.addLabels(pull, [labels.agent]);
   if (task.kind !== 'repair') return;
   await deps.gh.addLabels(pull, [repairLabel(deps.config, task.round)]);
   if (task.round > 1)
@@ -194,6 +307,62 @@ async function finish(deps: FactoryDeps, task: TaskState): Promise<void> {
   await writeTask(deps, { ...task, finished: true });
 }
 
+async function settleProposal(
+  deps: FactoryDeps,
+  task: TaskState,
+  submitted: {
+    readonly pull: number;
+    readonly checked: Checked;
+    readonly guard: string;
+  }
+): Promise<Outcome> {
+  const { pull, checked, guard } = submitted;
+  const paths = [...checked.tier1Hits, ...checked.tier2Hits];
+  if (task.kind === 'repair') {
+    await deps.gh.disableAutoMerge(pull);
+    await deps.gh.createComment(
+      pull,
+      [
+        `**Software factory** — \`${task.held.claim.worker}\` proposed changes to protected paths (${paths.map((path) => `\`${path}\``).join(', ')}).`,
+        `Auto-merge was disabled; a maintainer must review and apply \`${deps.config.labels.allowGovernance}\` to merge.`,
+      ].join(' ')
+    );
+  }
+  await finish(deps, task);
+  return done(`submitted protected-path proposal #${String(pull)} for review`, {
+    pull,
+    proposal: true,
+    tier1Paths: checked.tier1Hits,
+    tier2Paths: checked.tier2Hits,
+    autoMerge: false,
+    provenance: checked.provenance,
+    regressionGuard: guard,
+  });
+}
+
+async function settlePull(
+  deps: FactoryDeps,
+  task: TaskState,
+  submitted: {
+    readonly pull: number;
+    readonly checked: Checked;
+    readonly guard: string;
+  }
+): Promise<Outcome> {
+  if (isProposal(deps.config, submitted.checked))
+    return settleProposal(deps, task, submitted);
+  const queue = await deps.gh.mergeQueueEnabled(deps.config.baseBranch);
+  await deps.gh.enableAutoMerge(submitted.pull, !queue);
+  await finish(deps, task);
+  return done(`submitted #${String(submitted.pull)} with auto-merge armed`, {
+    pull: submitted.pull,
+    mergeQueue: queue,
+    tier2Paths: submitted.checked.tier2Hits,
+    provenance: submitted.checked.provenance,
+    regressionGuard: submitted.guard,
+  });
+}
+
 async function publish(
   deps: FactoryDeps,
   task: TaskState,
@@ -201,10 +370,13 @@ async function publish(
 ): Promise<Outcome> {
   const path = task.worktreePath;
   const guard = await regressionGuard(deps, path, checked.changed);
-  const trailer = `Factory-Worker: ${task.held.claim.worker}`;
   const commits = await deps.git.commitsSince(path, task.base);
-  if (commits.some((commit) => !commit.message.includes(trailer)))
-    await deps.git.addTrailer(path, task.base, trailer);
+  for (const trailer of provenanceTrailers(
+    task.held.claim.worker,
+    checked.provenance
+  ))
+    if (commits.some((commit) => !commit.message.includes(trailer)))
+      await deps.git.addTrailer(path, task.base, trailer);
   const still = await verifyClaim(deps.gh, task.held, deps.now());
   if (!still.ok)
     return failed(`the claim was lost before pushing: ${still.reason}`);
@@ -216,26 +388,44 @@ async function publish(
       { detail: errorText(error) }
     );
   }
-  const pull = await openPull(deps, task, pullBody(task, checked, guard));
-  await label(deps, task, pull, checked);
-  const queue = await deps.gh.mergeQueueEnabled(deps.config.baseBranch);
-  await deps.gh.enableAutoMerge(pull, !queue);
-  await finish(deps, task);
-  return done(`submitted #${String(pull)} with auto-merge armed`, {
-    pull,
-    mergeQueue: queue,
-    regressionGuard: guard,
-  });
+  const pull = await openPull(
+    deps,
+    task,
+    pullBody(deps, task, checked, guard),
+    isProposal(deps.config, checked)
+  );
+  await label(deps, task, pull);
+  return settlePull(deps, task, { pull, checked, guard });
 }
 
-export async function submit(deps: FactoryDeps): Promise<Outcome> {
+export async function submit(
+  deps: FactoryDeps,
+  options: SubmitOptions = {}
+): Promise<Outcome> {
+  if (isPaused(deps.config, await deps.gh.openIssues()))
+    return failed('the factory is paused; submission rejected', {
+      paused: true,
+    });
   const task = await currentTask(deps);
   if (isOutcome(task)) return task;
   if (task.kind === 'goal')
     return failed('a goal task finishes with plan-submit, not submit');
+  const provenance = options.provenance ?? task.provenance ?? deps.provenance;
+  const guardError = platformGuardError(
+    deps.config,
+    provenance,
+    deps.meteredEnvKeys
+  );
+  if (guardError !== undefined) return failed(guardError);
+  const roleError = roleIdentityError(
+    deps.config,
+    'worker',
+    await deps.gh.viewer()
+  );
+  if (roleError !== undefined) return failed(roleError);
   const held = await verifyClaim(deps.gh, task.held, deps.now());
   if (!held.ok) return failed(`the claim is no longer held: ${held.reason}`);
-  const checked = await preflight(deps, task);
+  const checked = await preflight(deps, { task, provenance }, options);
   if ('code' in checked) return checked;
   return publish(deps, task, checked);
 }
