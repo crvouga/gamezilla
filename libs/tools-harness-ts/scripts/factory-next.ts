@@ -10,6 +10,7 @@ import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
 import {
   type FactoryDeps,
   linkedLabels,
+  roleIdentityError,
   threadTitle,
   UNTRUSTED_NOTICE,
   workerId,
@@ -19,8 +20,14 @@ import type { FactoryIssue, FactoryPull } from './factory-github';
 import { reap, retire, updateBehind } from './factory-housekeeping';
 import { done, errorText, failed, idle, type Outcome } from './factory-outcome';
 import {
+  platformGuardError,
+  provenanceTrailers,
+  type WorkerProvenance,
+} from './factory-provenance';
+import {
   exhaustedPulls,
   failingChecks,
+  type RepairCandidate,
   repairCandidates,
 } from './factory-pulls';
 import {
@@ -40,21 +47,27 @@ type Workspace = {
   readonly remoteRef: string;
 };
 
+type ClaimTarget = {
+  readonly kind: ClaimKind;
+  readonly target: number;
+  readonly branch: string;
+  readonly provenance: WorkerProvenance;
+};
+
 async function claim(
   deps: FactoryDeps,
-  kind: ClaimKind,
-  target: number,
-  branch: string
+  spec: ClaimTarget
 ): Promise<HeldClaim | undefined> {
   return acquireClaim(deps.gh, {
-    kind,
-    target,
-    branch,
-    worker: await workerId(deps),
+    kind: spec.kind,
+    target: spec.target,
+    branch: spec.branch,
+    worker: await workerId(deps, spec.provenance.platform),
     base: deps.config.baseBranch,
     leaseMinutes: deps.config.leaseMinutes,
     claimedLabel: deps.config.labels.claimed,
     now: deps.now(),
+    provenance: spec.provenance,
   });
 }
 
@@ -101,6 +114,7 @@ async function abandon(
 
 type Prepared = {
   readonly held: HeldClaim;
+  readonly provenance: WorkerProvenance;
   readonly threadTitle: string;
   readonly workspace: Workspace;
   readonly task: (path: string, base: string) => TaskState;
@@ -108,7 +122,7 @@ type Prepared = {
 };
 
 async function start(deps: FactoryDeps, prepared: Prepared): Promise<Outcome> {
-  const { held } = prepared;
+  const { held, provenance } = prepared;
   try {
     const { path, base } = await openWorktree(deps, held, prepared.workspace);
     const task = prepared.task(path, base);
@@ -122,13 +136,16 @@ async function start(deps: FactoryDeps, prepared: Prepared): Promise<Outcome> {
       worktreePath: path,
       branch: task.branch,
       worker: held.claim.worker,
+      provenance,
       leaseExpiresAt: held.claim.expires_at,
       heartbeatEveryMinutes: Math.min(
         15,
         Math.floor(deps.config.leaseMinutes / 3)
       ),
       commitTrailer: `Factory-Worker: ${held.claim.worker}`,
+      commitTrailers: provenanceTrailers(held.claim.worker, provenance),
       protectedPaths: deps.config.protectedPaths,
+      reviewProtectedPaths: deps.config.reviewProtectedPaths,
       allowGovernanceChange: task.allowGovernance,
       cli: deps.cli,
       instructionsFile: deps.instructionsFile,
@@ -151,11 +168,13 @@ function issueFields(issue: FactoryIssue): Record<string, unknown> {
 async function startIssue(
   deps: FactoryDeps,
   issue: FactoryIssue,
-  held: HeldClaim
+  held: HeldClaim,
+  provenance: WorkerProvenance
 ): Promise<Outcome> {
   const branch = issueBranch(issue.number);
   return start(deps, {
     held,
+    provenance,
     threadTitle: threadTitle(`fix #${String(issue.number)}`, issue.title),
     workspace: {
       slug: `issue-${String(issue.number)}`,
@@ -171,6 +190,7 @@ async function startIssue(
       round: 0,
       worktreePath,
       allowGovernance: allowsGovernance(deps.config, issue.labels),
+      provenance,
       held,
       finished: false,
     }),
@@ -201,14 +221,16 @@ async function repairLogs(
 
 async function startRepair(
   deps: FactoryDeps,
-  pull: FactoryPull,
-  round: number,
-  held: HeldClaim
+  candidate: RepairCandidate,
+  held: HeldClaim,
+  provenance: WorkerProvenance
 ): Promise<Outcome> {
+  const { pull, round } = candidate;
   const issue = linkedIssue(pull);
   const labels = [...pull.labels, ...(await linkedLabels(deps, issue))];
   return start(deps, {
     held,
+    provenance,
     threadTitle: threadTitle(
       `repair PR #${String(pull.number)} (round ${String(round)}/${String(deps.config.maxRepairRounds)})`,
       pull.title
@@ -227,6 +249,7 @@ async function startRepair(
       round,
       worktreePath,
       allowGovernance: allowsGovernance(deps.config, labels),
+      provenance,
       held,
       finished: false,
     }),
@@ -254,10 +277,12 @@ async function startRepair(
 async function startGoal(
   deps: FactoryDeps,
   goal: FactoryIssue,
-  held: HeldClaim
+  held: HeldClaim,
+  provenance: WorkerProvenance
 ): Promise<Outcome> {
   return start(deps, {
     held,
+    provenance,
     threadTitle: threadTitle(`plan goal #${String(goal.number)}`, goal.title),
     workspace: {
       slug: `goal-${String(goal.number)}`,
@@ -273,6 +298,7 @@ async function startGoal(
       round: 0,
       worktreePath,
       allowGovernance: false,
+      provenance,
       held,
       finished: false,
     }),
@@ -287,40 +313,47 @@ async function startGoal(
 
 async function claimWork(
   deps: FactoryDeps,
-  view: QueueView
+  view: QueueView,
+  provenance: WorkerProvenance
 ): Promise<Outcome | undefined> {
   for (const pull of exhaustedPulls(deps.config, view))
     await retire(deps, pull);
   for (const candidate of repairCandidates(deps.config, view)) {
     const branch = repairLockBranch(candidate.pull.number, candidate.round);
-    const held = await claim(deps, 'repair', candidate.pull.number, branch);
+    const held = await claim(deps, {
+      kind: 'repair',
+      target: candidate.pull.number,
+      branch,
+      provenance,
+    });
     if (held !== undefined)
-      return startRepair(deps, candidate.pull, candidate.round, held);
+      return startRepair(deps, candidate, held, provenance);
   }
   for (const issue of issueCandidates(deps.config, view)) {
-    const held = await claim(
-      deps,
-      'issue',
-      issue.number,
-      issueBranch(issue.number)
-    );
-    if (held !== undefined) return startIssue(deps, issue, held);
+    const held = await claim(deps, {
+      kind: 'issue',
+      target: issue.number,
+      branch: issueBranch(issue.number),
+      provenance,
+    });
+    if (held !== undefined) return startIssue(deps, issue, held, provenance);
   }
   return undefined;
 }
 
 async function claimGoal(
   deps: FactoryDeps,
-  view: QueueView
+  view: QueueView,
+  provenance: WorkerProvenance
 ): Promise<Outcome | undefined> {
   for (const goal of goalCandidates(deps.config, view)) {
-    const held = await claim(
-      deps,
-      'goal',
-      goal.number,
-      goalLockBranch(goal.number)
-    );
-    if (held !== undefined) return startGoal(deps, goal, held);
+    const held = await claim(deps, {
+      kind: 'goal',
+      target: goal.number,
+      branch: goalLockBranch(goal.number),
+      provenance,
+    });
+    if (held !== undefined) return startGoal(deps, goal, held, provenance);
   }
   return undefined;
 }
@@ -337,17 +370,31 @@ async function housekeeping(
   }
 }
 
-export async function next(deps: FactoryDeps, role: Role): Promise<Outcome> {
+export async function next(
+  deps: FactoryDeps,
+  role: Role,
+  provenanceOverride?: WorkerProvenance
+): Promise<Outcome> {
   const issues = await deps.gh.openIssues();
   if (isPaused(deps.config, issues))
     return idle('the factory is paused', { paused: true });
+  const provenance = provenanceOverride ?? deps.provenance;
+  const guardError = platformGuardError(
+    deps.config,
+    provenance,
+    deps.meteredEnvKeys
+  );
+  if (guardError !== undefined) return failed(guardError);
+  const viewer = await deps.gh.viewer();
+  const roleError = roleIdentityError(deps.config, role, viewer);
+  if (roleError !== undefined) return failed(roleError);
   const pulls = await deps.gh.openPulls();
   await housekeeping(deps, pulls);
   const branches = await deps.gh.branches('factory');
   const view: QueueView = { issues, pulls, branches };
   const outcome =
     role === 'planner'
-      ? await claimGoal(deps, view)
-      : await claimWork(deps, view);
+      ? await claimGoal(deps, view, provenance)
+      : await claimWork(deps, view, provenance);
   return outcome ?? idle('nothing to do', { paused: false });
 }

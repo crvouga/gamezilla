@@ -418,9 +418,9 @@ describe('the play place', () => {
 
 describe('the game menu', () => {
   // regression: history-link-moves-around
-  test('holds every command as a row, History and stats among them, once, in a sheet over the live board', () => {
+  test('holds every command as a row, History and stats among them, once, in a dropdown from its button, over the live board', () => {
     mountFrame(() => frameProps({ place: { screen: 'commands' } }));
-    const menu = screen.getByRole('dialog', { name: 'Game menu' });
+    const menu = screen.getByTestId('game-session-stage-menu');
     for (const row of [
       'game-session-offer',
       'game-session-review-moves',

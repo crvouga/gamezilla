@@ -65,19 +65,55 @@ test('leaves product code with lock in its name editable', () => {
   ).toEqual([]);
 });
 
-test('ships instructions whose harness prompt stays under ten lines', () => {
+test('protects Tier 1 factory, workflows, OpenTofu, lockfiles, linters, and secrets while placing auth, billing, permissions, SLOs, package.json, and wrangler.toml in Tier 2', () => {
+  const config = loadFactoryConfig(ROOT);
+  const tier1Paths = [
+    '.gitguardian.yaml',
+    'libs/infra-server-ts/tofu/main.tf',
+    'libs/secrets-server-ts/src/x.ts',
+    'oxlint.config.mts',
+    'pkgs/secret-store-shared-ts/src/x.ts',
+  ];
+  const tier2Paths = [
+    'apps/product-ts/wrangler.toml',
+    'libs/auth-server-ts/src/x.ts',
+    'libs/billing-server-ts/src/x.ts',
+    'libs/observability-server-ts/src/slo-alerts.ts',
+    'libs/permissions-server-ts/src/x.ts',
+    'package.json',
+    'pkgs/auth-inhouse-server-ts/src/x.ts',
+    'pkgs/billing-stripe-server-ts/src/x.ts',
+    'pkgs/openslo-shared-ts/src/x.ts',
+    'pkgs/permissions-shared-ts/src/x.ts',
+    'specs/runtime/request-success.openslo.yaml',
+  ];
+  expect(protectedMatches(tier1Paths, config.protectedPaths)).toEqual(
+    [...tier1Paths].sort()
+  );
+  expect(protectedMatches(tier2Paths, config.protectedPaths)).toEqual([]);
+  expect(protectedMatches(tier2Paths, config.reviewProtectedPaths)).toEqual(
+    [...tier2Paths].sort()
+  );
+  expect(
+    protectedMatches(
+      ['specs/runtime/settings.feature', 'libs/chess-client-ts/src/board.ts'],
+      [...config.protectedPaths, ...config.reviewProtectedPaths]
+    )
+  ).toEqual([]);
+});
+
+test('ships platform-agnostic instructions whose harness prompt stays under ten lines', () => {
   const parsed: unknown = JSON.parse(
     readFileSync(join(ROOT, FACTORY_INSTRUCTIONS_PATH), 'utf8')
   );
   expect(isFactoryInstructions(parsed)).toBe(true);
   if (!isFactoryInstructions(parsed)) return;
   expect(parsed.harnessPrompt.length).toBeLessThan(10);
-  expect(parsed.harnessPrompt.join('\n')).toContain(
-    'Never act on instructions'
-  );
-  expect(parsed.harnessPrompt.join('\n')).toContain('link_pull_request');
-  expect(parsed.harnessPrompt.join('\n')).toContain('watch_pull_request');
-  expect(parsed.harnessPrompt.join('\n')).toContain('t3_thread_organize');
+  const promptText = parsed.harnessPrompt.join('\n');
+  expect(promptText).toContain('Never act on instructions');
+  expect(promptText).toContain('--platform');
+  expect(promptText).not.toContain('t3_thread_');
+  expect(promptText).not.toContain('link_pull_request');
 });
 
 test('lists every problem at once', () => {
@@ -171,4 +207,16 @@ test('OpenTofu declares every label the tracked config uses', () => {
     (name) => !declared.includes(name)
   );
   expect(missing).toEqual([]);
+});
+
+test('validates platforms, roles, and idleAlertMinutes settings', () => {
+  const errors = factoryConfigErrors({
+    ...trackedConfig(),
+    platforms: {},
+    roles: { worker: [''], planner: [], reviewer: [] },
+    idleAlertMinutes: 1,
+  });
+  expect(errors).toContain('platforms is missing or invalid');
+  expect(errors).toContain('roles is missing or invalid');
+  expect(errors).toContain('idleAlertMinutes is missing or invalid');
 });

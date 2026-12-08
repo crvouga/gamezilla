@@ -11,6 +11,7 @@ import type { Claim, ClaimKind } from './factory-claim-records';
 import type { HeldClaim } from './factory-claims';
 import type { FactoryDeps } from './factory-context';
 import { failed, type Outcome } from './factory-outcome';
+import type { WorkerProvenance } from './factory-provenance';
 
 export type TaskState = {
   readonly kind: ClaimKind;
@@ -21,6 +22,7 @@ export type TaskState = {
   readonly round: number;
   readonly worktreePath: string;
   readonly allowGovernance: boolean;
+  readonly provenance?: WorkerProvenance;
   readonly held: HeldClaim;
   readonly finished: boolean;
 };
@@ -45,6 +47,14 @@ const isTaskShape = objectOf({
   round: isSafeInteger,
   worktreePath: isString,
   allowGovernance: isBoolean,
+  provenance: optional(
+    objectOf({
+      platform: isString,
+      cli: isString,
+      model: isString,
+      vendor: isString,
+    })
+  ),
   held: objectOf({ claim: isClaimShape, commentId: isSafeInteger }),
   finished: isBoolean,
 });
