@@ -236,7 +236,7 @@ export function GameLobbyScreen(props: GameLobbyScreenProps): JSX.Element {
         paddingBottom="xl"
         gap="lg"
         measure="menu"
-        measureAlign={mode() === 'wide' ? 'start' : 'center'}
+        measureAlign="center"
       >
         {props.children}
       </ScrollView>
