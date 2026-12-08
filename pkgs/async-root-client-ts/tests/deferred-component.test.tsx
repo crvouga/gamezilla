@@ -138,3 +138,24 @@ test('a screen can preload its board before the player opens it offline', async 
   expect(screen.getByRole('heading', { name: 'Board' })).toBeInTheDocument();
   expect(module.attempts()).toBe(1);
 });
+
+test('inline deferred slots with an explicit empty fallback never render the route boot spinner', async () => {
+  const module = controlledModule();
+  const Slot = deferredComponent(module.load, 'Screen', {
+    fallback: () => null,
+  });
+  render(() => (
+    <DeferredFallback
+      value={() => <p data-testid="boot-loading">Opening saved data…</p>}
+    >
+      <Slot name="FriendRequests" />
+    </DeferredFallback>
+  ));
+  expect(screen.queryByTestId('boot-loading') === null).toBe(true);
+  module.arrive();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('heading', { name: 'FriendRequests' })
+    ).toBeInTheDocument()
+  );
+});

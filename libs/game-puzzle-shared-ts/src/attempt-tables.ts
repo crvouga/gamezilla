@@ -17,7 +17,6 @@ export const puzzleContentAttempts = defineTable({
   indexes: [
     ['owner_id', 'pack_revision_id'],
     ['owner_id', 'activity_order'],
-    ['owner_id', 'game_id', 'activity_order'],
   ],
 });
 
@@ -31,7 +30,7 @@ export const puzzleContentPositions = defineTable({
     history: 'text',
     conflicted: 'boolean',
   },
-  indexes: ['owner_id', 'attempt_id'],
+  indexes: ['attempt_id'],
 });
 
 export const puzzleContentCompletions = defineTable({

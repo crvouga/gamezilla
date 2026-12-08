@@ -17,10 +17,7 @@ export const chessPuzzles = defineTable({
     opening_tags: 'json',
     position_key: 'text',
   },
-  indexes: [
-    ['rating', 'popularity', 'nb_plays'],
-    ['popularity', 'nb_plays'],
-  ],
+  indexes: [['popularity', 'nb_plays']],
   uniqueIndexes: ['position_key'],
   retiredColumns: [
     { name: 'sync_pool', type: 'boolean', note: 'not needed anymore' },
@@ -55,7 +52,6 @@ export const chessPuzzleRatingEvents = defineTable({
     volatility_micros_after: 'integer',
     at: 'timestamp',
   },
-  indexes: [['owner_id', 'at']],
 });
 
 export const chessPuzzleInteractions = defineTable({

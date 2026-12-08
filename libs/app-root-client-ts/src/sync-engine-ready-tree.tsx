@@ -24,11 +24,13 @@ import { SyncStatusLiveBridge } from './sync-status-context';
 
 const DeferredSignInModal = deferredComponent(
   () => import('@libs/auth-client-ts/sign-in-modal'),
-  'SignInModal'
+  'SignInModal',
+  { fallback: () => null }
 );
 const DeferredSignOutConfirmationModal = deferredComponent(
   () => import('@libs/auth-client-ts/sign-out-confirmation-modal'),
-  'SignOutConfirmationModal'
+  'SignOutConfirmationModal',
+  { fallback: () => null }
 );
 
 function SyncStatusBridge(props: {

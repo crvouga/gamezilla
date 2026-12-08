@@ -134,7 +134,7 @@ function spaceCandidatesCtes(viewerId: string) {
       SELECT user_high AS friend_id
       FROM friends_friendships
       WHERE deleted_at IS NULL AND user_low = ${viewerId}
-      UNION
+      UNION ALL
       SELECT user_low AS friend_id
       FROM friends_friendships
       WHERE deleted_at IS NULL AND user_high = ${viewerId}
@@ -143,7 +143,7 @@ function spaceCandidatesCtes(viewerId: string) {
       SELECT blocked_id AS user_id
       FROM friends_blocks
       WHERE deleted_at IS NULL AND blocker_id = ${viewerId}
-      UNION
+      UNION ALL
       SELECT blocker_id AS user_id
       FROM friends_blocks
       WHERE deleted_at IS NULL AND blocked_id = ${viewerId}

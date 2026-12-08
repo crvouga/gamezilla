@@ -10,11 +10,14 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { MultiplayerLinkScreenView } from './multiplayer-link-screen-view';
 import { useUnfinishedGame } from './use-unfinished-game';
 
 const MULTIPLAYER_LINK_SCREEN = deferredModule(
   () => import('./multiplayer-link-screen')
+);
+const MultiplayerLinkScreenView = deferredComponent(
+  () => import('./multiplayer-link-screen-view'),
+  'MultiplayerLinkScreenView'
 );
 const PROFILE_MATCH_ACTIVITY = deferredModule(
   () => import('./profile-match-activity')
@@ -24,11 +27,13 @@ const PROFILE_MATCH_LEADERBOARD = deferredModule(
 );
 const ReturnToGameInSpace = deferredComponent(
   () => import('./return-to-game-offer'),
-  'ReturnToGameInSpace'
+  'ReturnToGameInSpace',
+  { fallback: () => null }
 );
 const DeferredReturnToGameDock = deferredComponent(
   () => import('./return-to-game-offer'),
-  'ReturnToGameDock'
+  'ReturnToGameDock',
+  { fallback: () => null }
 );
 
 function ReturnToGameDock(): JSX.Element {
@@ -72,6 +77,39 @@ function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {
   );
 }
 
+function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
+  const ProfileMatchActivity = deferredComponent(
+    async () => {
+      const [, loaded] = await Promise.all([
+        loadRules(),
+        PROFILE_MATCH_ACTIVITY.load(),
+      ]);
+      return loaded;
+    },
+    'ProfileMatchActivity',
+    { fallback: () => null }
+  );
+  const ProfileMatchLeaderboard = deferredComponent(
+    async () => {
+      const [, loaded] = await Promise.all([
+        loadRules(),
+        PROFILE_MATCH_LEADERBOARD.load(),
+      ]);
+      return loaded;
+    },
+    'ProfileMatchLeaderboard',
+    { fallback: () => null }
+  );
+  return {
+    matchActivity: (userId?: string) => (
+      <ProfileMatchActivity userId={userId} />
+    ),
+    leaderboard: (userId?: string) => (
+      <ProfileMatchLeaderboard userId={userId} />
+    ),
+  };
+}
+
 export function createMultiplayerLinkClient(rules: MultiplayerRulesSource) {
   const loadRules =
     typeof rules === 'function' ? rules : () => Promise.resolve(rules);
@@ -87,28 +125,7 @@ export function createMultiplayerLinkClient(rules: MultiplayerRulesSource) {
           };
         })
       : () => <RegisteredGameLink rules={rules} />;
-  const ProfileMatchActivity = deferredComponent(async () => {
-    const [, loaded] = await Promise.all([
-      loadRules(),
-      PROFILE_MATCH_ACTIVITY.load(),
-    ]);
-    return loaded;
-  }, 'ProfileMatchActivity');
-  const ProfileMatchLeaderboard = deferredComponent(async () => {
-    const [, loaded] = await Promise.all([
-      loadRules(),
-      PROFILE_MATCH_LEADERBOARD.load(),
-    ]);
-    return loaded;
-  }, 'ProfileMatchLeaderboard');
-  const matchProfile = {
-    matchActivity: (userId?: string) => (
-      <ProfileMatchActivity userId={userId} />
-    ),
-    leaderboard: (userId?: string) => (
-      <ProfileMatchLeaderboard userId={userId} />
-    ),
-  };
+  const matchProfile = createMatchProfileSlots(loadRules);
   return defineSubClient({
     name: 'multiplayer-link',
     routes: [

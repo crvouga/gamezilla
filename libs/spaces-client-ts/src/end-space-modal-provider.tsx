@@ -7,8 +7,13 @@ import { useSpaceCardData } from './use-space-card-data';
 
 const EndSpaceConfirmModal = deferredComponent(
   () => import('./end-space-confirm-modal'),
-  'EndSpaceConfirmModal'
+  'EndSpaceConfirmModal',
+  { fallback: () => null }
 );
+
+export function prefetchEndSpaceConfirmModal(): Promise<unknown> {
+  return EndSpaceConfirmModal.preload();
+}
 
 export type RequestEndSpaceOptions = {
   onSuccess?: () => void;

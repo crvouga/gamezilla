@@ -13,7 +13,7 @@ export const puzzleContentDocuments = defineTable({
     publication_count: 'integer',
     status: 'text',
   },
-  indexes: ['owner_id', ['game_id', 'status']],
+  indexes: [['game_id', 'status']],
 });
 
 export const puzzleContentPublications = defineTable({
@@ -29,7 +29,7 @@ export const puzzleContentPublications = defineTable({
     published_at: { type: 'timestamp', backfill: { sql: 'updated_at' } },
     synthetic_at: 'timestamp',
   },
-  indexes: ['owner_id', ['game_id', 'status'], ['game_id', 'published_at']],
+  indexes: ['owner_id', ['game_id', 'status']],
 });
 
 export const puzzleContentDrafts = defineTable({
@@ -48,7 +48,6 @@ export const puzzleContentDrafts = defineTable({
     validation_issues: 'text',
     validation_solution: 'text',
   },
-  indexes: ['owner_id', 'document_id'],
 });
 
 export const puzzleContentRevisions = defineTable({

@@ -16,7 +16,8 @@ import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visibl
 
 const ActiveSpacesDropdown = deferredComponent(
   () => import('./active-spaces-dropdown'),
-  'ActiveSpacesDropdown'
+  'ActiveSpacesDropdown',
+  { fallback: () => null }
 );
 
 type Placement = 'bar' | 'dock';

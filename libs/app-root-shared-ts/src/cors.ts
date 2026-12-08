@@ -37,7 +37,11 @@ export const apiCors: MiddlewareHandler = async (c, next) => {
     const headers = new Headers(res.headers);
     writeCorsHeaders(headers, origin);
     c.res = undefined;
-    c.res = new Response(res.body, {
+    const body =
+      res.status === 204 || res.status === 205 || res.status === 304
+        ? null
+        : res.body;
+    c.res = new Response(body, {
       status: res.status,
       statusText: res.statusText,
       headers,

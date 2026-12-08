@@ -15,39 +15,49 @@ import type { ProfileFriendsActions as ProfileFriendsActionsType } from './profi
 import type { RecommendedFriendsSection as RecommendedFriendsSectionType } from './recommended-friends-section';
 import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
 
+const SILENT_FALLBACK = { fallback: () => null };
+
 const FriendRequestsAside = deferredComponent(
   () => import('./friend-requests-aside'),
-  'FriendRequestsAside'
+  'FriendRequestsAside',
+  SILENT_FALLBACK
 );
 const FriendRequestsEntry = deferredComponent(
   () => import('./friend-requests-entry'),
-  'FriendRequestsEntry'
+  'FriendRequestsEntry',
+  SILENT_FALLBACK
 );
 const ProfileFriendsActions: typeof ProfileFriendsActionsType =
   deferredComponent(
     () => import('./profile-friends-actions-view'),
-    'ProfileFriendsActions'
+    'ProfileFriendsActions',
+    SILENT_FALLBACK
   );
 const ProfileFriendsPlaying = deferredComponent(
   () => import('./profile-friends-playing'),
-  'ProfileFriendsPlaying'
+  'ProfileFriendsPlaying',
+  SILENT_FALLBACK
 );
 const ProfileFriendsCount = deferredComponent(
   () => import('./profile-friends-stats-view'),
-  'ProfileFriendsCount'
+  'ProfileFriendsCount',
+  SILENT_FALLBACK
 );
 const ProfileFriendsStats = deferredComponent(
   () => import('./profile-friends-stats-view'),
-  'ProfileFriendsStats'
+  'ProfileFriendsStats',
+  SILENT_FALLBACK
 );
 const RecommendedFriendsSection: typeof RecommendedFriendsSectionType =
   deferredComponent(
     () => import('./recommended-friends-section'),
-    'RecommendedFriendsSection'
+    'RecommendedFriendsSection',
+    SILENT_FALLBACK
   );
 const SearchFriendResultRow = deferredComponent(
   () => import('./search-friend-result-row'),
-  'SearchFriendResultRow'
+  'SearchFriendResultRow',
+  SILENT_FALLBACK
 );
 
 const PROFILE_SLOTS = {

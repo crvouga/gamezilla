@@ -106,24 +106,40 @@ function renderNonBlocking(
   });
 }
 
+export type DeferredComponentOptions = {
+  readonly fallback?: (() => JSX.Element) | undefined;
+};
+
 export function deferredComponent<T extends Component<never>>(
-  load: () => Promise<{ readonly default: T }>
+  load: () => Promise<{ readonly default: T }>,
+  options?: DeferredComponentOptions
 ): T & Preload;
 export function deferredComponent<
   M extends Record<string, unknown>,
   K extends keyof M & string,
->(load: () => Promise<M>, exportName: K): M[K] & Preload;
+>(
+  load: () => Promise<M>,
+  exportName: K,
+  options?: DeferredComponentOptions
+): M[K] & Preload;
 export function deferredComponent(
   load: () => Promise<Record<string, unknown>>,
-  exportName?: string
+  exportNameOrOptions?: string | DeferredComponentOptions,
+  maybeOptions?: DeferredComponentOptions
 ): unknown {
-  const cache = createModuleCache(load, exportName ?? 'default');
+  const exportName =
+    typeof exportNameOrOptions === 'string' ? exportNameOrOptions : 'default';
+  const options =
+    typeof exportNameOrOptions === 'string'
+      ? maybeOptions
+      : exportNameOrOptions;
+  const cache = createModuleCache(load, exportName);
   const render = (props: Record<string, unknown>): JSX.Element => {
     const resolved = cache.getResolved();
     if (resolved !== undefined) {
       return createComponent(resolved, props);
     }
-    const fallback = useContext(DeferredFallback);
+    const fallback = options?.fallback ?? useContext(DeferredFallback);
     if (fallback === null) {
       return createComponent(cache.lazyComponent, props);
     }

@@ -11,6 +11,7 @@ import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
+import { splitIllustrations } from '@pkgs/vite-workspace-resolver-server-ts/split-illustrations';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -49,6 +50,7 @@ const designSystem = designSystemViteSetup({
 function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
     compactDesignTokens(),
+    splitIllustrations(),
     ...designSystem.plugins,
     brandHtmlPlugin(),
     artifactProtection(),

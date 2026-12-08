@@ -15,7 +15,7 @@ export const spaces = defineTable({
       backfill: { sql: 'FALSE' },
     },
   },
-  indexes: ['host_member_id', 'host_account_id', 'host_id'],
+  indexes: ['host_id'],
   partialIndexes: [
     { columns: ['updated_at'], whereNull: ['deleted_at', 'ended_at'] },
   ],

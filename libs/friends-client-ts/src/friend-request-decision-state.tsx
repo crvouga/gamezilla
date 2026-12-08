@@ -13,7 +13,8 @@ import {
 
 const FriendRequestDecisionModal = deferredComponent(
   () => import('./friend-request-decision-modal'),
-  'FriendRequestDecisionModal'
+  'FriendRequestDecisionModal',
+  { fallback: () => null }
 );
 
 export type FriendRequestDecision = {
