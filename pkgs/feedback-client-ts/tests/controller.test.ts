@@ -445,12 +445,17 @@ describe('attachments on a bug report', () => {
     expect(device.controller.state().notice).toBe('too-many-attachments');
   });
 
-  test('a file over 5 MB is refused before it is read', async () => {
+  test('a file over 25 MB is refused before it is read', async () => {
     const device = createDevice();
     await device.controller.open();
     const read = () => Promise.reject(new Error('never read'));
     await device.controller.addFiles([
-      { ...chosenVideo(), size: MAX_ATTACHMENT_BYTES + 1, read },
+      {
+        name: 'dump.pdf',
+        contentType: 'application/pdf',
+        size: MAX_ATTACHMENT_BYTES + 1,
+        read,
+      },
     ]);
     expect(device.controller.state().notice).toBe('attachment-too-large');
     expect(device.controller.state().attachments).toHaveLength(0);

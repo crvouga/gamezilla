@@ -70,8 +70,9 @@ terms:
   - term: attachment
     definition: >-
       Any file a person adds to a bug report that is not a picture: a video, a
-      document, a log. A bug report carries at most 4, each at most 5 MB, and
-      the team gets the ones still on the bug report.
+      document, a log. A bug report carries at most 4, each at most 25 MB, and
+      the team gets the ones still on the bug report. A video larger than 25 MB
+      is compressed to fit when the device can.
     forms: [attachments]
     avoid: [upload, recording]
   - term: drop

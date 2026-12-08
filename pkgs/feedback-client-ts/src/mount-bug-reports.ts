@@ -8,7 +8,12 @@ import type { renderBugReportSurface } from './bug-report-surface';
 import { type ContextMenuControl, installContextMenu } from './context-menu';
 import { BugReportController } from './controller';
 import { installDebugRecording } from './debug-recording';
-import type { BrowserPort, ConnectionPort, ScreenshotPort } from './ports';
+import type {
+  BrowserPort,
+  ConnectionPort,
+  ScreenshotPort,
+  VideoCompressionPort,
+} from './ports';
 import {
   BUG_REPORT_REQUEST_EVENT,
   registerBugReports,
@@ -33,6 +38,7 @@ export type MountBugReportsOptions = {
   readonly timers: Timers;
   readonly createId: () => string;
   readonly screenshot: ScreenshotPort;
+  readonly compressVideo?: VideoCompressionPort | undefined;
   readonly connection: ConnectionPort;
   readonly providers: readonly DiagnosticProvider[];
   readonly applicationErrorEvent?: string;
@@ -85,6 +91,7 @@ function createController(
     storage,
     send: createBugReportSender(options),
     screenshot: options.screenshot,
+    compressVideo: options.compressVideo,
     connection: options.connection,
     debug,
     providers: () => [...options.providers, ...feedbackContextProviders()],
