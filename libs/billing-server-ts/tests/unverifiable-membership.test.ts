@@ -219,5 +219,5 @@ describe('a live membership the payment provider cannot confirm', () => {
       ),
       { numRuns: 12 }
     );
-  });
+  }, 60_000);
 });

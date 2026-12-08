@@ -30,6 +30,7 @@ export function openingChunkModules(args: {
 export function openingChunks(args: {
   readonly startup: string;
   readonly opening: string;
+  readonly maxOpeningChunkSize?: number;
 }): Plugin {
   let groups: ReturnType<typeof openingChunkModules> = {
     startup: new Set(),
@@ -53,6 +54,9 @@ export function openingChunks(args: {
                   name: 'opening',
                   test: (id: string) => groups.opening.has(id),
                   priority: 1,
+                  ...(args.maxOpeningChunkSize !== undefined
+                    ? { maxSize: args.maxOpeningChunkSize }
+                    : {}),
                 },
               ],
             },
