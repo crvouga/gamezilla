@@ -77,3 +77,23 @@ describe('tofuEnvironment', () => {
     expect(missing).toEqual([]);
   });
 });
+
+test('the bootstrap stack takes the GitHub dispatch token as an optional variable', () => {
+  const bootstrap = { stack: 'bootstrap' as const, env: null };
+  const unset = tofuEnvironment(baseSecrets(), PATHS, bootstrap);
+  expect(unset.missing).toEqual([]);
+  expect(unset.env['TF_VAR_alert_dispatch_token']).toBeUndefined();
+  const set = tofuEnvironment(
+    { ...baseSecrets(), GITHUB_DISPATCH_TOKEN: 'dispatch' },
+    PATHS,
+    bootstrap
+  );
+  expect(set.missing).toEqual([]);
+  expect(set.env['TF_VAR_alert_dispatch_token']).toBe('dispatch');
+  const other = tofuEnvironment(
+    { ...baseSecrets(), GITHUB_DISPATCH_TOKEN: 'dispatch' },
+    PATHS,
+    foundation
+  );
+  expect(other.env['TF_VAR_alert_dispatch_token']).toBeUndefined();
+});

@@ -62,6 +62,46 @@ test('alert deployment uses Grafana, webhook administration and encrypted state'
   ).toEqual([]);
 });
 
+test('the optional GitHub dispatch token reaches OpenTofu only when set and is never required', () => {
+  const required = {
+    GRAFANA_CLOUD_API_TOKEN: 'grafana',
+    TOFU_STATE_PASSPHRASE: 'pass',
+    TOFU_STATE_ACCESS_KEY_ID: 'state',
+    TOFU_STATE_SECRET_ACCESS_KEY: 'secret',
+    GITHUB_ADMIN_TOKEN: 'admin',
+  };
+  const without = alertingDeploymentEnvironment(required, paths);
+  expect(without.missing).toEqual([]);
+  expect(Object.keys(without.env)).not.toContain('TF_VAR_alert_dispatch_token');
+  const blank = alertingDeploymentEnvironment(
+    { ...required, GITHUB_DISPATCH_TOKEN: '  ' },
+    paths
+  );
+  expect(blank.missing).toEqual([]);
+  expect(Object.keys(blank.env)).not.toContain('TF_VAR_alert_dispatch_token');
+  const withToken = alertingDeploymentEnvironment(
+    { ...required, GITHUB_DISPATCH_TOKEN: ' dispatch ' },
+    paths
+  );
+  expect(withToken.missing).toEqual([]);
+  expect(withToken.env['TF_VAR_alert_dispatch_token']).toBe('dispatch');
+});
+
+test('alerting covers the GitHub dispatch contact point and policy without letting a missing token delete it', () => {
+  const contact = 'module.alert_routing[0].grafana_contact_point.github[0]';
+  const policy = 'module.alert_routing[0].grafana_notification_policy.this';
+  expect(alertingDeploymentPlanArgs(paths)).toContain(
+    '-target=module.alert_routing'
+  );
+  for (const address of [contact, policy]) {
+    for (const actions of [['create'], ['update'], ['no-op']])
+      expect(alertingDeploymentDenials(plan(address, actions))).toEqual([]);
+    expect(alertingDeploymentDenials(plan(address, ['delete']))).toHaveLength(
+      1
+    );
+  }
+});
+
 test('alerting cannot change unrelated dependencies or destroy notification configuration', () => {
   for (const address of [
     'module.trace_stack.grafana_cloud_stack.this',

@@ -21,7 +21,13 @@
     "question",
     "triage"
   ],
-  "priorityLabels": ["ci-failure", "slo-failure", "bug-report", "bug"],
+  "priorityLabels": [
+    "incident",
+    "ci-failure",
+    "slo-failure",
+    "bug-report",
+    "bug"
+  ],
   "maxRepairRounds": 3,
   "leaseMinutes": 45,
   "reapGraceMinutes": 5,

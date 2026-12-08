@@ -76,3 +76,10 @@ variable "alerting" {
     irm_responder = optional(string)
   })
 }
+
+variable "alert_dispatch_token" {
+  description = "Fine-grained token (Contents: Read and write on this repository) Grafana uses to call repository_dispatch (secret GITHUB_DISPATCH_TOKEN). Null leaves the GitHub alert path out."
+  type        = string
+  default     = null
+  sensitive   = true
+}

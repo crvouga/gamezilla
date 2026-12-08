@@ -21,6 +21,7 @@ const VARIABLE_NAMES = new Set<string>([
 
 const GITHUB_SECRET_ALIAS: Readonly<Record<string, string>> = {
   GITHUB_ADMIN_TOKEN: 'GH_ADMIN_TOKEN',
+  GITHUB_DISPATCH_TOKEN: 'GH_DISPATCH_TOKEN',
 };
 
 function githubSecretName(name: string): string {

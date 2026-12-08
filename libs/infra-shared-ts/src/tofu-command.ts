@@ -179,10 +179,31 @@ export const CREDENTIAL_ENV: Readonly<
   },
 };
 
+export const ALERT_DISPATCH_CREDENTIALS: Readonly<Record<string, string>> = {
+  TF_VAR_alert_dispatch_token: 'GITHUB_DISPATCH_TOKEN',
+};
+
+export const OPTIONAL_CREDENTIAL_ENV: Readonly<
+  Partial<Record<Stack, Readonly<Record<string, string>>>>
+> = {
+  bootstrap: ALERT_DISPATCH_CREDENTIALS,
+};
+
 export type TofuEnvResult = {
   readonly env: Readonly<Record<string, string>>;
   readonly missing: readonly string[];
 };
+
+export function copyOptionalCredentials(
+  secrets: Readonly<Record<string, string | undefined>>,
+  mapping: Readonly<Record<string, string>>,
+  env: Record<string, string>
+): void {
+  for (const [target, source] of Object.entries(mapping)) {
+    const value = secrets[source]?.trim() ?? '';
+    if (value.length > 0) env[target] = value;
+  }
+}
 
 function copyCredentials(
   secrets: Readonly<Record<string, string | undefined>>,
@@ -208,6 +229,11 @@ export function tofuEnvironment(
     paths,
     target,
     CREDENTIAL_ENV[target.stack]
+  );
+  copyOptionalCredentials(
+    secrets,
+    OPTIONAL_CREDENTIAL_ENV[target.stack] ?? {},
+    env
   );
   if (target.stack === 'bootstrap')
     copyCredentials(secrets, STATE_CREDENTIALS, env);

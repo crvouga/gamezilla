@@ -1,0 +1,59 @@
+name: SLO Alert Issues
+
+run-name: "SLO Alert Issues · ${{ github.event.action }}"
+
+permissions:
+  contents: read
+
+on:
+  repository_dispatch:
+    types: [grafana-alert]
+
+concurrency:
+  group: slo-alert-${{ github.event.client_payload.alerts[0].labels.environment }}-${{ github.event.client_payload.alerts[0].labels.slo || github.event.client_payload.alerts[0].labels.alertname }}
+  cancel-in-progress: false
+  queue: max
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  slo-alert-issues:
+    name: slo-alert-issues
+    if: github.event.action == 'grafana-alert'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read # sparse checkout of the reporting script
+      issues: write # open, refresh and close SLO failure issues
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            tsconfig.json
+            tsconfig.paths.json
+            pkgs/clock-shared-ts/src/
+            libs/observability-server-ts/scripts/slo-alert-issues.ts
+            libs/observability-server-ts/scripts/slo-issue-github.ts
+            libs/observability-server-ts/src/json-shape.ts
+            libs/observability-server-ts/src/redact.ts
+            libs/observability-server-ts/src/slo-alert-signal.ts
+            libs/observability-server-ts/src/slo-issue-labels.ts
+            libs/observability-server-ts/src/slo-issue-marker.ts
+            libs/observability-server-ts/src/slo-issue-plan.ts
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        with:
+          version: 2026.9.13
+          install_args: bun
+          cache_key_prefix: mise-slo-alert-issues-v1
+      - name: Open, refresh or close the SLO failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
+        run: bun libs/observability-server-ts/scripts/slo-alert-issues.ts

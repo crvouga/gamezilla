@@ -70,3 +70,21 @@ export const GITHUB_ADMIN_TOKEN = new Secret({
     await probeIssueWrite(input.secretValue.trim(), GITHUB_REPOSITORY);
   },
 });
+
+export const GITHUB_DISPATCH_TOKEN = new Secret({
+  name: 'GITHUB_DISPATCH_TOKEN',
+  hint: [
+    'Optional. Fine-grained personal access token for the single repository',
+    `${GITHUB_REPOSITORY} with Repository permissions: Contents: Read and write (nothing else).`,
+    `Create at: https://github.com/settings/personal-access-tokens/new?name=grafana-slo-alert-dispatch&description=Grafana+SLO+alert+repository_dispatch+for+${encodeURIComponent(GITHUB_REPOSITORY)}&target_name=${encodeURIComponent(GITHUB_REPOSITORY.split('/')[0] ?? '')}&expires_in=90&contents=write`,
+    'Grafana alerting sends it to the GitHub repository_dispatch API (event grafana-alert) when a',
+    'page or push alert fires or resolves, so the SLO failure issue opens and closes within seconds',
+    '(libs/infra-shared-ts/tofu/modules/alert-routing; applied by `apply:alerting`).',
+    'Without it that path is inert and the daily Health run still files the issues.',
+    'Recommended: run `bun run factory:slo-setup` (interactive wizard with live verification), or',
+    '`bun run secrets:seed GITHUB_DISPATCH_TOKEN` to store GH_DISPATCH_TOKEN in the production',
+    'GitHub environment. Never pushed to a Worker.',
+  ].join('\n'),
+  optional: true,
+  validate: (input) => validateMinLength(input, 'GITHUB_DISPATCH_TOKEN', 20),
+});

@@ -1,37 +1,38 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process environment
 
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import type { WorkItem, WorkItemsDocument } from '../src/alert-work-items';
 import { isWorkItemsDocument } from '../src/alert-work-items-render';
 import {
-  FACTORY_READY_LABEL,
   formatSloIssue,
   planSloIssues,
-  SLO_FAILURE_LABEL,
-  type SloIssue,
-  type SloRun,
-  sloIssueId,
   sloIssueTitle,
+  sloItemIsPage,
 } from '../src/slo-failure-issues';
+import type { SloRun } from '../src/slo-issue-plan';
+import {
+  closeSloIssue,
+  describeSloIssue,
+  editSloIssue,
+  ensureSloLabels,
+  listSloIssues,
+  openSloIssue,
+} from './slo-issue-github';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
-const LIST_LIMIT = '200';
+
+type Target = {
+  readonly repository: string;
+  readonly owner: string;
+  readonly run: SloRun;
+  readonly document: WorkItemsDocument;
+};
 
 function printLine(text: string): void {
   process.stdout.write(`${text}\n`);
-}
-
-function gh(args: readonly string[], input?: string): string {
-  const run = spawnSync('gh', args, { encoding: 'utf8', input });
-  if (run.status !== 0)
-    throw new Error(
-      `gh ${args[0] ?? ''} ${args[1] ?? ''} failed: ${run.stderr}`
-    );
-  return run.stdout.trim();
 }
 
 function dirArg(argv: readonly string[]): string {
@@ -47,64 +48,6 @@ function readDocument(dir: string): WorkItemsDocument | null {
   return isWorkItemsDocument(parsed) ? parsed : null;
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
-}
-
-function listIssues(repository: string, state: 'open' | 'closed'): SloIssue[] {
-  const parsed: unknown = JSON.parse(
-    gh([
-      'issue',
-      'list',
-      '--repo',
-      repository,
-      '--state',
-      state,
-      '--label',
-      SLO_FAILURE_LABEL,
-      '--limit',
-      LIST_LIMIT,
-      '--json',
-      'number,body,closedAt',
-    ]) || '[]'
-  );
-  if (!Array.isArray(parsed)) return [];
-  return parsed.flatMap((entry: unknown) => {
-    if (!isRecord(entry)) return [];
-    const { number, body, closedAt } = entry;
-    if (typeof number !== 'number' || typeof body !== 'string') return [];
-    return [
-      {
-        number,
-        body,
-        closedAtMs: typeof closedAt === 'string' ? Date.parse(closedAt) : null,
-      },
-    ];
-  });
-}
-
-function ensureLabel(repository: string): void {
-  gh([
-    'label',
-    'create',
-    SLO_FAILURE_LABEL,
-    '--repo',
-    repository,
-    '--color',
-    'B60205',
-    '--description',
-    'An objective is failing in production; the factory repairs it',
-    '--force',
-  ]);
-}
-
-type Target = {
-  readonly repository: string;
-  readonly owner: string;
-  readonly run: SloRun;
-  readonly document: WorkItemsDocument;
-};
-
 function bodyOf(
   target: Target,
   item: WorkItem,
@@ -118,68 +61,36 @@ function bodyOf(
   });
 }
 
-function openIssue(target: Target, item: WorkItem): void {
-  gh(
-    [
-      'issue',
-      'create',
-      '--repo',
-      target.repository,
-      '--title',
-      sloIssueTitle(item),
-      '--label',
-      SLO_FAILURE_LABEL,
-      '--label',
-      FACTORY_READY_LABEL,
-      ...(target.owner === '' ? [] : ['--assignee', target.owner]),
-      '--body-file',
-      '-',
-    ],
-    bodyOf(target, item, null)
-  );
-}
-
-function refreshIssue(target: Target, issue: SloIssue, item: WorkItem): void {
-  gh(
-    [
-      'issue',
-      'edit',
-      String(issue.number),
-      '--repo',
-      target.repository,
-      '--body-file',
-      '-',
-    ],
-    bodyOf(target, item, issue.body)
-  );
-}
-
-function closeIssue(target: Target, issue: SloIssue): void {
-  gh([
-    'issue',
-    'close',
-    String(issue.number),
-    '--repo',
-    target.repository,
-    '--reason',
-    'completed',
-    '--comment',
-    `Health found \`${sloIssueId(issue.body) ?? 'this objective'}\` met again: ${target.run.url}`,
-  ]);
-}
-
 function sync(target: Target): void {
-  const { repository } = target;
+  const { repository, owner } = target;
   const plan = planSloIssues({
     document: target.document,
-    open: listIssues(repository, 'open'),
-    closed: listIssues(repository, 'closed'),
+    open: listSloIssues(repository, 'open'),
+    closed: listSloIssues(repository, 'closed'),
     nowMs: wallClock.now(),
   });
-  if (plan.create.length > 0) ensureLabel(repository);
-  for (const item of plan.create) openIssue(target, item);
-  for (const { issue, item } of plan.update) refreshIssue(target, issue, item);
-  for (const issue of plan.close) closeIssue(target, issue);
+  if (plan.create.length > 0) ensureSloLabels(repository);
+  for (const item of plan.create)
+    openSloIssue({
+      repository,
+      owner,
+      title: sloIssueTitle(item),
+      body: bodyOf(target, item, null),
+      page: sloItemIsPage(item),
+    });
+  for (const { issue, value } of plan.update)
+    editSloIssue({
+      repository,
+      issue,
+      page: sloItemIsPage(value),
+      body: bodyOf(target, value, issue.body),
+    });
+  for (const issue of plan.close)
+    closeSloIssue({
+      repository,
+      issue,
+      comment: `Health found \`${describeSloIssue(issue)}\` met again: ${target.run.url}`,
+    });
   for (const item of plan.recentlyResolved)
     printLine(
       `slo issues: ${item.id} is failing, but its issue closed recently; not queued again yet`

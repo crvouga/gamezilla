@@ -43,6 +43,7 @@
     "dev": "bun run apps/product-ts/scripts/dev-run.ts",
     "dev:client": "SECRETS_ENV=dev bun run own -- bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-client-ts#dev --",
     "dev:harness": "bun run own -- turbo run @apps/harness-ts#dev --",
+    "factory:slo-setup": "bun run libs/tools-harness-ts/scripts/factory-slo-setup.ts",
     "fc": "turbo run //#task:fc --",
     "feedback": "turbo run //#task:feedback --",
     "fmt": "turbo run //#fmt:biome //#fmt:empty-dirs //#fmt:package-json --continue --env-mode=loose",

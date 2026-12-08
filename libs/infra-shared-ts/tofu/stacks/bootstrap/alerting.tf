@@ -1,6 +1,7 @@
 locals {
-  irm_api_url = "https://oncall-prod-us-central-0.grafana.net/oncall"
-  envs        = var.envs
+  dispatch_ready = nonsensitive(var.alert_dispatch_token != null)
+  irm_api_url    = "https://oncall-prod-us-central-0.grafana.net/oncall"
+  envs           = var.envs
   routing_ready = alltrue([
     for value in [var.alerting.irm_responder] :
     value != null && try(trimspace(value) != "", false)
@@ -109,6 +110,10 @@ module "alert_routing" {
   count      = local.routing_ready ? 1 : 0
   source     = "../../modules/alert-routing"
   brand_name = var.brand_name
+  dispatch = local.dispatch_ready ? {
+    repository = "${var.github.owner}/${var.github.repo}"
+    token      = var.alert_dispatch_token
+  } : null
   providers = {
     grafana = grafana.alerting
   }

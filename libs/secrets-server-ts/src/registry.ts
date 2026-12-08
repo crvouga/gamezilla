@@ -16,6 +16,7 @@ import { CLOUDFLARE_API_TOKEN } from '@libs/secrets-shared-ts/cf-api-token';
 import { HYPERDRIVE_ID } from '@libs/secrets-shared-ts/hyperdrive-id';
 import {
   GITHUB_ADMIN_TOKEN,
+  GITHUB_DISPATCH_TOKEN,
   PLANETSCALE_SERVICE_TOKEN,
   PLANETSCALE_SERVICE_TOKEN_ID,
   TOFU_STATE_ACCESS_KEY_ID,
@@ -110,6 +111,7 @@ export const SECRETS: readonly Secret[] = [
   PLANETSCALE_SERVICE_TOKEN_ID,
   PLANETSCALE_SERVICE_TOKEN,
   GITHUB_ADMIN_TOKEN,
+  GITHUB_DISPATCH_TOKEN,
 ];
 
 export function getSecretMap(): readonly Secret[] {

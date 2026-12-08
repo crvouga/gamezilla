@@ -4,7 +4,7 @@ terraform {
   required_providers {
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.25" }
     github     = { source = "integrations/github", version = "~> 6.0" }
-    grafana    = { source = "grafana/grafana", version = "~> 4.46" }
+    grafana    = { source = "grafana/grafana", version = "~> 4.50" }
     http       = { source = "hashicorp/http", version = "~> 3.5" }
   }
 

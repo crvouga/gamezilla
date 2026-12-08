@@ -3,13 +3,16 @@ import { buildWorkItemsDocument } from '@libs/observability-server-ts/alert-evid
 import type { WorkItemsDocument } from '@libs/observability-server-ts/alert-work-items';
 import {
   formatSloIssue,
-  MAX_OPEN_SLO_ISSUES,
   planSloIssues,
+  sloIssueTitle,
+  sloItemIsPage,
+} from '@libs/observability-server-ts/slo-failure-issues';
+import { sloIssueId } from '@libs/observability-server-ts/slo-issue-marker';
+import {
+  MAX_OPEN_SLO_ISSUES,
   RESOLVED_COOLDOWN_MS,
   type SloIssue,
-  sloIssueId,
-  sloIssueTitle,
-} from '@libs/observability-server-ts/slo-failure-issues';
+} from '@libs/observability-server-ts/slo-issue-plan';
 import type { ObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
 import { requiredValue } from './required-value';
 
@@ -132,6 +135,29 @@ describe('slo failure issue text', () => {
       generatedAt: leaky.generatedAt,
     });
     expect(body).not.toContain('hunter2-supersecret');
+  });
+});
+
+describe('slo failure issue severity', () => {
+  test('only a page alert makes an incident', () => {
+    const base = failure('checkout');
+    const page = documentOf([
+      {
+        ...base,
+        check: { kind: 'alert', policy: 'checkout-fast', severity: 'page' },
+      },
+    ]);
+    const ticket = documentOf([
+      {
+        ...base,
+        check: { kind: 'alert', policy: 'checkout-slow', severity: 'ticket' },
+      },
+    ]);
+    expect(sloItemIsPage(itemOf(page, 'prd:checkout'))).toBe(true);
+    expect(sloItemIsPage(itemOf(ticket, 'prd:checkout'))).toBe(false);
+    expect(sloItemIsPage(itemOf(documentOf([base]), 'prd:checkout'))).toBe(
+      false
+    );
   });
 });
 

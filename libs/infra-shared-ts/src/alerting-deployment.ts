@@ -1,6 +1,11 @@
 import type { PlanJson } from './plan-policy';
 import type { PlanOptions, Stack, TofuPaths } from './tofu-command';
-import { planArgs, tofuCredentialEnvironment } from './tofu-command';
+import {
+  ALERT_DISPATCH_CREDENTIALS,
+  copyOptionalCredentials,
+  planArgs,
+  tofuCredentialEnvironment,
+} from './tofu-command';
 
 const TARGET = { stack: 'bootstrap' as const, env: null };
 const CREDENTIALS = [
@@ -62,13 +67,15 @@ export function alertingDeploymentEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
 ) {
-  return tofuCredentialEnvironment(secrets, paths, TARGET, {
+  const result = tofuCredentialEnvironment(secrets, paths, TARGET, {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     AWS_ACCESS_KEY_ID: 'TOFU_STATE_ACCESS_KEY_ID',
     AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',
     GRAFANA_CLOUD_ACCESS_POLICY_TOKEN: 'GRAFANA_CLOUD_API_TOKEN',
     GITHUB_TOKEN: 'GITHUB_ADMIN_TOKEN',
   });
+  copyOptionalCredentials(secrets, ALERT_DISPATCH_CREDENTIALS, result.env);
+  return result;
 }
 
 function inScope(address: string): boolean {
