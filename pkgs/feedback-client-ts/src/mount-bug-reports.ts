@@ -4,8 +4,8 @@ import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import type { DiagnosticProvider } from '@pkgs/feedback-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
-import { renderBugReportSurface } from './bug-report-surface';
-import { installContextMenu } from './context-menu';
+import type { renderBugReportSurface } from './bug-report-surface';
+import { type ContextMenuControl, installContextMenu } from './context-menu';
 import { BugReportController } from './controller';
 import { installDebugRecording } from './debug-recording';
 import type { BrowserPort, ConnectionPort, ScreenshotPort } from './ports';
@@ -17,6 +17,10 @@ import {
 import { createBugReportSender } from './sender';
 import { BugReportStorage } from './storage';
 import { installThreeFingerPress } from './three-finger-press';
+
+export type BugReportSurfaceModule = {
+  readonly renderBugReportSurface: typeof renderBugReportSurface;
+};
 
 export type MountBugReportsOptions = {
   readonly window: Window;
@@ -33,6 +37,7 @@ export type MountBugReportsOptions = {
   readonly providers: readonly DiagnosticProvider[];
   readonly applicationErrorEvent?: string;
   readonly browser?: BrowserPort;
+  readonly loadSurface?: () => Promise<BugReportSurfaceModule>;
 };
 
 function shortcut(open: () => void): (event: Event) => void {
@@ -89,6 +94,47 @@ function createController(
   });
 }
 
+function mountSurfaceWhenNeeded(args: {
+  readonly options: MountBugReportsOptions;
+  readonly controller: BugReportController;
+  readonly contextMenu: ContextMenuControl | undefined;
+}): () => void {
+  const { options, controller, contextMenu } = args;
+  options.host.setAttribute('data-feedback-root', '');
+  let disposed = false;
+  let mounting = false;
+  let unmountSurface: (() => void) | null = null;
+  const loadSurface =
+    options.loadSurface ?? (() => import('./bug-report-surface'));
+  const ensureMounted = (): void => {
+    if (disposed || mounting) return;
+    if (!controller.state().open && !contextMenu?.state().open) return;
+    mounting = true;
+    void loadSurface().then(
+      ({ renderBugReportSurface }) => {
+        if (disposed) return;
+        unmountSurface = renderBugReportSurface(options.host, controller, {
+          ...options,
+          contextMenu,
+        });
+      },
+      () => {
+        mounting = false;
+      }
+    );
+  };
+  const unsubscribeController = controller.subscribe(ensureMounted);
+  const unsubscribeMenu = contextMenu?.subscribe(ensureMounted);
+  ensureMounted();
+  return () => {
+    disposed = true;
+    unsubscribeController();
+    unsubscribeMenu?.();
+    unmountSurface?.();
+    unmountSurface = null;
+  };
+}
+
 function installRuntime(args: {
   readonly options: MountBugReportsOptions;
   readonly storage: BugReportStorage;
@@ -122,10 +168,7 @@ function installRuntime(args: {
     }),
     flushWhenOnline(options.connection, controller),
     registerBugReports(document, { controller }),
-    renderBugReportSurface(options.host, controller, {
-      ...options,
-      contextMenu,
-    }),
+    mountSurfaceWhenNeeded({ options, controller, contextMenu }),
     () => contextMenu?.dispose(),
   ];
 }

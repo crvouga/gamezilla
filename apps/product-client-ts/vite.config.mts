@@ -5,6 +5,7 @@ import { getConfig } from '@lingui/conf';
 import { feedbackDevPlugin } from '@pkgs/feedback-server-ts/vite';
 import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
+import { compactDesignTokens } from '@pkgs/vite-workspace-resolver-server-ts/compact-design-tokens';
 import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
@@ -47,6 +48,7 @@ const designSystem = designSystemViteSetup({
 
 function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
+    compactDesignTokens(),
     ...designSystem.plugins,
     brandHtmlPlugin(),
     artifactProtection(),

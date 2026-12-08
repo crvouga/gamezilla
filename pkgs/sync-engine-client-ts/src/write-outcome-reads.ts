@@ -10,6 +10,7 @@ import {
 import type { OperationObserverDeps } from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
 import { createOperationObserver } from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
+import type { MutationRegistrySource } from './framework-options';
 import { watchMutationFeedback } from './mutation-feedback';
 import {
   listUnackedWriteRejections,
@@ -39,12 +40,20 @@ function surfacedElsewhere(registry: MutationRegistry): readonly string[] {
     .sort();
 }
 
+function isNameList(
+  value: MutationRegistry | readonly string[]
+): value is readonly string[] {
+  return Array.isArray(value);
+}
+
 export function watchUnheardRefusals(
   watch: Watch,
   clientId: string,
-  registry: MutationRegistry
+  registry: MutationRegistry | readonly string[]
 ): WatchSubscription<readonly WriteRefusal[]> {
-  const told = surfacedElsewhere(registry);
+  const told: readonly string[] = isNameList(registry)
+    ? [...registry].sort()
+    : surfacedElsewhere(registry);
   const unheard =
     told.length === 0
       ? sql`1 = 1`
@@ -76,15 +85,22 @@ export function writeOutcomeReads(args: {
   readonly db: SqlClient;
   readonly watch: Watch;
   readonly clientId: () => string;
-  readonly registry: MutationRegistry;
+  readonly registry: MutationRegistrySource;
+  readonly surfacedMutationNames?: readonly string[] | undefined;
 }): WriteOutcomeReads {
+  const refusalFilter: MutationRegistry | readonly string[] =
+    args.surfacedMutationNames !== undefined
+      ? args.surfacedMutationNames
+      : typeof args.registry === 'function'
+        ? []
+        : args.registry;
   return {
     mutationOutcome: (mutationId) => mutationStatus(args.db, mutationId),
     mutationFeedback: (mutationName, scope) =>
       watchMutationFeedback(args.watch, args.clientId(), mutationName, scope),
     listRejections: () => listUnackedWriteRejections(args.db, args.clientId()),
     unheardRefusals: () =>
-      watchUnheardRefusals(args.watch, args.clientId(), args.registry),
+      watchUnheardRefusals(args.watch, args.clientId(), refusalFilter),
     pendingMutationCount: () => pendingMutationCount(args.db, args.clientId()),
   };
 }

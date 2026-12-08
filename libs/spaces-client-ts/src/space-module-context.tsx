@@ -1,14 +1,16 @@
 import type { SpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 export type SpaceRoomModule = SpaceModule;
 
-const SpaceModuleContext = defineContext<SpaceRoomModule>('SpaceModule');
+const SpaceModuleContext =
+  defineContext<Accessor<SpaceRoomModule | undefined>>('SpaceModule');
 
 export type SpaceModuleProviderProps = {
   /** Composed `SpaceModule`, built by the composition root via `createSpaceModule(name, games)`. */
-  readonly value: SpaceRoomModule;
+  readonly value: SpaceRoomModule | Accessor<SpaceRoomModule | undefined>;
   readonly children: JSX.Element;
 };
 
@@ -28,17 +30,23 @@ export type SpaceModuleProviderProps = {
 export function SpaceModuleProvider(
   props: SpaceModuleProviderProps
 ): JSX.Element {
+  const read: Accessor<SpaceRoomModule | undefined> = () =>
+    typeof props.value === 'function' ? props.value() : props.value;
   return (
-    <SpaceModuleContext.Provider value={props.value}>
+    <SpaceModuleContext.Provider value={read}>
       {props.children}
     </SpaceModuleContext.Provider>
   );
 }
 
 export function useSpaceModule(): SpaceRoomModule {
-  return SpaceModuleContext.use();
+  const current = SpaceModuleContext.use()();
+  if (current === undefined) {
+    throw new Error('SpaceModule is not loaded yet');
+  }
+  return current;
 }
 
 export function useOptionalSpaceModule(): SpaceRoomModule | undefined {
-  return SpaceModuleContext.useOptional();
+  return SpaceModuleContext.useOptional()?.();
 }

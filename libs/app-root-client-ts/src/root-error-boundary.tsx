@@ -1,4 +1,4 @@
-import { i18n } from '@libs/app-root-shared-ts/i18n';
+import { i18n } from '@libs/app-root-shared-ts/i18n-boot';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';

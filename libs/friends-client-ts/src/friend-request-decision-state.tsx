@@ -1,5 +1,6 @@
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
 import {
@@ -9,7 +10,11 @@ import {
   Show,
   useContext,
 } from 'solid-js';
-import { FriendRequestDecisionModal } from './friend-request-decision-modal';
+
+const FriendRequestDecisionModal = deferredComponent(
+  () => import('./friend-request-decision-modal'),
+  'FriendRequestDecisionModal'
+);
 
 export type FriendRequestDecision = {
   readonly openId: () => string | null;

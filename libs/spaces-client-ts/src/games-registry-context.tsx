@@ -4,7 +4,6 @@ import {
   type Accessor,
   createContext,
   type ParentProps,
-  untrack,
   useContext,
 } from 'solid-js';
 
@@ -18,6 +17,29 @@ export type GamesRegistryProviderProps = {
   readonly children: JSX.Element;
 };
 
+function liveGamesRegistry(
+  read: Accessor<readonly GameClientDefinition[]>
+): readonly GameClientDefinition[] {
+  return new Proxy<readonly GameClientDefinition[]>([], {
+    get(_target, prop) {
+      const current = read();
+      if (prop === Symbol.iterator) {
+        return () => current[Symbol.iterator]();
+      }
+      return Reflect.get(current, prop, current);
+    },
+    has(_target, prop) {
+      return Reflect.has(read(), prop);
+    },
+    ownKeys() {
+      return Reflect.ownKeys(read());
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      return Reflect.getOwnPropertyDescriptor(read(), prop);
+    },
+  });
+}
+
 /**
  * Provides the set of games available inside a space. Wrap the app shell
  * once at the composition root (`apps/product-client-ts/src/app.tsx`) — the
@@ -27,14 +49,13 @@ export type GamesRegistryProviderProps = {
 export function GamesRegistryProvider(
   props: ParentProps<GamesRegistryProviderProps>
 ): JSX.Element {
-  const value = untrack(() => props.value);
   return (
-    <GamesRegistryContext value={() => value}>
+    <GamesRegistryContext value={() => props.value}>
       {props.children}
     </GamesRegistryContext>
   );
 }
 
 export function useGamesRegistry(): readonly GameClientDefinition[] {
-  return useContext(GamesRegistryContext)();
+  return liveGamesRegistry(useContext(GamesRegistryContext));
 }

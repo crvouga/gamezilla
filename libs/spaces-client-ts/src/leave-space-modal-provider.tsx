@@ -1,10 +1,15 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
-import { createContext, createSignal, useContext } from 'solid-js';
-import { LeaveSpaceConfirmModal } from './leave-space-confirm-modal';
+import { createContext, createSignal, Show, useContext } from 'solid-js';
 import { useLeaveSpace } from './use-leave-space';
 import { useSpaceCan } from './use-space-can';
 import { useSpaceCardData } from './use-space-card-data';
+
+const LeaveSpaceConfirmModal = deferredComponent(
+  () => import('./leave-space-confirm-modal'),
+  'LeaveSpaceConfirmModal'
+);
 
 export type RequestLeaveSpaceOptions = {
   onSuccess?: () => void;
@@ -55,14 +60,16 @@ export function LeaveSpaceModalProvider(props: {
   return (
     <Ctx value={modals}>
       {props.children}
-      <LeaveSpaceConfirmModal
-        visible={pending() !== null}
-        onClose={() => setPending(() => null)}
-        operation={() => leaveSpace(spaceId())}
-        asHost={canEndSpace()}
-        spaceName={space().title || undefined}
-        onSuccess={() => pending()?.onSuccess?.()}
-      />
+      <Show when={pending() !== null}>
+        <LeaveSpaceConfirmModal
+          visible={pending() !== null}
+          onClose={() => setPending(() => null)}
+          operation={() => leaveSpace(spaceId())}
+          asHost={canEndSpace()}
+          spaceName={space().title || undefined}
+          onSuccess={() => pending()?.onSuccess?.()}
+        />
+      </Show>
     </Ctx>
   );
 }

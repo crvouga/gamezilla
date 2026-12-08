@@ -1,4 +1,4 @@
-import { useSignOutModal } from '@libs/auth-client-ts/auth-modals-provider';
+import { useSignOutModal } from '@libs/auth-client-ts/auth-modals-context';
 import {
   OBSERVATORY_PATH,
   PUZZLE_CATALOGUE_PATH,

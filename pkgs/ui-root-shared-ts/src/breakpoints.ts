@@ -1,7 +1,7 @@
 import { readGroup, readPx } from './design-tokens';
-import designTokens from './design-tokens.json' with { type: 'json' };
+import { breakpoint as breakpointTokens } from './design-tokens.json';
 
-export const breakpoint = readGroup({}, designTokens.breakpoint, readPx);
+export const breakpoint = readGroup({}, breakpointTokens, readPx);
 
 export const BREAKPOINT_MIN_TABLET = breakpoint.md;
 

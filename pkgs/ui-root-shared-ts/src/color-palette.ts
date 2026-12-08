@@ -8,6 +8,7 @@ import {
   tokenNames,
 } from './design-tokens.ts';
 import { recordOf } from './record-of.ts';
+import { colorVar } from './theme-meta.ts';
 
 export type { ColorScheme } from './colors-types';
 
@@ -109,3 +110,7 @@ export const COLOR_PALETTES: Readonly<Record<ColorScheme, ColorTokens>> = {
   dark: COLOR_PALETTE,
   light: LIGHT_COLOR_PALETTE,
 };
+
+export const CSS_VAR_COLORS: ColorTokens = recordOf(NAMES, (name) =>
+  colorVar(name)
+);

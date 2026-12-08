@@ -4,7 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { useIsSignedIn } from './access-facts';
 import { AccountDevicesScreenView } from './account-devices-screen-view';
-import { useSignInModal } from './auth-modals-provider';
+import { useSignInModal } from './auth-modals-context';
 import { useAccountDevices } from './use-account-devices';
 import { useMyAccountId } from './use-current-user';
 import { useFirstSyncFailed } from './use-first-sync-failed';

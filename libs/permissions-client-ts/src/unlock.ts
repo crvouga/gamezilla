@@ -1,4 +1,4 @@
-import { useSignInModal } from '@libs/auth-client-ts/auth-modals-provider';
+import { useSignInModal } from '@libs/auth-client-ts/auth-modals-context';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 

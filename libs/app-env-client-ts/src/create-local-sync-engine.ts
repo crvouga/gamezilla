@@ -7,13 +7,13 @@ import type { ModerationRules } from '@libs/moderation-shared-ts/moderation-rule
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import type { ChannelsCtx, OpenSqlClient } from '@libs/sub-shared-ts/sync';
 import { defaultEntryChannel } from '@libs/sub-shared-ts/sync';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { NetworkStatePort } from '@pkgs/device-shared-ts/network-state';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { WebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
@@ -54,7 +54,8 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly random: Random;
   readonly network: NetworkStatePort;
   readonly moderation: ModerationRules;
-  readonly mutationRegistry: MutationRegistry;
+  readonly mutationRegistry?: MutationRegistry | undefined;
+  readonly loadMutationRegistry?: (() => Promise<MutationRegistry>) | undefined;
   readonly openSqlClient?: OpenSqlClient | undefined;
   readonly createPubSub: (args: ClientPubSubArgs) => PubSub | null;
   readonly canSubscribe?:
@@ -67,7 +68,7 @@ export type CreateAppLocalSyncEngineArgs = {
 
 export type CreateAppLocalSyncEnginePoolArgs = Omit<
   CreateAppLocalSyncEngineArgs,
-  'mutationRegistry'
+  'mutationRegistry' | 'loadMutationRegistry'
 >;
 
 function mutationEnv(args: CreateAppLocalSyncEngineArgs, app: ComposedSubs) {
@@ -225,7 +226,12 @@ function buildEngine(
       domainSchema: app.schema,
       cacheTableNames: app.tableNames,
     },
-    mutationRegistry: args.mutationRegistry,
+    ...(args.mutationRegistry !== undefined
+      ? { mutationRegistry: args.mutationRegistry }
+      : { loadMutationRegistry: args.loadMutationRegistry }),
+    ...(app.surfacedMutationNames !== undefined
+      ? { surfacedMutationNames: app.surfacedMutationNames }
+      : {}),
     getMutationEnv: () => mutationEnv(args, app),
     getClientId: () => args.auth.getDeviceId() ?? args.databaseName,
     queryRegistry: app.queries,
@@ -271,6 +277,10 @@ function isUnusableDeviceData(error: unknown): boolean {
   return error instanceof Error && UNUSABLE_DEVICE_DATA.test(error.message);
 }
 
+const DISPOSABLE_SQLITE = deferredModule(
+  () => import('@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite')
+);
+
 async function openDisposableSqlClient(
   args: CreateAppLocalSyncEngineArgs,
   reason: unknown
@@ -279,6 +289,7 @@ async function openDisposableSqlClient(
     'device data is unusable: opening on a disposable database',
     { error: reason instanceof Error ? reason.message : String(reason) }
   );
+  const { SqlClientImplMockingbirdSqlite } = await DISPOSABLE_SQLITE.load();
   const client = SqlClientImplMockingbirdSqlite.open();
   await client.connect();
   return client;

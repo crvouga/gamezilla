@@ -1,7 +1,10 @@
+import { EXPERIENCE_TARGETS } from '@pkgs/observability-root-shared-ts/experience-metrics';
+
 export type BundleFile = {
   readonly path: string;
   readonly bytes: number;
   readonly imports?: readonly string[];
+  readonly preloads?: Readonly<Record<string, readonly string[]>>;
 };
 
 export type BundleBudget = {
@@ -11,13 +14,26 @@ export type BundleBudget = {
 };
 
 const REFERENCE = /(?:src|href)="\/([^"]+\.(?:js|css|woff2))"/g;
+const CODE_ASSET = /\.(?:m?js|css)$/;
+
+const STARTUP_CODE_LIMIT =
+  EXPERIENCE_TARGETS.find((target) => target.id === 'startup-code-size')
+    ?.limit ?? 2_000_000;
 
 export function openingDocumentPaths(html: string): readonly string[] {
   return [...new Set([...html.matchAll(REFERENCE)].map((m) => m[1] ?? ''))];
 }
 
 const STATIC_CHUNK_IMPORT = /(?:\bfrom|\bimport)\s*"\.\/([^"]+\.js)"/g;
+const VITE_MAP_DEPS_TABLE = /__vite__mapDeps.*?\(m\.f=\[([^\]]+)\]\)/s;
+const VITE_PRELOAD_CALL =
+  /import\((?:["'`])\.\/([^"'`]+\.js)(?:["'`])\)(?:(?!import\(|__vite__mapDeps)[\s\S]){0,120}?,\s*__vite__mapDeps\(\[([0-9,\s]+)\]\)/g;
 const APPLICATION_CHUNK = /^assets\/main-[^/]+\.js$/;
+const STARTUP_BOOT_CHUNKS: readonly RegExp[] = [
+  APPLICATION_CHUNK,
+  /^assets\/app-subs(?!-mutations-)(?:-boot)?-[^/]+\.js$/,
+  /^assets\/create-local-sync-engine-[^/]+\.js$/,
+];
 
 export function staticChunkImports(source: string): readonly string[] {
   return [
@@ -29,18 +45,70 @@ export function staticChunkImports(source: string): readonly string[] {
   ];
 }
 
-function startupClosureBytes(files: readonly BundleFile[]): number {
+export function dynamicChunkPreloads(
+  source: string
+): Readonly<Record<string, readonly string[]>> {
+  const tableMatch = VITE_MAP_DEPS_TABLE.exec(source);
+  if (tableMatch === null) return {};
+  const table = [...(tableMatch[1] ?? '').matchAll(/"([^"]+)"/g)].map(
+    (m) => m[1] ?? ''
+  );
+  if (table.length === 0) return {};
+  const result: Record<string, readonly string[]> = {};
+  for (const match of source.matchAll(VITE_PRELOAD_CALL)) {
+    const target = `assets/${match[1] ?? ''}`;
+    const deps = (match[2] ?? '')
+      .split(',')
+      .map((raw) => table[Number.parseInt(raw.trim(), 10)])
+      .filter((dep): dep is string => dep !== undefined && dep.length > 0);
+    if (deps.length > 0) result[target] = [...new Set(deps)];
+  }
+  return result;
+}
+
+function reachablePaths(
+  files: readonly BundleFile[],
+  seeds: readonly string[]
+): ReadonlySet<string> {
   const byPath = new Map(files.map((file) => [file.path, file]));
   const reached = new Set<string>();
-  let layer = files
-    .filter((file) => APPLICATION_CHUNK.test(file.path))
-    .map((file) => file.path);
+  let layer = [...seeds];
   for (let depth = 0; depth <= files.length && layer.length > 0; depth++) {
     const fresh = [...new Set(layer)].filter((path) => !reached.has(path));
     for (const path of fresh) reached.add(path);
     layer = fresh.flatMap((path) => byPath.get(path)?.imports ?? []);
   }
+  return reached;
+}
+
+function startupClosureBytes(files: readonly BundleFile[]): number {
+  const seeds = files
+    .filter((file) => APPLICATION_CHUNK.test(file.path))
+    .map((file) => file.path);
+  const reached = reachablePaths(files, seeds);
   return totalBytes(files, (path) => reached.has(path));
+}
+
+export function startupCodeBudgetBytes(
+  files: readonly BundleFile[],
+  html: string
+): number {
+  const bootEntries = files
+    .filter((file) => STARTUP_BOOT_CHUNKS.some((re) => re.test(file.path)))
+    .map((file) => file.path);
+  const preloaded = files.flatMap((file) =>
+    bootEntries.flatMap((entry) => file.preloads?.[entry] ?? [])
+  );
+  const seeds = [
+    ...openingDocumentPaths(html),
+    ...bootEntries,
+    ...preloaded,
+  ].filter((path) => CODE_ASSET.test(path));
+  const reached = reachablePaths(files, seeds);
+  return totalBytes(
+    files,
+    (path) => reached.has(path) && CODE_ASSET.test(path)
+  );
 }
 
 function totalBytes(
@@ -71,6 +139,11 @@ export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
     name: 'startup closure: decoded bytes of the application chunk and every chunk it imports statically',
     maxBytes: 2_700_000,
     measure: startupClosureBytes,
+  },
+  {
+    name: 'startup code: decoded bytes of every JS and CSS file loaded before the app is usable (startup-code-size SLO)',
+    maxBytes: STARTUP_CODE_LIMIT,
+    measure: startupCodeBudgetBytes,
   },
   {
     name: 'any single deferred chunk',

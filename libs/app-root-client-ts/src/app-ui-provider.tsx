@@ -1,13 +1,45 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { CommandRegistryProvider } from '@pkgs/ui-root-client-ts/command-registry-context';
 import { KeyboardShortcutScope } from '@pkgs/ui-root-client-ts/keyboard-shortcut-scope';
+import { useCommandPalette } from '@pkgs/ui-root-client-ts/use-command-palette';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { AppCommands } from './app-commands';
 import { AppUpdateRequiredBanner } from './app-update-required';
 import { useEmbeddedApp } from './embedded-app-context';
-import { PerfHudOverlay } from './perf-hud-overlay';
+import { usePerfHudPreference } from './perf-hud-preference';
+
+const CommandPalette = deferredComponent(
+  () => import('@pkgs/ui-root-client-ts/command-palette'),
+  'CommandPalette'
+);
+
+const PerfHudOverlay = deferredComponent(
+  () => import('./perf-hud-overlay'),
+  'PerfHudOverlay'
+);
+
+function DeferredCommandPalette(): JSX.Element {
+  const palette = useCommandPalette();
+  return (
+    <Show when={palette.isOpen()}>
+      <CommandPalette
+        dataSet={{ testid: Handles.commandPalette }}
+        inputDataSet={{ testid: Handles.commandPaletteInput }}
+      />
+    </Show>
+  );
+}
+
+function DeferredPerfHudOverlay(): JSX.Element {
+  const { enabled } = usePerfHudPreference();
+  return (
+    <Show when={enabled()}>
+      <PerfHudOverlay />
+    </Show>
+  );
+}
 
 function AppCommandRegistry(props: {
   readonly children: JSX.Element;
@@ -20,10 +52,7 @@ function AppCommandRegistry(props: {
         <KeyboardShortcutScope active>
           <CommandRegistryProvider enableDefaultShortcuts>
             <AppCommands />
-            <CommandPalette
-              dataSet={{ testid: Handles.commandPalette }}
-              inputDataSet={{ testid: Handles.commandPaletteInput }}
-            />
+            <DeferredCommandPalette />
             {props.children}
           </CommandRegistryProvider>
         </KeyboardShortcutScope>
@@ -31,10 +60,7 @@ function AppCommandRegistry(props: {
     >
       <CommandRegistryProvider enableDefaultShortcuts>
         <AppCommands />
-        <CommandPalette
-          dataSet={{ testid: Handles.commandPalette }}
-          inputDataSet={{ testid: Handles.commandPaletteInput }}
-        />
+        <DeferredCommandPalette />
         {props.children}
       </CommandRegistryProvider>
     </Show>
@@ -47,7 +73,7 @@ export function AppUiProvider(props: {
   return (
     <>
       <AppUpdateRequiredBanner />
-      <PerfHudOverlay />
+      <DeferredPerfHudOverlay />
       <AppCommandRegistry>{props.children}</AppCommandRegistry>
     </>
   );

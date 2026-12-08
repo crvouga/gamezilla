@@ -1,3 +1,4 @@
+import { OpeningRevealProvider } from '@libs/app-env-client-ts/opening-reveal-context';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { finishOpeningAfterFonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
@@ -47,27 +48,30 @@ export function BrowserOpening(props: {
     window?.addEventListener('popstate', resumeActivity, options);
     for (const callback of revealed.splice(0)) callback();
   };
+  const afterReveal = (callback: () => void): void => {
+    if (opening === null) callback();
+    else revealed.push(callback);
+  };
   return (
-    <OpeningContext
-      value={{
-        queryTimers: () => (opening === null ? null : timers),
-        ready: () =>
-          opening === null
-            ? undefined
-            : finishOpeningAfterFonts({
-                fonts: document.fonts,
-                timers,
-                finish: reveal,
-              }),
-        quietActivity: () => !interactions.signal.aborted,
-        afterReveal: (callback) => {
-          if (opening === null) callback();
-          else revealed.push(callback);
-        },
-      }}
-    >
-      {props.children}
-    </OpeningContext>
+    <OpeningRevealProvider afterReveal={afterReveal}>
+      <OpeningContext
+        value={{
+          queryTimers: () => (opening === null ? null : timers),
+          ready: () =>
+            opening === null
+              ? undefined
+              : finishOpeningAfterFonts({
+                  fonts: document.fonts,
+                  timers,
+                  finish: reveal,
+                }),
+          quietActivity: () => !interactions.signal.aborted,
+          afterReveal,
+        }}
+      >
+        {props.children}
+      </OpeningContext>
+    </OpeningRevealProvider>
   );
 }
 

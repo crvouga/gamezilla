@@ -46,6 +46,7 @@ export type ComposedSubs = {
   readonly sessionQueries: readonly string[];
   readonly topicMap: TopicMap;
   readonly mutations: () => Promise<MutationRegistry>;
+  readonly surfacedMutationNames?: readonly string[] | undefined;
   readonly accountPrivacy: readonly AccountPrivacyContribution[];
   readonly authorizeMutation: MutationAuthorize;
 };

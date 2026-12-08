@@ -6,7 +6,8 @@ import { type Accessor, createEffect, createSignal } from 'solid-js';
 export type ReadySyncEngine = {
   readonly turnGames: TurnGames;
   readonly engine: SyncEngine;
-  readonly registry: MutationRegistry;
+  readonly registry?: MutationRegistry | undefined;
+  readonly loadRegistry?: (() => Promise<MutationRegistry>) | undefined;
 };
 
 export type SyncEngineBootAttempt = {

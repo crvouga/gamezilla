@@ -5,6 +5,7 @@ import {
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import { createComponent, lazy } from 'solid-js';
 import type { CatalogueLoadCopy } from './catalogue-load-client';
@@ -16,6 +17,11 @@ const LOAD_PAGE = deferredModule(() => import('./catalogue-load-route'));
 export type CatalogueGameClient = {
   readonly id: string;
   readonly puzzles?: Pick<GamePuzzlesClient, 'catalogue'> | undefined;
+};
+
+export type CatalogueGamesSource = {
+  readonly turnGames: TurnGames;
+  readonly clients: readonly CatalogueGameClient[];
 };
 
 type CatalogueGame = {
@@ -41,12 +47,82 @@ function catalogueGames(
     return id === undefined || copy === undefined ? [] : [{ id, offer, copy }];
   });
 }
-export function createPuzzleCatalogueClient(options: {
+
+type PuzzleCatalogueOptions =
+  | {
+      readonly path: Href;
+      readonly administration: Href;
+      readonly turnGames: TurnGames;
+      readonly clients: readonly CatalogueGameClient[];
+    }
+  | {
+      readonly path: Href;
+      readonly administration: Href;
+      readonly loadGames: () => Promise<CatalogueGamesSource>;
+    };
+
+function createDeferredCatalogueClient(options: {
   readonly path: Href;
   readonly administration: Href;
-  readonly turnGames: TurnGames;
-  readonly clients: readonly CatalogueGameClient[];
+  readonly loadGames: () => Promise<CatalogueGamesSource>;
 }) {
+  const loadList = async () => {
+    const source = await options.loadGames();
+    return catalogueGames(source.turnGames, source.clients);
+  };
+  return defineSubClient({
+    name: 'puzzle-catalogue',
+    routes: [
+      {
+        path: options.path,
+        component: lazy(async () => {
+          const [{ CatalogueGamesRoute }, games] = await Promise.all([
+            GAMES_PAGE.load(),
+            loadList(),
+          ]);
+          return {
+            default: () =>
+              createComponent(CatalogueGamesRoute, {
+                administration: options.administration,
+                games: games.map((game) => ({
+                  id: game.id,
+                  title: game.copy.title(),
+                  caption: game.copy.subtitle(),
+                })),
+                gamePath: (gameId) => catalogueGamePath(options.path, gameId),
+              }),
+          };
+        }),
+      },
+      {
+        path: catalogueGamePath(options.path, ':gameId'),
+        component: lazy(async () => {
+          const [{ CatalogueLoadRoute }, games] = await Promise.all([
+            LOAD_PAGE.load(),
+            loadList(),
+          ]);
+          return {
+            default: () => {
+              const params = useLocalSearchParams<{ gameId?: string }>();
+              const game = games.find((entry) => entry.id === params().gameId);
+              if (game === undefined) return null;
+              return createComponent(CatalogueLoadRoute, {
+                offer: game.offer,
+                copy: game.copy,
+                catalogues: options.path,
+              });
+            },
+          };
+        }),
+      },
+    ],
+  });
+}
+
+export function createPuzzleCatalogueClient(options: PuzzleCatalogueOptions) {
+  if ('loadGames' in options) {
+    return createDeferredCatalogueClient(options);
+  }
   const games = catalogueGames(options.turnGames, options.clients);
   return defineSubClient({
     name: 'puzzle-catalogue',

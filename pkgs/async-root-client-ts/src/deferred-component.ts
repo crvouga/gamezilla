@@ -1,4 +1,10 @@
-import { registerDeferred } from '@pkgs/async-root-shared-ts/deferred';
+import {
+  deferredModule,
+  registerDeferred,
+} from '@pkgs/async-root-shared-ts/deferred';
+
+export { deferredModule };
+
 import type { JSX } from '@solidjs/web';
 import {
   type Component,

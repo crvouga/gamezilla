@@ -1,9 +1,14 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
-import { createContext, createSignal, useContext } from 'solid-js';
+import { createContext, createSignal, Show, useContext } from 'solid-js';
 
-import { EndSpaceConfirmModal } from './end-space-confirm-modal';
 import { useEndSpace } from './use-end-space';
 import { useSpaceCardData } from './use-space-card-data';
+
+const EndSpaceConfirmModal = deferredComponent(
+  () => import('./end-space-confirm-modal'),
+  'EndSpaceConfirmModal'
+);
 
 export type RequestEndSpaceOptions = {
   onSuccess?: () => void;
@@ -46,13 +51,15 @@ export function EndSpaceModalProvider(props: {
   return (
     <Ctx value={modals}>
       {props.children}
-      <EndSpaceConfirmModal
-        visible={pending() !== null}
-        onClose={() => setPending(() => null)}
-        operation={() => endSpace(pending()?.spaceId ?? '')}
-        spaceName={space().title || undefined}
-        onSuccess={() => pending()?.onSuccess?.()}
-      />
+      <Show when={pending() !== null}>
+        <EndSpaceConfirmModal
+          visible={pending() !== null}
+          onClose={() => setPending(() => null)}
+          operation={() => endSpace(pending()?.spaceId ?? '')}
+          spaceName={space().title || undefined}
+          onSuccess={() => pending()?.onSuccess?.()}
+        />
+      </Show>
     </Ctx>
   );
 }

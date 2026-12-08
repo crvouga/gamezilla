@@ -7,13 +7,13 @@ import {
 } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
+import type { ResolvedLocalSyncEngineOptions } from './framework-options';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import type { MutationUploadQueue } from './mutation-upload-queue';
 import { invalidateOptimisticPeerCache } from './optimistic-peer-rows';
 import { createRecoveryObservation } from './recovery-observation';
 import { createSqlWatchRegistry } from './shared-watch-registry';
 import type { SubscriptionRuntime } from './subscription-runtime';
-import type { CreateLocalSyncEngineOptions } from './sync-engine-port';
 import type { createTableChangeBus } from './table-change-bus';
 import { relayExternalDbChanges } from './table-change-sql-client';
 
@@ -22,7 +22,7 @@ type TableBus = ReturnType<typeof createTableChangeBus>;
 export type ServiceErrorSink = (error: unknown) => void;
 
 export function createReadServices(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   deps: {
     readonly bus: TableBus;
     readonly appDb: SqlClient;
@@ -51,7 +51,7 @@ export function createReadServices(
 }
 
 export function createBlobServices(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   deps: {
     readonly bus: TableBus;
     readonly uploadQueue: MutationUploadQueue;
@@ -68,7 +68,7 @@ export function createBlobServices(
 }
 
 export function relayCacheChanges(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   bus: TableBus
 ): (() => void) | null {
   return relayExternalDbChanges({
@@ -85,7 +85,7 @@ export function relayCacheChanges(
   });
 }
 
-export function recoveryFor(options: CreateLocalSyncEngineOptions) {
+export function recoveryFor(options: ResolvedLocalSyncEngineOptions) {
   return createRecoveryObservation(options.db, options.getClientId, {
     timers: options.timers,
     uploadsLocally: options.enableMutationUpload !== false,

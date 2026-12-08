@@ -1,11 +1,16 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
-import { LocalDatabaseBootErrorScreen } from './boot-error-screen';
 import { BootLoadingShell } from './boot-loading-shell';
 import { IdentityBootPending } from './identity-boot-pending';
 import { useLocalIdentity } from './identity-context';
 import ReadyEngineTree from './sync-engine-ready-tree';
 import { useSyncEngineBootViews } from './use-sync-engine-boot-views';
+
+const LocalDatabaseBootErrorScreen = deferredComponent(
+  () => import('./boot-error-screen'),
+  'LocalDatabaseBootErrorScreen'
+);
 
 function SyncEngineBootWithUser(props: {
   readonly userId: string;

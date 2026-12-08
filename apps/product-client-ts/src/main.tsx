@@ -9,7 +9,10 @@ import {
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
-import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
+import {
+  APP_SUB_CLIENTS,
+  onAppGamePluginsLoaded,
+} from '@libs/runtime-client-ts/app-sub-clients';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
 import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/ui-root-client-ts/fonts';
@@ -39,8 +42,11 @@ if (root === null) {
 }
 
 const appSubs = deferredModule(
-  () => import('@libs/runtime-shared-ts/app-subs')
+  () => import('@libs/runtime-shared-ts/app-subs-boot')
 );
+onAppGamePluginsLoaded(() => {
+  void appSubs.peek()?.loadBootGamePlugins();
+});
 
 const client = createClient(clientEnv, {
   subs: APP_SUB_CLIENTS,

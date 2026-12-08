@@ -4,23 +4,51 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { ProfileScreenSlotsProvider } from '@libs/profile-client-ts/profile-screen-slots';
 import { SearchResultSlotsProvider } from '@libs/search-client-ts/search-result-slots';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 
 import { FriendRequestDecisionProvider } from './friend-request-decision-state';
-import { FriendRequestsAside } from './friend-requests-aside';
-import { FriendRequestsEntry } from './friend-requests-entry';
 import { createFriendsNotificationProvider } from './friends-notification-provider';
 import { FriendsProfileRoute } from './friends-profile-routes';
-import { ProfileFriendsActions } from './profile-friends-actions-view';
-import { ProfileFriendsPlaying } from './profile-friends-playing';
-import {
-  ProfileFriendsCount,
-  ProfileFriendsStats,
-} from './profile-friends-stats-view';
-import { RecommendedFriendsSection } from './recommended-friends-section';
-import { SearchFriendResultRow } from './search-friend-result-row';
+import type { ProfileFriendsActions as ProfileFriendsActionsType } from './profile-friends-actions-view';
+import type { RecommendedFriendsSection as RecommendedFriendsSectionType } from './recommended-friends-section';
 import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
+
+const FriendRequestsAside = deferredComponent(
+  () => import('./friend-requests-aside'),
+  'FriendRequestsAside'
+);
+const FriendRequestsEntry = deferredComponent(
+  () => import('./friend-requests-entry'),
+  'FriendRequestsEntry'
+);
+const ProfileFriendsActions: typeof ProfileFriendsActionsType =
+  deferredComponent(
+    () => import('./profile-friends-actions-view'),
+    'ProfileFriendsActions'
+  );
+const ProfileFriendsPlaying = deferredComponent(
+  () => import('./profile-friends-playing'),
+  'ProfileFriendsPlaying'
+);
+const ProfileFriendsCount = deferredComponent(
+  () => import('./profile-friends-stats-view'),
+  'ProfileFriendsCount'
+);
+const ProfileFriendsStats = deferredComponent(
+  () => import('./profile-friends-stats-view'),
+  'ProfileFriendsStats'
+);
+const RecommendedFriendsSection: typeof RecommendedFriendsSectionType =
+  deferredComponent(
+    () => import('./recommended-friends-section'),
+    'RecommendedFriendsSection'
+  );
+const SearchFriendResultRow = deferredComponent(
+  () => import('./search-friend-result-row'),
+  'SearchFriendResultRow'
+);
 
 const PROFILE_SLOTS = {
   stats: () => <ProfileFriendsStats />,

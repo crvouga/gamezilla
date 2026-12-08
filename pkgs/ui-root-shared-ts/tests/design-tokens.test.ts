@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  COLOR_PALETTE,
+  COLOR_PALETTES,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 import {
   designTokenPaths,
@@ -24,6 +27,7 @@ import {
   spacing,
 } from '@pkgs/ui-root-shared-ts/scale';
 import { controlSize, iconSize, maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
+import { DOCUMENT_BACKGROUND_COLORS } from '@pkgs/ui-root-shared-ts/theme-meta';
 import {
   COLOR_TONES,
   SPACE_TOKENS,
@@ -195,6 +199,15 @@ describe('values derived from the tokens', () => {
     }
     expect(textToneColor.secondary).toBe('textSecondary');
     expect(surfaceToneColor.muted).toBe('surfaceMuted');
+  });
+});
+
+describe('theme metadata', () => {
+  test('document background metadata matches the canonical color palettes', () => {
+    expect(DOCUMENT_BACKGROUND_COLORS).toEqual({
+      dark: COLOR_PALETTES.dark.background,
+      light: COLOR_PALETTES.light.background,
+    });
   });
 });
 

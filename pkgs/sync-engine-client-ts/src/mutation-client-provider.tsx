@@ -15,7 +15,7 @@ import { awaitMutationVerdict } from './mutation-status';
 import { useSyncEngineInstance } from './sync-engine-context';
 
 export type MutationClientProviderProps = {
-  readonly registry: MutationRegistry;
+  readonly registry?: MutationRegistry | undefined;
   readonly env: MutationEnv;
   readonly ids: MutationClientIds;
   readonly createId: CreateId;
@@ -45,7 +45,9 @@ export function MutationClientProvider(
   }));
   const client = createMutationClient({
     db: engine.db,
-    registry: withFrameworkMutations(config.registry),
+    ...(config.registry === undefined
+      ? {}
+      : { registry: withFrameworkMutations(config.registry) }),
     env: config.env,
     ids: config.ids,
     createId: config.createId,

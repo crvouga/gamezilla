@@ -3,14 +3,11 @@ import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Volume2Icon, VolumeXIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import type { OverflowMenuAction } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
-import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
-import { ThemeCommands } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
 const PERCENT = 100;
 const VOLUME_STEP = 10;
@@ -178,49 +175,8 @@ export function MusicToggleButton(props: MusicToggleButtonProps): JSX.Element {
   );
 }
 
-export function useSoundMenuAction(
-  dataSet?: ComponentDataSet
-): Accessor<OverflowMenuAction> {
-  const { t } = useLingui();
-  const prefs = useSoundsControlState();
-  return createMemo(() => {
-    const muted = prefs.muted();
-    return {
-      id: 'sound',
-      label: muted ? t`Unmute sound effects` : t`Mute sound effects`,
-      icon: muted ? VolumeXIcon : Volume2Icon,
-      onClick: () => prefs.setMuted(!muted),
-      dataSet: { testid: 'global-menu-sound', ...dataSet },
-    };
-  });
-}
-
-/**
- * Registers sound mute and unmute commands with the command palette
- * while keeping sound state encapsulated inside the design system.
- */
-export function SoundCommands(): JSX.Element {
-  const { t } = useLingui();
-  const prefs = useSoundsControlState();
-  useRegisterCommands(() => [
-    {
-      id: 'toggle-sound-effects',
-      title: prefs.muted() ? t`Unmute sound effects` : t`Mute sound effects`,
-      category: t`Preferences`,
-      run: () => prefs.setMuted(!prefs.muted()),
-    },
-  ]);
-  return null;
-}
-
-/**
- * Registers theme and sound preference commands with the command palette.
- */
-export function DesignSystemCommands(): JSX.Element {
-  return (
-    <>
-      <ThemeCommands />
-      <SoundCommands />
-    </>
-  );
-}
+export {
+  DesignSystemCommands,
+  SoundCommands,
+  useSoundMenuAction,
+} from '../design-system-commands/index';

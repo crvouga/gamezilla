@@ -2,7 +2,7 @@ import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { useHasAuthSession } from './access-facts';
 import { AccountScreenView } from './account-screen-view';
-import { useSignInModal, useSignOutModal } from './auth-modals-provider';
+import { useSignInModal, useSignOutModal } from './auth-modals-context';
 import { useSignInMethods } from './use-sign-in-methods';
 import { useSignOutEverywhere } from './use-sign-out-everywhere';
 

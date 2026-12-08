@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test';
 import {
   BUNDLE_BUDGETS,
   bundleBudgetViolations,
+  dynamicChunkPreloads,
   openingDocumentPaths,
+  startupCodeBudgetBytes,
   staticChunkImports,
 } from './bundle-budget';
 
@@ -92,4 +94,48 @@ test('a chunk the application chunk imports statically counts toward startup, a 
       text.includes('startup closure')
     )
   ).toEqual([]);
+});
+
+test('startup code counts the opening document, boot chunks, and their preloaded CSS against the 2 MB SLO', () => {
+  const preloads = dynamicChunkPreloads(
+    'const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/main-d.js","assets/main-d.css","assets/unused.css","assets/lazy-z.js"])))=>i.map(i=>d[i]);const raw=()=>import(`./bare-a.js`),load=()=>p(()=>import(`./main-d.js`).then(e=>e.t),__vite__mapDeps([0,1])),lazy=()=>p(async()=>{let{x:e}=await import(`./lazy-z.js`);return{default:e}},__vite__mapDeps([3,2]));'
+  );
+  expect(preloads).toEqual({
+    'assets/main-d.js': ['assets/main-d.js', 'assets/main-d.css'],
+    'assets/lazy-z.js': ['assets/lazy-z.js', 'assets/unused.css'],
+  });
+  const files = [
+    { path: 'assets/index-a.js', bytes: 250_000, preloads },
+    { path: 'assets/vendor-b.js', bytes: 100_000 },
+    { path: 'assets/index-c.css', bytes: 110_000 },
+    {
+      path: 'assets/main-d.js',
+      bytes: 1_100_000,
+      imports: ['assets/vendor-b.js'],
+    },
+    { path: 'assets/main-d.css', bytes: 200_000 },
+    {
+      path: 'assets/app-subs-boot-y.js',
+      bytes: 50_000,
+      imports: ['assets/vendor-b.js'],
+    },
+    {
+      path: 'assets/app-subs-mutations-z.js',
+      bytes: 400_000,
+    },
+    {
+      path: 'assets/create-local-sync-engine-x.js',
+      bytes: 250_000,
+      imports: ['assets/vendor-b.js'],
+    },
+    { path: 'assets/unused.css', bytes: 900_000 },
+  ];
+  expect(startupCodeBudgetBytes(files, HTML)).toBe(2_060_000);
+  const violations = bundleBudgetViolations(files, HTML);
+  expect(violations.some((v) => v.includes('startup code'))).toBe(true);
+  expect(
+    violations.some((v) =>
+      v.includes('exceeds the 2000000 byte budget by 60000')
+    )
+  ).toBe(true);
 });

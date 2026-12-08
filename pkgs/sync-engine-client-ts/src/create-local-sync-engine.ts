@@ -3,7 +3,11 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { EngineBlobRuntime } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
-import { withFrameworkOptions } from './framework-options';
+import {
+  type ResolvedLocalSyncEngineOptions,
+  resolveMutationRegistry,
+  withFrameworkOptions,
+} from './framework-options';
 import {
   bindSyncConnectivity,
   createBlobServices,
@@ -55,7 +59,7 @@ import {
 import { createTableChangeSqlClient } from './table-change-sql-client';
 
 type LocalEngineState = {
-  readonly options: CreateLocalSyncEngineOptions;
+  readonly options: ResolvedLocalSyncEngineOptions;
   readonly bus: ReturnType<typeof createTableChangeBus>;
   readonly appDb: SqlClient;
   readonly status: LocalSyncStatusStore;
@@ -118,7 +122,7 @@ function engineError(ref: LocalEngineStateRef) {
 }
 
 function createUploadQueue(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   bus: ReturnType<typeof createTableChangeBus>,
   stateRef: LocalEngineStateRef
 ): MutationUploadQueue {
@@ -136,8 +140,10 @@ function createUploadQueue(
       state.runtime.bumpGenerations();
       state.refreshTopics?.();
     },
-    retainsLocalRows: (name) =>
-      retainsLocalRowsOnRejection(options.mutationRegistry[name]),
+    retainsLocalRows: async (name) => {
+      const registry = await resolveMutationRegistry(options.mutationRegistry);
+      return retainsLocalRowsOnRejection(registry[name]);
+    },
     onRejected: () => readState(stateRef).runtime.wakeAllAndDrain(),
     onCommitted: (ids, requiresRepair) => {
       const state = readState(stateRef);
@@ -160,7 +166,7 @@ function createUploadQueue(
 }
 
 function createRuntime(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   stateRef: LocalEngineStateRef,
   reachability: SyncReachability
 ): SubscriptionRuntime {
@@ -184,7 +190,7 @@ function createRuntime(
 }
 
 function openReachability(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   bus: LocalEngineState['bus'],
   stateRef: LocalEngineStateRef,
   status: LocalSyncStatusStore
@@ -211,7 +217,7 @@ function wakeUploads(state: LocalEngineState): void {
 }
 
 function createState(
-  options: CreateLocalSyncEngineOptions,
+  options: ResolvedLocalSyncEngineOptions,
   bus: LocalEngineState['bus']
 ): LocalEngineState {
   const appDb = createTableChangeSqlClient(options.db, bus);
@@ -424,6 +430,7 @@ function toEngine(state: LocalEngineState): SyncEngine {
     watch: (query) => state.watches.watch(query),
     clientId: state.options.getClientId,
     registry: state.options.mutationRegistry,
+    surfacedMutationNames: state.options.surfacedMutationNames,
   });
   return {
     db: state.appDb,

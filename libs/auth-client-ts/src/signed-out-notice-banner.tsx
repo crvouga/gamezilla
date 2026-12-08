@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { DismissibleBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { useSignInModal } from './auth-modals-provider';
+import { useSignInModal } from './auth-modals-context';
 import { useSignedOutNotice } from './signed-out-notice';
 
 export function SignedOutNoticeBanner(): JSX.Element {

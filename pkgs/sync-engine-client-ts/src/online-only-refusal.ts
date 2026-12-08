@@ -1,7 +1,10 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
-import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import {
+  type MutationRegistrySource,
+  resolveMutationRegistry,
+} from './framework-options';
 import { storeRejection } from './mutation-upload-queue';
 import type { TableChangeBus } from './table-change-bus';
 
@@ -24,7 +27,7 @@ export async function lastQueuedSeq(
 export async function refuseQueuedOnlineOnly(args: {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
-  readonly registry: MutationRegistry;
+  readonly registry: MutationRegistrySource;
   readonly clientId: string;
   readonly now: () => number;
   readonly afterSeq: number;
@@ -35,8 +38,10 @@ export async function refuseQueuedOnlineOnly(args: {
       AND deleted_at IS NULL
       AND seq > ${args.afterSeq}
   `);
+  if (queued.length === 0) return;
+  const registry = await resolveMutationRegistry(args.registry);
   const refused = queued.filter(
-    (row) => args.registry[row.name]?.requiresOnline === true
+    (row) => registry[row.name]?.requiresOnline === true
   );
   if (refused.length === 0) return;
   const nowIso = new Date(args.now()).toISOString();
@@ -68,7 +73,7 @@ export async function refuseQueuedOnlineOnly(args: {
 export function createOnlineOnlyRefusal(
   engine: {
     readonly db: SqlClient;
-    readonly mutationRegistry: MutationRegistry;
+    readonly mutationRegistry: MutationRegistrySource;
     readonly getClientId: () => string;
     readonly now: () => number;
   },

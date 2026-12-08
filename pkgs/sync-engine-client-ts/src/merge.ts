@@ -1,4 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import {
   activeSpan,
@@ -23,7 +24,6 @@ import type {
   QueryRow,
   ResultSnapshotWire,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import type { SnapshotKind } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
 import {
   deniedSnapshotWrite,
@@ -34,6 +34,10 @@ import {
 } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
 import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import { evictRetainedResults } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import {
+  type MutationRegistrySource,
+  resolveMutationRegistry,
+} from './framework-options';
 import {
   assertCompleteNewRowImages,
   bindTxToDb,
@@ -59,7 +63,7 @@ export type MergeFullInput = {
 
 export type MergeApplierDeps = {
   readonly db: SqlClient;
-  readonly registry: MutationRegistry;
+  readonly registry: MutationRegistrySource;
   readonly env: MutationEnv;
   readonly bus: TableChangeBus;
   readonly clientId: string;
@@ -151,6 +155,44 @@ type PendingMutation = {
   readonly created_at: string;
 };
 
+const WRITE_CAPTURE = deferredModule(
+  () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
+);
+
+type RunnablePending = {
+  readonly mutation: MutationRegistry[string];
+  readonly value: unknown;
+  readonly env: MutationEnv;
+};
+
+async function collectRunnablePending(
+  pending: readonly PendingMutation[],
+  deps: Pick<MergeApplierDeps, 'registry' | 'env'>
+): Promise<readonly RunnablePending[]> {
+  const registry = await resolveMutationRegistry(deps.registry);
+  const runnable: RunnablePending[] = [];
+  for (const row of pending) {
+    const mutation = Object.hasOwn(registry, row.name)
+      ? registry[row.name]
+      : undefined;
+    if (mutation === undefined) continue;
+    let rawArgs: unknown;
+    try {
+      rawArgs = JSON.parse(row.args);
+    } catch {
+      continue;
+    }
+    const parsed = await parseStandardSchema(mutation.args, rawArgs);
+    if (!parsed.ok) continue;
+    runnable.push({
+      mutation,
+      value: parsed.value,
+      env: { ...deps.env, now: () => new Date(row.created_at) },
+    });
+  }
+  return runnable;
+}
+
 async function rebasePending(
   tx: SqlClient,
   deps: Pick<MergeApplierDeps, 'registry' | 'env' | 'clientId'>,
@@ -166,6 +208,7 @@ async function rebasePending(
     ORDER BY seq ASC
   `);
   activeSpan()?.setAttribute(ATTR.APP_SYNC_BATCH_SIZE, pending.length);
+  if (pending.length === 0) return false;
   for (const row of pending) {
     assert.ok(row.id.length > 0, 'sync_engine_mutations id must be non-empty');
     assert.ok(
@@ -173,28 +216,19 @@ async function rebasePending(
       'sync_engine_mutations name must be non-empty'
     );
   }
-  const writes: Array<(db: SqlTx) => Promise<void>> = [];
-  for (const row of pending) {
-    const mutation = Object.hasOwn(deps.registry, row.name)
-      ? deps.registry[row.name]
-      : undefined;
-    if (mutation === undefined) continue;
-    let rawArgs: unknown;
-    try {
-      rawArgs = JSON.parse(row.args);
-    } catch {
-      continue;
-    }
-    const parsed = await parseStandardSchema(mutation.args, rawArgs);
-    if (!parsed.ok) continue;
-    const env = { ...deps.env, now: () => new Date(row.created_at) };
-    writes.push(async (db) => {
-      const wrapped = wrapMutationDb(db, env);
-      await mutation.run({ tx: wrapped.tx, env }, parsed.value);
-      for (const table of wrapped.getCapture().tables) changed.add(table);
-    });
+  const runnable = await collectRunnablePending(pending, deps);
+  if (runnable.length > 0) {
+    const { wrapMutationDb } = await WRITE_CAPTURE.load();
+    const writes: Array<(db: SqlTx) => Promise<void>> = runnable.map(
+      ({ mutation, value, env }) =>
+        async (db) => {
+          const wrapped = wrapMutationDb(db, env);
+          await mutation.run({ tx: wrapped.tx, env }, value);
+          for (const table of wrapped.getCapture().tables) changed.add(table);
+        }
+    );
+    await replayWithSavepoints(tx, writes);
   }
-  await replayWithSavepoints(tx, writes);
   if (replay === 'marked' && pending.length > 0) {
     await tx.run(sql`UPDATE sync_engine_mutations SET cache_replay_required = NULL
       WHERE client_id = ${deps.clientId} AND cache_replay_required = 1 AND deleted_at IS NULL`);

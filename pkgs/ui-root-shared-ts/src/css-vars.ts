@@ -1,16 +1,15 @@
 import { breakpoint } from './breakpoints';
-import type { ColorScheme, ColorTokenName, ColorTokens } from './colors-types';
+import { CSS_VAR_COLORS } from './color-palette';
+import type { ColorScheme, ColorTokenName } from './colors-types';
 import {
   COLOR_TOKEN_NAMES,
   colorValue,
-  colorVar,
   kebab,
   materialVariables,
 } from './document-palette';
 import { fonts } from './fonts';
 import { layer } from './layers';
 import { duration, easing } from './motion';
-import { recordOf } from './record-of';
 import {
   borderRadius,
   fontLeading,
@@ -33,9 +32,7 @@ import {
 } from './sizes';
 import { textStyleCssLines } from './typography';
 
-export const CSS_VAR_COLORS: ColorTokens = recordOf(COLOR_TOKEN_NAMES, (name) =>
-  colorVar(name)
-);
+export { CSS_VAR_COLORS };
 
 function paletteLines(scheme: ColorScheme, indent = '  '): string[] {
   const lines = [`${indent}color-scheme: ${scheme};`];
