@@ -180,6 +180,16 @@ test('startup shell modules defer non-opening modals, banners and command palett
       file: 'libs/app-root-client-ts/src/app-ui-provider.tsx',
       forbiddenStaticImport: /from ['"]\.\/app-commands['"]/,
     },
+    {
+      file: 'libs/profile-client-ts/src/public-profile-dicebear-avatar.tsx',
+      forbiddenStaticImport:
+        /from ['"]@libs\/profile-shared-ts\/profile-dicebear['"]/,
+    },
+    {
+      file: 'libs/spaces-client-ts/src/space-screen-chrome.tsx',
+      forbiddenStaticImport:
+        /from ['"]@libs\/profile-shared-ts\/profile-dicebear['"]/,
+    },
   ];
   for (const check of checks) {
     const source = readFileSync(resolve(repoRoot, check.file), 'utf8');

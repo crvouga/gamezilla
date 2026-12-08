@@ -1,11 +1,10 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { avatarStyle } from '@libs/profile-client-ts/avatar-style';
+import { renderAvatarSvg } from '@libs/profile-client-ts/avatar-style';
 import {
   parseAvatarConfig,
   resolveAvatarSeed,
 } from '@libs/profile-shared-ts/avatar-config';
-import { profileAvatarSvg } from '@libs/profile-shared-ts/profile-dicebear';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { SpacePersonCapability } from '@pkgs/space-ui-client-ts/space-person-actions';
@@ -90,20 +89,15 @@ function usePeople(
   const svg = (person: SpacePerson): string | undefined => {
     const config = parseAvatarConfig(person.avatarConfig);
     if (config === null) return undefined;
-    const style = avatarStyle(config.style);
-    if (style === undefined) return undefined;
     const key = `${person.id}\n${person.avatarConfig ?? ''}`;
-    if (!art.has(key)) {
-      art.set(
-        key,
-        profileAvatarSvg(
-          style,
-          { ...config, seed: resolveAvatarSeed(config, person.id) },
-          PEOPLE_ROW_FACE
-        )
-      );
-    }
-    return art.get(key);
+    const cached = art.get(key);
+    if (cached !== undefined) return cached;
+    const rendered = renderAvatarSvg(
+      { ...config, seed: resolveAvatarSeed(config, person.id) },
+      PEOPLE_ROW_FACE
+    );
+    if (rendered !== undefined) art.set(key, rendered);
+    return rendered;
   };
   return createMemo(() =>
     spaceScreenPeople({
