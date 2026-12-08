@@ -53,6 +53,7 @@ function BugReportSurface(props: { controller: BugReportController }) {
   const screenshots = createMemo(() => state().screenshots);
   const attachments = createMemo(() => state().attachments);
   const adding = createMemo(() => state().adding);
+  const compressing = createMemo(() => state().compressing);
   const phase = createMemo(() => state().phase);
   const notice = createMemo(() => state().notice);
   const waiting = createMemo(() => state().waiting);
@@ -63,6 +64,7 @@ function BugReportSurface(props: { controller: BugReportController }) {
       screenshots={screenshots()}
       attachments={attachments()}
       adding={adding()}
+      compressing={compressing()}
       phase={phase()}
       notice={notice()}
       waiting={waiting()}

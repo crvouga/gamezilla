@@ -10,6 +10,7 @@ import type { ConnectionPort } from './ports';
 import { BUG_REPORT_REQUEST_EVENT } from './request-bug-report';
 import { browserPort } from './wall-browser';
 import { browserScreenshotPort } from './wall-screenshot';
+import { browserVideoCompressionPort } from './wall-video';
 
 const PREPARE_AFTER_MS = 8000;
 const browserConnection: ConnectionPort = {
@@ -104,6 +105,7 @@ export function mountBrowserBugReports(
     timers: wallTimers,
     createId: () => crypto.randomUUID(),
     screenshot,
+    compressVideo: browserVideoCompressionPort(document),
     connection: browserConnection,
     providers: browserDetails(window, options.build ?? 'unknown'),
     browser: browserPort(window),

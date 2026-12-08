@@ -8,7 +8,7 @@ import {
   UNKNOWN_ATTACHMENT_TYPE,
 } from '@pkgs/feedback-shared-ts/bug-report';
 import type { BugReportStore } from '@pkgs/feedback-shared-ts/types';
-import { readBoundedBody } from './bounded-body';
+import { boundedBodyStream } from './bounded-body';
 import { createBugReportIntake } from './bug-report-intake';
 
 export const BUG_REPORT_PATH = '/api/bug-reports';
@@ -36,8 +36,8 @@ async function readForm(request: Request): Promise<FormData | null> {
   const contentType = request.headers.get('Content-Type') ?? '';
   if (!contentType.startsWith('multipart/form-data')) return null;
   try {
-    const bytes = await readBoundedBody(request, MAX_REQUEST_BYTES);
-    return await new Response(new Blob([bytes.slice()]), {
+    const stream = boundedBodyStream(request, MAX_REQUEST_BYTES);
+    return await new Response(stream, {
       headers: { 'Content-Type': contentType },
     }).formData();
   } catch {

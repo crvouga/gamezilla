@@ -1,5 +1,6 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { DebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
+import { collectDiagnostics } from '@pkgs/feedback-shared-ts/diagnostics';
 import type {
   BugReportSubject,
   DebugEvent,
@@ -7,9 +8,13 @@ import type {
   ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import type { BugReportNotice } from './copy';
-import type { ConnectionPort, ScreenshotPort } from './ports';
+import type {
+  ConnectionPort,
+  ScreenshotPort,
+  VideoCompressionPort,
+} from './ports';
 import type { SendBugReport } from './sender';
-import type { BugReportStorage, Draft } from './storage';
+import type { BugReportStorage, Draft, KeptBugReport } from './storage';
 
 const MAX_KEPT_EVENTS = 300;
 
@@ -29,6 +34,7 @@ export type BugReportState = {
     readonly size: number;
   }[];
   readonly adding: number;
+  readonly compressing: boolean;
   readonly notice: BugReportNotice | null;
   readonly waiting: number;
 };
@@ -37,6 +43,7 @@ export type BugReportControllerOptions = {
   readonly storage: BugReportStorage;
   readonly send: SendBugReport;
   readonly screenshot: ScreenshotPort;
+  readonly compressVideo?: VideoCompressionPort | undefined;
   readonly connection: ConnectionPort;
   readonly debug: DebugBuffer;
   readonly providers: () => readonly DiagnosticProvider[];
@@ -52,6 +59,7 @@ export const INITIAL_BUG_REPORT_STATE: BugReportState = {
   screenshots: [],
   attachments: [],
   adding: 0,
+  compressing: false,
   notice: null,
   waiting: 0,
 };
@@ -163,4 +171,41 @@ export function mergeEvents(
   const first = fresh[0]?.at;
   const before = first ? kept.filter((event) => event.at < first) : kept;
   return [...before, ...fresh].slice(-MAX_KEPT_EVENTS);
+}
+
+export async function buildDraftPayload(
+  options: BugReportControllerOptions,
+  draft: Draft,
+  detailsDeadlineMs: number
+): Promise<KeptBugReport> {
+  const { storage, clock, timers, providers, debug } = options;
+  const pictures = [];
+  for (const screenshot of draft.screenshots) {
+    const picture = await storage.readPicture(screenshot);
+    if (picture) pictures.push(picture);
+  }
+  const attachments = [];
+  for (const attachment of draft.attachments) {
+    const file = await storage.readAttachment(attachment);
+    if (file) attachments.push(file);
+  }
+  return {
+    submission: {
+      schema: 'bug-report/v1',
+      id: draft.reportId,
+      reporterId: await storage.reporterId(),
+      description: draft.description.trim(),
+      createdAt: new Date(clock.now()).toISOString(),
+      debugInfo: {
+        events: mergeEvents(draft.events, debug.snapshot()),
+        details: await collectDiagnostics(
+          providers(),
+          timers,
+          detailsDeadlineMs
+        ),
+      },
+      ...(draft.subject ? { subject: draft.subject } : {}),
+    },
+    files: { pictures, attachments },
+  };
 }
