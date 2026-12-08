@@ -3,14 +3,21 @@ import type { GameClientDefinition } from '@libs/spaces-shared-ts/game';
 import type { SelectedGameId } from '@libs/spaces-shared-ts/games';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { isDeferredDownloadError } from '@pkgs/async-root-client-ts/deferred-component';
+import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
+import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
+import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
   createSignal,
+  Errored,
   Show,
   untrack,
 } from 'solid-js';
@@ -19,6 +26,7 @@ import { useGamesRegistry } from './games-registry-context';
 import { SpaceHomeScreenView } from './space-home-screen-view';
 import { SPACE_GAME_PARAM } from './space-routes';
 import { useSpaceSessionUi } from './space-session-ui-context';
+import { DefineBackButton } from './spaces-nav-context';
 import {
   type StoredBrowse,
   useOfflineGameBrowse,
@@ -72,10 +80,42 @@ type GamesProps = {
   readonly chooseGame: (game: SelectedGameId) => void;
 };
 
+function OfflineGameDownloadFallback(props: {
+  readonly gameTitle: string;
+  readonly canSelectGame: boolean;
+  readonly onRetry: () => void;
+  readonly onBackToGames: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  const backToGames = (): void => {
+    props.onBackToGames();
+    props.onRetry();
+  };
+  return (
+    <ScrollView grow flushEdge={false}>
+      <Show when={props.canSelectGame}>
+        <DefineBackButton onPress={backToGames} label={t`Games`} />
+      </Show>
+      <ErrorState
+        icon={WifiOffIcon}
+        title={t`Couldn’t open ${props.gameTitle}`}
+        body={t`Connect to the internet to download this screen, then try again. Anything already saved on this device is kept.`}
+        retry={{ label: t`Try again`, onClick: props.onRetry }}
+        secondary={
+          props.canSelectGame
+            ? { label: t`Back to games`, onClick: backToGames }
+            : undefined
+        }
+      />
+    </ScrollView>
+  );
+}
+
 function SelectedGameMenu(
   props: GamesProps & {
     readonly game: GameClientDefinition;
     readonly hostChooses: boolean;
+    readonly offline: boolean;
     readonly onBackToGames: () => void;
   }
 ): JSX.Element {
@@ -93,7 +133,27 @@ function SelectedGameMenu(
           },
         }}
       >
-        <props.game.MainMenu onBackToGames={props.onBackToGames} />
+        <Errored
+          fallback={(error, reset) => {
+            const thrown = untrack(error);
+            if (
+              !isDeferredDownloadError(thrown) ||
+              !untrack(() => props.offline)
+            ) {
+              throw thrown;
+            }
+            return (
+              <OfflineGameDownloadFallback
+                gameTitle={props.game.title}
+                canSelectGame={props.canSelectGame}
+                onRetry={reset}
+                onBackToGames={props.onBackToGames}
+              />
+            );
+          }}
+        >
+          <props.game.MainMenu onBackToGames={props.onBackToGames} />
+        </Errored>
       </GameSetupModeContext>
     </>
   );
@@ -109,6 +169,8 @@ export function GamesMainMenu(props: {
   readonly browse: StoredBrowse;
 }): JSX.Element {
   const games = useGamesRegistry();
+  const engine = useSyncEngine();
+  const origin = createOriginAvailabilitySnapshot();
   const selectedGame = useSpaceRoomSelector(GamesRoomAttr.selected.from);
   const { shownGame, chooseGame, showList } = useOfflineGameBrowse(
     selectedGame,
@@ -119,6 +181,8 @@ export function GamesMainMenu(props: {
     () => sessionUi.spaceId,
     PERMISSION.spacesSelectGame
   );
+  const offline = (): boolean =>
+    !engine.status().online || origin().phase !== 'available';
   const [hostChooses, setHostChooses] = createSignal(() => {
     shownGame();
     return false;
@@ -153,6 +217,7 @@ export function GamesMainMenu(props: {
           canSelectGame={canSelectGame()}
           chooseGame={chooseGame}
           hostChooses={hostChooses()}
+          offline={offline()}
           onBackToGames={onBackToGames}
         />
       )}
