@@ -1,64 +1,33 @@
-import tokens from './design-tokens.json' with { type: 'json' };
-import { readGroup, readNumber, readPx } from './design-tokens.ts';
+import { readGroup, readNumber, readPx } from './design-tokens';
+import {
+  font,
+  opacity as opacityTokens,
+  radius,
+  space,
+} from './design-tokens.json';
 
-export const spacing = readGroup(
-  { space: tokens.space },
-  tokens.space.scale,
-  readPx
-);
+export const spacing = readGroup({ space }, space.scale, readPx);
 
 export const spacingScale = (n: number): number => n * spacing[1];
 
 export type SpacingKey = keyof typeof spacing;
 
-export const spaceSize = readGroup(
-  { space: tokens.space },
-  tokens.space.size,
-  readPx
-);
+export const spaceSize = readGroup({ space }, space.size, readPx);
 
-export const fontSize = readGroup(
-  { font: tokens.font },
-  tokens.font.size,
-  readPx
-);
+export const fontSize = readGroup({ font }, font.size, readPx);
 
-export const lineHeight = readGroup(
-  { font: tokens.font },
-  tokens.font.lineHeight,
-  readNumber
-);
+export const lineHeight = readGroup({ font }, font.lineHeight, readNumber);
 
-export const fontLeading = readGroup(
-  { font: tokens.font },
-  tokens.font.leading,
-  readPx
-);
+export const fontLeading = readGroup({ font }, font.leading, readPx);
 
-export const fontWeight = readGroup(
-  { font: tokens.font },
-  tokens.font.weight,
-  readNumber
-);
+export const fontWeight = readGroup({ font }, font.weight, readNumber);
 
-export const borderRadius = readGroup(
-  { radius: tokens.radius },
-  tokens.radius.scale,
-  readPx
-);
+export const borderRadius = readGroup({ radius }, radius.scale, readPx);
 
-export const radiusRole = readGroup(
-  { radius: tokens.radius },
-  tokens.radius.role,
-  readPx
-);
+export const radiusRole = readGroup({ radius }, radius.role, readPx);
 
-export const spaceRole = readGroup(
-  { space: tokens.space },
-  tokens.space.role,
-  readPx
-);
+export const spaceRole = readGroup({ space }, space.role, readPx);
 
-export const opacity = readGroup({}, tokens.opacity, readNumber);
+export const opacity = readGroup({}, opacityTokens, readNumber);
 
 export type BorderRadiusKey = keyof typeof borderRadius;

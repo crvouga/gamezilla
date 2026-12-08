@@ -1,3 +1,5 @@
+// @io-wall-ok network
+
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
 export const MODULE_REFRESH_TIMEOUT_MS = 5_000;
@@ -40,4 +42,15 @@ export async function refreshStartupModules(
     )
   );
   refresh.timers.clearTimeout(deadline);
+}
+
+export function refreshStartupModulesFromOrigin(
+  document: Document,
+  timers: Timers
+): Promise<void> {
+  return refreshStartupModules({
+    document,
+    timers,
+    fetch: (url, init) => globalThis.fetch(url, init),
+  });
 }

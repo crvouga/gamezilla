@@ -15,7 +15,7 @@ import { useRulesAuth } from './use-rules-auth';
 /** Product wrapper: injects rules auth into the sync-engine mutation client. */
 export function MutationClientProvider(
   props: ParentProps<{
-    readonly registry: MutationRegistry;
+    readonly registry?: MutationRegistry | undefined;
     readonly turnGames: TurnGames;
   }>
 ): JSX.Element {

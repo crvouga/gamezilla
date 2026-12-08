@@ -66,7 +66,9 @@ export type MutationUploadQueueOptions = {
   ) => void;
   readonly onAckFence?: (() => void) | undefined;
   readonly onRejected?: (() => Promise<void>) | undefined;
-  readonly retainsLocalRows?: ((mutationName: string) => boolean) | undefined;
+  readonly retainsLocalRows?:
+    | ((mutationName: string) => boolean | Promise<boolean>)
+    | undefined;
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
@@ -137,7 +139,7 @@ async function storeVerdicts(
         const origin = pending.find((row) => row.id === verdict.mutationId);
         if (
           origin !== undefined &&
-          options.retainsLocalRows?.(origin.name) === true
+          (await options.retainsLocalRows?.(origin.name)) === true
         ) {
           await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
         }

@@ -1,4 +1,5 @@
 import type { ColorScheme, ColorTokenName, ColorTokens } from './colors-types';
+import { colorVar } from './colors-types.ts';
 import designTokens from './design-tokens.json' with { type: 'json' };
 import {
   aliasPath,
@@ -109,3 +110,7 @@ export const COLOR_PALETTES: Readonly<Record<ColorScheme, ColorTokens>> = {
   dark: COLOR_PALETTE,
   light: LIGHT_COLOR_PALETTE,
 };
+
+export const CSS_VAR_COLORS: ColorTokens = recordOf(NAMES, (name) =>
+  colorVar(name)
+);

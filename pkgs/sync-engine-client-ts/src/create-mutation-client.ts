@@ -60,7 +60,7 @@ export type MutationClient = {
 
 export type CreateMutationClientOptions = {
   readonly db: SqlClient;
-  readonly registry: MutationRegistry;
+  readonly registry?: MutationRegistry | undefined;
   readonly env: MutationEnv;
   readonly ids: MutationClientIds;
   readonly connectivity: MutationConnectivity;

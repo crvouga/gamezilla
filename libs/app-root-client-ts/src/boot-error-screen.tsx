@@ -12,8 +12,7 @@ import {
 } from './boot-error-screen-view';
 import { OpeningContent } from './browser-opening';
 
-export const BOOT_STUCK_MESSAGE =
-  'Local database did not become ready in time. This can happen after an app update when cached worker scripts are stale.';
+export { BOOT_STUCK_MESSAGE } from './boot-error-message';
 
 export function isBootStuckError(error: Error): boolean {
   return error.message.includes('did not become ready in time');

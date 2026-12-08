@@ -1,67 +1,113 @@
-// @io-wall-ok random network storage platform dynamic
+// @io-wall-ok timers network
 
-import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
-import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
-import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
-import '@pkgs/tailwind-shared-ts/tailwind.css';
-import '@pkgs/ui-root-client-ts/tokens.css';
-import '@pkgs/ui-root-client-ts/hosts.css';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
-import { browserDetails } from './browser-details';
-import { mountBugReports } from './mount-bug-reports';
-import type { ConnectionPort } from './ports';
-import { browserPort } from './wall-browser';
-import { browserScreenshotPort } from './wall-screenshot';
+import type { BrowserBugReportsOptions, EarlyErrorRecord } from './wall-boot';
 
-const PREPARE_AFTER_MS = 8000;
-const browserConnection: ConnectionPort = {
-  online: () => navigator.onLine,
-  subscribe(listener) {
-    addEventListener('online', listener);
-    addEventListener('offline', listener);
-    return () => {
-      removeEventListener('online', listener);
-      removeEventListener('offline', listener);
-    };
-  },
+const BUG_REPORT_REQUEST_EVENT = 'bug-report:open';
+export const FEEDBACK_READY_EVENT = 'feedback:app-usable';
+const FALLBACK_BOOT_MS = 5000;
+
+type EarlyBuffers = {
+  readonly errors: EarlyErrorRecord[];
+  readonly rejections: { readonly reason: unknown }[];
+  readonly requests: Event[];
 };
 
-export function bootBrowserBugReports(options: {
-  readonly endpoint: string;
-  readonly build?: string;
-  readonly startApplication: () => Promise<unknown>;
-  readonly applicationErrorEvent?: string;
-  readonly http?: HttpClient;
-}) {
+function createBootTrigger(
+  options: BrowserBugReportsOptions & { readonly http: HttpClient },
+  host: HTMLElement,
+  buffers: EarlyBuffers,
+  early: AbortController
+): () => void {
+  let started = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  const loadNow = (): void => {
+    if (started) return;
+    started = true;
+    early.abort();
+    if (fallbackTimer !== null) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    void import('./wall-boot').then(({ mountBrowserBugReports }) =>
+      mountBrowserBugReports(options, host, {
+        errors: buffers.errors.splice(0),
+        rejections: buffers.rejections.splice(0),
+        requests: buffers.requests.splice(0),
+      })
+    );
+  };
+  fallbackTimer = setTimeout(loadNow, FALLBACK_BOOT_MS);
+  return loadNow;
+}
+
+function attachEarlyListeners(args: {
+  readonly win: EventTarget;
+  readonly doc: EventTarget;
+  readonly buffers: EarlyBuffers;
+  readonly signal: AbortSignal;
+  readonly loadNow: () => void;
+}): void {
+  const { win, doc, buffers, signal, loadNow } = args;
+  win.addEventListener(
+    'error',
+    (event: Event) => {
+      if (event instanceof ErrorEvent) {
+        const error: unknown = event.error;
+        buffers.errors.push({
+          message: event.message,
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+          error,
+        });
+      }
+      loadNow();
+    },
+    { signal }
+  );
+  win.addEventListener(
+    'unhandledrejection',
+    (event: Event) => {
+      const reason: unknown =
+        'reason' in event ? Reflect.get(event, 'reason') : undefined;
+      buffers.rejections.push({ reason });
+      loadNow();
+    },
+    { signal }
+  );
+  win.addEventListener('contextmenu', loadNow, { once: true, signal });
+  doc.addEventListener(FEEDBACK_READY_EVENT, loadNow, { once: true, signal });
+  doc.addEventListener(
+    BUG_REPORT_REQUEST_EVENT,
+    (event: Event) => {
+      buffers.requests.push(event);
+      loadNow();
+    },
+    { signal }
+  );
+}
+
+export function bootBrowserBugReports(options: BrowserBugReportsOptions): void {
   const host = document.createElement('aside');
   host.setAttribute('data-component', 'BugReportHost');
+  host.setAttribute('data-feedback-root', '');
   document.body.append(host);
-  const screenshot = browserScreenshotPort(document);
-  const bugReports = mountBugReports({
-    window,
-    document,
-    host,
-    endpoint: options.endpoint,
-    http: options.http ?? { fetch: globalThis.fetch.bind(globalThis) },
-    store:
-      'caches' in globalThis
-        ? createCacheApiObjectStore({
-            baseDir: 'bug-reports',
-            caches: globalThis.caches,
-          })
-        : new ObjectStoreImplInMemory(),
-    clock: wallClock,
-    timers: wallTimers,
-    createId: () => crypto.randomUUID(),
-    screenshot,
-    connection: browserConnection,
-    providers: browserDetails(window, options.build ?? 'unknown'),
-    browser: browserPort(window),
-    ...(options.applicationErrorEvent
-      ? { applicationErrorEvent: options.applicationErrorEvent }
-      : {}),
+
+  const http: HttpClient = options.http ?? {
+    fetch: (input, init) => fetch(input, init),
+  };
+  const buffers: EarlyBuffers = { errors: [], rejections: [], requests: [] };
+  const early = new AbortController();
+  const loadNow = createBootTrigger({ ...options, http }, host, buffers, early);
+  attachEarlyListeners({
+    win: window,
+    doc: document,
+    buffers,
+    signal: early.signal,
+    loadNow,
   });
-  wallTimers.setTimeout(screenshot.prepare, PREPARE_AFTER_MS);
+
   const failed = (error: unknown): void => {
     window.dispatchEvent(new ErrorEvent('error', { error }));
   };
@@ -70,5 +116,4 @@ export function bootBrowserBugReports(options: {
   } catch (error) {
     failed(error);
   }
-  return bugReports;
 }

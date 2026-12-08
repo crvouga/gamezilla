@@ -1,15 +1,16 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { isServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
-  isServerMutation,
-  type MutationRegistry,
-} from '@pkgs/sync-engine-shared-ts/mutations-types';
+  type MutationRegistrySource,
+  resolveMutationRegistry,
+} from './framework-options';
 import type { TableChangeBus } from './table-change-bus';
 
 export type CancellationEngine = {
   readonly options: {
     readonly db: SqlClient;
-    readonly mutationRegistry: MutationRegistry;
+    readonly mutationRegistry: MutationRegistrySource;
     readonly getClientId: () => string;
     readonly now: () => number;
   };
@@ -27,7 +28,7 @@ export type MutationCancellation = 'cancelled' | 'not_cancellable';
 export type CancelUnacceptedDeps = {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
-  readonly registry: MutationRegistry;
+  readonly registry: MutationRegistrySource;
   readonly clientId: () => string;
   readonly now: () => number;
   readonly holdBack: (mutationId: string) => (() => void) | null;
@@ -45,7 +46,9 @@ async function withdrawQueuedServerMutation(
       WHERE id = ${mutationId} AND client_id = ${deps.clientId()}
         AND deleted_at IS NULL
     `);
-    const mutation = row === undefined ? undefined : deps.registry[row.name];
+    if (row === undefined) return false;
+    const registry = await resolveMutationRegistry(deps.registry);
+    const mutation = registry[row.name];
     if (mutation === undefined || !isServerMutation(mutation)) return false;
     await tx.run(sql`
       UPDATE sync_engine_mutations

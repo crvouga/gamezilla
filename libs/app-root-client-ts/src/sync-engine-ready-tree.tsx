@@ -1,8 +1,9 @@
 import { exposeMutationsForTests } from '@libs/app-root-shared-ts/test-mutations';
-import { AuthModalsProvider } from '@libs/auth-client-ts/auth-modals-provider';
+import { AuthModalsProviderCore } from '@libs/auth-client-ts/auth-modals-context';
 import { AuthSyncBridge } from '@libs/auth-client-ts/auth-sync-bridge';
 import { MutationClientProvider } from '@libs/auth-client-ts/mutation-client-provider';
 import { SignedOutNoticeBanner } from '@libs/auth-client-ts/signed-out-notice-banner';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { SqlClientProvider } from '@pkgs/sql-client-root-client-ts/solid';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import {
@@ -21,6 +22,15 @@ import { DeviceEntityBootstrap } from './device-bootstrap';
 import { SyncLocalDataActions } from './local-data-actions';
 import { SyncStatusLiveBridge } from './sync-status-context';
 
+const DeferredSignInModal = deferredComponent(
+  () => import('@libs/auth-client-ts/sign-in-modal'),
+  'SignInModal'
+);
+const DeferredSignOutConfirmationModal = deferredComponent(
+  () => import('@libs/auth-client-ts/sign-out-confirmation-modal'),
+  'SignOutConfirmationModal'
+);
+
 function SyncStatusBridge(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
@@ -36,9 +46,10 @@ function MutationsTestHook(props: {
   readonly ready: ReadySyncEngine;
 }): JSX.Element {
   const client = useMutationClient();
+  const ready = untrack(() => props.ready);
   exposeMutationsForTests(
     client.mutate,
-    untrack(() => props.ready.registry)
+    ready.registry ?? ready.loadRegistry ?? (() => Promise.resolve({}))
   );
   return null;
 }
@@ -81,14 +92,17 @@ export default function ReadyEngineTree(
                 <MutationsTestHook ready={ready} />
                 <AppSignInCapabilities>
                   <AppUiProvider>
-                    <AuthModalsProvider>
+                    <AuthModalsProviderCore
+                      signInModal={DeferredSignInModal}
+                      signOutModal={DeferredSignOutConfirmationModal}
+                    >
                       <SignedOutNoticeBanner />
                       <AppClientConfig>
                         <SessionSubProviders>
                           {props.children}
                         </SessionSubProviders>
                       </AppClientConfig>
-                    </AuthModalsProvider>
+                    </AuthModalsProviderCore>
                   </AppUiProvider>
                 </AppSignInCapabilities>
               </MutationClientProvider>

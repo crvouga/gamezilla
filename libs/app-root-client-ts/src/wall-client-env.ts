@@ -44,25 +44,24 @@ import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
-import {
-  createWebSqlClient,
-  warmWebSqlClient,
-} from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
-import {
-  pendingInteractionRequestTraceparent,
-  runInInteractionRequestContext,
-} from '@pkgs/sync-engine-shared-ts/interaction-correlation';
+import { createWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import type { OfflineNetworkController } from './offline-network-controller';
-import { createOfflineHttp, offlineNetworkError } from './offline-network-http';
+import { offlineNetworkError } from './offline-network-http';
 import { setOriginAvailability } from './origin-availability-for-env';
-import { refreshStartupModules } from './refresh-startup-modules';
-import { wallStartupProgress } from './startup-progress';
-import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
 import {
   createWallOpenAuthSession,
   type OpenAuthSession,
 } from './wall-open-auth-session';
+import { createWallOfflineHttp, wallCreateId } from './wall-startup';
+
+export {
+  createWallOfflineHttp,
+  refreshStartupModulesOnWall,
+  wallCreateId,
+  warmLocalDatabase,
+  watchStartupStallOnWall,
+} from './wall-startup';
 
 const OBJECT_STORE_BASE_DIR = 'object-store';
 
@@ -91,26 +90,6 @@ function readBrowserOrigin(): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-export function watchStartupStallOnWall(
-  watch: Omit<StartupStallWatch, 'timers' | 'progress'>
-): void {
-  watchStartupStall({
-    ...watch,
-    timers: wallTimers,
-    progress: wallStartupProgress,
-  });
-}
-
-export function refreshStartupModulesOnWall(document: Document): Promise<void> {
-  return refreshStartupModules({
-    document,
-    timers: wallTimers,
-    fetch: (url, init) => globalThis.fetch(url, init),
-  });
-}
-
-export const wallCreateId = (): string => crypto.randomUUID();
-
 export type PlatformPorts = Pick<
   ClientEnv,
   | 'network'
@@ -137,39 +116,6 @@ export type WallClientEnvArgs = {
   readonly objectStore?: ClientEnv['objectStore'];
   readonly room: CreateRoomTransport;
 };
-
-function wallFetch(
-  http: HttpClient,
-  input: RequestInfo | URL,
-  init?: RequestInit
-) {
-  const traceparent = pendingInteractionRequestTraceparent();
-  if (traceparent === undefined) return http.fetch(input, init);
-  const headers = new Headers(
-    input instanceof Request ? input.headers : undefined
-  );
-  for (const [key, value] of new Headers(init?.headers)) {
-    headers.set(key, value);
-  }
-  if (!headers.has('traceparent')) headers.set('traceparent', traceparent);
-  const run = () => http.fetch(input, { ...init, headers });
-  return runInInteractionRequestContext(traceparent, run);
-}
-
-export function createWallOfflineHttp(
-  offline: OfflineNetworkController,
-  http: HttpClient
-): HttpClient {
-  return {
-    fetch: createOfflineHttp(offline, (input, init) =>
-      wallFetch(http, input, init)
-    ),
-  };
-}
-
-export function warmLocalDatabase(): void {
-  warmWebSqlClient();
-}
 
 function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
   return measureApiRequests(

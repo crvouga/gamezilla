@@ -1,7 +1,11 @@
 import type { GameDefinition } from '@libs/spaces-shared-ts/game';
 import type { SubManifest } from '@libs/sub-shared-ts/manifest';
 import { defineSub } from '@libs/sub-shared-ts/manifest';
-import { createPuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
+import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import {
+  createPuzzleContentCatalog,
+  type PuzzleContentCatalog,
+} from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
 import { appendPuzzleInteractionMutation } from './append-puzzle-interaction-mutation';
 import { chessPuzzleById } from './by-id-query';
 import { createContentMutations } from './content-mutations';
@@ -75,6 +79,38 @@ export function gamePuzzleSubs(
       ],
     }),
   ];
+}
+
+function withDeferredCatalog(
+  mutation: Mutation<unknown>,
+  ensureCatalog: () => Promise<void>
+): Mutation<unknown> {
+  return {
+    ...mutation,
+    run: async (ctx, args) => {
+      await ensureCatalog();
+      return mutation.run(ctx, args);
+    },
+  };
+}
+
+export function createDeferredGamePuzzleSub(args: {
+  readonly catalog: PuzzleContentCatalog;
+  readonly ensureCatalog: () => Promise<void>;
+}): SubManifest {
+  return defineSub({
+    ...GAME_PUZZLE_SUB,
+    mutations: async () => {
+      const contentMutations: readonly Mutation<unknown>[] =
+        createContentMutations(args.catalog);
+      return [
+        ...PUZZLE_MUTATIONS,
+        ...contentMutations.map((mutation) =>
+          withDeferredCatalog(mutation, args.ensureCatalog)
+        ),
+      ];
+    },
+  });
 }
 
 export function offersPuzzles(games: readonly PuzzleGameOffering[]): boolean {

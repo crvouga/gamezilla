@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
@@ -7,12 +8,16 @@ import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
-import { ActiveSpacesDropdown } from './active-spaces-dropdown';
 import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { SpaceLivePill } from './space-live-pill';
 import { resolveMiniplayerMode } from './space-miniplayer-layout';
 import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visible-space-ids';
+
+const ActiveSpacesDropdown = deferredComponent(
+  () => import('./active-spaces-dropdown'),
+  'ActiveSpacesDropdown'
+);
 
 type Placement = 'bar' | 'dock';
 

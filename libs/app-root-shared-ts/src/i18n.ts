@@ -1,7 +1,6 @@
-import { i18n } from '@lingui/core';
-
-import { messages } from '../locales/en/messages';
+import { messages } from './en-messages';
+import { compileInlineMessage, i18n } from './i18n-boot';
 
 i18n.loadAndActivate({ locale: 'en', messages });
 
-export { i18n };
+export { compileInlineMessage, i18n };

@@ -6,14 +6,14 @@ import {
   startBrowserApplication,
   startupFailureReference,
 } from '@libs/app-root-client-ts/start-browser-application';
+import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import {
   createWallOfflineHttp,
   refreshStartupModulesOnWall,
   wallCreateId,
   warmLocalDatabase,
   watchStartupStallOnWall,
-} from '@libs/app-root-client-ts/wall-client-env';
-import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
+} from '@libs/app-root-client-ts/wall-startup';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';

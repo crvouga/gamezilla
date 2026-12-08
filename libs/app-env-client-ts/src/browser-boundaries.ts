@@ -116,6 +116,9 @@ export function recordLocalDatabaseOpen(
 
 export function reportAppUsable(): void {
   markAppUsable();
+  if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+    document.dispatchEvent(new CustomEvent('feedback:app-usable'));
+  }
 }
 
 export function createScreenExperience(now: () => number) {

@@ -120,7 +120,9 @@ export type SyncEngine = {
 export type CreateLocalSyncEngineOptions = {
   readonly db: SqlClient;
   readonly localSchema: LocalDomainSchema;
-  readonly mutationRegistry: MutationRegistry;
+  readonly mutationRegistry?: MutationRegistry | undefined;
+  readonly loadMutationRegistry?: (() => Promise<MutationRegistry>) | undefined;
+  readonly surfacedMutationNames?: readonly string[] | undefined;
   readonly getMutationEnv: () => MutationEnv;
   readonly getClientId: () => string;
   readonly sessionQueries: readonly QuerySubscriptionSpec[];

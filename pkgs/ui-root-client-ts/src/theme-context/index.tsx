@@ -4,18 +4,19 @@ import { enumKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
-import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
-import type {
-  ColorScheme,
-  ColorTokens,
-  ThemePreference,
-} from '@pkgs/ui-root-shared-ts/colors-types';
-import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import {
+  COLOR_PALETTES,
+  CSS_VAR_COLORS,
+} from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  type ColorScheme,
+  type ColorTokens,
+  DOCUMENT_BACKGROUND_COLORS,
   DOCUMENT_THEME_ATTRIBUTE,
   THEME_PREFERENCE_STORAGE_KEY,
   THEME_PREFERENCE_VALUE_ATTR,
-} from '@pkgs/ui-root-shared-ts/document-palette';
+  type ThemePreference,
+} from '@pkgs/ui-root-shared-ts/colors-types';
 import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
 import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
 import type { JSX } from '@solidjs/web';
@@ -220,7 +221,14 @@ function mirrorDocumentTheme(scheme: ColorScheme): () => void {
   const meta = document.querySelector('meta[name="theme-color"]');
   const previousColor = meta?.getAttribute('content') ?? null;
   root.setAttribute('data-theme', scheme);
-  meta?.setAttribute('content', COLOR_PALETTES[scheme].background);
+  const bg =
+    typeof getComputedStyle === 'function'
+      ? getComputedStyle(root).getPropertyValue('--ui-color-bg').trim()
+      : '';
+  meta?.setAttribute(
+    'content',
+    bg.length > 0 ? bg : DOCUMENT_BACKGROUND_COLORS[scheme]
+  );
   return () => {
     if (previousTheme === null) root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', previousTheme);

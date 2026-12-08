@@ -17,7 +17,7 @@ import {
   untrack,
 } from 'solid-js';
 import { useAppData } from './app-subs-context';
-import { BOOT_STUCK_MESSAGE } from './boot-error-screen';
+import { BOOT_STUCK_MESSAGE } from './boot-error-message';
 import type {
   ReadySyncEngine,
   SyncEngineBootAttempt,
@@ -79,11 +79,10 @@ function useSyncBootAttempt(args: {
     });
     const ready: Promise<ReadySyncEngine> = Promise.all([
       engine,
-      pool.mutationRegistry(),
       loadApp(),
-    ]).then(([engine, registry, app]) => ({
+    ]).then(([engine, app]) => ({
       engine,
-      registry,
+      loadRegistry: () => pool.mutationRegistry(),
       turnGames: app.turnGames,
     }));
     return { ready };

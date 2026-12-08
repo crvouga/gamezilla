@@ -1,6 +1,4 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
-import { findNewOpponentMutation } from '@libs/game-matchmaking-shared-ts/find-new-opponent-mutation';
-import { findOpponentMutation } from '@libs/game-matchmaking-shared-ts/find-opponent-mutation';
 import {
   LINKED_MULTIPLAYER_PARAM,
   SHARED_MATCHMAKING_SCREEN,
@@ -35,10 +33,7 @@ import {
   useUnfinishedGame,
 } from './use-unfinished-game';
 
-const SEEKS: readonly string[] = [
-  findOpponentMutation.name,
-  findNewOpponentMutation.name,
-];
+const SEEKS: readonly string[] = ['findChessOpponent', 'findNewChessOpponent'];
 const FINISH_FIRST: readonly string[] = ['limit_reached', 'restricted'];
 
 export const RETURN_TO_GAME = 'return-to-game';

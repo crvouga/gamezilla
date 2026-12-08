@@ -9,7 +9,7 @@ import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context'
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
-import { untrack } from 'solid-js';
+import { createMemo } from 'solid-js';
 import { GamesRegistryProvider } from './games-registry-context';
 import type { SpaceRoomModule } from './space-module-context';
 import { SpaceModuleProvider } from './space-module-context';
@@ -22,34 +22,39 @@ export type GamesBootstrapFromPluginsProps = {
 
 /**
  * Composition-root component that provides the composed `SpaceModule` and
- * client games registry from an eager {@link GAME_DEFINITIONS} registry.
+ * client games registry from an eager or deferred {@link GAME_DEFINITIONS} registry.
  */
 export function GamesBootstrapFromPlugins(
   props: GamesBootstrapFromPluginsProps
 ): JSX.Element {
   const clock = useClock();
   const random = useRandom();
-  const games = untrack(() => props.games);
-  const clients = untrack(() => props.clients);
-  const spaceRoomModule: SpaceRoomModule = composeSpaceRoomModule(games, {
-    now: clock.now,
-    random,
-    authority: false,
-  });
+  const spaceRoomModule = createMemo<SpaceRoomModule | undefined>(() =>
+    props.games.length === 0
+      ? undefined
+      : composeSpaceRoomModule(props.games, {
+          now: clock.now,
+          random,
+          authority: false,
+        })
+  );
+  const rules = createMemo(() =>
+    createTurnGames(
+      props.games.flatMap((game) =>
+        game.registration === undefined ? [] : [game.registration]
+      )
+    )
+  );
+  const presentations = createMemo(() =>
+    props.clients.flatMap((client) =>
+      client.presentation === undefined ? [] : [client.presentation]
+    )
+  );
 
   return (
     <SpaceModuleProvider value={spaceRoomModule}>
-      <GamesRegistryProvider value={clients}>
-        <TurnGamesProvider
-          rules={createTurnGames(
-            games.flatMap((game) =>
-              game.registration === undefined ? [] : [game.registration]
-            )
-          )}
-          presentations={clients.flatMap((client) =>
-            client.presentation === undefined ? [] : [client.presentation]
-          )}
-        >
+      <GamesRegistryProvider value={props.clients}>
+        <TurnGamesProvider rules={rules()} presentations={presentations()}>
           <GameSensoryProvider>{props.children}</GameSensoryProvider>
         </TurnGamesProvider>
       </GamesRegistryProvider>

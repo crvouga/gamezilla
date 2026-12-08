@@ -5,26 +5,29 @@ import {
   LIGHT_COLOR_OVERRIDES,
 } from './color-palette.ts';
 import type { ColorScheme, ColorTokenName } from './colors-types';
+import {
+  colorVar,
+  DOCUMENT_THEME_ATTRIBUTE,
+  kebab,
+  THEME_PREFERENCE_STORAGE_KEY,
+  THEME_PREFERENCE_VALUE_ATTR,
+} from './colors-types.ts';
 import designTokens from './design-tokens.json' with { type: 'json' };
 import { tokenNames } from './design-tokens.ts';
 import { documentMetrics } from './document-metrics.ts';
 import { renderElevations } from './shadows.ts';
 
-export const THEME_PREFERENCE_STORAGE_KEY = 'ui.prefs/color-scheme';
-export const THEME_PREFERENCE_VALUE_ATTR = 'ui.prefs/value';
-export const DOCUMENT_THEME_ATTRIBUTE = 'data-theme';
+export {
+  colorVar,
+  DOCUMENT_THEME_ATTRIBUTE,
+  kebab,
+  THEME_PREFERENCE_STORAGE_KEY,
+  THEME_PREFERENCE_VALUE_ATTR,
+};
 
 export const COLOR_TOKEN_NAMES: ColorTokenName[] = tokenNames(
   designTokens.color
 );
-
-export function kebab(name: string): string {
-  return name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
-}
-
-export function colorVar(name: ColorTokenName): string {
-  return `var(--ui-color-${kebab(name)})`;
-}
 
 function percent(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10}%`;

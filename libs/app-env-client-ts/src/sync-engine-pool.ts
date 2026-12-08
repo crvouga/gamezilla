@@ -39,13 +39,10 @@ export function createAppSyncEnginePool(options: {
     getOrCreate: async (args) => {
       return traceBrowserStartup('client.boot.pool', () =>
         pool.getOrCreate(args.databaseName, async () => {
-          const [mutations, engine] = await Promise.all([
-            loadMutations(),
-            LOCAL_ENGINE.load(),
-          ]);
+          const engine = await LOCAL_ENGINE.load();
           return engine.createAppLocalSyncEngine({
             ...args,
-            mutationRegistry: mutations,
+            loadMutationRegistry: loadMutations,
           });
         })
       );

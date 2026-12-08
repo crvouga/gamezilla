@@ -1,8 +1,13 @@
 import { reportAppUsable } from '@libs/app-env-client-ts/browser-boundaries';
-import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
+import {
+  useClientEnv,
+  useSyncEnginePool,
+} from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
+import { i18n } from '@libs/app-root-shared-ts/i18n-boot';
 import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
 import { DeferredFallback } from '@pkgs/async-root-client-ts/deferred-component';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
 import type { OriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
@@ -37,6 +42,10 @@ export type ProductAppProps = {
   readonly children: JSX.Element;
 };
 
+const ENGLISH_MESSAGES = deferredModule(
+  () => import('@libs/app-root-shared-ts/en-messages')
+);
+
 function AppStatus(): JSX.Element {
   return (
     <StackHorizontal align="center" gap="sm">
@@ -51,6 +60,7 @@ function PrefetchAfterOpening(props: {
   readonly onOpened: () => void;
 }): JSX.Element {
   const subs = useAppSubs();
+  const pool = useSyncEnginePool();
   const opening = useBrowserOpening();
   let disposeLongTasks: (() => void) | null = null;
   onCleanup(() => {
@@ -64,6 +74,10 @@ function PrefetchAfterOpening(props: {
         disposeLongTasks ??= installLongTaskPerfAssertion();
       }
       reportAppUsable();
+      void ENGLISH_MESSAGES.load().then(({ messages }) =>
+        i18n.load('en', messages)
+      );
+      void pool.mutationRegistry().catch(() => undefined);
       void subs.prefetch();
     };
     if (opening === null) start();

@@ -20,9 +20,11 @@ type Mutate = <A>(mutation: Mutation<A>, args: A) => Promise<MutateResult>;
 
 const env = import.meta.env;
 
+type RegistrySource = MutationRegistry | (() => Promise<MutationRegistry>);
+
 export function exposeMutationsForTests(
   mutate: Mutate,
-  registry: MutationRegistry
+  registry: RegistrySource
 ): void {
   if (env['VITE_TEST_HOOKS'] !== '1') return;
   Reflect.set(
@@ -34,7 +36,7 @@ export function exposeMutationsForTests(
 
 export function createTestMutations(
   mutate: Mutate,
-  registry: MutationRegistry
+  registry: RegistrySource
 ): TestMutations {
   const verdicts = new Map<string, TestMutationVerdict | null>();
   let sent = 0;
@@ -42,18 +44,22 @@ export function createTestMutations(
     send: (name, args) => {
       sent += 1;
       const ticket = String(sent);
-      const mutation = Object.values(registry).find((m) => m.name === name);
-      if (mutation === undefined) {
-        verdicts.set(ticket, { error: `Unknown mutation ${name}` });
-        return ticket;
-      }
       verdicts.set(ticket, null);
-      mutate(mutation, JSON.parse(args) as unknown).then(
-        (result) => verdicts.set(ticket, { result }),
-        (error: unknown) =>
-          verdicts.set(ticket, {
-            error: error instanceof Error ? error.message : String(error),
-          })
+      const run = async (): Promise<void> => {
+        const resolved =
+          typeof registry === 'function' ? await registry() : registry;
+        const mutation = Object.values(resolved).find((m) => m.name === name);
+        if (mutation === undefined) {
+          verdicts.set(ticket, { error: `Unknown mutation ${name}` });
+          return;
+        }
+        const result = await mutate(mutation, JSON.parse(args) as unknown);
+        verdicts.set(ticket, { result });
+      };
+      void run().catch((error: unknown) =>
+        verdicts.set(ticket, {
+          error: error instanceof Error ? error.message : String(error),
+        })
       );
       return ticket;
     },

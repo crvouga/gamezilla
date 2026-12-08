@@ -3,7 +3,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
   useSoundMenuAction,
   useThemeMenuAction,
-} from '@pkgs/design-system-client-ts/index';
+} from '@pkgs/design-system-client-ts/design-system-commands';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';

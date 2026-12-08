@@ -1,4 +1,5 @@
 import { useMyDeviceId, useMyId } from '@libs/auth-client-ts/use-current-user';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, For, Show } from 'solid-js';
@@ -6,47 +7,15 @@ import {
   SpaceOpenRoomsStoreProvider,
   useSpaceOpenRooms,
   useSpaceOpenRoomsPendingClear,
-  useSpaceOpenRoomsRegistry,
 } from './space-open-rooms-store';
 import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
 import { SpaceField, useSpaceColumn } from './use-space-column';
 import { useSpaceJoinSnapshot } from './use-space-join-snapshot';
-import type { SpaceRoomUiState } from './use-space-room';
-import { useSpaceRoom } from './use-space-room';
 
-function SpaceOpenRoomSlot(props: {
-  readonly spaceId: string;
-  readonly admitted: boolean;
-}): null {
-  const setEntry = useSpaceOpenRoomsRegistry();
-  const state: SpaceRoomUiState = useSpaceRoom(() => props.spaceId);
-
-  createEffect(
-    () => ({
-      spaceId: props.spaceId,
-      room: state.room,
-      admitted: props.admitted,
-      clientId: state.clientId,
-    }),
-    (now) => {
-      const room = now.room;
-      setEntry(
-        now.spaceId,
-        room === null
-          ? null
-          : {
-              room,
-              admitted: now.admitted,
-              clientId: now.clientId,
-              isCurrent: () => state.roomIsCurrent(room),
-            }
-      );
-      return () => setEntry(now.spaceId, null);
-    }
-  );
-
-  return null;
-}
+const SpaceOpenRoomSlot = deferredComponent(
+  () => import('./space-open-room-slot'),
+  'SpaceOpenRoomSlot'
+);
 
 /**
  * A person is present in the space they are viewing. A host stays available

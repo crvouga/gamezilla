@@ -1,9 +1,9 @@
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { DISPLAY_FONT_PRELOAD_PATTERN } from '@pkgs/ui-root-shared-ts/colors-types';
 import {
   documentThemeBootScript,
   withDocumentPalette,
 } from '@pkgs/ui-root-shared-ts/document-palette';
-import { DISPLAY_FONT_PRELOAD_PATTERN } from '@pkgs/ui-root-shared-ts/fonts';
 import type { PluginOption } from 'vite';
 import { inlineDocumentFragments } from './inline-document-fragments.ts';
 import { preloadFont } from './preload-font.ts';
