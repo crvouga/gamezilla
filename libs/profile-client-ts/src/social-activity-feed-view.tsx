@@ -358,7 +358,7 @@ function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
       </Match>
       <Match when={props.item.kind === 'joined'}>
         <P variant="body">
-          <Trans>Joined Gamezilla.</Trans>
+          <Trans>Joined the community.</Trans>
         </P>
       </Match>
     </Switch>

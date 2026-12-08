@@ -114,5 +114,5 @@ test('renders join, lesson, puzzle, publication, and joined space activity items
     screen.getByText('Completed the Develop a knight lesson in Board tactics.')
   ).toBeDefined();
   expect(screen.getByText('Joined')).toBeDefined();
-  expect(screen.getByText('Joined Gamezilla.')).toBeDefined();
+  expect(screen.getByText('Joined the community.')).toBeDefined();
 });
