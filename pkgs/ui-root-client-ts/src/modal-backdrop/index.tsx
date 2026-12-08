@@ -1,6 +1,9 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
 import type { JSX } from '@solidjs/web';
+import { ModalDismissContext } from '../modal-dismiss-context/index';
+import { useSwipeDismiss } from '../use-swipe-dismiss';
 
 export type ModalBackdropProps = {
   /** Fired on click outside the content (when `dismissOnBackdrop`). */
@@ -29,33 +32,48 @@ export type ModalBackdropProps = {
  * surface layer) so this fill expands to the viewport.
  */
 export function ModalBackdrop(props: ModalBackdropProps): JSX.Element {
+  const dismissible = (): boolean => props.dismissOnBackdrop ?? true;
   const onScrimClick = (): void => {
-    if (props.dismissOnBackdrop ?? true) props.onClick();
+    if (dismissible()) props.onClick();
   };
+  const swipe = useSwipeDismiss({
+    directions: () => (props.edge === 'side' ? ['right'] : ['down']),
+    enabled: dismissible,
+    onDismiss: () => props.onClick(),
+  });
+  const scrimStyle = (): JSX.CSSProperties =>
+    swipe.swiping()
+      ? { opacity: String(swipeBackdropOpacity(swipe.progress())) }
+      : {};
   return (
-    <div
-      class="box flex-1 w-full h-full"
-      {...dataAttrs({ component: 'ModalBackdrop', ...props.dataSet })}
-    >
+    <ModalDismissContext value={swipe}>
       <div
-        class="box scrimEnter absolute inset-0 bg-scrim"
-        data-component="ModalScrim"
-        aria-hidden="true"
-        onClick={onScrimClick}
-      />
-      <div
-        class={[
-          'box flex-1 w-full h-full',
-          props.edge === 'side'
-            ? 'items-end'
-            : props.edge === 'bottom'
-              ? 'justify-end'
-              : 'justify-center items-center p-4',
-          { boxNone: true },
-        ]}
+        ref={swipe.ref}
+        class="box flex-1 w-full h-full"
+        {...dataAttrs({ component: 'ModalBackdrop', ...props.dataSet })}
       >
-        {props.children}
+        <div
+          class="box scrimEnter absolute inset-0 bg-scrim"
+          data-component="ModalScrim"
+          aria-hidden="true"
+          style={scrimStyle()}
+          {...swipe.attrs()}
+          onClick={onScrimClick}
+        />
+        <div
+          class={[
+            'box flex-1 w-full h-full',
+            props.edge === 'side'
+              ? 'items-end'
+              : props.edge === 'bottom'
+                ? 'justify-end'
+                : 'justify-center items-center p-4',
+            { boxNone: true },
+          ]}
+        >
+          {props.children}
+        </div>
       </div>
-    </div>
+    </ModalDismissContext>
   );
 }

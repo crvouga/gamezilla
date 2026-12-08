@@ -15,6 +15,7 @@ import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
+import { useSwipeDismiss } from '../use-swipe-dismiss';
 
 export type DismissibleBannerPosition = 'top' | 'bottom';
 
@@ -287,12 +288,25 @@ function DismissibleBannerFrame(
 export function DismissibleBanner(props: DismissibleBannerProps): JSX.Element {
   const position = (): DismissibleBannerPosition => props.position ?? 'top';
   const tone = (): DismissibleBannerTone => props.tone ?? 'paper';
+  const swipe = useSwipeDismiss({
+    directions: () =>
+      position() === 'top'
+        ? ['up', 'left', 'right']
+        : ['down', 'left', 'right'],
+    enabled: () => props.visible,
+    fadeElement: true,
+    config: { fallbackSpanPx: 120, minDismissPx: 48 },
+    onDismiss: () => props.onDismiss(),
+  });
 
   return (
     <InFlowBanner position={position()} visible={props.visible}>
       <div
+        ref={swipe.ref}
         class="box w-full"
         role="status"
+        style={swipe.style()}
+        {...swipe.attrs()}
         {...dataAttrs({
           component: 'DismissibleBanner',
           position: position(),

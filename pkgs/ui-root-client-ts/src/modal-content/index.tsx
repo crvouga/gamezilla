@@ -10,6 +10,7 @@ import { spacing } from '@pkgs/ui-root-shared-ts/scale';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
+import { useModalDismissSwipe } from '../modal-dismiss-context/index';
 import { OnColorReset } from '../on-color-context/index';
 import { useThemeLayout } from '../theme-context/index';
 
@@ -60,6 +61,29 @@ export function useModalContentMaxHeight(
   };
 }
 
+function modalContentStyle(args: {
+  readonly props: ModalContentProps;
+  readonly maxWidthPx: number;
+  readonly maxHeightPx: number;
+  readonly swipeStyle: JSX.CSSProperties | undefined;
+}): JSX.CSSProperties {
+  const { props, maxWidthPx, maxHeightPx, swipeStyle } = args;
+  return {
+    height:
+      props.edge === 'side'
+        ? '100%'
+        : props.height === 'stable'
+          ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+          : undefined,
+    'max-width': props.edge === 'bottom' ? '100%' : `${maxWidthPx}px`,
+    'max-height':
+      props.edge === 'side' && props.maxHeight === undefined
+        ? '100%'
+        : `${maxHeightPx}px`,
+    ...swipeStyle,
+  };
+}
+
 /**
  * `ModalContent` -- the centered dialog.
  *
@@ -76,6 +100,7 @@ export function useModalContentMaxHeight(
  */
 export function ModalContent(props: ModalContentProps): JSX.Element {
   const layout = useThemeLayout();
+  const swipe = useModalDismissSwipe();
   const marginPx = spacing[MODAL_CONTENT_MARGIN_STEP];
   const padded = (): boolean => props.padded ?? true;
   const maxWidthPx = (): number =>
@@ -89,6 +114,7 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
   return (
     <OnColorReset>
       <div
+        ref={(el) => swipe?.surfaceRef(el)}
         class={[
           'box w-full overflow-y-auto bg-surface-elevated shadow-float',
           props.edge === 'bottom'
@@ -96,28 +122,20 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
             : props.edge === 'side'
               ? 'sheetSideEnter'
               : 'dialogEnter rounded-sheet self-center',
-          {
-            'p-5': padded(),
-          },
+          { 'p-5': padded() },
         ]}
         {...dataAttrs({
           component: 'ModalContent',
           size: props.size ?? 'medium',
           ...props.dataSet,
         })}
-        style={{
-          height:
-            props.edge === 'side'
-              ? '100%'
-              : props.height === 'stable'
-                ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
-                : undefined,
-          'max-width': props.edge === 'bottom' ? '100%' : `${maxWidthPx()}px`,
-          'max-height':
-            props.edge === 'side' && props.maxHeight === undefined
-              ? '100%'
-              : `${maxHeightPx()}px`,
-        }}
+        {...swipe?.attrs()}
+        style={modalContentStyle({
+          props,
+          maxWidthPx: maxWidthPx(),
+          maxHeightPx: maxHeightPx(),
+          swipeStyle: swipe?.style(),
+        })}
       >
         <Show when={padded()} fallback={props.children}>
           <ContentEdgePaddingProvider

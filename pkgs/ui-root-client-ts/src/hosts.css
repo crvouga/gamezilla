@@ -501,6 +501,32 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  .surfaceScrollShell .scroll {
+    overscroll-behavior: contain;
+  }
+
+  .sheetGrabHandle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: var(--ui-space-2);
+    padding-bottom: var(--ui-space-1);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .sheetGrabHandle:active {
+    cursor: grabbing;
+  }
+
+  .sheetGrabBar {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-color-outline);
+    opacity: var(--ui-opacity-muted);
+  }
+
   .safeTop {
     padding-top: env(safe-area-inset-top, 0px);
   }

@@ -174,9 +174,23 @@
     transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
   }
 
+  [data-swiping] {
+    animation: none;
+    transition: none;
+    will-change: transform;
+  }
+
+  [data-swipe-settling] {
+    animation: none;
+    transition:
+      transform var(--ui-duration-fast) var(--ui-easing-standard),
+      opacity var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .disclosurePanel,
-    .disclosureChevron {
+    .disclosureChevron,
+    [data-swipe-settling] {
       transition: none;
     }
 

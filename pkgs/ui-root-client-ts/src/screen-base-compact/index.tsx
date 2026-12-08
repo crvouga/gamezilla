@@ -1,18 +1,22 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { useAppFrameGlobalTrailing } from '../app-frame-chrome/index';
 import { ScreenBaseCompactBody } from '../screen-base-compact-body/index';
 import { ScreenBaseHeader } from '../screen-base-header/index';
-import { lastBreadcrumbTitle } from '../screen-base-logic';
+import { deriveHeaderLayout, lastBreadcrumbTitle } from '../screen-base-logic';
 import type { ScreenBasePrimaryActionRender } from '../screen-base-primary-action/index';
 import { WithScreenBasePrimaryAction } from '../screen-base-primary-action/index';
 import { useBodyScrolled } from '../screen-base-scroll-edge';
 import type { ScreenBaseProps } from '../screen-base-types';
 import { useScreenFocus } from '../screen-focus/index';
 import { ScreenTitleProvider } from '../screen-title-context/index';
+import { useBreadcrumbClick } from '../use-breadcrumb-click';
 import type { ScreenTitleScrollProps } from '../use-screen-title-scroll';
 import { useScreenTitleScroll } from '../use-screen-title-scroll';
+import { useSwipeDismiss } from '../use-swipe-dismiss';
+
+const EDGE_BACK_ZONE_PX = 28;
 
 type ShellProps = ScreenBaseProps & {
   primary: ScreenBasePrimaryActionRender | undefined;
@@ -21,13 +25,29 @@ type ShellProps = ScreenBaseProps & {
 
 function CompactShell(props: ShellProps): JSX.Element {
   const globalTrailing = useAppFrameGlobalTrailing();
+  const resolveClick = useBreadcrumbClick();
+  const headerLayout = createMemo(() => deriveHeaderLayout(props.breadcrumbs));
   const [root, setRoot] = createSignal<HTMLDivElement>();
   useScreenFocus(root, () => props.screenId);
   const scrolled = useBodyScrolled(root);
+  const edgeBack = useSwipeDismiss({
+    directions: () => ['right'],
+    enabled: () => headerLayout().showBack,
+    edgeZone: { edge: 'left', sizePx: EDGE_BACK_ZONE_PX },
+    onDismiss: () => {
+      const crumb = headerLayout().backCrumb;
+      if (crumb !== undefined) resolveClick(crumb)?.();
+    },
+  });
   return (
     <div
-      ref={setRoot}
+      ref={(el) => {
+        setRoot(el);
+        edgeBack.ref(el);
+      }}
       class="box flex-1 min-h-0"
+      style={edgeBack.style()}
+      {...edgeBack.attrs()}
       {...dataAttrs({
         component: 'ScreenBase',
         mode: 'compact',

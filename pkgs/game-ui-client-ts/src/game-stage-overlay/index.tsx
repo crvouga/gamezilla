@@ -3,8 +3,13 @@ import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import {
+  type SwipeDismissHandle,
+  useSwipeDismiss,
+} from '@pkgs/ui-root-client-ts/use-swipe-dismiss';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createSignal, For, onSettled, Show } from 'solid-js';
@@ -134,15 +139,19 @@ function ResultCard(
   props: GameResultCardProps & {
     docked: boolean;
     dismiss?: JSX.Element | undefined;
+    swipe?: SwipeDismissHandle | undefined;
   }
 ): JSX.Element {
   const actions = createScreenSlot(() => props.actions);
   const details = createScreenSlot(() => props.children);
   return (
     <section
+      ref={(el) => props.swipe?.surfaceRef(el)}
       class={`${styles['card']} ${card['quiet']} ${props.docked ? card['docked'] : ''}`}
       data-tone={props.tone}
       data-docked={String(props.docked)}
+      style={props.swipe?.style()}
+      {...props.swipe?.attrs()}
       {...dataAttrs(
         props.docked
           ? { component: 'GameResultCard', ...props.dataSet }
@@ -207,8 +216,18 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
     cue('press-secondary');
     props.onDismiss();
   };
+  const swipe = useSwipeDismiss({
+    directions: () => ['down'],
+    enabled: () => props.dismissOnBackdropPress !== false,
+    onDismiss: dismiss,
+  });
+  const scrimStyle = (): JSX.CSSProperties =>
+    swipe.swiping()
+      ? { opacity: String(swipeBackdropOpacity(swipe.progress())) }
+      : {};
   return (
     <div
+      ref={swipe.ref}
       class={styles['result']}
       {...dataAttrs({ component: 'GameResultOverlay', ...props.dataSet })}
     >
@@ -221,12 +240,15 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
           class={styles['scrim']}
           tabindex={-1}
           aria-hidden="true"
+          style={scrimStyle()}
+          {...swipe.attrs()}
           onClick={dismiss}
         />
       </Show>
       <ResultCard
         {...props}
         docked={false}
+        swipe={swipe}
         dismiss={
           <span class={styles['dismiss']}>
             <CloseIconButton

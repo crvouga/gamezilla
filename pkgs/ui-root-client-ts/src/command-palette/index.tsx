@@ -5,6 +5,7 @@ import {
 } from '@pkgs/ui-root-shared-ts/command-palette-keyboard';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { MODAL_CONTENT_MARGIN_STEP } from '@pkgs/ui-root-shared-ts/modal-size';
+import { swipeBackdropOpacity } from '@pkgs/ui-root-shared-ts/swipe-dismiss';
 import type { JSX } from '@solidjs/web';
 import { command } from '@ui-sdk/core/command';
 import { createParts } from '@ui-sdk/solid/primitive';
@@ -27,10 +28,12 @@ import {
 import type { CommandRegistryContextValue } from '../command-registry-context/index';
 import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
+import { ModalDismissContext } from '../modal-dismiss-context/index';
 import { ModalRoot } from '../modal-root/index';
 import { Spinner } from '../spinner/index';
 import { useUiCue } from '../theme-context/index';
 import { isCommandEnabled } from '../types';
+import { useSwipeDismiss } from '../use-swipe-dismiss';
 
 const { Root: Command, Status: CommandStatus } = createParts(command, {
   root: 'div',
@@ -228,6 +231,15 @@ export function CommandPalette(props: CommandPaletteProps): JSX.Element {
   const { t } = useLingui();
   const reg = useCommandRegistry();
   const listboxId = `command-palette-listbox-${createUniqueId()}`;
+  const swipe = useSwipeDismiss({
+    directions: () => ['up', 'down'],
+    enabled: () => reg.isOpen(),
+    onDismiss: () => reg.close(),
+  });
+  const scrimStyle = (): JSX.CSSProperties =>
+    swipe.swiping()
+      ? { opacity: String(swipeBackdropOpacity(swipe.progress())) }
+      : {};
   return (
     <ModalRoot
       visible={reg.isOpen()}
@@ -236,35 +248,39 @@ export function CommandPalette(props: CommandPaletteProps): JSX.Element {
       label={t`Command palette`}
       dataSet={{ component: 'CommandPalette', ...props.dataSet }}
     >
-      <div class="box flex-1 w-full h-full">
-        <div
-          class="box absolute inset-0 bg-scrim"
-          data-component="ModalScrim"
-          aria-hidden="true"
-          onClick={() => reg.close()}
-        />
-        <div
-          class={[
-            'box absolute inset-0 items-center justify-start',
-            { boxNone: true },
-          ]}
-          style={{
-            'padding-top': `${TOP_INSET_STEP * 4}px`,
-            'padding-left': `${MODAL_CONTENT_MARGIN_STEP * 4}px`,
-            'padding-right': `${MODAL_CONTENT_MARGIN_STEP * 4}px`,
-          }}
-        >
-          <ModalContent size="medium" padded={false}>
-            <PaletteCard
-              reg={reg}
-              model={createPaletteModel(reg, listboxId)}
-              listboxId={listboxId}
-              footerLegend={props.footerLegend}
-              inputDataSet={props.inputDataSet}
-            />
-          </ModalContent>
+      <ModalDismissContext value={swipe}>
+        <div ref={swipe.ref} class="box flex-1 w-full h-full">
+          <div
+            class="box absolute inset-0 bg-scrim"
+            data-component="ModalScrim"
+            aria-hidden="true"
+            style={scrimStyle()}
+            {...swipe.attrs()}
+            onClick={() => reg.close()}
+          />
+          <div
+            class={[
+              'box absolute inset-0 items-center justify-start',
+              { boxNone: true },
+            ]}
+            style={{
+              'padding-top': `${TOP_INSET_STEP * 4}px`,
+              'padding-left': `${MODAL_CONTENT_MARGIN_STEP * 4}px`,
+              'padding-right': `${MODAL_CONTENT_MARGIN_STEP * 4}px`,
+            }}
+          >
+            <ModalContent size="medium" padded={false}>
+              <PaletteCard
+                reg={reg}
+                model={createPaletteModel(reg, listboxId)}
+                listboxId={listboxId}
+                footerLegend={props.footerLegend}
+                inputDataSet={props.inputDataSet}
+              />
+            </ModalContent>
+          </div>
         </div>
-      </div>
+      </ModalDismissContext>
     </ModalRoot>
   );
 }

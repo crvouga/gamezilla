@@ -16,6 +16,7 @@ import {
 import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import { CloseIconButton } from '../close-icon-button/index';
 import { createPresence, endingStyleAttr } from '../presence';
+import { useSwipeDismiss } from '../use-swipe-dismiss';
 import styles from './toast-stack.module.css';
 
 export type ToastPlacement =
@@ -119,16 +120,25 @@ export function useInToastStack(): boolean {
 
 type AlertDismissalClaims = {
   readonly claimed: Accessor<boolean>;
-  readonly claim: () => () => void;
+  readonly claim: (onDismiss?: () => void) => () => void;
+  readonly dismissAll: () => void;
 };
 
 function createAlertDismissalClaims(): AlertDismissalClaims {
   const [count, setCount] = createSignal(0);
+  const handlers = new Set<() => void>();
   return {
     claimed: () => count() > 0,
-    claim: () => {
+    claim: (onDismiss) => {
       setCount((current) => current + 1);
-      return () => setCount((current) => current - 1);
+      if (onDismiss !== undefined) handlers.add(onDismiss);
+      return () => {
+        setCount((current) => current - 1);
+        if (onDismiss !== undefined) handlers.delete(onDismiss);
+      };
+    },
+    dismissAll: () => {
+      for (const handler of [...handlers]) handler();
     },
   };
 }
@@ -136,10 +146,32 @@ function createAlertDismissalClaims(): AlertDismissalClaims {
 const AlertDismissalContext = createContext<AlertDismissalClaims | null>(null);
 
 export function useClaimAlertDismissal(
-  hasOwnDismissal: Accessor<boolean>
+  hasOwnDismissal: Accessor<boolean>,
+  onDismiss?: () => void
 ): void {
   const claims = useContext(AlertDismissalContext);
-  createEffect(hasOwnDismissal, (own) => (own ? claims?.claim() : undefined));
+  createEffect(hasOwnDismissal, (own) =>
+    own ? claims?.claim(onDismiss) : undefined
+  );
+}
+
+function useToastSwipe(
+  props: ToastStackProps & { readonly ownDismissal: AlertDismissalClaims },
+  dismissFallback: () => void
+) {
+  return useSwipeDismiss({
+    directions: () =>
+      props.placement === 'top'
+        ? ['up', 'left', 'right']
+        : ['down', 'left', 'right'],
+    enabled: () => props.persistent !== true,
+    fadeElement: true,
+    config: { fallbackSpanPx: 160, minDismissPx: 56 },
+    onDismiss: () => {
+      if (props.ownDismissal.claimed()) props.ownDismissal.dismissAll();
+      else dismissFallback();
+    },
+  });
 }
 
 function StackBody(
@@ -160,6 +192,7 @@ function StackBody(
   );
   const presence = createPresence(shown);
   const dockedPill = useAppFrameDockedPill();
+  const swipe = useToastSwipe(props, () => setDismissed(key()));
   return (
     <Show when={presence.mounted()}>
       <Portal mount={toastHost(props.placement ?? 'bottom')}>
@@ -175,7 +208,12 @@ function StackBody(
           data-ending-style={endingStyleAttr(presence.ending())}
           inert={presence.ending()}
         >
-          <div class={styles['item']}>
+          <div
+            ref={swipe.ref}
+            class={styles['item']}
+            style={swipe.style()}
+            {...swipe.attrs()}
+          >
             {held()}
             <Show
               when={props.persistent !== true && !props.ownDismissal.claimed()}
