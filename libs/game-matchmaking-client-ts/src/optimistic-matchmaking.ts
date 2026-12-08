@@ -29,12 +29,27 @@ export type OptimisticSearch =
       readonly timeControl: string;
       readonly joinedAtMs: number;
       readonly previousGameId: string | null;
+      readonly replacedSearchId?: string | null | undefined;
+      readonly reconciling?: boolean | undefined;
     }
   | {
       readonly kind: 'stopping';
       readonly token: number;
       readonly stoppedSearchId: string | null;
+      readonly reconciling?: boolean | undefined;
     };
+
+export type ActiveSearchSession = {
+  readonly expectedSearchId: string;
+  readonly timeControl: string;
+  readonly previousGameId: string | null;
+};
+
+export type SearchSessionState = {
+  active: ActiveSearchSession | null;
+  lastStoppedId: string | null;
+  hadActivity: boolean;
+};
 
 export type OptimisticGamePatch =
   | {
@@ -77,19 +92,31 @@ export type OptimisticGamePatch =
       readonly side: MultiplayerSide;
     };
 
+function isNewOngoingGame(
+  rawGame: MultiplayerGame | null,
+  previousGameId: string | null
+): boolean {
+  return (
+    rawGame !== null &&
+    rawGame.outcome === 'ongoing' &&
+    rawGame.id !== previousGameId
+  );
+}
+
 export function isOptimisticSearchSettled(
   rawSearch: OptimisticSearchRow | null,
   rawGame: MultiplayerGame | null,
   optimistic: OptimisticSearch | null
 ): boolean {
-  if (optimistic === null) return false;
+  if (optimistic === null || optimistic.reconciling === true) return false;
   if (optimistic.kind === 'searching') {
-    if (rawSearch?.standing === 'waiting') return true;
-    return (
-      rawGame !== null &&
-      rawGame.outcome === 'ongoing' &&
-      rawGame.id !== optimistic.previousGameId
-    );
+    if (
+      rawSearch?.standing === 'waiting' &&
+      rawSearch.search_id !== optimistic.replacedSearchId
+    ) {
+      return true;
+    }
+    return isNewOngoingGame(rawGame, optimistic.previousGameId);
   }
   if (rawSearch?.standing !== 'waiting') return true;
   return (
@@ -112,6 +139,7 @@ export function applyOptimisticSearch(
       : rawSearch;
   }
   if (optimistic.kind === 'stopping') return null;
+  if (isNewOngoingGame(rawGame, optimistic.previousGameId)) return null;
   return {
     search_id: `pending:${optimistic.requestId}`,
     standing: 'waiting',
@@ -275,19 +303,34 @@ export function computeOptimisticMove(
   }
 }
 
+export type SearchReconcileUpdate = {
+  readonly replacedSearchId?: string | null;
+  readonly stoppedSearchId?: string | null;
+};
+
 export type OptimisticMatchmaking = {
   readonly search: Accessor<OptimisticSearch | null>;
   readonly game: Accessor<OptimisticGamePatch | null>;
+  readonly searchSession: SearchSessionState;
   readonly currentSearchToken: () => number;
   readonly startSearch: (input: {
     readonly requestId: string;
     readonly timeControl: string;
     readonly joinedAtMs: number;
     readonly previousGameId: string | null;
+    readonly replacedSearchId?: string | null;
+    readonly reconciling?: boolean;
   }) => number;
-  readonly stopSearch: (stoppedSearchId: string | null) => number;
+  readonly stopSearch: (
+    stoppedSearchId: string | null,
+    options?: { readonly reconciling?: boolean }
+  ) => number;
+  readonly finishSearchReconcile: (
+    token: number,
+    update?: SearchReconcileUpdate
+  ) => void;
   readonly clearSearch: (token: number) => void;
-  readonly settleSearch: () => void;
+  readonly settleSearch: (token?: number) => void;
   readonly applyGame: (
     patch:
       | Omit<Extract<OptimisticGamePatch, { kind: 'move' }>, 'token'>
@@ -306,40 +349,80 @@ export type OptimisticMatchmaking = {
   ) => number;
   readonly clearGame: (token: number) => void;
   readonly settleGame: () => void;
-  readonly trackBegin: (token: number, promise: Promise<boolean>) => void;
-  readonly inflightBegin: () => {
-    readonly token: number;
-    readonly promise: Promise<boolean>;
-  } | null;
 };
+
+function reconciledSearch(
+  current: OptimisticSearch | null,
+  token: number,
+  update?: SearchReconcileUpdate
+): OptimisticSearch | null {
+  if (current === null || current.token !== token) return current;
+  if (current.kind === 'searching') {
+    return {
+      ...current,
+      reconciling: false,
+      replacedSearchId:
+        update?.replacedSearchId !== undefined
+          ? update.replacedSearchId
+          : current.replacedSearchId,
+    };
+  }
+  return {
+    ...current,
+    reconciling: false,
+    stoppedSearchId:
+      update?.stoppedSearchId !== undefined
+        ? update.stoppedSearchId
+        : current.stoppedSearchId,
+  };
+}
 
 export function createOptimisticMatchmaking(): OptimisticMatchmaking {
   const [search, setSearch] = createSignal<OptimisticSearch | null>(null);
   const [game, setGame] = createSignal<OptimisticGamePatch | null>(null);
+  const searchSession: SearchSessionState = {
+    active: null,
+    lastStoppedId: null,
+    hadActivity: false,
+  };
   let searchSeq = 0;
   let gameSeq = 0;
-  let pendingBegin: {
-    readonly token: number;
-    readonly promise: Promise<boolean>;
-  } | null = null;
   return {
     search,
     game,
+    searchSession,
     currentSearchToken: () => searchSeq,
     startSearch: (input) => {
       const token = ++searchSeq;
       setSearch({ kind: 'searching', token, ...input });
       return token;
     },
-    stopSearch: (stoppedSearchId) => {
+    stopSearch: (stoppedSearchId, options) => {
       const token = ++searchSeq;
-      setSearch({ kind: 'stopping', token, stoppedSearchId });
+      setSearch({
+        kind: 'stopping',
+        token,
+        stoppedSearchId,
+        reconciling: options?.reconciling,
+      });
       return token;
+    },
+    finishSearchReconcile: (token, update) => {
+      setSearch((current) => reconciledSearch(current, token, update));
     },
     clearSearch: (token) => {
       setSearch((current) => (current?.token === token ? null : current));
     },
-    settleSearch: () => setSearch(null),
+    settleSearch: (token) => {
+      setSearch((current) => {
+        if (current === null) return null;
+        if (token !== undefined && current.token !== token) return current;
+        if (current.kind === 'searching' && current.reconciling !== true) {
+          searchSession.active = null;
+        }
+        return null;
+      });
+    },
     applyGame: (patch) => {
       const token = ++gameSeq;
       setGame({ ...patch, token });
@@ -349,13 +432,5 @@ export function createOptimisticMatchmaking(): OptimisticMatchmaking {
       setGame((current) => (current?.token === token ? null : current));
     },
     settleGame: () => setGame(null),
-    trackBegin: (token, promise) => {
-      const tracked = { token, promise };
-      pendingBegin = tracked;
-      void promise.finally(() => {
-        if (pendingBegin === tracked) pendingBegin = null;
-      });
-    },
-    inflightBegin: () => pendingBegin,
   };
 }

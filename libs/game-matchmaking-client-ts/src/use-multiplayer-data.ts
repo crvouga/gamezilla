@@ -146,10 +146,14 @@ function useOptimisticReconcile(
 ): void {
   if (optimistic === undefined) return;
   createEffect(
-    () =>
-      isOptimisticSearchSettled(rawSearch(), rawGame(), optimistic.search()),
-    (settled) => {
-      if (settled) optimistic.settleSearch();
+    () => {
+      const current = optimistic.search();
+      return isOptimisticSearchSettled(rawSearch(), rawGame(), current)
+        ? (current?.token ?? null)
+        : null;
+    },
+    (token) => {
+      if (token !== null) optimistic.settleSearch(token);
     }
   );
   createEffect(
