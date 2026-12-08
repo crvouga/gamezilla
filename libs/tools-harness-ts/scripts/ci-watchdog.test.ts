@@ -211,6 +211,34 @@ describe('diagnostics', () => {
   });
 });
 
+describe('workflow-level queueing diagnostics', () => {
+  test('a long wait before any job is created is called queueing', () => {
+    const mobileBreach = breachOf('mobile.yml', 'Mobile · push', 1898);
+    const lines = diagnostics(
+      mobileBreach,
+      [
+        job({
+          name: 'mobile:ios',
+          createdAt: '2026-12-01T10:18:03Z',
+          startedAt: '2026-12-01T10:18:05Z',
+        }),
+        job({
+          name: 'mobile:play-promote',
+          status: 'completed',
+          conclusion: 'skipped',
+          createdAt: '2026-12-01T10:18:02Z',
+          startedAt: '2026-12-01T10:18:03Z',
+          completedAt: '2026-12-01T10:18:02Z',
+        }),
+      ],
+      START + 1898
+    );
+    expect(lines[0]).toContain('queueing');
+    expect(lines[0]).toContain('1082s');
+    expect(lines.join('\n')).not.toContain('ran -1s');
+  });
+});
+
 function fakeGh(runs: readonly object[], calls: string[][]) {
   return (args: readonly string[]): string => {
     calls.push([...args]);
