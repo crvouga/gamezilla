@@ -1,7 +1,19 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, onCleanup, untrack } from 'solid-js';
+import {
+  createContext,
+  createSignal,
+  onCleanup,
+  untrack,
+  useContext,
+} from 'solid-js';
 import type { GamesBootstrapFromPluginsProps } from './games-bootstrap-from-plugins';
 import { GamesBootstrapFromPlugins } from './games-bootstrap-from-plugins';
+
+const EnsureGamesLoadedContext = createContext<() => void>(() => undefined);
+
+export function useEnsureGamesLoaded(): () => void {
+  return useContext(EnsureGamesLoadedContext);
+}
 
 export type GameRegistry = Pick<
   GamesBootstrapFromPluginsProps,
@@ -70,12 +82,17 @@ export function AppGamesProvider(props: {
     source.current()
   );
   onCleanup(source.subscribe(() => setLoaded(source.current())));
+  const ensureLoaded = (): void => {
+    void source.load().catch(() => undefined);
+  };
   return (
-    <GamesBootstrapFromPlugins
-      games={loaded()?.games ?? []}
-      clients={loaded()?.clients ?? []}
-    >
-      {props.children}
-    </GamesBootstrapFromPlugins>
+    <EnsureGamesLoadedContext value={ensureLoaded}>
+      <GamesBootstrapFromPlugins
+        games={loaded()?.games ?? []}
+        clients={loaded()?.clients ?? []}
+      >
+        {props.children}
+      </GamesBootstrapFromPlugins>
+    </EnsureGamesLoadedContext>
   );
 }

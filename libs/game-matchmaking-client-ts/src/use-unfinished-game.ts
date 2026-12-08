@@ -6,6 +6,7 @@ import {
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
+import { useEnsureGamesLoaded } from '@libs/spaces-client-ts/games-provider';
 import { spaceDetailHref } from '@libs/spaces-client-ts/space-routes';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -14,7 +15,7 @@ import {
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { type Accessor, createMemo } from 'solid-js';
+import { type Accessor, createEffect, createMemo } from 'solid-js';
 import { timeControlText } from './time-control-name';
 
 export type DailyMatchPreview = {
@@ -165,17 +166,34 @@ function matchedGame(row: MatchedRow, context: DailyContext): UnfinishedGame {
   };
 }
 
-export function useUnfinishedGame(): {
+export function useUnfinishedGame(options?: {
+  readonly myId?: Accessor<string>;
+}): {
   readonly game: Accessor<UnfinishedGame | null>;
   readonly isLoading: Accessor<boolean>;
 } {
-  const myId = useMyId();
+  const myId = options?.myId ?? useMyId();
   const rules = useTurnGames();
   const presentation = useGamePresentation();
+  const ensureGamesLoaded = useEnsureGamesLoaded();
   const seats = useSeatRows(myId);
   const matched = useMatchedRows(myId);
+  const needsRules = createMemo(
+    () =>
+      myId().length > 0 &&
+      !seats.isLoading() &&
+      !matched.isLoading() &&
+      seats.rows()[0] === undefined &&
+      matched.rows()[0] !== undefined &&
+      rules.games.length === 0
+  );
+  createEffect(needsRules, (pending) => {
+    if (pending) ensureGamesLoaded();
+  });
   const isLoading = createMemo(
-    () => myId().length > 0 && (seats.isLoading() || matched.isLoading())
+    () =>
+      myId().length > 0 &&
+      (seats.isLoading() || matched.isLoading() || needsRules())
   );
   const game = createMemo((): UnfinishedGame | null => {
     if (myId().length === 0 || isLoading()) return null;
@@ -188,6 +206,9 @@ export function useUnfinishedGame(): {
       };
     const row = matched.rows()[0];
     if (row === undefined) return null;
+    if (!rules.games.some((entry) => entry.rules.recognizes(row.fen))) {
+      return null;
+    }
     return matchedGame(row, { me: myId(), rules, presentation });
   });
   return { game, isLoading };

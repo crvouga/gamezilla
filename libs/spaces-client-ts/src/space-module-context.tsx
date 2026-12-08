@@ -1,7 +1,7 @@
 import type { SpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { JSX } from '@solidjs/web';
-import type { Accessor } from 'solid-js';
+import { type Accessor, untrack } from 'solid-js';
 
 export type SpaceRoomModule = SpaceModule;
 
@@ -40,7 +40,7 @@ export function SpaceModuleProvider(
 }
 
 export function useSpaceModule(): SpaceRoomModule {
-  const current = SpaceModuleContext.use()();
+  const current = untrack(SpaceModuleContext.use());
   if (current === undefined) {
     throw new Error('SpaceModule is not loaded yet');
   }
@@ -49,4 +49,9 @@ export function useSpaceModule(): SpaceRoomModule {
 
 export function useOptionalSpaceModule(): SpaceRoomModule | undefined {
   return SpaceModuleContext.useOptional()?.();
+}
+
+export function useSpaceModuleReady(): Accessor<boolean> {
+  const read = SpaceModuleContext.useOptional();
+  return () => read?.() !== undefined;
 }
