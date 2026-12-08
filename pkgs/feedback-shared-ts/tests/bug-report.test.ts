@@ -4,7 +4,11 @@ import {
   attachmentType,
   bugReportTitle,
   isDescribed,
+  isVideoAttachment,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENT_MB,
   MAX_DESCRIPTION_LENGTH,
+  MAX_VIDEO_SOURCE_BYTES,
   pictureType,
   readBugReportSubmission,
 } from '@pkgs/feedback-shared-ts/bug-report';
@@ -169,4 +173,18 @@ test('a claimed file type is kept only when it is a media type', () => {
   expect(attachmentType('text/html')).toBe('text/html');
   expect(attachmentType('')).toBe('application/octet-stream');
   expect(attachmentType('<script>')).toBe('application/octet-stream');
+});
+
+test('attachments allow up to 25 MB and videos are identified by type or extension', () => {
+  expect(MAX_ATTACHMENT_MB).toBe(25);
+  expect(MAX_ATTACHMENT_BYTES).toBe(25 * 1024 * 1024);
+  expect(MAX_VIDEO_SOURCE_BYTES).toBeGreaterThan(MAX_ATTACHMENT_BYTES);
+  expect(isVideoAttachment('video/mp4', 'clip')).toBe(true);
+  expect(isVideoAttachment('video/quicktime; codecs=avc1', 'demo.mov')).toBe(
+    true
+  );
+  expect(isVideoAttachment('', 'recording.MOV')).toBe(true);
+  expect(isVideoAttachment('application/octet-stream', 'bug.webm')).toBe(true);
+  expect(isVideoAttachment('application/pdf', 'fake.mp4')).toBe(false);
+  expect(isVideoAttachment('', 'console.log')).toBe(false);
 });

@@ -1,40 +1,36 @@
-type Chunks = { readonly chunks: readonly Uint8Array[]; readonly size: number };
-
-async function readChunks(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  limit: number
-): Promise<Chunks> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (let read = 0; read <= limit; read++) {
-    const next = await reader.read();
-    if (next.done) return { chunks, size };
-    size += next.value.byteLength;
-    if (size > limit) throw new Error('Body too large');
-    chunks.push(next.value);
-  }
-  throw new Error('Body too large');
+function contentLength(request: Request): number | null {
+  const raw = request.headers.get('Content-Length');
+  if (raw === null || raw.trim() === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function joinChunks({ chunks, size }: Chunks): Uint8Array {
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
-}
-
-export async function readBoundedBody(
+export function boundedBodyStream(
   request: Request,
   limit: number
-): Promise<Uint8Array> {
+): ReadableStream<Uint8Array> {
   if (!request.body) throw new Error('Missing body');
+  const declared = contentLength(request);
+  if (declared !== null && declared > limit) throw new Error('Body too large');
   const reader = request.body.getReader();
-  try {
-    return joinChunks(await readChunks(reader, limit));
-  } finally {
-    await reader.cancel();
-  }
+  let size = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await reader.read();
+      if (next.done) {
+        controller.close();
+        return;
+      }
+      size += next.value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        controller.error(new Error('Body too large'));
+        return;
+      }
+      controller.enqueue(next.value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
 }

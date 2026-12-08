@@ -25,7 +25,7 @@ import { createOnceCell } from './once-cell';
 class NotConfigured extends Error {}
 
 const CHECK_EVERY_MS = 5 * 60_000;
-const BUG_REPORT_HTTP_TIMEOUT_MS = 8000;
+const BUG_REPORT_HTTP_TIMEOUT_MS = 25_000;
 
 type Notes = NonNullable<GitHubBugReportRecordsOptions['notes']>;
 type SendRecorder = (sent: {

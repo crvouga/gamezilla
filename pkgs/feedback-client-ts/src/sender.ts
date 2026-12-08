@@ -12,7 +12,15 @@ export type SendBugReport = (
   files: BugReportFiles
 ) => Promise<SendOutcome>;
 
-export const SEND_DEADLINE_MS = 60_000;
+export const SEND_DEADLINE_MS = 120_000;
+
+function toBlobPart(bytes: Uint8Array): BlobPart {
+  return bytes.buffer instanceof ArrayBuffer &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === bytes.buffer.byteLength
+    ? bytes.buffer
+    : bytes.slice();
+}
 
 function outcomeOf(status: number): SendOutcome {
   if (status >= 200 && status < 300) return 'sent';
@@ -45,7 +53,7 @@ export function createBugReportSender(options: {
       for (const picture of files.pictures)
         form.append(
           'screenshot',
-          new Blob([picture.bytes.slice()], {
+          new Blob([toBlobPart(picture.bytes)], {
             type: picture.contentType,
           }),
           'screenshot'
@@ -53,7 +61,7 @@ export function createBugReportSender(options: {
       for (const attachment of files.attachments)
         form.append(
           'attachment',
-          new Blob([attachment.bytes.slice()], {
+          new Blob([toBlobPart(attachment.bytes)], {
             type: attachment.contentType,
           }),
           attachment.name

@@ -8,7 +8,12 @@ import type {
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { BugReportController } from '../src/controller';
 import type { ChosenFile } from '../src/draft-files';
-import type { ScreenshotOptions } from '../src/ports';
+import type {
+  CompressedVideo,
+  ScreenshotOptions,
+  VideoCompressionInput,
+  VideoCompressionOptions,
+} from '../src/ports';
 import type { SendOutcome } from '../src/sender';
 import { BugReportStorage } from '../src/storage';
 
@@ -68,6 +73,10 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     highlights,
     capture: (_options?: ScreenshotOptions): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),
+    compressVideo: (
+      _file: VideoCompressionInput,
+      _options: VideoCompressionOptions
+    ): Promise<CompressedVideo | null> => Promise.resolve(null),
   };
   let ids = 0;
   const createId = (): string => `id-${++ids}-${clock.now()}`;
@@ -83,6 +92,9 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
         world.highlights.push(options?.highlight ?? null);
         return world.capture(options);
       },
+    },
+    compressVideo: {
+      compress: (file, options) => world.compressVideo(file, options),
     },
     connection: { online: () => true, subscribe: () => () => undefined },
     debug: createDebugBuffer({ clock }),

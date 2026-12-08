@@ -40,6 +40,8 @@ export type BugReportFormViewProps = {
   attachments: BugReportState['attachments'];
   /** Files chosen or dropped and still being saved. */
   adding: number;
+  /** Whether an oversized video is currently being compressed to fit. */
+  compressing?: boolean;
   phase: BugReportState['phase'];
   notice: BugReportNotice | null;
   /** Bug reports kept on the device until they can be sent. */
@@ -64,6 +66,7 @@ function chosen(file: File): ChosenFile {
     contentType: file.type,
     size: file.size,
     read: async () => new Uint8Array(await file.arrayBuffer()),
+    blob: () => Promise.resolve(file),
   };
 }
 
@@ -151,7 +154,23 @@ function Files(props: BugReportFormViewProps & { open: () => void }) {
       <P variant="caption" tone="secondary" testId="bug-report-drop-hint">
         {DROP.hint}
       </P>
-      <Show when={props.screenshots.length === 0 && props.adding > 0}>
+      <Show when={props.compressing}>
+        <P
+          variant="caption"
+          tone="secondary"
+          role="status"
+          testId="bug-report-compressing"
+        >
+          Compressing video…
+        </P>
+      </Show>
+      <Show
+        when={
+          props.screenshots.length === 0 &&
+          props.adding > 0 &&
+          !props.compressing
+        }
+      >
         <P
           variant="caption"
           tone="secondary"

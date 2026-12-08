@@ -31,18 +31,28 @@ Feature: Attachments on a bug report
       Then Alice is told a bug report carries at most 4 attachments
       And Alice's bug report has 4 attachments
 
-  Rule: An attachment is at most 5 MB
+  Rule: An attachment is at most 25 MB, and a larger video is compressed to fit
 
     Background:
       Given Alice has opened a bug report
 
-    Scenario: A video of 5 MB is added
-      When Alice adds a video of 5 MB
+    Scenario: A video of 25 MB is added
+      When Alice adds a video of 25 MB
       Then Alice's bug report has 1 attachment
 
-    Scenario: A video of 6 MB is refused
-      When Alice adds a video of 6 MB
-      Then Alice is told a file can be up to 5 MB
+    Scenario: A video of 40 MB is compressed to fit and added
+      When Alice adds a video of 40 MB
+      Then Alice's bug report has 1 attachment
+
+    Scenario: A video of 40 MB that cannot be compressed is refused
+      Given Alice's device cannot compress videos
+      When Alice adds a video of 40 MB
+      Then Alice is told a file can be up to 25 MB
+      And Alice's bug report has 0 attachments
+
+    Scenario: A document of 26 MB is refused
+      When Alice adds a document of 26 MB
+      Then Alice is told a file can be up to 25 MB
       And Alice's bug report has 0 attachments
 
   Rule: The person decides which attachments the team gets
@@ -83,9 +93,9 @@ Feature: Attachments on a bug report
       Then Alice's bug report has 2 screenshots
       And Alice's bug report has 1 attachment
 
-    Scenario: A video of 6 MB dropped onto the bug report is refused
-      When Alice drops a video of 6 MB onto the bug report
-      Then Alice is told a file can be up to 5 MB
+    Scenario: A document of 26 MB dropped onto the bug report is refused
+      When Alice drops a document of 26 MB onto the bug report
+      Then Alice is told a file can be up to 25 MB
       And Alice's bug report has 0 attachments
 
   Rule: Dragging files over a bug report shows where to drop them
