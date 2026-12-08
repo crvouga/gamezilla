@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 import { activeClaim } from './factory-claim-records';
+import { parseFactoryConfig } from './factory-config';
 import { commit, type FakeWorld, fakeDeps, fakeWorld } from './factory-fake';
-import { addIssue, advance } from './factory-fake-state';
+import { TEST_CONFIG } from './factory-fake-config';
+import { addIssue, addPull, advance } from './factory-fake-state';
 import { closeFixed } from './factory-lifecycle';
 import { next } from './factory-next';
 import { submit } from './factory-submit';
@@ -25,7 +27,7 @@ function pullFor(world: FakeWorld, branch: string) {
 test('verifies, pushes, opens the pull request, arms auto-merge and releases the claim', async () => {
   const world = fakeWorld();
   const { cwd, deps } = await claimIssue(world);
-  commit(world.git, cwd, 'add failing test\n\nFactory-Worker: alice@laptop', [
+  commit(world.git, cwd, 'add failing test\n\nFactory-Worker: alice@t3code', [
     'apps/a/src/score.test.ts',
   ]);
   commit(world.git, cwd, 'fix score', ['apps/a/src/score.ts']);
@@ -35,7 +37,9 @@ test('verifies, pushes, opens the pull request, arms auto-merge and releases the
   expect(pull?.title).toBe('Fix the scoreboard');
   expect(pull?.body).toStartWith('Fixes #30\n');
   expect(pull?.body).toContain('- `verify`: passed');
-  expect(pull?.body).toEndWith('Factory-Worker: alice@laptop');
+  expect(pull?.body).toContain('Factory-Worker: alice@t3code');
+  expect(pull?.body).toContain('Factory-Platform: t3code');
+  expect(pull?.body).toEndWith('Factory-Vendor: anthropic');
   expect(pull?.labels).toEqual(['agent-generated']);
   expect(world.state.autoMerge.get(pull?.number ?? 0)).toBe(true);
   expect(world.state.calls).toContain('add trailer');
@@ -115,41 +119,94 @@ test('stops before pushing when local verification fails', async () => {
   expect(world.state.calls.some((call) => call.startsWith('push'))).toBe(false);
 });
 
-test('refuses protected paths unless the issue allows governance changes', async () => {
-  const world = fakeWorld();
-  const { cwd, deps } = await claimIssue(world);
-  commit(world.git, cwd, 'edit workflow', ['.github/workflows/deploy.yml']);
-  const outcome = await submit(deps);
-  expect(outcome.code).toBe(1);
-  expect(outcome.data['violations']).toEqual([
-    '.github/workflows/deploy.yml is protected; an agent change to it needs the allow-governance-change label',
-  ]);
-  expect(world.state.calls.some((call) => call.startsWith('push'))).toBe(false);
+test('refuses plain submit on protected paths even for ci-failure or governance-labeled issues', async () => {
+  for (const labels of [
+    ['agent-ready'],
+    ['ci-failure'],
+    ['agent-ready', 'allow-governance-change'],
+  ]) {
+    const world = fakeWorld();
+    const { cwd, deps } = await claimIssue(world, labels);
+    commit(world.git, cwd, 'edit workflow', ['.github/workflows/deploy.yml']);
+    const outcome = await submit(deps);
+    expect(outcome.code).toBe(1);
+    expect(outcome.data['violations']).toEqual([
+      '.github/workflows/deploy.yml is protected; an agent change to it needs the allow-governance-change label',
+    ]);
+    expect(world.state.calls.some((call) => call.startsWith('push'))).toBe(
+      false
+    );
+  }
 });
 
-test('carries the governance label to the pull request when the issue has it', async () => {
-  const world = fakeWorld();
-  const { cwd, deps } = await claimIssue(world, [
-    'agent-ready',
-    'allow-governance-change',
-  ]);
-  commit(world.git, cwd, 'edit workflow', ['.github/workflows/deploy.yml']);
-  expect((await submit(deps)).code).toBe(0);
-  expect(pullFor(world, 'factory/issue-30')?.labels).toEqual([
-    'agent-generated',
-    'allow-governance-change',
-  ]);
-});
-
-test('lets a ci-failure issue carry protected paths and the governance label to its pull request', async () => {
+test('submits protected paths as a human-reviewed draft proposal without auto-merge or governance label', async () => {
   const world = fakeWorld();
   const { cwd, deps } = await claimIssue(world, ['ci-failure']);
   commit(world.git, cwd, 'edit workflow', ['.github/workflows/deploy.yml']);
-  expect((await submit(deps)).code).toBe(0);
-  expect(pullFor(world, 'factory/issue-30')?.labels).toEqual([
-    'agent-generated',
-    'allow-governance-change',
+  const outcome = await submit(deps, { proposeProtected: true });
+  expect(outcome.code).toBe(0);
+  expect(outcome.data['proposal']).toBe(true);
+  expect(outcome.data['autoMerge']).toBe(false);
+  expect(outcome.data['tier1Paths']).toEqual(['.github/workflows/deploy.yml']);
+  const pull = pullFor(world, 'factory/issue-30');
+  expect(pull?.isDraft).toBe(true);
+  expect(pull?.labels).toEqual(['agent-generated']);
+  expect(pull?.body).toContain('## Governance proposal');
+  expect(pull?.body).toContain('`.github/workflows/deploy.yml`');
+  expect(world.state.autoMerge.has(pull?.number ?? 0)).toBe(false);
+  expect(world.state.calls).toContain('open draft pull factory/issue-30');
+});
+
+test('disables auto-merge when a repair proposal touches protected paths', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 40,
+    title: 'Fix release workflow',
+    labels: ['ci-failure'],
+  });
+  addPull(world.state, {
+    number: 41,
+    headRef: 'factory/issue-40',
+    body: 'Fixes #40\n\nFactory-Worker: bob@desk',
+    autoMerge: true,
+    checks: [{ name: 'verify:end', state: 'fail', url: '' }],
+  });
+  world.state.autoMerge.set(41, true);
+  const nextOutcome = await next(fakeDeps(world), 'worker');
+  const cwd = String(nextOutcome.data['worktreePath']);
+  const deps = fakeDeps(world, { cwd });
+  commit(world.git, cwd, 'propose workflow repair', [
+    '.github/workflows/deploy.yml',
   ]);
+  const outcome = await submit(deps, { proposeProtected: true });
+  expect(outcome.code).toBe(0);
+  expect(world.state.calls).toContain('disable-auto-merge #41');
+  expect(world.state.pulls.get(41)?.autoMerge).toBe(false);
+  expect(world.state.pulls.get(41)?.labels).not.toContain(
+    'allow-governance-change'
+  );
+  const notes = [...world.state.comments.values()].map(
+    (comment) => comment.body
+  );
+  expect(
+    notes.some(
+      (body) =>
+        body.includes('Auto-merge was disabled') &&
+        body.includes('.github/workflows/deploy.yml')
+    )
+  ).toBe(true);
+});
+
+test('submits product-only fixes for ci-failure issues normally with auto-merge and without governance label', async () => {
+  const world = fakeWorld();
+  const { cwd, deps } = await claimIssue(world, ['ci-failure']);
+  commit(world.git, cwd, 'fix app code', ['apps/a/src/x.ts']);
+  const outcome = await submit(deps);
+  expect(outcome.code).toBe(0);
+  const pull = pullFor(world, 'factory/issue-30');
+  expect(pull?.isDraft).toBe(false);
+  expect(pull?.labels).toEqual(['agent-generated']);
+  expect(world.state.autoMerge.get(pull?.number ?? 0)).toBe(true);
 });
 
 test('aborts when the claim lapsed, before verifying or pushing', async () => {
@@ -212,4 +269,55 @@ test('refuses an issue the worker does not hold', async () => {
   const world = fakeWorld();
   const { deps } = await claimIssue(world);
   expect((await closeFixed(deps, 31, 'x')).code).toBe(1);
+});
+
+test('queues Tier 2 changes as draft proposals until reviewers exist, then arms auto-merge with provenance', async () => {
+  const worldA = fakeWorld();
+  const claimedA = await claimIssue(worldA);
+  commit(worldA.git, claimedA.cwd, 'edit auth', ['libs/auth-server-ts/a.ts']);
+  expect((await submit(claimedA.deps)).code).toBe(1);
+  const proposal = await submit(claimedA.deps, { proposeProtected: true });
+  expect(proposal.code).toBe(0);
+  expect(proposal.data['proposal']).toBe(true);
+  expect(proposal.data['tier2Paths']).toEqual(['libs/auth-server-ts/a.ts']);
+
+  const withReviewer = parseFactoryConfig(
+    JSON.stringify({
+      ...TEST_CONFIG,
+      reviewers: [
+        { login: 'reviewer-codex', platform: 'paradev', vendor: 'openai' },
+      ],
+    }),
+    'with reviewer'
+  );
+  const worldB = fakeWorld();
+  addIssue(worldB.state, { number: 31, title: 'Auth update' });
+  const nextOutcome = await next(
+    fakeDeps(worldB, { config: withReviewer, platform: 't3code' }),
+    'worker'
+  );
+  const cwdB = String(nextOutcome.data['worktreePath']);
+  commit(worldB.git, cwdB, 'update auth', ['libs/auth-server-ts/b.ts']);
+  const submitted = await submit(
+    fakeDeps(worldB, { config: withReviewer, platform: 't3code', cwd: cwdB })
+  );
+  expect(submitted.code).toBe(0);
+  const pull = pullFor(worldB, 'factory/issue-31');
+  expect(pull?.isDraft).toBe(false);
+  expect(pull?.body).toContain('## Review-protected scope (Tier 2)');
+  expect(worldB.state.autoMerge.get(pull?.number ?? 0)).toBe(true);
+});
+
+test('blocks submit when factory-paused is active', async () => {
+  const world = fakeWorld();
+  const { cwd, deps } = await claimIssue(world);
+  commit(world.git, cwd, 'fix', ['apps/a/src/x.ts']);
+  addIssue(world.state, {
+    number: 99,
+    title: 'pause',
+    labels: ['factory-paused'],
+  });
+  const outcome = await submit(deps);
+  expect(outcome.code).toBe(1);
+  expect(outcome.message).toContain('paused');
 });

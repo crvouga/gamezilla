@@ -1,0 +1,59 @@
+{
+  "contract": "Gamezilla Software Factory Protocol",
+  "purpose": "Platform-agnostic contract between external agent platforms (t3code, paradev, orca, super.engineering, claude-routines, codex-automations, antigravity) and the repository. The factory owns only this contract, not worker hosting or dispatchers.",
+  "subscriptionConstraint": {
+    "policy": "Flat-rate subscription authentication only; zero AI SDK imports, zero direct model endpoints, zero dollar/token budgets.",
+    "rejectedMeteredEnvVars": [
+      "ANTHROPIC_API_KEY",
+      "ANTHROPIC_AUTH_TOKEN",
+      "OPENAI_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "OPENROUTER_API_KEY",
+      "CURSOR_API_KEY"
+    ],
+    "allowedPlatforms": [
+      "t3code",
+      "paradev",
+      "orca",
+      "super.engineering",
+      "claude-routines",
+      "codex-automations",
+      "antigravity"
+    ],
+    "flaggedMeteredPlatforms": [
+      "cursor-automations",
+      "github-copilot-coding-agent"
+    ]
+  },
+  "scopedIdentities": {
+    "roles": ["worker", "planner", "reviewer"],
+    "rule": "Each platform automation receives only its scoped role GitHub credential listed under roles in config.json, never the maintainer personal credential."
+  },
+  "lifecycle": [
+    "bun libs/tools-harness-ts/scripts/factory.ts init --platform <platform> --cli <cli> --model <model>",
+    "bun libs/tools-harness-ts/scripts/factory.ts next --role worker --platform <platform> --cli <cli> --model <model>",
+    "<cli> heartbeat (every <= 15 minutes inside worktreePath; exits 1 if factory-paused)",
+    "<cli> submit --platform <platform> --cli <cli> --model <model> | --propose-protected | release --reason <text> | close-fixed <issue> --evidence <text> | plan-submit <goal> --file <plan.json>"
+  ],
+  "provenanceTrailers": [
+    "Factory-Worker",
+    "Factory-Platform",
+    "Factory-CLI",
+    "Factory-Model",
+    "Factory-Vendor",
+    "Factory-Reviewer-Platform",
+    "Factory-Reviewer-CLI",
+    "Factory-Reviewer-Model",
+    "Factory-Reviewer-Vendor"
+  ],
+  "protectedPathTiers": {
+    "tier1": "protectedPaths stay propose-only (--propose-protected, draft PR, auto-merge disabled) requiring trusted maintainer allow-governance-change label and approval.",
+    "tier2": "reviewProtectedPaths queue as --propose-protected drafts while reviewers is empty; once configured, auto-merge requires factory-scope to observe an independent APPROVE review on the current head SHA whose recorded Factory-Reviewer-Platform and Factory-Reviewer-Vendor are both distinct from the builder Factory-Platform and Factory-Vendor."
+  },
+  "killSwitchAndHealth": {
+    "pauseLabel": "factory-paused",
+    "pauseEffect": "Rejects next claims, heartbeat renewals, submit pushes/PRs, plan-submit planning, and factory-scope CI checks across all platforms.",
+    "healthSignal": "bun libs/tools-harness-ts/scripts/factory.ts status reports health.stalled=true when unpaused eligible work waits >= idleAlertMinutes with zero active claims."
+  }
+}

@@ -9,10 +9,12 @@ import type { FactoryDeps } from './factory-context';
 import { loadInstructions, nodeFiles } from './factory-files';
 import { ghGitHub } from './factory-gh';
 import { shellGit } from './factory-git';
+import type { WorkerProvenance } from './factory-provenance';
 import { spawnRunner } from './factory-shell';
 
 export type Machine = {
-  readonly host: string;
+  readonly provenance: WorkerProvenance;
+  readonly meteredEnvKeys: readonly string[];
   readonly home: string;
   readonly cwd: string;
   readonly log: (line: string) => void;
@@ -36,7 +38,8 @@ export function realDeps(machine: Machine): FactoryDeps {
     files: nodeFiles,
     now: () => new Date(),
     id: () => crypto.randomUUID(),
-    host: machine.host,
+    provenance: machine.provenance,
+    meteredEnvKeys: machine.meteredEnvKeys,
     cwd: machine.cwd,
     worktreeRoot: worktreeRoot(root, machine.home),
     cli: `bun ${join(import.meta.dirname, 'factory.ts')}`,

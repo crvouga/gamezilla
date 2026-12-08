@@ -9,6 +9,7 @@ import {
   isObjectValue,
   isString,
   objectOf,
+  recordOf,
 } from './checked-shape';
 
 export const FACTORY_CONFIG_PATH = 'libs/tools-harness-ts/factory/config.json';
@@ -34,6 +35,35 @@ type LabelKey = (typeof LABEL_KEYS)[number];
 
 export type FactoryLabels = Readonly<Record<LabelKey, string>>;
 
+export type PlatformPolicy = {
+  readonly authMode: string;
+  readonly allowed: boolean;
+  readonly notes: string;
+};
+
+export type RoleIdentities = {
+  readonly worker: readonly string[];
+  readonly planner: readonly string[];
+  readonly reviewer: readonly string[];
+};
+
+export type ReviewerConfig = {
+  readonly login: string;
+  readonly platform: string;
+  readonly vendor: string;
+};
+
+export type QuotaBudget = {
+  readonly maxActiveClaims: number;
+  readonly cooldownMinutes: number;
+};
+
+export type OperatorAction = {
+  readonly id: string;
+  readonly summary: string;
+  readonly steps: readonly string[];
+};
+
 export type FactoryConfig = {
   readonly trusted: readonly string[];
   readonly labels: FactoryLabels;
@@ -44,6 +74,13 @@ export type FactoryConfig = {
   readonly reapGraceMinutes: number;
   readonly maxChildIssuesPerGoal: number;
   readonly protectedPaths: readonly string[];
+  readonly reviewProtectedPaths: readonly string[];
+  readonly platforms: Readonly<Record<string, PlatformPolicy>>;
+  readonly roles: RoleIdentities;
+  readonly reviewers: readonly ReviewerConfig[];
+  readonly quotaBudgets: Readonly<Record<string, QuotaBudget>>;
+  readonly idleAlertMinutes: number;
+  readonly operatorActions: readonly OperatorAction[];
   readonly requiredChecks: readonly string[];
   readonly baseBranch: string;
   readonly localVerify: readonly string[];
@@ -82,6 +119,45 @@ const isRegressionCommand: Guard<string> = (value): value is string =>
 const isLabels: Guard<FactoryLabels> = (value): value is FactoryLabels =>
   isObjectValue(value) && LABEL_KEYS.every((key) => isText(value[key]));
 
+const isPlatformPolicy = objectOf({
+  authMode: isText,
+  allowed: isBoolean,
+  notes: isText,
+});
+
+const isPlatforms: Guard<Readonly<Record<string, PlatformPolicy>>> = (
+  value
+): value is Readonly<Record<string, PlatformPolicy>> =>
+  recordOf(isPlatformPolicy)(value) && Object.keys(value).length > 0;
+
+const isRoles: Guard<RoleIdentities> = objectOf({
+  worker: isTextList,
+  planner: isTextList,
+  reviewer: isTextList,
+});
+
+const isReviewerList: Guard<readonly ReviewerConfig[]> = arrayOf(
+  objectOf({ login: isText, platform: isText, vendor: isText })
+);
+
+const isQuotaBudget = objectOf({
+  maxActiveClaims: integerBetween(1, 20),
+  cooldownMinutes: integerBetween(0, 1440),
+});
+
+const isQuotaBudgets: Guard<Readonly<Record<string, QuotaBudget>>> = (
+  value
+): value is Readonly<Record<string, QuotaBudget>> =>
+  recordOf(isQuotaBudget)(value) && Object.keys(value).length > 0;
+
+const isOperatorActions: Guard<readonly OperatorAction[]> = arrayOf(
+  objectOf({
+    id: isText,
+    summary: isText,
+    steps: isNonEmptyTextList,
+  })
+);
+
 const FIELDS: Readonly<Record<string, Guard<unknown>>> = {
   trusted: isNonEmptyTextList,
   labels: isLabels,
@@ -92,6 +168,13 @@ const FIELDS: Readonly<Record<string, Guard<unknown>>> = {
   reapGraceMinutes: integerBetween(1, 60),
   maxChildIssuesPerGoal: integerBetween(1, 20),
   protectedPaths: isNonEmptyTextList,
+  reviewProtectedPaths: isNonEmptyTextList,
+  platforms: isPlatforms,
+  roles: isRoles,
+  reviewers: isReviewerList,
+  quotaBudgets: isQuotaBudgets,
+  idleAlertMinutes: integerBetween(5, 10080),
+  operatorActions: isOperatorActions,
   requiredChecks: isNonEmptyTextList,
   baseBranch: isText,
   localVerify: isNonEmptyTextList,

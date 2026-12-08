@@ -81,17 +81,42 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
       branch: 'factory/issue-77',
       target: 77,
       worker: null,
+      platform: null,
+      cli: null,
+      model: null,
+      vendor: null,
       expiresAt: null,
       live: false,
     },
     {
       branch: 'factory-lock/pr-9-r2',
       target: 9,
-      worker: 'alice@laptop',
+      worker: 'alice@t3code',
+      platform: 't3code',
+      cli: 'claude',
+      model: 'claude-sonnet-4-6',
+      vendor: 'anthropic',
       expiresAt: '2026-12-07T12:45:00.000Z',
       live: true,
     },
   ]);
+});
+
+test('reports agent pull provenance, platforms, idle health stall signal, and operatorActions', async () => {
+  const world = fakeWorld();
+  addPull(world.state, {
+    number: 9,
+    headRef: 'factory/issue-77',
+    checks: [{ name: 'verify:end', state: 'fail', url: '' }],
+    labels: ['agent-generated', 'repair-1'],
+  });
+  addIssue(world.state, {
+    number: 5,
+    title: 'stale',
+    labels: ['agent-ready'],
+    createdAt: '2026-12-07T09:00:00.000Z',
+  });
+  const outcome = await status(fakeDeps(world));
   expect(outcome.data['agentPulls']).toEqual([
     {
       number: 9,
@@ -99,10 +124,28 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
       mergeState: 'BLOCKED',
       autoMerge: true,
       repairRound: 1,
+      provenance: {
+        platform: 'unknown',
+        cli: 'unknown',
+        model: 'unknown',
+        vendor: 'unknown',
+      },
       failing: ['verify:end'],
       pending: [],
     },
   ]);
+  expect(outcome.data['reviewersConfigured']).toBe(false);
+  expect(outcome.data['quotaBudgets']).toEqual(
+    fakeDeps(world).config.quotaBudgets
+  );
+  expect(outcome.data['operatorActions']).toEqual([]);
+  expect(outcome.data['health']).toEqual({
+    stalled: true,
+    idleAlertMinutes: 120,
+    oldestEligibleAt: '2026-12-07T09:00:00.000Z',
+    waitMinutes: 180,
+    reason: 'no active claims while eligible work waited 180m (threshold 120m)',
+  });
 });
 
 test('reports the factory as paused when any open issue carries the pause label', async () => {

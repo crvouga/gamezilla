@@ -5,7 +5,7 @@ import { addIssue, addPull, advance } from './factory-fake-state';
 import { reap, updateBehind } from './factory-housekeeping';
 import { next } from './factory-next';
 
-const REAPER = { login: 'github-actions[bot]', host: 'runner' };
+const REAPER = { login: 'github-actions[bot]', platform: 'github-actions' };
 
 async function reapNow(world: FakeWorld) {
   const deps = fakeDeps(world, REAPER);
@@ -14,7 +14,10 @@ async function reapNow(world: FakeWorld) {
 
 async function claimedIssue(world: FakeWorld) {
   addIssue(world.state, { number: 30, title: 'Fix the scoreboard' });
-  const outcome = await next(fakeDeps(world, { host: 'gone' }), 'worker');
+  const outcome = await next(
+    fakeDeps(world, { platform: 'paradev' }),
+    'worker'
+  );
   expect(outcome.code).toBe(0);
 }
 
@@ -55,10 +58,10 @@ test('a killed worker frees its issue within the lease plus one reaper interval'
   advance(world.state, 45 + 10);
   await reapNow(world);
   const outcome = await next(
-    fakeDeps(world, { login: 'owner', host: 'other' }),
+    fakeDeps(world, { login: 'owner', platform: 'orca' }),
     'worker'
   );
-  expect(outcome.data).toMatchObject({ number: 30, worker: 'owner@other' });
+  expect(outcome.data).toMatchObject({ number: 30, worker: 'owner@orca' });
 });
 
 test('leaves a live claim alone', async () => {
