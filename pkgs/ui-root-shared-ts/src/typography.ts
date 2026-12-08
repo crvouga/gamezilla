@@ -1,5 +1,7 @@
 import { aliasPath, isTokenTree, tokenNames } from './design-tokens';
-import { typography } from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
+
+const { typography } = designTokens;
 
 export type TypographyParts = {
   readonly family: string;

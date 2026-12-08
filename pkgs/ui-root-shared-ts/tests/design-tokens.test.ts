@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
 import {
@@ -253,5 +254,21 @@ describe('generated files', () => {
     expect(css).toContain(
       '  --ui-elev-button: 0px 4px 0px 0px var(--ui-lip, var(--ui-color-secondary-lip)),'
     );
+  });
+
+  test('every runtime design-tokens.json import declares type: json for Node loaders', () => {
+    const files = readdirSync(SRC).filter((name) => name.endsWith('.ts'));
+    const offenders: string[] = [];
+    for (const name of files) {
+      const text = readFileSync(join(SRC, name), 'utf8');
+      if (
+        /import\s+(?!type\b)[^;]*['"]\.\/design-tokens\.json['"]/.test(text) &&
+        !/from\s+['"]\.\/design-tokens\.json['"]\s+with\s*\{\s*type:\s*['"]json['"]\s*\}/.test(
+          text
+        )
+      )
+        offenders.push(name);
+    }
+    expect(offenders).toEqual([]);
   });
 });
