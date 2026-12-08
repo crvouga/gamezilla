@@ -138,6 +138,10 @@ export const deviceTakesNoScreenshot = defineAction({
   name: 'deviceTakesNoScreenshot',
   act: (world: World) => world.app.phone.setTakesScreenshots(false),
 });
+export const deviceCompressesNoVideos = defineAction({
+  name: 'deviceCompressesNoVideos',
+  act: (world: World) => world.app.phone.setCompressesVideos(false),
+});
 export const removeScreenshot = defineAction({
   name: 'removeScreenshot',
   act: (world: World) => world.alice.press('bug-report-remove-screenshot'),
@@ -391,6 +395,7 @@ export const feedbackReportingSystem = defineSystem<World>({
     liftFingersEarly,
     reportBugAbout,
     deviceTakesNoScreenshot,
+    deviceCompressesNoVideos,
     removeScreenshot,
     addFiles,
     dropFiles,

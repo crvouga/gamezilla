@@ -1,5 +1,6 @@
 import {
   DAILY_BUG_REPORT_LIMIT,
+  MAX_ATTACHMENT_MB,
   MAX_ATTACHMENTS,
   MAX_DESCRIPTION_LENGTH,
   MAX_SCREENSHOTS,
@@ -30,8 +31,7 @@ const NOTICE: Record<BugReportNotice, string> = {
   'too-many-attachments': `A bug report carries at most ${MAX_ATTACHMENTS} attachments. Remove one to add another.`,
   'too-large':
     'That picture is too large. Pictures can be up to 5 MB. Choose a smaller one.',
-  'attachment-too-large':
-    'That file is too large. A file can be up to 5 MB. Choose a smaller one.',
+  'attachment-too-large': `That file is too large. A file can be up to ${MAX_ATTACHMENT_MB} MB. Choose a smaller one.`,
 };
 
 export function noticeText(notice: BugReportNotice): string {

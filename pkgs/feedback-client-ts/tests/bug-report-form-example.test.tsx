@@ -238,3 +238,31 @@ test('opening while a screenshot is still being captured shows an immediate load
   );
   expect(view.queryByText('No screenshot will be sent.')).toBeNull();
 });
+
+test('compressing a video shows a compressing status instead of taking screenshot', () => {
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <EditableBugReport
+        description=""
+        screenshots={[]}
+        attachments={[]}
+        adding={1}
+        compressing
+        phase="draft"
+        notice={null}
+        waiting={0}
+        onDescribe={() => {}}
+        onSend={() => {}}
+        onAddFiles={() => {}}
+        onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
+        onDiscard={() => {}}
+        onClose={() => {}}
+      />
+    </ThemeProvider>
+  ));
+  expect(view.getByTestId('bug-report-compressing')).toHaveTextContent(
+    'Compressing video…'
+  );
+  expect(view.queryByTestId('bug-report-capturing')).toBeNull();
+});

@@ -4,6 +4,7 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
   BUG_REPORT_PATH,
   createBugReportHttpApp,
+  MAX_REQUEST_BYTES,
 } from '@pkgs/feedback-server-ts/bug-report-http-app';
 import { GitHubBugReportRecords } from '@pkgs/feedback-server-ts/github-bug-report-records';
 import { isRecord } from '@pkgs/feedback-server-ts/json-records';
@@ -224,8 +225,8 @@ test.each([
     Array.from({ length: 5 }, () => new File(['x'], 'a.txt')),
   ],
   [
-    'an attachment over 5 MB',
-    [new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.mov')],
+    'an attachment over 25 MB',
+    [new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'huge.mov')],
   ],
 ])('a bug report with %s is refused whole', async (_name, attachments) => {
   const { issues, send } = backend();
@@ -233,11 +234,42 @@ test.each([
   expect(issues).toHaveLength(0);
 });
 
-test('an attachment of exactly 5 MB is kept', async () => {
+test('a video attachment of 25 MB is kept', async () => {
   const { issues, send } = backend();
-  const attachments = [new File([new Uint8Array(5 * 1024 * 1024)], 'ok.mov')];
+  const attachments = [
+    new File([new Uint8Array(25 * 1024 * 1024)], 'screen.mp4', {
+      type: 'video/mp4',
+    }),
+  ];
   expect((await send(1, { attachments })).status).toBe(201);
-  expect(issues[0]?.attachments[0]?.size).toBe(5 * 1024 * 1024);
+  expect(issues[0]?.attachments[0]?.size).toBe(25 * 1024 * 1024);
+});
+
+test('a request declaring a body over the request limit is refused before reading it', async () => {
+  const { app, issues } = backend();
+  let pulled = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull() {
+        pulled = true;
+      },
+    },
+    { highWaterMark: 0 }
+  );
+  const request = new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
+    method: 'POST',
+    headers: {
+      Origin: ORIGIN,
+      'Content-Type': 'multipart/form-data; boundary=x',
+      'Content-Length': String(MAX_REQUEST_BYTES + 1),
+    },
+    body,
+  });
+  const response = await app(request);
+  expect(response.status).toBe(400);
+  expect(pulled).toBe(false);
+  expect(request.bodyUsed).toBe(false);
+  expect(issues).toHaveLength(0);
 });
 
 test.each([
