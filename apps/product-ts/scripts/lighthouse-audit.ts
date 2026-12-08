@@ -98,42 +98,58 @@ function sendFile(
   send(response, { status: 200, body, type, extra: headers });
 }
 
+function serveDistRequest(
+  root: string,
+  request: IncomingMessage,
+  response: ServerResponse
+): void {
+  const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
+  if (path === '/robots.txt') {
+    send(response, {
+      status: 200,
+      body: ROBOTS,
+      type: 'text/plain; charset=utf-8',
+    });
+    return;
+  }
+  if (path === '/api/health') {
+    send(response, {
+      status: 200,
+      body: '{"ok":true}',
+      type: 'application/json; charset=utf-8',
+    });
+    return;
+  }
+  const relative = normalize(decodeURIComponent(path)).replace(
+    /^(\.\.(\/|\\|$))+/,
+    ''
+  );
+  const file = join(root, relative === '' ? 'index.html' : relative);
+  const inside = (candidate: string): boolean =>
+    candidate === root || candidate.startsWith(`${root}${sep}`);
+  const target =
+    inside(file) && existsSync(file) && statSync(file).isFile()
+      ? file
+      : join(root, 'index.html');
+  if (!inside(target) || !existsSync(target)) {
+    send(response, {
+      status: 404,
+      body: 'missing',
+      type: 'text/plain; charset=utf-8',
+    });
+    return;
+  }
+  sendFile(request, response, target);
+}
+
 export function startDistServer(dist: string): Promise<{
   readonly url: string;
   readonly close: () => Promise<void>;
 }> {
   const root = resolve(dist);
-  const server = createServer((request, response) => {
-    const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
-    if (path === '/robots.txt') {
-      send(response, {
-        status: 200,
-        body: ROBOTS,
-        type: 'text/plain; charset=utf-8',
-      });
-      return;
-    }
-    const relative = normalize(decodeURIComponent(path)).replace(
-      /^(\.\.(\/|\\|$))+/,
-      ''
-    );
-    const file = join(root, relative === '' ? 'index.html' : relative);
-    const inside = (candidate: string): boolean =>
-      candidate === root || candidate.startsWith(`${root}${sep}`);
-    const target =
-      inside(file) && existsSync(file) && statSync(file).isFile()
-        ? file
-        : join(root, 'index.html');
-    if (!inside(target) || !existsSync(target)) {
-      send(response, {
-        status: 404,
-        body: 'missing',
-        type: 'text/plain; charset=utf-8',
-      });
-      return;
-    }
-    sendFile(request, response, target);
-  });
+  const server = createServer((request, response) =>
+    serveDistRequest(root, request, response)
+  );
   return new Promise((ready, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {

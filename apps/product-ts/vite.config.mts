@@ -9,6 +9,7 @@ import { compactDesignTokens } from '@pkgs/vite-workspace-resolver-server-ts/com
 import { designSystemViteSetup } from '@pkgs/vite-workspace-resolver-server-ts/design-system-plugins';
 import { devFastReload } from '@pkgs/vite-workspace-resolver-server-ts/dev-fast-reload';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
+import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { splitIllustrations } from '@pkgs/vite-workspace-resolver-server-ts/split-illustrations';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -45,6 +46,7 @@ const designSystem = designSystemViteSetup({
       'pkgs/ui-root-client-ts/src/browser-opening.css'
     ),
   },
+  preloadDisplayFont: true,
 });
 
 function devPlugins(): PluginOption[] {
@@ -57,6 +59,11 @@ function devPlugins(): PluginOption[] {
     feedbackDevPlugin({ repoRoot }),
     devFastReload({ preloadEntry: '/src/main.tsx' }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
+    openingChunks({
+      startup: '/src/root.ts',
+      opening: '/src/main.tsx',
+      maxOpeningChunkSize: 1_250_000,
+    }),
     sqliteWebAssets({
       repoRoot,
       sqlWorkersDir: resolve(publicDir, 'sql-workers'),

@@ -63,6 +63,10 @@ test('the audit server serves robots.txt and the app document', async () => {
     expect(await (await fetch(`${site.url}robots.txt`)).text()).toBe(
       'User-agent: *\nAllow: /\n'
     );
+    const health = await fetch(new URL('/api/health', site.url));
+    expect(health.status).toBe(200);
+    expect(health.headers.get('content-type')).toContain('application/json');
+    expect(await health.json()).toEqual({ ok: true });
     expect(await (await fetch(new URL('/play', site.url))).text()).toContain(
       'Play.'
     );
