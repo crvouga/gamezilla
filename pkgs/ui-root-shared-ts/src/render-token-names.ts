@@ -1,14 +1,8 @@
 import { tokenNames } from './design-tokens';
-import {
-  breakpoint,
-  layer,
-  motion,
-  radius,
-  size,
-  space,
-  tone,
-  typography,
-} from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
+
+const { breakpoint, layer, motion, radius, size, space, tone, typography } =
+  designTokens;
 
 export type TokenScale = {
   readonly type: string;

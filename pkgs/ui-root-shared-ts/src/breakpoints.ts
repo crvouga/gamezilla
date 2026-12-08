@@ -1,5 +1,7 @@
 import { readGroup, readPx } from './design-tokens';
-import { breakpoint as breakpointTokens } from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
+
+const { breakpoint: breakpointTokens } = designTokens;
 
 export const breakpoint = readGroup({}, breakpointTokens, readPx);
 
