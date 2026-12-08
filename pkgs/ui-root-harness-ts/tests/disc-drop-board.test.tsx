@@ -341,7 +341,7 @@ test('portrait phones keep the Connect Four board fitted to its stage room inste
   const stageCss = readFileSync(
     join(
       import.meta.dirname,
-      '../../game-ui-client-ts/src/game-session-layout/fixed-stage-compact.module.css'
+      '../../game-ui-client-ts/src/game-session-layout/game-session-layout.module.css'
     ),
     'utf8'
   );
