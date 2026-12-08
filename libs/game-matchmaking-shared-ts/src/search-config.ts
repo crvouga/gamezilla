@@ -4,6 +4,8 @@ import type { MatchmakingSchema } from '@pkgs/matchmaking-root-shared-ts/schema'
 import { partitionSignatureFor } from '@pkgs/matchmaking-sql-shared-ts/matching';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 
+export { searchIdFor as opponentSearchId } from '@pkgs/matchmaking-root-shared-ts/identity';
+
 export const OPPONENT_POOL_KEY = 'matchmaking/pool';
 export const OPPONENT_RATING_KEY = 'player/rating';
 export const OPPONENT_TIME_CONTROL_KEY = 'chess/time-control';
