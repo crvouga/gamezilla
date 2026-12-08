@@ -29,7 +29,7 @@ function PracticeNext(props: { last: boolean; onNext: () => void }) {
   createEffect(
     () => next.mounted(),
     (mounted) => {
-      if (mounted) next.focus();
+      if (mounted) next.focus({ preventScroll: true });
     }
   );
   return (
