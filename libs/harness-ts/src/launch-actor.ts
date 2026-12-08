@@ -5,7 +5,6 @@ import {
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
-import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import {
@@ -33,6 +32,12 @@ import type { ProductUi } from './ports';
 import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 import { solidActorRoot } from './solid-actor-root';
 import { createHarnessWaitPump } from './wait-pump';
+import {
+  type ActorOfflineState,
+  type WebviewView,
+  webviewNetworkPort,
+  webviewPageActions,
+} from './webview-actor-ports';
 import { webviewAppBuild } from './webview-app-build';
 import { webviewCheckpoint } from './webview-checkpoint';
 import { webviewLocalSql, webviewSqlStatements } from './webview-local-sql';
@@ -109,10 +114,7 @@ function reactiveViewport(runFor: (ms: number) => Promise<void>) {
   return { viewport, changeViewport };
 }
 
-export type ActorOfflineState = {
-  readonly get: () => boolean;
-  readonly set: (offline: boolean) => void;
-};
+export type { ActorOfflineState } from './webview-actor-ports';
 
 type LaunchActorBase = {
   readonly id: string;
@@ -131,18 +133,6 @@ type LaunchActorArgs = LaunchActorBase & {
   readonly ui: ProductUi;
   readonly harness: Harness;
   readonly browserStorage?: ActorBrowserStorage;
-};
-
-type DeviceBrowserView = Awaited<
-  ReturnType<ActorBrowserStorage['browser']['open']>
->['view'];
-
-type WebviewView = Pick<
-  DeviceBrowserView,
-  'documentControls' | 'readyDocument' | 'loadedUrl' | 'navigate' | 'resize'
-> & {
-  readonly evaluate: (script: string) => Promise<unknown>;
-  readonly setOffline?: (offline: boolean) => Promise<boolean>;
 };
 
 export type WebviewBrowserStorage = {
@@ -173,32 +163,6 @@ function storedWebviewValue(view: WebviewView, key: string) {
       `localStorage.getItem(${JSON.stringify(key)})`
     );
     return typeof value === 'string' ? value : null;
-  };
-}
-
-function webviewNetworkPort(
-  view: WebviewView,
-  offlineState?: ActorOfflineState
-): ActorNetworkPort {
-  let localOffline = offlineState?.get() ?? false;
-  const read = (): boolean => offlineState?.get() ?? localOffline;
-  const write = (next: boolean): void => {
-    localOffline = next;
-    offlineState?.set(next);
-  };
-  const apply = async (next: boolean): Promise<void> => {
-    const supported = view.setOffline ? await view.setOffline(next) : false;
-    if (!supported) {
-      throw hostLimit(
-        'this browser host cannot emulate offline network conditions'
-      );
-    }
-    write(next);
-  };
-  return {
-    cut: () => apply(true),
-    restore: () => apply(false),
-    isOffline: read,
   };
 }
 
@@ -265,24 +229,6 @@ function inProcessNetworkPort(
   };
 }
 
-function webviewPageActions(
-  view: WebviewView,
-  webOrigin: string,
-  appBuild: ReturnType<typeof webviewAppBuild>
-) {
-  const openLink = async (path: string) => {
-    await view.navigate(`${webOrigin}${path}`);
-    await appBuild.apply();
-  };
-  const currentPath = async () =>
-    String(
-      await view.evaluate('location.pathname + location.search + location.hash')
-    );
-  const setViewport = (size: { width: number; height: number }) =>
-    view.resize(size.width, size.height);
-  return { openLink, currentPath, setViewport };
-}
-
 async function startWebviewPage(
   args: WebviewLaunchArgs,
   page: {
@@ -305,9 +251,6 @@ async function startWebviewPage(
       });
     }
     await page.appBuild.apply();
-    if (args.offlineState?.get() === true) {
-      await page.view.setOffline?.(true);
-    }
   } catch (error) {
     await closeResources();
     throw error;
@@ -334,10 +277,12 @@ async function launchWebview(args: WebviewLaunchArgs) {
     appBuild.stop();
     await browser.close();
   };
+  const network = webviewNetworkPort(view, args.offlineState);
   const { openLink, currentPath, setViewport } = webviewPageActions(
     view,
     webOrigin,
-    appBuild
+    appBuild,
+    network.isOffline
   );
   await startWebviewPage(
     args,
@@ -365,7 +310,7 @@ async function launchWebview(args: WebviewLaunchArgs) {
     currentPath,
     setViewport,
     device,
-    network: webviewNetworkPort(view, args.offlineState),
+    network,
     sessionToken: storedWebviewValue(view, SESSION_TOKEN_KEY),
     deviceId: storedWebviewValue(view, DEVICE_ID_KEY),
     memberId: storedWebviewValue(view, LAST_LOCAL_ACCOUNT_ID_KEY),

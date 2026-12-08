@@ -3,7 +3,11 @@ import {
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import { refreshActorConnection } from '@libs/harness-ts/actions';
-import { ensureActor, scenarioAction } from '@libs/harness-ts/actor-ui';
+import {
+  ensureActor,
+  scenarioAction,
+  waitForActorRestart,
+} from '@libs/harness-ts/actor-ui';
 import { signInWithGoogleAsAccount } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
@@ -63,16 +67,18 @@ export const tryDeletedDeviceJoin = scenarioAction({
 });
 export const deletedDeviceReply = (s: ProductHarness) =>
   s.probes.deletedDeviceReply;
+const DELETED_PROFILE_WAIT_MS = 15_000;
+
 export const openDeletedProfile = scenarioAction({
   name: 'openDeletedProfile',
   act: async (s, actor: string, account: string) => {
     await ensureActor(s, actor);
-    await presentValue(s.actors.get(actor), 's.actors.get(actor)').openLink(
-      `/profile/user/${account}`
-    );
-    await presentValue(s.actors.get(actor), 's.actors.get(actor)')
-      .ui.get('friend-profile-unavailable')
-      .expect.visible();
+    const handle = presentValue(s.actors.get(actor), 's.actors.get(actor)');
+    await handle.openLink(`/profile/user/${account}`);
+    await waitForActorRestart(s, handle);
+    await handle.ui
+      .get('friend-profile-unavailable')
+      .expect.visible({ timeoutMs: DELETED_PROFILE_WAIT_MS });
   },
 });
 export async function deletedProfileNotice(s: ProductHarness, actor: string) {

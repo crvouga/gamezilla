@@ -81,6 +81,9 @@ export async function ensureActor(
         timeoutMs: ACTOR_READY_MAX_MS,
       });
     await waitForWallChromeSettled(s, handle.ui);
+    if (handle.network?.isOffline() === true) {
+      await handle.network.cut();
+    }
   }
   s.actors.set(actorId, handle);
 }
