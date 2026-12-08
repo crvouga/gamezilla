@@ -60,6 +60,7 @@ function cancelsInProgress(value: unknown): boolean {
 
 const BEST_EFFORT_STEPS: ReadonlySet<string> = new Set([
   'health.yml:Collect alert evidence',
+  'health.yml:Queue failing objectives as factory issues',
   'verify-full.yml:Build shared prerequisites and warm their cache',
 ]);
 

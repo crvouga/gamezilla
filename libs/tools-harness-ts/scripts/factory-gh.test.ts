@@ -173,3 +173,36 @@ test('reads the failed log of the run behind a check url', async () => {
   expect(await gh.failedLog('https://example.test/status')).toBe('');
   expect(calls).toEqual(['gh run view 42 --log-failed']);
 });
+
+test('forwards draft when opening a pull request', async () => {
+  const inputs: string[] = [];
+  const { gh, calls } = scripted((_args, input) => {
+    inputs.push(input ?? '');
+    return ok(JSON.stringify({ number: 12 }));
+  });
+  expect(
+    await gh.createPull({
+      title: 'propose governance change',
+      body: 'body',
+      head: 'factory/issue-5',
+      base: 'main',
+      draft: true,
+    })
+  ).toBe(12);
+  expect(calls[0]).toBe('gh api -X POST repos/{owner}/{repo}/pulls --input -');
+  expect(JSON.parse(inputs[0] ?? '')).toMatchObject({ draft: true });
+});
+
+test('disables auto-merge and ignores missing auto-merge errors', async () => {
+  const { gh, calls } = scripted((args) =>
+    args.includes('99')
+      ? fail('Pull request has no auto-merge enabled')
+      : ok('')
+  );
+  await gh.disableAutoMerge(7);
+  await gh.disableAutoMerge(99);
+  expect(calls).toEqual([
+    'gh pr merge 7 --disable-auto',
+    'gh pr merge 99 --disable-auto',
+  ]);
+});

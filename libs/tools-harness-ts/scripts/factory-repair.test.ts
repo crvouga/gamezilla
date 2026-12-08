@@ -29,10 +29,14 @@ function failingPull(
   });
 }
 
-async function claimRepair(world: FakeWorld, login = 'alice', host = 'laptop') {
-  const outcome = await next(fakeDeps(world, { login, host }), 'worker');
+async function claimRepair(
+  world: FakeWorld,
+  login = 'alice',
+  platform = 't3code'
+) {
+  const outcome = await next(fakeDeps(world, { login, platform }), 'worker');
   const cwd = String(outcome.data['worktreePath']);
-  return { outcome, cwd, deps: fakeDeps(world, { login, host, cwd }) };
+  return { outcome, cwd, deps: fakeDeps(world, { login, platform, cwd }) };
 }
 
 test('a failing agent pull request is claimed for repair before any new issue', async () => {
@@ -127,15 +131,15 @@ test.each([
 test('a repair whose worker vanished is reaped and picked up by another worker', async () => {
   const world = fakeWorld();
   failingPull(world);
-  await claimRepair(world, 'alice', 'gone');
-  expect((await claimRepair(world, 'owner', 'other')).outcome.code).toBe(2);
+  await claimRepair(world, 'alice', 'paradev');
+  expect((await claimRepair(world, 'owner', 'orca')).outcome.code).toBe(2);
   advance(world.state, 46);
-  const { outcome } = await claimRepair(world, 'owner', 'other');
+  const { outcome } = await claimRepair(world, 'owner', 'orca');
   expect(outcome.data).toMatchObject({
     kind: 'repair',
     number: 41,
     repairRound: 1,
-    worker: 'owner@other',
+    worker: 'owner@orca',
   });
   const notes = [...world.state.comments.values()].filter((comment) =>
     comment.body.includes('factory-expired')

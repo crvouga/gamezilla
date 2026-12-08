@@ -9,6 +9,10 @@ import {
   leaseEnd,
 } from './factory-claim-records';
 import type { FactoryGitHub } from './factory-github';
+import {
+  provenanceTrailers,
+  type WorkerProvenance,
+} from './factory-provenance';
 
 export type ClaimRequest = {
   readonly kind: ClaimKind;
@@ -19,6 +23,7 @@ export type ClaimRequest = {
   readonly leaseMinutes: number;
   readonly claimedLabel: string;
   readonly now: Date;
+  readonly provenance?: WorkerProvenance;
 };
 
 export type HeldClaim = {
@@ -35,8 +40,12 @@ export async function acquireClaim(
   const base = await gh.branchHead(request.base);
   if (base === undefined)
     throw new Error(`base branch ${request.base} does not exist`);
+  const trailers =
+    request.provenance === undefined
+      ? [`Factory-Worker: ${request.worker}`]
+      : provenanceTrailers(request.worker, request.provenance);
   const sha = await gh.createCommit({
-    message: `factory: claim ${request.kind} #${String(request.target)}\n\nFactory-Worker: ${request.worker}`,
+    message: `factory: claim ${request.kind} #${String(request.target)}\n\n${trailers.join('\n')}`,
     tree: base.tree,
     parents: [base.sha],
   });
@@ -50,6 +59,14 @@ export async function acquireClaim(
     branch: request.branch,
     expires_at: leaseEnd(request.now, request.leaseMinutes),
     status: 'active',
+    ...(request.provenance === undefined
+      ? {}
+      : {
+          platform: request.provenance.platform,
+          cli: request.provenance.cli,
+          model: request.provenance.model,
+          vendor: request.provenance.vendor,
+        }),
   };
   try {
     const commentId = await gh.createComment(
