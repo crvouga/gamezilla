@@ -18,6 +18,8 @@ import {
 } from 'solid-js';
 import styles from './battleship-target-layout.module.css';
 
+export { BattleshipConfirmationSlot } from './confirmation-slot';
+
 function chooseRegion(
   cue: UiCuePort,
   onRegion: (region: number) => void,
@@ -239,13 +241,31 @@ function observeStageRoom(
     }
 }
 
+function isSideBySide(whole: HTMLElement): boolean {
+  const panel = whole.closest<HTMLElement>('[data-panel]');
+  const pair = panel?.parentElement;
+  if (!panel || !pair) return false;
+  let visible = 0;
+  for (const candidate of pair.querySelectorAll<HTMLElement>(
+    ':scope > [data-panel]'
+  ))
+    if (candidate.getBoundingClientRect().height > 0) visible += 1;
+  return visible > 1;
+}
+
+function boardContentHeight(whole: HTMLElement, content: HTMLElement): number {
+  if (isSideBySide(whole))
+    return Math.max(
+      0,
+      whole.getBoundingClientRect().bottom - content.getBoundingClientRect().top
+    );
+  return Math.max(content.getBoundingClientRect().height, content.scrollHeight);
+}
+
 function fitInput(whole: HTMLElement, room: StageRoom, width: number) {
   return {
     boardWidth: width,
-    contentHeight: Math.max(
-      room.content.getBoundingClientRect().height,
-      room.content.scrollHeight
-    ),
+    contentHeight: boardContentHeight(whole, room.content),
     roomHeight: Math.min(
       room.region.clientHeight,
       room.region.getBoundingClientRect().height

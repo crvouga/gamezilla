@@ -107,3 +107,45 @@ test('storybook integration: battleship desktop first view fits target and confi
   });
   await page.screenshot({ path: info.outputPath('desktop-aim-j10.png') });
 });
+
+test('storybook integration: battleship desktop boards stay put when turns switch', async ({
+  page,
+}, info) => {
+  const measureBoards = async (story: string) => {
+    await openBattleStory(page, story, info);
+    const own = await page
+      .getByTestId('game-session-board-own-grid')
+      .boundingBox();
+    const target = await page
+      .getByTestId('game-session-board-target-grid')
+      .boundingBox();
+    if (!own || !target) throw new Error(`${story}: missing Battleship grids`);
+    return { own, target };
+  };
+  for (const size of [
+    { width: 2560, height: 1318 },
+    { width: 1440, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    const yourTurn = await measureBoards(
+      'screens-games-battleship-board--your-turn'
+    );
+    const waiting = await measureBoards(
+      'screens-games-battleship-board--waiting-for-opponent'
+    );
+    for (const grid of ['own', 'target'] as const) {
+      expect(
+        Math.abs(yourTurn[grid].y - waiting[grid].y),
+        `${size.width}x${size.height} ${grid} y`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(yourTurn[grid].height - waiting[grid].height),
+        `${size.width}x${size.height} ${grid} height`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(yourTurn[grid].width - waiting[grid].width),
+        `${size.width}x${size.height} ${grid} width`
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+});

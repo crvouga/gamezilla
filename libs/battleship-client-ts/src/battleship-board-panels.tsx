@@ -178,6 +178,7 @@ function TargetBoardPanel(props: {
   onAim: (cell: string) => void;
   inspect: boolean;
   finished: boolean;
+  reserveConfirmation?: boolean | undefined;
   confirmation: (region: () => string) => JSX.Element;
 }): JSX.Element {
   return (
@@ -206,6 +207,7 @@ function TargetBoardPanel(props: {
         />
       }
       confirmation={props.confirmation}
+      reserveConfirmation={props.reserveConfirmation}
     />
   );
 }
@@ -262,6 +264,7 @@ export function BattlePanels(props: {
           onAim={props.onAim}
           inspect={props.inspect}
           finished={props.finished}
+          reserveConfirmation={props.ships && !props.finished}
           confirmation={props.confirmation}
         />
       }
