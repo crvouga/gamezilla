@@ -11,6 +11,7 @@ import type { FactoryConfig } from './factory-config';
 import type { FactoryDeps } from './factory-context';
 import type { FactoryIssue } from './factory-github';
 import { done, failed, type Outcome } from './factory-outcome';
+import { isPaused } from './factory-queue';
 import { currentTask, isOutcome, writeTask } from './factory-task';
 
 export type PlanChild = {
@@ -133,6 +134,20 @@ async function createChildren(
   return numbers;
 }
 
+function parsedPlan(
+  config: FactoryConfig,
+  planText: string
+): readonly PlanChild[] | Outcome {
+  const plan = parseJson(planText);
+  const errors =
+    plan === undefined
+      ? ['the plan is not valid JSON']
+      : planErrors(config, plan);
+  if (errors.length > 0 || !arrayOf(isPlanChild)(plan))
+    return failed('the plan is invalid', { errors });
+  return plan;
+}
+
 export async function planSubmit(
   deps: FactoryDeps,
   goalNumber: number,
@@ -142,13 +157,12 @@ export async function planSubmit(
   if (isOutcome(task)) return task;
   if (task.kind !== 'goal' || task.target !== goalNumber)
     return failed(`plan-submit needs the claim on goal #${String(goalNumber)}`);
-  const plan = parseJson(planText);
-  const errors =
-    plan === undefined
-      ? ['the plan is not valid JSON']
-      : planErrors(deps.config, plan);
-  if (errors.length > 0 || !arrayOf(isPlanChild)(plan))
-    return failed('the plan is invalid', { errors });
+  if (isPaused(deps.config, await deps.gh.openIssues()))
+    return failed('the factory is paused; plan submission rejected', {
+      paused: true,
+    });
+  const plan = parsedPlan(deps.config, planText);
+  if ('code' in plan) return plan;
   const check = await verifyClaim(deps.gh, task.held, deps.now());
   if (!check.ok) return failed(`the claim is no longer held: ${check.reason}`);
   const goal = await deps.gh.issue(goalNumber);

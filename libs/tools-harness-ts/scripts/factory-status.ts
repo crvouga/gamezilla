@@ -8,6 +8,7 @@ import {
 import type { FactoryDeps } from './factory-context';
 import type { FactoryBranch, LabelSpec } from './factory-github';
 import { done, failed, type Outcome } from './factory-outcome';
+import { parseProvenance, platformGuardError } from './factory-provenance';
 import { failingChecks, repairCandidates, repairRound } from './factory-pulls';
 import {
   goalCandidates,
@@ -62,8 +63,13 @@ export async function init(deps: FactoryDeps): Promise<Outcome> {
   const canPush = await deps.gh.canPush();
   const labels = await ensureLabels(deps);
   const mergeQueue = await deps.gh.mergeQueueEnabled(deps.config.baseBranch);
+  const guardError = platformGuardError(
+    deps.config,
+    deps.provenance,
+    deps.meteredEnvKeys
+  );
   const data = {
-    worker: `${login}@${deps.host}`,
+    worker: `${login}@${deps.provenance.platform}`,
     trusted: deps.config.trusted.includes(login),
     canPush,
     labelsMissing: labels.missing,
@@ -72,8 +78,18 @@ export async function init(deps: FactoryDeps): Promise<Outcome> {
     worktreeRoot: deps.worktreeRoot,
     config: FACTORY_CONFIG_PATH,
     cli: deps.cli,
+    provenance: deps.provenance,
+    meteredEnvKeys: deps.meteredEnvKeys,
+    platformAllowed:
+      deps.config.platforms[deps.provenance.platform]?.allowed ?? true,
+    scopedIdentitiesConfigured: {
+      worker: deps.config.roles.worker.length > 0,
+      planner: deps.config.roles.planner.length > 0,
+      reviewer: deps.config.roles.reviewer.length > 0,
+    },
     next: deps.instructions.join,
   };
+  if (guardError !== undefined) return failed(guardError, data);
   if (!canPush) return failed(`${login} cannot push to this repository`, data);
   if (labels.missing.length > 0)
     return failed(
@@ -117,6 +133,10 @@ async function claimsOf(deps: FactoryDeps, branches: readonly FactoryBranch[]) {
       branch: entry.branch,
       target,
       worker: record?.claim.worker ?? null,
+      platform: record?.claim.platform ?? null,
+      cli: record?.claim.cli ?? null,
+      model: record?.claim.model ?? null,
+      vendor: record?.claim.vendor ?? null,
       expiresAt: record?.claim.expires_at ?? null,
       live: record !== undefined,
     });
@@ -133,11 +153,60 @@ function agentPulls(config: FactoryConfig, view: QueueView) {
       mergeState: pull.mergeState,
       autoMerge: pull.autoMerge,
       repairRound: repairRound(config, pull),
+      provenance: parseProvenance(pull.body),
       failing: failingChecks(config, pull),
       pending: pull.checks
         .filter((check) => check.state === 'pending')
         .map((check) => check.name),
     }));
+}
+
+function queueHealth(
+  deps: FactoryDeps,
+  eligibleCreatedAt: readonly string[],
+  liveClaims: number,
+  paused: boolean
+) {
+  const { config } = deps;
+  const oldestEligibleAt = [...eligibleCreatedAt].sort()[0] ?? null;
+  if (paused)
+    return {
+      stalled: false,
+      idleAlertMinutes: config.idleAlertMinutes,
+      oldestEligibleAt,
+      waitMinutes: 0,
+      reason: 'factory is paused',
+    };
+  if (liveClaims > 0)
+    return {
+      stalled: false,
+      idleAlertMinutes: config.idleAlertMinutes,
+      oldestEligibleAt,
+      waitMinutes: 0,
+      reason: 'work is actively claimed',
+    };
+  if (oldestEligibleAt === null)
+    return {
+      stalled: false,
+      idleAlertMinutes: config.idleAlertMinutes,
+      oldestEligibleAt: null,
+      waitMinutes: 0,
+      reason: 'queue is empty',
+    };
+  const waitMinutes = Math.max(
+    0,
+    Math.floor((deps.now().getTime() - Date.parse(oldestEligibleAt)) / 60_000)
+  );
+  const stalled = waitMinutes >= config.idleAlertMinutes;
+  return {
+    stalled,
+    idleAlertMinutes: config.idleAlertMinutes,
+    oldestEligibleAt,
+    waitMinutes,
+    reason: stalled
+      ? `no active claims while eligible work waited ${String(waitMinutes)}m (threshold ${String(config.idleAlertMinutes)}m)`
+      : 'within idle threshold',
+  };
 }
 
 export async function status(deps: FactoryDeps): Promise<Outcome> {
@@ -149,20 +218,38 @@ export async function status(deps: FactoryDeps): Promise<Outcome> {
   const view: QueueView = { issues, pulls, branches };
   const { config } = deps;
   const paused = isPaused(config, issues);
+  const eligibleIssueItems = issueCandidates(config, view);
+  const eligibleGoalItems = goalCandidates(config, view);
+  const claims = await claimsOf(deps, branches);
+  const liveClaims = claims.filter((entry) => entry.live).length;
+  const health = queueHealth(
+    deps,
+    [...eligibleIssueItems, ...eligibleGoalItems].map((item) => item.createdAt),
+    liveClaims,
+    paused
+  );
   const data = {
     paused,
+    health,
     queue: {
       byLabel: countByLabel(config, view),
-      eligibleIssues: issueCandidates(config, view).map(
-        (issue) => issue.number
-      ),
+      eligibleIssues: eligibleIssueItems.map((issue) => issue.number),
       repairs: repairCandidates(config, view).map(
         (candidate) => candidate.pull.number
       ),
-      goals: goalCandidates(config, view).map((goal) => goal.number),
+      goals: eligibleGoalItems.map((goal) => goal.number),
     },
-    claims: await claimsOf(deps, branches),
+    claims,
     agentPulls: agentPulls(config, view),
+    platforms: config.platforms,
+    rolesConfigured: {
+      worker: config.roles.worker.length > 0,
+      planner: config.roles.planner.length > 0,
+      reviewer: config.roles.reviewer.length > 0,
+    },
+    reviewersConfigured: config.reviewers.length > 0,
+    quotaBudgets: config.quotaBudgets,
+    operatorActions: config.operatorActions,
   };
   return done(
     paused ? 'the factory is paused' : 'the factory is running',

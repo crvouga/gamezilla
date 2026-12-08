@@ -24,6 +24,61 @@ export const TEST_CONFIG = parseFactoryConfig(
     reapGraceMinutes: 5,
     maxChildIssuesPerGoal: 5,
     protectedPaths: ['.github/**', '**/*.tf'],
+    reviewProtectedPaths: ['package.json', 'libs/auth-*/**'],
+    platforms: {
+      t3code: {
+        authMode: 'subscription-cli',
+        allowed: true,
+        notes: 'subscription CLIs',
+      },
+      paradev: {
+        authMode: 'subscription-cli',
+        allowed: true,
+        notes: 'subscription CLIs',
+      },
+      orca: {
+        authMode: 'subscription-cli',
+        allowed: true,
+        notes: 'subscription CLIs',
+      },
+      'super.engineering': {
+        authMode: 'subscription-cli',
+        allowed: true,
+        notes: 'subscription CLIs',
+      },
+      'claude-routines': {
+        authMode: 'subscription-oauth',
+        allowed: true,
+        notes: 'subscription oauth',
+      },
+      'codex-automations': {
+        authMode: 'subscription-cli',
+        allowed: true,
+        notes: 'subscription login',
+      },
+      antigravity: {
+        authMode: 'subscription-oauth',
+        allowed: true,
+        notes: 'subscription login',
+      },
+      'cursor-automations': {
+        authMode: 'metered-api',
+        allowed: false,
+        notes: 'flagged metered API billing',
+      },
+    },
+    roles: {
+      worker: [],
+      planner: [],
+      reviewer: [],
+    },
+    reviewers: [],
+    quotaBudgets: {
+      claude: { maxActiveClaims: 2, cooldownMinutes: 5 },
+      codex: { maxActiveClaims: 2, cooldownMinutes: 5 },
+    },
+    idleAlertMinutes: 120,
+    operatorActions: [],
     requiredChecks: ['verify:end', 'factory-scope'],
     baseBranch: 'main',
     localVerify: ['verify'],

@@ -20,6 +20,10 @@ export type Claim = {
   readonly branch: string;
   readonly expires_at: string;
   readonly status: ClaimStatus;
+  readonly platform?: string;
+  readonly cli?: string;
+  readonly model?: string;
+  readonly vendor?: string;
 };
 
 export type ClaimRecord = {
@@ -41,6 +45,10 @@ const isClaim: Guard<Claim> = objectOf({
   branch: isString,
   expires_at: isString,
   status: oneOf(['active', 'released', 'submitted']),
+  platform: optional(isString),
+  cli: optional(isString),
+  model: optional(isString),
+  vendor: optional(isString),
 });
 
 const isExpiry = objectOf({ claim: isString, reason: optional(isString) });

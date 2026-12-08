@@ -1,5 +1,5 @@
 {
-  "release": 35,
+  "release": 36,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -581,6 +581,7 @@
       ["chess_multiplayer_games", "white_id"],
       ["chess_multiplayer_hands", "owner_id"],
       ["chess_multiplayer_setups", "owner_id"],
+      ["chess_puzzle_rating_events", "owner_id", "outcome", "at"],
       ["chess_puzzles", "popularity", "nb_plays"],
       ["friends_blocks", "blocked_id", "blocker_id"],
       ["friends_friendships", "user_high", "user_low"],

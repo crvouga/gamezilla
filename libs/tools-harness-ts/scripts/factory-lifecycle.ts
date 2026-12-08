@@ -2,6 +2,7 @@ import { leaseEnd } from './factory-claim-records';
 import { updateClaim, verifyClaim } from './factory-claims';
 import type { FactoryDeps } from './factory-context';
 import { done, failed, type Outcome } from './factory-outcome';
+import { isPaused } from './factory-queue';
 import {
   currentTask,
   isOutcome,
@@ -16,6 +17,11 @@ function plain(text: string): string {
 export async function heartbeat(deps: FactoryDeps): Promise<Outcome> {
   const task = await currentTask(deps);
   if (isOutcome(task)) return task;
+  if (isPaused(deps.config, await deps.gh.openIssues()))
+    return failed(
+      'the factory is paused; stop work immediately and run release',
+      { paused: true }
+    );
   const check = await verifyClaim(deps.gh, task.held, deps.now());
   if (!check.ok)
     return failed(
