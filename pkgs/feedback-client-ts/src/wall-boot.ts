@@ -43,10 +43,14 @@ export type EarlyErrorRecord = {
 export type EarlyBugReportEvents = {
   readonly errors: readonly EarlyErrorRecord[];
   readonly rejections: readonly { readonly reason: unknown }[];
+  readonly applicationErrors?: readonly unknown[];
   readonly requests: readonly Event[];
 };
 
-function replayEarlyBugReportEvents(early: EarlyBugReportEvents): void {
+function replayEarlyBugReportEvents(
+  early: EarlyBugReportEvents,
+  applicationErrorEvent?: string
+): void {
   for (const record of early.errors) {
     window.dispatchEvent(
       new ErrorEvent('error', {
@@ -71,6 +75,13 @@ function replayEarlyBugReportEvents(early: EarlyBugReportEvents): void {
         message: String(record.reason),
       })
     );
+  }
+  if (applicationErrorEvent !== undefined) {
+    for (const detail of early.applicationErrors ?? []) {
+      document.dispatchEvent(
+        new CustomEvent(applicationErrorEvent, { detail })
+      );
+    }
   }
   for (const event of early.requests) {
     const detail: unknown =
@@ -112,10 +123,16 @@ export function mountBrowserBugReports(
       ? { applicationErrorEvent: options.applicationErrorEvent }
       : {}),
   });
-  wallTimers.setTimeout(() => {
+  const prepareTimer = wallTimers.setTimeout(() => {
     screenshot.prepare();
     bugReports.prepareSurface();
   }, PREPARE_AFTER_MS);
-  replayEarlyBugReportEvents(early);
-  return bugReports;
+  replayEarlyBugReportEvents(early, options.applicationErrorEvent);
+  return {
+    ...bugReports,
+    dispose(): void {
+      wallTimers.clearTimeout(prepareTimer);
+      bugReports.dispose();
+    },
+  };
 }
