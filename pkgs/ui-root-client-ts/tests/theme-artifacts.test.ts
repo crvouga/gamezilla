@@ -83,3 +83,41 @@ describe('hosts.css', () => {
     expect(roles).not.toMatch(/line-height:\s*\d/);
   });
 });
+
+function findLayerEnd(css: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    const ch = css.charAt(i);
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    if (depth === 0) return i + 1;
+  }
+  return css.length;
+}
+
+function unlayeredCss(css: string): string {
+  const body = css.replace(/^@import\s+[^;]+;\s*$/gm, '');
+  let out = '';
+  let skipUntil = 0;
+  for (let i = 0; i < body.length; i++) {
+    if (i < skipUntil) continue;
+    if (body.startsWith('@layer ', i)) {
+      const open = body.indexOf('{', i);
+      if (open < 0) return out.trim();
+      skipUntil = findLayerEnd(body, open);
+      continue;
+    }
+    out += body.charAt(i);
+  }
+  return out.trim();
+}
+
+describe('application.css', () => {
+  test('layers app-shell defaults in @layer base so button and component styles win', async () => {
+    const css = await read('application.css');
+    const layer = css.indexOf('@layer base');
+    expect(layer).toBeGreaterThanOrEqual(0);
+    expect(css.indexOf('html[data-app-shell] {')).toBeGreaterThan(layer);
+    expect(unlayeredCss(css)).toBe('');
+  });
+});
