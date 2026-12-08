@@ -122,9 +122,23 @@ function surfaceScrolls(surface: ResponsiveSurfaceProps): boolean {
   return surface.bodyHeight === undefined && (surface.scroll ?? true);
 }
 
+function SheetGrabHandle(): JSX.Element {
+  return (
+    <div
+      class="sheetGrabHandle"
+      data-component="SheetGrabHandle"
+      data-swipe-handle=""
+      aria-hidden="true"
+    >
+      <span class="sheetGrabBar" />
+    </div>
+  );
+}
+
 function SurfaceContent(props: {
   surface: ResponsiveSurfaceProps;
   scroll: boolean;
+  showGrabHandle: boolean;
 }): JSX.Element {
   const header = (): JSX.Element => (
     <ResponsiveSurfaceHeader
@@ -139,6 +153,9 @@ function SurfaceContent(props: {
       when={props.scroll}
       fallback={
         <>
+          <Show when={props.showGrabHandle}>
+            <SheetGrabHandle />
+          </Show>
           {header()}
           <SurfaceBody
             bodyHeight={props.surface.bodyHeight}
@@ -152,7 +169,13 @@ function SurfaceContent(props: {
         </>
       }
     >
-      <div class="box px-4 pt-4" data-component="ResponsiveSurfaceHeaderPad">
+      <div
+        class={['box px-4', props.showGrabHandle ? 'pt-1' : 'pt-4']}
+        data-component="ResponsiveSurfaceHeaderPad"
+      >
+        <Show when={props.showGrabHandle}>
+          <SheetGrabHandle />
+        </Show>
         {header()}
       </div>
       <ScrollView
@@ -170,6 +193,7 @@ function SurfaceContent(props: {
 function SurfaceChrome(props: {
   surface: ResponsiveSurfaceProps;
   maxHeight: number | undefined;
+  showGrabHandle: boolean;
 }): JSX.Element {
   const scroll = (): boolean => surfaceScrolls(props.surface);
   const shellStyle = (): JSX.CSSProperties =>
@@ -186,14 +210,20 @@ function SurfaceChrome(props: {
           class={[
             'box grow shrink min-h-0 overflow-hidden w-full',
             {
-              'px-4 pt-4 pb-4': !scroll(),
+              'px-4 pb-4': !scroll(),
+              'pt-4': !scroll() && !props.showGrabHandle,
+              'pt-1': !scroll() && props.showGrabHandle,
               surfaceScrollShell: scroll(),
             },
           ]}
           data-component="ResponsiveSurfaceChrome"
           style={shellStyle()}
         >
-          <SurfaceContent surface={props.surface} scroll={scroll()} />
+          <SurfaceContent
+            surface={props.surface}
+            scroll={scroll()}
+            showGrabHandle={props.showGrabHandle}
+          />
         </div>
       </OnColorReset>
     </ContentEdgePaddingProvider>
@@ -234,6 +264,11 @@ function SurfaceDialog(
           <SurfaceChrome
             surface={props}
             maxHeight={props.edge === 'side' ? props.maxHeight : maxHeight()}
+            showGrabHandle={
+              props.edge === 'bottom' &&
+              closable() &&
+              props.dismissOnBackdrop !== false
+            }
           />
         </ModalContent>
       </ModalBackdrop>

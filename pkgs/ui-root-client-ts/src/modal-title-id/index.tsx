@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createContext, untrack, useContext } from 'solid-js';
+import type { SwipeDismissHandle } from '../presence';
 
 const ModalTitleIdContext = createContext<string | null>(null);
 
@@ -23,4 +24,17 @@ export function ModalTitleIdProvider(
 
 export function useModalTitleId(): string | undefined {
   return useContext(ModalTitleIdContext) ?? undefined;
+}
+
+export type ModalDismissSwipe = Pick<
+  SwipeDismissHandle,
+  'surfaceRef' | 'style' | 'attrs'
+>;
+
+export const ModalDismissContext = createContext<ModalDismissSwipe | null>(
+  null
+);
+
+export function useModalDismissSwipe(): ModalDismissSwipe | null {
+  return useContext(ModalDismissContext);
 }
