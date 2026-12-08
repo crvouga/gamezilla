@@ -9,13 +9,15 @@ import type {
   ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import {
+  type ActiveScreenshotCapture,
   type BugReportControllerOptions,
   type BugReportPhase,
   type BugReportState,
+  DraftSaveDebounce,
   hasStartedDraft,
   INITIAL_BUG_REPORT_STATE,
   mergeEvents,
-  withDeadline,
+  startScreenshotCapture,
 } from './controller-support';
 import type { BugReportNotice } from './copy';
 import { addToDraft, type ChosenFile } from './draft-files';
@@ -31,6 +33,7 @@ type SendAttempt = {
 };
 
 export const SCREENSHOT_DEADLINE_MS = 2500;
+export const DRAFT_SAVE_DEBOUNCE_MS = 250;
 const DETAILS_DEADLINE_MS = 1500;
 export const RETRY_MS = 60_000;
 export const MAX_RETRY_MS = 30 * 60_000;
@@ -45,8 +48,10 @@ export class BugReportController {
   private queue: Promise<unknown> = Promise.resolve();
   private sending: Promise<void> | null = null;
   private capturing: Promise<void> | null = null;
+  private activeCapture: ActiveScreenshotCapture | null = null;
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
+  private readonly draftSave: DraftSaveDebounce;
   private pendingOpen = false;
   private readonly retry: RetrySchedule;
   private retryMs = RETRY_MS;
@@ -56,6 +61,11 @@ export class BugReportController {
 
   constructor(private readonly options: BugReportControllerOptions) {
     this.retry = new RetrySchedule(options.timers, () => void this.flush());
+    this.draftSave = new DraftSaveDebounce(
+      options.timers,
+      DRAFT_SAVE_DEBOUNCE_MS,
+      () => this.queueDraftSave()
+    );
     this.ready = this.enqueue(() => this.load());
   }
 
@@ -116,7 +126,7 @@ export class BugReportController {
     return views;
   }
 
-  private saveSoon(): void {
+  private queueDraftSave(): void {
     if (this.saveQueued) return;
     this.saveQueued = true;
     void this.enqueue(async () => {
@@ -125,20 +135,23 @@ export class BugReportController {
     });
   }
 
+  private abortCapture(): void {
+    this.activeCapture?.abort();
+    this.activeCapture = null;
+  }
+
   private captureScreenshot(draft: Draft): Promise<ScreenshotFile | null> {
-    const { screenshot, timers } = this.options;
-    const highlight = draft.subject?.box;
-    let taking: Promise<ScreenshotFile | null>;
-    try {
-      taking = Promise.resolve(
-        screenshot.capture(highlight ? { highlight } : undefined)
-      );
-    } catch {
-      return Promise.resolve(null);
-    }
-    return withDeadline(taking, timers, SCREENSHOT_DEADLINE_MS, null).catch(
-      () => null
-    );
+    this.abortCapture();
+    const active = startScreenshotCapture({
+      screenshot: this.options.screenshot,
+      timers: this.options.timers,
+      deadlineMs: SCREENSHOT_DEADLINE_MS,
+      highlight: draft.subject?.box,
+    });
+    this.activeCapture = active;
+    return active.promise.finally(() => {
+      if (this.activeCapture === active) this.activeCapture = null;
+    });
   }
 
   private async attachScreenshot(
@@ -240,6 +253,7 @@ export class BugReportController {
 
   readonly close = (): void => {
     this.pendingOpen = false;
+    this.draftSave.flush();
     if (this.current.phase === 'done')
       this.set({ open: false, phase: 'draft', notice: null });
     else this.set({ open: false });
@@ -252,12 +266,14 @@ export class BugReportController {
       description: this.draft.description,
       notice: this.current.notice === 'describe' ? null : this.current.notice,
     });
-    this.saveSoon();
+    this.draftSave.schedule();
   };
 
   readonly discard = (): Promise<void> => {
     const draft = this.draft;
     if (!draft || this.current.phase !== 'draft') return Promise.resolve();
+    this.draftSave.cancel();
+    this.abortCapture();
     return this.enqueue(async () => {
       this.draft = await this.options.storage.clearDraft(draft);
       this.urls.clear();
@@ -347,6 +363,7 @@ export class BugReportController {
       this.set({ notice: 'describe' });
       return Promise.resolve();
     }
+    this.draftSave.flush();
     this.set({ phase: 'sending', notice: null });
     this.sending = this.deliver(this.draft).finally(() => {
       this.sending = null;
@@ -436,6 +453,7 @@ export class BugReportController {
         return;
       }
     }
+    this.draftSave.cancel();
     this.draft = await storage.clearDraft(draft);
     this.urls.clear();
     this.set({
@@ -503,6 +521,7 @@ export class BugReportController {
   }
 
   async settled(): Promise<void> {
+    this.draftSave.flush();
     await this.queue;
     await this.sending;
     await this.capturing;
@@ -512,6 +531,8 @@ export class BugReportController {
 
   dispose(): void {
     this.disposed = true;
+    this.draftSave.cancel();
+    this.abortCapture();
     this.retry.cancel();
     this.listeners.clear();
   }

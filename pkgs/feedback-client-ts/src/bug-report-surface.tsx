@@ -49,16 +49,23 @@ export function BugReportSurfaceView(props: BugReportSurfaceViewProps) {
 function BugReportSurface(props: { controller: BugReportController }) {
   const state = useBugReportState(() => props.controller);
   const open = createMemo(() => state().open);
+  const description = createMemo(() => state().description);
+  const screenshots = createMemo(() => state().screenshots);
+  const attachments = createMemo(() => state().attachments);
+  const adding = createMemo(() => state().adding);
+  const phase = createMemo(() => state().phase);
+  const notice = createMemo(() => state().notice);
+  const waiting = createMemo(() => state().waiting);
   return (
     <BugReportSurfaceView
       visible={open()}
-      description={state().description}
-      screenshots={state().screenshots}
-      attachments={state().attachments}
-      adding={state().adding}
-      phase={state().phase}
-      notice={state().notice}
-      waiting={state().waiting}
+      description={description()}
+      screenshots={screenshots()}
+      attachments={attachments()}
+      adding={adding()}
+      phase={phase()}
+      notice={notice()}
+      waiting={waiting()}
       onDescribe={props.controller.describe}
       onAddFiles={(files) => void props.controller.addFiles(files)}
       onRemoveScreenshot={props.controller.removeScreenshot}

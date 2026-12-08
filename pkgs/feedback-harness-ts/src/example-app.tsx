@@ -189,7 +189,7 @@ function createAppLifecycle(
   async function settle(): Promise<void> {
     await mounted?.ready;
     await session.waitForIdle();
-    await mounted?.controller.settled();
+    await mounted?.settled();
     await session.waitForIdle();
   }
   async function boot(next: ApplicationCondition = condition): Promise<void> {

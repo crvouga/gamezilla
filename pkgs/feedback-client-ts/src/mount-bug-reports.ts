@@ -94,44 +94,74 @@ function createController(
   });
 }
 
+function createSurfaceLoader(
+  loadSurface: () => Promise<BugReportSurfaceModule>
+) {
+  let loaded: BugReportSurfaceModule | null = null;
+  let pending: Promise<BugReportSurfaceModule> | null = null;
+  const load = (): Promise<BugReportSurfaceModule> => {
+    pending ??= loadSurface().then(
+      (module) => {
+        loaded = module;
+        return module;
+      },
+      (error: unknown) => {
+        pending = null;
+        throw error;
+      }
+    );
+    return pending;
+  };
+  return { current: () => loaded, load };
+}
+
 function mountSurfaceWhenNeeded(args: {
   readonly options: MountBugReportsOptions;
   readonly controller: BugReportController;
   readonly contextMenu: ContextMenuControl | undefined;
-}): () => void {
+}) {
   const { options, controller, contextMenu } = args;
   options.host.setAttribute('data-feedback-root', '');
+  const loader = createSurfaceLoader(
+    options.loadSurface ?? (() => import('./bug-report-surface'))
+  );
   let disposed = false;
-  let mounting = false;
+  let mounted = false;
+  let mounting: Promise<void> = Promise.resolve();
   let unmountSurface: (() => void) | null = null;
-  const loadSurface =
-    options.loadSurface ?? (() => import('./bug-report-surface'));
+  const renderNow = (module: BugReportSurfaceModule): void => {
+    if (disposed || unmountSurface !== null) return;
+    unmountSurface = module.renderBugReportSurface(options.host, controller, {
+      ...options,
+      contextMenu,
+    });
+  };
   const ensureMounted = (): void => {
-    if (disposed || mounting) return;
+    if (disposed || mounted) return;
     if (!controller.state().open && !contextMenu?.state().open) return;
-    mounting = true;
-    void loadSurface().then(
-      ({ renderBugReportSurface }) => {
-        if (disposed) return;
-        unmountSurface = renderBugReportSurface(options.host, controller, {
-          ...options,
-          contextMenu,
-        });
-      },
-      () => {
-        mounting = false;
-      }
-    );
+    mounted = true;
+    const ready = loader.current();
+    if (ready !== null) {
+      renderNow(ready);
+      return;
+    }
+    mounting = loader.load().then(renderNow, () => {
+      mounted = false;
+    });
   };
   const unsubscribeController = controller.subscribe(ensureMounted);
   const unsubscribeMenu = contextMenu?.subscribe(ensureMounted);
   ensureMounted();
-  return () => {
-    disposed = true;
-    unsubscribeController();
-    unsubscribeMenu?.();
-    unmountSurface?.();
-    unmountSurface = null;
+  return {
+    prepare: () => void loader.load().catch(() => undefined),
+    settled: () => mounting,
+    dispose: () => {
+      disposed = true;
+      unsubscribeController();
+      unsubscribeMenu?.();
+      unmountSurface?.();
+      unmountSurface = null;
+    },
   };
 }
 
@@ -141,7 +171,7 @@ function installRuntime(args: {
   readonly debug: ReturnType<typeof createDebugBuffer>;
   readonly controller: BugReportController;
   readonly open: () => void;
-}): readonly (() => void)[] {
+}) {
   const { options, storage, debug, controller, open } = args;
   const { window, document, timers } = options;
   const onRequest = (event: Event): void =>
@@ -153,7 +183,8 @@ function installRuntime(args: {
       browser: options.browser,
       onReport: (subject) => void controller.open(subject),
     });
-  return [
+  const surface = mountSurfaceWhenNeeded({ options, controller, contextMenu });
+  const cleanups: readonly (() => void)[] = [
     listenForRequests(document, onRequest, shortcut(open)),
     installThreeFingerPress({ target: document, timers, onPress: open }),
     installDebugRecording({
@@ -168,9 +199,10 @@ function installRuntime(args: {
     }),
     flushWhenOnline(options.connection, controller),
     registerBugReports(document, { controller }),
-    mountSurfaceWhenNeeded({ options, controller, contextMenu }),
+    surface.dispose,
     () => contextMenu?.dispose(),
   ];
+  return { cleanups, surface };
 }
 
 export function mountBugReports(options: MountBugReportsOptions) {
@@ -179,7 +211,7 @@ export function mountBugReports(options: MountBugReportsOptions) {
   const controller = createController(options, storage, debug);
   const open = (): void => void controller.open();
   const restored = storage.loadTrail().then(debug.restore, () => undefined);
-  const cleanups = installRuntime({
+  const { cleanups, surface } = installRuntime({
     options,
     storage,
     debug,
@@ -190,6 +222,11 @@ export function mountBugReports(options: MountBugReportsOptions) {
     controller,
     debug,
     ready: Promise.all([controller.ready, restored]).then(() => undefined),
+    prepareSurface: surface.prepare,
+    async settled(): Promise<void> {
+      await controller.settled();
+      await surface.settled();
+    },
     dispose(): void {
       for (const cleanup of cleanups) cleanup();
       controller.dispose();
