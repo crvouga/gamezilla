@@ -60,6 +60,24 @@ function readGit(git: Git) {
   };
 }
 
+async function releaseBranchWorktree(
+  git: Git,
+  cwd: string,
+  branch: string
+): Promise<void> {
+  await git(cwd, ['worktree', 'prune']);
+  const list = await git(cwd, ['worktree', 'list', '--porcelain']);
+  const target = `branch refs/heads/${branch}`;
+  let currentPath: string | undefined;
+  for (const line of list.split('\n')) {
+    if (line.startsWith('worktree '))
+      currentPath = line.slice('worktree '.length).trim();
+    else if (line === target && currentPath !== undefined)
+      await git(cwd, ['worktree', 'remove', '--force', currentPath]);
+    else if (line.trim() === '') currentPath = undefined;
+  }
+}
+
 function writeGit(git: Git) {
   return {
     fetch: async (cwd: string, ref: string) => {
@@ -74,21 +92,8 @@ function writeGit(git: Git) {
       ).trim();
     },
     addWorktree: async (cwd: string, request: WorktreeRequest) => {
-      if (request.branch !== undefined) {
-        await git(cwd, ['worktree', 'prune']);
-        const list = await git(cwd, ['worktree', 'list', '--porcelain']);
-        let currentPath: string | undefined;
-        for (const line of list.split('\n')) {
-          if (line.startsWith('worktree '))
-            currentPath = line.slice('worktree '.length).trim();
-          else if (
-            line === `branch refs/heads/${request.branch}` &&
-            currentPath !== undefined
-          ) {
-            await git(cwd, ['worktree', 'remove', '--force', currentPath]);
-          } else if (line.trim() === '') currentPath = undefined;
-        }
-      }
+      if (request.branch !== undefined)
+        await releaseBranchWorktree(git, cwd, request.branch);
       const start = `refs/remotes/origin/${request.remoteRef}`;
       const args =
         request.branch === undefined
