@@ -167,6 +167,13 @@
 .whole[data-finished="true"] {
   --whole-board-room: 26rem;
 }
+.confirmationSlot {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  min-block-size: var(--ui-control-size-md);
+}
 @media (max-width: 639px) {
   .whole {
     max-inline-size: min(
