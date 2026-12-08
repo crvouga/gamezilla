@@ -8,8 +8,8 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftRightIcon,
   CheckIcon,
-  CircleStopIcon,
   EllipsisIcon,
+  FlagIcon,
   HistoryIcon,
   XIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -178,7 +178,7 @@ function QuickCommands(props: PlayProps): JSX.Element {
                 </Trans>
               </Show>
             }
-            icon={leave() === 'abort' ? XIcon : CircleStopIcon}
+            icon={leave() === 'abort' ? XIcon : FlagIcon}
             variant="outline"
             intent={props.offline === true ? 'neutral' : 'danger'}
             disabled={props.offline === true}

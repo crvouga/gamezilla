@@ -4,9 +4,9 @@ import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
-  CircleStopIcon,
   CrownIcon,
   EllipsisIcon,
+  FlagIcon,
   PlayIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -99,7 +99,7 @@ function PlayActions(props: Props): JSX.Element {
         <Show when={props.play.canResign && !props.menuMatchCommands}>
           <Button
             title={<Trans>Resign</Trans>}
-            icon={CircleStopIcon}
+            icon={FlagIcon}
             variant="outline"
             intent="danger"
             onClick={() => props.onConfirm('resign')}
@@ -109,7 +109,7 @@ function PlayActions(props: Props): JSX.Element {
         <Show when={props.play.heldResign}>
           <Button
             title={<Trans>Resign</Trans>}
-            icon={CircleStopIcon}
+            icon={FlagIcon}
             variant="outline"
             intent="neutral"
             disabled

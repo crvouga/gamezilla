@@ -6,9 +6,9 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ArrowLeftRightIcon,
   CheckIcon,
-  CircleStopIcon,
   CrownIcon,
   EllipsisIcon,
+  FlagIcon,
   PlayIcon,
   XIcon,
 } from '@pkgs/ui-root-client-ts/icons';
@@ -94,7 +94,7 @@ function HeldActions(props: Props): JSX.Element {
       <Show when={props.play.heldResign}>
         <Button
           title={<Trans>Resign</Trans>}
-          icon={CircleStopIcon}
+          icon={FlagIcon}
           variant="outline"
           intent="neutral"
           disabled
@@ -209,7 +209,7 @@ function LiveActions(props: Props): JSX.Element {
       >
         <Button
           title={<Trans>Resign</Trans>}
-          icon={CircleStopIcon}
+          icon={FlagIcon}
           variant="outline"
           intent="danger"
           onClick={() => props.onConfirm('resign')}

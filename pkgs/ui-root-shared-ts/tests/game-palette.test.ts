@@ -8,6 +8,7 @@ import {
   compositeOver,
   contrastRatio,
   parseColor,
+  relativeLuminance,
 } from '@pkgs/ui-root-shared-ts/contrast';
 
 import { parseCssColor, rgbaToRgb8 } from '@pkgs/ui-root-shared-ts/css-color';
@@ -119,4 +120,19 @@ function assertGamePieceContrast(scheme: ColorScheme): void {
 test('neutral highlights and shade preserve the marks on game pieces and slots', () => {
   assertGamePieceContrast('dark');
   assertGamePieceContrast('light');
+});
+
+test('Connect Four light theme keeps a darker blue board distinct from dark theme', () => {
+  const lightCanvas = parseColor(COLOR_PALETTES.light.gameConnectFourCanvas);
+  const lightSurface = parseColor(COLOR_PALETTES.light.gameConnectFourSurface);
+  const lightInk = parseColor(COLOR_PALETTES.light.gameConnectFourInk);
+  if (!lightCanvas || !lightSurface || !lightInk) {
+    throw new Error('Invalid Connect Four light palette');
+  }
+  expect(COLOR_PALETTES.light.gameConnectFourCanvas).not.toBe(
+    COLOR_PALETTES.dark.gameConnectFourCanvas
+  );
+  expect(relativeLuminance(lightCanvas)).toBeLessThan(0.15);
+  expect(relativeLuminance(lightSurface)).toBeLessThan(0.2);
+  expect(contrastRatio(lightInk, lightSurface)).toBeGreaterThanOrEqual(7);
 });

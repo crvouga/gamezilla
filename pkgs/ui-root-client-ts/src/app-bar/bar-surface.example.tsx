@@ -9,9 +9,9 @@ import { BottomTabBar } from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   BellIcon,
-  CircleStopIcon,
   LayoutGridIcon,
   Minimize2Icon,
+  PowerIcon,
   SearchIcon,
   UserIcon,
   UsersIcon,
@@ -89,7 +89,7 @@ function BarKeysSection(): JSX.Element {
           />
           <Button
             title="End"
-            icon={CircleStopIcon}
+            icon={PowerIcon}
             intent="danger"
             variant="outline"
           />
@@ -102,7 +102,7 @@ function BarKeysSection(): JSX.Element {
           />
           <Button
             title="End"
-            icon={CircleStopIcon}
+            icon={PowerIcon}
             intent="danger"
             variant="outline"
             disabled

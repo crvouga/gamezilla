@@ -19,11 +19,6 @@
     border-radius: 0;
   }
 }
-@media (orientation: portrait) and (max-width: 767px) {
-  [data-game-fixed="true"] [data-game-board-content]:has(.board) {
-    max-width: none;
-  }
-}
 @media (min-width: 880px) {
   [data-game-board-stage]:has(.board) [data-game-players] {
     display: flex;
