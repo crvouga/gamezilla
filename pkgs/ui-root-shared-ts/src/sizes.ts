@@ -1,5 +1,7 @@
 import { readGroup, readPx } from './design-tokens';
-import { size } from './design-tokens.json';
+import designTokens from './design-tokens.json' with { type: 'json' };
+
+const { size } = designTokens;
 
 export const iconSize = readGroup({}, size.icon, readPx);
 
