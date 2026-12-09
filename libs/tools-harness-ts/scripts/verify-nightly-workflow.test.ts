@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { NIGHTLY_VISUAL_JOBS } from './verify-nightly-verdict';
+import {
+  NIGHTLY_COVERAGE_JOBS,
+  NIGHTLY_VISUAL_JOBS,
+} from './verify-nightly-verdict';
 import { NIGHTLY_JOB_MINUTES, NIGHTLY_SUITES } from './verify-profile';
 import { ROOT, workflow } from './verify-workflow-fixture';
 
@@ -123,6 +126,7 @@ describe('Verify Nightly suite jobs', () => {
     const jobIds = new Set([
       ...groups.map((group) => `verify-nightly-${group}`),
       ...NIGHTLY_VISUAL_JOBS,
+      ...NIGHTLY_COVERAGE_JOBS,
     ]);
     expect(Object.keys(nightly.jobs).sort()).toEqual([...jobIds].sort());
     for (const [suite, config] of Object.entries(NIGHTLY_SUITES))

@@ -92,9 +92,14 @@ export async function syncSchedules(
 async function switchTraffic(
   ports: PromotePorts,
   request: PromoteRequest,
-  target: { readonly versionId: string; readonly message: string }
+  target: {
+    readonly versionId: string;
+    readonly message: string;
+    readonly force?: boolean;
+  }
 ): Promise<void> {
-  await ports.call('POST', deploymentsPath(request), {
+  const path = `${deploymentsPath(request)}${target.force ? '?force=true' : ''}`;
+  await ports.call('POST', path, {
     strategy: 'percentage',
     versions: [{ version_id: target.versionId, percentage: 100 }],
     annotations: { [MESSAGE]: target.message },
@@ -109,6 +114,7 @@ async function rollBack(
   await switchTraffic(ports, request, {
     versionId: previous,
     message: rollbackMessage(request.commit),
+    force: true,
   });
   const failed = await smokeCheck(
     ports,
