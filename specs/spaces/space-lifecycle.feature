@@ -4,7 +4,7 @@ Feature: Find and return to your space
   lobby and return to it, so stepping out never costs them their space.
 
   Rule: Stepping out keeps an open space in the host's lobby so they can return
-    No counter-example: stepping out preserves the space; ending it is a different choice.
+    No counter-example: stepping out preserves the space; stopping it is a different choice.
 
     Scenario: A host returns to their open space from the lobby
       Given Alice is signed in
@@ -26,8 +26,8 @@ Feature: Find and return to your space
       When Alice steps out of the space
       Then Alice's lobby lists Alice's space
 
-  Rule: Leaving one's space ends it with or without a connection
-    No counter-example: leaving as its host always ends the space.
+  Rule: Leaving one's space stops it with or without a connection
+    No counter-example: leaving as its host always stops the space.
 
     Scenario: An offline host leaves their space
       Given Alice is hosting a space

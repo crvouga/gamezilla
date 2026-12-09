@@ -23,7 +23,7 @@ export async function multiplayerSpaceId(
     id: string;
   }>`SELECT s.id FROM spaces AS s
     LEFT JOIN spaces_users AS u ON u.space_id = s.id AND u.user_id = ${id} AND u.deleted_at IS NULL
-    WHERE (s.host_member_id = ${id} OR u.id IS NOT NULL) AND s.ended_at IS NULL AND s.deleted_at IS NULL ORDER BY s.id`);
+    WHERE (s.host_member_id = ${id} OR u.id IS NOT NULL) AND (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL ORDER BY s.id`);
   return spaceIdForActor(
     id,
     rows.map((row) => row.id),
@@ -54,6 +54,6 @@ export async function hostedSpaceId(
   const rows = await s.harness.serverSql.sqlClient.query(sql<{
     id: string;
   }>`SELECT id FROM spaces WHERE host_member_id = ${id}
-    AND ended_at IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1`);
+    AND (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL ORDER BY id LIMIT 1`);
   return rows[0]?.id ?? null;
 }

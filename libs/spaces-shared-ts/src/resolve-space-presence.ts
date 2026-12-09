@@ -1,16 +1,19 @@
+import { isSpaceStopped, spaceStoppedAt } from './space-participation-policy';
+
 export type SpacePresence =
   | { readonly status: 'loading' }
   | { readonly status: 'active'; readonly role: 'host' | 'guest' }
   | {
       readonly status: 'join';
-      readonly ended: boolean;
+      readonly stopped: boolean;
       readonly role: 'host' | 'guest' | null;
     };
 
 type SpaceRow = {
   readonly host_member_id: string | null;
   readonly host_account_id?: string | null;
-  readonly ended_at: string | null;
+  readonly stopped_at?: string | null;
+  readonly ended_at?: string | null;
 };
 
 function nonEmptyEqual(a: string, b: string): boolean {
@@ -22,7 +25,7 @@ export function isViewerSpaceHost(
   myId: string
 ): boolean {
   if (spaceRow === null || spaceRow === undefined) return false;
-  if (spaceRow.ended_at != null) return false;
+  if (isSpaceStopped(spaceRow)) return false;
   return (
     nonEmptyEqual(spaceRow.host_member_id ?? '', myId) ||
     nonEmptyEqual(spaceRow.host_account_id ?? '', myId)
@@ -46,9 +49,9 @@ export function resolveSpacePresence(args: {
   if (!args.spaceEnabled) {
     return { status: 'loading' };
   }
-  const endedAt = args.spaceRow?.ended_at ?? null;
-  if (endedAt != null) {
-    return { status: 'join', ended: true, role: null };
+  const stoppedAt = spaceStoppedAt(args.spaceRow);
+  if (stoppedAt != null) {
+    return { status: 'join', stopped: true, role: null };
   }
   if (args.spaceLoading && args.spaceRow === null) {
     return { status: 'loading' };
@@ -61,7 +64,7 @@ export function resolveSpacePresence(args: {
   }
   return {
     status: 'join',
-    ended: false,
+    stopped: false,
     role: args.isMember ? viewerRole(args.spaceRow, args.myId) : null,
   };
 }

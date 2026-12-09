@@ -40,7 +40,7 @@ function chrome(status: SpaceDetailStatus): SpaceScreenChromeValue {
     onSettings: undefined,
     onMinimize: noop,
     onLeave: noop,
-    onEnd: undefined,
+    onStop: undefined,
     onPersonAction: noop,
     personCapabilities: [],
     testIds: {
@@ -50,7 +50,7 @@ function chrome(status: SpaceDetailStatus): SpaceScreenChromeValue {
       settings: Handles.spaceSettings,
       minimize: Handles.spaceClose,
       leave: Handles.spaceLeave,
-      end: Handles.spaceEnd,
+      stop: Handles.spaceStop,
     },
   };
 }

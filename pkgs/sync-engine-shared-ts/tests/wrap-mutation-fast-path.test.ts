@@ -104,3 +104,27 @@ test('forbidden DELETE and read-only table writes are rejected without astify', 
     astifySpy.mockRestore();
   }
 });
+
+test('non-domain INSERT INTO ... SELECT outbox delivery writes avoid astify', async () => {
+  const astifySpy = spyOn(Parser.prototype, 'astify');
+  try {
+    const { tx, seen } = recordingTx();
+    const wrapped = wrapMutationDb(tx, testEnv());
+    await wrapped.tx.run(sql`
+      INSERT INTO outbox_deliveries (
+        id, event_id, consumer_id, attempts, available_at, created_at, updated_at
+      )
+      SELECT ${'5:evt-1:'} || s.id, e.id, s.id, 0,
+             COALESCE(e.available_at, e.created_at), e.created_at, e.created_at
+        FROM outbox_events e
+        JOIN outbox_subscriptions s ON s.type = e.type
+       WHERE e.id = ${'evt-1'}
+      ON CONFLICT (event_id, consumer_id) DO NOTHING
+    `);
+    expect(astifySpy).not.toHaveBeenCalled();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.sql).toContain('INSERT INTO outbox_deliveries');
+  } finally {
+    astifySpy.mockRestore();
+  }
+});

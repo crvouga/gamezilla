@@ -9,14 +9,14 @@ Feature: How many spaces a person can host
     Scenario: A free account hosting a space is invited to Plus to host another
       Given Alice is signed in
       And Alice is hosting a space
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 1 space
 
     Scenario: A guest hosting a space is invited to Plus to host another
       Given Alice is a guest
       And Alice is hosting a space
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 1 space
 
@@ -24,14 +24,14 @@ Feature: How many spaces a person can host
       Given Alice is a Plus member
       And Alice is hosting a space
       And Alice's paid access has ended
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 1 space
 
-    Scenario: Ending a space frees the place for a new one
+    Scenario: Stopping a space frees the place for a new one
       Given Alice is signed in
-      And Alice has hosted a space and ended it
-      When Alice creates a space
+      And Alice has hosted a space and stopped it
+      When Alice starts a space
       Then Alice is in the space
       And Alice is not invited to get Plus
 
@@ -41,7 +41,7 @@ Feature: How many spaces a person can host
     Scenario: A Plus member hosts a second space at once
       Given Alice is a Plus member
       And Alice is hosting a space
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is in the space
       And Alice hosts 2 spaces
 
@@ -59,7 +59,7 @@ Feature: How many spaces a person can host
       Given Alice is a Plus member
       And Alice is hosting 2 spaces
       And Alice's paid access has ended
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 2 spaces
 

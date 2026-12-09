@@ -17,17 +17,17 @@ export type SpaceLivePillProps = {
 
 /**
  * One minimized space as its live pill: its name and how many people are
- * there, reopening it on press. Hidden once the space has ended (`ended_at`).
+ * there, reopening it on press. Hidden once the space has stopped (`stopped_at`).
  */
 export function SpaceLivePill(props: SpaceLivePillProps): JSX.Element {
   const { t } = useLingui();
   const router = useRouter();
-  const endedAt = useSpaceColumn(() => props.spaceId, SpaceField.endedAt);
+  const stoppedAt = useSpaceColumn(() => props.spaceId, SpaceField.stoppedAt);
   const title = useSpaceDisplayTitle(() => props.spaceId);
   const presence = useOpenSpacePeople(() => props.spaceId);
   const live = createMemo((): boolean => {
-    if (endedAt.isLoading() || presence.isLoading()) return false;
-    const current = endedAt.value();
+    if (stoppedAt.isLoading() || presence.isLoading()) return false;
+    const current = stoppedAt.value();
     return current === null || current.length === 0;
   });
   const detail = (): string => {

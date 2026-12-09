@@ -1,10 +1,10 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   check,
-  endActiveSpace,
   hostSpace,
   JOURNEY_WAIT_MS,
   openGameSetupInSpace,
+  stopActiveSpace,
   tap,
 } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
@@ -76,7 +76,7 @@ export async function startBotGameJourney(
 ): Promise<void> {
   const game = choice(name);
   await host.open('anonymous');
-  host.defer('bot-game-space', endActiveSpace);
+  host.defer('bot-game-space', stopActiveSpace);
   await host.act('hostBotGameSpace', hostSpace);
   await host.act('startChosenBotGame', async (ui) => {
     await openGameSetupInSpace(ui, game.id, 'vs-bot', game.family);

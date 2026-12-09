@@ -6,7 +6,7 @@ import type {
   MutationEnv,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { endSpace } from './space-mutation-helpers';
+import { stopSpace } from './space-mutation-helpers';
 
 type LiveHosted = { readonly id: string; readonly created_at: string };
 
@@ -22,7 +22,7 @@ export async function reconcileHostedLimit(
   const others = await tx.query<LiveHosted>(sql`
     SELECT id, created_at
     FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND (host_member_id = ${args.memberId} OR host_account_id = ${args.memberId})
       AND id <> ${args.spaceId}
@@ -39,7 +39,7 @@ export async function reconcileHostedLimit(
   if (decision.allowed) return 'ok';
   const earliest = others[0];
   if (earliest !== undefined && args.now < earliest.created_at) {
-    for (const other of others) await endSpace(tx, env, other.id);
+    for (const other of others) await stopSpace(tx, env, other.id);
     return 'collapsed';
   }
   throw new MutationError(

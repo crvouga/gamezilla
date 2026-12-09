@@ -1,6 +1,6 @@
 export function shouldEnterOwnLiveSpace(args: {
   readonly isHost: boolean;
-  readonly spaceEnded: boolean;
+  readonly spaceStopped: boolean;
 }): boolean {
-  return args.isHost && !args.spaceEnded;
+  return args.isHost && !args.spaceStopped;
 }

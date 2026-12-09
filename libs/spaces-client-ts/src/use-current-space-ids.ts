@@ -21,13 +21,15 @@ function currentSpacesSql(
 ): Sql<SpaceRow> {
   if (!enabled) {
     return sql<SpaceRow>`
-      SELECT s.id, s.host_member_id, s.host_account_id, s.ended_at
+      SELECT s.id, s.host_member_id, s.host_account_id,
+             COALESCE(s.stopped_at, s.ended_at) AS stopped_at
       FROM spaces AS s
       WHERE false
     `;
   }
   return sql<SpaceRow>`
-    SELECT s.id, s.host_member_id, s.host_account_id, s.ended_at
+    SELECT s.id, s.host_member_id, s.host_account_id,
+             COALESCE(s.stopped_at, s.ended_at) AS stopped_at
     FROM spaces AS s
     INNER JOIN spaces_open_sessions AS o
       ON o.space_id = s.id
@@ -38,7 +40,7 @@ function currentSpacesSql(
         WHERE u.space_id = s.id AND u.user_id = ${memberId}
           AND u.deleted_at IS NULL AND u.joined = ${true}
       )
-    WHERE s.ended_at IS NULL
+    WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL)
       AND s.deleted_at IS NULL
       AND (
         s.host_member_id = ${memberId}

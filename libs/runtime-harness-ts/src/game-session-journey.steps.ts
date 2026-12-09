@@ -23,7 +23,7 @@ import {
   startReadyGame,
 } from './game-session-journey';
 import { prepareGameSessionPair } from './game-session-pair';
-import { hostDeferringEnd } from './journey-space';
+import { hostDeferringStop } from './journey-space';
 import {
   type JourneyDriver,
   type JourneyHost,
@@ -81,7 +81,7 @@ Given(
     journeyDevice(w.journey, host);
     journeyDevice(w.journey, guest);
     await w.journey.open('anonymous');
-    await hostDeferringEnd(w);
+    await hostDeferringStop(w);
     await w.journey.openGuest(await w.journey.spaceLink());
     await w.journey.actAsGuest('joinFromLink', joinFromLink);
   }

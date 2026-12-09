@@ -2,7 +2,7 @@ import XCTest
 
 final class OfflineStartupTests: XCTestCase {
     @MainActor
-    func testCreateSpaceAndReopenWithUnreachableServer() {
+    func testStartSpaceAndReopenWithUnreachableServer() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

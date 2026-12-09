@@ -22,6 +22,9 @@ export async function lockOwner(
   iso: string
 ): Promise<OwnerRow> {
   assert.nonEmptyString(ownerId, 'matchmaking: ownerId required');
+  const existing = await tx.query(sql<OwnerRow>`
+    SELECT current_id, available FROM matchmaking_owners WHERE id = ${ownerId}`);
+  if (existing[0] !== undefined) return existing[0];
   const inserted = await tx.query(sql<OwnerRow>`
     INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
     VALUES (${ownerId}, ${null}, ${true}, ${iso}, ${iso}, ${null})
@@ -39,8 +42,25 @@ export async function lockOwners(
   owners: readonly string[],
   iso: string
 ): Promise<void> {
-  for (const owner of [...new Set(owners)].sort())
-    await lockOwner(tx, owner, iso);
+  const unique = [...new Set(owners)].sort();
+  if (unique.length === 0) return;
+  if (unique.length === 1) {
+    await lockOwner(tx, present(unique[0], 'unique[0]'), iso);
+    return;
+  }
+  const existing = await tx.query(sql<{ readonly id: string }>`
+    SELECT id FROM matchmaking_owners WHERE id IN (${join(unique)})`);
+  const found = new Set(existing.map((row) => row.id));
+  const missing = unique.filter((id) => !found.has(id));
+  if (missing.length === 0) return;
+  const values = missing.map(
+    (id) => sql`(${id}, ${null}, ${true}, ${iso}, ${iso}, ${null})`
+  );
+  await tx.query(sql<{ readonly id: string }>`
+    INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
+    VALUES ${join(values)}
+    ON CONFLICT (id) DO NOTHING
+    RETURNING id`);
 }
 
 export function isJoinResult(value: unknown): value is JoinResult {

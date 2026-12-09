@@ -12,6 +12,7 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { COLUMN_LABELS, ROW_LABELS } from './battleship-copy';
+import { useBoardAids } from './battleship-preferences';
 
 function WholeWaters(props: {
   label: string;
@@ -26,6 +27,7 @@ function WholeWaters(props: {
   legend?: JSX.Element;
   finished?: boolean | undefined;
 }): JSX.Element {
+  const aids = useBoardAids();
   return (
     <StackVertical gap="xs" width="full">
       <BattleshipWholeBoard finished={props.finished}>
@@ -46,6 +48,8 @@ function WholeWaters(props: {
           cellTestId={(cell) => `${props.testId}-target-${cell}`}
           columnLabels={COLUMN_LABELS}
           rowLabels={ROW_LABELS}
+          coordinates={aids().coordinates}
+          guides={aids().guides}
           cells={props.cells}
           onActivate={props.aim ? props.onAim : undefined}
         />

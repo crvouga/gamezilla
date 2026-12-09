@@ -1,6 +1,8 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
+import type { SpacePresence } from '@libs/spaces-shared-ts/resolve-space-presence';
 import { type Accessor, createMemo } from 'solid-js';
+import { useGamesRegistry } from './games-registry-context';
 import { useSpacePresence } from './public-use-space-presence';
 import type { SpaceCardData } from './space-card-view';
 import { useOpenSpacePeople } from './use-open-space-presence';
@@ -12,13 +14,14 @@ import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
 export type SpaceCardRead = SpaceCardData & {
-  readonly ended: boolean;
+  readonly stopped: boolean;
   readonly loading: boolean;
 };
 
 function useSpaceCardPeople(spaceId: Accessor<string>) {
   const hostId = useSpaceColumn(spaceId, SpaceField.hostMemberId);
   const present = useOpenSpacePeople(spaceId);
+  const games = useGamesRegistry();
   const guestIds = createMemo(
     () =>
       present
@@ -28,19 +31,42 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
     { equals: (a, b) => a.join('\n') === b.join('\n') }
   );
   useSyncedProfiles(guestIds);
+  const gameTitle = createMemo(() => {
+    const id = present.selectedGameId();
+    if (id === null) return null;
+    const game = games.find((each) => each.id === id);
+    if (game === undefined) return null;
+    return game.mode?.game ?? game.presentation?.name() ?? game.title;
+  });
   return {
     guests: useSpacePeople(guestIds),
     hostHere: createMemo(() =>
       present.people().some((person) => person.id === hostId.value())
     ),
+    gameTitle,
     isLoading: () => hostId.isLoading() || present.isLoading(),
+  };
+}
+
+function spaceCardCapabilities(args: {
+  readonly stopped: boolean;
+  readonly hostedByViewer: boolean;
+  readonly presence: SpacePresence;
+}) {
+  const role = args.presence.status === 'loading' ? null : args.presence.role;
+  const canStop = !args.stopped && (args.hostedByViewer || role === 'host');
+  return {
+    canStop,
+    canLeave: !args.stopped && !canStop && role === 'guest',
+    canRename: canStop,
   };
 }
 
 export function useSpaceCardData(
   spaceId: Accessor<string>
 ): Accessor<SpaceCardRead> {
-  const endedAt = useSpaceColumn(spaceId, SpaceField.endedAt);
+  const stoppedAt = useSpaceColumn(spaceId, SpaceField.stoppedAt);
+  const createdAt = useSpaceColumn(spaceId, SpaceField.createdAt);
   const title = useSpaceDisplayTitle(spaceId);
   const host = useSpaceHostMembershipDisplay(spaceId);
   const hostPerson = useSpacePerson(() => host()?.profileId ?? null);
@@ -50,21 +76,34 @@ export function useSpaceCardData(
   const people = useSpaceCardPeople(spaceId);
   const myId = useMyId();
   return createMemo((): SpaceCardRead => {
-    const ended = endedAt.value() !== null;
+    const stopped = stoppedAt.value() !== null;
+    const currentPresence = presence();
+    const hostedByViewer = myId().length > 0 && host()?.profileId === myId();
+    const capabilities = spaceCardCapabilities({
+      stopped,
+      hostedByViewer,
+      presence: currentPresence,
+    });
     return {
       spaceId: spaceId(),
       title: title(),
       host: hostPerson(),
       hostUsername: hostUsername.username(),
-      badge: ended ? 'none' : isOpen() ? 'current' : 'live',
-      active: presence().status === 'active',
-      hostedByViewer: myId().length > 0 && host()?.profileId === myId(),
+      badge: stopped ? 'none' : isOpen() ? 'current' : 'live',
+      active: currentPresence.status === 'active',
+      hostedByViewer,
       viewerId: myId().length > 0 ? myId() : undefined,
       hostHere: people.hostHere(),
       guests: people.guests(),
-      ended,
+      gameTitle: people.gameTitle(),
+      startedAt: createdAt.value(),
+      ...capabilities,
+      stopped,
       loading:
-        endedAt.isLoading() || hostUsername.isLoading() || people.isLoading(),
+        stoppedAt.isLoading() ||
+        createdAt.isLoading() ||
+        hostUsername.isLoading() ||
+        people.isLoading(),
     };
   });
 }

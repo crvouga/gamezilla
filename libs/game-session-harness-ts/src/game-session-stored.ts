@@ -17,8 +17,8 @@ export async function readStoredGameSessionWorld(
     sql<{
       host_member_id: string | null;
       host_account_id: string | null;
-      ended_at: string | null;
-    }>`SELECT host_member_id, host_account_id, ended_at FROM spaces WHERE id = ${spaceId} AND deleted_at IS NULL`
+      stopped_at: string | null;
+    }>`SELECT host_member_id, host_account_id, COALESCE(stopped_at, ended_at) AS stopped_at FROM spaces WHERE id = ${spaceId} AND deleted_at IS NULL`
   );
   const space = spaces[0];
   if (space === undefined) throw new Error(`no stored space ${spaceId}`);
@@ -30,7 +30,7 @@ export async function readStoredGameSessionWorld(
   return {
     games: readStoredGameSessions(s, spaceId),
     host:
-      space.ended_at === null
+      space.stopped_at === null
         ? (space.host_member_id ?? space.host_account_id)
         : null,
     members: members.map((row) => row.user_id),

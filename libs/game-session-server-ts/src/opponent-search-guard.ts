@@ -11,11 +11,10 @@ export function opponentSearchGuard(
   return async (ctx) => {
     if (ctx.name !== findOpponentMutation.name) return;
     const person = ctx.env.actorId;
-    await requireUnfinishedGamesInMutation(ctx, {
-      multiplayer: await new MultiplayerGameRepository(ctx.tx).unfinishedCount(
-        person
-      ),
-      gameSessions: await activeGameSessionsOf(ctx.tx, rooms, person),
-    });
+    const [multiplayer, gameSessions] = await Promise.all([
+      new MultiplayerGameRepository(ctx.tx).unfinishedCount(person),
+      activeGameSessionsOf(ctx.tx, rooms, person),
+    ]);
+    await requireUnfinishedGamesInMutation(ctx, { multiplayer, gameSessions });
   };
 }

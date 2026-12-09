@@ -11,7 +11,7 @@ export const spaceCreatedEvent = createDomainEvent(
     name: 'multiplayer.space.created',
     version: 1,
     owner: 'spaces',
-    description: 'A person created a space.',
+    description: 'A person started a space.',
     delivery: 'reliable',
     attributes,
   })

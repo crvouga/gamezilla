@@ -20,7 +20,7 @@ function device(
   };
   const visible = (id: string): boolean =>
     id === Handles.spaceClose ||
-    id === Handles.spaceCreate ||
+    id === Handles.spaceStart ||
     id === Handles.tabSpaces ||
     id === screen ||
     (id === Handles.navBack && screen === 'play-friend-mode');

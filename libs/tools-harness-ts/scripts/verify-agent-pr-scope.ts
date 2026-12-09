@@ -30,10 +30,7 @@ const AGENT_ACTORS: ReadonlySet<string> = new Set([
   'renovate[bot]',
 ]);
 
-const AGENT_LABELS: ReadonlySet<string> = new Set([
-  'agentic-workflow',
-  'agent-generated',
-]);
+const AGENT_LABELS: ReadonlySet<string> = new Set(['agentic-workflow']);
 
 export type AgentScopeInput = {
   readonly actor: string;

@@ -153,7 +153,7 @@ export function SpaceInGameTemplate(
       onSettings={props.onSettings}
       onMinimize={props.onMinimize}
       onLeave={props.onLeave}
-      onEnd={props.onEnd}
+      onStop={props.onStop}
       notice={props.notice}
       testIds={props.testIds}
       stage="fixed"

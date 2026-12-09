@@ -31,7 +31,7 @@ terms:
     from: profile
   - term: leave
     from: spaces
-  - term: end a space
+  - term: stop a space
     from: spaces
   - term: sign in
     from: profile
@@ -55,7 +55,7 @@ terms:
     from: spaces
   - term: return to a space
     from: spaces
-  - term: create a space
+  - term: start a space
     from: spaces
   - term: idle
     from: spaces

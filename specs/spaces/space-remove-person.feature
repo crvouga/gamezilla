@@ -9,7 +9,7 @@ Feature: Remove a person from a space
   Rule: Only the host can remove another person from their space
 
     @regression:space-removal-keeps-live-seat
-    Scenario: The host removes a person without ending the space
+    Scenario: The host removes a person without stopping the space
       When Alice removes Bob from the space
       Then Bob is not in a space
       And Alice sees only Alice in the space within 20 seconds
@@ -20,7 +20,7 @@ Feature: Remove a person from a space
 
     Scenario: The host uses Leave instead of removing themselves
       When Alice views the space's presence
-      Then Alice cannot remove themselves from the space because leaving ends their space
+      Then Alice cannot remove themselves from the space because leaving stops their space
 
   Rule: A host can remove a person with or without a connection
     No counter-example: removal is the host's choice; the other person learns it once both connections are back.
@@ -60,11 +60,11 @@ Feature: Remove a person from a space
       Then Bob is in the space
       And Alice sees 2 people in the space within 20 seconds
 
-    Scenario: An ended space cannot admit a removed person again
+    Scenario: A stopped space cannot admit a removed person again
       Given Alice has removed Bob from the space
-      And Alice has ended the space
+      And Alice has stopped the space
       When Bob joins the space from the link
-      Then Bob sees the space has ended within 20 seconds
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join
 
     Scenario: Reopening the app never joins a removed person automatically

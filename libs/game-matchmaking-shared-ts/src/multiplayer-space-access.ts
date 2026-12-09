@@ -5,9 +5,14 @@ import {
 } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { storedSpacePresence } from '@libs/spaces-shared-ts/stored-space-presence';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { MULTIPLAYER_GAME_COLUMNS, type MultiplayerGame } from './game-state';
+
+const QUALIFIED_GAME_COLUMNS = raw(
+  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`).join(', ')
+);
 
 export async function multiplayerSpaceScope(ctx: MutationCtx, spaceId: string) {
   return {
@@ -38,11 +43,16 @@ export async function requireMultiplayerSpace(
   return scope;
 }
 
-export async function requireMultiplayerParticipant(
+export type AuthorizedMultiplayerParticipant = {
+  readonly permissions: MutationPermissionSnapshot;
+  readonly people: readonly string[];
+};
+
+export async function readMultiplayerParticipant(
   ctx: MutationCtx,
   args: { spaceId: string; gameId: string },
   existingPermissions?: MutationPermissionSnapshot
-): Promise<MutationPermissionSnapshot> {
+): Promise<AuthorizedMultiplayerParticipant> {
   const [scope, permissions] =
     existingPermissions === undefined
       ? await Promise.all([
@@ -70,7 +80,66 @@ export async function requireMultiplayerParticipant(
     JOIN chess_multiplayer_players AS p ON p.game_id = g.id
     JOIN spaces AS s ON s.host_member_id = p.owner_id
     WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
-      AND s.ended_at IS NULL AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`);
+      AND (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`);
+  const game = rows[0];
+  if (game === undefined)
+    throw new MutationError(
+      'CHESS_GAME_UNAVAILABLE',
+      'No multiplayer game is available to you.'
+    );
+  const people = [
+    game.white_id,
+    game.black_id,
+    game.red_id,
+    game.blue_id,
+  ].filter((id): id is string => typeof id === 'string' && id.length > 0);
+  if (!people.includes(ctx.env.actorId))
+    throw new MutationError(
+      'CHESS_MATCHED_ONLY',
+      'Only the matched people can move multiplayer pieces.'
+    );
+  return { permissions, people };
+}
+
+export async function requireMultiplayerParticipant(
+  ctx: MutationCtx,
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
+): Promise<MutationPermissionSnapshot> {
+  return (await readMultiplayerParticipant(ctx, args, existingPermissions))
+    .permissions;
+}
+
+export async function requireMultiplayerParticipantGame(
+  ctx: MutationCtx,
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
+): Promise<{
+  readonly permissions: MutationPermissionSnapshot;
+  readonly game: MultiplayerGame;
+}> {
+  const [scope, permissions, rows] = await Promise.all([
+    multiplayerSpaceScope(ctx, args.spaceId),
+    existingPermissions === undefined
+      ? readMutationPermissionSnapshot(ctx)
+      : Promise.resolve(existingPermissions),
+    ctx.tx.query(sql<MultiplayerGame>`
+      SELECT ${QUALIFIED_GAME_COLUMNS} FROM chess_multiplayer_games AS g
+      JOIN chess_multiplayer_players AS p ON p.game_id = g.id
+      JOIN spaces AS s ON s.host_member_id = p.owner_id
+      WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
+        AND (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`),
+  ]);
+  const watch = decideInMutationSnapshot(
+    permissions,
+    PERMISSION.gameMultiplayerWatch,
+    scope
+  );
+  if (!watch.allowed)
+    throw new MutationError(
+      'CHESS_GAME_UNAVAILABLE',
+      'No multiplayer game is available to you.'
+    );
   const game = rows[0];
   if (game === undefined)
     throw new MutationError(
@@ -86,5 +155,5 @@ export async function requireMultiplayerParticipant(
       'CHESS_MATCHED_ONLY',
       'Only the matched people can move multiplayer pieces.'
     );
-  return permissions;
+  return { permissions, game };
 }

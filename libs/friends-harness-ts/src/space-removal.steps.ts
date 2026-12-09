@@ -51,7 +51,7 @@ Then(
 );
 
 Then(
-  '{actor} cannot remove themselves from the space because leaving ends their space',
+  '{actor} cannot remove themselves from the space because leaving stops their space',
   async (w, host: Actor) => {
     const id = await w.s.read(profileIdOf, host);
     if (id === null) throw new Error(`${host} has no profile`);

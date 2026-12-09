@@ -46,9 +46,9 @@ Feature: Presence in a space
       Then Bob is in the space
       And Alice sees 2 people in the space within 20 seconds
 
-    Scenario: Someone who left stops being offered to join when the space ends
+    Scenario: Someone who left stops being offered to join when the space stops
       Given Alice is hosting a space that Bob joined from the link
       And Bob has left the space
-      When Alice ends the space
-      Then Bob sees the space has ended within 20 seconds
+      When Alice stops the space
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join

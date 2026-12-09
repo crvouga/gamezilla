@@ -9,7 +9,7 @@ export type CurrentSpaceRow = {
   readonly id: string;
   readonly host_member_id: string | null;
   readonly host_account_id: string | null;
-  readonly ended_at: string | null;
+  readonly stopped_at: string | null;
 };
 
 export function buildCurrentSpaceEntries(
@@ -20,7 +20,7 @@ export function buildCurrentSpaceEntries(
   const seen = new Set<string>();
   for (const space of spaceRows) {
     if (space.id.length === 0 || seen.has(space.id)) continue;
-    if (space.ended_at != null) continue;
+    if (space.stopped_at != null) continue;
     seen.add(space.id);
     entries.push({
       spaceId: space.id,
@@ -28,7 +28,7 @@ export function buildCurrentSpaceEntries(
         {
           host_member_id: space.host_member_id,
           host_account_id: space.host_account_id,
-          ended_at: space.ended_at,
+          stopped_at: space.stopped_at,
         },
         memberId
       )
