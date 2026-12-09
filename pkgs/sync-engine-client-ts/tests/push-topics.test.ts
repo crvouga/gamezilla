@@ -92,3 +92,97 @@ test('push subscribes only to the topics the person can be granted', async () =>
     await db.disconnect();
   }
 });
+
+async function createIncrementalTopicFixture() {
+  const { timers } = createHarnessClock();
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await ensureFrameworkSchema(db);
+  const mergeDeps: MergeApplierDeps = {
+    db,
+    registry: {},
+    bus: createTableChangeBus(),
+    clientId: 'device',
+    env: {
+      actorId: 'actor',
+      deviceId: 'device',
+      accountId: null,
+      isAnon: true,
+      now: () => new Date(0),
+      createId: () => 'fixture-id',
+    },
+  };
+  const batches: string[][] = [];
+  const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
+    db,
+    postQueries: async (batch) => {
+      batches.push(batch.map((q) => q.name));
+      return batch.map(() => ({ status: 'not_modified' as const }));
+    },
+    getMergeDeps: () => mergeDeps,
+    onError: () => undefined,
+    onSynced: () => undefined,
+    timers,
+    coalesceMs: 0,
+    reconcileIntervalMs: 0,
+  });
+  const pubsub: PubSub = {
+    publish: async () => undefined,
+    subscribe: () => () => undefined,
+    status: () => 'connected',
+    onStatus: () => () => undefined,
+    close: () => undefined,
+  };
+  const makeQuery = (name: string, topic: string): QueryDef<unknown> => ({
+    storage: 'entities',
+    authority: 'server',
+    name,
+    run: async () => ({}),
+    hydrates: [],
+    entryChannel: () => [topic],
+  });
+  const queryRegistry: QueryRegistry = {
+    existing: makeQuery('existing', 'user:actor'),
+    extra: makeQuery('extra', 'room:extra'),
+  };
+  return { timers, db, batches, runtime, pubsub, queryRegistry };
+}
+
+test('incremental push topic changes wake only scopes on newly added topics and skip unrelated scopes', async () => {
+  const { timers, db, batches, runtime, pubsub, queryRegistry } =
+    await createIncrementalTopicFixture();
+  runtime.start();
+  const existingSub = runtime.subscribe({ name: 'existing', params: {} });
+  await existingSub.waitForFirstSync();
+  const detach = attachPush({
+    pubsub,
+    runtime,
+    queryRegistry,
+    getChannelsCtx: () => ({ actorId: 'actor' }),
+    remakePubSub: () => pubsub,
+    db,
+    timers,
+    now: () => 0,
+  });
+  try {
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    batches.length = 0;
+
+    const extraSub = runtime.subscribe({ name: 'extra', params: {} });
+    await extraSub.waitForFirstSync();
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    expect(batches.flat()).not.toContain('existing');
+    expect(batches.flat()).toContain('extra');
+
+    batches.length = 0;
+    extraSub.unsubscribe();
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    expect(batches).toEqual([]);
+  } finally {
+    detach();
+    existingSub.unsubscribe();
+    await runtime.stopAndDrain();
+    await db.disconnect();
+  }
+});

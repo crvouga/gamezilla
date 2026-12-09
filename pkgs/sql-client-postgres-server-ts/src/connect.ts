@@ -33,6 +33,7 @@ export type PgClientOptions = {
   readonly keepAlive?: boolean;
   readonly keepAliveInitialDelayMillis?: number;
   readonly application_name?: string;
+  readonly pipeline?: boolean;
 };
 
 export function isLoopbackPostgresUrl(connectionString: string): boolean {
@@ -73,10 +74,13 @@ export async function openPgClient(
     args.skipDefaultPublicPin === true && args.dbScope.schema === 'public';
   const pinSearchPathEachQuery =
     !skipPin && postgresRejectsStartupSearchPathOption(args.connectionString);
+  const pipeline =
+    !pinSearchPathEachQuery && args.clientOptions?.pipeline === true;
   const client = createPgClientSession(
     new PgClient({
       connectionString: sanitizePostgresUrlForNodePg(args.connectionString),
       ...args.clientOptions,
+      pipeline,
     })
   );
   await openSession({

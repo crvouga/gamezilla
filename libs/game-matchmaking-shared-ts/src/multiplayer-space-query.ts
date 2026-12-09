@@ -58,16 +58,17 @@ export const multiplayerSpaceQuery = defineQuery({
     }>`SELECT id, host_member_id, deleted_at FROM spaces
       WHERE id = ${params.spaceId}`);
     const hostId = String(spaces[0]?.['host_member_id'] ?? '');
-    const players = await ctx.db.query(
-      sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${hostId}`
-    );
-    const games =
-      await ctx.db.query(sql`SELECT g.* FROM chess_multiplayer_games AS g
+    const [players, games, searches] = await Promise.all([
+      ctx.db.query(
+        sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${hostId}`
+      ),
+      ctx.db.query(sql`SELECT g.* FROM chess_multiplayer_games AS g
       JOIN chess_multiplayer_players AS p ON p.game_id = g.id
-      WHERE p.owner_id = ${hostId}`);
-    const searches = await ctx.db.query(
-      sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${hostId}`
-    );
+      WHERE p.owner_id = ${hostId}`),
+      ctx.db.query(
+        sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${hostId}`
+      ),
+    ]);
     const ids = games
       .flatMap((game) => [
         game['white_id'],

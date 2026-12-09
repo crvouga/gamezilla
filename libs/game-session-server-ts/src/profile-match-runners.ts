@@ -125,6 +125,7 @@ function userFinishedGamesCte(viewer: string) {
 }
 
 const matchRecordRunner = implementQuery(matchRecord, {
+  singleStatement: true,
   authorize: authorizeStats,
   async run({ db }, { userId }) {
     const [row] = await db.query(sql<{
@@ -153,6 +154,7 @@ const matchRecordRunner = implementQuery(matchRecord, {
 function activityRunner(rules: TurnGames) {
   const gameOf = matchGameIdOf(rules);
   return implementQuery(matchActivity, {
+    singleStatement: true,
     authorize: authorizeMatches,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
@@ -181,6 +183,7 @@ function activityRunner(rules: TurnGames) {
 function leaderboardRunner(rules: TurnGames) {
   const gameOf = matchGameIdOf(rules);
   return implementQuery(matchLeaderboard, {
+    singleStatement: true,
     authorize: authorizeStats,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
