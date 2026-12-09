@@ -354,6 +354,19 @@ function gameSurfaceBlock(name: GameSurfaceName): string {
       ];
     }
   );
+  if (name === 'pong') {
+    for (const player of [
+      'player1',
+      'player2',
+      'player3',
+      'player4',
+    ] as const) {
+      lines.push(
+        `  --ui-color-${player}: ${colorValue(player, 'dark')};`,
+        `  --color-${player}: var(--ui-color-${player});`
+      );
+    }
+  }
   return `[data-game-surface="${name}"] {\n${lines.join('\n')}\n}`;
 }
 

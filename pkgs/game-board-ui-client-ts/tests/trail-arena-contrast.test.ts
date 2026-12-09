@@ -73,7 +73,7 @@ test('rider letters read on every head and the crash cross reads on its badge', 
       expect(contrast(ground, arenaHex(scheme, rider))).toBeGreaterThanOrEqual(
         4.5
       );
-    const badge = tokenHex(scheme, 'destructiveSurface');
+    const badge = arenaHex(scheme, 'destructive-surface');
     expect(contrast(badge, ground)).toBeGreaterThanOrEqual(3);
   }
 });
