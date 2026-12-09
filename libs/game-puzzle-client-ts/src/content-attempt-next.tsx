@@ -63,6 +63,8 @@ export function usePackCompleted(
   });
 }
 
+const NEXT_PUZZLE_SHORTCUTS = ['n'] as const;
+
 /**
  * On the board of a solved pack puzzle, the one filled command: straight
  * onto the pack's next unfinished puzzle's board.
@@ -87,6 +89,8 @@ export function ContentAttemptNextButton(props: {
           intent="primary"
           variant="solid"
           size="md"
+          keyHint="N"
+          shortcuts={NEXT_PUZZLE_SHORTCUTS}
           disabled={player.starting() !== null}
           onClick={() =>
             player.play(item().revisionId, props.attempt.pack_revision_id)
@@ -164,6 +168,8 @@ export function ContentAttemptNext(props: {
             title={t`Next puzzle: ${item().title}`}
             icon={ArrowRightIcon}
             size="sm"
+            keyHint="N"
+            shortcuts={NEXT_PUZZLE_SHORTCUTS}
             onClick={() =>
               player.play(item().revisionId, props.attempt.pack_revision_id)
             }

@@ -11,6 +11,9 @@ import {
 } from './content-attempt-restart';
 import type { useContentAttemptChange } from './use-content-attempt-change';
 
+const UNDO_SHORTCUTS = ['z', 'u', 'mod+z'] as const;
+const REDO_SHORTCUTS = ['y', 'shift+z', 'mod+shift+z', 'mod+y'] as const;
+
 /** The board's own commands: undo and redo of the attempt's moves, and restart. */
 export function ContentAttemptControls(props: {
   writer: ReturnType<typeof useContentAttemptChange>;
@@ -34,6 +37,10 @@ export function ContentAttemptControls(props: {
           intent="neutral"
           variant="outline"
           size="md"
+          keyHint="Z"
+          shortcuts={UNDO_SHORTCUTS}
+          shortcutRepeat
+          aria-keyshortcuts="Z U Control+Z Meta+Z"
           disabled={locked() || !props.progress?.canUndo}
           onClick={() => props.writer.execute({ kind: 'undo' })}
           dataSet={{ testid: 'content-undo' }}
@@ -44,6 +51,10 @@ export function ContentAttemptControls(props: {
           intent="neutral"
           variant="outline"
           size="md"
+          keyHint="Y"
+          shortcuts={REDO_SHORTCUTS}
+          shortcutRepeat
+          aria-keyshortcuts="Y Shift+Z Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
           disabled={locked() || !props.progress?.canRedo}
           onClick={() => props.writer.execute({ kind: 'redo' })}
           dataSet={{ testid: 'content-redo' }}

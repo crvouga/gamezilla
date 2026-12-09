@@ -563,9 +563,11 @@
 }
 
 [data-reduced-motion="true"] .btn:active,
+[data-reduced-motion="true"] .btn[data-pressed="true"],
 [data-reduced-motion="true"] .btn:hover,
 [data-reduced-motion="true"] .fab:hover,
-[data-reduced-motion="true"] .fab:active {
+[data-reduced-motion="true"] .fab:active,
+[data-reduced-motion="true"] .fab[data-pressed="true"] {
   transform: none;
 }
 

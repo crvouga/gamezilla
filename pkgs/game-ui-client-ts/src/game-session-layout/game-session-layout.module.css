@@ -92,3 +92,45 @@
     }
   }
 }
+
+@container game-column (min-width: 56rem) {
+  .compactFixed[data-puzzle-attempt]
+    [data-component="GameCommandBar"][data-layout="bar"]
+    [data-command-part="row"] {
+    & :global(.btn:has(.btnKeyHint)) {
+      padding-inline: var(--ui-space-10);
+    }
+    & :global(.btn > .btnKeyHint) {
+      position: absolute;
+      inset-inline-end: var(--ui-space-3);
+      margin-inline-start: 0;
+    }
+    &
+      :global(
+        .btn[data-variant="outline"]:is(:enabled:active, [data-pressed="true"])
+      ) {
+      border-color: var(--ui-color-focus-ring);
+      background: var(--ui-color-interactive-press);
+    }
+  }
+}
+
+:global([data-component="AppFrame"][data-mode="compact"])
+  .compactFixed
+  [data-component="GameCommandBar"][data-layout="bar"]
+  [data-command-part="row"] {
+  & :global(.btn > .btnKeyHint) {
+    position: absolute;
+    inset-block-start: var(--ui-space-1);
+    inset-inline-end: var(--ui-space-1);
+    min-width: var(--ui-space-4);
+    height: var(--ui-space-4);
+    margin-inline-start: 0;
+    padding: 0 var(--ui-space-hairline);
+  }
+  & :global(.btn[data-variant="outline"][data-pressed="true"]),
+  & :global(.btn[data-variant="ghost"][data-pressed="true"]) {
+    border-color: var(--ui-color-focus-ring);
+    background: var(--ui-color-interactive-press);
+  }
+}

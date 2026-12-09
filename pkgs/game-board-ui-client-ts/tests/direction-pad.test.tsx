@@ -177,3 +177,54 @@ test('a device with a keyboard names the arrow keys and W A S D, a touch screen 
   const touch = holdingPad('Move');
   expect(touch.queryByTestId('direction-pad-keys')).toBeNull();
 });
+
+test('colocated keyHints render inside each button on keyboard devices only, and activeHeadings drive data-pressed', () => {
+  touchOnlyDevice(false);
+  const desktop = render(() => (
+    <DirectionPad
+      labels={LABELS}
+      disabled={false}
+      size="xl"
+      layout="arrows"
+      keyHints={{ up: 'W', left: 'A', down: 'S', right: 'D' }}
+      activeHeadings={new Set(['right'] as const)}
+      testId="pad"
+      onDirection={() => undefined}
+    />
+  ));
+  for (const [heading, key] of [
+    ['up', 'W'],
+    ['left', 'A'],
+    ['down', 'S'],
+    ['right', 'D'],
+  ] as const) {
+    const button = desktop.getByTestId(`pad-${heading}`);
+    const kbd = button.querySelector('kbd');
+    expect(kbd?.getAttribute('data-key-hint')).toBe(key);
+    expect(kbd?.getAttribute('aria-hidden')).toBe('true');
+    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
+  }
+  expect(desktop.getByTestId('pad-right').getAttribute('data-pressed')).toBe(
+    'true'
+  );
+  expect(desktop.getByTestId('pad-left').getAttribute('data-pressed')).toBe(
+    'false'
+  );
+  desktop.unmount();
+
+  touchOnlyDevice(true);
+  const touch = render(() => (
+    <DirectionPad
+      labels={LABELS}
+      disabled={false}
+      size="xl"
+      layout="arrows"
+      keyHints={{ up: 'W', left: 'A', down: 'S', right: 'D' }}
+      testId="pad"
+      onDirection={() => undefined}
+    />
+  ));
+  for (const heading of ['up', 'left', 'down', 'right'] as const) {
+    expect(touch.getByTestId(`pad-${heading}`).querySelector('kbd')).toBeNull();
+  }
+});

@@ -2,6 +2,8 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { JSX } from '@solidjs/web';
 import styles from './warehouse.module.css';
 
+const VIEW_SWITCH_SHORTCUTS = ['v'] as const;
+
 /** Switches between the whole warehouse and a close view, over the board's corner. */
 export function WarehouseViewSwitch(props: {
   label: string;
@@ -15,6 +17,8 @@ export function WarehouseViewSwitch(props: {
         intent="neutral"
         variant="outline"
         size="sm"
+        keyHint="V"
+        shortcuts={VIEW_SWITCH_SHORTCUTS}
       />
     </div>
   );

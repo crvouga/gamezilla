@@ -110,6 +110,8 @@ export type ContentAttemptRestartTools = ReturnType<
   typeof useContentAttemptRestart
 >;
 
+const RESTART_SHORTCUTS = ['r'] as const;
+
 /**
  * Restart beside undo and redo. A person who closed the confirm while the
  * new attempt was still being saved finds the way into it in Restart's
@@ -130,6 +132,8 @@ export function ContentAttemptRestart(props: {
           intent="neutral"
           variant="outline"
           size="md"
+          keyHint="R"
+          shortcuts={RESTART_SHORTCUTS}
           disabled={props.disabled}
           onClick={() => props.tools.ask()}
           dataSet={{ testid: 'content-restart' }}
@@ -142,6 +146,8 @@ export function ContentAttemptRestart(props: {
         intent="neutral"
         variant="outline"
         size="md"
+        keyHint="R"
+        shortcuts={RESTART_SHORTCUTS}
         onClick={() => props.tools.open()}
         dataSet={{ testid: 'content-open-restart' }}
       />
@@ -159,6 +165,8 @@ export function ContentAttemptReplay(props: {
       icon={RotateCcwIcon}
       intent="neutral"
       variant="outline"
+      keyHint="R"
+      shortcuts={RESTART_SHORTCUTS}
       disabled={props.tools.replaying()}
       onClick={() => {
         void props.tools.playAgain();
