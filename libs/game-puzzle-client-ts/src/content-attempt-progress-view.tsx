@@ -196,6 +196,8 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
+const RETURN_BOARD_SHORTCUTS = ['escape', 'p'] as const;
+
 /**
  * `progress`: where the attempt stands (its place in its pack and the way
  * on, the game's figures, the save status, the completion), then the
@@ -214,6 +216,9 @@ export function ContentAttemptProgressView(props: {
         intent="neutral"
         variant="outline"
         fullWidth
+        keyHint="Esc"
+        shortcuts={RETURN_BOARD_SHORTCUTS}
+        aria-keyshortcuts="Escape P"
         onClick={() => props.view.onOpen({ screen: 'attempt' })}
         dataSet={{ testid: 'content-return-board' }}
       />

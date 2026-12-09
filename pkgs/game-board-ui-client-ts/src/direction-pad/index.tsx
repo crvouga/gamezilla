@@ -2,10 +2,11 @@ import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
 import { useHoverCapable } from '@pkgs/ui-root-client-ts/media-query';
+import { useKeyMapShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { type Accessor, createSignal, For, onCleanup, Show } from 'solid-js';
 import styles from './direction-pad.module.css';
 
 export type DirectionPadHeading = 'up' | 'right' | 'down' | 'left';
@@ -46,6 +47,18 @@ export type DirectionPadProps = {
    * nothing on a touch-only device.
    */
   readonly keyHintLabel?: string | undefined;
+  /**
+   * Colocated keycap shown inside each directional button on keyboard-capable
+   * devices (for example `{ up: 'W', left: 'A', down: 'S', right: 'D' }`).
+   */
+  readonly keyHints?:
+    | Partial<Readonly<Record<DirectionPadHeading, string>>>
+    | undefined;
+  /**
+   * Directions currently activated from the keyboard, keeping their respective
+   * buttons in the active pressed state.
+   */
+  readonly activeHeadings?: ReadonlySet<DirectionPadHeading> | undefined;
   /**
    * `cross` (default): up over left and right beside an empty centre, down
    * below. `arrows`: the keyboard's arrow keys, up over left, down and
@@ -118,11 +131,104 @@ const ROTATION: Readonly<Record<DirectionPadHeading, number>> = {
   left: 270,
 };
 
+const ARROW_SHORTCUT: Readonly<Record<DirectionPadHeading, string>> = {
+  up: 'ArrowUp',
+  right: 'ArrowRight',
+  down: 'ArrowDown',
+  left: 'ArrowLeft',
+};
+
+const DIRECTION_KEYS: Readonly<Record<string, DirectionPadHeading>> = {
+  arrowup: 'up',
+  arrowdown: 'down',
+  arrowleft: 'left',
+  arrowright: 'right',
+  w: 'up',
+  s: 'down',
+  a: 'left',
+  d: 'right',
+};
+
+const ARROW_WIDGET_SELECTOR =
+  '[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="slider"], [role="grid"]';
+
+function directionHeadingFor(event: KeyboardEvent): DirectionPadHeading | null {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+    return null;
+  }
+  return DIRECTION_KEYS[event.key.toLowerCase()] ?? null;
+}
+
+export function useDirectionPadKeyboard(options: {
+  readonly enabled: Accessor<boolean>;
+  readonly boardTestId?: string | undefined;
+  readonly onDirection: (
+    heading: DirectionPadHeading,
+    repeated: boolean
+  ) => void;
+}): Accessor<ReadonlySet<DirectionPadHeading>> {
+  const boardSelector =
+    options.boardTestId === undefined
+      ? null
+      : `[data-testid="${options.boardTestId}"]`;
+  return useKeyMapShortcuts<DirectionPadHeading>({
+    enabled: options.enabled,
+    resolve: directionHeadingFor,
+    isTargetBlocked: (target) => {
+      if (!(target instanceof Element)) return false;
+      if (boardSelector !== null && target.closest(boardSelector) !== null) {
+        return false;
+      }
+      return target.closest(ARROW_WIDGET_SELECTOR) !== null;
+    },
+    trackDefaultPrevented: (target) =>
+      boardSelector !== null &&
+      target instanceof Element &&
+      target.matches(boardSelector),
+    onTrigger: options.onDirection,
+  });
+}
+
+function PadButtonKeyCap(props: { readonly label: string }): JSX.Element {
+  const keyboard = useHoverCapable();
+  return (
+    <Show when={keyboard()}>
+      <kbd
+        class={styles['keyCap']}
+        aria-hidden="true"
+        data-key-hint={props.label}
+      />
+    </Show>
+  );
+}
+
 function useHold(pad: DirectionPadProps, fire: () => void) {
   if (pad.repeat !== true) return undefined;
   const hold = createHoldRepeat({ timers: useTimers(), fire });
   onCleanup(hold.stop);
   return hold;
+}
+
+function padAriaShortcuts(
+  heading: DirectionPadHeading,
+  keyHint: string | undefined
+): string | undefined {
+  return keyHint === undefined
+    ? undefined
+    : `${ARROW_SHORTCUT[heading]} ${keyHint}`;
+}
+
+function PadGlyph(props: {
+  readonly heading: DirectionPadHeading;
+}): JSX.Element {
+  return (
+    <svg class={styles['glyph']} viewBox="-12 -12 24 24" aria-hidden="true">
+      <path
+        d="M-7 3L0 -4L7 3"
+        transform={`rotate(${ROTATION[props.heading]})`}
+      />
+    </svg>
+  );
 }
 
 function PadButton(props: {
@@ -132,6 +238,9 @@ function PadButton(props: {
   let pressed = false;
   const [held, setHeld] = createSignal(false);
   const inert = () => props.pad.disabled || props.pad.concealed === true;
+  const active = () =>
+    held() || props.pad.activeHeadings?.has(props.heading) === true;
+  const keyHint = () => props.pad.keyHints?.[props.heading];
   const fire = (repeated: boolean) => {
     if (!inert()) props.pad.onDirection(props.heading, repeated);
   };
@@ -141,22 +250,24 @@ function PadButton(props: {
     hold?.stop();
     setHeld(false);
   };
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    pressed = true;
+    setHeld(true);
+    fire(false);
+    hold?.start();
+  };
   return (
     <SdkButton
       type="button"
       class={styles['button']}
       data-heading={props.heading}
-      data-pressed={String(held())}
+      data-pressed={String(active())}
       data-testid={`${props.pad.testId}-${props.heading}`}
       aria-label={props.pad.labels[props.heading]}
+      aria-keyshortcuts={padAriaShortcuts(props.heading, keyHint())}
       disabled={inert()}
-      onPointerDown={(event) => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
-        pressed = true;
-        setHeld(true);
-        fire(false);
-        hold?.start();
-      }}
+      onPointerDown={onPointerDown}
       onPointerUp={release}
       onPointerLeave={release}
       onPointerCancel={() => {
@@ -169,12 +280,10 @@ function PadButton(props: {
         if (!fromPointer) fire(false);
       }}
     >
-      <svg class={styles['glyph']} viewBox="-12 -12 24 24" aria-hidden="true">
-        <path
-          d="M-7 3L0 -4L7 3"
-          transform={`rotate(${ROTATION[props.heading]})`}
-        />
-      </svg>
+      <PadGlyph heading={props.heading} />
+      <Show when={keyHint()}>
+        {(label) => <PadButtonKeyCap label={label()} />}
+      </Show>
     </SdkButton>
   );
 }

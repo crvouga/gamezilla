@@ -42,6 +42,10 @@ function StoryWayOn(props: {
   );
 }
 
+const STORY_UNDO_SHORTCUTS = ['z', 'u', 'mod+z'] as const;
+const STORY_REDO_SHORTCUTS = ['y', 'shift+z', 'mod+shift+z', 'mod+y'] as const;
+const STORY_RESTART_SHORTCUTS = ['r'] as const;
+
 function StoryControls(props: {
   disabled: boolean;
   readable: boolean;
@@ -60,6 +64,9 @@ function StoryControls(props: {
           intent="neutral"
           variant="outline"
           size="sm"
+          keyHint="Z"
+          shortcuts={STORY_UNDO_SHORTCUTS}
+          shortcutRepeat
           disabled={props.disabled || !props.canUndo}
           onClick={props.onUndo}
         />
@@ -69,6 +76,9 @@ function StoryControls(props: {
           intent="neutral"
           variant="outline"
           size="sm"
+          keyHint="Y"
+          shortcuts={STORY_REDO_SHORTCUTS}
+          shortcutRepeat
           disabled={props.disabled || !props.canRedo}
           onClick={props.onRedo}
         />
@@ -78,6 +88,8 @@ function StoryControls(props: {
           intent="neutral"
           variant="outline"
           size="sm"
+          keyHint="R"
+          shortcuts={STORY_RESTART_SHORTCUTS}
           disabled={props.disabled}
           onClick={props.onRestart}
         />
@@ -267,6 +279,8 @@ export function SokobanHistory(props: HistoryProps) {
           intent="neutral"
           variant="outline"
           size="md"
+          keyHint="R"
+          shortcuts={STORY_RESTART_SHORTCUTS}
           onClick={run.stack.restart}
         />
       }

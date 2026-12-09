@@ -14,7 +14,9 @@ import type {
 } from '@libs/sokoban-shared-ts/sokoban-types';
 import {
   DirectionPad,
+  type DirectionPadHeading,
   PadPlayfield,
+  useDirectionPadKeyboard,
 } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -35,6 +37,13 @@ import { useSokobanWords } from './use-sokoban-words';
 
 type SteeringState = ReturnType<typeof createSokobanSteering>;
 
+const SOKOBAN_PAD_KEYS: Readonly<Record<DirectionPadHeading, string>> = {
+  up: 'W',
+  left: 'A',
+  down: 'S',
+  right: 'D',
+};
+
 function steeringFeedback(
   steering: SteeringState,
   disabled: boolean
@@ -45,14 +54,18 @@ function steeringFeedback(
   return null;
 }
 
-function SteeringPad(props: { readonly steering: SteeringState }): JSX.Element {
+function SteeringPad(props: {
+  readonly steering: SteeringState;
+  readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
+}): JSX.Element {
   const { t } = useLingui();
   return (
     <DirectionPad
       size="xl"
       layout="arrows"
       repeat
-      keyHintLabel={t`Move`}
+      keyHints={SOKOBAN_PAD_KEYS}
+      activeHeadings={props.activeHeadings}
       labels={{
         up: t`Move up`,
         right: t`Move right`,
@@ -81,6 +94,11 @@ function Steering(props: {
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
+  const activeHeadings = useDirectionPadKeyboard({
+    enabled: () => !props.tour,
+    boardTestId: 'sokoban-board',
+    onDirection: steering.steer,
+  });
   const board = () => (
     <SokobanPlayBoard
       board={props.board}
@@ -103,7 +121,12 @@ function Steering(props: {
         <PadPlayfield
           testId="sokoban-playfield"
           board={board()}
-          controls={<SteeringPad steering={steering} />}
+          controls={
+            <SteeringPad
+              steering={steering}
+              activeHeadings={activeHeadings()}
+            />
+          }
         />
       </Show>
     </>

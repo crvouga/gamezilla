@@ -14,6 +14,7 @@ export function WarehouseFit(props: {
         onClick={props.onFit}
         intent="neutral"
         variant="outline"
+        keyHint="0"
       />
     </div>
   );
