@@ -6,6 +6,7 @@ import {
   selectPrTasks,
 } from './pr-selection';
 import { captureTurboDryRun } from './turbo-dry-run';
+import type { DryRunTask } from './turbo-dry-run-projection';
 import {
   dryRunPlan,
   localCacheFlag,
@@ -15,7 +16,60 @@ import {
   resolveRemoteHits,
   wallArtifactQuery,
 } from './turbo-preflight';
-import { readTaskCosts } from './verify-task-costs';
+import { readTaskCosts, type TaskCosts } from './verify-task-costs';
+
+export type PrShard = {
+  readonly index: number;
+  readonly total: number;
+};
+
+export function parsePrShard(spec: string | undefined): PrShard | null {
+  const trimmed = spec?.trim();
+  if (trimmed === undefined || trimmed.length === 0) return null;
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(trimmed);
+  if (match === null) {
+    throw new Error(
+      `VERIFY_PR_SHARD must be <index>/<total>, got "${trimmed}"`
+    );
+  }
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (index > total) {
+    throw new Error(
+      `VERIFY_PR_SHARD index ${String(index)} exceeds total ${String(total)}`
+    );
+  }
+  return { index, total };
+}
+
+function lightestBucketIndex(loads: readonly number[]): number {
+  let best = 0;
+  for (let i = 1; i < loads.length; i += 1) {
+    if ((loads[i] ?? 0) < (loads[best] ?? 0)) best = i;
+  }
+  return best;
+}
+
+export function partitionPrTasks(
+  tasks: readonly DryRunTask[],
+  shard: PrShard,
+  costs: TaskCosts
+): readonly DryRunTask[] {
+  if (shard.total <= 1) return tasks;
+  const ordered = [...tasks].sort((a, b) => {
+    const costDiff = (costs[b.taskId] ?? 1) - (costs[a.taskId] ?? 1);
+    if (costDiff !== 0) return costDiff;
+    return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
+  });
+  const loads = Array.from({ length: shard.total }, () => 0);
+  const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
+  for (const task of ordered) {
+    const target = lightestBucketIndex(loads);
+    buckets[target]?.push(task);
+    loads[target] = (loads[target] ?? 0) + Math.max(1, costs[task.taskId] ?? 1);
+  }
+  return buckets[shard.index - 1] ?? [];
+}
 
 export type PlanRequest = {
   readonly runArgs: readonly string[];
@@ -103,11 +157,22 @@ function pullRequestPlan(
     env,
     changes.map((change) => change.path)
   );
+  const costs = readTaskCosts();
   const selection = selectPrTasks(dryRun, changes, {
     packages: packageDirectories(root),
-    costs: readTaskCosts(),
+    costs,
   });
   for (const line of describePrSelection(selection, changes))
     process.stdout.write(`${line}\n`);
-  return planFromDryRun({ ...dryRun, tasks: selection.tasks });
+  const shard = parsePrShard(env['VERIFY_PR_SHARD']);
+  const sharded = shard !== null && shard.total > 1;
+  const tasks = sharded
+    ? partitionPrTasks(selection.tasks, shard, costs)
+    : selection.tasks;
+  if (sharded) {
+    process.stdout.write(
+      `turbo-ci-run: PR shard ${String(shard.index)}/${String(shard.total)}: ${String(tasks.length)}/${String(selection.tasks.length)} tasks\n`
+    );
+  }
+  return planFromDryRun({ ...dryRun, tasks });
 }

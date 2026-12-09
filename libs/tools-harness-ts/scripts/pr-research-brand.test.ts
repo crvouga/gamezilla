@@ -28,10 +28,10 @@ function preflightStep(): {
   );
   const steps = present(
     jsonArrayField(
-      jsonRecordField(jsonRecordField(workflow, 'jobs'), 'verify-end'),
+      jsonRecordField(jsonRecordField(workflow, 'jobs'), 'verify-shards'),
       'steps'
     ),
-    'verify-end steps'
+    'verify-shards steps'
   );
   const step = steps.find(
     (entry) => jsonField(entry, 'name') === 'Run pull request preflight checks'

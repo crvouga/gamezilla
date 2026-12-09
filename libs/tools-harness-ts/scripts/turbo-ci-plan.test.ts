@@ -1,7 +1,10 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
-import { planOrNull } from './turbo-ci-plan';
-import { projectTurboDryRun } from './turbo-dry-run-projection';
+import { parsePrShard, partitionPrTasks, planOrNull } from './turbo-ci-plan';
+import {
+  type DryRunTask,
+  projectTurboDryRun,
+} from './turbo-dry-run-projection';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -78,6 +81,77 @@ describe('turbo-ci-plan honest PR planning', () => {
       expect(output).not.toContain('outside PR compute budget');
       expect(output).toContain('::warning::');
       expect(output).toContain('@pkgs/ui-testing-bun-webview-server-ts#test');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('turbo-ci-plan PR sharding', () => {
+  test('parsePrShard parses valid specs, returns null when unset, and throws on invalid input', () => {
+    expect(parsePrShard(undefined)).toBe(null);
+    expect(parsePrShard('   ')).toBe(null);
+    expect(parsePrShard('2/4')).toEqual({ index: 2, total: 4 });
+    expect(() => parsePrShard('0/2')).toThrow('VERIFY_PR_SHARD');
+    expect(() => parsePrShard('3/2')).toThrow('exceeds total');
+    expect(() => parsePrShard('bad')).toThrow('VERIFY_PR_SHARD');
+  });
+
+  test('partitionPrTasks distributes tasks by LPT load without overlap or omission', () => {
+    const tasks: DryRunTask[] = ['a', 'b', 'c', 'd'].map((name) => ({
+      taskId: `@libs/${name}#test`,
+      hash: name,
+      command: 'bun test',
+      directory: `libs/${name}`,
+      dependencies: [],
+    }));
+    const costs = {
+      '@libs/a#test': 10,
+      '@libs/b#test': 8,
+      '@libs/c#test': 5,
+      '@libs/d#test': 3,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, costs).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, costs).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/a#test', '@libs/d#test']);
+    expect(s2).toEqual(['@libs/b#test', '@libs/c#test']);
+    expect([...s1, ...s2].sort()).toEqual(tasks.map((t) => t.taskId).sort());
+  });
+});
+
+function executedIds(
+  plan: Awaited<ReturnType<typeof planOrNull>>
+): readonly string[] {
+  return plan?.toExecute.map((task) => task.taskId) ?? [];
+}
+
+describe('turbo-ci-plan sharded planOrNull', () => {
+  test('planOrNull across shards covers every selected task cleanly', async () => {
+    const spy = spyOn(process.stdout, 'write').mockImplementation(() => true);
+    try {
+      const shards = await Promise.all(
+        ['1/2', '2/2'].map((spec) =>
+          planOrNull({
+            runArgs: ['run', 'verify:ci'],
+            cache: 'local:rw',
+            env: { VERIFY_PR_SHARD: spec },
+            changes: [{ path: 'tsconfig.base.json', deleted: false }],
+            root: ROOT,
+            captureDryRun: fixtureDryRun,
+          })
+        )
+      );
+      const ids = shards.flatMap(executedIds);
+      expect(ids.sort()).toEqual([
+        '@apps/product-ts#tc',
+        '@libs/tools-harness-ts#lint',
+        '@libs/tools-harness-ts#tc',
+      ]);
+      expect(new Set(ids).size).toBe(3);
     } finally {
       spy.mockRestore();
     }
