@@ -38,7 +38,7 @@ test('the focused board ring reads against the page and the board edge', () => {
     ).toBeGreaterThanOrEqual(3);
   }
   expect(tokenHex('dark', 'gameSokobanFocus')).toBe('#ffc94d');
-  expect(tokenHex('light', 'gameSokobanFocus')).toBe('#8a5200');
+  expect(tokenHex('light', 'gameSokobanFocus')).toBe('#a66200');
   const sokobanSurface =
     renderTokensCss()
       .split('[data-game-surface="sokoban"] {')[1]
