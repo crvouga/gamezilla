@@ -100,19 +100,12 @@ function FeedbackBlock(): JSX.Element {
   });
   return (
     <>
-      <SectionLabel label="Feedback (loading → success / error, tap to retry)" />
+      <SectionLabel label="Pending (spinner in place; the outcome is a toast)" />
 
       <div class="box flex-col gap-2">
         <Button {...succeed.buttonProps} />
         <Button intent="primary" {...fail.buttonProps} />
         <div class="box flex-row flex-wrap items-center gap-2">
-          <Button title="Saved" feedback="success" successLabel="Saved" />
-          <Button
-            title="Save"
-            feedback="error"
-            errorLabel="Couldn't save"
-            onRetry={() => undefined}
-          />
           <Button
             title="Delete"
             intent="danger"

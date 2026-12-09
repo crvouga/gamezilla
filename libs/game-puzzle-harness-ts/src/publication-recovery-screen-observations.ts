@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { within } from '@solidjs/testing-library';
 import { openContentPlace, openLibraryEntry } from './content-screen-places';
 import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
@@ -27,11 +28,12 @@ export async function publicationRefusalVisible(
 ): Promise<boolean> {
   const view = await openRecoveryEditor(s);
   try {
+    const alerts = within(document.body);
     await waitForContent(s, () =>
-      Promise.resolve(view.queryByTestId(Handles.refusedChange) !== null)
+      Promise.resolve(alerts.queryByTestId(Handles.refusedChange) !== null)
     );
     await openContentPlace(contentWait(s), view, 'details');
-    const notice = view.getByTestId(Handles.refusedChange);
+    const notice = alerts.getByTestId(Handles.refusedChange);
     return (
       notice.getAttribute('data-mutation') === 'publishPuzzleContent' &&
       notice.textContent.includes('no longer available') &&

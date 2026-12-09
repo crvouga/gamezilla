@@ -68,7 +68,6 @@ export type ProfileScreenViewProps = {
   readonly leaderboard?: JSX.Element;
   readonly profileView?: UserProfileViewResult | null | undefined;
   readonly tabsContent?: JSX.Element | undefined;
-  readonly shareCopied?: boolean | undefined;
   readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
   readonly onOpenFriends?: (() => void) | undefined;
   readonly onOpenPrivacy?: (() => void) | undefined;
@@ -287,7 +286,7 @@ function ProfileIdentityColumn(
 function ProfileIdentityActions(
   props: Pick<
     ProfileScreenViewProps,
-    'onEditProfile' | 'onOpenPrivacy' | 'onShareProfile' | 'shareCopied'
+    'onEditProfile' | 'onOpenPrivacy' | 'onShareProfile'
   >
 ): JSX.Element {
   const { t } = useLingui();
@@ -313,7 +312,7 @@ function ProfileIdentityActions(
       </Show>
       <Show when={props.onShareProfile !== undefined}>
         <Button
-          title={props.shareCopied === true ? t`Link copied` : t`Share`}
+          title={t`Share`}
           intent="neutral"
           variant="outline"
           icon={ShareIcon}
@@ -388,7 +387,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           onEditProfile={props.onEditProfile}
           onOpenPrivacy={props.onOpenPrivacy}
           onShareProfile={props.onShareProfile}
-          shareCopied={props.shareCopied}
         />
       }
       identityBanner

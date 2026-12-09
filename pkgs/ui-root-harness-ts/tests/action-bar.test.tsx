@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { ActionBar } from '@pkgs/ui-root-client-ts/action-bar';
-import { ACTION_BAR_FEEDBACK_RESET_MS } from '@pkgs/ui-root-client-ts/action-bar-icon-button';
 import { ActionBarLabeledControl } from '@pkgs/ui-root-client-ts/action-bar-labeled-control';
 import { BottomActionBar } from '@pkgs/ui-root-client-ts/bottom-action-bar';
 import {
@@ -107,9 +106,9 @@ function registerActionBar10Part3(): void {
 }
 
 function registerActionBar10Part4(): void {
-  test('inline labels render captions and press feedback flips the label', () => {
+  test('inline labels render captions and a press only runs the action', () => {
     const onClick = mock();
-    const { clock } = renderUi(() => (
+    renderUi(() => (
       <ActionBar
         showInlineLabels
         items={[
@@ -119,7 +118,6 @@ function registerActionBar10Part4(): void {
             shortLabel: 'Copy',
             icon: ShareIcon,
             onClick,
-            pressFeedback: { successLabel: 'Copied' },
           },
         ]}
       />
@@ -128,8 +126,8 @@ function registerActionBar10Part4(): void {
     expect(btn).toHaveTextContent('Copy');
     fireEvent.click(btn);
     expect(onClick).toHaveBeenCalledTimes(1);
-    clock.advance(ACTION_BAR_FEEDBACK_RESET_MS);
     expect(btn).toHaveTextContent('Copy');
+    expect(btn).not.toHaveTextContent('Copied');
   });
 
   test('renders nothing without items, text actions, or end slot', () => {

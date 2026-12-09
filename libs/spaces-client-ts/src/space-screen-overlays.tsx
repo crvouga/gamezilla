@@ -1,5 +1,6 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { NoteActivity } from '@libs/spaces-shared-ts/space-activity';
+import type { SpaceFeedItem } from '@libs/spaces-shared-ts/space-feed';
 import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
@@ -7,6 +8,7 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { RemoveSpacePersonModal } from './remove-space-person-modal';
 import { RenameSpaceModal } from './rename-space-modal';
+import { SpaceActivitySheet } from './space-activity-sheet';
 import { SpaceManagement } from './space-management';
 import {
   type SpaceManagementPage,
@@ -15,6 +17,7 @@ import {
 import type { SpacePerson } from './space-person-view';
 import { useSpaceRoomClientId } from './space-room-context';
 import { useSpaceCan } from './use-space-can';
+import type { SpaceFeedLine } from './use-space-feed-words';
 import { useSpaceRoomDispatch } from './use-space-room-selector';
 
 export function useSpaceOverlays() {
@@ -30,9 +33,13 @@ export function useSpaceOverlays() {
     }
     navigate({ area: 'people', tab: 'people' });
   }
+  const [activityOpen, setActivityOpen] = createSignal(false);
   return {
     page,
     navigate,
+    activityOpen,
+    openActivity: () => setActivityOpen(true),
+    closeActivity: () => setActivityOpen(false),
     openMembers,
     removing,
     setRemoving,
@@ -48,6 +55,10 @@ export function SpaceScreenOverlays(props: {
   readonly spaceName: string;
   readonly canManage: boolean;
   readonly overlays: SpaceOverlays;
+  readonly feed: {
+    readonly items: () => readonly SpaceFeedItem[];
+    readonly describe: (item: SpaceFeedItem) => SpaceFeedLine;
+  };
 }): JSX.Element {
   const canRename = useSpaceCan(() => props.spaceId, PERMISSION.spacesRename);
   const [renaming, setRenaming] = createSignal(false);
@@ -72,6 +83,13 @@ export function SpaceScreenOverlays(props: {
             onRename={canRename() ? () => setRenaming(true) : undefined}
           />
         )}
+      </Show>
+      <Show when={props.overlays.activityOpen()}>
+        <SpaceActivitySheet
+          items={props.feed.items()}
+          describe={props.feed.describe}
+          onClose={props.overlays.closeActivity}
+        />
       </Show>
       <RenameSpaceModal
         spaceId={props.spaceId}

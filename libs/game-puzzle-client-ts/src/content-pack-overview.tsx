@@ -13,6 +13,7 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { useContentPlay } from './use-content-play';
@@ -89,17 +90,19 @@ function PackNextButton(props: {
 function PackPlayFailure(props: { player: PackPlayer }): JSX.Element {
   const { t } = useLingui();
   return (
-    <Show when={props.player.failure()}>
-      {(failure) => (
-        <ErrorState
-          variant="compact"
-          title={t`The puzzle was not started`}
-          body={failure().message}
-          retry={{ onClick: props.player.retry }}
-          dataSet={{ testid: 'content-play-failed' }}
-        />
-      )}
-    </Show>
+    <ToastStack>
+      <Show when={props.player.failure()}>
+        {(failure) => (
+          <ErrorState
+            variant="compact"
+            title={t`The puzzle was not started`}
+            body={failure().message}
+            retry={{ onClick: props.player.retry }}
+            dataSet={{ testid: 'content-play-failed' }}
+          />
+        )}
+      </Show>
+    </ToastStack>
   );
 }
 

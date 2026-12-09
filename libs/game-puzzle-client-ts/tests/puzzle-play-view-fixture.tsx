@@ -79,7 +79,7 @@ export const VIEW: PuzzleStageScreenViewProps = {
     puzzleRating: 1702,
     themes: ['mate'],
   },
-  share: { state: 'idle', onShare: none },
+  share: { onShare: none },
   board: () => <p data-testid="board">board</p>,
 };
 

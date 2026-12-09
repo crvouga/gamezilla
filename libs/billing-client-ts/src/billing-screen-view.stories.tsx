@@ -218,7 +218,7 @@ export const CancellationFeedbackOffline: Story = {
   ),
 };
 
-/** A failed save retains the answer and offers a retry after cancellation. */
+/** A failed save retains the answer and says so in a toast with a retry. */
 export const CancellationFeedbackFailure: Story = {
   args: { ...Canceling.args },
   render: (args) => (
@@ -234,9 +234,9 @@ export const CancellationFeedbackFailure: Story = {
       'Taking a break from games.'
     );
     await userEvent.click(await canvas.findByTestId('billing-feedback-save'));
-    await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'Your answer is still here'
-    );
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('alert')
+    ).toHaveTextContent('Your answer is still here');
     await expect(
       await canvas.findByTestId('billing-feedback-comment')
     ).toHaveValue('Taking a break from games.');
@@ -251,7 +251,7 @@ export const Ended: Story = {
   args: { view: member('ended', { current_period_end: PAST_END }) },
 };
 
-/** The provider cannot be reached: the failure says nothing was charged. */
+/** The provider cannot be reached: a toast says nothing was charged. */
 export const CheckoutProviderUnavailable: Story = {
   args: {
     actions: {
@@ -271,12 +271,12 @@ export const CheckoutProviderUnavailable: Story = {
     await userEvent.click(await canvas.findByTestId(Handles.billingSubscribe));
     await expect(args.actions.subscribe).toHaveBeenCalled();
     await expect(
-      await canvas.findByTestId(Handles.billingActionFailure)
-    ).toBeVisible();
+      await within(canvasElement.ownerDocument.body).findByTestId('toast')
+    ).toHaveTextContent('Nothing was charged');
   },
 };
 
-/** A lost connection has a full-screen explanation and recovery actions. */
+/** A lost connection is a plain failure toast with a way to try again. */
 export const CheckoutUnexpectedFailure: Story = {
   ...CheckoutProviderUnavailable,
   args: {
@@ -292,7 +292,7 @@ export const CheckoutUnexpectedFailure: Story = {
   },
 };
 
-/** The whole app is covered while checkout is being prepared. */
+/** The whole app is covered, and only waits, while checkout is prepared. */
 export const OpeningCheckout: Story = {
   args: {
     actions: {

@@ -61,7 +61,7 @@ export type SpaceJoinScreenViewProps = {
   /** An earlier join was not confirmed; Join offers to check again. */
   readonly joinPending: boolean;
   readonly joinDisabled: boolean;
-  /** Joins; the button shows joining / joined / failed in place. */
+  /** Joins; the button shows the wait, and a toast says if it failed. */
   readonly onJoin: () => Promise<void>;
   readonly onLeave: () => void;
   readonly onBackToSpaces: () => void;

@@ -12,6 +12,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import type { ContentLibraryProgress } from './content-library-card';
@@ -141,7 +142,7 @@ function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   const failed = () =>
     props.create.status === 'failed' ? props.create : undefined;
   return (
-    <>
+    <ToastStack>
       <Show when={props.playFailure}>
         {(message) => (
           <ErrorState
@@ -164,7 +165,7 @@ function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
           />
         )}
       </Show>
-    </>
+    </ToastStack>
   );
 }
 

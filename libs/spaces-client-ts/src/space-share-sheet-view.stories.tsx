@@ -1,34 +1,32 @@
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
+import { onSettled } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { useRemoveSpacePersonStep } from './remove-space-person-step';
+import { removeSpacePersonCopy } from './remove-space-person-step';
 import type { SharingExampleProps } from './space-management.example';
 import { SharingExample } from './space-management.example';
 import { withSpaceScreenBehind } from './space-screen-behind.example';
-import type { SpaceAddition } from './space-share-add-people-view';
 import { SpaceShareAddPeopleView } from './space-share-add-people-view';
 import { SpaceSharingPanel } from './space-sharing-panel';
 import { AVERY, JORDAN, MORGAN, PLAYBOT } from './spaces-story.example';
 
 const onPickPerson = fn();
 
-function addPeople(
-  addition: SpaceAddition,
-  denied?: () => JSX.Element
-): JSX.Element {
+function addPeople(denied?: () => JSX.Element): JSX.Element {
   return (
     <SpaceShareAddPeopleView
       query=""
       onQueryChange={fn()}
       candidates={[{ ...MORGAN, searchText: MORGAN.name }]}
       searching={false}
-      addition={addition}
+      adding={false}
       searchDenied={denied?.()}
       onPick={onPickPerson}
-      onRetry={fn()}
     />
   );
 }
@@ -42,20 +40,42 @@ function withSlots(
   return <SharingExample {...args} addPeople={slots.addPeople?.()} />;
 }
 
+function AdditionToast(props: {
+  readonly args: SharingExampleProps;
+  readonly failed?: boolean;
+}): JSX.Element {
+  const toast = useToast();
+  onSettled(() => {
+    if (props.failed === true) {
+      toast.error(
+        "Couldn't add morgan. Couldn't reach the server. Check your connection and try again.",
+        { retry: { onClick: fn() } }
+      );
+      return;
+    }
+    toast.success('morgan added', {
+      dataSet: { testid: Handles.spaceAddSuccess },
+    });
+  });
+  return <SharingExample {...props.args} addPeople={addPeople()} />;
+}
+
 function RemovingJordan(props: {
   readonly args: SharingExampleProps;
 }): JSX.Element {
-  const removal = useRemoveSpacePersonStep({
-    name: JORDAN.name,
-    onClose: fn(),
-    operation: fn(() => Promise.resolve()),
-  });
   return (
-    <SharingExample
-      {...props.args}
-      addPeople={addPeople({ status: 'idle' })}
-      removal={removal}
-    />
+    <>
+      <SharingExample {...props.args} addPeople={addPeople()} />
+      <MutationModal
+        visible
+        stackId="remove-space-person"
+        {...removeSpacePersonCopy({
+          name: JORDAN.name,
+          onClose: fn(),
+          operation: fn(() => Promise.resolve()),
+        })}
+      />
+    </>
   );
 }
 
@@ -67,7 +87,7 @@ const meta = {
   decorators: [withSpaceScreenBehind],
   parameters: {
     appRouter: true,
-    controls: { exclude: ['people', 'addPeople', 'removal'] },
+    controls: { exclude: ['people', 'addPeople'] },
   },
   args: {
     onClose: fn(),
@@ -79,8 +99,7 @@ const meta = {
     viewerId: AVERY.id,
     onRemovePerson: fn(),
   },
-  render: (args) =>
-    withSlots(args, { addPeople: () => addPeople({ status: 'idle' }) }),
+  render: (args) => withSlots(args, { addPeople: () => addPeople() }),
 } satisfies Meta<SharingExampleProps>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -95,7 +114,7 @@ export const Guest: Story = {
   render: (args) => withSlots(args, {}),
 };
 
-/** J5 as a guest: Copy link copies the space's link and says it did. */
+/** J5 as a guest: Copy link copies the space's link and a toast says it did. */
 export const GuestCopiesLink: Story = {
   args: { canManage: false, viewerId: JORDAN.id },
   parameters: { spaceBehind: 'guest' },
@@ -109,9 +128,9 @@ export const GuestCopiesLink: Story = {
       within(sheet).getByRole('button', { name: 'Copy link' })
     );
     await expect(args.onCopyLink).toHaveBeenCalledTimes(1);
-    await expect(
-      await within(sheet).findByRole('button', { name: /Copied/ })
-    ).toBeVisible();
+    await expect(await body.findByTestId('toast')).toHaveTextContent(
+      'Link copied'
+    );
   },
 };
 
@@ -123,16 +142,14 @@ export const Loading: Story = {
 /** Nobody added yet: the host's own row, and the list points at the link. */
 export const Empty: Story = { args: { people: [AVERY] } };
 
-/** An addition went through: who was added, now in the list, and what they do next. */
+/** An addition went through: a toast says who was added, clear of the dialog's close. */
 export const Added: Story = {
   args: { people: [AVERY, JORDAN, PLAYBOT, MORGAN] },
-  render: (args) =>
-    withSlots(args, {
-      addPeople: () => addPeople({ status: 'success', name: 'morgan' }),
-    }),
+  render: (args) => <AdditionToast args={args} />,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const toast = await body.findByRole('region', { name: 'Alerts' });
+    const toast = await body.findByTestId(Handles.spaceAddSuccess);
+    await expect(toast).toHaveTextContent('morgan added');
     const close = await body.findByTestId(Handles.spaceShareClose);
     const alertBox = toast.getBoundingClientRect();
     const closeBox = close.getBoundingClientRect();
@@ -145,18 +162,13 @@ export const Added: Story = {
   },
 };
 
-/** An addition was refused: why, with a safe retry. */
+/** An addition was refused: a toast says why, with a safe retry. */
 export const AddFailed: Story = {
-  render: (args) =>
-    withSlots(args, {
-      addPeople: () =>
-        addPeople({
-          status: 'error',
-          name: 'morgan',
-          message:
-            "Couldn't reach the server. Check your connection and try again.",
-        }),
-    }),
+  render: (args) => <AdditionToast args={args} failed />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByTestId('toast-retry')).toBeVisible();
+  },
 };
 
 /** The host may not search people: the denial stands in for results. */
@@ -164,7 +176,7 @@ export const SearchDenied: Story = {
   render: (args) =>
     withSlots(args, {
       addPeople: () =>
-        addPeople({ status: 'idle' }, () => (
+        addPeople(() => (
           <DenialSurfaceView
             variant="compact"
             denial={{
@@ -182,7 +194,7 @@ export const SearchDenied: Story = {
     }),
 };
 
-/** Remove asks first, in the Share dialog itself: one title, one close. */
+/** Remove asks first, in a dialog of its own over the Share dialog. */
 export const RemoveConfirm: Story = {
   render: (args) => <RemovingJordan args={args} />,
   play: async ({ canvasElement }) => {
@@ -191,9 +203,6 @@ export const RemoveConfirm: Story = {
     await expect(
       within(dialog).getByTestId(Handles.spaceRemoveConfirm)
     ).toBeVisible();
-    await expect(
-      body.queryByRole('dialog', { name: 'People in this space' })
-    ).toBeNull();
   },
 };
 
@@ -210,8 +219,7 @@ export const PressRemove: Story = {
 
 /** J5: the host searches a friend and picks them; they are added. */
 export const AddFriend: Story = {
-  render: (args) =>
-    withSlots(args, { addPeople: () => addPeople({ status: 'idle' }) }),
+  render: (args) => withSlots(args, { addPeople: () => addPeople() }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId(Handles.spaceAddTrigger));

@@ -1,4 +1,4 @@
-import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-notice';
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { moderationAlias } from '@libs/moderation-shared-ts/alias';
 import { expect, fn, userEvent, within } from 'storybook/test';

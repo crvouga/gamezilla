@@ -174,10 +174,7 @@ export function FrameConnectionView(props: {
   );
 }
 
-/**
- * The offline notice itself, for a surface that places its own alerts (the
- * Game over dialog says it above Rematch, never under a floating card).
- */
+/** The offline notice itself, for a surface that places its own alerts. */
 export function FrameConnectionNotice(props: {
   readonly connection: FrameConnection;
   readonly beforeGame?: boolean | undefined;
@@ -262,8 +259,8 @@ export function FrameErrorView(props: {
   /** What happened, as the alert's title; a refused choice by default. */
   readonly title?: string | undefined;
   /**
-   * One line over the commands it explains (in the Game over card, over
-   * "Retry rematch"): the reason only, in the error's tone.
+   * One line on the board itself, where a refused move was made: the
+   * reason only, in the error's tone, never a floating card over the board.
    */
   readonly line?: boolean | undefined;
 }): JSX.Element {

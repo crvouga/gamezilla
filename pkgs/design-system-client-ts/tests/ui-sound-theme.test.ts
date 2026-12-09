@@ -82,6 +82,19 @@ describe('the moments around the person', () => {
   });
 });
 
+describe('people coming and going in a space', () => {
+  test('are felt as well as heard, once per outcome window', async () => {
+    for (const cue of ['space-person-joined', 'space-person-left'] as const) {
+      const { heard, haptics, cue: play, settle } = playedThrough();
+      play(cue);
+      play(cue);
+      await settle();
+      expect(heard).toEqual([UI_SOUND_THEME[cue]]);
+      expect(haptics.calls).toEqual(['selection']);
+    }
+  });
+});
+
 describe('the cue policy on a virtual clock', () => {
   test('plays the sound the theme gives the cue and matching haptic pulse', async () => {
     const { heard, haptics, cue, settle } = playedThrough();

@@ -8,15 +8,11 @@ import {
   serializeAvatarConfig,
 } from '@libs/profile-shared-ts/avatar-config';
 import { patchAvatarMutation } from '@libs/profile-shared-ts/patch-avatar-mutation';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-} from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { createAvatarDraft } from './avatar-draft';
 import type { AvatarEditorScreenViewProps } from './avatar-editor-screen-view';
 import { useMyProfileId } from './public-use-my-profile-id';
@@ -44,26 +40,16 @@ function usePersistedConfig() {
   return { seedFallback, profileId, persisted, ready };
 }
 
-const COPIED_HOLD_MS = 2000;
-
 function useSeedCopy(seed: Accessor<string>) {
   const env = useOptionalClientEnv();
-  const timers = useTimers();
-  const [copied, setCopied] = createSignal(false);
-  createEffect(
-    () => copied(),
-    (isCopied) => {
-      if (!isCopied) return;
-      const id = timers.setTimeout(() => setCopied(false), COPIED_HOLD_MS);
-      return () => timers.clearTimeout(id);
-    }
-  );
-  const copy = () => {
-    void (env?.clipboard.writeText(seed()) ?? Promise.resolve()).then(() =>
-      setCopied(true)
+  const toast = useToast();
+  const { t } = useLingui();
+  return () => {
+    void (env?.clipboard.writeText(seed()) ?? Promise.resolve()).then(
+      () => toast.success(t`Seed copied`),
+      () => toast.error(t`Couldn't copy the seed`)
     );
   };
-  return { copied, copy };
 }
 
 function useDiscardActions(dirty: Accessor<boolean>) {
@@ -120,9 +106,6 @@ export function useAvatarEditor(): Omit<AvatarEditorScreenViewProps, 'notice'> {
     get canSave() {
       return dirty() && profileId() !== null;
     },
-    get seedCopied() {
-      return seedCopy.copied();
-    },
     get confirmingDiscard() {
       return discard.confirming();
     },
@@ -132,7 +115,7 @@ export function useAvatarEditor(): Omit<AvatarEditorScreenViewProps, 'notice'> {
         ...d,
         seed: new AvatarSeedGenerator(random).generate(),
       })),
-    onCopySeed: seedCopy.copy,
+    onCopySeed: seedCopy,
     onBack: discard.onBack,
     onConfirmDiscard: discard.onConfirmDiscard,
     onKeepEditing: discard.onKeepEditing,

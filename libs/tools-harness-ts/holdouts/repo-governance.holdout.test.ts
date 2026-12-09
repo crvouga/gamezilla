@@ -72,15 +72,30 @@ function sloTargetsInDoc(doc: unknown): readonly number[] {
   });
 }
 
-function jobRunText(workflow: unknown, jobId: string): string {
-  if (typeof workflow !== 'object' || workflow === null) return '';
+function jobSteps(workflow: unknown, jobId: string): readonly unknown[] {
+  if (typeof workflow !== 'object' || workflow === null) return [];
   const jobs: unknown = Reflect.get(workflow, 'jobs');
-  if (typeof jobs !== 'object' || jobs === null) return '';
+  if (typeof jobs !== 'object' || jobs === null) return [];
   const job: unknown = Reflect.get(jobs, jobId);
-  if (typeof job !== 'object' || job === null) return '';
+  if (typeof job !== 'object' || job === null) return [];
   const steps: unknown = Reflect.get(job, 'steps');
-  if (!Array.isArray(steps)) return '';
-  return steps
+  return Array.isArray(steps) ? steps : [];
+}
+
+function stepInputString(step: unknown, key: string): string {
+  const inputs: unknown =
+    typeof step === 'object' && step !== null
+      ? Reflect.get(step, 'with')
+      : undefined;
+  const value: unknown =
+    typeof inputs === 'object' && inputs !== null
+      ? Reflect.get(inputs, key)
+      : undefined;
+  return typeof value === 'string' ? value : '';
+}
+
+function jobRunText(workflow: unknown, jobId: string): string {
+  return jobSteps(workflow, jobId)
     .map((step) => {
       const run: unknown =
         typeof step === 'object' && step !== null
@@ -88,6 +103,18 @@ function jobRunText(workflow: unknown, jobId: string): string {
           : undefined;
       return typeof run === 'string' ? run : '';
     })
+    .join('\n');
+}
+
+function jobSparseCheckout(workflow: unknown, jobId: string): string {
+  return jobSteps(workflow, jobId)
+    .map((step) => stepInputString(step, 'sparse-checkout'))
+    .join('\n');
+}
+
+function jobScriptText(workflow: unknown, jobId: string): string {
+  return jobSteps(workflow, jobId)
+    .map((step) => stepInputString(step, 'script'))
     .join('\n');
 }
 
@@ -164,4 +191,71 @@ test('holdout: OpenSLO specs, wrangler production bindings, and compiler/linter 
     ])
   );
   expect(workflowViolations(workflows)).toEqual([]);
+});
+
+test('holdout: release safety keeps readiness probing, canary rollout, sparse checkout, and safe-default feature flags', () => {
+  const deploy: unknown = Bun.YAML.parse(
+    readRootText('.github/workflows/deploy.yml')
+  );
+  for (const job of ['release-promote', 'release-recover', 'deploy-rollback']) {
+    expect(jobSparseCheckout(deploy, job), job).toContain(
+      'libs/infra-server-ts/src/canary.ts'
+    );
+  }
+  for (const scriptPath of [
+    'libs/infra-server-ts/scripts/rollback.ts',
+    'libs/infra-server-ts/scripts/worker-deploy.ts',
+  ]) {
+    const source = readRootText(scriptPath);
+    expect(source, scriptPath).toContain('/api/health/ready');
+    expect(source, scriptPath).toContain('isReadinessBody');
+    expect(source, scriptPath).not.toMatch(/['"`]\/api\/health['"`]/);
+  }
+  const promoteSource = readRootText('libs/infra-server-ts/scripts/promote.ts');
+  const canaryIdx = promoteSource.indexOf('await maybeRunCanary(');
+  const fullIdx = promoteSource.indexOf('return promoteToFull(');
+  expect(canaryIdx).toBeGreaterThan(-1);
+  expect(fullIdx).toBeGreaterThan(canaryIdx);
+
+  const flagsSource = readRootText(
+    'libs/app-config-shared-ts/src/feature-flags.ts'
+  );
+  expect(flagsSource).toContain('defaultEnabled: false');
+  expect(flagsSource).toContain('rolloutPercentage: 0');
+  expect(flagsSource).not.toMatch(/defaultEnabled\s*:\s*true/);
+  const killedIdx = flagsSource.indexOf('flag.killed || override === false');
+  const overrideIdx = flagsSource.indexOf('override === true');
+  expect(killedIdx).toBeGreaterThan(-1);
+  expect(overrideIdx).toBeGreaterThan(killedIdx);
+});
+
+test('holdout: factory-scope rejects CI-skip directives on PRs and merge queue and protects bot governance scope', () => {
+  const scope: unknown = Bun.YAML.parse(
+    readRootText('.github/workflows/factory-scope.yml')
+  );
+  expect(typeof scope === 'object' && scope !== null).toBe(true);
+  const onBlock: unknown =
+    typeof scope === 'object' && scope !== null
+      ? Reflect.get(scope, 'on')
+      : undefined;
+  expect(typeof onBlock === 'object' && onBlock !== null).toBe(true);
+  if (typeof onBlock === 'object' && onBlock !== null) {
+    expect(Reflect.get(onBlock, 'pull_request_target')).toBeDefined();
+    expect(Reflect.get(onBlock, 'merge_group')).toBeDefined();
+  }
+  const script = jobScriptText(scope, 'factory-scope');
+  for (const requiredToken of [
+    'skip ci',
+    'skip-checks',
+    'merge_group',
+    'allow-governance-change',
+    '.github/',
+    'libs/infra-',
+    'libs/secrets-',
+    'libs/tools-harness-ts/',
+    '.tf',
+    'isBotAuthor',
+  ]) {
+    expect(script).toContain(requiredToken);
+  }
 });

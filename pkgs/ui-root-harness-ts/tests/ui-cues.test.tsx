@@ -29,9 +29,10 @@ import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { UiCueProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
+import { ToastProvider, useToast } from '@pkgs/ui-root-client-ts/toaster';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { flush } from 'solid-js';
+import { flush, onSettled } from 'solid-js';
 import { renderUi } from './render';
 
 type Scenario = {
@@ -42,6 +43,14 @@ type Scenario = {
 };
 
 const noop = (): void => {};
+
+function FailedToast(): JSX.Element {
+  const toast = useToast();
+  onSettled(() =>
+    toast.error('Could not save', { cue: 'none', retry: { onClick: noop } })
+  );
+  return null;
+}
 
 function press(name: string | RegExp): () => void {
   return () => fireEvent.click(screen.getByRole('button', { name }));
@@ -93,9 +102,13 @@ const SCENARIOS: readonly Scenario[] = [
     cues: ['warning'],
   },
   {
-    name: 'a failed button retries',
-    ui: () => <Button title="Save" feedback="error" onRetry={noop} />,
-    act: press('Save'),
+    name: 'a failed toast retries',
+    ui: () => (
+      <ToastProvider>
+        <FailedToast />
+      </ToastProvider>
+    ),
+    act: press('Try again'),
     cues: ['retry'],
   },
   {

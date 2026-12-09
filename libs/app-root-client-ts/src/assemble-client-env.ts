@@ -8,14 +8,13 @@ import { setOriginAvailability } from './origin-availability-for-env';
 
 export type AssembleClientEnvArgs = Omit<
   ClientEnv,
-  'events' | 'emailSignIn' | 'mutationSuccessHoldMs' | 'moderation'
+  'events' | 'emailSignIn' | 'moderation'
 > & {
   readonly events?: PubSub;
   readonly getEvents?: () => PubSub;
   readonly emailSignIn?: boolean;
   readonly isEmailSignIn?: () => boolean;
   readonly originAvailability: OriginAvailability;
-  readonly mutationSuccessHoldMs?: number;
   readonly moderation?: ClientEnv['moderation'];
 };
 
@@ -102,7 +101,6 @@ export function assembleClientEnv(args: AssembleClientEnvArgs): ClientEnv {
     openExternalUrl: args.openExternalUrl,
     hostedBillingAvailable: args.hostedBillingAvailable ?? true,
     resolveDatabaseName: args.resolveDatabaseName,
-    mutationSuccessHoldMs: args.mutationSuccessHoldMs ?? 900,
     moderation: args.moderation ?? shippedModerationRules(),
     ...optionalEnvFields(args),
   };

@@ -1,4 +1,4 @@
-import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -13,7 +13,6 @@ import { useFriendRequestDecision } from './use-friend-request-decision';
 type DecisionPillLabels = {
   idle: JSX.Element;
   loading: string;
-  success: string;
   error: string;
 };
 
@@ -31,7 +30,6 @@ function useDecisionPill(options: {
     get labels() {
       return options.labels();
     },
-    successHoldMs: 0,
     successCue: options.successCue,
   });
 }
@@ -54,9 +52,8 @@ export function AcceptDeclinePills(props: {
     decision,
     operation: () => props.onAccept(),
     labels: () => ({
-      idle: <Trans>Accept</Trans>,
+      idle: t`Accept`,
       loading: t`Accepting…`,
-      success: t`Accepted`,
       error: t`Couldn't accept`,
     }),
     successCue: 'friend-request-accepted',
@@ -65,9 +62,8 @@ export function AcceptDeclinePills(props: {
     decision,
     operation: () => props.onDecline(),
     labels: () => ({
-      idle: <Trans>Decline</Trans>,
+      idle: t`Decline`,
       loading: t`Declining…`,
-      success: t`Declined`,
       error: t`Couldn't decline`,
     }),
     successCue: 'friend-request-declined',
@@ -104,7 +100,6 @@ export function SingleActionPill(props: {
   operation: () => Promise<void>;
   idle: JSX.Element;
   loading: string;
-  success: string;
   error: string;
   variant?: 'solid' | 'outline' | 'ghost';
   /**
@@ -124,9 +119,6 @@ export function SingleActionPill(props: {
     get loading() {
       return props.loading;
     },
-    get success() {
-      return props.success;
-    },
     get error() {
       return props.error;
     },
@@ -134,7 +126,6 @@ export function SingleActionPill(props: {
   const mutation = useMutationButton({
     operation: () => props.operation(),
     labels,
-    successHoldMs: 0,
     get disabled() {
       return props.disabled ?? false;
     },

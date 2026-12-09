@@ -1,7 +1,8 @@
+import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { useRemoveSpacePersonStep } from './remove-space-person-step';
+import { removeSpacePersonCopy } from './remove-space-person-step';
 import {
   SpaceManagementView,
   type SpaceManagementViewProps,
@@ -13,14 +14,22 @@ function RemovePersonStory(props: {
   readonly sheet: SpaceManagementViewProps;
   readonly name: string;
 }): JSX.Element {
-  const removal = useRemoveSpacePersonStep({
-    get name() {
-      return props.name;
-    },
-    onClose: () => props.sheet.onClose(),
-    operation: fn(() => Promise.resolve()),
-  });
-  return <SpaceManagementView {...props.sheet} removal={removal} />;
+  return (
+    <>
+      <SpaceManagementView {...props.sheet} />
+      <MutationModal
+        visible
+        stackId="remove-space-person"
+        {...removeSpacePersonCopy({
+          get name() {
+            return props.name;
+          },
+          onClose: () => props.sheet.onClose(),
+          operation: fn(() => Promise.resolve()),
+        })}
+      />
+    </>
+  );
 }
 
 const meta = {
@@ -43,7 +52,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The host confirms before someone leaves; they may join again by link. */
+/** The host confirms in a dialog over the page; they may join again by link. */
 export const Confirm: Story = {};
 
 /** A long name wraps on its own line instead of widening the dialog. */

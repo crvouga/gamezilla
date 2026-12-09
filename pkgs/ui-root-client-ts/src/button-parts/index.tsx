@@ -1,10 +1,8 @@
 import { dynamic, type JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
-import type { ButtonFeedback } from '../button-face';
-import { MUTATION_FEEDBACK_ICONS } from '../button-face';
+import { Show } from 'solid-js';
+import type { ButtonPhase } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
-import { XIcon } from '../icons';
 import { Spinner } from '../spinner/index';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -52,13 +50,11 @@ export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeSpec> = {
 export type ButtonLabels = {
   title: JSX.Element;
   loadingLabel?: JSX.Element | undefined;
-  successLabel?: JSX.Element | undefined;
-  errorLabel?: JSX.Element | undefined;
 };
 
 export type ButtonContentProps = {
   labels: ButtonLabels;
-  phase: ButtonFeedback;
+  phase: ButtonPhase;
   size: ButtonSizeSpec;
   /** Sized leading icon (preferred over `startIcon`). */
   icon?: IconComponent | undefined;
@@ -80,9 +76,9 @@ function rowClass(): string {
 }
 
 /**
- * Content sub-components for `Button`: idle label row and the loading /
- * success / error faces (with a width lock so feedback never collapses the
- * button to an icon-only square).
+ * Content sub-components for `Button`: the idle label row and the loading
+ * face (with a width lock so a spinner never collapses the button to an
+ * icon-only square).
  *
  * Idle / status rows keep the label optically centered: equal side padding
  * reserves space for leading and trailing icons, which are absolutely
@@ -172,30 +168,7 @@ function ButtonIdleContent(props: ButtonContentProps): JSX.Element {
   );
 }
 
-function StatusGlyph(props: {
-  spinner?: boolean | undefined;
-  icon?: IconComponent | undefined;
-  size: ButtonSizeSpec;
-}): JSX.Element {
-  const Glyph = dynamic(() => props.icon ?? XIcon);
-  return (
-    <Show
-      when={props.spinner === true}
-      fallback={
-        <Glyph
-          size={iconPixels(props.size.iconSize)}
-          strokeWidth={props.size.iconStrokeWidth}
-        />
-      }
-    >
-      <Spinner decorative color="current" size="sm" />
-    </Show>
-  );
-}
-
-function ButtonStatusContent(props: {
-  spinner?: boolean | undefined;
-  icon?: IconComponent | undefined;
+function ButtonLoadingContent(props: {
   size: ButtonSizeSpec;
   label: JSX.Element | undefined;
 }): JSX.Element {
@@ -206,7 +179,7 @@ function ButtonStatusContent(props: {
       when={hasLabel()}
       fallback={
         <div class={`box ${rowClass()}`}>
-          <StatusGlyph {...props} />
+          <Spinner decorative color="current" size="sm" />
         </div>
       }
     >
@@ -215,7 +188,7 @@ function ButtonStatusContent(props: {
         padded
         leading={
           <IconRail side="start" size={props.size}>
-            <StatusGlyph {...props} />
+            <Spinner decorative color="current" size="sm" />
           </IconRail>
         }
       >
@@ -225,42 +198,7 @@ function ButtonStatusContent(props: {
   );
 }
 
-function ButtonFeedbackFace(props: ButtonContentProps): JSX.Element {
-  const feedbackLabel = (): JSX.Element =>
-    coalesceButtonLabel(
-      props.phase === 'success'
-        ? props.labels.successLabel
-        : props.labels.errorLabel,
-      props.labels.title
-    );
-  return (
-    <Switch>
-      <Match when={props.phase === 'loading'}>
-        <ButtonStatusContent
-          spinner
-          size={props.size}
-          label={props.labels.loadingLabel}
-        />
-        <Show when={props.labels.loadingLabel == null}>
-          <span class="sr-only">{props.labels.title}</span>
-        </Show>
-      </Match>
-      <Match when={props.phase === 'success' || props.phase === 'error'}>
-        <ButtonStatusContent
-          icon={
-            props.phase === 'success'
-              ? MUTATION_FEEDBACK_ICONS.success
-              : MUTATION_FEEDBACK_ICONS.error
-          }
-          size={props.size}
-          label={feedbackLabel()}
-        />
-      </Match>
-    </Switch>
-  );
-}
-
-function ButtonFeedbackWidthLock(props: ButtonContentProps): JSX.Element {
+function ButtonLoadingFace(props: ButtonContentProps): JSX.Element {
   return (
     <div class="box grid min-w-0">
       <div
@@ -270,7 +208,13 @@ function ButtonFeedbackWidthLock(props: ButtonContentProps): JSX.Element {
         <ButtonIdleContent {...props} />
       </div>
       <div class={`box col-start-1 row-start-1 ${rowClass()}`}>
-        <ButtonFeedbackFace {...props} />
+        <ButtonLoadingContent
+          size={props.size}
+          label={props.labels.loadingLabel}
+        />
+        <Show when={props.labels.loadingLabel == null}>
+          <span class="sr-only">{props.labels.title}</span>
+        </Show>
       </div>
     </div>
   );
@@ -280,7 +224,7 @@ export function ButtonContent(props: ButtonContentProps): JSX.Element {
   return (
     <Show
       when={props.phase === 'idle'}
-      fallback={<ButtonFeedbackWidthLock {...props} />}
+      fallback={<ButtonLoadingFace {...props} />}
     >
       <ButtonIdleContent {...props} />
     </Show>

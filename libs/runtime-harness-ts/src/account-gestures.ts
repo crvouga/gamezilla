@@ -52,9 +52,7 @@ export function saveAvatar(seed: string): (ui: Driver) => Promise<void> {
     await seedField.clear();
     await seedField.input(seed);
     await tap(ui, Handles.profileAvatarSave);
-    await ui
-      .get(Handles.profileAvatarSave)
-      .expect.text('Saved', { timeoutMs: JOURNEY_WAIT_MS });
+    await ui.get('toast').expect.text('Saved', { timeoutMs: JOURNEY_WAIT_MS });
     await tap(ui, Handles.profileAvatarCancel);
   };
 }

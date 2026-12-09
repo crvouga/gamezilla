@@ -19,6 +19,7 @@ import {
 type ActorUi = Awaited<ReturnType<typeof actorUi>>;
 
 export const NAV_WAIT_MS = 2_000;
+export const TOAST = 'toast';
 const MAX_BACK_STEPS = 4;
 
 export async function backToProfileTab(ui: ActorUi): Promise<void> {
@@ -66,7 +67,7 @@ export const setUsername = scenarioAction({
     await input.clear();
     await input.input(username);
     await ui.get(Handles.profileUsernameSave).tap();
-    await ui.get(Handles.profileUsernameSave).expect.text('Saved');
+    await ui.get(TOAST).expect.text('Saved');
     await ui.get(Handles.profileUsernameCancel).tap();
     await ui.get(Handles.profileEditUsername).expect.visible();
     await ui.get(Handles.navBack).tap();
@@ -121,7 +122,7 @@ export const saveAvatar = scenarioAction({
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await ui.get(Handles.profileAvatarSave).tap();
-    await ui.get(Handles.profileAvatarSave).expect.text('Saved');
+    await ui.get(TOAST).expect.text('Saved');
   },
 });
 
@@ -167,7 +168,6 @@ export const cancelAvatarEdits = scenarioAction({
 });
 
 const SAVE_WAIT_MS = 10_000;
-const UNSETTLED_SAVE_FACES = ['Save', 'Saving…'];
 
 export const submitUsername = scenarioAction({
   name: 'submitUsername',
@@ -185,8 +185,8 @@ export const submitUsername = scenarioAction({
     await pollUntil(
       s,
       async () => {
-        const face = (await ui.get(Handles.profileUsernameSave).text()) ?? '';
-        return UNSETTLED_SAVE_FACES.includes(face.trim()) ? null : face;
+        const toast = ui.get(TOAST);
+        return (await toast.isVisible()) ? ((await toast.text()) ?? '') : null;
       },
       { maxMs: SAVE_WAIT_MS, description: 'username save settled' }
     );

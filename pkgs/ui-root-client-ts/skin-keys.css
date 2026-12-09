@@ -93,18 +93,11 @@
     background-color: var(--ui-color-surface-elevated);
   }
 
-  :is(.btn, .fab):is([data-face="danger"], [data-face="feedback-error"]) {
+  :is(.btn, .fab)[data-face="danger"] {
     --ui-key-face: var(--ui-finish-action-danger);
     --ui-key-ink: var(--ui-color-on-destructive);
     --ui-lip: var(--ui-color-coral-lip);
     background-color: var(--ui-color-destructive-active);
-  }
-
-  :is(.btn, .fab)[data-face="feedback-success"] {
-    --ui-key-face: var(--ui-finish-action-success);
-    --ui-key-ink: var(--ui-color-on-success);
-    --ui-lip: var(--ui-color-mint-lip);
-    background-color: var(--ui-color-success);
   }
 
   .clickable.fab[data-face]:not([data-face="disabled"]) {

@@ -97,6 +97,5 @@ export type ClientEnv = {
   readonly hostedBillingAvailable?: boolean;
   readonly storeBilling?: StoreBillingPort;
   readonly resolveDatabaseName: (args: { readonly userId: string }) => string;
-  readonly mutationSuccessHoldMs: number;
   readonly moderation: ModerationRules;
 };

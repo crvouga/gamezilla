@@ -3,11 +3,11 @@ import type { JSX } from '@solidjs/web';
 import type { GameSettings, GameSettingsRow } from './game-settings';
 
 function DeviceTitle(): JSX.Element {
-  return <Trans>Sound and theme</Trans>;
+  return <Trans>Sound</Trans>;
 }
 
 function DeviceCaption(): JSX.Element {
-  return <Trans>Sounds, music and light or dark, on this device</Trans>;
+  return <Trans>Sounds and music, on this device</Trans>;
 }
 
 const DEVICE_ROW: GameSettingsRow = {

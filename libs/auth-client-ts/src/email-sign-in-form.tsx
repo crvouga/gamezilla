@@ -6,7 +6,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 import type { EmailSignInForm as EmailSignInFormState } from './use-email-sign-in';
 
 /** The two faces of the emailed-link form: the address, then the link. */
@@ -43,13 +43,6 @@ function EmailAddressStep(props: { form: EmailSignInFormState }): JSX.Element {
         {...props.form.request.buttonProps}
         dataSet={{ testid: Handles.authEmailRequestLink }}
       />
-      <Show when={props.form.request.error()}>
-        {(error) => (
-          <P variant="caption" tone="destructive" role="alert">
-            {error().message}
-          </P>
-        )}
-      </Show>
     </>
   );
 }

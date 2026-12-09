@@ -78,7 +78,7 @@ function ExportRequestControl(props: {
       <Show
         when={
           props.choice.access.kind === 'allowed' ||
-          props.request.feedback() !== 'idle'
+          props.request.phase() !== 'idle'
         }
       >
         <Show
@@ -112,14 +112,14 @@ function ExportRequestControl(props: {
 
 export function ExportChoice(props: ExportChoiceProps): JSX.Element {
   const { t } = useLingui();
-  const request = useMutationButton({
+  const request: ReturnType<typeof useMutationButton> = useMutationButton({
     operation: () => props.onRequest(),
     get labels() {
       return {
         idle: t`Request personal-data export`,
         loading: t`Requesting…`,
         success: t`Export requested`,
-        error: t`Try again`,
+        error: request.error()?.message ?? t`Couldn't request the export`,
       };
     },
   });

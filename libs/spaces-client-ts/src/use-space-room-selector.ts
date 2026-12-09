@@ -1,4 +1,4 @@
-import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-module-name';
+import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-topic';
 import {
   useRoomDispatch,
   useRoomSelector,

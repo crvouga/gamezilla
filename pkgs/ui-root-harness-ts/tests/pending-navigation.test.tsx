@@ -240,9 +240,9 @@ test.each(['success', 'failure'] as const)(
     await startSaving(app);
     if (outcome === 'success') app.resolve();
     else app.reject(new Error('The save was refused.'));
-    await screen.findByRole('button', {
-      name: outcome === 'success' ? 'Saved' : 'Try again',
-    });
+    expect(await screen.findByTestId('toast')).toHaveTextContent(
+      outcome === 'success' ? 'Saved' : 'Try again'
+    );
     expect(reloadIsBlocked()).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Next place')).toBeInTheDocument();

@@ -8,7 +8,6 @@ import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-con
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import {
   type MutationButtonLabels,
@@ -28,11 +27,8 @@ function useStartLabels(): MutationButtonLabels {
     get loading() {
       return t`Starting…`;
     },
-    get success() {
-      return t`Attempt saved`;
-    },
     get error() {
-      return t`Try starting again`;
+      return t`Couldn't start an attempt`;
     },
   };
 }
@@ -95,29 +91,6 @@ function useResumableAttempt(
   });
 }
 
-function StartError(props: {
-  error: () => Error | null | undefined;
-  retry: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <Show when={props.error()}>
-      {(error) => (
-        <ErrorState
-          variant="compact"
-          title={t`The attempt was not started`}
-          body={error().message}
-          retry={{
-            onClick: () => {
-              props.retry();
-            },
-          }}
-        />
-      )}
-    </Show>
-  );
-}
-
 function ContinueAttemptButton(props: {
   attemptId: string | undefined;
 }): JSX.Element {
@@ -165,7 +138,6 @@ export function ContentStartAttempt(props: StartAttemptProps): JSX.Element {
           fullWidth
           dataSet={{ testid: 'content-start-attempt' }}
         />
-        <StartError error={start.error} retry={() => void start.run()} />
       </StackVertical>
     </Show>
   );
