@@ -41,3 +41,12 @@ test('wide puzzle stages frame the board with clean inset spacing and filled til
     /\.board\[data-size="fill"\]\s*\{[^}]*box-shadow:\s*var\(--ui-elev-inset\),\s*var\(--ui-elev-card\);/
   );
 });
+
+test('the bottom command bar keeps its surface and border when a result dialog opens', () => {
+  expect(FIXED_STAGE).not.toMatch(
+    /\.commands\[data-empty="true"\]\s*\{[^}]*background:\s*transparent;/
+  );
+  expect(FIXED_STAGE).not.toMatch(
+    /\.commands\[data-empty="true"\]\s*\{[^}]*border-color:\s*transparent;/
+  );
+});
