@@ -278,6 +278,7 @@
   "@libs/harness-ts#test": 20,
   "@libs/infra-server-ts#lint": 4,
   "@libs/infra-shared-ts#lint": 6,
+  "@libs/light-cycles-harness-ts#test": 65,
   "@libs/moderation-client-ts#lint": 3,
   "@libs/moderation-client-ts#tc": 1,
   "@libs/moderation-client-ts#test": 3,
