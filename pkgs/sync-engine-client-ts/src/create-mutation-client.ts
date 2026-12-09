@@ -27,7 +27,7 @@ import {
 import { isStorageFullError } from '@pkgs/sync-engine-shared-ts/storage-full-error';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import { linkMutationBlobs } from '@pkgs/sync-engine-snapshots-client-ts/mutation-blob-links';
-import { reobservePendingChoice } from '@pkgs/sync-engine-snapshots-client-ts/reobserve-pending-choice';
+import { reobserveParsedPendingChoice } from '@pkgs/sync-engine-snapshots-client-ts/reobserve-pending-choice';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
@@ -40,7 +40,10 @@ import {
   storeMutationChoice,
 } from './store-mutation-choice';
 
-const WRITE_CAPTURE = deferredModule(
+const FAST_WRITE_CAPTURE = deferredModule(
+  () => import('@pkgs/sync-engine-shared-ts/write-capture')
+);
+const AST_MUTATION_SQL = deferredModule(
   () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
 );
 
@@ -96,17 +99,10 @@ async function withServerVerdict<A>(
   };
 }
 
-async function nextMutationSeq(tx: SqlClient): Promise<number> {
-  const rows = await tx.query(sql<{ next: number | null }>`
-    SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM sync_engine_mutations
-  `);
-  const next = Number(rows[0]?.next ?? 1);
-  assert.integer(next, 'sync_engine_mutations seq must be an integer');
-  assert.ok(next > 0, 'sync_engine_mutations seq must be positive', {
-    table: 'sync_engine_mutations',
-    next,
-  });
-  return next;
+function mintMutationId(createId: CreateId, nowMs: number): string {
+  const mutationId = createUuidV7(nowMs, createId());
+  assertUuid(mutationId, 'sync_engine_mutations id must be a UUID');
+  return mutationId;
 }
 
 async function nextUniqueMutationId(
@@ -116,8 +112,7 @@ async function nextUniqueMutationId(
 ): Promise<string> {
   const seen = new Set<string>();
   const allocated = await retrySqlBounded(4096, async (attempt) => {
-    const mutationId = createUuidV7(nowMs, createId());
-    assertUuid(mutationId, 'sync_engine_mutations id must be a UUID');
+    const mutationId = mintMutationId(createId, nowMs);
     if (seen.has(mutationId)) {
       assert.fail('sync_engine createId returned a duplicate', {
         table: 'sync_engine_mutations',
@@ -191,7 +186,6 @@ async function recordLocalMutationRefusal<A>(
       args.createId,
       args.env.now().getTime()
     );
-    const seq = await nextMutationSeq(tx);
     await storeLocalRefusal(
       tx,
       {
@@ -199,7 +193,6 @@ async function recordLocalMutationRefusal<A>(
         name: args.mutation.name,
         args: args.value,
         clientId: args.clientId,
-        seq,
         originTraceparent: args.originTraceparent,
         originSessionId: args.originSessionId,
         originBuildSha: args.originBuildSha,
@@ -212,50 +205,94 @@ async function recordLocalMutationRefusal<A>(
   });
 }
 
-async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
+type QueueOutcome = {
   readonly mutationId: string;
   readonly capture: WriteCaptureSnapshot;
-}> {
-  const { wrapMutationDb } = await WRITE_CAPTURE.load();
-  let mutationId = '';
-  let capture: WriteCaptureSnapshot = { tables: [], ids: {}, images: {} };
-  let queued = false;
-  for (let attempt = 0; attempt < 8 && !queued; attempt += 1) {
-    try {
-      await args.db.transaction(async (txc) => {
-        bindTxToDb(txc, args.db);
-        mutationId = await nextUniqueMutationId(
-          txc,
-          args.createId,
-          args.env.now().getTime()
-        );
-        const seq = await nextMutationSeq(txc);
-        const createdAt = args.env.now().toISOString();
-        const wrapped = wrapMutationDb(txc, args.env);
-        await args.mutation.run({ tx: wrapped.tx, env: args.env }, args.value);
-        capture = wrapped.getCapture();
-        await storeMutationChoice(txc, {
-          id: mutationId,
-          name: args.mutation.name,
-          args: args.value,
-          clientId: args.clientId,
-          seq,
-          originTraceparent: args.originTraceparent,
-          originSessionId: args.originSessionId,
-          originBuildSha: args.originBuildSha,
-          createdAt,
-          deletedAt: null,
-          optimisticWrites: capture.tables.length > 0,
-        });
-        await recordOptimisticOwnRows(txc, mutationId, capture, createdAt);
-        await linkMutationBlobs(txc, {
-          mutationId,
-          args: args.value,
-          acceptsBlobs: args.mutation.execution === 'server',
-          nowMs: args.env.now().getTime(),
-        });
+  readonly reobserved: boolean;
+};
+
+async function writeQueuedMutation<A>(
+  txc: SqlClient,
+  args: QueueMutationArgs<A>,
+  attempt: number,
+  wrapMutationDbWithFallback: Awaited<
+    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+  >['wrapMutationDbWithFallback']
+): Promise<QueueOutcome> {
+  const nowDate = args.env.now();
+  const nowMs = nowDate.getTime();
+  const mutationId =
+    attempt === 0
+      ? mintMutationId(args.createId, nowMs)
+      : await nextUniqueMutationId(txc, args.createId, nowMs);
+  const createdAt = nowDate.toISOString();
+  const wrapped = wrapMutationDbWithFallback(txc, args.env, () =>
+    AST_MUTATION_SQL.load()
+  );
+  await args.mutation.run({ tx: wrapped.tx, env: args.env }, args.value);
+  const capture = wrapped.getCapture();
+  await storeMutationChoice(txc, {
+    id: mutationId,
+    name: args.mutation.name,
+    args: args.value,
+    clientId: args.clientId,
+    originTraceparent: args.originTraceparent,
+    originSessionId: args.originSessionId,
+    originBuildSha: args.originBuildSha,
+    createdAt,
+    deletedAt: null,
+    optimisticWrites: capture.tables.length > 0,
+  });
+  await recordOptimisticOwnRows(txc, mutationId, capture, createdAt);
+  await linkMutationBlobs(txc, {
+    mutationId,
+    args: args.value,
+    acceptsBlobs: args.mutation.execution === 'server',
+    nowMs,
+  });
+  return { mutationId, capture, reobserved: false };
+}
+
+async function runQueueAttempt<A>(
+  args: QueueMutationArgs<A>,
+  attempt: number,
+  wrapMutationDbWithFallback: Awaited<
+    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+  >['wrapMutationDbWithFallback']
+): Promise<QueueOutcome> {
+  return args.db.transaction(async (txc) => {
+    bindTxToDb(txc, args.db);
+    if (args.mutation.pendingUx === 'pending') {
+      const existing = await reobserveParsedPendingChoice({
+        db: txc,
+        clientId: args.clientId,
+        mutationName: args.mutation.name,
+        parsedValue: args.value,
       });
-      queued = true;
+      if (existing !== null) {
+        return {
+          mutationId: existing,
+          capture: { tables: [], ids: {}, images: {} },
+          reobserved: true,
+        };
+      }
+    }
+    return writeQueuedMutation(txc, args, attempt, wrapMutationDbWithFallback);
+  });
+}
+
+async function queueMutation<A>(
+  args: QueueMutationArgs<A>
+): Promise<QueueOutcome> {
+  const { wrapMutationDbWithFallback } = await FAST_WRITE_CAPTURE.load();
+  let outcome: QueueOutcome | undefined;
+  for (let attempt = 0; attempt < 8 && outcome === undefined; attempt += 1) {
+    try {
+      outcome = await runQueueAttempt(
+        args,
+        attempt,
+        wrapMutationDbWithFallback
+      );
     } catch (e) {
       if (args.mutation.pendingUx === 'local' && isMutationError(e)) {
         await recordLocalMutationRefusal(args, e);
@@ -264,8 +301,8 @@ async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
       if (!isMutationQueueUniqueError(e) || attempt === 7) throw e;
     }
   }
-  assert.ok(queued, 'sync_engine_mutations row must be queued');
-  return { mutationId, capture };
+  assert.defined(outcome, 'sync_engine_mutations row must be queued');
+  return outcome;
 }
 
 function mutateCaughtResult(
@@ -353,31 +390,27 @@ function captureMutateCall<A>(
 
 async function queueParsedMutation<A>(
   options: CreateMutationClientOptions,
-  call: MutateCall<A>
+  call: MutateCall<A>,
+  value: A
 ): Promise<MutateResult> {
   const { mutation, origin } = call;
   try {
-    const parsed = await parseStandardSchema(mutation.args, call.args);
-    if (!parsed.ok) {
-      return {
-        ok: false,
-        failures: schemaIssuesToFailures(parsed.issues, mutation.name),
-      };
-    }
     const queued = await queueMutation({
       db: options.db,
       mutation,
-      value: parsed.value,
+      value,
       env: call.env,
       clientId: options.ids.clientId,
       createId: options.createId,
       ...origin,
     });
-    options.onQueued?.({
-      mutation,
-      args: parsed.value,
-      capture: queued.capture,
-    });
+    if (!queued.reobserved) {
+      options.onQueued?.({
+        mutation,
+        args: value,
+        capture: queued.capture,
+      });
+    }
     return { ok: true, mutationId: queued.mutationId };
   } catch (e) {
     assertNoInternalTableError(e, mutation.name, options.ids.clientId);
@@ -391,20 +424,29 @@ async function applyMutation<A>(
   options: CreateMutationClientOptions,
   call: MutateCall<A>
 ): Promise<MutateResult> {
-  const pendingId = await reobservePendingChoice({
-    db: options.db,
-    clientId: options.ids.clientId,
-    mutation: call.mutation,
-    value: call.args,
-  });
-  if (pendingId !== null) return { ok: true, mutationId: pendingId };
+  const parsed = await parseStandardSchema(call.mutation.args, call.args);
   if (call.mutation.requiresOnline === true && !call.online) {
+    if (parsed.ok && call.mutation.pendingUx === 'pending') {
+      const pendingId = await reobserveParsedPendingChoice({
+        db: options.db,
+        clientId: options.ids.clientId,
+        mutationName: call.mutation.name,
+        parsedValue: parsed.value,
+      });
+      if (pendingId !== null) return { ok: true, mutationId: pendingId };
+    }
     return {
       ok: false,
       failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
     };
   }
-  return queueParsedMutation(options, call);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      failures: schemaIssuesToFailures(parsed.issues, call.mutation.name),
+    };
+  }
+  return queueParsedMutation(options, call, parsed.value);
 }
 
 function isNotStorageFull(result: MutateResult): boolean {

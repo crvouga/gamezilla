@@ -58,6 +58,7 @@ export type DbChangedNotify = {
   readonly type: 'db-changed';
   readonly dbName: string;
   readonly txId?: string;
+  readonly origin?: string;
 };
 
 type OpPayloadMap = {

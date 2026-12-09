@@ -5,6 +5,7 @@ import type {
   TransportOwnerRuntimeFactory,
 } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import {
+  isDbChanged,
   isRpcRequest,
   isRpcResponse,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-message-guards';
@@ -118,7 +119,9 @@ class LeaderTransportImpl implements LeaderTransport {
     }
     this.unsubOwnerChanged = runtime.onChanged((notify) => {
       this.changedChannel?.postMessage(notify);
-      for (const listener of this.changeListeners) listener(notify);
+      if (notify.origin !== undefined) {
+        for (const listener of this.changeListeners) listener(notify);
+      }
     });
     this.role = 'owner';
   }
@@ -161,6 +164,8 @@ class LeaderTransportImpl implements LeaderTransport {
     if (this.changedChannel === null) {
       this.changedChannel = new BroadcastChannel(`db-changed:${this.dbName}`);
       this.changedChannel.onmessage = (event) => {
+        if (!isDbChanged(event.data) || event.data.origin === this.tabId)
+          return;
         for (const listener of this.changeListeners) listener(event.data);
       };
     }
