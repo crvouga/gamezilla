@@ -170,6 +170,15 @@ describe("a game's settings with preferences", () => {
     ).not.toThrow();
   });
 
+  test("of a mode may use the preferences of its game's family", () => {
+    expect(() =>
+      assertGameSettings('race-duel', declared([row('board', [coordinates])]))
+    ).not.toThrow();
+    expect(() =>
+      assertGameSettings('racecar', declared([row('board', [coordinates])]))
+    ).toThrow('a game keeps only its own');
+  });
+
   test('refuse a preference of another game, a repeated one and an empty list', () => {
     const foreign = gamePreferences('sibling').toggle('coordinates', {
       title: () => 'x',

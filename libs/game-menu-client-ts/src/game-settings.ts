@@ -232,6 +232,10 @@ function claimHandle(
   handles.add(handle);
 }
 
+function keepsPreferencesOf(gameId: string, owner: string): boolean {
+  return gameId === owner || gameId.startsWith(`${owner}-`);
+}
+
 type Seen = { readonly handles: Set<string>; readonly names: Set<string> };
 
 function checkPreferences(
@@ -245,9 +249,9 @@ function checkPreferences(
   if (target.preferences.length === 0)
     throw new Error(`${where} opens no preferences: declare one, or no row`);
   for (const preference of target.preferences) {
-    if (preference.gameId !== gameId)
+    if (!keepsPreferencesOf(gameId, preference.gameId))
       throw new Error(
-        `${where} lists the preference "${preference.name}" of ${preference.gameId}: a game keeps only its own`
+        `${where} lists the preference "${preference.name}" of ${preference.gameId}: a game keeps only its own, or its family's`
       );
     if (names.has(preference.name))
       throw new Error(
