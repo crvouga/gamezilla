@@ -25,6 +25,8 @@ const MAX_GRAPH_STEPS = Number.MAX_SAFE_INTEGER;
 
 const ALLOWED_PR_PREREQUISITES: ReadonlySet<string> = new Set([
   '@apps/product-ts#build',
+  '@libs/tools-harness-ts#generate:identity',
+  '@libs/tools-harness-ts#generate:brand-artifacts',
 ]);
 
 export function selectPrTasks(
