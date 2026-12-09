@@ -96,12 +96,10 @@ function useFramePresentationFacts(model: FrameProps['model']) {
   return {
     name: (): string | undefined => shown()?.name(),
     goal: (): string | undefined => shown()?.goal?.(),
-    board: () => ({
-      boardFit: shown()?.frame.boardFit,
-      boardAlign: shown()?.frame.boardAlign,
-      menuMatchCommands: shown()?.frame.menuMatchCommands,
-      boardWorkspace: shown()?.frame.boardWorkspace === true,
-    }),
+    boardFit: () => shown()?.frame.boardFit,
+    boardAlign: () => shown()?.frame.boardAlign,
+    menuMatchCommands: () => shown()?.frame.menuMatchCommands,
+    boardWorkspace: () => shown()?.frame.boardWorkspace === true,
   };
 }
 
@@ -128,16 +126,6 @@ function returnFromGameSession(
   };
 }
 
-function useFrameEntry(model: FrameProps['model']) {
-  const opponents = useFrameOpponents(model);
-  return () => ({
-    canCreate: model.canCreate(),
-    quickStart: model.quickStart(),
-    sides: model.sides(),
-    opponents: opponents(),
-  });
-}
-
 function useHeardTable(model: GameSessionScreenModel) {
   const watchers = useFrameWatcherCount(model.current);
   const arrival = useSessionCues(model, watchers);
@@ -153,7 +141,7 @@ function useFrameState(props: FrameProps) {
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
   const setup = useFrameSetup(model);
-  const entry = useFrameEntry(model);
+  const opponents = useFrameOpponents(model);
   const table = useFrameTable(model, board);
   const play = useFramePlay(model, board);
   const result = useFrameResult(model);
@@ -178,7 +166,7 @@ function useFrameState(props: FrameProps) {
     refusal,
     status,
     setup,
-    entry,
+    opponents,
     table,
     play,
     result,
@@ -219,7 +207,10 @@ function FrameScreenView(props: {
       stopped={model.simulation.error()}
       onReopen={() => model.simulation.restart()}
       status={frame.status()}
-      {...frame.entry()}
+      canCreate={model.canCreate()}
+      quickStart={model.quickStart()}
+      sides={model.sides()}
+      opponents={frame.opponents()}
       setup={frame.setup()}
       table={frame.table()}
       play={frame.play()}
@@ -229,7 +220,10 @@ function FrameScreenView(props: {
       board={<FrameBoardMount board={frame.board} />}
       setupBoard={<GameSessionSetupBoard model={model} />}
       boardState={frame.boardState()}
-      {...frame.shown.board()}
+      boardFit={frame.shown.boardFit()}
+      boardAlign={frame.shown.boardAlign()}
+      menuMatchCommands={frame.shown.menuMatchCommands()}
+      boardWorkspace={frame.shown.boardWorkspace()}
       people={PEOPLE}
       onChoose={model.choose}
       onReady={model.ready}
