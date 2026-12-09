@@ -170,3 +170,10 @@ test('only the person themself can read their record', async () => {
     await db.disconnect();
   }
 });
+
+test('prewarmed profile match runners declare singleStatement so session batches skip snapshot transactions', () => {
+  const [record, activity, leaderboard] = profileMatchRunners(rules);
+  expect(record.singleStatement).toBe(true);
+  expect(activity.singleStatement).toBe(true);
+  expect(leaderboard.singleStatement).toBe(true);
+});

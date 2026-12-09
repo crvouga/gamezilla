@@ -34,6 +34,7 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
   registerPoolSchemaPinTests();
   registerPooledSessionTests();
   registerClientAndDriverTests();
+  registerPipelineTests();
   registerInt8Tests();
 });
 
@@ -213,6 +214,55 @@ function registerClientAndDriverTests(): void {
         } finally {
           await bunPg.stop();
         }
+      }
+    },
+    REMOTE_DB_TIMEOUT_MS
+  );
+}
+
+function registerPipelineTests(): void {
+  test(
+    'openPgClient supports pipelined concurrent reads, snapshot transactions, and error recovery',
+    async () => {
+      const { client, sqlClient } = await openPgClient({
+        connectionString: databaseUrl,
+        dbScope: createPostgresDbScope('public'),
+        skipDefaultPublicPin: true,
+        clientOptions: { pipeline: true },
+      });
+      try {
+        const results = await Promise.all([
+          sqlClient.query(raw<{ n: number }>('SELECT 1 AS n')),
+          sqlClient.query(raw<{ n: number }>('SELECT 2 AS n')),
+          sqlClient.query(raw<{ n: number }>('SELECT 3 AS n')),
+        ]);
+        expect(results.map((rows) => rows[0]?.n)).toEqual([1, 2, 3]);
+
+        const settled = await Promise.allSettled([
+          sqlClient.query(
+            raw<Record<string, unknown>>(
+              'SELECT * FROM nonexistent_pipeline_table'
+            )
+          ),
+          sqlClient.query(raw<{ n: number }>('SELECT 4 AS n')),
+        ]);
+        expect(settled[0]?.status).toBe('rejected');
+        expect(settled[1]).toEqual({
+          status: 'fulfilled',
+          value: [{ n: 4 }],
+        });
+
+        const txResults = await sqlClient.transaction(
+          (tx) =>
+            Promise.all([
+              tx.query(raw<{ n: number }>('SELECT 5 AS n')),
+              tx.query(raw<{ n: number }>('SELECT 6 AS n')),
+            ]),
+          'read-only-snapshot'
+        );
+        expect(txResults.map((rows) => rows[0]?.n)).toEqual([5, 6]);
+      } finally {
+        await client.end();
       }
     },
     REMOTE_DB_TIMEOUT_MS

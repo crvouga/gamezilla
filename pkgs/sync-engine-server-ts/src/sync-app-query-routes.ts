@@ -4,7 +4,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { withScopedRequestCache } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import {
+  isResultQuery,
+  type QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 
 import type { AuthErrorBody } from '@pkgs/sync-engine-shared-ts/v2';
 import { MAX_QUERY_BODY_BYTES } from '@pkgs/sync-engine-shared-ts/v2';
@@ -34,7 +37,7 @@ type RunQueryDeps = {
   readonly strictQueryLimits?: boolean;
   readonly onTruncated?: (clip: QueryTruncation) => void;
   readonly sharedQueryCache?: SharedQueryCache;
-  readonly batchTopicSeqs?: Map<Topic, string | null>;
+  readonly batchTopicSeqs?: Map<Topic, Promise<string | null>>;
 };
 
 async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
@@ -61,8 +64,29 @@ async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
   }
 }
 
+type IndexedItem = readonly [number, QueryBatchItem];
+
 function isComposed(deps: RunQueryDeps, item: QueryBatchItem): boolean {
   return deps.runners?.[item.name]?.compose !== undefined;
+}
+
+function needsSnapshotTx(deps: RunQueryDeps, item: QueryBatchItem): boolean {
+  const def = deps.registry[item.name];
+  if (def === undefined || !isResultQuery(def)) return false;
+  const runner = deps.runners?.[def.name];
+  return runner?.compose === undefined && runner?.singleStatement !== true;
+}
+
+async function runParallel(
+  deps: RunQueryDeps,
+  entries: readonly IndexedItem[],
+  responses: Awaited<ReturnType<typeof runOne>>[]
+): Promise<void> {
+  await Promise.all(
+    entries.map(async ([index, item]) => {
+      responses[index] = await runOne(deps, item);
+    })
+  );
 }
 
 async function runBatch(
@@ -70,16 +94,23 @@ async function runBatch(
   items: readonly QueryBatchItem[]
 ): Promise<Awaited<ReturnType<typeof runOne>>[]> {
   const responses = new Array<Awaited<ReturnType<typeof runOne>>>(items.length);
-  const composed: (readonly [number, QueryBatchItem])[] = [];
+  const parallel: IndexedItem[] = [];
+  const transactional: IndexedItem[] = [];
+  const composed: IndexedItem[] = [];
   for (const [index, item] of items.entries()) {
     if (isComposed(deps, item)) composed.push([index, item]);
-    else responses[index] = await runOne(deps, item);
+    else if (needsSnapshotTx(deps, item)) transactional.push([index, item]);
+    else parallel.push([index, item]);
   }
-  await Promise.all(
-    composed.map(async ([index, item]) => {
-      responses[index] = await runOne(deps, item);
-    })
-  );
+  if (transactional.length === 0) {
+    await runParallel(deps, [...parallel, ...composed], responses);
+    return responses;
+  }
+  await runParallel(deps, parallel, responses);
+  for (const [index, item] of transactional) {
+    responses[index] = await runOne(deps, item);
+  }
+  await runParallel(deps, composed, responses);
   return responses;
 }
 
@@ -130,7 +161,7 @@ export function mountQueryRoutes(
         ? {}
         : {
             sharedQueryCache: deps.sharedQueryCache,
-            batchTopicSeqs: new Map<Topic, string | null>(),
+            batchTopicSeqs: new Map<Topic, Promise<string | null>>(),
           }),
     };
     const responses = await runBatch(runDeps, parsed.queries);

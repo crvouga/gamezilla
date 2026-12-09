@@ -163,21 +163,20 @@ function syncTopicsIncremental(
   bag: PushSubscriptions,
   desired: Map<Topic, Set<string>>
 ): void {
-  let changed = false;
+  const addedScopes = new Set<string>();
 
   for (const topic of [...bag.topicUnsubs.keys()]) {
     if (desired.has(topic)) continue;
     bag.topicUnsubs.get(topic)?.();
     bag.topicUnsubs.delete(topic);
     bag.topicToScopes.delete(topic);
-    changed = true;
   }
 
   for (const [topic, scopes] of desired) {
     bag.topicToScopes.set(topic, scopes);
     if (bag.topicUnsubs.has(topic)) continue;
     subscribeTopic(bag, topic);
-    changed = true;
+    for (const scope of scopes) addedScopes.add(scope);
   }
 
   bag.lastTopicKey = topicKey(desired);
@@ -188,7 +187,9 @@ function syncTopicsIncremental(
     warnPush('[push] clearRemovedPushApplied failed', error);
   });
 
-  if (changed) bag.options.runtime.wakeAll();
+  if (addedScopes.size > 0) {
+    bag.options.runtime.wakeScopes([...addedScopes]);
+  }
 }
 
 function syncTopics(bag: PushSubscriptions): void {

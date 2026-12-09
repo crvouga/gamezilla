@@ -148,11 +148,14 @@ export const userActivityFeedRunner = implementQuery(userActivityFeed, {
   authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
-    if (await isBlockedEitherWay(db, viewerId, userId)) {
+    const [blocked, relation, privacy] = await Promise.all([
+      isBlockedEitherWay(db, viewerId, userId),
+      viewerRelation(db, viewerId, userId),
+      loadPrivacySettings(db, userId),
+    ]);
+    if (blocked) {
       return { restricted: true, items: [] };
     }
-    const relation = await viewerRelation(db, viewerId, userId);
-    const privacy = await loadPrivacySettings(db, userId);
     if (
       !canViewByVisibility(
         privacy.activityVisibility,
@@ -265,11 +268,14 @@ export const userFriendsListRunner = implementQuery(userFriendsList, {
   authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { userId }) {
     const viewerId = env.actorId;
-    if (await isBlockedEitherWay(db, viewerId, userId)) {
+    const [blocked, relation, privacy] = await Promise.all([
+      isBlockedEitherWay(db, viewerId, userId),
+      viewerRelation(db, viewerId, userId),
+      loadPrivacySettings(db, userId),
+    ]);
+    if (blocked) {
       return { restricted: true, total: 0, friends: [] };
     }
-    const relation = await viewerRelation(db, viewerId, userId);
-    const privacy = await loadPrivacySettings(db, userId);
     if (
       !canViewByVisibility(
         privacy.friendsVisibility,

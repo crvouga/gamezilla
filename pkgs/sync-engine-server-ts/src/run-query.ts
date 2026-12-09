@@ -97,7 +97,7 @@ export type RunQueryDeps = {
   readonly strictQueryLimits?: boolean;
   readonly onTruncated?: (clip: QueryTruncation) => void;
   readonly sharedQueryCache?: SharedQueryCache;
-  readonly batchTopicSeqs?: Map<Topic, string | null>;
+  readonly batchTopicSeqs?: Map<Topic, Promise<string | null>>;
 };
 
 export type QueryTruncation = {
@@ -213,27 +213,33 @@ function sharedCacheKey(
   return `${schema}\0${def.name}\0${canonicalJson(params)}`;
 }
 
-async function readSharedTopicSeq(
+function queryTopicSeq(
+  deps: RunQueryDeps,
+  topic: Topic
+): Promise<string | null> {
+  return deps.db
+    .query(
+      sql<{ readonly n: number | string | bigint }>`
+        SELECT n FROM sync_engine_topic_seq
+        WHERE id = ${topicRowId(topic)} AND deleted_at IS NULL
+      `
+    )
+    .then((rows) => {
+      const n = rows[0]?.n;
+      return n === undefined || n === null ? null : String(n);
+    })
+    .catch(() => null);
+}
+
+function readSharedTopicSeq(
   deps: RunQueryDeps,
   topic: Topic
 ): Promise<string | null> {
   const cached = deps.batchTopicSeqs?.get(topic);
   if (cached !== undefined) return cached;
-  try {
-    const rows = await deps.db.query(
-      sql<{ readonly n: number | string | bigint }>`
-        SELECT n FROM sync_engine_topic_seq
-        WHERE id = ${topicRowId(topic)} AND deleted_at IS NULL
-      `
-    );
-    const n = rows[0]?.n;
-    const seq = n === undefined || n === null ? null : String(n);
-    deps.batchTopicSeqs?.set(topic, seq);
-    return seq;
-  } catch {
-    deps.batchTopicSeqs?.set(topic, null);
-    return null;
-  }
+  const pending = queryTopicSeq(deps, topic);
+  deps.batchTopicSeqs?.set(topic, pending);
+  return pending;
 }
 
 function responseFromCached(
