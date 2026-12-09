@@ -262,6 +262,13 @@ function registerRenameBackfillTests(factory: DbSchemaContractFactory): void {
     }
   });
 
+  registerRenameBesideOldColumnTest(factory);
+  registerBackfillRerunTest(factory);
+}
+
+function registerRenameBesideOldColumnTest(
+  factory: DbSchemaContractFactory
+): void {
   test('renamedFrom beside a still-declared old column backfills and keeps both', async () => {
     const { client, reconcile, close } = await factory.open();
     try {
@@ -298,8 +305,6 @@ function registerRenameBackfillTests(factory: DbSchemaContractFactory): void {
       await close();
     }
   });
-
-  registerBackfillRerunTest(factory);
 }
 
 function registerBackfillRerunTest(factory: DbSchemaContractFactory): void {

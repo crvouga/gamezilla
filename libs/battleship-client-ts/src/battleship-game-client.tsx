@@ -3,6 +3,7 @@ import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { battleshipLesson } from './battleship-lesson';
 import { battleshipPresentation } from './battleship-presentation';
+import { battleshipSettings } from './battleship-settings';
 
 export const battleshipGameClient = defineGameClient({
   shared: battleshipGameShared,
@@ -14,4 +15,5 @@ export const battleshipGameClient = defineGameClient({
   ),
   lesson: battleshipLesson,
   presentation: battleshipPresentation,
+  settings: battleshipSettings,
 });

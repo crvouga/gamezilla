@@ -66,7 +66,6 @@ forEveryGame(
     );
     const active = activeGameOf(game);
 
-    // regression: game-session-ended-space-unobservable
     test('stopping a space cancels its unfinished game without a winner', () => {
       const result = stopSpace(session, active);
       expect(result.status).toBe('cancelled');
@@ -74,7 +73,6 @@ forEveryGame(
       expect(result.endedAt).toBe(10_000);
     });
 
-    // regression: game-session-ended-space-unobservable
     test('stopping a space preserves a completed result verbatim', () => {
       const completed: GameSession = {
         ...active,
@@ -85,7 +83,6 @@ forEveryGame(
       expect(stopSpace(session, completed)).toEqual(completed);
     });
 
-    // regression: game-session-ended-space-unobservable
     test('ending a two-bot game cancels it and leaves no bot wake', () => {
       const result = stopSpace(session, {
         ...active,

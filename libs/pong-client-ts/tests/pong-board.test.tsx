@@ -3,7 +3,6 @@ import { PongBoard } from '@libs/pong-client-ts/pong-board';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   type AppRouter,
@@ -12,6 +11,7 @@ import {
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderOnDevice } from './render';
 
 afterEach(cleanup);
 
@@ -57,7 +57,7 @@ function board(
       />
     </ThemeProvider>
   );
-  const view = renderWithI18n(() =>
+  const view = renderOnDevice(() =>
     router === undefined ? (
       court()
     ) : (

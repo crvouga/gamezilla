@@ -143,11 +143,6 @@ function assertPhysicalOverrides(
 function validateLifecycleSource(args: {
   readonly path: string;
   readonly source: string;
-  /**
-   * A rename may be in flight: the old column stays declared, still written
-   * beside the new one, until a later release retires it. Only then is the
-   * old name a tombstone. A widening never overlaps, so it always retires.
-   */
   readonly allowLiveSource: boolean;
   readonly liveCols: ReadonlySet<string>;
   readonly retiredCols: ReadonlySet<string>;

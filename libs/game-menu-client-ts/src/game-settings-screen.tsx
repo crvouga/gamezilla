@@ -21,6 +21,7 @@ import {
   gameSettingsRows,
   gameSettingsTree,
 } from './game-settings';
+import { GameDeviceRows, GamePreferenceRows } from './game-settings-controls';
 import {
   type GameSettingsRowView,
   GameSettingsScreenView,
@@ -40,6 +41,23 @@ function useSettingsPermissions(
 
 function SettingsTitle(): JSX.Element {
   return <Trans>Settings</Trans>;
+}
+
+function settingsControls(
+  gameId: string,
+  node: GameSettingsNode
+): JSX.Element | undefined {
+  const opens = node.opens;
+  if (opens.kind === 'device') return <GameDeviceRows />;
+  if (opens.kind === 'preferences')
+    return (
+      <GamePreferenceRows
+        gameId={gameId}
+        place={node.place}
+        preferences={opens.preferences}
+      />
+    );
+  return undefined;
 }
 
 function GameSettingsGroup(props: {
@@ -71,6 +89,7 @@ function GameSettingsGroup(props: {
       title={<Title />}
       subtitle={subtitle() === undefined ? undefined : <Subtitle />}
       rows={rows()}
+      controls={settingsControls(props.gameId, props.node)}
       onOpen={props.onOpen}
     />
   );

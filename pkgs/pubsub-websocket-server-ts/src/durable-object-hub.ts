@@ -7,8 +7,10 @@ import { type HubSocket, type HubStore, PubSubHub } from './hub';
 import {
   decodeHubGrants,
   HUB_GRANTS_HEADER,
+  HUB_PUBLISH_BATCH_PATH,
   HUB_PUBLISH_PATH,
   readHubPublish,
+  readHubPublishBatch,
 } from './hub-http';
 
 type HibernatableSocket = WebSocket & {
@@ -112,6 +114,16 @@ function installAutoResponse(ctx: HubDurableObjectState): void {
   ctx.setWebSocketAutoResponse?.(new Pair(KEEPALIVE_PING, KEEPALIVE_PONG));
 }
 
+async function publishBatchOver(
+  hub: PubSubHub,
+  request: Request
+): Promise<Response> {
+  const messages = await readHubPublishBatch(request);
+  if (messages === null) return new Response(null, { status: 400 });
+  await hub.publishBatch(messages);
+  return new Response(null, { status: 204 });
+}
+
 async function publishOver(
   hub: PubSubHub,
   request: Request
@@ -162,6 +174,9 @@ export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
       const path = new URL(request.url).pathname;
       if (path === HUB_PUBLISH_PATH && request.method === 'POST') {
         return await publishOver(this.hub, request);
+      }
+      if (path === HUB_PUBLISH_BATCH_PATH && request.method === 'POST') {
+        return await publishBatchOver(this.hub, request);
       }
       return await acceptUpgrade(this.ctx, config, this.hub, request);
     }

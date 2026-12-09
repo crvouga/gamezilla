@@ -15,7 +15,6 @@ export const closeStoppedOpenSessionsMutation = defineMutation({
   },
 });
 
-/** The name older clients queued this mutation under; see `endSpaceMutation`. */
 export const closeEndedOpenSessionsMutation = defineMutation({
   name: 'closeEndedOpenSessions',
   args: closeStoppedOpenSessionsMutation.args,

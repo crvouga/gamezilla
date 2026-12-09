@@ -6,9 +6,6 @@ export const spaces = defineTable({
   columns: {
     title: 'text',
     host_id: 'text',
-    // Renamed from ended_at. Both columns stay declared and are written
-    // together, so older clients and servers keep reading ended_at; read
-    // stopped_at (falling back to ended_at for a row an older writer left).
     ended_at: 'timestamp',
     stopped_at: { type: 'timestamp', renamedFrom: 'ended_at' },
     visibility: 'text',

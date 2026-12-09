@@ -116,11 +116,6 @@ export const startSpaceMutation = defineMutation({
   },
 });
 
-/**
- * The name older clients queued this mutation under (starting a space used to
- * be "creating" one). Kept so a mutation they queued before updating still
- * runs; new code calls `startSpace`.
- */
 export const createSpaceMutation = defineMutation({
   name: 'createSpace',
   args: startSpaceMutation.args,

@@ -20,7 +20,6 @@ export const leaveSpaceMutation = defineMutation({
   name: 'leaveSpace',
   args: spaceIdArgs.extend({
     stopIfLastSeat: z.boolean().optional(),
-    /** The name older clients send this under. */
     endIfLastSeat: z.boolean().optional(),
   }),
   async run({ tx, env }, { spaceId, stopIfLastSeat: stopFlag, endIfLastSeat }) {

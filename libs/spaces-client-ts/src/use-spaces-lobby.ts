@@ -11,7 +11,6 @@ export type SpacesLobbyRead = {
   readonly status: Accessor<SpacesLobbyStatus>;
   readonly hostedCount: Accessor<number>;
   readonly spaces: Accessor<readonly SpaceCardData[]>;
-  /** Spaces the viewer hosted that have stopped, most recent first. */
   readonly stoppedSpaces: Accessor<readonly SpaceCardData[]>;
 };
 
@@ -55,10 +54,16 @@ export function useSpacesLobby(): SpacesLobbyRead {
       cards()
         .map((card) => card())
         .filter((card) => !card.stopped)
-        .map((card) => ({
-          ...card,
-          hostedByViewer: joinable.hostedIds().has(card.spaceId),
-        }))
+        .map((card) => {
+          const hostedByViewer = joinable.hostedIds().has(card.spaceId);
+          return {
+            ...card,
+            hostedByViewer,
+            canStop: hostedByViewer || card.canStop === true,
+            canRename: hostedByViewer || card.canRename === true,
+            canLeave: hostedByViewer ? false : card.canLeave === true,
+          };
+        })
     ),
     stoppedSpaces: createMemo(() =>
       stoppedCards()

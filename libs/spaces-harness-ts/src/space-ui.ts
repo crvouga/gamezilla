@@ -29,7 +29,6 @@ export async function showSpacesTab(
     await s.session.waitForIdle();
   }
   if (await ui.get(Handles.spaceStoppedBack).isVisible()) {
-    // A stopped space shows the space's own top bar, not the tab bar.
     await ui.get(Handles.spaceStoppedBack).tap({ timeoutMs: SPACE_WAIT_MS });
     await s.session.waitForIdle();
   }

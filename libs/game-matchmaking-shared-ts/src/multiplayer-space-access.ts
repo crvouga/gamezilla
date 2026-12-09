@@ -43,11 +43,16 @@ export async function requireMultiplayerSpace(
   return scope;
 }
 
-export async function requireMultiplayerParticipant(
+export type AuthorizedMultiplayerParticipant = {
+  readonly permissions: MutationPermissionSnapshot;
+  readonly people: readonly string[];
+};
+
+export async function readMultiplayerParticipant(
   ctx: MutationCtx,
   args: { spaceId: string; gameId: string },
   existingPermissions?: MutationPermissionSnapshot
-): Promise<MutationPermissionSnapshot> {
+): Promise<AuthorizedMultiplayerParticipant> {
   const [scope, permissions] =
     existingPermissions === undefined
       ? await Promise.all([
@@ -82,16 +87,27 @@ export async function requireMultiplayerParticipant(
       'CHESS_GAME_UNAVAILABLE',
       'No multiplayer game is available to you.'
     );
-  if (
-    ![game.white_id, game.black_id, game.red_id, game.blue_id].includes(
-      ctx.env.actorId
-    )
-  )
+  const people = [
+    game.white_id,
+    game.black_id,
+    game.red_id,
+    game.blue_id,
+  ].filter((id): id is string => typeof id === 'string' && id.length > 0);
+  if (!people.includes(ctx.env.actorId))
     throw new MutationError(
       'CHESS_MATCHED_ONLY',
       'Only the matched people can move multiplayer pieces.'
     );
-  return permissions;
+  return { permissions, people };
+}
+
+export async function requireMultiplayerParticipant(
+  ctx: MutationCtx,
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
+): Promise<MutationPermissionSnapshot> {
+  return (await readMultiplayerParticipant(ctx, args, existingPermissions))
+    .permissions;
 }
 
 export async function requireMultiplayerParticipantGame(

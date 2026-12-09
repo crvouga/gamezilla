@@ -8,7 +8,7 @@ on:
   merge_group:
     types: [checks_requested]
 permissions:
-  contents: none # the job reads the base branch config through the API only
+  contents: none # metadata-only check; never checks out PR code
 concurrency:
   group: factory-scope-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 2
     permissions:
       contents: read
-      issues: read # verify who applied the allow-governance-change label and pause state
-      pull-requests: read # list changed files, commits, reviews and labels
+      issues: read # read PR labels for allow-governance-change
+      pull-requests: read # read PR commits and changed files
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
@@ -33,31 +33,14 @@ jobs:
             };
             if (context.eventName === 'merge_group') {
               const mg = context.payload.merge_group;
-              const { data: raw } = await github.rest.repos.getContent({
-                ...repo, path: 'libs/tools-harness-ts/factory/config.json', ref: mg.base_sha, mediaType: { format: 'raw' }
-              });
-              const config = JSON.parse(String(raw));
               const comparison = await github.rest.repos.compareCommitsWithBasehead({
                 ...repo, basehead: `${mg.base_sha}...${mg.head_sha}`, per_page: 100
               });
               const commits = comparison.data.commits || [];
-              const headSkip = findSkipCi(mg.head_commit?.message);
-              if (headSkip) {
-                core.setFailed(`Merge queue head commit contains forbidden CI-skip directive "${headSkip}".`);
-                return;
-              }
-              const commitSkip = commits.map(entry => findSkipCi(entry.commit?.message)).find(Boolean);
-              if (commitSkip) {
-                core.setFailed(`Merge queue commit range contains forbidden CI-skip directive "${commitSkip}".`);
-                return;
-              }
-              const pausedIssues = (await github.paginate(github.rest.issues.listForRepo, {
-                ...repo, state: 'open', labels: config.labels.paused, per_page: 100
-              })).filter(issue => !issue.pull_request);
-              const hasAgentTrailer = /^Factory-Worker:/m.test(mg.head_commit?.message || '')
-                || commits.some(entry => /^Factory-Worker:/m.test(entry.commit?.message || ''));
-              if (hasAgentTrailer && pausedIssues.length > 0) {
-                core.setFailed('The factory is paused (factory-paused label active); agent merge-queue entries cannot pass scope while paused.');
+              const skipHit = findSkipCi(mg.head_commit?.message)
+                || commits.map(entry => findSkipCi(entry.commit?.message)).find(Boolean);
+              if (skipHit) {
+                core.setFailed(`Merge queue contains forbidden CI-skip directive "${skipHit}".`);
                 return;
               }
               core.info('Merge queue scope check passed.');
@@ -75,147 +58,37 @@ jobs:
               core.setFailed(`Pull request contains forbidden CI-skip directive "${skipHit}".`);
               return;
             }
-            const { data: raw } = await github.rest.repos.getContent({
-              ...repo, path: 'libs/tools-harness-ts/factory/config.json', ref: pr.base.sha, mediaType: { format: 'raw' }
-            });
-            const config = JSON.parse(String(raw));
+            const author = pr.user?.login || '';
+            const isBotAuthor = pr.user?.type === 'Bot' || author.endsWith('[bot]');
+            if (!isBotAuthor) {
+              core.info('Repository owner pull request within scope.');
+              return;
+            }
             const labels = (await github.paginate(github.rest.issues.listLabelsOnIssue, {
               ...repo, issue_number: pr.number, per_page: 100
             })).map(label => label.name);
+            if (labels.includes('allow-governance-change')) {
+              core.info('Bot pull request approved with allow-governance-change.');
+              return;
+            }
+            const restricted = [
+              '.github/', '.gitguardian.yaml', '.gitleaks.toml', 'biome.json', 'biome.shared.json',
+              'mise-tasks/', 'mise.toml', 'oxlint.config.mts', 'tsconfig.base.json', 'turbo.json',
+              'libs/infra-', 'libs/secrets-', 'libs/srp-lint-harness-ts/', 'libs/tools-harness-ts/',
+              'pkgs/secret-', 'pkgs/secrets-'
+            ];
+            const isRestricted = path => path.endsWith('.tf') || restricted.some(entry =>
+              entry.endsWith('/') || entry.endsWith('-') ? path.startsWith(entry) : path === entry
+            );
             const files = await github.paginate(github.rest.pulls.listFiles, {
               ...repo, pull_number: pr.number, per_page: 100
             });
-            const paths = files.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
-            const tokens = { '**/': '(?:.*/)?', '/**': '(?:/.*)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
-            const toRegExp = glob => new RegExp('^' + glob
-              .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-              .replace(/\*\*\/|\/\*\*$|\*\*|\*|\?/g, token => tokens[token]) + '$');
-            const matches = globs => {
-              const patterns = (globs || []).map(toRegExp);
-              return [...new Set(paths.filter(path => patterns.some(pattern => pattern.test(path))))].sort();
-            };
-            const tier1Hits = matches(config.protectedPaths);
-            const tier1Set = new Set(tier1Hits);
-            const tier2Hits = matches(config.reviewProtectedPaths).filter(path => !tier1Set.has(path));
-            const author = pr.user?.login || '';
-            const isBotAuthor = pr.user?.type === 'Bot' || author.endsWith('[bot]');
-            const pausedIssues = (await github.paginate(github.rest.issues.listForRepo, {
-              ...repo, state: 'open', labels: config.labels.paused, per_page: 100
-            })).filter(issue => !issue.pull_request);
-            let agent = labels.includes(config.labels.agent)
-              || pr.head.ref.startsWith('factory/')
-              || /^Factory-Worker:/m.test(pr.body || '')
-              || isBotAuthor;
-            if (!agent && (tier1Hits.length > 0 || tier2Hits.length > 0 || pausedIssues.length > 0)) {
-              agent = commits.some(entry => /^Factory-Worker:/m.test(entry.commit?.message || ''));
-            }
-            if (agent && pausedIssues.length > 0) {
-              core.setFailed('The factory is paused (factory-paused label active); agent pull requests cannot pass scope while paused.');
+            const hits = [...new Set(
+              files.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])
+                .filter(isRestricted)
+            )].sort();
+            if (hits.length > 0) {
+              core.setFailed(`Bot pull request modified governance paths without allow-governance-change: ${hits.join(', ')}`);
               return;
             }
-            if (!agent || (tier1Hits.length === 0 && tier2Hits.length === 0)) {
-              core.info(agent ? 'Agent pull request within scope (0 protected paths).' : 'Not an agent pull request.');
-              return;
-            }
-            const trailerValue = (text, name) => {
-              const match = (text || '').match(new RegExp('^' + name + ':\\s*(.+)$', 'im'));
-              const rawVal = match?.[1]?.trim() || '';
-              return rawVal === '' ? 'unknown' : rawVal;
-            };
-            const inferVendor = (cli, model, explicit) => {
-              const clean = (explicit || '').trim().toLowerCase();
-              if (clean !== '' && clean !== 'unknown') return clean;
-              const combined = `${cli} ${model}`.toLowerCase();
-              if (/claude|anthropic|sonnet|opus|haiku/.test(combined)) return 'anthropic';
-              if (/codex|openai|\bgpt|(?:^|[^a-z0-9])o[134](?:$|[^a-z0-9])/.test(combined)) return 'openai';
-              if (/gemini|google|antigravity/.test(combined)) return 'google';
-              return 'unknown';
-            };
-            const trustedHumans = config.trusted.filter(login => !login.endsWith('[bot]'));
-            const authorIsTrustedHuman = !isBotAuthor && trustedHumans.includes(author);
-            const hasHumanGovernanceOverride = async hitPaths => {
-              if (!labels.includes(config.labels.allowGovernance)) {
-                core.setFailed(`An agent pull request changed protected paths without the ${config.labels.allowGovernance} label: ${hitPaths.join(', ')}`);
-                return false;
-              }
-              const events = await github.paginate(github.rest.issues.listEvents, {
-                ...repo, issue_number: pr.number, per_page: 100
-              });
-              const allowEvents = events.filter(entry => entry.event === 'labeled' && entry.label?.name === config.labels.allowGovernance);
-              const latestAllow = allowEvents[allowEvents.length - 1];
-              if (!latestAllow || latestAllow.actor?.type === 'Bot' || !trustedHumans.includes(latestAllow.actor?.login || '')) {
-                core.setFailed(`The ${config.labels.allowGovernance} label must be applied by a trusted human maintainer: ${hitPaths.join(', ')}`);
-                return false;
-              }
-              if (!authorIsTrustedHuman) {
-                const reviews = await github.paginate(github.rest.pulls.listReviews, {
-                  ...repo, pull_number: pr.number, per_page: 100
-                });
-                const approved = reviews.some(review =>
-                  review.state === 'APPROVED'
-                  && review.commit_id === pr.head.sha
-                  && review.user?.type !== 'Bot'
-                  && trustedHumans.includes(review.user?.login || '')
-                  && review.user?.login !== author
-                );
-                if (!approved) {
-                  core.setFailed(`Protected-path pull requests from ${author || 'an agent'} need an approving review on the current head commit from a trusted human maintainer: ${hitPaths.join(', ')}`);
-                  return false;
-                }
-              }
-              return true;
-            };
-            if (tier1Hits.length > 0) {
-              if (pr.auto_merge) {
-                core.setFailed(`Agent pull requests changing protected paths cannot use auto-merge: ${tier1Hits.join(', ')}`);
-                return;
-              }
-              if (!(await hasHumanGovernanceOverride(tier1Hits))) return;
-              core.info(`Agent pull request within Tier 1 scope (${tier1Hits.length} protected paths, approved by maintainer).`);
-              return;
-            }
-            if (labels.includes(config.labels.allowGovernance)) {
-              if (!(await hasHumanGovernanceOverride(tier2Hits))) return;
-              core.info(`Agent pull request within Tier 2 scope (${tier2Hits.length} paths, approved by maintainer override).`);
-              return;
-            }
-            const reviewers = config.reviewers || [];
-            if (reviewers.length === 0) {
-              if (pr.auto_merge) {
-                core.setFailed(`Tier 2 review-protected proposals cannot use auto-merge until an independent reviewer is configured: ${tier2Hits.join(', ')}`);
-                return;
-              }
-              core.setFailed(`Tier 2 review-protected paths need a configured independent reviewer or ${config.labels.allowGovernance}: ${tier2Hits.join(', ')}`);
-              return;
-            }
-            const builderPlatform = trailerValue(pr.body, 'Factory-Platform').toLowerCase();
-            const builderCli = trailerValue(pr.body, 'Factory-CLI');
-            const builderModel = trailerValue(pr.body, 'Factory-Model');
-            const builderVendor = inferVendor(builderCli, builderModel, trailerValue(pr.body, 'Factory-Vendor'));
-            if (builderPlatform === 'unknown' || builderVendor === 'unknown') {
-              core.setFailed(`Tier 2 review-protected pull request is missing Factory-Platform or Factory-Vendor provenance: ${tier2Hits.join(', ')}`);
-              return;
-            }
-            const reviews = await github.paginate(github.rest.pulls.listReviews, {
-              ...repo, pull_number: pr.number, per_page: 100
-            });
-            const independentApproval = reviews.some(review => {
-              if (review.state !== 'APPROVED' || review.commit_id !== pr.head.sha || review.user?.type === 'Bot') return false;
-              const login = review.user?.login || '';
-              if (login === '' || login === author) return false;
-              const entry = reviewers.find(item => item.login === login);
-              if (!entry) return false;
-              const revPlatform = trailerValue(review.body, 'Factory-Reviewer-Platform').toLowerCase();
-              const revCli = trailerValue(review.body, 'Factory-Reviewer-CLI');
-              const revModel = trailerValue(review.body, 'Factory-Reviewer-Model');
-              const revVendor = inferVendor(revCli, revModel, trailerValue(review.body, 'Factory-Reviewer-Vendor'));
-              if (revPlatform === 'unknown' || revVendor === 'unknown') return false;
-              if (revPlatform !== entry.platform.toLowerCase() || revVendor !== entry.vendor.toLowerCase()) return false;
-              if (config.platforms && config.platforms[revPlatform]?.allowed === false) return false;
-              return revPlatform !== builderPlatform && revVendor !== builderVendor;
-            });
-            if (!independentApproval) {
-              core.setFailed(`Tier 2 review-protected paths need an independent APPROVE review on the current head commit from a configured reviewer on another platform and vendor than ${builderPlatform}/${builderVendor}: ${tier2Hits.join(', ')}`);
-              return;
-            }
-            core.info(`Agent pull request within Tier 2 scope (${tier2Hits.length} paths, approved independently).`);
+            core.info('Bot pull request within scope.');

@@ -165,8 +165,6 @@ export async function stopSpace(
     memberId(env)
   );
   const now = env.now().toISOString();
-  // A row an older writer stopped holds only `ended_at`; copy it across so the
-  // two columns agree before the open-row guard below.
   await tx.run(sql`
     UPDATE spaces SET stopped_at = ended_at
     WHERE id = ${spaceId} AND stopped_at IS NULL AND ended_at IS NOT NULL

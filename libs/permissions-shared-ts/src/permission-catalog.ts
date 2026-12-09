@@ -43,13 +43,11 @@ export const PERMISSION = defineCatalog({
   gameSessionWatch: 'chess:custom-watch',
   gameSessionPlay: 'chess:custom-play',
   spacesStart: 'spaces:start',
-  /** @deprecated Granted beside `spacesStart` for older clients; use `spacesStart`. */
   spacesCreate: 'spaces:create',
   spacesJoin: 'spaces:join',
   spacesLeave: 'spaces:leave',
   spacesRename: 'spaces:rename',
   spacesStop: 'spaces:stop',
-  /** @deprecated Granted beside `spacesStop` for older clients; use `spacesStop`. */
   spacesEnd: 'spaces:end',
   spacesManageMembers: 'spaces:manage-members',
   spacesSelectGame: 'spaces:select-game',

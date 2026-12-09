@@ -19,11 +19,6 @@ export const stopSpaceMutation = defineMutation({
   },
 });
 
-/**
- * The name older clients queued this mutation under (a stopped space used to
- * be an "ended" one). Kept so a mutation they queued before updating still
- * runs; new code calls `stopSpace`.
- */
 export const endSpaceMutation = defineMutation({
   name: 'endSpace',
   args: stopSpaceMutation.args,

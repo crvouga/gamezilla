@@ -23,18 +23,20 @@ async function partyUserTopics(
   db: MutationDb,
   spaceId: string
 ): Promise<Topic[]> {
-  const rows = await db.query(sql<{ readonly user_id: string }>`
-    SELECT DISTINCT user_id FROM spaces_users
-    WHERE space_id = ${spaceId}
-  `);
-  const hosts = await db.query(sql<{
-    readonly host_member_id: string | null;
-    readonly host_account_id: string | null;
-  }>`
-    SELECT host_member_id, host_account_id FROM spaces
-    WHERE id = ${spaceId}
-    LIMIT 1
-  `);
+  const [rows, hosts] = await Promise.all([
+    db.query(sql<{ readonly user_id: string }>`
+      SELECT DISTINCT user_id FROM spaces_users
+      WHERE space_id = ${spaceId}
+    `),
+    db.query(sql<{
+      readonly host_member_id: string | null;
+      readonly host_account_id: string | null;
+    }>`
+      SELECT host_member_id, host_account_id FROM spaces
+      WHERE id = ${spaceId}
+      LIMIT 1
+    `),
+  ]);
   const host = hosts[0];
   return [
     ...rows.map((r) => r.user_id),
@@ -106,16 +108,19 @@ export const SPACES_TOPIC_MAP = {
       if (db === undefined) {
         return [...new Set(base)];
       }
-      const friendTopics = await hostFriendTopics(
+      const friendPromise = hostFriendTopics(
         db,
         String(row['host_account_id'] ?? ''),
         String(row['host_member_id'] ?? '')
       );
       if (isSpaceRowStopped(row)) {
-        const party = await partyUserTopics(db, id);
+        const [friendTopics, party] = await Promise.all([
+          friendPromise,
+          partyUserTopics(db, id),
+        ]);
         return [...new Set([...base, ...party, ...friendTopics])];
       }
-      return [...new Set([...base, ...friendTopics])];
+      return [...new Set([...base, ...(await friendPromise)])];
     },
     subscribeTopics(row, ctx, held) {
       const id = String(row['id'] ?? '');

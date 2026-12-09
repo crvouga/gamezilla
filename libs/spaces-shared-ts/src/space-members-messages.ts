@@ -81,7 +81,6 @@ const seatsNs = createAttrNamespace('space', 'members');
 
 export const SpaceMembersRoomAttr = {
   seats: seatsNs.json('seats', parseSeats),
-  // Stored room state keeps the attribute's original name, `ended`.
   stopped: seatsNs.boolean('ended', (value) => value === true),
   away: seatsNs.json('away', parseAway),
   restrictions: seatsNs.array('restrictions', parseRestrictions),

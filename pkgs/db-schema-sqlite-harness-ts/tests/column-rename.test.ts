@@ -12,8 +12,6 @@ const BEFORE = defineTable({
   columns: { ended_at: 'timestamp' },
 });
 
-// The first release of a rename: the new column is added beside the old one,
-// which stays declared (and written), and is backfilled from it.
 const DURING = defineTable({
   domain: 'rooms',
   name: 'rooms',
@@ -24,7 +22,6 @@ const DURING = defineTable({
   partialIndexes: [{ columns: ['updated_at'], whereNull: ['stopped_at'] }],
 });
 
-// A later release retires the old name: it becomes a tombstone.
 const AFTER = defineTable({
   domain: 'rooms',
   name: 'rooms',

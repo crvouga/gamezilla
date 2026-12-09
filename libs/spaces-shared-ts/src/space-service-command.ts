@@ -26,7 +26,6 @@ export const ApplySpaceMembership = spaceServiceCmdNs(
     value
   ): value is {
     memberId: string;
-    // 'ended' is the legacy name of 'stopped', still accepted from queued commands.
     change: 'joined' | 'left' | 'stopped' | 'ended';
   } =>
     isPlainRecord(value) &&

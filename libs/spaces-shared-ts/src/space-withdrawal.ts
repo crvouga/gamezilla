@@ -16,7 +16,6 @@ export const spaceRoomMembershipChanged = createMessageNamespace(
     id: string;
     spaceId: string;
     memberId: string;
-    // 'ended' is the legacy name of 'stopped', still accepted from stored messages.
     change: 'joined' | 'left' | 'stopped' | 'ended';
   } =>
     isPlainRecord(value) &&

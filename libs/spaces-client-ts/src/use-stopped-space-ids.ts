@@ -4,7 +4,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 import { stoppedHostedSpaceIdsSql } from './my-live-space-seat-sql';
 
-/** The spaces the viewer hosted that have stopped, most recent first. */
 export function useStoppedSpaceIds(): {
   readonly spaceIds: Accessor<readonly string[]>;
   readonly isLoading: Accessor<boolean>;

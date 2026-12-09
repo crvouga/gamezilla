@@ -101,7 +101,6 @@ export const WORD_GAME_SPACE = space('08', MORGAN, {
   guests: [CASEY],
 });
 
-/** Spaces the viewer hosted that have since stopped (never deleted). */
 export const STOPPED_SPACES: readonly SpaceCardData[] = [
   space('09', AVERY, { title: 'Last Friday’s game night', badge: 'none' }),
   space('10', AVERY, { title: 'Chess with Robin', badge: 'none' }),

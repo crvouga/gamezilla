@@ -43,14 +43,8 @@ export function sharedLiveSpaceIdsSql(args: {
   `;
 }
 
-/** The most stopped spaces the lobby lists, newest first. */
 export const STOPPED_SPACES_SHOWN = 20;
 
-/**
- * The spaces the viewer hosted that have since stopped, most recently
- * stopped first. A stopped space is never deleted; only its host sees it
- * here (everyone else's lobby stops listing it).
- */
 export function stoppedHostedSpaceIdsSql(args: {
   readonly memberId: string;
 }): Sql<{ readonly id: string }> {

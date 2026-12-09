@@ -14,7 +14,7 @@ import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 import { SpaceCardTileView } from './space-card-tile-view';
-import type { SpaceCardData } from './space-card-view';
+import type { SpaceCardData, SpaceCardQuickActions } from './space-card-view';
 import { SpaceCardView } from './space-card-view';
 
 export type SpacesLobbyStatus = 'loading' | 'ready';
@@ -31,6 +31,8 @@ export type SpacesLobbyViewProps = {
   /** Recommended spaces surfaced below the viewer's spaces. */
   readonly recommended?: JSX.Element | undefined;
   readonly onOpenSpace: (spaceId: string) => void;
+  /** Quick actions shown on each space card (End, Leave, Rename, Copy link). */
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 };
 
 function SpacesEmptyState(): JSX.Element {
@@ -72,6 +74,7 @@ function SpacesGroupHeading(props: {
 function SpacesCardGrid(props: {
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
   return (
     <Grid columns={2} gap="md">
@@ -80,6 +83,7 @@ function SpacesCardGrid(props: {
           <SpaceCardTileView
             space={space()}
             onOpen={() => props.onOpenSpace(space().spaceId)}
+            actions={props.cardActions}
           />
         )}
       </For>
@@ -90,6 +94,7 @@ function SpacesCardGrid(props: {
 function SpacesList(props: {
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
   const mode = useLayoutMode();
   return (
@@ -102,13 +107,18 @@ function SpacesList(props: {
               <SpaceCardView
                 space={space()}
                 onOpen={() => props.onOpenSpace(space().spaceId)}
+                actions={props.cardActions}
               />
             )}
           </For>
         </MenuSection>
       }
     >
-      <SpacesCardGrid spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
+      <SpacesCardGrid
+        spaces={props.spaces}
+        onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
+      />
     </Show>
   );
 }
@@ -118,19 +128,20 @@ function SpacesGroup(props: {
   readonly titleTestId?: string | undefined;
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
   return (
     <StackVertical gap="sm">
       <SpacesGroupHeading title={props.title} testId={props.titleTestId} />
-      <SpacesList spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
+      <SpacesList
+        spaces={props.spaces}
+        onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
+      />
     </StackVertical>
   );
 }
 
-/**
- * The viewer's stopped spaces, folded away until asked for: a stopped space
- * is never deleted, but it is not what the lobby is for.
- */
 function StoppedSpaces(props: {
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
@@ -153,6 +164,7 @@ function HostedSpaces(props: {
   readonly count: number;
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
   const title = (): JSX.Element =>
     props.count > 0 ? (
@@ -177,8 +189,29 @@ function HostedSpaces(props: {
         titleTestId={props.count > 0 ? Handles.spacesHostingCount : undefined}
         spaces={props.spaces}
         onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
       />
     </Show>
+  );
+}
+
+function EmptyLobbyBody(props: {
+  readonly hostedCount: number;
+  readonly stopped: readonly SpaceCardData[];
+  readonly onOpenSpace: (spaceId: string) => void;
+  readonly recommended?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <>
+      <HostedSpaces
+        count={props.hostedCount}
+        spaces={[]}
+        onOpenSpace={props.onOpenSpace}
+      />
+      <SpacesEmptyState />
+      <StoppedSpaces spaces={props.stopped} onOpenSpace={props.onOpenSpace} />
+      {props.recommended}
+    </>
   );
 }
 
@@ -211,19 +244,12 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
         <Show
           when={props.spaces.length > 0}
           fallback={
-            <>
-              <HostedSpaces
-                count={props.hostedCount}
-                spaces={[]}
-                onOpenSpace={props.onOpenSpace}
-              />
-              <SpacesEmptyState />
-              <StoppedSpaces
-                spaces={stopped()}
-                onOpenSpace={props.onOpenSpace}
-              />
-              {props.recommended}
-            </>
+            <EmptyLobbyBody
+              hostedCount={props.hostedCount}
+              stopped={stopped()}
+              onOpenSpace={props.onOpenSpace}
+              recommended={props.recommended}
+            />
           }
         >
           <ScreenBodyScrollView paddingBottom="xl">
@@ -232,12 +258,14 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                 count={props.hostedCount}
                 spaces={hosted()}
                 onOpenSpace={props.onOpenSpace}
+                cardActions={props.cardActions}
               />
               <Show when={shared().length > 0}>
                 <SpacesGroup
                   title={<Trans>Shared with you</Trans>}
                   spaces={shared()}
                   onOpenSpace={props.onOpenSpace}
+                  cardActions={props.cardActions}
                 />
               </Show>
               <StoppedSpaces

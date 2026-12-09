@@ -6,7 +6,7 @@ import type { ScreenBasePrimaryAction } from '@pkgs/ui-root-client-ts/screen-bas
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import type { SpaceCardData } from './space-card-view';
+import type { SpaceCardData, SpaceCardQuickActions } from './space-card-view';
 import type { SpacesLobbyStatus } from './spaces-lobby-view';
 import { SpacesLobbyView } from './spaces-lobby-view';
 
@@ -19,11 +19,13 @@ export type SpacesScreenViewProps = {
   readonly spaces: readonly SpaceCardData[];
   /** Spaces the viewer hosted that have stopped, folded away. */
   readonly stoppedSpaces?: readonly SpaceCardData[] | undefined;
-  /** A refused create / end / leave, floated over the lobby. */
+  /** A refused start / stop / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
   readonly recommended?: JSX.Element | undefined;
   readonly onStartSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
+  /** Quick actions shown on each space card (Stop, Leave, Rename, Copy link). */
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 };
 
 /**
@@ -62,6 +64,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         stoppedSpaces={props.stoppedSpaces}
         recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
       />
     </CollectionScreen>
   );

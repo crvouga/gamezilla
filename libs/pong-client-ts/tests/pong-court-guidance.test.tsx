@@ -6,11 +6,11 @@ import {
   initialPongState,
   type PongState,
 } from '@libs/pong-shared-ts/pong-state';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderOnDevice } from './render';
 
 const realMatchMedia = window.matchMedia;
 afterEach(() => {
@@ -44,7 +44,7 @@ function mount(options: {
   const [position, setPosition] = createSignal(
     options.position ?? pongPositionCodec.encode(options.state ?? start)
   );
-  const view = renderWithI18n(() => (
+  const view = renderOnDevice(() => (
     <ThemeProvider fixedLayout={{ width: options.width ?? 390, height: 844 }}>
       <PongBoardView
         seats={[

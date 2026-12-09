@@ -164,7 +164,6 @@ test('a stopped space uses the Spaces empty state and offers a way back', () => 
   expect(emptyState).not.toBeNull();
   expect(emptyState?.contains(heading)).toBe(true);
   expect(emptyState?.contains(back)).toBe(true);
-  // The body is the stopped space's; the top bar is the space's own.
   const bar = screen
     .getByTestId(Handles.spaceStopped)
     .querySelector('[data-component="SpaceBar"]');
