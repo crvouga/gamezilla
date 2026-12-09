@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   openingChunkModules,
   openingChunks,
+  partitionOpeningModules,
   staticModuleClosure,
 } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 
@@ -49,6 +50,64 @@ describe('openingChunkModules', () => {
   });
 });
 
+function bucketNumber(name: string | undefined): number {
+  const match = /^opening-(\d+)$/.exec(name ?? '');
+  if (match === null)
+    throw new Error(`unexpected bucket name: ${String(name)}`);
+  return Number.parseInt(match[1] ?? '', 10);
+}
+
+describe('partitionOpeningModules', () => {
+  test('splits acyclic dependencies into strictly ordered buckets with zero circular chunk imports', () => {
+    const graph: Readonly<Record<string, readonly string[]>> = {
+      '/entry-a.ts': ['/mid-b.ts', '/mid-c.ts'],
+      '/mid-b.ts': ['/leaf-d.ts'],
+      '/mid-c.ts': ['/leaf-d.ts', '/leaf-e.ts'],
+      '/leaf-d.ts': [],
+      '/leaf-e.ts': [],
+    };
+    const modules = new Set(Object.keys(graph));
+    const buckets = partitionOpeningModules({
+      modules,
+      importsOf: (id) => graph[id] ?? [],
+      sizeOf: () => 100,
+      maxChunkSize: 150,
+    });
+    expect(new Set(buckets.values()).size).toBeGreaterThan(1);
+    for (const [node, deps] of Object.entries(graph)) {
+      const fromBucket = bucketNumber(buckets.get(node));
+      for (const dep of deps) {
+        expect(fromBucket).toBeGreaterThanOrEqual(
+          bucketNumber(buckets.get(dep))
+        );
+      }
+    }
+  });
+
+  test('keeps mutually cyclic modules in the same chunk instead of creating cross-chunk cycles', () => {
+    const graph: Readonly<Record<string, readonly string[]>> = {
+      '/top.ts': ['/cycle-a.ts'],
+      '/cycle-a.ts': ['/cycle-b.ts', '/leaf.ts'],
+      '/cycle-b.ts': ['/cycle-a.ts'],
+      '/leaf.ts': [],
+    };
+    const modules = new Set(Object.keys(graph));
+    const buckets = partitionOpeningModules({
+      modules,
+      importsOf: (id) => graph[id] ?? [],
+      sizeOf: () => 100,
+      maxChunkSize: 120,
+    });
+    expect(buckets.get('/cycle-a.ts')).toBe(buckets.get('/cycle-b.ts'));
+    expect(bucketNumber(buckets.get('/top.ts'))).toBeGreaterThanOrEqual(
+      bucketNumber(buckets.get('/cycle-a.ts'))
+    );
+    expect(bucketNumber(buckets.get('/cycle-a.ts'))).toBeGreaterThanOrEqual(
+      bucketNumber(buckets.get('/leaf.ts'))
+    );
+  });
+});
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -82,14 +141,16 @@ function readOpeningGroup(
   if (!Array.isArray(groups)) throw new Error('expected codeSplitting groups');
   const found = groups.find(
     (entry): entry is Record<string, unknown> =>
-      isRecord(entry) && Reflect.get(entry, 'name') === 'opening'
+      isRecord(entry) &&
+      (Reflect.get(entry, 'name') === 'opening' ||
+        Reflect.get(entry, 'debugName') === 'opening')
   );
   if (found === undefined) throw new Error('expected opening group');
   return found;
 }
 
 describe('openingChunks', () => {
-  test('sets maxSize on the opening group only when maxOpeningChunkSize is given', () => {
+  test('partitions opening modules via acyclic bucket names instead of Rolldown maxSize', () => {
     const bounded = readOpeningGroup(
       openingChunks({
         startup: '/src/root.ts',
@@ -97,7 +158,10 @@ describe('openingChunks', () => {
         maxOpeningChunkSize: 450_000,
       })
     );
-    expect(bounded['maxSize']).toBe(450_000);
+    expect(typeof bounded['name']).toBe('function');
+    expect(bounded['debugName']).toBe('opening');
+    expect(bounded['includeDependenciesRecursively']).toBe(false);
+    expect(Object.hasOwn(bounded, 'maxSize')).toBe(false);
 
     const unbounded = readOpeningGroup(
       openingChunks({
@@ -105,6 +169,7 @@ describe('openingChunks', () => {
         opening: '/src/main.tsx',
       })
     );
+    expect(unbounded['name']).toBe('opening');
     expect(Object.hasOwn(unbounded, 'maxSize')).toBe(false);
   });
 });

@@ -168,42 +168,41 @@ function scoreCandidate(
   };
 }
 
-function candidatePoolCtes(viewerId: string) {
+function viewerExclusionCtes(viewerId: string) {
   return sql`
     viewer_friends AS (
       SELECT user_high AS friend_id
       FROM friends_friendships
       WHERE deleted_at IS NULL AND user_low = ${viewerId}
-      UNION
+      UNION ALL
       SELECT user_low AS friend_id
       FROM friends_friendships
       WHERE deleted_at IS NULL AND user_high = ${viewerId}
     ),
-    excluded_users AS (
-      SELECT user_high AS user_id
-      FROM friends_friendships
-      WHERE deleted_at IS NULL AND user_low = ${viewerId}
-      UNION
-      SELECT user_low AS user_id
-      FROM friends_friendships
-      WHERE deleted_at IS NULL AND user_high = ${viewerId}
-      UNION
+    blocked_users AS (
       SELECT blocked_id AS user_id
       FROM friends_blocks
       WHERE deleted_at IS NULL AND blocker_id = ${viewerId}
-      UNION
+      UNION ALL
       SELECT blocker_id AS user_id
       FROM friends_blocks
       WHERE deleted_at IS NULL AND blocked_id = ${viewerId}
-      UNION
+    ),
+    pending_request_users AS (
       SELECT to_user_id AS user_id
       FROM friends_requests
       WHERE deleted_at IS NULL AND status = 'pending' AND from_user_id = ${viewerId}
-      UNION
+      UNION ALL
       SELECT from_user_id AS user_id
       FROM friends_requests
       WHERE deleted_at IS NULL AND status = 'pending' AND to_user_id = ${viewerId}
-    ),
+    )
+  `;
+}
+
+function candidatePoolCtes(viewerId: string) {
+  return sql`
+    ${viewerExclusionCtes(viewerId)},
     candidate_profiles AS (
       SELECT
         p.id, p.username, p.avatar_config,
@@ -214,7 +213,13 @@ function candidatePoolCtes(viewerId: string) {
         AND COALESCE(ps.discoverable_in_recommendations, ${true}) = ${true}
         AND COALESCE(ps.friend_requests_policy, 'everyone') <> 'nobody'
         AND NOT EXISTS (
-          SELECT 1 FROM excluded_users AS eu WHERE eu.user_id = p.id
+          SELECT 1 FROM viewer_friends AS vf WHERE vf.friend_id = p.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM blocked_users AS bu WHERE bu.user_id = p.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM pending_request_users AS pru WHERE pru.user_id = p.id
         )
       LIMIT 60
     )
@@ -229,11 +234,13 @@ function candidateSignalCtes(viewerId: string) {
         SELECT f.user_high AS candidate_id
         FROM friends_friendships AS f
         INNER JOIN viewer_friends AS vf ON vf.friend_id = f.user_low
+        INNER JOIN candidate_profiles AS cp ON cp.id = f.user_high
         WHERE f.deleted_at IS NULL
         UNION ALL
         SELECT f.user_low AS candidate_id
         FROM friends_friendships AS f
         INNER JOIN viewer_friends AS vf ON vf.friend_id = f.user_high
+        INNER JOIN candidate_profiles AS cp ON cp.id = f.user_low
         WHERE f.deleted_at IS NULL
       ) AS fof
       GROUP BY candidate_id
@@ -242,6 +249,7 @@ function candidateSignalCtes(viewerId: string) {
       SELECT su2.user_id AS candidate_id, COUNT(*) AS shared_spaces
       FROM spaces_users AS su1
       INNER JOIN spaces_users AS su2 ON su2.space_id = su1.space_id
+      INNER JOIN candidate_profiles AS cp ON cp.id = su2.user_id
       WHERE su1.user_id = ${viewerId} AND su1.deleted_at IS NULL AND su2.deleted_at IS NULL
       GROUP BY su2.user_id
     )

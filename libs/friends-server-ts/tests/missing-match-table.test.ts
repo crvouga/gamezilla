@@ -190,3 +190,58 @@ test('a recorded match still counts when the match table exists', async () => {
     )
   ).toBe(true);
 });
+
+test('recommended friends counts mutual friends and shared spaces only for candidate profiles without UNION sorts', async () => {
+  const db = await openConformanceDb(SOCIAL_TABLES);
+  await insertProfile(db, 'alice');
+  await insertProfile(db, 'bob');
+  await insertProfile(db, 'carol');
+  await db.run(sql`
+    INSERT INTO friends_friendships (id, user_low, user_high, created_at, updated_at)
+    VALUES
+      (${'alice:bob'}, ${'alice'}, ${'bob'}, ${STAMP}, ${STAMP}),
+      (${'bob:carol'}, ${'bob'}, ${'carol'}, ${STAMP}, ${STAMP})
+  `);
+  await db.run(sql`
+    INSERT INTO spaces (id, title, host_id, created_at, updated_at)
+    VALUES (${'space-1'}, ${'Chess'}, ${'alice'}, ${STAMP}, ${STAMP})
+  `);
+  await db.run(sql`
+    INSERT INTO spaces_users (id, space_id, user_id, joined, created_at, updated_at)
+    VALUES
+      (${'su-1'}, ${'space-1'}, ${'alice'}, ${true}, ${STAMP}, ${STAMP}),
+      (${'su-2'}, ${'space-1'}, ${'carol'}, ${true}, ${STAMP}, ${STAMP})
+  `);
+  const executedSql: string[] = [];
+  const baseCtx = ctx(db, 'alice');
+  const spyingCtx: QueryCtx = {
+    ...baseCtx,
+    db: {
+      query(statement) {
+        executedSql.push(statement.strings.join('?'));
+        return baseCtx.db.query(statement);
+      },
+    },
+  };
+  const recommended = plain(
+    await recommendedFriendsRunner.run(spyingCtx, { limit: 8 })
+  );
+  expect(recommended.recommendations.map((item) => item.userId)).toEqual([
+    'carol',
+  ]);
+  expect(recommended.recommendations[0]?.mutualFriendsCount).toBe(1);
+  expect(
+    recommended.recommendations[0]?.reasons.map((reason) => reason.code)
+  ).toContain('shared_space');
+  const candidateQuery = executedSql.find((text) =>
+    text.includes('candidate_profiles')
+  );
+  expect(candidateQuery).toBeDefined();
+  expect(candidateQuery).not.toMatch(/\bUNION\s+SELECT\b/);
+  expect(candidateQuery).toContain(
+    'INNER JOIN candidate_profiles AS cp ON cp.id = f.user_high'
+  );
+  expect(candidateQuery).toContain(
+    'INNER JOIN candidate_profiles AS cp ON cp.id = su2.user_id'
+  );
+});

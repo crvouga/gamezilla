@@ -7,6 +7,7 @@ import {
   dynamicChunkPreloads,
   openingDocumentPaths,
   startupCodeBudgetBytes,
+  staticChunkImportCycles,
   staticChunkImports,
 } from './bundle-budget';
 
@@ -140,6 +141,30 @@ test('startup code counts the opening document, boot chunks, and their preloaded
       v.includes('exceeds the 2000000 byte budget by 60000')
     )
   ).toBe(true);
+});
+
+test('circular static chunk imports fail bundle verification with the exact cycle', () => {
+  const cyclic = [
+    ...WITHIN,
+    {
+      path: 'assets/opening-a.js',
+      bytes: 100_000,
+      imports: ['assets/opening-b.js'],
+    },
+    {
+      path: 'assets/opening-b.js',
+      bytes: 100_000,
+      imports: ['assets/opening-a.js'],
+    },
+  ];
+  expect(staticChunkImportCycles(cyclic)).toEqual([
+    ['assets/opening-a.js', 'assets/opening-b.js', 'assets/opening-a.js'],
+  ]);
+  const violations = bundleBudgetViolations(cyclic, HTML);
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toContain(
+    'circular static chunk import: assets/opening-a.js -> assets/opening-b.js -> assets/opening-a.js'
+  );
 });
 
 test('startup shell modules defer non-opening modals, banners and command palette commands', () => {
