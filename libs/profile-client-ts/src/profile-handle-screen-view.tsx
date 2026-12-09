@@ -16,7 +16,7 @@ import {
   type UsernameChange,
   UsernameChangeFeedbackView,
 } from './username-change-feedback-view';
-import { usernameErrorLabel } from './username-error-label';
+import { useUsernameErrorText } from './username-error-label';
 
 export type ProfileHandleScreenViewProps = {
   /** The username draft in the field. */
@@ -102,6 +102,8 @@ export function ProfileHandleScreenView(
   props: ProfileHandleScreenViewProps
 ): JSX.Element {
   const hints = useUsernameHints(props);
+  const { t } = useLingui();
+  const errorText = useUsernameErrorText();
   return (
     <FormScreen
       screenId="profile-handle"
@@ -119,9 +121,9 @@ export function ProfileHandleScreenView(
       submit={{
         label: <Trans>Save</Trans>,
         loadingLabel: <Trans>Saving…</Trans>,
-        successLabel: <Trans>Saved</Trans>,
+        successLabel: t`Saved`,
         get errorLabel() {
-          return usernameErrorLabel(props.saveError);
+          return errorText(props.saveError);
         },
         operation: () => props.onSave(),
         get disabled() {

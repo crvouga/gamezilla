@@ -179,7 +179,7 @@ function ResultSecondaryActions(
       <Show when={props.share} keyed>
         {(link) => (
           <Button
-            title={<PuzzleShareLabel state={link.state} short />}
+            title={<PuzzleShareLabel short />}
             icon={ShareIcon}
             intent="neutral"
             variant="outline"

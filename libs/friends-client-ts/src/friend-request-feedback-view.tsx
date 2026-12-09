@@ -1,9 +1,10 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
-import { friendRequestErrorLabel } from './friend-request-error-label';
+import { useFriendRequestErrorText } from './friend-request-error-label';
 
 export type FriendRequestOutcome =
   | { readonly status: 'pending'; readonly online: boolean }
@@ -13,6 +14,7 @@ export type FriendRequestOutcome =
 export function FriendRequestFeedbackView(props: {
   readonly outcome: FriendRequestOutcome | null;
 }): JSX.Element {
+  const errorText = useFriendRequestErrorText();
   return (
     <Switch>
       <Match
@@ -39,13 +41,15 @@ export function FriendRequestFeedbackView(props: {
         when={props.outcome?.status === 'rejected' ? props.outcome : undefined}
       >
         {(rejected) => (
-          <Notice
-            tone="error"
-            dataSet={{ testid: Handles.friendRequestRefusal }}
-          >
-            <Trans>Friend request not sent.</Trans>{' '}
-            {friendRequestErrorLabel(rejected().code)}
-          </Notice>
+          <ToastStack>
+            <Notice
+              tone="error"
+              dataSet={{ testid: Handles.friendRequestRefusal }}
+            >
+              <Trans>Friend request not sent.</Trans>{' '}
+              {errorText(rejected().code)}
+            </Notice>
+          </ToastStack>
         )}
       </Match>
     </Switch>

@@ -59,10 +59,7 @@ export type PuzzleFeedSettingsModel = {
   readonly onDone: () => void;
 };
 
-export type PuzzleShareState = 'idle' | 'copied' | 'failed';
-
 export type PuzzleShareModel = {
-  readonly state: PuzzleShareState;
   readonly onShare: () => void;
 };
 

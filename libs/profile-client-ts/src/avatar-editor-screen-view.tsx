@@ -1,7 +1,7 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { resolveAvatarSeed } from '@libs/profile-shared-ts/avatar-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
@@ -34,8 +34,6 @@ export type AvatarEditorScreenViewProps = {
   readonly seedFallback: string;
   /** The draft differs from the saved avatar and there is a profile to save to. */
   readonly canSave: boolean;
-  /** The seed was just copied: the copy button confirms it for a moment. */
-  readonly seedCopied: boolean;
   /** Leaving with unsaved changes asks first. */
   readonly confirmingDiscard: boolean;
   /** Inline notice for a refused avatar change, under the preview. */
@@ -143,7 +141,6 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
             }
             onRandomize={() => props.onRandomizeSeed()}
             onCopy={() => props.onCopySeed()}
-            copied={props.seedCopied}
           />
         </Show>
       </Card>
@@ -164,6 +161,7 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
 export function AvatarEditorScreenView(
   props: AvatarEditorScreenViewProps
 ): JSX.Element {
+  const { t } = useLingui();
   return (
     <>
       <ConfirmationModal
@@ -191,8 +189,8 @@ export function AvatarEditorScreenView(
         submit={{
           label: <Trans>Save</Trans>,
           loadingLabel: <Trans>Saving…</Trans>,
-          successLabel: <Trans>Saved</Trans>,
-          errorLabel: <Trans>Couldn't save</Trans>,
+          successLabel: t`Saved`,
+          errorLabel: t`Couldn't save`,
           operation: () => props.onSave(),
           get disabled() {
             return !props.canSave;

@@ -47,7 +47,6 @@ export type ScreenBasePrimaryAction = {
   successCue?: UiCue | undefined;
   errorCue?: UiCue | undefined;
   disabled?: boolean | undefined;
-  successHoldMs?: number | undefined;
   icon?: IconComponent | undefined;
   dataSet?: ComponentDataSet | undefined;
 };

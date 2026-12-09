@@ -7,9 +7,9 @@ import { Show } from 'solid-js';
 export type StopSpaceConfirmModalProps = {
   visible: boolean;
   onClose: () => void;
-  /** Runs the stop-space write. Surfaces loading / success / error in place. */
+  /** Runs the stop-space write; the wait and the outcome are dialogs of their own. */
   operation: () => Promise<void>;
-  /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
+  /** Optional hook after the user dismisses the success dialog. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
   /** The space's name, so the question says which space it stops. */
   spaceName?: string | undefined;

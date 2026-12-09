@@ -56,8 +56,8 @@ const COMMANDS: readonly SyntheticUserCommand[] = [
 /**
  * The control panel's commands for one Synthetic User — pause, resume and
  * restart, three equal buttons in one padded panel — shown only to people
- * who may control it. Each confirms first and reports its outcome in its
- * dialog.
+ * who may control it. Each confirms first, then hands over to a dialog of its
+ * own for the wait and the outcome.
  */
 export function SyntheticUserControls(props: {
   canControl: boolean;

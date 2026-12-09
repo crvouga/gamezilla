@@ -10,6 +10,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
 afterEach(cleanup);
@@ -58,25 +59,27 @@ function renderAnswers(
         <StaticAppRouterProvider router={trackedRouter}>
           <ModerationProvider rules={shippedModerationRules()}>
             <SurfaceStackProvider>
-              {kind === 'pills' ? (
-                <AcceptDeclinePills
-                  onAccept={() => perform('accept')}
-                  onDecline={() => perform('decline')}
-                />
-              ) : (
-                <FriendRequestDecisionModal
-                  visible
-                  interaction={REQUEST}
-                  actions={{
-                    performAction: (_id, action) => perform(action),
-                    markRead: async () => {},
-                    archive: async () => {},
-                  }}
-                  onClose={() => {
-                    closes += 1;
-                  }}
-                />
-              )}
+              <ToastProvider>
+                {kind === 'pills' ? (
+                  <AcceptDeclinePills
+                    onAccept={() => perform('accept')}
+                    onDecline={() => perform('decline')}
+                  />
+                ) : (
+                  <FriendRequestDecisionModal
+                    visible
+                    interaction={REQUEST}
+                    actions={{
+                      performAction: (_id, action) => perform(action),
+                      markRead: async () => {},
+                      archive: async () => {},
+                    }}
+                    onClose={() => {
+                      closes += 1;
+                    }}
+                  />
+                )}
+              </ToastProvider>
             </SurfaceStackProvider>
           </ModerationProvider>
         </StaticAppRouterProvider>
@@ -104,6 +107,11 @@ for (const kind of ['pills', 'modal'] as const) {
       expect(calls).toEqual([first.toLowerCase()]);
       pending.reject(new Error('Connection unavailable'));
       await waitFor(() => expect(other.hasAttribute('disabled')).toBe(false));
+      const told =
+        kind === 'modal' && first === 'Accept'
+          ? 'Connection unavailable'
+          : `Couldn't ${first.toLowerCase()}`;
+      expect((await screen.findByTestId('toast')).textContent).toContain(told);
       fireEvent.click(other);
       expect(calls).toEqual([first.toLowerCase(), opposite.toLowerCase()]);
     });

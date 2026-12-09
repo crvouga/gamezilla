@@ -54,7 +54,6 @@ function AcceptRematchButton(props: ResultProps): JSX.Element {
   return (
     <GameActionButton
       operation={props.commands.acceptRematch}
-      successHoldMs={0}
       icon={CheckIcon}
       disabled={!props.online}
       variant="solid"
@@ -115,7 +114,6 @@ function RematchSecondary(props: ResultProps): JSX.Element {
             <Show when={props.game.rematch === 'offer'}>
               <GameActionButton
                 operation={props.commands.offerRematch}
-                successHoldMs={0}
                 icon={RefreshCwIcon}
                 disabled={!props.online}
                 title={
@@ -123,7 +121,6 @@ function RematchSecondary(props: ResultProps): JSX.Element {
                     <VisuallyHidden>Offer a multiplayer </VisuallyHidden>Rematch
                   </Trans>
                 }
-                successLabel={<Trans>Multiplayer rematch offered</Trans>}
                 dataSet={{ testid: 'multiplayer-offer-rematch' }}
               />
             </Show>
@@ -135,7 +132,6 @@ function RematchSecondary(props: ResultProps): JSX.Element {
     >
       <GameActionButton
         operation={props.commands.declineRematch}
-        successHoldMs={0}
         icon={XIcon}
         disabled={!props.online}
         title={
@@ -158,7 +154,6 @@ function NewOpponent(
     <Show when={props.game.newOpponent}>
       <GameActionButton
         operation={props.commands.newOpponent}
-        successHoldMs={0}
         icon={UsersIcon}
         disabled={!props.online}
         title={
@@ -179,14 +174,6 @@ function NewOpponent(
           </>
         }
         variant={props.variant ?? 'solid'}
-        successLabel={
-          <Show
-            when={many()}
-            fallback={<Trans>Opponent search accepted</Trans>}
-          >
-            <Trans>Player search accepted</Trans>
-          </Show>
-        }
         dataSet={{ testid: 'multiplayer-new-opponent' }}
       />
     </Show>

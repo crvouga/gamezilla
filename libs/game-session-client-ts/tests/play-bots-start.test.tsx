@@ -113,11 +113,11 @@ function playBotsStartPart2(): void {
     expect(shown('game-session-start')).toBe(false);
   });
 
-  test('a start that was refused says why and can be pressed again', () => {
+  test('a start that was refused says why in a toast and can be pressed again', () => {
     mountBots(() => entryProps({ error: 'The room is closed.' }));
-    expect(screen.getByTestId('game-session-error').textContent).toContain(
-      'The room is closed.'
-    );
+    const refusal = screen.getByTestId('game-session-error');
+    expect(refusal.textContent).toContain('The room is closed.');
+    expect(refusal.closest('[data-component="ToastStack"]')).not.toBeNull();
     expect(filled()).toEqual(['game-session-start']);
   });
 }

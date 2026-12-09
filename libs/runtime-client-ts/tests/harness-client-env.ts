@@ -113,7 +113,6 @@ export async function harnessClientEnv(
     ),
     openExternalUrl: () => Promise.resolve(),
     resolveDatabaseName: ({ userId }) => `harness_client_${userId}`,
-    mutationSuccessHoldMs: 0,
     moderation: shippedModerationRules(),
   };
 

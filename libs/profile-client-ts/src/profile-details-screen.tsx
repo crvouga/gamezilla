@@ -13,11 +13,14 @@ import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { CompassIcon } from '@pkgs/ui-root-client-ts/icons';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
 import { useOwnProfileDetails } from './use-social-profile';
@@ -92,7 +95,6 @@ type LocationFields = {
   readonly country: string;
   readonly timezone: string;
   readonly hasCoords: boolean;
-  readonly geoStatus: string | null;
 };
 
 function LabeledTextInput(props: {
@@ -170,7 +172,7 @@ function AddressFieldsGroup(props: {
 function LocationCard(props: {
   readonly fields: LocationFields;
   readonly onChange: (patch: Partial<LocationFields>) => void;
-  readonly onCaptureGeo: () => void;
+  readonly capture: UseMutationButtonResult;
   readonly onClearGeo: () => void;
 }): JSX.Element {
   const { t } = useLingui();
@@ -199,11 +201,10 @@ function LocationCard(props: {
         </FormField>
         <StackHorizontal wrap gap="sm" align="center">
           <Button
-            title={t`Use current location`}
+            {...props.capture.buttonProps}
             intent="neutral"
             variant="outline"
             icon={CompassIcon}
-            onClick={props.onCaptureGeo}
             dataSet={{ testid: 'profile-use-geolocation' }}
           />
           <Show when={props.fields.hasCoords}>
@@ -215,13 +216,6 @@ function LocationCard(props: {
             />
           </Show>
         </StackHorizontal>
-        <Show when={props.fields.geoStatus}>
-          {(msg) => (
-            <P variant="caption" tone="secondary">
-              {msg()}
-            </P>
-          )}
-        </Show>
       </StackVertical>
     </Card>
   );
@@ -366,42 +360,37 @@ function useGeolocationCapture(
 ) {
   const env = useOptionalClientEnv();
   const { t } = useLingui();
-  const [geoStatus, setGeoStatus] = createSignal<string | null>(null);
-  const captureGeo = () => {
-    const geolocation = env?.geolocation;
-    if (geolocation === undefined) {
-      setGeoStatus(t`Geolocation is not supported on this device.`);
-      return;
-    }
-    const existingTz = getTimezone();
-    setGeoStatus(t`Detecting location…`);
-    void geolocation.getCurrentPosition().then(
-      (coords) => {
-        patch({
-          latMicros: coordsToMicros(coords.latitude),
-          lngMicros: coordsToMicros(coords.longitude),
-          timezone:
-            existingTz ||
-            Intl.DateTimeFormat().resolvedOptions().timeZone ||
-            '',
-        });
-        setGeoStatus(
-          t`Coordinates captured privately for nearby recommendations.`
-        );
+  const capture = useMutationButton({
+    operation: async () => {
+      const geolocation = env?.geolocation;
+      if (geolocation === undefined) throw new Error('no geolocation');
+      const existingTz = getTimezone();
+      const coords = await geolocation.getCurrentPosition();
+      patch({
+        latMicros: coordsToMicros(coords.latitude),
+        lngMicros: coordsToMicros(coords.longitude),
+        timezone:
+          existingTz || Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      });
+    },
+    labels: {
+      idle: t`Use current location`,
+      loading: t`Detecting location…`,
+      success: t`Coordinates captured privately for nearby recommendations.`,
+      get error() {
+        return env?.geolocation === undefined
+          ? t`Geolocation is not supported on this device.`
+          : t`Could not access your location. Check browser permissions.`;
       },
-      () =>
-        setGeoStatus(
-          t`Could not access your location. Check browser permissions.`
-        )
-    );
-  };
-  return { geoStatus, setGeoStatus, captureGeo };
+    },
+  });
+  return { capture };
 }
 
 function useProfileDetailsDraft() {
-  const { details, saveDetails, isSaving } = useOwnProfileDetails();
+  const { t } = useLingui();
+  const { details, saveDetails } = useOwnProfileDetails();
   const [draft, setDraft] = createSignal<DraftState>(EMPTY_DRAFT);
-  const [saved, setSaved] = createSignal(false);
   const [initialized, setInitialized] = createSignal(false);
   const patch = (p: Partial<DraftState>) =>
     setDraft((prev) => ({ ...prev, ...p }));
@@ -418,19 +407,20 @@ function useProfileDetailsDraft() {
     setInitialized(true);
   });
 
-  const save = async () => {
-    setSaved(false);
-    await saveDetails(draftToInput(draft()));
-    setSaved(true);
-  };
+  const save = useMutationButton({
+    operation: () => saveDetails(draftToInput(draft())),
+    labels: {
+      idle: t`Save details`,
+      loading: t`Saving…`,
+      success: t`Profile details saved`,
+      error: t`Couldn't save your details`,
+    },
+  });
 
-  return { draft, patch, ...geo, saved, isSaving, save };
+  return { draft, patch, ...geo, save };
 }
 
-function toLocationFields(
-  d: DraftState,
-  geoStatus: string | null
-): LocationFields {
+function toLocationFields(d: DraftState): LocationFields {
   return {
     streetAddress: d.streetAddress,
     city: d.city,
@@ -439,12 +429,10 @@ function toLocationFields(
     country: d.country,
     timezone: d.timezone,
     hasCoords: d.latMicros !== null && d.lngMicros !== null,
-    geoStatus,
   };
 }
 
 export function ProfileDetailsScreen(): JSX.Element {
-  const { t } = useLingui();
   const state = useProfileDetailsDraft();
   const d = () => state.draft();
   return (
@@ -458,11 +446,6 @@ export function ProfileDetailsScreen(): JSX.Element {
       width="list"
     >
       <StackVertical gap="xl">
-        <Show when={state.saved()}>
-          <Notice dataSet={{ testid: 'profile-details-saved' }}>
-            <Trans>Profile details saved.</Trans>
-          </Notice>
-        </Show>
         <AboutCard
           displayName={d().displayName}
           bio={d().bio}
@@ -472,13 +455,10 @@ export function ProfileDetailsScreen(): JSX.Element {
           onLanguages={(languagesCsv) => state.patch({ languagesCsv })}
         />
         <LocationCard
-          fields={toLocationFields(d(), state.geoStatus())}
+          fields={toLocationFields(d())}
           onChange={state.patch}
-          onCaptureGeo={state.captureGeo}
-          onClearGeo={() => {
-            state.patch({ latMicros: null, lngMicros: null });
-            state.setGeoStatus(t`Coordinates cleared.`);
-          }}
+          capture={state.capture}
+          onClearGeo={() => state.patch({ latMicros: null, lngMicros: null })}
         />
         <GamingCard
           playStyle={d().playStyle}
@@ -490,10 +470,8 @@ export function ProfileDetailsScreen(): JSX.Element {
         />
         <StackHorizontal justify="end">
           <Button
-            title={state.isSaving() ? t`Saving…` : t`Save details`}
+            {...state.save.buttonProps}
             intent="primary"
-            disabled={state.isSaving()}
-            onClick={() => void state.save()}
             dataSet={{ testid: 'profile-details-save' }}
           />
         </StackHorizontal>

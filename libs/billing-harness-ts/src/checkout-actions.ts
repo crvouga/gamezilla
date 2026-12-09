@@ -19,7 +19,7 @@ import {
 import {
   billingButtonEnabled,
   billingTier,
-  subscribeButtonPhase,
+  subscribeRefusalShown,
 } from './billing-reads';
 
 export async function onCheckout(
@@ -116,7 +116,7 @@ export const trySubscribingAgain = scenarioAction({
       s,
       async () => {
         if (await onCheckout(s, actorId)) return 'checkout';
-        if ((await subscribeButtonPhase(s, actorId)) === 'error') {
+        if (await subscribeRefusalShown(s, actorId)) {
           return 'refused';
         }
         return (await appKnowsTheMembership(s, actorId)) ? 'refused' : null;

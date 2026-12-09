@@ -50,7 +50,7 @@ export function SyntheticUserDom(props: {
     labels: {
       idle: t`Capture live DOM`,
       success: t`Capture requested`,
-      error: t`Try again`,
+      error: t`Couldn't request a capture`,
     },
     operation: () => props.inspect(),
   });

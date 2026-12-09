@@ -96,7 +96,6 @@ export function MultiplayerStopSearch(props: {
         </Show>
       }
       operation={() => props.onStop()}
-      successHoldMs={0}
       dataSet={{ testid: 'multiplayer-stop' }}
     />
   );

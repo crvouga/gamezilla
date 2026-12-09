@@ -137,15 +137,11 @@ export async function personProfileShown(
 
 export async function recentDeclineRefusalShown(
   s: ProductHarness,
-  actorId: string,
-  username: string
+  actorId: string
 ): Promise<boolean> {
   return (
-    (await handleText(
-      s,
-      actorId,
-      Handles.friendAdd(actorUsername(s, username))
-    )) === 'Try again later'
+    (await handleText(s, actorId, 'toast'))?.includes('Try again later') ===
+    true
   );
 }
 

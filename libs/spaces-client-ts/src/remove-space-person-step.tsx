@@ -1,10 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import type {
-  MutationStep,
-  MutationStepProps,
-} from '@pkgs/ui-root-client-ts/mutation-step';
-import { useMutationStep } from '@pkgs/ui-root-client-ts/mutation-step';
+import type { MutationStepProps } from '@pkgs/ui-root-client-ts/mutation-step';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 
@@ -64,10 +60,4 @@ export function removeSpacePersonCopy(
     submitDataSet: { testid: Handles.spaceRemoveConfirm },
     dismissDataSet: { testid: Handles.spaceMutationDismiss },
   };
-}
-
-export function useRemoveSpacePersonStep(
-  props: RemoveSpacePersonStepProps
-): MutationStep {
-  return useMutationStep(removeSpacePersonCopy(props));
 }

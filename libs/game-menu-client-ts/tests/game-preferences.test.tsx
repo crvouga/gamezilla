@@ -212,7 +212,7 @@ describe("a game's settings with preferences", () => {
     ).toThrow('adds itself');
   });
 
-  test('always end with the platform sound and theme row, even with none declared', () => {
+  test('always end with the platform sound row, even with none declared', () => {
     const own = declared([row('board', [coordinates])]);
     expect(withPlatformSettings(own).rows.map((r) => r.key)).toEqual([
       'board',
@@ -310,10 +310,10 @@ describe('the saved values of preferences', () => {
 });
 
 describe("the platform's own settings", () => {
-  test('every game shows the same sound and theme rows', () => {
+  test('every game shows the same sound rows and no theme', () => {
     const { kv } = memoryKv();
     const view = inDevice(kv, () => <GameDeviceRows />);
-    expect(view.getByTestId('settings-appearance')).toBeTruthy();
+    expect(view.queryByTestId('settings-appearance')).toBeNull();
     expect(view.getByTestId('settings-sound')).toBeTruthy();
     view.unmount();
   });

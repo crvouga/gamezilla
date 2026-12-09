@@ -15,7 +15,7 @@ export type RenameSpaceModalViewProps = {
   readonly refused: boolean;
   readonly onChangeValue: (value: string) => void;
   readonly onClose: () => void;
-  /** Saves the name; the modal shows saving / saved / failed in place. */
+  /** Saves the name; a dialog of its own follows with the wait and the outcome. */
   readonly operation: () => Promise<void>;
 };
 
