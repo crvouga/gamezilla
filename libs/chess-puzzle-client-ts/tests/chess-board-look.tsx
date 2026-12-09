@@ -6,35 +6,18 @@ import {
 import { BoardMotionProvider } from '@pkgs/chess-board-root-client-ts/board-motion-context';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { asKeyword, type Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
-import type { Kv, KvRecord } from '@pkgs/kv-root-shared-ts/interface';
-import {
-  booleanKvCodec,
-  enumKvCodec,
-} from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, flush } from 'solid-js';
-import {
-  chessAnimation,
-  chessAutoQueen,
-  chessCoordinates,
-  chessLastMove,
-  chessLegalMoves,
-} from '../src/chess-board-preferences';
 import { ChessPuzzleBoard } from '../src/chess-puzzle-board';
-
-export type Saved = {
-  readonly coordinates?: boolean;
-  readonly lastMove?: boolean;
-  readonly legalMoves?: boolean;
-  readonly autoQueen?: boolean;
-  readonly animation?: 'normal' | 'fast' | 'off';
-};
+import {
+  type ChessSaved,
+  chessSavedKv,
+} from '../src/chess-saved-preferences.example';
 
 const TEST_ID = 'look-board';
 const LAYOUT_EVENT = 'ui-testing:element-layout';
@@ -44,57 +27,11 @@ const RANKS = 8;
 const CELL = BOARD_PX / RANKS;
 const FILE_A = 97;
 const RANK_1 = 49;
-const VALUE = asKeyword('ui.prefs/value');
-const SPEEDS = chessAnimation.options.map((option) => option.key);
-
-function record(
-  saved: Map<Keyword, KvRecord>,
-  key: Keyword,
-  value: boolean
-): void {
-  saved.set(key, booleanKvCodec(VALUE).encode(value));
-}
-
-function savedRecords(saved: Saved): Map<Keyword, KvRecord> {
-  const records = new Map<Keyword, KvRecord>();
-  const toggles = [
-    [chessCoordinates, saved.coordinates],
-    [chessLastMove, saved.lastMove],
-    [chessLegalMoves, saved.legalMoves],
-    [chessAutoQueen, saved.autoQueen],
-  ] as const;
-  for (const [preference, value] of toggles)
-    if (value !== undefined) record(records, preference.storageKey, value);
-  if (saved.animation !== undefined)
-    records.set(
-      chessAnimation.storageKey,
-      enumKvCodec(VALUE, SPEEDS).encode(saved.animation)
-    );
-  return records;
-}
-
-export function memoryKv(initial: Map<Keyword, KvRecord>): Kv {
-  const kept = new Map(initial);
-  const kv: Kv = {
-    get: (key: Keyword) => Promise.resolve(kept.get(key) ?? null),
-    put: (key: Keyword, value: KvRecord) => {
-      kept.set(key, value);
-      return Promise.resolve();
-    },
-    zap: (key: Keyword) => {
-      kept.delete(key);
-      return Promise.resolve();
-    },
-    tx: (fn) => fn(kv),
-  };
-  return kv;
-}
-
 export type BoardKind = 'puzzle-play' | 'puzzle-review';
 
 export type OpenOptions = {
   readonly kind: BoardKind;
-  readonly saved: Saved;
+  readonly saved: ChessSaved;
   readonly position: string;
   readonly lastAction?: string;
   readonly moveMs?: number | null;
@@ -191,7 +128,7 @@ export async function openBoard(options: OpenOptions) {
   const [position, setPosition] = createSignal(options.position);
   const rendered = renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <KvProvider value={memoryKv(savedRecords(options.saved))}>
+      <KvProvider value={chessSavedKv(options.saved)}>
         <ThemeProvider>
           <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
             <BoardMotionProvider value={slidingMotion(slides)}>
