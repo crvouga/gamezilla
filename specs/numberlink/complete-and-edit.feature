@@ -24,7 +24,7 @@ Feature: Complete and edit Numberlink drawings
 
   Rule: Older endpoint-only puzzles also require full-board coverage
 
-    Scenario: Connecting all pairs leaves a legacy puzzle unfinished when cells are empty
+    Scenario: Connecting all pairs keeps a legacy puzzle unfinished when cells are empty
       Given Alice has the Numberlink puzzle "Endpoints only"
       And Alice has drawn Numberlink pair "1" through "A1 B1 C1"
       When Alice draws Numberlink pair "2" through "A2 B2 C2"

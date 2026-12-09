@@ -70,12 +70,29 @@ export async function spaceBarShown(ui: Driver): Promise<boolean> {
 
 const MINIMIZE_SETTLE_MS = 2_000;
 
+async function dismissResultDialogIfShown(
+  ui: Driver,
+  timeoutMs: number
+): Promise<boolean> {
+  const close = ui.get('game-result-close');
+  if (!(await close.isVisible())) return false;
+  await close.tap({ timeoutMs });
+  await close.expect.hidden({ timeoutMs });
+  return true;
+}
+
 export async function minimizeSpace(
   ui: Driver,
   timeoutMs: number = SPACE_WAIT_MS
 ): Promise<void> {
+  await dismissResultDialogIfShown(ui, timeoutMs);
   const minimize = ui.get(Handles.spaceClose);
-  await minimize.tap({ timeoutMs });
+  try {
+    await minimize.tap({ timeoutMs });
+  } catch (error) {
+    if (!(await dismissResultDialogIfShown(ui, timeoutMs))) throw error;
+    await minimize.tap({ timeoutMs });
+  }
   await hiddenWithin(minimize, MINIMIZE_SETTLE_MS);
 }
 

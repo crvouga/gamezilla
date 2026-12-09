@@ -293,6 +293,10 @@ export type SocialPrivacyScreenViewProps = {
   readonly onOpenAccountPrivacy: () => void;
 };
 
+/**
+ * Presentational view for configuring profile discoverability, activity
+ * visibility, and invite privacy controls.
+ */
 export function SocialPrivacyScreenView(
   props: SocialPrivacyScreenViewProps
 ): JSX.Element {
