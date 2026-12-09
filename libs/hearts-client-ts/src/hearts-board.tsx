@@ -24,11 +24,19 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal } from 'solid-js';
-import { passActionTo, passHeadingTo, passWaiting } from './hearts-copy';
 import {
+  cardName,
+  passActionTo,
+  passHeadingTo,
+  passWaiting,
+} from './hearts-copy';
+import { heartsPreferences } from './hearts-preferences';
+import {
+  type HandView,
   handCards,
   heartsWaiting,
   passRecipient,
+  type TableView,
   tableCard,
   tableCenter,
   tableSeats,
@@ -148,12 +156,14 @@ function passButton(
 
 function handInstruction(
   props: GameBoardProps,
-  passing: boolean
+  confirming: boolean
 ): string | undefined {
-  if (passing) return props.commitment === null ? undefined : passWaiting();
-  return props.interactive && props.hand !== null
-    ? t`Your turn. Play any card.`
-    : undefined;
+  if (isPassing(props.position))
+    return props.commitment === null ? undefined : passWaiting();
+  if (!props.interactive || props.hand === null) return undefined;
+  return confirming
+    ? t`Your turn. Pick a card, then play it.`
+    : t`Your turn. Play any card.`;
 }
 
 function togglePassCard(cards: readonly Card[], card: Card): readonly Card[] {
@@ -161,7 +171,30 @@ function togglePassCard(cards: readonly Card[], card: Card): readonly Card[] {
   return cards.length < 3 ? [...cards, card] : cards;
 }
 
-function usePassSelection(props: GameBoardProps) {
+function playAction(
+  props: GameBoardProps,
+  picked: Card | null,
+  onPlay: () => void
+): CardTableAction | undefined {
+  if (
+    decodeHearts(props.position)?.phase !== 'play' ||
+    props.hand === null ||
+    !props.interactive
+  )
+    return undefined;
+  return {
+    label: t`Play card`,
+    status:
+      picked === null
+        ? t`Choose a card to play.`
+        : t`${cardName(picked)} chosen. Press Play card to play it.`,
+    enabled: picked !== null,
+    testId: `${props.testId}-play`,
+    onActivate: onPlay,
+  };
+}
+
+function usePassSelection(props: GameBoardProps, confirmPlay: () => boolean) {
   const position = createMemo(() => props.position);
   const commitment = createMemo(() => props.commitment);
   const syncKey = createMemo(() => props.syncKey);
@@ -176,6 +209,10 @@ function usePassSelection(props: GameBoardProps) {
     syncKey();
     return false;
   });
+  const [picked, setPicked] = createSignal<Card | null>(() => {
+    position();
+    return null;
+  });
   const held = createMemo(() => parseCards(props.hand ?? '') ?? []);
   const chosen = createMemo(() =>
     selected().filter((card) => held().includes(card))
@@ -183,12 +220,50 @@ function usePassSelection(props: GameBoardProps) {
   const choose = (card: string): void => {
     if (!props.interactive || sending()) return;
     if (!isPassing(props.position)) {
-      props.onAction(card);
+      if (!confirmPlay()) props.onAction(card);
+      else if (isCard(card)) setPicked((now) => (now === card ? null : card));
       return;
     }
     if (isCard(card)) setSelected((now) => togglePassCard(now, card));
   };
-  return { chosen, choose, sending, setSending };
+  const playPicked = (): void => {
+    const card = picked();
+    if (card !== null && held().includes(card)) props.onAction(card);
+  };
+  return { chosen, choose, sending, setSending, picked, playPicked };
+}
+
+function pickedCards(card: Card | null): readonly Card[] {
+  return card === null ? [] : [card];
+}
+
+function useHandCards(
+  props: GameBoardProps,
+  view: () => HandView,
+  selection: () => readonly Card[],
+  sending: () => boolean
+) {
+  return createMemo(() =>
+    handCards(props, selection(), view()).map((card) =>
+      sending() ? { ...card, enabled: false } : card
+    )
+  );
+}
+
+function useHeartsViews() {
+  const penaltyMarks = heartsPreferences.penaltyMarks.use();
+  const dealPoints = heartsPreferences.dealPoints.use();
+  const playableFirst = heartsPreferences.playableFirst.use();
+  const confirmPlay = heartsPreferences.confirmPlay.use();
+  return {
+    confirmPlay,
+    table: (): TableView => ({ dealPoints: dealPoints() }),
+    hand: (): HandView => ({
+      penaltyMarks: penaltyMarks(),
+      playableFirst: playableFirst(),
+      confirmPlay: confirmPlay(),
+    }),
+  };
 }
 
 /**
@@ -199,16 +274,23 @@ function usePassSelection(props: GameBoardProps) {
  */
 export function HeartsBoard(props: GameBoardProps): JSX.Element {
   const input = createHeartsInput();
-  const { chosen, choose, sending, setSending } = usePassSelection(props);
+  const view = useHeartsViews();
+  const { chosen, choose, sending, setSending, picked, playPicked } =
+    usePassSelection(props, view.confirmPlay);
   const players = useSeatPlayers();
   const nameOf = (side: GameSide) => players?.nameOf(side) ?? null;
-  const seats = createMemo(() => tableSeats(props, players?.content));
-  const hand = createMemo(() =>
-    handCards(props, chosen()).map((card) =>
-      sending() ? { ...card, enabled: false } : card
-    )
+  const seats = createMemo(() =>
+    tableSeats(props, players?.content, view.table())
+  );
+  const hand = useHandCards(
+    props,
+    view.hand,
+    () => (isPassing(props.position) ? chosen() : pickedCards(picked())),
+    sending
   );
   const awaitingHand = () => props.interactive && props.hand === null;
+  const confirmAction = () =>
+    view.confirmPlay() ? playAction(props, picked(), playPicked) : undefined;
   return (
     <CardTable
       hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
@@ -226,22 +308,24 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
       }
       hand={hand()}
       handLabel={t`Your hand`}
-      handInstruction={handInstruction(props, isPassing(props.position))}
+      handInstruction={handInstruction(props, view.confirmPlay())}
       handWaiting={heartsWaiting(props, nameOf)}
       cardTestId={(id) => `${props.testId}-card-${id}`}
       onCard={choose}
-      action={passControl(
-        props,
-        {
-          chosen: chosen(),
-          sending: sending(),
-          recipient: recipientOf(props, players),
-        },
-        () => {
-          setSending(true);
-          props.onAction(writeCards(chosen()));
-        }
-      )}
+      action={
+        passControl(
+          props,
+          {
+            chosen: chosen(),
+            sending: sending(),
+            recipient: recipientOf(props, players),
+          },
+          () => {
+            setSending(true);
+            props.onAction(writeCards(chosen()));
+          }
+        ) ?? confirmAction()
+      }
       dataSet={{ position: props.position }}
     />
   );
