@@ -37,6 +37,19 @@ function jsonLines<T>(
     .map((line) => parseShape(guard, JSON.parse(line), what));
 }
 
+function isFactoryPaused(repository: string): boolean {
+  return (
+    Number(
+      gh([
+        'api',
+        `repos/${repository}/issues?state=open&labels=factory-paused&per_page=100`,
+        '--jq',
+        '[.[] | select(.pull_request | not)] | length',
+      ])
+    ) > 0
+  );
+}
+
 function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
   return {
     mainHead: async (): Promise<MainHead> =>
@@ -88,6 +101,7 @@ function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
         'ref=main',
       ]);
     },
+    factoryPaused: async () => isFactoryPaused(repository),
     nowMs: Date.now(),
   };
 }
@@ -95,6 +109,7 @@ function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
 function withReadRetries(ports: CatchUpPorts): CatchUpPorts {
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const readPaused = ports.factoryPaused;
   return {
     ...ports,
     deployments: () => retryRead(ports.deployments, sleep),
@@ -102,6 +117,9 @@ function withReadRetries(ports: CatchUpPorts): CatchUpPorts {
     relation: (liveCommit, head) =>
       retryRead(() => ports.relation(liveCommit, head), sleep),
     releaseRuns: () => retryRead(ports.releaseRuns, sleep),
+    ...(readPaused === undefined
+      ? {}
+      : { factoryPaused: () => retryRead(readPaused, sleep) }),
   };
 }
 

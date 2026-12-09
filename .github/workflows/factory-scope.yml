@@ -51,9 +51,9 @@ jobs:
                 core.setFailed(`Merge queue commit range contains forbidden CI-skip directive "${commitSkip}".`);
                 return;
               }
-              const pausedIssues = await github.paginate(github.rest.issues.listForRepo, {
-                ...repo, state: 'open', labels: config.labels.paused, per_page: 1
-              });
+              const pausedIssues = (await github.paginate(github.rest.issues.listForRepo, {
+                ...repo, state: 'open', labels: config.labels.paused, per_page: 100
+              })).filter(issue => !issue.pull_request);
               const hasAgentTrailer = /^Factory-Worker:/m.test(mg.head_commit?.message || '')
                 || commits.some(entry => /^Factory-Worker:/m.test(entry.commit?.message || ''));
               if (hasAgentTrailer && pausedIssues.length > 0) {
@@ -99,9 +99,9 @@ jobs:
             const tier2Hits = matches(config.reviewProtectedPaths).filter(path => !tier1Set.has(path));
             const author = pr.user?.login || '';
             const isBotAuthor = pr.user?.type === 'Bot' || author.endsWith('[bot]');
-            const pausedIssues = await github.paginate(github.rest.issues.listForRepo, {
-              ...repo, state: 'open', labels: config.labels.paused, per_page: 1
-            });
+            const pausedIssues = (await github.paginate(github.rest.issues.listForRepo, {
+              ...repo, state: 'open', labels: config.labels.paused, per_page: 100
+            })).filter(issue => !issue.pull_request);
             let agent = labels.includes(config.labels.agent)
               || pr.head.ref.startsWith('factory/')
               || /^Factory-Worker:/m.test(pr.body || '')

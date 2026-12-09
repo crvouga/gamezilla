@@ -36,6 +36,7 @@ export type CatchUpObservation = {
   readonly relation: CommitRelation | undefined;
   readonly runs: readonly ReleaseRun[];
   readonly nowMs: number;
+  readonly factoryPaused?: boolean;
 };
 
 export type CatchUpDecision =
@@ -61,6 +62,12 @@ export function rollbackSince(
       isRollbackMessage(deployment.annotations?.[DEPLOYMENT_MESSAGE]) &&
       atOrAfter(deployment.created_on, since)
   );
+}
+
+function pauseHold(observation: CatchUpObservation): string | undefined {
+  return observation.factoryPaused === true
+    ? 'the factory-paused label is active on an open issue; automated catch-up releases are halted until it is removed'
+    : undefined;
 }
 
 function deliberateRollback(
@@ -93,6 +100,14 @@ function releaseUnderWay(observation: CatchUpObservation): string | undefined {
   return undefined;
 }
 
+function holdReason(observation: CatchUpObservation): string | undefined {
+  return (
+    pauseHold(observation) ??
+    deliberateRollback(observation) ??
+    releaseUnderWay(observation)
+  );
+}
+
 export function decideCatchUp(
   observation: CatchUpObservation
 ): CatchUpDecision {
@@ -111,7 +126,7 @@ export function decideCatchUp(
       kind: 'refuse',
       reason: `could not order live commit ${live.commit} against main's head ${observation.head.sha} (${observation.relation ?? 'unknown'})`,
     };
-  const held = deliberateRollback(observation) ?? releaseUnderWay(observation);
+  const held = holdReason(observation);
   if (held !== undefined) return { kind: 'hold', reason: held };
   return { kind: 'dispatch', liveCommit: live.commit };
 }
@@ -125,6 +140,7 @@ export type CatchUpPorts = {
   ) => Promise<CommitRelation>;
   readonly releaseRuns: () => Promise<readonly ReleaseRun[]>;
   readonly dispatchRelease: () => Promise<void>;
+  readonly factoryPaused?: () => Promise<boolean>;
   readonly nowMs: number;
 };
 
@@ -136,10 +152,13 @@ export type CatchUpOutcome = {
 export async function reconcileProduction(
   ports: CatchUpPorts
 ): Promise<CatchUpOutcome> {
-  const [deployments, head, runs] = await Promise.all([
+  const [deployments, head, runs, factoryPaused] = await Promise.all([
     ports.deployments(),
     ports.mainHead(),
     ports.releaseRuns(),
+    ports.factoryPaused === undefined
+      ? Promise.resolve(false)
+      : ports.factoryPaused(),
   ]);
   const liveCommit = liveRelease(deployments).commit;
   const relation =
@@ -152,6 +171,7 @@ export async function reconcileProduction(
     relation,
     runs,
     nowMs: ports.nowMs,
+    factoryPaused,
   });
   if (decision.kind === 'dispatch') await ports.dispatchRelease();
   return { head, decision };

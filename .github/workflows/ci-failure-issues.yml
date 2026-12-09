@@ -40,6 +40,13 @@ jobs:
               ready: 'agent-ready', triage: 'triage', claimed: 'claimed', paused: 'factory-paused', bot: 'github-actions[bot]',
               control: 'Software factory control', maxIssues: 3, windowMinutes: 60
             };
+            const isDeployOrInfraPaused = async () => {
+              if (!['Release', 'Infra'].includes(context.payload.workflow.name)) return false;
+              const pausedIssues = (await github.paginate(github.rest.issues.listForRepo, {
+                ...repo, state: 'open', labels: factory.paused, per_page: 100
+              })).filter(issue => !issue.pull_request);
+              return pausedIssues.length > 0;
+            };
             const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
               ? 'main' : `${run.head_repository.full_name}:${run.head_branch}`;
             const title = `${context.payload.workflow.name} is failing on ${scope}`;
@@ -65,6 +72,7 @@ jobs:
               marker
             ].join('\n');
             if (existing) {
+              if (await isDeployOrInfraPaused()) return;
               const comments = await github.paginate(github.rest.issues.listComments, {
                 ...repo, issue_number: existing.number, per_page: 100
               });
@@ -101,6 +109,7 @@ jobs:
               }
               return;
             }
+            if (await isDeployOrInfraPaused()) return;
             const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {...repo, per_page: 100});
             if (!labels.some(entry => entry.name === label)) {
               await github.rest.issues.createLabel({...repo, name: label, color: 'B60205'});

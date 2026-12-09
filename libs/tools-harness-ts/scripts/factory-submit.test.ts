@@ -321,3 +321,30 @@ test('blocks submit when factory-paused is active', async () => {
   expect(outcome.code).toBe(1);
   expect(outcome.message).toContain('paused');
 });
+
+test('blocks closeFixed and aborts submit before push when factory-paused activates mid-verification', async () => {
+  const world = fakeWorld();
+  const { cwd, deps } = await claimIssue(world);
+  commit(world.git, cwd, 'fix', ['apps/a/src/x.ts']);
+  const pausedMidVerify = {
+    ...deps,
+    shell: async (command: string, dir: string) => {
+      if (command === 'verify')
+        addIssue(world.state, {
+          number: 99,
+          title: 'pause',
+          labels: ['factory-paused'],
+        });
+      return deps.shell(command, dir);
+    },
+  };
+  const submitOutcome = await submit(pausedMidVerify);
+  expect(submitOutcome.code).toBe(1);
+  expect(submitOutcome.data['paused']).toBe(true);
+  expect(world.state.calls.some((call) => call.startsWith('push'))).toBe(false);
+
+  const closeOutcome = await closeFixed(deps, 30, 'already green');
+  expect(closeOutcome.code).toBe(1);
+  expect(closeOutcome.data['paused']).toBe(true);
+  expect(world.state.issues.get(30)?.open).toBe(true);
+});

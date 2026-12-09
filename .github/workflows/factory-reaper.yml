@@ -1,6 +1,6 @@
 name: Factory Reaper
 
-run-name: "Factory Reaper · ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}"
+run-name: "Factory Reaper · ${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'issues' && format('issue #{0}', github.event.issue.number) || 'manual' }}"
 
 permissions:
   contents: read
@@ -8,6 +8,8 @@ permissions:
 on:
   schedule:
     - cron: '*/10 * * * *'
+  issues:
+    types: [labeled]
   workflow_dispatch:
 
 concurrency:
@@ -21,12 +23,13 @@ defaults:
 jobs:
   factory-reaper:
     name: factory-reaper
+    if: github.event_name != 'issues' || github.event.label.name == 'factory-paused'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
       contents: write # delete lock branches whose lease expired
-      issues: write # note expired claims and remove the claimed label
-      pull-requests: read # keep branches that back an open pull request
+      issues: write # note expired claims, remove claimed label, and comment on disarmed PRs
+      pull-requests: write # disarm auto-merge on open agent PRs when factory-paused is active
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

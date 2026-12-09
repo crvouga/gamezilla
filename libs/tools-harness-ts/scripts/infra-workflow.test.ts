@@ -161,3 +161,42 @@ test('every OpenTofu job runs with the configured product identity', () => {
     expect(plans, file).toEqual([]);
   }
 });
+
+test('automated Infra applies halt under factory-paused while lock recovery and restore drills stay permitted', () => {
+  const { workflow } = read('infra.yml');
+  for (const [id, unlockPattern, applyPattern] of [
+    [
+      'infra-repository-policy',
+      '#unlock:repository-policy',
+      '#apply:repository-policy',
+    ],
+    ['infra-fleet', null, '#apply:fleet'],
+    ['infra-production', '#unlock:foundation', '#apply:foundation'],
+  ] as const) {
+    const steps = workflow.jobs[id]?.steps ?? [];
+    const applyAt = steps.findIndex((step) => step.run?.includes(applyPattern));
+    expect(applyAt, id).toBeGreaterThan(-1);
+    const guardBeforeApply = steps
+      .slice(0, applyAt)
+      .some((step) => step.run?.includes('labels=factory-paused'));
+    expect(guardBeforeApply, id).toBe(true);
+    if (unlockPattern !== null) {
+      const unlockAt = steps.findIndex((step) =>
+        step.run?.includes(unlockPattern)
+      );
+      expect(unlockAt, id).toBeGreaterThan(-1);
+      expect(steps[0]?.if, id).toContain('==');
+      const postUnlockGuardAt = steps.findIndex(
+        (step, index) =>
+          index > unlockAt &&
+          index < applyAt &&
+          (step.run?.includes('labels=factory-paused') ?? false)
+      );
+      expect(postUnlockGuardAt, id).toBeGreaterThan(unlockAt);
+    }
+  }
+  const drillSteps = workflow.jobs['infra-restore-drill']?.steps ?? [];
+  expect(drillSteps.some((step) => step.run?.includes('factory-paused'))).toBe(
+    false
+  );
+});
