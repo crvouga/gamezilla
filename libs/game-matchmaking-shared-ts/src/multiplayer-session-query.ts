@@ -8,10 +8,12 @@ export const multiplayerSessionQuery = defineQuery({
   name: 'chessMultiplayerSession',
   authorize: queryRequires(PERMISSION.matchmakingView),
   async run(ctx) {
-    const players = await ctx.db.query(
-      sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${ctx.env.actorId}`
-    );
-    const games = await ctx.db.query(sql`
+    const [players, games, searches, ratings, setups, hands] =
+      await Promise.all([
+        ctx.db.query(
+          sql`SELECT * FROM chess_multiplayer_players WHERE owner_id = ${ctx.env.actorId}`
+        ),
+        ctx.db.query(sql`
       WITH user_games AS (
         SELECT * FROM chess_multiplayer_games WHERE white_id = ${ctx.env.actorId}
         UNION
@@ -22,10 +24,20 @@ export const multiplayerSessionQuery = defineQuery({
         SELECT * FROM chess_multiplayer_games WHERE blue_id = ${ctx.env.actorId}
       )
       SELECT * FROM user_games
-      ORDER BY created_at DESC`);
-    const searches = await ctx.db.query(
-      sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${ctx.env.actorId}`
-    );
+      ORDER BY created_at DESC`),
+        ctx.db.query(
+          sql`SELECT * FROM chess_opponent_searches WHERE owner_id = ${ctx.env.actorId}`
+        ),
+        ctx.db.query(
+          sql`SELECT * FROM chess_multiplayer_ratings WHERE owner_id = ${ctx.env.actorId}`
+        ),
+        ctx.db.query(
+          sql`SELECT * FROM chess_multiplayer_setups WHERE owner_id = ${ctx.env.actorId}`
+        ),
+        ctx.db.query(
+          sql`SELECT * FROM chess_multiplayer_hands WHERE owner_id = ${ctx.env.actorId}`
+        ),
+      ]);
     const ids = [
       ...new Set(
         games.flatMap((game) => [
@@ -39,15 +51,6 @@ export const multiplayerSessionQuery = defineQuery({
     const profiles = await profilesByIds.run(ctx, {
       ids: ids.length > 0 ? ids : ['__no_multiplayer_profile__'],
     });
-    const ratings = await ctx.db.query(
-      sql`SELECT * FROM chess_multiplayer_ratings WHERE owner_id = ${ctx.env.actorId}`
-    );
-    const setups = await ctx.db.query(
-      sql`SELECT * FROM chess_multiplayer_setups WHERE owner_id = ${ctx.env.actorId}`
-    );
-    const hands = await ctx.db.query(
-      sql`SELECT * FROM chess_multiplayer_hands WHERE owner_id = ${ctx.env.actorId}`
-    );
     return {
       ...profiles,
       chess_multiplayer_ratings: ratings,

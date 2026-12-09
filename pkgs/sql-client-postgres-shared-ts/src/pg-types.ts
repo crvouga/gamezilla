@@ -24,6 +24,7 @@ export type Client = {
   query: PgQueryFn;
   connect: () => Promise<void>;
   end: () => Promise<void>;
+  readonly pipeline?: boolean;
 };
 
 export type Pool = {
