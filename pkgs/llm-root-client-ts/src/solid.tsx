@@ -1,3 +1,4 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import type { LlmProvider } from '@pkgs/llm-root-shared-ts/llm-provider';
@@ -7,6 +8,13 @@ import { type ParentProps, untrack } from 'solid-js';
 
 const LlmContext = defineContext<LlmProvider>('Llm');
 
+const HTTP_LLM_PROVIDER = deferredModule(
+  () => import('@pkgs/llm-root-shared-ts/http-llm-provider')
+);
+const LLM_CACHE = deferredModule(
+  () => import('@pkgs/llm-root-shared-ts/llm-cache')
+);
+
 function createLazyLlmProvider(options: {
   readonly apiUrl: string;
   readonly kv: Kv;
@@ -14,10 +22,7 @@ function createLazyLlmProvider(options: {
 }): LlmProvider {
   let pending: Promise<LlmProvider> | null = null;
   const load = (): Promise<LlmProvider> => {
-    pending ??= Promise.all([
-      import('@pkgs/llm-root-shared-ts/http-llm-provider'),
-      import('@pkgs/llm-root-shared-ts/llm-cache'),
-    ]).then(
+    pending ??= Promise.all([HTTP_LLM_PROVIDER.load(), LLM_CACHE.load()]).then(
       ([{ HttpLlmProvider }, { LlmProviderWithKvCache }]) =>
         new LlmProviderWithKvCache(
           new HttpLlmProvider({ apiUrl: options.apiUrl, http: options.http }),

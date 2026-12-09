@@ -1,3 +1,4 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { useObjectStore } from '@pkgs/object-store-root-client-ts/solid';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -52,6 +53,10 @@ type LazyTtsOptions = {
   readonly setCurrentText: (text: string) => void;
 };
 
+const TTS_CLIENT = deferredModule(() => import('./tts-client'));
+const TTS_PLAYER = deferredModule(() => import('./tts-player-controller'));
+const PLAY_SYNTHESIZED = deferredModule(() => import('./play-synthesized'));
+
 async function buildTtsRuntime(options: {
   readonly apiUrl: string;
   readonly objectStore: ObjectStore;
@@ -59,9 +64,9 @@ async function buildTtsRuntime(options: {
   readonly audio: AudioPlaybackPort;
 }): Promise<TtsRuntime> {
   const [clientMod, playerMod, playMod] = await Promise.all([
-    import('./tts-client'),
-    import('./tts-player-controller'),
-    import('./play-synthesized'),
+    TTS_CLIENT.load(),
+    TTS_PLAYER.load(),
+    PLAY_SYNTHESIZED.load(),
   ]);
   const client = new clientMod.TtsClient({
     apiUrl: options.apiUrl,

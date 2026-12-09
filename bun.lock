@@ -6326,6 +6326,7 @@
       "name": "@pkgs/llm-root-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
         "@pkgs/kv-root-shared-ts": "workspace:*",
         "@pkgs/llm-root-shared-ts": "workspace:*",
@@ -8106,6 +8107,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/assert-root-shared-ts": "workspace:*",
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/http-client-client-ts": "workspace:*",
         "@pkgs/object-store-root-client-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
