@@ -9,12 +9,12 @@ import {
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { createRoot, createSignal, flush } from 'solid-js';
+import { renderInDevice } from './render-in-device';
 
 afterEach(cleanup);
 
@@ -29,7 +29,7 @@ function board(sides: readonly GameSide[], initial: LightCyclesState) {
   const [position, setPosition] = createSignal(trio.encode(initial));
   const [stale, setStale] = createSignal(false);
   const inputs: unknown[] = [];
-  const view = renderWithI18n(() => (
+  const view = renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={position()}
@@ -214,7 +214,7 @@ test('a finished game tells its riders it is finished, not that they watch', () 
     running(start),
     (state) => state.phase === 'completed'
   );
-  const view = renderWithI18n(() => (
+  const view = renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={trio.encode(finished)}
@@ -252,7 +252,7 @@ function renderOtherDeviceArena(
   position: string,
   simulation: GameSimulationControls
 ) {
-  return renderWithI18n(() => (
+  return renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={position}
