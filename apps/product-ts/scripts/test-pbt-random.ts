@@ -119,7 +119,10 @@ function failedFiles(result: SuiteResult): string[] {
   return result.results.filter((r) => r.code !== 0).map((r) => r.file);
 }
 
-async function runAttempt(context: RunContext, attempt: number): Promise<void> {
+async function runAttempt(
+  context: RunContext,
+  attempt: number
+): Promise<boolean> {
   const seed = attemptSeed();
   context.ui.beginAttempt(attempt, seed);
   const result = await runPbtSuite({
@@ -143,8 +146,9 @@ async function runAttempt(context: RunContext, attempt: number): Promise<void> {
   if (!result.ok) {
     context.ui.stopSession();
     notifyPbtFailure({ seed, failedFiles: failed });
-    process.exit(1);
+    return false;
   }
+  return true;
 }
 
 async function main(): Promise<void> {
@@ -152,7 +156,8 @@ async function main(): Promise<void> {
   const allFiles = await discoverPbtTests(REPO_ROOT);
   if (allFiles.length === 0) {
     console.error('no property tests found under pkgs/ or libs/');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   const shard = nightlyShard(process.env);
   const ui = new PbtSessionUi({
@@ -171,7 +176,10 @@ async function main(): Promise<void> {
   };
   ui.startSession();
   for (let attempt = 1; attempt <= cli.attempts; attempt += 1) {
-    await runAttempt(context, attempt);
+    if (!(await runAttempt(context, attempt))) {
+      process.exitCode = 1;
+      return;
+    }
   }
   ui.stopSession();
 }

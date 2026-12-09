@@ -19,6 +19,11 @@ export async function showSpacesTab(
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
   await expectShellShown(ui, SPACE_WAIT_MS);
+  const hostingDismiss = `${Handles.spacesHostingLimit}-dismiss`;
+  if (await ui.get(hostingDismiss).isVisible()) {
+    await ui.get(hostingDismiss).tap({ timeoutMs: SPACE_WAIT_MS });
+    await s.session.waitForIdle();
+  }
   if (await spaceBarShown(ui)) {
     await minimizeSpace(ui, SPACE_WAIT_MS);
     await s.session.waitForIdle();
