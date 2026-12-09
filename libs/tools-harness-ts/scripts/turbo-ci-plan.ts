@@ -50,6 +50,15 @@ function lightestBucketIndex(loads: readonly number[]): number {
   return best;
 }
 
+function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
+  const recorded = costs[taskId];
+  if (recorded !== undefined) return Math.max(1, recorded);
+  if (taskId.endsWith('#tc')) return 15;
+  if (taskId.includes('#test')) return 12;
+  if (taskId.endsWith('#lint')) return 4;
+  return 2;
+}
+
 export function partitionPrTasks(
   tasks: readonly DryRunTask[],
   shard: PrShard,
@@ -57,7 +66,8 @@ export function partitionPrTasks(
 ): readonly DryRunTask[] {
   if (shard.total <= 1) return tasks;
   const ordered = [...tasks].sort((a, b) => {
-    const costDiff = (costs[b.taskId] ?? 1) - (costs[a.taskId] ?? 1);
+    const costDiff =
+      estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
     if (costDiff !== 0) return costDiff;
     return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
   });
@@ -66,7 +76,8 @@ export function partitionPrTasks(
   for (const task of ordered) {
     const target = lightestBucketIndex(loads);
     buckets[target]?.push(task);
-    loads[target] = (loads[target] ?? 0) + Math.max(1, costs[task.taskId] ?? 1);
+    loads[target] =
+      (loads[target] ?? 0) + estimatedTaskCost(task.taskId, costs);
   }
   return buckets[shard.index - 1] ?? [];
 }

@@ -123,6 +123,31 @@ describe('turbo-ci-plan PR sharding', () => {
   });
 });
 
+describe('turbo-ci-plan unmeasured task costs', () => {
+  test('partitionPrTasks weights unmeasured tc tasks above lint tasks across shards', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@libs/b#tc',
+      '@libs/c#lint',
+      '@libs/d#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/b#tc', '@libs/a#lint']);
+    expect(s2).toEqual(['@libs/d#tc', '@libs/c#lint']);
+  });
+});
+
 function executedIds(
   plan: Awaited<ReturnType<typeof planOrNull>>
 ): readonly string[] {
