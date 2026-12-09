@@ -211,12 +211,13 @@ export function useOwnProfileDetails() {
   const saveDetails = async (input: UpdateProfileDetailsInput) => {
     setIsSaving(true);
     try {
-      await mutations.mutate(updateProfileDetailsMutation, {
+      const result = await mutations.mutate(updateProfileDetailsMutation, {
         ...input,
         languages: input.languages ?? [],
         favoriteGames: input.favoriteGames ?? [],
         interests: input.interests ?? [],
       });
+      if (!result.ok) throw new Error(result.failures[0]?.message);
     } finally {
       setIsSaving(false);
     }
@@ -237,7 +238,11 @@ export function useOwnPrivacySettings() {
   const savePrivacy = async (input: UpdatePrivacySettingsInput) => {
     setIsSaving(true);
     try {
-      await mutations.mutate(updatePrivacySettingsMutation, input);
+      const result = await mutations.mutate(
+        updatePrivacySettingsMutation,
+        input
+      );
+      if (!result.ok) throw new Error(result.failures[0]?.message);
     } finally {
       setIsSaving(false);
     }

@@ -2,7 +2,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H3 } from '@pkgs/ui-root-client-ts/heading';
-import type { MutationStep } from '@pkgs/ui-root-client-ts/mutation-step';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
@@ -19,7 +18,6 @@ export type SpaceManagementViewProps = {
   readonly sharing: JSX.Element;
   readonly spaceName: string;
   readonly onRename?: (() => void) | undefined;
-  readonly removal?: MutationStep | undefined;
 };
 
 type ManagementTab = SpaceManagementPage['tab'];
@@ -70,7 +68,7 @@ function ManagementTabBody(props: {
   );
 }
 
-/** Shows a space’s people, sharing and settings, including removal confirmations. */
+/** Shows a space’s people, sharing and settings. */
 export function SpaceManagementView(
   props: SpaceManagementViewProps
 ): JSX.Element {
@@ -88,11 +86,7 @@ export function SpaceManagementView(
   return (
     <ResponsiveSurface
       visible
-      presentation={props.removal ? 'modal' : 'responsive'}
-      title={
-        props.removal?.title() ??
-        (settings() ? t`Space settings` : t`People in this space`)
-      }
+      title={settings() ? t`Space settings` : t`People in this space`}
       size={settings() ? 'large' : 'medium'}
       height={settings() ? 'stable' : 'content'}
       onClose={() => props.onClose()}
@@ -103,31 +97,23 @@ export function SpaceManagementView(
             : Handles.spaceMembersClose,
       }}
     >
-      <Show
-        when={props.removal}
-        keyed
-        fallback={
-          <Tabs
-            aria-label={settings() ? t`Space settings` : t`People and sharing`}
-            testId={Handles.spaceManagementTabs}
-            items={tabs()}
-            value={props.page.tab}
-            onValueChange={navigateTab}
-          >
-            {(tab) => (
-              <ManagementTabBody
-                tab={tab}
-                spaceName={props.spaceName}
-                onRename={props.onRename}
-                people={props.people}
-                sharing={props.sharing}
-              />
-            )}
-          </Tabs>
-        }
+      <Tabs
+        aria-label={settings() ? t`Space settings` : t`People and sharing`}
+        testId={Handles.spaceManagementTabs}
+        items={tabs()}
+        value={props.page.tab}
+        onValueChange={navigateTab}
       >
-        {(step) => <step.Body />}
-      </Show>
+        {(tab) => (
+          <ManagementTabBody
+            tab={tab}
+            spaceName={props.spaceName}
+            onRename={props.onRename}
+            people={props.people}
+            sharing={props.sharing}
+          />
+        )}
+      </Tabs>
     </ResponsiveSurface>
   );
 }

@@ -84,7 +84,6 @@ function DrawAcceptAction(props: PlayProps): JSX.Element {
     <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.acceptDraw}
-        successHoldMs={0}
         icon={CheckIcon}
         variant="solid"
         title={
@@ -103,7 +102,6 @@ function DrawDeclineAction(props: PlayProps): JSX.Element {
     <Show when={props.game.draw === 'answer'}>
       <GameActionButton
         operation={props.commands.declineDraw}
-        successHoldMs={0}
         icon={XIcon}
         title={
           <Trans>
@@ -148,14 +146,12 @@ function QuickCommands(props: PlayProps): JSX.Element {
       <Show when={props.game.draw === 'offer'}>
         <GameActionButton
           operation={props.commands.offerDraw}
-          successHoldMs={0}
           icon={ArrowLeftRightIcon}
           title={
             <Trans>
               Offer<VisuallyHidden> a multiplayer</VisuallyHidden> draw
             </Trans>
           }
-          successLabel={<Trans>Multiplayer draw offered</Trans>}
           disabled={props.offline === true}
           dataSet={{ testid: 'multiplayer-offer-draw-now' }}
         />

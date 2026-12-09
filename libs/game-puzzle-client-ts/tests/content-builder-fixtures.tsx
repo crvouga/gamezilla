@@ -12,6 +12,7 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 
@@ -32,7 +33,9 @@ export function mount(
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider fixedLayout={size}>{ui()}</ThemeProvider>
+      <ThemeProvider fixedLayout={size}>
+        <ToastProvider>{ui()}</ToastProvider>
+      </ThemeProvider>
     </ClockProvider>
   ));
 }

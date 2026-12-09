@@ -5,7 +5,6 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, Show } from 'solid-js';
 import type {
-  ButtonFeedback,
   ButtonIntent,
   ButtonRenderInput,
   ButtonVariant,
@@ -45,18 +44,14 @@ export type ButtonProps = {
   locked?: boolean | undefined;
   /** Prevent activation when the action is unavailable. */
   disabled?: boolean | undefined;
-  /** Show progress and prevent duplicate activation while work is pending. */
+  /**
+   * Show progress and prevent duplicate activation while work is pending.
+   * How the work went is never shown on the button: it is a toast or a
+   * dialog (see `useToast`, `useMutationButton`).
+   */
   loading?: boolean | undefined;
-  /** Mutation phase; overrides `loading`. See `useMutationButton`. */
-  feedback?: ButtonFeedback | undefined;
   /** Action-specific progress text, such as Saving. */
   loadingLabel?: JSX.Element | undefined;
-  /** Confirm the completed outcome inline. */
-  successLabel?: JSX.Element | undefined;
-  /** Explain a failed action alongside its retry affordance. */
-  errorLabel?: JSX.Element | undefined;
-  /** Click handler while `feedback === 'error'`. Falls back to `onClick`. */
-  onRetry?: (() => void) | undefined;
   /** Leading icon, sized/weighted by `size`. */
   icon?: IconComponent | undefined;
   /** Arbitrary leading node (caller-sized). */
@@ -180,9 +175,7 @@ function buttonRenderInput(source: ButtonProps): ButtonRenderInput {
     locked: source.locked,
     disabled: source.disabled,
     loading: source.loading,
-    feedback: source.feedback,
     onClick: source.onClick,
-    onRetry: source.onRetry,
     cue: source.cue,
   };
 }
@@ -195,12 +188,6 @@ function buttonLabels(props: ButtonProps) {
     get loadingLabel() {
       return props.loadingLabel;
     },
-    get successLabel() {
-      return props.successLabel;
-    },
-    get errorLabel() {
-      return props.errorLabel;
-    },
   };
 }
 
@@ -211,8 +198,9 @@ function buttonLabels(props: ButtonProps) {
  * Filled primary actions have a recessed lower edge that flattens on press.
  * Use a neutral button for alternatives and a danger face for confirmations.
  * Keyboard focus draws the shared ring outside the control.
- * `disabled` greys the face; `loading` / `feedback` drive the inline
- * mutation faces (spinner, check, retry) -- pair with `useMutationButton`.
+ * `disabled` greys the face; `loading` swaps the label for a spinner while
+ * the action is pending -- pair with `useMutationButton`, which reports the
+ * outcome as a toast.
  * A `size="sm"` button is 32px tall but keeps a 44px hit area.
  *
  * @summary Run an action in the current view

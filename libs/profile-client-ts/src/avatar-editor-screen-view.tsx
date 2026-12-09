@@ -34,8 +34,6 @@ export type AvatarEditorScreenViewProps = {
   readonly seedFallback: string;
   /** The draft differs from the saved avatar and there is a profile to save to. */
   readonly canSave: boolean;
-  /** The seed was just copied: the copy button confirms it for a moment. */
-  readonly seedCopied: boolean;
   /** Leaving with unsaved changes asks first. */
   readonly confirmingDiscard: boolean;
   /** Inline notice for a refused avatar change, under the preview. */
@@ -143,7 +141,6 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
             }
             onRandomize={() => props.onRandomizeSeed()}
             onCopy={() => props.onCopySeed()}
-            copied={props.seedCopied}
           />
         </Show>
       </Card>

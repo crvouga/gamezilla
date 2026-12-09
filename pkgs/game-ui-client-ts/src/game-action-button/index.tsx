@@ -8,7 +8,9 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 /**
- * Consistent inline progress, acknowledgement and retry for game commands.
+ * Consistent progress and failure for game commands: a spinner while the
+ * command is pending, then (only if it fails, or `successLabel` is given) a
+ * toast. The board moving is the acknowledgement of a command that worked.
  * `solid` is the one thing to do next, in the primary fill; every other command is a
  * neutral outline, so a row of them never competes with it.
  */
@@ -26,15 +28,12 @@ export function GameActionButton(props: {
   icon?: IconComponent | undefined;
   endIcon?: JSX.Element | undefined;
   loadingLabel?: JSX.Element;
+  /** A toast for a command whose result the board does not show. */
   successLabel?: JSX.Element;
-  successHoldMs?: number | undefined;
   dataSet?: ComponentDataSet;
 }): JSX.Element {
   const action = useMutationButton({
     operation: () => props.operation(),
-    get successHoldMs() {
-      return props.successHoldMs;
-    },
     labels: {
       get idle() {
         return props.title;
@@ -47,13 +46,9 @@ export function GameActionButton(props: {
         );
       },
       get success() {
-        return (
-          <Show when={props.successLabel} fallback={<Trans>Done</Trans>}>
-            {props.successLabel}
-          </Show>
-        );
+        return props.successLabel;
       },
-      error: <Trans>Try again</Trans>,
+      error: <Trans>Couldn't do that</Trans>,
     },
     get disabled() {
       return props.disabled;

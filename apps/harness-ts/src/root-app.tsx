@@ -8,6 +8,7 @@ import { DismissibleBannerPortalProvider } from '@pkgs/ui-root-client-ts/dismiss
 import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
@@ -54,11 +55,13 @@ function ConsoleShell(props: {
       <ThemeProvider>
         <OverlayPortalProvider>
           <SurfaceStackProvider>
-            <DismissibleBannerPortalProvider>
-              <StackVertical grow>
-                <ConsoleBody ports={props.ports} />
-              </StackVertical>
-            </DismissibleBannerPortalProvider>
+            <ToastProvider>
+              <DismissibleBannerPortalProvider>
+                <StackVertical grow>
+                  <ConsoleBody ports={props.ports} />
+                </StackVertical>
+              </DismissibleBannerPortalProvider>
+            </ToastProvider>
           </SurfaceStackProvider>
         </OverlayPortalProvider>
       </ThemeProvider>

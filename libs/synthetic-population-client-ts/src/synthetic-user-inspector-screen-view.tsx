@@ -25,7 +25,7 @@ export type SyntheticUserInspectorScreenViewProps = {
   /** The last read failed; its retry reads again. */
   readonly failed: boolean;
   readonly onRefresh: () => void;
-  /** Requests a new capture; its button shows the outcome. */
+  /** Requests a new capture; its button shows progress, a toast the outcome. */
   readonly onInspect: () => Promise<void>;
 };
 

@@ -103,6 +103,14 @@ test('files dropped anywhere on the draft reach the bug report together, whateve
   ]);
 });
 
+function byTestId(testId: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(
+    `[data-testid="${testId}"]`
+  );
+  if (found === null) throw new Error(`Expected ${testId} to be rendered`);
+  return found;
+}
+
 test('attachments are listed by name and size, and each can be removed', () => {
   const removed = mock();
   const { clock, timers } = createHarnessClock();
@@ -129,15 +137,17 @@ test('attachments are listed by name and size, and each can be removed', () => {
     </ClockProvider>
   ));
   expect(view.getByText('froze.mp4 · 3.2 MB')).toBeVisible();
-  expect(view.getByTestId('bug-report-notice')).toHaveTextContent(
-    'Remove one to add another.'
-  );
+  // A refusal floats over the dialog as a toast, outside the form.
+  const notice = byTestId('bug-report-notice');
+  expect(notice).toHaveTextContent('Remove one to add another.');
+  expect(notice.closest('[data-component="ToastStack"]')).not.toBeNull();
   view.getByRole('button', { name: 'Remove froze.mp4' }).click();
   expect(removed).toHaveBeenCalledWith('video');
 });
 
-// regression: success-and-loading-states-bypass-state-components
-test('a sent bug report is said by the shared success state, not a banner', () => {
+// A sent bug report is never a page of its own: the surface closes and a
+// toast says so (see bug-report-surface-exit.test.tsx).
+test('a sent bug report leaves no success block behind in the form', () => {
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <EditableBugReport
@@ -158,12 +168,14 @@ test('a sent bug report is said by the shared success state, not a banner', () =
       />
     </ThemeProvider>
   ));
-  const success = view.getByTestId('bug-report-notice');
-  expect(success.closest('[data-component="SuccessState"]')).not.toBeNull();
-  expect(success.textContent).toContain(
-    'Thank you. The team has your bug report.'
-  );
-  expect(view.container.querySelector('[data-component="Notice"]')).toBeNull();
+  expect(document.querySelector('[data-testid="bug-report-done"]')).toBeNull();
+  expect(
+    document.querySelector('[data-testid="bug-report-notice"]')
+  ).toBeNull();
+  expect(
+    view.container.querySelector('[data-component="SuccessState"]')
+  ).toBeNull();
+  expect(view.getByTestId('bug-report-form')).toBeVisible();
 });
 
 test('the bug report file input enables multi-select and forwards all chosen files together', async () => {

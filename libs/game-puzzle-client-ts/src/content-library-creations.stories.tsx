@@ -50,7 +50,7 @@ export const Creating: Story = {
   args: { create: { status: 'creating', kind: 'puzzle' } },
 };
 
-/** Creating was refused: the reason stays on the screen with its retry. */
+/** Creating was refused: the reason floats over the screen with its retry. */
 export const CreateFailed: Story = {
   args: {
     create: {

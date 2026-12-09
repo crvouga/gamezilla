@@ -46,7 +46,6 @@ function mountSocialPrivacy(
             <TestViewportProvider value={viewport}>
               <SocialPrivacyScreenView
                 settings={DEFAULT_SOCIAL_PRIVACY}
-                savedNotice={false}
                 onPatch={onPatch}
                 onOpenAccountPrivacy={() => undefined}
               />

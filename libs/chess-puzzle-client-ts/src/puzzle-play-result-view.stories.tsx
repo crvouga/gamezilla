@@ -10,7 +10,6 @@ import {
   STORY_SOLVED,
   withScreenFrame,
 } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
@@ -118,26 +117,6 @@ export const Unrated: Story = {
 /** A new player's rating still carries its "?" marker. */
 export const Provisional: Story = {
   args: { result: { ...STORY_RESULT, provisional: true } },
-};
-
-/** The puzzle's link was copied: the share command says so. */
-export const LinkCopied: Story = {
-  args: {
-    share: {
-      ...present(PUZZLE_PLAY_STORY_ARGS.share, 'PUZZLE_PLAY_STORY_ARGS.share'),
-      state: 'copied',
-    },
-  },
-};
-
-/** Copying failed: the share command says so and can be pressed again. */
-export const LinkCopyFailed: Story = {
-  args: {
-    share: {
-      ...present(PUZZLE_PLAY_STORY_ARGS.share, 'PUZZLE_PLAY_STORY_ARGS.share'),
-      state: 'failed',
-    },
-  },
 };
 
 /** The one filled command asks for the next puzzle. */

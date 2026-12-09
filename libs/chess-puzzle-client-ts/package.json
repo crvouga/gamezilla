@@ -21,7 +21,6 @@
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
-    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/chess-board-root-client-ts": "workspace:*",
     "@pkgs/chess-rules-shared-ts": "workspace:*",

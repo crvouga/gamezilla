@@ -14,11 +14,12 @@ export type FormSubmitAction = {
   label: JSX.Element;
   operation: () => Promise<void>;
   loadingLabel?: JSX.Element | undefined;
+  /** What the success toast says ("Saved"); omit when the screen leaves. */
   successLabel?: JSX.Element | undefined;
+  /** What the failure toast says ("Couldn't save"). */
   errorLabel?: JSX.Element | undefined;
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
-  successHoldMs?: number | undefined;
   disabled?: boolean | undefined;
   intent?: ButtonIntent | undefined;
   dataSet?: ComponentDataSet | undefined;
@@ -61,9 +62,6 @@ export function useFormActions(
     },
     onSuccess: () => submit().onSuccess?.(),
     onError: (error) => submit().onError?.(error),
-    get successHoldMs() {
-      return submit().successHoldMs;
-    },
     get disabled() {
       return submit().disabled;
     },
@@ -75,9 +73,10 @@ export function useFormActions(
  *
  * Lives at the end of a form body (pinned to the bottom via the screen
  * `footer` slot) instead of in the screen header. The submit button runs the
- * mutation through {@link useMutationButton}, so the outcome reads in place:
- * `Saving… -> Saved`, or a retryable error face. Stay on the screen after
- * save; use Cancel (or breadcrumbs) to navigate away.
+ * mutation through {@link useMutationButton}: it shows a spinner while the
+ * save is pending, then a toast says "Saved" or "Couldn't save" with a Try
+ * again; the button never changes its face. Stay on the screen after save;
+ * use Cancel (or breadcrumbs) to navigate away.
  *
  * The primary action comes first in reading and tab order. On phones
  * (compact) it is a full-width pill pinned where the thumb is, with Cancel
@@ -142,11 +141,6 @@ export function FormActionsFooterView(
             ? props.mutation.buttonProps.onClick
             : undefined
         }
-        onRetry={
-          props.submitMode === 'command'
-            ? props.mutation.buttonProps.onRetry
-            : undefined
-        }
         intent={props.submit.intent ?? 'primary'}
         flex={compact() ? undefined : 1}
         fullWidth={compact()}
@@ -203,15 +197,11 @@ function FormActionsFeedback(props: {
   submit: FormSubmitAction;
   mutation: UseMutationButtonResult;
 }): JSX.Element {
-  const message = children(() => {
-    const phase = props.mutation.face();
-    if (phase === 'idle') return undefined;
-    if (phase === 'loading')
-      return props.submit.loadingLabel ?? props.submit.label;
-    if (phase === 'success')
-      return props.submit.successLabel ?? props.submit.label;
-    return props.submit.errorLabel ?? props.submit.label;
-  });
+  const message = children(() =>
+    props.mutation.face() === 'loading'
+      ? (props.submit.loadingLabel ?? props.submit.label)
+      : undefined
+  );
   return (
     <span
       class="sr-only"

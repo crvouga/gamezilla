@@ -5,8 +5,9 @@ import type { SpacePerson } from './space-person-view';
 import { useRemoveSpaceUser } from './use-remove-space-user';
 
 /**
- * Remove from the People list, which closes first: the same confirm as
- * Share's Remove step, as its own dialog since nothing sits under it.
+ * Removes a person from the space: a confirm, then a dialog of its own for
+ * the wait and the outcome. It opens over whatever asked (the space, or the
+ * People and Share pages, which stay put underneath).
  */
 export function RemoveSpacePersonModal(props: {
   readonly spaceId: string;

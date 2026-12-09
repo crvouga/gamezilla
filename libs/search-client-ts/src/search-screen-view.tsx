@@ -92,27 +92,24 @@ function SearchNeedsConnection(props: {
   readonly failed: boolean;
 }): JSX.Element {
   return (
-    <Show
-      when={props.failed}
-      fallback={
-        <EmptyState
-          variant="compact"
-          icon={SearchArt}
-          title={<Trans>Search needs a connection</Trans>}
-          body={
+    <EmptyState
+      variant="compact"
+      icon={SearchArt}
+      title={<Trans>Search needs a connection</Trans>}
+      body={
+        <Show
+          when={props.failed}
+          fallback={
             <Trans>You're offline. Search again once you're back online.</Trans>
           }
-          dataSet={{ testid: Handles.searchNeedsConnection }}
-        />
+        >
+          <Trans>
+            We couldn't reach the server. Search again once you're back online.
+          </Trans>
+        </Show>
       }
-    >
-      <Notice tone="error" dataSet={{ testid: Handles.searchNeedsConnection }}>
-        <Trans>
-          Search needs a connection. We couldn't reach the server. Search again
-          once you're back online.
-        </Trans>
-      </Notice>
-    </Show>
+      dataSet={{ testid: Handles.searchNeedsConnection }}
+    />
   );
 }
 

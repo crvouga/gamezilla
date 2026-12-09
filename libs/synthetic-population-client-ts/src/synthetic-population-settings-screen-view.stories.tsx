@@ -1,6 +1,6 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CONFIG } from './synthetic-population.example';
 import { toConfigurationDraft } from './synthetic-population-configuration';
@@ -70,7 +70,10 @@ export const Saving: Story = {
   },
 };
 
-/** The server refused the save: the footer turns into a retry, work is kept. */
+/**
+ * The server refused the save: a toast says so and offers Try again, and the
+ * work is kept.
+ */
 export const SaveFailed: Story = {
   args: {
     fields: { ...toConfigurationDraft(CONFIG), desired: '48' },
@@ -84,12 +87,29 @@ export const SaveFailed: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', SAVE));
     await expect(args.onSave).toHaveBeenCalledTimes(1);
-    await waitFor(() =>
-      expect(canvas.getByTestId('synthetic-population-save')).toHaveAttribute(
-        'data-phase',
-        'error'
-      )
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(await page.findByTestId('toast')).toHaveTextContent(
+      "Couldn't save population settings"
     );
+    await expect(page.getByTestId('toast-retry')).toBeVisible();
+    await expect(canvas.getByRole('button', SAVE)).toBeEnabled();
+  },
+};
+
+/** The save went through: a toast says so; the form stays as it was. */
+export const Saved: Story = {
+  args: {
+    fields: { ...toConfigurationDraft(CONFIG), desired: '48' },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', SAVE));
+    await expect(args.onSave).toHaveBeenCalledTimes(1);
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(await page.findByTestId('toast')).toHaveTextContent(
+      'Population settings saved'
+    );
+    await expect(canvas.getByRole('button', SAVE)).toBeEnabled();
   },
 };
 

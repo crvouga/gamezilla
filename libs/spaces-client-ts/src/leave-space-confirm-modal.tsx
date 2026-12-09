@@ -8,9 +8,9 @@ import { createEffect, createSignal, Show } from 'solid-js';
 export type LeaveSpaceConfirmModalProps = {
   visible: boolean;
   onClose: () => void;
-  /** Runs the leave-membership write. Surfaces loading / success / error in place. */
+  /** Runs the leave-membership write; the wait and the outcome are dialogs of their own. */
   operation: () => Promise<void>;
-  /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
+  /** Optional hook after the user dismisses the success dialog. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
   /** Host leave ends the space for everyone (I4); the copy says so. */
   asHost?: boolean;

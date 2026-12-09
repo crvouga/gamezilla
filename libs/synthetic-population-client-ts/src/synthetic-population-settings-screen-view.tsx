@@ -28,7 +28,7 @@ export type SyntheticPopulationSettingsScreenViewProps = {
   /** The typed settings are valid and known; otherwise Save is disabled. */
   readonly canSave: boolean;
   readonly onChangeField: (field: ConfigurationField, value: string) => void;
-  /** Saves the typed settings; the footer shows its progress. */
+  /** Saves the typed settings; the footer shows progress, a toast the outcome. */
   readonly onSave: () => Promise<void>;
   /** Leaves the form without saving. */
   readonly onCancel: () => void;
@@ -45,7 +45,8 @@ function SettingsForm(
       submit={{
         label: t`Save synthetic population`,
         loadingLabel: t`Saving…`,
-        successLabel: t`Saved`,
+        successLabel: t`Population settings saved`,
+        errorLabel: t`Couldn't save population settings`,
         operation: () => props.onSave(),
         get disabled() {
           return !props.ready || !props.canSave;

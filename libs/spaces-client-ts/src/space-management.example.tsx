@@ -1,4 +1,3 @@
-import type { MutationStep } from '@pkgs/ui-root-client-ts/mutation-step';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import type { SpaceManagementPage } from './space-management-context';
@@ -15,7 +14,6 @@ import { AVERY, HOSTED_SPACE, JORDAN, MEMBERS } from './spaces-story.example';
 
 export type SharingExampleProps = SpaceSharingPanelProps & {
   readonly onClose: () => void;
-  readonly removal?: MutationStep | undefined;
 };
 
 export function SharingExample(props: SharingExampleProps): JSX.Element {
@@ -31,7 +29,6 @@ export function SharingExample(props: SharingExampleProps): JSX.Element {
       spaceName={HOSTED_SPACE.title}
       people={<SpaceMemberRosterView members={MEMBERS} />}
       sharing={<SpaceSharingPanel {...props} />}
-      removal={props.removal}
     />
   );
 }

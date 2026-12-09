@@ -139,13 +139,13 @@ async function sendAsShown(me: Me): Promise<void> {
 async function send(me: Me): Promise<void> {
   const description = screen.description();
   await sendAsShown(me);
-  if (find('bug-report-done')) me.sent.push(description);
+  // A finished send closes the bug report and says so in a toast.
+  if (!find('bug-report-form')) me.sent.push(description);
 }
 
 async function sendSaying(me: Me, text: string): Promise<void> {
   await describe(me, text);
   await send(me);
-  await press(me, 'bug-report-done-close');
 }
 
 function exampleFile(me: Me, file: ExampleFile): File {

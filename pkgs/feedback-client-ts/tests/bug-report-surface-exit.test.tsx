@@ -96,13 +96,6 @@ function queryTestId(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
-function clickTestId(testId: string): void {
-  const control = queryTestId(testId);
-  if (!control) throw new Error(`Expected ${testId} to be rendered`);
-  control.click();
-  flush();
-}
-
 function modalRoot(): Element | null {
   return document.querySelector('[data-component="ModalRoot"]');
 }
@@ -122,23 +115,27 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('closing the bug report from the done state', () => {
-  test('keeps showing the success state during the close animation instead of flashing the form', async () => {
+describe('a finished send closes the bug report and says so in a toast', () => {
+  test('a sent bug report closes by itself; its toast outlives the surface and no done page shows', async () => {
     const device = await sendFromSurface('sent');
-    expect(queryTestId('bug-report-done')).not.toBeNull();
-    expect(queryTestId('bug-report-form')).toBeNull();
-
-    clickTestId('bug-report-done-close');
+    // The surface is already closing; it never shows a page of its own.
+    expect(device.controller.state().open).toBe(false);
     expect(modalRoot()).toHaveAttribute('data-ending-style');
-    expect(modalRoot()).toHaveAttribute('inert');
-    expect(queryTestId('bug-report-done')).not.toBeNull();
+    expect(queryTestId('bug-report-done')).toBeNull();
+    expect(queryTestId('bug-report-form')).not.toBeNull();
     expect(queryTestId('bug-report-notice')?.textContent).toContain(
       'Thank you. The team has your bug report.'
     );
-    expect(queryTestId('bug-report-form')).toBeNull();
+    expect(
+      queryTestId('bug-report-notice')?.closest('[data-component="ToastStack"]')
+    ).not.toBeNull();
+    expect(
+      queryTestId('bug-report-notice')?.getAttribute('data-tone')
+    ).toBe('success');
 
     await finishExits();
     expect(modalRoot()).toBeNull();
+    expect(queryTestId('bug-report-notice')).not.toBeNull();
 
     await device.controller.open();
     flush();
@@ -148,18 +145,17 @@ describe('closing the bug report from the done state', () => {
       notice: null,
     });
     expect(queryTestId('bug-report-form')).not.toBeNull();
-    expect(queryTestId('bug-report-done')).toBeNull();
   });
 
-  test('keeps showing the kept-for-later notice when dismissed via the header close button', async () => {
+  test('a bug report kept for later closes the same way, with a neutral toast', async () => {
     await sendFromSurface('later');
-    clickTestId('bug-report-close');
     expect(modalRoot()).toHaveAttribute('data-ending-style');
-    expect(queryTestId('bug-report-done')).not.toBeNull();
     expect(queryTestId('bug-report-notice')?.textContent).toContain(
       'Your bug report is kept and will be sent later.'
     );
-    expect(queryTestId('bug-report-form')).toBeNull();
+    expect(
+      queryTestId('bug-report-notice')?.getAttribute('data-tone')
+    ).toBe('info');
 
     await finishExits();
     expect(modalRoot()).toBeNull();

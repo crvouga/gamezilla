@@ -46,9 +46,7 @@ type OpenModal =
   | 'options'
   | 'dialog'
   | 'default'
-  | 'destructive'
-  | 'submitting'
-  | 'error';
+  | 'destructive';
 
 type ModalControls = {
   readonly open: () => OpenModal | null;
@@ -73,16 +71,6 @@ function TryButtons(props: ModalControls): JSX.Element {
         title="Open destructive"
         intent="danger"
         onClick={() => props.setOpen('destructive')}
-      />
-      <Button
-        title="Open submitting"
-        intent="neutral"
-        onClick={() => props.setOpen('submitting')}
-      />
-      <Button
-        title="Open with error"
-        intent="neutral"
-        onClick={() => props.setOpen('error')}
       />
     </div>
   );
@@ -137,24 +125,6 @@ function ConfirmationModals(props: ModalControls): JSX.Element {
         message="This action cannot be undone. The item will be permanently removed."
         variant="destructive"
         confirmLabel="Delete"
-        onConfirm={props.close}
-        onCancel={props.close}
-      />
-      <ConfirmationModal
-        visible={props.open() === 'submitting'}
-        title="Saving"
-        message="Both actions wait while the request is in flight."
-        submitting
-        onConfirm={props.close}
-        onCancel={props.close}
-      />
-      <ConfirmationModal
-        visible={props.open() === 'error'}
-        title="Remove friend?"
-        message="They will not be told."
-        variant="destructive"
-        confirmLabel="Remove"
-        confirmError="Couldn't remove them. Check your connection and try again."
         onConfirm={props.close}
         onCancel={props.close}
       />

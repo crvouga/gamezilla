@@ -10,6 +10,7 @@ import {
   leaveUsernameEditor,
   NAV_WAIT_MS,
   openProfileEdit,
+  TOAST,
 } from './profile-actions';
 
 export async function readUsernameRules(
@@ -92,13 +93,14 @@ export async function readUsernameSaveFace(
   try {
     await bringToFront(s, actorId);
     const ui = await actorUi(s, actorId);
-    const save = ui.get(Handles.profileUsernameSave);
-    const face = (await save.isVisible())
-      ? (await save.text())?.trim()
-      : undefined;
-    if (face !== undefined && !['Save', 'Saving…', 'Saved'].includes(face))
-      return face;
-    return (await readUsernameSharedRefusalFace(s, actorId)) ?? face ?? null;
+    const toast = ui.get(TOAST);
+    if (await toast.isVisible()) {
+      const told = ((await toast.text()) ?? '')
+        .replace(/Try again$/, '')
+        .trim();
+      if (told.length > 0) return told;
+    }
+    return (await readUsernameSharedRefusalFace(s, actorId)) ?? null;
   } catch {
     return null;
   }

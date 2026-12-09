@@ -2,6 +2,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { usernameErrorLabel } from './username-error-label';
@@ -89,10 +90,12 @@ export function UsernameChangeFeedbackView(props: {
         when={props.change?.status === 'rejected' ? props.change : undefined}
       >
         {(rejected) => (
-          <RejectedUsernameNotice
-            change={rejected()}
-            onChoose={props.onChoose}
-          />
+          <ToastStack>
+            <RejectedUsernameNotice
+              change={rejected()}
+              onChoose={props.onChoose}
+            />
+          </ToastStack>
         )}
       </Match>
     </Switch>

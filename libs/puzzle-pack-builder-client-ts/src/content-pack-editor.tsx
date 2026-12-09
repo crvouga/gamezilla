@@ -8,10 +8,8 @@ import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-conte
 import { ContentLoadMore } from '@libs/puzzle-workspace-client-ts/content-load-more';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show, untrack } from 'solid-js';
 import { ContentPackEditorView } from './content-pack-editor-view';
@@ -33,29 +31,6 @@ function previewRenderer(
   return Preview === undefined
     ? undefined
     : (definition: string) => <Preview definition={definition} />;
-}
-
-function PackChangeNotices(props: {
-  tools: ReturnType<typeof useContentPackEdit>;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <>
-      <Text role="status" variant="caption" tone="secondary">
-        {props.tools.change.status() === 'success' ? t`Pack change saved` : ''}
-      </Text>
-      <Show when={props.tools.change.error()}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`The pack change was not saved`}
-            body={error().message}
-            retry={{ onClick: props.tools.retry }}
-          />
-        )}
-      </Show>
-    </>
-  );
 }
 
 export function ContentPackEditor(props: PackEditorProps): JSX.Element {
@@ -111,7 +86,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
           label={t`Load more published puzzles`}
         />
       }
-      notices={<PackChangeNotices tools={tools} />}
       create={<CreateInPack tools={tools} disabled={busy()} />}
     />
   );
@@ -134,20 +108,6 @@ function CreateInPack(props: {
           dataSet={{ testid: 'content-create-in-pack' }}
           disabled={props.disabled}
         />
-        <Show when={props.tools.create.error()}>
-          {(error) => (
-            <ErrorState
-              variant="compact"
-              title={t`The puzzle draft was not created`}
-              body={error().message}
-              retry={{
-                onClick: () => {
-                  void props.tools.create.run();
-                },
-              }}
-            />
-          )}
-        </Show>
         <Show when={props.tools.created()}>
           {(id) => (
             <Button

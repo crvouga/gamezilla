@@ -7,12 +7,18 @@ import { onSettled, Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
-import { CircleAlertIcon, InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
-import type { UiCue } from '../theme-context/index';
-import { useUiCue } from '../theme-context/index';
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from '../icons';
+import type { UiCue, UiCueChoice } from '../theme-context/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 import { useClaimAlertDismissal, useInToastStack } from '../toast-stack/index';
 
-export type NoticeTone = 'neutral' | 'info' | 'warning' | 'error';
+export type NoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
 
 export type NoticeProps = {
   children: JSX.Element;
@@ -20,6 +26,11 @@ export type NoticeProps = {
   tone?: NoticeTone | undefined;
   /** Overrides the tone's glyph. */
   icon?: IconComponent | undefined;
+  /**
+   * The sound a notice plays when it floats in a `ToastStack`; the tone's by
+   * default, `none` when the outcome it reports already played its own.
+   */
+  cue?: UiCueChoice | undefined;
   id?: string | undefined;
   /** Shows a dismiss control; called when it is pressed. */
   onDismiss?: (() => void) | undefined;
@@ -31,6 +42,7 @@ const DISMISS_SIZE = 'sm';
 const TOAST_CUE: Record<NoticeTone, UiCue> = {
   neutral: 'toast',
   info: 'info',
+  success: 'success',
   warning: 'warning',
   error: 'error',
 };
@@ -70,6 +82,11 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
     iconColor: 'info',
     icon: InfoIcon,
   },
+  success: {
+    surface: 'bg-success-surface',
+    iconColor: 'success',
+    icon: CircleCheckIcon,
+  },
   warning: {
     surface: 'bg-warning-surface',
     iconColor: 'warning',
@@ -93,8 +110,9 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
  * (`role="alert"`). Give it an `id` so a field can point at it through
  * `aria-describedby`. `onDismiss` adds a close control at the end of the
  * first line, for a notice the person may put away once they have read it.
- * A success is never a `Notice`: it is `SuccessState`, so every confirmation
- * looks the same.
+ * `tone="success"` confirms an action the person just took and floats as a
+ * toast (`useToast().success`); a result never replaces the control that
+ * made it, so it is never a block in the page.
  *
  * @example
  * ```tsx
@@ -107,7 +125,9 @@ export function Notice(props: NoticeProps): JSX.Element {
   const cue = useUiCue();
   const inToastStack = useInToastStack();
   onSettled(() => {
-    if (inToastStack) cue(TOAST_CUE[props.tone ?? 'neutral']);
+    if (inToastStack) {
+      emitCue(cue, props.cue ?? TOAST_CUE[props.tone ?? 'neutral']);
+    }
   });
   const tone = (): NoticeToneSpec => TONE[props.tone ?? 'neutral'];
   const ToneIcon = dynamic(() => props.icon ?? tone().icon);
@@ -137,6 +157,7 @@ export function Notice(props: NoticeProps): JSX.Element {
           'box flex-1 min-w-0 gap-1 textCaption',
           {
             'text-info': props.tone === 'info',
+            'text-success': props.tone === 'success',
             'text-warning': props.tone === 'warning',
             'text-destructive': props.tone === 'error',
           },

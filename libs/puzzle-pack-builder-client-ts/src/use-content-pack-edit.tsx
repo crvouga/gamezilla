@@ -6,6 +6,7 @@ import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-conte
 import { createAsync } from '@pkgs/async-root-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import {
   type MutationButtonLabels,
   useMutationButton,
@@ -22,11 +23,8 @@ function useCreateLabels(): MutationButtonLabels {
     get loading() {
       return t`Creating…`;
     },
-    get success() {
-      return t`Puzzle draft created`;
-    },
     get error() {
-      return t`Try creating again`;
+      return t`Couldn't create the puzzle`;
     },
   };
 }
@@ -107,20 +105,24 @@ function usePackCreate(props: PackEditProps, setCreated: (id: string) => void) {
 }
 
 export function useContentPackEdit(props: PackEditProps) {
-  const [last, setLast] = createSignal<PackEdit | null>(null);
+  const { t } = useLingui();
+  const toast = useToast();
   const [created, setCreated] = createSignal<string | null>(null);
   const change = usePackChange(props);
-  const run = (edit: PackEdit): Promise<void> => {
-    setLast(edit);
-    return change.run(edit);
+  const run = (edit: PackEdit): Promise<void> => change.run(edit);
+  const attempt = (edit: PackEdit, onFailure: () => void): void => {
+    run(edit).catch(onFailure);
   };
-  const execute = (edit: PackEdit): void => {
-    void run(edit).catch(() => undefined);
-  };
-  const retry = (): void => {
-    const edit = last();
-    if (edit !== null) execute(edit);
-  };
+  const failure = (retry?: () => void) => (): void =>
+    toast.error(
+      t`Couldn't change the pack`,
+      retry === undefined ? undefined : { retry: { onClick: retry } }
+    );
+  const execute = (edit: PackEdit): void =>
+    attempt(
+      edit,
+      failure(() => attempt(edit, failure()))
+    );
   const create = usePackCreate(props, setCreated);
-  return { change, run, execute, retry, create, created };
+  return { change, run, execute, create, created };
 }

@@ -81,7 +81,7 @@ test('a provider crash retains the product surface and recovery controls', () =>
   expect(screen.getByText('Recovered screen')).toBeTruthy();
 });
 
-test('copies diagnostic text and releases its feedback timer when recovered', async () => {
+test('copies diagnostic text, says so in a toast, and releases its timer when recovered', async () => {
   const view = mountCrash();
   fireEvent.click(screen.getByRole('button', { name: 'Copy error' }));
   await Promise.resolve();
@@ -89,12 +89,17 @@ test('copies diagnostic text and releases its feedback timer when recovered', as
   expect(view.clipboard.last()).toBe(
     `Something went wrong\n\n${FAILURE}\n\nVersion: 1.0.0`
   );
-  expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
-  expect(auditTree(document.body).map(formatFailure)).toEqual([]);
-  view.harness.clock.advance(2000);
+  expect(screen.getByTestId('toast').textContent).toContain(
+    'Error details copied'
+  );
   expect(
     screen.getByRole('button', { name: 'Copy error' }).textContent
   ).toContain('Copy error');
+  expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
+  expect(auditTree(document.body).map(formatFailure)).toEqual([]);
+  view.harness.clock.advance(5000);
+  flush();
+  expect(view.harness.clock.pendingOneShotCount()).toBe(0);
   fireEvent.click(screen.getByRole('button', { name: 'Copy error' }));
   await Promise.resolve();
   flush();
@@ -105,9 +110,9 @@ test('copies diagnostic text and releases its feedback timer when recovered', as
 });
 
 // regression: crash-copy-rejection
-test('a denied clipboard write keeps recovery usable and shows a retryable error', async () => {
+test('a denied clipboard write keeps recovery usable and toasts the failure', async () => {
   let attempts = 0;
-  const view = mountCrash(() => {
+  mountCrash(() => {
     attempts += 1;
     return attempts === 1
       ? Promise.reject(new Error('Clipboard access denied'))
@@ -116,14 +121,16 @@ test('a denied clipboard write keeps recovery usable and shows a retryable error
   fireEvent.click(screen.getByRole('button', { name: 'Copy error' }));
   await Promise.resolve();
   flush();
-  expect(screen.getByRole('status').textContent).toContain('Couldn’t copy');
-  expect(screen.queryByText('Copied')).toBeNull();
-  expect(view.harness.clock.pendingOneShotCount()).toBe(0);
+  expect(screen.getByTestId('toast').textContent).toContain('Couldn’t copy');
+  expect(screen.queryByText('Error details copied')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Copy error' }));
   await Promise.resolve();
   flush();
   expect(attempts).toBe(2);
-  expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+  expect(screen.getByTestId('toast').textContent).toContain(
+    'Error details copied'
+  );
 });
 
 test('reload invokes the host reload action', () => {

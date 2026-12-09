@@ -38,9 +38,6 @@ export function useScreenBasePrimaryAction(
     get disabled() {
       return config().disabled;
     },
-    get successHoldMs() {
-      return config().successHoldMs;
-    },
   });
   return {
     buttonProps: mutation.buttonProps,

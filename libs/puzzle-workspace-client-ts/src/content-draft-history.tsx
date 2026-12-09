@@ -3,12 +3,10 @@ import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-conte
 import type { DraftEditHistoryTools } from '@libs/puzzle-draft-client-ts/use-draft-edit-history';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
 
 type HistoryProps = {
   writer: ReturnType<typeof useContentDraftSave>;
@@ -36,11 +34,8 @@ function useDraftEditStep(props: HistoryProps, direction: DraftEditDirection) {
             get loading() {
               return t`Undoing…`;
             },
-            get success() {
-              return t`Edit undone`;
-            },
             get error() {
-              return t`Try undoing again`;
+              return t`Couldn't undo the edit`;
             },
           }
         : {
@@ -50,11 +45,8 @@ function useDraftEditStep(props: HistoryProps, direction: DraftEditDirection) {
             get loading() {
               return t`Redoing…`;
             },
-            get success() {
-              return t`Edit restored`;
-            },
             get error() {
-              return t`Try redoing again`;
+              return t`Couldn't redo the edit`;
             },
           },
     get disabled() {
@@ -70,48 +62,30 @@ function useDraftEditStep(props: HistoryProps, direction: DraftEditDirection) {
  * Undo and redo of this session's draft edits; each keeps a new draft copy.
  * Small ghost buttons with their icons, side by side in the board's command
  * bar under the stage, on a phone too; one that cannot run is disabled,
- * never removed, so the bar never shifts. A failed step says so under them
+ * never removed, so the bar never shifts. A failed step says so in a toast
  * with its retry.
  */
 export function ContentDraftHistory(props: HistoryProps): JSX.Element {
-  const { t } = useLingui();
   const undo = useDraftEditStep(props, 'undo');
   const redo = useDraftEditStep(props, 'redo');
-  const failure = () => undo.error() ?? redo.error();
   return (
-    <>
-      <StackHorizontal gap="sm" wrap>
-        <Button
-          {...undo.buttonProps}
-          intent="neutral"
-          variant="ghost"
-          size="sm"
-          startIcon={<UndoIcon size="sm" />}
-          dataSet={{ testid: 'content-undo-draft-edit' }}
-        />
-        <Button
-          {...redo.buttonProps}
-          intent="neutral"
-          variant="ghost"
-          size="sm"
-          startIcon={<RedoIcon size="sm" />}
-          dataSet={{ testid: 'content-redo-draft-edit' }}
-        />
-      </StackHorizontal>
-      <Show when={failure()}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`Your draft is unchanged`}
-            body={error().message}
-            retry={{
-              onClick: () => {
-                void (undo.error() === null ? redo : undo).run();
-              },
-            }}
-          />
-        )}
-      </Show>
-    </>
+    <StackHorizontal gap="sm" wrap>
+      <Button
+        {...undo.buttonProps}
+        intent="neutral"
+        variant="ghost"
+        size="sm"
+        startIcon={<UndoIcon size="sm" />}
+        dataSet={{ testid: 'content-undo-draft-edit' }}
+      />
+      <Button
+        {...redo.buttonProps}
+        intent="neutral"
+        variant="ghost"
+        size="sm"
+        startIcon={<RedoIcon size="sm" />}
+        dataSet={{ testid: 'content-redo-draft-edit' }}
+      />
+    </StackHorizontal>
   );
 }

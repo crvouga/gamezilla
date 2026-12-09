@@ -36,7 +36,6 @@ export function clientEnvDouble(overrides: Partial<ClientEnv> = {}): ClientEnv {
     createAuthClient: () => authClientPortDouble(),
     openExternalUrl: () => Promise.resolve(),
     resolveDatabaseName: ({ userId }) => `user_${userId}`,
-    mutationSuccessHoldMs: 0,
     moderation: shippedModerationRules(),
     ...overrides,
   };
