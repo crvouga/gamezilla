@@ -7,11 +7,11 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { dynamic, type JSX } from '@solidjs/web';
-import { createEffect, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import type {
   CatalogueLoadCopy,
   CatalogueSourceUpload,
@@ -84,11 +84,8 @@ function useSourceSave(props: CatalogueLoadSourceViewProps) {
       get loading() {
         return t`Uploading ${props.copy.sourceName}…`;
       },
-      get success() {
-        return t`${props.copy.sourceName} uploaded`;
-      },
       get error() {
-        return t`Try uploading again`;
+        return t`Couldn't upload the ${props.copy.sourceName}`;
       },
     },
   });
@@ -123,21 +120,12 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   const FileLabel = dynamic(() => props.copy.fileLabel);
   const FileHint = dynamic(() => props.copy.fileHint);
   const save = useSourceSave(props);
-  createEffect(
-    () => props.source.chosen,
-    () => {
-      save.reset();
-    },
-    { defer: true }
-  );
   return (
     <>
-      <Show when={save.feedback() !== 'success'}>
-        <SourceMissingNotice
-          source={props.source}
-          sourceName={props.copy.sourceName}
-        />
-      </Show>
+      <SourceMissingNotice
+        source={props.source}
+        sourceName={props.copy.sourceName}
+      />
       <FilePicker
         label={<FileLabel />}
         accept={props.copy.fileAccept}
@@ -245,26 +233,22 @@ function SourceReady(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <>
-      <SuccessState
-        variant="compact"
-        dataSet={{ testid: 'puzzle-source-ready' }}
-        title={
-          <Show
-            when={props.link === 'offline'}
-            fallback={
-              <Trans>
-                The {props.copy.sourceName} is saved. Go back to start loading
-                its puzzles.
-              </Trans>
-            }
-          >
+      <Notice dataSet={{ testid: 'puzzle-source-ready' }}>
+        <Show
+          when={props.link === 'offline'}
+          fallback={
             <Trans>
-              The {props.copy.sourceName} is saved. Loading its puzzles can
-              start once you are back online.
+              The {props.copy.sourceName} is saved. Go back to start loading its
+              puzzles.
             </Trans>
-          </Show>
-        }
-      />
+          }
+        >
+          <Trans>
+            The {props.copy.sourceName} is saved. Loading its puzzles can start
+            once you are back online.
+          </Trans>
+        </Show>
+      </Notice>
       <Button
         title={t`Back to loading`}
         intent={props.link === 'offline' ? 'neutral' : 'primary'}
@@ -312,13 +296,18 @@ export function CatalogueLoadSourceView(
       <Show when={status() === 'saved'}>
         <SourceReady {...props} />
       </Show>
-      <Show when={props.source.saveError} keyed>
-        {(error) => (
-          <Notice tone="error" dataSet={{ testid: 'puzzle-source-save-error' }}>
-            {error}
-          </Notice>
-        )}
-      </Show>
+      <ToastStack>
+        <Show when={props.source.saveError} keyed>
+          {(error) => (
+            <Notice
+              tone="error"
+              dataSet={{ testid: 'puzzle-source-save-error' }}
+            >
+              {error}
+            </Notice>
+          )}
+        </Show>
+      </ToastStack>
       <Show when={choosing()}>
         <SourceChoice {...props} />
       </Show>

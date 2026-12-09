@@ -93,7 +93,7 @@ export function PackBuilder(props: BuilderInput) {
   const locked = () =>
     adopting() !== null ||
     tools.change.loading() ||
-    tools.create.feedback() === 'loading';
+    tools.create.phase() === 'loading';
   const definition = () => writer.body().definition;
   const waiting = createMemo(() =>
     waitingDrafts(definition(), data.content(), t`Untitled draft`)

@@ -15,7 +15,8 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
+import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
@@ -90,7 +91,9 @@ function mount(ui: () => JSX.Element): void {
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <SurfaceStackProvider>{ui()}</SurfaceStackProvider>
+        <SurfaceStackProvider>
+          <ToastProvider>{ui()}</ToastProvider>
+        </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
@@ -471,4 +474,76 @@ test('with no file saved the hub offers choosing one', () => {
   expect(disabled('puzzle-load-start')).toBe(true);
   fireEvent.click(screen.getByTestId('puzzle-load-choose'));
   expect(onOpen).toHaveBeenCalledWith({ screen: 'source' });
+});
+
+const toasts = (): HTMLElement[] => screen.queryAllByTestId('toast');
+
+describe('how a button says it went', () => {
+  test('a failed upload says so in a toast with a retry; the button keeps its words', async () => {
+    let calls = 0;
+    const onSave = mock(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('Saving stopped.');
+    });
+    source(CHOSEN, { onSave });
+    fireEvent.click(screen.getByTestId('puzzle-source-save'));
+    await waitFor(() =>
+      expect(screen.getByTestId('toast').textContent).toContain(
+        "Couldn't upload the Lichess file"
+      )
+    );
+    expect(screen.getByTestId('puzzle-source-save').textContent).toBe(
+      'Upload Lichess file'
+    );
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+  });
+
+  test('a saved upload is answered by the screen, not by a toast', async () => {
+    const onSave = mock(async () => undefined);
+    source(CHOSEN, { onSave });
+    fireEvent.click(screen.getByTestId('puzzle-source-save'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    flush();
+    expect(toasts()).toHaveLength(0);
+  });
+
+  test('a load that could not start says so in a toast with a retry', async () => {
+    let calls = 0;
+    const onStart = mock(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('No room left.');
+    });
+    loader({ onStart });
+    fireEvent.click(screen.getByTestId('puzzle-load-start'));
+    await waitFor(() =>
+      expect(screen.getByTestId('toast').textContent).toContain(
+        "Couldn't start loading"
+      )
+    );
+    expect(screen.getByTestId('puzzle-load-start').textContent).toBe(
+      'Start loading'
+    );
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    await waitFor(() => expect(onStart).toHaveBeenCalledTimes(2));
+    expect(toasts()).toHaveLength(0);
+  });
+});
+
+describe('what a saved or failed file is on the screen', () => {
+  test('a saved file is a state of the screen: a note and the way back, nothing green', () => {
+    source(SAVED);
+    expect(
+      screen.getByTestId('puzzle-source-ready').getAttribute('data-component')
+    ).toBe('Notice');
+    expect(
+      screen.getByTestId('puzzle-source-ready').getAttribute('data-tone')
+    ).toBe('neutral');
+  });
+
+  test('a failed save the controller kept says why in a toast, beside the retry', () => {
+    source({ ...CHOSEN, saveError: 'Saving stopped.' });
+    const note = screen.getByTestId('puzzle-source-save-error');
+    expect(note.closest('[data-component="ToastStack"]')).not.toBeNull();
+  });
 });

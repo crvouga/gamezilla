@@ -84,10 +84,8 @@ export async function joinClaimShown(
   const spaceId = /^\/space\/([^/?#]+)/.exec(link)?.[1];
   if (spaceId === undefined) throw new Error(`Not a space link: ${link}`);
   const ui = await actorUi(s, actorId);
-  const join = ui.get(Handles.spaceJoin);
   return (
     (await ui.get(Handles.spaceMiniplayerOpen(spaceId)).isVisible()) ||
-    ((await join.isVisible()) && (await join.text()) === 'Joined') ||
     ((await s.actors.get(actorId)?.currentPath()) === link &&
       (await spaceBarShown(ui)))
   );

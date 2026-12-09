@@ -89,7 +89,7 @@ export const Saving: Story = {
   },
 };
 
-/** The name is taken: the Save button says why the save was refused. */
+/** The name is taken: a toast says why the save was refused. */
 export const Taken: Story = {
   args: {
     value: 'jordan_plays',
@@ -98,9 +98,10 @@ export const Taken: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole('button', { name: 'Save' }));
-    await expect(
-      await canvas.findByRole('button', { name: 'Username is taken' })
-    ).toBeVisible();
+    await expect(await body.findByTestId('toast')).toHaveTextContent(
+      'Username is taken'
+    );
   },
 };

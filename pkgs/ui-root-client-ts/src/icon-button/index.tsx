@@ -1,4 +1,3 @@
-import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type {
   ColorTokenName,
   ColorTokens,
@@ -52,8 +51,6 @@ function iconButtonEdge(
   return typeof size === 'number' ? size : ICON_BUTTON_SIZES[size ?? 'md'];
 }
 
-export const ICON_BUTTON_TOOLTIP_FLASH_MS = 1200;
-
 export function iconButtonAvatarContentSize(size: number): number {
   return size - ICON_BUTTON_AVATAR_BORDER_WIDTH * 2;
 }
@@ -65,8 +62,6 @@ export type IconButtonProps = {
   onClick?: (() => void) | undefined;
   /** The sound cue a press plays; `none` when the press is announced elsewhere. */
   cue?: UiCueChoice | undefined;
-  /** When true, shows the tooltip briefly after `onClick` (touch feedback). */
-  flashTooltipOnClick?: boolean | undefined;
   /**
    * Tooltip behavior. Defaults to `'hover'` (pointer only) so programmatic
    * focus never pops a bubble. `'default'` = hover + keyboard `:focus-visible`;
@@ -151,16 +146,9 @@ function discStyle(args: {
 function pressIconButton(args: {
   props: IconButtonProps;
   cue: ReturnType<typeof useUiCue>;
-  tooltip: ReturnType<typeof useTooltipTrigger>;
-  timers: ReturnType<typeof useTimers>;
 }): void {
   emitCue(args.cue, args.props.cue ?? 'press-secondary');
   args.props.onClick?.();
-  const tooltip = args.tooltip;
-  if (args.props.flashTooltipOnClick === true && tooltip !== null) {
-    tooltip.show();
-    args.timers.setTimeout(() => tooltip.hide(), ICON_BUTTON_TOOLTIP_FLASH_MS);
-  }
 }
 
 function ariaHasPopup(
@@ -236,7 +224,6 @@ function IconButtonFace(
   props: IconButtonProps & { tooltipMode: IconButtonTooltipMode }
 ): JSX.Element {
   const tokens = useThemeTokens();
-  const timers = useTimers();
   const tooltip = useTooltipTrigger();
   const cue = useUiCue();
   const label = children(() => props.label);
@@ -249,8 +236,7 @@ function IconButtonFace(
   const bgContrast = (): string =>
     plateContrast(props.background, tokens.palette());
 
-  const handleClick = (): void =>
-    pressIconButton({ props, cue, tooltip, timers });
+  const handleClick = (): void => pressIconButton({ props, cue });
 
   return (
     <SdkButton

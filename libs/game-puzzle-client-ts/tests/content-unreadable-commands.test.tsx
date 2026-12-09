@@ -23,8 +23,9 @@ import type {
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
-import { cleanup, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, flush, type SourceAccessor } from 'solid-js';
 
@@ -105,28 +106,30 @@ function mount(
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <MutationClientContext value={options?.mutations ?? MUTATIONS}>
-          <IdProvider
-            createId={options?.createId ?? (() => 'id')}
-            random={() => 0.5}
-          >
-            <ContentGameProvider value={value}>
-              <ContentLibraryProvider
-                value={{
-                  content: LIBRARY.content,
-                  play: options?.play ?? LIBRARY.play,
-                  isLoading: LIBRARY.isLoading,
-                  isFetching: LIBRARY.isFetching,
-                  get pages() {
-                    return unusedMember();
-                  },
-                }}
-              >
-                {ui()}
-              </ContentLibraryProvider>
-            </ContentGameProvider>
-          </IdProvider>
-        </MutationClientContext>
+        <ToastProvider>
+          <MutationClientContext value={options?.mutations ?? MUTATIONS}>
+            <IdProvider
+              createId={options?.createId ?? (() => 'id')}
+              random={() => 0.5}
+            >
+              <ContentGameProvider value={value}>
+                <ContentLibraryProvider
+                  value={{
+                    content: LIBRARY.content,
+                    play: options?.play ?? LIBRARY.play,
+                    isLoading: LIBRARY.isLoading,
+                    isFetching: LIBRARY.isFetching,
+                    get pages() {
+                      return unusedMember();
+                    },
+                  }}
+                >
+                  {ui()}
+                </ContentLibraryProvider>
+              </ContentGameProvider>
+            </IdProvider>
+          </MutationClientContext>
+        </ToastProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
@@ -305,4 +308,47 @@ test('a game without a readability check keeps playtesting available', () => {
     />
   ));
   expect(disabled('content-start-playtest')).toBe(false);
+});
+
+test('a playtest that could not start says so in a toast, whose retry starts it again', async () => {
+  let calls = 0;
+  const started: string[] = [];
+  mount(
+    game(),
+    () => (
+      <ContentDraftPlaytest
+        documentId="document-1"
+        writer={draftWriter('{}')}
+        next
+        disabled={false}
+        attemptId={null}
+        onStarted={(id) => started.push(id)}
+      />
+    ),
+    {
+      play: unusedMember,
+      createId: () => 'id',
+      mutations: {
+        ...MUTATIONS,
+        mutate: async () => {
+          calls += 1;
+          return calls === 1
+            ? { ok: false, mutationId: 'playtest', failures: [] }
+            : { ok: true, mutationId: 'playtest' };
+        },
+      },
+    }
+  );
+  fireEvent.click(screen.getByTestId('content-start-playtest'));
+  await waitFor(() =>
+    expect(screen.getByTestId('toast').textContent).toContain(
+      "Couldn't start the playtest"
+    )
+  );
+  expect(screen.getByTestId('content-start-playtest').textContent).toBe(
+    'Start playtest'
+  );
+  fireEvent.click(screen.getByTestId('toast-retry'));
+  await waitFor(() => expect(started).toEqual(['id']));
+  expect(screen.queryByTestId('toast')).toBeNull();
 });

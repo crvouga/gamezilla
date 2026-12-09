@@ -11,6 +11,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Loading, Show } from 'solid-js';
 import type { InboxChoiceFailure } from './inbox-choice-failure';
@@ -75,9 +76,11 @@ function InboxView(props: NotificationsScreenViewProps): JSX.Element {
       actions={actions()}
       controls={
         <>
-          <Show when={props.failure} keyed>
-            {(current) => <InboxChoiceFailureNotice failure={current} />}
-          </Show>
+          <ToastStack>
+            <Show when={props.failure} keyed>
+              {(current) => <InboxChoiceFailureNotice failure={current} />}
+            </Show>
+          </ToastStack>
           <NotificationsFilterBar
             filter={props.filter}
             onFilterChange={props.onFilterChange}

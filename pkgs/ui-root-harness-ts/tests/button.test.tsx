@@ -17,6 +17,7 @@ import {
 import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import type { OverflowMenuRenderProps } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
+import { TOAST_DURATION_MS } from '@pkgs/ui-root-client-ts/toaster';
 import {
   LOADING_FACE_DELAY_MS,
   useMutationButton,
@@ -24,7 +25,7 @@ import {
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { createContext, useContext } from 'solid-js';
+import { createContext, createSignal, flush, Show, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -184,7 +185,6 @@ function MutationHarness(props: {
   operation: () => Promise<void>;
   onSuccess?: () => void;
   onPhaseChange?: (t: MutationStateTransition) => void;
-  successHoldMs?: number;
 }) {
   const m = useMutationButton({
     operation: () => props.operation(),
@@ -196,15 +196,16 @@ function MutationHarness(props: {
     },
     onSuccess: () => props.onSuccess?.(),
     onPhaseChange: (t) => props.onPhaseChange?.(t),
-    get successHoldMs() {
-      return props.successHoldMs;
-    },
   });
   return <Button {...m.buttonProps} />;
 }
 
+function toastOf(): HTMLElement {
+  return screen.getByTestId('toast');
+}
+
 describe('useMutationButton', () => {
-  test('idle → loading → success → idle with the harness clock', async () => {
+  test('the button shows a spinner while pending; the outcome is a toast, never a new face', async () => {
     let resolve: () => void = () => {};
     const operation = mock(
       () =>
@@ -219,7 +220,6 @@ describe('useMutationButton', () => {
         operation={operation}
         onSuccess={onSuccess}
         onPhaseChange={(t) => phases.push(t.to)}
-        successHoldMs={500}
       />
     ));
     const join = screen.getByRole('button', { name: 'Join' });
@@ -235,24 +235,39 @@ describe('useMutationButton', () => {
     expect(operation).toHaveBeenCalledTimes(1);
 
     resolve();
-    const done = await screen.findByRole('button', { name: 'Joined' });
-    expect(done).toHaveAttribute('data-phase', 'success');
-    expect(onSuccess).not.toHaveBeenCalled();
-
-    clock.advance(499);
-    expect(onSuccess).not.toHaveBeenCalled();
-    clock.advance(1);
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('button', { name: 'Join' })).toHaveAttribute(
+    const toast = await screen.findByTestId('toast');
+    expect(toast).toHaveTextContent('Joined');
+    expect(toast).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByRole('button', { name: 'Join' })).toHaveAttribute(
       'data-phase',
       'idle'
     );
+    expect(screen.queryByRole('button', { name: 'Joined' })).toBeNull();
+    expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(phases).toEqual(['loading', 'success', 'idle']);
+
+    clock.advance(TOAST_DURATION_MS);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  test('a success without a success label says nothing: the screen is the answer', async () => {
+    function Silent() {
+      const m = useMutationButton({
+        operation: () => Promise.resolve(),
+        labels: { idle: 'Open' },
+      });
+      return <Button {...m.buttonProps} />;
+    }
+    renderUi(() => <Silent />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await Promise.resolve();
+    flush();
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 });
 
 describe('useMutationButton instant and error', () => {
-  test('an instant action never flashes a spinner or a check', async () => {
+  test('an instant action never flashes a spinner', async () => {
     const onSuccess = mock();
     const phases: string[] = [];
     renderUi(() => (
@@ -260,7 +275,6 @@ describe('useMutationButton instant and error', () => {
         operation={() => Promise.resolve()}
         onSuccess={onSuccess}
         onPhaseChange={(t) => phases.push(t.to)}
-        successHoldMs={0}
       />
     ));
     const join = screen.getByRole('button', { name: 'Join' });
@@ -277,19 +291,123 @@ describe('useMutationButton instant and error', () => {
     expect(join).toHaveAttribute('data-phase', 'idle');
   });
 
-  test('error phase shows the error face and retries on click', async () => {
+  test('a failure is a toast with Try again; the button stays itself', async () => {
     const operation = mock<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('nope'))
       .mockResolvedValueOnce(undefined);
     renderUi(() => <MutationHarness operation={operation} />);
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
-    const failed = await screen.findByRole('button', { name: 'Failed' });
-    expect(failed).toHaveAttribute('data-phase', 'error');
-    fireEvent.click(failed);
+    const failed = await screen.findByTestId('toast');
+    expect(failed).toHaveTextContent('Failed');
+    expect(failed).toHaveAttribute('data-tone', 'error');
+    expect(screen.getByRole('button', { name: 'Join' })).toHaveAttribute(
+      'data-phase',
+      'idle'
+    );
+    fireEvent.click(screen.getByTestId('toast-retry'));
     expect(operation).toHaveBeenCalledTimes(2);
-    expect(
-      await screen.findByRole('button', { name: 'Joined' })
-    ).toBeInTheDocument();
+    await waitFor(() => expect(toastOf()).toHaveTextContent('Joined'));
+    expect(toastOf()).toHaveAttribute('data-tone', 'success');
+  });
+
+  test('an error toast with a way forward stays until it is used or dismissed', async () => {
+    const operation = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    const { clock } = renderUi(() => <MutationHarness operation={operation} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByTestId('toast');
+    clock.advance(TOAST_DURATION_MS * 4);
+    expect(screen.getByTestId('toast')).toBeInTheDocument();
+  });
+});
+
+function QuietHarness(props: {
+  name: string;
+  operation: () => Promise<void>;
+  disabled?: boolean;
+}) {
+  const m = useMutationButton({
+    operation: () => props.operation(),
+    labels: {
+      get idle() {
+        return props.name;
+      },
+      get error() {
+        return `${props.name} failed`;
+      },
+    },
+    get disabled() {
+      return props.disabled;
+    },
+  });
+  return <Button {...m.buttonProps} />;
+}
+
+describe('useMutationButton failure toasts', () => {
+  test('a later success on another control does not wipe out a failure still to retry', async () => {
+    const fails = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    renderUi(() => (
+      <>
+        <QuietHarness name="Decline" operation={fails} />
+        <MutationHarness operation={() => Promise.resolve()} />
+      </>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+    await screen.findByText('Decline failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Joined');
+    expect(screen.getByText('Decline failed')).toBeInTheDocument();
+    expect(screen.getByTestId('toast-retry')).toBeInTheDocument();
+  });
+});
+
+describe('useMutationButton failure toasts that follow their control', () => {
+  test('pressing the control again clears the failure it left, even when its success says nothing', async () => {
+    const operation = mock<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('nope'))
+      .mockResolvedValueOnce(undefined);
+    renderUi(() => <QuietHarness name="Join" operation={operation} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await waitFor(() => expect(operation).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
+  });
+
+  test('a failure toast goes away with the control it would retry', async () => {
+    const operation = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    const [shown, setShown] = createSignal(true);
+    renderUi(() => (
+      <Show when={shown()}>
+        <QuietHarness name="Join" operation={operation} />
+      </Show>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    setShown(false);
+    flush();
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
+  });
+
+  test('retrying from the toast respects a control that is disabled now', async () => {
+    const operation = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    const [disabled, setDisabled] = createSignal(false);
+    renderUi(() => (
+      <QuietHarness name="Join" operation={operation} disabled={disabled()} />
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    setDisabled(true);
+    flush();
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    expect(operation).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -378,14 +496,10 @@ describe('FloatingActionButton', () => {
     );
   });
 
-  test('feedback="loading" is aria-busy and inert', () => {
+  test('loading is aria-busy and inert', () => {
     const onClick = mock();
     renderUi(() => (
-      <FloatingActionButton
-        aria-label="Go"
-        feedback="loading"
-        onClick={onClick}
-      />
+      <FloatingActionButton aria-label="Go" loading onClick={onClick} />
     ));
     const fab = screen.getByRole('button', { name: 'Go' });
     expect(fab).toHaveAttribute('aria-busy', 'true');

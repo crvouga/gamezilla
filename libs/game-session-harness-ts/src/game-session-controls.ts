@@ -172,10 +172,7 @@ async function controlUsable(
     )
   )
     return false;
-  const button = (await ui.snapshotHtml())?.match(
-    new RegExp(`<button[^>]*data-testid="${target}"[^>]*>`)
-  )?.[0];
-  return button?.includes('data-phase="success"') !== true;
+  return true;
 }
 
 async function arrangeSetup(

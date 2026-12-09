@@ -15,6 +15,7 @@ import { ListChecksIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
 import {
@@ -148,7 +149,9 @@ function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <>
       <RulesChangedNotice {...props} />
-      <ChangeNotSaved {...props} />
+      <ToastStack>
+        <ChangeNotSaved {...props} />
+      </ToastStack>
     </>
   );
 }

@@ -67,7 +67,7 @@ Given(
     await cutConnection(w, actor);
     await w.s.apply(attemptSharedChoice, actor);
     await w.s.until((s) => sharedChoiceAvailability(s, actor), {
-      pred: (state) => state.phase === 'error',
+      pred: (state) => state.refused,
     });
   }
 );

@@ -57,8 +57,12 @@ function CommandRow(props: {
     labels: {
       idle: 'Run',
       loading: 'Running…',
-      success: 'Done',
-      error: 'Failed',
+      get success() {
+        return `Ran ${props.label}`;
+      },
+      get error() {
+        return `Couldn't run ${props.label}`;
+      },
     },
   });
 

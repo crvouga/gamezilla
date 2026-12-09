@@ -10,8 +10,9 @@ export type EveryCommand = SyntheticPopulationBulkCommand['command'];
 
 /**
  * The surfaces behind "Pause every" / "Resume every": for a person who may
- * control, a confirmation that reports its outcome in place; for anyone
- * else, the reason they may not. `asking` is the command just pressed.
+ * control, a confirmation that hands over to a dialog of its own for the
+ * wait and the outcome; for anyone else, the reason they may not. `asking` is
+ * the command just pressed.
  */
 export function EverySyntheticUserDialogs(props: {
   asking: EveryCommand | null;

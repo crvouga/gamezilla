@@ -97,7 +97,7 @@ export const WaitingForCreator: Story = { args: { canCreate: false } };
 /** Offline before a game: creating one needs the connection, and says so. */
 export const ConnectionNeeded: Story = { args: { connection: 'needed' } };
 
-/** Creating a game was refused: the reason stays on the screen with both ways to try again. */
+/** Creating a game was refused: the reason floats over the screen as a toast, with both ways to try again still in place. */
 export const ChoiceRefused: Story = {
   args: { error: 'The host is offline.' },
 };

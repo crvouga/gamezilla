@@ -3,9 +3,9 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { MonitorIcon, ServerIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import { createSignal, For, Show } from 'solid-js';
 import { InspectorRow } from './inspector-row';
 import { createLiveReading } from './live-reading';
@@ -126,25 +126,27 @@ export function ProductHarnessTopologySurface(props: {
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
+  const toast = useToast();
   const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
   const rows = useTopologyRows(() => props.session);
 
-  const run = (work: () => Promise<unknown>): void => {
+  const run = (work: () => Promise<unknown>, failed: string): void => {
     setBusy(true);
-    setError(null);
     void work()
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : String(err));
+        const reason = err instanceof Error ? err.message : String(err);
+        toast.error(`${failed}: ${reason}`);
       })
       .finally(() => setBusy(false));
   };
 
   const remove = (row: NodeRow): void => {
-    run(() =>
-      row.kind === 'client'
-        ? props.session.removeClient(row.id)
-        : props.session.removeServer(row.id)
+    run(
+      () =>
+        row.kind === 'client'
+          ? props.session.removeClient(row.id)
+          : props.session.removeServer(row.id),
+      `Couldn't remove ${row.id}`
     );
   };
 
@@ -161,12 +163,13 @@ export function ProductHarnessTopologySurface(props: {
         <StackVertical gap="lg">
           <TopologyAddButtons
             busy={busy()}
-            onAddClient={() => run(() => props.session.addClient())}
-            onAddServer={() => run(() => props.session.addServer())}
+            onAddClient={() =>
+              run(() => props.session.addClient(), "Couldn't add a client")
+            }
+            onAddServer={() =>
+              run(() => props.session.addServer(), "Couldn't add a server")
+            }
           />
-          <Show when={error()}>
-            {(message) => <Notice tone="error">{message()}</Notice>}
-          </Show>
           <TopologyNodeList rows={rows()} busy={busy()} onRemove={remove} />
         </StackVertical>
       </ResponsiveSurface>

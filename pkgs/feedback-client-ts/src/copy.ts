@@ -38,6 +38,30 @@ export function noticeText(notice: BugReportNotice): string {
   return NOTICE[notice];
 }
 
+export type BugReportDoneNotice = Extract<
+  BugReportNotice,
+  'sent' | 'offline' | 'later' | 'limit'
+>;
+
+export function doneNotice(
+  notice: BugReportNotice | null
+): BugReportDoneNotice | null {
+  return notice === 'sent' ||
+    notice === 'offline' ||
+    notice === 'later' ||
+    notice === 'limit'
+    ? notice
+    : null;
+}
+
+export function refusalNotice(
+  notice: BugReportNotice | null
+): BugReportNotice | null {
+  return notice === null || notice === 'describe' || doneNotice(notice) !== null
+    ? null
+    : notice;
+}
+
 export function waitingText(count: number): string {
   return count === 1
     ? '1 bug report is waiting to be sent.'

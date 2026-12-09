@@ -6,22 +6,15 @@ import {
   hasCommitProvenance,
 } from '@libs/app-root-shared-ts/app-metadata';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
-import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
+import { useClock } from '@pkgs/clock-client-ts/solid';
 import { requestBugReport } from '@pkgs/feedback-client-ts/request-bug-report';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
-import {
-  createEffect,
-  createSignal,
-  onCleanup,
-  onSettled,
-  untrack,
-} from 'solid-js';
-import type { CrashCopyPhase } from './crash-copy-button';
+import { createSignal, onCleanup, onSettled, untrack } from 'solid-js';
 import { crashRecovery } from './crash-recovery';
 import { CrashScreenView, useCrashTitle } from './crash-screen-view';
-
-const COPIED_HOLD_MS = 2000;
 
 type CrashScreenProps = {
   readonly error: Error;
@@ -63,33 +56,32 @@ function useCrashTrace(error: () => Error): () => string | undefined {
 }
 
 function useCrashCopy(copyError: (text: string) => Promise<void>): {
-  readonly phase: () => CrashCopyPhase;
+  readonly copying: () => boolean;
   readonly copy: (text: string) => Promise<void>;
 } {
-  const timers = useTimers();
-  const [phase, setPhase] = createSignal<CrashCopyPhase>('idle');
+  const { t } = useLingui();
+  const toast = useToast();
+  const [copying, setCopying] = createSignal(false);
   let mounted = true;
   onCleanup(() => {
     mounted = false;
   });
-  createEffect(
-    () => phase(),
-    (current) => {
-      if (current !== 'copied') return;
-      const handle = timers.setTimeout(() => setPhase('idle'), COPIED_HOLD_MS);
-      return () => timers.clearTimeout(handle);
-    }
-  );
   const copy = async (text: string): Promise<void> => {
-    setPhase('pending');
+    setCopying(true);
     try {
       await copyError(text);
-      if (mounted) setPhase('copied');
+      if (mounted) toast.success(t`Error details copied`);
     } catch {
-      if (mounted) setPhase('error');
+      if (mounted) {
+        toast.error(
+          t`Couldn’t copy. You can select the error details instead.`
+        );
+      }
+    } finally {
+      if (mounted) setCopying(false);
     }
   };
-  return { phase, copy };
+  return { copying, copy };
 }
 
 export function crashCopyText(args: {
@@ -124,7 +116,7 @@ export function CrashScreen(props: CrashScreenProps): JSX.Element {
       recovery={crashRecovery(props.error)}
       message={message()}
       reference={traceId()}
-      copyPhase={copier.phase()}
+      copying={copier.copying()}
       onTryAgain={() => props.reset()}
       onGoToSpaces={() => props.goToSpaces(props.reset)}
       onReload={onReload}

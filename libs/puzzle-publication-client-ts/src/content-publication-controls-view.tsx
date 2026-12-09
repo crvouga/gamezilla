@@ -3,7 +3,6 @@ import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -174,11 +173,8 @@ function usePublicationActions(props: ContentPublicationControlsViewProps) {
       get loading() {
         return t`Checking…`;
       },
-      get success() {
-        return t`Check finished`;
-      },
       get error() {
-        return t`Check again`;
+        return t`Couldn't check the draft`;
       },
     },
     get disabled() {
@@ -197,11 +193,8 @@ function usePublicationActions(props: ContentPublicationControlsViewProps) {
       get loading() {
         return t`Publishing…`;
       },
-      get success() {
-        return t`Publication saved`;
-      },
       get error() {
-        return t`Try publishing again`;
+        return t`Couldn't publish`;
       },
     },
     get disabled() {
@@ -309,33 +302,6 @@ function PublishedEdition(props: {
   );
 }
 
-function PublicationAftermath(props: {
-  controls: ContentPublicationControlsViewProps;
-  actions: PublicationActions;
-}): JSX.Element {
-  const { t } = useLingui();
-  const { validate, publish } = props.actions;
-  return (
-    <>
-      <Show when={validate.error() ?? publish.error()}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`The draft needs your attention`}
-            body={error().message}
-            retry={{
-              onClick: () => {
-                void (publish.error() ? publish.run() : validate.run());
-              },
-            }}
-          />
-        )}
-      </Show>
-      <PublishedEdition controls={props.controls} />
-    </>
-  );
-}
-
 function publicationProgress(
   props: ContentPublicationControlsViewProps,
   actions: PublicationActions
@@ -408,7 +374,7 @@ export function ContentPublicationControlsView(
           )
         }
       />
-      <PublicationAftermath controls={props} actions={actions} />
+      <PublishedEdition controls={props} />
       <PublicationPending pending={props.pending} copyState={props.copyState} />
     </StackVertical>
   );

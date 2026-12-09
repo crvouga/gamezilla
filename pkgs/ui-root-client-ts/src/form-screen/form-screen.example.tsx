@@ -50,9 +50,9 @@ export default function FormScreenExample(): JSX.Element {
           disabled={rejectNext()}
         />
         <p class="text textCaption">
-          Press Enter or Save. You stay here after success; errors keep your
-          draft for another attempt. Cancel restores the saved name in this
-          example.
+          Press Enter or Save. You stay here after success and a toast says it
+          saved; errors keep your draft and the toast offers another attempt.
+          Cancel restores the saved name in this example.
         </p>
       </FormScreen>
     </ScreenExampleFrame>

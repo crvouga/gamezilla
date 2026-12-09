@@ -44,12 +44,6 @@
   -webkit-line-clamp: unset;
   text-align: center;
 }
-.alerts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-2);
-  order: 1;
-}
 .primary {
   display: flex;
   flex-direction: column;
@@ -108,7 +102,6 @@
 .footer {
   order: 5;
 }
-.alerts:empty,
 .primary:empty,
 .actions:empty,
 .actions [data-component="GameActions"]:empty,

@@ -12,7 +12,7 @@ const meta = {
     recovery: 'retry',
     message:
       'useAuthModals: AuthModalsProvider missing — wrap with AppProviders',
-    copyPhase: 'idle',
+    copying: false,
     onTryAgain: fn(),
     onGoToSpaces: fn(),
     onReload: fn(),
@@ -51,13 +51,7 @@ export const WithReference: Story = {
 };
 
 /** The clipboard write is in flight; Copy error is disabled meanwhile. */
-export const Copying: Story = { args: { copyPhase: 'pending' } };
-
-/** The details were copied; the button and the status say so. */
-export const Copied: Story = { args: { copyPhase: 'copied' } };
-
-/** The clipboard refused; the status offers retrying or selecting the text. */
-export const CopyFailed: Story = { args: { copyPhase: 'error' } };
+export const Copying: Story = { args: { copying: true } };
 
 /** A long message wraps and scrolls inside the disclosed details. */
 export const LongMessageDetails: Story = {

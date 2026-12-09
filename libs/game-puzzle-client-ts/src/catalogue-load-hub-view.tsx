@@ -3,7 +3,6 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -147,37 +146,28 @@ function useStartLoad(props: HubCommandProps) {
       get loading() {
         return t`Starting load…`;
       },
-      get success() {
-        return t`Load started`;
-      },
       get error() {
-        return t`Try loading again`;
+        return t`Couldn't start loading`;
       },
     },
   });
 }
 
 function StartNotices(props: {
-  start: StartLoad;
   blocked: CatalogueStartBlock | null;
   sourceName: string;
   checkFailed: boolean;
 }): JSX.Element {
   return (
-    <>
-      <Show when={props.start.error()} keyed>
-        {(error) => <Notice tone="error">{error.message}</Notice>}
-      </Show>
-      <Show when={props.blocked} keyed>
-        {(reason) => (
-          <StartBlock
-            blocked={reason}
-            sourceName={props.sourceName}
-            checkFailed={props.checkFailed}
-          />
-        )}
-      </Show>
-    </>
+    <Show when={props.blocked} keyed>
+      {(reason) => (
+        <StartBlock
+          blocked={reason}
+          sourceName={props.sourceName}
+          checkFailed={props.checkFailed}
+        />
+      )}
+    </Show>
   );
 }
 
@@ -272,7 +262,6 @@ function HubCommand(props: HubCommandProps): JSX.Element {
   return (
     <>
       <StartNotices
-        start={start}
         blocked={blocked()}
         sourceName={props.sourceName}
         checkFailed={props.checkFailed}

@@ -16,7 +16,7 @@ import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar, SpacePersonName } from './space-person-view';
 
 export type SpaceSharingPanelProps = {
-  /** Copies the space link; the button shows copying / copied / failed. */
+  /** Copies the space link; a toast says it did, or that it could not. */
   readonly onCopyLink: () => Promise<void>;
   /** The host may add and remove people. */
   readonly canManage: boolean;
@@ -43,7 +43,7 @@ function SpaceShareLinkSection(props: {
       return {
         idle: t`Copy link`,
         loading: t`Copying…`,
-        success: t`Copied`,
+        success: t`Link copied`,
         error: t`Couldn't copy`,
       };
     },

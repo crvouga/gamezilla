@@ -18,15 +18,8 @@ const meta = {
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
     disabled: { control: 'boolean' },
     loading: { control: 'boolean' },
-    feedback: {
-      control: 'select',
-      options: ['idle', 'loading', 'success', 'error'],
-    },
     loadingLabel: { control: 'text' },
-    successLabel: { control: 'text', if: { arg: 'feedback', eq: 'success' } },
-    errorLabel: { control: 'text', if: { arg: 'feedback', eq: 'error' } },
     onClick: { control: false },
-    onRetry: { control: false },
   },
   render: (args) => <Button {...args} />,
 } satisfies Meta<typeof Button>;
@@ -60,20 +53,6 @@ export const Disabled: StoryObj<typeof meta> = {
 export const Loading: StoryObj<typeof meta> = {
   args: { title: 'Save', loading: true, loadingLabel: 'Saving…' },
 };
-/** Confirm a lightweight save inline without navigating away. */
-export const Success: StoryObj<typeof meta> = {
-  args: { title: 'Save', feedback: 'success', successLabel: 'Saved' },
-};
-/** Preserve the action after failure and let the person retry in place. */
-export const Retry: StoryObj<typeof meta> = {
-  args: {
-    title: 'Save',
-    feedback: 'error',
-    errorLabel: 'Could not save',
-    onRetry: fn(),
-  },
-};
-
 /** Uses the same args update channel as Controls and keeps a single Solid mount. */
 export const ArgUpdates: StoryObj<typeof meta> = {
   tags: ['!manifest'],

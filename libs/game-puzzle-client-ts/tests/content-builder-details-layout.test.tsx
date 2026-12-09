@@ -4,11 +4,9 @@ import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import type { Place } from './content-builder-fixtures';
 import {
-  before,
   builder,
   buttonNamed,
   mount,
-  OWN,
   PHONE,
   PLACE_NAMES,
   PLACES,
@@ -147,7 +145,7 @@ test('the save line names saving, unsaved and saved', () => {
   }
 });
 
-test('a failed save, a conflicting copy and a refused publication are said on every place', () => {
+test('a failed save and a refused publication float over every place; the conflict stays in the shell', () => {
   for (const place of PLACES) {
     let retried = 0;
     mount(() =>
@@ -163,20 +161,21 @@ test('a failed save, a conflicting copy and a refused publication are said on ev
       })
     );
     const root = screen.getByTestId('content-author');
-    expect(screen.getByText('Your changes are still here')).toBeDefined();
-    expect(screen.getByText('No room left.')).toBeDefined();
+    const alerts = document.querySelector('[data-component="ToastStack"]');
+    expect(
+      alerts?.contains(screen.getByText('Your changes are still here'))
+    ).toBe(true);
+    expect(alerts?.contains(screen.getByText('No room left.'))).toBe(true);
+    expect(alerts?.contains(screen.getByTestId('refusal'))).toBe(true);
+    expect(root.contains(screen.getByTestId('refusal'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Save again' }));
     expect(retried).toBe(1);
     expect(screen.getByTestId('content-author-conflict').textContent).toContain(
       'Another device saved a different copy of this draft.'
     );
-    expect(root.contains(screen.getByTestId('refusal'))).toBe(true);
-    expect(
-      before(
-        screen.getByTestId('refusal'),
-        screen.getByTestId(OWN[place.screen])
-      )
-    ).toBe(true);
+    expect(root.contains(screen.getByTestId('content-author-conflict'))).toBe(
+      true
+    );
     expect(root.contains(screen.getByTestId('confirms'))).toBe(false);
     cleanup();
   }

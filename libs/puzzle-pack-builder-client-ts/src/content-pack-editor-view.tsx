@@ -148,8 +148,6 @@ export type ContentPackEditorViewProps = {
   readonly onAdd: (revisionId: string) => void;
   /** The game's board preview for a candidate's thumbnail. */
   readonly renderPreview?: ((definition: string) => JSX.Element) | undefined;
-  /** A pack change saved, or why it was not, with its retry. */
-  readonly notices?: JSX.Element;
   readonly loadMore?: JSX.Element;
   /** Making a new puzzle draft inside the pack, and opening it. */
   readonly create?: JSX.Element;
@@ -264,7 +262,6 @@ export function ContentPackEditorView(
         <StackVertical gap="md">
           {props.create}
           <Candidates {...props} />
-          {props.notices}
         </StackVertical>
       </Show>
     </Grid>

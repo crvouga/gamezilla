@@ -2,7 +2,6 @@ import { t } from '@lingui/core/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
@@ -33,11 +32,13 @@ export function WordTilesPuzzleStatus(props: {
         </P>
       </Show>
       <Show when={props.complete}>
-        <SuccessState
-          variant="compact"
+        <P
+          variant="bodyBold"
+          role="status"
           dataSet={{ testid: 'word-tiles-puzzle-complete' }}
-          title={t`Target reached. Puzzle solved!`}
-        />
+        >
+          {t`Target reached. Puzzle solved!`}
+        </P>
         <StackHorizontal gap="sm">
           <Button title={t`Puzzle library`} onClick={props.onReturnToLibrary} />
         </StackHorizontal>

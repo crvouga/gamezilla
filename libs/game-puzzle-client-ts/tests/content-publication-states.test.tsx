@@ -118,7 +118,7 @@ test('repeating a waiting publication still invokes the existing operation once'
   await waitFor(() => expect(calls).toBe(1));
 });
 
-test("a refused publication retains the retry callback, under the shell's refusal explanation", async () => {
+test("a failed publication says so in a toast, whose retry runs it again, under the shell's refusal explanation", async () => {
   let calls = 0;
   mount(() =>
     builder({
@@ -137,14 +137,13 @@ test("a refused publication retains the retry callback, under the shell's refusa
   );
   fireEvent.click(screen.getByTestId('content-publish'));
   await waitFor(() =>
-    expect(screen.getByTestId('content-publish')).toHaveTextContent(
-      'Try publishing again'
-    )
+    expect(screen.getByTestId('toast')).toHaveTextContent("Couldn't publish")
   );
+  expect(screen.getByTestId('content-publish')).toHaveTextContent(/^Publish$/);
   expect(
     screen.getByText('Earlier publication was refused.')
   ).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId('content-publish'));
+  fireEvent.click(screen.getByTestId('toast-retry'));
   await waitFor(() => expect(calls).toBe(2));
 });
 

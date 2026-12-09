@@ -3,6 +3,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
@@ -26,7 +27,7 @@ export function renderUi(ui: () => JSX.Element, options: RenderOptions = {}) {
             height: options.height ?? 768,
           }}
         >
-          {ui()}
+          <ToastProvider>{ui()}</ToastProvider>
         </ThemeProvider>
       </ClockProvider>
     </I18nProvider>

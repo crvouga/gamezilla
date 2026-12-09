@@ -9,8 +9,9 @@ import {
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider, useToast } from '@pkgs/ui-root-client-ts/toaster';
 import { render } from '@solidjs/web';
-import { createMemo, omit, Show } from 'solid-js';
+import { createEffect, createMemo, omit, Show } from 'solid-js';
 import {
   BugReportFormView,
   type BugReportFormViewProps,
@@ -18,6 +19,7 @@ import {
 import type { ContextMenuControl } from './context-menu';
 import { BugReportContextMenu } from './context-menu-view';
 import type { BugReportController } from './controller';
+import { doneNotice, noticeText } from './copy';
 import { useBugReportState } from './use-bug-reports';
 
 export type BugReportSurfaceViewProps = BugReportFormViewProps & {
@@ -57,6 +59,17 @@ function BugReportSurface(props: { controller: BugReportController }) {
   const phase = createMemo(() => state().phase);
   const notice = createMemo(() => state().notice);
   const waiting = createMemo(() => state().waiting);
+  const toast = useToast();
+  createEffect(
+    () => (phase() === 'done' ? doneNotice(notice()) : null),
+    (done) => {
+      if (done === null) return;
+      const options = { dataSet: { testid: 'bug-report-notice' } };
+      if (done === 'sent') toast.success(noticeText(done), options);
+      else toast.info(noticeText(done), options);
+      props.controller.close();
+    }
+  );
   return (
     <BugReportSurfaceView
       visible={open()}
@@ -99,10 +112,12 @@ export function renderBugReportSurface(
           <ThemeProvider transparent manageDocumentTheme={false}>
             <OverlayPortalProvider>
               <SurfaceStackProvider>
-                <BugReportSurface controller={controller} />
-                <Show when={ports.contextMenu}>
-                  {(control) => <BugReportContextMenu control={control()} />}
-                </Show>
+                <ToastProvider>
+                  <BugReportSurface controller={controller} />
+                  <Show when={ports.contextMenu}>
+                    {(control) => <BugReportContextMenu control={control()} />}
+                  </Show>
+                </ToastProvider>
               </SurfaceStackProvider>
             </OverlayPortalProvider>
           </ThemeProvider>

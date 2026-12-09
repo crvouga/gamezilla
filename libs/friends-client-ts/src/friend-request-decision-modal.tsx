@@ -12,7 +12,10 @@ import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show, untrack } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
@@ -54,7 +57,7 @@ function AcceptButton(props: {
     await props.actions.performAction(props.interaction.id, 'accept');
     props.onDone();
   };
-  const mutation = useMutationButton({
+  const mutation: UseMutationButtonResult = useMutationButton({
     operation: () => props.decision.run(onAnswer),
     get disabled() {
       return props.decision.pending();
@@ -63,11 +66,9 @@ function AcceptButton(props: {
       return {
         idle: accept()?.label ?? t`Accept`,
         loading: t`Accepting…`,
-        success: t`Accepted`,
-        error: t`Couldn't accept`,
+        error: mutation.error()?.message ?? t`Couldn't accept`,
       };
     },
-    successHoldMs: 0,
     get successCue() {
       return notificationActionCue(accept()) ?? 'friend-request-accepted';
     },
@@ -75,7 +76,6 @@ function AcceptButton(props: {
   return (
     <Button
       {...mutation.buttonProps}
-      errorLabel={mutation.error()?.message ?? t`Couldn't accept`}
       intent="primary"
       size="md"
       {...(username().length > 0
@@ -111,11 +111,9 @@ function DeclineButton(props: {
       return {
         idle: decline()?.label ?? t`Decline`,
         loading: t`Declining…`,
-        success: t`Declined`,
         error: t`Couldn't decline`,
       };
     },
-    successHoldMs: 0,
     successCue: 'friend-request-declined',
   });
   return (
