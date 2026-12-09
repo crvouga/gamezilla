@@ -13,6 +13,8 @@ import {
   createSignal,
   useContext,
 } from 'solid-js';
+import { useGamesRegistry } from './games-registry-context';
+import { encodeSpaceActionKey } from './space-home-actions';
 import { useSpaceOpenRooms } from './space-open-rooms-store';
 import { useSpaceRoomSessionId } from './space-room-context';
 import {
@@ -52,7 +54,9 @@ export function GameScreenProvider(props: {
 }): JSX.Element {
   const shared = useSharedGameScreen();
   const space = useSpaceRoomSessionId();
-  const history = useSpaceOpenRooms().history;
+  const games = useGamesRegistry();
+  const rooms = useSpaceOpenRooms();
+  const history = rooms.history;
   const [personal, setPersonal] = createSignal<string | null>(() => {
     shared.screen();
     space();
@@ -61,9 +65,24 @@ export function GameScreenProvider(props: {
   });
   const screen = createMemo(() => personal() ?? shared.screen());
   createEffect(
-    () => [space(), props.game, screen()] as const,
-    ([id, game, shown]) => {
+    () => {
+      const shown = screen();
+      const game = props.game;
+      const recordable =
+        shown !== GAME_HOME_SCREEN &&
+        (games
+          .find((entry) => entry.id === game)
+          ?.actions?.some((action) => action.screen === shown) ??
+          false);
+      return [space(), game, shown, recordable] as const;
+    },
+    ([id, game, shown, recordable]) => {
       if (id !== null) history.visit(id, game, shown);
+      if (!recordable) return;
+      const key = encodeSpaceActionKey(game, shown);
+      if (rooms.recentActions.getSnapshot()[0] !== key) {
+        rooms.recentActions.touch(key);
+      }
     }
   );
   const show = (next: string): void => {

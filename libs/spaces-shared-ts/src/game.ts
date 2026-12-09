@@ -149,6 +149,21 @@ export type GameClientMode = {
   readonly name: string;
 };
 
+export type GameQuickActionKind =
+  | 'puzzles'
+  | 'puzzle-packs'
+  | 'matchmaking'
+  | 'vs-bot'
+  | 'vs-human'
+  | 'puzzle-build'
+  | 'learn';
+
+export type GameClientAction = {
+  readonly kind: GameQuickActionKind;
+  readonly screen: string;
+  readonly featured?: boolean;
+};
+
 export type GameClientMenuProps = {
   onBackToGames: () => void;
 };
@@ -163,6 +178,7 @@ export type GameClientDefinition = {
   readonly motif: string;
   readonly family?: string;
   readonly mode?: GameClientMode;
+  readonly actions?: readonly GameClientAction[];
   readonly MainMenu: (props: GameClientMenuProps) => JSX.Element;
   readonly SessionEffects?: () => JSX.Element;
 };

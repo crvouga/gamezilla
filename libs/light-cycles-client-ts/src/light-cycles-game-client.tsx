@@ -61,6 +61,7 @@ export const lightCyclesDuelClient = defineGameClient({
   subtitle: () => <Trans>Outlast your rival on the grid.</Trans>,
   lesson: lightCyclesLesson(2),
   presentation: presentation(() => t`Light Cycles Duel`, 2),
+  quickActions: ['matchmaking'],
 });
 
 export const lightCyclesTrioClient = defineGameClient({

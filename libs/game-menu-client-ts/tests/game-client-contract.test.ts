@@ -203,3 +203,39 @@ test('a presentation without its ending copy is refused at type checking', () =>
 
   expectTypeOf({ ...client, presentation: partial }).not.toExtend<GameClient>();
 });
+
+test('defineGameClient derives actions from capabilities and rejects unsupported quickActions', () => {
+  const shared = defineGame({ id: 'race-puzzle', puzzleContent: content });
+  const defined = defineGameClient({
+    shared,
+    title: 'Race puzzle',
+    caption: 'Reach seven',
+    tile: 'paths',
+    subtitle: () => 'Count on.',
+    quickActions: ['puzzle-packs'],
+    puzzleContent: { cues: () => [], Player: () => null, frame: contentFrame },
+  });
+  expect(defined.actions).toEqual([
+    {
+      kind: 'puzzle-packs',
+      screen: SHARED_GAME_SCREEN.puzzlePacksHome,
+      featured: true,
+    },
+    { kind: 'puzzle-build', screen: SHARED_GAME_SCREEN.puzzleBuildHome },
+  ]);
+  expect(() =>
+    defineGameClient({
+      shared,
+      title: 'Race puzzle',
+      caption: 'Reach seven',
+      tile: 'paths',
+      subtitle: () => 'Count on.',
+      quickActions: ['matchmaking'],
+      puzzleContent: {
+        cues: () => [],
+        Player: () => null,
+        frame: contentFrame,
+      },
+    })
+  ).toThrow('quickActions includes "matchmaking"');
+});
