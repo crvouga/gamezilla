@@ -124,7 +124,7 @@ jobs:
           if [[ "$docs" == true ]]; then
             shards='[1]'
           elif [[ "$global_root" == true || "$turbo_config" == true ]]; then
-            shards='[1,2,3,4,5,6,7,8,9,10]'
+            shards='[1,2,3,4,5,6,7,8,9,10,11,12]'
           elif (( count >= 10 )) || [[ "$wide" == true ]]; then
             shards='[1,2,3,4,5,6,7,8]'
           else

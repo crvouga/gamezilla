@@ -12,17 +12,17 @@ import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { LockIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
-import {
-  Timeline,
-  TimelineEntry,
-  TimelineGroup,
-} from '@pkgs/ui-root-client-ts/list';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
+import {
+  Timeline,
+  TimelineEntry,
+  TimelineGroup,
+} from '@pkgs/ui-root-client-ts/timeline';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import {

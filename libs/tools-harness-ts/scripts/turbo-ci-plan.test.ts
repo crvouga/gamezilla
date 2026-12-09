@@ -146,6 +146,29 @@ describe('turbo-ci-plan unmeasured task costs', () => {
     expect(s1).toEqual(['@libs/b#tc', '@libs/a#lint']);
     expect(s2).toEqual(['@libs/d#tc', '@libs/c#lint']);
   });
+
+  test('partitionPrTasks weights unmeasured verify:bundle-budget ahead of lint tasks', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@apps/product-ts#verify:bundle-budget',
+      '@libs/b#lint',
+      '@libs/c#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@apps/product-ts#verify:bundle-budget']);
+    expect(s2).toEqual(['@libs/c#tc', '@libs/a#lint', '@libs/b#lint']);
+  });
 });
 
 function executedIds(

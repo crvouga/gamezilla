@@ -15,7 +15,7 @@ import {
   SquarePenIcon,
   UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import type { TimelineTone } from '@pkgs/ui-root-client-ts/list';
+import type { TimelineTone } from '@pkgs/ui-root-client-ts/timeline';
 
 export type ActivityDayGroup = {
   readonly key: string;
