@@ -152,25 +152,35 @@ export class MultiplayerGameRepository {
         readonly createId: () => string;
         readonly synthetic?: boolean;
       };
+      readonly afterUpdate?: () => Promise<void>;
     }
   ): Promise<MultiplayerGame> {
-    const { server, publish } = write;
+    const { server, publish, afterUpdate } = write;
     const ended = endsGame(before, after);
     const game = await this.finalGame(before, after, nowMs, server);
     await this.tx.run(updateGameRow(game, nowMs));
-    if (server && publish !== undefined)
-      await publishMatchGame(
-        {
-          tx: this.tx,
-          env: { now: () => new Date(nowMs), createId: publish.createId },
-        },
-        game
+    if (!server) {
+      await afterUpdate?.();
+      return game;
+    }
+    const followUps: Promise<void>[] = [
+      this.afterServerWrite(before, game, nowMs, {
+        ended,
+        synthetic: publish?.synthetic,
+      }),
+    ];
+    if (publish !== undefined)
+      followUps.push(
+        publishMatchGame(
+          {
+            tx: this.tx,
+            env: { now: () => new Date(nowMs), createId: publish.createId },
+          },
+          game
+        )
       );
-    if (!server) return game;
-    await this.afterServerWrite(before, game, nowMs, {
-      ended,
-      synthetic: publish?.synthetic,
-    });
+    if (afterUpdate !== undefined) followUps.push(afterUpdate());
+    await Promise.all(followUps);
     return game;
   }
 
@@ -196,19 +206,24 @@ export class MultiplayerGameRepository {
       readonly synthetic?: boolean | undefined;
     }
   ): Promise<void> {
-    await recordGameTransition(this.tx, {
-      before,
-      after: game,
-      nowMs,
-      ...(options.synthetic === undefined
-        ? {}
-        : { synthetic: options.synthetic }),
-    });
+    const writes: Promise<void>[] = [
+      recordGameTransition(this.tx, {
+        before,
+        after: game,
+        nowMs,
+        ...(options.synthetic === undefined
+          ? {}
+          : { synthetic: options.synthetic }),
+      }),
+      scheduleMultiplayerDeadline(this.tx, game, nowMs),
+      scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs),
+    ];
     if (options.ended)
       for (const ownerId of multiplayerPeople(game))
-        await changeAvailability(this.tx, { ownerId, available: true, nowMs });
-    await scheduleMultiplayerDeadline(this.tx, game, nowMs);
-    await scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs);
+        writes.push(
+          changeAvailability(this.tx, { ownerId, available: true, nowMs })
+        );
+    await Promise.all(writes);
   }
 
   async repeated(

@@ -2,7 +2,6 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
-import { retryConflictingTransaction } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type {
   SqlClient,
   SqlTx,
@@ -15,16 +14,15 @@ import type { OutboxConsumerRegistry } from './define-consumer';
 import { resolveRetryPolicy } from './define-consumer';
 import {
   type ClaimRow,
-  leaseDueDeliveries,
-  lockDeliveryClaim,
   markDeliveryProcessed,
   releaseLeases,
 } from './delivery-claim';
-import { findMissingDeliveries, insertDeliveries } from './ensure-deliveries';
+import { materializeClaims } from './ensure-deliveries';
 import {
   EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS,
   failDelivery,
   loadOutboxEvent,
+  lockAndLoadClaim,
   type PendingEventRow,
   parseEventPayload,
   prepareClaimOutsideTx,
@@ -75,7 +73,11 @@ export type DrainOutboxResult = {
 export async function drainOutbox(
   deps: DrainOutboxDeps
 ): Promise<DrainOutboxResult> {
-  if (deps.causationIds?.length === 0 || deps.eventIds?.length === 0)
+  if (
+    deps.registry.all().length === 0 ||
+    deps.causationIds?.length === 0 ||
+    deps.eventIds?.length === 0
+  )
     return { processed: 0, exhausted: 0, notifyUserIds: [] };
   const observe: ObserveOutboxPhase =
     deps.observePhase ?? ((_phase, run) => run());
@@ -146,30 +148,6 @@ async function deliverClaim(args: {
   return result;
 }
 
-async function materializeClaims(
-  deps: DrainOutboxDeps,
-  observe: ObserveOutboxPhase,
-  limit: number
-): Promise<readonly ClaimRow[]> {
-  const missing = await observe('outbox-materialize', () =>
-    findMissingDeliveries(deps.db, deps)
-  );
-  return retryConflictingTransaction(deps.db, async (tx) => {
-    await insertDeliveries(tx, deps, missing);
-    return observe('outbox-claim', () =>
-      leaseDueDeliveries(tx, {
-        clock: deps.clock,
-        limit,
-        consumerIds: deps.registry.all().map((consumer) => consumer.id),
-        ...(deps.eventIds === undefined ? {} : { eventIds: deps.eventIds }),
-        ...(deps.causationIds === undefined
-          ? {}
-          : { causationIds: deps.causationIds }),
-      })
-    );
-  });
-}
-
 type ClaimCommitArgs = {
   readonly deps: DrainOutboxDeps;
   readonly claim: ClaimRow;
@@ -211,11 +189,23 @@ async function commitLockedTx(
 ): Promise<{ processed: number; exhausted: number }> {
   return args.deps.db.transaction(async (tx) => {
     const nowIso = new Date(args.deps.clock.now()).toISOString();
-    if (!(await lockDeliveryClaim(tx, args.claim, nowIso))) {
-      return { processed: 0, exhausted: 0 };
-    }
+    const state = await lockAndLoadClaim(
+      tx,
+      args.claim,
+      nowIso,
+      extra.preloadedEvent
+    );
+    if (!state.locked) return { processed: 0, exhausted: 0 };
     onLocked();
-    return processClaims({ ...args, ...extra, tx, claims: [args.claim] });
+    return processClaims({
+      ...args,
+      ...extra,
+      ...(state.event === null
+        ? { preloadedMissingEventId: args.claim.event_id }
+        : { preloadedEvent: state.event }),
+      tx,
+      claims: [args.claim],
+    });
   });
 }
 
@@ -289,6 +279,7 @@ type ProcessClaimsArgs = {
   readonly afterCommit: OutboxAfterCommit[];
   preparedHandler?: OutboxPreparedHandler;
   preloadedEvent?: PendingEventRow;
+  preloadedMissingEventId?: string;
 };
 
 type ClaimOutcome = {
@@ -339,7 +330,9 @@ async function processSingleClaim(
   const event =
     args.preloadedEvent?.id === claim.event_id
       ? args.preloadedEvent
-      : await loadOutboxEvent(tx, claim.event_id);
+      : args.preloadedMissingEventId === claim.event_id
+        ? null
+        : await loadOutboxEvent(tx, claim.event_id);
   if (event === null) {
     await markDeliveryProcessed(tx, claim, deps.clock);
     return { processed: 1, exhausted: 0, notifyUserIds: [] };

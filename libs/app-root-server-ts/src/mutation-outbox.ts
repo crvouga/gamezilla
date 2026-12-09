@@ -30,7 +30,12 @@ export async function drainCommittedMutationOutbox(
 ): Promise<void> {
   const { batch, ...ports } = args;
   if (batch.captures !== undefined) {
-    const scope = capturedOutboxScope(batch.captures);
+    const scope = capturedOutboxScope(
+      batch.captures,
+      ports.consumerRegistry === undefined
+        ? undefined
+        : { consumers: ports.consumerRegistry, nowMs: ports.clock.now() }
+    );
     if (scope.eventIds.length === 0) return;
     await drainAndNotifyOutbox({
       ...ports,

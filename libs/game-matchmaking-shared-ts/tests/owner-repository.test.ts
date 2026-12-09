@@ -26,10 +26,10 @@ test('ensuring an existing owner reads its state without updating the row', asyn
 
     expect(owner.current_id).toBe('search-1');
     expect(Boolean(owner.available)).toBe(false);
-    expect(statements).toHaveLength(2);
-    expect(statements[0]).toContain('ON CONFLICT (id) DO NOTHING');
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toStartWith('SELECT current_id, available');
+    expect(statements[0]).not.toContain('INSERT');
     expect(statements[0]).not.toContain('DO UPDATE');
-    expect(statements[1]).toStartWith('SELECT current_id, available');
   } finally {
     await db.disconnect();
   }

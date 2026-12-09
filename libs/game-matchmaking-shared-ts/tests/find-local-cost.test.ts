@@ -59,8 +59,13 @@ test('a stale projection still rechecks accepted waiting state and the fresh lim
   });
   expect(result.code).toBe('CHESS_ALREADY_LOOKING');
   const lockAt = result.statements.findIndex((text) =>
-    text.includes('INSERT INTO matchmaking_owners')
+    text.includes('FROM matchmaking_owners')
   );
+  expect(
+    result.statements.some((text) =>
+      text.includes('INSERT INTO matchmaking_owners')
+    )
+  ).toBe(false);
   const waitingAt = result.statements.findIndex((text) =>
     text.includes('SELECT id FROM matchmaking_waiting')
   );
