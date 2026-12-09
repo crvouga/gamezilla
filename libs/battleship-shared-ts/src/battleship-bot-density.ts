@@ -4,7 +4,9 @@ import { allPlacements, drawIndex } from './battleship-fleet';
 import type { ShotIntel } from './battleship-intel';
 
 const HIT_WEIGHT = 20;
-const WEIGHTS = [1, 20, 400, 8_000, 160_000, 3_200_000] as const;
+const BIT_BLOCKED = 1;
+const BIT_UNRESOLVED = 2;
+const BIT_TARGETED = 4;
 const CELL_INDEX = new Map<string, number>(
   CELLS.map((cell, index): [string, number] => [cell, index])
 );
@@ -17,50 +19,46 @@ const PLACEMENTS = new Map<number, readonly (readonly number[])[]>(
   ])
 );
 
-type DensityMasks = {
-  readonly blocked: Uint8Array;
-  readonly unresolved: Uint8Array;
-  readonly targeted: Uint8Array;
-};
-
-function markCells(mask: Uint8Array, cells: Iterable<string>): void {
+function markBit(
+  flags: Uint8Array,
+  cells: Iterable<string>,
+  bit: number
+): void {
   for (const cell of cells) {
     const index = CELL_INDEX.get(cell);
-    if (index !== undefined) mask[index] = 1;
+    if (index !== undefined) flags[index] = (flags[index] ?? 0) | bit;
   }
 }
 
 function addPlacementWeight(
   density: Float64Array,
   cells: readonly number[],
-  masks: DensityMasks
+  flags: Uint8Array
 ): void {
   let covered = 0;
   for (const index of cells) {
-    if (masks.blocked[index] === 1) return;
-    covered += masks.unresolved[index] ?? 0;
+    const flag = flags[index] ?? 0;
+    if ((flag & BIT_BLOCKED) !== 0) return;
+    if ((flag & BIT_UNRESOLVED) !== 0) covered += 1;
   }
-  const weight = WEIGHTS[covered] ?? HIT_WEIGHT ** covered;
+  const weight = HIT_WEIGHT ** covered;
   for (const index of cells) {
-    if (masks.targeted[index] === 0) {
+    if (((flags[index] ?? 0) & BIT_TARGETED) === 0) {
       density[index] = (density[index] ?? 0) + weight;
     }
   }
 }
 
 function densityScores(intel: ShotIntel): Float64Array {
-  const blocked = new Uint8Array(CELLS.length);
-  markCells(blocked, intel.misses);
-  markCells(blocked, intel.attributed);
-  const unresolved = new Uint8Array(CELLS.length);
-  markCells(unresolved, intel.unresolved);
-  const targeted = new Uint8Array(CELLS.length);
-  markCells(targeted, intel.targeted);
-  const masks: DensityMasks = { blocked, unresolved, targeted };
+  const flags = new Uint8Array(CELLS.length);
+  markBit(flags, intel.misses, BIT_BLOCKED);
+  markBit(flags, intel.attributed, BIT_BLOCKED);
+  markBit(flags, intel.unresolved, BIT_UNRESOLVED);
+  markBit(flags, intel.targeted, BIT_TARGETED);
   const density = new Float64Array(CELLS.length);
   for (const ship of intel.afloat) {
     for (const cells of PLACEMENTS.get(ship.length) ?? []) {
-      addPlacementWeight(density, cells, masks);
+      addPlacementWeight(density, cells, flags);
     }
   }
   return density;

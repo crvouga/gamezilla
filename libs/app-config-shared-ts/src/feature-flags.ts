@@ -52,19 +52,17 @@ export const FEATURE_FLAGS = {
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 
-function decodeOverrideInput(raw: unknown): unknown {
-  if (typeof raw !== 'string') return raw;
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return {};
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    return {};
-  }
-}
-
 export function parseFeatureFlagOverrides(raw: unknown): FeatureFlagOverrides {
-  const value = decodeOverrideInput(raw);
+  let value = raw;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return {};
+    try {
+      value = JSON.parse(trimmed);
+    } catch {
+      return {};
+    }
+  }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {};
   }
