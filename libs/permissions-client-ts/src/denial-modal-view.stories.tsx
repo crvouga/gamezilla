@@ -19,7 +19,7 @@ const meta = {
     denial: {
       icon: KeyRoundIcon,
       title: 'Get Plus to host more spaces',
-      body: 'You can host one space at a time. End it to start another, or get Plus to host as many as you like.',
+      body: 'You can host one space at a time. Stop it to start another, or get Plus to host as many as you like.',
       action: { label: 'See plans', onPress: signIn },
       dataSet: { testid: 'hosting-denied', reason: 'limit_reached' },
     },

@@ -13,6 +13,7 @@ import { confirmRemovalPreference } from './numberlink-preferences';
 export function NumberlinkRecovery(props: {
   definition: NumberlinkDefinition;
   state: NumberlinkState;
+  disabled?: boolean | undefined;
   onAction: (action: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
@@ -37,7 +38,7 @@ export function NumberlinkRecovery(props: {
         surfaceTitle={t`Choose a path to remove`}
         value=""
         options={options()}
-        disabled={options().length === 0}
+        disabled={props.disabled === true || options().length === 0}
         triggerDataSet={{ testid: 'numberlink-remove-path' }}
         onValueChange={(pairId) => {
           if (confirmRemoval()) setAsked(pairId);

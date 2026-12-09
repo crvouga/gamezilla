@@ -14,8 +14,8 @@ import { cutConnection, otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import { type HarnessWorld, remember } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   openSpacesTab,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   joinRetryOffered,
@@ -39,7 +39,7 @@ Given('{actor} is offline on a fresh device', async (w, actor: Actor) => {
 
 Given('{actor} is hosting a space created offline', async (w, actor: Actor) => {
   await cutConnection(w, actor);
-  await w.s.apply(createSpace, actor);
+  await w.s.apply(startSpace, actor);
   const link = await w.s.read(readSpaceLink, actor);
   expect(link).not.toBeNull();
   remember(w, OFFLINE_SPACE_LINK, link);
@@ -98,12 +98,12 @@ async function hostOfflineOnBothDevices(
   await w.s.apply(returnToTabs, otherDevice(actor));
   await cutConnection(w, actor);
   await cutConnection(w, otherDevice(actor));
-  await w.s.apply(createSpace, actor);
+  await w.s.apply(startSpace, actor);
   const link = await w.s.read(readSpaceLink, actor);
   expect(link).not.toBeNull();
   remember(w, OFFLINE_SPACE_LINK, link);
   await w.s.advanceTime(1_000);
-  await w.s.apply(createSpace, otherDevice(actor));
+  await w.s.apply(startSpace, otherDevice(actor));
 }
 
 Given(

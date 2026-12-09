@@ -65,6 +65,12 @@ export class PubSubHub {
     return this.serially(() => this.fanOut(topic, data));
   }
 
+  publishBatch(
+    messages: readonly { readonly topic: Topic; readonly data: string }[]
+  ): Promise<number> {
+    return this.serially(() => this.fanOutBatch(messages));
+  }
+
   private serially<T>(work: () => Promise<T>): Promise<T> {
     const run = this.tail.then(work, work);
     this.tail = run.catch(() => undefined);
@@ -119,6 +125,45 @@ export class PubSubHub {
       ...owned,
       ...topics.map((topic) => subscriberKey(topic, connId)),
     ]);
+  }
+
+  private async fanOutBatch(
+    messages: readonly { readonly topic: Topic; readonly data: string }[]
+  ): Promise<number> {
+    if (messages.length === 0) return 0;
+    const keyLists = await Promise.all(
+      messages.map((message) =>
+        this.deps.store.keys(subscriberPrefix(message.topic))
+      )
+    );
+    let delivered = 0;
+    const forgotten = new Set<string>();
+    for (const [index, message] of messages.entries()) {
+      const keys = keyLists[index] ?? [];
+      const raw = encodeFrame({
+        op: 'msg',
+        topic: message.topic,
+        data: message.data,
+      });
+      const prefixLen = subscriberPrefix(message.topic).length;
+      for (const key of keys) {
+        const connId = key.slice(prefixLen);
+        if (forgotten.has(connId)) continue;
+        const socket = this.deps.socket(connId);
+        if (socket === null) {
+          forgotten.add(connId);
+          await this.forget(connId);
+          continue;
+        }
+        try {
+          socket.send(raw);
+          delivered += 1;
+        } catch (error) {
+          this.deps.logger.warn('hub send failed', { error: String(error) });
+        }
+      }
+    }
+    return delivered;
   }
 
   private async fanOut(topic: Topic, data: string): Promise<number> {

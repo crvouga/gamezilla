@@ -19,8 +19,8 @@ import { otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   returnToLobby,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { anotherGame, gameOf } from './game-world';
 import { actingDevice } from './matched-game';
@@ -67,7 +67,7 @@ Given(
       await w.s.apply(signInWithGoogle, actor);
     await w.s.apply(signInWithGoogleAsAccount, otherDevice(actor), actor);
     await w.s.apply(returnToTabs, otherDevice(actor));
-    await w.s.apply(createSpace, otherDevice(actor));
+    await w.s.apply(startSpace, otherDevice(actor));
   }
 );
 Given(

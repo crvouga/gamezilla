@@ -6,7 +6,11 @@ import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-err
 import { PubSubNotSupportedError } from '@pkgs/pubsub-root-shared-ts/pubsub-not-supported-error';
 import { PubSubPublishError } from '@pkgs/pubsub-root-shared-ts/pubsub-publish-error';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
-import { hubPublishRequest, PUBSUB_HUB_NAME } from './hub-http';
+import {
+  hubPublishBatchRequest,
+  hubPublishRequest,
+  PUBSUB_HUB_NAME,
+} from './hub-http';
 
 export type HubNamespace = {
   idFromName(name: string): object;
@@ -20,6 +24,26 @@ export function createHubPublisher(namespace: HubNamespace): PubSub {
     async publish(topic: Topic, data: unknown): Promise<void> {
       if (closed) throw new PubSubClosedError();
       const request = hubPublishRequest(topic, data);
+      let response: Response;
+      try {
+        response = await hub().fetch(request);
+      } catch (error) {
+        throw new PubSubPublishError(
+          `Publish error: hub unreachable (${String(error)})`
+        );
+      }
+      await response.body?.cancel();
+      if (!response.ok) {
+        throw new PubSubPublishError(
+          `Publish error: hub answered ${String(response.status)}`,
+          response.status
+        );
+      }
+    },
+    async publishBatch(messages): Promise<void> {
+      if (closed) throw new PubSubClosedError();
+      if (messages.length === 0) return;
+      const request = hubPublishBatchRequest(messages);
       let response: Response;
       try {
         response = await hub().fetch(request);

@@ -92,7 +92,7 @@ terms:
     from: auth
   - term: space
     from: spaces
-  - term: create a space
+  - term: start a space
     from: spaces
   - term: join
     from: spaces

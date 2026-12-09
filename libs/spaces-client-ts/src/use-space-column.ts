@@ -8,7 +8,7 @@ export const SpaceField = {
   title: 'title',
   hostId: 'host_id',
   createdAt: 'created_at',
-  endedAt: 'ended_at',
+  stoppedAt: 'stopped_at',
   visibility: 'visibility',
   hostAccountId: 'host_account_id',
   hostMemberId: 'host_member_id',
@@ -23,7 +23,7 @@ type SpaceColumnRow = {
   readonly title: string | null;
   readonly host_id: string | null;
   readonly created_at: string | null;
-  readonly ended_at: string | null;
+  readonly stopped_at: string | null;
   readonly visibility: string | null;
   readonly host_account_id: string | null;
   readonly host_member_id: string | null;
@@ -31,7 +31,8 @@ type SpaceColumnRow = {
 
 function spaceRowByIdSql(spaceId: string): Sql<SpaceColumnRow> {
   return sql<SpaceColumnRow>`
-    SELECT id, title, host_id, created_at, ended_at, visibility, host_account_id, host_member_id
+    SELECT id, title, host_id, created_at,
+           COALESCE(stopped_at, ended_at) AS stopped_at, visibility, host_account_id, host_member_id
     FROM spaces
     WHERE id = ${spaceId}
   `;

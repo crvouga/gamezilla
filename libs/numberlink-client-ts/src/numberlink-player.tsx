@@ -97,23 +97,19 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
   );
 }
 
-/** Under the attempt's commands while the puzzle is open: removing a whole path. */
+/** Under the board: removing a whole path, kept mounted when solved or disabled so the board never shifts. */
 export function NumberlinkSupport(props: PuzzlePlayerProps): JSX.Element {
   const input = createNumberlinkInput(props);
-  const open = () => {
-    const value = input();
-    return value !== null &&
-      !props.disabled &&
-      !numberlinkComplete(value.definition, value.state)
-      ? value
-      : null;
-  };
   return (
-    <Show when={open()}>
+    <Show when={input()}>
       {(value) => (
         <NumberlinkRecovery
           definition={value().definition}
           state={value().state}
+          disabled={
+            props.disabled ||
+            numberlinkComplete(value().definition, value().state)
+          }
           onAction={props.onAction}
         />
       )}

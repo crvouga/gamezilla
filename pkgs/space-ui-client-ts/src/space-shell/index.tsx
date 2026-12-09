@@ -33,7 +33,7 @@ export type SpaceShellTestIds = {
   people?: string | undefined;
   settings?: string | undefined;
   leave?: string | undefined;
-  end?: string | undefined;
+  stop?: string | undefined;
   minimize?: string | undefined;
 };
 
@@ -51,11 +51,11 @@ export type SpaceShellChrome = {
    * goes back inside the space names that place instead (`Back to Chess`).
    */
   backLabel?: string | undefined;
-  onMembers: () => void;
+  onMembers?: (() => void) | undefined;
   onSettings?: (() => void) | undefined;
   onLeave?: (() => void) | undefined;
-  onEnd?: (() => void) | undefined;
-  onMinimize: () => void;
+  onStop?: (() => void) | undefined;
+  onMinimize?: (() => void) | undefined;
   /**
    * Under row 1: a refused change, the host gone offline. Rendered once;
    * nothing shows while it renders nothing.
@@ -216,17 +216,17 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         shortLabel={t`Leave`}
         icon={LogOutIcon}
         destructive
-        onPress={props.onEnd ? undefined : props.onLeave}
+        onPress={props.onStop ? undefined : props.onLeave}
         testId={props.testIds?.leave}
       />
       <BarButton
         action="end"
-        label={t`End space`}
-        shortLabel={t`End`}
+        label={t`Stop space`}
+        shortLabel={t`Stop`}
         icon={PowerIcon}
         destructive
-        onPress={props.onEnd}
-        testId={props.testIds?.end}
+        onPress={props.onStop}
+        testId={props.testIds?.stop}
       />
     </div>
   );
@@ -271,7 +271,7 @@ function Where(props: SpaceBarProps): JSX.Element {
  * space is open (the two never stack, so the board keeps its height): back
  * and its notifications bell (an invitation is never invisible mid-game),
  * the app's status after them so its reserved slot never opens a gap between
- * the two, then People, Settings, Minimize and End (or Leave). It is the app bar's
+ * the two, then People, Settings, Minimize and Stop (or Leave). It is the app bar's
  * plastic, but the lighter raised plate washed with the space's accent, so
  * a person always knows they are inside a space. It draws no
  * title: the stage below says what the space is showing. The heading and

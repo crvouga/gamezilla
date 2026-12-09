@@ -22,7 +22,7 @@ export type SpaceExampleSpies = {
   onSettings: () => void;
   onMinimize: () => void;
   onLeave: () => void;
-  onEnd: () => void;
+  onStop: () => void;
   onPersonAction: (personId: string, action: string) => void;
 };
 
@@ -35,7 +35,7 @@ export function spaceExampleChrome(
     onMembers: spies.onMembers,
     onSettings: spies.role === 'host' ? spies.onSettings : undefined,
     onLeave: spies.onLeave,
-    onEnd: spies.role === 'host' ? spies.onEnd : undefined,
+    onStop: spies.role === 'host' ? spies.onStop : undefined,
     onMinimize: spies.onMinimize,
     onPersonAction: spies.onPersonAction,
   };

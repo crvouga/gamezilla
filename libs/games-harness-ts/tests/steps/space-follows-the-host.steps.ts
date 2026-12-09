@@ -18,10 +18,7 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { gameOf } from './game-world';
 
@@ -50,7 +47,7 @@ async function hostWithGuest(
 ): Promise<void> {
   await w.s.apply(signInWithGoogle, host);
   await w.s.apply(focusActor, host);
-  await w.s.apply(createSpace, host);
+  await w.s.apply(startSpace, host);
   const link = await w.s.read(readSpaceLink, host);
   if (link === null) throw new Error(`${host} has no space link`);
   await w.s.apply(joinViaLink, guest, link);

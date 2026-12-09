@@ -4,20 +4,20 @@ import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-export type EndSpaceConfirmModalProps = {
+export type StopSpaceConfirmModalProps = {
   visible: boolean;
   onClose: () => void;
-  /** Runs the end-space write. Surfaces loading / success / error in place. */
+  /** Runs the stop-space write. Surfaces loading / success / error in place. */
   operation: () => Promise<void>;
   /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
-  /** The space's name, so the question says which space it ends. */
+  /** The space's name, so the question says which space it stops. */
   spaceName?: string | undefined;
 };
 
-/** Confirm-end shell (space-agnostic; action wiring lives at the call site). */
-export function EndSpaceConfirmModal(
-  props: EndSpaceConfirmModalProps
+/** Confirm-stop shell (space-agnostic; action wiring lives at the call site). */
+export function StopSpaceConfirmModal(
+  props: StopSpaceConfirmModalProps
 ): JSX.Element {
   const onSuccess = (): void => {
     props.onSuccess?.();
@@ -27,27 +27,27 @@ export function EndSpaceConfirmModal(
       visible={props.visible}
       onClose={props.onClose}
       title={
-        <Show when={props.spaceName} fallback={<Trans>End this space?</Trans>}>
-          {(name) => <Trans>End {name()}?</Trans>}
+        <Show when={props.spaceName} fallback={<Trans>Stop this space?</Trans>}>
+          {(name) => <Trans>Stop {name()}?</Trans>}
         </Show>
       }
       message={
         <Trans>
-          Everyone in it leaves and the space closes for good. This can't be
-          undone.
+          Everyone in it leaves and the space stops. It stays under Stopped
+          spaces, but nobody can join it again.
         </Trans>
       }
-      submitLabel={<Trans>End space</Trans>}
+      submitLabel={<Trans>Stop space</Trans>}
       variant="destructive"
       successCue="delete"
       operation={() => props.operation()}
       onSuccess={onSuccess}
-      loadingLabel={<Trans>Ending space…</Trans>}
-      successTitle={<Trans>Space ended</Trans>}
+      loadingLabel={<Trans>Stopping space…</Trans>}
+      successTitle={<Trans>Space stopped</Trans>}
       successBody={<Trans>Everyone in it is back in Spaces.</Trans>}
-      errorTitle={<Trans>Couldn't end space</Trans>}
-      stackId="end-space-confirm"
-      submitDataSet={{ testid: Handles.spaceEndConfirm }}
+      errorTitle={<Trans>Couldn't stop space</Trans>}
+      stackId="stop-space-confirm"
+      submitDataSet={{ testid: Handles.spaceStopConfirm }}
       dismissDataSet={{ testid: Handles.spaceMutationDismiss }}
     />
   );

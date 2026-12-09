@@ -39,7 +39,7 @@ function navigationVisible(world: World, id: string): boolean | undefined {
 }
 
 function hostingVisible(world: World, id: string): boolean | undefined {
-  if (id === Handles.spaceCreate) return world.screen === 'spaces';
+  if (id === Handles.spaceStart) return world.screen === 'spaces';
   if (id === Handles.spacesListReady) return spacesListShown(world);
   if (id === Handles.spacesHostingCount)
     return spacesListShown(world) && world.spacesLeft > 0;
@@ -65,15 +65,15 @@ function tabVisible(world: World, id: string): boolean | undefined {
 function spaceVisible(world: World, id: string): boolean | undefined {
   if (id === Handles.spaceJoin) return world.screen === 'join';
   if (id === Handles.spaceClose) return world.screen === 'in-space';
-  if (id === Handles.spaceEnd)
+  if (id === Handles.spaceStop)
     return world.screen === 'in-space' && world.endLanded;
-  if (id === Handles.spaceEndConfirm) return world.confirm;
+  if (id === Handles.spaceStopConfirm) return world.confirm;
   if (id === Handles.spaceMutationDismiss) return world.dismiss;
   return undefined;
 }
 
 function lifecycleVisible(world: World, id: string): boolean | undefined {
-  if (id === Handles.spaceEnded) return world.screen === 'ended';
+  if (id === Handles.spaceStopped) return world.screen === 'ended';
   if (id === Handles.spaceTitle) return world.created;
   if (id === Handles.spaceMembersButton) return world.screen === 'in-space';
   if (id === Handles.navBack) {
@@ -116,15 +116,15 @@ function applyNavigationTap(world: World, id: string): boolean {
 function applySpaceTap(world: World, id: string): void {
   if (id === Handles.spaceCard(HOST)) world.screen = 'join';
   else if (id === Handles.spaceJoin) world.screen = 'in-space';
-  else if (id === Handles.spaceEnd) world.confirm = true;
-  else if (id === Handles.spaceEndConfirm) {
+  else if (id === Handles.spaceStop) world.confirm = true;
+  else if (id === Handles.spaceStopConfirm) {
     world.confirm = false;
     world.dismiss = true;
   } else if (id === Handles.spaceMutationDismiss) {
     world.dismiss = false;
     world.spacesLeft -= 1;
     world.screen = 'ended';
-  } else if (id === Handles.spaceCreate) {
+  } else if (id === Handles.spaceStart) {
     world.created = true;
     world.screen = 'in-space';
   }
@@ -153,7 +153,7 @@ function revealOnExpect(world: World, id: string): void {
   if (id === Handles.spacesListReady) world.listReady = true;
   if (id === Handles.spaceCard(HOST)) world.cardReady = true;
   if (id === Handles.profileDisplayUsername) world.profileReady = true;
-  if (id === Handles.spaceEnd) world.endLanded = true;
+  if (id === Handles.spaceStop) world.endLanded = true;
 }
 
 function unusedNodeGesture(): Promise<never> {
@@ -248,21 +248,21 @@ function expectJoinedThenEnded(
   leftovers: number
 ): void {
   const joins = taps.filter((id) => id === Handles.spaceJoin);
-  const ends = taps.filter((id) => id === Handles.spaceEndConfirm);
+  const ends = taps.filter((id) => id === Handles.spaceStopConfirm);
   expect(joins).toEqual(
     Array.from({ length: leftovers }, () => Handles.spaceJoin)
   );
   expect(ends).toEqual(
-    Array.from({ length: leftovers }, () => Handles.spaceEndConfirm)
+    Array.from({ length: leftovers }, () => Handles.spaceStopConfirm)
   );
   expect(taps.indexOf(Handles.spaceJoin)).toBeLessThan(
-    taps.indexOf(Handles.spaceEndConfirm)
+    taps.indexOf(Handles.spaceStopConfirm)
   );
   expect(taps.lastIndexOf(Handles.spaceJoin)).toBeLessThan(
-    taps.lastIndexOf(Handles.spaceEndConfirm)
+    taps.lastIndexOf(Handles.spaceStopConfirm)
   );
-  expect(taps.lastIndexOf(Handles.spaceCreate)).toBeGreaterThan(
-    taps.lastIndexOf(Handles.spaceEndConfirm)
+  expect(taps.lastIndexOf(Handles.spaceStart)).toBeGreaterThan(
+    taps.lastIndexOf(Handles.spaceStopConfirm)
   );
 }
 
@@ -284,7 +284,7 @@ describe('hostSpace', () => {
     world.endLanded = false;
     await hostSpace(ui);
     expectJoinedThenEnded(world.taps, 1);
-    expect(world.taps).toContain(Handles.spaceEnd);
+    expect(world.taps).toContain(Handles.spaceStop);
     expect(world.created).toBe(true);
   });
 
@@ -303,8 +303,8 @@ describe('hostSpace', () => {
   test('opens a space with its Minimize action available immediately', async () => {
     const { ui, world } = driver(0);
     await hostSpace(ui);
-    expect(world.taps).toContain(Handles.spaceCreate);
-    expect(world.taps).not.toContain(Handles.spaceEnd);
+    expect(world.taps).toContain(Handles.spaceStart);
+    expect(world.taps).not.toContain(Handles.spaceStop);
     expect(world.taps).not.toContain(Handles.spaceJoin);
     expect(world.created).toBe(true);
     expect(await ui.get(Handles.spaceClose).isVisible()).toBe(true);
@@ -330,7 +330,7 @@ describe('hostSpace', () => {
 });
 
 // regression: live-space-cleanup-auto-join-race
-test('cleanup ends the space when saved participation opens during the Join tap', async () => {
+test('cleanup stops the space when saved participation opens during the Join tap', async () => {
   const { ui, world } = driver(1);
   world.autoJoin = true;
   await hostSpace(ui);
@@ -346,5 +346,5 @@ test('hosting backs from Settings to Profile and selects Spaces before creating'
   expect(world.created).toBe(true);
   expect(world.taps[0]).toBe(Handles.navBack);
   expect(world.taps[1]).toBe(Handles.tabSpaces);
-  expect(world.taps.at(-1)).toBe(Handles.spaceCreate);
+  expect(world.taps.at(-1)).toBe(Handles.spaceStart);
 });

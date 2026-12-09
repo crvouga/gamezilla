@@ -12,14 +12,14 @@ import {
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { configureGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
 import { cutConnection } from '@libs/harness-ts/platform';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { openHarness } from './open-battleship-harness';
 
 // regression: battleship-ready-fleet-disconnect-timeout
 // regression: battleship-locked-spatial-picker-harness
 test('a disconnected ready fleet does not open a disabled ship picker', async () => {
   await using s = await openHarness();
-  await s.apply(createSpace, 'bob');
+  await s.apply(startSpace, 'bob');
   await s.apply(openGameSessions, 'bob', 'battleship');
   await s.apply(configureGameSessionChoice, 'bob', {
     operation: 'create',

@@ -53,7 +53,7 @@ Feature: Daily games
       When Bob resigns the matched game
       Then Alice's daily rating is still 1700
 
-  Rule: A daily game lasts across days: leaving or ending a space, closing the app or using another device never ends or pauses it
+  Rule: A daily game lasts across days: leaving or stopping a space, closing the app or using another device never ends or pauses it
 
     Background:
       Given Alice has the first side against Bob in a daily game at 3 days per move after their first moves
@@ -64,8 +64,8 @@ Feature: Daily games
       Then Alice keeps her matched game with Bob
       And both people see 2 days on the first side's clock and 3 days on the second side's
 
-    Scenario: Ending the space keeps the daily game
-      Given Alice has ended the space
+    Scenario: Stopping the space keeps the daily game
+      Given Alice has stopped the space
       And Alice is hosting another space
       When Alice opens finding an opponent
       Then Alice keeps her matched game with Bob

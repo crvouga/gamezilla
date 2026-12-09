@@ -292,14 +292,14 @@ describe('State blocks: loading and empty', () => {
       <EmptyState
         title="No spaces yet"
         body="Create one to get started."
-        action={{ label: 'Create space', onClick }}
+        action={{ label: 'Start space', onClick }}
       />
     ));
     expect(screen.getByText('No spaces yet')).toBeInTheDocument();
     expect(screen.getByText('Create one to get started.').className).toContain(
       'textBody'
     );
-    const action = screen.getByRole('button', { name: 'Create space' });
+    const action = screen.getByRole('button', { name: 'Start space' });
     expect(action).toHaveAttribute('data-face', 'primary');
     fireEvent.click(action);
     expect(onClick).toHaveBeenCalledTimes(1);

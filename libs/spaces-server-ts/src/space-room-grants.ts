@@ -21,7 +21,7 @@ export async function spaceRoomGrants(
   const presence = await storedSpacePresence(ctx.db, spaceId, ctx.actor);
   const publicSpace = await ctx.db.query(sql<{ readonly id: string }>`
     SELECT id FROM spaces WHERE id = ${spaceId}
-      AND visibility = ${'public'} AND deleted_at IS NULL AND ended_at IS NULL
+      AND visibility = ${'public'} AND deleted_at IS NULL AND (stopped_at IS NULL AND ended_at IS NULL)
   `);
   return decideGrantsOnServer(ctx.db, {
     actor: ctx.actor,

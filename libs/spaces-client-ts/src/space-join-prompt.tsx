@@ -6,10 +6,10 @@ import { useBreadcrumbNav } from '@pkgs/ui-root-client-ts/use-breadcrumb-nav';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
-import { SpaceEndedScreen } from './space-ended-screen';
 import type { SpaceJoinStatus } from './space-join-screen-view';
 import { SpaceJoinScreenView } from './space-join-screen-view';
 import { SpaceProbe } from './space-probe';
+import { SpaceStoppedScreen } from './space-stopped-screen';
 import { useCheckConnection } from './use-check-connection';
 import { useJoinSpace } from './use-join-space';
 import { useSpaceCan } from './use-space-can';
@@ -52,7 +52,7 @@ function useRetryConnection(): () => Promise<void> {
 }
 
 function joinScreenStatus(snapshot: SpaceJoinSnapshot): SpaceJoinStatus | null {
-  return snapshot.status === 'ended' ? null : snapshot.status;
+  return snapshot.status === 'stopped' ? null : snapshot.status;
 }
 
 /** `/space/:id` for a space the viewer is not in: wires `SpaceJoinScreenView`. */
@@ -77,7 +77,7 @@ export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
   return (
     <Show
       when={joinScreenStatus(snapshot())}
-      fallback={<SpaceEndedScreen spaceId={props.spaceId} />}
+      fallback={<SpaceStoppedScreen spaceId={props.spaceId} />}
     >
       {(status) => (
         <>

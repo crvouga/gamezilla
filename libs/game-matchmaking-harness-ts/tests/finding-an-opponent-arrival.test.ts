@@ -22,11 +22,11 @@ test('a game Back confirmation must be canceled before arrival', () => {
 });
 
 // regression: ended-space-multiplayer-show
-test('an ended space is the arrival, even though Back is also on screen', () => {
+test('a stopped space is the arrival, even though Back is also on screen', () => {
   const ended = new Set([
     Handles.navBack,
     'status-current-user',
-    Handles.spaceEnded,
+    Handles.spaceStopped,
   ]);
   expect(findingAnOpponentStep(ended, GAME, true)).toBe('arrived');
   expect(findingAnOpponentStep(ended, GAME, false)).toBe('nowhere');

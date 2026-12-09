@@ -1,49 +1,51 @@
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { JSX } from '@solidjs/web';
 import { createContext, createSignal, Show, useContext } from 'solid-js';
-
-import { useEndSpace } from './use-end-space';
 import { useSpaceCardData } from './use-space-card-data';
+import { useStopSpace } from './use-stop-space';
 
-const EndSpaceConfirmModal = deferredComponent(
-  () => import('./end-space-confirm-modal'),
-  'EndSpaceConfirmModal',
+const StopSpaceConfirmModal = deferredComponent(
+  () => import('./stop-space-confirm-modal'),
+  'StopSpaceConfirmModal',
   { fallback: () => null }
 );
 
-export function prefetchEndSpaceConfirmModal(): Promise<unknown> {
-  return EndSpaceConfirmModal.preload();
+export function prefetchStopSpaceConfirmModal(): Promise<unknown> {
+  return StopSpaceConfirmModal.preload();
 }
 
-export type RequestEndSpaceOptions = {
+export type RequestStopSpaceOptions = {
   onSuccess?: () => void;
 };
 
-type PendingEnd = {
+type PendingStop = {
   spaceId: string;
   onSuccess?: (() => void) | undefined;
 };
 
-export type EndSpaceModals = {
-  requestEndSpace: (spaceId: string, options?: RequestEndSpaceOptions) => void;
+export type StopSpaceModals = {
+  requestStopSpace: (
+    spaceId: string,
+    options?: RequestStopSpaceOptions
+  ) => void;
 };
 
-const Ctx = createContext<EndSpaceModals | null>(null);
+const Ctx = createContext<StopSpaceModals | null>(null);
 
 /**
  * Owns the end-space confirm modal at app scope so it stays mounted through
  * loading → success even when the space drops out of the user's active list.
  */
-export function EndSpaceModalProvider(props: {
+export function StopSpaceModalProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
-  const [pending, setPending] = createSignal<PendingEnd | null>(null);
-  const endSpace = useEndSpace();
+  const [pending, setPending] = createSignal<PendingStop | null>(null);
+  const stopSpace = useStopSpace();
   const space = useSpaceCardData(() => pending()?.spaceId ?? '');
 
-  const requestEndSpace = (
+  const requestStopSpace = (
     spaceId: string,
-    options?: RequestEndSpaceOptions
+    options?: RequestStopSpaceOptions
   ): void => {
     const onSuccess = options?.onSuccess;
     setPending(() =>
@@ -51,16 +53,16 @@ export function EndSpaceModalProvider(props: {
     );
   };
 
-  const modals: EndSpaceModals = { requestEndSpace };
+  const modals: StopSpaceModals = { requestStopSpace };
 
   return (
     <Ctx value={modals}>
       {props.children}
       <Show when={pending() !== null}>
-        <EndSpaceConfirmModal
+        <StopSpaceConfirmModal
           visible={pending() !== null}
           onClose={() => setPending(() => null)}
-          operation={() => endSpace(pending()?.spaceId ?? '')}
+          operation={() => stopSpace(pending()?.spaceId ?? '')}
           spaceName={space().title || undefined}
           onSuccess={() => pending()?.onSuccess?.()}
         />
@@ -69,12 +71,12 @@ export function EndSpaceModalProvider(props: {
   );
 }
 
-export function useRequestEndSpace(): EndSpaceModals['requestEndSpace'] {
+export function useRequestStopSpace(): StopSpaceModals['requestStopSpace'] {
   const v = useContext(Ctx);
   if (v === null) {
     throw new Error(
-      'useRequestEndSpace: EndSpaceModalProvider missing — wrap with AppProviders'
+      'useRequestStopSpace: StopSpaceModalProvider missing — wrap with AppProviders'
     );
   }
-  return v.requestEndSpace;
+  return v.requestStopSpace;
 }

@@ -13,7 +13,7 @@ export function useLiveSpaceIds(): {
       sql<SpaceIdRow>`
         SELECT id
         FROM spaces
-        WHERE ended_at IS NULL
+        WHERE (stopped_at IS NULL AND ended_at IS NULL)
           AND deleted_at IS NULL
         ORDER BY created_at DESC
       `

@@ -24,7 +24,7 @@ import type { Actor, PuzzleFinishName } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { activeSpaceVisible } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { turnGameOf } from './game-world';
 import {
@@ -48,7 +48,7 @@ Given(
     await w.s.apply(focusActor, actor);
     if (!(await w.s.read(activeSpaceVisible, actor))) {
       await w.s.apply(backToTabs, actor);
-      await w.s.apply(createSpace, actor);
+      await w.s.apply(startSpace, actor);
     }
     await cutConnection(w, actor);
   }

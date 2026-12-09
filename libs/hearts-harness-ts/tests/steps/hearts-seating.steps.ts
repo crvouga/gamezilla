@@ -15,7 +15,7 @@ import {
 } from '@libs/hearts-harness-ts/hearts-actions';
 import { southVictory } from '@libs/hearts-harness-ts/hearts-later-deals';
 import { DEAL_POINTS } from '@libs/hearts-shared-ts/hearts-cards';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
@@ -108,7 +108,7 @@ Given(
 );
 Given("Hearts is the game of {actor}'s space", async (w, actor: string) => {
   await w.s.apply(signInWithGoogle, actor);
-  await w.s.apply(createSpace, actor);
+  await w.s.apply(startSpace, actor);
   await w.s.apply(pickGame, actor, 'hearts');
   await w.s.apply(openGameChoice, actor, 'vs-human');
 });

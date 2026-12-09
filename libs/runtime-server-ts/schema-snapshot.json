@@ -1,5 +1,5 @@
 {
-  "release": 36,
+  "release": 37,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -515,6 +515,7 @@
         "host_id": "text",
         "host_member_id": "text",
         "hosting_limit_reached": "boolean",
+        "stopped_at": "timestamp",
         "title": "text",
         "visibility": "text"
       },
@@ -661,7 +662,7 @@
       {
         "table": "spaces",
         "columns": ["updated_at"],
-        "whereNull": ["deleted_at", "ended_at"]
+        "whereNull": ["deleted_at", "stopped_at"]
       }
     ]
   }

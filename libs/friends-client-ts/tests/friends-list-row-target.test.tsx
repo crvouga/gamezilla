@@ -91,7 +91,7 @@ function rowEnd(container: HTMLElement, username: string) {
 }
 
 // regression: friends-row-join-beside-chevron
-test('a friend in a live space ends in Join alone, with no chevron beside it', () => {
+test('a friend in a live space stops in Join alone, with no chevron beside it', () => {
   const container = renderList();
   expect(rowEnd(container, HOSTING.username)).toEqual({ buttons: 1, icons: 0 });
 });

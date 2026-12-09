@@ -251,7 +251,7 @@ Then(
   '{actor} sees that hosted spaces and future membership charges will end',
   async (w, actor: Actor) => {
     const text = await w.s.read(privacyText, actor, 'privacy-consequences');
-    expect(text).toContain('Hosted spaces will end');
+    expect(text).toContain('Hosted spaces will stop');
     expect(text).toContain('Future membership charges will stop');
   }
 );

@@ -104,3 +104,24 @@ export function resolvePresenceRole(args: {
 export function resolveRoomActorId(accountId: string): string {
   return resolveMemberId(accountId);
 }
+
+type RowStopped = {
+  readonly stopped_at?: string | null | undefined;
+  readonly ended_at?: string | null | undefined;
+};
+
+export function spaceStoppedAt(
+  row: RowStopped | null | undefined
+): string | null {
+  return row?.stopped_at ?? row?.ended_at ?? null;
+}
+
+export function isSpaceStopped(row: RowStopped | null | undefined): boolean {
+  return spaceStoppedAt(row) !== null;
+}
+
+export function isSpaceRowStopped(
+  row: Readonly<Record<string, unknown>>
+): boolean {
+  return row['stopped_at'] != null || row['ended_at'] != null;
+}

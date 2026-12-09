@@ -2,6 +2,7 @@ import { connectFourGameShared } from '@libs/connect-four-shared-ts/connect-four
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { connectFourLesson } from './connect-four-lesson';
+import { connectFourSettings } from './connect-four-preferences';
 import { connectFourPresentation } from './connect-four-presentation';
 
 export const connectFourGameClient = defineGameClient({
@@ -14,4 +15,6 @@ export const connectFourGameClient = defineGameClient({
   ),
   lesson: connectFourLesson,
   presentation: connectFourPresentation,
+  quickActions: ['matchmaking'],
+  settings: connectFourSettings,
 });

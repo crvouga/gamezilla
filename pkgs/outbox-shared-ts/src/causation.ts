@@ -1,4 +1,5 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 
 const CAUSATION = Symbol('outbox-causation');
 type CausalTransaction = SqlTx & { readonly [CAUSATION]?: string };
@@ -13,7 +14,7 @@ export function withOutboxCausation(
     run: (query) => tx.run(query),
     [CAUSATION]: causationId,
   };
-  return scoped;
+  return propagateRequestMeta(tx, scoped);
 }
 
 export function outboxCausation(tx: SqlTx): string | null {

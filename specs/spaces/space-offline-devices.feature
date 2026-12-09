@@ -1,6 +1,6 @@
 @domain:spaces
 Feature: A space created with no connection meets the account's other device
-  When a person creates a space with no connection, they want their other
+  When a person starts a space with no connection, they want their other
   device to meet that space once the connection is back, so the account
   hosts the spaces the hosting limit allows.
 
@@ -28,7 +28,7 @@ Feature: A space created with no connection meets the account's other device
 
   Rule: Two spaces created offline on a free account become one when both devices have a connection
 
-    Scenario: The later offline space ends and that device is invited to Plus
+    Scenario: The later offline space stops and that device is invited to Plus
       Given Alice is hosting a space created offline on her phone and a later space created offline on her other device
       When the connection comes back
       Then Alice hosts 1 space

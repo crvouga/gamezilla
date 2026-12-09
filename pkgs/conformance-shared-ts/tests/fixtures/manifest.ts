@@ -13,7 +13,7 @@ export function validManifest(): ManifestObject {
       contexts: ['spaces', 'chess'],
       tiers: ['guest', 'member'],
       capabilities: [
-        { id: 'create a space', context: 'spaces', 'decided by': 'access' },
+        { id: 'start a space', context: 'spaces', 'decided by': 'access' },
         { id: 'solve a puzzle', context: 'chess', 'decided by': 'daily-limit' },
       ],
       'public contracts': [

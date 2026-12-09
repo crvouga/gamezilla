@@ -25,7 +25,7 @@ export type MutationModalProps = MutationStepProps & {
  * so its field has room. Renders a confirm message or form body, then on
  * submit transitions through `loading -> success / error` in place. Closing
  * dismisses the observation without cancelling the operation. This is
- * the canonical surface for destructive confirms (sign out, end space) and
+ * the canonical surface for destructive confirms (sign out, stop space) and
  * small form mutations (rename).
  *
  * The body is {@link useMutationStep}; its phases come from
@@ -37,12 +37,12 @@ export type MutationModalProps = MutationStepProps & {
  * <MutationModal
  *   visible={open()}
  *   onClose={close}
- *   title={<Trans>End space?</Trans>}
+ *   title={<Trans>Stop space?</Trans>}
  *   message={<Trans>Everyone will leave. This cannot be undone.</Trans>}
- *   submitLabel={<Trans>End space</Trans>}
+ *   submitLabel={<Trans>Stop space</Trans>}
  *   variant="destructive"
- *   operation={() => endSpace(spaceId)}
- *   successTitle={<Trans>Space ended</Trans>}
+ *   operation={() => stopSpace(spaceId)}
+ *   successTitle={<Trans>Space stopped</Trans>}
  * />
  * ```
  */

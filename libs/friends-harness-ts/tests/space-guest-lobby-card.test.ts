@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import {
   closeSpaceMembers,
-  createSpace,
-  endSpace,
   joinViaLink,
   openSpaceMembers,
   returnToLobby,
+  startSpace,
+  stopSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   lobbySpaceCardVisible,
@@ -18,9 +18,9 @@ import { openHarness } from './open-friends-harness';
 test('a joined guest can observe their lobby card without the host profile', async () => {
   // regression: space-guest-lobby-card-unobservable
   await using s = await openHarness();
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   const link = await s.read(readSpaceLink, 'alice');
-  if (link === null) throw new Error('Alice did not create a space');
+  if (link === null) throw new Error('Alice did not start a space');
   await s.apply(joinViaLink, 'bob', link);
   await s.apply(openSpaceMembers, 'alice');
   await s.until((h) => readSpacePresenceCount(h, 'alice'), {
@@ -33,7 +33,7 @@ test('a joined guest can observe their lobby card without the host profile', asy
   expect(await s.read(lobbySpaceCardVisible, 'bob', link)).toBe(true);
 
   await s.apply(restoreActorConnection, 'alice');
-  await s.apply(endSpace, 'alice');
+  await s.apply(stopSpace, 'alice');
   await s.until((h) => lobbySpaceCardVisible(h, 'bob', link), {
     pred: (listed) => !listed,
   });

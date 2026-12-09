@@ -40,7 +40,7 @@ When('Alice moves to e2 and sees the bot reply', async (w) => {
     for (const action of [
       Handles.spaceMembersButton,
       Handles.spaceSettings,
-      Handles.spaceEnd,
+      Handles.spaceStop,
       Handles.spaceClose,
     ]) {
       await expectVisible(ui, action);

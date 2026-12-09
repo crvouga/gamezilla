@@ -192,7 +192,7 @@ export class SyntheticUserApplication {
     preferred: readonly string[]
   ): Promise<boolean> {
     const ownSpace = Handles.spaceCard(this.ports.username);
-    if (!(await this.driver.get(Handles.spaceCreate).isVisible())) return false;
+    if (!(await this.driver.get(Handles.spaceStart).isVisible())) return false;
     if (!(await this.driver.get(ownSpace).isVisible())) return false;
     await this.driver.get(ownSpace).tap();
     await this.openGames(preferred);
@@ -261,7 +261,7 @@ export class SyntheticUserApplication {
     await this.openGames(preferred);
     if (await this.enterSearchHub(decision)) return;
     if (await this.joinTargetControl(decision)) return;
-    if (await this.createSpaceFor(decision)) return;
+    if (await this.startSpaceFor(decision)) return;
     const opened = await openSpaces(this.driver, decision);
     this.transition({ type: 'BROWSE' });
     this.event(opened.name, opened.action, opened.context);
@@ -298,13 +298,13 @@ export class SyntheticUserApplication {
     this.transition({ type: 'JOIN' });
     return true;
   }
-  private async createSpaceFor(decision: Decision): Promise<boolean> {
-    if (!(await this.driver.get(Handles.spaceCreate).isVisible())) return false;
+  private async startSpaceFor(decision: Decision): Promise<boolean> {
+    if (!(await this.driver.get(Handles.spaceStart).isVisible())) return false;
     if (decision.activity !== 'hosting' && decision.activity !== 'matchmaking')
       return false;
-    await this.driver.get(Handles.spaceCreate).tap();
+    await this.driver.get(Handles.spaceStart).tap();
     this.transition({ type: 'HOST' });
-    this.event('CreatedSpace', Handles.spaceCreate);
+    this.event('CreatedSpace', Handles.spaceStart);
     return true;
   }
   private async tryRematch(decision: Decision): Promise<boolean> {
@@ -354,11 +354,11 @@ export class SyntheticUserApplication {
   }
   private async openOwnSpace(demand: OpponentDemand): Promise<boolean> {
     const own = this.driver.get(Handles.spaceCard(this.ports.username));
-    const create = this.driver.get(Handles.spaceCreate);
+    const create = this.driver.get(Handles.spaceStart);
     if (await own.isVisible()) await own.tap();
     else if (await create.isVisible()) {
       await create.tap();
-      this.event('CreatedSpace', Handles.spaceCreate);
+      this.event('CreatedSpace', Handles.spaceStart);
     } else return false;
     this.transition({ type: 'HOST' });
     try {

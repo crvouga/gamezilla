@@ -5,8 +5,8 @@ import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import {
-  createSpace,
   returnToOwnSpace,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { openMultiplayer } from '@libs/synthetic-population-behavior-shared-ts/game-automation';
 
@@ -34,7 +34,7 @@ export const givenSyntheticGameSpace = scenarioAction({
   name: 'givenSyntheticGameSpace',
   act: async (s, actor: string, name: string) => {
     await Promise.resolve(backToTabs.act(s, actor));
-    await Promise.resolve(createSpace.act(s, actor));
+    await Promise.resolve(startSpace.act(s, actor));
     await openMultiplayer(
       await actorUi(s, actor),
       [{ rules: syntheticGame(name).shared.registration.rules }],

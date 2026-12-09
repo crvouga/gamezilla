@@ -8,10 +8,7 @@ import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { selectedSetupMode } from '@libs/harness-ts/game-tiles';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
@@ -101,7 +98,7 @@ export const joinSpaceOf = scenarioAction({
   act: async (s, person: string, host: string) => {
     for (const actor of [host, person])
       await Promise.resolve(signInWithGoogle.act(s, actor));
-    await Promise.resolve(createSpace.act(s, host));
+    await Promise.resolve(startSpace.act(s, host));
     const link = await readSpaceLink(s, host);
     if (link === null) throw new Error(`${host} has no space link`);
     await Promise.resolve(joinViaLink.act(s, person, link));

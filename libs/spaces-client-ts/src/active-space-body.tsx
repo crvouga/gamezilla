@@ -21,7 +21,7 @@ import { useSpaceRoomSelector } from './use-space-room-selector';
 export type ActiveSpaceBodyProps = {
   spaceId: string;
   live: boolean;
-  onRequestEnd: () => void;
+  onRequestStop: () => void;
   onRequestLeave: () => void;
   onPressHome: () => void;
 };
@@ -31,8 +31,8 @@ function spaceSessionUi(props: ActiveSpaceBodyProps): SpaceSessionUiValue {
     get spaceId() {
       return props.spaceId;
     },
-    get onRequestEnd() {
-      return () => props.onRequestEnd();
+    get onRequestStop() {
+      return () => props.onRequestStop();
     },
     get onRequestLeave() {
       return () => props.onRequestLeave();

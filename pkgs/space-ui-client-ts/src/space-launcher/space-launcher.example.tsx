@@ -1,5 +1,6 @@
 import {
   SpaceLauncher,
+  type SpaceLauncherAction,
   type SpaceLauncherGame,
 } from '@pkgs/space-ui-client-ts/space-launcher';
 import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
@@ -87,9 +88,48 @@ function withSuggestion(role: SpaceRole): readonly SpaceLauncherGame[] {
   );
 }
 
+export const SPACE_EXAMPLE_QUICK_ACTIONS: readonly SpaceLauncherAction[] = [
+  {
+    key: 'chess:puzzle',
+    gameKey: 'chess',
+    screen: 'puzzle',
+    title: 'Play Chess puzzles',
+    caption: 'Rated puzzles',
+    motif: 'checkered',
+  },
+  {
+    key: 'chess:matchmaking',
+    gameKey: 'chess',
+    screen: 'matchmaking',
+    title: 'Chess matchmaking',
+    caption: 'Find an opponent',
+    motif: 'checkered',
+  },
+  {
+    key: 'light-cycles:matchmaking',
+    gameKey: 'light-cycles',
+    screen: 'matchmaking',
+    title: 'Light Cycles matchmaking',
+    caption: 'Find an opponent',
+    motif: 'trails',
+  },
+];
+
+export const SPACE_EXAMPLE_RECENT_ACTIONS: readonly SpaceLauncherAction[] = [
+  {
+    key: 'numberlink:puzzle-library',
+    gameKey: 'numberlink',
+    screen: 'puzzle-library',
+    title: 'Play Numberlink puzzles',
+    caption: 'Puzzle packs',
+    motif: 'paths',
+  },
+];
+
 export type SpaceLauncherExampleProps = SpaceExampleSpies & {
   role: SpaceRole;
   onChoose: (key: string) => void;
+  onAction?: ((action: SpaceLauncherAction) => void) | undefined;
   onSuggest?: ((key: string) => void) | undefined;
 };
 
@@ -106,8 +146,11 @@ export default function SpaceLauncherExample(
           hostName={SPACE_EXAMPLE_HOST_NAME}
           present={people().length}
           games={withSuggestion(props.role)}
+          quickActions={SPACE_EXAMPLE_QUICK_ACTIONS}
+          recentActions={SPACE_EXAMPLE_RECENT_ACTIONS}
           lookingAt={undefined}
           onChoose={(key) => props.onChoose(key)}
+          onAction={props.onAction}
           onSuggest={props.onSuggest}
         />
       </SpaceStageTemplate>

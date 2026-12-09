@@ -43,7 +43,7 @@ describe('SpaceShell', () => {
     '%s sees one destructive action',
     (role) => {
       const leave = mock();
-      const end = mock();
+      const stop = mock();
       renderUi(() => (
         <SpaceShell
           role={role}
@@ -52,7 +52,7 @@ describe('SpaceShell', () => {
           onMembers={mock()}
           onMinimize={mock()}
           onLeave={leave}
-          onEnd={role === 'host' ? end : undefined}
+          onStop={role === 'host' ? stop : undefined}
         >
           <p>{'Board'}</p>
         </SpaceShell>
@@ -60,13 +60,15 @@ describe('SpaceShell', () => {
       const host = role === 'host';
       expect(
         screen.queryByRole('button', {
-          name: host ? 'Leave space' : 'End space',
+          name: host ? 'Leave space' : 'Stop space',
         })
       ).toBeNull();
       fireEvent.click(
-        screen.getByRole('button', { name: host ? 'End space' : 'Leave space' })
+        screen.getByRole('button', {
+          name: host ? 'Stop space' : 'Leave space',
+        })
       );
-      expect(host ? end : leave).toHaveBeenCalledTimes(1);
+      expect(host ? stop : leave).toHaveBeenCalledTimes(1);
     }
   );
 });

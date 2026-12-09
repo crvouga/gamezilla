@@ -45,6 +45,27 @@ export async function loadOutboxEvent(
   return rows[0] ?? null;
 }
 
+export async function lockAndLoadClaim(
+  tx: SqlTx,
+  claim: ClaimRow,
+  nowIso: string,
+  preloadedEvent: PendingEventRow | undefined
+): Promise<
+  | { readonly locked: false }
+  | { readonly locked: true; readonly event: PendingEventRow | null }
+> {
+  if (preloadedEvent !== undefined) {
+    return (await lockDeliveryClaim(tx, claim, nowIso))
+      ? { locked: true, event: preloadedEvent }
+      : { locked: false };
+  }
+  const [locked, event] = await Promise.all([
+    lockDeliveryClaim(tx, claim, nowIso),
+    loadOutboxEvent(tx, claim.event_id),
+  ]);
+  return locked ? { locked: true, event } : { locked: false };
+}
+
 export type ParsedEventPayload =
   | { readonly ok: true; readonly payload: unknown }
   | { readonly ok: false; readonly error: string };

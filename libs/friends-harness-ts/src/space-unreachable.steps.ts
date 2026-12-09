@@ -6,10 +6,10 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import {
-  createSpace,
   openSpacesTab,
   returnToLobby,
   returnToOwnSpace,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   forgetSpace,
@@ -29,7 +29,7 @@ Given(
   "{actor}'s lobby still lists a space {actor} hosted that no longer exists",
   async (w, actor: Actor, host: Actor) => {
     await w.s.apply(focusActor, host);
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
     const link = await w.s.read(readSpaceLink, host);
     if (link === null) throw new Error(`${host} opened no space`);
     await w.s.apply(returnToLobby, host);
