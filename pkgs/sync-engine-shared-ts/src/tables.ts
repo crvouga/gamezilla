@@ -238,7 +238,11 @@ export const syncEngineMutations = defineTable({
     origin_session_id: 'text',
     origin_build_sha: 'text',
   },
-  indexes: [['client_id', 'seq'], 'cache_replay_required'],
+  indexes: [
+    ['client_id', 'seq'],
+    ['client_id', 'name', 'seq'],
+    'cache_replay_required',
+  ],
 });
 
 export const syncEngineObservabilityEvents = defineTable({

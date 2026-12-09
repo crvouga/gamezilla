@@ -12,6 +12,12 @@ export type Sqlite3Static = Awaited<ReturnType<typeof sqlite3InitModule>>;
 export type WasmDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
 
 const MAX_QUERY_ROWS = 10_000_000;
+const MAX_CACHED_STATEMENTS = 256;
+const CACHEABLE_SQL_RE = /^\s*(?:SELECT|INSERT|UPDATE|DELETE|WITH)\b/i;
+const SCHEMA_INVALIDATING_SQL_RE =
+  /^\s*(?:CREATE|DROP|ALTER|ATTACH|DETACH|VACUUM|REINDEX)\b/i;
+
+type PreparedWasmStatement = ReturnType<WasmDatabase['prepare']>;
 
 export function openMemoryDb(
   sqlite3: Sqlite3Static,
@@ -107,6 +113,7 @@ export class Oo1SqlClient implements SqliteWorkerDatabase {
   private readonly reopenFromBytes: (
     bytes: Uint8Array
   ) => Promise<WasmDatabase>;
+  private readonly statementCache = new Map<string, PreparedWasmStatement>();
 
   constructor(args: Oo1SqlClientArgs) {
     this.sqlite3 = args.sqlite3;
@@ -115,12 +122,97 @@ export class Oo1SqlClient implements SqliteWorkerDatabase {
     this.onDisconnect = args.onDisconnect;
   }
 
+  private finalizeQuietly(stmt: PreparedWasmStatement): void {
+    try {
+      stmt.finalize();
+    } catch {
+      return;
+    }
+  }
+
+  private clearStatementCache(): void {
+    for (const stmt of this.statementCache.values()) {
+      this.finalizeQuietly(stmt);
+    }
+    this.statementCache.clear();
+  }
+
+  private acquireStatement(sql: string): PreparedWasmStatement {
+    const cached = this.statementCache.get(sql);
+    if (cached !== undefined) {
+      this.statementCache.delete(sql);
+      this.statementCache.set(sql, cached);
+      return cached;
+    }
+    const stmt = this.db.prepare(sql);
+    if (this.statementCache.size >= MAX_CACHED_STATEMENTS) {
+      const oldest = this.statementCache.keys().next().value;
+      if (oldest !== undefined) {
+        const evicted = this.statementCache.get(oldest);
+        this.statementCache.delete(oldest);
+        if (evicted !== undefined) this.finalizeQuietly(evicted);
+      }
+    }
+    this.statementCache.set(sql, stmt);
+    return stmt;
+  }
+
+  private releaseStatement(
+    sql: string,
+    stmt: PreparedWasmStatement,
+    failed: boolean
+  ): void {
+    if (failed) {
+      if (this.statementCache.get(sql) === stmt) {
+        this.statementCache.delete(sql);
+      }
+      this.finalizeQuietly(stmt);
+      return;
+    }
+    try {
+      stmt.reset(true);
+    } catch {
+      if (this.statementCache.get(sql) === stmt) {
+        this.statementCache.delete(sql);
+      }
+      this.finalizeQuietly(stmt);
+    }
+  }
+
+  private withStatement<T>(
+    sql: string,
+    run: (stmt: PreparedWasmStatement) => T
+  ): T {
+    if (CACHEABLE_SQL_RE.test(sql)) {
+      const stmt = this.acquireStatement(sql);
+      let failed = false;
+      try {
+        return run(stmt);
+      } catch (error: unknown) {
+        failed = true;
+        throw error;
+      } finally {
+        this.releaseStatement(sql, stmt, failed);
+      }
+    }
+    if (SCHEMA_INVALIDATING_SQL_RE.test(sql)) {
+      this.clearStatementCache();
+    }
+    const stmt = this.db.prepare(sql);
+    try {
+      return run(stmt);
+    } finally {
+      stmt.finalize();
+    }
+  }
+
   connect(): Promise<void> {
     this.db.exec('SELECT 1');
     return Promise.resolve();
   }
 
   disconnect(): Promise<void> {
+    this.clearStatementCache();
     if (this.db.isOpen()) this.db.close();
     this.onDisconnect?.();
     return Promise.resolve();
@@ -131,6 +223,7 @@ export class Oo1SqlClient implements SqliteWorkerDatabase {
   }
 
   async importDatabaseBytes(bytes: Uint8Array): Promise<void> {
+    this.clearStatementCache();
     if (this.db.isOpen()) this.db.close();
     this.db = await this.reopenFromBytes(bytes);
   }
@@ -148,24 +241,18 @@ export class Oo1SqlClient implements SqliteWorkerDatabase {
     sql: string,
     values: readonly Value[]
   ): T[] {
-    const stmt = this.db.prepare(sql);
-    try {
+    return this.withStatement(sql, (stmt) => {
       bindValues(stmt, values);
       return parseRowList<T>(collectRows(stmt));
-    } finally {
-      stmt.finalize();
-    }
+    });
   }
 
   private runOnce(sql: string, values: readonly Value[]): RunResult {
-    const stmt = this.db.prepare(sql);
-    try {
+    return this.withStatement(sql, (stmt) => {
       bindValues(stmt, values);
       stmt.step();
       return this.runResult();
-    } finally {
-      stmt.finalize();
-    }
+    });
   }
 
   query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {

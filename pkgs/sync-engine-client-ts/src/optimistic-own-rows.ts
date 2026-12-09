@@ -1,6 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { bulk, ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { bulk, ident } from '@pkgs/sql-root-shared-ts/sql';
 import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
 
 import { FRAMEWORK_TABLE_NAMES } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
@@ -45,17 +45,12 @@ export async function recordOptimisticOwnRows(
           ] as const
       );
       await tx.run(sql`
-        DELETE FROM ${ident(SYNC_ENGINE_OPTIMISTIC_PEER_ROWS)}
-        WHERE table_name = ${table}
-          AND row_id IN (${join(chunk.map((id) => sql`${id}`))})
-      `);
-      await tx.run(sql`
         INSERT INTO ${ident(SYNC_ENGINE_OPTIMISTIC_PEER_ROWS)} (
           id, table_name, row_id, mutation_id,
           created_at, updated_at, deleted_at
         )
         VALUES ${bulk(data)}
-        ON CONFLICT (id) DO UPDATE SET
+        ON CONFLICT (table_name, row_id) DO UPDATE SET
           mutation_id = excluded.mutation_id,
           updated_at = excluded.updated_at,
           deleted_at = NULL

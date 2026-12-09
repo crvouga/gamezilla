@@ -1,7 +1,7 @@
-import { decideInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import {
   decideInMutationSnapshot,
   type MutationPermissionSnapshot,
+  readMutationPermissionSnapshot,
 } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { storedSpacePresence } from '@libs/spaces-shared-ts/stored-space-presence';
@@ -40,11 +40,18 @@ export async function requireMultiplayerSpace(
 
 export async function requireMultiplayerParticipant(
   ctx: MutationCtx,
-  args: { spaceId: string; gameId: string }
-) {
-  const scope = await multiplayerSpaceScope(ctx, args.spaceId);
-  const watch = await decideInMutation(
-    ctx,
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
+): Promise<MutationPermissionSnapshot> {
+  const [scope, permissions] =
+    existingPermissions === undefined
+      ? await Promise.all([
+          multiplayerSpaceScope(ctx, args.spaceId),
+          readMutationPermissionSnapshot(ctx),
+        ])
+      : [await multiplayerSpaceScope(ctx, args.spaceId), existingPermissions];
+  const watch = decideInMutationSnapshot(
+    permissions,
     PERMISSION.gameMultiplayerWatch,
     scope
   );
@@ -79,4 +86,5 @@ export async function requireMultiplayerParticipant(
       'CHESS_MATCHED_ONLY',
       'Only the matched people can move multiplayer pieces.'
     );
+  return permissions;
 }

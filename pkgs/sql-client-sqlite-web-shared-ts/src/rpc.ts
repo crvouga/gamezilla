@@ -58,6 +58,7 @@ export type DbChangedNotify = {
   readonly type: 'db-changed';
   readonly dbName: string;
   readonly txId?: string;
+  readonly origin?: string;
 };
 
 type OpPayloadMap = {
@@ -110,6 +111,7 @@ export type RpcRequest<O extends RpcOp = RpcOp> = {
   readonly op: O;
   readonly payload: OpPayloadMap[O];
   readonly from?: string;
+  readonly origin?: string;
 };
 
 export type RpcResponse<O extends RpcOp = RpcOp> =
