@@ -433,14 +433,21 @@ jobs:
 
   verify-nightly-coverage:
     needs: verify-nightly-admission
-    name: verify-nightly:coverage
+    name: &coverage-name verify-nightly:coverage (${{ matrix.shard }}/2)
     if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'coverage' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    permissions:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [1]
+    env: &coverage-env
+      NIGHTLY_SHARD: ${{ matrix.shard }}/2
+    permissions: &coverage-permissions
       contents: read
       actions: read # read the workflow creation time
-    steps:
+    steps: &coverage-steps
       - *budget
       - *checkout
       - uses: ./.github/actions/setup
@@ -455,7 +462,7 @@ jobs:
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verify-nightly-coverage-${{ github.run_id }}
+          name: verify-nightly-coverage-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             .cache/coverage
             .cache/architecture/*.json
@@ -466,6 +473,21 @@ jobs:
           if-no-files-found: ignore
       - name: Confirm completion within the workflow deadline
         run: 'true'
+
+  verify-nightly-coverage-after-browser:
+    needs: *visual-after-browser
+    name: *coverage-name
+    if: ${{ !cancelled() && needs.verify-nightly-admission.result == 'success' && (github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'coverage') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [2]
+    env: *coverage-env
+    permissions: *coverage-permissions
+    steps: *coverage-steps
 
   verify-nightly-performance:
     needs: verify-nightly-admission
@@ -567,6 +589,7 @@ jobs:
       - verify-nightly-visual-after-browser
       - verify-nightly-visual-after-browser-single
       - verify-nightly-coverage
+      - verify-nightly-coverage-after-browser
       - verify-nightly-performance
       - verify-nightly-storybook
       - verify-nightly-pr-load

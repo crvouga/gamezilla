@@ -62,7 +62,20 @@ function devPlugins(): PluginOption[] {
     openingChunks({
       startup: '/src/root.ts',
       opening: '/src/main.tsx',
-      maxOpeningChunkSize: 1_250_000,
+      openingGroups: [
+        {
+          name: 'opening-vendor',
+          match: (id) => id.includes('/node_modules/'),
+        },
+        {
+          name: 'opening-pkgs-shared',
+          match: (id) => id.includes('/pkgs/') && id.includes('-shared-ts/'),
+        },
+        {
+          name: 'opening-pkgs',
+          match: (id) => id.includes('/pkgs/'),
+        },
+      ],
     }),
     sqliteWebAssets({
       repoRoot,

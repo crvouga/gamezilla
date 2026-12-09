@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import {
   BUNDLE_BUDGETS,
   bundleBudgetViolations,
+  chunkImportCycles,
   dynamicChunkPreloads,
   openingDocumentPaths,
   startupCodeBudgetBytes,
@@ -197,4 +198,26 @@ test('startup shell modules defer non-opening modals, banners and command palett
       check.forbiddenStaticImport
     );
   }
+});
+
+test('chunkImportCycles accepts acyclic graphs and detects 2-node and 3-node static import cycles', () => {
+  expect(chunkImportCycles(WITHIN)).toEqual([]);
+
+  const twoCycle = chunkImportCycles([
+    { path: 'assets/a.js', bytes: 100, imports: ['assets/b.js'] },
+    { path: 'assets/b.js', bytes: 100, imports: ['assets/a.js'] },
+  ]);
+  expect(twoCycle).toEqual([
+    'Circular static chunk import: assets/a.js -> assets/b.js -> assets/a.js',
+  ]);
+
+  const threeCycle = chunkImportCycles([
+    { path: 'assets/entry.js', bytes: 100, imports: ['assets/x.js'] },
+    { path: 'assets/x.js', bytes: 100, imports: ['assets/y.js'] },
+    { path: 'assets/y.js', bytes: 100, imports: ['assets/z.js'] },
+    { path: 'assets/z.js', bytes: 100, imports: ['assets/x.js'] },
+  ]);
+  expect(threeCycle).toEqual([
+    'Circular static chunk import: assets/x.js -> assets/y.js -> assets/z.js -> assets/x.js',
+  ]);
 });

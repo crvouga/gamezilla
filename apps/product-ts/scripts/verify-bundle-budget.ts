@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   bundleBudgetViolations,
+  chunkImportCycles,
   dynamicChunkPreloads,
   staticChunkImports,
 } from './bundle-budget';
@@ -25,10 +26,13 @@ const files = readdirSync(dist, { recursive: true, withFileTypes: true })
       preloads: dynamicChunkPreloads(source),
     };
   });
-const violations = bundleBudgetViolations(
-  files,
-  readFileSync(join(dist, 'index.html'), 'utf8')
-);
+const violations = [
+  ...bundleBudgetViolations(
+    files,
+    readFileSync(join(dist, 'index.html'), 'utf8')
+  ),
+  ...chunkImportCycles(files),
+];
 if (violations.length > 0) {
   process.stderr.write(`${violations.join('\n')}\n`);
   process.exit(1);
