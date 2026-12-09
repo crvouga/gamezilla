@@ -60,10 +60,31 @@ function serializeOpenerCdp(opener: ReturnType<typeof crashAwareView>) {
   };
 }
 
+function offlineNetworkRules(appOrigin: string, offline: boolean) {
+  if (!offline) return [];
+  return [
+    {
+      urlPattern: `${appOrigin}/*`,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+      offline: false,
+    },
+    {
+      urlPattern: '',
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+      offline: true,
+    },
+  ];
+}
+
 function createChromeControls(
   view: Bun.WebView,
   serializedOpener: ReturnType<typeof serializeOpenerCdp>,
-  diagnostics: ReturnType<typeof browserCallDiagnostics>
+  diagnostics: ReturnType<typeof browserCallDiagnostics>,
+  appOrigin: string
 ) {
   const runCdp = <T = unknown>(
     method: string,
@@ -78,11 +99,15 @@ function createChromeControls(
       await runCdp('Network.enable', {});
       networkEnabled = true;
     }
-    await runCdp('Network.emulateNetworkConditions', {
+    await runCdp('Network.overrideNetworkState', {
       offline,
       latency: 0,
       downloadThroughput: offline ? 0 : -1,
       uploadThroughput: offline ? 0 : -1,
+    });
+    await runCdp('Network.emulateNetworkConditionsByRule', {
+      offline: false,
+      matchedNetworkConditions: offlineNetworkRules(appOrigin, offline),
     });
     return true;
   };
@@ -119,7 +144,12 @@ serveBrowserProcess(async (raw: unknown) => {
   const serializedOpener = serializeOpenerCdp(crashAwareView(view));
   const chrome =
     backend !== 'webkit'
-      ? createChromeControls(view, serializedOpener, diagnostics)
+      ? createChromeControls(
+          view,
+          serializedOpener,
+          diagnostics,
+          new URL(options.initialUrl).origin
+        )
       : undefined;
   const driver = new BunWebviewDriver({
     view: diagnostics.view(serializedOpener, 'opener'),

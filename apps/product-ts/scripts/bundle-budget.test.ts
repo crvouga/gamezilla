@@ -4,10 +4,10 @@ import { resolve } from 'node:path';
 import {
   BUNDLE_BUDGETS,
   bundleBudgetViolations,
+  chunkImportCycles,
   dynamicChunkPreloads,
   openingDocumentPaths,
   startupCodeBudgetBytes,
-  staticChunkImportCycles,
   staticChunkImports,
 } from './bundle-budget';
 
@@ -143,30 +143,6 @@ test('startup code counts the opening document, boot chunks, and their preloaded
   ).toBe(true);
 });
 
-test('circular static chunk imports fail bundle verification with the exact cycle', () => {
-  const cyclic = [
-    ...WITHIN,
-    {
-      path: 'assets/opening-a.js',
-      bytes: 100_000,
-      imports: ['assets/opening-b.js'],
-    },
-    {
-      path: 'assets/opening-b.js',
-      bytes: 100_000,
-      imports: ['assets/opening-a.js'],
-    },
-  ];
-  expect(staticChunkImportCycles(cyclic)).toEqual([
-    ['assets/opening-a.js', 'assets/opening-b.js', 'assets/opening-a.js'],
-  ]);
-  const violations = bundleBudgetViolations(cyclic, HTML);
-  expect(violations).toHaveLength(1);
-  expect(violations[0]).toContain(
-    'circular static chunk import: assets/opening-a.js -> assets/opening-b.js -> assets/opening-a.js'
-  );
-});
-
 test('startup shell modules defer non-opening modals, banners and command palette commands', () => {
   const repoRoot = resolve(import.meta.dirname, '../../..');
   const checks: readonly {
@@ -222,4 +198,26 @@ test('startup shell modules defer non-opening modals, banners and command palett
       check.forbiddenStaticImport
     );
   }
+});
+
+test('chunkImportCycles accepts acyclic graphs and detects 2-node and 3-node static import cycles', () => {
+  expect(chunkImportCycles(WITHIN)).toEqual([]);
+
+  const twoCycle = chunkImportCycles([
+    { path: 'assets/a.js', bytes: 100, imports: ['assets/b.js'] },
+    { path: 'assets/b.js', bytes: 100, imports: ['assets/a.js'] },
+  ]);
+  expect(twoCycle).toEqual([
+    'Circular static chunk import: assets/a.js -> assets/b.js -> assets/a.js',
+  ]);
+
+  const threeCycle = chunkImportCycles([
+    { path: 'assets/entry.js', bytes: 100, imports: ['assets/x.js'] },
+    { path: 'assets/x.js', bytes: 100, imports: ['assets/y.js'] },
+    { path: 'assets/y.js', bytes: 100, imports: ['assets/z.js'] },
+    { path: 'assets/z.js', bytes: 100, imports: ['assets/x.js'] },
+  ]);
+  expect(threeCycle).toEqual([
+    'Circular static chunk import: assets/x.js -> assets/y.js -> assets/z.js -> assets/x.js',
+  ]);
 });

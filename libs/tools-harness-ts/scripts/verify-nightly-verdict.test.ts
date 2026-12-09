@@ -86,6 +86,7 @@ describe('Verify Nightly ending', () => {
       'verify-nightly-browser': { result: 'success' },
       'verify-nightly-visual': { result: 'cancelled' },
       'verify-nightly-coverage': { result: 'success' },
+      'verify-nightly-coverage-after-browser': { result: 'success' },
     };
     const groups = nightlyGroups(needs);
     expect(failedGroups(groups).map((group) => group.name)).toEqual([

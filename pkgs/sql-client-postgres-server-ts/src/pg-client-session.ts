@@ -11,6 +11,9 @@ export function createPgClientSession(connection: PgClientConnection): Client {
     failure ??= error;
   });
   return {
+    ...(connection.pipeline === undefined
+      ? {}
+      : { pipeline: connection.pipeline }),
     async connect() {
       await connection.connect();
     },

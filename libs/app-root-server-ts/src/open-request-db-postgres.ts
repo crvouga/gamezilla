@@ -20,6 +20,7 @@ export async function openRequestDb(
       clientOptions: {
         connectionTimeoutMillis: 2_000,
         query_timeout: 10_000,
+        pipeline: true,
       },
       observeOpen: (stage, run) => observeSync(stage, run),
     })

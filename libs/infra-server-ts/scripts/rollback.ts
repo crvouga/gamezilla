@@ -79,7 +79,7 @@ export async function rollback(options: {
   if (to === from) {
     throw new Error(`${to} is already live on ${options.workerName}`);
   }
-  await options.call('POST', path, {
+  await options.call('POST', `${path}?force=true`, {
     strategy: 'percentage',
     versions: [{ version_id: to, percentage: 100 }],
     annotations: { [MESSAGE]: `rollback from ${from ?? 'none'} to ${to}` },

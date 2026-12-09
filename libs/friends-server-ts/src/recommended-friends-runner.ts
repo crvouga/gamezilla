@@ -328,8 +328,10 @@ function buildViewerSignal(
 export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
   authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { limit }) {
-    const candidates = await queryCandidates(db, env.actorId);
-    const games = await queryViewerGames(db, env.actorId);
+    const [candidates, games] = await Promise.all([
+      queryCandidates(db, env.actorId),
+      queryViewerGames(db, env.actorId),
+    ]);
     const sharedMatches = countSharedMatches(games, env.actorId);
     const viewer = buildViewerSignal(candidates[0]);
     const scored = candidates

@@ -31,6 +31,10 @@ export const NIGHTLY_VISUAL_JOBS: readonly string[] = [
   'verify-nightly-visual-after-browser',
   'verify-nightly-visual-after-browser-single',
 ];
+export const NIGHTLY_COVERAGE_JOBS: readonly string[] = [
+  'verify-nightly-coverage',
+  'verify-nightly-coverage-after-browser',
+];
 const ISSUE_TITLE = failureIssueTitle('Verify Nightly');
 const GATE_SUMMARY =
   'The complete verification catalog at nightly depth: every Quint trace, five times the property runs';
@@ -78,7 +82,11 @@ function reproduceGroup(name: string): string {
 
 function groupResult(name: string, needs: NeedsResults): string {
   const jobs =
-    name === 'visual' ? NIGHTLY_VISUAL_JOBS : [`${JOB_PREFIX}${name}`];
+    name === 'visual'
+      ? NIGHTLY_VISUAL_JOBS
+      : name === 'coverage'
+        ? NIGHTLY_COVERAGE_JOBS
+        : [`${JOB_PREFIX}${name}`];
   const results = jobs.map((job) => needs[job]?.result ?? 'missing');
   return results.find((result) => result !== 'success') ?? 'success';
 }
@@ -91,6 +99,7 @@ export function nightlyGroups(
   const reported = Object.keys(needs)
     .filter((job) => job !== 'verify-nightly-admission')
     .filter((job) => !NIGHTLY_VISUAL_JOBS.includes(job))
+    .filter((job) => !NIGHTLY_COVERAGE_JOBS.includes(job))
     .filter(
       (job) =>
         !['verify-nightly-storybook', 'verify-nightly-pr-load'].includes(job) ||
