@@ -245,6 +245,7 @@ function riderCamera(props: TrailArenaProps) {
     const selected = choice();
     if (selected && selected.scope === local())
       return props.riders.find((r) => r.index === selected.target);
+    if (props.camera === 'arena') return undefined;
     return props.riders.find((r) => String(r.index) === local());
   });
   return {

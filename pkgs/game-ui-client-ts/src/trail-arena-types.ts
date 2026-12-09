@@ -62,6 +62,7 @@ export type TrailArenaProps = TrailControls & {
    * glance.
    */
   readonly heads?: 'regular' | 'large' | undefined;
+  readonly camera?: 'follow' | 'arena' | undefined;
 };
 
 export const TRAIL_RIDER_INDICES: readonly TrailRiderIndex[] = [0, 1, 2, 3];

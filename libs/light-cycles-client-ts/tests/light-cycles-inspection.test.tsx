@@ -4,10 +4,10 @@ import {
   lightCyclesPositionCodec,
   lightCyclesStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderInDevice } from './render-in-device';
 
 afterEach(cleanup);
 
@@ -28,7 +28,7 @@ function touch(element: HTMLElement, type: string, id: number, x: number) {
 test('a watcher can lift one finger to pan and taking a rider follows their cycle with a fresh gesture', () => {
   const [riding, setRiding] = createSignal(false);
   const inputs: unknown[] = [];
-  const view = renderWithI18n(() => (
+  const view = renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={lightCyclesPositionCodec(3).encode(lightCyclesStart(3, 3))}

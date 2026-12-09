@@ -4,10 +4,10 @@ import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
 import { i18n } from '@lingui/core';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderOnDevice } from './render';
 
 afterEach(cleanup);
 
@@ -16,7 +16,7 @@ test('the court status is formatted once per change of its words, not once per f
   const config = pongConfig();
   const start = initialPongState(config, () => 0);
   const [position, setPosition] = createSignal(pongPositionCodec.encode(start));
-  const view = renderWithI18n(() => (
+  const view = renderOnDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <PongBoard
         position={position()}

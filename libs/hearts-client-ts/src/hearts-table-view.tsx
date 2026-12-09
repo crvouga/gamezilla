@@ -74,7 +74,21 @@ function trickPoints(cards: readonly Card[]): number {
   return cards.reduce((sum, card) => sum + cardPoints(card), 0);
 }
 
-function seatFacts(position: HeartsPosition, seat: Seat): string[] {
+export type TableView = {
+  readonly dealPoints: boolean;
+};
+
+export type HandView = {
+  readonly penaltyMarks: boolean;
+  readonly playableFirst: boolean;
+  readonly confirmPlay: boolean;
+};
+
+function seatFacts(
+  position: HeartsPosition,
+  seat: Seat,
+  view: TableView
+): string[] {
   const held =
     position.phase === 'done' ? 0 : 13 - playedBy(position, seat).length;
   const score = position.scores[seat] ?? 0;
@@ -83,7 +97,8 @@ function seatFacts(position: HeartsPosition, seat: Seat): string[] {
     plural(held, { one: '# card', other: '# cards' }),
     t`Score ${score}`,
   ];
-  if (position.phase === 'play') facts.push(t`Deal points ${taken}`);
+  if (position.phase === 'play' && view.dealPoints)
+    facts.push(t`Deal points ${taken}`);
   return facts;
 }
 
@@ -101,7 +116,8 @@ export function tableSeats(
     GameBoardProps,
     'position' | 'orientation' | 'committed' | 'testId' | 'hand'
   >,
-  player?: (side: GameSide) => JSX.Element | undefined
+  player?: (side: GameSide) => JSX.Element | undefined,
+  view: TableView = { dealPoints: true }
 ): readonly CardTableSeat[] {
   const position = decodeHearts(board.position);
   if (position === null) return [];
@@ -115,7 +131,7 @@ export function tableSeats(
     const index = trick === null ? -1 : (seat - trick.leader + 4) % 4;
     const played = trick?.cards[index];
     const name = heartsSeatName(side);
-    const facts = seatFacts(position, seat);
+    const facts = seatFacts(position, seat, view);
     if (taker === seat && trick) {
       const points = trickPoints(trick.cards);
       facts.push(t`This trick +${points}`);
@@ -301,12 +317,29 @@ export function tableCenter(
   return playCenter(view, position, summary);
 }
 
+function penaltyMark(card: Card) {
+  const points = cardPoints(card);
+  if (points === 0) return undefined;
+  return {
+    mark: `+${points}`,
+    label: plural(points, {
+      one: '# penalty point',
+      other: '# penalty points',
+    }),
+  };
+}
+
 export function handCards(
   board: Pick<
     GameBoardProps,
     'position' | 'hand' | 'interactive' | 'commitment' | 'orientation'
   >,
-  selected: readonly string[]
+  selected: readonly string[],
+  view: HandView = {
+    penaltyMarks: true,
+    playableFirst: true,
+    confirmPlay: false,
+  }
 ) {
   const position = decodeHearts(board.position);
   const held = parseCards(board.hand ?? '') ?? [];
@@ -320,31 +353,23 @@ export function handCards(
     const reason = cardRefusal(position, seat, held, card);
     return reason === null ? undefined : heartsRefusal(reason);
   };
-  return held
-    .map((card) => {
-      const reason = refusal(card);
-      const points = cardPoints(card);
-      return {
-        ...tableCard(card),
-        points:
-          points > 0
-            ? {
-                mark: `+${points}`,
-                label: plural(points, {
-                  one: '# penalty point',
-                  other: '# penalty points',
-                }),
-              }
-            : undefined,
-        enabled: passing
-          ? board.interactive && board.commitment === null
-          : board.interactive && reason === undefined,
-        selected: passing ? chosen.includes(card) : null,
-        refusal: reason,
-      };
-    })
-    .sort(
-      (a, b) =>
-        Number(a.refusal !== undefined) - Number(b.refusal !== undefined)
-    );
+  const selecting = passing || view.confirmPlay;
+  const cards = held.map((card) => {
+    const reason = refusal(card);
+    return {
+      ...tableCard(card),
+      points: view.penaltyMarks ? penaltyMark(card) : undefined,
+      enabled: passing
+        ? board.interactive && board.commitment === null
+        : board.interactive && reason === undefined,
+      selected: selecting ? chosen.includes(card) : null,
+      refusal: reason,
+    };
+  });
+  return view.playableFirst
+    ? cards.sort(
+        (a, b) =>
+          Number(a.refusal !== undefined) - Number(b.refusal !== undefined)
+      )
+    : cards;
 }
