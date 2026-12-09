@@ -8,6 +8,7 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { RecordSecretStore } from '@pkgs/secret-store-shared-ts/record-secret-store';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
@@ -147,6 +148,95 @@ test('each application refreshes only the configuration it owns', async () => {
       },
       { id: 'pubsub_url', value: JSON.stringify(product.pubsubUrl) },
     ]);
+  } finally {
+    await db.disconnect();
+  }
+});
+
+const COMPLETE_CONFIG = {
+  kind: 'complete',
+  google: false,
+  apple: false,
+  billing: false,
+  tts: false,
+  llm: false,
+  googleWebClientId: null,
+  pubsubUrl: null,
+  permissionPolicy: {},
+  billingGracePeriodMs: 0,
+} as const;
+
+function recordingSqlClient(
+  db: SqlClientImplBunSqlite,
+  statements: string[]
+): SqlClient {
+  return {
+    connect: () => db.connect(),
+    disconnect: () => new Promise<void>(() => undefined),
+    query: (q) => {
+      statements.push(q.text);
+      return db.query(q);
+    },
+    run: (q) => {
+      statements.push(q.text);
+      return db.run(q);
+    },
+    transaction: (fn, mode) => {
+      statements.push('transaction');
+      return db.transaction(fn, mode);
+    },
+    prepare: (q) => db.prepare(q),
+  };
+}
+
+function readyApp(db: SqlClientImplBunSqlite, statements: string[]) {
+  return new Hono()
+    .use(
+      '*',
+      createRequestDbMiddleware(new RecordSecretStore({}), {
+        ...createHarnessAdapters({ seed: 1 }),
+        http: {
+          fetch: async () => {
+            throw new Error('unexpected HTTP');
+          },
+        },
+        objectStore: new ObjectStoreImplInMemory(),
+        authServer: {
+          provider: 'idp',
+          verifySessionToken: async () => null,
+          getUser: async () => null,
+          deleteUser: async () => {},
+        },
+        protection: 'standard',
+        skipDatabaseUrlPolicy: true,
+        openSqlClient: async () => recordingSqlClient(db, statements),
+        desiredClientConfig: COMPLETE_CONFIG,
+      })
+    )
+    .get('/api/health/ready', (c) => c.text('pass'));
+}
+
+// regression: ready-probe-pays-for-cold-request-work
+test('the readiness probe answers without refreshing client configuration or waiting for the database to close', async () => {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  try {
+    await reconcileSqliteSchema(db, registerTables(CLIENT_CONFIG_TABLES));
+    const statements: string[] = [];
+    const background: Promise<unknown>[] = [];
+    const response = await readyApp(db, statements).request(
+      '/api/health/ready',
+      {},
+      {},
+      {
+        waitUntil: (work: Promise<unknown>) => background.push(work),
+        passThroughOnException: () => undefined,
+        props: {},
+      }
+    );
+    expect(response.status).toBe(200);
+    expect(statements).toEqual([]);
+    expect(background).toHaveLength(1);
   } finally {
     await db.disconnect();
   }
