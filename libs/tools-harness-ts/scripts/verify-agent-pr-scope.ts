@@ -84,3 +84,38 @@ export function agentScopeViolations(
     `agent PR actor "${input.actor}" modified governance/CI/infra path(s) without label "${ALLOW_GOVERNANCE_LABEL}": ${hits.join(', ')}`,
   ];
 }
+
+export type PrSizeBudget = {
+  readonly maxFiles: number;
+  readonly maxChangedLines: number;
+};
+
+export type PrSizeInput = {
+  readonly changedFiles: number;
+  readonly additions: number;
+  readonly deletions: number;
+};
+
+export const DEFAULT_PR_SIZE_BUDGET: PrSizeBudget = {
+  maxFiles: 40,
+  maxChangedLines: 1_500,
+};
+
+export function agentPrSizeAdvisory(
+  input: PrSizeInput,
+  budget: PrSizeBudget = DEFAULT_PR_SIZE_BUDGET
+): readonly string[] {
+  const warnings: string[] = [];
+  if (input.changedFiles > budget.maxFiles) {
+    warnings.push(
+      `PR touches ${String(input.changedFiles)} files (advisory budget: ${String(budget.maxFiles)} files); consider splitting if changes are separable.`
+    );
+  }
+  const changedLines = input.additions + input.deletions;
+  if (changedLines > budget.maxChangedLines) {
+    warnings.push(
+      `PR modifies ${String(changedLines)} lines (advisory budget: ${String(budget.maxChangedLines)} lines); consider keeping autonomous diffs small and reviewable.`
+    );
+  }
+  return warnings;
+}
