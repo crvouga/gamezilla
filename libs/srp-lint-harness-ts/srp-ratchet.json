@@ -116,6 +116,7 @@
   },
   "libs/chess-puzzle-client-ts": {
     "SRP-PKG-COHESION": 1,
+    "SRP-PKG-DEPS": 1,
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
   "libs/chess-puzzle-harness-ts": {
