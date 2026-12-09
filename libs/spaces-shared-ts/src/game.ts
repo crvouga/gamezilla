@@ -22,6 +22,7 @@ import type {
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';
+import type { SpaceFeedProjector } from './space-feed';
 
 export type GameRouterEntry<TCtx, TReturn> = {
   readonly namespace: MessageNamespace;
@@ -135,6 +136,7 @@ export type GameDefinition = GameOwnRoom & {
     event: Message
   ) => HandleResult | null;
   readonly holdsSpace?: (state: RoomState) => string | null;
+  readonly feed?: SpaceFeedProjector;
   readonly permissionForCommand?: (
     command: Message,
     topic: string

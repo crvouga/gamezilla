@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test';
 import {
   AGENT_RESTRICTED_PATHS,
   ALLOW_GOVERNANCE_LABEL,
+  agentPrSizeAdvisory,
   agentScopeViolations,
+  DEFAULT_PR_SIZE_BUDGET,
   parseLabelList,
 } from './verify-agent-pr-scope';
 
@@ -98,4 +100,30 @@ test('parseLabelList accepts JSON arrays and comma-separated labels', () => {
   expect(parseLabelList('["a","b"]')).toEqual(['a', 'b']);
   expect(parseLabelList('a, b')).toEqual(['a', 'b']);
   expect(parseLabelList(undefined)).toEqual([]);
+});
+
+test('agentPrSizeAdvisory stays silent inside budget and flags oversized file or line counts', () => {
+  expect(
+    agentPrSizeAdvisory({
+      changedFiles: DEFAULT_PR_SIZE_BUDGET.maxFiles,
+      additions: 1_000,
+      deletions: 500,
+    })
+  ).toEqual([]);
+
+  const manyFiles = agentPrSizeAdvisory({
+    changedFiles: DEFAULT_PR_SIZE_BUDGET.maxFiles + 1,
+    additions: 100,
+    deletions: 50,
+  });
+  expect(manyFiles).toHaveLength(1);
+  expect(manyFiles[0]).toContain('41 files');
+
+  const manyLines = agentPrSizeAdvisory({
+    changedFiles: 5,
+    additions: 1_200,
+    deletions: 400,
+  });
+  expect(manyLines).toHaveLength(1);
+  expect(manyLines[0]).toContain('1600 lines');
 });

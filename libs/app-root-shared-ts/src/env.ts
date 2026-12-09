@@ -34,6 +34,7 @@ export type ApiWorkerEnv = {
   OBSERVABILITY_ENABLED?: string;
   DEPLOYMENT_ENVIRONMENT?: string;
   DEPLOYMENT_PROTECTION?: string;
+  FEATURE_FLAG_OVERRIDES?: string;
   ADMIN_ACCOUNT_IDS?: string;
   BUILD_SHA?: string;
   GITHUB_ADMIN_TOKEN?: string;

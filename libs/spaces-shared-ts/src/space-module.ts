@@ -39,6 +39,7 @@ import {
   spaceActivityEventReducer,
   spaceActivityEvtNs,
 } from './space-activity';
+import type { SpaceFeedProjector } from './space-feed';
 import {
   spaceLogCmdNs,
   spaceLogCommandRouter,
@@ -70,6 +71,7 @@ export type SpaceModule = RoomModule<RoomState, Message, Message, string> & {
     payload: Message,
     now: number
   ) => Message;
+  readonly feedProjectors: readonly SpaceFeedProjector[];
 };
 
 export type SpaceModulePorts = {
@@ -322,6 +324,9 @@ export function createSpaceModule(
       },
       presenceCommand: spacePresenceCommand,
     }),
+    feedProjectors: [
+      ...new Set(games.flatMap((game) => (game.feed ? [game.feed] : []))),
+    ],
     recoverLocalEffects: (state) =>
       games.flatMap((game) => [...(game.recoverLocalEffects?.(state) ?? [])]),
     prepareLocalCommand: (state, payload, at) =>
