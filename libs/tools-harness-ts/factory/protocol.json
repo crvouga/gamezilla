@@ -34,7 +34,8 @@
     "bun libs/tools-harness-ts/scripts/factory.ts init --platform <platform> --cli <cli> --model <model>",
     "bun libs/tools-harness-ts/scripts/factory.ts next --role worker --platform <platform> --cli <cli> --model <model>",
     "<cli> heartbeat (every <= 15 minutes inside worktreePath; exits 1 if factory-paused)",
-    "<cli> submit --platform <platform> --cli <cli> --model <model> | --propose-protected | release --reason <text> | close-fixed <issue> --evidence <text> | plan-submit <goal> --file <plan.json>"
+    "<cli> submit --platform <platform> --cli <cli> --model <model> | --propose-protected | release --reason <text> | close-fixed <issue> --evidence <text> | plan-submit <goal> --file <plan.json>",
+    "bun libs/tools-harness-ts/scripts/factory.ts review [<pull>] [--decision approve|request-changes --comment <text>] --platform <platform> --cli <cli> --model <model>"
   ],
   "provenanceTrailers": [
     "Factory-Worker",
@@ -54,6 +55,7 @@
   "killSwitchAndHealth": {
     "pauseLabel": "factory-paused",
     "pauseEffect": "Halts next claims, heartbeats, submit pushes/PRs, plan-submit planning, close-fixed issue closing, update-behind branch updates, automated Release deploys, automated Infra applies, health catch-up releases, and factory-scope CI checks across all platforms while disarming auto-merge on open agent pull requests via Factory Reaper and factory CLI; emergency rollback, release-recover, restore drills, abandoned lock recovery, and worker lease release stay permitted.",
+    "boundedRetries": "Pull requests exceeding maxRepairRounds and issues expiring maxExpiredClaims times automatically lose agent-ready and park in triage with an explicit failure comment requiring maintainer intervention.",
     "healthSignal": "bun libs/tools-harness-ts/scripts/factory.ts status reports health.stalled=true when unpaused eligible work waits >= idleAlertMinutes with zero active claims."
   }
 }

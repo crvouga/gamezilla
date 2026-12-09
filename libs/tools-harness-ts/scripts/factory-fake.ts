@@ -10,7 +10,12 @@ import {
   nextId,
 } from './factory-fake-state';
 import type { FactoryGit, LocalCommit } from './factory-git';
-import type { FactoryGitHub, LabelSpec, NewPull } from './factory-github';
+import type {
+  FactoryGitHub,
+  LabelSpec,
+  NewPull,
+  NewReview,
+} from './factory-github';
 import { inferVendor } from './factory-provenance';
 import type { CommandResult } from './factory-shell';
 
@@ -184,6 +189,27 @@ function pulls(state: FakeState) {
   };
 }
 
+function reviewMethods(state: FakeState, login: string) {
+  return {
+    pullFiles: async (number: number) => state.pullFiles.get(number) ?? [],
+    pullDiff: async (number: number) => state.pullDiffs.get(number) ?? '',
+    pullReviews: async (number: number) => state.reviews.get(number) ?? [],
+    submitReview: async (number: number, review: NewReview) => {
+      state.calls.push(`review #${String(number)} ${review.event}`);
+      const existing = state.reviews.get(number) ?? [];
+      state.reviews.set(number, [
+        ...existing,
+        {
+          state: review.event === 'APPROVE' ? 'APPROVED' : 'CHANGES_REQUESTED',
+          commitId: review.commitId,
+          author: login,
+          body: review.body,
+        },
+      ]);
+    },
+  };
+}
+
 function fakeGitHub(state: FakeState, login: string): FactoryGitHub {
   return {
     viewer: async () => login,
@@ -213,6 +239,7 @@ function fakeGitHub(state: FakeState, login: string): FactoryGitHub {
     ...labels(state),
     ...refs(state),
     ...pulls(state),
+    ...reviewMethods(state, login),
   };
 }
 

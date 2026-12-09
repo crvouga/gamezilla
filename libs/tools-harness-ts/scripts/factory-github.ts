@@ -76,6 +76,19 @@ export type LabelSpec = {
   readonly description: string;
 };
 
+export type FactoryReview = {
+  readonly state: string;
+  readonly commitId: string;
+  readonly author: string;
+  readonly body: string;
+};
+
+export type NewReview = {
+  readonly commitId: string;
+  readonly event: 'APPROVE' | 'REQUEST_CHANGES';
+  readonly body: string;
+};
+
 export type FactoryGitHub = {
   readonly viewer: () => Promise<string>;
   readonly canPush: () => Promise<boolean>;
@@ -115,4 +128,8 @@ export type FactoryGitHub = {
   readonly createIssue: (issue: NewIssue) => Promise<number>;
   readonly closeIssue: (number: number) => Promise<void>;
   readonly closePull: (number: number) => Promise<void>;
+  readonly pullFiles: (number: number) => Promise<readonly string[]>;
+  readonly pullDiff: (number: number) => Promise<string>;
+  readonly pullReviews: (number: number) => Promise<readonly FactoryReview[]>;
+  readonly submitReview: (number: number, review: NewReview) => Promise<void>;
 };

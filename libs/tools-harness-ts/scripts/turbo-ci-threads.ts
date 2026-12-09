@@ -57,6 +57,7 @@ export function resolveUi(env: NodeJS.ProcessEnv): string | undefined {
 const FAST_PR_GOVERNANCE_TASKS: ReadonlySet<string> = new Set([
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:actionlint',
+  '@libs/tools-harness-ts#verify:holdouts',
   '@libs/tools-harness-ts#verify:root-lint',
   '@libs/tools-harness-ts#verify:workflow-security',
 ]);

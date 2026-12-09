@@ -91,6 +91,7 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
     '@libs/tools-harness-ts#verify:actionlint',
     '@libs/tools-harness-ts#verify:secrets',
     '@libs/tools-harness-ts#verify:workflow-security',
+    '@libs/tools-harness-ts#verify:holdouts',
   ]);
   for (const task of PR_TASKS) expect(MAIN_VERIFY_TASKS).toContain(task);
 });
@@ -103,6 +104,7 @@ test('Release preserves irreversible-change and security safeguards before it de
     'test',
     '@libs/tools-harness-ts#verify:secrets',
     '@libs/tools-harness-ts#verify:workflow-security',
+    '@libs/tools-harness-ts#verify:holdouts',
     '@libs/runtime-server-ts#verify:schema-evolution',
     '@apps/product-ts#verify:worker-bundle',
   ])
