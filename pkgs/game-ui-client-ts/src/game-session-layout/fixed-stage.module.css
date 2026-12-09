@@ -217,6 +217,11 @@
   --game-command-extra: calc(var(--ui-control-size-md) + var(--ui-space-2));
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .commands {
+  border-block-start: 0;
+  border-radius: var(--ui-radius-bar);
+  background-color: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-bar);
   padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
   min-height: max(
     var(--ui-bar-height),
@@ -333,7 +338,9 @@
   }
 }
 
-.commands[data-empty="true"] {
+.commands[data-empty="true"],
+:global([data-component="AppFrame"][data-mode="wide"])
+  .commands[data-empty="true"] {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
