@@ -37,6 +37,8 @@ export const RED_CONCLUSIONS: ReadonlySet<string> = new Set([
   'cancelled',
 ]);
 
+export const PAUSE_HALT_MARKER = 'factory-paused label is active';
+
 export const REPORT_SETTLE_MS = 15 * 60_000;
 
 export const NIGHTLY_WORKFLOW = 'verify-nightly.yml';
@@ -100,6 +102,7 @@ export function nightlyAbsent(
 }
 
 export type FailedJob = {
+  readonly id: number;
   readonly name: string;
   readonly conclusion: string;
   readonly url: string;
@@ -234,6 +237,7 @@ export function failureIssues(gh: Gh, repo: string): readonly FailureIssue[] {
 
 function failedJobFrom(value: unknown): FailedJob {
   return {
+    id: requiredNumber(value, 'id'),
     name: requiredString(value, 'name'),
     conclusion: requiredString(value, 'conclusion'),
     url: requiredString(value, 'url'),
@@ -252,11 +256,32 @@ function failedJobs(gh: Gh, repo: string, run: CompletedRun): FailedJob[] {
       '-f',
       'per_page=100',
       '--jq',
-      '.jobs[] | {name, conclusion, url: .html_url} | tojson',
+      '.jobs[] | {id, name, conclusion, url: .html_url} | tojson',
     ])
   )
     .map(failedJobFrom)
     .filter((job) => RED_CONCLUSIONS.has(job.conclusion));
+}
+
+export function haltedByPause(
+  gh: Gh,
+  repo: string,
+  run: CompletedRun
+): boolean {
+  const jobs = failedJobs(gh, repo, run);
+  return (
+    jobs.length > 0 &&
+    jobs.every((job) =>
+      gh([
+        'api',
+        '-X',
+        'GET',
+        `repos/${repo}/check-runs/${String(job.id)}/annotations`,
+        '--jq',
+        '.[].message',
+      ]).includes(PAUSE_HALT_MARKER)
+    )
+  );
 }
 
 function ensureLabel(gh: Gh, repo: string): void {
@@ -382,6 +407,8 @@ export function runSweep(options: {
     const report = missedFailureReport(latest, issues, nowMs);
     if (report === undefined)
       return `${workflow}: newest completed run on main ${latest?.url ?? 'none'} (${latest?.conclusion ?? 'none'}) needs no new report.`;
+    if (haltedByPause(gh, repo, report.run))
+      return `${workflow}: newest completed run on main ${report.run.url} (${report.run.conclusion}) was halted by the factory-paused kill switch and needs no report.`;
     fileMissedReport(gh, { repo, owner: options.owner, report });
     return `${workflow}: reported ${report.run.url} (${report.run.conclusion}) on ${report.openIssue === undefined ? 'a new issue' : `issue #${report.openIssue}`}.`;
   });
