@@ -89,7 +89,7 @@ export const NIGHTLY_SUITES = {
       '@libs/billing-harness-ts#formal-nightly',
     ],
     deadlineSeconds: SHARD_DEADLINE_SECONDS,
-    shards: 1,
+    shards: 2,
     nightlyScope: 'whole',
   },
   performance: {
@@ -133,10 +133,24 @@ export function activeProfile(
   return PROFILES[name];
 }
 
+function coverageTasksForShard(shard: string | undefined): readonly string[] {
+  if (!shard) return NIGHTLY_SUITES.coverage.tasks;
+  if (shard === '1/2')
+    return NIGHTLY_SUITES.coverage.tasks.filter((task) =>
+      task.endsWith('#formal-nightly')
+    );
+  if (shard === '2/2')
+    return NIGHTLY_SUITES.coverage.tasks.filter(
+      (task) => !task.endsWith('#formal-nightly')
+    );
+  throw new Error(`Unexpected coverage shard: ${shard}`);
+}
+
 export function verifyAggregatorTasks(
   arg: string,
   gateTasks: readonly string[],
-  storybookShard?: string
+  storybookShard?: string,
+  nightlyShard?: string
 ): readonly string[] | null {
   if (arg === GATE_AGGREGATOR) return gateTasks;
   if (arg === NIGHTLY_AGGREGATOR)
@@ -154,6 +168,7 @@ export function verifyAggregatorTasks(
     return NIGHTLY_SUITES.visual.tasks.filter(
       (task) => task !== STORYBOOK_MCP_TEST
     );
+  if (suite === 'coverage') return coverageTasksForShard(nightlyShard);
   return NIGHTLY_SUITES[suite].tasks;
 }
 

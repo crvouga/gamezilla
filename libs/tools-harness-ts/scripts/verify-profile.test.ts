@@ -186,6 +186,7 @@ describe('verification commands', () => {
 // regression: nightly-visual-sibling-cancelled
 const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
   browser: "${{ inputs.browser-journey != 'game-table' }}",
+  coverage: false,
   visual: false,
 };
 
@@ -277,6 +278,62 @@ describe('Verify Nightly browser runner', () => {
   });
 });
 
+describe('Verify Nightly coverage sharding', () => {
+  test('coverage shards partition coverage and formal-nightly tasks without gaps', () => {
+    const first = present(
+      verifyAggregatorTasks(
+        'verify-nightly:coverage',
+        MAIN_VERIFY_TASKS,
+        undefined,
+        '1/2'
+      ),
+      'coverage 1/2'
+    );
+    const second = present(
+      verifyAggregatorTasks(
+        'verify-nightly:coverage',
+        MAIN_VERIFY_TASKS,
+        undefined,
+        '2/2'
+      ),
+      'coverage 2/2'
+    );
+    expect(first.every((t) => t.endsWith('#formal-nightly'))).toBe(true);
+    expect(second.some((t) => t.endsWith('#formal-nightly'))).toBe(false);
+    expect(second).toContain('//#task:verify:coverage');
+    expect([...first, ...second].sort()).toEqual(
+      [...NIGHTLY_SUITES.coverage.tasks].sort()
+    );
+    expect(() =>
+      verifyAggregatorTasks(
+        'verify-nightly:coverage',
+        MAIN_VERIFY_TASKS,
+        undefined,
+        '3/2'
+      )
+    ).toThrow('Unexpected coverage shard');
+  });
+
+  test('coverage verdict aggregates both coverage shards', () => {
+    const partial = nightlyGroups(
+      {
+        'verify-nightly-coverage': { result: 'success' },
+        'verify-nightly-coverage-after-browser': { result: 'failure' },
+      },
+      'coverage'
+    );
+    expect(failedGroups(partial)).toHaveLength(1);
+    const passing = nightlyGroups(
+      {
+        'verify-nightly-coverage': { result: 'success' },
+        'verify-nightly-coverage-after-browser': { result: 'success' },
+      },
+      'coverage'
+    );
+    expect(failedGroups(passing)).toEqual([]);
+  });
+});
+
 describe('Verify Nightly shard spread', () => {
   // regression: nightly-visual-single-runner-timeout
   test('a suite spreads over as many shards as its profile names, each taking its share', () => {
@@ -298,8 +355,8 @@ describe('Verify Nightly shard spread', () => {
           continue;
         }
         const place =
-          suite === 'visual'
-            ? '${{ matrix.shard }}/8'
+          suite === 'visual' || suite === 'coverage'
+            ? '${{ matrix.shard }}/' + String(config.shards)
             : '${{ matrix.shard }}/${{ strategy.job-total }}';
         expect(job.strategy?.['fail-fast'], suite).toBe(
           FAIL_FAST[suite] ?? true
