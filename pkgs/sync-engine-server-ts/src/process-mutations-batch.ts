@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { propagateRequestMeta } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { MAX_MUTATIONS_BATCH } from '@pkgs/sync-engine-shared-ts/bounds';
@@ -145,7 +146,7 @@ function verdictOf(
 }
 
 function replaySavepoint(tx: SqlClient, finalRecord: boolean): SqlClient {
-  return {
+  return propagateRequestMeta(tx, {
     connect: () => tx.connect(),
     disconnect: () => Promise.resolve(),
     query: (q) => tx.query(q),
@@ -182,5 +183,5 @@ function replaySavepoint(tx: SqlClient, finalRecord: boolean): SqlClient {
         throw error;
       }
     },
-  };
+  });
 }

@@ -41,6 +41,8 @@ test('ensuring an existing owner reads its state without inserting or updating t
     expect(Boolean(owner.available)).toBe(false);
     expect(statements).toHaveLength(1);
     expect(statements[0]).toStartWith('SELECT current_id, available');
+    expect(statements[0]).not.toContain('INSERT');
+    expect(statements[0]).not.toContain('DO UPDATE');
   } finally {
     await db.disconnect();
   }
