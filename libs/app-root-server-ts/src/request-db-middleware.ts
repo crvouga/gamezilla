@@ -187,10 +187,32 @@ async function disconnectRequestSqlClient(sqlClient: SqlClient): Promise<void> {
   }
 }
 
+export const READINESS_PATH = '/api/health/ready';
+
+async function releaseRequestSqlClient(
+  c: AttachRequestDatabaseArgs['c'],
+  sqlClient: SqlClient
+): Promise<void> {
+  const closing = disconnectRequestSqlClient(sqlClient);
+  let waitUntil: ((work: Promise<unknown>) => void) | undefined;
+  try {
+    const background = c.executionCtx;
+    waitUntil = (work) => background.waitUntil(work);
+  } catch {
+    waitUntil = undefined;
+  }
+  if (waitUntil === undefined) {
+    await closing;
+    return;
+  }
+  waitUntil(closing);
+}
+
 async function attachRequestDatabase(
   args: AttachRequestDatabaseArgs
 ): Promise<Response | void> {
   const { c, next, options, secretStore, clientConfigLatch } = args;
+  const isReadinessProbe = new URL(c.req.url).pathname === READINESS_PATH;
   const { authServer, clock, timers, createId } = options;
   const sqlClient = await openRequestSqlClient(options);
   const kv = new KvImplPostgres(sqlClient, clock.now);
@@ -212,14 +234,16 @@ async function attachRequestDatabase(
     c.set('sessionAuth', sessionAuth);
     c.set('authServer', authServer);
     try {
-      await materializeClientConfigIfNeeded(
-        sqlClient,
-        options,
-        clientConfigLatch
-      );
+      if (!isReadinessProbe) {
+        await materializeClientConfigIfNeeded(
+          sqlClient,
+          options,
+          clientConfigLatch
+        );
+      }
       return await next();
     } finally {
-      await disconnectRequestSqlClient(sqlClient);
+      await releaseRequestSqlClient(c, sqlClient);
     }
   });
 }

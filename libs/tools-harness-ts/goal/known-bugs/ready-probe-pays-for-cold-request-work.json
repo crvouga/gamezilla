@@ -1,0 +1,4 @@
+{
+  "summary": "In production the outside readiness probe (/api/health/ready) answered in about 590 ms, past the half-second the-app-opens-quickly promise, because the request database middleware refreshed client configuration before the probe's SELECT 1 and waited for the Postgres session to close before returning the response. The probe now skips the configuration refresh, and every request closes its session in the background after the response is produced.",
+  "regressionTest": "libs/app-root-server-ts/tests/request-db-error.test.ts"
+}
