@@ -48,4 +48,23 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
     throw new Error('Playfield is missing');
   expect(board.x + board.width).toBeLessThanOrEqual(controls.x);
   expect(board.width).toBeGreaterThan(controls.width * 3);
+  const stage = await page.locator('[data-game-slot="stage"]').boundingBox();
+  const commands = await page
+    .locator('[data-game-slot="controls"]')
+    .boundingBox();
+  expect(stage).not.toBeNull();
+  expect(commands).not.toBeNull();
+  if (stage === null || commands === null)
+    throw new Error('Stage or command bar is missing');
+  expect(commands.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+  expect(commands.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  const tops: number[] = [];
+  for (const name of ['Undo', 'Redo', 'Restart', 'Progress']) {
+    const box = await page
+      .getByRole('button', { name, exact: true })
+      .boundingBox();
+    expect(box).not.toBeNull();
+    if (box) tops.push(Math.round(box.y));
+  }
+  expect(tops.every((top) => top === tops[0])).toBe(true);
 });
