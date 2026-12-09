@@ -38,6 +38,7 @@ const REQUEST = {
     maxLatencyMultiplier: 3,
     minLatencyHeadroomMs: 1000,
     absoluteLatencyCeilingMs: 4000,
+    toleratedSlowProbes: 1,
   },
 };
 

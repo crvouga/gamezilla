@@ -88,16 +88,41 @@ test('compareCanaryToBaseline passes healthy canaries and rejects error or laten
   expect(errorRegression.ok).toBe(false);
 
   const latencyRegression = compareCanaryToBaseline(
-    windowOf({ p95Ms: 100 }),
-    windowOf({ p95Ms: 1200 }),
+    windowOf({ p95Ms: 100, latenciesMs: [100] }),
+    windowOf({ p95Ms: 1200, latenciesMs: [1200, 1200, 1200, 1200] }),
     DEFAULT_CANARY_POLICY
   );
   expect(latencyRegression.ok).toBe(false);
 
   const ceilingBreach = compareCanaryToBaseline(
-    windowOf({ p95Ms: 2500 }),
-    windowOf({ p95Ms: 4200 }),
+    windowOf({ p95Ms: 2500, latenciesMs: [2500] }),
+    windowOf({ p95Ms: 4200, latenciesMs: [4200, 4200, 4200, 4200] }),
     DEFAULT_CANARY_POLICY
   );
   expect(ceilingBreach.ok).toBe(false);
+});
+
+test('compareCanaryToBaseline tolerates a lone slow probe but not a sustained slowdown (issue #2022)', () => {
+  const baseline = windowOf({ p95Ms: 277, latenciesMs: [250, 277] });
+  const loneOutlier = compareCanaryToBaseline(
+    baseline,
+    windowOf({
+      total: 8,
+      latenciesMs: [240, 250, 260, 270, 280, 290, 300, 1331],
+      p95Ms: 1331,
+    }),
+    DEFAULT_CANARY_POLICY
+  );
+  expect(loneOutlier.ok).toBe(true);
+
+  const sustained = compareCanaryToBaseline(
+    baseline,
+    windowOf({
+      total: 8,
+      latenciesMs: [240, 250, 260, 270, 280, 290, 1300, 1331],
+      p95Ms: 1331,
+    }),
+    DEFAULT_CANARY_POLICY
+  );
+  expect(sustained.ok).toBe(false);
 });
