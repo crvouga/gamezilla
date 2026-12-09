@@ -8,6 +8,7 @@
     "../app-root-shared-ts/src/vite-env.d.ts",
     "./conformance/**/*.ts",
     "./goal/**/*.ts",
+    "./holdouts/**/*.ts",
     "./naming/**/*.ts",
     "./scripts/**/*.ts"
   ],

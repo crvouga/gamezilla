@@ -70,6 +70,7 @@ export type FactoryConfig = {
   readonly excludeLabels: readonly string[];
   readonly priorityLabels: readonly string[];
   readonly maxRepairRounds: number;
+  readonly maxExpiredClaims: number;
   readonly leaseMinutes: number;
   readonly reapGraceMinutes: number;
   readonly maxChildIssuesPerGoal: number;
@@ -164,6 +165,7 @@ const FIELDS: Readonly<Record<string, Guard<unknown>>> = {
   excludeLabels: isTextList,
   priorityLabels: isTextList,
   maxRepairRounds: integerBetween(1, 10),
+  maxExpiredClaims: integerBetween(1, 10),
   leaseMinutes: integerBetween(5, 1440),
   reapGraceMinutes: integerBetween(1, 60),
   maxChildIssuesPerGoal: integerBetween(1, 20),

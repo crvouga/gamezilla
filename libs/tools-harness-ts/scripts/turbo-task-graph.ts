@@ -118,6 +118,7 @@ export const VERIFY_LEAVES = [
   '@libs/tools-harness-ts#verify:rebrand',
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:workflow-security',
+  '@libs/tools-harness-ts#verify:holdouts',
   'verify:board-contract',
 ];
 

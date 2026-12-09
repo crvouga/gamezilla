@@ -23,6 +23,7 @@
   ],
   "priorityLabels": ["ci-failure", "slo-failure", "bug-report", "bug"],
   "maxRepairRounds": 3,
+  "maxExpiredClaims": 3,
   "leaseMinutes": 45,
   "reapGraceMinutes": 5,
   "maxChildIssuesPerGoal": 5,
