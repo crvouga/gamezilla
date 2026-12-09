@@ -47,8 +47,8 @@ import {
   COLUMN_LABELS,
   ROW_LABELS,
   rackTiles,
-  squareText,
 } from './word-tiles-cells';
+import { useWordTilesLook } from './word-tiles-look';
 import { WordTilesBlankChooser } from './word-tiles-panels';
 import { previewCandidate } from './word-tiles-preview';
 import { PuzzleBonusContext } from './word-tiles-puzzle-bonus-context';
@@ -180,8 +180,10 @@ function PuzzleRack(props: {
   state: ReturnType<typeof createPuzzleBoard>;
   boardId: string;
 }): JSX.Element {
+  const look = useWordTilesLook();
   return (
     <TileRack
+      showPoints={look.showPoints()}
       placement={
         props.state.editable()
           ? {
@@ -280,6 +282,7 @@ function PuzzleBoardSurface(props: {
   boardId: string;
   lexicon: LexiconState;
 }): JSX.Element {
+  const look = useWordTilesLook();
   return (
     <WordTileWorkspace
       board={
@@ -291,7 +294,8 @@ function PuzzleBoardSurface(props: {
           columnLabels={COLUMN_LABELS}
           rowLabels={ROW_LABELS}
           cells={props.state.cells()}
-          squareText={squareText}
+          squareText={look.squareText()}
+          showPoints={look.showPoints()}
           canActivate={(id) =>
             pressChanges(props.state.candidate(), props.state.editable(), id)
           }

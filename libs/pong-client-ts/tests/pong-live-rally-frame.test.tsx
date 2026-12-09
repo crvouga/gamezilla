@@ -1,12 +1,13 @@
 // @io-wall-ok clock
+
 import { expect, spyOn, test } from 'bun:test';
 import meta, { LiveRally } from '@libs/pong-client-ts/pong-board-view.stories';
 import { loadAllAvatarStyles } from '@libs/profile-shared-ts/dicebear-styles';
 import { i18n } from '@lingui/core';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { renderOnDevice } from './render';
 
 function manualFrames(): {
   readonly frame: (time: number) => void;
@@ -33,7 +34,7 @@ function manualFrames(): {
   };
 }
 
-function rallyElements(view: ReturnType<typeof renderWithI18n>) {
+function rallyElements(view: ReturnType<typeof renderOnDevice>) {
   return {
     court: view.getByRole('application', { name: 'Pong court' }),
     ball: view.getByTestId('game-session-board-ball'),
@@ -71,7 +72,7 @@ async function playUntilPoint(layout: {
   height: number;
 }): Promise<void> {
   const frames = manualFrames();
-  const view = renderWithI18n(() => (
+  const view = renderOnDevice(() => (
     <ThemeProvider fixedLayout={layout}>
       {LiveRally.render(meta.args, { parameters: meta.parameters })}
     </ThemeProvider>

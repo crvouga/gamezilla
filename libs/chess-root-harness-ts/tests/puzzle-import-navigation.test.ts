@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
+import { openGameChoice } from '@libs/game-session-harness-ts/game-navigation';
 import {
   followPuzzleImport,
   readPuzzleImport,
@@ -59,7 +60,7 @@ test('admin puzzle loader accepts a two-part CSV and leaves its worker available
   });
 }, 30000);
 
-test('chess offers no administrative settings even to an admin', async () => {
+test('chess offers its settings to an admin without administrative tools', async () => {
   await using s = await openHarness();
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(joinPuzzleTeam, 'alice');
@@ -67,5 +68,8 @@ test('chess offers no administrative settings even to an admin', async () => {
   await s.apply(openGamePuzzles, 'alice', CHESS_GAME_ID);
   await s.apply(leavePuzzleForGameChoices, 'alice');
   expect(await s.read(sees, Handles.gameChoices)).toBe(true);
-  expect(await s.read(sees, 'game-choice-settings')).toBe(false);
+  expect(await s.read(sees, 'game-choice-settings')).toBe(true);
+  await s.apply(openGameChoice, 'alice', 'settings');
+  expect(await s.read(sees, 'game-settings')).toBe(true);
+  expect(await s.read(sees, 'chess-settings-developer')).toBe(false);
 }, 30000);

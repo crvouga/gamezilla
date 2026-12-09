@@ -1,4 +1,5 @@
 import { parseFleet } from '@libs/battleship-shared-ts/battleship-fleet';
+import type { Shot } from '@libs/battleship-shared-ts/battleship-position';
 import {
   BATTLESHIP_PREFIX,
   decodeBattleshipPosition,
@@ -41,6 +42,11 @@ import {
   fleetGridCells,
   shotGridCells,
 } from './battleship-grid-cells';
+import {
+  confirmShot,
+  shotAnimation,
+  useBoardAids,
+} from './battleship-preferences';
 
 function createAim(props: GameBoardProps) {
   const [pending, setPending] = createSignal<{
@@ -75,6 +81,7 @@ function panelLabels(
 }
 
 function BattleshipPreviewWaters(props: GameBoardProps): JSX.Element {
+  const aids = useBoardAids();
   const shots = createMemo(
     () =>
       (
@@ -100,6 +107,7 @@ function BattleshipPreviewWaters(props: GameBoardProps): JSX.Element {
       cellTestId={(cell) => `${props.testId}-${cell}`}
       columnLabels={COLUMN_LABELS}
       rowLabels={ROW_LABELS}
+      coordinates={aids().coordinates}
       cells={cells()}
     />
   );
@@ -147,6 +155,7 @@ function createPlayTargeting(
   interactive: () => boolean
 ) {
   const cues = useGameCuePort();
+  const confirm = confirmShot.use();
   const aim = createAim(props);
   const position = createMemo(() => props.position);
   const syncKey = createMemo(() => props.syncKey);
@@ -168,10 +177,49 @@ function createPlayTargeting(
   );
   const confirming = () =>
     (interactive() || aim.aiming() !== null) && view() === 'target';
-  return { aim, selected, setSelected, view, setView, confirming };
+  const aimAt = (cell: string): void => {
+    if (confirm()) setSelected(cell);
+    else if (interactive() && aim.aiming() === null) aim.fire(cell);
+  };
+  return {
+    aim,
+    selected,
+    setSelected,
+    aimAt,
+    confirm,
+    view,
+    setView,
+    confirming,
+  };
 }
 
 type PlayTargeting = ReturnType<typeof createPlayTargeting>;
+
+function createOwnGrids(
+  fleet: () => ReturnType<typeof parseFleet> | null,
+  incoming: () => readonly Shot[],
+  animate: () => boolean
+) {
+  const own = createShotGrid(() => {
+    const mine = fleet();
+    return mine === null
+      ? shotGridCells({ shots: incoming(), interactive: false, aiming: null })
+      : fleetGridCells(mine, incoming());
+  }, animate);
+  const ownShips = createMemo(() => {
+    const mine = fleet();
+    return mine === null
+      ? sunkTargetShipOverlays(incoming())
+      : ownShipOverlays(mine, incoming());
+  });
+  const ownRoster = createMemo<readonly FleetRosterShip[]>(() => {
+    const mine = fleet();
+    return mine === null
+      ? enemyFleetRoster(incoming())
+      : ownFleetRoster(mine, incoming());
+  });
+  return { own, ownShips, ownRoster };
+}
 
 function createPlayGrids(
   props: GameBoardProps,
@@ -188,32 +236,17 @@ function createPlayGrids(
   const outgoing = () =>
     battle().shots[requireTwoPlayerSide(props.orientation)];
   const labels = createMemo(() => panelLabels(viewer(), props.orientation));
-  const own = createShotGrid(() => {
-    const mine = fleet();
-    return mine === null
-      ? shotGridCells({ shots: incoming(), interactive: false, aiming: null })
-      : fleetGridCells(mine, incoming());
-  });
-  const ownShips = createMemo(() => {
-    const mine = fleet();
-    return mine === null
-      ? sunkTargetShipOverlays(incoming())
-      : ownShipOverlays(mine, incoming());
-  });
-  const ownRoster = createMemo<readonly FleetRosterShip[]>(() => {
-    const mine = fleet();
-    return mine === null
-      ? enemyFleetRoster(incoming())
-      : ownFleetRoster(mine, incoming());
-  });
+  const animate = shotAnimation.use();
   const targetShips = createMemo(() => sunkTargetShipOverlays(outgoing()));
   const targetRoster = createMemo(() => enemyFleetRoster(outgoing()));
-  const targetCells = createShotGrid(() =>
-    shotGridCells({
-      shots: outgoing(),
-      interactive: interactive() && targeting.aim.aiming() === null,
-      aiming: targeting.aim.aiming(),
-    })
+  const targetCells = createShotGrid(
+    () =>
+      shotGridCells({
+        shots: outgoing(),
+        interactive: interactive() && targeting.aim.aiming() === null,
+        aiming: targeting.aim.aiming(),
+      }),
+    animate
   );
   const aimCells = createMemo(() =>
     markAim(
@@ -222,10 +255,8 @@ function createPlayGrids(
     )
   );
   return {
+    ...createOwnGrids(fleet, incoming, animate),
     labels,
-    own,
-    ownShips,
-    ownRoster,
     targetShips,
     targetRoster,
     aimCells,
@@ -242,6 +273,7 @@ function PlayConfirmation(props: {
     <Show when={props.targeting.confirming()}>
       <ShotConfirmation
         region={props.region()}
+        confirm={props.targeting.confirm()}
         selected={props.targeting.selected()}
         pending={props.targeting.aim.aiming() !== null}
         testId={props.testId}
@@ -279,7 +311,7 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         targetShips={grids.targetShips()}
         targetRoster={grids.targetRoster()}
         activeTarget={targeting.aim.aiming() ?? targeting.selected()}
-        onAim={targeting.setSelected}
+        onAim={targeting.aimAt}
         ships={props.setup !== null}
         inspect={!interactive() && targeting.aim.aiming() === null}
         finished={battle().winner !== null}
