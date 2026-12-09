@@ -6,12 +6,15 @@ import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-p
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { createSignal, flush } from 'solid-js';
+import { type ComponentProps, createSignal, flush } from 'solid-js';
+
+export type Kv = ComponentProps<typeof KvProvider>['value'];
 
 function settled<Args extends unknown[]>(
   write: (...args: Args) => void
@@ -22,14 +25,20 @@ function settled<Args extends unknown[]>(
   };
 }
 
-export function renderNumberlink(ui: () => JSX.Element) {
+export function renderNumberlink(ui: () => JSX.Element, kv?: Kv) {
   const time = createHarnessClock();
   let nextId = 0;
   const view = renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <IdProvider createId={() => `new-pair-${++nextId}`} random={() => 0.5}>
         <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-          <SurfaceStackProvider>{ui()}</SurfaceStackProvider>
+          <SurfaceStackProvider>
+            {kv === undefined ? (
+              ui()
+            ) : (
+              <KvProvider value={kv}>{ui()}</KvProvider>
+            )}
+          </SurfaceStackProvider>
         </ThemeProvider>
       </IdProvider>
     </ClockProvider>
@@ -88,21 +97,24 @@ function recordPlayerAction(
   };
 }
 
-export function playerFixture() {
+export function playerFixture(kv?: Kv) {
   const definition = initialNumberlinkDefinition();
   const [snapshot, setSnapshot] = createSignal({ state: '{"paths":[]}' });
   const state = () => snapshot().state;
   const setState = (value: string) => setSnapshot({ state: value });
   const [disabled, setDisabled] = createSignal(false);
   const actions: string[] = [];
-  const view = renderNumberlink(() => (
-    <NumberlinkPlayer
-      definition={definition}
-      state={state()}
-      disabled={disabled()}
-      onAction={recordPlayerAction(definition, state, setState, actions)}
-    />
-  ));
+  const view = renderNumberlink(
+    () => (
+      <NumberlinkPlayer
+        definition={definition}
+        state={state()}
+        disabled={disabled()}
+        onAction={recordPlayerAction(definition, state, setState, actions)}
+      />
+    ),
+    kv
+  );
   const board = view.getByRole('group', { name: 'Numberlink board' });
   stubBoardGeometry(board, 240);
   const pointerAt = pointerOn(board);
