@@ -60,6 +60,25 @@ test('a failed smoke check counts as a rollback', () => {
   expect(rollbackTarget(history)).toBe(B);
 });
 
+test('a rolled-back canary abandons only the failing candidate version', () => {
+  const split: Deployment = {
+    created_on: nextCreatedOn(),
+    versions: [
+      { version_id: B, percentage: 90 },
+      { version_id: C, percentage: 10 },
+    ],
+    annotations: { 'workers/message': 'canary 10%: abc123' },
+  };
+  const history = [
+    deployed(A),
+    deployed(B),
+    split,
+    deployed(B, 'rollback: abc123 failed canary'),
+    deployed(D),
+  ];
+  expect(rollbackTarget(history)).toBe(B);
+});
+
 test('a Worker with no earlier good version has no target', () => {
   expect(rollbackTarget([deployed(A)])).toBeUndefined();
   expect(
@@ -138,8 +157,8 @@ test('rollback checks the apex and API hosts used by forward deployment', () => 
   expect(targets).toEqual({
     workerName: 'example-prod',
     healthUrls: [
-      'https://example.app/api/health',
-      'https://api.example.app/api/health',
+      'https://example.app/api/health/ready',
+      'https://api.example.app/api/health/ready',
     ],
   });
 });
