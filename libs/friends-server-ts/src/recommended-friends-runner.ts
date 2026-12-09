@@ -180,13 +180,8 @@ function candidatePoolCtes(viewerId: string) {
       WHERE deleted_at IS NULL AND user_high = ${viewerId}
     ),
     excluded_users AS (
-      SELECT user_high AS user_id
-      FROM friends_friendships
-      WHERE deleted_at IS NULL AND user_low = ${viewerId}
-      UNION
-      SELECT user_low AS user_id
-      FROM friends_friendships
-      WHERE deleted_at IS NULL AND user_high = ${viewerId}
+      SELECT friend_id AS user_id
+      FROM viewer_friends
       UNION
       SELECT blocked_id AS user_id
       FROM friends_blocks
@@ -229,11 +224,13 @@ function candidateSignalCtes(viewerId: string) {
         SELECT f.user_high AS candidate_id
         FROM friends_friendships AS f
         INNER JOIN viewer_friends AS vf ON vf.friend_id = f.user_low
+        INNER JOIN candidate_profiles AS cp ON cp.id = f.user_high
         WHERE f.deleted_at IS NULL
         UNION ALL
         SELECT f.user_low AS candidate_id
         FROM friends_friendships AS f
         INNER JOIN viewer_friends AS vf ON vf.friend_id = f.user_high
+        INNER JOIN candidate_profiles AS cp ON cp.id = f.user_low
         WHERE f.deleted_at IS NULL
       ) AS fof
       GROUP BY candidate_id
@@ -242,6 +239,7 @@ function candidateSignalCtes(viewerId: string) {
       SELECT su2.user_id AS candidate_id, COUNT(*) AS shared_spaces
       FROM spaces_users AS su1
       INNER JOIN spaces_users AS su2 ON su2.space_id = su1.space_id
+      INNER JOIN candidate_profiles AS cp ON cp.id = su2.user_id
       WHERE su1.user_id = ${viewerId} AND su1.deleted_at IS NULL AND su2.deleted_at IS NULL
       GROUP BY su2.user_id
     )
@@ -320,8 +318,10 @@ function buildViewerSignal(
 export const recommendedFriendsRunner = implementQuery(recommendedFriends, {
   authorize: async (ctx) => ctx.env.actorId.length > 0,
   async run({ db, env }, { limit }) {
-    const candidates = await queryCandidates(db, env.actorId);
-    const games = await queryViewerGames(db, env.actorId);
+    const [candidates, games] = await Promise.all([
+      queryCandidates(db, env.actorId),
+      queryViewerGames(db, env.actorId),
+    ]);
     const sharedMatches = countSharedMatches(games, env.actorId);
     const viewer = buildViewerSignal(candidates[0]);
     const scored = candidates

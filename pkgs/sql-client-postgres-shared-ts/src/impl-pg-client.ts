@@ -19,11 +19,39 @@ import type { Client, QueryResult, QueryResultRow } from './pg-types';
 import { assertPgSessionSchema, setPgSessionSchema } from './session-schema';
 
 export class SqlClientImplPgClient implements PostgresSqlClient {
+  private exclusiveTail: Promise<void> = Promise.resolve();
+  private exclusiveDepth = 0;
+  private activeQueries = 0;
+  private queryDrainWaiters: Array<() => void> = [];
+
   constructor(
     private readonly client: Client,
     readonly dbScope: PostgresDbScope,
     private readonly pinSearchPathEachQuery = false
   ) {}
+
+  private waitForQueriesToDrain(): Promise<void> {
+    if (this.activeQueries === 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.queryDrainWaiters.push(resolve);
+    });
+  }
+
+  private runExclusive<T>(fn: () => Promise<T>): Promise<T> {
+    this.exclusiveDepth += 1;
+    const prev = this.exclusiveTail;
+    let release = (): void => undefined;
+    this.exclusiveTail = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return prev
+      .then(() => this.waitForQueriesToDrain())
+      .then(fn)
+      .finally(() => {
+        this.exclusiveDepth -= 1;
+        release();
+      });
+  }
 
   async connect(): Promise<void> {
     await setPgSessionSchema(this.client, this.dbScope);
@@ -34,17 +62,47 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
     await this.client.end();
   }
 
-  private pgQuery<T extends QueryResultRow = QueryResultRow>(
+  private executePgQuery<T extends QueryResultRow = QueryResultRow>(
     sql: string,
     params?: unknown[]
   ): Promise<QueryResult<T>> {
+    this.activeQueries += 1;
     return pgQueryWithOptionalSearchPathPin<T>({
       queryable: this.client,
       dbScope: this.dbScope,
       pinSearchPathEachQuery: this.pinSearchPathEachQuery,
       sql,
       params,
+    }).finally(() => {
+      this.activeQueries -= 1;
+      if (this.activeQueries === 0 && this.queryDrainWaiters.length > 0) {
+        const waiters = this.queryDrainWaiters;
+        this.queryDrainWaiters = [];
+        for (const wake of waiters) wake();
+      }
     });
+  }
+
+  private async waitThenExecutePgQuery<
+    T extends QueryResultRow = QueryResultRow,
+  >(sql: string, params?: unknown[]): Promise<QueryResult<T>> {
+    for (let step = 0; step < 10_000 && this.exclusiveDepth > 0; step += 1) {
+      await this.exclusiveTail;
+    }
+    return this.executePgQuery<T>(sql, params);
+  }
+
+  private pgQuery<T extends QueryResultRow = QueryResultRow>(
+    sql: string,
+    params?: unknown[]
+  ): Promise<QueryResult<T>> {
+    if (this.pinSearchPathEachQuery) {
+      return this.runExclusive(() => this.executePgQuery<T>(sql, params));
+    }
+    if (this.exclusiveDepth === 0) {
+      return this.executePgQuery<T>(sql, params);
+    }
+    return this.waitThenExecutePgQuery<T>(sql, params);
   }
 
   async query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {
@@ -73,25 +131,27 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
     };
   }
 
-  async transaction<T>(
+  transaction<T>(
     fn: (tx: SqlClient) => Promise<T>,
     mode?: SqlTransactionMode
   ): Promise<T> {
-    try {
-      await this.client.query(`BEGIN ${postgresTransactionClause(mode)}`);
-      if (this.pinSearchPathEachQuery) {
-        await setPgSessionSchema(this.client, this.dbScope);
+    return this.runExclusive(async () => {
+      try {
+        await this.client.query(`BEGIN ${postgresTransactionClause(mode)}`);
+        if (this.pinSearchPathEachQuery) {
+          await setPgSessionSchema(this.client, this.dbScope);
+        }
+        const txSql = propagateRequestMeta(
+          this,
+          createPgSessionClient(this.client, this.dbScope)
+        );
+        const out = await fn(txSql);
+        await this.client.query('COMMIT');
+        return out;
+      } catch (err) {
+        await this.client.query('ROLLBACK');
+        throw err;
       }
-      const txSql = propagateRequestMeta(
-        this,
-        createPgSessionClient(this.client, this.dbScope)
-      );
-      const out = await fn(txSql);
-      await this.client.query('COMMIT');
-      return out;
-    } catch (err) {
-      await this.client.query('ROLLBACK');
-      throw err;
-    }
+    });
   }
 }
