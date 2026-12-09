@@ -6,6 +6,7 @@ import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
+import { sokobanSettings } from './sokoban-settings';
 
 const SokobanEditor = deferredComponent(
   () => import('./sokoban-editor'),
@@ -28,6 +29,7 @@ export const sokobanGameClient = defineGameClient({
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
   lesson: sokobanLesson,
   quickActions: ['puzzle-packs'],
+  settings: sokobanSettings,
   loadBoardAssets: () =>
     Promise.all([
       SokobanEditor.preload(),

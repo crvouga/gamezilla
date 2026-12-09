@@ -159,9 +159,6 @@
         },
         {
           "file": "factory-scope.yml"
-        },
-        {
-          "file": "factory-reaper.yml"
         }
       ]
     },

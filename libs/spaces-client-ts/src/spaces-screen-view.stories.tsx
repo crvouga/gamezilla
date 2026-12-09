@@ -2,15 +2,32 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import type { SpaceCardData } from './space-card-view';
 import { SpacesScreenView } from './spaces-screen-view';
 import {
   FRIEND_SPACE,
+  GAMES,
   HOSTED_SPACE,
   JOINED_SPACE,
   LOBBY_SPACES,
   LONG_SPACE,
   SECOND_HOSTED_SPACE,
 } from './spaces-story.example';
+
+const STORY_NOW_MS = 1_700_000_000_000;
+const minutesAgo = (minutes: number): string =>
+  new Date(STORY_NOW_MS - minutes * 60_000).toISOString();
+
+const STORY_LOBBY_SPACES: readonly SpaceCardData[] = LOBBY_SPACES.map(
+  (space, index) => ({
+    ...space,
+    gameTitle: GAMES[index % GAMES.length]?.title ?? null,
+    startedAt: minutesAgo((index + 1) * 12),
+    canEnd: space.hostedByViewer,
+    canRename: space.hostedByViewer,
+    canLeave: !space.hostedByViewer && index === 2,
+  })
+);
 
 const meta = {
   id: 'screens-spaces-home',
@@ -19,14 +36,20 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     appRouter: true,
-    controls: { exclude: ['spaces', 'notice'] },
+    controls: { exclude: ['spaces', 'notice', 'cardActions'] },
   },
   args: {
     status: 'ready',
     hostedCount: 2,
-    spaces: LOBBY_SPACES,
+    spaces: STORY_LOBBY_SPACES,
     onCreateSpace: fn(() => Promise.resolve()),
     onOpenSpace: fn(),
+    cardActions: {
+      onEnd: fn(),
+      onLeave: fn(),
+      onRename: fn(),
+      onCopyLink: fn(() => Promise.resolve()),
+    },
   },
 } satisfies Meta<typeof SpacesScreenView>;
 export default meta;

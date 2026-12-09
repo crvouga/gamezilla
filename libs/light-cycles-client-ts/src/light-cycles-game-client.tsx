@@ -12,6 +12,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { decodeLightCycles } from './light-cycles-decode';
 import { lightCyclesFrame } from './light-cycles-frame';
 import { lightCyclesLesson } from './light-cycles-lesson';
+import { lightCyclesSettings } from './light-cycles-settings';
 import { riderName } from './light-cycles-view';
 
 const LightCyclesBoardView = deferredComponent(
@@ -60,6 +61,7 @@ export const lightCyclesDuelClient = defineGameClient({
   tile: 'trails',
   subtitle: () => <Trans>Outlast your rival on the grid.</Trans>,
   lesson: lightCyclesLesson(2),
+  settings: lightCyclesSettings,
   presentation: presentation(() => t`Light Cycles Duel`, 2),
   quickActions: ['matchmaking'],
 });
@@ -72,6 +74,7 @@ export const lightCyclesTrioClient = defineGameClient({
   tile: 'trails',
   subtitle: () => <Trans>Be the last of three riders riding.</Trans>,
   lesson: lightCyclesLesson(3),
+  settings: lightCyclesSettings,
   presentation: presentation(() => t`Light Cycles Trio`, 3),
 });
 
@@ -83,5 +86,6 @@ export const lightCyclesQuadClient = defineGameClient({
   tile: 'trails',
   subtitle: () => <Trans>Be the last of four riders riding.</Trans>,
   lesson: lightCyclesLesson(4),
+  settings: lightCyclesSettings,
   presentation: presentation(() => t`Light Cycles Quad`, 4),
 });

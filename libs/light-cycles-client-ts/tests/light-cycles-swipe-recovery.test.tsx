@@ -4,10 +4,10 @@ import {
   lightCyclesPositionCodec,
   lightCyclesStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { renderInDevice } from './render-in-device';
 
 afterEach(cleanup);
 
@@ -15,7 +15,7 @@ afterEach(cleanup);
 test('an interrupted swipe cannot turn a rider after steering resumes', () => {
   const [stale, setStale] = createSignal(false);
   const inputs: unknown[] = [];
-  const view = renderWithI18n(() => (
+  const view = renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={lightCyclesPositionCodec(3).encode(lightCyclesStart(3, 3))}

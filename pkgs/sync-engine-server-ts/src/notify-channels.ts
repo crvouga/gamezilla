@@ -62,25 +62,38 @@ export async function publishPushMessages(options: {
   readonly label?: string;
 }): Promise<void> {
   const label = options.label ?? 'publishPushMessages';
+  const messages = [...options.pushSeqs].map(([topic, pushSeq]) => {
+    const topicRows = options.rowsByTopic?.get(topic) ?? options.rows;
+    const tables =
+      topicRows !== undefined && Object.keys(topicRows).length > 0
+        ? Object.keys(topicRows).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        : options.tables;
+    const payload: PushMessage = {
+      pushSeq,
+      ...(tables !== undefined && tables.length > 0 ? { tables } : {}),
+      ...(topicRows !== undefined && Object.keys(topicRows).length > 0
+        ? { rows: topicRows }
+        : {}),
+      ...(options.checkpoint !== undefined
+        ? { checkpoint: options.checkpoint }
+        : {}),
+    };
+    return { topic, data: payload };
+  });
+  if (messages.length === 0) return;
+  if (messages.length > 1 && options.pubsub.publishBatch !== undefined) {
+    try {
+      await options.pubsub.publishBatch(messages);
+      return;
+    } catch (error: unknown) {
+      warnPush(`[pubsub] publishBatch failed label=${label}`, error);
+      return;
+    }
+  }
   await Promise.all(
-    [...options.pushSeqs].map(async ([topic, pushSeq]) => {
-      const topicRows = options.rowsByTopic?.get(topic) ?? options.rows;
-      const tables =
-        topicRows !== undefined && Object.keys(topicRows).length > 0
-          ? Object.keys(topicRows).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-          : options.tables;
-      const payload: PushMessage = {
-        pushSeq,
-        ...(tables !== undefined && tables.length > 0 ? { tables } : {}),
-        ...(topicRows !== undefined && Object.keys(topicRows).length > 0
-          ? { rows: topicRows }
-          : {}),
-        ...(options.checkpoint !== undefined
-          ? { checkpoint: options.checkpoint }
-          : {}),
-      };
+    messages.map(async ({ topic, data }) => {
       try {
-        await options.pubsub.publish(topic, payload);
+        await options.pubsub.publish(topic, data);
       } catch (error: unknown) {
         warnPush(
           `[pubsub] publish failed topic=${topic} label=${label}`,
