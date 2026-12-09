@@ -40,26 +40,28 @@ export const puzzleContentOwned = defineQuery({
         ? [row['published_revision_id']]
         : []
     );
+    const [publications, drafts, revisions] = await Promise.all([
+      docIds.length === 0
+        ? Promise.resolve([])
+        : ctx.db.query(
+            sql`SELECT * FROM puzzle_content_publications WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(docIds)}) ORDER BY id`
+          ),
+      heads.length === 0
+        ? Promise.resolve([])
+        : ctx.db.query(
+            sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(heads)}) ORDER BY id`
+          ),
+      editions.length === 0
+        ? Promise.resolve([])
+        : ctx.db.query(
+            sql`SELECT * FROM puzzle_content_revisions WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(editions)}) ORDER BY id`
+          ),
+    ]);
     return {
       puzzle_content_documents: documents,
-      puzzle_content_publications:
-        docIds.length === 0
-          ? []
-          : await ctx.db.query(
-              sql`SELECT * FROM puzzle_content_publications WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(docIds)}) ORDER BY id`
-            ),
-      puzzle_content_drafts:
-        heads.length === 0
-          ? []
-          : await ctx.db.query(
-              sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(heads)}) ORDER BY id`
-            ),
-      puzzle_content_revisions:
-        editions.length === 0
-          ? []
-          : await ctx.db.query(
-              sql`SELECT * FROM puzzle_content_revisions WHERE owner_id = ${ctx.env.actorId} AND id IN (${contentIds(editions)}) ORDER BY id`
-            ),
+      puzzle_content_publications: publications,
+      puzzle_content_drafts: drafts,
+      puzzle_content_revisions: revisions,
     };
   },
 });
