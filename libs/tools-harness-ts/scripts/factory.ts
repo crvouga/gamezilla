@@ -99,10 +99,14 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
     planSubmit(deps, numberArg(args), readText(requiredFlag(args, 'file'))),
   reap: async (deps) => {
     const report = await reap(deps, await deps.gh.openPulls());
+    const message =
+      report.disarmed.length > 0
+        ? `freed ${String(report.deleted.length)} locks and disarmed ${String(report.disarmed.length)} pull requests`
+        : `freed ${String(report.deleted.length)} locks`;
     return {
       code: 0,
       data: { ok: true, ...report },
-      message: `freed ${String(report.deleted.length)} locks`,
+      message,
     };
   },
   'update-behind': async (deps) => {

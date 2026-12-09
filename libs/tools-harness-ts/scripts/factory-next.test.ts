@@ -482,3 +482,30 @@ test('enforces scoped role GitHub identities when configured', async () => {
   );
   expect(allowed.code).toBe(0);
 });
+
+test('disarms armed agent pull requests and leaves human PRs armed when paused in next', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 99,
+    title: 'Software factory control',
+    labels: ['factory-paused'],
+  });
+  addPull(world.state, {
+    number: 71,
+    headRef: 'factory/issue-71',
+    labels: ['agent-generated'],
+    autoMerge: true,
+  });
+  addPull(world.state, {
+    number: 72,
+    headRef: 'human/feature',
+    labels: [],
+    autoMerge: true,
+  });
+  const outcome = await next(fakeDeps(world), 'worker');
+  expect(outcome.code).toBe(2);
+  expect(outcome.data['paused']).toBe(true);
+  expect(outcome.data['disarmed']).toEqual([71]);
+  expect(world.state.pulls.get(71)?.autoMerge).toBe(false);
+  expect(world.state.pulls.get(72)?.autoMerge).toBe(true);
+});

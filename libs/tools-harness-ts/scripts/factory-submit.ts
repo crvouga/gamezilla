@@ -380,6 +380,10 @@ async function publish(
   const still = await verifyClaim(deps.gh, task.held, deps.now());
   if (!still.ok)
     return failed(`the claim was lost before pushing: ${still.reason}`);
+  if (isPaused(deps.config, await deps.gh.openIssues()))
+    return failed('the factory is paused; submission rejected before push', {
+      paused: true,
+    });
   try {
     await deps.git.push(path, task.branch);
   } catch (error) {

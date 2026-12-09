@@ -43,6 +43,7 @@ test('expires a lapsed claim, frees the issue and deletes its branch', async () 
   expect(report).toEqual({
     expired: ['factory/issue-30'],
     deleted: ['factory/issue-30'],
+    disarmed: [],
   });
   expect(world.state.branches.has('factory/issue-30')).toBe(false);
   expect(world.state.issues.get(30)?.labels).not.toContain('claimed');
@@ -68,7 +69,11 @@ test('leaves a live claim alone', async () => {
   const world = fakeWorld();
   await claimedIssue(world);
   advance(world.state, 30);
-  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(await reapNow(world)).toEqual({
+    expired: [],
+    deleted: [],
+    disarmed: [],
+  });
   expect(world.state.branches.has('factory/issue-30')).toBe(true);
   expect(world.state.issues.get(30)?.labels).toContain('claimed');
 });
@@ -81,6 +86,7 @@ test('expires the claim but keeps a branch that backs an open pull request', asy
   expect(await reapNow(world)).toEqual({
     expired: ['factory/issue-30'],
     deleted: [],
+    disarmed: [],
   });
   expect(world.state.branches.has('factory/issue-30')).toBe(true);
 });
@@ -93,6 +99,7 @@ test('gives a claimless branch the grace period before deleting it', async () =>
   expect(await reapNow(world)).toEqual({
     expired: [],
     deleted: ['factory-lock/pr-8-r1'],
+    disarmed: [],
   });
   advance(world.state, 4);
   expect((await reapNow(world)).deleted).toEqual(['factory/issue-7']);
@@ -103,7 +110,11 @@ test('ignores branches that are not factory locks', async () => {
   staleBranch(world, 'factory-notes', 600);
   staleBranch(world, 'factory/issue-x', 600);
   staleBranch(world, 'feature/issue-3', 600);
-  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(await reapNow(world)).toEqual({
+    expired: [],
+    deleted: [],
+    disarmed: [],
+  });
   expect(world.state.branches.has('factory-notes')).toBe(true);
   expect(world.state.branches.has('factory/issue-x')).toBe(true);
 });
@@ -114,7 +125,11 @@ test('is idempotent: a second pass posts no second expiry note', async () => {
   addPull(world.state, { number: 31, headRef: 'factory/issue-30' });
   advance(world.state, 46);
   await reapNow(world);
-  expect(await reapNow(world)).toEqual({ expired: [], deleted: [] });
+  expect(await reapNow(world)).toEqual({
+    expired: [],
+    deleted: [],
+    disarmed: [],
+  });
   expect(expiryNotes(world)).toHaveLength(1);
 });
 
@@ -153,4 +168,59 @@ test('leaves updating to the merge queue when one exists', async () => {
   world.state.queue.enabled = true;
   const deps = fakeDeps(world, REAPER);
   expect(await updateBehind(deps, await deps.gh.openPulls())).toEqual([]);
+});
+
+test('disarms auto-merge on open agent PRs only when factory-paused is active and pauses updateBehind', async () => {
+  const world = fakeWorld();
+  addPull(world.state, {
+    number: 51,
+    headRef: 'feature/agent-labeled',
+    labels: ['agent-generated'],
+    autoMerge: true,
+    mergeState: 'BEHIND',
+  });
+  addPull(world.state, {
+    number: 52,
+    headRef: 'factory/issue-52',
+    labels: [],
+    autoMerge: true,
+  });
+  addPull(world.state, {
+    number: 53,
+    headRef: 'feature/trailer-only',
+    body: 'Fixes #53\n\nFactory-Worker: worker@t3code',
+    labels: [],
+    autoMerge: true,
+  });
+  addPull(world.state, {
+    number: 54,
+    headRef: 'human/pr',
+    body: 'Manual change',
+    labels: [],
+    autoMerge: true,
+  });
+  expect((await reapNow(world)).disarmed).toEqual([]);
+  expect(world.state.pulls.get(51)?.autoMerge).toBe(true);
+
+  addIssue(world.state, {
+    number: 99,
+    title: 'Software factory control',
+    labels: ['factory-paused'],
+  });
+  const pausedDeps = fakeDeps(world, REAPER);
+  expect(
+    await updateBehind(pausedDeps, await pausedDeps.gh.openPulls())
+  ).toEqual([]);
+  const report = await reapNow(world);
+  expect(report.disarmed).toEqual([51, 52, 53]);
+  expect(world.state.pulls.get(51)?.autoMerge).toBe(false);
+  expect(world.state.pulls.get(52)?.autoMerge).toBe(false);
+  expect(world.state.pulls.get(53)?.autoMerge).toBe(false);
+  expect(world.state.pulls.get(54)?.autoMerge).toBe(true);
+  const notes = [...world.state.comments.values()].map(
+    (comment) => comment.body
+  );
+  expect(
+    notes.filter((body) => body.includes('auto-merge was disarmed'))
+  ).toHaveLength(3);
 });

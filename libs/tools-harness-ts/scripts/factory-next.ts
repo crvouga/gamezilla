@@ -17,7 +17,12 @@ import {
   wrapUntrusted,
 } from './factory-context';
 import type { FactoryIssue, FactoryPull } from './factory-github';
-import { reap, retire, updateBehind } from './factory-housekeeping';
+import {
+  disarmAutoMerge,
+  reap,
+  retire,
+  updateBehind,
+} from './factory-housekeeping';
 import { done, errorText, failed, idle, type Outcome } from './factory-outcome';
 import {
   platformGuardError,
@@ -370,14 +375,25 @@ async function housekeeping(
   }
 }
 
+async function disarmWhenPaused(deps: FactoryDeps): Promise<readonly number[]> {
+  try {
+    return await disarmAutoMerge(deps, await deps.gh.openPulls());
+  } catch (error) {
+    deps.log(`could not disarm auto-merge while paused: ${errorText(error)}`);
+    return [];
+  }
+}
+
 export async function next(
   deps: FactoryDeps,
   role: Role,
   provenanceOverride?: WorkerProvenance
 ): Promise<Outcome> {
   const issues = await deps.gh.openIssues();
-  if (isPaused(deps.config, issues))
-    return idle('the factory is paused', { paused: true });
+  if (isPaused(deps.config, issues)) {
+    const disarmed = await disarmWhenPaused(deps);
+    return idle('the factory is paused', { paused: true, disarmed });
+  }
   const provenance = provenanceOverride ?? deps.provenance;
   const guardError = platformGuardError(
     deps.config,

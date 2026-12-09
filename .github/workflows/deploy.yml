@@ -41,6 +41,7 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
+      issues: read # check factory-paused kill switch
     env: &prod-worker-env
       SECRETS_ENV: prd
       RELEASE_MINIMUM_BEFORE_SETUP: '150'
@@ -118,6 +119,24 @@ jobs:
             exit 1
           fi
           echo "RELEASE_DEADLINE=$deadline" >> "$GITHUB_ENV"
+      - &pause-guard
+        name: Refuse automated release while factory-paused is active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_paused() { timeout 15 gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=factory-paused&per_page=100" --jq '[.[] | select(.pull_request | not)] | length'; }
+          paused=$(check_paused) || {
+            status=$?
+            (( status == 124 )) || exit "$status"
+            paused=$(check_paused)
+          }
+          if (( paused > 0 )); then
+            message="Automated release halted: the factory-paused label is active on an open issue. Use rollback=true for emergency rollback, or remove factory-paused to resume."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Skip a commit that main has already passed
         id: order
         env:
@@ -182,6 +201,7 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
+      issues: read # check factory-paused kill switch
     env:
       RELEASE_MINIMUM_BEFORE_SETUP: '45'
       RELEASE_MINIMUM_BEFORE_PRODUCTION: '30'
@@ -189,6 +209,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - *budget
+      - *pause-guard
       - &sparse-checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -253,9 +274,11 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
+      issues: read # check factory-paused kill switch
     env: *prod-worker-env
     steps:
       - *budget
+      - *pause-guard
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -283,6 +306,7 @@ jobs:
     permissions:
       contents: read
       actions: read # read the workflow creation time
+      issues: read # check factory-paused kill switch
     env:
       SECRETS_ENV: prd
       RELEASE_MINIMUM_BEFORE_SETUP: '100'
@@ -313,6 +337,7 @@ jobs:
       data: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.data.outputs.data }}
     steps:
       - *budget
+      - *pause-guard
       - name: Skip a commit that main has already passed
         id: order
         env:
@@ -360,6 +385,7 @@ jobs:
     permissions:
       contents: read
       actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
+      issues: read # check factory-paused kill switch
     env:
       SECRETS_ENV: prd
       RELEASE_MINIMUM_BEFORE_SETUP: '100'
@@ -368,6 +394,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - *budget
+      - *pause-guard
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -247,3 +247,15 @@ test('an unreadable source requests nothing and the next tick catches up', async
   await reconcileProduction(nextTick.ports);
   expect(nextTick.dispatched()).toBe(1);
 });
+
+test('holds automated catch-up releases while factory-paused is active', async () => {
+  const decision = decideCatchUp(observe({ factoryPaused: true }));
+  expect(decision.kind).toBe('hold');
+  expect(decision.kind === 'hold' && decision.reason).toContain(
+    'factory-paused'
+  );
+  const world = ports({ factoryPaused: async () => true });
+  const outcome = await reconcileProduction(world.ports);
+  expect(outcome.decision.kind).toBe('hold');
+  expect(world.dispatched()).toBe(0);
+});

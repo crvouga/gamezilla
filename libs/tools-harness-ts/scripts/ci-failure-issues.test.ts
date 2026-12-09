@@ -362,3 +362,20 @@ test('uses the label names and control issue title from the factory config', () 
   );
   expect(config.trusted).toContain('github-actions[bot]');
 });
+
+test('suppresses Release and Infra failure issues while factory-paused is active without hiding other failures', async () => {
+  const report = reporter();
+  report.seed('Software factory control', ['factory-paused'], 5);
+  await report.run();
+  report.context.payload.workflow.name = 'Release';
+  await report.run();
+  expect(report.issues.map((issue) => issue.title)).toEqual([
+    'Software factory control',
+  ]);
+  report.context.payload.workflow.name = 'Verify Nightly';
+  await report.run();
+  expect(report.issues.map((issue) => issue.title)).toEqual([
+    'Software factory control',
+    'Verify Nightly is failing on main',
+  ]);
+});

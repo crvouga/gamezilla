@@ -5,14 +5,17 @@ import {
   lapsedClaims,
 } from './factory-claim-records';
 import { acquireClaim, updateClaim } from './factory-claims';
+import type { FactoryConfig } from './factory-config';
 import { type FactoryDeps, workerId, wrapUntrusted } from './factory-context';
 import type { FactoryBranch, FactoryPull } from './factory-github';
 import { errorText } from './factory-outcome';
 import { behindPulls, failingChecks } from './factory-pulls';
+import { isPaused } from './factory-queue';
 
 export type ReapReport = {
   readonly expired: readonly string[];
   readonly deleted: readonly string[];
+  readonly disarmed: readonly number[];
 };
 
 type ReapStep = {
@@ -50,18 +53,51 @@ async function reapBranch(
   return { expired, deleted: true };
 }
 
+function isAgentPull(config: FactoryConfig, pull: FactoryPull): boolean {
+  return (
+    pull.labels.includes(config.labels.agent) ||
+    pull.headRef.startsWith('factory/') ||
+    /^Factory-Worker:/m.test(pull.body)
+  );
+}
+
+export async function disarmAutoMerge(
+  deps: FactoryDeps,
+  pulls: readonly FactoryPull[]
+): Promise<readonly number[]> {
+  const armed = pulls.filter(
+    (pull) => pull.open && pull.autoMerge && isAgentPull(deps.config, pull)
+  );
+  const disarmed: number[] = [];
+  for (const pull of armed) {
+    try {
+      await deps.gh.disableAutoMerge(pull.number);
+      await deps.gh.createComment(
+        pull.number,
+        `**Software factory** — auto-merge was disarmed because \`${deps.config.labels.paused}\` is active. Remove \`${deps.config.labels.paused}\` and re-arm when ready to resume.`
+      );
+      disarmed.push(pull.number);
+    } catch (error) {
+      deps.log(`could not disarm #${String(pull.number)}: ${errorText(error)}`);
+    }
+  }
+  return disarmed;
+}
+
 export async function reap(
   deps: FactoryDeps,
   pulls: readonly FactoryPull[]
 ): Promise<ReapReport> {
   const expired: string[] = [];
   const deleted: string[] = [];
+  const paused = isPaused(deps.config, await deps.gh.openIssues());
+  const disarmed = paused ? await disarmAutoMerge(deps, pulls) : [];
   for (const entry of await deps.gh.branches('factory')) {
     const step = await reapBranch(deps, entry, pulls);
     if (step.expired) expired.push(entry.branch);
     if (step.deleted) deleted.push(entry.branch);
   }
-  return { expired, deleted };
+  return { expired, deleted, disarmed };
 }
 
 export async function updateBehind(
@@ -70,6 +106,7 @@ export async function updateBehind(
 ): Promise<readonly number[]> {
   const behind = behindPulls(deps.config, pulls);
   if (behind.length === 0) return [];
+  if (isPaused(deps.config, await deps.gh.openIssues())) return [];
   if (await deps.gh.mergeQueueEnabled(deps.config.baseBranch)) return [];
   const updated: number[] = [];
   for (const pull of behind) {

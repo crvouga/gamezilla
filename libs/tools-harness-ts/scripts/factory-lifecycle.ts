@@ -89,6 +89,11 @@ export async function closeFixed(
 ): Promise<Outcome> {
   const task = await currentTask(deps);
   if (isOutcome(task)) return task;
+  if (isPaused(deps.config, await deps.gh.openIssues()))
+    return failed(
+      'the factory is paused; closing issues is rejected while paused',
+      { paused: true }
+    );
   if (task.kind !== 'issue' || task.target !== number)
     return failed(`close-fixed needs the claim on issue #${String(number)}`);
   const check = await verifyClaim(deps.gh, task.held, deps.now());

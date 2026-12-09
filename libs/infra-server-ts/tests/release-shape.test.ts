@@ -36,6 +36,7 @@ const job = shape({
   if: optional(text),
   'timeout-minutes': optional(num),
   concurrency: optional(shape({ group: text, 'cancel-in-progress': bool })),
+  permissions: optional(dict(text)),
   env: optional(dict(text)),
   steps: list(step),
 });
@@ -235,4 +236,28 @@ test('a build reports whether its data was published', () => {
     'superseded'
   );
   expect(() => parseClaimRecord('{}')).toThrow('no outcome');
+});
+
+test('automated release jobs enforce factory-paused while rollback and recovery stay available', () => {
+  for (const id of [
+    'release-build',
+    'release-data',
+    'release-promote',
+    'release-promote-migration',
+    'release-indexes',
+  ]) {
+    const entry = present(deploy.jobs[id], id);
+    expect(entry.permissions?.['issues'], id).toBe('read');
+    expect(
+      entry.steps.some((s) => (s.run ?? '').includes('labels=factory-paused')),
+      id
+    ).toBe(true);
+  }
+  for (const id of ['deploy-rollback', 'release-recover']) {
+    const entry = present(deploy.jobs[id], id);
+    expect(
+      entry.steps.some((s) => (s.run ?? '').includes('factory-paused')),
+      id
+    ).toBe(false);
+  }
 });
