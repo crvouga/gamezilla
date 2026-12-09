@@ -95,10 +95,26 @@ test('Verify Nightly is absent after a day and two hours without a run', () => {
 
 type Call = readonly string[];
 
+function jobsAnswerFor(
+  path: string,
+  annotation: string | undefined
+): string | undefined {
+  if (path.endsWith('/annotations'))
+    return annotation ?? 'Process completed with exit code 1.';
+  if (!path.endsWith('/jobs')) return undefined;
+  return JSON.stringify({
+    id: 1,
+    name: 'Promote release',
+    conclusion: 'failure',
+    url: 'https://github.com/o/r/actions/runs/4242/job/1',
+  });
+}
+
 function world(options: {
   readonly latest: Record<string, CompletedRun | undefined>;
   readonly nightlyCreatedAt: string | undefined;
   readonly issues: readonly unknown[];
+  readonly annotation?: string;
 }): { readonly gh: Gh; readonly writes: Call[] } {
   const writes: Call[] = [];
   const gh: Gh = (args) => {
@@ -109,12 +125,8 @@ function world(options: {
       return '';
     }
     const path = args.find((arg) => arg.startsWith('repos/')) ?? '';
-    if (path.endsWith('/jobs'))
-      return JSON.stringify({
-        name: 'Promote release',
-        conclusion: 'failure',
-        url: 'https://github.com/o/r/actions/runs/4242/job/1',
-      });
+    const jobsAnswer = jobsAnswerFor(path, options.annotation);
+    if (jobsAnswer !== undefined) return jobsAnswer;
     const workflow = /workflows\/([^/]+)\/runs/.exec(path)?.[1] ?? '';
     if (!args.includes('status=completed'))
       return options.nightlyCreatedAt === undefined
@@ -221,4 +233,28 @@ test('an unreadable run history files nothing and the next tick files it', () =>
   expect(
     next.writes.filter((call) => call[0] === 'issue' && call[1] === 'create')[0]
   ).toContain('Infra is failing on main');
+});
+
+test('a run halted by the factory-paused kill switch files no report, while any other failure still does', () => {
+  const halted = world({
+    latest: { 'infra.yml': completed({ name: 'Infra', id: 78 }) },
+    nightlyCreatedAt: '2026-11-30T10:23:00Z',
+    issues: [],
+    annotation:
+      'Automated infrastructure apply halted: the factory-paused label is active on an open issue.',
+  });
+  const lines = sweep(halted.gh);
+  expect(halted.writes.filter((call) => call[0] === 'issue')).toEqual([]);
+  expect(lines.join('\n')).toContain(
+    'halted by the factory-paused kill switch'
+  );
+  const real = world({
+    latest: { 'infra.yml': completed({ name: 'Infra', id: 79 }) },
+    nightlyCreatedAt: '2026-11-30T10:23:00Z',
+    issues: [],
+  });
+  sweep(real.gh);
+  expect(
+    real.writes.filter((call) => call[0] === 'issue' && call[1] === 'create')
+  ).toHaveLength(1);
 });
