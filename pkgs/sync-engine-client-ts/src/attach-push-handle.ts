@@ -172,7 +172,15 @@ export async function handlePush(
   }
 
   const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
-  if (scopes.size === 0) return;
+  if (scopes.size === 0) {
+    if (
+      !bag.pendingTopicPushSeqs.has(topic) &&
+      isContiguousNext(read.lastPushSeq, payload.pushSeq)
+    ) {
+      await recordPendingPushSeq(bag, topic, payload.pushSeq);
+    }
+    return;
+  }
   await applyOrQueueRefetch(bag, topic, payload, scopes);
 }
 

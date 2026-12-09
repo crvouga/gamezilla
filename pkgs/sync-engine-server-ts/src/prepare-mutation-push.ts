@@ -1,3 +1,4 @@
+import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { partitionFanoutRowsByTopic } from '@pkgs/sync-engine-shared-ts/partition-fanout-rows';
 import { filterPublishableImages } from '@pkgs/sync-engine-shared-ts/row-image-guard';
@@ -61,6 +62,68 @@ function mergeCaptures(
   };
 }
 
+function scopeCaptureToTopicMap(
+  capture: WriteCaptureSnapshot,
+  topicMap: TopicMap | undefined
+): WriteCaptureSnapshot {
+  if (topicMap === undefined) return capture;
+  const tables = capture.tables.filter(
+    (table) => topicMap[table] !== undefined
+  );
+  const ids: Record<string, readonly string[]> = {};
+  const images: Record<string, readonly QueryRow[]> = {};
+  for (const table of tables) {
+    const tableIds = capture.ids[table];
+    if (tableIds !== undefined) ids[table] = tableIds;
+    const tableImages = capture.images[table];
+    if (tableImages !== undefined) images[table] = tableImages;
+  }
+  return { tables, ids, images };
+}
+
+function filterPublishableTopics(
+  partitioned: ReadonlyMap<Topic, Record<string, QueryRow[]>>,
+  topicMap: TopicMap,
+  ctx: TopicMapCtx
+): Map<Topic, Record<string, QueryRow[]>> {
+  const publishable = new Map<Topic, Record<string, QueryRow[]>>();
+  for (const [topic, topicRows] of partitioned) {
+    if (filterPublishableImages(topicRows, topicMap, ctx) === topicRows)
+      publishable.set(topic, topicRows);
+  }
+  return publishable;
+}
+
+async function resolveFanoutImages(args: {
+  readonly db: SqlClient;
+  readonly capture: WriteCaptureSnapshot;
+  readonly topicMap: TopicMap | undefined;
+  readonly ctx: TopicMapCtx;
+  readonly rowImageFanout: boolean;
+}) {
+  if (!args.rowImageFanout) return {};
+  const scoped = scopeCaptureToTopicMap(args.capture, args.topicMap);
+  const rows = await fanoutRowsForCapture(args.db, scoped);
+  if (rows === undefined) return {};
+  if (args.topicMap === undefined) {
+    return filterPublishableImages(rows, undefined, args.ctx) === rows
+      ? { rows }
+      : {};
+  }
+  const partitioned = await partitionFanoutRowsByTopic({
+    topicMap: args.topicMap,
+    ctx: args.ctx,
+    rows,
+    db: args.db,
+  });
+  const rowsByTopic = filterPublishableTopics(
+    partitioned,
+    args.topicMap,
+    args.ctx
+  );
+  return rowsByTopic.size > 0 ? { rowsByTopic } : {};
+}
+
 export async function prepareMutationPush(args: {
   readonly db: SqlClient;
   readonly auth: TopicMapCtx;
@@ -76,23 +139,13 @@ export async function prepareMutationPush(args: {
     topicMap === undefined
       ? []
       : await topicsFromWriteCapture({ topicMap, capture, ctx, db });
-  const rows = args.rowImageFanout
-    ? await fanoutRowsForCapture(db, capture)
-    : undefined;
-  const publishImages =
-    rows !== undefined && filterPublishableImages(rows, topicMap, ctx) === rows;
-  const images = !publishImages
-    ? {}
-    : topicMap === undefined
-      ? { rows }
-      : {
-          rowsByTopic: await partitionFanoutRowsByTopic({
-            topicMap,
-            ctx,
-            rows,
-            db,
-          }),
-        };
+  const images = await resolveFanoutImages({
+    db,
+    capture,
+    topicMap,
+    ctx,
+    rowImageFanout: args.rowImageFanout,
+  });
   const pushSeqs = await allocateTopicPushSeqs(db, topics, args.now);
   return { tables: capture.tables, pushSeqs, ...images };
 }

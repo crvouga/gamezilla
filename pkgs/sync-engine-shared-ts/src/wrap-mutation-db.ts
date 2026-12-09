@@ -54,6 +54,12 @@ function withReturning<T>(query: Sql<T>): Sql<T> {
   return sql<T>`${query} RETURNING *`;
 }
 
+function isFullReturning(query: Sql<unknown>): boolean {
+  return (
+    !hasReturningClause(query) || /\bRETURNING\s+\*\s*;?\s*$/i.test(query.sql)
+  );
+}
+
 function rejectReadOnlyTableWrite(table: string): void {
   if (!READ_ONLY_TABLE_SET.has(table)) return;
   throw new MutationError(
@@ -121,15 +127,18 @@ async function executeManagedWrite<T extends Record<string, unknown>>(
   table: string,
   op: WriteOp
 ): Promise<T[]> {
-  deps.capture.touch(table);
   if (table === 'client_config' || table === 'billing_subscriptions') {
     bumpRequestReadVersion(deps.tx, 'access');
   }
+  const fullReturning = isFullReturning(query);
   const injected = NON_DOMAIN_WRITE_TABLES.has(table)
     ? query
     : injectManagedColumns(query, deps.env, op);
   const rows = await deps.tx.query(withReturning(injected));
-  if (rows.length > 0) deps.capture.addImages(table, rows);
+  if (rows.length > 0) {
+    if (fullReturning) deps.capture.addImages(table, rows);
+    else deps.capture.addIds(table, rows);
+  }
   return rows;
 }
 

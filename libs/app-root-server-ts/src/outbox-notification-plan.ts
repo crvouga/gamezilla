@@ -12,7 +12,7 @@ type NotificationPlan = {
   readonly rowsByTopic?: ReadonlyMap<Topic, Record<string, QueryRow[]>>;
 };
 
-function publishableRows(
+function capturedTopicRows(
   args: NotificationArgs
 ): Record<string, QueryRow[]> | undefined {
   if (args.topicMap === undefined) return undefined;
@@ -29,27 +29,42 @@ function publishableRows(
       rows[table] = [...byId.values()];
     }
   }
-  if (!fanoutRowsWithinCap(rows)) return undefined;
-  return filterPublishableImages(rows, args.topicMap, args.ctx) === rows
-    ? rows
-    : undefined;
+  return fanoutRowsWithinCap(rows) ? rows : undefined;
+}
+
+function filterPublishableTopics(
+  partitioned: ReadonlyMap<Topic, Record<string, QueryRow[]>>,
+  args: Pick<NotificationArgs, 'topicMap' | 'ctx'>
+): Map<Topic, Record<string, QueryRow[]>> {
+  const publishable = new Map<Topic, Record<string, QueryRow[]>>();
+  for (const [topic, topicRows] of partitioned) {
+    if (
+      filterPublishableImages(topicRows, args.topicMap, args.ctx) === topicRows
+    )
+      publishable.set(topic, topicRows);
+  }
+  return publishable;
 }
 
 export async function outboxNotificationPlan(
   args: NotificationArgs
 ): Promise<NotificationPlan> {
-  const rows = publishableRows(args);
+  const rows = capturedTopicRows(args);
   if (rows === undefined || args.topicMap === undefined)
     return { topics: await outboxNotificationTopics(args) };
-  const rowsByTopic = await partitionFanoutRowsByTopic({
+  const partitioned = await partitionFanoutRowsByTopic({
     topicMap: args.topicMap,
     ctx: args.ctx,
     rows,
     db: args.db,
   });
+  const rowsByTopic = filterPublishableTopics(partitioned, args);
   const topics = new Set<Topic>(
     args.notifyUserIds.filter((id) => id.length > 0).map(userTopic)
   );
-  for (const topic of rowsByTopic.keys()) topics.add(topic);
-  return { topics: [...topics].sort(), rowsByTopic };
+  for (const topic of partitioned.keys()) topics.add(topic);
+  return {
+    topics: [...topics].sort(),
+    ...(rowsByTopic.size > 0 ? { rowsByTopic } : {}),
+  };
 }

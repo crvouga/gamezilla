@@ -3,6 +3,7 @@ import type { QueryRow } from './v2';
 
 export type WriteCaptureBag = {
   readonly touch: (table: string) => void;
+  readonly addIds: (table: string, rows: readonly QueryRow[]) => void;
   readonly addImages: (table: string, rows: readonly QueryRow[]) => void;
   readonly snapshot: () => WriteCaptureSnapshot;
 };
@@ -21,6 +22,18 @@ export function createWriteCaptureBag(): WriteCaptureBag {
   return {
     touch(table) {
       tableSet.add(table);
+    },
+    addIds(table, rows) {
+      tableSet.add(table);
+      let ids = idSets.get(table);
+      if (ids === undefined) {
+        ids = new Set();
+        idSets.set(table, ids);
+      }
+      for (const row of rows) {
+        const id = row['id'];
+        if (typeof id === 'string' && id.length > 0) ids.add(id);
+      }
     },
     addImages(table, rows) {
       tableSet.add(table);

@@ -3,6 +3,7 @@ import { ensureRecurringOutboxEvents } from '@pkgs/outbox-shared-ts/recurring';
 import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { reconcileConfirmedChanges } from './change-reconciliation';
 import {
   drainAndNotifyOutbox,
@@ -50,6 +51,8 @@ export async function runScheduledOutboxRound(
 ): Promise<number> {
   const { hosts, ...args } = roundArgs;
   const registry = args.consumerRegistry ?? getOutboxConsumerRegistry();
+  const nextCheckpoint =
+    args.nextCheckpoint ?? createMonotonicCheckpoint(args.clock.now).next;
   const round = await runOutboxDrainRound(
     { ...args, registry },
     async ({ reconcileSinceMs }) => {
@@ -61,6 +64,7 @@ export async function runScheduledOutboxRound(
       await sweepQuietLiveSessions(args.db, args.clock.now());
       const processed = await drainAndNotifyOutbox({
         ...args,
+        nextCheckpoint,
         consumerRegistry: registry,
         reconcileSinceMs,
       });
@@ -75,6 +79,7 @@ export async function runScheduledOutboxRound(
         operations + events > 0
           ? await drainAndNotifyOutbox({
               ...args,
+              nextCheckpoint,
               consumerRegistry: registry,
               reconcileSinceMs,
             })
