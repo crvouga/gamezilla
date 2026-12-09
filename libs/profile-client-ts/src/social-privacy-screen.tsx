@@ -13,7 +13,6 @@ import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { ArchiveArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import {
   Stack,
@@ -22,8 +21,8 @@ import {
 } from '@pkgs/ui-root-client-ts/stack';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
 import { useOwnPrivacySettings } from './use-social-profile';
 
 function SelectRow(props: {
@@ -288,7 +287,6 @@ function InteractionsCard(props: {
 
 export type SocialPrivacyScreenViewProps = {
   readonly settings: SocialPrivacySettings;
-  readonly savedNotice: boolean;
   readonly onPatch: (partial: Partial<SocialPrivacySettings>) => void;
   readonly onOpenAccountPrivacy: () => void;
 };
@@ -311,11 +309,6 @@ export function SocialPrivacyScreenView(
       width="list"
     >
       <StackVertical gap="xl">
-        <Show when={props.savedNotice}>
-          <Notice dataSet={{ testid: 'social-privacy-saved' }}>
-            <Trans>Privacy settings updated.</Trans>
-          </Notice>
-        </Show>
         <AccountDiscoverabilityCard
           settings={props.settings}
           onPatch={props.onPatch}
@@ -340,19 +333,21 @@ export function SocialPrivacyScreenView(
 
 export function SocialPrivacyScreen(): JSX.Element {
   const router = useRouter();
+  const { t } = useLingui();
+  const toast = useToast();
   const { settings, savePrivacy } = useOwnPrivacySettings();
-  const [savedNotice, setSavedNotice] = createSignal(false);
 
   const patch = (partial: Partial<SocialPrivacySettings>) => {
     const next: SocialPrivacySettings = { ...settings(), ...partial };
-    setSavedNotice(false);
-    void savePrivacy(next).then(() => setSavedNotice(true));
+    void savePrivacy(next).then(
+      () => toast.success(t`Privacy settings updated`),
+      () => toast.error(t`Couldn't update your privacy settings`)
+    );
   };
 
   return (
     <SocialPrivacyScreenView
       settings={settings()}
-      savedNotice={savedNotice()}
       onPatch={patch}
       onOpenAccountPrivacy={() => router.push('/profile/privacy')}
     />

@@ -2,6 +2,7 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { usePendingNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import { createEffect, Show } from 'solid-js';
 import { useAppHost } from './embedded-app-context';
@@ -34,7 +35,7 @@ export function AppUiPortals(props: {
   return (
     <OverlayPortalProvider containFixedPortals={host.containFixedPortals}>
       <SurfaceStackProvider>
-        {props.children}
+        <ToastProvider>{props.children}</ToastProvider>
         <PendingNavigationConfirmationGate />
       </SurfaceStackProvider>
     </OverlayPortalProvider>

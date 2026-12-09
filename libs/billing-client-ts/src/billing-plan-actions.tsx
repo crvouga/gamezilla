@@ -46,15 +46,12 @@ function useSubscribeButton(props: {
       get loading() {
         return t`Opening…`;
       },
-      get success() {
-        return t`Opening…`;
-      },
       get error() {
         const failure = billingFailureIn(button.error());
         if (failure === 'has_membership')
           return t`You already have a membership`;
         if (failure === 'provider_unavailable' || failure === 'expired')
-          return t`Try again in a moment`;
+          return t`Couldn't open checkout. Nothing was charged. Try again in a moment.`;
         return t`Couldn't open checkout`;
       },
     },
@@ -78,13 +75,10 @@ function useManageButton(props: {
       get loading() {
         return t`Opening…`;
       },
-      get success() {
-        return t`Opening…`;
-      },
       get error() {
         const failure = billingFailureIn(button.error());
         return failure === 'provider_unavailable' || failure === 'expired'
-          ? t`Try again in a moment`
+          ? t`Couldn't open billing. Nothing was charged. Try again in a moment.`
           : t`Couldn't open billing`;
       },
     },
@@ -110,7 +104,7 @@ function useRestoreButton(props: {
         return t`Restoring…`;
       },
       get success() {
-        return t`Restored`;
+        return t`Purchases restored`;
       },
       get error() {
         return t`Couldn't restore purchases`;
@@ -161,7 +155,7 @@ export function BillingPlanActions(props: {
           fullWidth
           dataSet={{ testid: Handles.billingSubscribe }}
         />
-        <BillingDeparture button={subscribe} opening="checkout" />
+        <BillingDeparture button={subscribe} />
       </Show>
       <Show when={props.actions.restore && props.view.tier === 'free'}>
         {(_) =>
@@ -190,7 +184,7 @@ export function BillingPlanActions(props: {
           fullWidth
           dataSet={{ testid: Handles.billingManage }}
         />
-        <BillingDeparture button={manage} opening="portal" />
+        <BillingDeparture button={manage} />
       </Show>
     </StackVertical>
   );

@@ -18,6 +18,7 @@ import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { RegisterCommand } from '@pkgs/ui-root-client-ts/register-command';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { useCommandPalette } from '@pkgs/ui-root-client-ts/use-command-palette';
 import type { JSX } from '@solidjs/web';
 import {
@@ -82,11 +83,13 @@ export function ProductHarnessScreen(props: {
         {(state) => (
           <OverlayPortalProvider>
             <SurfaceStackProvider>
-              <ReadyProductHarnessScreen
-                session={state().session}
-                nav={props.nav}
-                shell={props.shell}
-              />
+              <ToastProvider>
+                <ReadyProductHarnessScreen
+                  session={state().session}
+                  nav={props.nav}
+                  shell={props.shell}
+                />
+              </ToastProvider>
             </SurfaceStackProvider>
           </OverlayPortalProvider>
         )}

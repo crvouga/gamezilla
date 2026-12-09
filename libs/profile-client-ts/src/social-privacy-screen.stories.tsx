@@ -13,7 +13,6 @@ const meta = {
   },
   args: {
     settings: DEFAULT_SOCIAL_PRIVACY,
-    savedNotice: false,
     onPatch: fn(),
     onOpenAccountPrivacy: fn(),
   },
@@ -23,10 +22,3 @@ type Story = StoryObj<typeof meta>;
 
 /** Default privacy settings for discoverability, visibility, and invites. */
 export const Default: Story = {};
-
-/** Shows the confirmation notice after a privacy setting is updated. */
-export const SavedNotice: Story = {
-  args: {
-    savedNotice: true,
-  },
-};

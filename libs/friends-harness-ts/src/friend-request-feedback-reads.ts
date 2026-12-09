@@ -1,7 +1,6 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
-import { actorUsername } from '@libs/harness-ts/run-scope';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { showKnownPerson } from './known-person-view';
 
@@ -31,10 +30,11 @@ export async function requestRefusalShown(
 ): Promise<boolean> {
   await showKnownPerson(s, actor, other);
   const ui = await actorUi(s, actor);
-  const add = ui.get(Handles.friendAdd(actorUsername(s, other)));
+  const toast = ui.get('toast');
   return (
     (await ui.get(Handles.friendRequestRefusal).isVisible()) ||
-    ((await add.isVisible()) && (await add.text()) === 'Try again later')
+    ((await toast.isVisible()) &&
+      ((await toast.text()) ?? '').includes('Try again later'))
   );
 }
 

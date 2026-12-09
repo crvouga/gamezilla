@@ -40,12 +40,10 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
       labels: {
         idle: t`New space`,
         loading: t`Opening…`,
-        success: t`Ready`,
         error: t`Couldn't open`,
       },
       operation: () => props.onStartSpace(),
       successCue: 'space-joined',
-      successHoldMs: 0,
       icon: PlusIcon,
       dataSet: { testid: Handles.spaceStart },
     })

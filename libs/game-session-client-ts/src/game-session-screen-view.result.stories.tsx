@@ -209,7 +209,7 @@ export const RematchRetry: Story = {
     const canvas = within(canvasElement);
     const dialog = await canvas.findByRole('dialog', { name: 'Game over' });
     await expect(
-      within(dialog).getByTestId('game-session-error')
+      await within(document.body).findByTestId('game-session-error')
     ).toBeVisible();
     await userEvent.click(within(dialog).getByTestId('game-session-rematch'));
     await expect(args.onChoose).toHaveBeenCalledWith({ operation: 'rematch' });

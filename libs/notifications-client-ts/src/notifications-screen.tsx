@@ -1,20 +1,17 @@
 import type { NotificationFilter } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
-import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
-import { useScreenActive } from '@pkgs/ui-root-client-ts/screen-focus';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 import { InboxActionOutcomeReporter } from './inbox-action-outcome-reporter';
 import {
   type InboxChoiceFailure,
   inboxChoiceFailure,
 } from './inbox-choice-failure';
-import { useInboxInvitation } from './inbox-invitation';
 import { NotificationCard } from './notification-card';
 import { NotificationsScreenView } from './notifications-screen-view';
 import { useNotifications } from './use-notifications';
@@ -27,23 +24,11 @@ export type NotificationsScreenProps = {
   readonly initialFilter?: NotificationFilter | undefined;
 };
 
-function UnlockOnArrival(props: {
-  readonly decision: ReturnType<typeof useDecision>;
-}): JSX.Element {
-  const unlock = useUnlock();
-  const invitation = useInboxInvitation();
-  const active = useScreenActive();
-  createEffect(active, (isActive) => {
-    if (!isActive) return;
-    invitation.once(() => unlock.run(untrack(() => props.decision())));
-  });
-  return null;
-}
-
 function reportingActions(
   raw: NotificationsActions,
   report: (failure: InboxChoiceFailure | null) => void,
-  online: () => boolean
+  online: () => boolean,
+  told: (mutationId: string) => void
 ): NotificationCardActions {
   const settle = (run: () => Promise<void>): Promise<void> =>
     run().then(
@@ -54,16 +39,19 @@ function reportingActions(
         report(inboxChoiceFailure(error, online()));
       }
     );
-  const performAction = (id: string, actionId: string): Promise<void> =>
-    raw.performAction(id, actionId).then(
+  const performAction = (id: string, actionId: string): Promise<void> => {
+    const before = raw.lastActionId();
+    return raw.performAction(id, actionId).then(
       () => {
         report(null);
       },
       (error: unknown) => {
-        report(inboxChoiceFailure(error, online()));
+        const submitted = raw.lastActionId();
+        if (submitted !== null && submitted !== before) told(submitted);
         throw error;
       }
     );
+  };
   return {
     markRead: (id) => settle(() => raw.markRead(id)),
     archive: (id) => settle(() => raw.archive(id)),
@@ -77,7 +65,10 @@ function useInboxChoices() {
   const [failure, setFailure] = createSignal<InboxChoiceFailure | null>(null);
   const [marking, setMarking] = createSignal(false);
   const online = (): boolean => sync.getStatus().online;
-  const actions = reportingActions(rawActions, setFailure, online);
+  const toldMutationIds = new Set<string>();
+  const actions = reportingActions(rawActions, setFailure, online, (id) =>
+    toldMutationIds.add(id)
+  );
   const markAllRead = async (): Promise<void> => {
     setMarking(true);
     try {
@@ -112,7 +103,9 @@ function useInboxChoices() {
     markAllRead,
     lastActionId: rawActions.lastActionId,
     online,
-    report: setFailure,
+    reportLate: (mutationId: string, late: InboxChoiceFailure) => {
+      if (!toldMutationIds.has(mutationId)) setFailure(late);
+    },
   };
 }
 
@@ -132,7 +125,7 @@ function NotificationsInbox(props: {
           <InboxActionOutcomeReporter
             mutationId={mutationId}
             online={choices.online}
-            onFailure={choices.report}
+            onFailure={(late) => choices.reportLate(mutationId, late)}
           />
         )}
       </Show>
@@ -165,20 +158,17 @@ export function NotificationsScreen(
       decision={decision()}
       icon={NotificationsArt}
       denied={(denial) => (
-        <>
-          <UnlockOnArrival decision={decision} />
-          <NotificationsScreenView
-            sections={[]}
-            isLoading={false}
-            filter="all"
-            failure={null}
-            markingAllRead={false}
-            denial={denial}
-            renderCard={() => null}
-            onFilterChange={() => undefined}
-            onMarkAllRead={() => undefined}
-          />
-        </>
+        <NotificationsScreenView
+          sections={[]}
+          isLoading={false}
+          filter="all"
+          failure={null}
+          markingAllRead={false}
+          denial={denial}
+          renderCard={() => null}
+          onFilterChange={() => undefined}
+          onMarkAllRead={() => undefined}
+        />
       )}
     >
       <NotificationsInbox initialFilter={props.initialFilter} />

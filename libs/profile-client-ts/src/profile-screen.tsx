@@ -1,8 +1,9 @@
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal } from 'solid-js';
 import { AvatarRefusedChangeNotice } from './avatar-refused-change-notice';
@@ -18,19 +19,18 @@ import { useUsernameChange } from './use-username-change';
 
 function useProfileShare(userId: () => string) {
   const env = useOptionalClientEnv();
-  const timers = useTimers();
-  const [copied, setCopied] = createSignal(false);
-  const share = () => {
+  const toast = useToast();
+  const { t } = useLingui();
+  return () => {
     const id = userId();
     if (id.length === 0) return;
     const origin = env?.origin() ?? '';
     const url = `${origin}/profile/user/${id}`;
-    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(() => {
-      setCopied(true);
-      timers.setTimeout(() => setCopied(false), 2000);
-    });
+    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(
+      () => toast.success(t`Link copied`),
+      () => toast.error(t`Couldn't copy the link`)
+    );
   };
-  return { copied, share };
 }
 
 /** `/profile`: wires `ProfileScreenView` to profile data and Instagram-style tabs. */
@@ -42,7 +42,7 @@ export function ProfileScreen(): JSX.Element {
   const usernameChange = useUsernameChange();
   const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
   const myId = () => identity()?.profileId ?? '';
-  const { copied, share } = useProfileShare(myId);
+  const share = useProfileShare(myId);
   const socialEnabled = slots.socialEnabled === true;
   const viewQuery = socialEnabled ? useUserProfileView(myId) : null;
   const viewRegion = createMemo(() =>
@@ -67,7 +67,6 @@ export function ProfileScreen(): JSX.Element {
       matchActivity={slots.matchActivity?.()}
       leaderboard={slots.leaderboard?.()}
       profileView={profileView()}
-      shareCopied={copied()}
       onSelectTab={setActiveTab}
       onOpenPrivacy={() => router.push('/profile/social-privacy')}
       onShareProfile={share}

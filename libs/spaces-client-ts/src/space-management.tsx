@@ -1,9 +1,10 @@
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal } from 'solid-js';
-import { useRemoveSpacePersonStep } from './remove-space-person-step';
+import { createMemo, createSignal, Show } from 'solid-js';
+import { RemoveSpacePersonModal } from './remove-space-person-modal';
 import {
   SpaceManagementView,
   type SpaceManagementViewProps,
@@ -12,7 +13,6 @@ import { SpaceMemberRoster } from './space-member-roster';
 import type { SpacePerson } from './space-person-view';
 import { SpaceShareAddPeople } from './space-share-add-people';
 import { SpaceSharingPanel } from './space-sharing-panel';
-import { useRemoveSpaceUser } from './use-remove-space-user';
 import { useSpaceCan } from './use-space-can';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 import { useSpacePeople } from './use-space-people';
@@ -28,26 +28,6 @@ function spaceShareUrl(origin: string | undefined, spaceId: string): string {
     return `${origin}/space/${spaceId}`;
   }
   return `/space/${spaceId}`;
-}
-
-function useRemovePersonFlow(spaceId: () => string) {
-  const [removing, setRemoving] = createSignal<SpacePerson | null>(null);
-  const remove = useRemoveSpaceUser();
-  const removal = useRemoveSpacePersonStep({
-    get name() {
-      return removing()?.name ?? '';
-    },
-    onClose: () => setRemoving(null),
-    operation: () => {
-      const person = removing();
-      return person === null ? Promise.resolve() : remove(spaceId(), person.id);
-    },
-  });
-  const requestRemove = (person: SpacePerson): void => {
-    removal.reset();
-    setRemoving(person);
-  };
-  return { removing, removal, requestRemove };
 }
 
 function SpaceSharingTab(props: {
@@ -84,31 +64,44 @@ function SpaceSharingTab(props: {
   );
 }
 
-/** The shared People and Settings pages with live space data. */
+/**
+ * The shared People and Settings pages with live space data. Removing a
+ * person asks in a dialog of its own, over the page.
+ */
 export function SpaceManagement(props: Props): JSX.Element {
-  const { removing, removal, requestRemove } = useRemovePersonFlow(
-    () => props.spaceId
-  );
+  const [removing, setRemoving] = createSignal<SpacePerson | null>(null);
+  const removed = createHeldValue(removing);
   return (
-    <SpaceManagementView
-      {...props}
-      people={
-        <SpaceMemberRoster
-          spaceId={props.spaceId}
-          visible={props.page.tab === 'people'}
-          onShare={() =>
-            props.onNavigate({ area: props.page.area, tab: 'sharing' })
-          }
-          onRemove={requestRemove}
-        />
-      }
-      sharing={
-        <SpaceSharingTab
-          spaceId={props.spaceId}
-          onRemovePerson={requestRemove}
-        />
-      }
-      removal={removing() === null ? undefined : removal}
-    />
+    <>
+      <SpaceManagementView
+        {...props}
+        people={
+          <SpaceMemberRoster
+            spaceId={props.spaceId}
+            visible={props.page.tab === 'people'}
+            onShare={() =>
+              props.onNavigate({ area: props.page.area, tab: 'sharing' })
+            }
+            onRemove={(person) => setRemoving(person)}
+          />
+        }
+        sharing={
+          <SpaceSharingTab
+            spaceId={props.spaceId}
+            onRemovePerson={(person) => setRemoving(person)}
+          />
+        }
+      />
+      <Show when={removed()} keyed>
+        {(person) => (
+          <RemoveSpacePersonModal
+            spaceId={props.spaceId}
+            person={person}
+            visible={removing() !== null}
+            onClose={() => setRemoving(null)}
+          />
+        )}
+      </Show>
+    </>
   );
 }

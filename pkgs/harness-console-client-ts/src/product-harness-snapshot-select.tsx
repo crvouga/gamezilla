@@ -15,7 +15,10 @@ import {
   formatSnapshotBytes,
   formatSnapshotTitle,
 } from './product-harness-snapshot-format';
-import type { useProductHarnessSnapshots } from './use-product-harness-snapshots';
+import {
+  useLoadSnapshot,
+  type useProductHarnessSnapshots,
+} from './use-product-harness-snapshots';
 import type { SortKey } from './use-snapshot-chrome-state';
 
 type SnapshotListApi = ReturnType<typeof useProductHarnessSnapshots>;
@@ -179,6 +182,7 @@ function renderSnapshotOption(
 }
 
 export function SnapshotSelect(props: SnapshotSelectProps) {
+  const load = useLoadSnapshot(props.list);
   const allChecked = () =>
     props.sortedSnaps.length > 0 &&
     props.sortedSnaps.every((s) => props.checkedIds.has(s.id));
@@ -199,7 +203,7 @@ export function SnapshotSelect(props: SnapshotSelectProps) {
           const snap = props.snapById.get(id);
           if (snap === undefined || !snap.compatible) return;
           props.onSelectId(id);
-          void props.list.onLoad(id).catch(() => undefined);
+          load(id);
         }}
         surfaceTitle="Snapshots"
         surfaceExtra={

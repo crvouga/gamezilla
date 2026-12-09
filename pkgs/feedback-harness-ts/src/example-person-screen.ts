@@ -94,8 +94,7 @@ export const screen = {
       throw new Error(`${things.length} things in the app are called ${name}`);
     return thing;
   },
-  openBugReports: (): number =>
-    all('bug-report-form').length + all('bug-report-done').length,
+  openBugReports: (): number => all('bug-report-form').length,
   description: (): string => descriptionField().value,
   screenshots: (): number => all('bug-report-screenshot').length,
   attachments: (): number => all('bug-report-attachment').length,

@@ -4,7 +4,6 @@ import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { ThemePreferenceRow } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import {
@@ -122,10 +121,5 @@ export function GamePreferenceRows(props: {
 }
 
 export function GameDeviceRows(): JSX.Element {
-  return (
-    <>
-      <ThemePreferenceRow />
-      <SoundPreferenceRows />
-    </>
-  );
+  return <SoundPreferenceRows />;
 }

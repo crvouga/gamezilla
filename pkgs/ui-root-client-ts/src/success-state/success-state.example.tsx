@@ -6,7 +6,7 @@ export default function SuccessStateExample(): JSX.Element {
   return (
     <ExampleRoot>
       <label class="text textLabel text-text-secondary">
-        {'Fill (post-step confirmation)'}
+        {'Dialog outcome'}
       </label>
 
       <div class="box h-70">
@@ -19,38 +19,10 @@ export default function SuccessStateExample(): JSX.Element {
 
       <div class="divider" role="separator" />
 
-      <label class="text textLabel text-text-secondary">
-        {'Fill, title only'}
-      </label>
+      <label class="text textLabel text-text-secondary">{'Title only'}</label>
 
       <div class="box h-60">
         <SuccessState title="All caught up" />
-      </div>
-
-      <div class="divider" role="separator" />
-
-      <label class="text textLabel text-text-secondary">
-        {'Compact (inline confirmation)'}
-      </label>
-
-      <SuccessState
-        variant="compact"
-        title="Server config updated"
-        body="Local view updates after the next sync."
-      />
-
-      <div class="divider" role="separator" />
-
-      <label class="text textLabel text-text-secondary">{'Title only'}</label>
-
-      <div class="box gap-3">
-        <SuccessState variant="compact" title="Saved" />
-        <SuccessState
-          variant="compact"
-          title="Invite sent"
-          body="They will get a notification."
-          action={{ label: 'Send another', onClick: () => undefined }}
-        />
       </div>
     </ExampleRoot>
   );

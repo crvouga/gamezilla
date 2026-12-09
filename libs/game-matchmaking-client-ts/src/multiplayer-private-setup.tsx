@@ -47,7 +47,6 @@ function SetupChooser(props: {
         <GameActionButton
           title={<Trans>Choose this setup</Trans>}
           variant="solid"
-          successHoldMs={0}
           dataSet={{ testid: 'multiplayer-setup-choose' }}
           disabled={!props.setup.complete() || props.offline}
           operation={() => props.onChoose(props.setup.draft())}

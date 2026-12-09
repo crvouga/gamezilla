@@ -1,24 +1,12 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Combobox } from '@pkgs/ui-root-client-ts/combobox';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
-import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { ComboboxOption } from '@pkgs/ui-root-shared-ts/combobox-types';
 import type { JSX } from '@solidjs/web';
 import { children, createMemo, Show } from 'solid-js';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar } from './space-person-view';
-
-export type SpaceAddition =
-  | { readonly status: 'idle' | 'loading' }
-  | { readonly status: 'success'; readonly name: string }
-  | {
-      readonly status: 'error';
-      readonly message: string;
-      readonly name?: string | undefined;
-    };
 
 export type SpaceAddCandidate = SpacePerson & {
   readonly searchText: string;
@@ -31,58 +19,14 @@ export type SpaceShareAddPeopleViewProps = {
   readonly candidates: readonly SpaceAddCandidate[];
   /** The people search is still answering. */
   readonly searching: boolean;
-  readonly addition: SpaceAddition;
+  /** A person is being added; the search waits for the answer. */
+  readonly adding: boolean;
   /** Shown instead of results when the viewer may not search people. */
   readonly searchDenied?: JSX.Element;
   readonly onPick: (person: SpaceAddCandidate) => void;
-  /** Tries the last refused addition again. */
-  readonly onRetry: () => void;
 };
 
-function SpaceAdditionState(props: {
-  readonly addition: SpaceAddition;
-  readonly onRetry: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  const success = () =>
-    props.addition.status === 'success' ? props.addition : null;
-  const failure = () =>
-    props.addition.status === 'error' ? props.addition : null;
-  return (
-    <>
-      <ToastStack placement="dialog">
-        <Show when={success()}>
-          {(added) => (
-            <SuccessState
-              variant="compact"
-              title={<Trans>{added().name} added</Trans>}
-              dataSet={{ testid: Handles.spaceAddSuccess }}
-            />
-          )}
-        </Show>
-      </ToastStack>
-      <Show when={failure()}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={
-              <Show
-                when={error().name}
-                fallback={<Trans>Couldn't add person</Trans>}
-              >
-                {(name) => <Trans>Couldn't add {name()}</Trans>}
-              </Show>
-            }
-            body={error().message}
-            retry={{ label: t`Try again`, onClick: () => props.onRetry() }}
-          />
-        )}
-      </Show>
-    </>
-  );
-}
-
-/** The host's people search in the share sheet, and how the last add went. */
+/** The host's people search in the share sheet. */
 export function SpaceShareAddPeopleView(
   props: SpaceShareAddPeopleViewProps
 ): JSX.Element {
@@ -121,13 +65,12 @@ export function SpaceShareAddPeopleView(
           placeholder={t`Search by username`}
           searchPlaceholder={t`Search by username`}
           loading={props.searching && options().length === 0}
-          disabled={props.addition.status === 'loading'}
+          disabled={props.adding}
           emptyMessage={emptyMessage()}
           triggerDataSet={{ testid: Handles.spaceAddTrigger }}
           searchDataSet={{ testid: Handles.spaceAddQuery }}
         />
       </Show>
-      <SpaceAdditionState addition={props.addition} onRetry={props.onRetry} />
     </StackVertical>
   );
 }

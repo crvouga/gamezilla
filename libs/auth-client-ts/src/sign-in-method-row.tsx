@@ -10,7 +10,10 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
@@ -42,14 +45,13 @@ function ConnectableMethodRow(props: {
   readonly onConnect: (provider: OauthProviderId) => Promise<void>;
 }): JSX.Element {
   const { i18n, t } = useLingui();
-  const connect = useMutationButton({
+  const connect: UseMutationButtonResult = useMutationButton({
     operation: () => props.onConnect(props.provider),
     get labels() {
       return {
         idle: t`Connect`,
         loading: t`Connecting…`,
-        success: t`Connected`,
-        error: t`Try again`,
+        error: connect.error()?.message ?? t`Couldn't connect`,
       };
     },
   });
@@ -57,18 +59,9 @@ function ConnectableMethodRow(props: {
     <MenuRow
       title={providerName(i18n(), props.provider)}
       caption={
-        <StackVertical gap="xs">
-          <P variant="inherit">
-            <Trans>Not connected</Trans>
-          </P>
-          <Show when={connect.error()}>
-            {(error) => (
-              <P variant="inherit" tone="destructive" role="alert">
-                {error().message}
-              </P>
-            )}
-          </Show>
-        </StackVertical>
+        <P variant="inherit">
+          <Trans>Not connected</Trans>
+        </P>
       }
       leading={<BrandIcon name={props.provider} size={ICON_SIZE} />}
       hideChevron

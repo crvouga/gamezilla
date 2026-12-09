@@ -2,6 +2,7 @@ import type {
   ProductHarnessSession,
   ProductHarnessSnapshotInfo,
 } from '@pkgs/harness-console-shared-ts/ports';
+import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { createEffect, createSignal } from 'solid-js';
 
 export function useProductHarnessSnapshots(
@@ -34,14 +35,10 @@ export function useProductHarnessSnapshots(
 
   const run: SnapshotRunner = async (op) => {
     setBusy(true);
-    setError(null);
     try {
       const result = await op();
       await refresh();
       return result;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      throw err;
     } finally {
       setBusy(false);
     }
@@ -97,5 +94,39 @@ function snapshotCommands(args: {
         dropLocal(outdated);
         return session().purgeIncompatibleSnapshots();
       }),
+  };
+}
+
+type SnapshotList = ReturnType<typeof useProductHarnessSnapshots>;
+
+export function useSaveSnapshot(
+  list: SnapshotList,
+  onSaved: (id: string) => void
+): () => void {
+  const save = useMutationButton({
+    operation: async () => {
+      const info = await list.onSave();
+      onSaved(info.id);
+    },
+    labels: {
+      idle: 'Save snapshot',
+      success: 'Snapshot saved',
+      error: "Couldn't save the snapshot",
+    },
+  });
+  return () => void save.run();
+}
+
+export function useLoadSnapshot(list: SnapshotList): (id: string) => void {
+  let wanted = '';
+  const load = useMutationButton({
+    operation: async () => {
+      await list.onLoad(wanted);
+    },
+    labels: { idle: 'Load snapshot', error: "Couldn't load the snapshot" },
+  });
+  return (id) => {
+    wanted = id;
+    void load.run();
   };
 }

@@ -16,7 +16,8 @@ import Example0 from '@pkgs/ui-root-client-ts/main-menu-screen/main-menu-screen.
 import Example8 from '@pkgs/ui-root-client-ts/menu-screen/menu-screen.example';
 import Example9 from '@pkgs/ui-root-client-ts/profile-screen-layout/profile-screen-layout.example';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { fireEvent } from '@solidjs/testing-library';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
+import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
@@ -43,7 +44,9 @@ function mountExample(id: string, width = 390) {
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider fixedLayout={{ width, height: 844 }}>
-        <Example />
+        <ToastProvider>
+          <Example />
+        </ToastProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
@@ -99,11 +102,11 @@ describe('screen layout composition contracts', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(view.getByRole('textbox')).toBe(input);
-    expect(view.getByRole('button', { name: 'Saved' })).toBeDefined();
+    expect(screen.getByTestId('toast')).toHaveTextContent('Saved');
     expect(
       view.container
         .querySelector('[data-component="ScreenFooter"]')
-        ?.contains(view.getByRole('button', { name: 'Saved' }))
+        ?.contains(view.getByRole('button', { name: 'Save' }))
     ).toBe(true);
     view.unmount();
   });

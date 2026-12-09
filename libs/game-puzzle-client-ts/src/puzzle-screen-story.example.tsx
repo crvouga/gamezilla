@@ -336,7 +336,7 @@ export const PUZZLE_PLAY_STORY_ARGS: PuzzleStageScreenViewProps = {
   onIncludeAllPuzzles: fn(),
   feed: STORY_FEED,
   result: STORY_NO_RESULT,
-  share: { state: 'idle', onShare: fn() },
+  share: { onShare: fn() },
 };
 
 function StoryPuzzlePlay(props: {

@@ -3,7 +3,6 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { ExternalUrlProvider } from '@pkgs/ui-root-client-ts/external-url';
-import { MutationSuccessHoldProvider } from '@pkgs/ui-root-client-ts/mutation-success-hold';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { createContext, untrack, useContext } from 'solid-js';
@@ -43,13 +42,9 @@ export function ClientEnvProvider(props: ClientEnvProviderProps): JSX.Element {
           <HttpClientProvider value={http}>
             <ExternalUrlProvider value={env.openExternalUrl}>
               <IdProvider createId={env.createId} random={env.random}>
-                <MutationSuccessHoldProvider
-                  successHoldMs={env.mutationSuccessHoldMs}
-                >
-                  <ModerationProvider rules={env.moderation}>
-                    {props.children}
-                  </ModerationProvider>
-                </MutationSuccessHoldProvider>
+                <ModerationProvider rules={env.moderation}>
+                  {props.children}
+                </ModerationProvider>
               </IdProvider>
             </ExternalUrlProvider>
           </HttpClientProvider>

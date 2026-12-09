@@ -27,7 +27,7 @@ export type SyntheticUserReplayScreenViewProps = {
   readonly user: SyntheticUserName | undefined;
   /** The last replay's outcome, or null before the first replay. */
   readonly result: SyntheticUserReplayResult | null;
-  /** Runs a replay; its button shows progress and outcome. */
+  /** Runs a replay; its button shows progress and a toast says if it failed. */
   readonly onReplay: () => Promise<void>;
 };
 
@@ -94,8 +94,7 @@ function ReplayPolicySection(props: ReplayPolicyProps): JSX.Element {
   const action = useMutationButton({
     labels: {
       idle: t`Replay decisions`,
-      success: t`Replay completed`,
-      error: t`Try again`,
+      error: t`Couldn't replay decisions`,
     },
     operation: () => props.onReplay(),
   });
@@ -180,8 +179,9 @@ function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
 /**
  * `/admin/observatory/synthetic-users/:id/replay`, presentational: replays
  * one Synthetic User's recorded decisions with the current Decision Policy
- * (the button shows progress, success and a retry) and lists whether each
- * choice was reproduced; before the first replay the table says so. Its
+ * (the button shows progress; a failure is a toast with a retry) and lists
+ * whether each choice was reproduced, so a success needs no toast; before the
+ * first replay the table says so. Its
  * denied state replaces it. `SyntheticUserReplayScreen` wires it.
  */
 export function SyntheticUserReplayScreenView(

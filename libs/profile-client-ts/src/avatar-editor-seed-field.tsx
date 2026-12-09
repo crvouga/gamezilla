@@ -1,11 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import {
-  CircleCheckIcon,
-  CopyIcon,
-  ShuffleIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { CopyIcon, ShuffleIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PickerSection } from '@pkgs/ui-root-client-ts/picker-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
@@ -20,8 +16,6 @@ export function AvatarEditorSeedField(props: {
   onSeedChange: (seed: string) => void;
   onRandomize: () => void;
   onCopy: () => void;
-  /** The seed was just copied: the copy button confirms it for a moment. */
-  copied: boolean;
   disabled?: boolean | undefined;
 }): JSX.Element {
   const { t } = useLingui();
@@ -55,13 +49,9 @@ export function AvatarEditorSeedField(props: {
           background="surface"
           onClick={() => props.onCopy()}
           disabled={props.disabled === true}
-          label={props.copied ? t`Copied` : t`Copy seed`}
+          label={t`Copy seed`}
         >
-          {props.copied ? (
-            <CircleCheckIcon size="md" />
-          ) : (
-            <CopyIcon size="md" />
-          )}
+          <CopyIcon size="md" />
         </IconButton>
       </StackHorizontal>
     </PickerSection>

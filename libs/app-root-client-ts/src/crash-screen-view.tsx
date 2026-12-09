@@ -16,7 +16,7 @@ import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { CrashCopyButton, type CrashCopyPhase } from './crash-copy-button';
+import { CrashCopyButton } from './crash-copy-button';
 
 const BUTTON_ICON_SIZE = 'sm';
 
@@ -26,7 +26,8 @@ export type CrashScreenViewProps = {
   readonly message: string;
   /** Telemetry reference people and the team can match, once reported. */
   readonly reference?: string | undefined;
-  readonly copyPhase: CrashCopyPhase;
+  /** The clipboard write is in flight; Copy error waits. */
+  readonly copying: boolean;
   /** Re-render the crashed screen in place. */
   readonly onTryAgain: () => void;
   /** Leave the crashed screen for Spaces. */
@@ -70,7 +71,7 @@ type CrashScreenDetailsProps = Pick<
   | 'recovery'
   | 'message'
   | 'reference'
-  | 'copyPhase'
+  | 'copying'
   | 'onReload'
   | 'onCopy'
   | 'onReportBug'
@@ -97,7 +98,7 @@ function CrashScreenDetails(props: CrashScreenDetailsProps): JSX.Element {
             onClick={() => props.onReload()}
           />
         </Show>
-        <CrashCopyButton phase={props.copyPhase} onCopy={props.onCopy} />
+        <CrashCopyButton copying={props.copying} onCopy={props.onCopy} />
         <Button
           title={t`Report a bug`}
           intent="neutral"

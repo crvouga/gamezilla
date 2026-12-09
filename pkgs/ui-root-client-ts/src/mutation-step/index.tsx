@@ -18,7 +18,6 @@ import {
 } from '../mutation-modal-parts/index';
 import type { UiCue } from '../theme-context/index';
 import { useSlowLoading } from '../use-slow-loading';
-import { MutationPhaseFrame } from './phase-frame';
 
 export type MutationStepProps = {
   /** Closes the step (Cancel, Close while pending, Done after success). */
@@ -31,7 +30,7 @@ export type MutationStepProps = {
    * above `message`; keeps the title short. Ignored with `children`.
    */
   subject?: JSX.Element | undefined;
-  /** Custom idle-phase body (e.g. form fields). Takes precedence over `message`. */
+  /** Custom idle-dialog body (e.g. form fields). Takes precedence over `message`. */
   children?: JSX.Element | undefined;
   /** The mutation to run on submit. */
   operation: () => Promise<void>;
@@ -73,12 +72,15 @@ export type MutationStepProps = {
   dismissDataSet?: ComponentDataSet | undefined;
 };
 
+export type MutationFace = MutationPhase;
+
 export type MutationStep = {
   readonly phase: () => MutationPhase;
-  readonly title: () => JSX.Element;
+  readonly face: () => MutationFace;
+  readonly title: (face: MutationFace) => JSX.Element;
   readonly close: () => void;
   readonly reset: () => void;
-  readonly Body: () => JSX.Element;
+  readonly Face: (props: { readonly face: MutationFace }) => JSX.Element;
 };
 
 export function resolveMutationSurfaceClose(args: {
@@ -147,19 +149,19 @@ type SettledFace = {
   readonly error: Error | null;
 };
 
-function MutationStepFace(props: {
+function MutationFaceContent(props: {
   step: MutationStepProps;
   labels: MutationModalLabels;
   ids: MutationModalIds;
-  phase: MutationPhase;
+  face: MutationFace;
   settledError: Error | null;
   close: () => void;
   run: () => void;
   dismissSuccess: () => void;
 }): JSX.Element {
   return (
-    <Switch
-      fallback={
+    <Switch>
+      <Match when={props.face === 'idle'}>
         <MutationIdle
           labels={props.labels}
           ids={props.ids}
@@ -172,70 +174,27 @@ function MutationStepFace(props: {
         >
           {props.step.children}
         </MutationIdle>
-      }
-    >
-      <Match when={props.phase === 'loading'}>
+      </Match>
+      <Match when={props.face === 'loading'}>
         <MutationLoading labels={props.labels} onClose={props.close} />
       </Match>
-      <Match when={props.phase === 'success'}>
+      <Match when={props.face === 'success'}>
         <MutationSuccess
           labels={props.labels}
           ids={props.ids}
           onDismiss={props.dismissSuccess}
         />
       </Match>
-      <Match when={props.phase === 'error'}>
+      <Match when={props.face === 'error'}>
         <MutationError
           ids={props.ids}
           labels={props.labels}
           error={props.settledError}
-          form={props.step.children}
           onRetry={props.run}
           onClose={props.close}
         />
       </Match>
     </Switch>
-  );
-}
-
-function MutationStepBody(props: {
-  step: MutationStepProps;
-  labels: MutationModalLabels;
-  ids: MutationModalIds;
-  phase: MutationPhase;
-  slow: boolean;
-  error: Error | null;
-  run: () => void;
-  dismissSuccess: () => void;
-}): JSX.Element {
-  const close = (): void => props.step.onClose();
-  const settled = createMemo(
-    (prev: SettledFace | undefined): SettledFace =>
-      props.phase === 'loading'
-        ? (prev ?? { phase: 'idle', error: null })
-        : { phase: props.phase, error: props.error }
-  );
-  const face = (): MutationPhase =>
-    props.phase === 'loading' && !props.slow ? settled().phase : props.phase;
-  return (
-    <div
-      class="box"
-      data-component="MutationStateTransition"
-      data-phase={props.phase}
-    >
-      <MutationPhaseFrame face={face()}>
-        <MutationStepFace
-          step={props.step}
-          labels={props.labels}
-          ids={props.ids}
-          phase={face()}
-          settledError={settled().error}
-          close={close}
-          run={props.run}
-          dismissSuccess={props.dismissSuccess}
-        />
-      </MutationPhaseFrame>
-    </div>
   );
 }
 
@@ -258,31 +217,43 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
   const slow = useSlowLoading(lifecycle.phase);
   const labels = stepLabels(props);
   const ids = stepIds(props);
-  const Body = (): JSX.Element => (
-    <MutationStepBody
+  const settled = createMemo(
+    (prev: SettledFace | undefined): SettledFace =>
+      lifecycle.phase() === 'loading'
+        ? (prev ?? { phase: 'idle', error: null })
+        : { phase: lifecycle.phase(), error: lifecycle.error() }
+  );
+  const face = (): MutationFace =>
+    lifecycle.phase() === 'loading' && !slow()
+      ? settled().phase
+      : lifecycle.phase();
+  const close = (): void =>
+    resolveMutationSurfaceClose({
+      phase: lifecycle.phase(),
+      onClose: props.onClose,
+      dismissSuccess,
+    });
+  const Face = (faceProps: { readonly face: MutationFace }): JSX.Element => (
+    <MutationFaceContent
       step={props}
       labels={labels}
       ids={ids}
-      phase={lifecycle.phase()}
-      slow={slow()}
-      error={lifecycle.error()}
+      face={faceProps.face}
+      settledError={settled().error}
+      close={() => props.onClose()}
       run={() => void lifecycle.run()}
       dismissSuccess={dismissSuccess}
     />
   );
   return {
     phase: lifecycle.phase,
-    title: () =>
-      lifecycle.phase() === 'success' && props.successBody !== undefined
+    face,
+    title: (shown) =>
+      shown === 'success' && props.successBody !== undefined
         ? props.successTitle
         : props.title,
-    close: () =>
-      resolveMutationSurfaceClose({
-        phase: lifecycle.phase(),
-        onClose: props.onClose,
-        dismissSuccess,
-      }),
+    close,
     reset: () => lifecycle.reset(),
-    Body,
+    Face,
   };
 }

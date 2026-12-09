@@ -1,4 +1,4 @@
 {
-  "summary": "A guest who had already declined the sign-in invitation got the same sign-in dialog over the Notifications tab on every later visit, although the screen behind it already offers to sign in.",
-  "regressionTest": "libs/friends-harness-ts/tests/guest-inbox-invited-once.test.ts"
+  "summary": "A guest was shown a sign-in dialog over the Notifications tab just for opening it (and again on later visits), although the screen behind it already offers to sign in; dialogs should open from an action, not from navigation.",
+  "regressionTest": "libs/friends-harness-ts/tests/guest-inbox-never-opens-sign-in.test.ts"
 }

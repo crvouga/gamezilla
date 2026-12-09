@@ -14,11 +14,11 @@ import {
 import { Image } from '@pkgs/ui-root-client-ts/image';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import type { BugReportState } from './controller';
 import {
   attachmentsText,
@@ -29,6 +29,7 @@ import {
   DROP,
   fileSizeText,
   noticeText,
+  refusalNotice,
   screenshotsText,
   waitingText,
 } from './copy';
@@ -262,17 +263,24 @@ function Description(props: BugReportFormViewProps) {
 function Notices(props: BugReportFormViewProps) {
   return (
     <>
-      <Show when={props.notice}>
-        {(notice) => (
-          <Notice
-            tone="error"
-            id={NOTICE_ID}
-            dataSet={{ testid: 'bug-report-notice' }}
-          >
-            {noticeText(notice())}
-          </Notice>
-        )}
+      <Show when={props.notice === 'describe'}>
+        <Notice
+          tone="error"
+          id={NOTICE_ID}
+          dataSet={{ testid: 'bug-report-notice' }}
+        >
+          {noticeText('describe')}
+        </Notice>
       </Show>
+      <ToastStack placement="dialog">
+        <Show when={refusalNotice(props.notice)}>
+          {(notice) => (
+            <Notice tone="error" dataSet={{ testid: 'bug-report-notice' }}>
+              {noticeText(notice())}
+            </Notice>
+          )}
+        </Show>
+      </ToastStack>
       <Show when={props.waiting > 0}>
         <Notice tone="info" dataSet={{ testid: 'bug-report-waiting' }}>
           {waitingText(props.waiting)}
@@ -310,70 +318,32 @@ function Draft(props: BugReportFormViewProps & { open: () => void }) {
   );
 }
 
-function Done(props: BugReportFormViewProps) {
-  return (
-    <StackVertical gap="md" testId="bug-report-done">
-      <Show when={props.notice}>
-        {(notice) => (
-          <Show
-            when={notice() === 'sent'}
-            fallback={
-              <Notice tone="info" dataSet={{ testid: 'bug-report-notice' }}>
-                {noticeText(notice())}
-              </Notice>
-            }
-          >
-            <SuccessState
-              title={noticeText(notice())}
-              dataSet={{ testid: 'bug-report-notice' }}
-            />
-          </Show>
-        )}
-      </Show>
-      <Button
-        title="Done"
-        fullWidth
-        onClick={() => props.onClose()}
-        dataSet={{ testid: 'bug-report-done-close' }}
-      />
-    </StackVertical>
-  );
-}
-
 /**
  * The whole bug report: say what happened, see which screenshots and
  * attachments go with it, and send. Files are added by choosing them or by
  * dropping them anywhere on the draft. Nothing else is asked of a person who
- * just hit a bug.
+ * just hit a bug. Once it is sent (or kept to send later) the surface closes
+ * and a toast says so; there is no "done" page.
  */
 export function BugReportFormView(props: BugReportFormViewProps) {
   const said = () =>
-    props.phase === 'done'
-      ? props.notice && noticeText(props.notice)
-      : `${screenshotsText(props.screenshots.length)} ${attachmentsText(props.attachments.length)}`;
+    `${screenshotsText(props.screenshots.length)} ${attachmentsText(props.attachments.length)}`;
   return (
     <>
       <VisuallyHidden role="status" aria-atomic testId="bug-report-said">
         {said()}
       </VisuallyHidden>
-      <Switch>
-        <Match when={props.phase === 'done'}>
-          <Done {...props} />
-        </Match>
-        <Match when={props.phase !== 'done'}>
-          <FileDropZone
-            label={DROP.label}
-            dragLabel={DROP.over}
-            rejectLabel={DROP.refused}
-            disabled={props.phase === 'sending'}
-            onSelect={(files) => props.onAddFiles(files.map(chosen))}
-            testId="bug-report-files"
-            dataSet={{ testid: 'bug-report-drop-zone' }}
-          >
-            {(open) => <Draft {...props} open={open} />}
-          </FileDropZone>
-        </Match>
-      </Switch>
+      <FileDropZone
+        label={DROP.label}
+        dragLabel={DROP.over}
+        rejectLabel={DROP.refused}
+        disabled={props.phase === 'sending'}
+        onSelect={(files) => props.onAddFiles(files.map(chosen))}
+        testId="bug-report-files"
+        dataSet={{ testid: 'bug-report-drop-zone' }}
+      >
+        {(open) => <Draft {...props} open={open} />}
+      </FileDropZone>
     </>
   );
 }

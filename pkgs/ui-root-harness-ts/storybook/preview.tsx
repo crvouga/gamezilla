@@ -9,6 +9,7 @@ import {
   StaticAppRouterProvider,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { JSX } from '@solidjs/web';
 import { createEffect, onCleanup, Show } from 'solid-js';
@@ -108,9 +109,11 @@ const withProviders = createJSXDecorator((Story, context) => {
           transparent={context.parameters['appRouter'] !== true}
         >
           <SurfaceStackProvider>
-            {withOptionalRouter(context.parameters, context.id, () => (
-              <Story />
-            ))}
+            <ToastProvider>
+              {withOptionalRouter(context.parameters, context.id, () => (
+                <Story />
+              ))}
+            </ToastProvider>
           </SurfaceStackProvider>
         </DesignSystemProvider>
       </ClockProvider>

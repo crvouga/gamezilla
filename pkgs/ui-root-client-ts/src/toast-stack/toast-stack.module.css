@@ -80,12 +80,7 @@
   width: 100%;
   margin: 0;
 }
-.item
-  :is(
-    [data-component="Notice"],
-    [data-component="ErrorState"],
-    [data-component="SuccessState"]
-  ) {
+.item :is([data-component="Notice"], [data-component="ErrorState"]) {
   align-self: stretch;
   width: 100%;
   border-radius: 0;

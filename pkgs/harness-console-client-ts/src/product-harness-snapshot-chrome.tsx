@@ -11,7 +11,11 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useCommandPalette } from '@pkgs/ui-root-client-ts/use-command-palette';
 import { SnapshotChromeModals } from './product-harness-snapshot-modals';
 import { SnapshotSelect } from './product-harness-snapshot-select';
-import { useProductHarnessSnapshots } from './use-product-harness-snapshots';
+import {
+  useLoadSnapshot,
+  useProductHarnessSnapshots,
+  useSaveSnapshot,
+} from './use-product-harness-snapshots';
 import { useSnapshotChromeState } from './use-snapshot-chrome-state';
 
 const ICON_SIZE = 'sm';
@@ -26,20 +30,15 @@ function SnapshotChromeActions(props: {
   readonly onPurge: () => void;
   readonly openPalette: () => void;
 }) {
+  const save = useSaveSnapshot(props.list, props.onSaved);
+  const load = useLoadSnapshot(props.list);
   return (
     <>
       <IconButton
         label="Save snapshot"
         size={ICON_SIZE}
         disabled={props.list.busy}
-        onClick={() => {
-          void props.list
-            .onSave()
-            .then((info) => {
-              props.onSaved(info.id);
-            })
-            .catch(() => undefined);
-        }}
+        onClick={save}
       >
         <SaveIcon size={GLYPH_SIZE} />
       </IconButton>
@@ -49,7 +48,7 @@ function SnapshotChromeActions(props: {
         disabled={props.list.busy || !props.hasCompatibleSelection}
         onClick={() => {
           if (props.selectedId === null) return;
-          void props.list.onLoad(props.selectedId);
+          load(props.selectedId);
         }}
       >
         <RotateCcwIcon size={GLYPH_SIZE} />

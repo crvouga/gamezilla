@@ -6,8 +6,8 @@ import type {
 import { PAIR_COLORS } from '@libs/numberlink-shared-ts/numberlink-types';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
-import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
@@ -139,9 +139,9 @@ function RemoveEndpoints(props: {
           variant="outline"
         />
       </StackHorizontal>
-      <MutationModal
+      <ConfirmationModal
         visible={operation() !== null}
-        onClose={() => setOperation(null)}
+        onCancel={() => setOperation(null)}
         title={
           operation()?.kind === 'pair' ? (
             <Trans>Remove this pair?</Trans>
@@ -155,14 +155,13 @@ function RemoveEndpoints(props: {
             endpoints.
           </Trans>
         }
-        submitLabel={<Trans>Remove endpoints</Trans>}
+        confirmLabel={<Trans>Remove endpoints</Trans>}
         variant="destructive"
-        successTitle={<Trans>Endpoints removed</Trans>}
-        operation={() => {
+        onConfirm={() => {
           const pending = operation();
+          setOperation(null);
           if (pending?.kind === 'pair') props.editor.remove(pending.id);
           else if (pending?.kind === 'all') props.editor.clear();
-          return Promise.resolve();
         }}
       />
     </>
