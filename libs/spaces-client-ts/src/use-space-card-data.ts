@@ -14,7 +14,7 @@ import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
 export type SpaceCardRead = SpaceCardData & {
-  readonly ended: boolean;
+  readonly stopped: boolean;
   readonly loading: boolean;
 };
 
@@ -49,23 +49,23 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
 }
 
 function spaceCardCapabilities(args: {
-  readonly ended: boolean;
+  readonly stopped: boolean;
   readonly hostedByViewer: boolean;
   readonly presence: SpacePresence;
 }) {
   const role = args.presence.status === 'loading' ? null : args.presence.role;
-  const canEnd = !args.ended && (args.hostedByViewer || role === 'host');
+  const canStop = !args.stopped && (args.hostedByViewer || role === 'host');
   return {
-    canEnd,
-    canLeave: !args.ended && !canEnd && role === 'guest',
-    canRename: canEnd,
+    canStop,
+    canLeave: !args.stopped && !canStop && role === 'guest',
+    canRename: canStop,
   };
 }
 
 export function useSpaceCardData(
   spaceId: Accessor<string>
 ): Accessor<SpaceCardRead> {
-  const endedAt = useSpaceColumn(spaceId, SpaceField.endedAt);
+  const stoppedAt = useSpaceColumn(spaceId, SpaceField.stoppedAt);
   const createdAt = useSpaceColumn(spaceId, SpaceField.createdAt);
   const title = useSpaceDisplayTitle(spaceId);
   const host = useSpaceHostMembershipDisplay(spaceId);
@@ -76,11 +76,11 @@ export function useSpaceCardData(
   const people = useSpaceCardPeople(spaceId);
   const myId = useMyId();
   return createMemo((): SpaceCardRead => {
-    const ended = endedAt.value() !== null;
+    const stopped = stoppedAt.value() !== null;
     const currentPresence = presence();
     const hostedByViewer = myId().length > 0 && host()?.profileId === myId();
     const capabilities = spaceCardCapabilities({
-      ended,
+      stopped,
       hostedByViewer,
       presence: currentPresence,
     });
@@ -89,7 +89,7 @@ export function useSpaceCardData(
       title: title(),
       host: hostPerson(),
       hostUsername: hostUsername.username(),
-      badge: ended ? 'none' : isOpen() ? 'current' : 'live',
+      badge: stopped ? 'none' : isOpen() ? 'current' : 'live',
       active: currentPresence.status === 'active',
       hostedByViewer,
       viewerId: myId().length > 0 ? myId() : undefined,
@@ -98,9 +98,9 @@ export function useSpaceCardData(
       gameTitle: people.gameTitle(),
       startedAt: createdAt.value(),
       ...capabilities,
-      ended,
+      stopped,
       loading:
-        endedAt.isLoading() ||
+        stoppedAt.isLoading() ||
         createdAt.isLoading() ||
         hostUsername.isLoading() ||
         people.isLoading(),

@@ -45,13 +45,13 @@ export function useSpacesLobby(): SpacesLobbyRead {
     spaces: createMemo(() =>
       cards()
         .map((card) => card())
-        .filter((card) => !card.ended)
+        .filter((card) => !card.stopped)
         .map((card) => {
           const hostedByViewer = joinable.hostedIds().has(card.spaceId);
           return {
             ...card,
             hostedByViewer,
-            canEnd: hostedByViewer || card.canEnd === true,
+            canStop: hostedByViewer || card.canStop === true,
             canRename: hostedByViewer || card.canRename === true,
             canLeave: hostedByViewer ? false : card.canLeave === true,
           };

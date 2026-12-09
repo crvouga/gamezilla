@@ -4,19 +4,25 @@ import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { ScreenBasePrimaryAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
-import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import type { SpaceCardQuickActions } from './space-card-view';
 import { LobbyRefusedChangeNotice } from './space-refused-change-notice';
 import { openSpaceDetail } from './space-routes';
 import { SpacesScreenView } from './spaces-screen-view';
-import { useCreateSpace } from './use-create-space';
+import { useRequestStopSpace } from './stop-space-modal-provider';
 import { useSpacesListReady } from './use-spaces-list-ready';
 import { useSpacesLobby } from './use-spaces-lobby';
+import { useStartSpace } from './use-start-space';
 
 const RecommendedSpacesSection = deferredComponent(
   () => import('./recommended-spaces-section'),
   'RecommendedSpacesSection',
+  { fallback: () => null }
+);
+
+const StoppedSpacesSection = deferredComponent(
+  () => import('./stopped-spaces-section'),
+  'StoppedSpacesSection',
   { fallback: () => null }
 );
 
@@ -26,11 +32,11 @@ const RenameSpaceModal = deferredComponent(
   { fallback: () => null }
 );
 
-function useStartSpace(): ScreenBasePrimaryAction['operation'] {
+function useOpenNewSpace(): ScreenBasePrimaryAction['operation'] {
   const router = useRouter();
-  const createSpace = useCreateSpace();
+  const startSpace = useStartSpace();
   return async () => {
-    const result = await createSpace();
+    const result = await startSpace();
     if (result.kind === 'limited') return 'declined';
     openSpaceDetail(router, result.spaceId);
     return undefined;
@@ -48,16 +54,16 @@ function spaceShareUrl(origin: string | undefined, spaceId: string): string {
 export function SpacesScreen(): JSX.Element {
   const router = useRouter();
   const env = useOptionalClientEnv();
-  const startSpace = useStartSpace();
+  const startSpace = useOpenNewSpace();
   const listReady = useSpacesListReady();
   const lobby = useSpacesLobby();
-  const requestEndSpace = useRequestEndSpace();
+  const requestStopSpace = useRequestStopSpace();
   const requestLeaveSpace = useRequestLeaveSpace();
   const [renamingSpaceId, setRenamingSpaceId] = createSignal<string | null>(
     null
   );
   const cardActions: SpaceCardQuickActions = {
-    onEnd: (spaceId) => requestEndSpace(spaceId),
+    onStop: (spaceId) => requestStopSpace(spaceId),
     onLeave: (spaceId) => requestLeaveSpace(spaceId),
     onRename: (spaceId) => setRenamingSpaceId(spaceId),
     onCopyLink: async (spaceId) => {
@@ -70,13 +76,18 @@ export function SpacesScreen(): JSX.Element {
         status={listReady() ? lobby.status() : 'loading'}
         hostedCount={lobby.hostedCount()}
         spaces={lobby.spaces()}
+        stopped={
+          <StoppedSpacesSection
+            onOpenSpace={(spaceId) => openSpaceDetail(router, spaceId)}
+          />
+        }
         notice={<LobbyRefusedChangeNotice />}
         recommended={
           <RecommendedSpacesSection
             onJoinSpace={(spaceId) => openSpaceDetail(router, spaceId)}
           />
         }
-        onCreateSpace={startSpace}
+        onStartSpace={startSpace}
         onOpenSpace={(spaceId) => openSpaceDetail(router, spaceId)}
         cardActions={cardActions}
       />

@@ -176,8 +176,8 @@ journeys:
     - specs/profile/profile-edit.feature
     - specs/profile/username-rules.feature
     tour: true
-  Host, share, rename and end a space:
-    description: Create a space, share its link, recover from a refused name, end it, then return to Spaces.
+  Host, share, rename and stop a space:
+    description: Start a space, share its link, recover from a refused name, stop it, then return to Spaces.
     events:
     - Opens Spaces
     - Creates below the hosting limit online
@@ -188,16 +188,16 @@ journeys:
     - Saves a refused space name
     - Edits the space name again
     - Saves an allowed space name
-    - Chooses to end the space
-    - Confirms ending the space
+    - Chooses to stop the space
+    - Confirms stopping the space
     - SpaceEnded
     - Returns to Spaces
     endsIn:
     - 'Spaces: Lobby'
     gherkin:
     - specs/journeys/critical-journeys.feature
-    - specs/spaces/space-create.feature
-    - specs/spaces/space-end.feature
+    - specs/spaces/space-start.feature
+    - specs/spaces/space-stop.feature
     tour: true
   Joining an open space keeps leaving available:
     description: A guest joins from a link, confirms leaving, and sees the left space with rejoining available.
@@ -212,10 +212,10 @@ journeys:
     gherkin:
     - specs/journeys/join-and-offline.feature
     tour: true
-  An ended space link cannot restart its game:
-    description: A link to an ended space explains the outcome and returns to Spaces.
+  A stopped space link cannot restart its game:
+    description: A link to a stopped space explains the outcome and returns to Spaces.
     events:
-    - Opens an ended space link
+    - Opens a stopped space link
     - Returns to Spaces
     endsIn:
     - 'Spaces: Lobby'
@@ -284,8 +284,8 @@ journeys:
     - specs/games/puzzle-quota.feature
     - specs/games/puzzle-limit-upgrade.feature
     tour: true
-  A watched board catches up then its space ends:
-    description: An offline watcher keeps their board, reconnects, then sees the space end.
+  A watched board catches up then its space stops:
+    description: An offline watcher keeps their board, reconnects, then sees the space stop.
     events:
     - Opens Spaces
     - Creates below the hosting limit online
@@ -302,7 +302,7 @@ journeys:
     gherkin:
     - specs/games/puzzle-offline.feature
     - specs/games/puzzle-late-watcher.feature
-    - specs/spaces/space-end.feature
+    - specs/spaces/space-stop.feature
     tour: true
   Preview and save a puzzle feed then keep playing:
     description: The feed preview reaches its boundary, saves permitted choices, and returns to a fresh puzzle.

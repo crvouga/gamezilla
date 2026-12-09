@@ -9,7 +9,7 @@ Feature: A friend joins from the lobby
   Rule: A friend's lobby lists their open space, and a person can join it from there
 
     Scenario: A friend's lobby lists a space as soon as it is created
-      When Alice creates a space
+      When Alice starts a space
       Then Bob's lobby lists Alice's space
 
     Scenario: A friend joins an open space from the lobby
@@ -25,7 +25,7 @@ Feature: A friend joins from the lobby
       Then Bob's lobby stops listing Alice's space within 15 seconds
 
     @regression:space-lobby-ended-refusal
-    Scenario: A friend is not offered a space that has ended
-      Given Alice has hosted a space and ended it
+    Scenario: A friend is not offered a space that has stopped
+      Given Alice has hosted a space and stopped it
       When Bob joins Alice's space from the lobby
       Then Bob is not offered to join

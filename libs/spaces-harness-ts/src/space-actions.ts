@@ -48,22 +48,22 @@ export const openSpacesTab = scenarioAction({
   act: showSpacesTab,
 });
 
-export const createSpace = scenarioAction({
-  name: 'createSpace',
-  act: async (s, actorId: string) => {
-    await showSpacesTab(s, actorId);
-    const ui = await actorUi(s, actorId);
-    await ui.get(Handles.spaceCreate).tap({ timeoutMs: SPACE_WAIT_MS });
-    await waitActiveSpace(s, actorId);
-  },
-});
-
 export const startSpace = scenarioAction({
   name: 'startSpace',
   act: async (s, actorId: string) => {
     await showSpacesTab(s, actorId);
     const ui = await actorUi(s, actorId);
-    await ui.get(Handles.spaceCreate).tap({ timeoutMs: SPACE_WAIT_MS });
+    await ui.get(Handles.spaceStart).tap({ timeoutMs: SPACE_WAIT_MS });
+    await waitActiveSpace(s, actorId);
+  },
+});
+
+export const startSpaceForOutcome = scenarioAction({
+  name: 'startSpaceForOutcome',
+  act: async (s, actorId: string) => {
+    await showSpacesTab(s, actorId);
+    const ui = await actorUi(s, actorId);
+    await ui.get(Handles.spaceStart).tap({ timeoutMs: SPACE_WAIT_MS });
     await waitForOneOf(
       s,
       actorId,
@@ -118,7 +118,7 @@ export const joinFromLobby = scenarioAction({
     await waitForOneOf(
       s,
       actorId,
-      [Handles.spaceClose, Handles.spaceEnded, Handles.spacesNeedConnection],
+      [Handles.spaceClose, Handles.spaceStopped, Handles.spacesNeedConnection],
       `joined ${hostUsername}'s space, or why not`
     );
   },
@@ -222,13 +222,13 @@ export const reopenLiveSpace = scenarioAction({
   },
 });
 
-export const endSpace = scenarioAction({
-  name: 'endSpace',
+export const stopSpace = scenarioAction({
+  name: 'stopSpace',
   act: async (s, actorId: string) => {
-    await tapSpaceAction(s, actorId, Handles.spaceEnd);
-    await confirmSpaceMutation(s, actorId, Handles.spaceEndConfirm);
+    await tapSpaceAction(s, actorId, Handles.spaceStop);
+    await confirmSpaceMutation(s, actorId, Handles.spaceStopConfirm);
     const ui = await actorUi(s, actorId);
-    await ui.get(Handles.spaceEnded).expect.visible({
+    await ui.get(Handles.spaceStopped).expect.visible({
       timeoutMs: SPACE_WAIT_MS,
     });
   },
@@ -249,8 +249,8 @@ export const leaveSpace = scenarioAction({
   name: 'leaveSpace',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    if (await ui.get(Handles.spaceEnd).isVisible()) {
-      await Promise.resolve(endSpace.act(s, actorId));
+    if (await ui.get(Handles.spaceStop).isVisible()) {
+      await Promise.resolve(stopSpace.act(s, actorId));
       return;
     }
     await tapSpaceAction(s, actorId, Handles.spaceLeave);
@@ -341,6 +341,7 @@ export const SPACES_HARNESS_ACTIONS = [
   startAllowingSpaceName,
   cancelRenameSpace,
   startSpace,
+  startSpaceForOutcome,
   reopenLiveSpace,
   returnToOwnSpace,
   tryReturnToOwnSpace,
@@ -350,13 +351,12 @@ export const SPACES_HARNESS_ACTIONS = [
   closeSpaceScreen,
   reopenSpaceLink,
   openSpacesTab,
-  createSpace,
   returnToLobby,
   openLobbyCard,
   joinFromPrompt,
   joinFromLobby,
   reenterActiveSpace,
-  endSpace,
+  stopSpace,
   openSpaceMembers,
   closeSpaceMembers,
   leaveSpace,

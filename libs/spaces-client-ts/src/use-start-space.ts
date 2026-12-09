@@ -1,6 +1,6 @@
 import { useLimitDecision } from '@libs/permissions-client-ts/use-can';
 import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';
-import { createSpaceMutation } from '@libs/spaces-shared-ts/create-space-mutation';
+import { startSpaceMutation } from '@libs/spaces-shared-ts/start-space-mutation';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
@@ -8,7 +8,7 @@ import { useHostingInvite } from './hosting-invite';
 import { useSpaceAdmissionsInFlight } from './space-admissions-in-flight';
 import { useHostedSpaceCount } from './use-hosted-space-count';
 
-export type CreateSpaceResult =
+export type StartSpaceResult =
   | { readonly kind: 'created'; readonly spaceId: string }
   | { readonly kind: 'limited'; readonly decision: Decision };
 
@@ -29,7 +29,7 @@ function denialOf(meta: unknown): Decision | null {
   return isDecision(meta.decision) ? meta.decision : null;
 }
 
-export function useCreateSpace(): () => Promise<CreateSpaceResult> {
+export function useStartSpace(): () => Promise<StartSpaceResult> {
   const mutationClient = useMutationClient();
   const createId = useCreateId();
   const admissions = useSpaceAdmissionsInFlight();
@@ -44,7 +44,7 @@ export function useCreateSpace(): () => Promise<CreateSpaceResult> {
       return { kind: 'limited', decision: known };
     }
     const spaceId = createId();
-    const result = await mutationClient.mutate(createSpaceMutation, {
+    const result = await mutationClient.mutate(startSpaceMutation, {
       spaceId,
     });
     if (result.ok) {

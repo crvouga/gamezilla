@@ -204,6 +204,7 @@ async function inspectDisabledBoard(page: Page, info: TestInfo) {
 
 async function solveWithKeyboard(page: Page, info: TestInfo) {
   await openBoard(page);
+  const before = await page.getByTestId('numberlink-board').boundingBox();
   await capture(page, info, 'fresh');
   for (const path of [
     [0, 1, 2, 3, 8, 13],
@@ -221,6 +222,10 @@ async function solveWithKeyboard(page: Page, info: TestInfo) {
   }
   await expectConnectedPairs(page, 5);
   await expectCoveredCells(page, 25, 25);
+  expect(await page.getByTestId('numberlink-board').boundingBox()).toEqual(
+    before
+  );
+  await expect(page.getByTestId('numberlink-remove-path')).toBeDisabled();
   await capture(page, info, 'solved');
   await accessibility(page, info);
 }

@@ -11,9 +11,9 @@ import { actorUi } from '@libs/harness-ts/actor-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   joinFromPrompt,
   openSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { gameOf } from './game-world';
@@ -21,7 +21,7 @@ import { gameOf } from './game-world';
 const SECOND_MS = 1000;
 
 async function pickedGame(w: HarnessWorld, host: string, guest: string) {
-  await w.s.apply(createSpace, host);
+  await w.s.apply(startSpace, host);
   const link = await w.s.read(readSpaceLink, host);
   if (link === null) throw new Error(`${host} has no space`);
   await w.s.apply(openSpaceLink, guest, link);

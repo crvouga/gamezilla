@@ -40,7 +40,7 @@ Given("{actor}'s deleted account had a game session", async (w) => {
   expect(recall(w, DELETED_LINK)).toBeString();
 });
 
-Then("{actor}'s space has not ended", async (w, actor: string) => {
+Then("{actor}'s space has not stopped", async (w, actor: string) => {
   await w.s.apply(openSpaceLink, actor, await spaceLinkOf(w));
   expect(await w.s.read(activeSpaceVisible, actor)).toBe(true);
 });

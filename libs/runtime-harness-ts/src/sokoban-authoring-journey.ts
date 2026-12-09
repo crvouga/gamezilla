@@ -13,8 +13,12 @@ import {
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
 import { openContentLibrary } from './content-library-navigation';
-import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
-import { hostDeferringEnd } from './journey-space';
+import {
+  hostSpace,
+  JOURNEY_WAIT_MS,
+  stopActiveSpace,
+} from './journey-gestures';
+import { hostDeferringStop } from './journey-space';
 import type { JourneyAccess, JourneyHost } from './journey-types';
 
 export const openSokobanLibrary = (
@@ -62,7 +66,7 @@ export async function beginSokobanAuthoring(
       documentIds: owned,
     });
   });
-  await hostDeferringEnd({ journey: host });
+  await hostDeferringStop({ journey: host });
   await host.act('openSokoban', (ui) => openSokobanLibrary(ui, 'build'));
   return { first: await authorSokobanPuzzle(host, 'Lift', owned), owned };
 }
@@ -93,7 +97,7 @@ export async function publishSokobanPack(
   host.defer('sokoban-guest-space', async () => {
     await host.peerDevice.online();
     if (peerLink !== '') await host.openGuest(peerLink);
-    await host.actAsGuest('endSokobanGuestSpace', endActiveSpace);
+    await host.actAsGuest('endSokobanGuestSpace', stopActiveSpace);
   });
   await host.actAsGuest('hostSokobanGuestSpace', hostSpace);
   peerLink = await host.peerDevice.spaceLink();

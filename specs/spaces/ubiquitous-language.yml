@@ -1,5 +1,5 @@
 # The ubiquitous language of Spaces: every word its specs use for live spaces.
-# Other contexts borrow the published terms (space, host, join, leave, end a
+# Other contexts borrow the published terms (space, host, join, leave, stop a
 # space, open space, lobby, space link, hosting limit, idle) with `from: spaces`;
 # see the context map.
 context: Spaces
@@ -14,7 +14,7 @@ terms:
     definition: >-
       A live place one person hosts and others join to be together. Everyone
       in it sees who else is there and what happens in it as it happens. It is
-      open until its host ends it or leaves it. The host can use it without
+      open until its host stops it or leaves it. The host can use it without
       a connection; other people are disconnected while its host is offline.
       A person may be in it from more than one device and still counts once.
       The host is offline for everyone else only when every device that host
@@ -26,8 +26,8 @@ terms:
 
   - term: host
     definition: >-
-      The person whose space it is: the one who created it. Only the host can
-      rename or end it, and it ends when they leave.
+      The person whose space it is: the one who started it. Only the host can
+      rename or stop it, and it stops when they leave.
     forms: [hosts, hosting, hosted, host's]
     avoid: [owner, creator]
     published: true
@@ -45,24 +45,36 @@ terms:
   - term: leave
     definition: >-
       Go out of a space for good. Someone who leaves no longer counts among
-      the people there. When the host leaves, the space ends for everyone.
+      the people there. When the host leaves, the space stops for everyone.
       Losing the connection or closing the app is not leaving.
     forms: [leaves, left, leaving]
     avoid: [quit, exit]
     published: true
 
-  - term: end a space
+  - term: stop a space
     definition: >-
-      The host closes their space for everyone. Everyone in it sees that it
-      has ended, it leaves every lobby, and its space link says it has ended
-      from then on.
-    forms: [end, ends, ended, ending, ends the space, ended the space]
-    avoid: [close the space, shut down, delete the space]
+      The host stops their space for everyone. Everyone in it sees that it
+      has stopped, it leaves every lobby, and its space link says it has
+      stopped from then on. A stopped space is never deleted: its host keeps
+      finding it under their stopped spaces in the lobby, where it stays
+      collapsed until asked for, but nobody can join it again.
+    forms: [stops the space, stopped the space, stopping the space]
+    avoid: [end a space, ends the space, ended the space, ending the space, close the space, shut down, delete the space]
     published: true
+
+  - term: stopped space
+    definition: >-
+      A space that has been stopped, by its host or by the host leaving it.
+      It is not deleted. Its host finds it in the lobby's collapsed section
+      for stopped spaces; nobody else's lobby lists it. Opening it, or its
+      space link, shows the space's own top bar over a body saying the space
+      has stopped, with the way back to the lobby.
+    forms: [stopped spaces]
+    avoid: [ended space, closed space, deleted space, archived space]
 
   - term: open space
     definition: >-
-      A space that has not ended: people can still join it, and its host can
+      A space that has not stopped: people can still join it, and its host can
       return to it.
     forms: [open spaces]
     avoid: [live space, active space, running space]
@@ -81,7 +93,7 @@ terms:
     definition: >-
       The link to one space. Anyone who has it can join that space, even a
       guest; it always says where it leads: into an open space, or plainly to
-      a space that has ended or does not exist.
+      a space that has stopped or does not exist.
     forms: [space links, space's link, the link]
     avoid: [invite link, invite code, room code]
     published: true
@@ -91,7 +103,7 @@ terms:
       How many spaces a person may host at once: one for a guest or a free
       account, no limit for a Plus member. Reaching it is an invitation to
       Plus, never an error. When paid access ends, existing spaces stay open;
-      a new space can be created only when the person is below the free
+      a new space can be started only when the person is below the free
       hosting limit.
     forms: [hosting limits]
     avoid: [space limit, space quota]
@@ -99,12 +111,12 @@ terms:
 
   # This context's own language
 
-  - term: create a space
+  - term: start a space
     definition: >-
-      Start a new space. The person who creates it is its host and is in it
+      Start a new space. The person who starts it is its host and is in it
       straight away, and it is open, with or without a connection.
-    forms: [creates a space, created a space, creates another space, creating a space]
-    avoid: [start a space, make a space, open a space]
+    forms: [starts a space, started a space, starts another space, starting a space]
+    avoid: [create a space, creates a space, created a space, creating a space, make a space, open a space]
     published: true
 
   - term: return to a space
@@ -155,7 +167,7 @@ terms:
   - term: go back to the lobby
     definition: >-
       Go to the lobby from wherever a person is in Spaces. From a space they
-      are in, that is stepping out; from a space that has ended, it is all
+      are in, that is stepping out; from a space that has stopped, it is all
       there is left to do.
     forms: [goes back to the lobby, gone back to the lobby, went back to the lobby]
 
@@ -203,7 +215,7 @@ terms:
   - term: whereabouts
     definition: >-
       Where a person is in Spaces right now: the lobby, in a space, looking at
-      who is in it, or looking at a space that has ended.
+      who is in it, or looking at a space that has stopped.
 
   - term: rename a space
     definition: >-

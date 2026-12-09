@@ -4,9 +4,9 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { remember } from '@libs/harness-ts/spec-world';
 import {
-  endSpace,
   joinViaLink,
   leaveSpace,
+  stopSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   ownSpaceFixtureLink,
@@ -17,11 +17,11 @@ import { recalledText } from './recalled-values';
 import { rememberedSpaceLink } from './spaces.steps';
 
 Given(
-  '{actor} has ended the space while {actor} and {actor} were offline',
+  '{actor} has stopped the space while {actor} and {actor} were offline',
   async (w, host: Actor, a: Actor, b: Actor) => {
     await cutConnection(w, a);
     await cutConnection(w, b);
-    await w.s.apply(endSpace, host);
+    await w.s.apply(stopSpace, host);
   }
 );
 

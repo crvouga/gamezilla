@@ -1,5 +1,6 @@
 export type SpacesErrorCode =
   | 'SPACE_NOT_FOUND'
+  | 'SPACE_STOPPED'
   | 'SPACE_ENDED'
   | 'SPACE_FORBIDDEN'
   | 'SPACE_HOST_ALREADY_MEMBER'

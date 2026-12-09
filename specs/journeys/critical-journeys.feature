@@ -21,12 +21,12 @@ Feature: Critical journeys
       When they sign out of their account
       Then their account offers to sign in again
 
-    Scenario: A person hosts a space and ends it
+    Scenario: A person hosts a space and stops it
       Given a person is signed in on a fresh device
       When they host a space
       Then the space offers games to play
-      When they end the space
-      Then the space shows it has ended
+      When they stop the space
+      Then the space shows it has stopped
 
     Scenario: A chess puzzle started in a space is ready to play
       Given a person is signed in on a fresh device

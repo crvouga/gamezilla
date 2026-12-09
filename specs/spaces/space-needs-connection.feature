@@ -3,27 +3,27 @@ Feature: Use your own space without a connection
   When a person is offline, they want to keep using their own spaces, so
   losing the connection never stops what they can do on their own.
 
-  Rule: Creating a space works with or without a connection
+  Rule: Starting a space works with or without a connection
     No counter-example: the hosting limit applies equally online and offline.
 
     @regression:space-offline-create-queued
     Scenario: A person creates and hosts a space without a connection
       Given Alice is signed in
       And Alice is offline
-      When Alice creates a space
+      When Alice starts a space
       Then Alice is in the space
       And Alice hosts 1 space
 
     Scenario: A guest creates and hosts a space without a connection
       Given Alice is a guest
       And Alice is offline
-      When Alice creates a space
+      When Alice starts a space
       Then Alice is in the space
       And Alice hosts 1 space
 
-    Scenario: A person creates their first space offline on a fresh device
+    Scenario: A person starts their first space offline on a fresh device
       Given Alice is offline on a fresh device
-      When Alice creates a space
+      When Alice starts a space
       Then Alice is in the space
       And Alice hosts 1 space
 
@@ -45,7 +45,7 @@ Feature: Use your own space without a connection
     Scenario: An offline host at their hosting limit is invited to Plus
       Given Alice is hosting a space
       And Alice is offline
-      When Alice creates another space
+      When Alice starts another space
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 1 space
 
@@ -53,7 +53,7 @@ Feature: Use your own space without a connection
       Given Alice is a Plus member
       And Alice is hosting a space
       And Alice is offline
-      When Alice creates another space
+      When Alice starts another space
       Then Alice hosts 2 spaces
 
   Rule: Joining someone else's space needs a connection
@@ -100,13 +100,13 @@ Feature: Use your own space without a connection
       When Alice renames the space to "free coins at spam.gg"
       Then Alice is told that space name is not allowed
 
-  Rule: A host can end their space without a connection
-    No counter-example: ending one's own space needs nobody else's participation.
+  Rule: A host can stop their space without a connection
+    No counter-example: stopping one's own space needs nobody else's participation.
 
-    Scenario: An offline host ends their space
+    Scenario: An offline host stops their space
       Given Alice is hosting a space
       And Alice is offline
-      When Alice ends the space
-      Then Alice sees the space has ended within 20 seconds
+      When Alice stops the space
+      Then Alice sees the space has stopped within 20 seconds
       And Alice is not in a space
       And Alice hosts 0 spaces

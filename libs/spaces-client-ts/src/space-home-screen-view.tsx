@@ -139,7 +139,7 @@ export function SpaceHomeScreenView(
         onSettings={model.chrome.onSettings}
         onMinimize={model.chrome.onMinimize}
         onLeave={model.chrome.onLeave}
-        onEnd={model.chrome.onEnd}
+        onStop={model.chrome.onStop}
         onPersonAction={model.chrome.onPersonAction}
         personCapabilities={model.chrome.personCapabilities}
         notice={<SpaceScreenNotice />}

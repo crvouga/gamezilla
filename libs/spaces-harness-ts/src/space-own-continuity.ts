@@ -4,13 +4,13 @@ import { actorLocalSql, deviceMemberIdOf } from '@libs/harness-ts/identity';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createSpace, openSpaceLink } from './space-actions';
+import { openSpaceLink, startSpace } from './space-actions';
 import { readSpaceLink } from './spaces-ui-reads';
 
 export const prepareOwnSpace = scenarioAction({
   name: 'prepareOwnSpace',
   act: async (s, actorId: string, sharedLink: string) => {
-    await Promise.resolve(createSpace.act(s, actorId));
+    await Promise.resolve(startSpace.act(s, actorId));
     const ownLink = await readSpaceLink(s, actorId);
     if (ownLink === null) throw new Error('The new space did not open');
     await Promise.resolve(openSpaceLink.act(s, actorId, sharedLink));
@@ -27,7 +27,7 @@ export async function ownSpaceFixtureLink(
     throw new Error('The person has no local identity');
   const rows = await db.query(sql<{ id: string }>`
     SELECT id FROM spaces WHERE (host_member_id = ${member} OR host_account_id = ${member})
-      AND ended_at IS NULL AND deleted_at IS NULL
+      AND (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
   `);
   if (rows.length !== 1) throw new Error('The fixture needs one own space');
   return `/space/${rows[0]?.id}`;

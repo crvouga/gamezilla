@@ -8,7 +8,7 @@ function screenShows(screen: string, handle: string, gameId: string): boolean {
   if (screen === 'lobby')
     return [
       Handles.tabSpaces,
-      Handles.spaceCreate,
+      Handles.spaceStart,
       Handles.spaceCard('alice'),
     ].includes(handle);
   if (screen === 'join') return handle === Handles.spaceJoin;

@@ -53,7 +53,7 @@ async function liveSpacesOf(
     LEFT JOIN spaces_users u
       ON u.space_id = s.id AND u.deleted_at IS NULL
     WHERE s.deleted_at IS NULL
-      AND s.ended_at IS NULL
+      AND (s.stopped_at IS NULL AND s.ended_at IS NULL)
       AND (
         u.user_id IN (${first}, ${second})
         OR s.host_member_id IN (${first}, ${second})

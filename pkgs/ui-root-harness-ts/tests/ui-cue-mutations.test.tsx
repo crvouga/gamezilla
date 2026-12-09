@@ -109,19 +109,19 @@ test('a mutation modal opens, runs and finishes with cues from its lifecycle', a
         <MutationModal
           visible
           onClose={() => {}}
-          title="End space?"
+          title="Stop space?"
           message="Everyone will leave."
-          submitLabel="End space"
+          submitLabel="Stop space"
           variant="destructive"
           operation={() => Promise.resolve()}
-          successTitle="Space ended"
+          successTitle="Space stopped"
           successBody="Everyone is out."
           successCue="space-left"
         />
       </SurfaceStackProvider>
     </UiCueProvider>
   ));
-  fireEvent.click(screen.getByRole('button', { name: 'End space' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stop space' }));
   await settle();
   expect(cues).toEqual(['modal-open', 'space-left']);
 });

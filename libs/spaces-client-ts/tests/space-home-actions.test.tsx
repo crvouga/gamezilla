@@ -120,7 +120,7 @@ function chrome(role: SpaceRole): SpaceScreenChromeValue {
     onSettings: role === 'host' ? noop : undefined,
     onMinimize: noop,
     onLeave: noop,
-    onEnd: role === 'host' ? noop : undefined,
+    onStop: role === 'host' ? noop : undefined,
     onPersonAction: noop,
     personCapabilities: [],
     testIds: {

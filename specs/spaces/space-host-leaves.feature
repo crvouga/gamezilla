@@ -1,18 +1,18 @@
 @domain:spaces
-Feature: The host leaving ends the space
+Feature: The host leaving stops the space
   When a host leaves their space, loses the connection or closes the app,
   everyone in it wants to know whether the space is still open, so people
   can tell leaving from being away.
 
-  Rule: The host leaving ends the space and losing the connection or closing the app does not
-    No counter-example: leaving always ends the host's space; closing the app or losing the connection never counts as leaving.
+  Rule: The host leaving stops the space and losing the connection or closing the app does not
+    No counter-example: leaving always stops the host's space; closing the app or losing the connection never counts as leaving.
 
     Background:
       Given Alice is hosting a space that Bob joined from the link
 
-    Scenario: When the host leaves, the space ends for everyone in it
+    Scenario: When the host leaves, the space stops for everyone in it
       When Alice leaves the space
-      Then Bob sees the space has ended within 15 seconds
+      Then Bob sees the space has stopped within 15 seconds
       And Alice is not in a space
       And Alice is not offered to leave the space
       And Bob is not offered to leave the space
@@ -30,17 +30,17 @@ Feature: The host leaving ends the space
       Then Alice is in the space
       And Bob sees 2 people in the space within 20 seconds
 
-    Scenario: An offline host sees their space end when they leave
+    Scenario: An offline host sees their space stop when they leave
       Given Alice is offline
       When Alice leaves the space
-      Then Alice sees the space has ended within 20 seconds
+      Then Alice sees the space has stopped within 20 seconds
       And Bob is told the host is offline within 20 seconds
 
-    Scenario: Returning after the offline host left tells the other person the space ended
+    Scenario: Returning after the offline host left tells the other person the space stopped
       Given Alice is offline
       And Alice has left the space
       When the connection comes back
-      Then Bob sees the space has ended within 20 seconds
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join
 
   Rule: Other people are disconnected while the host is offline and the host keeps their space
@@ -63,17 +63,17 @@ Feature: The host leaving ends the space
       And Alice sees 2 people in the space within 20 seconds
       And Bob sees 2 people in the space within 20 seconds
 
-    Scenario: A space ended by its offline host stays ended on return
+    Scenario: A space stopped by its offline host stays stopped on return
       Given Alice is offline
-      And Alice has ended the space
+      And Alice has stopped the space
       When the connection comes back
-      Then Bob sees the space has ended within 20 seconds
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join
 
-    Scenario: Returning to an ended space offers no second departure or end
-      Given Alice has ended the space
+    Scenario: Returning to a stopped space offers no second departure or stop
+      Given Alice has stopped the space
       And Alice is offline
       When the connection comes back
-      Then Alice is not offered to end the space
+      Then Alice is not offered to stop the space
       And Alice is not offered to leave the space
       And Bob is not offered to leave the space

@@ -5,20 +5,20 @@ describe('shouldEnterOwnLiveSpace', () => {
   // regression: journey-host-dumped-onto-own-live-space
   // regression: journey-host-stuck-on-own-join
   test('takes a host into their own live space, even on a device with no session', () => {
-    expect(shouldEnterOwnLiveSpace({ isHost: true, spaceEnded: false })).toBe(
+    expect(shouldEnterOwnLiveSpace({ isHost: true, spaceStopped: false })).toBe(
       true
     );
   });
 
-  test('does not reopen a space that has ended', () => {
-    expect(shouldEnterOwnLiveSpace({ isHost: true, spaceEnded: true })).toBe(
+  test('does not reopen a space that has stopped', () => {
+    expect(shouldEnterOwnLiveSpace({ isHost: true, spaceStopped: true })).toBe(
       false
     );
   });
 
   test('does not enter a space for someone who does not host it', () => {
-    expect(shouldEnterOwnLiveSpace({ isHost: false, spaceEnded: false })).toBe(
-      false
-    );
+    expect(
+      shouldEnterOwnLiveSpace({ isHost: false, spaceStopped: false })
+    ).toBe(false);
   });
 });

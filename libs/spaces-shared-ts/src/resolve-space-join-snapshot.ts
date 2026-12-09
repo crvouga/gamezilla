@@ -1,10 +1,11 @@
 import { decideSpaceJoinAccess } from './decide-space-join-access';
+import { isSpaceStopped } from './space-participation-policy';
 import { parseSpaceVisibility } from './space-visibility';
 
 export type SpaceJoinSnapshotStatus =
   | 'loading'
   | 'live'
-  | 'ended'
+  | 'stopped'
   | 'unavailable'
   | 'missing'
   | 'offline';
@@ -22,7 +23,8 @@ export type SpaceJoinLocalRow = {
   readonly host_id: string | null;
   readonly host_member_id: string | null;
   readonly host_account_id: string | null;
-  readonly ended_at: string | null;
+  readonly stopped_at?: string | null;
+  readonly ended_at?: string | null;
   readonly visibility: string | null;
   readonly deleted_at?: string | null;
 };
@@ -67,8 +69,8 @@ function snapshotFromResolvedRow(
   if (row.host_id === null || row.host_id.length === 0) {
     return { status: 'unavailable' };
   }
-  if (row.ended_at !== null) {
-    return { status: 'ended' };
+  if (isSpaceStopped(row)) {
+    return { status: 'stopped' };
   }
   return snapshotFromLiveRow(row, input);
 }

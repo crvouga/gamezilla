@@ -8,6 +8,7 @@ import {
   PATH_1,
   PATH_3,
   PATH_4,
+  SOLUTION,
 } from '@libs/numberlink-client-ts/numberlink-player.example';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -50,6 +51,40 @@ test('three paths use one recovery trigger and remove the chosen path only', () 
         .getByRole('button', { name: 'Remove a path' })
         .hasAttribute('disabled')
     ).toBe(true);
+  } finally {
+    view.unmount();
+  }
+});
+
+test('solving or disabling keeps the recovery control mounted and disabled so the board does not shift', () => {
+  const [state, setState] = createSignal(JSON.stringify({ paths: [PATH_1] }));
+  const [disabled, setDisabled] = createSignal(false);
+  const props = {
+    definition: JSON.stringify(FIVE_BY_FIVE),
+    get state() {
+      return state();
+    },
+    get disabled() {
+      return disabled();
+    },
+    onAction: () => undefined,
+  };
+  const view = renderNumberlink(() => (
+    <>
+      <NumberlinkPlayer {...props} />
+      <NumberlinkSupport {...props} />
+    </>
+  ));
+  try {
+    const trigger = () => view.getByTestId('numberlink-remove-path');
+    expect(trigger().hasAttribute('disabled')).toBe(false);
+    setState(JSON.stringify({ paths: SOLUTION }));
+    flush();
+    expect(trigger().hasAttribute('disabled')).toBe(true);
+    setState(JSON.stringify({ paths: [PATH_1] }));
+    setDisabled(true);
+    flush();
+    expect(trigger().hasAttribute('disabled')).toBe(true);
   } finally {
     view.unmount();
   }

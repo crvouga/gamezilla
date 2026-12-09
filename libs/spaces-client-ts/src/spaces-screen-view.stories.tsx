@@ -12,7 +12,9 @@ import {
   LOBBY_SPACES,
   LONG_SPACE,
   SECOND_HOSTED_SPACE,
+  STOPPED_SPACES,
 } from './spaces-story.example';
+import { StoppedSpacesView } from './stopped-spaces-section';
 
 const STORY_NOW_MS = 1_700_000_000_000;
 const minutesAgo = (minutes: number): string =>
@@ -23,7 +25,7 @@ const STORY_LOBBY_SPACES: readonly SpaceCardData[] = LOBBY_SPACES.map(
     ...space,
     gameTitle: GAMES[index % GAMES.length]?.title ?? null,
     startedAt: minutesAgo((index + 1) * 12),
-    canEnd: space.hostedByViewer,
+    canStop: space.hostedByViewer,
     canRename: space.hostedByViewer,
     canLeave: !space.hostedByViewer && index === 2,
   })
@@ -42,10 +44,10 @@ const meta = {
     status: 'ready',
     hostedCount: 2,
     spaces: STORY_LOBBY_SPACES,
-    onCreateSpace: fn(() => Promise.resolve()),
+    onStartSpace: fn(() => Promise.resolve()),
     onOpenSpace: fn(),
     cardActions: {
-      onEnd: fn(),
+      onStop: fn(),
       onLeave: fn(),
       onRename: fn(),
       onCopyLink: fn(() => Promise.resolve()),
@@ -89,6 +91,26 @@ export const HostingSeveral: Story = {
   },
 };
 
+/**
+ * Stopped spaces are never deleted: the host finds them under "Stopped
+ * spaces", folded away until asked for. Opening the section lists them.
+ */
+export const WithStoppedSpaces: Story = {
+  args: {
+    stopped: <StoppedSpacesView spaces={STOPPED_SPACES} onOpenSpace={fn()} />,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const section = await canvas.findByRole('button', {
+      name: 'Stopped spaces (2)',
+    });
+    await expect(section).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(section);
+    await expect(section).toHaveAttribute('aria-expanded', 'true');
+    await expect(await canvas.findByText('Chess with Robin')).toBeVisible();
+  },
+};
+
 /** A long name gets two lines; a long host name ends in an ellipsis. */
 export const LongContent: Story = {
   args: { hostedCount: 0, spaces: [LONG_SPACE, JOINED_SPACE] },
@@ -116,7 +138,7 @@ export const OpenAndCreate: Story = {
       await canvas.findByTestId(Handles.spaceCard('robin_42'))
     );
     await expect(args.onOpenSpace).toHaveBeenCalledWith(FRIEND_SPACE.spaceId);
-    await userEvent.click(await canvas.findByTestId(Handles.spaceCreate));
-    await expect(args.onCreateSpace).toHaveBeenCalled();
+    await userEvent.click(await canvas.findByTestId(Handles.spaceStart));
+    await expect(args.onStartSpace).toHaveBeenCalled();
   },
 };

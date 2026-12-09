@@ -20,7 +20,7 @@ export async function openSpaceHosts(
     const rows = await db.query(sql<{ readonly id: string }>`
       SELECT id FROM spaces
       WHERE COALESCE(host_account_id, host_member_id) = ${member}
-        AND ended_at IS NULL AND deleted_at IS NULL
+        AND (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
     `);
     return rows.length > 0 ? person : null;
   });
@@ -147,7 +147,7 @@ export async function spaceEndedShown(
 ): Promise<boolean> {
   try {
     const ui = await frontUi(s, actorId);
-    return await ui.get(Handles.spaceEnded).isVisible();
+    return await ui.get(Handles.spaceStopped).isVisible();
   } catch {
     return false;
   }

@@ -25,6 +25,7 @@ test('profile updates fan out to open spaces where the user is host or member', 
       id TEXT PRIMARY KEY,
       host_member_id TEXT,
       host_account_id TEXT,
+      stopped_at TEXT,
       ended_at TEXT,
       deleted_at TEXT
     )`);
@@ -34,15 +35,15 @@ test('profile updates fan out to open spaces where the user is host or member', 
       user_id TEXT,
       deleted_at TEXT
     )`);
-    await db.run(sql`INSERT INTO spaces VALUES
+    await db.run(sql`INSERT INTO spaces (id, host_member_id, host_account_id, ended_at, deleted_at) VALUES
       ('hosted', 'alice', 'alice', NULL, NULL),
       ('joined', 'carol', 'carol', NULL, NULL),
-      ('ended', 'alice', 'alice', '2026-10-01', NULL),
+      ('stopped', 'alice', 'alice', '2026-10-01', NULL),
       ('deleted', 'alice', 'alice', NULL, '2026-10-01')`);
     await db.run(sql`INSERT INTO spaces_users VALUES
       ('m1', 'joined', 'alice', NULL),
       ('m2', 'hosted', 'bob', NULL),
-      ('m3', 'ended', 'bob', NULL),
+      ('m3', 'stopped', 'bob', NULL),
       ('m4', 'joined', 'dave', '2026-10-01')`);
 
     const topics = await SPACES_FOREIGN_TOPICS.profile.topics(
@@ -78,7 +79,7 @@ test('peer profile subscriptions bind to shared open space rooms only', () => {
         deleted_at: null,
       },
       {
-        id: 'ended',
+        id: 'stopped',
         host_member_id: 'alice',
         host_account_id: 'alice',
         ended_at: '2026-10-01',
@@ -94,7 +95,7 @@ test('peer profile subscriptions bind to shared open space rooms only', () => {
     ],
     spaces_users: [
       { space_id: 'hosted', user_id: 'bob', deleted_at: null },
-      { space_id: 'ended', user_id: 'bob', deleted_at: null },
+      { space_id: 'stopped', user_id: 'bob', deleted_at: null },
     ],
   };
 

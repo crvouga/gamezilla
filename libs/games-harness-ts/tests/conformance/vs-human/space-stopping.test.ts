@@ -33,7 +33,7 @@ function activeGameOf(game: HarnessGame): GameSession {
   };
 }
 
-function endSpace(
+function stopSpace(
   session: GameSessionsRules,
   current: GameSession
 ): GameSession {
@@ -66,28 +66,25 @@ forEveryGame(
     );
     const active = activeGameOf(game);
 
-    // regression: game-session-ended-space-unobservable
-    test('ending a space cancels its unfinished game without a winner', () => {
-      const result = endSpace(session, active);
+    test('stopping a space cancels its unfinished game without a winner', () => {
+      const result = stopSpace(session, active);
       expect(result.status).toBe('cancelled');
       expect(result.outcome).toBe('cancelled');
       expect(result.endedAt).toBe(10_000);
     });
 
-    // regression: game-session-ended-space-unobservable
-    test('ending a space preserves a completed result verbatim', () => {
+    test('stopping a space preserves a completed result verbatim', () => {
       const completed: GameSession = {
         ...active,
         status: 'completed',
         outcome: 'white wins by resignation',
         endedAt: 5_000,
       };
-      expect(endSpace(session, completed)).toEqual(completed);
+      expect(stopSpace(session, completed)).toEqual(completed);
     });
 
-    // regression: game-session-ended-space-unobservable
     test('ending a two-bot game cancels it and leaves no bot wake', () => {
-      const result = endSpace(session, {
+      const result = stopSpace(session, {
         ...active,
         white: BOT_GAME_SESSION_SIDE,
         black: BOT_GAME_SESSION_SIDE,

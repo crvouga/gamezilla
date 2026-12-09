@@ -3,14 +3,17 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { RequestEndSpaceOptions } from './end-space-modal-provider';
 import type { RequestLeaveSpaceOptions } from './leave-space-modal-provider';
+import type { RequestStopSpaceOptions } from './stop-space-modal-provider';
 import { useSpaceCan } from './use-space-can';
 
 export type SpaceEndOrLeaveButtonProps = {
   spaceId: string;
   /** Injected so this button can render inside portaled sheets. */
-  requestEndSpace: (spaceId: string, options?: RequestEndSpaceOptions) => void;
+  requestStopSpace: (
+    spaceId: string,
+    options?: RequestStopSpaceOptions
+  ) => void;
   /** Injected so this button can render inside portaled sheets. */
   requestLeaveSpace: (
     spaceId: string,
@@ -22,14 +25,14 @@ export type SpaceEndOrLeaveButtonProps = {
  * Miniplayer control: ends as host or leaves as guest. Requestors are injected
  * from above portal boundaries (portals lose context).
  */
-export function SpaceEndOrLeaveButton(
+export function SpaceStopOrLeaveButton(
   props: SpaceEndOrLeaveButtonProps
 ): JSX.Element {
-  const canEndSpace = useSpaceCan(() => props.spaceId, PERMISSION.spacesEnd);
+  const canStopSpace = useSpaceCan(() => props.spaceId, PERMISSION.spacesStop);
   const { t } = useLingui();
   const onPress = (): void => {
-    if (canEndSpace()) {
-      props.requestEndSpace(props.spaceId);
+    if (canStopSpace()) {
+      props.requestStopSpace(props.spaceId);
       return;
     }
     props.requestLeaveSpace(props.spaceId);
@@ -40,10 +43,10 @@ export function SpaceEndOrLeaveButton(
       size="sm"
       intent="neutral"
       onClick={onPress}
-      aria-label={canEndSpace() ? t`End space` : t`Leave space`}
+      aria-label={canStopSpace() ? t`Stop space` : t`Leave space`}
       title={
-        <Show when={canEndSpace()} fallback={<Trans>Leave</Trans>}>
-          <Trans>End</Trans>
+        <Show when={canStopSpace()} fallback={<Trans>Leave</Trans>}>
+          <Trans>Stop</Trans>
         </Show>
       }
     />

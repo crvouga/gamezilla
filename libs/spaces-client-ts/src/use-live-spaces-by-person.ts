@@ -24,7 +24,7 @@ export function useLiveSpacesByPerson(): LiveSpacesByPerson {
     () => sql<LiveHostRow>`
       SELECT id, host_account_id, host_member_id
       FROM spaces
-      WHERE ended_at IS NULL AND deleted_at IS NULL
+      WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
       ORDER BY created_at DESC
     `
   );
@@ -35,7 +35,7 @@ export function useLiveSpacesByPerson(): LiveSpacesByPerson {
       WHERE deleted_at IS NULL
         AND joined = ${true}
         AND space_id IN (
-          SELECT id FROM spaces WHERE ended_at IS NULL AND deleted_at IS NULL
+          SELECT id FROM spaces WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
         )
     `
   );

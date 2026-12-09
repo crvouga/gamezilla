@@ -9,7 +9,7 @@
       </input>
       <input id="capability" label="what they want to do">
         <inputExpression id="capability-expression" typeRef="string"><text>what they want to do</text></inputExpression>
-        <inputValues id="capability-values"><text>"keep a friends list","use people search","get notifications","see the billing plans","subscribe","use the billing portal","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess","play puzzles","customize the puzzle feed","create a space","join a space"</text></inputValues>
+        <inputValues id="capability-values"><text>"keep a friends list","use people search","get notifications","see the billing plans","subscribe","use the billing portal","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess","play puzzles","customize the puzzle feed","start a space","join a space"</text></inputValues>
       </input>
       <input id="payments" label="payments are offered">
         <inputExpression id="payments-expression" typeRef="string"><text>payments are offered</text></inputExpression>
@@ -32,7 +32,7 @@
       <rule id="guest-plays-and-hosts">
         <description>A guest plays puzzles, creates and joins spaces, and waits for a match and plays it.</description>
         <inputEntry id="guest-plays-and-hosts-in-1"><text>"guest"</text></inputEntry>
-        <inputEntry id="guest-plays-and-hosts-in-2"><text>"play puzzles","create a space","join a space","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess"</text></inputEntry>
+        <inputEntry id="guest-plays-and-hosts-in-2"><text>"play puzzles","start a space","join a space","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess"</text></inputEntry>
         <inputEntry id="guest-plays-and-hosts-in-3"><text>-</text></inputEntry>
         <outputEntry id="guest-plays-and-hosts-out-1"><text>"yes"</text></outputEntry>
         <outputEntry id="guest-plays-and-hosts-out-2"><text>"none"</text></outputEntry>
@@ -56,7 +56,7 @@
       <rule id="accounts-do-everything">
         <description>Free accounts and Plus members may do everything else.</description>
         <inputEntry id="accounts-do-everything-in-1"><text>"free account","Plus member"</text></inputEntry>
-        <inputEntry id="accounts-do-everything-in-2"><text>"keep a friends list","use people search","get notifications","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess","customize the puzzle feed","play puzzles","create a space","join a space"</text></inputEntry>
+        <inputEntry id="accounts-do-everything-in-2"><text>"keep a friends list","use people search","get notifications","wait for a match","see their matchmaking wait","stop waiting for a match","change their matchmaking range","play multiplayer chess","resign multiplayer chess","customize the puzzle feed","play puzzles","start a space","join a space"</text></inputEntry>
         <inputEntry id="accounts-do-everything-in-3"><text>-</text></inputEntry>
         <outputEntry id="accounts-do-everything-out-1"><text>"yes"</text></outputEntry>
         <outputEntry id="accounts-do-everything-out-2"><text>"none"</text></outputEntry>

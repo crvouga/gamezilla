@@ -21,7 +21,7 @@ Feature: A missing connection is shown, and coming back returns the same person
       And Alice is not idle
 
   Rule: Coming back returns the same person once
-    No counter-example: an ended space stays ended on return, already covered when a space ended by its offline host stays ended.
+    No counter-example: a stopped space stays stopped on return, already covered when a space stopped by its offline host stays stopped.
 
     Scenario: The same person returns once when the connection comes back
       Given Alice is hosting a space that Bob joined from the link

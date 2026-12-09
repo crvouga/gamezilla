@@ -1,6 +1,6 @@
 @domain:spaces
 Feature: Keep a space usable through time without a connection
-  When people cannot reach one another, they want their own choices and the space they know kept, so returning never brings back an ended space or somebody who left.
+  When people cannot reach one another, they want their own choices and the space they know kept, so returning never brings back a stopped space or somebody who left.
 
   Rule: The host's own choices remain available without anyone else's connection
     No counter-example: local hosting choices remain subject to the same hosting and naming rules.
@@ -12,11 +12,11 @@ Feature: Keep a space usable through time without a connection
       Then Alice sees the space is called "Friday puzzles" within 15 seconds
       And Alice is in the space
 
-    Scenario: A host can end a space while everyone is offline
+    Scenario: A host can stop a space while everyone is offline
       Given Alice is hosting a space that Bob joined from the link
       And Alice and Bob are offline
-      When Alice ends the space
-      Then Alice sees the space has ended within 20 seconds
+      When Alice stops the space
+      Then Alice sees the space has stopped within 20 seconds
       And Alice hosts 0 spaces
 
   Rule: A person can leave while nobody else can be reached
@@ -38,14 +38,14 @@ Feature: Keep a space usable through time without a connection
       Then Bob is back in the space he hosts
       And Bob hosts 1 space
 
-  Rule: Returning people see the lasting end or departure before being offered to join
+  Rule: Returning people see the lasting stop or departure before being offered to join
 
-    Scenario: An end made offline remains an end after both apps reopen
+    Scenario: A stop made offline remains a stop after both apps reopen
       Given Alice is hosting a space that Bob joined from the link
-      And Alice has ended the space while Alice and Bob were offline
+      And Alice has stopped the space while Alice and Bob were offline
       And Alice and Bob have closed and reopened the app
       When the connection comes back
-      Then Bob sees the space has ended within 20 seconds
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join
 
     Scenario: A departure made offline remains a departure when the host returns first

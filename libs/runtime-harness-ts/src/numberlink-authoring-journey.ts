@@ -11,8 +11,12 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-pack';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { NUMBERLINK_JOURNEY_BOARD } from '@libs/numberlink-harness-ts/numberlink-journey-board';
-import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
-import { hostDeferringEnd } from './journey-space';
+import {
+  hostSpace,
+  JOURNEY_WAIT_MS,
+  stopActiveSpace,
+} from './journey-gestures';
+import { hostDeferringStop } from './journey-space';
 import type { JourneyAccess, JourneyHost } from './journey-types';
 import { openNumberlinkLibrary } from './numberlink-journey-navigation';
 
@@ -59,7 +63,7 @@ export async function authorNumberlinkJourney(
       documentIds: owned,
     });
   });
-  await hostDeferringEnd({ journey: host });
+  await hostDeferringStop({ journey: host });
   await host.act('openNumberlink', (ui) => openNumberlinkLibrary(ui, 'build'));
   const items = await authorChallenges(host, onCreated);
   let published: PublishedJourneyPack | undefined;
@@ -81,7 +85,7 @@ export async function authorNumberlinkJourney(
   host.defer('numberlink-guest-space', async () => {
     await host.peerDevice.online();
     if (peerLink !== '') await host.openGuest(peerLink);
-    await host.actAsGuest('endNumberlinkGuestSpace', endActiveSpace);
+    await host.actAsGuest('endNumberlinkGuestSpace', stopActiveSpace);
   });
   await host.actAsGuest('hostNumberlinkGuestSpace', hostSpace);
   peerLink = await host.peerDevice.spaceLink();

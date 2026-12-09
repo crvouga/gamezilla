@@ -1,20 +1,15 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
-
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll-view';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { createMemo, For, Show } from 'solid-js';
-import { SpaceCardTileView } from './space-card-tile-view';
+import { createMemo, Show } from 'solid-js';
 import type { SpaceCardData, SpaceCardQuickActions } from './space-card-view';
-import { SpaceCardView } from './space-card-view';
+import { SpacesList } from './spaces-list';
 
 export type SpacesLobbyStatus = 'loading' | 'ready';
 
@@ -25,10 +20,12 @@ export type SpacesLobbyViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
+  /** The viewer's stopped spaces, folded away until asked for. */
+  readonly stopped?: JSX.Element | undefined;
   /** Recommended spaces surfaced below the viewer's spaces. */
   readonly recommended?: JSX.Element | undefined;
   readonly onOpenSpace: (spaceId: string) => void;
-  /** Quick actions shown on each space card (End, Leave, Rename, Copy link). */
+  /** Quick actions shown on each space card (Stop, Leave, Rename, Copy link). */
   readonly cardActions?: SpaceCardQuickActions | undefined;
 };
 
@@ -68,26 +65,6 @@ function SpacesGroupHeading(props: {
   );
 }
 
-function SpacesCardGrid(props: {
-  readonly spaces: readonly SpaceCardData[];
-  readonly onOpenSpace: (spaceId: string) => void;
-  readonly cardActions?: SpaceCardQuickActions | undefined;
-}): JSX.Element {
-  return (
-    <Grid columns={2} gap="md">
-      <For keyed={false} each={props.spaces}>
-        {(space) => (
-          <SpaceCardTileView
-            space={space()}
-            onOpen={() => props.onOpenSpace(space().spaceId)}
-            actions={props.cardActions}
-          />
-        )}
-      </For>
-    </Grid>
-  );
-}
-
 function SpacesGroup(props: {
   readonly title: JSX.Element;
   readonly titleTestId?: string | undefined;
@@ -95,32 +72,14 @@ function SpacesGroup(props: {
   readonly onOpenSpace: (spaceId: string) => void;
   readonly cardActions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
-  const mode = useLayoutMode();
   return (
     <StackVertical gap="sm">
       <SpacesGroupHeading title={props.title} testId={props.titleTestId} />
-      <Show
-        when={mode() === 'wide'}
-        fallback={
-          <MenuSection>
-            <For keyed={false} each={props.spaces}>
-              {(space) => (
-                <SpaceCardView
-                  space={space()}
-                  onOpen={() => props.onOpenSpace(space().spaceId)}
-                  actions={props.cardActions}
-                />
-              )}
-            </For>
-          </MenuSection>
-        }
-      >
-        <SpacesCardGrid
-          spaces={props.spaces}
-          onOpenSpace={props.onOpenSpace}
-          cardActions={props.cardActions}
-        />
-      </Show>
+      <SpacesList
+        spaces={props.spaces}
+        onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
+      />
     </StackVertical>
   );
 }
@@ -160,10 +119,31 @@ function HostedSpaces(props: {
   );
 }
 
+function EmptyLobbyBody(props: {
+  readonly hostedCount: number;
+  readonly stopped?: JSX.Element | undefined;
+  readonly onOpenSpace: (spaceId: string) => void;
+  readonly recommended?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <>
+      <HostedSpaces
+        count={props.hostedCount}
+        spaces={[]}
+        onOpenSpace={props.onOpenSpace}
+      />
+      <SpacesEmptyState />
+      {props.stopped}
+      {props.recommended}
+    </>
+  );
+}
+
 /**
  * The lobby body: the spaces the viewer hosts in their own group, then the
  * spaces shared with them (a friend's live space, one they were added to),
- * each group its own panel. It is loading until it has answered — never
+ * each group its own panel, then the viewer's stopped spaces in a section
+ * that starts collapsed. It is loading until it has answered — never
  * "No spaces yet" before then, because an empty lobby is an answer, not a
  * guess.
  */
@@ -187,15 +167,12 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
         <Show
           when={props.spaces.length > 0}
           fallback={
-            <>
-              <HostedSpaces
-                count={props.hostedCount}
-                spaces={[]}
-                onOpenSpace={props.onOpenSpace}
-              />
-              <SpacesEmptyState />
-              {props.recommended}
-            </>
+            <EmptyLobbyBody
+              hostedCount={props.hostedCount}
+              stopped={props.stopped}
+              onOpenSpace={props.onOpenSpace}
+              recommended={props.recommended}
+            />
           }
         >
           <ScreenBodyScrollView paddingBottom="xl">
@@ -214,6 +191,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                   cardActions={props.cardActions}
                 />
               </Show>
+              {props.stopped}
               {props.recommended}
             </StackVertical>
           </ScreenBodyScrollView>

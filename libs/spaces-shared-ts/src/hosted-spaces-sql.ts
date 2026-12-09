@@ -10,7 +10,7 @@ export function liveHostedSpacesCountSql(args: {
   return sql<HostedCountRow>`
     SELECT COUNT(*) AS hosted
     FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND (host_member_id = ${args.memberId} OR host_account_id = ${args.memberId})
       AND id <> ${args.exceptSpaceId ?? ''}

@@ -18,7 +18,7 @@ import {
 import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import { hasPlayedPuzzle } from '@libs/game-session-harness-ts/puzzle-records';
 import { readPuzzleStartsLeft } from '@libs/game-session-harness-ts/puzzle-screen-observations';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { SOLO_COUNT_GAME } from './probes/solo-count-game';
 
 const SYSTEM = gameSystem('puzzle-link-guest-day', [SOLO_COUNT_GAME], {
@@ -30,7 +30,7 @@ const KNOWN = theKnownPuzzle(SOLO_COUNT_GAME).record.id;
 // regression: puzzle-guest-day-plays-linked-puzzle
 test('a guest who has played 18 Solo count puzzles today opens the link to the known puzzle as a first attempt', async () => {
   await using s = await openGameHarness(SYSTEM);
-  await s.apply(createSpace, 'bob');
+  await s.apply(startSpace, 'bob');
   await s.apply(startUnnamedPuzzle, 'bob', GAME_ID);
   expect(await s.read(readPuzzleOnBoard, 'bob')).not.toBe(KNOWN);
   await s.apply(useUpPuzzleStartsToday, 'bob', 18);

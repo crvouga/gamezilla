@@ -13,9 +13,9 @@ import {
 } from '@libs/harness-ts/spec-world';
 import {
   closeSpaceMembers,
-  createSpace,
   openSpaceLink,
   openSpaceMembers,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   activeSpaceVisible,
@@ -48,10 +48,10 @@ Then(
   }
 );
 Given(
-  "{actor}'s account deletion has ended {actor}'s space",
+  "{actor}'s account deletion has stopped {actor}'s space",
   async (w, actor: Actor, host: Actor) => {
     await w.s.apply(proveAccount, actor);
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
     remember(w, 'spaceLink', await w.s.read(readSpaceLink, host));
     await w.s.apply(confirmDeletion, actor);
   }
@@ -60,7 +60,7 @@ When("{actor} opens {actor}'s space link", async (w, actor: Actor) => {
   await w.s.apply(openSpaceLink, actor, String(recall(w, 'spaceLink')));
 });
 Then(
-  '{actor} cannot join because the space has ended',
+  '{actor} cannot join because the space has stopped',
   async (w, actor: Actor) => {
     await w.s.until((s) => spaceEndedShown(s, actor), { maxMs: 15_000 });
     expect(await w.s.read(joinOffered, actor)).toBe(false);
@@ -77,7 +77,7 @@ Then(
     await w.s.apply(closeSpaceMembers, observer);
   }
 );
-Then("{actor}'s space has not ended", async (w, actor: Actor) => {
+Then("{actor}'s space has not stopped", async (w, actor: Actor) => {
   expect(await w.s.read(activeSpaceVisible, actor)).toBe(true);
   expect(await w.s.read(spaceEndedShown, actor)).toBe(false);
 });
