@@ -215,3 +215,59 @@ test('a missing board stylesheet leaves the current document open while offline'
     sessionStorage.clear();
   }
 });
+
+test('a later deploy in the same tab still auto-reloads a missing route chunk without showing a crash screen', async () => {
+  const reload = spyOn(globalThis.location, 'reload').mockImplementation(
+    () => undefined
+  );
+  sessionStorage.clear();
+  let removeRecovery = installDeferredModuleRecovery({
+    document,
+    storage: () => sessionStorage,
+    reload: () => globalThis.location.reload(),
+    build: 'a0c9c02a38',
+  });
+  const failAccountLoad = async () => {
+    const account = deferredSpace();
+    const app = mountApp(account);
+    await waitFor(() => expect(visible()).toBe('Spaces'));
+    app.open('/space/s1');
+    await waitFor(() => expect(account.attempts()).toBe(1));
+    account.fail(
+      new TypeError(
+        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/account-2x9ns3OB.js`
+      )
+    );
+  };
+  try {
+    await failAccountLoad();
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole('alert') === null).toBe(true)
+    );
+    cleanup();
+    removeRecovery();
+
+    removeRecovery = installDeferredModuleRecovery({
+      document,
+      storage: () => sessionStorage,
+      reload: () => globalThis.location.reload(),
+      build: 'b41f476d03',
+    });
+    await failAccountLoad();
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByRole('alert') === null).toBe(true)
+    );
+    cleanup();
+
+    await failAccountLoad();
+    const primary = await screen.findByRole('button', { name: 'Reload app' });
+    expect(primary).toBeTruthy();
+    expect(reload).toHaveBeenCalledTimes(2);
+  } finally {
+    removeRecovery();
+    reload.mockRestore();
+    sessionStorage.clear();
+  }
+});
