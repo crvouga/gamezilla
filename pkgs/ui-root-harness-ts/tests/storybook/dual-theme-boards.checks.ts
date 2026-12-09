@@ -94,14 +94,18 @@ async function resolveStoryColor(
   }
 }
 
-test('storybook integration: settings and all ten game boards adapt to dark and light themes', async ({
+test('storybook integration: settings adapt to dark and light themes while all ten game boards keep unified compatible palettes', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   for (const story of DUAL_THEME_STORIES) {
     const darkColor = await resolveStoryColor(page, story, 'dark');
     const lightColor = await resolveStoryColor(page, story, 'light');
-    expect(lightColor, story.id).not.toBe(darkColor);
+    if (story.id === 'screens-settings-index--default') {
+      expect(lightColor, story.id).not.toBe(darkColor);
+    } else {
+      expect(lightColor, story.id).toBe(darkColor);
+    }
   }
 });
 

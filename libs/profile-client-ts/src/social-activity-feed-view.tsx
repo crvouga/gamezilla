@@ -1,9 +1,7 @@
-// @io-wall-ok locale
 import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
 import {
   type ActivityPostKind,
   PROFILE_POST_MAX_LENGTH,
-  REACTION_EMOJIS,
   type ReactionEmoji,
   type VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
@@ -14,6 +12,11 @@ import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { LockIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+import {
+  Timeline,
+  TimelineEntry,
+  TimelineGroup,
+} from '@pkgs/ui-root-client-ts/list';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -21,15 +24,18 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import type { JSX } from '@solidjs/web';
-import { createSignal, For, Match, Show, Switch } from 'solid-js';
-
-const REACTION_GLYPH: Readonly<Record<ReactionEmoji, string>> = {
-  heart: '❤️',
-  fire: '🔥',
-  clap: '👏',
-  trophy: '🏆',
-  gg: 'GG',
-};
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import {
+  ActiveReactionsRow,
+  ActivityReactionPicker,
+  activeReactionsFor,
+} from './social-activity-reactions';
+import {
+  formatTimeLabel,
+  groupActivityByDay,
+  timelineEntryIcon,
+  timelineEntryTone,
+} from './social-activity-timeline';
 
 function ComposerControls(props: {
   readonly kind: ActivityPostKind;
@@ -118,48 +124,6 @@ function ActivityComposer(props: {
         />
       </StackVertical>
     </Card>
-  );
-}
-
-function ActivityReactionBar(props: {
-  readonly item: ActivityFeedItem;
-  readonly ownerId: string;
-  readonly onToggleReaction: (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => void;
-}): JSX.Element {
-  const countOf = (emoji: ReactionEmoji) =>
-    props.item.reactions.find((r) => r.emoji === emoji)?.count ?? 0;
-  return (
-    <StackHorizontal wrap gap="xs">
-      <For each={REACTION_EMOJIS}>
-        {(emoji) => {
-          const count = () => countOf(emoji);
-          const active = () => props.item.myReaction === emoji;
-          const label = () =>
-            count() > 0
-              ? `${REACTION_GLYPH[emoji]} ${String(count())}`
-              : REACTION_GLYPH[emoji];
-          return (
-            <Button
-              title={label()}
-              size="sm"
-              variant={active() ? 'solid' : 'ghost'}
-              intent={active() ? 'primary' : 'neutral'}
-              onClick={() =>
-                props.onToggleReaction(
-                  props.item.targetKey,
-                  props.ownerId,
-                  emoji
-                )
-              }
-            />
-          );
-        }}
-      </For>
-    </StackHorizontal>
   );
 }
 
@@ -365,7 +329,7 @@ function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
   );
 }
 
-function ActivityCard(props: {
+function ActivityEntryActions(props: {
   readonly item: ActivityFeedItem;
   readonly ownerId: string;
   readonly onDeletePost?: ((id: string) => void) | undefined;
@@ -375,44 +339,105 @@ function ActivityCard(props: {
     emoji: ReactionEmoji
   ) => void;
 }): JSX.Element {
-  const { t, i18n } = useLingui();
-  const formattedDate = () => {
-    const d = new Date(props.item.createdAt);
-    return Number.isNaN(d.getTime())
-      ? ''
-      : new Intl.DateTimeFormat(i18n().locale, { dateStyle: 'medium' }).format(
-          d
-        );
-  };
+  const { t } = useLingui();
   return (
-    <Card>
-      <StackVertical gap="sm">
-        <StackHorizontal justify="between" align="center" gap="sm">
-          <StackHorizontal gap="xs" align="center">
-            <ActivityKindBadge item={props.item} />
-            <P variant="caption" tone="secondary">
-              {formattedDate()}
-            </P>
-          </StackHorizontal>
-          <Show when={props.item.canDelete && props.onDeletePost !== undefined}>
-            <Button
-              title={t`Delete`}
-              size="sm"
-              variant="ghost"
-              intent="danger"
-              icon={Trash2Icon}
-              onClick={() => props.onDeletePost?.(props.item.id)}
-            />
-          </Show>
-        </StackHorizontal>
-        <ActivityBody item={props.item} />
-        <ActivityReactionBar
+    <>
+      <ActivityReactionPicker
+        item={props.item}
+        ownerId={props.ownerId}
+        onToggleReaction={props.onToggleReaction}
+      />
+      <Show when={props.item.canDelete && props.onDeletePost !== undefined}>
+        <Button
+          title={t`Delete`}
+          size="sm"
+          variant="ghost"
+          intent="danger"
+          icon={Trash2Icon}
+          onClick={() => props.onDeletePost?.(props.item.id)}
+        />
+      </Show>
+    </>
+  );
+}
+
+function ActivityTimelineEntry(props: {
+  readonly item: ActivityFeedItem;
+  readonly ownerId: string;
+  readonly onDeletePost?: ((id: string) => void) | undefined;
+  readonly onToggleReaction: (
+    targetKey: string,
+    targetOwnerId: string,
+    emoji: ReactionEmoji
+  ) => void;
+}): JSX.Element {
+  const { i18n } = useLingui();
+  const timeLabel = () => formatTimeLabel(props.item.createdAt, i18n().locale);
+  const activeEmojis = () => activeReactionsFor(props.item);
+  return (
+    <TimelineEntry
+      tone={timelineEntryTone(props.item)}
+      icon={timelineEntryIcon(props.item)}
+      header={<ActivityKindBadge item={props.item} />}
+      timestamp={timeLabel() || undefined}
+      emphasized={props.item.kind === 'post'}
+      trailing={
+        <ActivityEntryActions
           item={props.item}
           ownerId={props.ownerId}
+          onDeletePost={props.onDeletePost}
           onToggleReaction={props.onToggleReaction}
         />
-      </StackVertical>
-    </Card>
+      }
+      footer={
+        activeEmojis().length > 0 ? (
+          <ActiveReactionsRow
+            item={props.item}
+            ownerId={props.ownerId}
+            activeEmojis={activeEmojis()}
+            onToggleReaction={props.onToggleReaction}
+          />
+        ) : undefined
+      }
+    >
+      <ActivityBody item={props.item} />
+    </TimelineEntry>
+  );
+}
+
+function ActivityTimelineList(props: {
+  readonly items: readonly ActivityFeedItem[];
+  readonly ownerId: string;
+  readonly onDeletePost?: ((id: string) => void) | undefined;
+  readonly onToggleReaction: (
+    targetKey: string,
+    targetOwnerId: string,
+    emoji: ReactionEmoji
+  ) => void;
+}): JSX.Element {
+  const { t, i18n } = useLingui();
+  const groups = createMemo(() =>
+    groupActivityByDay(props.items, i18n().locale)
+  );
+  return (
+    <Timeline label={t`Activity timeline`}>
+      <For each={groups()}>
+        {(group) => (
+          <TimelineGroup label={group.dateLabel || undefined}>
+            <For each={group.items}>
+              {(item) => (
+                <ActivityTimelineEntry
+                  item={item}
+                  ownerId={props.ownerId}
+                  onDeletePost={props.onDeletePost}
+                  onToggleReaction={props.onToggleReaction}
+                />
+              )}
+            </For>
+          </TimelineGroup>
+        )}
+      </For>
+    </Timeline>
   );
 }
 
@@ -491,18 +516,12 @@ export function SocialActivityFeedView(props: FeedViewProps): JSX.Element {
           <ActivityEmptyState isOwnProfile={props.isOwnProfile} />
         </Match>
         <Match when={props.items.length > 0}>
-          <StackVertical gap="sm">
-            <For each={props.items}>
-              {(item) => (
-                <ActivityCard
-                  item={item}
-                  ownerId={props.ownerId}
-                  onDeletePost={props.onDeletePost}
-                  onToggleReaction={props.onToggleReaction}
-                />
-              )}
-            </For>
-          </StackVertical>
+          <ActivityTimelineList
+            items={props.items}
+            ownerId={props.ownerId}
+            onDeletePost={props.onDeletePost}
+            onToggleReaction={props.onToggleReaction}
+          />
         </Match>
       </Switch>
     </StackVertical>
