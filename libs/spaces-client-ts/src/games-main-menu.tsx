@@ -1,11 +1,12 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { GameClientDefinition } from '@libs/spaces-shared-ts/game';
 import type { SelectedGameId } from '@libs/spaces-shared-ts/games';
-import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
+import { GamesRoomAttr, ShowGameScreen } from '@libs/spaces-shared-ts/games';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { isDeferredDownloadError } from '@pkgs/async-root-client-ts/deferred-component';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -23,7 +24,9 @@ import {
 } from 'solid-js';
 import { GameSetupModeContext } from './game-setup-mode';
 import { useGamesRegistry } from './games-registry-context';
+import { encodeSpaceActionKey } from './space-home-actions';
 import { SpaceHomeScreenView } from './space-home-screen-view';
+import { useSpaceOpenRooms } from './space-open-rooms-store';
 import { SPACE_GAME_PARAM } from './space-routes';
 import { useSpaceSessionUi } from './space-session-ui-context';
 import { DefineBackButton } from './spaces-nav-context';
@@ -32,7 +35,10 @@ import {
   useOfflineGameBrowse,
 } from './use-offline-game-browse';
 import { useSpaceCan } from './use-space-can';
-import { useSpaceRoomSelector } from './use-space-room-selector';
+import {
+  useSpaceRoomDispatch,
+  useSpaceRoomSelector,
+} from './use-space-room-selector';
 
 function useOpenLinkedGame(
   games: readonly GameClientDefinition[],
@@ -159,6 +165,49 @@ function SelectedGameMenu(
   );
 }
 
+function useSelectSpaceAction(chooseGame: (game: SelectedGameId) => void): {
+  readonly recentActionKeys: () => readonly string[];
+  readonly onSelectAction: (gameId: string, screen: string) => void;
+} {
+  const engine = useSyncEngine();
+  const rooms = useSpaceOpenRooms();
+  const recentActionKeys = createSubscriptionSignal(rooms.recentActions);
+  const dispatch = useSpaceRoomDispatch();
+  const onSelectAction = (gameId: string, screen: string): void => {
+    const key = encodeSpaceActionKey(gameId, screen);
+    if (rooms.recentActions.getSnapshot()[0] !== key) {
+      rooms.recentActions.touch(key);
+    }
+    chooseGame(gameId);
+    if (engine.status().online) {
+      dispatch(ShowGameScreen({ screen }));
+    }
+  };
+  return { recentActionKeys, onSelectAction };
+}
+
+function useBackToGames(
+  shownGame: () => SelectedGameId,
+  canSelectGame: () => boolean,
+  showList: () => void
+): {
+  readonly hostChooses: () => boolean;
+  readonly onBackToGames: () => void;
+} {
+  const [hostChooses, setHostChooses] = createSignal(() => {
+    shownGame();
+    return false;
+  });
+  const onBackToGames = (): void => {
+    if (!canSelectGame()) {
+      setHostChooses(true);
+      return;
+    }
+    showList();
+  };
+  return { hostChooses, onBackToGames };
+}
+
 /**
  * The body of `/space/:id`: the game choice ({@link SpaceHomeScreenView})
  * until the host picks a game, then that game's own menu. Wired to the
@@ -176,6 +225,7 @@ export function GamesMainMenu(props: {
     selectedGame,
     props.browse
   );
+  const { recentActionKeys, onSelectAction } = useSelectSpaceAction(chooseGame);
   const sessionUi = useSpaceSessionUi();
   const canSelectGame = useSpaceCan(
     () => sessionUi.spaceId,
@@ -183,17 +233,11 @@ export function GamesMainMenu(props: {
   );
   const offline = (): boolean =>
     !engine.status().online || origin().phase !== 'available';
-  const [hostChooses, setHostChooses] = createSignal(() => {
-    shownGame();
-    return false;
-  });
-  const onBackToGames = (): void => {
-    if (!canSelectGame()) {
-      setHostChooses(true);
-      return;
-    }
-    showList();
-  };
+  const { hostChooses, onBackToGames } = useBackToGames(
+    shownGame,
+    canSelectGame,
+    showList
+  );
   useOpenLinkedGame(games, shownGame, canSelectGame, chooseGame);
   const selectedMenu = createMemo(
     () => games.find((g) => g.id === shownGame()) ?? null
@@ -207,6 +251,8 @@ export function GamesMainMenu(props: {
           games={games}
           canSelectGame={canSelectGame()}
           onSelectGame={chooseGame}
+          recentActionKeys={recentActionKeys()}
+          onSelectAction={onSelectAction}
         />
       }
     >
