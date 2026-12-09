@@ -211,7 +211,11 @@ function publishAndVerdictSkipACancelledRun(): void {
 
 function expectPullRequestGate(workflow: unknown): void {
   const prWorkflow = loadWorkflow(join(WORKFLOW, '..', 'verify-pr.yml'));
-  expect(Object.keys(recordAt(prWorkflow, 'jobs'))).toEqual(['verify-end']);
+  expect(Object.keys(recordAt(prWorkflow, 'jobs'))).toEqual([
+    'verify-plan',
+    'verify-shards',
+    'verify-end',
+  ]);
   expect(Object.keys(recordAt(prWorkflow, 'on'))).toEqual(['pull_request']);
   expect(at(workflow, 'on', 'pull_request')).toBeUndefined();
   expect(at(prWorkflow, 'on', 'pull_request')).toEqual({
@@ -259,13 +263,16 @@ function expectConsumersBeforeVerdict(workflow: unknown): void {
     "needs.verify-start.result == 'success'"
   );
   const pr = present(
-    listAt(prWorkflow, 'jobs', 'verify-end', 'steps').find((step) =>
+    listAt(prWorkflow, 'jobs', 'verify-shards', 'steps').find((step) =>
       runIncludes(step, 'turbo-ci-run.ts verify:ci')
     ),
-    "prWorkflow.jobs['verify-end'].steps.find(turbo-ci-run.ts verify:ci)"
+    "prWorkflow.jobs['verify-shards'].steps.find(turbo-ci-run.ts verify:ci)"
   );
   expect(at(pr, 'if')).toBeUndefined();
   expect(at(pr, 'continue-on-error')).toBeUndefined();
+  expect(at(prWorkflow, 'jobs', 'verify-end', 'if')).toBe(
+    'always() && !cancelled()'
+  );
   expect(verdict).toBeGreaterThan(consumers);
   expect(end[verdict]).toMatchObject({
     if: 'always() && !cancelled()',
