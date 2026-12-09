@@ -6,6 +6,14 @@ import type { JSX } from '@solidjs/web';
 
 export type SpaceRole = 'host' | 'guest';
 
+export type SpaceActivityTone = 'arrival' | 'departure' | 'game' | 'ending';
+
+export type SpaceActivityPill = {
+  readonly id: string;
+  readonly text: string;
+  readonly tone: SpaceActivityTone;
+};
+
 export type SpacePhase = 'choosing' | 'settingUp' | 'inGame';
 
 export type SpacePersonStatus =

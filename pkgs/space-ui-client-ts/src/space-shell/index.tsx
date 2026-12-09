@@ -1,3 +1,4 @@
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { type BarAccent, BarSurface } from '@pkgs/ui-root-client-ts/app-bar';
 import {
@@ -8,6 +9,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
+  ActivityIcon,
   ChevronLeftIcon,
   LogOutIcon,
   Minimize2Icon,
@@ -15,15 +17,17 @@ import {
   SettingsIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
-import type { SpaceRole } from '../space-types';
+import type { SpaceActivityPill, SpaceRole } from '../space-types';
 import styles from './space-shell.module.css';
 
 export type SpaceShellTestIds = {
@@ -31,6 +35,7 @@ export type SpaceShellTestIds = {
   title?: string | undefined;
   name?: string | undefined;
   people?: string | undefined;
+  activity?: string | undefined;
   settings?: string | undefined;
   leave?: string | undefined;
   stop?: string | undefined;
@@ -52,6 +57,8 @@ export type SpaceShellChrome = {
    */
   backLabel?: string | undefined;
   onMembers?: (() => void) | undefined;
+  onActivity?: (() => void) | undefined;
+  activity?: SpaceActivityPill | null | undefined;
   onSettings?: (() => void) | undefined;
   onLeave?: (() => void) | undefined;
   onStop?: (() => void) | undefined;
@@ -182,10 +189,57 @@ function BarButton(props: BarButtonProps): JSX.Element {
   );
 }
 
+function ActivityButton(props: SpaceBarProps): JSX.Element {
+  const { t } = useLingui();
+  const mode = useLayoutMode();
+  const cue = useUiCue();
+  const told = createHeldValue(() => props.activity);
+  const open = (): boolean => props.activity != null;
+  return (
+    <Show when={props.onActivity} keyed>
+      {(press) => (
+        <>
+          <button
+            type="button"
+            class={styles['activity']}
+            data-open={open() ? 'true' : 'false'}
+            data-tone={told()?.tone}
+            data-layout={mode()}
+            aria-label={t`Space activity`}
+            title={t`Space activity`}
+            onClick={() => {
+              cue('press');
+              press();
+            }}
+            {...dataAttrs({
+              component: 'SpaceActivityButton',
+              ...spaceDataSet({ action: 'activity' }, props.testIds?.activity),
+            })}
+          >
+            <ActivityIcon size="lg" color="icon" />
+            <span class={styles['activityTold']} aria-hidden="true">
+              <span class={styles['activityText']}>
+                {open() ? told()?.text : t`Activity`}
+              </span>
+            </span>
+          </button>
+          <VisuallyHidden role="status" aria-live="polite">
+            {props.activity?.text}
+          </VisuallyHidden>
+        </>
+      )}
+    </Show>
+  );
+}
+
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={styles['spaceBarTools']} data-space-row="tools">
+    <div
+      class={styles['spaceBarTools']}
+      data-space-row="tools"
+      data-activity={props.activity == null ? 'quiet' : 'told'}
+    >
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -194,6 +248,7 @@ function SpaceTools(props: SpaceBarProps): JSX.Element {
         onPress={props.onMembers}
         testId={props.testIds?.people}
       />
+      <ActivityButton {...props} />
       <BarButton
         action="settings"
         label={t`Space settings`}

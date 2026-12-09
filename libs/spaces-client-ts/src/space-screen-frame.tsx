@@ -43,6 +43,8 @@ export function SpaceScreenFrame(props: {
           onBack={chrome.onBack}
           backLabel={chrome.backLabel}
           onMembers={chrome.onMembers}
+          onActivity={chrome.onActivity}
+          activity={chrome.activity}
           onSettings={chrome.onSettings}
           onMinimize={chrome.onMinimize}
           onLeave={chrome.onLeave}
