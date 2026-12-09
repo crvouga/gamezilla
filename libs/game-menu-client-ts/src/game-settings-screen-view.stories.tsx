@@ -150,11 +150,11 @@ export const Preferences: Story = {
   },
 };
 
-/** The sound and theme controls every game shows, the same as the app's Settings. */
-export const SoundAndTheme: Story = {
+/** The sound controls every game shows, the same as the app's Settings. */
+export const Sound: Story = {
   args: {
     place: { screen: 'settings/device' },
-    title: 'Sound and theme',
+    title: 'Sound',
     subtitle: 'On this device.',
     rows: [],
     controls: <GameDeviceRows />,
