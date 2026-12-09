@@ -33,6 +33,7 @@ export const numberlinkGameClient = defineGameClient({
   tile: 'paths',
   subtitle: () => <Trans>Connect each matching pair and fill the board.</Trans>,
   lesson: numberlinkLesson,
+  quickActions: ['puzzle-packs'],
   settings: numberlinkSettings,
   puzzleContent: {
     cues: numberlinkCues,

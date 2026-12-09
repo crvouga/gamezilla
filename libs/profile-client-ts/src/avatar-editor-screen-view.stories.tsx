@@ -1,4 +1,4 @@
-import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-notice';
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';

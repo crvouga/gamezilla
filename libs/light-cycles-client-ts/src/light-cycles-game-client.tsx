@@ -63,6 +63,7 @@ export const lightCyclesDuelClient = defineGameClient({
   lesson: lightCyclesLesson(2),
   settings: lightCyclesSettings,
   presentation: presentation(() => t`Light Cycles Duel`, 2),
+  quickActions: ['matchmaking'],
 });
 
 export const lightCyclesTrioClient = defineGameClient({

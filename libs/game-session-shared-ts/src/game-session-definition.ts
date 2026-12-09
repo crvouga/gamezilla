@@ -7,6 +7,7 @@ import {
   gameSessionEffects,
   localGameSessionEffects,
 } from './game-session-effects';
+import { gameSessionFeedProjector } from './game-session-feed';
 import { gameSessionHandsAudience } from './game-session-hands';
 import { prepareLocalGameSessionCommand } from './game-session-local';
 import { gameSessionCommandPermission } from './game-session-permissions';
@@ -60,6 +61,7 @@ export function withGameSessions(
       return game?.status === 'active' ? game.mode : null;
     },
     permissionForCommand: gameSessionCommandPermission,
+    feed: gameSessionFeedProjector,
     commandRouters: [
       ...game.commandRouters,
       {

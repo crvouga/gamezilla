@@ -2,7 +2,10 @@ import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
 import { useHoverCapable } from '@pkgs/ui-root-client-ts/media-query';
-import { useKeyMapShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
+import {
+  useKeyMapShortcuts,
+  useShortcutHintsVisible,
+} from '@pkgs/ui-root-client-ts/use-document-shortcuts';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -190,9 +193,9 @@ export function useDirectionPadKeyboard(options: {
 }
 
 function PadButtonKeyCap(props: { readonly label: string }): JSX.Element {
-  const keyboard = useHoverCapable();
+  const visible = useShortcutHintsVisible();
   return (
-    <Show when={keyboard()}>
+    <Show when={visible()}>
       <kbd
         class={styles['keyCap']}
         aria-hidden="true"

@@ -1,6 +1,7 @@
-import { afterEach, expect, mock, test } from 'bun:test';
+import { afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import {
   OtherRefusedChanges,
+  RefusedChangeCard,
   RefusedChangeNotice,
 } from '@libs/app-env-client-ts/refused-change-notice';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -18,6 +19,7 @@ import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { mutationClientDouble, syncEngineDouble } from './sync-engine-double';
 
+beforeAll(() => RefusedChangeCard.preload());
 afterEach(cleanup);
 
 const RENAME_REFUSED: WriteRefusal = {

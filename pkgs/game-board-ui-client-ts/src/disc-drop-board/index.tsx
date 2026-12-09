@@ -25,6 +25,8 @@ export type DiscDropBoardProps = {
   readonly winning: readonly number[];
   readonly interactive: boolean;
   readonly lastCell?: number | undefined;
+  readonly chosen?: number | null | undefined;
+  readonly animated?: boolean | undefined;
   readonly label: string;
   /**
    * What to do while the board takes a drop (`Pick a column to drop your
@@ -242,7 +244,7 @@ function createBoardInput(
     Array.from({ length: props.columns }, (_, n) => n)
   );
   const target = () => {
-    const column = preview() ?? focused();
+    const column = preview() ?? focused() ?? props.chosen ?? null;
     return !inspecting() && props.interactive && column !== null && column >= 0
       ? landing(props, column)
       : null;
@@ -380,7 +382,7 @@ function DiscCell(props: {
       data-testid={`${props.board.testId}-cell-${index()}`}
       data-cell={index()}
       data-disc={disc()}
-      data-arrived={arrived() || undefined}
+      data-arrived={(props.board.animated !== false && arrived()) || undefined}
       data-preview={String(props.target === index())}
       data-preview-disc={props.target === index() ? props.board.active : 0}
       data-winning={String(props.board.winning.includes(index()))}

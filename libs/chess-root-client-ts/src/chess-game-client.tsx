@@ -16,5 +16,6 @@ export const chessGameClient = defineGameClient({
   loadBoardAssets: loadChessBoard,
   presentation: chessPresentation,
   puzzles: chessPuzzlesClient,
+  quickActions: ['puzzles', 'matchmaking'],
   settings: chessSettings,
 });

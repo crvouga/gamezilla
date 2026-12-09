@@ -9,7 +9,7 @@ import {
   type SpaceModule,
   type SpaceModulePorts,
 } from './space-module';
-import { SPACE_ROOM_MODULE_NAME } from './space-room-module-name';
+import { SPACE_ROOM_MODULE_NAME } from './space-room-topic';
 
 export function assertGameRegistry(
   defs: readonly { readonly id: string }[]

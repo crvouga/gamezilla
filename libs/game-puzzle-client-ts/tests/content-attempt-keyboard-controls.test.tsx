@@ -5,6 +5,7 @@ import {
   type ContentGame,
   ContentGameProvider,
 } from '@libs/puzzle-draft-client-ts/game-context';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -186,32 +187,63 @@ function mountStage(options?: {
   };
 }
 
-test('keyboard devices show colocated keycaps on Undo, Redo, Restart, and Progress buttons; touch devices hide them', () => {
+test('keyboard devices hide colocated keycaps by default and show them only while a modifier key is held; touch devices never show them', () => {
   mountStage({ keyboard: true });
-  for (const [testId, key] of [
+  const expected = [
     ['content-undo', 'Z'],
     ['content-redo', 'Y'],
     ['content-restart', 'R'],
     ['content-open-progress', 'P'],
-  ] as const) {
+  ] as const;
+
+  for (const [testId, key] of expected) {
     const button = screen.getByTestId(testId);
-    const kbd = button.querySelector('kbd');
+    expect(button.querySelector('kbd')).toBeNull();
+    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
+  }
+
+  fireEvent.keyDown(document.body, { key: 'Shift', shiftKey: true });
+  for (const [testId] of expected) {
+    expect(screen.getByTestId(testId).querySelector('kbd')).toBeNull();
+  }
+  fireEvent.keyUp(document.body, { key: 'Shift', shiftKey: false });
+
+  fireEvent.keyDown(document.body, { key: 'Meta', metaKey: true });
+  for (const [testId, key] of expected) {
+    const kbd = screen.getByTestId(testId).querySelector('kbd');
     expect(kbd).not.toBeNull();
     expect(kbd?.getAttribute('data-key-hint')).toBe(key);
     expect(kbd?.getAttribute('aria-hidden')).toBe('true');
-    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
+  }
+
+  fireEvent.keyUp(document.body, { key: 'Meta', metaKey: false });
+  for (const [testId] of expected) {
+    expect(screen.getByTestId(testId).querySelector('kbd')).toBeNull();
+  }
+
+  fireEvent.keyDown(document.body, { key: 'Alt', altKey: true });
+  for (const [testId, key] of expected) {
+    expect(
+      screen
+        .getByTestId(testId)
+        .querySelector('kbd')
+        ?.getAttribute('data-key-hint')
+    ).toBe(key);
+  }
+
+  const WindowEvent = eventConstructor(window);
+  window.dispatchEvent(new WindowEvent('blur'));
+  for (const [testId] of expected) {
+    expect(screen.getByTestId(testId).querySelector('kbd')).toBeNull();
   }
 
   cleanup();
   mountStage({ keyboard: false });
-  for (const testId of [
-    'content-undo',
-    'content-redo',
-    'content-restart',
-    'content-open-progress',
-  ] as const) {
+  fireEvent.keyDown(document.body, { key: 'Meta', metaKey: true });
+  for (const [testId] of expected) {
     expect(screen.getByTestId(testId).querySelector('kbd')).toBeNull();
   }
+  fireEvent.keyUp(document.body, { key: 'Meta', metaKey: false });
 });
 
 test('keyboard shortcuts activate Undo, Redo, Restart, and Progress and put each button into its active state', () => {

@@ -7,10 +7,11 @@ import { spaceUserEntityId } from './participation-ids';
 import {
   getSpaceHost,
   hostMemberId,
+  memberId,
   requireSpacePermission,
   spaceIdArgs,
 } from './space-mutation-helpers';
-import { changeSpaceRoomMembership } from './space-withdrawal';
+import { removeSpaceRoomMember } from './space-withdrawal';
 export const removeSpaceUserMutation = defineMutation({
   name: 'removeSpaceUser',
   args: spaceIdArgs.extend({ userId: z.string().min(1) }),
@@ -33,6 +34,6 @@ export const removeSpaceUserMutation = defineMutation({
       WHERE id = ${spaceUserEntityId(spaceId, userId)}
         AND deleted_at IS NULL
     `);
-    await changeSpaceRoomMembership({ tx, env }, spaceId, 'left', userId);
+    await removeSpaceRoomMember({ tx, env }, spaceId, userId, memberId(env));
   },
 });

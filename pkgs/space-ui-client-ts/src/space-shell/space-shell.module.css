@@ -74,3 +74,99 @@
     gap: var(--ui-space-none);
   }
 }
+
+.activity {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: var(--ui-control-size-md);
+  padding: var(--ui-space-sm);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background-color: transparent;
+  color: var(--ui-color-text);
+  font-family: var(--ui-font-sans);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-leading-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-easing-spring),
+    gap var(--ui-duration-fast) var(--ui-easing-spring);
+}
+
+.activity:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.activity[data-open="true"] {
+  gap: var(--ui-space-xs);
+  padding-inline-end: var(--ui-space-md);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
+}
+
+.activity[data-open="true"][data-tone="arrival"] {
+  color: var(--ui-color-mint);
+}
+.activity[data-open="true"][data-tone="departure"] {
+  color: var(--ui-color-amber);
+}
+.activity[data-open="true"][data-tone="ending"] {
+  color: var(--ui-color-coral);
+}
+.activity[data-open="true"][data-tone="game"] {
+  color: var(--ui-color-primary-glow);
+}
+
+.activityTold {
+  display: grid;
+  grid-template-columns: 0fr;
+  min-width: 0;
+  transition: grid-template-columns var(--ui-duration-normal)
+    var(--ui-easing-spring);
+}
+
+.activity[data-open="true"] .activityTold,
+.activity[data-layout="wide"] .activityTold {
+  grid-template-columns: 1fr;
+}
+
+.activity[data-layout="wide"] {
+  gap: var(--ui-space-xs);
+  padding-inline-end: var(--ui-space-md);
+  background-color: var(--ui-color-surface-elevated);
+}
+
+.activityText {
+  min-width: 0;
+  max-width: min(16rem, 40cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity,
+  .activityTold {
+    transition: none;
+  }
+}
+
+@container space-bar (max-width: 600px) {
+  .spaceBarTools {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .spaceBarTools[data-activity="told"] > :not(.activity):not([role="status"]) {
+    display: none;
+  }
+  .activityText {
+    max-width: 100cqw;
+  }
+}

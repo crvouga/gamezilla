@@ -22,6 +22,7 @@ import type {
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';
+import type { SpaceFeedProjector } from './space-feed';
 
 export type GameRouterEntry<TCtx, TReturn> = {
   readonly namespace: MessageNamespace;
@@ -135,6 +136,7 @@ export type GameDefinition = GameOwnRoom & {
     event: Message
   ) => HandleResult | null;
   readonly holdsSpace?: (state: RoomState) => string | null;
+  readonly feed?: SpaceFeedProjector;
   readonly permissionForCommand?: (
     command: Message,
     topic: string
@@ -147,6 +149,21 @@ export type GameDefinition = GameOwnRoom & {
 export type GameClientMode = {
   readonly game: string;
   readonly name: string;
+};
+
+export type GameQuickActionKind =
+  | 'puzzles'
+  | 'puzzle-packs'
+  | 'matchmaking'
+  | 'vs-bot'
+  | 'vs-human'
+  | 'puzzle-build'
+  | 'learn';
+
+export type GameClientAction = {
+  readonly kind: GameQuickActionKind;
+  readonly screen: string;
+  readonly featured?: boolean;
 };
 
 export type GameClientMenuProps = {
@@ -163,6 +180,7 @@ export type GameClientDefinition = {
   readonly motif: string;
   readonly family?: string;
   readonly mode?: GameClientMode;
+  readonly actions?: readonly GameClientAction[];
   readonly MainMenu: (props: GameClientMenuProps) => JSX.Element;
   readonly SessionEffects?: () => JSX.Element;
 };
