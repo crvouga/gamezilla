@@ -187,7 +187,7 @@ test.each(['stopSpace', 'leaveSpace', 'renameSpace'])(
       'choose another space from the lobby'
     );
     expect(notice?.textContent).not.toContain('undone');
-    expect(notice?.textContent).not.toContain("wasn't ended");
+    expect(notice?.textContent).not.toContain("wasn't stopped");
     expect(notice?.textContent).not.toContain("didn't leave");
     expect(noticesIn('sync')).toHaveLength(0);
     dismiss(notice);
@@ -236,7 +236,7 @@ test('a new space refused because its id belongs to another account says so and 
   ]);
   const { mutate } = renderNotices(engine);
   const [notice] = noticesIn('space');
-  expect(notice?.textContent).toContain("Your new space wasn't created");
+  expect(notice?.textContent).toContain("Your new space wasn't started");
   expect(notice?.textContent).toContain('before signing in');
   expect(notice?.textContent).toContain('start a new space');
   expect(notice?.textContent).not.toContain('Check the current details');
