@@ -220,7 +220,8 @@ async function drainPass(
   );
   const result = await drainOutbox(capture.deps);
   const captured = capturedOutboxScope(
-    capture.committed.map((part) => part.getCapture())
+    capture.committed.map((part) => part.getCapture()),
+    args.clock.now()
   );
   for (const id of captured.eventIds) state.eventIds?.add(id);
   state.eventTypes = extendEventTypes(state.eventTypes, captured.eventTypes);
