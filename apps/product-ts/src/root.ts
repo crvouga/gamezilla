@@ -71,6 +71,7 @@ installDeferredModuleRecovery({
   document,
   storage: () => sessionStorage,
   reload: () => location.reload(),
+  build: import.meta.env.VITE_COMMIT_HASH ?? 'unknown',
 });
 
 bootBrowserBugReports({
