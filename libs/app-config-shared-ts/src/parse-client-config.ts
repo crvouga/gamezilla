@@ -1,9 +1,6 @@
 import { DEFAULT_BILLING_GRACE_PERIOD_MS } from './client-config-defaults';
 import { ClientConfigKey } from './client-config-keys';
-import {
-  type FeatureFlagOverrides,
-  parseFeatureFlagOverrides,
-} from './feature-flags';
+import { type FeatureFlagOverrides, parseFlagRecord } from './feature-flags';
 
 export type ClientConfigDbRow = {
   readonly id: string;
@@ -117,7 +114,7 @@ export function parseClientConfigRows(
     billing_grace_period_ms: parseGracePeriodMs(
       liveValue(byId, ClientConfigKey.billingGracePeriodMs)
     ),
-    feature_flags: parseFeatureFlagOverrides(
+    feature_flags: parseFlagRecord(
       liveValue(byId, ClientConfigKey.featureFlags)
     ),
   };

@@ -52,17 +52,7 @@ export const FEATURE_FLAGS = {
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 
-export function parseFeatureFlagOverrides(raw: unknown): FeatureFlagOverrides {
-  let value = raw;
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (trimmed.length === 0) return {};
-    try {
-      value = JSON.parse(trimmed);
-    } catch {
-      return {};
-    }
-  }
+export function parseFlagRecord(value: unknown): FeatureFlagOverrides {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {};
   }
@@ -74,6 +64,20 @@ export function parseFeatureFlagOverrides(raw: unknown): FeatureFlagOverrides {
     }
   }
   return parsed;
+}
+
+export function parseFeatureFlagOverrides(raw: unknown): FeatureFlagOverrides {
+  let value = raw;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return {};
+    try {
+      value = JSON.parse(trimmed);
+    } catch {
+      return {};
+    }
+  }
+  return parseFlagRecord(value);
 }
 
 export function bucketPercentage(flagKey: string, subjectId: string): number {
