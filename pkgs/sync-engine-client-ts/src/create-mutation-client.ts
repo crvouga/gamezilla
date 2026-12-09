@@ -41,7 +41,10 @@ import {
   storeMutationChoice,
 } from './store-mutation-choice';
 
-const WRITE_CAPTURE = deferredModule(
+const FAST_WRITE_CAPTURE = deferredModule(
+  () => import('@pkgs/sync-engine-shared-ts/write-capture')
+);
+const AST_MUTATION_SQL = deferredModule(
   () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
 );
 
@@ -203,44 +206,31 @@ async function recordLocalMutationRefusal<A>(
   });
 }
 
-type QueuedMutationOutcome = {
+type QueueOutcome = {
   readonly mutationId: string;
   readonly capture: WriteCaptureSnapshot;
   readonly reobserved: boolean;
 };
 
-async function runQueueAttempt<A>(
+async function writeQueuedMutation<A>(
   txc: SqlClient,
   args: QueueMutationArgs<A>,
-  wrapMutationDb: Awaited<
-    ReturnType<typeof WRITE_CAPTURE.load>
-  >['wrapMutationDb'],
-  attempt: number
-): Promise<QueuedMutationOutcome> {
-  bindTxToDb(txc, args.db);
-  if (args.mutation.pendingUx === 'pending') {
-    const pendingId = await reobserveParsedPendingChoice({
-      db: txc,
-      clientId: args.clientId,
-      mutationName: args.mutation.name,
-      value: args.value,
-    });
-    if (pendingId !== null) {
-      return {
-        mutationId: pendingId,
-        capture: { tables: [], ids: {}, images: {} },
-        reobserved: true,
-      };
-    }
-  }
-  const now = args.env.now();
-  const createdAt = now.toISOString();
+  attempt: number,
+  wrapMutationDbWithFallback: Awaited<
+    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+  >['wrapMutationDbWithFallback']
+): Promise<QueueOutcome> {
+  const nowDate = args.env.now();
+  const nowMs = nowDate.getTime();
   const mutationId =
     attempt === 0
-      ? mintMutationId(args.createId, now.getTime())
-      : await nextUniqueMutationId(txc, args.createId, now.getTime());
+      ? mintMutationId(args.createId, nowMs)
+      : await nextUniqueMutationId(txc, args.createId, nowMs);
+  const createdAt = nowDate.toISOString();
   attachRequestReadScope(txc);
-  const wrapped = wrapMutationDb(txc, args.env);
+  const wrapped = wrapMutationDbWithFallback(txc, args.env, () =>
+    AST_MUTATION_SQL.load()
+  );
   await args.mutation.run({ tx: wrapped.tx, env: args.env }, args.value);
   const capture = wrapped.getCapture();
   await storeMutationChoice(txc, {
@@ -260,19 +250,50 @@ async function runQueueAttempt<A>(
     mutationId,
     args: args.value,
     acceptsBlobs: args.mutation.execution === 'server',
-    nowMs: args.env.now().getTime(),
+    nowMs,
   });
   return { mutationId, capture, reobserved: false };
 }
 
+async function runQueueAttempt<A>(
+  args: QueueMutationArgs<A>,
+  attempt: number,
+  wrapMutationDbWithFallback: Awaited<
+    ReturnType<typeof FAST_WRITE_CAPTURE.load>
+  >['wrapMutationDbWithFallback']
+): Promise<QueueOutcome> {
+  return args.db.transaction(async (txc) => {
+    bindTxToDb(txc, args.db);
+    if (args.mutation.pendingUx === 'pending') {
+      const existing = await reobserveParsedPendingChoice({
+        db: txc,
+        clientId: args.clientId,
+        mutationName: args.mutation.name,
+        parsedValue: args.value,
+      });
+      if (existing !== null) {
+        return {
+          mutationId: existing,
+          capture: { tables: [], ids: {}, images: {} },
+          reobserved: true,
+        };
+      }
+    }
+    return writeQueuedMutation(txc, args, attempt, wrapMutationDbWithFallback);
+  });
+}
+
 async function queueMutation<A>(
   args: QueueMutationArgs<A>
-): Promise<QueuedMutationOutcome> {
-  const { wrapMutationDb } = await WRITE_CAPTURE.load();
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+): Promise<QueueOutcome> {
+  const { wrapMutationDbWithFallback } = await FAST_WRITE_CAPTURE.load();
+  let outcome: QueueOutcome | undefined;
+  for (let attempt = 0; attempt < 8 && outcome === undefined; attempt += 1) {
     try {
-      return await args.db.transaction((txc) =>
-        runQueueAttempt(txc, args, wrapMutationDb, attempt)
+      outcome = await runQueueAttempt(
+        args,
+        attempt,
+        wrapMutationDbWithFallback
       );
     } catch (e) {
       if (args.mutation.pendingUx === 'local' && isMutationError(e)) {
@@ -282,7 +303,8 @@ async function queueMutation<A>(
       if (!isMutationQueueUniqueError(e) || attempt === 7) throw e;
     }
   }
-  assert.fail('sync_engine_mutations row must be queued');
+  assert.defined(outcome, 'sync_engine_mutations row must be queued');
+  return outcome;
 }
 
 function mutateCaughtResult(
@@ -404,37 +426,26 @@ async function applyMutation<A>(
   options: CreateMutationClientOptions,
   call: MutateCall<A>
 ): Promise<MutateResult> {
-  const offlineBlocked = call.mutation.requiresOnline === true && !call.online;
-  if (offlineBlocked && call.mutation.pendingUx !== 'pending') {
-    return {
-      ok: false,
-      failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
-    };
-  }
   const parsed = await parseStandardSchema(call.mutation.args, call.args);
-  if (!parsed.ok) {
-    if (offlineBlocked) {
-      return {
-        ok: false,
-        failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
-      };
+  if (call.mutation.requiresOnline === true && !call.online) {
+    if (parsed.ok && call.mutation.pendingUx === 'pending') {
+      const pendingId = await reobserveParsedPendingChoice({
+        db: options.db,
+        clientId: options.ids.clientId,
+        mutationName: call.mutation.name,
+        parsedValue: parsed.value,
+      });
+      if (pendingId !== null) return { ok: true, mutationId: pendingId };
     }
     return {
       ok: false,
-      failures: schemaIssuesToFailures(parsed.issues, call.mutation.name),
+      failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
     };
   }
-  if (offlineBlocked) {
-    const pendingId = await reobserveParsedPendingChoice({
-      db: options.db,
-      clientId: options.ids.clientId,
-      mutationName: call.mutation.name,
-      value: parsed.value,
-    });
-    if (pendingId !== null) return { ok: true, mutationId: pendingId };
+  if (!parsed.ok) {
     return {
       ok: false,
-      failures: [{ rule: call.mutation.name, ...OFFLINE_REFUSAL }],
+      failures: schemaIssuesToFailures(parsed.issues, call.mutation.name),
     };
   }
   return queueParsedMutation(options, call, parsed.value);

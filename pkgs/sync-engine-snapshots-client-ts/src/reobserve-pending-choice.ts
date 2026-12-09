@@ -8,7 +8,7 @@ export async function reobserveParsedPendingChoice(args: {
   readonly db: Pick<SqlClient, 'query'>;
   readonly clientId: string;
   readonly mutationName: string;
-  readonly value: unknown;
+  readonly parsedValue: unknown;
 }): Promise<string | null> {
   const pending = await args.db.query(sql<{
     readonly id: string;
@@ -19,11 +19,10 @@ export async function reobserveParsedPendingChoice(args: {
     WHERE client_id = ${args.clientId} AND name = ${args.mutationName}
     ORDER BY seq DESC LIMIT 1
   `);
-  const expected = canonicalJson(args.value);
   const choice = pending[0];
-  return choice !== undefined &&
-    choice.deleted_at === null &&
-    canonicalJson(JSON.parse(choice.args)) === expected
+  if (choice === undefined || choice.deleted_at !== null) return null;
+  return canonicalJson(JSON.parse(choice.args)) ===
+    canonicalJson(args.parsedValue)
     ? choice.id
     : null;
 }
@@ -41,6 +40,6 @@ export async function reobservePendingChoice(args: {
     db: args.db,
     clientId: args.clientId,
     mutationName: args.mutation.name,
-    value: parsed.value,
+    parsedValue: parsed.value,
   });
 }

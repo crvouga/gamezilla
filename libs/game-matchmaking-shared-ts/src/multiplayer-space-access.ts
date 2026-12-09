@@ -40,12 +40,16 @@ export async function requireMultiplayerSpace(
 
 export async function requireMultiplayerParticipant(
   ctx: MutationCtx,
-  args: { spaceId: string; gameId: string }
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
 ): Promise<MutationPermissionSnapshot> {
-  const [scope, permissions] = await Promise.all([
-    multiplayerSpaceScope(ctx, args.spaceId),
-    readMutationPermissionSnapshot(ctx),
-  ]);
+  const [scope, permissions] =
+    existingPermissions === undefined
+      ? await Promise.all([
+          multiplayerSpaceScope(ctx, args.spaceId),
+          readMutationPermissionSnapshot(ctx),
+        ])
+      : [await multiplayerSpaceScope(ctx, args.spaceId), existingPermissions];
   const watch = decideInMutationSnapshot(
     permissions,
     PERMISSION.gameMultiplayerWatch,

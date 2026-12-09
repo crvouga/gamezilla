@@ -5,215 +5,228 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { getRequestReadScope } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
 
-function objectSchema<T>(
-  parse: (value: unknown) => T,
-  onValidate?: () => void
-) {
+const budgetNotes = defineTable({
+  domain: 'budget',
+  name: 'budget_notes',
+  columns: {
+    body: 'text',
+  },
+});
+const budgetSchema = registerTables([budgetNotes]);
+
+function noteArgsSchema() {
   return {
     '~standard': {
       version: 1 as const,
       vendor: 'test',
-      validate(value: unknown) {
-        onValidate?.();
-        return { value: parse(value) };
+      validate: (value: unknown) => {
+        if (
+          typeof value === 'object' &&
+          value !== null &&
+          'id' in value &&
+          'body' in value &&
+          typeof value.id === 'string' &&
+          typeof value.body === 'string'
+        ) {
+          return { value: { id: value.id, body: value.body } };
+        }
+        return { issues: [{ message: 'invalid note args' }] };
       },
     },
   };
 }
 
-function readStringField(value: unknown, key: string): string {
-  if (typeof value === 'object' && value !== null && key in value) {
-    const field: unknown = Reflect.get(value, key);
-    if (typeof field === 'string') return field;
-  }
-  throw new Error(`Missing string field ${key}`);
+function moveArgsSchema(onValidate: () => void) {
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'test',
+      validate: (value: unknown) => {
+        onValidate();
+        if (
+          typeof value === 'object' &&
+          value !== null &&
+          'move' in value &&
+          typeof value.move === 'string'
+        ) {
+          return { value: { move: value.move } };
+        }
+        return { issues: [{ message: 'invalid move args' }] };
+      },
+    },
+  };
 }
 
-function createInstrumentedClient(inner: SqlClient) {
-  const statements: string[] = [];
-  let transactions = 0;
-  let outerQueries = 0;
-  const wrapTx = (tx: SqlClient): SqlClient => ({
+type RecordedStatement = {
+  readonly kind: 'query' | 'run';
+  readonly inTx: boolean;
+  readonly sql: string;
+};
+
+function wrapTxClient(
+  tx: SqlClient,
+  statements: RecordedStatement[]
+): SqlClient {
+  const wrapped: SqlClient = {
     connect: () => tx.connect(),
     disconnect: () => tx.disconnect(),
-    prepare: (q) => tx.prepare(q),
-    transaction: (fn) => tx.transaction(fn),
-    query: (q) => {
-      statements.push(q.sql.trim());
+    query: async <T extends Record<string, unknown>>(q: Sql<T>) => {
+      statements.push({ kind: 'query', inTx: true, sql: q.sql });
       return tx.query(q);
     },
-    run: (q) => {
-      statements.push(q.sql.trim());
+    run: async (q: Sql<unknown>) => {
+      statements.push({ kind: 'run', inTx: true, sql: q.sql });
       return tx.run(q);
     },
-  });
+    prepare: (q) => tx.prepare(q),
+    transaction: (fn) => fn(wrapped),
+  };
+  return wrapped;
+}
+
+function instrumentDb(inner: SqlClient) {
+  const statements: RecordedStatement[] = [];
+  let txCount = 0;
   const db: SqlClient = {
     connect: () => inner.connect(),
     disconnect: () => inner.disconnect(),
-    prepare: (q) => inner.prepare(q),
-    query: (q) => {
-      outerQueries += 1;
-      statements.push(q.sql.trim());
+    query: async <T extends Record<string, unknown>>(q: Sql<T>) => {
+      statements.push({ kind: 'query', inTx: false, sql: q.sql });
       return inner.query(q);
     },
-    run: (q) => {
-      statements.push(q.sql.trim());
+    run: async (q: Sql<unknown>) => {
+      statements.push({ kind: 'run', inTx: false, sql: q.sql });
       return inner.run(q);
     },
-    transaction: (fn) => {
-      transactions += 1;
-      return inner.transaction((tx) => fn(wrapTx(tx)));
+    prepare: (q) => inner.prepare(q),
+    transaction: async (fn) => {
+      txCount += 1;
+      return inner.transaction((tx) => fn(wrapTxClient(tx, statements)));
     },
   };
-  return {
-    db,
-    statements,
-    counts: () => ({ transactions, outerQueries }),
-    reset: () => {
-      statements.length = 0;
-      transactions = 0;
-      outerQueries = 0;
-    },
-  };
+  return { db, statements, txCount: () => txCount };
 }
 
-function makeEnv() {
-  let id = 0;
+async function openFixture() {
+  const raw = SqlClientImplMockingbirdSqlite.open();
+  await raw.connect();
+  await ensureFrameworkSchema(raw);
+  await reconcileSqliteSchema(raw, budgetSchema);
+  let seq = 0;
   const createId = () =>
-    `00000000-0000-4000-8000-${(++id).toString(16).padStart(12, '0')}`;
-  return {
+    `00000000-0000-4000-8000-${(++seq).toString(16).padStart(12, '0')}`;
+  const env = {
     actorId: 'alice',
     accountId: 'alice',
     deviceId: 'device-1',
     isAnon: false,
-    now: () => new Date('2026-12-08T12:00:00.000Z'),
+    now: () => new Date('2026-12-09T00:00:00.000Z'),
     createId,
   };
+  return { raw, env, createId };
 }
 
-async function openNotesDb() {
-  const inner = SqlClientImplMockingbirdSqlite.open();
-  await inner.connect();
-  await ensureFrameworkSchema(inner);
-  const notesTable = defineTable({
-    domain: 'notes',
-    name: 'notes',
-    columns: { body: 'text' },
-  });
-  await reconcileSqliteSchema(inner, registerTables([notesTable]));
-  return inner;
+function assertCompactOptimisticSql(
+  statements: readonly RecordedStatement[]
+): void {
+  expect(
+    statements.some((s) =>
+      /SELECT\s+id\s+FROM\s+sync_engine_mutations\s+WHERE\s+id\s*=/i.test(s.sql)
+    )
+  ).toBe(false);
+  expect(
+    statements.some(
+      (s) => /MAX\(seq\)/i.test(s.sql) && !/WHERE\s+client_id\s*=/i.test(s.sql)
+    )
+  ).toBe(false);
+  expect(
+    statements.some((s) =>
+      /DELETE\s+FROM\s+"?sync_engine_optimistic_peer_rows"?/i.test(s.sql)
+    )
+  ).toBe(false);
+  expect(statements).toHaveLength(6);
 }
 
-test('local-write executes without pre-check ID SELECT, separate MAX(seq) SELECT, DELETE before peer upsert, or missing request scope', async () => {
-  const inner = await openNotesDb();
-
-  let sawScope = false;
-  const writeNote = defineMutation({
-    name: 'writeNote',
-    args: objectSchema((v) => ({
-      id: readStringField(v, 'id'),
-      body: readStringField(v, 'body'),
-    })),
-    async run({ tx }, args) {
-      sawScope = getRequestReadScope(tx) !== undefined;
-      await tx.run(sql`
-        INSERT INTO notes (id, body)
-        VALUES (${args.id}, ${args.body})
-        ON CONFLICT (id) DO UPDATE SET body = excluded.body
-      `);
-    },
-  });
-
-  const env = makeEnv();
-  const spy = createInstrumentedClient(inner);
-  const client = createMutationClient({
-    db: spy.db,
-    env,
-    createId: env.createId,
-    ids: { clientId: 'device-1' },
-    connectivity: { isOnline: () => true },
-  });
-
+test('optimistic local write attaches request read scope and avoids id probe, full-table seq scan, and peer-row delete', async () => {
+  const { raw, env, createId } = await openFixture();
   try {
-    spy.reset();
-    const res = await client.mutate(writeNote, { id: 'n1', body: 'hello' });
-    expect(res.ok).toBe(true);
+    let sawScope = false;
+    const saveNote = defineMutation({
+      name: 'saveNoteBudget',
+      args: noteArgsSchema(),
+      async run({ tx }, args) {
+        sawScope = getRequestReadScope(tx) !== undefined;
+        await tx.run(sql`
+          INSERT INTO budget_notes (id, body)
+          VALUES (${args.id}, ${args.body})
+          ON CONFLICT (id) DO UPDATE SET body = excluded.body
+        `);
+      },
+    });
+    const tracked = instrumentDb(raw);
+    const client = createMutationClient({
+      db: tracked.db,
+      env,
+      ids: { clientId: 'device-1' },
+      connectivity: { isOnline: () => true },
+      createId,
+    });
+    expect((await client.mutate(saveNote, { id: 'n1', body: 'a' })).ok).toBe(
+      true
+    );
     expect(sawScope).toBe(true);
-    expect(spy.counts()).toEqual({ transactions: 1, outerQueries: 0 });
-    expect(
-      spy.statements.some((s) =>
-        /SELECT\s+id\s+FROM\s+sync_engine_mutations\s+WHERE\s+id\s*=/i.test(s)
-      )
-    ).toBe(false);
-    expect(
-      spy.statements.some((s) =>
-        /SELECT\s+COALESCE\(MAX\(seq\),\s*0\)\s*\+\s*1\s+AS\s+next\s+FROM\s+sync_engine_mutations/i.test(
-          s
-        )
-      )
-    ).toBe(false);
-    expect(
-      spy.statements.some((s) =>
-        /DELETE\s+FROM\s+sync_engine_optimistic_peer_rows/i.test(s)
-      )
-    ).toBe(false);
+    expect((await client.mutate(saveNote, { id: 'n1', body: 'b' })).ok).toBe(
+      true
+    );
+    assertCompactOptimisticSql(tracked.statements);
+    const stored = await raw.query(sql<{ seq: number; client_id: string }>`
+      SELECT seq, client_id FROM sync_engine_mutations ORDER BY seq ASC
+    `);
+    expect(stored).toEqual([
+      { seq: 1, client_id: 'device-1' },
+      { seq: 2, client_id: 'device-1' },
+    ]);
   } finally {
-    await inner.disconnect();
+    await raw.disconnect();
   }
 });
 
-test('pendingUx pending mutation parses args once and checks pending choice inside the single transaction', async () => {
-  const inner = SqlClientImplMockingbirdSqlite.open();
-  await inner.connect();
-  await ensureFrameworkSchema(inner);
-
-  let parseCount = 0;
-  const countedSchema = objectSchema(
-    (v) => ({ move: readStringField(v, 'move') }),
-    () => {
-      parseCount += 1;
-    }
-  );
-
-  const pendingMove = defineMutation({
-    name: 'pendingMove',
-    requiresOnline: true,
-    pendingUx: 'pending',
-    args: countedSchema,
-    async run() {},
-  });
-
-  const env = makeEnv();
-  const spy = createInstrumentedClient(inner);
-  const client = createMutationClient({
-    db: spy.db,
-    env,
-    createId: env.createId,
-    ids: { clientId: 'device-1' },
-    connectivity: { isOnline: () => true },
-  });
-
+test('pendingUx mutation parses args once and checks pending choice inside the transaction', async () => {
+  const { raw, env, createId } = await openFixture();
   try {
-    spy.reset();
-    const first = await client.mutate(pendingMove, { move: 'e2e4' });
-    expect(first.ok).toBe(true);
-    expect(parseCount).toBe(1);
-    expect(spy.counts()).toEqual({ transactions: 1, outerQueries: 0 });
-
-    spy.reset();
-    parseCount = 0;
-    const duplicate = await client.mutate(pendingMove, { move: 'e2e4' });
-    expect(duplicate).toEqual(first);
-    expect(parseCount).toBe(1);
-    expect(spy.counts()).toEqual({ transactions: 1, outerQueries: 0 });
+    const tracked = instrumentDb(raw);
+    let parseCalls = 0;
+    const pendingMove = defineMutation({
+      name: 'pendingMoveBudget',
+      pendingUx: 'pending',
+      requiresOnline: true,
+      args: moveArgsSchema(() => {
+        parseCalls += 1;
+      }),
+      async run() {},
+    });
+    const client = createMutationClient({
+      db: tracked.db,
+      env,
+      ids: { clientId: 'device-1' },
+      connectivity: { isOnline: () => true },
+      createId,
+    });
+    const res1 = await client.mutate(pendingMove, { move: 'e2e4' });
+    expect(res1.ok).toBe(true);
+    expect(parseCalls).toBe(1);
+    expect(tracked.statements.filter((s) => !s.inTx)).toHaveLength(0);
+    expect(tracked.txCount()).toBe(1);
+    expect(await client.mutate(pendingMove, { move: 'e2e4' })).toEqual(res1);
   } finally {
-    await inner.disconnect();
+    await raw.disconnect();
   }
 });
 

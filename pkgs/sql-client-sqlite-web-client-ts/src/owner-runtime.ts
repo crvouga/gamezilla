@@ -276,7 +276,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       nextTxId: this.nextTxId,
       touchTxIdle: (tx) => this.touchTxIdle(tx),
       createBypassClient,
-      resetDatabase: () => this.resetDatabase(),
+      resetDatabase: (origin) => this.resetDatabase(origin),
       exportBytes: () => this.exportBytes(),
       importBytes: (bytes) => this.importBytes(bytes),
       getActiveTx: () => this.activeTx,
@@ -344,7 +344,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
     };
   }
 
-  async resetDatabase(): Promise<void> {
+  async resetDatabase(origin?: string): Promise<void> {
     if (this.activeTx !== null) {
       await this.abortActiveTx(
         txError(RPC_ERROR_TX_ABORTED, 'Transaction aborted by resetDatabase')
@@ -357,7 +357,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       await this.owner.close();
       await this.owner.resetStore();
       await this.ensureOpen();
-      this.emitChanged();
+      this.emitChanged(undefined, origin);
     });
   }
 

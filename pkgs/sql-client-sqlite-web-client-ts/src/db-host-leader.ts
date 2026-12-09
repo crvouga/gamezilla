@@ -163,8 +163,8 @@ class LeaderTransportImpl implements LeaderTransport {
     if (this.changedChannel === null) {
       this.changedChannel = new BroadcastChannel(`db-changed:${this.dbName}`);
       this.changedChannel.onmessage = (event) => {
-        if (!isDbChanged(event.data)) return;
-        if (event.data.origin === this.tabId) return;
+        if (!isDbChanged(event.data) || event.data.origin === this.tabId)
+          return;
         for (const listener of this.changeListeners) listener(event.data);
       };
     }

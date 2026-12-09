@@ -6,7 +6,7 @@ export type StoredMutationChoice = {
   readonly name: string;
   readonly args: unknown;
   readonly clientId: string;
-  readonly seq?: number;
+  readonly seq?: number | undefined;
   readonly optimisticWrites: boolean;
   readonly originTraceparent: string | null;
   readonly originSessionId: string | null;
