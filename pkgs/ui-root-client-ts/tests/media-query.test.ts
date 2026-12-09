@@ -3,7 +3,7 @@ import {
   createMediaQuery,
   type MediaQuerySource,
 } from '@pkgs/ui-root-client-ts/media-query';
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 
 test('createMediaQuery updates when a plain change event is dispatched on the MediaQueryList', () => {
   let current = false;
@@ -20,19 +20,22 @@ test('createMediaQuery updates when a plain change event is dispatched on the Me
     },
   };
 
-  createRoot((dispose) => {
-    const reduced = createMediaQuery(
+  const { reduced, dispose } = createRoot((stop) => ({
+    reduced: createMediaQuery(
       '(prefers-reduced-motion: reduce)',
       () => fakeMedia
-    );
-    expect(reduced()).toBe(false);
-    current = true;
-    for (const listener of listeners) listener();
-    expect(reduced()).toBe(true);
-    current = false;
-    for (const listener of listeners) listener();
-    expect(reduced()).toBe(false);
-    dispose();
-  });
+    ),
+    dispose: stop,
+  }));
+  expect(reduced()).toBe(false);
+  current = true;
+  for (const listener of listeners) listener();
+  flush();
+  expect(reduced()).toBe(true);
+  current = false;
+  for (const listener of listeners) listener();
+  flush();
+  expect(reduced()).toBe(false);
+  dispose();
   expect(listeners.size).toBe(0);
 });
