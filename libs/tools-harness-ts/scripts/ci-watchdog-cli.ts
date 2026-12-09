@@ -137,7 +137,10 @@ const REFUSED_CANCEL = /\b409\b|cannot cancel/i;
 
 type Enforcement =
   | { readonly kind: 'none' | 'cancelled' }
-  | { readonly kind: 'refused' | 'failed'; readonly message: string };
+  | {
+      readonly kind: 'refused' | 'unavailable' | 'failed';
+      readonly message: string;
+    };
 
 function enforce(
   gh: Gh,
@@ -151,12 +154,17 @@ function enforce(
     return { kind: 'cancelled' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return REFUSED_CANCEL.test(message)
-      ? {
-          kind: 'refused',
-          message: `GitHub refuses to cancel this run (${message.trim()}); it is reported until GitHub clears it.`,
-        }
-      : { kind: 'failed', message: `Cancel failed: ${message}` };
+    if (REFUSED_CANCEL.test(message))
+      return {
+        kind: 'refused',
+        message: `GitHub refuses to cancel this run (${message.trim()}); it is reported until GitHub clears it.`,
+      };
+    if (isTransientGhError(message))
+      return {
+        kind: 'unavailable',
+        message: `GitHub could not cancel this run right now (${message.trim()}); the next sweep retries it.`,
+      };
+    return { kind: 'failed', message: `Cancel failed: ${message}` };
   }
 }
 
@@ -194,7 +202,9 @@ export function runWatchdog(options: {
     failed =
       failed ||
       enforcement.kind === 'failed' ||
-      (enforcement.kind !== 'refused' && failsWatchdog(action));
+      (enforcement.kind !== 'refused' &&
+        enforcement.kind !== 'unavailable' &&
+        failsWatchdog(action));
     sections.push(
       violationMarkdown(breach, action, [
         ...diagnostics(breach, jobs, nowSeconds),
@@ -229,11 +239,22 @@ function sleepBeforeRetry(seconds: number): void {
 }
 
 function isTransientGhError(stderr: string): boolean {
-  const status = /\(HTTP ([1-5]\d{2})\)/i.exec(stderr)?.[1];
+  const status = /\(?HTTP ([1-5]\d{2})\)?/i.exec(stderr)?.[1];
   if (status !== undefined) return status.startsWith('5');
   return /^Get "https?:\/\/[^"]+": .*\b(?:connection reset by peer|connection refused|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|EOF)\s*$/im.test(
     stderr
   );
+}
+
+const CANCEL_ENDPOINT = /\/(?:force-)?cancel$/;
+
+function isIdempotentApiCall(
+  args: readonly string[],
+  method: string | undefined
+): boolean {
+  if (args[0] !== 'api') return false;
+  if (method === 'GET') return true;
+  return method === 'POST' && CANCEL_ENDPOINT.test(args.at(-1) ?? '');
 }
 
 export function ghCommand(
@@ -242,8 +263,8 @@ export function ghCommand(
   sleep = sleepBeforeRetry
 ): string {
   const methodFlag = args.indexOf('-X');
-  const isApiRead =
-    args[0] === 'api' && methodFlag !== -1 && args[methodFlag + 1] === 'GET';
+  const method = methodFlag === -1 ? undefined : args[methodFlag + 1];
+  const isApiRead = isIdempotentApiCall(args, method);
   let result = execute(args);
   for (const delay of GH_RETRY_DELAYS_SECONDS) {
     if (
