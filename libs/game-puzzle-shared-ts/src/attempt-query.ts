@@ -24,32 +24,35 @@ async function loadAttemptDetails(
     row['mode'] === 'playtest' ? [String(row['source_id'])] : []
   );
   const revisionIds = [...editions, ...packs];
-  return {
-    puzzle_content_attempts: attempts,
-    puzzle_content_positions:
+  const [positionRows, completionRows, revisionRows, draftRows] =
+    await Promise.all([
       positions.length === 0
-        ? []
-        : await ctx.db.query(
+        ? Promise.resolve([])
+        : ctx.db.query(
             sql`SELECT * FROM puzzle_content_positions WHERE owner_id = ${actor} AND id IN (${contentIds(positions)}) ORDER BY id`
           ),
-    puzzle_content_completions:
       editions.length === 0
-        ? []
-        : await ctx.db.query(
+        ? Promise.resolve([])
+        : ctx.db.query(
             sql`SELECT * FROM puzzle_content_completions WHERE owner_id = ${actor} AND puzzle_revision_id IN (${contentIds(editions)}) ORDER BY id`
           ),
-    puzzle_content_revisions:
       revisionIds.length === 0
-        ? []
-        : await ctx.db.query(
+        ? Promise.resolve([])
+        : ctx.db.query(
             sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(revisionIds)}) ORDER BY id`
           ),
-    puzzle_content_drafts:
       drafts.length === 0
-        ? []
-        : await ctx.db.query(
+        ? Promise.resolve([])
+        : ctx.db.query(
             sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${actor} AND id IN (${contentIds(drafts)}) ORDER BY id`
           ),
+    ]);
+  return {
+    puzzle_content_attempts: attempts,
+    puzzle_content_positions: positionRows,
+    puzzle_content_completions: completionRows,
+    puzzle_content_revisions: revisionRows,
+    puzzle_content_drafts: draftRows,
   };
 }
 

@@ -91,19 +91,17 @@ async function runBatch(
       transactional.push([index, item]);
     else parallel.push([index, item]);
   }
-  await Promise.all(
-    parallel.map(async ([index, item]) => {
+  await Promise.all([
+    ...parallel.map(async ([index, item]) => {
       responses[index] = await runOne(deps, item);
-    })
-  );
+    }),
+    ...composed.map(async ([index, item]) => {
+      responses[index] = await runOne(deps, item);
+    }),
+  ]);
   for (const [index, item] of transactional) {
     responses[index] = await runOne(deps, item);
   }
-  await Promise.all(
-    composed.map(async ([index, item]) => {
-      responses[index] = await runOne(deps, item);
-    })
-  );
   return responses;
 }
 

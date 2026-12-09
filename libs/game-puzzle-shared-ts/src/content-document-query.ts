@@ -18,27 +18,37 @@ export const puzzleContentDocumentsById = defineQuery({
   entryChannel: (_params, ctx) => [`user:${ctx.actorId}`, puzzleContentTopic],
   async run(ctx, { ids }) {
     const actor = ctx.env.actorId;
-    const documents = await ctx.db.query(
-      sql`SELECT * FROM puzzle_content_documents WHERE owner_id = ${actor} AND id IN (${contentIds(ids)}) ORDER BY id`
-    );
-    const publications = await ctx.db.query(
-      sql`SELECT * FROM puzzle_content_publications WHERE id IN (${contentIds(ids)}) ORDER BY id`
-    );
+    const [documents, publications] = await Promise.all([
+      ctx.db.query(
+        sql`SELECT * FROM puzzle_content_documents WHERE owner_id = ${actor} AND id IN (${contentIds(ids)}) ORDER BY id`
+      ),
+      ctx.db.query(
+        sql`SELECT * FROM puzzle_content_publications WHERE id IN (${contentIds(ids)}) ORDER BY id`
+      ),
+    ]);
     const heads = documents.map((row) => String(row['working_draft_id']));
     const editions = [...documents, ...publications].flatMap((row) =>
       typeof row['published_revision_id'] === 'string'
         ? [row['published_revision_id']]
         : []
     );
+    const [drafts, revisions] = await Promise.all([
+      heads.length === 0
+        ? Promise.resolve([])
+        : ctx.db.query(
+            sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${actor} AND id IN (${contentIds(heads)}) ORDER BY id`
+          ),
+      editions.length === 0
+        ? Promise.resolve([])
+        : ctx.db.query(
+            sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(editions)}) ORDER BY id`
+          ),
+    ]);
     return {
       puzzle_content_documents: documents,
       puzzle_content_publications: publications,
-      puzzle_content_drafts: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_drafts WHERE owner_id = ${actor} AND id IN (${contentIds(heads)}) ORDER BY id`
-      ),
-      puzzle_content_revisions: await ctx.db.query(
-        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(editions)}) ORDER BY id`
-      ),
+      puzzle_content_drafts: drafts,
+      puzzle_content_revisions: revisions,
     };
   },
 });
