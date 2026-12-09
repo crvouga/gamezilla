@@ -3,20 +3,27 @@ import {
   goalLockBranch,
   issueBranch,
   linkedIssue,
+  lockTarget,
   repairLockBranch,
 } from './factory-branches';
-import type { ClaimKind } from './factory-claim-records';
+import { activeClaim, type ClaimKind } from './factory-claim-records';
 import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
 import {
   type FactoryDeps,
+  goalThreadTitle,
+  issueThreadTitle,
   linkedLabels,
+  repairThreadTitle,
   roleIdentityError,
-  threadTitle,
   UNTRUSTED_NOTICE,
   workerId,
   wrapUntrusted,
 } from './factory-context';
-import type { FactoryIssue, FactoryPull } from './factory-github';
+import type {
+  FactoryBranch,
+  FactoryIssue,
+  FactoryPull,
+} from './factory-github';
 import {
   disarmAutoMerge,
   reap,
@@ -40,6 +47,7 @@ import {
   isPaused,
   issueCandidates,
   type QueueView,
+  quotaBudgetKey,
 } from './factory-queue';
 import { allowsGovernance } from './factory-scope';
 import { type TaskState, writeTask } from './factory-task';
@@ -180,7 +188,7 @@ async function startIssue(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(`fix #${String(issue.number)}`, issue.title),
+    threadTitle: issueThreadTitle(issue.number, issue.title),
     workspace: {
       slug: `issue-${String(issue.number)}`,
       branch,
@@ -236,8 +244,10 @@ async function startRepair(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(
-      `repair PR #${String(pull.number)} (round ${String(round)}/${String(deps.config.maxRepairRounds)})`,
+    threadTitle: repairThreadTitle(
+      pull.number,
+      round,
+      deps.config.maxRepairRounds,
       pull.title
     ),
     workspace: {
@@ -288,7 +298,7 @@ async function startGoal(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(`plan goal #${String(goal.number)}`, goal.title),
+    threadTitle: goalThreadTitle(goal.number, goal.title),
     workspace: {
       slug: `goal-${String(goal.number)}`,
       branch: undefined,
@@ -384,6 +394,72 @@ async function disarmWhenPaused(deps: FactoryDeps): Promise<readonly number[]> {
   }
 }
 
+type LiveClaimCounts = {
+  readonly total: number;
+  readonly byBudget: ReadonlyMap<string, number>;
+};
+
+async function collectLiveClaims(
+  deps: FactoryDeps,
+  branches: readonly FactoryBranch[]
+): Promise<LiveClaimCounts> {
+  let total = 0;
+  const byBudget = new Map<string, number>();
+  for (const entry of branches) {
+    const target = lockTarget(entry.branch);
+    if (target === undefined) continue;
+    const live = activeClaim(
+      await deps.gh.comments(target),
+      deps.now(),
+      entry.branch
+    );
+    if (live === undefined) continue;
+    total += 1;
+    const key = quotaBudgetKey({
+      cli: live.claim.cli ?? 'unknown',
+      model: live.claim.model ?? 'unknown',
+      vendor: live.claim.vendor ?? 'unknown',
+    });
+    if (key !== undefined) byBudget.set(key, (byBudget.get(key) ?? 0) + 1);
+  }
+  return { total, byBudget };
+}
+
+async function capacityOutcome(
+  deps: FactoryDeps,
+  branches: readonly FactoryBranch[],
+  provenance: WorkerProvenance
+): Promise<Outcome | undefined> {
+  const counts = await collectLiveClaims(deps, branches);
+  const globalMax = deps.config.maxActiveClaims;
+  if (globalMax !== undefined && counts.total >= globalMax)
+    return idle(
+      `factory active claim capacity is full (${String(counts.total)}/${String(globalMax)} active claims)`,
+      {
+        paused: false,
+        capacityFull: true,
+        activeClaims: counts.total,
+        maxActiveClaims: globalMax,
+      }
+    );
+  const budgetKey = quotaBudgetKey(provenance);
+  const budget =
+    budgetKey === undefined ? undefined : deps.config.quotaBudgets[budgetKey];
+  if (budgetKey === undefined || budget === undefined) return undefined;
+  const activeClaims = counts.byBudget.get(budgetKey) ?? 0;
+  if (activeClaims < budget.maxActiveClaims) return undefined;
+  return idle(
+    `quota budget for ${budgetKey} is full (${String(activeClaims)}/${String(budget.maxActiveClaims)} active claims)`,
+    {
+      paused: false,
+      quotaLimited: true,
+      budgetKey,
+      activeClaims,
+      maxActiveClaims: budget.maxActiveClaims,
+    }
+  );
+}
+
 export async function next(
   deps: FactoryDeps,
   role: Role,
@@ -407,6 +483,8 @@ export async function next(
   const pulls = await deps.gh.openPulls();
   await housekeeping(deps, pulls);
   const branches = await deps.gh.branches('factory');
+  const limited = await capacityOutcome(deps, branches, provenance);
+  if (limited !== undefined) return limited;
   const view: QueueView = { issues, pulls, branches };
   const outcome =
     role === 'planner'

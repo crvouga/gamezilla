@@ -1,11 +1,16 @@
 import { lockTarget } from './factory-branches';
-import { activeClaim } from './factory-claim-records';
+import { activeClaim, lapsedClaims } from './factory-claim-records';
 import {
   FACTORY_CONFIG_PATH,
   type FactoryConfig,
   factoryLabelNames,
 } from './factory-config';
-import type { FactoryDeps } from './factory-context';
+import {
+  type FactoryDeps,
+  goalThreadTitle,
+  issueThreadTitle,
+  repairThreadTitle,
+} from './factory-context';
 import type { FactoryBranch, LabelSpec } from './factory-github';
 import { done, failed, type Outcome } from './factory-outcome';
 import { parseProvenance, platformGuardError } from './factory-provenance';
@@ -15,6 +20,7 @@ import {
   isPaused,
   issueCandidates,
   type QueueView,
+  quotaBudgetKey,
 } from './factory-queue';
 
 const LABEL_COLORS: Readonly<Record<string, string>> = {
@@ -121,14 +127,15 @@ function countByLabel(
 
 async function claimsOf(deps: FactoryDeps, branches: readonly FactoryBranch[]) {
   const claims = [];
+  const now = deps.now();
   for (const entry of branches) {
     const target = lockTarget(entry.branch);
     if (target === undefined) continue;
-    const record = activeClaim(
-      await deps.gh.comments(target),
-      deps.now(),
-      entry.branch
-    );
+    const comments = await deps.gh.comments(target);
+    const record = activeClaim(comments, now, entry.branch);
+    const expired =
+      record === undefined &&
+      lapsedClaims(comments, now, entry.branch).length > 0;
     claims.push({
       branch: entry.branch,
       target,
@@ -139,6 +146,7 @@ async function claimsOf(deps: FactoryDeps, branches: readonly FactoryBranch[]) {
       vendor: record?.claim.vendor ?? null,
       expiresAt: record?.claim.expires_at ?? null,
       live: record !== undefined,
+      expired,
     });
   }
   return claims;
@@ -209,6 +217,85 @@ function queueHealth(
   };
 }
 
+function activeClaimsByBudget(
+  config: FactoryConfig,
+  claims: readonly {
+    readonly live: boolean;
+    readonly cli: string | null;
+    readonly model: string | null;
+    readonly vendor: string | null;
+  }[]
+): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = Object.fromEntries(
+    Object.keys(config.quotaBudgets).map((key) => [key, 0])
+  );
+  for (const entry of claims) {
+    if (!entry.live) continue;
+    const key = quotaBudgetKey({
+      cli: entry.cli ?? 'unknown',
+      model: entry.model ?? 'unknown',
+      vendor: entry.vendor ?? 'unknown',
+    });
+    if (key !== undefined) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function nextCandidates(config: FactoryConfig, view: QueueView) {
+  const repairs = repairCandidates(config, view).map((candidate) => ({
+    kind: 'repair' as const,
+    number: candidate.pull.number,
+    repairRound: candidate.round,
+    threadTitle: repairThreadTitle(
+      candidate.pull.number,
+      candidate.round,
+      config.maxRepairRounds,
+      candidate.pull.title
+    ),
+  }));
+  const issues = issueCandidates(config, view).map((issue) => ({
+    kind: 'issue' as const,
+    number: issue.number,
+    threadTitle: issueThreadTitle(issue.number, issue.title),
+  }));
+  const goals = goalCandidates(config, view).map((goal) => ({
+    kind: 'goal' as const,
+    number: goal.number,
+    threadTitle: goalThreadTitle(goal.number, goal.title),
+  }));
+  return [...repairs, ...issues, ...goals];
+}
+
+function capacitySummary(
+  config: FactoryConfig,
+  state: {
+    readonly liveClaims: number;
+    readonly budgetCounts: Readonly<Record<string, number>>;
+    readonly candidateCount: number;
+    readonly paused: boolean;
+  }
+) {
+  const maxActiveClaims = config.maxActiveClaims ?? null;
+  const availableSlots = state.paused
+    ? 0
+    : maxActiveClaims === null
+      ? state.candidateCount
+      : Math.max(0, maxActiveClaims - state.liveClaims);
+  const availableBudgets = Object.entries(config.quotaBudgets)
+    .filter(
+      ([key, budget]) => (state.budgetCounts[key] ?? 0) < budget.maxActiveClaims
+    )
+    .map(([key]) => key);
+  return {
+    activeClaims: state.liveClaims,
+    maxActiveClaims,
+    availableSlots,
+    readyToDispatch:
+      !state.paused && availableSlots > 0 && state.candidateCount > 0,
+    availableBudgets,
+  };
+}
+
 export async function status(deps: FactoryDeps): Promise<Outcome> {
   const [issues, pulls, branches] = await Promise.all([
     deps.gh.openIssues(),
@@ -222,6 +309,8 @@ export async function status(deps: FactoryDeps): Promise<Outcome> {
   const eligibleGoalItems = goalCandidates(config, view);
   const claims = await claimsOf(deps, branches);
   const liveClaims = claims.filter((entry) => entry.live).length;
+  const budgetCounts = activeClaimsByBudget(config, claims);
+  const candidates = nextCandidates(config, view);
   const health = queueHealth(
     deps,
     [...eligibleIssueItems, ...eligibleGoalItems].map((item) => item.createdAt),
@@ -231,6 +320,13 @@ export async function status(deps: FactoryDeps): Promise<Outcome> {
   const data = {
     paused,
     health,
+    capacity: capacitySummary(config, {
+      liveClaims,
+      budgetCounts,
+      candidateCount: candidates.length,
+      paused,
+    }),
+    hasExpiredClaims: claims.some((entry) => entry.expired),
     queue: {
       byLabel: countByLabel(config, view),
       eligibleIssues: eligibleIssueItems.map((issue) => issue.number),
@@ -239,7 +335,9 @@ export async function status(deps: FactoryDeps): Promise<Outcome> {
       ),
       goals: eligibleGoalItems.map((goal) => goal.number),
     },
+    nextCandidates: candidates,
     claims,
+    activeClaimsByBudget: budgetCounts,
     agentPulls: agentPulls(config, view),
     platforms: config.platforms,
     rolesConfigured: {
