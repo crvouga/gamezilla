@@ -95,24 +95,29 @@ export async function topicsFromWriteCapture(args: {
     }
   };
 
-  for (const table of args.capture.tables) {
-    const entry = args.topicMap[table];
-    if (entry === undefined) continue;
-    const images = args.capture.images[table] ?? [];
-    if (images.length > 0) {
-      for (const topics of await resolveTopicsByRow({
-        entry,
-        rows: images,
-        ctx: args.ctx,
-        ...(args.db === undefined ? {} : { db: args.db }),
-      }))
-        add(topics);
-      continue;
-    }
-    if (entry.fallbackTopics !== undefined) {
-      add(entry.fallbackTopics(args.ctx));
-      continue;
-    }
+  const resolved = await Promise.all(
+    args.capture.tables.map(
+      async (table): Promise<readonly (readonly Topic[])[]> => {
+        const entry = args.topicMap[table];
+        if (entry === undefined) return [];
+        const images = args.capture.images[table] ?? [];
+        if (images.length > 0) {
+          return resolveTopicsByRow({
+            entry,
+            rows: images,
+            ctx: args.ctx,
+            ...(args.db === undefined ? {} : { db: args.db }),
+          });
+        }
+        if (entry.fallbackTopics !== undefined) {
+          return [entry.fallbackTopics(args.ctx)];
+        }
+        return [];
+      }
+    )
+  );
+  for (const tableTopics of resolved) {
+    for (const topics of tableTopics) add(topics);
   }
 
   return out.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
