@@ -3,6 +3,7 @@ import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correlation';
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { attachRequestReadScope } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { retrySqlBounded } from '@pkgs/sql-root-shared-ts/sql-batches';
 import {
@@ -226,6 +227,7 @@ async function writeQueuedMutation<A>(
       ? mintMutationId(args.createId, nowMs)
       : await nextUniqueMutationId(txc, args.createId, nowMs);
   const createdAt = nowDate.toISOString();
+  attachRequestReadScope(txc);
   const wrapped = wrapMutationDbWithFallback(txc, args.env, () =>
     AST_MUTATION_SQL.load()
   );

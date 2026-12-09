@@ -59,6 +59,10 @@ function isBytesPayload(
   return hasField(value, 'bytes') && value.bytes instanceof Uint8Array;
 }
 
+function requestOrigin(request: RpcRequest): string | undefined {
+  return request.origin ?? request.from;
+}
+
 function checkedPayload<T>(
   request: RpcRequest,
   guard: (value: unknown) => value is T
@@ -151,10 +155,11 @@ async function handleBeginTx(
           const gate = Promise.withResolvers<void>();
           deps.setTxGate(gate.promise);
           await c.run(sqlFromWire({ sql: 'BEGIN', values: [] }));
+          const origin = requestOrigin(request);
           const activeTx: ActiveTx = {
             txId: id,
             client: deps.createBypassClient(c),
-            ...(request.from !== undefined ? { origin: request.from } : {}),
+            ...(origin !== undefined ? { origin } : {}),
             idleTimerId: null,
             resolveGate: gate.resolve,
             rejectGate: gate.reject,
@@ -190,7 +195,7 @@ async function handleRun(
 ): Promise<RpcResponse> {
   const result = await deps.runExclusive(async () => {
     const out = await runSql(deps, checkedPayload(request, isSqlWire));
-    deps.emitChanged(undefined, request.from);
+    deps.emitChanged(undefined, requestOrigin(request));
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -230,7 +235,7 @@ async function handleStmtRun(
   const result = await deps.runExclusive(async () => {
     const stmt = lookupStmt(deps, payload.stmtId);
     const out = await stmt.run([...payload.params]);
-    deps.emitChanged(undefined, request.from);
+    deps.emitChanged(undefined, requestOrigin(request));
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -360,7 +365,7 @@ async function dispatchDatabaseRequest(
   const op: string = request.op;
   switch (request.op) {
     case 'resetDatabase':
-      await deps.resetDatabase(request.from);
+      await deps.resetDatabase(requestOrigin(request));
       return { id: request.id, ok: true, result: null };
     case 'exportBytes': {
       const bytes = await deps.runExclusive(() => deps.exportBytes());
@@ -369,7 +374,7 @@ async function dispatchDatabaseRequest(
     case 'importBytes': {
       const { bytes } = checkedPayload(request, isBytesPayload);
       await deps.runExclusive(() => deps.importBytes(bytes));
-      deps.emitChanged(undefined, request.from);
+      deps.emitChanged(undefined, requestOrigin(request));
       return { id: request.id, ok: true, result: null };
     }
     case 'becomeOwner':
@@ -401,6 +406,6 @@ async function finishTx(
     tx.resolveGate();
     deps.setTxGate(null);
   }
-  if (emit) deps.emitChanged(txId, tx.origin);
+  if (emit) deps.emitChanged(txId, requestOrigin(request) ?? tx.origin);
   return { id: request.id, ok: true, result: null };
 }

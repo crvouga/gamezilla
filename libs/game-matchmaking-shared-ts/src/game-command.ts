@@ -1,7 +1,4 @@
-import {
-  readMutationPermissionSnapshot,
-  requireInMutationSnapshot,
-} from '@libs/permissions-shared-ts/mutation-permission-snapshot';
+import { requireInMutationSnapshot } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -127,8 +124,7 @@ export async function runGameCommand(
   decide: GameDecision,
   permission: AppGrantKey = PERMISSION.gameMultiplayerPlay
 ): Promise<void> {
-  const permissions = await readMutationPermissionSnapshot(ctx);
-  await requireMultiplayerParticipant(ctx, args, permissions);
+  const permissions = await requireMultiplayerParticipant(ctx, args);
   requireInMutationSnapshot(permissions, permission);
   const serverNow = ctx.env.serverNow;
   if (serverNow === undefined) return;

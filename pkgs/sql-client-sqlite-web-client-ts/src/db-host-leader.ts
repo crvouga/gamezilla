@@ -119,9 +119,8 @@ class LeaderTransportImpl implements LeaderTransport {
     }
     this.unsubOwnerChanged = runtime.onChanged((notify) => {
       this.changedChannel?.postMessage(notify);
-      if (notify.origin !== undefined) {
-        for (const listener of this.changeListeners) listener(notify);
-      }
+      if (notify.origin === this.tabId) return;
+      for (const listener of this.changeListeners) listener(notify);
     });
     this.role = 'owner';
   }
@@ -228,6 +227,7 @@ class LeaderTransportImpl implements LeaderTransport {
       dbName: this.dbName,
       op,
       payload,
+      origin: this.tabId,
     });
     if (!response.ok) {
       throw Object.assign(new Error(response.error.message), {
@@ -265,6 +265,7 @@ class LeaderTransportImpl implements LeaderTransport {
           op,
           payload,
           from: this.tabId,
+          origin: this.tabId,
         });
       },
     });

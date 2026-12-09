@@ -3,12 +3,14 @@ import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { getRequestReadScope } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
+import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
 
 const budgetNotes = defineTable({
   domain: 'budget',
@@ -131,18 +133,6 @@ async function openFixture() {
   return { raw, env, createId };
 }
 
-const saveNote = defineMutation({
-  name: 'saveNoteBudget',
-  args: noteArgsSchema(),
-  async run({ tx }, args) {
-    await tx.run(sql`
-      INSERT INTO budget_notes (id, body)
-      VALUES (${args.id}, ${args.body})
-      ON CONFLICT (id) DO UPDATE SET body = excluded.body
-    `);
-  },
-});
-
 function assertCompactOptimisticSql(
   statements: readonly RecordedStatement[]
 ): void {
@@ -164,9 +154,22 @@ function assertCompactOptimisticSql(
   expect(statements).toHaveLength(6);
 }
 
-test('optimistic local write avoids id probe, full-table seq scan, and peer-row delete', async () => {
+test('optimistic local write attaches request read scope and avoids id probe, full-table seq scan, and peer-row delete', async () => {
   const { raw, env, createId } = await openFixture();
   try {
+    let sawScope = false;
+    const saveNote = defineMutation({
+      name: 'saveNoteBudget',
+      args: noteArgsSchema(),
+      async run({ tx }, args) {
+        sawScope = getRequestReadScope(tx) !== undefined;
+        await tx.run(sql`
+          INSERT INTO budget_notes (id, body)
+          VALUES (${args.id}, ${args.body})
+          ON CONFLICT (id) DO UPDATE SET body = excluded.body
+        `);
+      },
+    });
     const tracked = instrumentDb(raw);
     const client = createMutationClient({
       db: tracked.db,
@@ -178,6 +181,7 @@ test('optimistic local write avoids id probe, full-table seq scan, and peer-row 
     expect((await client.mutate(saveNote, { id: 'n1', body: 'a' })).ok).toBe(
       true
     );
+    expect(sawScope).toBe(true);
     expect((await client.mutate(saveNote, { id: 'n1', body: 'b' })).ok).toBe(
       true
     );
@@ -224,4 +228,18 @@ test('pendingUx mutation parses args once and checks pending choice inside the t
   } finally {
     await raw.disconnect();
   }
+});
+
+test('sync_engine_mutations declares composite indexes for pending choice lookup and inline next seq', () => {
+  expect(syncEngineLocalSchema._declared.indexes).toContainEqual([
+    'sync_engine_mutations',
+    'client_id',
+    'name',
+    'seq',
+  ]);
+  expect(syncEngineLocalSchema._declared.indexes).toContainEqual([
+    'sync_engine_mutations',
+    'client_id',
+    'seq',
+  ]);
 });
