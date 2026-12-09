@@ -37,10 +37,10 @@ test('screens-space-join--live regression space-join-badge-above-title', async (
 });
 
 // regression: space-recovery-off-center
-test('screens-space-ended--long-content regression space-recovery-off-center', async ({
+test('screens-space-stopped--long-content regression space-recovery-off-center', async ({
   page,
 }) => {
-  await verifyStoryScenario(page, 'screens-space-ended--long-content', {
+  await verifyStoryScenario(page, 'screens-space-stopped--long-content', {
     width: 1280,
     height: 800,
     globals: {},

@@ -22,7 +22,7 @@ export function useReopenLostHostSession(
   const standing = createMemo((): 'active' | 'enter' | 'wait' => {
     const current = presence();
     if (current.status === 'active') return 'active';
-    if (current.status !== 'join' || current.ended) return 'wait';
+    if (current.status !== 'join' || current.stopped) return 'wait';
     const feedback = joinFeedback();
     if (
       feedback?.status === 'rejected' &&

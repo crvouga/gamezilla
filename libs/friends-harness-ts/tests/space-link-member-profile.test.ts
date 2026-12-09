@@ -6,9 +6,9 @@ import {
 } from '@libs/profile-harness-ts/profile-actions';
 import { profileIdOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import {
-  createSpace,
   joinViaLink,
   openSpaceMembers,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   readSpaceLink,
@@ -24,9 +24,9 @@ test('a host sees the name of a person who joined by link', async () => {
   await using s = await openHarness();
   await s.apply(openProfileEdit, 'bob');
   await s.apply(setUsername, 'bob', 'bob_w');
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   const link = await s.read(readSpaceLink, 'alice');
-  if (link === null) throw new Error('Alice did not create a space');
+  if (link === null) throw new Error('Alice did not start a space');
   await s.apply(joinViaLink, 'bob', link);
   await s.apply(openSpaceMembers, 'alice');
   await s.until((h) => readSpacePresenceCount(h, 'alice'), {

@@ -4,8 +4,8 @@ import { createInProcessRoomNode } from '@libs/spaces-harness-ts/in-process-room
 import { SPACE_TABLES } from '@libs/spaces-harness-ts/space-decision-world';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
 import { registerSpaceWithdrawal } from '@libs/spaces-server-ts/space-withdrawal-consumer';
-import { createSpaceMutation } from '@libs/spaces-shared-ts/create-space-mutation';
 import { spaceSeatMemberIds } from '@libs/spaces-shared-ts/space-members-messages';
+import { startSpaceMutation } from '@libs/spaces-shared-ts/start-space-mutation';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { drainOutbox } from '@pkgs/outbox-shared-ts/drain';
@@ -45,7 +45,7 @@ test('membership deliveries update the room devices connect to', async () => {
   try {
     await db.transaction(async (raw) => {
       const { tx } = wrapMutationDb(raw, env);
-      await createSpaceMutation.run({ tx, env }, { spaceId });
+      await startSpaceMutation.run({ tx, env }, { spaceId });
     });
     const registry = new OutboxConsumerRegistry();
     registerSpaceWithdrawal(registry, node.services);

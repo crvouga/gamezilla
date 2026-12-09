@@ -8,7 +8,7 @@ import { closedWorld } from './fixtures/world';
 
 const SHAPE: WorldShape = {
   contexts: ['spaces', 'chess'],
-  decisions: [['create a space', 'join a space'], null],
+  decisions: [['start a space', 'join a space'], null],
   environments: ['offline'],
   gates: ['lint'],
 };
@@ -28,7 +28,7 @@ function decidedByNowhere(
     product: {
       ...manifest.product,
       capabilities: manifest.product.capabilities.map((c) =>
-        c.id === 'create a space' ? { ...c, 'decided by': 'nowhere' } : c
+        c.id === 'start a space' ? { ...c, 'decided by': 'nowhere' } : c
       ),
     },
   };
@@ -60,7 +60,7 @@ describe('closureProblems: capabilities and decisions', () => {
     const world = closedWorld(SHAPE);
     const decisions = world.decisions.map((d) =>
       d.id === 'decision-0'
-        ? { ...d, capabilities: ['create a space', 'fly'] }
+        ? { ...d, capabilities: ['start a space', 'fly'] }
         : d
     );
     expect(closureProblems({ ...world, decisions })).toEqual([
@@ -72,8 +72,8 @@ describe('closureProblems: capabilities and decisions', () => {
   test('a capability names a decision that exists', () => {
     const world = withManifest(closedWorld(SHAPE), decidedByNowhere);
     expect(closureProblems(world)).toEqual([
-      'capability "create a space": no decision table has the decision "nowhere"',
-      'specs/spaces/decision-0.dmn decision "decision-0": answers "create a space", which the manifest says is decided by "nowhere"',
+      'capability "start a space": no decision table has the decision "nowhere"',
+      'specs/spaces/decision-0.dmn decision "decision-0": answers "start a space", which the manifest says is decided by "nowhere"',
     ]);
   });
 

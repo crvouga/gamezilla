@@ -36,7 +36,7 @@ function SpacesAndPayments(): JSX.Element {
       </H2>
       <P>
         <Trans>
-          Hosted spaces will end. If you have Plus, Plus ends at once: the
+          Hosted spaces will stop. If you have Plus, Plus ends at once: the
           remaining paid time and Plus credit are not refunded. Future
           membership charges will stop. If the payment provider has not
           confirmed cancellation yet, we will say so. Any membership payment

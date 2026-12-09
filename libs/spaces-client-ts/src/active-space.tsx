@@ -3,9 +3,9 @@ import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { ActiveSpaceBody } from './active-space-body';
-import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { closeSpaceDetail } from './space-routes';
+import { useRequestStopSpace } from './stop-space-modal-provider';
 
 export type ActiveSpaceProps = {
   spaceId: string;
@@ -19,7 +19,7 @@ export type ActiveSpaceProps = {
  */
 export function ActiveSpace(props: ActiveSpaceProps): JSX.Element {
   const router = useRouter();
-  const requestEndSpace = useRequestEndSpace();
+  const requestStopSpace = useRequestStopSpace();
   const requestLeaveSpace = useRequestLeaveSpace();
   const onPressHome = (): void => {
     closeSpaceDetail(router);
@@ -30,7 +30,7 @@ export function ActiveSpace(props: ActiveSpaceProps): JSX.Element {
       <ActiveSpaceBody
         spaceId={props.spaceId}
         live={props.live}
-        onRequestEnd={() => requestEndSpace(props.spaceId)}
+        onRequestStop={() => requestStopSpace(props.spaceId)}
         onRequestLeave={() => requestLeaveSpace(props.spaceId)}
         onPressHome={onPressHome}
       />

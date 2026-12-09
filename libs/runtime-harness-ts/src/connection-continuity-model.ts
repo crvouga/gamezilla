@@ -8,7 +8,7 @@ import {
 } from '@libs/harness-ts/network-notices';
 import { HARNESS_PRIMARY_SERVER_ID } from '@libs/harness-ts/server-nodes';
 import { readSoundsOn } from '@libs/harness-ts/sounds-preference';
-import { endSpace } from '@libs/spaces-harness-ts/space-actions';
+import { stopSpace } from '@libs/spaces-harness-ts/space-actions';
 import { joinAcceptedOnServer } from '@libs/spaces-harness-ts/space-join-interruption';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { preferencePlace } from './preference-recovery';
@@ -71,19 +71,19 @@ export const answerContinuityChoice = scenarioAction({
     link: string
   ) => {
     if (answer === 'refused') {
-      await Promise.resolve(endSpace.act(s, 'bob'));
+      await Promise.resolve(stopSpace.act(s, 'bob'));
       await pollUntil(
         s,
         async () =>
           (
             await readMutationFeedback(s, 'bob', {
-              name: 'endSpace',
+              name: 'stopSpace',
               scope: { spaceId: link.slice('/space/'.length) },
             })
           )?.status === 'confirmed'
             ? true
             : null,
-        { maxMs: 5000, stepMs: 1, description: 'confirmed space ending' }
+        { maxMs: 5000, stepMs: 1, description: 'confirmed space stopping' }
       );
     }
     if (answer === 'unheard')

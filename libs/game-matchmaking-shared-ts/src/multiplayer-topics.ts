@@ -36,7 +36,7 @@ export async function multiplayerTopicsByRow(
       ? []
       : await db.query(sql<{ id: string; host_member_id: string }>`
           SELECT id, host_member_id FROM spaces WHERE host_member_id IN (${join(ids)})
-          AND ended_at IS NULL AND deleted_at IS NULL`);
+          AND (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL`);
   return people.map((owners): Topic[] => [
     ...owners.map((id): Topic => `user:${id}`),
     ...spaces

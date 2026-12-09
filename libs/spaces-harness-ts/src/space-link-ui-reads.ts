@@ -5,8 +5,8 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 export async function spaceLinkView(s: ProductHarness, actorId: string) {
   const ui = await actorUi(s, actorId);
   const joinOffered = await ui.get(Handles.spaceJoin).isVisible();
-  if (await ui.get(Handles.spaceEnded).isVisible())
-    return { linkDestination: 'ended', joinOffered };
+  if (await ui.get(Handles.spaceStopped).isVisible())
+    return { linkDestination: 'stopped', joinOffered };
   if (await ui.get(Handles.spaceHostOffline).isVisible())
     return { linkDestination: 'host offline', joinOffered };
   if (await ui.get(Handles.spaceNotFound).isVisible())

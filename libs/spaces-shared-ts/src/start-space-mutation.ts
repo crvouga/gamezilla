@@ -35,11 +35,11 @@ async function insertSpaceRow(
   await tx.run(sql`
     INSERT INTO spaces (
       id, host_id, host_member_id, host_account_id, visibility,
-      created_at, ended_at, hosting_limit_reached
+      created_at, stopped_at, ended_at, hosting_limit_reached
     )
     VALUES (
       ${spaceId}, ${env.deviceId}, ${actorMemberId}, ${env.accountId}, ${'public'},
-      ${now}, ${null}, ${hostingLimitReached}
+      ${now}, ${null}, ${null}, ${hostingLimitReached}
     )
     ON CONFLICT (id) DO NOTHING
   `);
@@ -68,8 +68,8 @@ async function insertHostSeat(
   `);
 }
 
-export const createSpaceMutation = defineMutation({
-  name: 'createSpace',
+export const startSpaceMutation = defineMutation({
+  name: 'startSpace',
   args: z.object({ spaceId: z.string().min(1) }),
   async run({ tx, env }, { spaceId }) {
     const actorAccountId = env.accountId;
@@ -114,4 +114,10 @@ export const createSpaceMutation = defineMutation({
         }
       );
   },
+});
+
+export const createSpaceMutation = defineMutation({
+  name: 'createSpace',
+  args: startSpaceMutation.args,
+  run: startSpaceMutation.run,
 });

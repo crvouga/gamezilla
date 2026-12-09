@@ -4,10 +4,7 @@ import {
   openProfileEdit,
   setUsername,
 } from '@libs/profile-harness-ts/profile-actions';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import {
   readSpaceLink,
   spaceNameShown,
@@ -17,9 +14,9 @@ import { openHarness } from './open-friends-harness';
 test('a person who joins by link sees the host-based name follow the host', async () => {
   // regression: space-link-host-profile-missing
   await using s = await openHarness();
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   const link = await s.read(readSpaceLink, 'alice');
-  if (link === null) throw new Error('Alice did not create a space');
+  if (link === null) throw new Error('Alice did not start a space');
   await s.apply(joinViaLink, 'bob', link);
   await s.apply(openProfileEdit, 'alice');
   await s.apply(setUsername, 'alice', 'alice_w');

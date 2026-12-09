@@ -22,6 +22,7 @@ import { useOwnSpaceActivity } from './use-own-space-activity';
 export type OpenSpacePeople = {
   readonly people: Accessor<readonly PresencePerson[]>;
   readonly live: Accessor<boolean>;
+  readonly selectedGameId: Accessor<string | null>;
   readonly isLoading: Accessor<boolean>;
 };
 
@@ -76,9 +77,22 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
   };
 }
 
+const SELECTED_GAME_KEY = 'games/selected';
+
+function readSelectedGameId(state: object): string | null {
+  const value: unknown = Object.getOwnPropertyDescriptor(
+    state,
+    SELECTED_GAME_KEY
+  )?.value;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function useOpenSpacePeople(spaceId: Accessor<string>): OpenSpacePeople {
-  const { people, live, isLoading } = useOpenSpaceRoom(spaceId);
-  return { people, live, isLoading };
+  const { people, snapshot, live, isLoading } = useOpenSpaceRoom(spaceId);
+  const selectedGameId = createMemo(() => readSelectedGameId(snapshot()));
+  return { people, live, selectedGameId, isLoading };
 }
 
 export function useOpenSpacePresence(
@@ -119,5 +133,14 @@ export function useOpenSpacePresence(
     roster().some((actor) => actor.id === myId())
       ? idle().has(myId())
       : own.idle();
-  return { people, live, isLoading, idle, ownActivity, ownIdle };
+  const selectedGameId = createMemo(() => readSelectedGameId(snapshot()));
+  return {
+    people,
+    live,
+    selectedGameId,
+    isLoading,
+    idle,
+    ownActivity,
+    ownIdle,
+  };
 }

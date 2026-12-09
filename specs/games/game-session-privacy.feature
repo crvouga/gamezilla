@@ -2,14 +2,14 @@
 Feature: Game sessions follow account deletion and personal-data exports
   When a person keeps a copy of their personal data or deletes their account, they want their game sessions included, so playing a game makes no exception to their privacy choices.
 
-  Rule: Deleting the creator's account ends the space and cancels its unfinished game session
+  Rule: Deleting the creator's account stops the space and cancels its unfinished game session
 
     Scenario: A deleted creator leaves no game session against a bot going on
       Given Alice has a recently proven account
       And Alice has a game session under way against a bot
       And Bob is in Alice's space
       When Alice confirms account deletion
-      Then Bob sees the space has ended within 15 seconds
+      Then Bob sees the space has stopped within 15 seconds
       And Bob cannot see the game session
 
     Scenario: A later account cannot recover the deleted creator's game session
@@ -33,7 +33,7 @@ Feature: Game sessions follow account deletion and personal-data exports
       And Alice and Bob have a game session under way
       When Bob confirms account deletion
       Then Alice wins the game session by resignation
-      And Alice's space has not ended
+      And Alice's space has not stopped
 
     Scenario: Deleting a watcher's account cannot resign for either participant
       Given Carol has a recently proven account

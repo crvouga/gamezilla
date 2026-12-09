@@ -34,7 +34,9 @@ export function registerSpaceWithdrawal(
       if (payload.change !== 'joined')
         await rooms.disconnect(
           spaceRoomTopic(payload.spaceId),
-          payload.change === 'ended' ? null : payload.memberId
+          payload.change === 'stopped' || payload.change === 'ended'
+            ? null
+            : payload.memberId
         );
     },
   });

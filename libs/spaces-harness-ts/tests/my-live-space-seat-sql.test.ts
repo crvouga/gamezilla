@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { buildCurrentSpaceEntries } from '@libs/spaces-client-ts/build-current-space-entries';
-import { sharedLiveSpaceIdsSql } from '@libs/spaces-client-ts/my-live-space-seat-sql';
+import {
+  sharedLiveSpaceIdsSql,
+  stoppedHostedSpaceIdsSql,
+} from '@libs/spaces-client-ts/my-live-space-seat-sql';
 import { spaceUserEntityId } from '@libs/spaces-shared-ts/participation-ids';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
@@ -47,7 +50,7 @@ async function seedSpace(
     readonly id: string;
     readonly hostAccountId: string;
     readonly visibility: string;
-    readonly endedAt: string | null;
+    readonly stoppedAt: string | null;
     readonly createdAt: string;
   }
 ): Promise<void> {
@@ -61,7 +64,7 @@ async function seedSpace(
       ${args.hostAccountId},
       ${args.hostAccountId},
       ${args.visibility},
-      ${args.endedAt},
+      ${args.stoppedAt},
       ${args.createdAt}
     )
   `);
@@ -122,7 +125,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       id: HOST_SPACE,
       hostAccountId: ACCOUNT_ID,
       visibility: 'private',
-      endedAt: null,
+      stoppedAt: null,
       createdAt: '2026-01-02T00:00:00.000Z',
     });
 
@@ -132,12 +135,12 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
     expect(rows).toEqual([{ id: HOST_SPACE, hosted_by_viewer: 1 }]);
   });
 
-  test('ended host space is excluded from shared list', async () => {
+  test('stopped host space is excluded from shared list', async () => {
     await seedSpace(db, {
       id: HOST_SPACE,
       hostAccountId: ACCOUNT_ID,
       visibility: 'private',
-      endedAt: '2026-01-02T01:00:00.000Z',
+      stoppedAt: '2026-01-02T01:00:00.000Z',
       createdAt: '2026-01-02T00:00:00.000Z',
     });
 
@@ -145,12 +148,12 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
   });
 
   // regression: ghost-space-lobby-tombstones
-  test('deleted host space is excluded from the lobby even when not ended', async () => {
+  test('deleted host space is excluded from the lobby even when not stopped', async () => {
     await seedSpace(db, {
       id: HOST_SPACE,
       hostAccountId: ACCOUNT_ID,
       visibility: 'private',
-      endedAt: null,
+      stoppedAt: null,
       createdAt: '2026-01-02T00:00:00.000Z',
     });
     await db.run(sql`
@@ -175,7 +178,7 @@ describe('my-live-space-seat-sql — shared seats and friends', () => {
       id: SHARED_SPACE,
       hostAccountId: OTHER_ACCOUNT,
       visibility: 'private',
-      endedAt: null,
+      stoppedAt: null,
       createdAt: '2026-01-03T00:00:00.000Z',
     });
     await seedSpaceUser(db, SHARED_SPACE, ACCOUNT_ID);
@@ -188,7 +191,7 @@ describe('my-live-space-seat-sql — shared seats and friends', () => {
       id: FRIEND_HOST_SPACE,
       hostAccountId: OTHER_ACCOUNT,
       visibility: 'private',
-      endedAt: null,
+      stoppedAt: null,
       createdAt: '2026-01-04T00:00:00.000Z',
     });
     await seedFriendship(db, {
@@ -204,7 +207,7 @@ describe('my-live-space-seat-sql — shared seats and friends', () => {
       id: SHARED_SPACE,
       hostAccountId: OTHER_ACCOUNT,
       visibility: 'private',
-      endedAt: null,
+      stoppedAt: null,
       createdAt: '2026-01-05T00:00:00.000Z',
     });
     await seedSpaceUser(db, SHARED_SPACE, FRIEND_GUEST);
@@ -226,7 +229,7 @@ describe('my-live-space-seat-sql — current space entries', () => {
             id: HOST_SPACE,
             host_member_id: ACCOUNT_ID,
             host_account_id: ACCOUNT_ID,
-            ended_at: null,
+            stopped_at: null,
           },
         ],
         ACCOUNT_ID
@@ -239,11 +242,75 @@ describe('my-live-space-seat-sql — current space entries', () => {
             id: HOST_SPACE,
             host_member_id: ACCOUNT_ID,
             host_account_id: ACCOUNT_ID,
-            ended_at: '2026-01-02T01:00:00.000Z',
+            stopped_at: '2026-01-02T01:00:00.000Z',
           },
         ],
         ACCOUNT_ID
       )
+    ).toEqual([]);
+  });
+});
+
+describe('my-live-space-seat-sql — stopped spaces', () => {
+  let db: SqlClientImplBunSqlite;
+
+  beforeEach(async () => {
+    db = openSql();
+    await migrate(db);
+  });
+
+  test('the host finds their stopped spaces, most recently stopped first', async () => {
+    await seedSpace(db, {
+      id: 'space-stopped-old',
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      stoppedAt: '2026-01-02T01:00:00.000Z',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await seedSpace(db, {
+      id: 'space-stopped-new',
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      stoppedAt: '2026-01-03T01:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    const rows = await db.query(
+      stoppedHostedSpaceIdsSql({ memberId: ACCOUNT_ID })
+    );
+    expect(rows.map((row) => row.id)).toEqual([
+      'space-stopped-new',
+      'space-stopped-old',
+    ]);
+  });
+
+  test('live, deleted and friends’ spaces are not listed', async () => {
+    await seedSpace(db, {
+      id: HOST_SPACE,
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      stoppedAt: null,
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await seedSpace(db, {
+      id: 'space-friends-stopped',
+      hostAccountId: OTHER_ACCOUNT,
+      visibility: 'private',
+      stoppedAt: '2026-01-02T01:00:00.000Z',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await seedSpace(db, {
+      id: 'space-deleted',
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      stoppedAt: '2026-01-02T01:00:00.000Z',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await db.run(sql`
+      UPDATE spaces SET deleted_at = ${'2026-01-03T00:00:00.000Z'}
+      WHERE id = ${'space-deleted'}
+    `);
+    expect(
+      await db.query(stoppedHostedSpaceIdsSql({ memberId: ACCOUNT_ID }))
     ).toEqual([]);
   });
 });

@@ -104,7 +104,7 @@ test('BunWebviewDriver parity: inventory reports topmost visible screen, alerts,
   try {
     window.document.body.innerHTML = `
       <div data-screen="spaces">
-        <button data-testid="space-create">New space</button>
+        <button data-testid="space-start">New space</button>
       </div>
       <div data-screen="more">
         <button data-testid="nav-back" aria-label="Back">Back</button>

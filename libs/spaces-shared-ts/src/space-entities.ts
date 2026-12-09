@@ -23,6 +23,9 @@ export const SpaceAttr = {
   createdAt: spaceNs
     .timestampOrNull('created-at', readTrimmedNullableString)
     .indexed({ sortable: true }),
+  stoppedAt: spaceNs
+    .timestampOrNull('stopped-at', readTrimmedNullableString)
+    .indexed(),
   endedAt: spaceNs
     .timestampOrNull('ended-at', readTrimmedNullableString)
     .indexed(),

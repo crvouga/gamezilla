@@ -35,7 +35,7 @@ export async function describeSpaceLinkOpening(
       state: string;
     }>`
       SELECT CASE WHEN deleted_at IS NOT NULL THEN 'deleted'
-        WHEN ended_at IS NOT NULL THEN 'ended' ELSE visibility END AS state
+        WHEN (stopped_at IS NOT NULL OR ended_at IS NOT NULL) THEN 'stopped' ELSE visibility END AS state
       FROM spaces WHERE id = ${spaceId}
     `);
     server = row?.state ?? 'absent';

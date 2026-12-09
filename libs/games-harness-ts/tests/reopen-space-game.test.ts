@@ -15,8 +15,8 @@ import { otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import {
   closeSpaceScreen,
-  createSpace,
   joinViaLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   cutRoomConnection,
@@ -53,7 +53,7 @@ test('reopening a space whose game changed on another device shows loading until
   const other = otherDevice(phone);
   const game = CHESS_HARNESS_GAME.shared.id;
   await s.apply(signInWithGoogle, phone);
-  await s.apply(createSpace, phone);
+  await s.apply(startSpace, phone);
   const link = await s.read(readSpaceLink, phone);
   if (!link) throw new Error('missing space link');
   await s.apply(signInWithGoogleAsAccount, other, phone);

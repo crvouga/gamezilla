@@ -46,6 +46,11 @@ function decidedBy(
   );
 }
 
+const DEPRECATED_ALIAS_KEYS: readonly string[] = [
+  PERMISSION.spacesCreate,
+  PERMISSION.spacesEnd,
+];
+
 describe('closed world: capability keys', () => {
   test('the administration site has its own permission key', () => {
     // regression: admin-access-capability-missing
@@ -94,7 +99,13 @@ describe('closed world: capability keys', () => {
     // regression: puzzle-capabilities-missing-from-conformance
     const mapped = Object.values(CAPABILITY_KEYS);
     expect(new Set(mapped).size).toBe(mapped.length);
-    expect(sorted(mapped)).toEqual(sorted(catalogKeys()));
+    const unmapped = catalogKeys().filter((key) => !mapped.includes(key));
+    expect(sorted(unmapped)).toEqual(sorted(DEPRECATED_ALIAS_KEYS));
+    expect(sorted(mapped)).toEqual(
+      sorted(
+        catalogKeys().filter((key) => !DEPRECATED_ALIAS_KEYS.includes(key))
+      )
+    );
   });
 });
 

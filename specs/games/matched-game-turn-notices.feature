@@ -73,7 +73,7 @@ Feature: Turn notices for daily games
       And Alice's inbox still shows one turn notice for their daily game with Bob after 15 seconds
       And Bob's inbox still shows no turn notice after 15 seconds
 
-  Rule: Opening a turn notice takes the person to finding an opponent in their own space, creating a space when they host none
+  Rule: Opening a turn notice takes the person to finding an opponent in their own space, starting a space when they host none
 
     Background:
       Given Alice has the first side against Bob in a new daily game at 3 days per move
@@ -84,8 +84,8 @@ Feature: Turn notices for daily games
       Then Alice sees her board and Bob as her opponent
       And Alice hosts 1 space
 
-    Scenario: Opening a turn notice creates a space for a person who hosts none
-      Given Alice has ended the space
+    Scenario: Opening a turn notice starts a space for a person who hosts none
+      Given Alice has stopped the space
       When Alice opens their turn notice
       Then Alice hosts 1 space
       And Alice sees her board and Bob as her opponent

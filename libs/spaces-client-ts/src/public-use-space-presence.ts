@@ -16,7 +16,7 @@ import { type Accessor, createMemo } from 'solid-js';
 type PresenceRow = {
   readonly host_member_id: string | null;
   readonly host_account_id: string | null;
-  readonly ended_at: string | null;
+  readonly stopped_at: string | null;
   readonly deleted_at: string | null;
   readonly is_open: number | null;
   readonly is_member: number | null;
@@ -33,7 +33,7 @@ function presenceSql(
       SELECT
         CAST(NULL AS TEXT) AS host_member_id,
         CAST(NULL AS TEXT) AS host_account_id,
-        CAST(NULL AS TEXT) AS ended_at,
+        CAST(NULL AS TEXT) AS stopped_at,
         CAST(NULL AS TEXT) AS deleted_at,
         CAST(NULL AS INTEGER) AS is_open,
         CAST(NULL AS INTEGER) AS is_member
@@ -44,7 +44,7 @@ function presenceSql(
     SELECT
       s.host_member_id,
       s.host_account_id,
-      s.ended_at,
+      COALESCE(s.stopped_at, s.ended_at) AS stopped_at,
       s.deleted_at,
       CASE WHEN o.space_id IS NOT NULL THEN 1 ELSE 0 END AS is_open,
       CASE
@@ -100,7 +100,7 @@ export function useSpacePresenceState(spaceId: string | Accessor<string>) {
           : {
               host_member_id: current.host_member_id,
               host_account_id: current.host_account_id,
-              ended_at: current.ended_at,
+              stopped_at: current.stopped_at,
             },
       isOpenLocally: current?.is_open === 1 && joinConfirmed,
       isMember: current?.is_member === 1,
@@ -113,7 +113,7 @@ export function useSpacePresenceState(spaceId: string | Accessor<string>) {
       space?.deleted_at === null &&
       shouldEnterOwnLiveSpace({
         isHost: isViewerSpaceHost(space, memberId()),
-        spaceEnded: space.ended_at !== null,
+        spaceStopped: space.stopped_at !== null,
       })
     );
   };

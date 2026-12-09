@@ -57,7 +57,7 @@ function chrome(input: {
     onSettings: input.role === 'host' ? (input.onSettings ?? noop) : undefined,
     onMinimize: noop,
     onLeave: noop,
-    onEnd: input.role === 'host' ? noop : undefined,
+    onStop: input.role === 'host' ? noop : undefined,
     onPersonAction: noop,
     personCapabilities: [],
     testIds: {
@@ -67,7 +67,7 @@ function chrome(input: {
       settings: Handles.spaceSettings,
       minimize: Handles.spaceClose,
       leave: Handles.spaceLeave,
-      end: Handles.spaceEnd,
+      stop: Handles.spaceStop,
     },
   };
 }

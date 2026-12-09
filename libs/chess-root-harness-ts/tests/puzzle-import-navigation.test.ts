@@ -18,7 +18,7 @@ import {
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openHarness } from './open-chess-harness';
 
@@ -64,7 +64,7 @@ test('chess offers its settings to an admin without administrative tools', async
   await using s = await openHarness();
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(joinPuzzleTeam, 'alice');
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', CHESS_GAME_ID);
   await s.apply(leavePuzzleForGameChoices, 'alice');
   expect(await s.read(sees, Handles.gameChoices)).toBe(true);

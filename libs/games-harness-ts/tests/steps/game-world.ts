@@ -11,10 +11,7 @@ import type {
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import {
   activeSpaceVisible,
   readSpaceLink,
@@ -71,7 +68,7 @@ export async function joinHostsSpace(
   await w.s.apply(focusActor, host);
   if (!(await w.s.read(activeSpaceVisible, host))) {
     await w.s.apply(backToTabs, host);
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
   }
   if (person === host) return;
   const link = await w.s.read(readSpaceLink, host);

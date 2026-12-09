@@ -6,8 +6,8 @@ import { LIGHT_CYCLES_DUEL_HARNESS_GAME } from '@libs/light-cycles-harness-ts/li
 import { PONG_HARNESS_GAME } from '@libs/pong-harness-ts/pong-harness-game';
 import { QUORIDOR_HARNESS_GAME } from '@libs/quoridor-harness-ts/quoridor-harness-game';
 import { closeSpaceScreen } from '@libs/spaces-harness-ts/space-actions';
-import { endOffered } from '@libs/spaces-harness-ts/space-ending-ui-reads';
 import { returnToRetainedSpace } from '@libs/spaces-harness-ts/space-retained-actions';
+import { stopOffered } from '@libs/spaces-harness-ts/space-stopping-ui-reads';
 import {
   leaveOffered,
   readSpaceLink,
@@ -28,7 +28,7 @@ test.each([
     await s.apply(focusActor, actor);
     expect(await s.read(leaveOffered, actor)).toBe(actor !== 'alice');
     expect(await s.read(renameOffered, actor)).toBe(actor === 'alice');
-    expect(await s.read(endOffered, actor)).toBe(actor === 'alice');
+    expect(await s.read(stopOffered, actor)).toBe(actor === 'alice');
     const link = await s.read(readSpaceLink, actor);
     if (!link) throw new Error('Expected an open space');
     const before = await s.read((world) => gameSessionView(world, actor));

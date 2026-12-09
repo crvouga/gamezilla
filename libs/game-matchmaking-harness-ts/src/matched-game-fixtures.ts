@@ -1,7 +1,7 @@
 import { defaultMatchChoice } from '@libs/game-matchmaking-shared-ts/match-choice';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   awaitGameMatch,
@@ -23,7 +23,7 @@ export const pairGamePlayers = scenarioAction({
       throw new Error(`${gameId} offers no finding an opponent`);
     for (const person of [first, second]) {
       await Promise.resolve(signInWithGoogle.act(s, person));
-      await Promise.resolve(createSpace.act(s, person));
+      await Promise.resolve(startSpace.act(s, person));
       await Promise.resolve(openFindingAnOpponent.act(s, person, gameId));
       await Promise.resolve(
         givenOpponentSearch.act(s, person, defaultMatchChoice(matched))

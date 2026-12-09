@@ -7,6 +7,7 @@ export const spaces = defineTable({
     title: 'text',
     host_id: 'text',
     ended_at: 'timestamp',
+    stopped_at: { type: 'timestamp', renamedFrom: 'ended_at' },
     visibility: 'text',
     host_account_id: 'text',
     host_member_id: 'text',
@@ -17,7 +18,7 @@ export const spaces = defineTable({
   },
   indexes: ['host_id'],
   partialIndexes: [
-    { columns: ['updated_at'], whereNull: ['deleted_at', 'ended_at'] },
+    { columns: ['updated_at'], whereNull: ['deleted_at', 'stopped_at'] },
   ],
 });
 

@@ -61,7 +61,7 @@ terms:
     definition: >-
       A friend who is in an open space right now. Their entry in the friends
       list shows them as live (their live mark) and takes the person into
-      that space; the mark goes once the space ends.
+      that space; the mark goes once the space stops.
     forms: [live friends, live friend's, live mark, go live, goes live, stop being live, stops being live]
     avoid: [live space badge, live badge]
 
@@ -257,13 +257,13 @@ terms:
 
   - term: space
     from: spaces
-  - term: create a space
+  - term: start a space
     from: spaces
   - term: host
     from: spaces
   - term: join
     from: spaces
-  - term: end a space
+  - term: stop a space
     from: spaces
   - term: open space
     from: spaces

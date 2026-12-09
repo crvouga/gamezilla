@@ -62,22 +62,22 @@ Feature: Look at the people in a space
       Then Alice is in the space
       And Alice no longer sees the space's presence
 
-  Rule: Ending a space closes its presence view
-    No counter-example: an ended space has nobody present; the view ends with it.
+  Rule: Stopping a space closes its presence view
+    No counter-example: a stopped space has nobody present; the view stops with it.
 
-    Scenario: A friend viewing presence sees the space end
+    Scenario: A friend viewing presence sees the space stop
       Given Alice is hosting a space that Bob joined from the link
       And Bob is viewing the space's presence
-      When Alice ends the space
-      Then Bob sees the space has ended within 20 seconds
+      When Alice stops the space
+      Then Bob sees the space has stopped within 20 seconds
       And Bob no longer sees the space's presence
 
-  Rule: People can return to the lobby after leaving or ending a space
+  Rule: People can return to the lobby after leaving or stopping a space
     No counter-example: going back to the lobby is available after either outcome.
 
-    Scenario: A host returns to the lobby after ending their space
+    Scenario: A host returns to the lobby after stopping their space
       Given Alice is hosting a space
-      And Alice has ended the space
+      And Alice has stopped the space
       When Alice goes back to the lobby
       Then Alice is back in the lobby
 
