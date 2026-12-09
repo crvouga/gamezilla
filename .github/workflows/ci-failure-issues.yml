@@ -82,6 +82,6 @@ jobs:
             }
             const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {...repo, per_page: 100});
             if (!labels.some(entry => entry.name === label)) {
-              await github.rest.issues.createLabel({...repo, name: label, color: 'B60205'});
+              await github.rest.issues.createLabel({...repo, name: label, color: 'b60205', description: 'A workflow failed on main; the factory repairs it'});
             }
             await github.rest.issues.create({...repo, title, body: report, labels: [label], assignees: [process.env.CI_TRIAGE_OWNER]});
