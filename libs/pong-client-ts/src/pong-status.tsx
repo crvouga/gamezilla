@@ -9,26 +9,43 @@ import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-pres
 
 const config = pongConfig();
 
+type PongServeViewer = {
+  readonly name: (side: PongSide) => string;
+  readonly own: PongSide | undefined;
+  readonly banner: 'full' | 'count';
+};
+
+export type PongStatusViewer = {
+  readonly name?: ((side: PongSide) => string) | undefined;
+  readonly own?: PongSide | undefined;
+  readonly banner?: 'full' | 'count' | undefined;
+};
+
+const sideName = (side: PongSide): string =>
+  side === 'left' ? t`Left` : t`Right`;
+
 export function pongStatus(
   state: PongState,
   controls: GameSimulationControls | undefined,
-  name: (side: PongSide) => string = (side) =>
-    side === 'left' ? t`Left` : t`Right`,
-  own?: PongSide
+  viewer: PongStatusViewer = {}
 ): string {
   if (state.phase === 'completed')
     return t`Final score ${state.score.left}–${state.score.right}`;
   if (controls?.stale) return t`Reconnecting…`;
   if (controls?.paused) return t`Paused while a player returns`;
-  if (state.phase === 'countdown') return serveStatus(state, name, own);
+  if (state.phase === 'countdown')
+    return serveStatus(state, {
+      name: viewer.name ?? sideName,
+      own: viewer.own,
+      banner: viewer.banner ?? 'full',
+    });
   return t`Keep the ball in play`;
 }
 
-function serveStatus(
-  state: PongState,
-  name: (side: PongSide) => string,
-  own: PongSide | undefined
-): string {
+function serveStatus(state: PongState, viewer: PongServeViewer): string {
+  const { name, own, banner } = viewer;
+  if (banner === 'count')
+    return t`Serve in ${Math.ceil(state.countdown / config.tickRate)}`;
   const points = state.score.left + state.score.right;
   const scorer = points > 0 ? otherPongSide(state.servingToward) : null;
   return [

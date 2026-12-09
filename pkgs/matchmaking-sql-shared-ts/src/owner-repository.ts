@@ -7,7 +7,7 @@ import type {
   UpdateFormulasResult,
 } from '@pkgs/matchmaking-root-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { bulk, join } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { parseJsonValue } from './matchmaker-internals';
 import { isRecord } from './wire-values';
 
@@ -44,20 +44,23 @@ export async function lockOwners(
 ): Promise<void> {
   const unique = [...new Set(owners)].sort();
   if (unique.length === 0) return;
-  for (const ownerId of unique) {
-    assert.nonEmptyString(ownerId, 'matchmaking: ownerId required');
+  if (unique.length === 1) {
+    await lockOwner(tx, present(unique[0], 'unique[0]'), iso);
+    return;
   }
   const existing = await tx.query(sql<{ readonly id: string }>`
     SELECT id FROM matchmaking_owners WHERE id IN (${join(unique)})`);
   const found = new Set(existing.map((row) => row.id));
   const missing = unique.filter((id) => !found.has(id));
   if (missing.length === 0) return;
-  const rows = missing.map((ownerId) => [ownerId, null, true, iso, iso, null]);
-  await tx.query(sql<OwnerRow>`
+  const values = missing.map(
+    (id) => sql`(${id}, ${null}, ${true}, ${iso}, ${iso}, ${null})`
+  );
+  await tx.query(sql<{ readonly id: string }>`
     INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
-    VALUES ${bulk(rows)}
+    VALUES ${join(values)}
     ON CONFLICT (id) DO NOTHING
-    RETURNING current_id, available`);
+    RETURNING id`);
 }
 
 export function isJoinResult(value: unknown): value is JoinResult {

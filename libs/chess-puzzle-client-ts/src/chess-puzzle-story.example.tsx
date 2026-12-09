@@ -1,4 +1,5 @@
 import type { StoryPuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
+import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import {
   AudioPlaybackProvider,
   SoundsPreferenceProvider,
@@ -7,6 +8,10 @@ import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memor
 import type { JSX } from '@solidjs/web';
 import { createJSXDecorator } from 'storybook-solidjs-vite';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
+import {
+  type ChessSaved,
+  chessSavedKv,
+} from './chess-saved-preferences.example';
 
 export const withChessPuzzleBoardContext = createJSXDecorator((Story) => (
   <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
@@ -15,6 +20,14 @@ export const withChessPuzzleBoardContext = createJSXDecorator((Story) => (
     </SoundsPreferenceProvider>
   </AudioPlaybackProvider>
 ));
+
+export function withChessPreferences(saved: ChessSaved) {
+  return createJSXDecorator((Story) => (
+    <KvProvider value={chessSavedKv(saved)}>
+      <Story />
+    </KvProvider>
+  ));
+}
 
 const noop = (): void => {};
 

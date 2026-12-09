@@ -74,7 +74,11 @@ export type DrainOutboxResult = {
 export async function drainOutbox(
   deps: DrainOutboxDeps
 ): Promise<DrainOutboxResult> {
-  if (deps.causationIds?.length === 0 || deps.eventIds?.length === 0)
+  if (
+    deps.causationIds?.length === 0 ||
+    deps.eventIds?.length === 0 ||
+    deps.registry.all().length === 0
+  )
     return { processed: 0, exhausted: 0, notifyUserIds: [] };
   const observe: ObserveOutboxPhase =
     deps.observePhase ?? ((_phase, run) => run());
@@ -128,13 +132,7 @@ async function deliverClaim(args: {
   const deliveryUsers = new Set<string>();
   const afterCommit: OutboxAfterCommit[] = [];
   const result = await observe('outbox-commit', () =>
-    commitClaim({
-      deps,
-      claim,
-      log,
-      notifyUserIds: deliveryUsers,
-      afterCommit,
-    })
+    commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers, afterCommit })
   );
   for (const id of deliveryUsers) notifyUserIds.add(id);
   await deps.afterDelivery?.({

@@ -24,6 +24,7 @@ import { GameClassroomScreen } from './game-classroom-screen';
 import type { GameClient } from './game-client';
 import { GameHistoryHomeScreen } from './game-history-home-screen';
 import { GameSettingsScreen } from './game-settings-screen';
+import { withPlatformSettings } from './platform-game-settings';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
 const ContentExperience = deferredComponent(
@@ -256,8 +257,7 @@ function settingsScreen(
   game: GameClient,
   back: () => void
 ): readonly SharedScreen[] {
-  const settings = game.settings;
-  if (settings === undefined) return [];
+  const settings = withPlatformSettings(game.settings);
   return [
     {
       screen: SHARED_GAME_SCREEN.settings,
@@ -424,14 +424,10 @@ export function gameChoices(
 ): GameChoiceItem[] {
   return [
     ...sharedChoices(game, offers),
-    ...(game.settings === undefined
-      ? []
-      : [
-          {
-            screen: SHARED_GAME_SCREEN.settings,
-            title: () => <Trans>Settings</Trans>,
-            caption: game.settings.caption,
-          },
-        ]),
+    {
+      screen: SHARED_GAME_SCREEN.settings,
+      title: () => <Trans>Settings</Trans>,
+      caption: withPlatformSettings(game.settings).caption,
+    },
   ];
 }

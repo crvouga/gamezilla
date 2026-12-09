@@ -21,6 +21,10 @@ import {
   quoridorWallMessage,
   withWallPreview,
 } from './quoridor-board-cells';
+import {
+  quoridorConfirmWalls,
+  quoridorLegalMoves,
+} from './quoridor-preferences';
 
 type BoardState = {
   readonly game: Accessor<Quoridor>;
@@ -40,9 +44,26 @@ function refusalReason(props: BoardViewProps, wall: string | null): string {
   return props.interactive ? props.state.refusal() : '';
 }
 
+function previewMessage(
+  props: BoardViewProps,
+  action: string,
+  confirmWalls: boolean
+): string {
+  const game = props.state.game();
+  const reason = wallRefusal(game, action);
+  if (reason === null && props.state.tool() === 'move')
+    return t`Tap the wall again to place it.`;
+  const note =
+    reason === null && !confirmWalls
+      ? t`Tap to place this wall.`
+      : quoridorWallMessage(reason, game.mode);
+  return `${quoridorBoundary(action)}. ${note}`;
+}
+
 function boardMessage(
   props: BoardViewProps,
-  previewAction: Accessor<string | null>
+  previewAction: Accessor<string | null>,
+  confirmWalls: boolean
 ): string {
   const game = props.state.game();
   if (game.winner !== null)
@@ -53,10 +74,7 @@ function boardMessage(
     return t`No legal move or wall. Pass to continue.`;
   const action = previewAction();
   if (action !== null) {
-    const reason = wallRefusal(game, action);
-    if (reason === null && props.state.tool() === 'move')
-      return t`Tap the wall again to place it.`;
-    return `${quoridorBoundary(action)}. ${quoridorWallMessage(reason, game.mode)}`;
+    return previewMessage(props, action, confirmWalls);
   }
   const refused = props.state.refusal();
   if (refused !== '') return refused;
@@ -119,13 +137,23 @@ function createSelectionCommands(
   proposal: WallProposal
 ) {
   const cue = useUiCue();
+  const confirmWalls = quoridorConfirmWalls.use();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const { selected, setChosen, cancel } = proposal;
+  const place = (action: string): void => {
+    cancel();
+    props.state.setRefusal('');
+    props.state.setTool('move');
+    props.onAction(action);
+  };
+  const placesAtOnce = (wall: string): boolean =>
+    !confirmWalls() && wallRefusal(game(), wall) === null;
   const activate = (cell: string): void => {
     const action = tool() === 'move' ? cell : `${cell}${tool()}`;
     if (tool() !== 'move') {
-      setChosen({ wall: action, position: props.position });
+      if (placesAtOnce(action)) place(action);
+      else setChosen({ wall: action, position: props.position });
       return;
     }
     props.state.setRefusal('');
@@ -135,13 +163,11 @@ function createSelectionCommands(
   const commit = () => {
     const action = selected();
     if (action === null || wallRefusal(game(), action) !== null) return;
-    cancel();
-    props.state.setRefusal('');
-    props.state.setTool('move');
-    props.onAction(action);
+    place(action);
   };
   const chooseWall = (wall: string) => {
-    if (selected() === wall) commit();
+    if (placesAtOnce(wall)) place(wall);
+    else if (selected() === wall) commit();
     else {
       cue('choose');
       props.state.setRefusal('');
@@ -157,8 +183,12 @@ export function createBoardSelection(props: BoardViewProps) {
   const proposal = createWallProposal(props);
   const { previewAction, selected, setPreview, setDirectPreview, cancel } =
     proposal;
+  const legalMoves = quoridorLegalMoves.use();
+  const confirmWalls = quoridorConfirmWalls.use();
   const targets = createMemo(() =>
-    quoridorBoardCells(game(), tool(), props.interactive)
+    quoridorBoardCells(game(), tool(), props.interactive, {
+      legalMoves: legalMoves(),
+    })
   );
   const cells = createMemo(() => {
     const action = previewAction();
@@ -168,7 +198,7 @@ export function createBoardSelection(props: BoardViewProps) {
       action !== null && wallRefusal(game(), action) !== null
     );
   });
-  const message = () => boardMessage(props, previewAction);
+  const message = () => boardMessage(props, previewAction, confirmWalls());
   const refusal = () => refusalReason(props, selected());
   const { activate, commit, chooseWall } = createSelectionCommands(
     props,

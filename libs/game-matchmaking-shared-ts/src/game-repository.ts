@@ -1,5 +1,5 @@
 import {
-  changeAvailability,
+  changeAvailabilities,
   lockOwners,
 } from '@pkgs/matchmaking-sql-shared-ts/owner-repository';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -157,21 +157,18 @@ export class MultiplayerGameRepository {
     const { server, publish } = write;
     const ended = endsGame(before, after);
     const game = await this.finalGame(before, after, nowMs, server);
-    if (!server) {
-      await this.tx.run(updateGameRow(game, nowMs));
-      return game;
-    }
+    await this.tx.run(updateGameRow(game, nowMs));
+    if (!server) return game;
     await Promise.all([
-      this.tx.run(updateGameRow(game, nowMs)),
-      publish !== undefined
-        ? publishMatchGame(
+      publish === undefined
+        ? Promise.resolve()
+        : publishMatchGame(
             {
               tx: this.tx,
               env: { now: () => new Date(nowMs), createId: publish.createId },
             },
             game
-          )
-        : Promise.resolve(),
+          ),
       this.afterServerWrite(before, game, nowMs, {
         ended,
         synthetic: publish?.synthetic,
@@ -211,11 +208,13 @@ export class MultiplayerGameRepository {
           ? {}
           : { synthetic: options.synthetic }),
       }),
-      ...(options.ended
-        ? multiplayerPeople(game).map((ownerId) =>
-            changeAvailability(this.tx, { ownerId, available: true, nowMs })
-          )
-        : []),
+      options.ended
+        ? changeAvailabilities(this.tx, {
+            ownerIds: multiplayerPeople(game),
+            available: true,
+            nowMs,
+          })
+        : Promise.resolve(),
       scheduleMultiplayerDeadline(this.tx, game, nowMs),
       scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs),
     ]);
@@ -230,13 +229,11 @@ export class MultiplayerGameRepository {
     return rows[0];
   }
 
-  async repeated(
-    ownerId: string,
-    requestId: string,
+  checkReceipt(
+    receipt: { readonly game_id: string; readonly kind: string } | undefined,
     gameId: string,
     kind: string
-  ): Promise<boolean> {
-    const receipt = await this.readReceipt(ownerId, requestId);
+  ): boolean {
     if (receipt === undefined) return false;
     if (receipt.game_id !== gameId || receipt.kind !== kind)
       throw new MutationError(
@@ -244,6 +241,16 @@ export class MultiplayerGameRepository {
         'That request belongs to another multiplayer command.'
       );
     return true;
+  }
+
+  async repeated(
+    ownerId: string,
+    requestId: string,
+    gameId: string,
+    kind: string
+  ): Promise<boolean> {
+    const receipt = await this.readReceipt(ownerId, requestId);
+    return this.checkReceipt(receipt, gameId, kind);
   }
 
   async remember(

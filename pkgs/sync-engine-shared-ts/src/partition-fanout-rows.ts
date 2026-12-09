@@ -52,7 +52,7 @@ export async function partitionFanoutRowsByTopic(args: {
     return entry === undefined ? [] : [{ table, tableRows, entry }];
   });
   const resolved = await Promise.all(
-    entries.map(({ tableRows, entry }) =>
+    entries.map(({ entry, tableRows }) =>
       resolveTopicsByRow({
         entry,
         rows: tableRows,
