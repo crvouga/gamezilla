@@ -8,7 +8,7 @@ import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
 const KEBAB = /^[a-z][a-z0-9]+(?:-[a-z0-9]+)*$/;
-const VALUE_ATTR = asKeyword('ui.prefs/value');
+export const VALUE_ATTR = asKeyword('ui.prefs/value');
 const MAX_NAME_LENGTH = 64;
 const MIN_CHOICES = 2;
 const MAX_CHOICES = 4;

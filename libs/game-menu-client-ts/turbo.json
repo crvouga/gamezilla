@@ -18,6 +18,8 @@
         "@libs/spaces-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
+        "@pkgs/clock-client-ts#src",
+        "@pkgs/clock-shared-ts#src",
         "@pkgs/design-system-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
         "@pkgs/keyword-shared-ts#src",
