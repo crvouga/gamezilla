@@ -18,6 +18,16 @@ function validateMemberPayload(p: unknown): p is { readonly memberId: string } {
   return isPlainRecord(p) && isNonEmptyString(p['memberId']);
 }
 
+function validateLeftPayload(
+  p: unknown
+): p is { readonly memberId: string; readonly by?: string } {
+  return (
+    isPlainRecord(p) &&
+    isNonEmptyString(p['memberId']) &&
+    (p['by'] === undefined || isNonEmptyString(p['by']))
+  );
+}
+
 function validateRenamedPayload(p: unknown): p is { readonly title: string } {
   return isPlainRecord(p) && isNonEmptyString(p['title']);
 }
@@ -40,7 +50,7 @@ export const MemberJoined = spaceLogEvtNs(
   'member-joined',
   validateMemberPayload
 );
-export const MemberLeft = spaceLogEvtNs('member-left', validateMemberPayload);
+export const MemberLeft = spaceLogEvtNs('member-left', validateLeftPayload);
 export const SpaceRenamed = spaceLogEvtNs('renamed', validateRenamedPayload);
 export const SpaceEnded = spaceLogEvtNs('ended', validateEmptyPayload);
 

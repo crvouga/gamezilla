@@ -4,7 +4,7 @@ import {
   useFreshAuthToken,
   useGetFreshAuthToken,
 } from '@libs/auth-client-ts/use-fresh-auth-token';
-import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-module-name';
+import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-topic';
 import { apiUrlToRoomAdmissionUrl } from '@libs/spaces-shared-ts/space-room-url';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { type Accessor, untrack } from 'solid-js';
