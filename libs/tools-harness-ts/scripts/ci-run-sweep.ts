@@ -292,9 +292,9 @@ function ensureLabel(gh: Gh, repo: string): void {
     '--repo',
     repo,
     '--color',
-    'B60205',
+    'b60205',
     '--description',
-    'An important CI workflow is failing on main',
+    'A workflow failed on main; the factory repairs it',
     '--force',
   ]);
 }

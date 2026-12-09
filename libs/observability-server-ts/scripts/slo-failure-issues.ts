@@ -91,7 +91,7 @@ function ensureLabel(repository: string): void {
     '--repo',
     repository,
     '--color',
-    'B60205',
+    'b60205',
     '--description',
     'An objective is failing in production; the factory repairs it',
     '--force',
