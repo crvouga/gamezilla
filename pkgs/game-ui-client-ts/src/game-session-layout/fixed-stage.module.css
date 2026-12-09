@@ -317,66 +317,23 @@
 }
 
 @container game-column (min-width: 56rem) {
-  .fixed[data-puzzle-attempt] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-    grid-template-rows: minmax(0, 1fr);
-    column-gap: var(--ui-space-4);
-    padding-inline: var(--ui-space-4);
-    & > .stage {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    & > .commands {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: start;
-      padding: var(--ui-space-md);
-      border: 1px solid var(--ui-color-border);
-      border-radius: var(--ui-radius-card);
-      box-shadow: var(--ui-elev-card);
-      & > * {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      & [data-component="GameActionBar"] > * {
-        flex: none;
-        min-width: 0;
-        justify-content: center;
-      }
-      & :is(button) {
-        width: 100%;
-      }
-    }
-    & .commandBar[data-layout="bar"] .row {
-      &,
-      & :global([data-component="GameActions"]),
-      & :global([data-component="GameActionBar"]) {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      & :global(.btn) {
-        min-height: var(--ui-control-size-md);
-        padding-inline: var(--ui-space-3);
-      }
-      & :global(.btn) > span > div {
-        flex-direction: row;
-        gap: var(--ui-space-2);
-      }
-      & :global(.btn) > span > div > p {
-        font-size: var(--ui-text-body-size);
-        line-height: var(--ui-text-body-leading);
-      }
-      & :global(.btn[data-variant="outline"]) {
-        border-color: var(--ui-color-border);
-        background: var(--ui-color-surface);
-      }
+  .fixed[data-puzzle-attempt]
+    [data-board-workspace="true"]
+    [data-game-board-content] {
+    --game-board-workspace-inset: var(--ui-space-4);
+    --board-fit-block-size: max(16rem, 100dvh - 21rem);
+    padding-block: var(--ui-space-3);
+    padding-inline: var(--game-board-workspace-inset);
+    &:not(:has([data-component="PadPlayfield"])) {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--ui-space-3);
     }
   }
 }
 
-.commands[data-empty="true"],
-.fixed[data-puzzle-attempt] > .commands[data-empty="true"] {
+.commands[data-empty="true"] {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -487,7 +444,7 @@
 }
 
 :global([data-component="AppFrame"][data-mode="wide"])
-  .fixed:not([data-puzzle-attempt])
+  .fixed
   .commandBar[data-layout="bar"] {
   flex-direction: row;
   flex-wrap: wrap;

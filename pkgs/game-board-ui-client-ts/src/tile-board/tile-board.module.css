@@ -28,11 +28,6 @@
   overflow: hidden;
   user-select: none;
 }
-@media (max-width: 879px) {
-  .board {
-    border-radius: 0;
-  }
-}
 .board[data-interactive="true"] {
   touch-action: none;
 }
@@ -45,6 +40,14 @@
       var(--tile-board-rows)
     )
   );
+  border-radius: var(--ui-radius-control);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
+}
+@media (max-width: 879px) {
+  .board,
+  .board[data-size="fill"] {
+    border-radius: 0;
+  }
 }
 .board:focus-visible {
   outline: 2px solid var(--color-focus-ring);
