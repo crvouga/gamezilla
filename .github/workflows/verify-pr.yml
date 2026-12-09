@@ -117,18 +117,16 @@ jobs:
             if [[ "$path" == */turbo.json ]]; then
               turbo_config=true
             fi
-            if [[ "$path" == libs/infra-shared-ts/* || "$path" == libs/tools-harness-ts/* || "$path" == libs/runtime-*/* || "$path" == pkgs/* ]]; then
+            if [[ "$path" == libs/infra-shared-ts/* || "$path" == libs/tools-harness-ts/* || "$path" == libs/runtime-*/* || "$path" == libs/app-root-*/* || "$path" == libs/harness-ts/* || "$path" == libs/spaces-*/* || "$path" == libs/game-*/* || "$path" == libs/*-shared-ts/* || "$path" == pkgs/* ]]; then
               wide=true
             fi
           done
           if [[ "$docs" == true ]]; then
             shards='[1]'
-          elif [[ "$global_root" == true || "$turbo_config" == true ]]; then
+          elif [[ "$global_root" == true || "$turbo_config" == true || "$wide" == true ]] || (( count >= 10 )); then
             shards='[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]'
-          elif (( count >= 10 )) || [[ "$wide" == true ]]; then
-            shards='[1,2,3,4,5,6,7,8]'
           else
-            shards='[1]'
+            shards='[1,2,3,4]'
           fi
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
           echo "infra=$infra" >> "$GITHUB_OUTPUT"

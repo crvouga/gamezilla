@@ -32,9 +32,10 @@ import {
   COLUMN_LABELS,
   ROW_LABELS,
   rackTiles,
-  squareText,
 } from './word-tiles-cells';
+import { useMoveConfirmation } from './word-tiles-confirmation';
 import { createWordTilesDraft, type WordTilesDraft } from './word-tiles-draft';
+import { useWordTilesLook, type WordTilesLook } from './word-tiles-look';
 import {
   seatName,
   WordTilesBlankChooser,
@@ -48,12 +49,13 @@ function SeatBoard(props: {
   random: () => number;
 }): JSX.Element {
   const boardId = createUniqueId();
+  const look = useWordTilesLook();
   const cells = createMemo(() =>
     boardCells(
       props.position,
       props.draft.candidate(),
       props.draft.editable(),
-      props.draft.props.lastAction
+      look.showLastMove() ? props.draft.props.lastAction : null
     )
   );
   const tiles = createMemo(() =>
@@ -68,7 +70,8 @@ function SeatBoard(props: {
       columnLabels={COLUMN_LABELS}
       rowLabels={ROW_LABELS}
       cells={cells()}
-      squareText={squareText}
+      squareText={look.squareText()}
+      showPoints={look.showPoints()}
       canActivate={(id) => {
         const cell = parseCell(id);
         return (
@@ -90,6 +93,7 @@ function SeatBoard(props: {
         position={props.position}
         random={props.random}
         tiles={tiles()}
+        look={look}
         board={board}
       />
     </>
@@ -102,6 +106,7 @@ function SeatWorkspace(props: {
   position: WordTilesPosition;
   random: () => number;
   tiles: ReturnType<typeof rackTiles>;
+  look: WordTilesLook;
   board: () => JSX.Element;
 }): JSX.Element {
   return (
@@ -134,6 +139,7 @@ function SeatWorkspace(props: {
             label={t`Your rack`}
             testId={`${props.draft.props.testId}-rack`}
             tiles={props.tiles}
+            showPoints={props.look.showPoints()}
             onActivate={(id) =>
               props.draft.update((c) => pressTile(c, Number(id)))
             }
@@ -318,28 +324,37 @@ function LocalActions(props: {
   draft: WordTilesDraft;
   random: () => number;
 }): JSX.Element {
+  const confirmation = useMoveConfirmation({
+    testId: () => props.draft.props.testId,
+    playSummary: () => props.draft.preview()?.message ?? '',
+  });
   return (
-    <WordTileActions
-      label={t`Word actions`}
-      moreLabel={t`More actions`}
-      testId={props.draft.props.testId}
-      items={wordTilesActions(props.draft, props.random)
-        .filter(
-          (action) =>
-            action.id !== 'submit' || props.draft.candidate().exchange === null
-        )
-        .toSorted(
-          (a, b) =>
-            Number(b.emphasis === 'primary') - Number(a.emphasis === 'primary')
-        )
-        .map((action) => ({
-          id: action.id,
-          label: action.label,
-          testId: `${props.draft.props.testId}-${action.id}`,
-          onPress: action.run,
-          disabled: !action.enabled,
-          emphasis: action.emphasis,
-        }))}
-    />
+    <>
+      <WordTileActions
+        label={t`Word actions`}
+        moreLabel={t`More actions`}
+        testId={props.draft.props.testId}
+        items={wordTilesActions(props.draft, props.random)
+          .filter(
+            (action) =>
+              action.id !== 'submit' ||
+              props.draft.candidate().exchange === null
+          )
+          .toSorted(
+            (a, b) =>
+              Number(b.emphasis === 'primary') -
+              Number(a.emphasis === 'primary')
+          )
+          .map((action) => ({
+            id: action.id,
+            label: action.label,
+            testId: `${props.draft.props.testId}-${action.id}`,
+            onPress: confirmation.guard(action.id, action.run),
+            disabled: !action.enabled,
+            emphasis: action.emphasis,
+          }))}
+      />
+      <confirmation.Dialog />
+    </>
   );
 }

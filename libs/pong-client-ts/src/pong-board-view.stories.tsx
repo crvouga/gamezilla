@@ -1,3 +1,4 @@
+import { GamePreferencesDevice } from '@libs/game-menu-client-ts/game-preferences-device';
 import {
   BOARD_CONTROLS_EXCLUDE,
   boardArgs,
@@ -28,6 +29,7 @@ import { pongBoardOf } from './pong-frame';
 import { pongGameClient } from './pong-game-client';
 import { PongJourney } from './pong-journey.example';
 import { PongLiveRally } from './pong-live-rally.example';
+import { courtNames, dragSensitivity, serveBanner } from './pong-preferences';
 
 function court(ticks: number): string {
   const config = pongConfig({ targetScore: 3 });
@@ -113,6 +115,24 @@ export const Reconnecting: Story = {
 export const TwoPlayersOnOneDevice: Story = {
   args: { simulation: playing(['white', 'black']) },
   play: courtFeedbackGeometry,
+};
+
+/** With the serve banner hidden and names off, the court shows only the points and the play. */
+export const QuietCourt: Story = {
+  args: { position: court(300) },
+  decorators: [
+    (Story) => (
+      <GamePreferencesDevice
+        saved={[
+          [serveBanner, 'off'],
+          [courtNames, false],
+          [dragSensitivity, 'high'],
+        ]}
+      >
+        <Story />
+      </GamePreferencesDevice>
+    ),
+  ],
 };
 
 /** A watcher sees the court and no controls. */

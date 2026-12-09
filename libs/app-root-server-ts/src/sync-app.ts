@@ -54,6 +54,17 @@ function createServerScopedPubSub(explicit?: PubSub): PubSub {
       if (pubsub === undefined) return;
       await pubsub.publish(topic, data);
     },
+    async publishBatch(messages) {
+      const pubsub = resolveScopedPubSub(explicit);
+      if (pubsub === undefined) return;
+      if (pubsub.publishBatch !== undefined) {
+        await pubsub.publishBatch(messages);
+        return;
+      }
+      await Promise.all(
+        messages.map((message) => pubsub.publish(message.topic, message.data))
+      );
+    },
     subscribe() {
       throw new PubSubNotSupportedError('API pubsub is publish-only');
     },

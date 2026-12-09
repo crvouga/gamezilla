@@ -110,9 +110,13 @@ async function requireSearchLimits(
   ctx: MutationCtx,
   games: MultiplayerGameRepository
 ): Promise<void> {
+  const [unfinished, startedAt] = await Promise.all([
+    games.unfinishedCount(ctx.env.actorId),
+    games.begunAt(ctx.env.actorId),
+  ]);
   return requireMatchedGameLimitsInMutation(ctx, {
-    unfinished: await games.unfinishedCount(ctx.env.actorId),
-    startedAt: await games.begunAt(ctx.env.actorId),
+    unfinished,
+    startedAt,
   });
 }
 
@@ -162,10 +166,12 @@ export async function beginOpponentSearch(
   if (serverNow === undefined) return;
   const now = () => serverNow().getTime();
   await queueSearch(ctx, input, control, now);
-  await endRematchOffer(ctx, new Date(now()).toISOString());
-  await projectOpponentSearch(ctx.tx, ctx.env.actorId, now());
-  await new Outbox(ctx).send({
-    id: `chess.opponent-requested:${JSON.stringify([ctx.env.actorId, input.requestId])}`,
-    message: OpponentRequested({ ownerId: ctx.env.actorId }),
-  });
+  await Promise.all([
+    endRematchOffer(ctx, new Date(now()).toISOString()),
+    projectOpponentSearch(ctx.tx, ctx.env.actorId, now()),
+    new Outbox(ctx).send({
+      id: `chess.opponent-requested:${JSON.stringify([ctx.env.actorId, input.requestId])}`,
+      message: OpponentRequested({ ownerId: ctx.env.actorId }),
+    }),
+  ]);
 }

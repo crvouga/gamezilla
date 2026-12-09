@@ -2,14 +2,14 @@ import { afterEach, expect, test } from 'bun:test';
 import { boardArgs } from '@libs/game-session-client-ts/game-frame-table.example';
 import { PongBoardView } from '@libs/pong-client-ts/pong-board-view';
 import { PongJourney } from '@libs/pong-client-ts/pong-journey.example';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { renderOnDevice } from './render';
 
 afterEach(cleanup);
 
 test('Pong returns the ball, preserves the court offline, restores input and scores', () => {
-  const view = renderWithI18n(() => (
+  const view = renderOnDevice(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <PongJourney>
         {(position, simulation) => (

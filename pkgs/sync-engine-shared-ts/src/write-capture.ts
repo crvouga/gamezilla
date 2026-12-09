@@ -113,7 +113,7 @@ const SELECT_RE = /^SELECT\b/i;
 const DELETE_RE =
   /^DELETE\s+FROM\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))(?:\s|$|;)/i;
 const INSERT_RE =
-  /^INSERT\s+(?:OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK)\s+)?INTO\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\s*\(([^()]+)\)\s*VALUES\s*\(/i;
+  /^INSERT\s+(?:OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK)\s+)?INTO\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\s*\(([^()]+)\)\s*(VALUES\s*\(|SELECT\b)/i;
 const UPDATE_RE =
   /^UPDATE\s+(?:OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK)\s+)?(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+SET\s+/i;
 
@@ -240,6 +240,10 @@ function parseInsertColumns(rawList: string): readonly string[] | null {
   return cols;
 }
 
+function isUpsertSql(unquoted: string): boolean {
+  return /\bON\s+(?:CONFLICT|DUPLICATE\s+KEY\s+UPDATE)\b/i.test(unquoted);
+}
+
 function matchInsert(
   stripped: string,
   unquoted: string
@@ -248,16 +252,17 @@ function matchInsert(
   if (match === null) return null;
   const table = match[1] ?? match[2];
   const rawCols = match[3];
-  if (table === undefined || rawCols === undefined) return null;
+  const source = match[4];
+  if (table === undefined || rawCols === undefined || source === undefined)
+    return null;
+  if (/^SELECT\b/i.test(source) && !NON_DOMAIN_WRITE_TABLES.has(table))
+    return null;
   const columns = parseInsertColumns(rawCols);
   if (columns === null) return null;
-  const isUpsert =
-    /\bON\s+CONFLICT\b/i.test(unquoted) ||
-    /\bON\s+DUPLICATE\s+KEY\s+UPDATE\b/i.test(unquoted);
   return {
     kind: 'write',
     table,
-    op: isUpsert ? 'upsert' : 'insert',
+    op: isUpsertSql(unquoted) ? 'upsert' : 'insert',
     columns,
   };
 }
@@ -410,20 +415,26 @@ function validateMutationAccess(
   }
 }
 
-async function analyzeMutationAllowed(
+function withAnalyzed<T>(
   deps: WrapDeps,
-  query: Sql<unknown>
-): Promise<AnalyzedMutation> {
-  rejectNondeterministicSql(query);
-  const fast = fastAnalyzeMutationSql(query.sql);
-  if (fast !== null) {
-    validateMutationAccess(fast, deps.hardDeletable);
-    return { source: 'fast', stmt: fast };
+  query: Sql<unknown>,
+  run: (analyzed: AnalyzedMutation) => Promise<T>
+): Promise<T> {
+  try {
+    rejectNondeterministicSql(query);
+    const fast = fastAnalyzeMutationSql(query.sql);
+    if (fast !== null) {
+      validateMutationAccess(fast, deps.hardDeletable);
+      return run({ source: 'fast', stmt: fast });
+    }
+  } catch (error) {
+    return Promise.reject(error);
   }
-  const ast = await deps.loadAstFallback();
-  const classified = ast.classify(query);
-  validateMutationAccess(classified, deps.hardDeletable);
-  return { source: 'ast', stmt: classified, ast };
+  return deps.loadAstFallback().then((ast) => {
+    const classified = ast.classify(query);
+    validateMutationAccess(classified, deps.hardDeletable);
+    return run({ source: 'ast', stmt: classified, ast });
+  });
 }
 
 type ManagedWriteRequest<T> = {
@@ -468,40 +479,36 @@ async function executeManagedWrite<T extends Record<string, unknown>>(
   return rows;
 }
 
-async function queryMutation<T extends Record<string, unknown>>(
+function queryMutation<T extends Record<string, unknown>>(
   deps: WrapDeps,
   query: Sql<T>
 ): Promise<T[]> {
-  const analyzed = await analyzeMutationAllowed(deps, query);
-  if (analyzed.stmt.kind === 'write') {
-    return executeManagedWrite(deps, {
-      analyzed,
-      query,
-      table: analyzed.stmt.table,
-      op: analyzed.stmt.op,
-    });
-  }
-  return deps.tx.query(query);
+  return withAnalyzed(deps, query, (analyzed) =>
+    analyzed.stmt.kind === 'write'
+      ? executeManagedWrite(deps, {
+          analyzed,
+          query,
+          table: analyzed.stmt.table,
+          op: analyzed.stmt.op,
+        })
+      : deps.tx.query(query)
+  );
 }
 
-async function runMutation(
-  deps: WrapDeps,
-  query: Sql<unknown>
-): Promise<RunResult> {
-  const analyzed = await analyzeMutationAllowed(deps, query);
-  if (analyzed.stmt.kind === 'write') {
-    const rows = await executeManagedWrite(deps, {
-      analyzed,
-      query: sql<QueryRow>`${query}`,
-      table: analyzed.stmt.table,
-      op: analyzed.stmt.op,
-    });
-    return { changes: rows.length, lastInsertRowid: 0 };
-  }
-  if (analyzed.source === 'ast') {
-    rejectUnclassifiableWrite(analyzed.stmt, query);
-  }
-  return deps.tx.run(query);
+function runMutation(deps: WrapDeps, query: Sql<unknown>): Promise<RunResult> {
+  return withAnalyzed(deps, query, (analyzed) => {
+    if (analyzed.stmt.kind === 'write') {
+      return executeManagedWrite(deps, {
+        analyzed,
+        query: sql<QueryRow>`${query}`,
+        table: analyzed.stmt.table,
+        op: analyzed.stmt.op,
+      }).then((rows) => ({ changes: rows.length, lastInsertRowid: 0 }));
+    }
+    if (analyzed.source === 'ast')
+      rejectUnclassifiableWrite(analyzed.stmt, query);
+    return deps.tx.run(query);
+  });
 }
 
 export function wrapMutationDbWithFallback(
