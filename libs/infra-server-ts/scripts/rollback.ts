@@ -1,6 +1,7 @@
 // @io-wall-ok timers network filesystem process environment locale
 
 import { appendFileSync, readFileSync } from 'node:fs';
+import { isReadinessBody } from '../src/canary.ts';
 import { type Deployment, deploymentsOf } from '../src/cloudflare-wire.ts';
 import { isRollbackMessage } from '../src/promotion.ts';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
@@ -33,6 +34,23 @@ export function isRollback(deployment: Deployment): boolean {
   return isRollbackMessage(deployment.annotations?.[MESSAGE]);
 }
 
+function recordAbandoned(
+  ordered: readonly Deployment[],
+  live: readonly (string | undefined)[]
+): ReadonlySet<string | undefined> {
+  const abandoned = new Set<string | undefined>();
+  for (let index = 1; index < ordered.length; index += 1) {
+    const deployment = ordered[index];
+    const prior = ordered[index - 1];
+    if (deployment === undefined || !isRollback(deployment)) continue;
+    const target = live[index];
+    for (const entry of prior?.versions ?? []) {
+      if (entry.version_id !== target) abandoned.add(entry.version_id);
+    }
+  }
+  return abandoned;
+}
+
 export function rollbackTarget(
   deployments: readonly Deployment[]
 ): string | undefined {
@@ -41,10 +59,7 @@ export function rollbackTarget(
   );
   const live = ordered.map(liveVersion);
   const current = live.at(-1);
-  const abandoned = new Set<string | undefined>();
-  ordered.forEach((deployment, index) => {
-    if (index > 0 && isRollback(deployment)) abandoned.add(live[index - 1]);
-  });
+  const abandoned = recordAbandoned(ordered, live);
   return live.findLast(
     (id) => id !== undefined && id !== current && !abandoned.has(id)
   );
@@ -118,7 +133,7 @@ export function productTargets(
   return {
     workerName: expand(env.worker.name),
     healthUrls: [env.hosts.apex, env.hosts.api].map(
-      (host) => `https://${expand(host)}/api/health`
+      (host) => `https://${expand(host)}/api/health/ready`
     ),
   };
 }
@@ -161,8 +176,10 @@ export async function healthy(
     const response = await fetch(url, {
       signal: AbortSignal.timeout(timeoutMs),
     });
+    if (response.status !== 200) return false;
     const body: unknown = await response.json();
-    return response.status === 200 && fieldOf(body, 'status') === 'ok';
+    if (url.endsWith('/api/health/ready')) return isReadinessBody(body);
+    return isReadinessBody(body) || fieldOf(body, 'status') === 'ok';
   } catch {
     return false;
   }

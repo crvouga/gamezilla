@@ -18,7 +18,6 @@ export const SHIPS: readonly Ship[] = [
   { id: 'destroyer', length: 2 },
 ];
 export const FLEET_CELL_COUNT = 17;
-const CELL_PATTERN = /^([a-j])(10|[1-9])$/;
 
 export function cellAt(column: number, row: number): string {
   return `${COLUMN_LETTERS[column]}${row + 1}`;
@@ -28,20 +27,27 @@ export const CELLS: readonly string[] = Array.from(
   (_, index) => cellAt(index % BOARD_SIZE, Math.floor(index / BOARD_SIZE))
 );
 export type CellCoordinates = { readonly column: number; readonly row: number };
+const CELL_COORDS = new Map<string, CellCoordinates>(
+  CELLS.map((cell, index): [string, CellCoordinates] => [
+    cell,
+    Object.freeze({
+      column: index % BOARD_SIZE,
+      row: Math.floor(index / BOARD_SIZE),
+    }),
+  ])
+);
+const SHIP_LENGTH = new Map<ShipId, number>(
+  SHIPS.map((ship): [ShipId, number] => [ship.id, ship.length])
+);
 export function cellCoordinates(cell: string): CellCoordinates | null {
-  const match = CELL_PATTERN.exec(cell);
-  if (match === null) return null;
-  return {
-    column: COLUMN_LETTERS.indexOf(present(match[1], 'match[1]')),
-    row: Number(match[2]) - 1,
-  };
+  return CELL_COORDS.get(cell) ?? null;
 }
 export function isCell(cell: string): boolean {
-  return CELL_PATTERN.test(cell);
+  return CELL_COORDS.has(cell);
 }
 export function cellIndex(cell: string): number | null {
-  const at = cellCoordinates(cell);
-  return at === null ? null : at.row * BOARD_SIZE + at.column;
+  const at = CELL_COORDS.get(cell);
+  return at === undefined ? null : at.row * BOARD_SIZE + at.column;
 }
 export function cellLabel(cell: string): string {
   return cell.toUpperCase();
@@ -51,12 +57,12 @@ export function offsetCell(
   delta: { readonly dc: number; readonly dr: number },
   steps = 1
 ): string | null {
-  const at = cellCoordinates(cell);
-  if (at === null) return null;
+  const at = CELL_COORDS.get(cell);
+  if (at === undefined) return null;
   const column = at.column + delta.dc * steps;
   const row = at.row + delta.dr * steps;
   return column >= 0 && column < BOARD_SIZE && row >= 0 && row < BOARD_SIZE
-    ? cellAt(column, row)
+    ? (CELLS[row * BOARD_SIZE + column] ?? null)
     : null;
 }
 export const ORTHOGONAL = [
@@ -71,10 +77,7 @@ export function orthogonalNeighbours(cell: string): readonly string[] {
   );
 }
 export function shipLength(id: ShipId): number {
-  return present(
-    SHIPS.find((ship) => ship.id === id),
-    'SHIPS.find((ship) => ship.id === id)'
-  ).length;
+  return present(SHIP_LENGTH.get(id), 'SHIP_LENGTH.get(id)');
 }
 const SHIP_ID_NAMES: readonly string[] = SHIP_IDS;
 export function isShipId(value: string): value is ShipId {

@@ -8,6 +8,7 @@ export const ClientConfigKey = {
   pubsubUrl: 'pubsub_url',
   permissionPolicy: 'permission_policy',
   billingGracePeriodMs: 'billing_grace_period_ms',
+  featureFlags: 'feature_flags',
 } as const;
 
 export type ClientConfigKeyId =
@@ -23,4 +24,5 @@ export const CLIENT_CONFIG_KEYS: readonly ClientConfigKeyId[] = [
   ClientConfigKey.pubsubUrl,
   ClientConfigKey.permissionPolicy,
   ClientConfigKey.billingGracePeriodMs,
+  ClientConfigKey.featureFlags,
 ];

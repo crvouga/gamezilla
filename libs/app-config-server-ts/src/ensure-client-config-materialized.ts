@@ -3,6 +3,7 @@ import {
   CLIENT_CONFIG_KEYS,
   ClientConfigKey,
 } from '@libs/app-config-shared-ts/client-config-keys';
+import type { FeatureFlagOverrides } from '@libs/app-config-shared-ts/feature-flags';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -17,6 +18,7 @@ type ProductSettings = {
   readonly googleWebClientId: string | null;
   readonly pubsubUrl: string | null;
   readonly billingGracePeriodMs: number;
+  readonly featureFlags?: FeatureFlagOverrides;
 };
 
 export type DesiredClientConfig =
@@ -82,6 +84,10 @@ function buildDesiredRows(desired: DesiredClientConfig): readonly DesiredRow[] {
     {
       id: ClientConfigKey.billingGracePeriodMs,
       value: desired.billingGracePeriodMs,
+    },
+    {
+      id: ClientConfigKey.featureFlags,
+      value: desired.featureFlags ?? {},
     },
   ];
 }

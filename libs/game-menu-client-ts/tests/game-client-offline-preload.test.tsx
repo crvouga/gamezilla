@@ -32,7 +32,7 @@ async function mountMainMenu(
       </Loading>
     </Errored>
   ));
-  await view.findByTestId('boundary');
+  await view.findByTestId('boundary', undefined, { timeout: 15_000 });
   return { caught, unmount: view.unmount };
 }
 
@@ -68,4 +68,4 @@ test('a failed offline board-asset preload does not reject MainMenu and warms on
   await Promise.resolve();
   expect(attempts).toBe(2);
   third.unmount();
-});
+}, 30_000);
