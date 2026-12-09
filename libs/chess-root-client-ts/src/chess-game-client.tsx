@@ -4,6 +4,7 @@ import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { chessPresentation, loadChessBoard } from './chess-game-presentation';
 import { chessLesson } from './chess-lesson';
+import { chessSettings } from './chess-settings';
 
 export const chessGameClient = defineGameClient({
   shared: chessGameShared,
@@ -15,4 +16,5 @@ export const chessGameClient = defineGameClient({
   loadBoardAssets: loadChessBoard,
   presentation: chessPresentation,
   puzzles: chessPuzzlesClient,
+  settings: chessSettings,
 });
