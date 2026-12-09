@@ -62,29 +62,46 @@ function mountPlayer(keyboard: boolean) {
   return { view, actions, time };
 }
 
-test('keyboard devices colocate W A S D keycaps with each directional button; touch devices hide them', () => {
+test('keyboard devices hide W A S D keycaps by default and show them only while a modifier key is held; touch devices never show them', () => {
   const desktop = mountPlayer(true);
-  for (const [heading, key] of [
+  const expected = [
     ['up', 'W'],
     ['left', 'A'],
     ['down', 'S'],
     ['right', 'D'],
-  ] as const) {
+  ] as const;
+
+  for (const [heading, key] of expected) {
+    const button = desktop.view.getByTestId(`sokoban-move-${heading}`);
+    expect(button.querySelector('kbd')).toBeNull();
+    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
+  }
+
+  fireEvent.keyDown(document.body, { key: 'Alt', altKey: true });
+  for (const [heading, key] of expected) {
     const button = desktop.view.getByTestId(`sokoban-move-${heading}`);
     const kbd = button.querySelector('kbd');
     expect(kbd).not.toBeNull();
     expect(kbd?.getAttribute('data-key-hint')).toBe(key);
     expect(kbd?.getAttribute('aria-hidden')).toBe('true');
-    expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
+  }
+
+  fireEvent.keyUp(document.body, { key: 'Alt', altKey: false });
+  for (const [heading] of expected) {
+    expect(
+      desktop.view.getByTestId(`sokoban-move-${heading}`).querySelector('kbd')
+    ).toBeNull();
   }
   expect(desktop.view.queryByTestId('direction-pad-keys')).toBeNull();
   cleanup();
 
   const touch = mountPlayer(false);
-  for (const heading of ['up', 'left', 'down', 'right'] as const) {
+  fireEvent.keyDown(document.body, { key: 'Alt', altKey: true });
+  for (const [heading] of expected) {
     const button = touch.view.getByTestId(`sokoban-move-${heading}`);
     expect(button.querySelector('kbd')).toBeNull();
   }
+  fireEvent.keyUp(document.body, { key: 'Alt', altKey: false });
 });
 
 test('directional keys work without board focus, never double-fire on board focus, and set active state on each pad button', () => {

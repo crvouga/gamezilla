@@ -17,10 +17,12 @@ import type { IconComponent } from '../create-icon/index';
 import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
 import { LockIcon } from '../icons';
-import { useHoverCapable } from '../media-query';
 import type { UiCueChoice } from '../theme-context/index';
 import { emitCue, useUiCue } from '../theme-context/index';
-import { useButtonShortcut } from '../use-document-shortcuts';
+import {
+  useButtonShortcut,
+  useShortcutHintsVisible,
+} from '../use-document-shortcuts';
 
 export type ButtonProps = {
   /** The sound cue a press plays; defaults to the intent's press. `none` when the press is announced elsewhere. */
@@ -90,7 +92,7 @@ export type ButtonProps = {
   'aria-haspopup'?: 'menu' | 'dialog' | undefined;
   /** Accessible keyboard shortcut description; defaults to `keyHint` when set. */
   'aria-keyshortcuts'?: string | undefined;
-  /** Colocated keycap shown on keyboard-capable devices (e.g. `'Z'`, `'R'`). */
+  /** Colocated keycap shown while a modifier key (Meta/Alt/Control) is held on keyboard-capable devices (e.g. `'Z'`, `'R'`). */
   keyHint?: string | undefined;
   /** Document-level keyboard shortcuts that activate this button when enabled. */
   shortcuts?: readonly string[] | undefined;
@@ -105,9 +107,9 @@ export type ButtonProps = {
 };
 
 function ButtonKeyHint(props: { readonly label: string }): JSX.Element {
-  const keyboard = useHoverCapable();
+  const visible = useShortcutHintsVisible();
   return (
-    <Show when={keyboard()}>
+    <Show when={visible()}>
       <kbd class="btnKeyHint" aria-hidden="true" data-key-hint={props.label} />
     </Show>
   );
