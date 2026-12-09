@@ -23,6 +23,19 @@
         }
       ]
     },
+    "merge_queue": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 600
+      },
+      "ceilingSeconds": 2400,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "verify-merge-queue.yml"
+        }
+      ]
+    },
     "release": {
       "targetSeconds": {
         "min": 120,

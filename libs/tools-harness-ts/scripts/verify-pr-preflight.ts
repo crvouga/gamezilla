@@ -9,6 +9,68 @@ import { agentScopeViolations, parseLabelList } from './verify-agent-pr-scope';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
+const SKIP_CI_PATTERN =
+  /\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^\s*skip-checks\s*:\s*true\b/im;
+
+export type CommitEntry = {
+  readonly sha: string;
+  readonly message: string;
+};
+
+export function findSkipCiDirective(text: string): string | null {
+  const match = SKIP_CI_PATTERN.exec(text);
+  return match === null ? null : match[0].trim();
+}
+
+export function skipCiViolations(input: {
+  readonly commits: readonly CommitEntry[];
+  readonly title?: string | undefined;
+  readonly body?: string | undefined;
+}): readonly string[] {
+  const sources: readonly (readonly [string, string | undefined])[] = [
+    ['PR title', input.title],
+    ['PR body', input.body],
+    ...input.commits.map((commit): readonly [string, string] => [
+      `commit ${commit.sha.slice(0, 7)}`,
+      commit.message,
+    ]),
+  ];
+  const errors: string[] = [];
+  for (const [label, text] of sources) {
+    if (text === undefined || text.length === 0) continue;
+    const hit = findSkipCiDirective(text);
+    if (hit !== null) {
+      errors.push(
+        `verify-pr-preflight: ${label} contains CI-skip directive "${hit}"`
+      );
+    }
+  }
+  return errors;
+}
+
+export function readRangeCommits(
+  base: string | undefined,
+  head: string | undefined,
+  root: string
+): readonly CommitEntry[] {
+  if (!base || !head) return [];
+  const log = spawnSync(
+    'git',
+    ['log', '--format=%H%x1f%B%x1e', `${base}..${head}`],
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  );
+  if (log.status !== 0) {
+    throw new Error(`git log ${base}..${head} failed: ${log.stderr}`);
+  }
+  const entries: CommitEntry[] = [];
+  for (const record of log.stdout.split('\u001e')) {
+    if (record.trim().length === 0) continue;
+    const [sha = '', message = ''] = record.split('\u001f');
+    if (sha.trim().length > 0) entries.push({ sha: sha.trim(), message });
+  }
+  return entries;
+}
+
 export type ChangedFiles = {
   readonly allChanged: readonly string[];
   readonly amtChanged: readonly string[];
@@ -135,32 +197,30 @@ export async function runPrPreflight(): Promise<number> {
     console.error('verify-pr-preflight: git ls-files failed');
     return 1;
   }
-  const { errors: textErrors } = syncAgentCommands(true, tracked);
-  const mcpDrift = syncAgentMcp(true);
-  const namingErrors = formatNamingErrors(tracked);
-  const changed = readChangedFiles(
-    process.env['PR_BASE']?.trim(),
-    process.env['PR_HEAD']?.trim(),
-    ROOT
-  );
-  const scopeErrors = agentScopeViolations({
-    actor: process.env['PR_AUTHOR'] ?? '',
-    labels: parseLabelList(process.env['PR_LABELS']),
-    changedPaths: changed.allChanged,
-  });
-  const contentErrors = docsOnly
-    ? []
-    : await nonDocsErrors(
-        changed.amtChanged,
-        process.env['PRODUCT_IDENTITY_JSON'] ||
-          process.env['VERIFY_BRAND_IDENTITY_JSON']
-      );
+  const base = process.env['PR_BASE']?.trim();
+  const head = process.env['PR_HEAD']?.trim();
+  const changed = readChangedFiles(base, head, ROOT);
   const allErrors = [
-    ...textErrors,
-    ...mcpDrift,
-    ...namingErrors,
-    ...scopeErrors,
-    ...contentErrors,
+    ...syncAgentCommands(true, tracked).errors,
+    ...syncAgentMcp(true),
+    ...formatNamingErrors(tracked),
+    ...agentScopeViolations({
+      actor: process.env['PR_AUTHOR'] ?? '',
+      labels: parseLabelList(process.env['PR_LABELS']),
+      changedPaths: changed.allChanged,
+    }),
+    ...skipCiViolations({
+      commits: readRangeCommits(base, head, ROOT),
+      title: process.env['PR_TITLE'],
+      body: process.env['PR_BODY'],
+    }),
+    ...(docsOnly
+      ? []
+      : await nonDocsErrors(
+          changed.amtChanged,
+          process.env['PRODUCT_IDENTITY_JSON'] ||
+            process.env['VERIFY_BRAND_IDENTITY_JSON']
+        )),
   ];
   if (allErrors.length > 0) {
     for (const err of allErrors) console.error(err);

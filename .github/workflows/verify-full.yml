@@ -67,8 +67,8 @@ env:
   SECRETS_ENV: dev
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   GH_EVENT: ${{ github.event_name }}
-  PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || format('{0}^', github.sha) }}
-  PR_HEAD: ${{ github.event.pull_request.head.sha }}
+  PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || format('{0}^', github.sha) }}
+  PR_HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
   VERIFY_SHARD_SETUP_SECONDS: ${{ vars.VERIFY_SHARD_SETUP_SECONDS || '30' }}
   VERIFY_MAX_PARALLEL: ${{ vars.VERIFY_MAX_PARALLEL || '6' }}
   VERIFY_SHARDS: ${{ inputs.shards || vars.VERIFY_SHARDS || '64' }}
