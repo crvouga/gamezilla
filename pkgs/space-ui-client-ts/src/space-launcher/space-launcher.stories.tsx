@@ -28,6 +28,7 @@ const meta = {
     onStop: fn(),
     onPersonAction: fn(),
     onChoose: fn(),
+    onAction: fn(),
   },
   parameters: { layout: 'fullscreen', controls: { disable: true } },
   render: (args, { globals }) => (
@@ -67,16 +68,21 @@ export const Screen: Story = {
       ).toBeGreaterThan(1);
     }
     if (spaceStoryRole(globals) === 'host') {
+      const games = within(canvas.getByRole('region', { name: 'Games' }));
       await expect(
         canvas.getByRole('heading', { name: 'Pick a game for 2 players' })
       ).toBeVisible();
       await expect(
-        canvas.getByRole('button', { name: /Hearts/ })
+        games.getByRole('button', { name: /Hearts/ })
       ).toHaveAccessibleName(/2 players \+ 2 bots/);
       await userEvent.click(
-        canvas.getByRole('button', { name: /Light Cycles/ })
+        games.getByRole('button', { name: /Light Cycles/ })
       );
       await expect(args.onChoose).toHaveBeenCalledWith('light-cycles');
+      await userEvent.click(
+        canvas.getByRole('button', { name: /Play Chess puzzles/ })
+      );
+      await expect(args.onAction).toHaveBeenCalled();
       await expectSpaceBarActions(canvasElement, 'host');
       return;
     }
