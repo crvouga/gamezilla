@@ -15,7 +15,7 @@ import {
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { nodeText } from '@libs/harness-ts/observations';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import type { MeasureContext } from '@pkgs/openslo-shared-ts/registry';
 import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
@@ -84,7 +84,7 @@ async function nextPuzzleReadyTimes(
 ): Promise<readonly Sample[]> {
   await using s = await openConformanceHarness();
   await s.apply(signInWithGoogle, SOLVER);
-  await s.apply(createSpace, SOLVER);
+  await s.apply(startSpace, SOLVER);
   await s.apply(openGamePuzzles, SOLVER, game.shared.id);
   const transitions: Awaited<ReturnType<typeof measureTransition>>[] = [];
   try {

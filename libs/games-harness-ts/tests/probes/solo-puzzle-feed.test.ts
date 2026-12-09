@@ -12,7 +12,7 @@ import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import { isEmptyFeedShown } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { matchStep } from '@pkgs/gherkin-shared-ts/registry';
 import { openConformanceHarness } from '../conformance-world';
 import '../steps/puzzle-feed.steps';
@@ -26,7 +26,7 @@ test('the shared themed-pool precondition completes an already served solo puzzl
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(returnToTabs, 'alice');
   await s.apply(writeKnownPuzzlePool, id, [{ id: puzzle }]);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', id);
   expect(await s.read(readPuzzleOnBoard, 'alice')).toBe(puzzle);
   const world: HarnessWorld = {

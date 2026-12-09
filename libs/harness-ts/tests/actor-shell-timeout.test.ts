@@ -30,7 +30,7 @@ test('Alice’s first shell timeout records the startup state before she joins t
                 Handles.statusCurrentUser,
                 'visible',
                 15_000,
-                [Handles.spaceClose],
+                [Handles.spaceClose, Handles.spaceBackToSpaces],
               ]
             );
             throw timeout;

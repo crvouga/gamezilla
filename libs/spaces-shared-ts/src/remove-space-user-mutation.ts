@@ -23,7 +23,7 @@ export const removeSpaceUserMutation = defineMutation({
     if (userId === hostMemberId(await getSpaceHost(tx, spaceId))) {
       throw new MutationError(
         'SPACE_INVALID_INPUT',
-        'Use Leave to end your space.'
+        'Use Leave to stop your space.'
       );
     }
     await tx.run(sql`

@@ -13,7 +13,7 @@ import {
 } from '@libs/game-session-harness-ts/puzzle-sounds';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { configureSounds } from '@libs/harness-ts/sounds-preference';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { COUNTING_RACE_GAME } from '../reference-game/counting-race-game';
 import { SOLO_COUNT_GAME } from './solo-count-game';
 
@@ -43,7 +43,7 @@ test('the first solo action from zero advances once and plays its correct-move c
   await s.apply(writeKnownPuzzlePool, SOLO_COUNT_GAME.shared.id, [
     { id: 'solo-count/two-twos' },
   ]);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', SOLO_COUNT_GAME.shared.id);
   expect((await s.read(readPuzzleProbe, 'alice'))?.solveIdx).toBe(0);
   const before = (

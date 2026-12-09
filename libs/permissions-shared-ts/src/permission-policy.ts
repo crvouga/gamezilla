@@ -94,6 +94,7 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   ...MATCHMAKING_PERMISSIONS,
   PERMISSION.puzzlesPlay,
   PERMISSION.puzzlesCustomizeFeed,
+  PERMISSION.spacesStart,
   PERMISSION.spacesCreate,
   PERMISSION.spacesJoin,
 ];
@@ -117,6 +118,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       when: { auth: 'anonymous' },
       permissions: [
         PERMISSION.puzzlesPlay,
+        PERMISSION.spacesStart,
         PERMISSION.spacesCreate,
         PERMISSION.spacesJoin,
         ...MATCHMAKING_PERMISSIONS,
@@ -182,6 +184,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       grants: [ROLE.spaceMember],
       permissions: [
         PERMISSION.spacesRename,
+        PERMISSION.spacesStop,
         PERMISSION.spacesEnd,
         PERMISSION.spacesManageMembers,
         PERMISSION.spacesSelectGame,

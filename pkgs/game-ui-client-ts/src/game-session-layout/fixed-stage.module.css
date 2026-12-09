@@ -334,9 +334,6 @@
 }
 
 .commands[data-empty="true"] {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
   pointer-events: none;
 }
 

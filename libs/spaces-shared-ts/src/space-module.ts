@@ -169,7 +169,7 @@ function buildEventReducer(
 function buildInitialState(games: readonly GameDefinition[]): RoomState {
   let state: RoomState = {
     ...SpaceMembersRoomAttr.seats({}),
-    ...SpaceMembersRoomAttr.ended(false),
+    ...SpaceMembersRoomAttr.stopped(false),
     ...SpaceQuietRoomAttr.quiet({}),
   };
   for (const game of games) {

@@ -138,7 +138,7 @@ describe('spec ownership: trunk sync and conflict resolution', () => {
   test('trunk sync accepts unchanged incoming specs but rejects mixed spec resolutions', () => {
     const staged = [
       'specs/README.md',
-      'specs/spaces/space-create.feature',
+      'specs/spaces/space-start.feature',
       'libs/tools-harness-ts/goal/known-bugs/bug-1.json',
     ];
     expect(
@@ -148,7 +148,7 @@ describe('spec ownership: trunk sync and conflict resolution', () => {
     ).toEqual([]);
     expect(
       mergeStagedViolations(staged, [
-        'specs/spaces/space-create.feature',
+        'specs/spaces/space-start.feature',
         'libs/tools-harness-ts/goal/known-bugs/bug-1.json',
       ])
     ).toHaveLength(1);
@@ -159,7 +159,7 @@ describe('spec ownership: trunk sync and conflict resolution', () => {
     assertProperty(
       'resolved spec edits retain the ownership guard',
       fc.property(
-        fc.constantFrom('specs/README.md', 'specs/spaces/space-create.feature'),
+        fc.constantFrom('specs/README.md', 'specs/spaces/space-start.feature'),
         (spec) => {
           expect(
             mergeStagedViolations(

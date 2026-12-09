@@ -625,22 +625,22 @@
       "The ten-minute matching chance expires": "time",
       "Tries provider sign-in again": "user",
       "Tries proving the matching account again": "user",
-      "Cancels ending the space": "user",
+      "Cancels stopping the space": "user",
       "Cancels leaving the space": "user",
       "Confirms leaving the space": "user",
       "Joins the open space again": "user",
       "Returns to the lobby after leaving": "user",
       "Cancels space renaming": "user",
-      "Chooses to end the space": "user",
+      "Chooses to stop the space": "user",
       "Chooses to leave the space": "user",
       "Closes space sharing": "user",
-      "Confirms ending the space": "user",
+      "Confirms stopping the space": "user",
       "Creates at the hosting limit": "user",
       "Creates below the hosting limit online": "user",
       "Creates or joins offline": "user",
       "Edits the space name again": "user",
       "Opens Plus from the hosting limit": "user",
-      "Opens an ended space link": "user",
+      "Opens a stopped space link": "user",
       "Opens an open space link": "user",
       "Opens an unknown space link": "user",
       "Opens chess choices": "user",
@@ -653,10 +653,10 @@
       "Saves an allowed space name": "user",
       "Shares the space link": "user",
       "Space creation fails": "system",
-      "Space ending fails": "system",
+      "Space stopping fails": "system",
       "The host loses connection": "system",
-      "Tries creating the space again": "user",
-      "Tries ending the space again": "user",
+      "Tries starting the space again": "user",
+      "Tries stopping the space again": "user",
       "Cancels checkpoint deletion": "user",
       "Chooses checkpoints for deletion": "user",
       "Confirms checkpoint deletion": "user",
@@ -1117,7 +1117,7 @@
                 "App: Spaces": {
                   "id": "App: Spaces",
                   "meta": {
-                    "description": "People create, join, share, rename, leave and end spaces, with clear limits and recovery.",
+                    "description": "People create, join, share, rename, leave and stop spaces, with clear limits and recovery.",
                     "snapshot": "Opening the app lands on the Spaces tab.",
                     "confidence": "assumed",
                     "source": [
@@ -1125,9 +1125,9 @@
                       "specs/spaces/hosting-limit.dmn",
                       "specs/spaces/live-updates.feature",
                       "specs/spaces/space-connection-comes-and-goes.feature",
-                      "specs/spaces/space-create.feature",
+                      "specs/spaces/space-start.feature",
                       "specs/spaces/space-disconnect-reconnect.feature",
-                      "specs/spaces/space-end.feature",
+                      "specs/spaces/space-stop.feature",
                       "specs/spaces/space-friend-join.feature",
                       "specs/spaces/space-guest-host.feature",
                       "specs/spaces/space-guest-link-join.feature",
@@ -1170,7 +1170,7 @@
                       },
                       "on": {
                         "Creates below the hosting limit online": {
-                          "target": "#Spaces: Creating a space"
+                          "target": "#Spaces: Starting a space"
                         },
                         "Creates at the hosting limit": {
                           "target": "#Spaces: Hosting limit reached"
@@ -1184,8 +1184,8 @@
                         "Opens an unknown space link": {
                           "target": "#Spaces: Unknown space"
                         },
-                        "Opens an ended space link": {
-                          "target": "#Spaces: Ended space"
+                        "Opens a stopped space link": {
+                          "target": "#Spaces: Stopped space"
                         },
                         "Returns to a hosted open space": {
                           "target": "#Spaces: Hosting a space"
@@ -1204,19 +1204,19 @@
                         }
                       }
                     },
-                    "Spaces: Creating a space": {
-                      "id": "Spaces: Creating a space",
+                    "Spaces: Starting a space": {
+                      "id": "Spaces: Starting a space",
                       "meta": {
-                        "description": "Creating a space shows progress before an outcome.",
-                        "snapshot": "Creating a space shows progress before an outcome.",
+                        "description": "Starting a space shows progress before an outcome.",
+                        "snapshot": "Starting a space shows progress before an outcome.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/spaces/space-create.feature:6",
+                          "specs/spaces/space-start.feature:6",
                           "specs/spaces/space-disconnect-reconnect.feature:10",
                           "specs/spaces/space-disconnect-reconnect.feature:21",
                           "specs/spaces/space-disconnect-reconnect.feature:35",
                           "specs/spaces/space-disconnect-reconnect.feature:44",
-                          "specs/spaces/space-end.feature:6",
+                          "specs/spaces/space-stop.feature:6",
                           "specs/spaces/space-lifecycle.feature:6",
                           "specs/spaces/space-lifecycle.feature:15",
                           "specs/spaces/space-live-presence.feature:6",
@@ -1249,9 +1249,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1267,8 +1267,8 @@
                         "events": []
                       },
                       "on": {
-                        "Tries creating the space again": {
-                          "target": "#Spaces: Creating a space"
+                        "Tries starting the space again": {
+                          "target": "#Spaces: Starting a space"
                         }
                       }
                     },
@@ -1282,9 +1282,9 @@
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/hosting-limit.dmn",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1320,9 +1320,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1357,7 +1357,7 @@
                           "target": "#Spaces: Joined a space"
                         },
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         }
                       }
                     },
@@ -1372,9 +1372,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1423,8 +1423,8 @@
                         "Renames the space": {
                           "target": "#Spaces: Editing a name"
                         },
-                        "Chooses to end the space": {
-                          "target": "#Spaces: Confirming ending"
+                        "Chooses to stop the space": {
+                          "target": "#Spaces: Confirming stopping"
                         },
                         "The host loses connection": {
                           "target": "#Spaces: Offline host"
@@ -1433,7 +1433,7 @@
                           "target": "#Games: Chess choices"
                         },
                         "AccountDeletionConfirmed": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         },
                         "PersonJoined": {
                           "target": "#Spaces: Hosting a space"
@@ -1457,9 +1457,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1482,7 +1482,7 @@
                           "target": "#Games: Chess choices"
                         },
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         },
                         "PersonJoined": {
                           "target": "#Spaces: Joined a space"
@@ -1505,9 +1505,9 @@
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/hosting-limit.dmn",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1540,9 +1540,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1580,9 +1580,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1603,20 +1603,20 @@
                         }
                       }
                     },
-                    "Spaces: Confirming ending": {
-                      "id": "Spaces: Confirming ending",
+                    "Spaces: Confirming stopping": {
+                      "id": "Spaces: Confirming stopping",
                       "meta": {
-                        "description": "Ending the space requires the host’s confirmation.",
-                        "snapshot": "Ending the space requires the host’s confirmation.",
+                        "description": "Stopping the space requires the host’s confirmation.",
+                        "snapshot": "Stopping the space requires the host’s confirmation.",
                         "confidence": "assumed",
                         "source": [
                           "specs/spaces/hosting-limit.dmn",
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1632,16 +1632,16 @@
                         "events": []
                       },
                       "on": {
-                        "Cancels ending the space": {
+                        "Cancels stopping the space": {
                           "target": "#Spaces: Hosting a space"
                         },
-                        "Confirms ending the space": {
-                          "target": "#Spaces: Ending a space"
+                        "Confirms stopping the space": {
+                          "target": "#Spaces: Stopping a space"
                         }
                       }
                     },
-                    "Spaces: Ending a space": {
-                      "id": "Spaces: Ending a space",
+                    "Spaces: Stopping a space": {
+                      "id": "Spaces: Stopping a space",
                       "meta": {
                         "description": "Ending is in progress and no completion is claimed yet.",
                         "snapshot": "Ending is in progress and no completion is claimed yet.",
@@ -1651,9 +1651,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1670,15 +1670,15 @@
                       },
                       "on": {
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         },
-                        "Space ending fails": {
-                          "target": "#Spaces: Ending failed"
+                        "Space stopping fails": {
+                          "target": "#Spaces: Stopping failed"
                         }
                       }
                     },
-                    "Spaces: Ending failed": {
-                      "id": "Spaces: Ending failed",
+                    "Spaces: Stopping failed": {
+                      "id": "Spaces: Stopping failed",
                       "meta": {
                         "description": "Ending failed with another attempt available.",
                         "snapshot": "Ending failed with another attempt available.",
@@ -1688,9 +1688,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1706,8 +1706,8 @@
                         "events": []
                       },
                       "on": {
-                        "Tries ending the space again": {
-                          "target": "#Spaces: Ending a space"
+                        "Tries stopping the space again": {
+                          "target": "#Spaces: Stopping a space"
                         }
                       }
                     },
@@ -1737,8 +1737,8 @@
                     "Spaces: Leaving a space": {
                       "id": "Spaces: Leaving a space",
                       "meta": {
-                        "description": "Leaving is in progress; this person's departure does not end another person's open space.",
-                        "snapshot": "Leaving is in progress; this person's departure does not end another person's open space.",
+                        "description": "Leaving is in progress; this person's departure does not stop another person's open space.",
+                        "snapshot": "Leaving is in progress; this person's departure does not stop another person's open space.",
                         "confidence": "assumed",
                         "source": [
                           "specs/spaces/space-guest-leave.feature",
@@ -1752,15 +1752,15 @@
                           "target": "#Spaces: Left space"
                         },
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         }
                       }
                     },
                     "Spaces: Left space": {
                       "id": "Spaces: Left space",
                       "meta": {
-                        "description": "The successful departure remains visible in the space view. An open space offers joining again; an ended space removes that offer.",
-                        "snapshot": "The successful departure remains visible in the space view. An open space offers joining again; an ended space removes that offer.",
+                        "description": "The successful departure remains visible in the space view. An open space offers joining again; a stopped space removes that offer.",
+                        "snapshot": "The successful departure remains visible in the space view. An open space offers joining again; a stopped space removes that offer.",
                         "confidence": "assumed",
                         "source": [
                           "specs/spaces/space-live-presence.feature:22",
@@ -1776,7 +1776,7 @@
                           "target": "#Spaces: Lobby"
                         },
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         }
                       }
                     },
@@ -1791,9 +1791,9 @@
                           "specs/spaces/space-roles.dmn",
                           "specs/spaces/deleted-account-spaces.feature",
                           "specs/spaces/live-updates.feature",
-                          "specs/spaces/space-create.feature",
+                          "specs/spaces/space-start.feature",
                           "specs/spaces/space-disconnect-reconnect.feature",
-                          "specs/spaces/space-end.feature",
+                          "specs/spaces/space-stop.feature",
                           "specs/spaces/space-friend-join.feature",
                           "specs/spaces/space-guest-host.feature",
                           "specs/spaces/space-guest-link-join.feature",
@@ -1813,15 +1813,15 @@
                           "target": "#Spaces: Hosting a space"
                         },
                         "SpaceEnded": {
-                          "target": "#Spaces: Ended space"
+                          "target": "#Spaces: Stopped space"
                         }
                       }
                     },
-                    "Spaces: Ended space": {
-                      "id": "Spaces: Ended space",
+                    "Spaces: Stopped space": {
+                      "id": "Spaces: Stopped space",
                       "meta": {
-                        "description": "The space has ended; its link cannot reopen it or continue play.",
-                        "snapshot": "The space has ended; its link cannot reopen it or continue play.",
+                        "description": "The space has stopped; its link cannot reopen it or continue play.",
+                        "snapshot": "The space has stopped; its link cannot reopen it or continue play.",
                         "confidence": "assumed",
                         "source": [
                           "specs/spaces/space-guest-link-join.feature:7"
@@ -6579,7 +6579,7 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
@@ -7583,7 +7583,7 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
@@ -7758,7 +7758,7 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
@@ -7913,7 +7913,7 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
@@ -8041,7 +8041,7 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
@@ -10014,15 +10014,15 @@
                   },
                   "on": {
                     "SpaceEnded": {
-                      "target": "#App: Ended space"
+                      "target": "#App: Stopped space"
                     }
                   }
                 },
-                "App: Ended space": {
-                  "id": "App: Ended space",
+                "App: Stopped space": {
+                  "id": "App: Stopped space",
                   "meta": {
-                    "description": "The current space ended; it cannot continue play.",
-                    "snapshot": "The current space ended; it cannot continue play.",
+                    "description": "The current space stopped; it cannot continue play.",
+                    "snapshot": "The current space stopped; it cannot continue play.",
                     "confidence": "assumed",
                     "source": [
                       "specs/runtime/app-addresses.feature",

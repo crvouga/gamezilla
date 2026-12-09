@@ -3,7 +3,7 @@ import { createContext, useContext } from 'solid-js';
 
 export type SpaceSessionUiValue = {
   readonly spaceId: string;
-  readonly onRequestEnd?: () => void;
+  readonly onRequestStop?: () => void;
   readonly onRequestLeave?: () => void;
   readonly onPressHome: () => void;
 };

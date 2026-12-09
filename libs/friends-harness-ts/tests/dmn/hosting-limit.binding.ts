@@ -10,13 +10,13 @@ import {
   SPACE_TABLES,
   seedOpenSpaces,
 } from '@libs/spaces-harness-ts/space-decision-world';
-import { createSpaceMutation } from '@libs/spaces-shared-ts/create-space-mutation';
+import { startSpaceMutation } from '@libs/spaces-shared-ts/start-space-mutation';
 import { bindDecisions } from '@pkgs/dmn-shared-ts/registry';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 
 const ANOTHER = { spaceId: 'another-space' };
 
-const hostAnother = replayOperation(createSpaceMutation, () => ANOTHER);
+const hostAnother = replayOperation(startSpaceMutation, () => ANOTHER);
 
 function reasonWording(code: string, words: ReasonWords): string {
   const entry = Object.entries(words).find(([word]) => word === code);
@@ -30,7 +30,7 @@ function refusedWith(code: string, words: ReasonWords) {
 function createOnDevice() {
   const client = useMutationClient();
   return async () => {
-    const result = await client.mutate(createSpaceMutation, ANOTHER);
+    const result = await client.mutate(startSpaceMutation, ANOTHER);
     if (result.ok) return { answer: 'yes', reason: 'none' };
     return refusedWith(result.failures[0]?.code ?? '', HOSTING_LIMIT_REASONS);
   };
@@ -51,7 +51,7 @@ bindDecisions({
       observes: ['answer', 'reason'],
       seed: seedOpenSpaces,
       mutations: {
-        [createSpaceMutation.name]: createSpaceMutation,
+        [startSpaceMutation.name]: startSpaceMutation,
       },
       probe: createOnDevice,
     }),

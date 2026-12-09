@@ -53,7 +53,7 @@ terms:
     from: spaces
   - term: space link
     from: spaces
-  - term: end a space
+  - term: stop a space
     from: spaces
 
   # Borrowed from Friends.

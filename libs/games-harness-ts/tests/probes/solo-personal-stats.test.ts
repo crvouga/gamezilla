@@ -16,7 +16,7 @@ import {
   showGamePuzzleStats,
 } from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { SOLO_COUNT_GAME } from './solo-count-game';
 
 const SYSTEM = gameSystem('solo-personal-stats', [SOLO_COUNT_GAME], {
@@ -33,7 +33,7 @@ test('personal stats and review are inherited without a game-owned settings wrap
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(returnToTabs, 'alice');
   await s.apply(writeKnownPuzzlePool, id, [{ id: puzzle }]);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', id);
   await s.apply(solveKnownPuzzle, 'alice', id);
   await s.apply(showGamePuzzleStats, 'alice', id);

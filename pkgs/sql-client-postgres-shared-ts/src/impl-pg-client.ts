@@ -136,15 +136,38 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
     mode?: SqlTransactionMode
   ): Promise<T> {
     return this.runExclusive(async () => {
+      const beginSql = `BEGIN ${postgresTransactionClause(mode)}`;
+      const txSql = propagateRequestMeta(
+        this,
+        createPgSessionClient(this.client, this.dbScope)
+      );
+      if (this.client.pipeline === true && !this.pinSearchPathEachQuery) {
+        let beginFailed = false;
+        let beginError: unknown;
+        const beginPromise = this.client
+          .query(beginSql)
+          .catch((error: unknown) => {
+            beginFailed = true;
+            beginError = error;
+          });
+        try {
+          const out = await fn(txSql);
+          await beginPromise;
+          if (beginFailed) throw beginError;
+          await this.client.query('COMMIT');
+          return out;
+        } catch (err) {
+          await beginPromise;
+          if (beginFailed) throw beginError;
+          await this.client.query('ROLLBACK');
+          throw err;
+        }
+      }
+      await this.client.query(beginSql);
       try {
-        await this.client.query(`BEGIN ${postgresTransactionClause(mode)}`);
         if (this.pinSearchPathEachQuery) {
           await setPgSessionSchema(this.client, this.dbScope);
         }
-        const txSql = propagateRequestMeta(
-          this,
-          createPgSessionClient(this.client, this.dbScope)
-        );
         const out = await fn(txSql);
         await this.client.query('COMMIT');
         return out;

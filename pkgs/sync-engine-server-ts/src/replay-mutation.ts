@@ -135,12 +135,14 @@ async function claimAppliedInTxn(args: {
   readonly txc: Pick<SqlClient, 'query' | 'run'>;
   readonly deps: Pick<ReplayMutationDeps, 'now' | 'createId' | 'auth'>;
   readonly m: MutationRow;
+  readonly status?: 'applied' | 'rejected';
 }): Promise<boolean> {
   const applied = managedInsertColumns(
     args.deps.createId,
     args.deps.now,
     mutationAppliedId(args.m.id)
   );
+  const status = args.status ?? 'applied';
   const claimed = await args.txc.query(sql<{ id: string }>`
     INSERT INTO sync_engine_mutations_applied (
       id, mutation_id, client_id, seq, status,
@@ -148,7 +150,7 @@ async function claimAppliedInTxn(args: {
     )
     VALUES (
       ${applied.id}, ${args.m.id}, ${args.m.clientId}, ${args.m.seq},
-      ${'applied'}, ${applied.created_at}, ${applied.updated_at}, ${null}
+      ${status}, ${applied.created_at}, ${applied.updated_at}, ${null}
     )
     ON CONFLICT (id) DO NOTHING
     RETURNING id
@@ -424,40 +426,50 @@ async function recordRejectedInTxn(args: {
 }): Promise<void> {
   const ownsMarker =
     args.claimed === true ||
-    (await claimAppliedInTxn({ txc: args.txc, deps: args.deps, m: args.m }));
+    (await claimAppliedInTxn({
+      txc: args.txc,
+      deps: args.deps,
+      m: args.m,
+      status: 'rejected',
+    }));
   if (!ownsMarker) return;
-
-  await appendObservabilityEvent({
-    txc: args.txc,
-    deps: args.deps,
-    m: args.m,
-    eventName: REPLAY_LOG_EVENTS.rejected,
-  });
-
-  await args.txc.run(sql`
-    UPDATE sync_engine_mutations_applied
-    SET status = ${'rejected'}, updated_at = ${managedUpdatedAtIso(args.deps.now)}
-    WHERE id = ${mutationAppliedId(args.m.id)}
-  `);
 
   const rejection = managedInsertColumns(args.deps.createId, args.deps.now);
   const metaJson =
     args.failure.meta !== undefined ? JSON.stringify(args.failure.meta) : null;
-  await args.txc.run(sql`
-    INSERT INTO sync_engine_write_rejections (
-      id, mutation_id, client_id, code, message, meta,
-      created_at, updated_at, deleted_at, acknowledged
-    ) VALUES (
-      ${rejection.id},
-      ${args.m.id},
-      ${args.m.clientId},
-      ${args.failure.code},
-      ${args.failure.message},
-      ${metaJson},
-      ${rejection.created_at},
-      ${rejection.updated_at},
-      ${null},
-      ${0}
-    )
-  `);
+  const writes: Promise<unknown>[] = [
+    appendObservabilityEvent({
+      txc: args.txc,
+      deps: args.deps,
+      m: args.m,
+      eventName: REPLAY_LOG_EVENTS.rejected,
+    }),
+    args.txc.run(sql`
+      INSERT INTO sync_engine_write_rejections (
+        id, mutation_id, client_id, code, message, meta,
+        created_at, updated_at, deleted_at, acknowledged
+      ) VALUES (
+        ${rejection.id},
+        ${args.m.id},
+        ${args.m.clientId},
+        ${args.failure.code},
+        ${args.failure.message},
+        ${metaJson},
+        ${rejection.created_at},
+        ${rejection.updated_at},
+        ${null},
+        ${0}
+      )
+    `),
+  ];
+  if (args.claimed === true) {
+    writes.push(
+      args.txc.run(sql`
+        UPDATE sync_engine_mutations_applied
+        SET status = ${'rejected'}, updated_at = ${managedUpdatedAtIso(args.deps.now)}
+        WHERE id = ${mutationAppliedId(args.m.id)}
+      `)
+    );
+  }
+  await Promise.all(writes);
 }

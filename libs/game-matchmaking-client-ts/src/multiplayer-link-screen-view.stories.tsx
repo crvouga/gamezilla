@@ -31,7 +31,7 @@ export const SpaceLimited: Story = {
     denial: {
       icon: HouseIcon,
       title: 'You have reached your space limit',
-      body: 'End a space you host to open another.',
+      body: 'Stop a space you host to open another.',
       dataSet: { testid: 'permission-denial', reason: 'limit_reached' },
     },
   },

@@ -7,6 +7,12 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import {
+  DeferredSpaceCardActionsBar,
+  DeferredSpaceCardFacts,
+  hasSpaceCardFacts,
+  type SpaceCardQuickActions,
+} from './space-card-details';
+import {
   SpaceCardActionLabel,
   type SpaceCardData,
   SpaceGuestsPhrase,
@@ -79,41 +85,53 @@ function SpaceTileHost(props: { readonly space: SpaceCardData }): JSX.Element {
 export function SpaceCardTileView(props: {
   readonly space: SpaceCardData;
   readonly onOpen: () => void;
+  readonly actions?: SpaceCardQuickActions | undefined;
 }): JSX.Element {
   const label = useSpaceCardLabel(() => props.space);
   return (
     <Surface kind="panel" grow>
-      <Pressable
-        grow
-        shape="card"
-        testId={spaceCardTestId(props.space)}
-        onPress={() => props.onOpen()}
-        aria-label={label()}
-      >
-        <StackVertical
+      <StackVertical grow>
+        <Pressable
           grow
-          padding="lg"
-          gap="md"
-          justify="between"
-          testId={Handles.spaceLobbyCard(props.space.spaceId)}
+          shape="card"
+          testId={spaceCardTestId(props.space)}
+          onPress={() => props.onOpen()}
+          aria-label={label()}
         >
-          <StackHorizontal gap="md" align="start">
-            <SpaceMarkView
-              spaceId={props.space.spaceId}
-              title={props.space.title}
-              size="lg"
-            />
-            <StackVertical grow shrink gap="xs">
-              <Text variant="rowTitle" lines={2}>
-                {props.space.title}
-              </Text>
-              <SpaceTileHost space={props.space} />
-            </StackVertical>
-            <SpaceCardActionLabel action={spaceCardAction(props.space)} />
-          </StackHorizontal>
-          <SpaceTileGuests space={props.space} />
-        </StackVertical>
-      </Pressable>
+          <StackVertical
+            grow
+            padding="lg"
+            gap="md"
+            justify="between"
+            testId={Handles.spaceLobbyCard(props.space.spaceId)}
+          >
+            <StackHorizontal gap="md" align="start">
+              <SpaceMarkView
+                spaceId={props.space.spaceId}
+                title={props.space.title}
+                size="lg"
+              />
+              <StackVertical grow shrink gap="xs">
+                <Text variant="rowTitle" lines={2}>
+                  {props.space.title}
+                </Text>
+                <SpaceTileHost space={props.space} />
+              </StackVertical>
+              <SpaceCardActionLabel action={spaceCardAction(props.space)} />
+            </StackHorizontal>
+            <Show when={hasSpaceCardFacts(props.space)}>
+              <DeferredSpaceCardFacts space={props.space} size="md" />
+            </Show>
+            <SpaceTileGuests space={props.space} />
+          </StackVertical>
+        </Pressable>
+        <Show when={props.actions !== undefined}>
+          <DeferredSpaceCardActionsBar
+            space={props.space}
+            actions={props.actions}
+          />
+        </Show>
+      </StackVertical>
     </Surface>
   );
 }

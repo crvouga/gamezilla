@@ -14,8 +14,12 @@ import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/conten
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
-import { hostDeferringEnd } from './journey-space';
+import {
+  hostSpace,
+  JOURNEY_WAIT_MS,
+  stopActiveSpace,
+} from './journey-gestures';
+import { hostDeferringStop } from './journey-space';
 import type { JourneyHost } from './journey-types';
 import { openSokobanLibrary } from './sokoban-authoring-journey';
 
@@ -42,14 +46,14 @@ export async function keepSokobanWorkOffline(
       documentIds: owned,
     });
   });
-  await hostDeferringEnd({ journey: host });
+  await hostDeferringStop({ journey: host });
   await host.act('openSokobanBeforeDisconnecting', (ui) =>
     openSokobanLibrary(ui, 'build')
   );
   await host.openPeer('anonymous');
   host.defer('sokoban-offline-guest-space', async () => {
     await host.peerDevice.online();
-    await host.actAsGuest('endSokobanOfflineGuestSpace', endActiveSpace);
+    await host.actAsGuest('endSokobanOfflineGuestSpace', stopActiveSpace);
   });
   await host.actAsGuest('hostSokobanOfflineGuestSpace', hostSpace);
 

@@ -1,7 +1,9 @@
+import { retryConflictingTransaction } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk, join } from '@pkgs/sql-root-shared-ts/sql';
 import { runSqlChunks } from '@pkgs/sql-root-shared-ts/sql-batches';
-import type { DrainOutboxDeps } from './drain';
+import { type ClaimRow, leaseDueDeliveries } from './delivery-claim';
+import type { DrainOutboxDeps, ObserveOutboxPhase } from './drain';
 
 export const OUTBOX_RECONCILIATION_WINDOW_MS = 60 * 60_000;
 
@@ -187,4 +189,32 @@ export async function ensureDeliveries(
   deps: DrainOutboxDeps
 ): Promise<void> {
   await insertDeliveries(tx, deps, await findMissingDeliveries(tx, deps));
+}
+
+export async function materializeClaims(
+  deps: DrainOutboxDeps,
+  observe: ObserveOutboxPhase,
+  limit: number
+): Promise<readonly ClaimRow[]> {
+  const missing = await observe('outbox-materialize', () =>
+    findMissingDeliveries(deps.db, deps)
+  );
+  const claimScope = {
+    clock: deps.clock,
+    limit,
+    consumerIds: deps.registry.all().map((consumer) => consumer.id),
+    ...(deps.eventIds === undefined ? {} : { eventIds: deps.eventIds }),
+    ...(deps.causationIds === undefined
+      ? {}
+      : { causationIds: deps.causationIds }),
+  };
+  if (missing.length === 0) {
+    return observe('outbox-claim', () =>
+      leaseDueDeliveries(deps.db, claimScope)
+    );
+  }
+  return retryConflictingTransaction(deps.db, async (tx) => {
+    await insertDeliveries(tx, deps, missing);
+    return observe('outbox-claim', () => leaseDueDeliveries(tx, claimScope));
+  });
 }

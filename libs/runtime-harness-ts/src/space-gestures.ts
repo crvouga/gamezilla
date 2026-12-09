@@ -47,7 +47,7 @@ export async function expectPuzzlePlayable(ui: Driver): Promise<void> {
 }
 
 export async function expectSpaceEnded(ui: Driver): Promise<void> {
-  await expectVisible(ui, Handles.spaceEnded);
+  await expectVisible(ui, Handles.spaceStopped);
 }
 
 export async function expectInSpace(ui: Driver): Promise<void> {
@@ -60,7 +60,7 @@ const LINK_SETTLE_MS = 2_000;
 type LinkOffer = 'join' | 'ended' | 'inside';
 
 async function linkOffer(ui: Driver): Promise<LinkOffer | null> {
-  if (await ui.get(Handles.spaceEnded).isVisible()) return 'ended';
+  if (await ui.get(Handles.spaceStopped).isVisible()) return 'ended';
   if (await spaceBarShown(ui)) return 'inside';
   if (await ui.get(Handles.spaceJoin).isVisible()) return 'join';
   return null;

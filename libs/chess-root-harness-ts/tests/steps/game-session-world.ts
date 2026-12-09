@@ -15,8 +15,8 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   reopenSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   activeSpaceVisible,
@@ -67,7 +67,7 @@ export async function customSpace(
 ): Promise<void> {
   await arrive(w, host, false);
   if (!(await w.s.read(activeSpaceVisible, host)))
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
   const link = await w.s.read(readSpaceLink, host);
   if (link === null) throw new Error(`${host} has no space link`);
   w.memo.set('custom-host', host);

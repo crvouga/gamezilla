@@ -143,14 +143,16 @@ function assertPhysicalOverrides(
 function validateLifecycleSource(args: {
   readonly path: string;
   readonly source: string;
+  readonly allowLiveSource: boolean;
   readonly liveCols: ReadonlySet<string>;
   readonly retiredCols: ReadonlySet<string>;
 }): void {
-  const { path, source, liveCols, retiredCols } = args;
+  const { path, source, allowLiveSource, liveCols, retiredCols } = args;
   if (MANAGED_IMPLICIT_SET.has(source)) {
     throw new Error(`${path}: lifecycle source '${source}' is engine-owned`);
   }
   if (liveCols.has(source)) {
+    if (allowLiveSource) return;
     throw new Error(
       `${path}: lifecycle source '${source}' is still declared — remove it and add a retiredColumns tombstone`
     );
@@ -221,7 +223,13 @@ function validateLifecycleSourceOf(args: {
   }
   const source = col.renamedFrom ?? col.widenedFrom;
   if (source !== undefined) {
-    validateLifecycleSource({ path, source, liveCols, retiredCols });
+    validateLifecycleSource({
+      path,
+      source,
+      allowLiveSource: col.renamedFrom !== undefined,
+      liveCols,
+      retiredCols,
+    });
   }
 }
 
@@ -234,6 +242,9 @@ function validateDeclaredColumnLifecycle(args: {
 }): void {
   const { tableName, colName, col, liveCols, retiredCols } = args;
   const path = `tables.${tableName}.${colName}`;
+  if (col.renamedFrom === colName || col.widenedFrom === colName) {
+    throw new Error(`${path}: lifecycle source cannot be the column itself`);
+  }
   validateLifecycleSourceOf({ path, col, liveCols, retiredCols });
   if (col.renamedFrom !== undefined && col.backfill !== undefined) {
     throw new Error(

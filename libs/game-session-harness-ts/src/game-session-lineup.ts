@@ -15,8 +15,8 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { signedInAccountOf } from '@libs/harness-ts/identity';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import {
-  createSpace,
   reopenSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
@@ -334,7 +334,7 @@ async function openHostSpace(
   label: string
 ): Promise<string> {
   const hosted = await hostedSpaceId(s, host);
-  if (hosted === null) await Promise.resolve(createSpace.act(s, host));
+  if (hosted === null) await Promise.resolve(startSpace.act(s, host));
   else {
     await present(s.actors.get(host), `${host}'s actor`).openLink(
       `/space/${hosted}`

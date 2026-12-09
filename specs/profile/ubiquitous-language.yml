@@ -415,7 +415,7 @@ terms:
     from: spaces
   - term: host
     from: spaces
-  - term: end a space
+  - term: stop a space
     from: spaces
   - term: payment record
     from: billing

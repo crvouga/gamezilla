@@ -6,7 +6,7 @@ export type SpaceDetailPhasesProps = {
   readonly presence: SpacePresence;
   /** The space's own screen; `live` once the viewer's session is open. */
   readonly stage: (live: () => boolean) => JSX.Element;
-  readonly ended: JSX.Element;
+  readonly stopped: JSX.Element;
   readonly join: JSX.Element;
 };
 
@@ -17,12 +17,12 @@ export type SpaceDetailPhasesProps = {
  */
 export function SpaceDetailPhases(props: SpaceDetailPhasesProps): JSX.Element {
   const live = (): boolean => props.presence.status === 'active';
-  const joinedEnded = (): boolean =>
-    props.presence.status === 'join' && props.presence.ended;
+  const joinedStopped = (): boolean =>
+    props.presence.status === 'join' && props.presence.stopped;
   return (
     <Switch>
       <Match when={props.presence.status !== 'join'}>{props.stage(live)}</Match>
-      <Match when={joinedEnded()}>{props.ended}</Match>
+      <Match when={joinedStopped()}>{props.stopped}</Match>
       <Match when={true}>{props.join}</Match>
     </Switch>
   );

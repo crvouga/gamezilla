@@ -47,7 +47,7 @@ function useLiveHostedIds(): Read<readonly string[]> {
   const query = createQuery(
     () => sql<IdRow>`
     SELECT id FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND (host_member_id = ${myId()} OR host_account_id = ${myId()})
     ORDER BY created_at ASC
@@ -67,7 +67,7 @@ function useRejectedCreateIds(): Read<ReadonlySet<string>> {
     INNER JOIN sync_engine_mutations AS m ON m.id = r.mutation_id
     WHERE r.deleted_at IS NULL
       AND r.code = ${'limit_reached'}
-      AND m.name = ${'createSpace'}
+      AND m.name IN (${'startSpace'}, ${'createSpace'})
   `
   );
   const value = createMemo(() => {
@@ -87,7 +87,7 @@ function useFlaggedHosted(): Read<boolean> {
     () => sql<IdRow>`
     SELECT id FROM spaces
     WHERE hosting_limit_reached = ${true}
-      AND ended_at IS NULL
+      AND (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND (host_member_id = ${myId()} OR host_account_id = ${myId()})
     LIMIT 1
@@ -99,12 +99,12 @@ function useFlaggedHosted(): Read<boolean> {
   };
 }
 
-function useEndedHostedIds(): Read<ReadonlySet<string>> {
+function useStoppedHostedIds(): Read<ReadonlySet<string>> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
     SELECT id FROM spaces
-    WHERE ended_at IS NOT NULL
+    WHERE (stopped_at IS NOT NULL OR ended_at IS NOT NULL)
       AND (host_member_id = ${myId()} OR host_account_id = ${myId()})
   `
   );
@@ -123,14 +123,14 @@ export function MeetHostedSpaces(): JSX.Element {
   const router = useRouter();
   const live = useLiveHostedIds();
   const rejected = useRejectedCreateIds();
-  const ended = useEndedHostedIds();
+  const stopped = useStoppedHostedIds();
   const flagged = useFlaggedHosted();
   const invited = useHostingInvite();
   const settled = createMemo(
     () =>
       !live.isLoading() &&
       !rejected.isLoading() &&
-      !ended.isLoading() &&
+      !stopped.isLoading() &&
       !flagged.isLoading()
   );
   const over = createMemo(
@@ -140,7 +140,7 @@ export function MeetHostedSpaces(): JSX.Element {
         live: live.value(),
         flagged: flagged.value(),
         rejected: rejected.value(),
-        ended: ended.value(),
+        stopped: stopped.value(),
         invited: invited.decision() !== null,
       })
   );
@@ -164,7 +164,7 @@ export function MeetHostedSpaces(): JSX.Element {
       )
         return null;
       const refused = rejected.value().has(current);
-      const collapsed = flagged.value() && ended.value().has(current);
+      const collapsed = flagged.value() && stopped.value().has(current);
       return refused || collapsed ? earliest : null;
     },
     (earliest) => {

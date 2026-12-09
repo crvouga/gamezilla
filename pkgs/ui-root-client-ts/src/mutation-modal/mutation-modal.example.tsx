@@ -18,7 +18,7 @@ function createDelay(): (ms: number) => Promise<void> {
 function ConfirmExample(): JSX.Element {
   const [open, setOpen] = createSignal(false);
   const delay = createDelay();
-  const endSpace = (): Promise<void> => delay(900);
+  const stopSpace = (): Promise<void> => delay(900);
   return (
     <>
       <Button
@@ -29,13 +29,13 @@ function ConfirmExample(): JSX.Element {
       <MutationModal
         visible={open()}
         onClose={() => setOpen(false)}
-        title="End space?"
+        title="Stop space?"
         message="Everyone will leave this space. This cannot be undone."
-        submitLabel="End space"
+        submitLabel="Stop space"
         variant="destructive"
-        operation={endSpace}
-        loadingLabel="Ending space…"
-        successTitle="Space ended"
+        operation={stopSpace}
+        loadingLabel="Stopping space…"
+        successTitle="Space stopped"
         successBody="Everyone has been returned to the lobby."
       />
     </>
@@ -138,15 +138,15 @@ export function MutationModalStateExample(props: {
           props.onClose();
           setOpen(false);
         }}
-        title="End space?"
+        title="Stop space?"
         message="Everyone will leave this space. This cannot be undone."
-        submitLabel="End space"
+        submitLabel="Stop space"
         variant="destructive"
         operation={operation}
-        loadingLabel="Ending space…"
-        successTitle="Space ended"
+        loadingLabel="Stopping space…"
+        successTitle="Space stopped"
         successBody="Everyone has been returned to the lobby."
-        errorTitle="Could not end the space"
+        errorTitle="Could not stop the space"
       />
     </ExampleRoot>
   );

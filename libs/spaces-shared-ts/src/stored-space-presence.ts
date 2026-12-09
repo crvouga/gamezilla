@@ -52,7 +52,7 @@ export async function storedSpacePresence(
   const rows = await db.query(sql<SpaceHostRow>`
     SELECT host_id, host_member_id, host_account_id
     FROM spaces WHERE id = ${spaceId}
-      AND deleted_at IS NULL AND ended_at IS NULL LIMIT 1
+      AND deleted_at IS NULL AND (stopped_at IS NULL AND ended_at IS NULL) LIMIT 1
   `);
   const row = rows[0];
   if (row === undefined || (row.host_id ?? '').length === 0) return null;
