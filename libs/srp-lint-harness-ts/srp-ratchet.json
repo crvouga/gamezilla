@@ -441,9 +441,6 @@
     "SRP-MOD-IO-CAPS": 10,
     "SRP-PKG-COHESION": 1
   },
-  "libs/sokoban-client-ts": {
-    "SRP-PKG-COHESION": 1
-  },
   "libs/sokoban-harness-ts": {
     "SRP-MOD-EXPORTS": 4,
     "SRP-PKG-COHESION": 1

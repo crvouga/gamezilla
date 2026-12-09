@@ -33,6 +33,12 @@ import {
   SokobanRefusal,
 } from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
+import {
+  holdToRepeat,
+  largeBoardView,
+  moveButtons,
+  tapToStep,
+} from './sokoban-preferences';
 import { useSokobanWords } from './use-sokoban-words';
 
 type SteeringState = ReturnType<typeof createSokobanSteering>;
@@ -57,13 +63,14 @@ function steeringFeedback(
 function SteeringPad(props: {
   readonly steering: SteeringState;
   readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
+  readonly repeat: boolean;
 }): JSX.Element {
   const { t } = useLingui();
   return (
     <DirectionPad
       size="xl"
       layout="arrows"
-      repeat
+      repeat={props.repeat}
       keyHints={SOKOBAN_PAD_KEYS}
       activeHeadings={props.activeHeadings}
       labels={{
@@ -99,16 +106,30 @@ function Steering(props: {
     boardTestId: 'sokoban-board',
     onDirection: steering.steer,
   });
+  const showButtons = moveButtons.use();
+  const repeatOnHold = holdToRepeat.use();
+  const stepOnTap = tapToStep.use();
+  const boardView = largeBoardView.use();
   const board = () => (
     <SokobanPlayBoard
       board={props.board}
       position={props.position}
       onDirection={steering.steer}
+      startCloser={boardView() === 'closer'}
       focusOnEntry={!props.tour}
       feedback={
         <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
       }
-      onTile={steering.tap}
+      onTile={(index) => {
+        if (stepOnTap()) steering.tap(index);
+      }}
+    />
+  );
+  const pad = (repeat: boolean) => (
+    <SteeringPad
+      steering={steering}
+      activeHeadings={activeHeadings()}
+      repeat={repeat}
     />
   );
   return (
@@ -117,15 +138,14 @@ function Steering(props: {
         position={props.position}
         complete={sokobanComplete(props.board, props.position)}
       />
-      <Show when={!props.tour} fallback={board()}>
+      <Show when={!props.tour && showButtons()} fallback={board()}>
         <PadPlayfield
           testId="sokoban-playfield"
           board={board()}
           controls={
-            <SteeringPad
-              steering={steering}
-              activeHeadings={activeHeadings()}
-            />
+            <Show when={repeatOnHold()} fallback={pad(false)}>
+              {pad(true)}
+            </Show>
           }
         />
       </Show>

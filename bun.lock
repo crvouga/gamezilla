@@ -4049,6 +4049,8 @@
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/gherkin-shared-ts": "workspace:*",
         "@pkgs/harness-root-shared-ts": "workspace:*",
+        "@pkgs/keyword-shared-ts": "workspace:*",
+        "@pkgs/kv-root-client-ts": "workspace:*",
         "@pkgs/sync-engine-harness-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@solidjs/testing-library": "catalog:",
