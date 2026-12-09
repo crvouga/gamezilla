@@ -1,5 +1,7 @@
 import {
   escalationLockBranch,
+  goalLockBranch,
+  issueBranch,
   linkedIssue,
   lockTarget,
 } from './factory-branches';
@@ -139,6 +141,29 @@ export async function disarmAutoMerge(
   return disarmed;
 }
 
+async function clearOrphanedClaimedLabels(
+  deps: FactoryDeps,
+  branches: readonly FactoryBranch[],
+  openIssues: readonly {
+    readonly number: number;
+    readonly labels: readonly string[];
+  }[]
+): Promise<void> {
+  const taken = new Set(branches.map((entry) => entry.branch));
+  const now = deps.now();
+  for (const issue of openIssues) {
+    if (!issue.labels.includes(deps.config.labels.claimed)) continue;
+    if (
+      taken.has(issueBranch(issue.number)) ||
+      taken.has(goalLockBranch(issue.number))
+    )
+      continue;
+    if (activeClaim(await deps.gh.comments(issue.number), now) !== undefined)
+      continue;
+    await deps.gh.removeLabel(issue.number, deps.config.labels.claimed);
+  }
+}
+
 export async function reap(
   deps: FactoryDeps,
   pulls: readonly FactoryPull[]
@@ -146,15 +171,19 @@ export async function reap(
   const expired: string[] = [];
   const deleted: string[] = [];
   const parked: number[] = [];
-  const paused = isPaused(deps.config, await deps.gh.openIssues());
+  const openIssues = await deps.gh.openIssues();
+  const paused = isPaused(deps.config, openIssues);
   const disarmed = paused ? await disarmAutoMerge(deps, pulls) : [];
-  for (const entry of await deps.gh.branches('factory')) {
+  const branches = await deps.gh.branches('factory');
+  for (const entry of branches) {
     const step = await reapBranch(deps, entry, pulls);
     if (step.expired) expired.push(entry.branch);
     if (step.deleted) deleted.push(entry.branch);
     if (step.parked !== undefined && !parked.includes(step.parked))
       parked.push(step.parked);
   }
+  const remaining = branches.filter((entry) => !deleted.includes(entry.branch));
+  await clearOrphanedClaimedLabels(deps, remaining, openIssues);
   return { expired, deleted, disarmed, parked };
 }
 

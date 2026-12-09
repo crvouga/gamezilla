@@ -29,6 +29,15 @@ const PLATFORM_MARKERS: readonly (readonly [string, string])[] = [
   ['ANTIGRAVITY_SESSION', 'antigravity'],
 ];
 
+const CLI_MARKERS: readonly (readonly [string, string])[] = [
+  ['CLAUDECODE', 'claude'],
+  ['CLAUDE_CODE_ENTRYPOINT', 'claude'],
+  ['CODEX_THREAD_ID', 'codex'],
+  ['CODEX_SANDBOX', 'codex'],
+  ['ANTIGRAVITY_SESSION', 'antigravity'],
+  ['ANTIGRAVITY_AGENT', 'antigravity'],
+];
+
 const VENDOR_RULES: readonly (readonly [RegExp, string])[] = [
   [/claude|anthropic|sonnet|opus|haiku/, 'anthropic'],
   [/codex|openai|\bgpt|(?:^|[^a-z0-9])o[134](?:$|[^a-z0-9])/, 'openai'],
@@ -75,14 +84,22 @@ export function inferVendor(
   return 'unknown';
 }
 
+function detectCli(env: Readonly<Record<string, string | undefined>>): string {
+  const explicit = nonEmpty(env['FACTORY_CLI']);
+  if (explicit !== undefined) return explicit;
+  for (const [marker, cli] of CLI_MARKERS) {
+    if (nonEmpty(env[marker]) !== undefined) return cli;
+  }
+  return 'unknown';
+}
+
 export function resolveProvenance(
   flags: ReadonlyMap<string, string>,
   env: Readonly<Record<string, string | undefined>>
 ): WorkerProvenance {
   const platform =
     nonEmpty(flags.get('platform'))?.toLowerCase() ?? detectPlatform(env);
-  const cli =
-    nonEmpty(flags.get('cli')) ?? nonEmpty(env['FACTORY_CLI']) ?? 'unknown';
+  const cli = nonEmpty(flags.get('cli')) ?? detectCli(env);
   const model =
     nonEmpty(flags.get('model')) ?? nonEmpty(env['FACTORY_MODEL']) ?? 'unknown';
   const vendor = inferVendor(
