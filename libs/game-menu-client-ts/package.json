@@ -31,7 +31,11 @@
     "@lingui/core": "catalog:",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/design-system-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
+    "@pkgs/keyword-shared-ts": "workspace:*",
+    "@pkgs/kv-root-client-ts": "workspace:*",
+    "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-client-ts": "workspace:*",
@@ -57,6 +61,7 @@
   "category": "client",
   "gameApi": [
     "game-client",
+    "game-preferences",
     "game-settings",
     "game-table-people.example"
   ],
