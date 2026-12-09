@@ -47,7 +47,7 @@ const PAIRS: readonly Pair[] = [
       'pathBlue',
       'pathPurple',
     ] as const
-  ).map((fg): Pair => [fg, 'background', GLYPH]),
+  ).map((fg): Pair => [fg, 'gameNumberlinkCanvas', GLYPH]),
   ...PLAYERS.flatMap((fg): Pair[] => [
     [fg, 'background', GLYPH],
     [fg, 'surface', GLYPH],
@@ -360,9 +360,9 @@ describe('path colors', () => {
       const colors = COLOR_PALETTES[scheme];
       const step = lightness(colors.pathYellow) - lightness(colors.pathOrange);
       expect(step).toBeGreaterThanOrEqual(YELLOW_ORANGE_STEP);
-      expect(ratio(colors, 'pathYellow', 'background')).toBeGreaterThanOrEqual(
-        GLYPH
-      );
+      expect(
+        ratio(colors, 'pathYellow', 'gameNumberlinkCanvas')
+      ).toBeGreaterThanOrEqual(GLYPH);
     });
   }
 });
