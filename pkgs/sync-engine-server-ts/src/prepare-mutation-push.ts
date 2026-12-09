@@ -61,6 +61,25 @@ function mergeCaptures(
   };
 }
 
+function publishableCaptureFor(
+  capture: WriteCaptureSnapshot,
+  topicMap: TopicMap | undefined
+): WriteCaptureSnapshot {
+  if (topicMap === undefined) return capture;
+  const tables = capture.tables.filter(
+    (table) => topicMap[table] !== undefined
+  );
+  const ids: Record<string, readonly string[]> = {};
+  const images: Record<string, readonly QueryRow[]> = {};
+  for (const table of tables) {
+    const tableIds = capture.ids[table];
+    if (tableIds !== undefined) ids[table] = tableIds;
+    const tableImages = capture.images[table];
+    if (tableImages !== undefined) images[table] = tableImages;
+  }
+  return { tables, ids, images };
+}
+
 export async function prepareMutationPush(args: {
   readonly db: SqlClient;
   readonly auth: TopicMapCtx;
@@ -76,9 +95,11 @@ export async function prepareMutationPush(args: {
     topicMap === undefined
       ? []
       : await topicsFromWriteCapture({ topicMap, capture, ctx, db });
-  const rows = args.rowImageFanout
-    ? await fanoutRowsForCapture(db, capture)
-    : undefined;
+  const publishable = publishableCaptureFor(capture, topicMap);
+  const rows =
+    args.rowImageFanout && publishable.tables.length > 0
+      ? await fanoutRowsForCapture(db, publishable)
+      : undefined;
   const publishImages =
     rows !== undefined && filterPublishableImages(rows, topicMap, ctx) === rows;
   const images = !publishImages

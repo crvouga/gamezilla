@@ -115,21 +115,30 @@ function assertMutationAllowed(
   return classified;
 }
 
+function returnsFullRowImage(query: Sql<unknown>): boolean {
+  return (
+    !hasReturningClause(query) || /\bRETURNING\s+\*\s*;?\s*$/i.test(query.sql)
+  );
+}
+
 async function executeManagedWrite<T extends Record<string, unknown>>(
   deps: WrapDeps,
   query: Sql<T>,
   table: string,
   op: WriteOp
 ): Promise<T[]> {
-  deps.capture.touch(table);
   if (table === 'client_config' || table === 'billing_subscriptions') {
     bumpRequestReadVersion(deps.tx, 'access');
   }
   const injected = NON_DOMAIN_WRITE_TABLES.has(table)
     ? query
     : injectManagedColumns(query, deps.env, op);
+  const fullImages = returnsFullRowImage(injected);
   const rows = await deps.tx.query(withReturning(injected));
-  if (rows.length > 0) deps.capture.addImages(table, rows);
+  if (rows.length > 0) {
+    if (fullImages) deps.capture.addImages(table, rows);
+    else deps.capture.addIds(table, rows);
+  }
   return rows;
 }
 

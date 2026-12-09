@@ -3,6 +3,7 @@ import {
   drainAndNotifyOutbox,
   setOutboxConsumerRegistry,
 } from '@libs/app-root-server-ts/outbox-drain';
+import { runScheduledOutboxRound } from '@libs/app-root-server-ts/scheduled-outbox-round';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -250,4 +251,45 @@ test('a typed drain preserves row topics from its composed registry', async () =
   expect(
     frames.get('user:alice')?.rows?.['notes']?.map((row) => row['body'])
   ).toEqual(['alice-only']);
+});
+
+test('a scheduled outbox round publishes fenced row images with a monotonic checkpoint', async () => {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  try {
+    await reconcileOutbox(db);
+    for (const schema of [notes, syncEngineServerSchema])
+      await reconcileSqliteSchema(db, schema);
+    const consumerRegistry = notesConsumerRegistry(['alice', 'bob'], {});
+    const frames = new Map<string, PushMessage>();
+    const pubsub = recordingPubSub(frames);
+    const env = {
+      now: () => new Date(1_700_000_000_000),
+      createId: () => 'ready',
+    };
+    const topicMap: TopicMap = {
+      notes: {
+        topics: (row) => [`user:${String(row['owner_id'])}`],
+      },
+    };
+    await new Outbox({ tx: db, env }).send({ id: 'ready', message: Ready({}) });
+    await runScheduledOutboxRound({
+      db,
+      clock: { now: () => 1_700_000_000_000 },
+      createId: env.createId,
+      objectStore: new ObjectStoreImplInMemory(),
+      consumerRegistry,
+      topicMap,
+      pubsub,
+    });
+    expect(frames.get('user:alice')?.checkpoint).toBeDefined();
+    expect(
+      frames.get('user:alice')?.rows?.['notes']?.map((row) => row['body'])
+    ).toEqual(['alice-only']);
+    expect(
+      frames.get('user:bob')?.rows?.['notes']?.map((row) => row['body'])
+    ).toEqual(['bob-only']);
+  } finally {
+    await db.disconnect();
+  }
 });
