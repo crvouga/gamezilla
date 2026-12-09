@@ -84,6 +84,7 @@ function deploymentsFor(
 function world(options: WorldOptions) {
   let live = OLD_VERSION;
   const posts: Posted[] = [];
+  const postPaths: string[] = [];
   const puts: unknown[] = [];
   let reads = 0;
   const call: CloudflareCall = async (method, path, body) => {
@@ -93,6 +94,7 @@ function world(options: WorldOptions) {
     }
     if (method === 'POST') {
       const posted = parseShape(postedShape, body, 'posted deployment');
+      postPaths.push(path);
       posts.push(posted);
       live = present(posted.versions[0], 'posted.versions[0]').version_id;
       return {};
@@ -115,7 +117,7 @@ function world(options: WorldOptions) {
     sleep: async () => undefined,
     log: () => undefined,
   };
-  return { ports, posts, puts, live: () => live };
+  return { ports, posts, postPaths, puts, live: () => live };
 }
 
 test('a newer commit switches traffic with exactly one atomic deployment', async () => {
@@ -169,7 +171,7 @@ test('production with no recorded commit accepts the first promotion', async () 
   expect(w.posts).toHaveLength(1);
 });
 
-test('a failed smoke check rolls back to the previous version and fails', async () => {
+test('a failed smoke check rolls back to the previous version with force=true and fails', async () => {
   const w = world({
     relation: 'ahead',
     healthy: (version) => version !== NEW_VERSION,
@@ -178,6 +180,10 @@ test('a failed smoke check rolls back to the previous version and fails', async 
     `rolled back to ${OLD_VERSION}; recovery health checks passed`
   );
   expect(w.posts).toHaveLength(2);
+  expect(w.postPaths).toEqual([
+    '/accounts/acct/workers/scripts/app-prod/deployments',
+    '/accounts/acct/workers/scripts/app-prod/deployments?force=true',
+  ]);
   expect(w.posts[1]?.versions[0]?.version_id).toBe(OLD_VERSION);
   expect(w.posts[1]?.annotations['workers/message']).toMatch(/^rollback\b/);
   expect(w.live()).toBe(OLD_VERSION);
@@ -208,15 +214,18 @@ function recovery(healthy: boolean) {
     },
   ];
   const posts: unknown[] = [];
+  const postPaths: string[] = [];
   let live = NEW_VERSION;
   return {
     posts,
+    postPaths,
     options: {
       accountId: 'acct',
       workerName: 'app-prod',
       healthUrls: URLS,
-      call: async (method: string, _path: string, body?: unknown) => {
+      call: async (method: string, path: string, body?: unknown) => {
         if (method === 'POST') {
+          postPaths.push(path);
           posts.push(body);
           live = OLD_VERSION;
           return {};
@@ -245,6 +254,9 @@ test('recovery rolls an unhealthy production back to the earlier version', async
     to: OLD_VERSION,
   });
   expect(r.posts).toHaveLength(1);
+  expect(r.postPaths).toEqual([
+    '/accounts/acct/workers/scripts/app-prod/deployments?force=true',
+  ]);
 });
 
 test('a changed cron schedule is applied exactly once after the switch is verified', async () => {

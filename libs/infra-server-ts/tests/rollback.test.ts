@@ -70,12 +70,16 @@ test('a Worker with no earlier good version has no target', () => {
 function cloudflare(deployments: readonly Deployment[]): {
   readonly call: CloudflareCall;
   readonly posts: unknown[];
+  readonly postPaths: string[];
 } {
   const posts: unknown[] = [];
+  const postPaths: string[] = [];
   return {
     posts,
-    call: async (method, _path, body) => {
+    postPaths,
+    call: async (method, path, body) => {
       if (method === 'GET') return { deployments };
+      postPaths.push(path);
       posts.push(body);
       return {};
     },
@@ -92,6 +96,14 @@ test('rolling back sends all traffic to the target in one deployment', async () 
       versions: [{ version_id: A, percentage: 100 }],
       annotations: { 'workers/message': `rollback from ${B} to ${A}` },
     },
+  ]);
+});
+
+test('rolling back passes force=true so changed secrets do not reject the deployment', async () => {
+  const { call, postPaths } = cloudflare([deployed(A), deployed(B)]);
+  await rollback({ call, accountId: 'acct', workerName: 'w' });
+  expect(postPaths).toEqual([
+    '/accounts/acct/workers/scripts/w/deployments?force=true',
   ]);
 });
 
