@@ -1,5 +1,5 @@
 import {
-  changeAvailability,
+  changeAvailabilities,
   lockOwners,
 } from '@pkgs/matchmaking-sql-shared-ts/owner-repository';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -158,19 +158,22 @@ export class MultiplayerGameRepository {
     const ended = endsGame(before, after);
     const game = await this.finalGame(before, after, nowMs, server);
     await this.tx.run(updateGameRow(game, nowMs));
-    if (server && publish !== undefined)
-      await publishMatchGame(
-        {
-          tx: this.tx,
-          env: { now: () => new Date(nowMs), createId: publish.createId },
-        },
-        game
-      );
     if (!server) return game;
-    await this.afterServerWrite(before, game, nowMs, {
-      ended,
-      synthetic: publish?.synthetic,
-    });
+    await Promise.all([
+      publish === undefined
+        ? Promise.resolve()
+        : publishMatchGame(
+            {
+              tx: this.tx,
+              env: { now: () => new Date(nowMs), createId: publish.createId },
+            },
+            game
+          ),
+      this.afterServerWrite(before, game, nowMs, {
+        ended,
+        synthetic: publish?.synthetic,
+      }),
+    ]);
     return game;
   }
 
@@ -196,19 +199,48 @@ export class MultiplayerGameRepository {
       readonly synthetic?: boolean | undefined;
     }
   ): Promise<void> {
-    await recordGameTransition(this.tx, {
-      before,
-      after: game,
-      nowMs,
-      ...(options.synthetic === undefined
-        ? {}
-        : { synthetic: options.synthetic }),
-    });
-    if (options.ended)
-      for (const ownerId of multiplayerPeople(game))
-        await changeAvailability(this.tx, { ownerId, available: true, nowMs });
-    await scheduleMultiplayerDeadline(this.tx, game, nowMs);
-    await scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs);
+    await Promise.all([
+      recordGameTransition(this.tx, {
+        before,
+        after: game,
+        nowMs,
+        ...(options.synthetic === undefined
+          ? {}
+          : { synthetic: options.synthetic }),
+      }),
+      options.ended
+        ? changeAvailabilities(this.tx, {
+            ownerIds: multiplayerPeople(game),
+            available: true,
+            nowMs,
+          })
+        : Promise.resolve(),
+      scheduleMultiplayerDeadline(this.tx, game, nowMs),
+      scheduleMultiplayerNotices(this.tx, { before, after: game }, nowMs),
+    ]);
+  }
+
+  async readReceipt(
+    ownerId: string,
+    requestId: string
+  ): Promise<{ readonly game_id: string; readonly kind: string } | undefined> {
+    const rows = await this.tx.query(sql<{ game_id: string; kind: string }>`
+      SELECT game_id, kind FROM chess_multiplayer_commands WHERE owner_id = ${ownerId} AND request_id = ${requestId}`);
+    return rows[0];
+  }
+
+  checkReceipt(
+    receipt: { readonly game_id: string; readonly kind: string } | undefined,
+    gameId: string,
+    kind: string
+  ): boolean {
+    if (receipt === undefined) return false;
+    if (receipt.game_id !== gameId || receipt.kind !== kind)
+      throw new MutationError(
+        'CHESS_REQUEST_REUSED',
+        'That request belongs to another multiplayer command.'
+      );
+    return true;
   }
 
   async repeated(
@@ -217,16 +249,8 @@ export class MultiplayerGameRepository {
     gameId: string,
     kind: string
   ): Promise<boolean> {
-    const rows = await this.tx.query(sql<{ game_id: string; kind: string }>`
-      SELECT game_id, kind FROM chess_multiplayer_commands WHERE owner_id = ${ownerId} AND request_id = ${requestId}`);
-    const receipt = rows[0];
-    if (receipt === undefined) return false;
-    if (receipt.game_id !== gameId || receipt.kind !== kind)
-      throw new MutationError(
-        'CHESS_REQUEST_REUSED',
-        'That request belongs to another multiplayer command.'
-      );
-    return true;
+    const receipt = await this.readReceipt(ownerId, requestId);
+    return this.checkReceipt(receipt, gameId, kind);
   }
 
   async remember(

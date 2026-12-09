@@ -47,16 +47,23 @@ export async function partitionFanoutRowsByTopic(args: {
   readonly rows: Readonly<Record<string, readonly QueryRow[]>>;
   readonly db?: MutationDb;
 }): Promise<Map<Topic, Record<string, QueryRow[]>>> {
-  const out: TopicRowBag = new Map();
-  for (const [table, tableRows] of Object.entries(args.rows)) {
+  const entries = Object.entries(args.rows).flatMap(([table, tableRows]) => {
     const entry = args.topicMap[table];
-    if (entry === undefined) continue;
-    const topics = await resolveTopicsByRow({
-      entry,
-      rows: tableRows,
-      ctx: args.ctx,
-      ...(args.db === undefined ? {} : { db: args.db }),
-    });
+    return entry === undefined ? [] : [{ table, tableRows, entry }];
+  });
+  const resolved = await Promise.all(
+    entries.map(({ entry, tableRows }) =>
+      resolveTopicsByRow({
+        entry,
+        rows: tableRows,
+        ctx: args.ctx,
+        ...(args.db === undefined ? {} : { db: args.db }),
+      })
+    )
+  );
+  const out: TopicRowBag = new Map();
+  for (const [entryIndex, { table, tableRows }] of entries.entries()) {
+    const topics = present(resolved[entryIndex], 'table topics');
     for (const [index, row] of tableRows.entries())
       addRowToTopics(out, table, row, present(topics[index], 'row topics'));
   }

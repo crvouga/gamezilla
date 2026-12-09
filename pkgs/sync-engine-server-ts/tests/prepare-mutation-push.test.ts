@@ -151,3 +151,88 @@ test('a topicMap table written without post-images still drops fanout row images
     await db.disconnect();
   }
 });
+
+function createTrackedTopicMap() {
+  let gameLookups = 0;
+  let playerLookups = 0;
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const gate = Promise.withResolvers<void>();
+  const resolveTable = async (
+    rows: readonly Record<string, unknown>[],
+    topics: readonly string[],
+    count: () => void
+  ) => {
+    count();
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    if (inFlight >= 2) gate.resolve();
+    await Promise.race([gate.promise, Promise.resolve()]);
+    inFlight -= 1;
+    return rows.map(() => topics);
+  };
+  const topicMap: TopicMap = {
+    chess_multiplayer_games: {
+      topics: () => ['user:white', 'user:black'],
+      topicsByRow: (rows) =>
+        resolveTable(rows, ['user:white', 'user:black'], () => {
+          gameLookups += 1;
+        }),
+    },
+    chess_multiplayer_players: {
+      topics: () => ['user:white'],
+      topicsByRow: (rows) =>
+        resolveTable(rows, ['user:white'], () => {
+          playerLookups += 1;
+        }),
+    },
+  };
+  return {
+    topicMap,
+    counts: () => ({ gameLookups, playerLookups, maxInFlight }),
+  };
+}
+
+test('rowImageFanout resolves each table topics once and pipelines across tables', async () => {
+  const db = await openServerDb();
+  const { topicMap, counts } = createTrackedTopicMap();
+  const playerRow = { id: 'player-1', owner_id: 'white', game_id: 'game-1' };
+  try {
+    const push = await prepareMutationPush({
+      db,
+      auth: AUTH,
+      captures: [
+        {
+          tables: ['chess_multiplayer_games', 'chess_multiplayer_players'],
+          ids: {
+            chess_multiplayer_games: ['game-1'],
+            chess_multiplayer_players: ['player-1'],
+          },
+          images: {
+            chess_multiplayer_games: [GAME_ROW],
+            chess_multiplayer_players: [playerRow],
+          },
+        },
+      ],
+      topicMap,
+      rowImageFanout: true,
+      now: () => 1_000,
+    });
+    expect(counts()).toEqual({
+      gameLookups: 1,
+      playerLookups: 1,
+      maxInFlight: 2,
+    });
+    expect(push.pushSeqs.get('user:white')).toBe('1');
+    expect(push.pushSeqs.get('user:black')).toBe('1');
+    expect(push.rowsByTopic?.get('user:black')).toEqual({
+      chess_multiplayer_games: [GAME_ROW],
+    });
+    expect(push.rowsByTopic?.get('user:white')).toEqual({
+      chess_multiplayer_games: [GAME_ROW],
+      chess_multiplayer_players: [playerRow],
+    });
+  } finally {
+    await db.disconnect();
+  }
+});
