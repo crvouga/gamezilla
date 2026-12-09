@@ -1,3 +1,4 @@
+import type { FeatureFlagOverrides } from '@libs/app-config-shared-ts/feature-flags';
 import type { ModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import type { OpenSqlClient } from '@libs/sub-shared-ts/sync';
 import type { AuthProviderModule } from '@pkgs/auth-root-shared-ts/auth-provider-module';
@@ -36,6 +37,7 @@ export type ServerEnv = {
   readonly moderation: ModerationRules;
   readonly protection: DeploymentProtection;
   readonly adminAccountIds?: readonly string[];
+  readonly featureFlags?: FeatureFlagOverrides;
   readonly serverUrl: string | null;
   readonly observabilityCollectorUrl?: string | null;
   readonly observabilityLogsUrl?: string | null;

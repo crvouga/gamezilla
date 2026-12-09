@@ -1,5 +1,6 @@
 import { DEFAULT_BILLING_GRACE_PERIOD_MS } from './client-config-defaults';
 import { ClientConfigKey } from './client-config-keys';
+import { type FeatureFlagOverrides, parseFlagRecord } from './feature-flags';
 
 export type ClientConfigDbRow = {
   readonly id: string;
@@ -20,6 +21,7 @@ export type ClientRuntimeConfig = {
   readonly llm_enabled: boolean;
   readonly pubsub_url: string | null;
   readonly billing_grace_period_ms: number;
+  readonly feature_flags: FeatureFlagOverrides;
 };
 
 export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
@@ -31,6 +33,7 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   llm_enabled: false,
   pubsub_url: null,
   billing_grace_period_ms: DEFAULT_BILLING_GRACE_PERIOD_MS,
+  feature_flags: {},
 };
 
 function readBoolean(raw: unknown): boolean {
@@ -110,6 +113,9 @@ export function parseClientConfigRows(
     pubsub_url: parseNullableString(liveValue(byId, ClientConfigKey.pubsubUrl)),
     billing_grace_period_ms: parseGracePeriodMs(
       liveValue(byId, ClientConfigKey.billingGracePeriodMs)
+    ),
+    feature_flags: parseFlagRecord(
+      liveValue(byId, ClientConfigKey.featureFlags)
     ),
   };
 }

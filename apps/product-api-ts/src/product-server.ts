@@ -39,6 +39,7 @@ import {
   resolveCheckoutProvider,
   workerEnvToSecretRecord,
 } from '@libs/app-root-shared-ts/env';
+import { readFeatureFlagOverrides } from '@libs/app-root-shared-ts/feature-flags';
 import { ApiSecretName } from '@libs/app-root-shared-ts/secret-names';
 import { createApiSecretStore } from '@libs/app-root-shared-ts/secret-store';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
@@ -247,6 +248,7 @@ function buildServerEnv(args: {
     moderation: shippedModerationRules(),
     protection: readDeploymentProtection(env),
     adminAccountIds: readAdminAccountIds(env),
+    featureFlags: readFeatureFlagOverrides(env),
     serverUrl,
     ...telemetryEndpointOptions(env),
     ...businessEventDeliveryOptions(env, workerHttp, wallTimers),

@@ -1,8 +1,10 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { useObjectStore } from '@pkgs/object-store-root-client-ts/solid';
+import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
-import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { useAudioPlaybackPort } from '@pkgs/sounds-client-ts/solid';
+import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
 import type {
   TtsAudioFormat,
   TtsSynthesizeResponse,
@@ -19,15 +21,126 @@ import {
   type ParentProps,
   untrack,
 } from 'solid-js';
-import { playSynthesized } from './play-synthesized';
-import { TtsClient } from './tts-client';
-import type { TtsPlayerSnapshot } from './tts-player-controller';
-import { createTtsPlayerController } from './tts-player-controller';
+import type { playSynthesized } from './play-synthesized';
+import type {
+  TtsPlayerController,
+  TtsPlayerSnapshot,
+} from './tts-player-controller';
 
 type FetchFn = (
   input: RequestInfo | URL,
   init?: RequestInit
 ) => Promise<Response>;
+
+const IDLE_SNAPSHOT: TtsPlayerSnapshot = {
+  isPlaying: false,
+  currentUrl: null,
+  durationMs: null,
+};
+
+type TtsRuntime = {
+  readonly synthesize: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
+  readonly player: TtsPlayerController;
+  readonly runPlay: typeof playSynthesized;
+};
+
+type LazyTtsOptions = {
+  readonly apiUrl: string;
+  readonly objectStore: ObjectStore;
+  readonly fetch: FetchFn;
+  readonly audio: AudioPlaybackPort;
+  readonly setSnapshot: (snapshot: TtsPlayerSnapshot) => void;
+  readonly setCurrentText: (text: string) => void;
+};
+
+const TTS_CLIENT = deferredModule(() => import('./tts-client'));
+const TTS_PLAYER = deferredModule(() => import('./tts-player-controller'));
+const PLAY_SYNTHESIZED = deferredModule(() => import('./play-synthesized'));
+
+async function buildTtsRuntime(options: {
+  readonly apiUrl: string;
+  readonly objectStore: ObjectStore;
+  readonly fetch: FetchFn;
+  readonly audio: AudioPlaybackPort;
+}): Promise<TtsRuntime> {
+  const [clientMod, playerMod, playMod] = await Promise.all([
+    TTS_CLIENT.load(),
+    TTS_PLAYER.load(),
+    PLAY_SYNTHESIZED.load(),
+  ]);
+  const client = new clientMod.TtsClient({
+    apiUrl: options.apiUrl,
+    objectStore: options.objectStore,
+    fetch: options.fetch,
+  });
+  return {
+    synthesize: (args) =>
+      client.synthesize({
+        text: args.text,
+        voice: args.voice,
+        format: args.format,
+        signal: args.signal,
+      }),
+    player: playerMod.createTtsPlayerController({ audio: options.audio }),
+    runPlay: playMod.playSynthesized,
+  };
+}
+
+function createLazyTtsController(options: LazyTtsOptions) {
+  let runtime: TtsRuntime | null = null;
+  let pending: Promise<TtsRuntime> | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let disposed = false;
+
+  const loadRuntime = (): Promise<TtsRuntime> => {
+    if (runtime !== null) return Promise.resolve(runtime);
+    pending ??= buildTtsRuntime(options).then(
+      (built) => {
+        if (disposed) {
+          pending = null;
+          built.player.dispose();
+          throw new Error('TtsProvider disposed');
+        }
+        unsubscribe = built.player.subscribe(() => {
+          options.setSnapshot(built.player.getSnapshot());
+        });
+        options.setSnapshot(built.player.getSnapshot());
+        runtime = built;
+        return built;
+      },
+      (error: unknown) => {
+        pending = null;
+        throw error;
+      }
+    );
+    return pending;
+  };
+
+  return {
+    synthesize: (args: TtsArgs): Promise<TtsSynthesizeResponse> =>
+      loadRuntime().then((rt) => rt.synthesize(args)),
+    play: async (args: TtsArgs): Promise<void> => {
+      const rt = await loadRuntime();
+      if (disposed || args.signal.aborted) return;
+      await rt.runPlay(args, rt.synthesize, async (result) => {
+        if (disposed) return;
+        options.setCurrentText(args.text);
+        await rt.player.play(result.url);
+      });
+    },
+    stop: (): void => {
+      runtime?.player.stop();
+    },
+    dispose: (): void => {
+      disposed = true;
+      unsubscribe?.();
+      unsubscribe = null;
+      runtime?.player.dispose();
+      runtime = null;
+      pending = null;
+    },
+  };
+}
 
 export type TtsArgs = {
   readonly text: string;
@@ -66,26 +179,20 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
   const objectStore = useObjectStore();
   const http = useHttpClient();
   const audio = useAudioPlaybackPort();
-  const client = untrack(
-    () =>
-      new TtsClient({
-        apiUrl: props.apiUrl,
-        objectStore,
-        fetch: props.fetch ?? http.fetch.bind(http),
-      })
-  );
-  const player = createTtsPlayerController({ audio });
-  onCleanup(() => player.dispose());
-  const snapshot = createSubscriptionSignal<TtsPlayerSnapshot>(player);
+  const [snapshot, setSnapshot] =
+    createSignal<TtsPlayerSnapshot>(IDLE_SNAPSHOT);
   const [currentText, setCurrentText] = createSignal<string | null>(null);
-
-  const synthesize = (args: TtsArgs) =>
-    client.synthesize({
-      text: args.text,
-      voice: args.voice,
-      format: args.format,
-      signal: args.signal,
-    });
+  const controller = untrack(() =>
+    createLazyTtsController({
+      apiUrl: props.apiUrl,
+      objectStore,
+      fetch: props.fetch ?? http.fetch.bind(http),
+      audio,
+      setSnapshot,
+      setCurrentText,
+    })
+  );
+  onCleanup(() => controller.dispose());
 
   const current = createMemo<TtsCurrent | null>(() => {
     const url = snapshot().currentUrl;
@@ -93,14 +200,10 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
     return url !== null && text !== null ? { text, url } : null;
   });
   const api: TtsApi = {
-    synthesize,
-    prefetch: synthesize,
-    play: (args) =>
-      playSynthesized(args, synthesize, async (result) => {
-        setCurrentText(args.text);
-        await player.play(result.url);
-      }),
-    stop: player.stop,
+    synthesize: controller.synthesize,
+    prefetch: controller.synthesize,
+    play: controller.play,
+    stop: controller.stop,
     isPlaying: () => snapshot().isPlaying,
     current,
     durationMs: () => snapshot().durationMs,

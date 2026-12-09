@@ -17,6 +17,7 @@ import type {
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { isReadinessBody } from '../src/canary';
 import {
   fieldOf,
   type Guard,
@@ -138,7 +139,8 @@ function releasePorts(accountId: string): ReleasePorts {
         });
         if (response.status !== 200) return false;
         const body: unknown = await response.json();
-        return fieldOf(body, 'status') === 'ok';
+        if (url.endsWith('/api/health/ready')) return isReadinessBody(body);
+        return isReadinessBody(body) || fieldOf(body, 'status') === 'ok';
       } catch {
         return false;
       }
@@ -150,7 +152,7 @@ function releasePorts(accountId: string): ReleasePorts {
 
 function healthUrls(env: EnvFile): readonly string[] {
   return [env.hosts.apex, env.hosts.api].map(
-    (host) => `https://${host}/api/health`
+    (host) => `https://${host}/api/health/ready`
   );
 }
 
