@@ -79,6 +79,7 @@ export type FactoryConfig = {
   readonly platforms: Readonly<Record<string, PlatformPolicy>>;
   readonly roles: RoleIdentities;
   readonly reviewers: readonly ReviewerConfig[];
+  readonly maxActiveClaims?: number;
   readonly quotaBudgets: Readonly<Record<string, QuotaBudget>>;
   readonly idleAlertMinutes: number;
   readonly operatorActions: readonly OperatorAction[];
@@ -191,6 +192,7 @@ const FIELDS: Readonly<Record<string, Guard<unknown>>> = {
 };
 
 const OPTIONAL_FIELDS: Readonly<Record<string, Guard<unknown>>> = {
+  maxActiveClaims: integerBetween(1, 50),
   regressionTest: isRegressionCommand,
 };
 
