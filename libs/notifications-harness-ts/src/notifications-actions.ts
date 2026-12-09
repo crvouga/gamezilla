@@ -28,16 +28,6 @@ export const openInbox = scenarioAction({
   },
 });
 
-export const dismissSignInInvitation = scenarioAction({
-  name: 'dismissSignInInvitation',
-  act: async (s, actorId: string) => {
-    const ui = await actorUi(s, actorId);
-    await ui.get(Handles.authModalClose).tap({ timeoutMs: WAIT_MS });
-    await ui.get(Handles.authModalClose).expect.hidden({ timeoutMs: WAIT_MS });
-    await s.session.waitForIdle();
-  },
-});
-
 export async function inboxAsksToSignIn(
   s: ProductHarness,
   actorId: string
@@ -46,7 +36,4 @@ export async function inboxAsksToSignIn(
   return ui.get('permission-denial').isVisible();
 }
 
-export const NOTIFICATIONS_HARNESS_ACTIONS = [
-  openInbox,
-  dismissSignInInvitation,
-];
+export const NOTIFICATIONS_HARNESS_ACTIONS = [openInbox];

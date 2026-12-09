@@ -2,18 +2,37 @@ import type { SubRoute } from '@libs/sub-client-ts/client';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { type Component, createComponent, onSettled } from 'solid-js';
+import {
+  AccountDeviceLoading,
+  AccountDevicesLoading,
+  AccountLoading,
+  AccountProvidersLoading,
+} from './account-route-loading';
 import { DEV_INSPECTOR_ENABLED } from './dev-inspector-enabled';
 import MoreScreen from './more';
 
 export type AppRouteEntry = SubRoute;
 
-const AccountScreen = deferredComponent(() => import('./account'));
-const AccountDeviceScreen = deferredComponent(() => import('./account-device'));
+const AccountScreen = deferredComponent(() => import('./account'), {
+  fallback: () => createComponent(AccountLoading, {}),
+});
+const AccountDeviceScreen = deferredComponent(
+  () => import('./account-device'),
+  {
+    fallback: () => createComponent(AccountDeviceLoading, {}),
+  }
+);
 const AccountDevicesScreen = deferredComponent(
-  () => import('./account-devices')
+  () => import('./account-devices'),
+  {
+    fallback: () => createComponent(AccountDevicesLoading, {}),
+  }
 );
 const AccountProvidersScreen = deferredComponent(
-  () => import('./account-providers')
+  () => import('./account-providers'),
+  {
+    fallback: () => createComponent(AccountProvidersLoading, {}),
+  }
 );
 const ClientEventsScreen = deferredComponent(() => import('./client-events'));
 const ClientSqlScreen = deferredComponent(() => import('./client-sql'));
