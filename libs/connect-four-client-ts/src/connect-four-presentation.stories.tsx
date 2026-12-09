@@ -14,6 +14,7 @@ import { TWO_PLAYER_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSignal, merge } from 'solid-js';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { OnDevice, type SavedPreferences } from './connect-four-device.example';
 import {
   ConnectFourGameBoard,
   connectFourPresentation,
@@ -301,5 +302,70 @@ export const ConnectFourToWin: Story = {
     await expect(
       canvas.getByTestId('game-session-board-column-2')
     ).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+function onDevice(
+  saved: SavedPreferences,
+  render: NonNullable<typeof meta.render>
+): NonNullable<typeof meta.render> {
+  return (args, context) => (
+    <OnDevice saved={saved}>{render(args, context)}</OnDevice>
+  );
+}
+
+const confirming = { confirmDrop: true };
+
+/**
+ * With Confirm before dropping on, a first selection only chooses the column:
+ * its tint, number ring and dashed landing outline stay put, and the line
+ * under the board says to select it again.
+ */
+export const ColumnChosen: Story = {
+  args: { position: after(MID_GAME_LONGER) },
+  parameters: {
+    table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
+  },
+  render: onDevice(confirming, meta.render),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const column = await canvas.findByTestId('game-session-board-column-6');
+    await userEvent.click(column);
+    await userEvent.unhover(column);
+    await expect(column).toHaveAttribute('data-previewed', 'true');
+    await expect(
+      canvas.getByTestId('game-session-board-prompt')
+    ).toHaveTextContent('Select column 6 again to drop');
+  },
+};
+
+/** Selecting the chosen column again drops the disc. */
+export const ConfirmBeforeDropping: Story = {
+  render: onDevice(confirming, interactiveRender),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const column = await canvas.findByTestId('game-session-board-column-4');
+    await userEvent.click(column);
+    await expect(
+      canvas.getByTestId('game-session-board-cell-3')
+    ).toHaveAttribute('data-disc', '0');
+    await userEvent.click(column);
+    await expect(
+      canvas.getByTestId('game-session-board-cell-3')
+    ).toHaveAttribute('data-disc', '1');
+  },
+};
+
+/** With Mark the last disc played off, the newest disc is not ringed. */
+export const WithoutLastDiscMarker: Story = {
+  args: { position: after(MID_GAME_LONGER) },
+  parameters: {
+    table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
+  },
+  render: onDevice({ markLastDisc: false }, meta.render),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelectorAll('[data-last="true"]')
+    ).toHaveLength(0);
   },
 };
