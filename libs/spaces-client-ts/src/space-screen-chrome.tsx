@@ -10,6 +10,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { SpacePersonCapability } from '@pkgs/space-ui-client-ts/space-person-actions';
 import type { SpaceShellTestIds } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
+  SpaceActivityPill,
   SpaceRole,
   SpacePerson as SpaceShellPerson,
 } from '@pkgs/space-ui-client-ts/space-types';
@@ -42,8 +43,11 @@ import {
   useSpacesNavTitle,
 } from './spaces-nav-context';
 import { useIdleMemberIds } from './use-idle-members';
+import { useSpaceActivityPill } from './use-space-activity-pill';
 import { useSpaceCan } from './use-space-can';
 import { useSpaceDisplayTitle } from './use-space-display-title';
+import { useSpaceFeed } from './use-space-feed';
+import { useSpaceFeedWords } from './use-space-feed-words';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 import { useSpacePerson } from './use-space-people';
 
@@ -63,6 +67,8 @@ export type SpaceScreenChromeValue = {
   readonly onBack: () => void;
   readonly backLabel: string | undefined;
   readonly onMembers: () => void;
+  readonly onActivity?: (() => void) | undefined;
+  readonly activity?: SpaceActivityPill | null | undefined;
   readonly onSettings: (() => void) | undefined;
   readonly onLeave: (() => void) | undefined;
   readonly onStop: (() => void) | undefined;
@@ -189,7 +195,12 @@ function useSpaceChromeSources() {
   const place = useSpacesNavPlace();
   const overlays = useSpaceOverlays();
   const canLeave = useSpaceCan(spaceId, PERMISSION.spacesLeave);
+  const items = useSpaceFeed();
+  const describe = useSpaceFeedWords(items);
+  const activity = useSpaceActivityPill({ items, describe });
   return {
+    feed: { items, describe },
+    activity,
     sessionUi,
     spaceId,
     title,
@@ -212,6 +223,7 @@ function chromeTestIds(backTestId: string) {
     back: backTestId,
     title: Handles.spaceTitle,
     people: Handles.spaceMembersButton,
+    activity: Handles.spaceActivityButton,
     settings: Handles.spaceSettings,
     minimize: Handles.spaceClose,
     name: Handles.spaceName,
@@ -257,6 +269,10 @@ function spaceChromeValue(
       return back.label();
     },
     onMembers: overlays.openMembers,
+    onActivity: overlays.openActivity,
+    get activity() {
+      return sources.activity();
+    },
     get onSettings() {
       return canManage() ? overlays.openSettings : undefined;
     },
@@ -294,6 +310,7 @@ export function SpaceScreenChromeProvider(
         spaceName={sources.title()}
         canManage={sources.canManage()}
         overlays={sources.overlays}
+        feed={sources.feed}
       />
     </SpaceScreenChromeContext>
   );

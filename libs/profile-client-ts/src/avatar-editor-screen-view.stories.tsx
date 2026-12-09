@@ -1,4 +1,4 @@
-import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-notice';
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -21,7 +21,6 @@ const meta = {
     draft: SAVED,
     seedFallback: STORY_PROFILE_ID,
     canSave: false,
-    seedCopied: false,
     confirmingDiscard: false,
     onDraftChange: fn(),
     onRandomizeSeed: fn(),
@@ -65,9 +64,6 @@ export const Randomize: Story = {
 export const BlankSeed: Story = {
   args: { draft: { ...SAVED, seed: '' }, canSave: true },
 };
-
-/** The seed was just copied: the copy button confirms it. */
-export const SeedCopied: Story = { args: { seedCopied: true } };
 
 /** Leaving with unsaved changes asks before throwing them away. */
 export const ConfirmDiscard: Story = {

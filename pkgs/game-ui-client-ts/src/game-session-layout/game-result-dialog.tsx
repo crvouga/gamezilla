@@ -2,6 +2,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CrownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createSignal, untrack } from 'solid-js';
@@ -55,7 +56,7 @@ export function GameResultDialog(props: {
   readonly dismissOnBackdrop?: boolean | undefined;
   /** The outcome card (`GameResultCard`). */
   readonly outcome: JSX.Element;
-  /** The session's alerts (a refused rematch), said over the commands. */
+  /** The session's alerts (a refused rematch), as toasts over the dialog. */
   readonly alerts?: JSX.Element | undefined;
   /** Promoted high-intent primary CTA above secondary actions. */
   readonly primaryAction?: JSX.Element | undefined;
@@ -79,7 +80,7 @@ export function GameResultDialog(props: {
     >
       <div class={styles['body']}>
         {props.outcome}
-        <div class={styles['alerts']}>{props.alerts}</div>
+        <ToastStack placement="dialog">{props.alerts}</ToastStack>
         <div class={styles['primary']}>{props.primaryAction}</div>
         <div class={styles['actions']}>{props.actions}</div>
         <div class={styles['footer']}>{props.footer}</div>

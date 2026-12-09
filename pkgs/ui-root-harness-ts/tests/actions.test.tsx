@@ -204,17 +204,16 @@ describe('CopyToClipboardField', () => {
 });
 
 describe('FormActionsFooter', () => {
-  test('submit runs the operation with success feedback; cancel fires', async () => {
+  test('submit runs the operation and a toast says it saved; cancel fires', async () => {
     const operation = mock(async () => {});
     const onCancel = mock();
-    const { clock } = renderUi(() => (
+    renderUi(() => (
       <FormActionsFooter
         submit={{
           label: 'Save',
           loadingLabel: 'Saving…',
           successLabel: 'Saved',
           operation,
-          successHoldMs: 300,
         }}
         cancel={{ label: 'Cancel', onClick: onCancel }}
       />
@@ -223,9 +222,11 @@ describe('FormActionsFooter', () => {
     expect(save).toHaveAttribute('type', 'submit');
     fireEvent.click(save);
     expect(operation).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible();
-    clock.advance(300);
-    expect(await screen.findByRole('button', { name: 'Save' })).toBeVisible();
+    const toast = await screen.findByTestId('toast');
+    expect(toast).toHaveTextContent('Saved');
+    expect(toast).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Saved' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

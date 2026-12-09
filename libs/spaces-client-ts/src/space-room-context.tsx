@@ -1,4 +1,4 @@
-import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-module-name';
+import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-topic';
 import type { AnyRoomClient } from '@pkgs/room-root-client-ts/room-clients-context';
 import { RoomClientsProvider } from '@pkgs/room-root-client-ts/room-clients-context';
 import type { JSX } from '@solidjs/web';

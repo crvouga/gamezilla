@@ -9,7 +9,7 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { flush, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 function mount(args: {
@@ -41,29 +41,60 @@ function mount(args: {
   ));
 }
 
-type ObservedTarget = { target: Element; callback: () => void };
-
-function stubResizeObserver(observed: ObservedTarget[]): () => void {
-  const original = globalThis.ResizeObserver;
-  globalThis.ResizeObserver = class {
-    readonly #notify: () => void;
-    constructor(callback: ResizeObserverCallback) {
-      this.#notify = () => callback([], this);
-    }
-    observe(target: Element): void {
-      observed.push({ target, callback: this.#notify });
-    }
-    unobserve(): void {}
-    disconnect(): void {}
-  };
-  return () => {
-    globalThis.ResizeObserver = original;
-  };
+function phaseDialog(phase: string): Element | null {
+  return document.querySelector(
+    `[data-component="MutationModal"][data-phase="${phase}"]`
+  );
 }
 
-function registerIdleToSuccessFlow(): void {
-  test('idle → loading → success; Done dismisses and fires onSuccess', async () => {
+function registerWaitDialog(): void {
+  test('a long wait fades in a wait dialog of its own and Escape only closes', async () => {
     const user = userEvent.setup();
+    const onClose = mock();
+    const r = mount({
+      operation: () =>
+        new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, 500);
+        }),
+      onClose,
+    });
+    expect(
+      screen.getByRole('dialog', { name: 'Stop space?' })
+    ).toBeInTheDocument();
+    const confirmDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="idle"]'
+    );
+    expect(phaseDialog('loading')).toBeNull();
+    expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
+    const submit = screen.getByTestId('submit');
+    expect(submit).toHaveAttribute('data-intent', 'danger');
+    expect(submit).toHaveAttribute('data-agent-confirm', 'Stop space');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+
+    fireEvent.click(submit);
+    r.clock.advance(LOADING_FACE_DELAY_MS - 1);
+    expect(screen.queryByText('Ending…')).toBeNull();
+    expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
+    expect(phaseDialog('loading')).toBeNull();
+    r.clock.advance(1);
+    expect(await screen.findByText('Ending…')).toBeInTheDocument();
+    const waitDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="loading"]'
+    );
+    expect(waitDialog).not.toBe(confirmDialog);
+    expect(waitDialog.contains(confirmDialog)).toBe(false);
+    // regression: mutation-modal-traps-unconfirmed-command
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getAllByRole('button', { name: 'Close' }).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+}
+
+function registerSuccessDialog(): void {
+  test('success is a dialog of its own; Done dismisses and fires onSuccess', async () => {
     const onClose = mock();
     const onSuccess = mock();
     const phases: string[] = [];
@@ -76,35 +107,13 @@ function registerIdleToSuccessFlow(): void {
       onSuccess,
       onPhaseChange: (t) => phases.push(t.to),
     });
-    expect(
-      screen.getByRole('dialog', { name: 'Stop space?' })
-    ).toBeInTheDocument();
-    const phaseBand = mustQuery('[data-component="MutationStateTransition"]');
-    expect(phaseBand).toHaveAttribute('data-phase', 'idle');
-    expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
-    const submit = screen.getByTestId('submit');
-    expect(submit).toHaveAttribute('data-intent', 'danger');
-    expect(submit).toHaveAttribute('data-agent-confirm', 'Stop space');
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-
-    fireEvent.click(submit);
-    expect(phaseBand).toHaveAttribute('data-phase', 'loading');
-    r.clock.advance(LOADING_FACE_DELAY_MS - 1);
-    expect(screen.queryByText('Ending…')).toBeNull();
-    expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
-    r.clock.advance(1);
+    const confirmDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="idle"]'
+    );
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS);
     expect(await screen.findByText('Ending…')).toBeInTheDocument();
-    // regression: mutation-modal-traps-unconfirmed-command
-    await user.keyboard('{Escape}');
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getAllByRole('button', { name: 'Close' }).length
-    ).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
-
-    r.clock.advance(500 - LOADING_FACE_DELAY_MS - 1);
-    expect(screen.getByText('Ending…')).toBeInTheDocument();
-    r.clock.advance(1);
+    r.clock.advance(500 - LOADING_FACE_DELAY_MS);
     const success = await screen.findByTestId('success');
     expect(success).toHaveAttribute('role', 'status');
     expect(
@@ -112,12 +121,64 @@ function registerIdleToSuccessFlow(): void {
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Stop space?' })).toBeNull();
     expect(success).toHaveTextContent('Everyone is out.');
-    expect(phaseBand).toHaveAttribute('data-phase', 'success');
+    const outcomeDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="success"]'
+    );
+    expect(outcomeDialog.contains(confirmDialog)).toBe(false);
 
     fireEvent.click(screen.getByTestId('dismiss'));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(phases).toEqual(['loading', 'success']);
+  });
+}
+
+function registerFocusHandOver(): void {
+  test('each dialog takes focus and the opener behind it never gets it back', async () => {
+    const [open, setOpen] = createSignal(false);
+    const r = renderUi(() => (
+      <SurfaceStackProvider>
+        <button
+          type="button"
+          data-testid="opener"
+          onClick={() => setOpen(true)}
+        >
+          Open
+        </button>
+        <MutationModal
+          visible={open()}
+          onClose={() => setOpen(false)}
+          title="Stop space?"
+          message="Everyone will leave."
+          submitLabel="Stop space"
+          operation={() =>
+            new Promise<void>((resolve) => {
+              r.timers.setTimeout(resolve, 500);
+            })
+          }
+          loadingLabel="Ending…"
+          successTitle="Space stopped"
+          successBody="Everyone is out."
+          submitDataSet={{ testid: 'submit' }}
+        />
+      </SurfaceStackProvider>
+    ));
+    const opener = screen.getByTestId('opener');
+    opener.focus();
+    fireEvent.click(opener);
+    const inDialog = (phase: string): boolean =>
+      phaseDialog(phase)
+        ?.closest('[data-component="ModalRoot"]')
+        ?.contains(document.activeElement) === true;
+    expect(await screen.findByTestId('submit')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS);
+    await screen.findByText('Ending…');
+    expect(inDialog('loading')).toBe(true);
+    r.clock.advance(500 - LOADING_FACE_DELAY_MS);
+    await screen.findByRole('dialog', { name: 'Space stopped' });
+    expect(inDialog('success')).toBe(true);
+    expect(document.activeElement).not.toBe(opener);
   });
 }
 
@@ -155,67 +216,50 @@ function registerQuickAnswers(): void {
     });
     fireEvent.click(screen.getByTestId('submit'));
     expect(await screen.findByText('room is locked')).toBeInTheDocument();
-    const face = mustQuery('[data-component="FadeSwitch"]');
-    expect(face).toHaveAttribute('data-state-key', 'error');
+    expect(phaseDialog('error')).not.toBeNull();
 
     fireEvent.click(screen.getByTestId('submit'));
-    expect(face).toHaveAttribute('data-state-key', 'error');
+    expect(phaseDialog('error')).not.toBeNull();
+    expect(phaseDialog('loading')).toBeNull();
     expect(screen.getByText('room is locked')).toBeInTheDocument();
     expect(screen.queryByText('Everyone will leave.')).toBeNull();
     r.clock.advance(LOADING_FACE_DELAY_MS - 100);
     expect(await screen.findByTestId('success')).toBeInTheDocument();
-    expect(face).toHaveAttribute('data-state-key', 'success');
+    expect(phaseDialog('success')).not.toBeNull();
   });
 }
 
-function registerOutcomeMotion(): void {
-  test('the outcome fades in and the frame glides to its measured height', async () => {
-    const observed: ObservedTarget[] = [];
-    const restoreResizeObserver = stubResizeObserver(observed);
-    try {
-      const r = mount({
-        operation: () =>
-          new Promise<void>((resolve) => {
-            r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
-          }),
-      });
-      const face = mustQuery('[data-component="FadeSwitch"]');
-      const frame = face.parentElement?.parentElement;
-      const content = face.parentElement;
-      if (!(frame instanceof HTMLElement) || !(content instanceof HTMLElement))
-        throw new Error('phase frame missing');
-      const measure = (px: number): void => {
-        Object.defineProperty(content, 'offsetHeight', {
-          configurable: true,
-          value: px,
-        });
-        for (const entry of observed) {
-          if (entry.target === content) entry.callback();
-        }
-        flush();
-      };
-      measure(120);
-      expect(
-        await screen.findByText('Everyone will leave.')
-      ).toBeInTheDocument();
-      expect(frame.style.height).toBe('120px');
-      expect(face).toHaveAttribute('data-state-key', 'idle');
-      expect(face).not.toHaveAttribute('data-swap');
-
-      fireEvent.click(screen.getByTestId('submit'));
-      expect(face).toHaveAttribute('data-state-key', 'idle');
-      r.clock.advance(LOADING_FACE_DELAY_MS - 100);
-      expect(await screen.findByTestId('success')).toBeInTheDocument();
-      expect(face).toHaveAttribute('data-state-key', 'success');
-      expect(face).toHaveAttribute('data-swap', 'odd');
-      expect(frame).toHaveAttribute('data-face', 'success');
-
-      measure(264);
-      expect(frame.style.height).toBe('264px');
-      expect(frame).not.toHaveAttribute('data-resizing');
-    } finally {
-      restoreResizeObserver();
+function registerOutcomeDialogs(): void {
+  test('each outcome is a dialog of its own: nothing inside a dialog swaps, fades or glides', async () => {
+    const r = mount({
+      operation: () =>
+        new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
+        }),
+    });
+    const confirmDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="idle"]'
+    );
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS - 100);
+    expect(await screen.findByTestId('success')).toBeInTheDocument();
+    const outcomeDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="success"]'
+    );
+    expect(outcomeDialog).not.toBe(confirmDialog);
+    expect(outcomeDialog.contains(confirmDialog)).toBe(false);
+    const closing = document.querySelector(
+      '[data-component="MutationModal"][data-phase="idle"]'
+    );
+    if (closing !== null) {
+      expect(closing.closest('[data-component="ModalRoot"]')).toHaveAttribute(
+        'inert'
+      );
     }
+    expect(document.querySelector('[data-component="FadeSwitch"]')).toBeNull();
+    expect(
+      document.querySelector('[data-component="MutationStateTransition"]')
+    ).toBeNull();
   });
 }
 
@@ -349,9 +393,11 @@ function registerSurfaceClose(): void {
 }
 
 describe('MutationModal', () => {
-  registerIdleToSuccessFlow();
+  registerWaitDialog();
+  registerSuccessDialog();
+  registerFocusHandOver();
   registerQuickAnswers();
-  registerOutcomeMotion();
+  registerOutcomeDialogs();
   registerErrorRetry();
   registerChildrenSlot();
   registerPhoneLayout();

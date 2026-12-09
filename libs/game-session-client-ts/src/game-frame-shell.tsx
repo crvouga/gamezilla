@@ -6,6 +6,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, Show } from 'solid-js';
 import {
@@ -168,6 +169,24 @@ export function FrameNoticesView(
   );
 }
 
+function FramePageNoticesView(
+  props: Pick<GameSessionScreenViewProps, 'connection' | 'error'> & {
+    readonly beforeGame?: boolean | undefined;
+  }
+): JSX.Element {
+  return (
+    <>
+      <FrameConnectionView
+        connection={props.connection}
+        beforeGame={props.beforeGame}
+      />
+      <ToastStack placement="above-actions">
+        <FrameErrorView text={props.error} />
+      </ToastStack>
+    </>
+  );
+}
+
 /**
  * A place of the game session with no board: a hub, a choice or a form, one
  * column at a menu's measure. It opens with the frame's notices and ends
@@ -209,7 +228,10 @@ export function FramePlacePage(
           place: props.place.screen,
         }}
       >
-        <FrameNoticesView connection={props.connection} error={props.error} />
+        <FramePageNoticesView
+          connection={props.connection}
+          error={props.error}
+        />
         {props.children}
         <Show when={props.back}>
           {(back) => (
@@ -261,7 +283,7 @@ export function FrameLobbyPage(
           place: props.place.screen,
         }}
       >
-        <FrameNoticesView
+        <FramePageNoticesView
           connection={props.connection}
           error={props.error}
           beforeGame={props.phase === 'none' || props.phase === 'configuring'}

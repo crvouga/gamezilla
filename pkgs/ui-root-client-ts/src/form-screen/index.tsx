@@ -26,13 +26,9 @@ export function FormScreen(props: FormScreenProps): JSX.Element {
   const mutation = useFormActions(props);
   const submit: JSX.EventHandler<HTMLFormElement, SubmitEvent> = (event) => {
     event.preventDefault();
-    const phase = mutation.feedback();
-    if (
-      mutation.buttonProps.disabled ||
-      phase === 'loading' ||
-      phase === 'success'
-    )
+    if (mutation.buttonProps.disabled || mutation.phase() === 'loading') {
       return;
+    }
     if (event.currentTarget.checkValidity()) void mutation.run();
   };
   return (

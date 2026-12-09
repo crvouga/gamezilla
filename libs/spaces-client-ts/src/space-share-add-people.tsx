@@ -1,18 +1,28 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useKnownUserProfiles } from '@libs/user-search-client-ts/use-known-user-profiles';
 import {
   UserSearchDenied,
   useDebouncedUserSearchEffect,
 } from '@libs/user-search-client-ts/use-user-search';
-import { createAsync } from '@pkgs/async-root-client-ts/solid';
+import {
+  type CreateAsyncResult,
+  createAsync,
+} from '@pkgs/async-root-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
-import type {
-  SpaceAddCandidate,
-  SpaceAddition,
-} from './space-share-add-people-view';
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  Show,
+  untrack,
+} from 'solid-js';
+import type { SpaceAddCandidate } from './space-share-add-people-view';
 import { SpaceShareAddPeopleView } from './space-share-add-people-view';
 import { useAddSpaceUser } from './use-add-space-user';
 
@@ -47,7 +57,41 @@ function useAddCandidates(
   );
 }
 
-/** Wires {@link SpaceShareAddPeopleView} to people search and adding. */
+type Addition = CreateAsyncResult<string, [id: string, name: string]>;
+
+function useAdditionToasts(args: {
+  readonly addition: Addition;
+  readonly picked: Accessor<SpaceAddCandidate | null>;
+  readonly retry: () => void;
+}): void {
+  const { t } = useLingui();
+  const toast = useToast();
+  createEffect(
+    () => args.addition.state(),
+    (state) => {
+      if (state.status === 'success' && state.value !== null) {
+        const added = state.value;
+        toast.success(t`${added} added`, {
+          dataSet: { testid: Handles.spaceAddSuccess },
+        });
+      }
+      if (state.status !== 'error') return;
+      const name = untrack(args.picked)?.name ?? '';
+      const reason = state.error.message;
+      toast.error(
+        reason === ''
+          ? t`Couldn't add ${name}`
+          : t`Couldn't add ${name}. ${reason}`,
+        { retry: { onClick: args.retry } }
+      );
+    }
+  );
+}
+
+/**
+ * Wires {@link SpaceShareAddPeopleView} to people search and adding. How an
+ * addition went is a toast: who was added, or why not, with a way to retry.
+ */
 export function SpaceShareAddPeople(props: {
   readonly spaceId: string;
   readonly listedIds: ReadonlySet<string>;
@@ -70,24 +114,18 @@ export function SpaceShareAddPeople(props: {
 
   const candidates = useAddCandidates(() => props.listedIds, known, search);
 
-  const state = createMemo((): SpaceAddition => {
-    const error = addition.error();
-    if (error !== null)
-      return {
-        status: 'error',
-        message: error.message,
-        name: lastPick()?.name,
-      };
-    if (addition.loading()) return { status: 'loading' };
-    const name = addition.value();
-    if (addition.status() === 'success' && name !== null)
-      return { status: 'success', name };
-    return { status: 'idle' };
-  });
-
   const run = (person: SpaceAddCandidate): void => {
+    setLastPick(person);
     void addition.run(person.id, person.name).catch(() => undefined);
   };
+  useAdditionToasts({
+    addition,
+    picked: lastPick,
+    retry: () => {
+      const pick = lastPick();
+      if (pick !== null) run(pick);
+    },
+  });
 
   return (
     <SpaceShareAddPeopleView
@@ -95,20 +133,13 @@ export function SpaceShareAddPeople(props: {
       onQueryChange={setQuery}
       candidates={candidates()}
       searching={search.searching || known.isLoading()}
-      addition={state()}
+      adding={addition.loading()}
       searchDenied={
         <Show when={!search.canSearch}>
           <UserSearchDenied />
         </Show>
       }
-      onPick={(person) => {
-        setLastPick(person);
-        run(person);
-      }}
-      onRetry={() => {
-        const pick = lastPick();
-        if (pick !== null) run(pick);
-      }}
+      onPick={run}
     />
   );
 }

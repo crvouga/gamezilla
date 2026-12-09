@@ -234,6 +234,12 @@ test('spectators see read-only syllabus and mirror the host live across moves, h
   }
 });
 
+function retrySaveButton(): HTMLElement | null {
+  return document.body.querySelector<HTMLElement>(
+    '[data-testid="practice-retry-save"]'
+  );
+}
+
 test('host receives contextual mistake feedback and can retry saving progress when persistence fails', () => {
   const [board, setBoard] = createSignal<LessonAttempt | null>(
     startLesson('guided-opening', 'run-1')
@@ -261,11 +267,11 @@ test('host receives contextual mistake feedback and can retry saving progress wh
 
     view.getByTestId('mock-move-good').click();
     expect(finishes).toEqual(['guided-opening']);
-    expect(view.getByTestId('practice-retry-save')).toBeTruthy();
+    expect(retrySaveButton()).toBeTruthy();
 
-    view.getByTestId('practice-retry-save').click();
+    retrySaveButton()?.click();
     expect(finishes).toEqual(['guided-opening', 'guided-opening']);
-    expect(view.queryByTestId('practice-retry-save')).toBeNull();
+    expect(retrySaveButton()).toBeNull();
   } finally {
     view.unmount();
   }

@@ -24,7 +24,7 @@ function LimitedSpaceAction(): JSX.Element {
       setVisible(true);
       return 'declined';
     },
-    labels: { idle: 'New space', success: 'Ready' },
+    labels: { idle: 'New space' },
   });
   return (
     <>
@@ -72,5 +72,4 @@ test('a refused New space action plays only the hosting limit alert', async () =
   fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   flush();
   expect(screen.getByRole('button', { name: 'New space' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull();
 });

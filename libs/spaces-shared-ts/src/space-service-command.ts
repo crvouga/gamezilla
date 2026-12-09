@@ -27,11 +27,14 @@ export const ApplySpaceMembership = spaceServiceCmdNs(
   ): value is {
     memberId: string;
     change: 'joined' | 'left' | 'stopped' | 'ended';
+    by?: string;
   } =>
     isPlainRecord(value) &&
     typeof value['memberId'] === 'string' &&
     value['memberId'].length > 0 &&
-    ['joined', 'left', 'stopped', 'ended'].includes(String(value['change']))
+    ['joined', 'left', 'stopped', 'ended'].includes(String(value['change'])) &&
+    (value['by'] === undefined ||
+      (typeof value['by'] === 'string' && value['by'].length > 0))
 );
 
 export const ApplySpaceRestrictions = spaceServiceCmdNs(
@@ -78,7 +81,7 @@ export const spaceServiceCommandRouter = createMessageRouter<
           reason: 'requires the space service',
         },
       };
-    const memberId = command.payload.memberId;
+    const { memberId, by } = command.payload;
     return {
       ok: true,
       events:
@@ -87,7 +90,10 @@ export const spaceServiceCommandRouter = createMessageRouter<
           ? [SpaceEnded({})]
           : command.payload.change === 'joined'
             ? [SpaceSeatJoined({ memberId })]
-            : [SpaceSeatLeft({ memberId }), MemberLeft({ memberId })],
+            : [
+                SpaceSeatLeft({ memberId }),
+                MemberLeft(by === undefined ? { memberId } : { memberId, by }),
+              ],
     };
   })
   .on(ApplySpaceRestrictions, (_state, ctx, command) => {

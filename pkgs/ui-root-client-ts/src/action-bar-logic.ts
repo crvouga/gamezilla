@@ -20,12 +20,6 @@ export type ActionBarTextAction = {
   dataSet?: Record<string, string> | undefined;
 };
 
-export type ActionBarPressFeedback = {
-  successLabel: JSX.Element;
-  successIcon?: IconComponent | undefined;
-  resetMs?: number | undefined;
-};
-
 type ActionBarItemBase = {
   id: string;
   label: JSX.Element;
@@ -38,7 +32,6 @@ type ActionBarItemBase = {
   tone?: 'default' | 'destructive' | undefined;
   priority?: number | undefined;
   overflow?: ActionBarOverflowPolicy | undefined;
-  pressFeedback?: ActionBarPressFeedback | undefined;
   trailing?: JSX.Element | undefined;
   'aria-label'?: string | undefined;
   dataSet?: Record<string, string> | undefined;

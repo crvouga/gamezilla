@@ -1,4 +1,4 @@
-import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-notice';
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';

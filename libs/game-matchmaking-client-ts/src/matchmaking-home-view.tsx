@@ -309,15 +309,9 @@ function DockFindButton(props: FindProps): JSX.Element {
           <Trans>Find players</Trans>
         </Show>
       }
-      successLabel={
-        <Show when={many()} fallback={<Trans>Opponent search accepted</Trans>}>
-          <Trans>Player search accepted</Trans>
-        </Show>
-      }
       operation={() =>
         props.onFind(props.find.timed ? props.find.timeControl : undefined)
       }
-      successHoldMs={0}
       variant="solid"
       size="lg"
       fullWidth

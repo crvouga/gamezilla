@@ -47,7 +47,7 @@ export const LongContent: StoryObj = {
       <ResponsiveSurface visible title="Long content" onClose={() => undefined}>
         <StackVertical gap="lg">
           {Array.from({ length: 30 }, (_, index) => (
-            <SuccessState variant="compact" title={`Item ${index + 1}`} />
+            <p class="text textBody">{`Item ${index + 1}`}</p>
           ))}
         </StackVertical>
         <ModalFooter>

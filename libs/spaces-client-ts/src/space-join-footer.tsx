@@ -19,9 +19,6 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
       get loading() {
         return t`Joining…`;
       },
-      get success() {
-        return t`Joined`;
-      },
       get error() {
         return t`Couldn't join`;
       },
@@ -93,9 +90,6 @@ function SpaceJoinRetryButton(props: {
       },
       get loading() {
         return t`Checking…`;
-      },
-      get success() {
-        return t`Connected`;
       },
       get error() {
         return t`Still offline`;

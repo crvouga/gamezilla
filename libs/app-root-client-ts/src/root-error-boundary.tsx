@@ -2,6 +2,7 @@ import { i18n } from '@libs/app-root-shared-ts/i18n-boot';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Errored, onSettled, Show } from 'solid-js';
 import { BootLoadingShell } from './boot-loading-shell';
@@ -52,14 +53,16 @@ function CrashRecovery(
   });
   return (
     <OpeningContent>
-      <Show when={!reloading()} fallback={<BootLoadingShell />}>
-        <CrashScreen
-          error={normalized()}
-          reset={props.reset}
-          goToSpaces={props.goToSpaces}
-          copyError={props.copyError}
-        />
-      </Show>
+      <ToastProvider>
+        <Show when={!reloading()} fallback={<BootLoadingShell />}>
+          <CrashScreen
+            error={normalized()}
+            reset={props.reset}
+            goToSpaces={props.goToSpaces}
+            copyError={props.copyError}
+          />
+        </Show>
+      </ToastProvider>
     </OpeningContent>
   );
 }

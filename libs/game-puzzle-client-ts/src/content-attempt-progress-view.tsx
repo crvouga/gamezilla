@@ -5,7 +5,6 @@ import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -98,33 +97,31 @@ function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
 function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <>
-      <Show when={props.complete}>
-        <SuccessState
-          variant="compact"
-          dataSet={{ testid: 'content-attempt-complete' }}
-          title={props.playtest ? t`Playtest solved` : t`Completion saved`}
-          body={
-            completionSaved(props) ? (
-              <>
-                <Text
-                  variant="inherit"
-                  role="status"
-                  testId="content-position-save-status"
-                >
-                  {t`Progress saved on this device.`}
-                </Text>{' '}
-                {t`You can keep playing or choose another puzzle.`}
-              </>
-            ) : props.playtest ? (
-              t`Return to the builder to validate and publish this puzzle.`
-            ) : (
-              t`Your completion is saved. You can keep playing or choose another puzzle.`
-            )
-          }
-        />
-      </Show>
-    </>
+    <Show when={props.complete}>
+      <Notice dataSet={{ testid: 'content-attempt-complete' }}>
+        <P variant="bodyBold">
+          {props.playtest ? t`Playtest solved` : t`Completion saved`}
+        </P>
+        <P variant="caption">
+          {completionSaved(props) ? (
+            <>
+              <Text
+                variant="inherit"
+                role="status"
+                testId="content-position-save-status"
+              >
+                {t`Progress saved on this device.`}
+              </Text>{' '}
+              {t`You can keep playing or choose another puzzle.`}
+            </>
+          ) : props.playtest ? (
+            t`Return to the builder to validate and publish this puzzle.`
+          ) : (
+            t`Your completion is saved. You can keep playing or choose another puzzle.`
+          )}
+        </P>
+      </Notice>
+    </Show>
   );
 }
 

@@ -100,7 +100,7 @@ export const Offline: Story = {
   decorators: [withLibraryConnection({ online: false, lastError: null })],
 };
 
-/** A published puzzle could not be started: why, with its retry, first. */
+/** A published puzzle could not be started: why, with its retry, floating over the screen. */
 export const PlayFailed: Story = {
   args: { playFailure: 'The attempt could not be saved. Try starting again.' },
 };

@@ -24,7 +24,6 @@ function JoinButton(props: {
   const mutation = useMutationButton({
     operation: () => props.operation(),
     labels: { idle: 'Join' },
-    successHoldMs: 0,
     get successCue() {
       return props.outcome.successCue;
     },

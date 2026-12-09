@@ -41,7 +41,7 @@ import { usePuzzlePlayScreenState } from './use-puzzle-play-screen-state';
 import type { PuzzlePlayerChromeModel } from './use-puzzle-player-state';
 import { usePuzzlePlayerState } from './use-puzzle-player-state';
 import { PuzzleResultFeedback, usePuzzleResult } from './use-puzzle-result';
-import { PuzzleShareAnnouncement, usePuzzleShare } from './use-puzzle-share';
+import { usePuzzleShare } from './use-puzzle-share';
 
 const noop = (): void => {};
 
@@ -167,15 +167,11 @@ function PuzzleLegend(props: {
   );
 }
 
-function PuzzleOverlay(props: {
-  p: PuzzlePlayerChromeModel;
-  share: ReturnType<typeof usePuzzleShare>;
-}): JSX.Element {
+function PuzzleOverlay(props: { p: PuzzlePlayerChromeModel }): JSX.Element {
   return (
     <>
       <PuzzleCompanion p={props.p} />
       <PuzzleResultFeedback model={props.p} />
-      <PuzzleShareAnnouncement share={props.share()} />
     </>
   );
 }
@@ -254,7 +250,7 @@ function PuzzlePlayerChrome(props: {
         share={share()}
         notices={<PuzzleFeedRefusedChangeNotice />}
         probe={props.probe}
-        overlay={<PuzzleOverlay p={p} share={share} />}
+        overlay={<PuzzleOverlay p={p} />}
       />
     </>
   );

@@ -8,6 +8,7 @@ import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
@@ -29,7 +30,9 @@ function mount(ui: () => JSX.Element) {
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <OverlayPortalProvider>
-          <SurfaceStackProvider>{ui()}</SurfaceStackProvider>
+          <SurfaceStackProvider>
+            <ToastProvider>{ui()}</ToastProvider>
+          </SurfaceStackProvider>
         </OverlayPortalProvider>
       </ThemeProvider>
     </ClockProvider>
@@ -94,9 +97,11 @@ test('permission changing during a request retains its failure and retry outcome
   rejectRequest?.(
     new Error('The request was refused. Sign in, then try again.')
   );
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
+  await waitFor(() => expect(screen.getByTestId('toast-retry')).toBeDefined());
+  expect(screen.getByTestId('toast').textContent).toContain(
+    'The request was refused. Sign in, then try again.'
   );
+  expect(screen.queryByTestId('privacy-export-request')).toBeNull();
   expect(screen.getByTestId('privacy-export-access')).toBeDefined();
   expect(requests).toBe(1);
 });

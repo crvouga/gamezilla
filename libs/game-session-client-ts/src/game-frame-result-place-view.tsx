@@ -157,7 +157,7 @@ export function FrameResultPlace(
         notices={
           <>
             <FrameConnectionNotice connection={props.connection} afterGame />
-            <FrameErrorView text={props.error} line />
+            <FrameErrorView text={props.error} />
           </>
         }
         sheet={

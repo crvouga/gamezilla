@@ -14,11 +14,11 @@ import {
   accountMatchPromptShown,
   connectSignInMethod,
   removeSignInMethod,
-  signInMethodRowText,
   tryRemoveSignInMethod,
 } from '@libs/harness-ts/sign-in-method-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { remember, signedInAccountKey } from '@libs/harness-ts/spec-world';
+import { readToastText } from '@libs/profile-harness-ts/profile-ui-reads';
 
 const UNVERIFIED = 'uma@unverified.test';
 const UNVERIFIED_HANDLE = 'uma';
@@ -121,7 +121,7 @@ When('{actor} keeps the accounts separate', async (w, actor: Actor) => {
 Then(
   '{actor} is told that Apple account belongs to another account',
   async (w, actor: Actor) => {
-    await w.s.until((harness) => signInMethodRowText(harness, actor, 'apple'), {
+    await w.s.until((harness) => readToastText(harness, actor), {
       pred: (text) => text.includes(ALREADY_LINKED),
       maxMs: PROMPT_WAIT_MS,
     });

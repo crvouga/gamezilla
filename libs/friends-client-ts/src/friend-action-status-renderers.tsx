@@ -1,9 +1,4 @@
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
-import {
-  FRIENDS_BLOCKED,
-  FRIENDS_COOLDOWN,
-  FRIENDS_REQUEST_EXISTS,
-} from '@libs/friends-shared-ts/friends-mutation-codes';
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -17,6 +12,7 @@ import {
   AcceptDeclinePills,
   SingleActionPill,
 } from './friend-action-pill-buttons';
+import { useFriendRequestErrorText } from './friend-request-error-label';
 
 const STATUS_ICON_SIZE = 'sm';
 
@@ -64,7 +60,6 @@ function renderBlockedByMe(
       operation={wrap(mutations.unblock)}
       idle={<Trans>Unblock</Trans>}
       loading={t`Unblocking…`}
-      success={t`Unblocked`}
       error={t`Couldn't unblock`}
       {...(username !== undefined && username.length > 0
         ? { testID: Handles.friendUnblock(username) }
@@ -127,7 +122,6 @@ function renderPendingOutgoing(
       operation={wrap(mutations.cancelRequest)}
       idle={<Trans>Cancel request</Trans>}
       loading={t`Cancelling…`}
-      success={t`Cancelled`}
       error={t`Couldn't cancel`}
       variant="outline"
       {...(named ? { testID: Handles.friendCancel(username) } : {})}
@@ -157,16 +151,6 @@ function renderFriends(username: string | undefined): JSX.Element {
   );
 }
 
-function useSendFailureLabel(): (code: string | null) => string {
-  const { t } = useLingui();
-  return (code) => {
-    if (code === FRIENDS_COOLDOWN) return t`Try again later`;
-    if (code === FRIENDS_BLOCKED) return t`Unavailable`;
-    if (code === FRIENDS_REQUEST_EXISTS) return t`They already asked you`;
-    return t`Couldn't send`;
-  };
-}
-
 function renderNone(
   wrap: WrapMutation,
   mutations: FriendActionMutations,
@@ -175,7 +159,7 @@ function renderNone(
 ): JSX.Element {
   const { username, compact } = row;
   const { t } = useLingui();
-  const sendFailureLabel = useSendFailureLabel();
+  const sendFailureText = useFriendRequestErrorText();
   return (
     <StackVertical gap="xs">
       <SingleActionPill
@@ -184,8 +168,7 @@ function renderNone(
         operation={wrap(mutations.addFriend)}
         idle={<Trans>Add friend</Trans>}
         loading={t`Sending…`}
-        success={t`Sent`}
-        error={sendFailureLabel(addFailureCode())}
+        error={sendFailureText(addFailureCode() ?? '')}
         successCue="friend-request-sent"
         {...(username !== undefined && username.length > 0
           ? { testID: Handles.friendAdd(username) }

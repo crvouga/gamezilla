@@ -11,6 +11,7 @@ import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import {
   type UseMutationButtonResult,
   useMutationButton,
@@ -46,30 +47,31 @@ export function CancellationFeedbackForm(
       setComment(saved.comment);
     }
   );
+  const toast = useToast();
+  const failure = useSaveFailureText();
   const save = useSaveFeedbackButton(props, reason, comment, setDirty);
   createEffect(
     () => props.delivery === 'rejected',
     (rejected) => {
-      if (rejected) save.reset();
+      if (!rejected) return;
+      untrack(() =>
+        toast.error(failure(), { retry: { onClick: () => void save.run() } })
+      );
     }
   );
-  const markEdited = (): void => {
-    save.reset();
-    setDirty(true);
-  };
   return (
     <StackVertical gap="md" testId="billing-cancellation-feedback">
       <CancellationFeedbackIntro />
       <CancellationAnswerFields
         reason={reason()}
         comment={comment()}
-        disabled={save.feedback() === 'loading'}
+        disabled={save.phase() === 'loading'}
         onReasonChange={(value) => {
-          markEdited();
+          setDirty(true);
           setReason(value);
         }}
         onCommentChange={(value) => {
-          markEdited();
+          setDirty(true);
           setComment(value);
         }}
       />
@@ -78,7 +80,6 @@ export function CancellationFeedbackForm(
         dataSet={{ testid: 'billing-feedback-save' }}
       />
       <CancellationFeedbackMessages
-        saveError={save.error()}
         saved={props.saved}
         dirty={dirty()}
         delivery={props.delivery}
@@ -88,6 +89,12 @@ export function CancellationFeedbackForm(
   );
 }
 
+function useSaveFailureText(): () => string {
+  const { t } = useLingui();
+  return () =>
+    t`Couldn't save your feedback. Your answer is still here, and your cancellation is unchanged.`;
+}
+
 function useSaveFeedbackButton(
   props: CancellationFeedbackFormProps,
   reason: Accessor<CancellationReason>,
@@ -95,6 +102,7 @@ function useSaveFeedbackButton(
   setDirty: (dirty: boolean) => void
 ): UseMutationButtonResult {
   const { t } = useLingui();
+  const failure = useSaveFailureText();
   return useMutationButton({
     operation: async () => {
       await props.onSave({ reason: reason(), comment: comment() });
@@ -104,8 +112,7 @@ function useSaveFeedbackButton(
       return {
         idle: t`Save feedback`,
         loading: t`Saving…`,
-        success: t`Saved`,
-        error: t`Try saving again`,
+        error: failure(),
       };
     },
   });
@@ -128,7 +135,6 @@ function CancellationFeedbackIntro(): JSX.Element {
 }
 
 function CancellationFeedbackMessages(props: {
-  readonly saveError: Error | null;
   readonly saved: CancellationFeedback | null;
   readonly dirty: boolean;
   readonly delivery: CancellationFeedbackFormProps['delivery'];
@@ -136,14 +142,6 @@ function CancellationFeedbackMessages(props: {
 }): JSX.Element {
   return (
     <>
-      <Show when={props.saveError !== null || props.delivery === 'rejected'}>
-        <P role="alert">
-          <Trans>
-            Your feedback could not be saved. Your answer is still here. Try
-            saving again; your cancellation is unchanged.
-          </Trans>
-        </P>
-      </Show>
       <Show
         when={
           props.saved !== null && !props.dirty && props.delivery !== 'rejected'

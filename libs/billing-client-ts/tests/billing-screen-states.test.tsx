@@ -23,7 +23,14 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library';
 import { DAY, inputFor, NOW, PERIOD_END, row } from './billing-matrix';
 
 const GRACE_MS = 7 * DAY;
@@ -43,13 +50,15 @@ function renderView(view: BillingView, actions: BillingActions = NO_ACTIONS) {
       <ClockProvider clock={harness.clock} timers={harness.timers}>
         <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
           <SurfaceStackProvider>
-            <BillingScreenBody
-              view={view}
-              offer={PLUS_MEMBERSHIP_OFFER}
-              locale="en-US"
-              formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
-              actions={actions}
-            />
+            <ToastProvider>
+              <BillingScreenBody
+                view={view}
+                offer={PLUS_MEMBERSHIP_OFFER}
+                locale="en-US"
+                formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+                actions={actions}
+              />
+            </ToastProvider>
           </SurfaceStackProvider>
         </ThemeProvider>
       </ClockProvider>
@@ -290,7 +299,7 @@ describe('billing screen: why opening checkout failed', () => {
       subscribe: () => Promise.reject(error),
     });
     fireEvent.click(screen.getByTestId(Handles.billingSubscribe));
-    return await screen.findByTestId(Handles.billingActionFailure);
+    return await screen.findByTestId('toast');
   }
 
   test('an unreachable payment provider says nothing was charged and to try again', async () => {
@@ -300,9 +309,10 @@ describe('billing screen: why opening checkout failed', () => {
         'billing checkout failed (503)'
       )
     );
-    expect(failure.getAttribute('data-failure')).toBe('provider_unavailable');
-    expect(failure.textContent).toContain("can't be reached right now");
+    expect(failure.getAttribute('data-tone')).toBe('error');
+    expect(failure.textContent).toContain("Couldn't open checkout");
     expect(failure.textContent).toContain('Nothing was charged');
+    expect(screen.getByTestId('toast-retry')).toBeDefined();
     cleanup();
   });
 
@@ -310,10 +320,9 @@ describe('billing screen: why opening checkout failed', () => {
     const failure = await failedWith(
       new BillingRequestError('expired', 'billing startCheckout expired')
     );
-    expect(failure.getAttribute('data-failure')).toBe('expired');
-    expect(failure.textContent).toContain('timed out before it opened');
     expect(failure.textContent).toContain('Nothing was charged');
-    expect(failure.textContent).toContain('Try again');
+    expect(failure.textContent).toContain('Try again in a moment');
+    expect(screen.getByTestId('toast-retry')).toBeDefined();
     cleanup();
   });
 
@@ -321,28 +330,31 @@ describe('billing screen: why opening checkout failed', () => {
     const failure = await failedWith(
       new BillingRequestError('has_membership', 'billing checkout failed (409)')
     );
-    expect(failure.textContent).toContain('already has a membership');
-    expect(screen.getByTestId(Handles.billingSubscribe).textContent).toContain(
-      'You already have a membership'
-    );
+    expect(failure.textContent).toContain('already have a membership');
+    expect(
+      screen.getByTestId(Handles.billingSubscribe).textContent
+    ).not.toContain('already have a membership');
     cleanup();
   });
+});
 
+describe('billing screen: an unexpected checkout failure', () => {
   // regression: billing-checkout-failure-no-recovery
-  test('an unexpected failure explains the handoff and offers recovery', async () => {
+  test('an unexpected failure closes the handoff and offers to try again', async () => {
+    let attempts = 0;
     renderView(buildBillingView(account({})), {
       ...NO_ACTIONS,
-      subscribe: () => Promise.reject(new Error('boom')),
+      subscribe: () => {
+        attempts += 1;
+        return Promise.reject(new Error('boom'));
+      },
     });
     fireEvent.click(screen.getByTestId(Handles.billingSubscribe));
-    await screen.findByTestId(Handles.billingActionFailure);
-    expect(
-      screen.getByTestId(Handles.billingActionFailure).textContent
-    ).toContain('Try again');
-    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeDefined();
-    expect(
-      screen.getByRole('button', { name: 'Back to billing' })
-    ).toBeDefined();
+    const failure = await screen.findByTestId('toast');
+    expect(failure.textContent).toContain("Couldn't open checkout");
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    await waitFor(() => expect(attempts).toBe(2));
     cleanup();
   });
 });
@@ -361,36 +373,26 @@ describe('billing handoff isolation', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.getByRole('dialog')).toBe(dialog);
     pending.reject(new Error('connection lost'));
-    await screen.findByRole('button', { name: 'Try again' });
-    fireEvent.click(screen.getByRole('button', { name: 'Back to billing' }));
+    await screen.findByTestId('toast-retry');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     cleanup();
   });
 
   // regression: billing-checkout-failure-no-recovery
-  test('an unexpected portal failure can be retried and reported', async () => {
+  test('an unexpected portal failure can be tried again', async () => {
     let attempts = 0;
-    let reports = 0;
-    const reported = (): void => {
-      reports += 1;
-    };
-    document.addEventListener('bug-report:open', reported);
-    try {
-      renderView(buildBillingView(account({ row: row('active') })), {
-        ...NO_ACTIONS,
-        manage: () => {
-          attempts += 1;
-          return Promise.reject(new Error('connection lost'));
-        },
-      });
-      fireEvent.click(screen.getByTestId(Handles.billingManage));
-      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-      await screen.findByRole('button', { name: 'Report a bug' });
-      expect(attempts).toBe(2);
-      fireEvent.click(screen.getByRole('button', { name: 'Report a bug' }));
-      expect(reports).toBe(1);
-    } finally {
-      document.removeEventListener('bug-report:open', reported);
-      cleanup();
-    }
+    renderView(buildBillingView(account({ row: row('active') })), {
+      ...NO_ACTIONS,
+      manage: () => {
+        attempts += 1;
+        return Promise.reject(new Error('connection lost'));
+      },
+    });
+    fireEvent.click(screen.getByTestId(Handles.billingManage));
+    const failure = await screen.findByTestId('toast');
+    expect(failure.textContent).toContain("Couldn't open billing");
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    await waitFor(() => expect(attempts).toBe(2));
+    cleanup();
   });
 });

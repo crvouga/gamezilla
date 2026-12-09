@@ -98,8 +98,29 @@ function resultPlacePart3(): void {
   });
 }
 
+function resultPlacePart4(): void {
+  test('a refused rematch floats over the Game over dialog as a toast, never inside it', () => {
+    mountFrame(
+      () => ({ ...over(), error: 'The rematch did not reach the space.' }),
+      390
+    );
+    const refusal = screen.getByTestId('game-session-error');
+    expect(refusal.textContent).toContain(
+      'The rematch did not reach the space.'
+    );
+    expect(refusal.closest('[data-component="ToastStack"]')).not.toBeNull();
+    expect(
+      screen.getByRole('dialog', { name: 'Game over' }).contains(refusal)
+    ).toBe(false);
+    expect(screen.getByTestId('game-session-rematch').textContent).toContain(
+      'Retry rematch'
+    );
+  });
+}
+
 describe('the result place', () => {
   resultPlacePart1();
   resultPlacePart2();
   resultPlacePart3();
+  resultPlacePart4();
 });

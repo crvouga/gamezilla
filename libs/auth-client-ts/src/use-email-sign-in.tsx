@@ -1,7 +1,10 @@
 import type { I18n } from '@lingui/core';
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { useAuthClientPort } from './auth-client-provider';
 import { authFlowErrorMessage } from './auth-flow-messages';
@@ -46,19 +49,17 @@ export function useEmailSignIn(params: EmailSignInParams) {
   const [step, setStep] = createSignal<EmailSignInStep>('address');
   const [address, setAddress] = createSignal('');
   const [link, setLink] = createSignal('');
-  const request = useMutationButton({
+  const request: UseMutationButtonResult = useMutationButton({
     get labels() {
       return {
         idle: t`Email me a link`,
         loading: t`Sending…`,
-        success: t`Sent`,
-        error: t`Try again`,
+        error: request.error()?.message ?? t`Couldn't send the link`,
       };
     },
     get disabled() {
       return !addressLooksValid(address());
     },
-    successHoldMs: 0,
     operation: () =>
       requestEmailLinkWithMessage({
         port,

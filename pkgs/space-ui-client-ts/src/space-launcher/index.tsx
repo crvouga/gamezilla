@@ -1,6 +1,10 @@
-import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
+import {
+  GameTile,
+  type GameTileMotif,
+} from '@pkgs/game-ui-client-ts/game-tile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -17,6 +21,16 @@ import {
 import type { SpaceGame, SpaceRole } from '../space-types';
 import styles from './space-launcher.module.css';
 
+export type SpaceLauncherAction = {
+  readonly key: string;
+  readonly gameKey: string;
+  readonly screen: string;
+  readonly title: string;
+  readonly caption?: string | undefined;
+  readonly motif: GameTileMotif;
+  readonly testId?: string | undefined;
+};
+
 export type SpaceLauncherProps = {
   /** The host picks; a guest suggests. */
   role: SpaceRole;
@@ -30,13 +44,25 @@ export type SpaceLauncherProps = {
   lookingAt?: string | undefined;
   /** The host picked a game: open its setup. */
   onChoose?: ((key: string) => void) | undefined;
+  /** Common one-click shortcuts into game modes, shown to the host. */
+  quickActions?: readonly SpaceLauncherAction[] | undefined;
+  /** Recently opened game actions, shown to the host. */
+  recentActions?: readonly SpaceLauncherAction[] | undefined;
+  /** The host picked a quick or recent action: jump straight to that game screen. */
+  onAction?: ((action: SpaceLauncherAction) => void) | undefined;
   /**
    * A guest suggested a game to the host. Unset where guests cannot
    * suggest: their tiles only show, and no line offers it.
    */
   onSuggest?: ((key: string) => void) | undefined;
   /** `data-testid`s for harness bindings. */
-  testIds?: { status?: string | undefined } | undefined;
+  testIds?:
+    | {
+        status?: string | undefined;
+        quickActions?: string | undefined;
+        recentActions?: string | undefined;
+      }
+    | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -67,6 +93,8 @@ function useCopy(props: SpaceLauncherProps) {
         ? t`Choose one to set it up. You'll pick its mode and any bots next.`
         : guestHint(),
     section: () => (host() || !suggests() ? t`Games` : t`Suggest a game`),
+    quickActions: () => t`Quick actions`,
+    recentActions: () => t`Recent actions`,
     foot: () => (host() ? '' : guestFoot()),
   };
 }
@@ -110,10 +138,6 @@ function orderedGames(
 export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
   const copy = useCopy(props);
   const mode = useLayoutMode();
-  const press = (key: string): (() => void) | undefined => {
-    const pressed = props.role === 'host' ? props.onChoose : props.onSuggest;
-    return pressed === undefined ? undefined : () => pressed(key);
-  };
   return (
     <div
       class={styles['stage']}
@@ -132,34 +156,140 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
           <span>{copy.hint()}</span>
         </p>
       </section>
-      <section class={styles['games']} aria-label={copy.section()}>
-        <div class={styles['grid']}>
-          <For
-            each={orderedGames(
-              props.games,
-              props.present,
-              props.role === 'guest' && props.onSuggest === undefined
-                ? 'host'
-                : props.role
-            )}
-          >
-            {(game) => (
-              <SpaceLauncherTile
-                game={game}
-                role={props.role}
-                present={props.present}
-                hostName={props.hostName}
-                looking={props.role === 'guest' && props.lookingAt === game.key}
-                onPress={press(game.key)}
-              />
+      <SpaceLauncherGamesSection
+        launcher={props}
+        label={copy.section()}
+        foot={copy.foot()}
+      />
+      <Show when={props.role === 'host'}>
+        <SpaceLauncherActionSection
+          title={copy.quickActions()}
+          actions={props.quickActions ?? []}
+          onAction={props.onAction}
+          testId={props.testIds?.quickActions}
+        />
+        <SpaceLauncherActionSection
+          title={copy.recentActions()}
+          actions={props.recentActions ?? []}
+          onAction={props.onAction}
+          testId={props.testIds?.recentActions}
+        />
+      </Show>
+    </div>
+  );
+}
+
+function ActionCard(props: {
+  readonly action: SpaceLauncherAction;
+  readonly onAction?: ((action: SpaceLauncherAction) => void) | undefined;
+}): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <SdkButton
+      type="button"
+      class={styles['actionCard']}
+      data-testid={props.action.testId}
+      aria-disabled={props.onAction === undefined ? 'true' : undefined}
+      onClick={() => {
+        if (props.onAction === undefined) return;
+        cue('press');
+        props.onAction(props.action);
+      }}
+    >
+      <span class={styles['actionArt']}>
+        <GameTile motif={props.action.motif} size="md" />
+      </span>
+      <span class={styles['actionWords']}>
+        <span class={`text textBodyBold ${styles['actionTitle']}`}>
+          {props.action.title}
+        </span>
+        <Show when={props.action.caption}>
+          {(caption) => (
+            <span class={`text textCaption ${styles['actionCaption']}`}>
+              {caption()}
+            </span>
+          )}
+        </Show>
+      </span>
+      <span class={styles['actionChevron']} aria-hidden="true">
+        <ChevronRightIcon size="md" />
+      </span>
+    </SdkButton>
+  );
+}
+
+function SpaceLauncherActionSection(props: {
+  readonly title: string;
+  readonly actions: readonly SpaceLauncherAction[];
+  readonly onAction?: ((action: SpaceLauncherAction) => void) | undefined;
+  readonly testId?: string | undefined;
+}): JSX.Element {
+  return (
+    <Show when={props.actions.length > 0}>
+      <section
+        class={styles['actionsSection']}
+        aria-label={props.title}
+        data-testid={props.testId}
+      >
+        <h3 class={`text textHeading ${styles['actionsHeader']}`}>
+          {props.title}
+        </h3>
+        <div class={styles['actionsGrid']}>
+          <For each={props.actions}>
+            {(action) => (
+              <ActionCard action={action} onAction={props.onAction} />
             )}
           </For>
         </div>
-        <Show when={props.games.length > 0 && copy.foot() !== ''}>
-          <p class={`text textCaption ${styles['foot']}`}>{copy.foot()}</p>
-        </Show>
       </section>
-    </div>
+    </Show>
+  );
+}
+
+function SpaceLauncherGamesSection(props: {
+  readonly launcher: SpaceLauncherProps;
+  readonly label: string;
+  readonly foot: string;
+}): JSX.Element {
+  const press = (key: string): (() => void) | undefined => {
+    const pressed =
+      props.launcher.role === 'host'
+        ? props.launcher.onChoose
+        : props.launcher.onSuggest;
+    return pressed === undefined ? undefined : () => pressed(key);
+  };
+  return (
+    <section class={styles['games']} aria-label={props.label}>
+      <div class={styles['grid']}>
+        <For
+          each={orderedGames(
+            props.launcher.games,
+            props.launcher.present,
+            props.launcher.role === 'guest' &&
+              props.launcher.onSuggest === undefined
+              ? 'host'
+              : props.launcher.role
+          )}
+        >
+          {(game) => (
+            <SpaceLauncherTile
+              game={game}
+              role={props.launcher.role}
+              present={props.launcher.present}
+              hostName={props.launcher.hostName}
+              looking={
+                props.launcher.role === 'guest' &&
+                props.launcher.lookingAt === game.key
+              }
+              onPress={press(game.key)}
+            />
+          )}
+        </For>
+      </div>
+      <Show when={props.launcher.games.length > 0 && props.foot !== ''}>
+        <p class={`text textCaption ${styles['foot']}`}>{props.foot}</p>
+      </Show>
+    </section>
   );
 }
 

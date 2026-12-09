@@ -152,7 +152,7 @@ Then(
   "{actor}'s request to {actor} is refused because {actor} declined it within the last day",
   async (w, actor: Actor, other: Actor, personAsked: Actor) => {
     sameActor(other, personAsked, 'request refused because … declined it');
-    expect(await w.s.read(recentDeclineRefusalShown, actor, other)).toBe(true);
+    expect(await w.s.read(recentDeclineRefusalShown, actor)).toBe(true);
   }
 );
 

@@ -143,6 +143,11 @@ export const GAMES: readonly SpaceHomeGame[] = [
     players: 2,
     bots: true,
     motif: 'checkered',
+    actions: [
+      { kind: 'puzzles', screen: 'puzzle', featured: true },
+      { kind: 'matchmaking', screen: 'matchmaking', featured: true },
+      { kind: 'vs-bot', screen: 'vs-bot' },
+    ],
   },
   {
     id: 'example-cards',
@@ -150,6 +155,10 @@ export const GAMES: readonly SpaceHomeGame[] = [
     players: 4,
     bots: true,
     motif: 'cards',
+    actions: [
+      { kind: 'vs-human', screen: 'vs-human' },
+      { kind: 'vs-bot', screen: 'vs-bot' },
+    ],
   },
   {
     id: 'example-race',
@@ -157,6 +166,7 @@ export const GAMES: readonly SpaceHomeGame[] = [
     players: 4,
     bots: true,
     motif: 'trails',
+    actions: [{ kind: 'matchmaking', screen: 'matchmaking', featured: true }],
   },
   {
     id: 'example-puzzle',
@@ -164,5 +174,8 @@ export const GAMES: readonly SpaceHomeGame[] = [
     players: 1,
     bots: false,
     motif: 'paths',
+    actions: [
+      { kind: 'puzzle-packs', screen: 'puzzle-library', featured: true },
+    ],
   },
 ];

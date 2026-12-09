@@ -4,7 +4,6 @@ import type { useContentDraftSave } from '@libs/puzzle-draft-client-ts/use-conte
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import {
   type MutationButtonLabels,
@@ -38,11 +37,8 @@ function usePlaytestLabels(props: DraftPlaytestProps): MutationButtonLabels {
     get loading() {
       return t`Preparing…`;
     },
-    get success() {
-      return t`Playtest ready`;
-    },
     get error() {
-      return t`Try playtesting again`;
+      return t`Couldn't start the playtest`;
     },
   };
 }
@@ -87,29 +83,6 @@ function usePlaytestStart(props: DraftPlaytestProps) {
   });
 }
 
-function PlaytestError(props: {
-  error: () => Error | null | undefined;
-  retry: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <Show when={props.error()}>
-      {(error) => (
-        <ErrorState
-          variant="compact"
-          title={t`The playtest could not start`}
-          body={error().message}
-          retry={{
-            onClick: () => {
-              props.retry();
-            },
-          }}
-        />
-      )}
-    </Show>
-  );
-}
-
 function OpenPlaytestButton(props: { attemptId: string | null }): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
@@ -144,7 +117,6 @@ export function ContentDraftPlaytest(props: DraftPlaytestProps): JSX.Element {
         size={props.next === true ? 'md' : 'sm'}
         dataSet={{ testid: 'content-start-playtest' }}
       />
-      <PlaytestError error={start.error} retry={() => void start.run()} />
       <OpenPlaytestButton attemptId={props.attemptId} />
     </StackVertical>
   );

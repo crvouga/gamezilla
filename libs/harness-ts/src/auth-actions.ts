@@ -24,12 +24,18 @@ import { actorUsername } from './run-scope';
 
 const WAIT_MS = 15_000;
 
+export async function signedInToastShown(
+  ui: Pick<Driver, 'get'>
+): Promise<boolean> {
+  return (
+    (await ui.get(Handles.authSignedInDone).isVisible()) &&
+    !(await ui.get(Handles.authModalClose).isVisible())
+  );
+}
+
 async function modalSettled(ui: Pick<Driver, 'get'>): Promise<boolean> {
-  for (const testId of [
-    Handles.authSignedInDone,
-    Handles.authLinkRequired,
-    Handles.authSignInFailed,
-  ]) {
+  if (await signedInToastShown(ui)) return true;
+  for (const testId of [Handles.authLinkRequired, Handles.authSignInFailed]) {
     if (await ui.get(testId).isVisible()) return true;
   }
   return false;
@@ -67,7 +73,7 @@ async function providerSignIn(
     answers,
     done: modalSettled,
   });
-  if (await ui.get(Handles.authSignedInDone).isVisible()) {
+  if (await signedInToastShown(ui)) {
     await dismissSignedIn(ui);
   }
 }
@@ -104,10 +110,6 @@ export const claimActorUsername = scenarioAction({
         await ui.get(Handles.tabProfile).tap({ timeoutMs: WAIT_MS });
         continue;
       }
-      if (await ui.get(Handles.authSignedInDone).isVisible()) {
-        await ui.get(Handles.authSignedInDone).tap({ timeoutMs: WAIT_MS });
-        continue;
-      }
       if (await ui.get(Handles.navBack).isVisible()) {
         await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
         continue;
@@ -131,7 +133,7 @@ export const claimActorUsername = scenarioAction({
     await input.clear();
     await input.input(name);
     await ui.get(Handles.profileUsernameSave).tap({ timeoutMs: WAIT_MS });
-    await ui.get(Handles.profileUsernameSave).expect.text('Saved');
+    await ui.get('toast').expect.text('Saved');
     await ui.get(Handles.profileUsernameCancel).tap({ timeoutMs: WAIT_MS });
   },
 });

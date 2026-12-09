@@ -257,12 +257,10 @@ describe('ModalContent', () => {
 });
 
 function registerModal17Part1(): void {
-  test('confirm / cancel wiring, submitting lock, and error caption', async () => {
+  test('confirm and cancel are wired, and Escape cancels', async () => {
     const user = userEvent.setup();
     const onConfirm = mock();
     const onCancel = mock();
-    const [submitting, setSubmitting] = createSignal(false);
-    const [error, setError] = createSignal<string | undefined>(undefined);
     renderUi(() => (
       <SurfaceStackProvider>
         <ConfirmationModal
@@ -271,8 +269,6 @@ function registerModal17Part1(): void {
           message="This action cannot be undone."
           variant="destructive"
           confirmLabel="Delete"
-          submitting={submitting()}
-          confirmError={error()}
           onConfirm={onConfirm}
           onCancel={onCancel}
         />
@@ -290,19 +286,6 @@ function registerModal17Part1(): void {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
-
-    setSubmitting(true);
-    flush();
-    expect(confirm).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    await user.keyboard('{Escape}');
-    expect(onCancel).toHaveBeenCalledTimes(1);
-
-    setSubmitting(false);
-    flush();
-    setError('Still in use');
-    flush();
-    expect(screen.getByText('Still in use')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(2);
   });

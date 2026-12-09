@@ -21,6 +21,7 @@ export function registerSpaceWithdrawal(
         ApplySpaceMembership({
           memberId: payload.memberId,
           change: payload.change,
+          ...(payload.by === undefined ? {} : { by: payload.by }),
         })
       );
       if (payload.change === 'joined' && relation !== null)

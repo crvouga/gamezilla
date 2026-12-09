@@ -3,7 +3,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/runtime';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { fireEvent } from '@solidjs/testing-library';
+import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal, flush, Show } from 'solid-js';
 import { renderUi } from './render';
@@ -19,8 +19,8 @@ test('translated actions retain their provider while saving, retrying and cancel
       breadcrumbs={[{ name: 'Editor' }]}
       submit={{
         label: <Trans id="save" message="Save" />,
-        errorLabel: <Trans id="retry" message="Try again" />,
-        successLabel: <Trans id="saved" message="Saved" />,
+        errorLabel: "Couldn't save",
+        successLabel: 'Saved',
         operation: () => {
           saves += 1;
           return saves === 1
@@ -40,9 +40,10 @@ test('translated actions retain their provider while saving, retrying and cancel
   ));
   await user.click(view.getByRole('button', { name: 'Save' }));
   expect(saves).toBe(1);
-  await user.click(view.getByRole('button', { name: 'Try again' }));
+  expect(screen.getByTestId('toast').textContent).toContain("Couldn't save");
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(saves).toBe(2);
-  expect(view.getByRole('status').textContent).toBe('Saved');
+  expect(screen.getByTestId('toast').textContent).toBe('Saved');
   await user.click(view.getByRole('button', { name: 'Cancel' }));
   expect(cancellations).toBe(1);
 });
@@ -57,8 +58,8 @@ test('Enter submits a valid editor and preserves the draft after a failed save a
       breadcrumbs={[{ name: 'Editor' }]}
       submit={{
         label: <Show when={true}>Save</Show>,
-        errorLabel: <Show when={true}>Try again</Show>,
-        successLabel: <strong>Saved</strong>,
+        errorLabel: "Couldn't save",
+        successLabel: 'Saved',
         operation: () => {
           attempts += 1;
           return attempts === 1
@@ -73,13 +74,13 @@ test('Enter submits a valid editor and preserves the draft after a failed save a
   const input = view.getByRole<HTMLInputElement>('textbox');
   await user.type(input, 'Robin{Enter}');
   expect(attempts).toBe(1);
-  expect(view.getByRole('status').textContent).toBe('Try again');
+  expect(screen.getByTestId('toast').textContent).toContain("Couldn't save");
   expect(input.value).toBe('Robin');
-  expect(view.queryAllByRole('button', { name: 'Try again' }).length).toBe(1);
-  await user.keyboard('{Enter}');
+  expect(screen.queryAllByRole('button', { name: 'Try again' }).length).toBe(1);
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(attempts).toBe(2);
-  expect(view.getByRole('status').textContent).toBe('Saved');
-  expect(view.queryAllByRole('button', { name: 'Saved' }).length).toBe(1);
+  expect(screen.getByTestId('toast').textContent).toBe('Saved');
+  expect(view.queryAllByRole('button', { name: 'Saved' }).length).toBe(0);
   expect(view.getByRole('textbox')).toBe(input);
 });
 

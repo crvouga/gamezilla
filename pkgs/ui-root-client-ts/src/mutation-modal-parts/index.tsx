@@ -7,7 +7,6 @@ import { ErrorState } from '../error-state/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
-import { Notice } from '../notice/index';
 import { SuccessState } from '../success-state/index';
 
 export type MutationModalLabels = {
@@ -107,42 +106,6 @@ export function MutationSuccess(props: {
   );
 }
 
-function MutationFormError(props: {
-  ids: MutationModalIds;
-  labels: MutationModalLabels;
-  error: Error | null;
-  form: JSX.Element;
-  onRetry: () => void;
-  onClose: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <>
-      <div class="box gap-3 mb-4">
-        {props.form}
-        <Notice tone="error" dataSet={props.ids.errorDataSet}>
-          {props.labels.errorTitle ?? t`Something went wrong`}.{' '}
-          {props.error?.message}
-        </Notice>
-      </div>
-      <ModalFooter>
-        <ModalButton
-          label={props.labels.retryLabel ?? t`Try again`}
-          cue="none"
-          onClick={() => props.onRetry()}
-          dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
-        />
-        <ModalButton
-          label={props.labels.cancelLabel ?? t`Cancel`}
-          variant="cancel"
-          onClick={() => props.onClose()}
-          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
-        />
-      </ModalFooter>
-    </>
-  );
-}
-
 function isOutcomeUnknown(error: Error | null): boolean {
   return error instanceof MutationOutcomeUnknownError;
 }
@@ -202,34 +165,10 @@ export function MutationError(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
   error: Error | null;
-  /** The idle body's fields, kept in place when the outcome is known. */
-  form?: JSX.Element | undefined;
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
-  return (
-    <Show
-      when={props.form === undefined || isOutcomeUnknown(props.error)}
-      fallback={
-        <MutationFormError
-          ids={props.ids}
-          labels={props.labels}
-          error={props.error}
-          form={props.form}
-          onRetry={props.onRetry}
-          onClose={props.onClose}
-        />
-      }
-    >
-      <MutationErrorBody
-        ids={props.ids}
-        labels={props.labels}
-        error={props.error}
-        onRetry={props.onRetry}
-        onClose={props.onClose}
-      />
-    </Show>
-  );
+  return <MutationErrorBody {...props} />;
 }
 
 export function MutationIdle(props: {

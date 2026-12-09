@@ -8,7 +8,7 @@ import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
-import { fireEvent } from '@solidjs/testing-library';
+import { fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush, Show } from 'solid-js';
 import { renderUi } from './render';
 
@@ -165,7 +165,8 @@ test('native form submission and save clicks share one operation and stay on the
   await Promise.resolve();
   await Promise.resolve();
   expect(view.getByRole('textbox') === input).toBe(true);
-  expect(view.getByRole('button', { name: 'Saved' })).toBeDefined();
+  expect(screen.getByTestId('toast')).toHaveTextContent('Saved');
+  expect(view.getByRole('button', { name: 'Save' })).toBeDefined();
 });
 
 // regression: ui-form-actions-stale-props

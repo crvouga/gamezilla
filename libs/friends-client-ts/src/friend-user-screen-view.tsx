@@ -48,7 +48,6 @@ export type FriendUserScreenViewProps = {
   readonly notice?: JSX.Element;
   readonly profileView?: UserProfileViewResult | null | undefined;
   readonly tabsContent?: JSX.Element | undefined;
-  readonly shareCopied?: boolean | undefined;
   readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
   readonly onShareProfile?: (() => void) | undefined;
   readonly onRetry: () => void;
@@ -90,7 +89,6 @@ function FriendUserActionsColumn(
     | 'status'
     | 'actions'
     | 'addFailureCode'
-    | 'shareCopied'
     | 'onChanged'
     | 'onShareProfile'
   >
@@ -107,7 +105,7 @@ function FriendUserActionsColumn(
       />
       <Show when={props.onShareProfile !== undefined}>
         <Button
-          title={props.shareCopied === true ? t`Link copied` : t`Share profile`}
+          title={t`Share profile`}
           intent="neutral"
           variant="outline"
           icon={ShareIcon}

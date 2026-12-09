@@ -13,6 +13,7 @@ import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-cont
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { contentClient, recordContentResult } from './content-actions';
 import { ContentExampleClient } from './content-example-client';
@@ -46,14 +47,16 @@ export async function mountContentExample(
             <MutationClientContext value={mutations}>
               <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
                 <SurfaceStackProvider>
-                  <ContentExampleHost>
-                    <ContentExampleClient
-                      gameId={s.game.id}
-                      title={s.game.title}
-                      content={s.content}
-                      client={s.game.client}
-                    />
-                  </ContentExampleHost>
+                  <ToastProvider>
+                    <ContentExampleHost>
+                      <ContentExampleClient
+                        gameId={s.game.id}
+                        title={s.game.title}
+                        content={s.content}
+                        client={s.game.client}
+                      />
+                    </ContentExampleHost>
+                  </ToastProvider>
                 </SurfaceStackProvider>
               </ThemeProvider>
             </MutationClientContext>

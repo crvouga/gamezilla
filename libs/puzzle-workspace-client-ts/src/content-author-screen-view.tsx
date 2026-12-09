@@ -18,6 +18,7 @@ import {
   StackVertical,
 } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { ContentAuthorActions } from './content-author-actions';
@@ -111,16 +112,6 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <>
-      <Show when={props.save.error}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`Your changes are still here`}
-            body={error()}
-            retry={{ label: t`Save again`, onClick: props.onSaveAgain }}
-          />
-        )}
-      </Show>
       <Show when={props.conflicted}>
         <Notice tone="warning" dataSet={{ testid: 'content-author-conflict' }}>
           <Show
@@ -153,10 +144,28 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
           </Show>
         </Notice>
       </Show>
+    </>
+  );
+}
+
+function AuthorAlerts(props: ContentAuthorScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <ToastStack>
+      <Show when={props.save.error}>
+        {(error) => (
+          <ErrorState
+            variant="compact"
+            title={t`Your changes are still here`}
+            body={error()}
+            retry={{ label: t`Save again`, onClick: props.onSaveAgain }}
+          />
+        )}
+      </Show>
       <Show when={!(props.place.screen === 'publish' && props.refused)}>
         {props.refusal}
       </Show>
-    </>
+    </ToastStack>
   );
 }
 
@@ -245,42 +254,45 @@ function AuthorShell(
     props.onOpen({ screen: 'board' });
   };
   return (
-    <EditorStageScreen
-      screenId={`${props.kind === 'pack' ? 'puzzle-pack-builder' : 'puzzle-builder'}-${props.place.screen}`}
-      dataSet={authorDataSet(props)}
-      back={{
-        label: t`Back`,
-        onPress: back,
-        testId: board() ? 'content-author-leave' : 'content-author-back',
-      }}
-      title={<AuthorTitle title={props.body.title} />}
-      settings={
-        board()
-          ? {
-              label: t`Details`,
-              onPress: () => props.onOpen({ screen: 'details' }),
-              testId: 'content-author-open-details',
-            }
-          : undefined
-      }
-      status={<AuthorStatus {...props} />}
-      notices={<AuthorNotices {...props} />}
-      commandsLabel={t`Building commands`}
-      commands={
-        <Show when={board()}>
-          <Stack
-            direction={{ base: 'vertical', md: 'horizontal' }}
-            gap="sm"
-            justify="between"
-          >
-            {props.history}
-            <ContentAuthorActions view={props} />
-          </Stack>
-        </Show>
-      }
-    >
-      <AuthorPlace {...props} />
-    </EditorStageScreen>
+    <>
+      <AuthorAlerts {...props} />
+      <EditorStageScreen
+        screenId={`${props.kind === 'pack' ? 'puzzle-pack-builder' : 'puzzle-builder'}-${props.place.screen}`}
+        dataSet={authorDataSet(props)}
+        back={{
+          label: t`Back`,
+          onPress: back,
+          testId: board() ? 'content-author-leave' : 'content-author-back',
+        }}
+        title={<AuthorTitle title={props.body.title} />}
+        settings={
+          board()
+            ? {
+                label: t`Details`,
+                onPress: () => props.onOpen({ screen: 'details' }),
+                testId: 'content-author-open-details',
+              }
+            : undefined
+        }
+        status={<AuthorStatus {...props} />}
+        notices={<AuthorNotices {...props} />}
+        commandsLabel={t`Building commands`}
+        commands={
+          <Show when={board()}>
+            <Stack
+              direction={{ base: 'vertical', md: 'horizontal' }}
+              gap="sm"
+              justify="between"
+            >
+              {props.history}
+              <ContentAuthorActions view={props} />
+            </Stack>
+          </Show>
+        }
+      >
+        <AuthorPlace {...props} />
+      </EditorStageScreen>
+    </>
   );
 }
 

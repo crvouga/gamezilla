@@ -6,7 +6,8 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
+import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 import { signInReturnFixture } from './sign-in-lifecycle-fixture';
@@ -43,7 +44,9 @@ async function returnSlowlyAndSignIn(openedByPerson: boolean) {
     <Providers>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SurfaceStackProvider>
-          <ReturnedDialog open={open()} onClose={() => setOpen(false)} />
+          <ToastProvider>
+            <ReturnedDialog open={open()} onClose={() => setOpen(false)} />
+          </ToastProvider>
         </SurfaceStackProvider>
       </ThemeProvider>
     </Providers>
@@ -64,16 +67,21 @@ test.each([
   ['the person opened', true],
   ['only the pending sign-in holds open', false],
 ] as const)(
-  'a dialog %s keeps saying Signed in after a slow return until dismissed',
+  'a dialog %s ends in a Signed in toast after a slow return, never a timeout',
   async (_name, openedByPerson) => {
     const world = await returnSlowlyAndSignIn(openedByPerson);
-    expect(shows(Handles.authSignedInDone)).toBe(true);
+    const toast = screen.getByTestId(Handles.authSignedInDone);
+    expect(toast.getAttribute('data-component')).toBe('Notice');
+    expect(toast.getAttribute('data-tone')).toBe('success');
+    expect(toast.closest('[data-component="ToastStack"]')).not.toBeNull();
+    expect(toast.textContent).toBe('Signed in');
+    expect(shows(Handles.authSignInOutcome)).toBe(true);
+    expect(shows(Handles.authSignInFailed)).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
     world.time.clock.advance(60_000);
+    flush();
     expect(shows(Handles.authSignInFailed)).toBe(false);
-    expect(shows(Handles.authSignedInDone)).toBe(true);
-    fireEvent.click(screen.getByTestId(Handles.authSignedInDone));
-    world.time.clock.advance(1_000);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(shows(Handles.authSignedInDone)).toBe(false);
-    expect(shows(Handles.authSignInFailed)).toBe(false);
   }
 );
