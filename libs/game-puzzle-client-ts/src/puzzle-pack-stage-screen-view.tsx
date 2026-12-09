@@ -203,6 +203,8 @@ function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
+const PROGRESS_SHORTCUTS = ['p'] as const;
+
 function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const lead = () => props.complete && props.next === undefined;
@@ -213,6 +215,8 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
       intent={lead() ? 'primary' : 'neutral'}
       variant={lead() ? 'solid' : 'outline'}
       size="md"
+      keyHint="P"
+      shortcuts={PROGRESS_SHORTCUTS}
       onClick={() => props.onOpen({ screen: 'progress' })}
       dataSet={{
         testid: 'content-open-progress',

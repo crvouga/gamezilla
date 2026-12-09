@@ -30,7 +30,30 @@
   }
 
   .clickable.btn {
+    position: relative;
     border-radius: var(--ui-radius-control);
+  }
+
+  .btnKeyHint {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: var(--ui-space-5);
+    height: var(--ui-space-5);
+    margin-inline-start: var(--ui-space-2);
+    padding: 0 var(--ui-space-1);
+    border: 1px solid currentColor;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-on-fg);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-font-size-xs);
+    font-weight: var(--ui-font-weight-bold);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .btnKeyHint::after {
+    content: attr(data-key-hint);
   }
 
   :is(.btn, .fab):is(
@@ -88,7 +111,10 @@
     box-shadow: var(--ui-elev-button), var(--ui-elev-overlay);
   }
 
-  :is(.clickable.btn, .clickable.fab):enabled:active:is(
+  :is(.clickable.btn, .clickable.fab):is(
+    :enabled:active,
+    [data-pressed="true"]
+  ):is(
     [data-face="primary"],
     [data-face="neutral"],
     [data-face="danger"],
@@ -100,7 +126,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     @media (hover: hover) and (pointer: fine) {
-      :is(.btn, .fab):enabled:hover:not(:active):is(
+      :is(.btn, .fab):enabled:hover:not(:active):not([data-pressed="true"]):is(
           [data-face="primary"],
           [data-face="neutral"],
           [data-face="danger"],
@@ -110,7 +136,7 @@
       }
     }
 
-    :is(.btn, .fab):enabled:active:is(
+    :is(.btn, .fab):is(:enabled:active, [data-pressed="true"]):is(
         [data-face="primary"],
         [data-face="neutral"],
         [data-face="danger"],
@@ -193,11 +219,28 @@
   }
 
   .btn:is(
+    [data-face="primary-outline"],
+    [data-face="neutral-outline"],
+    [data-face="danger-outline"],
+    [data-face="reward-outline"],
+    [data-face="disabled-outline"]
+  )[data-pressed="true"],
+  .btn:is(
+    [data-face="primary-outline"],
+    [data-face="neutral-outline"],
+    [data-face="danger-outline"],
+    [data-face="reward-outline"]
+  ):enabled:active {
+    border-color: var(--ui-color-focus-ring);
+    background-color: var(--ui-color-interactive-press);
+  }
+
+  .btn:is(
     [data-face="primary-ghost"],
     [data-face="neutral-ghost"],
     [data-face="danger-ghost"],
     [data-face="reward-ghost"]
-  ):enabled:active {
+  ):is(:enabled:active, [data-pressed="true"]) {
     background-color: var(--ui-color-interactive-press);
   }
 
@@ -207,7 +250,7 @@
         [data-face="neutral-ghost"],
         [data-face="danger-ghost"],
         [data-face="reward-ghost"]
-      ):enabled:hover:not(:active) {
+      ):enabled:hover:not(:active):not([data-pressed="true"]) {
       background-color: var(--ui-color-interactive-hover);
     }
   }
@@ -246,18 +289,31 @@
   }
 
   :where([data-bar])
+    .clickable.btn:is(
+      [data-face="neutral-outline"],
+      [data-face="disabled-outline"]
+    )[data-pressed="true"],
+  :where([data-bar])
     .clickable.btn[data-face="neutral-outline"]:enabled:active {
+    border-color: var(--ui-color-focus-ring);
     box-shadow: var(--ui-elev-button-pressed);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     @media (hover: hover) and (pointer: fine) {
       :where([data-bar])
-        .btn[data-face="neutral-outline"]:enabled:hover:not(:active) {
+        .btn[data-face="neutral-outline"]:enabled:hover:not(:active):not(
+          [data-pressed="true"]
+        ) {
         transform: var(--ui-motion-lift);
       }
     }
 
+    :where([data-bar])
+      .btn:is(
+        [data-face="neutral-outline"],
+        [data-face="disabled-outline"]
+      )[data-pressed="true"],
     :where([data-bar]) .btn[data-face="neutral-outline"]:enabled:active {
       transform: var(--ui-motion-press);
     }

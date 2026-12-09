@@ -121,8 +121,11 @@ function createTileBoardInput(props: TileBoardProps) {
       props.onDirection === undefined
     )
       return;
-    const direction = KEYS[event.key];
-    if (direction === undefined || event.ctrlKey || event.metaKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+      return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const direction = KEYS[key];
+    if (direction === undefined) return;
     event.preventDefault();
     props.onDirection(direction);
   };

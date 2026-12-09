@@ -54,6 +54,10 @@
   width: 46%;
   height: 46%;
 }
+.pad[data-size="xl"] .button:has(.keyCap) .glyph {
+  width: 34%;
+  height: 34%;
+}
 .pad[data-size="xl"] > .button {
   aspect-ratio: 1;
   border-radius: var(--ui-radius-card);
@@ -69,7 +73,9 @@
 }
 .button {
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: var(--ui-space-1);
   padding: 0;
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
@@ -82,6 +88,17 @@
   transition:
     box-shadow var(--ui-duration-fast) var(--ui-easing-standard),
     transform var(--ui-duration-fast) var(--ui-easing-spring);
+}
+.keyCap {
+  color: var(--ui-color-text);
+  font-family: var(--ui-font-sans);
+  font-size: var(--ui-font-size-xs);
+  font-weight: var(--ui-font-weight-bold);
+  line-height: 1;
+  pointer-events: none;
+}
+.keyCap::after {
+  content: attr(data-key-hint);
 }
 .button[data-heading="up"] {
   grid-area: up;
