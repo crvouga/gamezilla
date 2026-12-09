@@ -106,10 +106,10 @@ describe('turbo-ci-plan PR sharding', () => {
       dependencies: [],
     }));
     const costs = {
-      '@libs/a#test': 10,
-      '@libs/b#test': 8,
-      '@libs/c#test': 5,
-      '@libs/d#test': 3,
+      '@libs/a#test': 40,
+      '@libs/b#test': 32,
+      '@libs/c#test': 24,
+      '@libs/d#test': 20,
     };
     const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, costs).map(
       (t) => t.taskId
@@ -166,8 +166,11 @@ describe('turbo-ci-plan unmeasured task costs', () => {
     const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, {}).map(
       (t) => t.taskId
     );
-    expect(s1).toEqual(['@apps/product-ts#verify:bundle-budget']);
-    expect(s2).toEqual(['@libs/c#tc', '@libs/a#lint', '@libs/b#lint']);
+    expect(s1).toEqual([
+      '@apps/product-ts#verify:bundle-budget',
+      '@libs/b#lint',
+    ]);
+    expect(s2).toEqual(['@libs/c#tc', '@libs/a#lint']);
   });
 });
 
@@ -199,6 +202,35 @@ describe('turbo-ci-plan task cost floors', () => {
     );
     expect(s1).toEqual(['@libs/tools-harness-ts#test']);
     expect(s2).toEqual(['@libs/a#tc', '@libs/b#tc', '@libs/c#lint']);
+  });
+
+  test('partitionPrTasks enforces type floors when stale recorded costs are low', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@libs/b#tc',
+      '@libs/c#lint',
+      '@libs/d#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const stale = {
+      '@libs/a#lint': 4,
+      '@libs/b#tc': 4,
+      '@libs/c#lint': 4,
+      '@libs/d#tc': 4,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, stale).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, stale).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/b#tc', '@libs/a#lint']);
+    expect(s2).toEqual(['@libs/d#tc', '@libs/c#lint']);
   });
 });
 

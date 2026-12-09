@@ -52,18 +52,27 @@ function lightestBucketIndex(loads: readonly number[]): number {
 
 const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
   '@libs/tools-harness-ts#test': 45,
+  '@libs/tools-harness-ts#lint': 45,
+  '@pkgs/chess-board-root-harness-ts#test': 45,
+  '@libs/light-cycles-harness-ts#tc': 45,
+  '@libs/light-cycles-harness-ts#test': 40,
+  '@libs/connect-four-harness-ts#test': 40,
   '@apps/product-ts#verify:bundle-budget': 25,
+  '@apps/product-ts#verify:worker-bundle': 25,
+  '@apps/product-ts#verify:worker-retirement': 25,
 };
 
-function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
-  const floor = TASK_COST_FLOORS[taskId] ?? 0;
-  const recorded = costs[taskId];
-  if (recorded !== undefined) return Math.max(1, floor, recorded);
-  if (floor > 0) return floor;
-  if (taskId.endsWith('#tc')) return 15;
-  if (taskId.includes('#test')) return 12;
-  if (taskId.endsWith('#lint')) return 4;
+function typeCostFloor(taskId: string): number {
+  if (taskId.endsWith('#tc')) return 20;
+  if (taskId.includes('#test')) return 18;
+  if (taskId.endsWith('#lint')) return 6;
   return 2;
+}
+
+function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
+  const floor = Math.max(TASK_COST_FLOORS[taskId] ?? 0, typeCostFloor(taskId));
+  const recorded = costs[taskId];
+  return recorded === undefined ? floor : Math.max(1, floor, recorded);
 }
 
 export function partitionPrTasks(
