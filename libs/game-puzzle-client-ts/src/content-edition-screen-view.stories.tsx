@@ -1,3 +1,4 @@
+import { StoryCountingPlayer } from '@libs/puzzle-workspace-client-ts/content-story.example';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -6,11 +7,7 @@ import {
   type ContentEditionScreenViewProps,
   type ContentEditionSummary,
 } from './content-edition-screen-view';
-import {
-  StoryCountingPlayer,
-  StoryPackOverview,
-  StoryStartAttempt,
-} from './content-story.example';
+import { StoryPackOverview, StoryStartAttempt } from './content-story.example';
 
 const PUZZLE: ContentEditionSummary = {
   id: '7c1e0a00-0000-4000-8000-000000000001',

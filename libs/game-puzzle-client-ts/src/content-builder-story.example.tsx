@@ -1,7 +1,7 @@
 import { ContentAuthorScreenView } from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
+import { StoryDraftHistory } from '@libs/puzzle-workspace-client-ts/content-story.example';
 import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
-import { StoryDraftHistory } from './content-story.example';
 
 export function StoryPuzzleBuilder(props: {
   readonly title: string;

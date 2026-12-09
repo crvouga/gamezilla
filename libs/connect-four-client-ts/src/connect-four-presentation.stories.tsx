@@ -14,7 +14,7 @@ import { TWO_PLAYER_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSignal, merge } from 'solid-js';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { OnDevice, type SavedPreferences } from './connect-four-device.example';
+import { OnDevice } from './connect-four-device.example';
 import {
   ConnectFourGameBoard,
   connectFourPresentation,
@@ -305,15 +305,6 @@ export const ConnectFourToWin: Story = {
   },
 };
 
-function onDevice(
-  saved: SavedPreferences,
-  render: NonNullable<typeof meta.render>
-): NonNullable<typeof meta.render> {
-  return (args, context) => (
-    <OnDevice saved={saved}>{render(args, context)}</OnDevice>
-  );
-}
-
 const confirming = { confirmDrop: true };
 
 /**
@@ -326,7 +317,9 @@ export const ColumnChosen: Story = {
   parameters: {
     table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
   },
-  render: onDevice(confirming, meta.render),
+  render: (args, context) => (
+    <OnDevice saved={confirming}>{meta.render(args, context)}</OnDevice>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const column = await canvas.findByTestId('game-session-board-column-6');
@@ -341,7 +334,9 @@ export const ColumnChosen: Story = {
 
 /** Selecting the chosen column again drops the disc. */
 export const ConfirmBeforeDropping: Story = {
-  render: onDevice(confirming, interactiveRender),
+  render: (args, context) => (
+    <OnDevice saved={confirming}>{interactiveRender(args, context)}</OnDevice>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const column = await canvas.findByTestId('game-session-board-column-4');
@@ -362,7 +357,11 @@ export const WithoutLastDiscMarker: Story = {
   parameters: {
     table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
   },
-  render: onDevice({ markLastDisc: false }, meta.render),
+  render: (args, context) => (
+    <OnDevice saved={{ markLastDisc: false }}>
+      {meta.render(args, context)}
+    </OnDevice>
+  ),
   play: async ({ canvasElement }) => {
     await expect(
       canvasElement.querySelectorAll('[data-last="true"]')

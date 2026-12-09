@@ -1,8 +1,8 @@
+import { StoryCountingPreview } from '@libs/puzzle-workspace-client-ts/content-story.example';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { fn } from 'storybook/test';
 import { createJSXDecorator } from 'storybook-solidjs-vite';
 import { ContentConnectionStatusView } from './content-connection-status-view';
-import { StoryCountingPreview } from './content-story.example';
 import type {
   ContentLibraryEdition,
   PuzzlePacksHomeScreenViewProps,

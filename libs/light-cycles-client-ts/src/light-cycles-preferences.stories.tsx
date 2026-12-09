@@ -14,6 +14,7 @@ import {
   lightCyclesStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { LightCyclesBoardView } from './light-cycles-board-view';
@@ -44,19 +45,16 @@ const simulation: GameSimulationControls = {
   onRelease: fn(),
 };
 
-function withPreferences(saved: readonly SavedPreference[]): Story {
-  return {
-    render: (args, context) => (
-      <GamePreferencesDevice saved={saved}>
-        {renderGameTable(
-          lightCyclesTrioClient.presentation,
-          TRIO,
-          args,
-          context
-        )}
-      </GamePreferencesDevice>
-    ),
-  };
+function preferenceTable(
+  saved: readonly SavedPreference[],
+  args: Parameters<typeof renderGameTable>[2],
+  context: Parameters<typeof renderGameTable>[3]
+): JSX.Element {
+  return (
+    <GamePreferencesDevice saved={saved}>
+      {renderGameTable(lightCyclesTrioClient.presentation, TRIO, args, context)}
+    </GamePreferencesDevice>
+  );
 }
 
 const meta = {
@@ -74,24 +72,35 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Defaults: Story = withPreferences([]);
+export const Defaults: Story = {
+  render: (args, context) => preferenceTable([], args, context),
+};
 
-export const WholeArena: Story = withPreferences([
-  [lightCyclesCameraPreference, 'arena'],
-]);
+export const WholeArena: Story = {
+  render: (args, context) =>
+    preferenceTable([[lightCyclesCameraPreference, 'arena']], args, context),
+};
 
-export const RegularRiders: Story = withPreferences([
-  [lightCyclesRiderSizePreference, 'regular'],
-]);
+export const RegularRiders: Story = {
+  render: (args, context) =>
+    preferenceTable(
+      [[lightCyclesRiderSizePreference, 'regular']],
+      args,
+      context
+    ),
+};
 
-export const LargeRiders: Story = withPreferences([
-  [lightCyclesRiderSizePreference, 'large'],
-]);
+export const LargeRiders: Story = {
+  render: (args, context) =>
+    preferenceTable([[lightCyclesRiderSizePreference, 'large']], args, context),
+};
 
-export const WithoutSteeringPads: Story = withPreferences([
-  [lightCyclesTouchPadsPreference, false],
-]);
+export const WithoutSteeringPads: Story = {
+  render: (args, context) =>
+    preferenceTable([[lightCyclesTouchPadsPreference, false]], args, context),
+};
 
-export const WithoutQueuedTurns: Story = withPreferences([
-  [lightCyclesTurnPreviewPreference, false],
-]);
+export const WithoutQueuedTurns: Story = {
+  render: (args, context) =>
+    preferenceTable([[lightCyclesTurnPreviewPreference, false]], args, context),
+};

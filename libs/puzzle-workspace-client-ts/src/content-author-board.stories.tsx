@@ -1,16 +1,14 @@
-import { ContentAuthorScreenView } from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { expect, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { ContentAuthorScreenView } from './content-author-screen-view';
 import {
   AUTHOR_STORY_ARGS,
-  AUTHOR_STORY_PACK,
   AUTHOR_STORY_PARAMETERS,
   renderAuthorStory,
 } from './content-author-story.example';
 import {
   StoryCountingEditor,
   StoryDraftHistory,
-  StoryPackEditor,
 } from './content-story.example';
 
 const meta = {
@@ -57,16 +55,6 @@ export const SaveFailed: Story = {
       error: 'There is no room left on this device.',
     },
   },
-};
-
-/**
- * A pack: its puzzles numbered in order, each with its tools, published
- * puzzles to add and a new one to create, instead of a game editor.
- */
-export const Pack: Story = {
-  args: AUTHOR_STORY_PACK,
-  render: (args) =>
-    renderAuthorStory(args, { slots: () => ({ stage: <StoryPackEditor /> }) }),
 };
 
 /** The draft is saving: the editor and its history wait for it. */

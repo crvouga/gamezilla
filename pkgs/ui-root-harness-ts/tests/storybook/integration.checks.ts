@@ -97,7 +97,7 @@ test('storybook integration: native banner Controls update the portal and visibi
 });
 
 for (const story of [
-  'screens-puzzle-packs-builder-board--pack',
+  'screens-puzzle-packs-builder-pack-editor--in-builder',
   'screens-games-sokoban-editor--two-crates',
 ])
   for (const size of [
@@ -137,7 +137,7 @@ async function builderPhoneFirstScreen(page: Page) {
 }
 
 for (const story of [
-  'screens-puzzle-packs-builder-board--pack',
+  'screens-puzzle-packs-builder-pack-editor--in-builder',
   'screens-games-sokoban-editor--two-crates',
 ])
   test(`storybook integration: ${story} on a phone shows its first row in the board's first screen`, async ({
@@ -189,7 +189,7 @@ test('storybook integration: pack 390 and Sokoban 1200 controls remain reachable
   page,
 }) => {
   for (const [story, width, height] of [
-    ['screens-puzzle-packs-builder-board--pack', 390, 791],
+    ['screens-puzzle-packs-builder-pack-editor--in-builder', 390, 791],
     ['screens-games-sokoban-editor--two-crates', 1200, 884],
   ] as const) {
     await page.setViewportSize({ width, height });

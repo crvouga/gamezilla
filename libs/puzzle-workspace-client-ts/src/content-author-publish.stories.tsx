@@ -1,7 +1,7 @@
-import { ContentAuthorScreenView } from '@libs/puzzle-workspace-client-ts/content-author-screen-view';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { ContentAuthorScreenView } from './content-author-screen-view';
 import {
   AUTHOR_STORY_ARGS,
   AUTHOR_STORY_PACK,
