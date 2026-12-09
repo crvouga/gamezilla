@@ -7,12 +7,18 @@ import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import {
+  chessBoardLookProps,
+  useChessBoardLook,
+} from './chess-board-preferences';
 import { puzzleBoardArrows } from './puzzle-board-arrows';
 import { puzzleBoardFeedback } from './puzzle-board-feedback';
 
 function PlayBoard(props: PuzzleBoardProps): JSX.Element {
   const mode = useLayoutMode();
   const layout = useThemeLayout();
+  const look = useChessBoardLook();
+  const shown = () => chessBoardLookProps(look, props);
   return (
     <ChessBoard
       guidancePlacement="after"
@@ -20,17 +26,13 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
       fen={props.position}
       fenSyncKey={props.syncKey}
       orientation={requireTwoPlayerSide(props.orientation)}
-      animations={props.animated}
-      animationDurationMs={props.moveMs ?? undefined}
       interactive={props.interactive}
       onMove={(move) => props.onAction(formatUci(move))}
+      {...shown()}
       autoPromoteQueen={false}
-      showCoordinates
       showGuidance={layout.breakpoint() !== 'mobile'}
       guidanceDetail={mode() === 'wide' ? 'full' : 'keyboard'}
-      highlightLastMove
       lastMove={chessPuzzleLastMove(props.lastAction)}
-      highlightLegalMoves
       cellFeedback={puzzleBoardFeedback(props.marks)}
       arrows={puzzleBoardArrows({
         solution: props.marks.solution,
@@ -41,6 +43,9 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
 }
 
 function ReviewBoard(props: PuzzleBoardProps): JSX.Element {
+  const look = useChessBoardLook();
+  const shown = () =>
+    chessBoardLookProps(look, { animated: props.animated, moveMs: null });
   return (
     <ChessBoard
       fitSquare
@@ -49,9 +54,8 @@ function ReviewBoard(props: PuzzleBoardProps): JSX.Element {
       fenSyncKey={props.syncKey}
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={false}
-      animations={props.animated}
-      showCoordinates
-      highlightLastMove
+      {...shown()}
+      autoPromoteQueen={false}
     />
   );
 }
