@@ -10,8 +10,8 @@ import {
   parseColor,
   relativeLuminance,
 } from '@pkgs/ui-root-shared-ts/contrast';
-
 import { parseCssColor, rgbaToRgb8 } from '@pkgs/ui-root-shared-ts/css-color';
+import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 
 const GAMES = [
   'ConnectFour',
@@ -122,17 +122,81 @@ test('neutral highlights and shade preserve the marks on game pieces and slots',
   assertGamePieceContrast('light');
 });
 
-test('Connect Four light theme keeps a darker blue board distinct from dark theme', () => {
-  const lightCanvas = parseColor(COLOR_PALETTES.light.gameConnectFourCanvas);
+test('game board palettes stay unified across dark and light schemes and stand out on light chrome', () => {
+  const lightPage = parseColor(COLOR_PALETTES.light.background);
+  if (!lightPage) {
+    throw new Error('Invalid light page background');
+  }
+  const unifiedBoardTokens = [
+    'boardLight',
+    'boardDark',
+    'boardBorder',
+    'boardCoordOnLight',
+    'boardCoordOnDark',
+    'boardMoveDot',
+    'boardCardFace',
+    'boardCardInk',
+    'boardCardInkRed',
+    'pathRed',
+    'pathOrange',
+    'pathYellow',
+    'pathGreen',
+    'pathBlue',
+    'pathPurple',
+  ] as const;
+  for (const token of unifiedBoardTokens) {
+    expect(COLOR_PALETTES.light[token], token).toBe(COLOR_PALETTES.dark[token]);
+  }
+  for (const game of GAMES) {
+    const prefix = `game${game}`;
+    const gameTokens = Object.keys(COLOR_PALETTES.dark).filter(
+      (name): name is keyof typeof COLOR_PALETTES.dark =>
+        name.startsWith(prefix) && name !== 'gameSokobanFocus'
+    );
+    expect(gameTokens.length, game).toBeGreaterThan(0);
+    for (const token of gameTokens) {
+      expect(COLOR_PALETTES.light[token], token).toBe(
+        COLOR_PALETTES.dark[token]
+      );
+    }
+    const canvas = parseColor(COLOR_PALETTES.light[`game${game}Canvas`]);
+    if (!canvas) throw new Error(`Invalid canvas for ${game}`);
+    expect(
+      relativeLuminance(canvas),
+      `${game} canvas stays rich/dark rather than washed out`
+    ).toBeLessThan(0.15);
+    expect(
+      contrastRatio(canvas, lightPage),
+      `${game} canvas separates cleanly from light chrome`
+    ).toBeGreaterThanOrEqual(4.5);
+  }
   const lightSurface = parseColor(COLOR_PALETTES.light.gameConnectFourSurface);
   const lightInk = parseColor(COLOR_PALETTES.light.gameConnectFourInk);
-  if (!lightCanvas || !lightSurface || !lightInk) {
+  if (!lightSurface || !lightInk) {
     throw new Error('Invalid Connect Four light palette');
   }
-  expect(COLOR_PALETTES.light.gameConnectFourCanvas).not.toBe(
-    COLOR_PALETTES.dark.gameConnectFourCanvas
-  );
-  expect(relativeLuminance(lightCanvas)).toBeLessThan(0.15);
   expect(relativeLuminance(lightSurface)).toBeLessThan(0.2);
   expect(contrastRatio(lightInk, lightSurface)).toBeGreaterThanOrEqual(7);
+});
+
+test('Pong court pins player paddle colors readable against its dark violet canvas', () => {
+  const pongBlock =
+    renderTokensCss().split('[data-game-surface="pong"] {')[1]?.split('}')[0] ??
+    '';
+  const court = parseColor(COLOR_PALETTES.dark.gamePongCanvas);
+  if (!court) throw new Error('Invalid Pong canvas');
+  for (const player of ['player1', 'player2', 'player3', 'player4'] as const) {
+    const match = new RegExp(`--ui-color-${player}:\\s*([^;]+);`).exec(
+      pongBlock
+    );
+    expect(match?.[1], `pong surface declares --ui-color-${player}`).toBe(
+      COLOR_PALETTES.dark[player]
+    );
+    const paddle = parseColor(match?.[1] ?? '');
+    if (!paddle) throw new Error(`Invalid Pong ${player} color`);
+    expect(
+      contrastRatio(paddle, court),
+      `pong ${player} on court`
+    ).toBeGreaterThanOrEqual(4);
+  }
 });
