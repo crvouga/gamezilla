@@ -24,6 +24,11 @@ export type GameSettingsScreenViewProps = {
   readonly subtitle?: JSX.Element | undefined;
   /** The rows the person may see, in the order the game declared. */
   readonly rows: readonly GameSettingsRowView[];
+  /**
+   * The controls of a group that holds settings rather than rows leading
+   * onward: the platform draws them as menu rows in one section.
+   */
+  readonly controls?: JSX.Element | undefined;
   readonly onOpen: (place: GameSettingsPlace) => void;
 };
 
@@ -45,34 +50,39 @@ export function GameSettingsScreenView(
       dataSet={{ testid: 'game-settings', place: props.place.screen }}
     >
       <Show
-        when={props.rows.length > 0}
-        fallback={
-          <EmptyState
-            variant="compact"
-            role="status"
-            title={<Trans>Nothing to open here</Trans>}
-            body={
-              <Trans>
-                None of these settings are available to you. Go back to choose
-                something else.
-              </Trans>
-            }
-            dataSet={{ testid: 'game-settings-empty' }}
-          />
-        }
+        when={props.controls === undefined}
+        fallback={<MenuSection>{props.controls}</MenuSection>}
       >
-        <MenuSection>
-          <For each={props.rows}>
-            {(row) => (
-              <MenuRow
-                title={row.title}
-                caption={row.caption}
-                onClick={() => props.onOpen(row.opens)}
-                dataSet={{ testid: row.testId }}
-              />
-            )}
-          </For>
-        </MenuSection>
+        <Show
+          when={props.rows.length > 0}
+          fallback={
+            <EmptyState
+              variant="compact"
+              role="status"
+              title={<Trans>Nothing to open here</Trans>}
+              body={
+                <Trans>
+                  None of these settings are available to you. Go back to choose
+                  something else.
+                </Trans>
+              }
+              dataSet={{ testid: 'game-settings-empty' }}
+            />
+          }
+        >
+          <MenuSection>
+            <For each={props.rows}>
+              {(row) => (
+                <MenuRow
+                  title={row.title}
+                  caption={row.caption}
+                  onClick={() => props.onOpen(row.opens)}
+                  dataSet={{ testid: row.testId }}
+                />
+              )}
+            </For>
+          </MenuSection>
+        </Show>
       </Show>
     </EmbeddedScreen>
   );

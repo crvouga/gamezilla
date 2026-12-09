@@ -25,6 +25,7 @@ import {
   initialWordTilesPuzzle,
   wordTilesPuzzleStatus,
 } from './word-tiles-puzzle-turn-status';
+import { wordTilesSettings } from './word-tiles-settings';
 
 const WordTilesBoard = deferredComponent(
   () => import('./word-tiles-board'),
@@ -88,6 +89,7 @@ export const wordTilesGameClient = defineGameClient({
     <Trans>Place letter tiles, cross words, score squares.</Trans>
   ),
   lesson: wordTilesLesson,
+  settings: wordTilesSettings,
   presentation: presentation(2),
   puzzleContent: {
     cues: wordTilesPuzzleCues,
@@ -114,6 +116,7 @@ export const wordTiles3GameClient = defineGameClient({
     <Trans>Three racks, one board, the highest score wins.</Trans>
   ),
   lesson: wordTilesLesson,
+  settings: wordTilesSettings,
   presentation: presentation(3),
 });
 
@@ -125,5 +128,6 @@ export const wordTiles4GameClient = defineGameClient({
   tile: 'letters',
   subtitle: () => <Trans>Four racks, one board, the highest score wins.</Trans>,
   lesson: wordTilesLesson,
+  settings: wordTilesSettings,
   presentation: presentation(4),
 });

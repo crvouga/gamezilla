@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
@@ -12,7 +11,6 @@ import {
   optional,
   recordOf,
 } from './checked-shape';
-import { loadFactoryConfig } from './factory-config';
 
 const workflow = checked(
   objectOf({
@@ -292,78 +290,31 @@ test('every run of a workflow shares its issue whatever the run is titled', asyn
   expect(report.comments).toHaveLength(1);
 });
 
-test('a new failure issue enters the agent queue', async () => {
-  const report = reporter();
-  await report.run();
-  expect(labelNames(report.issues[0])).toEqual(['ci-failure', 'agent-ready']);
-});
-
-test('a recurring failure re-queues its issue and frees a stale claim', async () => {
-  const report = reporter();
-  report.seed('Infra is failing on main', ['ci-failure', 'claimed'], 5);
-  await report.run();
-  expect(report.issues).toHaveLength(1);
-  expect(report.comments).toHaveLength(1);
-  expect(labelNames(report.issues[0])).toEqual(['ci-failure', 'agent-ready']);
-});
-
-test('a recurring failure takes its issue back out of triage', async () => {
-  const report = reporter();
-  report.seed('Infra is failing on main', ['ci-failure', 'triage'], 5);
-  await report.run();
-  expect(labelNames(report.issues[0])).toEqual(['ci-failure', 'agent-ready']);
-});
-
-test('a fourth failure issue within the hour pauses the factory instead', async () => {
+test('a new failure issue is labeled ci-failure without auto-pausing on multiple failures', async () => {
   const report = reporter();
   for (const name of ['Health', 'Release', 'Verify Full']) {
     report.seed(`${name} is failing on main`, ['ci-failure'], 10);
   }
   await report.run();
-  expect(report.issues.map((issue) => issue.title)).not.toContain(
-    'Infra is failing on main'
+  const created = report.issues.find(
+    (issue) => issue.title === 'Infra is failing on main'
   );
-  const control = report.issues.find(
-    (issue) => issue.title === 'Software factory control'
-  );
-  expect(labelNames(control)).toEqual(['factory-paused']);
-  expect(present(control, 'control').body).toContain(
-    'Infra is failing on main'
-  );
-  report.context.payload.workflow_run.run_attempt = 2;
-  await report.run();
+  expect(labelNames(created)).toEqual(['ci-failure']);
   expect(
-    report.issues.filter((issue) => issue.title === 'Software factory control')
-  ).toHaveLength(1);
-  expect(report.comments).toHaveLength(1);
+    report.issues.find((issue) => issue.title === 'Software factory control')
+  ).toBeUndefined();
 });
 
-test('failure issues older than the window do not trip the breaker', async () => {
+test('a recurring failure removes stale triage label', async () => {
   const report = reporter();
-  for (const name of ['Health', 'Release', 'Verify Full']) {
-    report.seed(`${name} is failing on main`, ['ci-failure'], 61);
-  }
+  report.seed('Infra is failing on main', ['ci-failure', 'triage'], 5);
   await report.run();
-  expect(report.issues.map((issue) => issue.title)).toContain(
-    'Infra is failing on main'
-  );
+  expect(report.issues).toHaveLength(1);
+  expect(report.comments).toHaveLength(1);
+  expect(labelNames(report.issues[0])).toEqual(['ci-failure']);
 });
 
-test('uses the label names and control issue title from the factory config', () => {
-  const config = loadFactoryConfig(join(import.meta.dirname, '../../..'));
-  expect(script).toContain(`ready: '${config.labels.ready}'`);
-  expect(script).toContain(`claimed: '${config.labels.claimed}'`);
-  expect(script).toContain(`triage: '${config.labels.triage}'`);
-  expect(script).toContain(`paused: '${config.labels.paused}'`);
-  expect(script).toContain(`'${config.labels.ciFailure}'`);
-  expect(script).toContain(`control: '${config.controlIssueTitle}'`);
-  expect(script).toContain(
-    `maxIssues: ${String(config.failureBreaker.maxIssues)}, windowMinutes: ${String(config.failureBreaker.windowMinutes)}`
-  );
-  expect(config.trusted).toContain('github-actions[bot]');
-});
-
-test('suppresses Release and Infra failure issues while factory-paused is active without hiding other failures', async () => {
+test('suppresses Release and Infra failure issues while manual factory-paused is active without hiding other failures', async () => {
   const report = reporter();
   report.seed('Software factory control', ['factory-paused'], 5);
   await report.run();

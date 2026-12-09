@@ -57,9 +57,11 @@ function CellContent(props: {
       >
         {props.cell()?.letter}
       </span>{' '}
-      <span class={styles['points']} aria-hidden="true">
-        {props.cell()?.points ?? ''}
-      </span>
+      <Show when={props.board.showPoints !== false}>
+        <span class={styles['points']} aria-hidden="true">
+          {props.cell()?.points ?? ''}
+        </span>
+      </Show>
     </Show>
   );
 }
