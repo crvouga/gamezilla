@@ -27,27 +27,19 @@ export const spaceRoomMembershipChanged = createMessageNamespace(
     (value['by'] === undefined || typeof value['by'] === 'string')
 );
 
-type MembershipChange = {
-  readonly spaceId: string;
-  readonly change: 'joined' | 'left' | 'stopped';
-  readonly memberId: string;
-  readonly by?: string;
-};
+type MembershipChange = Omit<
+  Parameters<typeof spaceRoomMembershipChanged>[0],
+  'id'
+>;
 
 async function sendMembershipChange(
   ctx: MutationCtx,
-  { spaceId, change, memberId, by }: MembershipChange
+  change: MembershipChange
 ): Promise<string> {
   const id = ctx.env.createId();
   await new Outbox(ctx).send({
     id,
-    message: spaceRoomMembershipChanged({
-      id,
-      spaceId,
-      memberId,
-      change,
-      ...(by === undefined ? {} : { by }),
-    }),
+    message: spaceRoomMembershipChanged({ id, ...change }),
   });
   return id;
 }
@@ -64,12 +56,8 @@ export function changeSpaceRoomMembership(
 export function removeSpaceRoomMember(
   ctx: MutationCtx,
   spaceId: string,
-  { memberId, by }: { readonly memberId: string; readonly by: string }
+  memberId: string,
+  by: string
 ): Promise<string> {
-  return sendMembershipChange(ctx, {
-    spaceId,
-    change: 'left',
-    memberId,
-    by,
-  });
+  return sendMembershipChange(ctx, { spaceId, change: 'left', memberId, by });
 }

@@ -34,9 +34,6 @@ export const removeSpaceUserMutation = defineMutation({
       WHERE id = ${spaceUserEntityId(spaceId, userId)}
         AND deleted_at IS NULL
     `);
-    await removeSpaceRoomMember({ tx, env }, spaceId, {
-      memberId: userId,
-      by: memberId(env),
-    });
+    await removeSpaceRoomMember({ tx, env }, spaceId, userId, memberId(env));
   },
 });

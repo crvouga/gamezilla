@@ -23,6 +23,7 @@
     "@libs/sub-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@opentelemetry/api": "catalog:",
+    "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/auth-root-shared-ts": "workspace:*",
     "@pkgs/billing-root-shared-ts": "workspace:*",
