@@ -178,32 +178,51 @@ test('a device with a keyboard names the arrow keys and W A S D, a touch screen 
   expect(touch.queryByTestId('direction-pad-keys')).toBeNull();
 });
 
-test('colocated keyHints render inside each button on keyboard devices only, and activeHeadings drive data-pressed', () => {
-  touchOnlyDevice(false);
-  const desktop = render(() => (
+function padWithKeyHints(activeHeadings?: ReadonlySet<'right'>) {
+  return render(() => (
     <DirectionPad
       labels={LABELS}
       disabled={false}
       size="xl"
       layout="arrows"
       keyHints={{ up: 'W', left: 'A', down: 'S', right: 'D' }}
-      activeHeadings={new Set(['right'] as const)}
+      activeHeadings={activeHeadings}
       testId="pad"
       onDirection={() => undefined}
     />
   ));
-  for (const [heading, key] of [
+}
+
+test('colocated keyHints render inside each button only while a modifier key is held on keyboard devices, and activeHeadings drive data-pressed', () => {
+  touchOnlyDevice(false);
+  const desktop = padWithKeyHints(new Set(['right'] as const));
+  const expected = [
     ['up', 'W'],
     ['left', 'A'],
     ['down', 'S'],
     ['right', 'D'],
-  ] as const) {
+  ] as const;
+
+  for (const [heading, key] of expected) {
     const button = desktop.getByTestId(`pad-${heading}`);
-    const kbd = button.querySelector('kbd');
-    expect(kbd?.getAttribute('data-key-hint')).toBe(key);
-    expect(kbd?.getAttribute('aria-hidden')).toBe('true');
+    expect(button.querySelector('kbd')).toBeNull();
     expect(button.getAttribute('aria-keyshortcuts')).toContain(key);
   }
+
+  fireEvent.keyDown(document.body, { key: 'Control', ctrlKey: true });
+  for (const [heading, key] of expected) {
+    const kbd = desktop.getByTestId(`pad-${heading}`).querySelector('kbd');
+    expect(kbd?.getAttribute('data-key-hint')).toBe(key);
+    expect(kbd?.getAttribute('aria-hidden')).toBe('true');
+  }
+
+  fireEvent.keyUp(document.body, { key: 'Control', ctrlKey: false });
+  for (const [heading] of expected) {
+    expect(
+      desktop.getByTestId(`pad-${heading}`).querySelector('kbd')
+    ).toBeNull();
+  }
+
   expect(desktop.getByTestId('pad-right').getAttribute('data-pressed')).toBe(
     'true'
   );
@@ -213,18 +232,10 @@ test('colocated keyHints render inside each button on keyboard devices only, and
   desktop.unmount();
 
   touchOnlyDevice(true);
-  const touch = render(() => (
-    <DirectionPad
-      labels={LABELS}
-      disabled={false}
-      size="xl"
-      layout="arrows"
-      keyHints={{ up: 'W', left: 'A', down: 'S', right: 'D' }}
-      testId="pad"
-      onDirection={() => undefined}
-    />
-  ));
-  for (const heading of ['up', 'left', 'down', 'right'] as const) {
+  const touch = padWithKeyHints();
+  fireEvent.keyDown(document.body, { key: 'Control', ctrlKey: true });
+  for (const [heading] of expected) {
     expect(touch.getByTestId(`pad-${heading}`).querySelector('kbd')).toBeNull();
   }
+  fireEvent.keyUp(document.body, { key: 'Control', ctrlKey: false });
 });
