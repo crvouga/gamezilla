@@ -139,7 +139,9 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.unsubOwnerChanged?.();
       this.unsubOwnerChanged = runtime.onChanged((notify) => {
         this.post(notify);
-        for (const listener of this.changeListeners) listener(notify);
+        if (notify.origin !== undefined) {
+          for (const listener of this.changeListeners) listener(notify);
+        }
       });
       await runtime.open();
       if (generation !== this.generation) {

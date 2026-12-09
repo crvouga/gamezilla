@@ -40,14 +40,18 @@ export async function requireMultiplayerSpace(
 
 export async function requireMultiplayerParticipant(
   ctx: MutationCtx,
-  args: { spaceId: string; gameId: string }
+  args: { spaceId: string; gameId: string },
+  permissions?: MutationPermissionSnapshot
 ) {
   const scope = await multiplayerSpaceScope(ctx, args.spaceId);
-  const watch = await decideInMutation(
-    ctx,
-    PERMISSION.gameMultiplayerWatch,
-    scope
-  );
+  const watch =
+    permissions === undefined
+      ? await decideInMutation(ctx, PERMISSION.gameMultiplayerWatch, scope)
+      : decideInMutationSnapshot(
+          permissions,
+          PERMISSION.gameMultiplayerWatch,
+          scope
+        );
   if (!watch.allowed)
     throw new MutationError(
       'CHESS_GAME_UNAVAILABLE',

@@ -244,7 +244,7 @@ function fanoutDbChanged(
   const slot = state.slots.get(message.dbName);
   if (slot === undefined) return;
   for (const id of slot.portIds) {
-    if (id === fromPortId) continue;
+    if (id === fromPortId || id === message.origin) continue;
     post(state, id, message);
   }
 }

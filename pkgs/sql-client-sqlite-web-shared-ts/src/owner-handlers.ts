@@ -70,6 +70,7 @@ function checkedPayload<T>(
 export type ActiveTx = {
   readonly txId: string;
   readonly client: SqlClient;
+  readonly origin?: string;
   idleTimerId: unknown | null;
   resolveGate: () => void;
   rejectGate: (error: unknown) => void;
@@ -81,13 +82,13 @@ export type OwnerHandlerDeps = {
   readonly ensureOpen: () => Promise<
     SqlClient & { prepare: SqlClient['prepare'] }
   >;
-  readonly emitChanged: (txId?: string) => void;
+  readonly emitChanged: (txId?: string, origin?: string) => void;
   readonly stmts: Map<string, PreparedStatement<Record<string, unknown>>>;
   readonly nextStmtId: () => string;
   readonly nextTxId: () => string;
   readonly touchTxIdle: (tx: ActiveTx) => void;
   readonly createBypassClient: (owner: SqlClient) => SqlClient;
-  readonly resetDatabase: () => Promise<void>;
+  readonly resetDatabase: (origin?: string) => Promise<void>;
   readonly exportBytes: () => Promise<Uint8Array>;
   readonly importBytes: (bytes: Uint8Array) => Promise<void>;
   getActiveTx: () => ActiveTx | null;
@@ -153,6 +154,7 @@ async function handleBeginTx(
           const activeTx: ActiveTx = {
             txId: id,
             client: deps.createBypassClient(c),
+            ...(request.from !== undefined ? { origin: request.from } : {}),
             idleTimerId: null,
             resolveGate: gate.resolve,
             rejectGate: gate.reject,
@@ -188,7 +190,7 @@ async function handleRun(
 ): Promise<RpcResponse> {
   const result = await deps.runExclusive(async () => {
     const out = await runSql(deps, checkedPayload(request, isSqlWire));
-    deps.emitChanged();
+    deps.emitChanged(undefined, request.from);
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -228,7 +230,7 @@ async function handleStmtRun(
   const result = await deps.runExclusive(async () => {
     const stmt = lookupStmt(deps, payload.stmtId);
     const out = await stmt.run([...payload.params]);
-    deps.emitChanged();
+    deps.emitChanged(undefined, request.from);
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -358,7 +360,7 @@ async function dispatchDatabaseRequest(
   const op: string = request.op;
   switch (request.op) {
     case 'resetDatabase':
-      await deps.resetDatabase();
+      await deps.resetDatabase(request.from);
       return { id: request.id, ok: true, result: null };
     case 'exportBytes': {
       const bytes = await deps.runExclusive(() => deps.exportBytes());
@@ -367,7 +369,7 @@ async function dispatchDatabaseRequest(
     case 'importBytes': {
       const { bytes } = checkedPayload(request, isBytesPayload);
       await deps.runExclusive(() => deps.importBytes(bytes));
-      deps.emitChanged();
+      deps.emitChanged(undefined, request.from);
       return { id: request.id, ok: true, result: null };
     }
     case 'becomeOwner':
@@ -399,6 +401,6 @@ async function finishTx(
     tx.resolveGate();
     deps.setTxGate(null);
   }
-  if (emit) deps.emitChanged(txId);
+  if (emit) deps.emitChanged(txId, tx.origin);
   return { id: request.id, ok: true, result: null };
 }
