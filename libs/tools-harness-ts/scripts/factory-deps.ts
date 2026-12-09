@@ -18,6 +18,7 @@ export type Machine = {
   readonly home: string;
   readonly cwd: string;
   readonly cpus: number;
+  readonly schedule?: (ms: number, run: () => void) => () => void;
   readonly log: (line: string) => void;
 };
 
@@ -50,6 +51,7 @@ export function realDeps(machine: Machine): FactoryDeps {
     files: nodeFiles,
     now: () => new Date(),
     id: () => crypto.randomUUID(),
+    ...(machine.schedule === undefined ? {} : { schedule: machine.schedule }),
     provenance: machine.provenance,
     meteredEnvKeys: machine.meteredEnvKeys,
     cwd: machine.cwd,

@@ -39,6 +39,7 @@ export type FactoryDeps = {
   readonly files: TextFiles;
   readonly now: () => Date;
   readonly id: () => string;
+  readonly schedule?: (ms: number, run: () => void) => () => void;
   readonly provenance: WorkerProvenance;
   readonly meteredEnvKeys: readonly string[];
   readonly cwd: string;

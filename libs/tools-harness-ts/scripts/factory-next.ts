@@ -394,47 +394,59 @@ async function disarmWhenPaused(deps: FactoryDeps): Promise<readonly number[]> {
   }
 }
 
-async function claimBudgetKey(
-  deps: FactoryDeps,
-  entry: FactoryBranch
-): Promise<string | undefined> {
-  const target = lockTarget(entry.branch);
-  if (target === undefined) return undefined;
-  const live = activeClaim(
-    await deps.gh.comments(target),
-    deps.now(),
-    entry.branch
-  );
-  if (live === undefined) return undefined;
-  return quotaBudgetKey({
-    cli: live.claim.cli ?? 'unknown',
-    model: live.claim.model ?? 'unknown',
-    vendor: live.claim.vendor ?? 'unknown',
-  });
-}
+type LiveClaimCounts = {
+  readonly total: number;
+  readonly byBudget: ReadonlyMap<string, number>;
+};
 
-async function liveClaimsForBudget(
+async function collectLiveClaims(
   deps: FactoryDeps,
-  branches: readonly FactoryBranch[],
-  budgetKey: string
-): Promise<number> {
-  let count = 0;
+  branches: readonly FactoryBranch[]
+): Promise<LiveClaimCounts> {
+  let total = 0;
+  const byBudget = new Map<string, number>();
   for (const entry of branches) {
-    if ((await claimBudgetKey(deps, entry)) === budgetKey) count += 1;
+    const target = lockTarget(entry.branch);
+    if (target === undefined) continue;
+    const live = activeClaim(
+      await deps.gh.comments(target),
+      deps.now(),
+      entry.branch
+    );
+    if (live === undefined) continue;
+    total += 1;
+    const key = quotaBudgetKey({
+      cli: live.claim.cli ?? 'unknown',
+      model: live.claim.model ?? 'unknown',
+      vendor: live.claim.vendor ?? 'unknown',
+    });
+    if (key !== undefined) byBudget.set(key, (byBudget.get(key) ?? 0) + 1);
   }
-  return count;
+  return { total, byBudget };
 }
 
-async function quotaLimitOutcome(
+async function capacityOutcome(
   deps: FactoryDeps,
   branches: readonly FactoryBranch[],
   provenance: WorkerProvenance
 ): Promise<Outcome | undefined> {
+  const counts = await collectLiveClaims(deps, branches);
+  const globalMax = deps.config.maxActiveClaims;
+  if (globalMax !== undefined && counts.total >= globalMax)
+    return idle(
+      `factory active claim capacity is full (${String(counts.total)}/${String(globalMax)} active claims)`,
+      {
+        paused: false,
+        capacityFull: true,
+        activeClaims: counts.total,
+        maxActiveClaims: globalMax,
+      }
+    );
   const budgetKey = quotaBudgetKey(provenance);
   const budget =
     budgetKey === undefined ? undefined : deps.config.quotaBudgets[budgetKey];
   if (budgetKey === undefined || budget === undefined) return undefined;
-  const activeClaims = await liveClaimsForBudget(deps, branches, budgetKey);
+  const activeClaims = counts.byBudget.get(budgetKey) ?? 0;
   if (activeClaims < budget.maxActiveClaims) return undefined;
   return idle(
     `quota budget for ${budgetKey} is full (${String(activeClaims)}/${String(budget.maxActiveClaims)} active claims)`,
@@ -471,7 +483,7 @@ export async function next(
   const pulls = await deps.gh.openPulls();
   await housekeeping(deps, pulls);
   const branches = await deps.gh.branches('factory');
-  const limited = await quotaLimitOutcome(deps, branches, provenance);
+  const limited = await capacityOutcome(deps, branches, provenance);
   if (limited !== undefined) return limited;
   const view: QueueView = { issues, pulls, branches };
   const outcome =

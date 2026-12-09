@@ -196,3 +196,45 @@ test('enforces per-vendor quotaBudgets maxActiveClaims while allowing other vend
     repairThreadTitle(1981, 2, 3, 'SLO failing in prd: Saves rarely lag')
   ).toBe('Factory · repair PR #1981 (r2/3) · SLO (prd): Saves rarely lag');
 });
+
+test('enforces global maxActiveClaims across vendors and unknown provenance', async () => {
+  const world = fakeWorld();
+  const base = fakeDeps(world);
+  const config = { ...base.config, maxActiveClaims: 2 };
+  addIssue(world.state, { number: 41, title: 'first' });
+  addIssue(world.state, { number: 42, title: 'second' });
+  addIssue(world.state, { number: 43, title: 'third' });
+  expect((await next(fakeDeps(world, { config }), 'worker')).code).toBe(0);
+  expect(
+    (
+      await next(
+        fakeDeps(world, {
+          config,
+          cli: 'codex',
+          model: 'gpt-6.2-sol',
+          vendor: 'openai',
+        }),
+        'worker'
+      )
+    ).code
+  ).toBe(0);
+  const capped = await next(
+    fakeDeps(world, {
+      config,
+      cli: 'unknown',
+      model: 'unknown',
+      vendor: 'unknown',
+    }),
+    'worker'
+  );
+  expect(capped).toMatchObject({
+    code: 2,
+    data: {
+      idle: true,
+      paused: false,
+      capacityFull: true,
+      activeClaims: 2,
+      maxActiveClaims: 2,
+    },
+  });
+});

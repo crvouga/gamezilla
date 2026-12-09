@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok process environment
+// @io-wall-ok process environment timers
 import { availableParallelism, homedir } from 'node:os';
 import type { FactoryDeps } from './factory-context';
 import { realDeps } from './factory-deps';
@@ -187,6 +187,13 @@ if (import.meta.main) {
       home: homedir(),
       cwd: process.cwd(),
       cpus: availableParallelism(),
+      schedule: (ms, run) => {
+        const timer = setInterval(run, ms);
+        timer.unref();
+        return () => {
+          clearInterval(timer);
+        };
+      },
       log: (line) => {
         process.stderr.write(`${line}\n`);
       },
