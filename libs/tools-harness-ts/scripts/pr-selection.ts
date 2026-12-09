@@ -1,8 +1,8 @@
-// @io-wall-ok filesystem locale
+// @io-wall-ok filesystem
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
-import { isBlockingCiTask, PR_ROOT_TASKS, PR_TASKS } from './ci-stage';
+import { isBlockingCiTask, PR_TASKS } from './ci-stage';
 import { toolchainsFor } from './task-toolchains';
 import type { DryRunTask, TurboDryRun } from './turbo-dry-run-projection';
 import { browserTask, solverTask } from './verify-browser-tasks';
@@ -56,11 +56,15 @@ export function describePrSelection(
     selection.everything === null
       ? `${String(changes.length)} changed paths reach`
       : `${selection.everything}, so the diff reaches`;
+  const summary = `turbo-ci-run: pull request: ${reach} ${String(selection.tasks.length)} gate tasks it verifies`;
+  if (selection.deferred.length === 0) return [summary];
+  const deferredLines = selection.deferred.map(
+    ([taskId, reason]) => `  deferred  ${taskId} (${reason})`
+  );
   return [
-    `turbo-ci-run: pull request: ${reach} ${String(selection.tasks.length)} gate tasks it verifies`,
-    ...selection.deferred.map(
-      ([taskId, reason]) => `  deferred  ${taskId} (${reason})`
-    ),
+    summary,
+    ...deferredLines,
+    `::warning::PR gate deferred ${String(selection.deferred.length)} structural task(s) to full verification (Verify Merge Queue / verify-full.yml): ${selection.deferred.map(([taskId]) => taskId).join(', ')}`,
   ];
 }
 
@@ -138,14 +142,6 @@ function unboundedChange(
   return null;
 }
 
-function isClientOrProductChange(changes: readonly Change[]): boolean {
-  return changes.some(
-    (change) =>
-      change.path.startsWith('apps/product-') ||
-      change.path.includes('-client-ts/')
-  );
-}
-
 function scopeDeferReason(
   taskId: string,
   changes: readonly Change[]
@@ -155,11 +151,6 @@ function scopeDeferReason(
     !changes.some((change) => change.path.startsWith('libs/infra-'))
   )
     return 'validates infrastructure with OpenTofu and Conftest';
-  if (
-    taskId === '@apps/product-ts#verify:bundle-budget' &&
-    !isClientOrProductChange(changes)
-  )
-    return 'checks production web bundle budget';
   return null;
 }
 
@@ -235,40 +226,4 @@ export function packageDirectories(root: string): ReadonlySet<string> {
         directories.add(`${tier}/${name}`);
   }
   return directories;
-}
-
-function admissionPriority(id: string, changes: readonly Change[]): number {
-  if (
-    id === RANGE_TASK ||
-    id.endsWith('#verify:actionlint') ||
-    PR_ROOT_TASKS.includes(id)
-  )
-    return 0;
-  const directory = id.split('#')[0]?.replace(/^@/, '') ?? '';
-  return changes.some(({ path }) => path.startsWith(`${directory}/`)) ? 1 : 2;
-}
-
-export function admitPrMisses(
-  misses: readonly { readonly taskId: string }[],
-  changes: readonly Change[],
-  costs: TaskCosts,
-  concurrency: number
-): ReadonlySet<string> {
-  const lanes: number[] = Array.from(
-    { length: Math.max(1, Math.min(4, concurrency)) },
-    () => 40
-  );
-  const selected = new Set<string>();
-  const priority = (id: string) => admissionPriority(id, changes);
-  const ordered = misses
-    .map(({ taskId }) => taskId)
-    .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
-  for (const id of ordered) {
-    const remaining = Math.max(...lanes);
-    const seconds = Math.max(priority(id) === 0 ? 1 : 25, costs[id] ?? 25);
-    if (priority(id) > 0 && seconds > remaining) continue;
-    lanes[lanes.indexOf(remaining)] = remaining - seconds;
-    selected.add(id);
-  }
-  return selected;
 }

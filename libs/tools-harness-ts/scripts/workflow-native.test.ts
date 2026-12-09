@@ -51,6 +51,7 @@ const EXPECTED_WORKFLOW_FILES = [
   'populate.yml',
   'production-diagnostics.yml',
   'verify-full.yml',
+  'verify-merge-queue.yml',
   'verify-nightly.yml',
   'verify-pr.yml',
 ];

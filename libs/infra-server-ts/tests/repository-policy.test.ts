@@ -181,6 +181,9 @@ test('repository ownership controls whether allow_forking is sent', () => {
   expect(bootstrap).toMatch(
     /owner_is_organization\s*=\s*var\.github\.owner_is_organization/
   );
+  expect(repository).toMatch(
+    /dynamic "merge_queue"\s*\{\s*for_each\s*=\s*var\.owner_is_organization \? \[1\] : \[\][\s\S]*?grouping_strategy\s*=\s*"ALLGREEN"[\s\S]*?merge_method\s*=\s*"SQUASH"/
+  );
 });
 
 // regression: github-security-unsupported-fields

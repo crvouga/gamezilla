@@ -7,8 +7,8 @@ import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
-  admitPrMisses,
   type Change,
+  describePrSelection,
   PR_TASK_SECONDS,
   prChanges,
   selectPrTasks,
@@ -301,17 +301,6 @@ test('the diff names every added, modified and deleted path of the commit range'
   }
 });
 
-test('fast root governance is admitted before package work fills the lane', () => {
-  const root = '@libs/tools-harness-ts#ci:syncpack';
-  const selected = admitPrMisses(
-    [{ taskId: '@libs/a#lint' }, { taskId: root }, { taskId: SECRETS }],
-    [{ path: 'libs/a/index.ts', deleted: false }],
-    { [SECRETS]: 1, '@libs/a#lint': 39, [root]: 1 },
-    1
-  );
-  expect([...selected].sort()).toEqual([SECRETS, root].sort());
-});
-
 test('infrastructure tests run on PR only when libs/infra- paths changed', () => {
   const makeDryRun = (changes: readonly Change[]) =>
     projectTurboDryRun(
@@ -372,24 +361,6 @@ test('infrastructure tests run on PR only when libs/infra- paths changed', () =>
   ]);
 });
 
-test('cold PR overflow waits for Release after required and directly changed checks', () => {
-  const ids = ['@libs/a#lint', '@libs/b#tc', SECRETS, ACTIONLINT];
-  const selected = admitPrMisses(
-    ids.map((taskId) => ({ taskId })),
-    [{ path: 'libs/b/index.ts', deleted: false }],
-    {
-      [SECRETS]: 5,
-      [ACTIONLINT]: 5,
-      '@libs/a#lint': 30,
-      '@libs/b#tc': 30,
-    },
-    1
-  );
-  expect([...selected].sort()).toEqual(
-    [SECRETS, ACTIONLINT, '@libs/b#tc'].sort()
-  );
-});
-
 function selectWithExtraTask(
   extraTask: Task,
   extraPkg: string,
@@ -437,29 +408,39 @@ test('formal-toolchain tasks wait for Release instead of running on PR', () => {
   );
 });
 
-test('bundle-budget runs on product or client changes and defers otherwise', () => {
+test('bundle-budget runs on product, client, bundler plugin, and root changes', () => {
   const task: Task = {
     taskId: '@apps/product-ts#verify:bundle-budget',
     directory: 'apps/product-ts',
-    inputs: ['src/app.ts', '../../libs/spaces-client-ts/src/view.ts'],
+    inputs: [
+      'src/app.ts',
+      '../../libs/spaces-client-ts/src/view.ts',
+      '../../pkgs/vite-workspace-resolver-server-ts/src/opening-chunks.ts',
+    ],
   };
-  const onClient = selectWithExtraTask(task, 'apps/product-ts', [
-    { path: 'libs/spaces-client-ts/src/view.ts', deleted: false },
+  for (const path of [
+    'libs/spaces-client-ts/src/view.ts',
+    'apps/product-ts/src/app.ts',
+    'pkgs/vite-workspace-resolver-server-ts/src/opening-chunks.ts',
+    'package.json',
+  ]) {
+    const result = selectWithExtraTask(task, 'apps/product-ts', [
+      { path, deleted: false },
+    ]);
+    expect(
+      result.tasks.map((t) => t.taskId),
+      path
+    ).toContain('@apps/product-ts#verify:bundle-budget');
+  }
+});
+
+test('describePrSelection emits a visible warning when structural tasks are deferred', () => {
+  const selection = select([{ path: 'turbo.json', deleted: false }]);
+  const lines = describePrSelection(selection, [
+    { path: 'turbo.json', deleted: false },
   ]);
-  expect(onClient.tasks.map((t) => t.taskId)).toContain(
-    '@apps/product-ts#verify:bundle-budget'
-  );
-  const onProduct = selectWithExtraTask(task, 'apps/product-ts', [
-    { path: 'apps/product-ts/src/app.ts', deleted: false },
-  ]);
-  expect(onProduct.tasks.map((t) => t.taskId)).toContain(
-    '@apps/product-ts#verify:bundle-budget'
-  );
-  const onRoot = selectWithExtraTask(task, 'apps/product-ts', [
-    { path: 'package.json', deleted: false },
-  ]);
-  expect(onRoot.deferred).toContainEqual([
-    '@apps/product-ts#verify:bundle-budget',
-    'checks production web bundle budget',
-  ]);
+  expect(lines.some((line) => line.startsWith('::warning::'))).toBe(true);
+  expect(
+    lines.some((line) => line.includes('Verify Merge Queue / verify-full.yml'))
+  ).toBe(true);
 });

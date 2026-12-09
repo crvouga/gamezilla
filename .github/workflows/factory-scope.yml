@@ -1,14 +1,16 @@
 name: Factory Scope
-run-name: "Factory Scope · ${{ format('pr #{0}', github.event.pull_request.number) }}"
+run-name: "Factory Scope · ${{ github.event_name == 'merge_group' && format('queue {0}', github.event.merge_group.head_sha) || format('pr #{0}', github.event.pull_request.number) }}"
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review, auto_merge_enabled, auto_merge_disabled]
   pull_request_review:
     types: [submitted, dismissed]
+  merge_group:
+    types: [checks_requested]
 permissions:
   contents: none # the job reads the base branch config through the API only
 concurrency:
-  group: factory-scope-${{ github.event.pull_request.number }}
+  group: factory-scope-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
 jobs:
   factory-scope:
@@ -24,8 +26,55 @@ jobs:
         with:
           script: |
             const repo = context.repo;
+            const skipCiPattern = /\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^\s*skip-checks\s*:\s*true\b/im;
+            const findSkipCi = text => {
+              const match = (text || '').match(skipCiPattern);
+              return match ? match[0].trim() : null;
+            };
+            if (context.eventName === 'merge_group') {
+              const mg = context.payload.merge_group;
+              const { data: raw } = await github.rest.repos.getContent({
+                ...repo, path: 'libs/tools-harness-ts/factory/config.json', ref: mg.base_sha, mediaType: { format: 'raw' }
+              });
+              const config = JSON.parse(String(raw));
+              const comparison = await github.rest.repos.compareCommitsWithBasehead({
+                ...repo, basehead: `${mg.base_sha}...${mg.head_sha}`, per_page: 100
+              });
+              const commits = comparison.data.commits || [];
+              const headSkip = findSkipCi(mg.head_commit?.message);
+              if (headSkip) {
+                core.setFailed(`Merge queue head commit contains forbidden CI-skip directive "${headSkip}".`);
+                return;
+              }
+              const commitSkip = commits.map(entry => findSkipCi(entry.commit?.message)).find(Boolean);
+              if (commitSkip) {
+                core.setFailed(`Merge queue commit range contains forbidden CI-skip directive "${commitSkip}".`);
+                return;
+              }
+              const pausedIssues = await github.paginate(github.rest.issues.listForRepo, {
+                ...repo, state: 'open', labels: config.labels.paused, per_page: 1
+              });
+              const hasAgentTrailer = /^Factory-Worker:/m.test(mg.head_commit?.message || '')
+                || commits.some(entry => /^Factory-Worker:/m.test(entry.commit?.message || ''));
+              if (hasAgentTrailer && pausedIssues.length > 0) {
+                core.setFailed('The factory is paused (factory-paused label active); agent merge-queue entries cannot pass scope while paused.');
+                return;
+              }
+              core.info('Merge queue scope check passed.');
+              return;
+            }
             const prNumber = context.payload.pull_request.number;
             const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: prNumber });
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              ...repo, pull_number: pr.number, per_page: 100
+            });
+            const skipHit = findSkipCi(pr.title)
+              || findSkipCi(pr.body)
+              || commits.map(entry => findSkipCi(entry.commit?.message)).find(Boolean);
+            if (skipHit) {
+              core.setFailed(`Pull request contains forbidden CI-skip directive "${skipHit}".`);
+              return;
+            }
             const { data: raw } = await github.rest.repos.getContent({
               ...repo, path: 'libs/tools-harness-ts/factory/config.json', ref: pr.base.sha, mediaType: { format: 'raw' }
             });
@@ -58,9 +107,6 @@ jobs:
               || /^Factory-Worker:/m.test(pr.body || '')
               || isBotAuthor;
             if (!agent && (tier1Hits.length > 0 || tier2Hits.length > 0 || pausedIssues.length > 0)) {
-              const commits = await github.paginate(github.rest.pulls.listCommits, {
-                ...repo, pull_number: pr.number, per_page: 100
-              });
               agent = commits.some(entry => /^Factory-Worker:/m.test(entry.commit?.message || ''));
             }
             if (agent && pausedIssues.length > 0) {

@@ -1,6 +1,5 @@
 // @io-wall-ok process
 import {
-  admitPrMisses,
   type Change,
   describePrSelection,
   packageDirectories,
@@ -11,7 +10,6 @@ import {
   dryRunPlan,
   localCacheFlag,
   planFromDryRun,
-  planFromTasks,
   type RunPlan,
   readsRemoteCache,
   resolveRemoteHits,
@@ -25,7 +23,7 @@ export type PlanRequest = {
   readonly env: NodeJS.ProcessEnv;
   readonly changes: readonly Change[] | undefined;
   readonly root: string;
-  readonly concurrency: number;
+  readonly captureDryRun?: typeof captureTurboDryRun;
 };
 
 const LISTED_MISSES = 25;
@@ -62,36 +60,14 @@ async function computePlan(
   askRemote: boolean,
   request: PlanRequest
 ): Promise<RunPlan> {
-  const { env, changes, root, concurrency } = request;
+  const { env, changes, root } = request;
   let plan =
     changes === undefined
       ? dryRunPlan(dryRunArgs, root, env)
-      : pullRequestPlan(dryRunArgs, env, changes, root);
+      : pullRequestPlan(dryRunArgs, { ...request, changes });
   if (askRemote && plan.toExecute.length > 0)
     plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
-  if (changes === undefined) return plan;
-  return admitChanges(plan, changes, concurrency);
-}
-
-function admitChanges(
-  plan: RunPlan,
-  changes: readonly Change[],
-  concurrency: number
-): RunPlan {
-  const admitted = admitPrMisses(
-    plan.toExecute,
-    changes,
-    readTaskCosts(),
-    concurrency
-  );
-  const deferred = plan.toExecute.filter((task) => !admitted.has(task.taskId));
-  for (const task of deferred)
-    process.stdout.write(
-      `  deferred  ${task.taskId} (outside PR compute budget)\n`
-    );
-  return planFromTasks(
-    plan.tasks.filter((task) => task.hit || admitted.has(task.taskId))
-  );
+  return plan;
 }
 
 function logPlan(plan: RunPlan): void {
@@ -118,11 +94,10 @@ function logPlan(plan: RunPlan): void {
 
 function pullRequestPlan(
   dryRunArgs: readonly string[],
-  env: NodeJS.ProcessEnv,
-  changes: readonly Change[],
-  root: string
+  request: PlanRequest & { readonly changes: readonly Change[] }
 ): RunPlan {
-  const dryRun = captureTurboDryRun(
+  const { env, changes, root, captureDryRun } = request;
+  const dryRun = (captureDryRun ?? captureTurboDryRun)(
     dryRunArgs,
     root,
     env,

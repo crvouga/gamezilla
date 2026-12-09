@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { parseChangedFiles } from './verify-pr-preflight';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import {
+  findSkipCiDirective,
+  parseChangedFiles,
+  readRangeCommits,
+  skipCiViolations,
+} from './verify-pr-preflight';
 
 describe('verify-pr-preflight', () => {
   test('parseChangedFiles separates deletions from added, modified, and type-changed files', () => {
@@ -21,5 +31,80 @@ describe('verify-pr-preflight', () => {
       allChanged: [],
       amtChanged: [],
     });
+  });
+});
+
+describe('verify-pr-preflight skip-ci checks', () => {
+  test('findSkipCiDirective detects bracketed skip directives and skip-checks trailers', () => {
+    for (const token of [
+      'skip ci',
+      'ci skip',
+      'no ci',
+      'skip actions',
+      'actions skip',
+      'SKIP CI',
+    ]) {
+      const tag = `[${token}]`;
+      expect(findSkipCiDirective(`chore: bump ${tag}`)).toBe(tag);
+    }
+    expect(findSkipCiDirective('body\nskip-checks: true\nmore')).toBe(
+      'skip-checks: true'
+    );
+    expect(
+      findSkipCiDirective('normal commit message without directives')
+    ).toBe(null);
+  });
+
+  test('skipCiViolations rejects skip directives in PR title, body, and commit messages', () => {
+    const errors = skipCiViolations({
+      title: `feat: update [${'skip ci'}]`,
+      body: 'Summary\n  skip-checks: true',
+      commits: [
+        { sha: 'abcdef123456', message: 'clean commit' },
+        { sha: '123456abcdef', message: `fix: typo\n\n[${'no ci'}]` },
+      ],
+    });
+    expect(errors).toEqual([
+      `verify-pr-preflight: PR title contains CI-skip directive "[${'skip ci'}]"`,
+      'verify-pr-preflight: PR body contains CI-skip directive "skip-checks: true"',
+      `verify-pr-preflight: commit 123456a contains CI-skip directive "[${'no ci'}]"`,
+    ]);
+    expect(
+      skipCiViolations({
+        title: 'Clean PR title',
+        body: 'Clean body',
+        commits: [{ sha: 'abcdef123456', message: 'clean commit' }],
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('readRangeCommits', () => {
+  test('reads commit hashes and full messages across base..head', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'preflight-commits-'));
+    const git = (...args: readonly string[]) =>
+      execFileSync(
+        'git',
+        ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+        { cwd: dir, encoding: 'utf8' }
+      ).trim();
+    try {
+      git('init', '--quiet');
+      writeFileSync(join(dir, 'a.txt'), '1');
+      git('add', '.');
+      git('commit', '--quiet', '-m', 'base');
+      const base = git('rev-parse', 'HEAD');
+      writeFileSync(join(dir, 'a.txt'), '2');
+      git('add', '.');
+      git('commit', '--quiet', '-m', `feat [${'ci skip'}]`, '-m', 'body line');
+      const head = git('rev-parse', 'HEAD');
+      const commits = readRangeCommits(base, head, dir);
+      expect(commits).toHaveLength(1);
+      expect(commits[0]?.sha).toBe(head);
+      expect(commits[0]?.message).toContain(`[${'ci skip'}]`);
+      expect(readRangeCommits(undefined, undefined, dir)).toEqual([]);
+    } finally {
+      removeTree(dir, { whenLocked: 'leave' });
+    }
   });
 });
