@@ -9,6 +9,7 @@ import { Select } from '@pkgs/ui-root-client-ts/select';
 export function NumberlinkRecovery(props: {
   definition: NumberlinkDefinition;
   state: NumberlinkState;
+  disabled?: boolean | undefined;
   onAction: (action: string) => void;
 }) {
   const { t } = useLingui();
@@ -25,7 +26,7 @@ export function NumberlinkRecovery(props: {
       surfaceTitle={t`Choose a path to remove`}
       value=""
       options={options()}
-      disabled={options().length === 0}
+      disabled={props.disabled === true || options().length === 0}
       triggerDataSet={{ testid: 'numberlink-remove-path' }}
       onValueChange={(pairId) =>
         props.onAction(JSON.stringify({ pairId, cells: [] }))
