@@ -98,6 +98,7 @@ jobs:
           docs=true
           infra=false
           global_root=false
+          turbo_config=false
           wide=false
           if (( count == 0 )); then
             docs=false
@@ -113,16 +114,19 @@ jobs:
             if [[ "$path" != */* && "$path" != *.md ]]; then
               global_root=true
             fi
-            if [[ "$path" == */turbo.json || "$path" == libs/infra-shared-ts/* || "$path" == libs/tools-harness-ts/* || "$path" == pkgs/* ]]; then
+            if [[ "$path" == */turbo.json ]]; then
+              turbo_config=true
+            fi
+            if [[ "$path" == libs/infra-shared-ts/* || "$path" == libs/tools-harness-ts/* || "$path" == libs/runtime-*/* || "$path" == pkgs/* ]]; then
               wide=true
             fi
           done
           if [[ "$docs" == true ]]; then
             shards='[1]'
-          elif [[ "$global_root" == true ]]; then
-            shards='[1,2,3,4,5,6]'
+          elif [[ "$global_root" == true || "$turbo_config" == true ]]; then
+            shards='[1,2,3,4,5,6,7,8,9,10]'
           elif (( count >= 10 )) || [[ "$wide" == true ]]; then
-            shards='[1,2,3,4]'
+            shards='[1,2,3,4,5,6,7,8]'
           else
             shards='[1]'
           fi
