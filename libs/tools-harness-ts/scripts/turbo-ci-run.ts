@@ -184,7 +184,8 @@ export function flattenVerifyAggregators(
     const verifications = verifyAggregatorTasks(
       arg,
       MAIN_VERIFY_TASKS,
-      process.env['STORYBOOK_SHARD']
+      process.env['STORYBOOK_SHARD'],
+      process.env['NIGHTLY_SHARD']
     );
     if (verifications !== null) {
       for (const task of verifications) pushLeaf(task);

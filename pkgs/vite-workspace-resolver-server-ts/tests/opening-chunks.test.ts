@@ -62,9 +62,9 @@ function readNested(root: unknown, keys: readonly string[]): unknown {
   return current;
 }
 
-function readOpeningGroup(
+function readSplittingGroups(
   plugin: ReturnType<typeof openingChunks>
-): Record<string, unknown> {
+): readonly Record<string, unknown>[] {
   if (typeof plugin.config !== 'function') {
     throw new Error('openingChunks plugin must expose a config function');
   }
@@ -80,31 +80,45 @@ function readOpeningGroup(
     'groups',
   ]);
   if (!Array.isArray(groups)) throw new Error('expected codeSplitting groups');
-  const found = groups.find(
-    (entry): entry is Record<string, unknown> =>
-      isRecord(entry) && Reflect.get(entry, 'name') === 'opening'
-  );
-  if (found === undefined) throw new Error('expected opening group');
-  return found;
+  return groups.filter(isRecord);
 }
 
 describe('openingChunks', () => {
-  test('sets maxSize on the opening group only when maxOpeningChunkSize is given', () => {
-    const bounded = readOpeningGroup(
+  test('orders startup, optional openingGroups, and fallback opening without maxSize', () => {
+    const layered = readSplittingGroups(
       openingChunks({
         startup: '/src/root.ts',
         opening: '/src/main.tsx',
-        maxOpeningChunkSize: 450_000,
+        openingGroups: [
+          {
+            name: 'opening-vendor',
+            match: (id) => id.includes('/node_modules/'),
+          },
+          { name: 'opening-pkgs', match: (id) => id.includes('/pkgs/') },
+        ],
       })
     );
-    expect(bounded['maxSize']).toBe(450_000);
+    expect(layered.map((group) => group['name'])).toEqual([
+      'startup',
+      'opening-vendor',
+      'opening-pkgs',
+      'opening',
+    ]);
+    expect(layered.map((group) => group['priority'])).toEqual([4, 3, 2, 1]);
+    for (const group of layered) {
+      expect(Object.hasOwn(group, 'maxSize')).toBe(false);
+    }
 
-    const unbounded = readOpeningGroup(
+    const base = readSplittingGroups(
       openingChunks({
         startup: '/src/root.ts',
         opening: '/src/main.tsx',
       })
     );
-    expect(Object.hasOwn(unbounded, 'maxSize')).toBe(false);
+    expect(base.map((group) => group['name'])).toEqual(['startup', 'opening']);
+    expect(base.map((group) => group['priority'])).toEqual([2, 1]);
+    for (const group of base) {
+      expect(Object.hasOwn(group, 'maxSize')).toBe(false);
+    }
   });
 });

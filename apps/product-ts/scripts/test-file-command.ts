@@ -39,9 +39,49 @@ function runtimeFlags(tokens: readonly string[]): string[] {
   return runtime;
 }
 
+function clampTimeoutValue(raw: string, minTimeoutMs: number): string {
+  const parsed = Number.parseInt(raw, 10);
+  const clamped =
+    Number.isFinite(parsed) && parsed > minTimeoutMs ? parsed : minTimeoutMs;
+  return String(clamped);
+}
+
+function applyMinTimeout(
+  flags: readonly string[],
+  minTimeoutMs: number | undefined
+): string[] {
+  if (minTimeoutMs === undefined) return [...flags];
+  const updated: string[] = [];
+  let found = false;
+  let awaitingTimeout = false;
+  for (const flag of flags) {
+    if (awaitingTimeout) {
+      updated.push(clampTimeoutValue(flag, minTimeoutMs));
+      awaitingTimeout = false;
+    } else if (flag === '--timeout') {
+      found = true;
+      awaitingTimeout = true;
+      updated.push(flag);
+    } else if (flag.startsWith('--timeout=')) {
+      found = true;
+      const value = flag.slice('--timeout='.length);
+      updated.push(`--timeout=${clampTimeoutValue(value, minTimeoutMs)}`);
+    } else {
+      updated.push(flag);
+    }
+  }
+  if (!found) updated.push('--timeout', String(minTimeoutMs));
+  return updated;
+}
+
+export type TestFileCommandOptions = {
+  readonly minTimeoutMs?: number;
+};
+
 export function testFileCommand(
   file: string,
-  script: string
+  script: string,
+  options?: TestFileCommandOptions
 ): {
   readonly packagePath: string;
   readonly argv: readonly string[];
@@ -52,8 +92,9 @@ export function testFileCommand(
   const tokens = script.trim().split(/\s+/);
   if (tokens[0] !== 'bun' || tokens[1] !== 'test')
     throw new Error(`Package test task must use bun test: ${script}`);
+  const flags = applyMinTimeout(runtimeFlags(tokens), options?.minTimeoutMs);
   return {
     packagePath: `${tier}/${name}`,
-    argv: ['test', ...runtimeFlags(tokens), `./${path.join('/')}`],
+    argv: ['test', ...flags, `./${path.join('/')}`],
   };
 }

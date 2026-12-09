@@ -97,11 +97,17 @@ type RestoreHarness = ActorHarness & {
   };
 };
 
+function isWebviewUi(session: {
+  readonly ports?: { readonly ui?: { readonly kind?: string } };
+}): boolean {
+  return session.ports?.ui?.kind === 'bun-webview';
+}
+
 function restoreEnabled(s: RestoreHarness): boolean {
   return (
     (s.session.caps.has('partition') &&
       s.session.network.partitions().length > 0) ||
-    s.session.ports.ui.kind === 'bun-webview'
+    isWebviewUi(s.session)
   );
 }
 
@@ -117,7 +123,7 @@ export const restoreNetwork = defineAction({
       s.harness.heal();
       for (const id of s.actors.keys()) await refreshOrigin(s, id);
     }
-    if (s.session.ports.ui.kind === 'bun-webview') {
+    if (isWebviewUi(s.session)) {
       await s.session.waitForIdle();
     }
   },
@@ -127,7 +133,7 @@ export const restoreActorConnection = defineAction({
   name: 'restoreActorConnection',
   enabled: restoreEnabled,
   act: async (s: RestoreHarness, id: string) => {
-    const isWebview = s.session.ports.ui.kind === 'bun-webview';
+    const isWebview = isWebviewUi(s.session);
     if (id.endsWith(':events')) {
       if (!s.session.caps.has('partition')) {
         throw hostLimit(

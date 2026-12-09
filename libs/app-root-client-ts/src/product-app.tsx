@@ -1,4 +1,7 @@
-import { reportAppUsable } from '@libs/app-env-client-ts/browser-boundaries';
+import {
+  reportAppPrefetched,
+  reportAppUsable,
+} from '@libs/app-env-client-ts/browser-boundaries';
 import {
   useClientEnv,
   useSyncEnginePool,
@@ -80,11 +83,15 @@ function PrefetchAfterOpening(props: {
         disposeLongTasks ??= installLongTaskPerfAssertion();
       }
       reportAppUsable();
-      void ENGLISH_MESSAGES.load().then(({ messages }) =>
-        i18n.load('en', messages)
-      );
-      void pool.mutationRegistry().catch(() => undefined);
-      void subs.prefetch();
+      void Promise.allSettled([
+        ENGLISH_MESSAGES.load().then(({ messages }) =>
+          i18n.load('en', messages)
+        ),
+        pool.mutationRegistry(),
+        subs.prefetch(),
+      ]).then(() => {
+        reportAppPrefetched();
+      });
     };
     opening.afterReveal(start);
   });

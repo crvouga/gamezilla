@@ -14,6 +14,7 @@ import {
   type GameRegistrySource,
   isDeferredGameRegistry,
 } from './games-provider';
+import { prefetchHostingInviteModal } from './hosting-invite';
 import { prefetchLeaveSpaceConfirmModal } from './leave-space-modal-provider';
 import SessionProvider from './session-provider';
 import {
@@ -89,7 +90,9 @@ export function createSpacesClient(options: {
     tabsDock: SpaceMiniplayer,
     prefetch: () =>
       Promise.all([
+        SpaceScreen.preload(),
         prefetchSpaceConfirmationModals(),
+        prefetchHostingInviteModal(),
         ...(isDeferredGameRegistry(registry) ? [registry.load()] : []),
       ]).then(() => undefined),
   });

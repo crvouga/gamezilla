@@ -70,12 +70,16 @@ test('a Worker with no earlier good version has no target', () => {
 function cloudflare(deployments: readonly Deployment[]): {
   readonly call: CloudflareCall;
   readonly posts: unknown[];
+  readonly paths: string[];
 } {
   const posts: unknown[] = [];
+  const paths: string[] = [];
   return {
     posts,
-    call: async (method, _path, body) => {
+    paths,
+    call: async (method, path, body) => {
       if (method === 'GET') return { deployments };
+      paths.push(path);
       posts.push(body);
       return {};
     },
@@ -83,9 +87,12 @@ function cloudflare(deployments: readonly Deployment[]): {
 }
 
 test('rolling back sends all traffic to the target in one deployment', async () => {
-  const { call, posts } = cloudflare([deployed(A), deployed(B)]);
+  const { call, posts, paths } = cloudflare([deployed(A), deployed(B)]);
   const result = await rollback({ call, accountId: 'acct', workerName: 'w' });
   expect(result).toEqual({ from: B, to: A });
+  expect(paths).toEqual([
+    '/accounts/acct/workers/scripts/w/deployments?force=true',
+  ]);
   expect(posts).toEqual([
     {
       strategy: 'percentage',

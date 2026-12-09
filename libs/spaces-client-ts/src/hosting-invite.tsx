@@ -32,6 +32,10 @@ const DenialModal = deferredComponent(
   { fallback: () => null }
 );
 
+export function prefetchHostingInviteModal(): Promise<unknown> {
+  return DenialModal.preload();
+}
+
 type HostedRow = { readonly id: string; readonly host_id: string | null };
 
 function spacesFromAnotherDevice(

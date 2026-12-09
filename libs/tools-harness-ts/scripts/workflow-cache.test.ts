@@ -117,13 +117,19 @@ function expectVisualShard(
   return { suite: suiteOf(needs), parallel };
 }
 
-function releasedByVisualShards(
+function releasedByShards(
   jobs: JsonRecord,
-  early: unknown
+  earlyVisual: unknown,
+  earlyCoverage: unknown
 ): Map<string, number> {
   const released = new Map<string, number>();
   for (const id of Object.keys(jobs)) {
-    if (!id.startsWith('verify-nightly-visual-')) continue;
+    const early = id.startsWith('verify-nightly-visual-')
+      ? earlyVisual
+      : id.startsWith('verify-nightly-coverage-')
+        ? earlyCoverage
+        : undefined;
+    if (early === undefined) continue;
     const { suite, parallel } = expectVisualShard(
       present(jobs[id], 'jobs[id]'),
       early
@@ -179,11 +185,15 @@ test('a full Nightly leaves at least six account runners for Release and pull re
     jobs['verify-nightly-visual'],
     "jobs['verify-nightly-visual']"
   );
+  const earlyCoverage = present(
+    jobs['verify-nightly-coverage'],
+    "jobs['verify-nightly-coverage']"
+  );
   expect(early).toMatchObject({
     needs: NIGHTLY_ADMISSION,
     strategy: { matrix: { shard: [1, 8] }, 'max-parallel': 2 },
   });
-  const released = releasedByVisualShards(jobs, early);
+  const released = releasedByShards(jobs, early, earlyCoverage);
   expect([...released.keys()].sort()).toEqual([
     'verify-nightly-browser',
     'verify-nightly-performance',

@@ -116,8 +116,17 @@ export function recordLocalDatabaseOpen(
 
 export function reportAppUsable(): void {
   markAppUsable();
-  if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
-    document.dispatchEvent(new CustomEvent('feedback:app-usable'));
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset['appPrefetched'] ??= 'pending';
+    if (typeof CustomEvent === 'function') {
+      document.dispatchEvent(new CustomEvent('feedback:app-usable'));
+    }
+  }
+}
+
+export function reportAppPrefetched(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset['appPrefetched'] = '1';
   }
 }
 
