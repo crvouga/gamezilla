@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { leaseEnd } from './factory-claim-records';
 import { updateClaim, verifyClaim } from './factory-claims';
 import { type FactoryConfig, repairLabel } from './factory-config';
 import { type FactoryDeps, roleIdentityError } from './factory-context';
@@ -402,6 +403,45 @@ async function publish(
   return settlePull(deps, task, { pull, checked, guard });
 }
 
+async function renewLease(
+  deps: FactoryDeps,
+  task: TaskState
+): Promise<TaskState> {
+  if (isPaused(deps.config, await deps.gh.openIssues())) return task;
+  const expires = leaseEnd(deps.now(), deps.config.leaseMinutes);
+  const claim = await updateClaim(deps.gh, task.held, { expires_at: expires });
+  const updated: TaskState = { ...task, held: { ...task.held, claim } };
+  await writeTask(deps, updated);
+  return updated;
+}
+
+async function runWithLeaseKeepAlive<T>(
+  deps: FactoryDeps,
+  initial: TaskState,
+  work: () => Promise<T>
+): Promise<{ readonly value: T; readonly task: TaskState }> {
+  let current = await renewLease(deps, initial);
+  const intervalMinutes = Math.max(
+    1,
+    Math.min(15, Math.floor(deps.config.leaseMinutes / 3))
+  );
+  const stop = deps.schedule?.(intervalMinutes * 60_000, () => {
+    void renewLease(deps, current).then(
+      (refreshed) => {
+        current = refreshed;
+      },
+      () => undefined
+    );
+  });
+  try {
+    const value = await work();
+    current = await renewLease(deps, current);
+    return { value, task: current };
+  } finally {
+    stop?.();
+  }
+}
+
 export async function submit(
   deps: FactoryDeps,
   options: SubmitOptions = {}
@@ -429,7 +469,9 @@ export async function submit(
   if (roleError !== undefined) return failed(roleError);
   const held = await verifyClaim(deps.gh, task.held, deps.now());
   if (!held.ok) return failed(`the claim is no longer held: ${held.reason}`);
-  const checked = await preflight(deps, { task, provenance }, options);
-  if ('code' in checked) return checked;
-  return publish(deps, task, checked);
+  const run = await runWithLeaseKeepAlive(deps, task, () =>
+    preflight(deps, { task, provenance }, options)
+  );
+  if ('code' in run.value) return run.value;
+  return publish(deps, run.task, run.value);
 }

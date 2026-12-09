@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadFactoryConfig } from './factory-config';
+import { repairThreadTitle, threadTitle } from './factory-context';
 import { fakeDeps, fakeWorld } from './factory-fake';
 import { addIssue } from './factory-fake-state';
 import { next } from './factory-next';
@@ -10,7 +11,9 @@ import {
   detectPlatform,
   inferVendor,
   METERED_API_KEY_ENV_VARS,
+  resolveProvenance,
 } from './factory-provenance';
+import { quotaBudgetKey } from './factory-queue';
 import { init } from './factory-status';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -107,6 +110,27 @@ test('rejects metered API key env vars and flagged metered platforms at runtime'
   expect(detectPlatform({ ORCA_SESSION: 'orc-1' })).toBe('orca');
   expect(inferVendor('codex', 'gpt-5')).toBe('openai');
   expect(inferVendor('gemini', 'gemini-2.5-pro')).toBe('google');
+  expect(resolveProvenance(new Map(), { CLAUDECODE: '1' }).cli).toBe('claude');
+  expect(resolveProvenance(new Map(), { CODEX_THREAD_ID: 't-1' }).cli).toBe(
+    'codex'
+  );
+  expect(resolveProvenance(new Map(), { ANTIGRAVITY_SESSION: 'a-1' }).cli).toBe(
+    'antigravity'
+  );
+  expect(
+    quotaBudgetKey({
+      cli: 'antigravity',
+      model: 'gemini-4-neon',
+      vendor: 'unknown',
+    })
+  ).toBe('gemini');
+  expect(
+    quotaBudgetKey({
+      cli: 'claude',
+      model: 'claude-sonnet-5-5',
+      vendor: 'anthropic',
+    })
+  ).toBe('claude');
 
   const world = fakeWorld();
   addIssue(world.state, { number: 1, title: 'work' });
@@ -129,4 +153,88 @@ test('rejects metered API key env vars and flagged metered platforms at runtime'
   );
   expect(initBlocked.code).toBe(1);
   expect(initBlocked.message).toContain('OPENAI_API_KEY');
+});
+
+test('enforces per-vendor quotaBudgets maxActiveClaims while allowing other vendors', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, { number: 31, title: 'first' });
+  addIssue(world.state, { number: 32, title: 'second' });
+  addIssue(world.state, { number: 33, title: 'third' });
+  expect((await next(fakeDeps(world), 'worker')).code).toBe(0);
+  expect((await next(fakeDeps(world), 'worker')).code).toBe(0);
+  const capped = await next(fakeDeps(world), 'worker');
+  expect(capped).toMatchObject({
+    code: 2,
+    data: {
+      idle: true,
+      paused: false,
+      quotaLimited: true,
+      budgetKey: 'claude',
+      activeClaims: 2,
+      maxActiveClaims: 2,
+    },
+  });
+  const otherVendor = await next(
+    fakeDeps(world, {
+      login: 'owner',
+      platform: 't3code',
+      cli: 'codex',
+      model: 'gpt-6.2-sol',
+      vendor: 'openai',
+    }),
+    'worker'
+  );
+  expect(otherVendor.code).toBe(0);
+  expect(otherVendor.data['number']).toBe(33);
+  expect(
+    threadTitle(
+      'fix #1988',
+      'Bug report: Avoid popups triggered from navigation'
+    )
+  ).toBe('Factory · fix #1988 · Avoid popups triggered from navigation');
+  expect(
+    repairThreadTitle(1981, 2, 3, 'SLO failing in prd: Saves rarely lag')
+  ).toBe('Factory · repair PR #1981 (r2/3) · SLO (prd): Saves rarely lag');
+});
+
+test('enforces global maxActiveClaims across vendors and unknown provenance', async () => {
+  const world = fakeWorld();
+  const base = fakeDeps(world);
+  const config = { ...base.config, maxActiveClaims: 2 };
+  addIssue(world.state, { number: 41, title: 'first' });
+  addIssue(world.state, { number: 42, title: 'second' });
+  addIssue(world.state, { number: 43, title: 'third' });
+  expect((await next(fakeDeps(world, { config }), 'worker')).code).toBe(0);
+  expect(
+    (
+      await next(
+        fakeDeps(world, {
+          config,
+          cli: 'codex',
+          model: 'gpt-6.2-sol',
+          vendor: 'openai',
+        }),
+        'worker'
+      )
+    ).code
+  ).toBe(0);
+  const capped = await next(
+    fakeDeps(world, {
+      config,
+      cli: 'unknown',
+      model: 'unknown',
+      vendor: 'unknown',
+    }),
+    'worker'
+  );
+  expect(capped).toMatchObject({
+    code: 2,
+    data: {
+      idle: true,
+      paused: false,
+      capacityFull: true,
+      activeClaims: 2,
+      maxActiveClaims: 2,
+    },
+  });
 });
