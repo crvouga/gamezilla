@@ -4,15 +4,16 @@ import {
   DISMISS_RESULT_NOTICE_ACTION,
   MULTIPLAYER_NOTICE_NAMESPACE,
   MULTIPLAYER_RESULT_NOTICE,
+  type MultiplayerNoticePerson,
   MultiplayerNoticesDue,
   multiplayerNotices,
   multiplayerResultNoticeSource,
   multiplayerTurnNoticeSource,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-notices';
-import { multiplayerPeople } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { registerNotificationActionHandler } from '@libs/notifications-server-ts/action-registry';
 import { Notifications } from '@libs/notifications-server-ts/notifications-service';
 import { NotificationsError } from '@libs/notifications-shared-ts/notifications-errors';
+import type { ProfileCard } from '@libs/profile-shared-ts/profile-card';
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
 import { defineOutboxConsumer } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -21,9 +22,11 @@ import {
   resultNoticeTitle,
   resultReasonText,
 } from './multiplayer-notice-text';
-import type { NoticeReconcile } from './multiplayer-turn-notice';
+import type {
+  NoticeOpponent,
+  NoticeReconcile,
+} from './multiplayer-turn-notice';
 import {
-  noticeOpponent,
   noticePresentation,
   opponentLabel,
   sendTurnNotice,
@@ -73,6 +76,39 @@ async function reconcileResultNotice(r: NoticeReconcile): Promise<void> {
   });
 }
 
+async function readNoticeProfiles(
+  profiles: ProfileReadRepository,
+  people: readonly MultiplayerNoticePerson[]
+): Promise<ReadonlyMap<string, ProfileCard | null>> {
+  const ids = [
+    ...new Set(
+      people.flatMap((person) =>
+        person.opponentId.length > 0
+          ? [person.userId, person.opponentId]
+          : [person.userId]
+      )
+    ),
+  ];
+  const loaded = await Promise.all(
+    ids.map(
+      async (userId) => [userId, await profiles.readCardById(userId)] as const
+    )
+  );
+  return new Map(loaded);
+}
+
+function opponentFromCards(
+  cards: ReadonlyMap<string, ProfileCard | null>,
+  opponentId: string
+): NoticeOpponent {
+  const card = opponentId.length === 0 ? null : (cards.get(opponentId) ?? null);
+  return {
+    userId: opponentId,
+    username: card?.username ?? '',
+    avatarConfig: card?.avatarConfig ?? null,
+  };
+}
+
 export function createMultiplayerNoticesConsumer(rules: TurnGames) {
   return defineOutboxConsumer({
     id: 'chess.multiplayer-notices',
@@ -80,25 +116,32 @@ export function createMultiplayerNoticesConsumer(rules: TurnGames) {
     async handler({ tx, clock, createId }, payload) {
       const game = await new MultiplayerGameRepository(tx).byId(payload.gameId);
       if (game === null) return;
+      const people = multiplayerNotices(game);
+      if (people.length === 0) return;
       const notifications = new Notifications({ tx, clock, createId });
-      const profiles = new ProfileReadRepository(tx);
-      for (const person of multiplayerNotices(game)) {
-        if ((await profiles.readCardById(person.userId)) === null) continue;
-        const opponent = await noticeOpponent(profiles, person);
+      const cards = await readNoticeProfiles(
+        new ProfileReadRepository(tx),
+        people
+      );
+      const gameType = rules.forPosition(game.fen).id;
+      const text = rules.capability(gameType, 'matchmaking')?.notice;
+      const notified: string[] = [];
+      for (const person of people) {
+        if ((cards.get(person.userId) ?? null) === null) continue;
         const reconcile = {
           tx,
           notifications,
           game,
           person,
-          opponent,
-          gameType: rules.forPosition(game.fen).id,
-          text: rules.capability(rules.forPosition(game.fen).id, 'matchmaking')
-            ?.notice,
+          opponent: opponentFromCards(cards, person.opponentId),
+          gameType,
+          text,
         };
         await reconcileTurnNotice(reconcile);
         await reconcileResultNotice(reconcile);
+        notified.push(person.userId);
       }
-      return { notifyUserIds: multiplayerPeople(game) };
+      return notified.length === 0 ? undefined : { notifyUserIds: notified };
     },
   });
 }

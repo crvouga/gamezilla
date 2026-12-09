@@ -7,7 +7,7 @@ import type {
   UpdateFormulasResult,
 } from '@pkgs/matchmaking-root-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { bulk, join } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { parseJsonValue } from './matchmaker-internals';
 import { isRecord } from './wire-values';
 
@@ -16,21 +16,14 @@ export type OwnerRow = {
   readonly available: boolean | number;
 };
 
-function readOwnerRow(
-  tx: SqlTx,
-  ownerId: string
-): Promise<readonly OwnerRow[]> {
-  return tx.query(sql<OwnerRow>`
-    SELECT current_id, available FROM matchmaking_owners WHERE id = ${ownerId}`);
-}
-
 export async function lockOwner(
   tx: SqlTx,
   ownerId: string,
   iso: string
 ): Promise<OwnerRow> {
   assert.nonEmptyString(ownerId, 'matchmaking: ownerId required');
-  const existing = await readOwnerRow(tx, ownerId);
+  const existing = await tx.query(sql<OwnerRow>`
+    SELECT current_id, available FROM matchmaking_owners WHERE id = ${ownerId}`);
   if (existing[0] !== undefined) return existing[0];
   const inserted = await tx.query(sql<OwnerRow>`
     INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
@@ -38,7 +31,8 @@ export async function lockOwner(
     ON CONFLICT (id) DO NOTHING
     RETURNING current_id, available`);
   if (inserted[0] !== undefined) return inserted[0];
-  const rows = await readOwnerRow(tx, ownerId);
+  const rows = await tx.query(sql<OwnerRow>`
+    SELECT current_id, available FROM matchmaking_owners WHERE id = ${ownerId}`);
   assert.defined(rows[0], 'matchmaking: owner lookup did not return a row');
   return rows[0];
 }
@@ -48,20 +42,23 @@ export async function lockOwners(
   owners: readonly string[],
   iso: string
 ): Promise<void> {
-  const sorted = [...new Set(owners)].sort();
-  if (sorted.length === 0) return;
-  if (sorted.length === 1) {
-    await lockOwner(tx, present(sorted[0], 'sorted[0]'), iso);
+  const unique = [...new Set(owners)].sort();
+  if (unique.length === 0) return;
+  if (unique.length === 1) {
+    await lockOwner(tx, present(unique[0], 'unique[0]'), iso);
     return;
   }
   const existing = await tx.query(sql<{ readonly id: string }>`
-    SELECT id FROM matchmaking_owners WHERE id IN (${join(sorted)})`);
+    SELECT id FROM matchmaking_owners WHERE id IN (${join(unique)})`);
   const found = new Set(existing.map((row) => row.id));
-  const missing = sorted.filter((owner) => !found.has(owner));
+  const missing = unique.filter((id) => !found.has(id));
   if (missing.length === 0) return;
+  const values = missing.map(
+    (id) => sql`(${id}, ${null}, ${true}, ${iso}, ${iso}, ${null})`
+  );
   await tx.query(sql<{ readonly id: string }>`
     INSERT INTO matchmaking_owners (id, current_id, available, created_at, updated_at, deleted_at)
-    VALUES ${bulk(missing.map((owner) => [owner, null, true, iso, iso, null]))}
+    VALUES ${join(values)}
     ON CONFLICT (id) DO NOTHING
     RETURNING id`);
 }

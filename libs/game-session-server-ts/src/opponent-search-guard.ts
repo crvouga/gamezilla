@@ -15,9 +15,6 @@ export function opponentSearchGuard(
       new MultiplayerGameRepository(ctx.tx).unfinishedCount(person),
       activeGameSessionsOf(ctx.tx, rooms, person),
     ]);
-    await requireUnfinishedGamesInMutation(ctx, {
-      multiplayer,
-      gameSessions,
-    });
+    await requireUnfinishedGamesInMutation(ctx, { multiplayer, gameSessions });
   };
 }

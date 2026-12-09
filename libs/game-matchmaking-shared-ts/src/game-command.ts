@@ -1,7 +1,6 @@
 import { requireInMutationSnapshot } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { lockOwners } from '@pkgs/matchmaking-sql-shared-ts/owner-repository';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -16,7 +15,10 @@ import { runLiveMatchCommand } from './live-match-command';
 import { isMatchIntentKind, type MatchDecision } from './match-intent';
 import { settleMultiplayerClock } from './multiplayer-clock';
 import { readMultiplayerSetups } from './multiplayer-setup';
-import { readMultiplayerParticipant } from './multiplayer-space-access';
+import {
+  requireMultiplayerParticipant,
+  requireMultiplayerParticipantGame,
+} from './multiplayer-space-access';
 
 export const gameCommandArgs = z.object({
   spaceId: z.string().min(1),
@@ -125,23 +127,20 @@ export async function runGameCommand(
   decide: GameDecision,
   permission: AppGrantKey = PERMISSION.gameMultiplayerPlay
 ): Promise<void> {
-  const { permissions, people } = await readMultiplayerParticipant(ctx, args);
-  requireInMutationSnapshot(permissions, permission);
   const serverNow = ctx.env.serverNow;
-  if (serverNow === undefined) return;
+  if (serverNow === undefined) {
+    const permissions = await requireMultiplayerParticipant(ctx, args);
+    requireInMutationSnapshot(permissions, permission);
+    return;
+  }
   const nowMs = serverNow().getTime();
   const repository = new MultiplayerGameRepository(ctx.tx);
-  const [, isRepeated] = await Promise.all([
-    lockOwners(ctx.tx, people, new Date(nowMs).toISOString()),
-    repository.repeated(
-      ctx.env.actorId,
-      args.requestId,
-      args.gameId,
-      args.kind
-    ),
+  const [{ permissions, game: stored }, receipt] = await Promise.all([
+    requireMultiplayerParticipantGame(ctx, args),
+    repository.readReceipt(ctx.env.actorId, args.requestId),
   ]);
-  if (isRepeated) return;
-  const stored = await repository.owned(args.gameId, ctx.env.actorId);
+  requireInMutationSnapshot(permissions, permission);
+  if (repository.checkReceipt(receipt, args.gameId, args.kind)) return;
   if (args.kind === 'settle' && stored.outcome !== 'ongoing') return;
   requireGameNotPaused(stored);
   const rules = requireTurnGames(ctx.env);
@@ -150,15 +149,16 @@ export async function runGameCommand(
     rules,
     decide,
   });
-  await repository.save(stored, decided, nowMs, {
-    server: true,
-    publish: ctx.env,
-    afterUpdate: () =>
-      repository.remember(
-        ctx.env.actorId,
-        args.requestId,
-        args.gameId,
-        args.kind
-      ),
-  });
+  await Promise.all([
+    repository.save(stored, decided, nowMs, {
+      server: true,
+      publish: ctx.env,
+    }),
+    repository.remember(
+      ctx.env.actorId,
+      args.requestId,
+      args.gameId,
+      args.kind
+    ),
+  ]);
 }
