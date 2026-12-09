@@ -5,7 +5,7 @@ import {
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, onSettled } from 'solid-js';
+import { For, onSettled, Show } from 'solid-js';
 import {
   bindWordPointers,
   type Contact,
@@ -29,6 +29,7 @@ export type TileRackProps = {
   /** Defaults to `${testId}-${id}`. */
   readonly placement?: RackPlacement | undefined;
   readonly tileTestId?: ((id: string) => string) | undefined;
+  readonly showPoints?: boolean | undefined;
   readonly onActivate: (id: string) => void;
 };
 
@@ -78,9 +79,11 @@ export function TileRack(props: TileRackProps): JSX.Element {
               <span class={styles['letter']} aria-hidden="true">
                 {tile().placed ? '' : tile().letter}
               </span>{' '}
-              <span class={styles['points']} aria-hidden="true">
-                {tile().placed ? '' : tile().points}
-              </span>
+              <Show when={props.showPoints !== false}>
+                <span class={styles['points']} aria-hidden="true">
+                  {tile().placed ? '' : tile().points}
+                </span>
+              </Show>
             </SdkButton>
           )}
         </For>

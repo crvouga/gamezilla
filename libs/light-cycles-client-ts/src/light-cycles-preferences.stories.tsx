@@ -1,7 +1,7 @@
 import {
-  PreferenceDevice,
-  type SavedPreferences,
-} from '@libs/game-menu-client-ts/game-preferences-device.example';
+  GamePreferencesDevice,
+  type SavedPreference,
+} from '@libs/game-menu-client-ts/game-preferences-device';
 import {
   BOARD_CONTROLS_EXCLUDE,
   boardArgs,
@@ -44,17 +44,17 @@ const simulation: GameSimulationControls = {
   onRelease: fn(),
 };
 
-function withPreferences(saved: SavedPreferences): Story {
+function withPreferences(saved: readonly SavedPreference[]): Story {
   return {
     render: (args, context) => (
-      <PreferenceDevice saved={saved}>
+      <GamePreferencesDevice saved={saved}>
         {renderGameTable(
           lightCyclesTrioClient.presentation,
           TRIO,
           args,
           context
         )}
-      </PreferenceDevice>
+      </GamePreferencesDevice>
     ),
   };
 }
@@ -74,24 +74,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Defaults: Story = withPreferences(new Map());
+export const Defaults: Story = withPreferences([]);
 
-export const WholeArena: Story = withPreferences(
-  new Map([[lightCyclesCameraPreference, 'arena']])
-);
+export const WholeArena: Story = withPreferences([
+  [lightCyclesCameraPreference, 'arena'],
+]);
 
-export const RegularRiders: Story = withPreferences(
-  new Map([[lightCyclesRiderSizePreference, 'regular']])
-);
+export const RegularRiders: Story = withPreferences([
+  [lightCyclesRiderSizePreference, 'regular'],
+]);
 
-export const LargeRiders: Story = withPreferences(
-  new Map([[lightCyclesRiderSizePreference, 'large']])
-);
+export const LargeRiders: Story = withPreferences([
+  [lightCyclesRiderSizePreference, 'large'],
+]);
 
-export const WithoutSteeringPads: Story = withPreferences(
-  new Map([[lightCyclesTouchPadsPreference, false]])
-);
+export const WithoutSteeringPads: Story = withPreferences([
+  [lightCyclesTouchPadsPreference, false],
+]);
 
-export const WithoutQueuedTurns: Story = withPreferences(
-  new Map([[lightCyclesTurnPreviewPreference, false]])
-);
+export const WithoutQueuedTurns: Story = withPreferences([
+  [lightCyclesTurnPreviewPreference, false],
+]);

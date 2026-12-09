@@ -6,6 +6,7 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { pongFrame } from './pong-frame';
 import { pongLesson } from './pong-lesson';
+import { pongSettings } from './pong-settings';
 
 const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 
@@ -16,6 +17,7 @@ export const pongGameClient = defineGameClient({
   tile: 'court',
   subtitle: () => <Trans>Two paddles. One ball. Every return counts.</Trans>,
   lesson: pongLesson,
+  settings: pongSettings,
   presentation: {
     name: () => t`Pong`,
     goal: () => t`Get the ball past the other paddle. First to the score wins.`,
