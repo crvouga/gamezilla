@@ -37,6 +37,9 @@
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }
+.stage[data-scroll="fixed"]:has([data-bar]) {
+  overflow: visible;
+}
 
 .spaceBarFrame {
   container: space-bar / inline-size;
