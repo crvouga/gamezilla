@@ -62,6 +62,7 @@
   "gameApi": [
     "game-client",
     "game-preferences",
+    "game-preferences-device.example",
     "game-settings",
     "game-table-people.example"
   ],
