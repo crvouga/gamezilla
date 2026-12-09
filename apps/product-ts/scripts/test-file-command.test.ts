@@ -91,3 +91,53 @@ test('each randomized suite selects tests that consume its seed', async () => {
     'libs/infra-server-ts/tests/observability-status.property.test.ts'
   );
 });
+
+test('randomized PBT runs enforce at least the sample interrupt timeout without lowering larger package timeouts', () => {
+  expect(
+    testFileCommand(
+      'libs/billing-server-ts/tests/unverifiable-membership.test.ts',
+      'bun test tests',
+      { minTimeoutMs: 120_000 }
+    ).argv
+  ).toEqual([
+    'test',
+    '--timeout',
+    '120000',
+    './tests/unverifiable-membership.test.ts',
+  ]);
+  expect(
+    testFileCommand(
+      'libs/billing-server-ts/tests/unverifiable-membership.test.ts',
+      'bun test --timeout 5000 tests',
+      { minTimeoutMs: 120_000 }
+    ).argv
+  ).toEqual([
+    'test',
+    '--timeout',
+    '120000',
+    './tests/unverifiable-membership.test.ts',
+  ]);
+  expect(
+    testFileCommand(
+      'libs/billing-server-ts/tests/unverifiable-membership.test.ts',
+      'bun test --timeout=5000 tests',
+      { minTimeoutMs: 120_000 }
+    ).argv
+  ).toEqual([
+    'test',
+    '--timeout=120000',
+    './tests/unverifiable-membership.test.ts',
+  ]);
+  expect(
+    testFileCommand(
+      'libs/light-cycles-harness-ts/tests/light-cycles-network.property.test.ts',
+      'bun test --timeout 240000 tests',
+      { minTimeoutMs: 120_000 }
+    ).argv
+  ).toEqual([
+    'test',
+    '--timeout',
+    '240000',
+    './tests/light-cycles-network.property.test.ts',
+  ]);
+});

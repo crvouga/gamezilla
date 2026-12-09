@@ -42,7 +42,9 @@ export function runPbtFile(args: RunPbtFileArgs): Promise<FileRunResult> {
   const testScript = scripts['test'];
   if (testScript === undefined)
     throw new Error(`${packagePath} does not declare a test script`);
-  const command = testFileCommand(args.file, testScript);
+  const command = testFileCommand(args.file, testScript, {
+    minTimeoutMs: args.sampleInterruptMs,
+  });
   const started = Date.now();
   return new Promise((resolve) => {
     const child = spawn('bun', command.argv, {

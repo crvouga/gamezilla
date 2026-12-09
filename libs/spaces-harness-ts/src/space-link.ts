@@ -19,6 +19,12 @@ export async function openSpaceLinkOnDevice(
     await ensureActor(s, actorId, link);
     return 0;
   }
+  const current =
+    typeof actor.currentPath === 'function' ? await actor.currentPath() : null;
+  if (current === link) {
+    await actor.ui.activate?.();
+    return 0;
+  }
   await actor.openLink(link);
   await actor.ui.activate?.();
   return waitForActorRestart(s, actor);
