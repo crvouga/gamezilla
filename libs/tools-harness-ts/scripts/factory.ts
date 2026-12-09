@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @io-wall-ok process environment
-import { homedir } from 'node:os';
+import { availableParallelism, homedir } from 'node:os';
 import type { FactoryDeps } from './factory-context';
 import { realDeps } from './factory-deps';
 import { readText } from './factory-files';
@@ -186,6 +186,7 @@ if (import.meta.main) {
       meteredEnvKeys: detectMeteredEnvKeys(process.env),
       home: homedir(),
       cwd: process.cwd(),
+      cpus: availableParallelism(),
       log: (line) => {
         process.stderr.write(`${line}\n`);
       },

@@ -3,20 +3,27 @@ import {
   goalLockBranch,
   issueBranch,
   linkedIssue,
+  lockTarget,
   repairLockBranch,
 } from './factory-branches';
-import type { ClaimKind } from './factory-claim-records';
+import { activeClaim, type ClaimKind } from './factory-claim-records';
 import { acquireClaim, type HeldClaim, updateClaim } from './factory-claims';
 import {
   type FactoryDeps,
+  goalThreadTitle,
+  issueThreadTitle,
   linkedLabels,
+  repairThreadTitle,
   roleIdentityError,
-  threadTitle,
   UNTRUSTED_NOTICE,
   workerId,
   wrapUntrusted,
 } from './factory-context';
-import type { FactoryIssue, FactoryPull } from './factory-github';
+import type {
+  FactoryBranch,
+  FactoryIssue,
+  FactoryPull,
+} from './factory-github';
 import {
   disarmAutoMerge,
   reap,
@@ -40,6 +47,7 @@ import {
   isPaused,
   issueCandidates,
   type QueueView,
+  quotaBudgetKey,
 } from './factory-queue';
 import { allowsGovernance } from './factory-scope';
 import { type TaskState, writeTask } from './factory-task';
@@ -180,7 +188,7 @@ async function startIssue(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(`fix #${String(issue.number)}`, issue.title),
+    threadTitle: issueThreadTitle(issue.number, issue.title),
     workspace: {
       slug: `issue-${String(issue.number)}`,
       branch,
@@ -236,8 +244,10 @@ async function startRepair(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(
-      `repair PR #${String(pull.number)} (round ${String(round)}/${String(deps.config.maxRepairRounds)})`,
+    threadTitle: repairThreadTitle(
+      pull.number,
+      round,
+      deps.config.maxRepairRounds,
       pull.title
     ),
     workspace: {
@@ -288,7 +298,7 @@ async function startGoal(
   return start(deps, {
     held,
     provenance,
-    threadTitle: threadTitle(`plan goal #${String(goal.number)}`, goal.title),
+    threadTitle: goalThreadTitle(goal.number, goal.title),
     workspace: {
       slug: `goal-${String(goal.number)}`,
       branch: undefined,
@@ -384,6 +394,60 @@ async function disarmWhenPaused(deps: FactoryDeps): Promise<readonly number[]> {
   }
 }
 
+async function claimBudgetKey(
+  deps: FactoryDeps,
+  entry: FactoryBranch
+): Promise<string | undefined> {
+  const target = lockTarget(entry.branch);
+  if (target === undefined) return undefined;
+  const live = activeClaim(
+    await deps.gh.comments(target),
+    deps.now(),
+    entry.branch
+  );
+  if (live === undefined) return undefined;
+  return quotaBudgetKey({
+    cli: live.claim.cli ?? 'unknown',
+    model: live.claim.model ?? 'unknown',
+    vendor: live.claim.vendor ?? 'unknown',
+  });
+}
+
+async function liveClaimsForBudget(
+  deps: FactoryDeps,
+  branches: readonly FactoryBranch[],
+  budgetKey: string
+): Promise<number> {
+  let count = 0;
+  for (const entry of branches) {
+    if ((await claimBudgetKey(deps, entry)) === budgetKey) count += 1;
+  }
+  return count;
+}
+
+async function quotaLimitOutcome(
+  deps: FactoryDeps,
+  branches: readonly FactoryBranch[],
+  provenance: WorkerProvenance
+): Promise<Outcome | undefined> {
+  const budgetKey = quotaBudgetKey(provenance);
+  const budget =
+    budgetKey === undefined ? undefined : deps.config.quotaBudgets[budgetKey];
+  if (budgetKey === undefined || budget === undefined) return undefined;
+  const activeClaims = await liveClaimsForBudget(deps, branches, budgetKey);
+  if (activeClaims < budget.maxActiveClaims) return undefined;
+  return idle(
+    `quota budget for ${budgetKey} is full (${String(activeClaims)}/${String(budget.maxActiveClaims)} active claims)`,
+    {
+      paused: false,
+      quotaLimited: true,
+      budgetKey,
+      activeClaims,
+      maxActiveClaims: budget.maxActiveClaims,
+    }
+  );
+}
+
 export async function next(
   deps: FactoryDeps,
   role: Role,
@@ -407,6 +471,8 @@ export async function next(
   const pulls = await deps.gh.openPulls();
   await housekeeping(deps, pulls);
   const branches = await deps.gh.branches('factory');
+  const limited = await quotaLimitOutcome(deps, branches, provenance);
+  if (limited !== undefined) return limited;
   const view: QueueView = { issues, pulls, branches };
   const outcome =
     role === 'planner'

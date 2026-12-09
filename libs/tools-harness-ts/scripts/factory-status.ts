@@ -5,7 +5,12 @@ import {
   type FactoryConfig,
   factoryLabelNames,
 } from './factory-config';
-import type { FactoryDeps } from './factory-context';
+import {
+  type FactoryDeps,
+  goalThreadTitle,
+  issueThreadTitle,
+  repairThreadTitle,
+} from './factory-context';
 import type { FactoryBranch, LabelSpec } from './factory-github';
 import { done, failed, type Outcome } from './factory-outcome';
 import { parseProvenance, platformGuardError } from './factory-provenance';
@@ -15,6 +20,7 @@ import {
   isPaused,
   issueCandidates,
   type QueueView,
+  quotaBudgetKey,
 } from './factory-queue';
 
 const LABEL_COLORS: Readonly<Record<string, string>> = {
@@ -209,6 +215,55 @@ function queueHealth(
   };
 }
 
+function activeClaimsByBudget(
+  config: FactoryConfig,
+  claims: readonly {
+    readonly live: boolean;
+    readonly cli: string | null;
+    readonly model: string | null;
+    readonly vendor: string | null;
+  }[]
+): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = Object.fromEntries(
+    Object.keys(config.quotaBudgets).map((key) => [key, 0])
+  );
+  for (const entry of claims) {
+    if (!entry.live) continue;
+    const key = quotaBudgetKey({
+      cli: entry.cli ?? 'unknown',
+      model: entry.model ?? 'unknown',
+      vendor: entry.vendor ?? 'unknown',
+    });
+    if (key !== undefined) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function nextCandidates(config: FactoryConfig, view: QueueView) {
+  const repairs = repairCandidates(config, view).map((candidate) => ({
+    kind: 'repair' as const,
+    number: candidate.pull.number,
+    repairRound: candidate.round,
+    threadTitle: repairThreadTitle(
+      candidate.pull.number,
+      candidate.round,
+      config.maxRepairRounds,
+      candidate.pull.title
+    ),
+  }));
+  const issues = issueCandidates(config, view).map((issue) => ({
+    kind: 'issue' as const,
+    number: issue.number,
+    threadTitle: issueThreadTitle(issue.number, issue.title),
+  }));
+  const goals = goalCandidates(config, view).map((goal) => ({
+    kind: 'goal' as const,
+    number: goal.number,
+    threadTitle: goalThreadTitle(goal.number, goal.title),
+  }));
+  return [...repairs, ...issues, ...goals];
+}
+
 export async function status(deps: FactoryDeps): Promise<Outcome> {
   const [issues, pulls, branches] = await Promise.all([
     deps.gh.openIssues(),
@@ -239,7 +294,9 @@ export async function status(deps: FactoryDeps): Promise<Outcome> {
       ),
       goals: eligibleGoalItems.map((goal) => goal.number),
     },
+    nextCandidates: nextCandidates(config, view),
     claims,
+    activeClaimsByBudget: activeClaimsByBudget(config, claims),
     agentPulls: agentPulls(config, view),
     platforms: config.platforms,
     rolesConfigured: {

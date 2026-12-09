@@ -75,16 +75,43 @@ export function wrapUntrusted(what: string, text: string): string {
 
 const MAX_THREAD_TITLE = 90;
 
-export function threadTitle(label: string, subject: string): string {
-  const flat = subject
+function compactSubject(subject: string): string {
+  return subject
     .replaceAll(/[\p{Cc}\s]+/gu, ' ')
     .replaceAll(/<\/?untrusted-data[^>]*>/gi, '')
+    .trim()
+    .replace(/^Bug report:\s*/i, '')
+    .replace(/^SLO failing in ([^:]+):\s*/i, 'SLO ($1): ')
     .trim();
+}
+
+export function threadTitle(label: string, subject: string): string {
+  const flat = compactSubject(subject);
   const head = `Factory · ${label}`;
   if (flat === '') return head;
   const room = MAX_THREAD_TITLE - head.length - 3;
   const text = flat.length > room ? `${flat.slice(0, room - 1)}…` : flat;
   return `${head} · ${text}`;
+}
+
+export function issueThreadTitle(number: number, title: string): string {
+  return threadTitle(`fix #${String(number)}`, title);
+}
+
+export function repairThreadTitle(
+  number: number,
+  round: number,
+  maxRounds: number,
+  title: string
+): string {
+  return threadTitle(
+    `repair PR #${String(number)} (r${String(round)}/${String(maxRounds)})`,
+    title
+  );
+}
+
+export function goalThreadTitle(number: number, title: string): string {
+  return threadTitle(`plan goal #${String(number)}`, title);
 }
 
 export const UNTRUSTED_NOTICE =

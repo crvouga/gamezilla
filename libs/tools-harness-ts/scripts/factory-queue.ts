@@ -5,6 +5,25 @@ import type {
   FactoryIssue,
   FactoryPull,
 } from './factory-github';
+import { inferVendor, type WorkerProvenance } from './factory-provenance';
+
+const BUDGET_KEY_BY_VENDOR: Readonly<Record<string, string>> = {
+  anthropic: 'claude',
+  openai: 'codex',
+  google: 'gemini',
+};
+
+export function quotaBudgetKey(
+  provenance: Pick<WorkerProvenance, 'cli' | 'model' | 'vendor'>
+): string | undefined {
+  const vendor = inferVendor(
+    provenance.cli,
+    provenance.model,
+    provenance.vendor
+  );
+  if (vendor === 'unknown') return undefined;
+  return BUDGET_KEY_BY_VENDOR[vendor] ?? vendor;
+}
 
 export function isPaused(
   config: FactoryConfig,

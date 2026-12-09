@@ -17,6 +17,7 @@ export type Machine = {
   readonly meteredEnvKeys: readonly string[];
   readonly home: string;
   readonly cwd: string;
+  readonly cpus: number;
   readonly log: (line: string) => void;
 };
 
@@ -27,14 +28,25 @@ function worktreeRoot(root: string, home: string): string {
   return join(data, 'software-factory', basename(root));
 }
 
+function factoryShellEnv(cpus: number): Readonly<Record<string, string>> {
+  const existing = process.env['TURBO_CONCURRENCY']?.trim();
+  if (existing !== undefined && existing !== '') return {};
+  const override = process.env['FACTORY_TURBO_CONCURRENCY']?.trim();
+  if (override !== undefined && override !== '')
+    return { TURBO_CONCURRENCY: override };
+  const slots = Math.max(2, Math.min(8, Math.floor(cpus / 4)));
+  return { TURBO_CONCURRENCY: String(slots) };
+}
+
 export function realDeps(machine: Machine): FactoryDeps {
   const root = factoryRoot();
   const instructionsFile = join(root, FACTORY_INSTRUCTIONS_PATH);
+  const env = factoryShellEnv(machine.cpus);
   return {
     config: loadFactoryConfig(root),
     gh: ghGitHub(spawnRunner),
     git: shellGit(spawnRunner),
-    shell: (command, cwd) => spawnRunner('bash', ['-c', command], { cwd }),
+    shell: (command, cwd) => spawnRunner('bash', ['-c', command], { cwd, env }),
     files: nodeFiles,
     now: () => new Date(),
     id: () => crypto.randomUUID(),

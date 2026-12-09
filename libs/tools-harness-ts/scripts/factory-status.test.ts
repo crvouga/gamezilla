@@ -102,6 +102,51 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
   ]);
 });
 
+test('reports activeClaimsByBudget and sidebar-friendly nextCandidates', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 1,
+    title: 'Bug report: Avoid popups triggered from navigation',
+    labels: ['agent-ready', 'bug-report'],
+  });
+  addIssue(world.state, {
+    number: 2,
+    title: 'SLO failing in prd: Saves rarely lag',
+    labels: ['agent-ready'],
+  });
+  addIssue(world.state, { number: 3, title: 'goal', labels: ['goal'] });
+  addPull(world.state, {
+    number: 9,
+    title: 'SLO failing in prd: Saves are confirmed quickly',
+    headRef: 'factory/issue-77',
+    checks: [{ name: 'verify:end', state: 'fail', url: '' }],
+    labels: ['agent-generated', 'repair-1'],
+  });
+  await next(fakeDeps(world), 'worker');
+  const outcome = await status(fakeDeps(world));
+  expect(outcome.data['activeClaimsByBudget']).toEqual({
+    claude: 1,
+    codex: 0,
+  });
+  expect(outcome.data['nextCandidates']).toEqual([
+    {
+      kind: 'issue',
+      number: 1,
+      threadTitle: 'Factory · fix #1 · Avoid popups triggered from navigation',
+    },
+    {
+      kind: 'issue',
+      number: 2,
+      threadTitle: 'Factory · fix #2 · SLO (prd): Saves rarely lag',
+    },
+    {
+      kind: 'goal',
+      number: 3,
+      threadTitle: 'Factory · plan goal #3 · goal',
+    },
+  ]);
+});
+
 test('reports agent pull provenance, platforms, idle health stall signal, and operatorActions', async () => {
   const world = fakeWorld();
   addPull(world.state, {
