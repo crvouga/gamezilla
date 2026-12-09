@@ -27,15 +27,46 @@ export function openingChunkModules(args: {
   return { startup, opening };
 }
 
+export type OpeningSubgroup = {
+  readonly name: string;
+  readonly match: (id: string) => boolean;
+};
+
+type OpeningGroupsState = ReturnType<typeof openingChunkModules>;
+
+function openingCodeSplittingGroups(
+  readGroups: () => OpeningGroupsState,
+  subgroups: readonly OpeningSubgroup[]
+) {
+  return [
+    {
+      name: 'startup',
+      test: (id: string) => readGroups().startup.has(id),
+      priority: subgroups.length + 2,
+    },
+    ...subgroups.map((subgroup, index) => ({
+      name: subgroup.name,
+      test: (id: string) => readGroups().opening.has(id) && subgroup.match(id),
+      priority: subgroups.length + 1 - index,
+    })),
+    {
+      name: 'opening',
+      test: (id: string) => readGroups().opening.has(id),
+      priority: 1,
+    },
+  ];
+}
+
 export function openingChunks(args: {
   readonly startup: string;
   readonly opening: string;
-  readonly maxOpeningChunkSize?: number;
+  readonly openingGroups?: readonly OpeningSubgroup[];
 }): Plugin {
-  let groups: ReturnType<typeof openingChunkModules> = {
+  let groups: OpeningGroupsState = {
     startup: new Set(),
     opening: new Set(),
   };
+  const subgroups = args.openingGroups ?? [];
   return {
     name: 'opening-chunks',
     apply: 'build',
@@ -44,21 +75,7 @@ export function openingChunks(args: {
         rolldownOptions: {
           output: {
             codeSplitting: {
-              groups: [
-                {
-                  name: 'startup',
-                  test: (id: string) => groups.startup.has(id),
-                  priority: 2,
-                },
-                {
-                  name: 'opening',
-                  test: (id: string) => groups.opening.has(id),
-                  priority: 1,
-                  ...(args.maxOpeningChunkSize !== undefined
-                    ? { maxSize: args.maxOpeningChunkSize }
-                    : {}),
-                },
-              ],
+              groups: openingCodeSplittingGroups(() => groups, subgroups),
             },
           },
         },

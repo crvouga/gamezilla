@@ -84,6 +84,7 @@ function deploymentsFor(
 function world(options: WorldOptions) {
   let live = OLD_VERSION;
   const posts: Posted[] = [];
+  const postPaths: string[] = [];
   const puts: unknown[] = [];
   let reads = 0;
   const call: CloudflareCall = async (method, path, body) => {
@@ -93,6 +94,7 @@ function world(options: WorldOptions) {
     }
     if (method === 'POST') {
       const posted = parseShape(postedShape, body, 'posted deployment');
+      postPaths.push(path);
       posts.push(posted);
       live = present(posted.versions[0], 'posted.versions[0]').version_id;
       return {};
@@ -115,7 +117,7 @@ function world(options: WorldOptions) {
     sleep: async () => undefined,
     log: () => undefined,
   };
-  return { ports, posts, puts, live: () => live };
+  return { ports, posts, postPaths, puts, live: () => live };
 }
 
 test('a newer commit switches traffic with exactly one atomic deployment', async () => {
@@ -178,6 +180,10 @@ test('a failed smoke check rolls back to the previous version and fails', async 
     `rolled back to ${OLD_VERSION}; recovery health checks passed`
   );
   expect(w.posts).toHaveLength(2);
+  expect(w.postPaths).toEqual([
+    '/accounts/acct/workers/scripts/app-prod/deployments',
+    '/accounts/acct/workers/scripts/app-prod/deployments?force=true',
+  ]);
   expect(w.posts[1]?.versions[0]?.version_id).toBe(OLD_VERSION);
   expect(w.posts[1]?.annotations['workers/message']).toMatch(/^rollback\b/);
   expect(w.live()).toBe(OLD_VERSION);
