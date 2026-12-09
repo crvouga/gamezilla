@@ -56,6 +56,7 @@
         "$TURBO_ROOT$/pkgs/*/tests/dmn/**",
         "$TURBO_ROOT$/pkgs/*/tests/alloy/**",
         "$TURBO_ROOT$/pkgs/*/tests/openslo/**",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
         "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
         "$TURBO_ROOT$/libs/product-identity/fixtures/**"
       ],

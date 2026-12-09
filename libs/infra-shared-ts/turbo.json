@@ -9,10 +9,7 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/http-client-shared-ts#src"
       ],
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "!tofu/modules/repository/required-checks/**"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "!tofu/modules/repository/**"]
     },
     "test": {
       "dependsOn": ["^src"],

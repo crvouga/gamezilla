@@ -94,6 +94,13 @@ export function prExecutionBudget(options: {
         threads: cpus,
       };
     }
+    if (heavyCount > cpus) {
+      const wideConcurrency = Math.max(1, Math.min(boundedConcurrency, cpus));
+      return {
+        concurrency: wideConcurrency,
+        threads: Math.max(1, Math.floor(cpus / wideConcurrency)),
+      };
+    }
     const execConcurrency = Math.max(
       1,
       Math.min(boundedConcurrency, Math.floor(cpus / 2))

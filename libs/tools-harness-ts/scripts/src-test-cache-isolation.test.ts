@@ -194,3 +194,44 @@ test('removing verify:start invalidates its owner and keeps product checks reusa
     removeTree(root, { whenLocked: 'leave' });
   }
 });
+
+test('editing tofu/modules/repository/main.tf invalidates only its owner and keeps consumers reusable', () => {
+  const root = fixture();
+  try {
+    const config = present(
+      readPackageTurbos(repo).find(
+        (pkg) => pkg.name === '@libs/infra-shared-ts'
+      ),
+      'missing @libs/infra-shared-ts turbo config'
+    );
+    writeFileSync(
+      join(root, 'pkgs/a/turbo.json'),
+      JSON.stringify({
+        extends: ['//'],
+        tasks: {
+          src: {
+            inputs: present(
+              present(config.file.tasks, 'config.file.tasks')['src'],
+              "config.file.tasks['src']"
+            ).inputs,
+          },
+        },
+      })
+    );
+    const directory = join(root, 'pkgs/a/tofu/modules/repository');
+    mkdirSync(directory, { recursive: true });
+    const file = join(directory, 'main.tf');
+    writeFileSync(file, 'resource "example" "main" {}\n');
+    const before = hashes(root);
+    writeFileSync(file, 'resource "example" "main" {\n  updated = true\n}\n');
+    const after = hashes(root);
+    expect(after['@p/a#test']).not.toBe(before['@p/a#test']);
+    for (const task of ['lint', 'tc'])
+      for (const consumer of ['b', 'c'])
+        expect(after[`@p/${consumer}#${task}`]).toBe(
+          before[`@p/${consumer}#${task}`]
+        );
+  } finally {
+    removeTree(root, { whenLocked: 'leave' });
+  }
+});
