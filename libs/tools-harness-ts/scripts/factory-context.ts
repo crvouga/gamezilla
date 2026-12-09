@@ -11,6 +11,7 @@ export type FactoryInstructions = {
   readonly issue: readonly string[];
   readonly repair: readonly string[];
   readonly goal: readonly string[];
+  readonly review: readonly string[];
   readonly join: readonly string[];
 };
 
@@ -21,6 +22,7 @@ export const isFactoryInstructions: Guard<FactoryInstructions> = objectOf({
   issue: isSteps,
   repair: isSteps,
   goal: isSteps,
+  review: isSteps,
   join: isSteps,
 });
 

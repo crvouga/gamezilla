@@ -112,6 +112,10 @@ export function expiredClaimIds(
   return ids;
 }
 
+export function expiredClaimCount(comments: readonly FactoryComment[]): number {
+  return expiredClaimIds(comments).size;
+}
+
 function claimRecords(
   comments: readonly FactoryComment[]
 ): readonly ClaimRecord[] {
