@@ -1,5 +1,6 @@
 import type { DesiredClientConfig } from '@libs/app-config-server-ts/ensure-client-config-materialized';
 import { DEFAULT_BILLING_GRACE_PERIOD_MS } from '@libs/app-config-shared-ts/client-config-defaults';
+import type { FeatureFlagOverrides } from '@libs/app-config-shared-ts/feature-flags';
 import {
   API_PATH_PREFIX,
   createAuthProvider,
@@ -206,6 +207,7 @@ function buildDesiredClientConfig(args: {
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
   readonly adminAccountIds: readonly string[];
+  readonly featureFlags: FeatureFlagOverrides;
   readonly hasPublisher: boolean;
 }): DesiredClientConfig {
   const { auth } = args;
@@ -221,6 +223,7 @@ function buildDesiredClientConfig(args: {
     kind: 'complete',
     permissionPolicy: permissionPolicyForAdmins(args.adminAccountIds),
     billingGracePeriodMs: DEFAULT_BILLING_GRACE_PERIOD_MS,
+    featureFlags: args.featureFlags,
   };
 }
 
@@ -415,6 +418,7 @@ function resolveDesiredClientConfig(
     ttsConfigured: modules.tts.configured,
     llmConfigured: modules.llm.configured,
     adminAccountIds: env.adminAccountIds ?? [],
+    featureFlags: env.featureFlags ?? {},
     hasPublisher: env.events !== null,
   });
 }

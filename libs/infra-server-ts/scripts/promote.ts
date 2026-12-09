@@ -1,5 +1,13 @@
-// @io-wall-ok timers network filesystem environment
+// @io-wall-ok timers network filesystem environment clock
 import { appendFileSync, readFileSync } from 'node:fs';
+import {
+  type CanaryPolicy,
+  canaryMessage,
+  canaryRollbackMessage,
+  compareCanaryToBaseline,
+  DEFAULT_CANARY_POLICY,
+  measureWindow,
+} from '../src/canary.ts';
 import { deploymentsOf, scheduledCrons } from '../src/cloudflare-wire.ts';
 import {
   COMMIT_SHA,
@@ -42,6 +50,7 @@ export type PromotePorts = HealthPorts & {
     candidate: string
   ) => Promise<CommitRelation>;
   readonly log: (line: string) => void;
+  readonly now?: () => number;
 };
 
 export type PromoteRequest = {
@@ -51,6 +60,7 @@ export type PromoteRequest = {
   readonly versionId: string;
   readonly commit: string;
   readonly crons: readonly string[];
+  readonly canary?: CanaryPolicy | false;
 };
 
 export type PromoteOutcome =
@@ -89,11 +99,16 @@ export async function syncSchedules(
   return true;
 }
 
+type TrafficAllocation = {
+  readonly version_id: string;
+  readonly percentage: number;
+};
+
 async function switchTraffic(
   ports: PromotePorts,
   request: PromoteRequest,
   target: {
-    readonly versionId: string;
+    readonly versions: readonly TrafficAllocation[];
     readonly message: string;
     readonly force?: boolean;
   }
@@ -101,7 +116,7 @@ async function switchTraffic(
   const path = `${deploymentsPath(request)}${target.force ? '?force=true' : ''}`;
   await ports.call('POST', path, {
     strategy: 'percentage',
-    versions: [{ version_id: target.versionId, percentage: 100 }],
+    versions: target.versions,
     annotations: { [MESSAGE]: target.message },
   });
 }
@@ -109,11 +124,12 @@ async function switchTraffic(
 async function rollBack(
   ports: PromotePorts,
   request: PromoteRequest,
-  previous: string
+  previous: string,
+  detail?: { readonly message: string; readonly reason: string }
 ): Promise<never> {
   await switchTraffic(ports, request, {
-    versionId: previous,
-    message: rollbackMessage(request.commit),
+    versions: [{ version_id: previous, percentage: 100 }],
+    message: detail?.message ?? rollbackMessage(request.commit),
     force: true,
   });
   const failed = await smokeCheck(
@@ -125,9 +141,95 @@ async function rollBack(
     failed.length === 0
       ? 'recovery health checks passed'
       : `rollback did not restore health: ${failed.join(', ')}`;
+  const cause = detail?.reason ?? 'failed its smoke check';
   throw new Error(
-    `version ${request.versionId} failed its smoke check; rolled back to ${previous}; ${verdict}`
+    `version ${request.versionId} ${cause}; rolled back to ${previous}; ${verdict}`
   );
+}
+
+async function runCanaryStage(
+  ports: PromotePorts,
+  request: PromoteRequest,
+  previousVersionId: string,
+  policy: CanaryPolicy
+): Promise<void> {
+  const windowOptions = {
+    intervalMs: policy.sampleIntervalMs,
+    probeTimeoutMs: policy.probeTimeoutMs,
+  };
+  const baseline = await measureWindow(ports, request.healthUrls, {
+    ...windowOptions,
+    samples: policy.baselineSamples,
+  });
+  const candidatePct = Math.max(
+    1,
+    Math.min(99, Math.round(policy.canaryPercentage))
+  );
+  await switchTraffic(ports, request, {
+    versions: [
+      { version_id: previousVersionId, percentage: 100 - candidatePct },
+      { version_id: request.versionId, percentage: candidatePct },
+    ],
+    message: canaryMessage(request.commit, candidatePct),
+  });
+  ports.log(
+    `Version ${request.versionId} serving ${String(candidatePct)}% canary traffic; measuring health.`
+  );
+  const canary = await measureWindow(ports, request.healthUrls, {
+    ...windowOptions,
+    samples: policy.canarySamples,
+  });
+  const verdict = compareCanaryToBaseline(baseline, canary, policy);
+  if (!verdict.ok) {
+    return rollBack(ports, request, previousVersionId, {
+      message: canaryRollbackMessage(request.commit, verdict.reason),
+      reason: `failed canary (${verdict.reason})`,
+    });
+  }
+  ports.log(verdict.summary);
+}
+
+async function maybeRunCanary(
+  ports: PromotePorts,
+  request: PromoteRequest,
+  previousVersionId: string | undefined
+): Promise<void> {
+  if (previousVersionId === undefined || request.canary === false) return;
+  await runCanaryStage(
+    ports,
+    request,
+    previousVersionId,
+    request.canary ?? DEFAULT_CANARY_POLICY
+  );
+}
+
+async function promoteToFull(
+  ports: PromotePorts,
+  request: PromoteRequest,
+  previousVersionId: string | undefined
+): Promise<PromoteOutcome> {
+  await switchTraffic(ports, request, {
+    versions: [{ version_id: request.versionId, percentage: 100 }],
+    message: promotionMessage(request.commit),
+  });
+  ports.log(
+    `Version ${request.versionId} has 100% of traffic; smoke-checking.`
+  );
+  const failed = await smokeCheck(
+    ports,
+    request.healthUrls,
+    PROMOTION_SMOKE_POLICY
+  );
+  if (failed.length === 0) {
+    await syncSchedules(ports, request);
+    return { kind: 'promoted', from: previousVersionId };
+  }
+  if (previousVersionId === undefined) {
+    throw new Error(
+      `${failed.join(', ')} did not answer ok, and there is no earlier version to roll back to`
+    );
+  }
+  return rollBack(ports, request, previousVersionId);
 }
 
 function validate(request: PromoteRequest): void {
@@ -177,28 +279,8 @@ export async function promote(
       `production moved from ${live.versionId ?? 'none'} to ${recheck.versionId ?? 'none'} while promoting; not switching traffic`
     );
   }
-  await switchTraffic(ports, request, {
-    versionId: request.versionId,
-    message: promotionMessage(request.commit),
-  });
-  ports.log(
-    `Version ${request.versionId} has 100% of traffic; smoke-checking.`
-  );
-  const failed = await smokeCheck(
-    ports,
-    request.healthUrls,
-    PROMOTION_SMOKE_POLICY
-  );
-  if (failed.length === 0) {
-    await syncSchedules(ports, request);
-    return { kind: 'promoted', from: live.versionId };
-  }
-  if (live.versionId === undefined) {
-    throw new Error(
-      `${failed.join(', ')} did not answer ok, and there is no earlier version to roll back to`
-    );
-  }
-  return rollBack(ports, request, live.versionId);
+  await maybeRunCanary(ports, request, live.versionId);
+  return promoteToFull(ports, request, live.versionId);
 }
 
 async function githubRelation(
@@ -264,6 +346,7 @@ async function main(): Promise<void> {
       probe: healthy,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       log: (line) => writeLine(line),
+      now: () => Date.now(),
     },
     request
   );

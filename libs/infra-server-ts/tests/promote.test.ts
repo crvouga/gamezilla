@@ -12,13 +12,15 @@ import {
   shape,
   text,
 } from '@libs/infra-server-ts/wire-shape';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const OLD_VERSION = '11111111-1111-4111-8111-111111111111';
 const NEW_VERSION = '22222222-2222-4222-8222-222222222222';
 const OLD_COMMIT = 'a'.repeat(40);
 const NEW_COMMIT = 'b'.repeat(40);
-const URLS = ['https://app.test/api/health', 'https://api.app.test/api/health'];
+const URLS = [
+  'https://app.test/api/health/ready',
+  'https://api.app.test/api/health/ready',
+];
 const REQUEST = {
   accountId: 'acct',
   workerName: 'app-prod',
@@ -26,6 +28,17 @@ const REQUEST = {
   versionId: NEW_VERSION,
   commit: NEW_COMMIT,
   crons: ['* * * * *'],
+  canary: {
+    canaryPercentage: 10,
+    baselineSamples: 2,
+    canarySamples: 2,
+    sampleIntervalMs: 0,
+    probeTimeoutMs: 5000,
+    maxErrorRate: 0,
+    maxLatencyMultiplier: 3,
+    minLatencyHeadroomMs: 1000,
+    absoluteLatencyCeilingMs: 4000,
+  },
 };
 
 const postedShape = shape({
@@ -37,8 +50,21 @@ type Posted = Infer<typeof postedShape>;
 
 type WorldOptions = {
   readonly relation: CommitRelation;
+  readonly noInitialDeployment?: boolean;
   readonly liveCommit?: string | undefined;
-  readonly healthy?: (version: string) => boolean;
+  readonly healthy?: (
+    version: string,
+    versions: readonly {
+      readonly version_id: string;
+      readonly percentage: number;
+    }[]
+  ) => boolean;
+  readonly probeLatencyMs?: (
+    versions: readonly {
+      readonly version_id: string;
+      readonly percentage: number;
+    }[]
+  ) => number;
   readonly moveAfterFirstRead?: boolean;
   readonly schedules?: readonly string[];
 };
@@ -50,23 +76,27 @@ function liveAnnotations(options: WorldOptions): Record<string, string> {
     : { 'workers/message': options.liveCommit };
 }
 
-function deploymentsFor(
-  options: WorldOptions,
-  posts: readonly Posted[],
-  moved: boolean
-) {
+function initialDeployments(options: WorldOptions) {
+  if (options.noInitialDeployment) return [];
   return [
     {
       created_on: '2026-12-01T00:00:00Z',
       versions: [{ version_id: OLD_VERSION, percentage: 100 }],
       annotations: liveAnnotations(options),
     },
+  ];
+}
+
+function deploymentsFor(
+  options: WorldOptions,
+  posts: readonly Posted[],
+  moved: boolean
+) {
+  return [
+    ...initialDeployments(options),
     ...posts.map((posted, index) => ({
       created_on: `2026-12-01T00:0${String(index + 1)}:00Z`,
-      versions: posted.versions.map((v) => ({
-        version_id: v.version_id,
-        percentage: 100,
-      })),
+      versions: posted.versions,
       annotations: posted.annotations,
     })),
     ...(moved
@@ -82,7 +112,12 @@ function deploymentsFor(
 }
 
 function world(options: WorldOptions) {
-  let live = OLD_VERSION;
+  let live = options.noInitialDeployment ? '' : OLD_VERSION;
+  let clockMs = 1_000;
+  let activeVersions: readonly { version_id: string; percentage: number }[] =
+    options.noInitialDeployment
+      ? []
+      : [{ version_id: OLD_VERSION, percentage: 100 }];
   const posts: Posted[] = [];
   const postPaths: string[] = [];
   const puts: unknown[] = [];
@@ -96,7 +131,10 @@ function world(options: WorldOptions) {
       const posted = parseShape(postedShape, body, 'posted deployment');
       postPaths.push(path);
       posts.push(posted);
-      live = present(posted.versions[0], 'posted.versions[0]').version_id;
+      activeVersions = posted.versions;
+      live =
+        [...posted.versions].sort((a, b) => b.percentage - a.percentage)[0]
+          ?.version_id ?? '';
       return {};
     }
     if (path.endsWith('/schedules')) {
@@ -113,22 +151,43 @@ function world(options: WorldOptions) {
   const ports: PromotePorts = {
     call,
     relation: async () => options.relation,
-    probe: async () => (options.healthy ?? (() => true))(live),
+    probe: async () => {
+      clockMs += options.probeLatencyMs?.(activeVersions) ?? 10;
+      return (options.healthy ?? (() => true))(live, activeVersions);
+    },
     sleep: async () => undefined,
     log: () => undefined,
+    now: () => clockMs,
   };
   return { ports, posts, postPaths, puts, live: () => live };
 }
 
-test('a newer commit switches traffic with exactly one atomic deployment', async () => {
+test('a newer commit runs a 10% canary comparison before switching 100% traffic', async () => {
   const w = world({ relation: 'ahead' });
   const outcome = await promote(w.ports, REQUEST);
   expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+  expect(w.posts).toHaveLength(2);
+  expect(w.posts[0]?.versions).toEqual([
+    { version_id: OLD_VERSION, percentage: 90 },
+    { version_id: NEW_VERSION, percentage: 10 },
+  ]);
+  expect(w.posts[0]?.annotations['workers/message']).toBe(
+    `canary 10%: ${NEW_COMMIT}`
+  );
+  expect(w.posts[1]?.versions).toEqual([
+    { version_id: NEW_VERSION, percentage: 100 },
+  ]);
+  expect(w.posts[1]?.annotations['workers/message']).toBe(NEW_COMMIT);
+});
+
+test('first release with no prior version switches directly to 100%', async () => {
+  const w = world({ relation: 'ahead', noInitialDeployment: true });
+  const outcome = await promote(w.ports, REQUEST);
+  expect(outcome).toEqual({ kind: 'promoted', from: undefined });
   expect(w.posts).toHaveLength(1);
   expect(w.posts[0]?.versions).toEqual([
     { version_id: NEW_VERSION, percentage: 100 },
   ]);
-  expect(w.posts[0]?.annotations['workers/message']).toBe(NEW_COMMIT);
 });
 
 test('an older or identical commit changes nothing', async () => {
@@ -165,7 +224,9 @@ test('a candidate that is already live is a no-op', async () => {
 
 test('production with no recorded commit accepts the first promotion', async () => {
   const w = world({ relation: 'diverged', liveCommit: undefined });
-  await expect(promote(w.ports, REQUEST)).resolves.toMatchObject({
+  await expect(
+    promote(w.ports, { ...REQUEST, canary: false })
+  ).resolves.toMatchObject({
     kind: 'promoted',
   });
   expect(w.posts).toHaveLength(1);
@@ -176,7 +237,7 @@ test('a failed smoke check rolls back to the previous version and fails', async 
     relation: 'ahead',
     healthy: (version) => version !== NEW_VERSION,
   });
-  await expect(promote(w.ports, REQUEST)).rejects.toThrow(
+  await expect(promote(w.ports, { ...REQUEST, canary: false })).rejects.toThrow(
     `rolled back to ${OLD_VERSION}; recovery health checks passed`
   );
   expect(w.posts).toHaveLength(2);
@@ -186,6 +247,42 @@ test('a failed smoke check rolls back to the previous version and fails', async 
   ]);
   expect(w.posts[1]?.versions[0]?.version_id).toBe(OLD_VERSION);
   expect(w.posts[1]?.annotations['workers/message']).toMatch(/^rollback\b/);
+  expect(w.live()).toBe(OLD_VERSION);
+});
+
+test('a canary error regression rolls back without switching to 100% traffic', async () => {
+  const w = world({
+    relation: 'ahead',
+    healthy: (_version, versions) =>
+      !versions.some((v) => v.version_id === NEW_VERSION),
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow(
+    `rolled back to ${OLD_VERSION}; recovery health checks passed`
+  );
+  expect(w.posts).toHaveLength(2);
+  expect(w.postPaths).toEqual([
+    '/accounts/acct/workers/scripts/app-prod/deployments',
+    '/accounts/acct/workers/scripts/app-prod/deployments?force=true',
+  ]);
+  expect(w.posts[0]?.versions).toEqual([
+    { version_id: OLD_VERSION, percentage: 90 },
+    { version_id: NEW_VERSION, percentage: 10 },
+  ]);
+  expect(w.posts[1]?.annotations['workers/message']).toMatch(
+    /^rollback: .* failed canary/
+  );
+  expect(w.live()).toBe(OLD_VERSION);
+  expect(w.puts).toEqual([]);
+});
+
+test('a canary latency regression triggers automatic rollback', async () => {
+  const w = world({
+    relation: 'ahead',
+    probeLatencyMs: (versions) =>
+      versions.some((v) => v.version_id === NEW_VERSION) ? 2000 : 50,
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow('failed canary');
+  expect(w.posts).toHaveLength(2);
   expect(w.live()).toBe(OLD_VERSION);
 });
 
@@ -274,7 +371,8 @@ test('removing every cron clears the schedule', async () => {
 test('a rolled-back promotion never touches the schedule', async () => {
   const w = world({
     relation: 'ahead',
-    healthy: (version) => version !== NEW_VERSION,
+    healthy: (_version, versions) =>
+      !versions.some((v) => v.version_id === NEW_VERSION),
     schedules: [],
   });
   await expect(promote(w.ports, REQUEST)).rejects.toThrow('rolled back');
@@ -322,7 +420,7 @@ test('a transient timeout reading production or comparing commits does not fail 
   };
   const outcome = await promote(ports, REQUEST);
   expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
-  expect(w.posts).toHaveLength(1);
+  expect(w.posts).toHaveLength(2);
   expect(waits).toEqual([500, 500, 1000]);
 });
 
