@@ -58,7 +58,8 @@
         "$TURBO_ROOT$/pkgs/*/tests/openslo/**",
         "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
         "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
-        "$TURBO_ROOT$/libs/product-identity/fixtures/**"
+        "$TURBO_ROOT$/libs/product-identity/fixtures/**",
+        "$TURBO_ROOT$/apps/product-ts/wrangler.toml"
       ],
       "outputLogs": "errors-only",
       "outputs": [],
@@ -469,6 +470,24 @@
         "$TURBO_ROOT$/.github/actions/**",
         "$TURBO_ROOT$/.github/dependabot.yml",
         "$TURBO_ROOT$/.github/zizmor.yml"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
+    "verify:holdouts": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "holdouts/**",
+        "factory/**",
+        "scripts/factory*.ts",
+        "scripts/p10-config-policy.ts",
+        "$TURBO_ROOT$/.github/workflows/**",
+        "$TURBO_ROOT$/specs/**/*.openslo.yaml",
+        "$TURBO_ROOT$/apps/product-ts/wrangler.toml",
+        "$TURBO_ROOT$/biome.json",
+        "$TURBO_ROOT$/oxlint.config.mts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/package.json"
       ],
       "outputs": [],
       "outputLogs": "errors-only"

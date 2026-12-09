@@ -44,6 +44,7 @@ const EXACT_TASKS = new Set([
   'verify:rebrand',
   'verify:secrets',
   'verify:workflow-security',
+  'verify:holdouts',
   'verify:board-contract',
   'verify:root-lint',
   'ci:syncpack',

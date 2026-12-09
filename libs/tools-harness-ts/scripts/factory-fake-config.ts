@@ -20,6 +20,7 @@ export const TEST_CONFIG = parseFactoryConfig(
     excludeLabels: ['do-not-merge', 'triage'],
     priorityLabels: ['ci-failure', 'bug-report', 'bug'],
     maxRepairRounds: 3,
+    maxExpiredClaims: 3,
     leaseMinutes: 45,
     reapGraceMinutes: 5,
     maxChildIssuesPerGoal: 5,
@@ -97,5 +98,6 @@ export const TEST_INSTRUCTIONS: FactoryInstructions = {
   issue: ['fix the issue'],
   repair: ['repair the pull request'],
   goal: ['plan the goal'],
+  review: ['review the diff against the spec'],
   join: ['join'],
 };

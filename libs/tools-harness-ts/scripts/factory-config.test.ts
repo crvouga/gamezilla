@@ -219,4 +219,7 @@ test('validates platforms, roles, and idleAlertMinutes settings', () => {
   expect(errors).toContain('platforms is missing or invalid');
   expect(errors).toContain('roles is missing or invalid');
   expect(errors).toContain('idleAlertMinutes is missing or invalid');
+  expect(
+    factoryConfigErrors({ ...trackedConfig(), maxExpiredClaims: 0 })
+  ).toContain('maxExpiredClaims is missing or invalid');
 });

@@ -10,11 +10,13 @@ import {
   isPullRequestEntry,
   jsonLines,
   PULL_FIELDS,
+  toChangedPaths,
   toComment,
   toIssue,
   toPull,
+  toReview,
 } from './factory-gh-parse';
-import type { FactoryGitHub, NewPull } from './factory-github';
+import type { FactoryGitHub, NewPull, NewReview } from './factory-github';
 import { CommandError, type Runner, runChecked, tail } from './factory-shell';
 
 const REPO = 'repos/{owner}/{repo}';
@@ -298,9 +300,35 @@ function pullActionMethods(t: Tools) {
   };
 }
 
+function pullReviewMethods(t: Tools) {
+  return {
+    pullFiles: async (number: number) =>
+      [
+        ...new Set(
+          (
+            await t.list(`${REPO}/pulls/${String(number)}/files?per_page=100`)
+          ).flatMap(toChangedPaths)
+        ),
+      ].sort(),
+    pullDiff: (number: number) => t.gh(['pr', 'diff', String(number)]),
+    pullReviews: async (number: number) =>
+      (
+        await t.list(`${REPO}/pulls/${String(number)}/reviews?per_page=100`)
+      ).map(toReview),
+    submitReview: async (number: number, review: NewReview) => {
+      await t.send('POST', `${REPO}/pulls/${String(number)}/reviews`, {
+        commit_id: review.commitId,
+        event: review.event,
+        body: review.body,
+      });
+    },
+  };
+}
+
 function pullMethods(t: Tools) {
   return {
     ...pullActionMethods(t),
+    ...pullReviewMethods(t),
     openPulls: async () =>
       checked(
         arrayOf(isAny),

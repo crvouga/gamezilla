@@ -14,6 +14,11 @@ import {
   mergeProvenance,
   resolveProvenance,
 } from './factory-provenance';
+import {
+  type ReviewDecision,
+  type ReviewOptions,
+  review,
+} from './factory-review';
 import { init, status } from './factory-status';
 import { submit } from './factory-submit';
 
@@ -52,11 +57,39 @@ function numberArg(args: ParsedArgs): number {
   return value;
 }
 
+function optionalNumberArg(args: ParsedArgs): number | undefined {
+  const raw = args.positional[0];
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0)
+    throw new Error(`${args.command} needs a valid pull request number`);
+  return value;
+}
+
 function requiredFlag(args: ParsedArgs, name: string): string {
   const value = args.flags.get(name);
   if (value === undefined || value.trim() === '')
     throw new Error(`${args.command} needs --${name} <text>`);
   return value;
+}
+
+function reviewOptions(deps: FactoryDeps, args: ParsedArgs): ReviewOptions {
+  const pull = optionalNumberArg(args);
+  const rawDecision = args.flags.get('decision');
+  if (
+    rawDecision !== undefined &&
+    rawDecision !== 'approve' &&
+    rawDecision !== 'request-changes'
+  )
+    throw new Error('--decision must be approve or request-changes');
+  const decision: ReviewDecision | undefined = rawDecision;
+  const comment = args.flags.get('comment');
+  return {
+    ...(pull === undefined ? {} : { pull }),
+    ...(decision === undefined ? {} : { decision }),
+    ...(comment === undefined ? {} : { comment }),
+    provenance: mergeProvenance(deps.provenance, args.flags),
+  };
 }
 
 const USAGE = [
@@ -67,6 +100,7 @@ const USAGE = [
   '  release --reason <text>',
   '  close-fixed <issue> --evidence <text>',
   '  plan-submit <goal> --file <plan.json>',
+  '  review [<pull>] [--decision approve|request-changes --comment <text>] [--platform <name>] [--cli <name>] [--model <name>] [--vendor <name>]',
   '  reap | update-behind',
 ].join('\n');
 
@@ -97,16 +131,18 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
     closeFixed(deps, numberArg(args), requiredFlag(args, 'evidence')),
   'plan-submit': (deps, args) =>
     planSubmit(deps, numberArg(args), readText(requiredFlag(args, 'file'))),
+  review: (deps, args) => review(deps, reviewOptions(deps, args)),
   reap: async (deps) => {
     const report = await reap(deps, await deps.gh.openPulls());
-    const message =
-      report.disarmed.length > 0
-        ? `freed ${String(report.deleted.length)} locks and disarmed ${String(report.disarmed.length)} pull requests`
-        : `freed ${String(report.deleted.length)} locks`;
+    const parts = [`freed ${String(report.deleted.length)} locks`];
+    if (report.disarmed.length > 0)
+      parts.push(`disarmed ${String(report.disarmed.length)} pull requests`);
+    if (report.parked.length > 0)
+      parts.push(`parked ${String(report.parked.length)} issues in triage`);
     return {
       code: 0,
       data: { ok: true, ...report },
-      message,
+      message: parts.join(', '),
     };
   },
   'update-behind': async (deps) => {

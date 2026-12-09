@@ -15,6 +15,7 @@ import type {
   FactoryComment,
   FactoryIssue,
   FactoryPull,
+  FactoryReview,
 } from './factory-github';
 
 const isNullableString: Guard<string | null> = (
@@ -164,4 +165,33 @@ export function jsonLines(text: string): readonly unknown[] {
     .split('\n')
     .filter((line) => line.trim() !== '')
     .map((line): unknown => JSON.parse(line));
+}
+
+const isRestFile = objectOf({
+  filename: isString,
+  previous_filename: optional(isNullableString),
+});
+
+export function toChangedPaths(value: unknown): readonly string[] {
+  const file = checked(isRestFile, value, 'a pull request file');
+  return file.previous_filename
+    ? [file.filename, file.previous_filename]
+    : [file.filename];
+}
+
+const isRestReview = objectOf({
+  state: isString,
+  commit_id: optional(isNullableString),
+  user: optional(isLogin),
+  body: optional(isNullableString),
+});
+
+export function toReview(value: unknown): FactoryReview {
+  const review = checked(isRestReview, value, 'a pull request review');
+  return {
+    state: review.state,
+    commitId: review.commit_id ?? '',
+    author: review.user?.login ?? '',
+    body: review.body ?? '',
+  };
 }
