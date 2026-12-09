@@ -189,6 +189,7 @@ jobs:
     environment: production
     permissions:
       actions: write # read Release and watched runs, and request a Release of main when production is behind it
+      checks: read # read job annotations to tell a factory-paused halt from a real failure
       contents: read
       issues: write # report failed runs no completion event reported, and an absent Verify Nightly
     env:
