@@ -8,17 +8,35 @@ import {
 import { t } from '@lingui/core/macro';
 import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import type { JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
+import {
+  animateDrops,
+  confirmDrop,
+  markLastDisc,
+} from './connect-four-preferences';
 
 function boardPrompt(
   finished: boolean,
   interactive: boolean,
-  drawToAnswer: boolean
+  drawToAnswer: boolean,
+  confirming: boolean
 ): string {
   if (finished || !interactive) return '';
+  if (confirming) return t`Pick a column, then select it again to drop`;
   return drawToAnswer
     ? t`Drop a disc to decline and play on`
     : t`Pick a column to drop your disc`;
+}
+
+function previewPromptText(
+  column: number,
+  confirming: boolean,
+  chosen: number | null
+): string {
+  if (!confirming) return t`Drop in column ${column + 1}`;
+  return chosen === column
+    ? t`Select column ${column + 1} again to drop`
+    : t`Choose column ${column + 1}`;
 }
 
 function keyboardHelpText(playable: boolean): string {
@@ -44,12 +62,16 @@ function columnLabelText(
   column: number,
   occupied: number,
   full: boolean,
-  playable: boolean
+  action: 'drop' | 'choose' | 'confirm' | null
 ): string {
   if (full) return t`Column ${column + 1}, full`;
-  return playable
-    ? t`Drop in column ${column + 1}, ${occupied} of 6 occupied`
-    : t`Column ${column + 1}, ${occupied} of 6 occupied`;
+  if (action === 'drop')
+    return t`Drop in column ${column + 1}, ${occupied} of 6 occupied`;
+  if (action === 'choose')
+    return t`Choose column ${column + 1}, ${occupied} of 6 occupied`;
+  if (action === 'confirm')
+    return t`Drop in column ${column + 1} to confirm, ${occupied} of 6 occupied`;
+  return t`Column ${column + 1}, ${occupied} of 6 occupied`;
 }
 
 function lastCellOf(position: ConnectFour): number | undefined {
@@ -59,14 +81,67 @@ function lastCellOf(position: ConnectFour): number | undefined {
   return next - COLUMNS;
 }
 
-export function ConnectFourBoard(props: {
+function createColumnChoice(
+  position: () => string,
+  confirming: () => boolean,
+  interactive: () => boolean,
+  onDrop: (column: number) => void
+) {
+  const [pick, setPick] = createSignal<{
+    position: string;
+    column: number;
+  } | null>(null);
+  const chosen = (): number | null => {
+    const held = pick();
+    return held !== null &&
+      held.position === position() &&
+      confirming() &&
+      interactive()
+      ? held.column
+      : null;
+  };
+  const drop = (column: number): void => {
+    if (confirming() && chosen() !== column) {
+      setPick({ position: position(), column });
+      return;
+    }
+    setPick(null);
+    onDrop(column);
+  };
+  return { chosen, drop };
+}
+
+type BoardProps = {
   position: string;
   interactive: boolean;
   drawToAnswer?: boolean;
   testId: string;
   onDrop: (column: number) => void;
-}): JSX.Element {
+};
+
+function createConnectFourView(props: BoardProps) {
+  const confirming = confirmDrop.use();
   const game = createMemo(() => decodeConnectFour(props.position));
+  const playable = () => props.interactive && game().result === 0;
+  const choice = createColumnChoice(
+    () => props.position,
+    confirming,
+    playable,
+    (column) => props.onDrop(column)
+  );
+  const action = (column: number) => {
+    if (choice.chosen() === column) return 'confirm';
+    if (!playable()) return null;
+    return confirming() ? 'choose' : 'drop';
+  };
+  return { confirming, game, playable, choice, action };
+}
+
+export function ConnectFourBoard(props: BoardProps): JSX.Element {
+  const lastDisc = markLastDisc.use();
+  const animated = animateDrops.use();
+  const view = createConnectFourView(props);
+  const { game, choice } = view;
   const lastCell = createMemo(() => lastCellOf(game()));
   return (
     <DiscDropBoard
@@ -77,16 +152,21 @@ export function ConnectFourBoard(props: {
       rows={ROWS}
       active={game().turn}
       winning={game().winning}
-      lastCell={lastCell()}
-      interactive={props.interactive && game().result === 0}
+      lastCell={lastDisc() ? lastCell() : undefined}
+      chosen={choice.chosen()}
+      animated={animated()}
+      interactive={view.playable()}
       finished={game().result !== 0}
       label={t`Connect Four board, seven columns and six rows`}
       prompt={boardPrompt(
         game().result !== 0,
         props.interactive,
-        props.drawToAnswer === true
+        props.drawToAnswer === true,
+        view.confirming()
       )}
-      previewPrompt={(column) => t`Drop in column ${column + 1}`}
+      previewPrompt={(column) =>
+        previewPromptText(column, view.confirming(), choice.chosen())
+      }
       fullColumnPrompt={(column) =>
         t`Column ${column + 1} is full. Choose another column.`
       }
@@ -99,19 +179,14 @@ export function ConnectFourBoard(props: {
             ? t`Column ${column + 1}, full`
             : t`Column ${column + 1}, ${occupied} of 6 occupied`,
       }}
-      keyboardHelp={keyboardHelpText(props.interactive && game().result === 0)}
+      keyboardHelp={keyboardHelpText(view.playable())}
       cellLabel={(column, row, disc) =>
         cellLabelText(game(), column, row, disc)
       }
       columnLabel={(column, occupied, full) =>
-        columnLabelText(
-          column,
-          occupied,
-          full,
-          props.interactive && game().result === 0
-        )
+        columnLabelText(column, occupied, full, view.action(column))
       }
-      onDrop={props.onDrop}
+      onDrop={choice.drop}
     />
   );
 }
