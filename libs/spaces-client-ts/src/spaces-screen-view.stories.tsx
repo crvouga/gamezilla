@@ -14,6 +14,7 @@ import {
   SECOND_HOSTED_SPACE,
   STOPPED_SPACES,
 } from './spaces-story.example';
+import { StoppedSpacesView } from './stopped-spaces-section';
 
 const STORY_NOW_MS = 1_700_000_000_000;
 const minutesAgo = (minutes: number): string =>
@@ -95,7 +96,9 @@ export const HostingSeveral: Story = {
  * spaces", folded away until asked for. Opening the section lists them.
  */
 export const WithStoppedSpaces: Story = {
-  args: { stoppedSpaces: STOPPED_SPACES },
+  args: {
+    stopped: <StoppedSpacesView spaces={STOPPED_SPACES} onOpenSpace={fn()} />,
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const section = await canvas.findByRole('button', {

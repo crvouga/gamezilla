@@ -20,6 +20,12 @@ const RecommendedSpacesSection = deferredComponent(
   { fallback: () => null }
 );
 
+const StoppedSpacesSection = deferredComponent(
+  () => import('./stopped-spaces-section'),
+  'StoppedSpacesSection',
+  { fallback: () => null }
+);
+
 const RenameSpaceModal = deferredComponent(
   () => import('./rename-space-modal'),
   'RenameSpaceModal',
@@ -70,7 +76,11 @@ export function SpacesScreen(): JSX.Element {
         status={listReady() ? lobby.status() : 'loading'}
         hostedCount={lobby.hostedCount()}
         spaces={lobby.spaces()}
-        stoppedSpaces={lobby.stoppedSpaces()}
+        stopped={
+          <StoppedSpacesSection
+            onOpenSpace={(spaceId) => openSpaceDetail(router, spaceId)}
+          />
+        }
         notice={<LobbyRefusedChangeNotice />}
         recommended={
           <RecommendedSpacesSection

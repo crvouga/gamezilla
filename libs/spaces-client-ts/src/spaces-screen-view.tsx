@@ -18,7 +18,7 @@ export type SpacesScreenViewProps = {
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
   /** Spaces the viewer hosted that have stopped, folded away. */
-  readonly stoppedSpaces?: readonly SpaceCardData[] | undefined;
+  readonly stopped?: JSX.Element | undefined;
   /** A refused start / stop / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
   readonly recommended?: JSX.Element | undefined;
@@ -61,7 +61,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         status={props.status}
         hostedCount={props.hostedCount}
         spaces={props.spaces}
-        stoppedSpaces={props.stoppedSpaces}
+        stopped={props.stopped}
         recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
         cardActions={props.cardActions}

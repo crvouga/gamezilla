@@ -5,13 +5,11 @@ import { useHostedSpaceCount } from './use-hosted-space-count';
 import { useJoinableLiveSpaceIds } from './use-joinable-live-space-ids';
 import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
 import { useSpaceCardData } from './use-space-card-data';
-import { useStoppedSpaceIds } from './use-stopped-space-ids';
 
 export type SpacesLobbyRead = {
   readonly status: Accessor<SpacesLobbyStatus>;
   readonly hostedCount: Accessor<number>;
   readonly spaces: Accessor<readonly SpaceCardData[]>;
-  readonly stoppedSpaces: Accessor<readonly SpaceCardData[]>;
 };
 
 function sortCurrentSpacesFirst(
@@ -32,11 +30,7 @@ export function useSpacesLobby(): SpacesLobbyRead {
   const orderedIds = createMemo(() =>
     sortCurrentSpacesFirst(joinable.spaceIds(), new Set(open.spaceIds()))
   );
-  const stopped = useStoppedSpaceIds();
   const cards = mapArray(orderedIds, (spaceId) =>
-    useSpaceCardData(() => spaceId)
-  );
-  const stoppedCards = mapArray(stopped.spaceIds, (spaceId) =>
     useSpaceCardData(() => spaceId)
   );
   return {
@@ -44,9 +38,7 @@ export function useSpacesLobby(): SpacesLobbyRead {
       hosted.isLoading() ||
       joinable.isLoading() ||
       open.isLoading() ||
-      stopped.isLoading() ||
-      cards().some((card) => card().loading) ||
-      stoppedCards().some((card) => card().loading)
+      cards().some((card) => card().loading)
         ? 'loading'
         : 'ready',
     hostedCount: hosted.count,
@@ -64,12 +56,6 @@ export function useSpacesLobby(): SpacesLobbyRead {
             canLeave: hostedByViewer ? false : card.canLeave === true,
           };
         })
-    ),
-    stoppedSpaces: createMemo(() =>
-      stoppedCards()
-        .map((card) => card())
-        .filter((card) => card.stopped)
-        .map((card) => ({ ...card, hostedByViewer: true }))
     ),
   };
 }

@@ -4,6 +4,7 @@ import {
   HOSTED_SPACE,
   STOPPED_SPACES,
 } from '@libs/spaces-client-ts/spaces-story.example';
+import { StoppedSpacesView } from '@libs/spaces-client-ts/stopped-spaces-section';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -18,7 +19,9 @@ function mount(spaces: typeof STOPPED_SPACES, stopped: typeof STOPPED_SPACES) {
         status="ready"
         hostedCount={spaces.length}
         spaces={spaces}
-        stoppedSpaces={stopped}
+        stopped={
+          <StoppedSpacesView spaces={stopped} onOpenSpace={() => undefined} />
+        }
         onOpenSpace={() => undefined}
       />
     </ThemeProvider>
