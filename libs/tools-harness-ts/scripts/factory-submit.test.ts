@@ -348,3 +348,31 @@ test('blocks closeFixed and aborts submit before push when factory-paused activa
   expect(closeOutcome.data['paused']).toBe(true);
   expect(world.state.issues.get(30)?.open).toBe(true);
 });
+
+test('auto-renews the claim lease across long verification and cleans up keepalive timer', async () => {
+  const world = fakeWorld();
+  const { cwd, deps } = await claimIssue(world);
+  commit(world.git, cwd, 'fix', ['apps/a/src/x.ts']);
+  advance(world.state, 35);
+  let stopped = false;
+  let scheduledMs = 0;
+  const longVerifyDeps = {
+    ...deps,
+    schedule: (ms: number, run: () => void) => {
+      scheduledMs = ms;
+      run();
+      return () => {
+        stopped = true;
+      };
+    },
+    shell: async (command: string, dir: string) => {
+      if (command === 'verify') advance(world.state, 30);
+      return deps.shell(command, dir);
+    },
+  };
+  const outcome = await submit(longVerifyDeps);
+  expect(outcome.code).toBe(0);
+  expect(scheduledMs).toBe(15 * 60_000);
+  expect(stopped).toBe(true);
+  expect(pullFor(world, 'factory/issue-30')).toBeDefined();
+});

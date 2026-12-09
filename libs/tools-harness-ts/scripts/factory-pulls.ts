@@ -23,8 +23,22 @@ export function failingChecks(
     .map((check) => check.name);
 }
 
+function hasPendingRequiredCheck(
+  config: FactoryConfig,
+  pull: FactoryPull
+): boolean {
+  return pull.checks.some(
+    (check) =>
+      check.state === 'pending' && config.requiredChecks.includes(check.name)
+  );
+}
+
 function needsRepair(config: FactoryConfig, pull: FactoryPull): boolean {
-  return pull.mergeState === 'DIRTY' || failingChecks(config, pull).length > 0;
+  return (
+    pull.mergeState === 'DIRTY' ||
+    (!hasPendingRequiredCheck(config, pull) &&
+      failingChecks(config, pull).length > 0)
+  );
 }
 
 function repairablePull(config: FactoryConfig, pull: FactoryPull): boolean {
