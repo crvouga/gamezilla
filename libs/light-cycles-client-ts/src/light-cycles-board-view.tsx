@@ -24,6 +24,12 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Show } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
 import {
+  lightCyclesCameraPreference,
+  lightCyclesRiderSizePreference,
+  lightCyclesTouchPadsPreference,
+  lightCyclesTurnPreviewPreference,
+} from './light-cycles-preferences';
+import {
   arenaDescription,
   arenaOverlay,
   awayOverlay,
@@ -232,9 +238,10 @@ function Pads(props: {
   steerable: (side: GameSide) => boolean;
 }): JSX.Element {
   const mode = useLayoutMode();
+  const showPads = lightCyclesTouchPadsPreference.use();
   const sides = () => [...(props.board.simulation?.sides ?? [])].reverse();
   return (
-    <Show when={mode() !== 'wide'}>
+    <Show when={mode() !== 'wide' && showPads()}>
       <StackHorizontal gap="lg" justify="center" wrap>
         <Show when={sides().length === 0}>
           <DirectionPad
@@ -314,11 +321,25 @@ function ArenaStatus(props: ArenaProps & { readonly id: string }): JSX.Element {
   );
 }
 
+function headSize(size: string, mode: string): 'regular' | 'large' {
+  if (size === 'regular' || size === 'large') return size;
+  return mode === 'wide' ? 'regular' : 'large';
+}
+
+function arenaPreferences() {
+  return {
+    camera: lightCyclesCameraPreference.use(),
+    riderSize: lightCyclesRiderSizePreference.use(),
+    turnPreview: lightCyclesTurnPreviewPreference.use(),
+  };
+}
+
 function Arena(props: ArenaProps): JSX.Element {
   const instructionsId = createUniqueId();
   const statusId = createUniqueId();
   const descriptionId = createUniqueId();
   const mode = useLayoutMode();
+  const view = arenaPreferences();
   const controlled = () => props.board.simulation?.sides ?? [];
   const steerable = (side: GameSide) =>
     isSteerable(props.state, props.board.simulation, side);
@@ -350,14 +371,15 @@ function Arena(props: ArenaProps): JSX.Element {
         width={props.state.width}
         height={props.state.height}
         cells={props.state.trails}
-        riders={trailRiders(props.state, controlled())}
+        riders={trailRiders(props.state, controlled(), view.turnPreview())}
         crashes={trailCrashes(props.state)}
         overlay={trailOverlay(props.state, away())}
         dimmed={away()}
         enabled={canSteerHere()}
         onDirection={(heading, slot) => steerSlot(props, slot, heading)}
         label={t`Light Cycles arena`}
-        heads={mode() === 'wide' ? 'regular' : 'large'}
+        heads={headSize(view.riderSize(), mode())}
+        camera={view.camera() === 'arena' ? 'arena' : 'follow'}
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}
         testId={`${props.board.testId}-arena`}
       />

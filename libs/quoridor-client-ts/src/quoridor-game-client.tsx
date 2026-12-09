@@ -13,6 +13,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { quoridorFrame } from './quoridor-frame';
 import { quoridorLesson } from './quoridor-lesson';
+import { quoridorSettings } from './quoridor-preferences';
 
 const QuoridorBoard = deferredComponent(
   () => import('./quoridor-board'),
@@ -64,6 +65,7 @@ export const quoridorGameClient = defineGameClient({
   ),
   lesson: quoridorLesson(false),
   presentation: presentation(false),
+  settings: quoridorSettings,
 });
 
 export const quoridorHillGameClient = defineGameClient({
@@ -77,4 +79,5 @@ export const quoridorHillGameClient = defineGameClient({
   ),
   lesson: quoridorLesson(true),
   presentation: presentation(true),
+  settings: quoridorSettings,
 });

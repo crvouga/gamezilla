@@ -7,6 +7,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { numberlinkContentFrame } from './numberlink-content-frame';
 import { initialNumberlinkDefinition } from './numberlink-editor-actions';
 import { numberlinkLesson } from './numberlink-lesson';
+import { numberlinkSettings } from './numberlink-preferences';
 
 const NumberlinkEditor = deferredComponent(
   () => import('./numberlink-editor'),
@@ -32,6 +33,7 @@ export const numberlinkGameClient = defineGameClient({
   tile: 'paths',
   subtitle: () => <Trans>Connect each matching pair and fill the board.</Trans>,
   lesson: numberlinkLesson,
+  settings: numberlinkSettings,
   puzzleContent: {
     cues: numberlinkCues,
     Player: NumberlinkPlayer,

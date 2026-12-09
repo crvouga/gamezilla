@@ -40,6 +40,7 @@ import {
   receivedHands,
   renderPassJourney,
 } from './hearts-pass-journey.example';
+import { withPreferences } from './hearts-saved-preferences';
 import { renderHeartsTable } from './hearts-table.example';
 
 const DEAL = dealFrom(shufflerFrom([7, 11, 13, 17]));
@@ -498,5 +499,31 @@ export const QueenTaken: Story = {
     position: 'hearts:4:play:10,20,30,40:0:2C3C4C5CQSKSAS2S:-',
     hand: null,
     interactive: false,
+  },
+};
+
+/** With confirmation on, a tapped card is only picked: Play card plays it. */
+export const ConfirmBeforePlaying: Story = {
+  args: {
+    position: encodeHearts(MID_TRICK.position),
+    orientation: TO_MOVE.side,
+    hand: TO_MOVE.hand,
+  },
+  parameters: { table: { turn: TO_MOVE.side } satisfies GameTableStory },
+  render: (args, context) =>
+    withPreferences({ confirmPlay: true }, () =>
+      renderHeartsTable(args, context)
+    ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const play = await canvas.findByRole('button', { name: 'Play card' });
+    await expect(play).toBeDisabled();
+    const card = canvasElement.querySelector<HTMLButtonElement>(
+      '[role="toolbar"] button[aria-disabled="false"]'
+    );
+    if (!card) throw new Error('Expected a card that can be played');
+    await userEvent.click(card);
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(play).toBeEnabled();
   },
 };

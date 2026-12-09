@@ -121,34 +121,68 @@ function isGoal(game: Quoridor, cell: number): boolean {
     : Math.floor(cell / 9) === (player === 0 ? 8 : 0);
 }
 
+export type QuoridorCellMarks = {
+  readonly legalMoves: boolean;
+};
+
+const ALL_MARKS: QuoridorCellMarks = { legalMoves: true };
+
+function cellLabel(
+  game: Quoridor,
+  parts: {
+    readonly id: string;
+    readonly name: string;
+    readonly goal: boolean;
+    readonly moving: boolean;
+    readonly edges: readonly CellGridEdge[];
+  }
+): string {
+  const goalName = game.mode === 'hill' ? t`, center goal` : t`, goal edge`;
+  const { id, name, goal, moving, edges } = parts;
+  return `${id}: ${name}${goal ? goalName : ''}${moving ? t`, legal move` : ''}${edges.length > 0 ? t`, wall boundaries: ${edges.join(', ')}` : ''}`;
+}
+
+function boardCell(
+  game: Quoridor,
+  cell: number,
+  context: {
+    readonly legal: readonly number[];
+    readonly tool: QuoridorTool;
+    readonly interactive: boolean;
+    readonly marks: QuoridorCellMarks;
+  }
+): CellGridCell {
+  const { legal, tool, interactive, marks } = context;
+  const id = quoridorCellName(cell);
+  const move = legal.includes(cell);
+  const moving = move && tool === 'move' && interactive && game.winner === null;
+  const marked = moving && marks.legalMoves;
+  const identity = cellIdentity(game, cell, marked);
+  const goal = isGoal(game, cell);
+  const edges = edgesAt(game.walls, cell);
+  return {
+    ...identity,
+    id,
+    goal,
+    label: cellLabel(game, { id, name: identity.label, goal, moving, edges }),
+    emphasis: marked ? 'preview' : 'none',
+    enabled:
+      interactive && game.winner === null && anchorEnabled(cell, tool, move),
+    edges,
+    previewEdges: [],
+  };
+}
+
 export function quoridorBoardCells(
   game: Quoridor,
   tool: QuoridorTool,
-  interactive: boolean
+  interactive: boolean,
+  marks: QuoridorCellMarks = ALL_MARKS
 ): readonly CellGridCell[] {
-  const legal = pawnMoves(game);
-  const goalName = game.mode === 'hill' ? t`, center goal` : t`, goal edge`;
-  return Array.from({ length: 81 }, (_, index) => {
-    const cell = (8 - Math.floor(index / 9)) * 9 + (index % 9);
-    const id = quoridorCellName(cell);
-    const move = legal.includes(cell);
-    const moving =
-      move && tool === 'move' && interactive && game.winner === null;
-    const identity = cellIdentity(game, cell, moving);
-    const goal = isGoal(game, cell);
-    const edges = edgesAt(game.walls, cell);
-    return {
-      ...identity,
-      id,
-      goal,
-      label: `${id}: ${identity.label}${goal ? goalName : ''}${moving ? t`, legal move` : ''}${edges.length > 0 ? t`, wall boundaries: ${edges.join(', ')}` : ''}`,
-      emphasis: moving ? 'preview' : 'none',
-      enabled:
-        interactive && game.winner === null && anchorEnabled(cell, tool, move),
-      edges,
-      previewEdges: [],
-    };
-  });
+  const context = { legal: pawnMoves(game), tool, interactive, marks };
+  return Array.from({ length: 81 }, (_, index) =>
+    boardCell(game, (8 - Math.floor(index / 9)) * 9 + (index % 9), context)
+  );
 }
 
 function previewEdge(offset: number, horizontal: boolean): CellGridEdge {

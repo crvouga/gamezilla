@@ -441,9 +441,6 @@
     "SRP-MOD-IO-CAPS": 10,
     "SRP-PKG-COHESION": 1
   },
-  "libs/sokoban-client-ts": {
-    "SRP-PKG-COHESION": 1
-  },
   "libs/sokoban-harness-ts": {
     "SRP-MOD-EXPORTS": 4,
     "SRP-PKG-COHESION": 1
@@ -552,7 +549,8 @@
     "SRP-MOD-EXPORTS": 1
   },
   "pkgs/billing-root-shared-ts": {
-    "SRP-MOD-EXPORTS": 1
+    "SRP-MOD-EXPORTS": 1,
+    "SRP-PKG-COHESION": 1
   },
   "pkgs/billing-stripe-server-ts": {
     "SRP-FN-BOOL-FLAG": 2,

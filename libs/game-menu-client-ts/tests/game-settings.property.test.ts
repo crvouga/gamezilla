@@ -190,7 +190,10 @@ function expectLapsPlaces(): void {
     'settings/developer',
     'settings/developer/laps',
   ]);
-  expect(lapsTree.nodes.get(lapsRow.screen)?.opens.rows).toEqual([]);
+  expect(lapsTree.nodes.get(lapsRow.screen)?.opens).toEqual({
+    kind: 'group',
+    rows: [],
+  });
   expect(gameSettingsBehind(lapsTree, lapsRow)).toEqual(lapsDeveloper);
   expect(gameSettingsBehind(lapsTree, lapsDeveloper)).toEqual(lapsRoot);
   expect(gameSettingsBehind(lapsTree, lapsRoot)).toBeNull();
