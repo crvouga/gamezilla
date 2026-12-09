@@ -7,12 +7,17 @@ import {
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ClassifiedStatement } from './classify';
-import { classify, hasReturningClause } from './classify';
 import {
   FRAMEWORK_READ_ONLY_TABLE_NAMES,
   FRAMEWORK_TABLE_NAMES,
 } from './framework-server-ddl';
-import { injectManagedColumns } from './inject-managed-columns';
+import {
+  classifyMutationSqlFast,
+  type FastClassifiedStatement,
+  hasReturningClauseFast,
+  injectManagedColumnsFast,
+  injectManagedColumnsFromAst,
+} from './inject-managed-columns';
 import type { MutationDb, MutationEnv } from './mutations-types';
 import { MutationError } from './mutations-types';
 import type { QueryRow } from './v2';
@@ -31,6 +36,24 @@ const NON_DOMAIN_WRITE_TABLES: ReadonlySet<string> = new Set([
   'outbox_deliveries',
 ]);
 
+type FallbackSqlTools = {
+  readonly classify: typeof import('./classify').classify;
+  readonly parseSqlAst: typeof import('./classify').parseSqlAst;
+};
+
+const fallbackToolsCache = new Map<'default', Promise<FallbackSqlTools>>();
+
+function loadFallbackSqlTools(): Promise<FallbackSqlTools> {
+  const existing = fallbackToolsCache.get('default');
+  if (existing !== undefined) return existing;
+  const loaded = import('./classify').then((classifyMod) => ({
+    classify: classifyMod.classify,
+    parseSqlAst: classifyMod.parseSqlAst,
+  }));
+  fallbackToolsCache.set('default', loaded);
+  return loaded;
+}
+
 export type WrappedMutationDb = {
   readonly tx: MutationDb;
   readonly getCapture: () => WriteCaptureSnapshot;
@@ -47,16 +70,23 @@ type WrapDeps = {
   readonly hardDeletable: ReadonlySet<string>;
 };
 
-type WriteOp = 'insert' | 'upsert' | 'update';
+type ResolvedStatement =
+  | { readonly fast: true; readonly statement: FastClassifiedStatement }
+  | {
+      readonly fast: false;
+      readonly statement: ClassifiedStatement;
+      readonly tools: FallbackSqlTools;
+    };
 
 function withReturning<T>(query: Sql<T>): Sql<T> {
-  if (hasReturningClause(query)) return query;
+  if (hasReturningClauseFast(query)) return query;
   return sql<T>`${query} RETURNING *`;
 }
 
 function isFullReturning(query: Sql<unknown>): boolean {
   return (
-    !hasReturningClause(query) || /\bRETURNING\s+\*\s*;?\s*$/i.test(query.sql)
+    !hasReturningClauseFast(query) ||
+    /\bRETURNING\s+\*\s*;?\s*$/i.test(query.sql)
   );
 }
 
@@ -106,34 +136,65 @@ function rejectUnclassifiableWrite(
   );
 }
 
-function assertMutationAllowed(
-  query: Sql<unknown>,
+function enforceStatementPolicy(
+  classified: FastClassifiedStatement | ClassifiedStatement,
   hardDeletable: ReadonlySet<string>
-): ClassifiedStatement {
-  rejectNondeterministicSql(query);
-  const classified = classify(query);
+): void {
   if (classified.kind === 'delete' || classified.kind === 'write') {
     rejectReadOnlyTableWrite(classified.table);
   }
   if (classified.kind === 'delete') {
     rejectHardDelete(classified.table, hardDeletable);
   }
-  return classified;
+}
+
+async function assertMutationAllowed(
+  query: Sql<unknown>,
+  hardDeletable: ReadonlySet<string>
+): Promise<ResolvedStatement> {
+  rejectNondeterministicSql(query);
+  const fast = classifyMutationSqlFast(query);
+  if (fast !== null) {
+    enforceStatementPolicy(fast, hardDeletable);
+    return { fast: true, statement: fast };
+  }
+  const tools = await loadFallbackSqlTools();
+  const classified = tools.classify(query);
+  enforceStatementPolicy(classified, hardDeletable);
+  return { fast: false, statement: classified, tools };
+}
+
+function applyManagedColumns<T>(
+  resolved: ResolvedStatement,
+  query: Sql<T>,
+  env: MutationEnv
+): Sql<T> {
+  if (resolved.fast) {
+    if (resolved.statement.kind !== 'write') return query;
+    if (NON_DOMAIN_WRITE_TABLES.has(resolved.statement.table)) return query;
+    return injectManagedColumnsFast(query, env, resolved.statement);
+  }
+  if (resolved.statement.kind !== 'write') return query;
+  if (NON_DOMAIN_WRITE_TABLES.has(resolved.statement.table)) return query;
+  return injectManagedColumnsFromAst(
+    query,
+    env,
+    resolved.statement.op,
+    resolved.tools.parseSqlAst(query)
+  );
 }
 
 async function executeManagedWrite<T extends Record<string, unknown>>(
   deps: WrapDeps,
   query: Sql<T>,
   table: string,
-  op: WriteOp
+  resolved: ResolvedStatement
 ): Promise<T[]> {
   if (table === 'client_config' || table === 'billing_subscriptions') {
     bumpRequestReadVersion(deps.tx, 'access');
   }
   const fullReturning = isFullReturning(query);
-  const injected = NON_DOMAIN_WRITE_TABLES.has(table)
-    ? query
-    : injectManagedColumns(query, deps.env, op);
+  const injected = applyManagedColumns(resolved, query, deps.env);
   const rows = await deps.tx.query(withReturning(injected));
   if (rows.length > 0) {
     if (fullReturning) deps.capture.addImages(table, rows);
@@ -146,9 +207,9 @@ async function queryMutation<T extends Record<string, unknown>>(
   deps: WrapDeps,
   query: Sql<T>
 ): Promise<T[]> {
-  const classified = assertMutationAllowed(query, deps.hardDeletable);
-  if (classified.kind === 'write') {
-    return executeManagedWrite(deps, query, classified.table, classified.op);
+  const resolved = await assertMutationAllowed(query, deps.hardDeletable);
+  if (resolved.statement.kind === 'write') {
+    return executeManagedWrite(deps, query, resolved.statement.table, resolved);
   }
   return deps.tx.query(query);
 }
@@ -157,17 +218,19 @@ async function runMutation(
   deps: WrapDeps,
   query: Sql<unknown>
 ): Promise<RunResult> {
-  const classified = assertMutationAllowed(query, deps.hardDeletable);
-  if (classified.kind === 'write') {
+  const resolved = await assertMutationAllowed(query, deps.hardDeletable);
+  if (resolved.statement.kind === 'write') {
     const rows = await executeManagedWrite(
       deps,
       sql<QueryRow>`${query}`,
-      classified.table,
-      classified.op
+      resolved.statement.table,
+      resolved
     );
     return { changes: rows.length, lastInsertRowid: 0 };
   }
-  rejectUnclassifiableWrite(classified, query);
+  if (!resolved.fast) {
+    rejectUnclassifiableWrite(resolved.statement, query);
+  }
   return deps.tx.run(query);
 }
 

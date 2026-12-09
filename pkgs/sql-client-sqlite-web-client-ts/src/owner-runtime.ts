@@ -185,11 +185,12 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       });
   }
 
-  private emitChanged(txId?: string): void {
+  private emitChanged(txId?: string, origin?: string): void {
     const notify: DbChangedNotify = {
       type: 'db-changed',
       dbName: this.dbName,
       ...(txId !== undefined ? { txId } : {}),
+      ...(origin !== undefined ? { origin } : {}),
     };
     for (const listener of this.changeListeners) listener(notify);
   }
@@ -269,7 +270,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       timers: this.timers,
       runExclusive: this.runExclusive,
       ensureOpen: () => this.ensureOpen(),
-      emitChanged: (txId) => this.emitChanged(txId),
+      emitChanged: (txId, origin) => this.emitChanged(txId, origin),
       stmts: this.stmts,
       nextStmtId: this.nextStmtId,
       nextTxId: this.nextTxId,

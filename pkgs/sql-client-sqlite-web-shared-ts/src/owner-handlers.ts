@@ -70,6 +70,7 @@ function checkedPayload<T>(
 export type ActiveTx = {
   readonly txId: string;
   readonly client: SqlClient;
+  readonly origin: string | undefined;
   idleTimerId: unknown | null;
   resolveGate: () => void;
   rejectGate: (error: unknown) => void;
@@ -81,7 +82,7 @@ export type OwnerHandlerDeps = {
   readonly ensureOpen: () => Promise<
     SqlClient & { prepare: SqlClient['prepare'] }
   >;
-  readonly emitChanged: (txId?: string) => void;
+  readonly emitChanged: (txId?: string, origin?: string) => void;
   readonly stmts: Map<string, PreparedStatement<Record<string, unknown>>>;
   readonly nextStmtId: () => string;
   readonly nextTxId: () => string;
@@ -153,6 +154,7 @@ async function handleBeginTx(
           const activeTx: ActiveTx = {
             txId: id,
             client: deps.createBypassClient(c),
+            origin: request.origin ?? request.from,
             idleTimerId: null,
             resolveGate: gate.resolve,
             rejectGate: gate.reject,
@@ -188,7 +190,7 @@ async function handleRun(
 ): Promise<RpcResponse> {
   const result = await deps.runExclusive(async () => {
     const out = await runSql(deps, checkedPayload(request, isSqlWire));
-    deps.emitChanged();
+    deps.emitChanged(undefined, request.origin ?? request.from);
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -228,7 +230,7 @@ async function handleStmtRun(
   const result = await deps.runExclusive(async () => {
     const stmt = lookupStmt(deps, payload.stmtId);
     const out = await stmt.run([...payload.params]);
-    deps.emitChanged();
+    deps.emitChanged(undefined, request.origin ?? request.from);
     return out;
   });
   return { id: request.id, ok: true, result };
@@ -399,6 +401,6 @@ async function finishTx(
     tx.resolveGate();
     deps.setTxGate(null);
   }
-  if (emit) deps.emitChanged(txId);
+  if (emit) deps.emitChanged(txId, request.origin ?? request.from ?? tx.origin);
   return { id: request.id, ok: true, result: null };
 }

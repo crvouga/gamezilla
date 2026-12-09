@@ -6,7 +6,7 @@ export type StoredMutationChoice = {
   readonly name: string;
   readonly args: unknown;
   readonly clientId: string;
-  readonly seq: number;
+  readonly seq?: number;
   readonly optimisticWrites: boolean;
   readonly originTraceparent: string | null;
   readonly originSessionId: string | null;
@@ -19,6 +19,10 @@ export async function storeMutationChoice(
   tx: SqlClient,
   choice: StoredMutationChoice
 ): Promise<void> {
+  const seqExpr =
+    choice.seq === undefined
+      ? sql`(SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_engine_mutations WHERE client_id = ${choice.clientId})`
+      : sql`${choice.seq}`;
   await tx.run(sql`
     INSERT INTO sync_engine_mutations (
       id, name, args, client_id, seq, origin_traceparent,
@@ -26,7 +30,7 @@ export async function storeMutationChoice(
       created_at, updated_at, deleted_at
     ) VALUES (
       ${choice.id}, ${choice.name}, ${JSON.stringify(choice.args)},
-      ${choice.clientId}, ${choice.seq}, ${choice.originTraceparent},
+      ${choice.clientId}, ${seqExpr}, ${choice.originTraceparent},
       ${choice.originSessionId}, ${choice.originBuildSha}, ${choice.optimisticWrites ? 1 : 0},
       ${choice.createdAt}, ${choice.createdAt}, ${choice.deletedAt}
     )

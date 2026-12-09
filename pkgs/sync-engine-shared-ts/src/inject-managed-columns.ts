@@ -1,12 +1,29 @@
 import type { RawValue } from '@pkgs/sql-root-shared-ts/sql';
 import { Sql } from '@pkgs/sql-root-shared-ts/sql';
-
-import { parseSqlAst } from './classify';
 import type { MutationEnv } from './mutations-types';
 
 const MANAGED_INSERT = ['id', 'created_at', 'updated_at'] as const;
-
 const VALUES_OPEN_RE = /\)\s*VALUES\s*\(/i;
+const WRITE_KEYWORD_RE = /\b(?:INSERT|UPDATE|DELETE)\b/i;
+const IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+const DELETE_RE =
+  /^DELETE\s+FROM\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/i;
+const UPDATE_RE =
+  /^UPDATE\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+SET\b/i;
+const INSERT_RE =
+  /^INSERT\s+(?:OR\s+(?:ABORT|FAIL|IGNORE|REPLACE|ROLLBACK)\s+)?INTO\s+(?:"([a-zA-Z_][a-zA-Z0-9_]*)"|([a-zA-Z_][a-zA-Z0-9_]*))\s*\(([^()]+)\)\s*VALUES\s*\(/i;
+const UPSERT_RE = /\bON\s+(?:CONFLICT|DUPLICATE\s+KEY)\b/i;
+
+export type FastClassifiedStatement =
+  | { readonly kind: 'read' }
+  | { readonly kind: 'delete'; readonly table: string }
+  | {
+      readonly kind: 'write';
+      readonly table: string;
+      readonly op: 'insert' | 'upsert';
+      readonly cols: readonly string[];
+    }
+  | { readonly kind: 'write'; readonly table: string; readonly op: 'update' };
 
 type AstNode = Record<string, unknown>;
 
@@ -234,15 +251,89 @@ function injectUpdate<T>(
   return sqlWithValues<T>(nextText, [nowIso, ...query.values]);
 }
 
-export function injectManagedColumns<T>(
+function unquoteIdent(rawCol: string): string | null {
+  const trimmed = rawCol.trim();
+  const inner =
+    trimmed.startsWith('"') && trimmed.endsWith('"')
+      ? trimmed.slice(1, -1)
+      : trimmed;
+  return IDENT_RE.test(inner) ? inner : null;
+}
+
+function parseColumnList(rawList: string): readonly string[] | null {
+  const cols: string[] = [];
+  for (const part of rawList.split(',')) {
+    const col = unquoteIdent(part);
+    if (col === null) return null;
+    cols.push(col);
+  }
+  return cols.length > 0 ? cols : null;
+}
+
+function classifyFastInsert(
+  trimmed: string,
+  template: string
+): FastClassifiedStatement | null {
+  const match = INSERT_RE.exec(trimmed);
+  if (match === null) return null;
+  const table = match[1] ?? match[2];
+  const rawCols = match[3];
+  if (table === undefined || rawCols === undefined) return null;
+  const cols = parseColumnList(rawCols);
+  if (cols === null) return null;
+  return {
+    kind: 'write',
+    table,
+    op: UPSERT_RE.test(template) ? 'upsert' : 'insert',
+    cols,
+  };
+}
+
+export function classifyMutationSqlFast(
+  query: Pick<Sql<unknown>, 'strings'>
+): FastClassifiedStatement | null {
+  const template = query.strings.join(' ');
+  const trimmed = template.trimStart();
+  if (/^SELECT\b/i.test(trimmed)) {
+    return WRITE_KEYWORD_RE.test(template) ? null : { kind: 'read' };
+  }
+  const del = DELETE_RE.exec(trimmed);
+  if (del !== null) {
+    const table = del[1] ?? del[2];
+    return table === undefined ? null : { kind: 'delete', table };
+  }
+  const upd = UPDATE_RE.exec(trimmed);
+  if (upd !== null) {
+    const table = upd[1] ?? upd[2];
+    return table === undefined ? null : { kind: 'write', table, op: 'update' };
+  }
+  return classifyFastInsert(trimmed, template);
+}
+
+export function injectManagedColumnsFast<T>(
   query: Sql<T>,
   env: MutationEnv,
-  op: 'insert' | 'upsert' | 'update'
+  classified: Extract<FastClassifiedStatement, { readonly kind: 'write' }>
 ): Sql<T> {
-  const ast = parseSqlAst(query);
+  if (classified.op === 'update') {
+    return injectUpdate(query, env, []);
+  }
+  return injectInsert(query, env, classified.cols);
+}
+
+export function injectManagedColumnsFromAst<T>(
+  query: Sql<T>,
+  env: MutationEnv,
+  op: 'insert' | 'upsert' | 'update',
+  ast: AstNode | undefined
+): Sql<T> {
   if (ast === undefined) return query;
   if (op === 'update') {
     return injectUpdate(query, env, setColumnNames(ast['set']));
   }
   return injectInsert(query, env, columnNames(ast['columns']));
+}
+
+export function hasReturningClauseFast(query: Sql<unknown>): boolean {
+  return /\bRETURNING\b/i.test(query.sql);
 }
