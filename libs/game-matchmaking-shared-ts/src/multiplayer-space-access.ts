@@ -5,9 +5,14 @@ import {
 } from '@libs/permissions-shared-ts/mutation-permission-snapshot';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { storedSpacePresence } from '@libs/spaces-shared-ts/stored-space-presence';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { MULTIPLAYER_GAME_COLUMNS, type MultiplayerGame } from './game-state';
+
+const GAME_SELECT_COLUMNS = raw(
+  MULTIPLAYER_GAME_COLUMNS.map((column) => `g.${column}`).join(', ')
+);
 
 export async function multiplayerSpaceScope(ctx: MutationCtx, spaceId: string) {
   return {
@@ -38,18 +43,26 @@ export async function requireMultiplayerSpace(
   return scope;
 }
 
-export async function requireMultiplayerParticipant(
+export async function requireMultiplayerParticipantGame(
   ctx: MutationCtx,
   args: { spaceId: string; gameId: string },
   existingPermissions?: MutationPermissionSnapshot
-): Promise<MutationPermissionSnapshot> {
-  const [scope, permissions] =
+): Promise<{
+  readonly permissions: MutationPermissionSnapshot;
+  readonly game: MultiplayerGame;
+}> {
+  const [scope, permissions, rows] = await Promise.all([
+    multiplayerSpaceScope(ctx, args.spaceId),
     existingPermissions === undefined
-      ? await Promise.all([
-          multiplayerSpaceScope(ctx, args.spaceId),
-          readMutationPermissionSnapshot(ctx),
-        ])
-      : [await multiplayerSpaceScope(ctx, args.spaceId), existingPermissions];
+      ? readMutationPermissionSnapshot(ctx)
+      : Promise.resolve(existingPermissions),
+    ctx.tx.query(sql<MultiplayerGame>`
+      SELECT ${GAME_SELECT_COLUMNS} FROM chess_multiplayer_games AS g
+      JOIN chess_multiplayer_players AS p ON p.game_id = g.id
+      JOIN spaces AS s ON s.host_member_id = p.owner_id
+      WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
+        AND s.ended_at IS NULL AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`),
+  ]);
   const watch = decideInMutationSnapshot(
     permissions,
     PERMISSION.gameMultiplayerWatch,
@@ -60,17 +73,6 @@ export async function requireMultiplayerParticipant(
       'CHESS_GAME_UNAVAILABLE',
       'No multiplayer game is available to you.'
     );
-  const rows = await ctx.tx.query(sql<{
-    white_id: string;
-    black_id: string;
-    red_id: string | null;
-    blue_id: string | null;
-  }>`
-    SELECT g.white_id, g.black_id, g.red_id, g.blue_id FROM chess_multiplayer_games AS g
-    JOIN chess_multiplayer_players AS p ON p.game_id = g.id
-    JOIN spaces AS s ON s.host_member_id = p.owner_id
-    WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
-      AND s.ended_at IS NULL AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`);
   const game = rows[0];
   if (game === undefined)
     throw new MutationError(
@@ -86,5 +88,18 @@ export async function requireMultiplayerParticipant(
       'CHESS_MATCHED_ONLY',
       'Only the matched people can move multiplayer pieces.'
     );
+  return { permissions, game };
+}
+
+export async function requireMultiplayerParticipant(
+  ctx: MutationCtx,
+  args: { spaceId: string; gameId: string },
+  existingPermissions?: MutationPermissionSnapshot
+): Promise<MutationPermissionSnapshot> {
+  const { permissions } = await requireMultiplayerParticipantGame(
+    ctx,
+    args,
+    existingPermissions
+  );
   return permissions;
 }

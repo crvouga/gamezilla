@@ -126,26 +126,30 @@ async function notifyAfterCommit(
 ): Promise<void> {
   const { db, auth, notified } = committed;
   const { result, push } = notified;
-  if (deps.pubsub !== undefined && push !== undefined) {
-    await publishPushMessages({
-      ...push,
-      pubsub: deps.pubsub,
-      checkpoint: deps.nextCheckpoint(),
-      label: result.applied.map((applied) => applied.name).join(','),
+  const publishWork =
+    deps.pubsub !== undefined && push !== undefined
+      ? publishPushMessages({
+          ...push,
+          pubsub: deps.pubsub,
+          checkpoint: deps.nextCheckpoint(),
+          label: result.applied.map((applied) => applied.name).join(','),
+        })
+      : Promise.resolve();
+  const postCommitWork = (async () => {
+    if (result.accepted > 0) await deps.onOperationsAccepted?.();
+    const captures = result.applied.map((item) => item.capture);
+    if (captures.length > 0) await deps.onCommitted?.(captures);
+    const appliedIds = result.verdicts
+      .filter((verdict) => verdict.status === 'applied')
+      .map((verdict) => verdict.mutationId);
+    await deps.onCommittedMutations?.({
+      db,
+      auth,
+      mutationIds: appliedIds,
+      ...(appliedIds.length === captures.length ? { captures } : {}),
     });
-  }
-  if (result.accepted > 0) await deps.onOperationsAccepted?.();
-  const captures = result.applied.map((item) => item.capture);
-  if (captures.length > 0) await deps.onCommitted?.(captures);
-  const appliedIds = result.verdicts
-    .filter((verdict) => verdict.status === 'applied')
-    .map((verdict) => verdict.mutationId);
-  await deps.onCommittedMutations?.({
-    db,
-    auth,
-    mutationIds: appliedIds,
-    ...(appliedIds.length === captures.length ? { captures } : {}),
-  });
+  })();
+  await Promise.all([publishWork, postCommitWork]);
 }
 
 export function mountMutationsRoute(

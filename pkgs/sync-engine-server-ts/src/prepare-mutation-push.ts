@@ -94,34 +94,69 @@ function filterPublishableTopics(
   return publishable;
 }
 
-async function resolveFanoutImages(args: {
+type ResolvedPushPlan = {
+  readonly topics: readonly Topic[];
+  readonly rows?: Record<string, QueryRow[]>;
+  readonly rowsByTopic?: Map<Topic, Record<string, QueryRow[]>>;
+};
+
+function uncoveredCapture(
+  capture: WriteCaptureSnapshot,
+  coveredTables: ReadonlySet<string>
+): WriteCaptureSnapshot {
+  const tables = capture.tables.filter((table) => !coveredTables.has(table));
+  const ids: Record<string, readonly string[]> = {};
+  const images: Record<string, readonly QueryRow[]> = {};
+  for (const table of tables) {
+    const tableIds = capture.ids[table];
+    if (tableIds !== undefined) ids[table] = tableIds;
+    const tableImages = capture.images[table];
+    if (tableImages !== undefined) images[table] = tableImages;
+  }
+  return { tables, ids, images };
+}
+
+async function resolveTopicsAndImages(args: {
   readonly db: SqlClient;
   readonly capture: WriteCaptureSnapshot;
   readonly topicMap: TopicMap | undefined;
   readonly ctx: TopicMapCtx;
   readonly rowImageFanout: boolean;
-}) {
-  if (!args.rowImageFanout) return {};
-  const scoped = scopeCaptureToTopicMap(args.capture, args.topicMap);
-  const rows = await fanoutRowsForCapture(args.db, scoped);
-  if (rows === undefined) return {};
-  if (args.topicMap === undefined) {
-    return filterPublishableImages(rows, undefined, args.ctx) === rows
-      ? { rows }
-      : {};
+}): Promise<ResolvedPushPlan> {
+  const { db, capture, topicMap, ctx, rowImageFanout } = args;
+  if (topicMap === undefined) {
+    if (!rowImageFanout) return { topics: [] };
+    const rows = await fanoutRowsForCapture(db, capture);
+    return rows !== undefined &&
+      filterPublishableImages(rows, undefined, ctx) === rows
+      ? { topics: [], rows }
+      : { topics: [] };
   }
-  const partitioned = await partitionFanoutRowsByTopic({
-    topicMap: args.topicMap,
-    ctx: args.ctx,
-    rows,
-    db: args.db,
-  });
-  const rowsByTopic = filterPublishableTopics(
-    partitioned,
-    args.topicMap,
-    args.ctx
-  );
-  return rowsByTopic.size > 0 ? { rowsByTopic } : {};
+  if (!rowImageFanout) {
+    return {
+      topics: await topicsFromWriteCapture({ topicMap, capture, ctx, db }),
+    };
+  }
+  const scoped = scopeCaptureToTopicMap(capture, topicMap);
+  const rows = await fanoutRowsForCapture(db, scoped);
+  if (rows === undefined) {
+    return {
+      topics: await topicsFromWriteCapture({ topicMap, capture, ctx, db }),
+    };
+  }
+  const coveredTables = new Set(Object.keys(rows));
+  const remainder = uncoveredCapture(scoped, coveredTables);
+  const [partitioned, extraTopics] = await Promise.all([
+    partitionFanoutRowsByTopic({ topicMap, ctx, rows, db }),
+    remainder.tables.length > 0
+      ? topicsFromWriteCapture({ topicMap, capture: remainder, ctx, db })
+      : Promise.resolve<Topic[]>([]),
+  ]);
+  const topicSet = new Set<Topic>(extraTopics);
+  for (const topic of partitioned.keys()) topicSet.add(topic);
+  const topics = [...topicSet].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const rowsByTopic = filterPublishableTopics(partitioned, topicMap, ctx);
+  return rowsByTopic.size > 0 ? { topics, rowsByTopic } : { topics };
 }
 
 export async function prepareMutationPush(args: {
@@ -135,11 +170,7 @@ export async function prepareMutationPush(args: {
   const { db, topicMap } = args;
   const capture = mergeCaptures(args.captures);
   const ctx = topicMapCtxFromEnv(args.auth);
-  const topics =
-    topicMap === undefined
-      ? []
-      : await topicsFromWriteCapture({ topicMap, capture, ctx, db });
-  const images = await resolveFanoutImages({
+  const { topics, ...images } = await resolveTopicsAndImages({
     db,
     capture,
     topicMap,
