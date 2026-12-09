@@ -50,12 +50,16 @@ function lightestBucketIndex(loads: readonly number[]): number {
   return best;
 }
 
+const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
+  '@libs/tools-harness-ts#test': 45,
+  '@apps/product-ts#verify:bundle-budget': 25,
+};
+
 function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
-  if (taskId.endsWith('#verify:bundle-budget')) {
-    return Math.max(25, costs[taskId] ?? 0);
-  }
+  const floor = TASK_COST_FLOORS[taskId] ?? 0;
   const recorded = costs[taskId];
-  if (recorded !== undefined) return Math.max(1, recorded);
+  if (recorded !== undefined) return Math.max(1, floor, recorded);
+  if (floor > 0) return floor;
   if (taskId.endsWith('#tc')) return 15;
   if (taskId.includes('#test')) return 12;
   if (taskId.endsWith('#lint')) return 4;

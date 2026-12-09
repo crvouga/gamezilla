@@ -171,6 +171,37 @@ describe('turbo-ci-plan unmeasured task costs', () => {
   });
 });
 
+describe('turbo-ci-plan task cost floors', () => {
+  test('partitionPrTasks isolates tools-harness-ts#test using its floor even when recorded low', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/tools-harness-ts#test',
+      '@libs/a#tc',
+      '@libs/b#tc',
+      '@libs/c#lint',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const recorded = {
+      '@libs/tools-harness-ts#test': 4,
+      '@libs/a#tc': 15,
+      '@libs/b#tc': 15,
+      '@libs/c#lint': 4,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, recorded).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, recorded).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/tools-harness-ts#test']);
+    expect(s2).toEqual(['@libs/a#tc', '@libs/b#tc', '@libs/c#lint']);
+  });
+});
+
 function executedIds(
   plan: Awaited<ReturnType<typeof planOrNull>>
 ): readonly string[] {
