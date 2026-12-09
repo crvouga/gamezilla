@@ -129,16 +129,112 @@
 .foot {
   color: var(--ui-color-text-secondary);
 }
+.actionsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+.actionsHeader {
+  color: var(--ui-color-text-secondary);
+  text-align: start;
+}
+.actionsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ui-space-3);
+  width: 100%;
+}
+.actionCard {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  width: 100%;
+  min-height: 64px;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-raised);
+  box-shadow: var(--ui-elev-button);
+  color: var(--ui-color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--ui-duration-fast) var(--ui-easing-standard),
+    box-shadow var(--ui-duration-fast) var(--ui-easing-standard),
+    transform var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (hover: hover) {
+  .actionCard:not([aria-disabled="true"]):hover {
+    border-color: var(--ui-color-outline);
+    transform: var(--ui-motion-raise);
+  }
+}
+.actionCard:not([aria-disabled="true"]):active {
+  box-shadow: var(--ui-elev-button-pressed);
+  transform: var(--ui-motion-press);
+}
+.actionCard:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+.actionCard[aria-disabled="true"] {
+  cursor: default;
+}
+.actionArt {
+  display: flex;
+  flex-shrink: 0;
+}
+.actionWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.actionTitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actionCaption {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ui-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actionChevron {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  --ui-on-icon: var(--ui-color-text-secondary);
+}
 @media (prefers-reduced-motion: reduce) {
-  .tile {
+  .tile,
+  .actionCard {
     transition: none;
   }
   .tile:not([aria-disabled="true"]):hover,
-  .tile:not([aria-disabled="true"]):active {
+  .tile:not([aria-disabled="true"]):active,
+  .actionCard:not([aria-disabled="true"]):hover,
+  .actionCard:not([aria-disabled="true"]):active {
     transform: none;
   }
 }
 :global([data-reduced-motion="true"]) .tile:not([aria-disabled="true"]):hover,
-:global([data-reduced-motion="true"]) .tile:not([aria-disabled="true"]):active {
+:global([data-reduced-motion="true"]) .tile:not([aria-disabled="true"]):active,
+:global([data-reduced-motion="true"])
+  .actionCard:not([aria-disabled="true"]):hover,
+:global([data-reduced-motion="true"])
+  .actionCard:not([aria-disabled="true"]):active {
   transform: none;
 }

@@ -7,8 +7,10 @@ import type {
 import { assertGameDefinitions } from '@libs/game-session-shared-ts/game-definition';
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import type {
+  GameClientAction,
   GameClientDefinition,
   GameClientMode,
+  GameQuickActionKind,
 } from '@libs/spaces-shared-ts/game';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
@@ -16,6 +18,10 @@ import { assertGameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
+import {
+  assertQuickActions,
+  buildGameClientActions,
+} from './game-client-actions';
 import { assertContentFrame, assertFrame } from './game-frame-contract';
 import { assertGameSettings, type GameSettings } from './game-settings';
 
@@ -61,6 +67,7 @@ type GameClientParts = {
   readonly lesson?: GameLesson;
   readonly settings?: GameSettings;
   readonly mode?: GameClientMode;
+  readonly quickActions?: readonly GameQuickActionKind[];
 };
 
 function createBoardAssetWarmer(
@@ -92,6 +99,7 @@ class DefinedGameClient implements GameClientDefinition {
   readonly players: number;
   readonly bots: boolean;
   readonly motif: GameTileMotif;
+  readonly actions: readonly GameClientAction[];
   declare readonly family?: string;
   declare readonly mode?: GameClientMode;
   declare readonly presentation?: GamePresentation<JSX.Element>;
@@ -108,6 +116,7 @@ class DefinedGameClient implements GameClientDefinition {
     this.title = game.title;
     this.caption = game.caption;
     this.motif = game.tile;
+    this.actions = buildGameClientActions(game);
     this.bots =
       'capabilities' in game.shared &&
       game.shared.capabilities['vs-bot'] !== undefined;
@@ -229,6 +238,7 @@ export function defineGameClient<G extends AnyGameRegistration>(
   assertSetupBoard(game);
   assertFrames(game);
   assertCues(game);
+  assertQuickActions(game);
   if (
     game.shared.registration?.capabilities.matchmaking?.clockChoices === true &&
     typeof game.presentation?.timeoutDrawDescription !== 'function'

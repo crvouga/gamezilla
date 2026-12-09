@@ -15,5 +15,6 @@ export const connectFourGameClient = defineGameClient({
   ),
   lesson: connectFourLesson,
   presentation: connectFourPresentation,
+  quickActions: ['matchmaking'],
   settings: connectFourSettings,
 });

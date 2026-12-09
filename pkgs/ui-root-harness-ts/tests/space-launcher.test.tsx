@@ -1,5 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
-import { SpaceLauncher } from '@pkgs/space-ui-client-ts/space-launcher';
+import {
+  SpaceLauncher,
+  type SpaceLauncherAction,
+} from '@pkgs/space-ui-client-ts/space-launcher';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 import { GUEST, HOST_ROLE } from './space-test-fixtures';
@@ -133,6 +136,95 @@ function hoistedWhereGuestsCannotSuggestTheirTilesOnly() {
     screen.getByRole('button', { name: /Beta/ }).getAttribute('aria-disabled')
   ).toBe('true');
 }
+
+function hoistedHostSeesQuickAndRecentActionsAndLaunchesThem() {
+  const onAction = mock<(action: SpaceLauncherAction) => void>();
+  renderUi(() => (
+    <SpaceLauncher
+      role={HOST_ROLE}
+      hostName="bob"
+      present={1}
+      games={[
+        {
+          key: 'chess',
+          name: 'Chess',
+          motif: 'checkered',
+          players: { counts: [2], bots: true },
+        },
+      ]}
+      quickActions={[
+        {
+          key: 'chess:puzzle',
+          gameKey: 'chess',
+          screen: 'puzzle',
+          title: 'Play Chess puzzles',
+          caption: 'Rated puzzles',
+          motif: 'checkered',
+          testId: 'quick-chess-puzzle',
+        },
+      ]}
+      recentActions={[
+        {
+          key: 'chess:matchmaking',
+          gameKey: 'chess',
+          screen: 'matchmaking',
+          title: 'Chess matchmaking',
+          caption: 'Find an opponent',
+          motif: 'checkered',
+          testId: 'recent-chess-matchmaking',
+        },
+      ]}
+      onAction={onAction}
+    />
+  ));
+  expect(screen.getByText('Quick actions')).toBeDefined();
+  expect(screen.getByText('Recent actions')).toBeDefined();
+  fireEvent.click(screen.getByTestId('quick-chess-puzzle'));
+  fireEvent.click(screen.getByTestId('recent-chess-matchmaking'));
+  expect(onAction.mock.calls.map(([call]) => call.key)).toEqual([
+    'chess:puzzle',
+    'chess:matchmaking',
+  ]);
+}
+
+function hoistedGuestDoesNotSeeQuickOrRecentActions() {
+  renderUi(() => (
+    <SpaceLauncher
+      role={GUEST}
+      hostName="bob"
+      present={2}
+      games={[
+        {
+          key: 'chess',
+          name: 'Chess',
+          motif: 'checkered',
+          players: { counts: [2], bots: true },
+        },
+      ]}
+      quickActions={[
+        {
+          key: 'chess:puzzle',
+          gameKey: 'chess',
+          screen: 'puzzle',
+          title: 'Play Chess puzzles',
+          motif: 'checkered',
+        },
+      ]}
+      recentActions={[
+        {
+          key: 'chess:matchmaking',
+          gameKey: 'chess',
+          screen: 'matchmaking',
+          title: 'Chess matchmaking',
+          motif: 'checkered',
+        },
+      ]}
+    />
+  ));
+  expect(screen.queryByText('Quick actions')).toBeNull();
+  expect(screen.queryByText('Recent actions')).toBeNull();
+}
+
 describe('SpaceLauncher', () => {
   // regression: space-launcher-singular-human
   test(
@@ -153,5 +245,15 @@ describe('SpaceLauncher', () => {
   test(
     'where guests cannot suggest, their tiles only show and nothing offers it',
     hoistedWhereGuestsCannotSuggestTheirTilesOnly
+  );
+
+  test(
+    'the host sees quick actions and recent actions and clicking them triggers onAction',
+    hoistedHostSeesQuickAndRecentActionsAndLaunchesThem
+  );
+
+  test(
+    'guests do not see host quick actions or recent actions',
+    hoistedGuestDoesNotSeeQuickOrRecentActions
   );
 });
