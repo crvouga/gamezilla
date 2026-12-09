@@ -3,10 +3,10 @@ import { actorLocalSql } from '@libs/harness-ts/identity';
 import { bringToFront, visible } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { endOffered } from './space-ending-ui-reads';
+import { stopOffered } from './space-stopping-ui-reads';
 
 export type SpaceScreen =
-  | 'ended'
+  | 'stopped'
   | 'viewingPresence'
   | 'space'
   | 'lobby'
@@ -29,7 +29,7 @@ async function isDroppedOut(
   return (
     connectionMissing &&
     (await visible(s, actorId, [Handles.spaceClose])) &&
-    !(await endOffered(s, actorId))
+    !(await stopOffered(s, actorId))
   );
 }
 
@@ -38,13 +38,13 @@ export async function spaceScreenOf(
   actorId: string
 ): Promise<SpaceScreen> {
   await bringToFront(s, actorId);
-  if (await visible(s, actorId, [Handles.spaceEnded])) return 'ended';
+  if (await visible(s, actorId, [Handles.spaceStopped])) return 'stopped';
   if (await visible(s, actorId, [Handles.spaceJoinPrompt])) return 'left';
   if (await isDroppedOut(s, actorId)) return 'droppedOut';
   if (await visible(s, actorId, [Handles.spaceMembersClose]))
     return 'viewingPresence';
   if (await visible(s, actorId, [Handles.spaceClose])) return 'space';
-  if (await visible(s, actorId, [Handles.spaceCreate])) return 'lobby';
+  if (await visible(s, actorId, [Handles.spaceStart])) return 'lobby';
   if (await visible(s, actorId, [Handles.spaceJoin])) return 'left';
   return 'elsewhere';
 }

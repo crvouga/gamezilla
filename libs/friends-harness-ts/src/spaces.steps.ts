@@ -19,8 +19,6 @@ import {
 import {
   closeSpaceMembers,
   closeSpaceScreen,
-  createSpace,
-  endSpace,
   joinFromLobby,
   joinViaLink,
   leaveSpace,
@@ -32,6 +30,8 @@ import {
   returnToLobby,
   returnToOwnSpace,
   startSpace,
+  startSpaceForOutcome,
+  stopSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { spaceNamedAfterShown } from '@libs/spaces-harness-ts/space-name-reads';
 import {
@@ -152,7 +152,7 @@ async function untilPresence(
 
 async function hostSpace(w: HarnessWorld, host: Actor): Promise<void> {
   await w.s.apply(focusActor, host);
-  await w.s.apply(createSpace, host);
+  await w.s.apply(startSpace, host);
   await shareLink(w, host);
 }
 
@@ -180,19 +180,19 @@ Given(
   }
 );
 
-When('{actor} creates a space', async (w, actor: Actor) => {
+When('{actor} starts a space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  await w.s.apply(startSpace, actor);
+  await w.s.apply(startSpaceForOutcome, actor);
 });
 
-When('{actor} creates another space', async (w, actor: Actor) => {
+When('{actor} starts another space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  await w.s.apply(startSpace, actor);
+  await w.s.apply(startSpaceForOutcome, actor);
 });
 
-Given('{actor} has hosted a space and ended it', async (w, actor: Actor) => {
+Given('{actor} has hosted a space and stopped it', async (w, actor: Actor) => {
   await hostSpace(w, actor);
-  await w.s.apply(endSpace, actor);
+  await w.s.apply(stopSpace, actor);
 });
 
 async function hostingInviteVisible(
@@ -278,14 +278,14 @@ Then(
   }
 );
 
-When('{actor} ends the space', async (w, actor: Actor) => {
+When('{actor} stops the space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  await w.s.apply(endSpace, actor);
+  await w.s.apply(stopSpace, actor);
 });
 
-Given('{actor} has ended the space', async (w, actor: Actor) => {
+Given('{actor} has stopped the space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  await w.s.apply(endSpace, actor);
+  await w.s.apply(stopSpace, actor);
 });
 
 Given("{actor} has opened {actor}'s space link", async (w, actor: Actor) => {
@@ -345,7 +345,7 @@ Then('{actor} is offered the way back to Spaces', async (w, actor: Actor) => {
 Given(
   '{actor} is hosting a space that {actor} joined from the link',
   async (w, host: Actor, guest: Actor) => {
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
     await w.s.apply(joinViaLink, guest, await shareLink(w, host));
     rememberSpaceGuest(w, guest);
     await untilPresence(w, host, 2, PRESENCE_SETTLES_MS);
@@ -411,7 +411,7 @@ Then(
 );
 
 Then(
-  '{actor} sees the space has ended within {int} seconds',
+  '{actor} sees the space has stopped within {int} seconds',
   async (w, actor: Actor, seconds: number) => {
     await w.s.apply(focusActor, actor);
     await w.s.until((surf) => spaceEndedShown(surf, actor), {

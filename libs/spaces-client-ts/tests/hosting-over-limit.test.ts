@@ -12,7 +12,7 @@ test('an old refused create does not invite someone who hosts no space to Plus',
       live: [],
       flagged: false,
       rejected: new Set([refusedCreate]),
-      ended: new Set(),
+      stopped: new Set(),
       invited: false,
     })
   ).toBe(false);
@@ -25,7 +25,7 @@ test('an old refused create does not invite someone hosting one allowed space', 
       live: ['0b6c1a9e-8d3f-4c2a-b7e5-9f1d2c3b4a50'],
       flagged: false,
       rejected: new Set([refusedCreate]),
-      ended: new Set(),
+      stopped: new Set(),
       invited: false,
     })
   ).toBe(false);
@@ -37,7 +37,7 @@ test('a refused create still present as a live space invites to Plus', () => {
       live: ['0b6c1a9e-8d3f-4c2a-b7e5-9f1d2c3b4a50', refusedCreate],
       flagged: false,
       rejected: new Set([refusedCreate]),
-      ended: new Set(),
+      stopped: new Set(),
       invited: false,
     })
   ).toBe(true);
@@ -51,13 +51,13 @@ test('nobody who hosts no live space is ever found over the limit', async () => 
       fc.uniqueArray(fc.uuid()),
       fc.uniqueArray(fc.uuid()),
       fc.boolean(),
-      (flagged, rejected, ended, invited) => {
+      (flagged, rejected, stopped, invited) => {
         expect(
           hostingOverLimit({
             live: [],
             flagged,
             rejected: new Set(rejected),
-            ended: new Set(ended),
+            stopped: new Set(stopped),
             invited,
           })
         ).toBe(false);

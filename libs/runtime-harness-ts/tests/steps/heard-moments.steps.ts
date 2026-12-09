@@ -12,9 +12,9 @@ import {
   timesHeard,
 } from '@libs/runtime-harness-ts/heard-moments';
 import {
-  createSpace,
   joinViaLink,
   leaveSpace,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 
@@ -45,7 +45,7 @@ async function staysUnheard(
 
 async function hostASpace(w: HarnessWorld, host: Actor): Promise<void> {
   await w.s.apply(focusActor, host);
-  await w.s.apply(createSpace, host);
+  await w.s.apply(startSpace, host);
   const link = await w.s.read(readSpaceLink, host);
   if (link === null) throw new Error(`${host} is not in a space`);
   remember(w, SPACE_LINK, link);

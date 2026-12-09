@@ -1,5 +1,5 @@
 export type SpaceCardQuickActions = {
-  readonly onEnd?: ((spaceId: string) => void) | undefined;
+  readonly onStop?: ((spaceId: string) => void) | undefined;
   readonly onLeave?: ((spaceId: string) => void) | undefined;
   readonly onRename?: ((spaceId: string) => void) | undefined;
   readonly onCopyLink?: ((spaceId: string) => Promise<void> | void) | undefined;
@@ -10,7 +10,7 @@ export type SpaceCardDetailsData = {
   readonly title: string;
   readonly gameTitle?: string | null | undefined;
   readonly startedAt?: string | null | undefined;
-  readonly canEnd?: boolean | undefined;
+  readonly canStop?: boolean | undefined;
   readonly canLeave?: boolean | undefined;
   readonly canRename?: boolean | undefined;
 };

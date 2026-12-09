@@ -122,7 +122,7 @@ export async function configureProfile(
 }
 export async function leaveSpace(driver: Driver): Promise<void> {
   for (const pair of [
-    [Handles.spaceEnd, Handles.spaceEndConfirm],
+    [Handles.spaceStop, Handles.spaceStopConfirm],
     [Handles.spaceLeave, Handles.spaceLeaveConfirm],
   ] as const) {
     if (!(await driver.get(pair[0]).isVisible())) continue;

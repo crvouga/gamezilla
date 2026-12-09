@@ -158,5 +158,5 @@ terms:
     forms: [progress, progression, unplayed, in progress, next puzzle, last active puzzle]
     published: true
 
-  - term: end a space
+  - term: stop a space
     from: spaces

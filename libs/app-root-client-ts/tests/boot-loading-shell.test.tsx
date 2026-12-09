@@ -73,12 +73,12 @@ test('the app stays hidden behind the canvas until its route commits, then shows
   const { view, shell, dispose } = openDocument(() => (
     <Show when={ready()} fallback={<BootLoadingShell />}>
       <OpeningContent>
-        <button data-testid="space-create" onClick={() => setWorking(true)}>
+        <button data-testid="space-start" onClick={() => setWorking(true)}>
           New space
         </button>
         <LoadingState caption="Reading your spaces" />
         <Show when={working()}>
-          <LoadingState caption="Creating space" />
+          <LoadingState caption="Starting space" />
         </Show>
       </OpeningContent>
     </Show>

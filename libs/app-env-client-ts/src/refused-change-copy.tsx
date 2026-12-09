@@ -3,9 +3,9 @@ import { useRefusedPublicationCopy } from './refused-publication-copy';
 
 export const REFUSED_CHANGES_TOLD_IN_CONTEXT = [
   'renameSpace',
-  'endSpace',
+  'stopSpace',
   'leaveSpace',
-  'createSpace',
+  'startSpace',
   'addSpaceUser',
   'removeSpaceUser',
   'blockUser',
@@ -42,9 +42,9 @@ export function useRefusedChangeCopy(): RefusedChangeCopy {
   const whatWasNotSaved = (name: string): string | undefined => {
     const copy: Readonly<Record<RefusedChangeToldInContext, () => string>> = {
       renameSpace: () => t`Your space wasn't renamed`,
-      endSpace: () => t`Your space wasn't ended`,
+      stopSpace: () => t`Your space wasn't ended`,
       leaveSpace: () => t`You didn't leave the space`,
-      createSpace: () => t`Your new space wasn't created`,
+      startSpace: () => t`Your new space wasn't created`,
       addSpaceUser: () => t`That person wasn't added to the space`,
       removeSpaceUser: () => t`That person wasn't removed from the space`,
       blockUser: () => t`That person wasn't blocked`,

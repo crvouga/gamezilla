@@ -33,7 +33,7 @@ import {
   signInWithGoogleAsAccount,
 } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { MarkQuiet } from '@libs/spaces-shared-ts/space-quiet';
 import { keyValueRoomClientKeywords } from '@pkgs/room-root-client-ts/keys';
@@ -64,7 +64,7 @@ test('thirty solo catalogue puzzles can be completed over three offline days', a
   await s.apply(returnToTabs, 'alice');
   await s.apply(signInWithGoogleAsAccount, 'alice_phone', 'alice');
   await s.apply(returnToTabs, 'alice_phone');
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', id);
   await s.apply(stockMorePuzzles, id, 30);
   await s.until((surf) => countDevicePuzzles(surf, 'alice', 'solo-count/'), {
@@ -101,7 +101,7 @@ test('a clean finish sent before closing includes both solo actions', async () =
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(returnToTabs, 'alice');
   await s.apply(writeKnownPuzzlePool, id, [{ id: 'solo-count/two-twos' }]);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', id);
   await s.apply(finishGamePuzzleAsAppCloses, 'alice', id, 'clean');
   await s.apply(reopenPuzzleApp, 'alice', true);
@@ -119,7 +119,7 @@ test('two solo catalogue lines with the same supplied position solve without a c
     { id: 'solo-count/more-0' },
     { id: 'solo-count/more-1' },
   ]);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', id);
   await s.apply(partition, 'alice');
   await s.apply(solveKnownPuzzle, 'alice', id);

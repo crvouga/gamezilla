@@ -8,7 +8,7 @@ export const SPACES_PRIVACY: AccountPrivacyContribution = {
     hosted: await tx.query(
       sql<
         Record<string, unknown>
-      >`SELECT id, title, created_at, ended_at, visibility FROM spaces WHERE host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}`
+      >`SELECT id, title, created_at, COALESCE(stopped_at, ended_at) AS stopped_at, visibility FROM spaces WHERE host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}`
     ),
     joined: await tx.query(
       sql<
@@ -32,13 +32,13 @@ export const SPACES_PRIVACY: AccountPrivacyContribution = {
         [place.host_id, place.host_account_id, place.host_member_id].includes(
           env.actorId
         )
-          ? 'ended'
+          ? 'stopped'
           : 'left',
         env.accountId ?? env.actorId
       );
     const now = (env.serverNow ?? env.now)().toISOString();
     await tx.run(
-      sql`UPDATE spaces SET ended_at = ${now} WHERE (host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}) AND ended_at IS NULL`
+      sql`UPDATE spaces SET stopped_at = ${now}, ended_at = ${now} WHERE (host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}) AND stopped_at IS NULL AND ended_at IS NULL`
     );
     await tx.run(
       sql`UPDATE spaces_users SET deleted_at = ${now} WHERE user_id = ${env.actorId}`
@@ -60,7 +60,7 @@ export const SPACES_PRIVACY: AccountPrivacyContribution = {
         `former-person:${env.createId()}`
       );
     await tx.run(
-      sql`UPDATE spaces SET host_id = ${null}, host_account_id = ${null}, host_member_id = ${null}, title = ${'Ended space'} WHERE host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}`
+      sql`UPDATE spaces SET host_id = ${null}, host_account_id = ${null}, host_member_id = ${null}, title = ${'Stopped space'} WHERE host_id = ${env.actorId} OR host_account_id = ${env.actorId} OR host_member_id = ${env.actorId}`
     );
     await tx.run(
       sql`UPDATE spaces_users SET user_id = ${null}, created_by_account_id = ${null} WHERE user_id = ${env.actorId}`

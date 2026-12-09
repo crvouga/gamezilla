@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { letTimePass } from '@libs/harness-ts/actions';
 import { focusActor } from '@libs/harness-ts/shell-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import {
   cutRoomConnection,
   restoreRoomConnection,
@@ -20,7 +20,7 @@ test('a host whose room connection stays down while online is never told their s
   // regression: space-unreachable-while-room-reconnects
   await using s = await openHarness();
   await s.apply(focusActor, 'alice');
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   expect(await s.read(activeSpaceVisible, 'alice')).toBe(true);
 
   await s.apply(cutRoomConnection, 'alice');

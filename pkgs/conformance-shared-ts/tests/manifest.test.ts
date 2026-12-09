@@ -15,7 +15,7 @@ product:
   contexts: [spaces]
   tiers: [guest]
   capabilities:
-    - { id: create a space, context: spaces, decided by: access }
+    - { id: start a space, context: spaces, decided by: access }
   public contracts:
     - id: space links
       context: spaces
@@ -36,7 +36,7 @@ release gates: [lint]
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.manifest.product.capabilities).toEqual([
-      { id: 'create a space', context: 'spaces', 'decided by': 'access' },
+      { id: 'start a space', context: 'spaces', 'decided by': 'access' },
     ]);
     expect(parsed.manifest['production readiness'].require).toEqual([
       'completeness',

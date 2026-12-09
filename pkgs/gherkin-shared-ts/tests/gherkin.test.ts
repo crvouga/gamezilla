@@ -252,8 +252,8 @@ Feature: Journeys
   Scenario: Host and end
     When Alice hosts a space
     Then the space is open
-    When Alice ends the space
-    Then the space has ended
+    When Alice stops the space
+    Then the space has stopped
 `,
       'specs/journeys/journeys.feature'
     );

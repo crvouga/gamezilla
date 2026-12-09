@@ -44,7 +44,7 @@ describe('hosting limit', () => {
     ).toBe('billing');
   });
 
-  test('an ended space frees the place', () => {
+  test('a stopped space frees the place', () => {
     expect(hosting(GUEST, 0).allowed).toBe(true);
     expect(hosting(FREE, 0).allowed).toBe(true);
   });

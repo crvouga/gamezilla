@@ -102,7 +102,7 @@ const ENTER_SETTLE_MS = 5_000;
 async function endIsUp(ui: Driver): Promise<boolean> {
   try {
     await ui
-      .get(Handles.spaceEnd)
+      .get(Handles.spaceStop)
       .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
     return true;
   } catch {
@@ -111,7 +111,7 @@ async function endIsUp(ui: Driver): Promise<boolean> {
 }
 
 async function enterHostedSpace(ui: Driver): Promise<void> {
-  const end = ui.get(Handles.spaceEnd);
+  const end = ui.get(Handles.spaceStop);
   const join = ui.get(Handles.spaceJoin);
   for (let attempt = 0; attempt < ENTER_POLLS; attempt += 1) {
     if (await end.isVisible()) return;
@@ -136,26 +136,26 @@ async function enterHostedSpace(ui: Driver): Promise<void> {
   check(false, 'the hosted space never opened, so it cannot be ended');
 }
 
-export async function endActiveSpace(ui: Driver): Promise<void> {
+export async function stopActiveSpace(ui: Driver): Promise<void> {
   await dismissGameResult(ui, JOURNEY_WAIT_MS);
   await enterHostedSpace(ui);
-  await tapSpaceBarControl(ui, Handles.spaceEnd, JOURNEY_WAIT_MS);
-  await tap(ui, Handles.spaceEndConfirm);
+  await tapSpaceBarControl(ui, Handles.spaceStop, JOURNEY_WAIT_MS);
+  await tap(ui, Handles.spaceStopConfirm);
   await ui
-    .get(Handles.spaceEndConfirm)
+    .get(Handles.spaceStopConfirm)
     .expect.hidden({ timeoutMs: MUTATION_SETTLE_MS });
   await tap(ui, Handles.spaceMutationDismiss);
   await ui
     .get(Handles.spaceMutationDismiss)
     .expect.hidden({ timeoutMs: MUTATION_SETTLE_MS });
-  await expectVisible(ui, Handles.spaceEnded);
+  await expectVisible(ui, Handles.spaceStopped);
 }
 
 const LEFTOVER_HOST_LIMIT = 20;
 
 async function showSpaces(ui: Driver): Promise<void> {
   await atTabShell(ui);
-  if (!(await ui.get(Handles.spaceCreate).isVisible())) {
+  if (!(await ui.get(Handles.spaceStart).isVisible())) {
     await openTab(ui, Handles.tabSpaces);
   }
   await expectVisible(ui, Handles.spacesListReady);
@@ -183,7 +183,7 @@ async function releaseLeftoverHostedSpaces(ui: Driver): Promise<void> {
     await showSpaces(ui);
     if (!(await ui.get(card).isVisible())) return;
     await tap(ui, card);
-    await endActiveSpace(ui);
+    await stopActiveSpace(ui);
   }
   await showSpaces(ui);
   check(
@@ -195,6 +195,6 @@ async function releaseLeftoverHostedSpaces(ui: Driver): Promise<void> {
 export async function hostSpace(ui: Driver): Promise<void> {
   await releaseLeftoverHostedSpaces(ui);
   await openTab(ui, Handles.tabSpaces);
-  await tap(ui, Handles.spaceCreate);
+  await tap(ui, Handles.spaceStart);
   await expectVisible(ui, Handles.spaceClose);
 }

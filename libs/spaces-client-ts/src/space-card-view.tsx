@@ -36,7 +36,7 @@ export type SpaceCardData = {
   readonly guests: readonly SpacePerson[];
   readonly gameTitle?: string | null | undefined;
   readonly startedAt?: string | null | undefined;
-  readonly canEnd?: boolean | undefined;
+  readonly canStop?: boolean | undefined;
   readonly canLeave?: boolean | undefined;
   readonly canRename?: boolean | undefined;
 };

@@ -93,7 +93,7 @@ Feature: Result notices for daily games
       Then Alice is told the game needs a connection
       And Alice's inbox still shows the result notice of their daily game against Bob after 15 seconds
 
-  Rule: Opening a result notice takes the person to finding an opponent in their own space, creating a space when they host none
+  Rule: Opening a result notice takes the person to finding an opponent in their own space, starting a space when they host none
 
     Background:
       Given Alice has a result notice of a daily game won against Bob
@@ -104,8 +104,8 @@ Feature: Result notices for daily games
       Then Alice sees she won the matched game
       And Alice hosts 1 space
 
-    Scenario: Opening a result notice creates a space for a person who hosts none
-      Given Alice has ended the space
+    Scenario: Opening a result notice starts a space for a person who hosts none
+      Given Alice has stopped the space
       When Alice opens her result notice
       Then Alice hosts 1 space
       And Alice sees she won the matched game

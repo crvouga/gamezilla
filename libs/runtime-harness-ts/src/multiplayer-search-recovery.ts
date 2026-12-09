@@ -1,6 +1,6 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { attemptSucceeds } from './journey-attempt';
-import { endActiveSpace, JOURNEY_WAIT_MS, tap } from './journey-gestures';
+import { JOURNEY_WAIT_MS, stopActiveSpace, tap } from './journey-gestures';
 
 const COMMAND_POLLS = 10;
 
@@ -100,7 +100,7 @@ async function confirmLeaving(ui: Driver): Promise<boolean> {
   return true;
 }
 
-export async function endMultiplayerSpace(ui: Driver): Promise<void> {
+export async function stopMultiplayerSpace(ui: Driver): Promise<void> {
   await retirePreviousMultiplayer(ui);
-  await endActiveSpace(ui);
+  await stopActiveSpace(ui);
 }

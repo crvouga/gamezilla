@@ -1,12 +1,12 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { SpaceEndedScreenView } from './space-ended-screen-view';
+import { SpaceStoppedScreenView } from './space-stopped-screen-view';
 import { LONG_NAME } from './spaces-story.example';
 
 const meta = {
-  id: 'screens-space-ended',
-  title: 'Screens/Space/Enter and leave/Space ended',
-  component: SpaceEndedScreenView,
+  id: 'screens-space-stopped',
+  title: 'Screens/Space/Enter and leave/Space stopped',
+  component: SpaceStoppedScreenView,
   tags: ['autodocs'],
   parameters: { appRouter: true },
   args: {
@@ -14,12 +14,12 @@ const meta = {
     hostName: 'avery',
     onBackToSpaces: fn(),
   },
-} satisfies Meta<typeof SpaceEndedScreenView>;
+} satisfies Meta<typeof SpaceStoppedScreenView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The host ended the space: what it was, who hosted it, and the way back. */
-export const Ended: Story = {};
+/** The host stopped the space: what it was, who hosted it, and the way back. */
+export const Stopped: Story = {};
 
 /** The host's profile is not on this device: the title alone. */
 export const UnknownHost: Story = {
@@ -37,7 +37,7 @@ export const LongContent: Story = {
     const title = await within(canvasElement).findByRole('heading', {
       level: 1,
     });
-    const pane = title.closest('[data-screen="space-ended"][data-mode="wide"]');
+    const pane = title.closest('[data-space-row="stage"]');
     if (!pane) return;
     const frame = pane.getBoundingClientRect();
     const heading = title.getBoundingClientRect();
@@ -48,7 +48,7 @@ export const LongContent: Story = {
   },
 };
 
-/** Back to Spaces leaves the ended space. */
+/** Back to Spaces leaves the stopped space. */
 export const BackToSpaces: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

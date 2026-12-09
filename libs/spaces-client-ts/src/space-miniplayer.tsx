@@ -8,10 +8,10 @@ import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
-import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { SpaceLivePill } from './space-live-pill';
 import { resolveMiniplayerMode } from './space-miniplayer-layout';
+import { useRequestStopSpace } from './stop-space-modal-provider';
 import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visible-space-ids';
 
 const ActiveSpacesDropdown = deferredComponent(
@@ -38,7 +38,7 @@ export function SpaceMiniplayer(): JSX.Element {
   const { paintReady } = useSyncEngine();
   const layout = useLayoutMode();
   const spaceIds = useSpaceMiniplayerVisibleSpaceIds();
-  const requestEndSpace = useRequestEndSpace();
+  const requestStopSpace = useRequestStopSpace();
   const requestLeaveSpace = useRequestLeaveSpace();
   const mode = createMemo(() => resolveMiniplayerMode(spaceIds()));
   const single = createMemo(() => {
@@ -54,7 +54,7 @@ export function SpaceMiniplayer(): JSX.Element {
         <ActiveSpacesDropdown
           spaceIds={spaceIds()}
           placement={placement === 'dock' ? 'top-end' : 'bottom-end'}
-          requestEndSpace={requestEndSpace}
+          requestStopSpace={requestStopSpace}
           requestLeaveSpace={requestLeaveSpace}
           trigger={(trigger) => (
             <LiveSpacePill

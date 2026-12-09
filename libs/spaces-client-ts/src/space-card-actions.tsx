@@ -30,7 +30,7 @@ export const SpaceCardTestIds = {
   game: (spaceId: string) => `space-lobby-game-${spaceId}`,
   startedAt: (spaceId: string) => `space-lobby-started-at-${spaceId}`,
   menu: (spaceId: string) => `space-lobby-menu-${spaceId}`,
-  end: (spaceId: string) => `space-lobby-end-${spaceId}`,
+  stop: (spaceId: string) => `space-lobby-stop-${spaceId}`,
   leave: (spaceId: string) => `space-lobby-leave-${spaceId}`,
   rename: (spaceId: string) => `space-lobby-rename-${spaceId}`,
   copyLink: (spaceId: string) => `space-lobby-copy-link-${spaceId}`,
@@ -136,7 +136,7 @@ function CopySpaceLinkButton(props: {
 type CardActionFlags = {
   readonly showCopy: boolean;
   readonly showRename: boolean;
-  readonly showEnd: boolean;
+  readonly showStop: boolean;
   readonly showLeave: boolean;
   readonly any: boolean;
 };
@@ -148,15 +148,15 @@ function cardActionFlags(
   const showCopy = actions?.onCopyLink !== undefined;
   const showRename =
     space.canRename === true && actions?.onRename !== undefined;
-  const showEnd = space.canEnd === true && actions?.onEnd !== undefined;
+  const showStop = space.canStop === true && actions?.onStop !== undefined;
   const showLeave =
-    !showEnd && space.canLeave === true && actions?.onLeave !== undefined;
+    !showStop && space.canLeave === true && actions?.onLeave !== undefined;
   return {
     showCopy,
     showRename,
-    showEnd,
+    showStop,
     showLeave,
-    any: showCopy || showRename || showEnd || showLeave,
+    any: showCopy || showRename || showStop || showLeave,
   };
 }
 
@@ -168,16 +168,16 @@ function SpaceCardExitButton(props: {
   const { t } = useLingui();
   return (
     <>
-      <Show when={props.flags.showEnd}>
+      <Show when={props.flags.showStop}>
         <Button
-          title={t`End`}
-          aria-label={t`End space`}
+          title={t`Stop`}
+          aria-label={t`Stop space`}
           size="sm"
           intent="danger"
           variant="outline"
           icon={PowerIcon}
-          onClick={() => props.actions?.onEnd?.(props.spaceId)}
-          dataSet={{ testid: SpaceCardTestIds.end(props.spaceId) }}
+          onClick={() => props.actions?.onStop?.(props.spaceId)}
+          dataSet={{ testid: SpaceCardTestIds.stop(props.spaceId) }}
         />
       </Show>
       <Show when={props.flags.showLeave}>
@@ -198,7 +198,7 @@ function SpaceCardExitButton(props: {
 
 /**
  * Quick-action footer for a desktop space card: Copy link and Rename on the
- * leading side, End or Leave on the trailing side. Sits outside the card's
+ * leading side, Stop or Leave on the trailing side. Sits outside the card's
  * Pressable so clicking a quick action never opens the space.
  */
 export function SpaceCardActionsBar(props: {
@@ -254,7 +254,7 @@ type CardMenuLabels = {
   readonly copyLink: string;
   readonly renameSpace: string;
   readonly leaveSpace: string;
-  readonly endSpace: string;
+  readonly stopSpace: string;
 };
 
 function buildSpaceCardMenuActions(
@@ -295,14 +295,14 @@ function buildSpaceCardMenuActions(
       dataSet: { testid: SpaceCardTestIds.leave(spaceId) },
     });
   }
-  if (flags.showEnd) {
+  if (flags.showStop) {
     exit.push({
-      id: 'end',
-      label: labels.endSpace,
+      id: 'stop',
+      label: labels.stopSpace,
       icon: PowerIcon,
       tone: 'destructive',
-      onClick: () => actions?.onEnd?.(spaceId),
-      dataSet: { testid: SpaceCardTestIds.end(spaceId) },
+      onClick: () => actions?.onStop?.(spaceId),
+      dataSet: { testid: SpaceCardTestIds.stop(spaceId) },
     });
   }
   if (leading.length > 0 && exit.length > 0) {
@@ -331,7 +331,7 @@ export function SpaceCardActionsMenu(props: {
         copyLink: t`Copy link`,
         renameSpace: t`Rename`,
         leaveSpace: t`Leave space`,
-        endSpace: t`End space`,
+        stopSpace: t`Stop space`,
       }
     )
   );

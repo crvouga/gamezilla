@@ -26,7 +26,7 @@ import {
 } from '@libs/profile-harness-ts/profile-actions';
 import {
   closeSpaceScreen,
-  endSpace,
+  stopSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { seeking } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
@@ -89,11 +89,11 @@ Then(
   }
 );
 Given(
-  '{actor} ended her space during her matched game with {actor}',
+  '{actor} stopped her space during her matched game with {actor}',
   async (w, actor: string, opponent: string) => {
     await pairedAt(w, actor, opponent);
     await open(w, actor);
-    await w.s.apply(endSpace, actor);
+    await w.s.apply(stopSpace, actor);
   }
 );
 Given(

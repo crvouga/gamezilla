@@ -19,7 +19,7 @@ export function sharedLiveSpaceIdsSql(args: {
           AND NULLIF(host_id, '') = ${args.deviceId})
       THEN 1 ELSE 0 END AS hosted_by_viewer
     FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND (
         host_member_id = ${args.memberId}
@@ -40,5 +40,24 @@ export function sharedLiveSpaceIdsSql(args: {
         )
       )
     ORDER BY created_at DESC, id
+  `;
+}
+
+export const STOPPED_SPACES_SHOWN = 20;
+
+export function stoppedHostedSpaceIdsSql(args: {
+  readonly memberId: string;
+}): Sql<{ readonly id: string }> {
+  return sql<{ readonly id: string }>`
+    SELECT id
+    FROM spaces
+    WHERE (stopped_at IS NOT NULL OR ended_at IS NOT NULL)
+      AND deleted_at IS NULL
+      AND (
+        host_member_id = ${args.memberId}
+        OR host_account_id = ${args.memberId}
+      )
+    ORDER BY COALESCE(stopped_at, ended_at) DESC, id
+    LIMIT ${STOPPED_SPACES_SHOWN}
   `;
 }

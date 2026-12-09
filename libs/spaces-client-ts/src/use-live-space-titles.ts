@@ -17,7 +17,7 @@ export function useLiveSpaceTitles(): LiveSpaceTitles {
     () => sql<LiveTitleRow>`
       SELECT id, title
       FROM spaces
-      WHERE ended_at IS NULL AND deleted_at IS NULL
+      WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
     `
   );
   const titles = createMemo(() => {

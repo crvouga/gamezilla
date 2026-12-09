@@ -12,7 +12,7 @@ export type LeaveSpaceConfirmModalProps = {
   operation: () => Promise<void>;
   /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
-  /** Host leave ends the space for everyone (I4); the copy says so. */
+  /** Host leave stops the space for everyone (I4); the copy says so. */
   asHost?: boolean;
   /** The space's name, so the question says which space it is about. */
   spaceName?: string | undefined;
@@ -45,8 +45,8 @@ function LeaveSpaceTitle(props: {
         </Show>
       }
     >
-      <Show when={props.spaceName} fallback={<Trans>End this space?</Trans>}>
-        {(name) => <Trans>End {name()}?</Trans>}
+      <Show when={props.spaceName} fallback={<Trans>Stop this space?</Trans>}>
+        {(name) => <Trans>Stop {name()}?</Trans>}
       </Show>
     </Show>
   );
@@ -75,16 +75,16 @@ function hostEndCopy(): LeaveSpaceCopy {
   return {
     message: (
       <Trans>
-        Everyone in it leaves and the space closes for good. This can't be
-        undone.
+        Everyone in it leaves and the space stops. It stays under Stopped
+        spaces, but nobody can join it again.
       </Trans>
     ),
-    submitLabel: <Trans>End space</Trans>,
+    submitLabel: <Trans>Stop space</Trans>,
     variant: 'destructive',
-    loadingLabel: <Trans>Ending space…</Trans>,
-    successTitle: <Trans>Space ended</Trans>,
+    loadingLabel: <Trans>Stopping space…</Trans>,
+    successTitle: <Trans>Space stopped</Trans>,
     successBody: <Trans>Everyone in it is back in Spaces.</Trans>,
-    errorTitle: <Trans>Couldn't end space</Trans>,
+    errorTitle: <Trans>Couldn't stop space</Trans>,
   };
 }
 

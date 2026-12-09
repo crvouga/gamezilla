@@ -62,14 +62,14 @@ export function useMultiplayerScopeQueries(
     () =>
       sql<{
         host_member_id: string;
-      }>`SELECT host_member_id FROM spaces WHERE id = ${spaceId() ?? ''} AND deleted_at IS NULL AND ended_at IS NULL`
+      }>`SELECT host_member_id FROM spaces WHERE id = ${spaceId() ?? ''} AND deleted_at IS NULL AND (stopped_at IS NULL AND ended_at IS NULL)`
   );
   const hostId = () => spaces.rows()[0]?.host_member_id ?? '';
   const games = createQuery(
     () => sql<MultiplayerGame>`SELECT ${GAME_COLUMNS} FROM chess_multiplayer_games AS g
     JOIN chess_multiplayer_players AS p ON p.game_id = g.id
     JOIN spaces AS s ON s.host_member_id = p.owner_id
-    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND s.ended_at IS NULL
+    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND (s.stopped_at IS NULL AND s.ended_at IS NULL)
       AND p.deleted_at IS NULL AND g.deleted_at IS NULL`
   );
   const searches = createQuery(
@@ -77,7 +77,7 @@ export function useMultiplayerScopeQueries(
     SELECT c.search_id, c.standing, c.time_control, c.joined_at_ms
     FROM chess_opponent_searches AS c
     JOIN spaces AS s ON s.host_member_id = c.owner_id
-    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND s.ended_at IS NULL
+    WHERE s.id = ${spaceId() ?? ''} AND s.deleted_at IS NULL AND (s.stopped_at IS NULL AND s.ended_at IS NULL)
       AND c.deleted_at IS NULL`
   );
   const ratings = createQuery(

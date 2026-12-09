@@ -24,7 +24,7 @@ function mountBar(width: number, onBack: () => void) {
           onBack={onBack}
           onMembers={mock()}
           onSettings={mock()}
-          onEnd={mock()}
+          onStop={mock()}
           onMinimize={mock()}
         >
           <p>{'Stage'}</p>
