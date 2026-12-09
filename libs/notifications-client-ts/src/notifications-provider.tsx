@@ -3,7 +3,6 @@ import { useCan } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { InboxInvitationProvider } from './inbox-invitation';
 import { useNotificationSources } from './notification-sources';
 import { NotificationsProviderRegistry } from './notifications-provider-registry';
 import { NotificationsUnreadCountLiveBridge } from './notifications-unread-count-live-bridge';
@@ -20,7 +19,7 @@ export function AppNotificationsProvider(props: {
   return (
     <NotificationsProviderRegistry userId={userId()} providers={providers()}>
       <NotificationsUnreadCountLiveBridge>
-        <InboxInvitationProvider>{props.children}</InboxInvitationProvider>
+        {props.children}
       </NotificationsUnreadCountLiveBridge>
     </NotificationsProviderRegistry>
   );
