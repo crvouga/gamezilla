@@ -126,7 +126,6 @@ function registerActionBar10Part4(): void {
     expect(btn).toHaveTextContent('Copy');
     fireEvent.click(btn);
     expect(onClick).toHaveBeenCalledTimes(1);
-    // The control never writes its outcome on itself.
     expect(btn).toHaveTextContent('Copy');
     expect(btn).not.toHaveTextContent('Copied');
   });

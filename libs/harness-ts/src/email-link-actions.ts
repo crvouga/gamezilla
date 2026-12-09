@@ -1,7 +1,11 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { actorUi, pollUntil, scenarioAction } from './actor-ui';
-import { dismissSignedIn, openSignInModal } from './auth-actions';
+import {
+  dismissSignedIn,
+  openSignInModal,
+  signedInToastShown,
+} from './auth-actions';
 import type { ProductHarness } from './harness';
 import { productExtra } from './harness';
 
@@ -42,7 +46,7 @@ export const signInWithEmailLink = scenarioAction({
     const succeeded = await pollUntil(
       s,
       async () => {
-        if (await ui.get(Handles.authSignedInDone).isVisible()) return true;
+        if (await signedInToastShown(ui)) return true;
         if (await ui.get(Handles.authSignInFailed).isVisible()) return false;
         return null;
       },

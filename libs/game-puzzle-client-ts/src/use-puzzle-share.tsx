@@ -29,11 +29,12 @@ export function usePuzzleShare(
       if (!shareLink) toast.success(t`Puzzle link copied`);
     }, onFailure);
   };
-  const failure = (retry?: () => void) => (): void =>
+  const failure = (retry?: () => void) => (): void => {
     toast.error(
       shareLink ? t`Couldn't share the link` : t`Couldn't copy the link`,
       retry === undefined ? undefined : { retry: { onClick: retry } }
     );
+  };
   const share = (id: string): void =>
     attempt(
       id,

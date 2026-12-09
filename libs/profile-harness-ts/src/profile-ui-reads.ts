@@ -86,6 +86,14 @@ export async function avatarTraitVisible(
   }
 }
 
+export async function readToastText(
+  s: ProductHarness,
+  actorId: string
+): Promise<string> {
+  const toast = (await actorUi(s, actorId)).get(TOAST);
+  return (await toast.isVisible()) ? ((await toast.text()) ?? '') : '';
+}
+
 export async function readUsernameSaveFace(
   s: ProductHarness,
   actorId: string
@@ -100,7 +108,11 @@ export async function readUsernameSaveFace(
         .trim();
       if (told.length > 0) return told;
     }
-    return (await readUsernameSharedRefusalFace(s, actorId)) ?? null;
+    const save = ui.get(Handles.profileUsernameSave);
+    const face = (await save.isVisible())
+      ? (await save.text())?.trim()
+      : undefined;
+    return (await readUsernameSharedRefusalFace(s, actorId)) ?? face ?? null;
   } catch {
     return null;
   }

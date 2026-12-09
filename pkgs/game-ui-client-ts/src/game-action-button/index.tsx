@@ -1,4 +1,4 @@
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { ButtonVariant } from '@pkgs/ui-root-client-ts/button-face';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
@@ -29,9 +29,10 @@ export function GameActionButton(props: {
   endIcon?: JSX.Element | undefined;
   loadingLabel?: JSX.Element;
   /** A toast for a command whose result the board does not show. */
-  successLabel?: JSX.Element;
+  successLabel?: string;
   dataSet?: ComponentDataSet;
 }): JSX.Element {
+  const { t } = useLingui();
   const action = useMutationButton({
     operation: () => props.operation(),
     labels: {
@@ -48,7 +49,7 @@ export function GameActionButton(props: {
       get success() {
         return props.successLabel;
       },
-      error: <Trans>Couldn't do that</Trans>,
+      error: t`Couldn't do that`,
     },
     get disabled() {
       return props.disabled;

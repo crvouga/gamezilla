@@ -60,7 +60,6 @@ function BugReportSurface(props: { controller: BugReportController }) {
   const notice = createMemo(() => state().notice);
   const waiting = createMemo(() => state().waiting);
   const toast = useToast();
-  // A finished send closes the bug report and says so in a toast.
   createEffect(
     () => (phase() === 'done' ? doneNotice(notice()) : null),
     (done) => {

@@ -48,6 +48,16 @@ export async function sharedChoiceCanBePutAside(
   );
 }
 
+async function refusalToastShown(
+  ui: Awaited<ReturnType<typeof actorUi>>
+): Promise<boolean> {
+  const toast = ui.get('toast');
+  return (
+    (await toast.isVisible()) &&
+    (await toast.attribute('data-tone')) === 'error'
+  );
+}
+
 export async function sharedChoiceAvailability(
   s: ProductHarness,
   actor: string
@@ -59,7 +69,7 @@ export async function sharedChoiceAvailability(
   return {
     offered: visible && disabled === null,
     joinVisible: visible,
-    phase: visible ? await button.attribute('data-phase') : null,
+    refused: await refusalToastShown(ui),
     disabled,
     checkingHost: await ui.get(Handles.spaceJoinCheckingHost).isVisible(),
     hostOffline: await ui.get(Handles.spaceHostOffline).isVisible(),

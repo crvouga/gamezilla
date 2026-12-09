@@ -102,7 +102,7 @@ export default function MutationModalExample(): JSX.Element {
     <ExampleRoot>
       <p class="text textCaption text-text-secondary">
         {
-          'Submit transitions through loading -> success / error in place. Success is dismissible; errors are retryable.'
+          'Submit fades in a new dialog for each phase: loading, then success or error. Success is dismissible; errors are retryable.'
         }
       </p>
       <div class="box flex-col gap-2">

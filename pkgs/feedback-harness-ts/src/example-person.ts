@@ -139,7 +139,6 @@ async function sendAsShown(me: Me): Promise<void> {
 async function send(me: Me): Promise<void> {
   const description = screen.description();
   await sendAsShown(me);
-  // A finished send closes the bug report and says so in a toast.
   if (!find('bug-report-form')) me.sent.push(description);
 }
 

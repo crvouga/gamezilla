@@ -9,7 +9,7 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 function mount(args: {
@@ -41,27 +41,22 @@ function mount(args: {
   ));
 }
 
-/** The dialog a mutation shows for one phase; each phase is its own dialog. */
 function phaseDialog(phase: string): Element | null {
   return document.querySelector(
     `[data-component="MutationModal"][data-phase="${phase}"]`
   );
 }
 
-function registerIdleToSuccessFlow(): void {
-  test('idle → loading → success; Done dismisses and fires onSuccess', async () => {
+function registerWaitDialog(): void {
+  test('a long wait fades in a wait dialog of its own and Escape only closes', async () => {
     const user = userEvent.setup();
     const onClose = mock();
-    const onSuccess = mock();
-    const phases: string[] = [];
     const r = mount({
       operation: () =>
         new Promise<void>((resolve) => {
           r.timers.setTimeout(resolve, 500);
         }),
       onClose,
-      onSuccess,
-      onPhaseChange: (t) => phases.push(t.to),
     });
     expect(
       screen.getByRole('dialog', { name: 'End space?' })
@@ -82,7 +77,6 @@ function registerIdleToSuccessFlow(): void {
     expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
     expect(phaseDialog('loading')).toBeNull();
     r.clock.advance(1);
-    // The wait is a new dialog; the confirm is not rewritten into it.
     expect(await screen.findByText('Ending…')).toBeInTheDocument();
     const waitDialog = mustQuery(
       '[data-component="MutationModal"][data-phase="loading"]'
@@ -96,10 +90,30 @@ function registerIdleToSuccessFlow(): void {
       screen.getAllByRole('button', { name: 'Close' }).length
     ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+}
 
-    r.clock.advance(500 - LOADING_FACE_DELAY_MS - 1);
-    expect(screen.getByText('Ending…')).toBeInTheDocument();
-    r.clock.advance(1);
+function registerSuccessDialog(): void {
+  test('success is a dialog of its own; Done dismisses and fires onSuccess', async () => {
+    const onClose = mock();
+    const onSuccess = mock();
+    const phases: string[] = [];
+    const r = mount({
+      operation: () =>
+        new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, 500);
+        }),
+      onClose,
+      onSuccess,
+      onPhaseChange: (t) => phases.push(t.to),
+    });
+    const confirmDialog = mustQuery(
+      '[data-component="MutationModal"][data-phase="idle"]'
+    );
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS);
+    expect(await screen.findByText('Ending…')).toBeInTheDocument();
+    r.clock.advance(500 - LOADING_FACE_DELAY_MS);
     const success = await screen.findByTestId('success');
     expect(success).toHaveAttribute('role', 'status');
     expect(
@@ -110,13 +124,61 @@ function registerIdleToSuccessFlow(): void {
     const outcomeDialog = mustQuery(
       '[data-component="MutationModal"][data-phase="success"]'
     );
-    expect(outcomeDialog).not.toBe(waitDialog);
     expect(outcomeDialog.contains(confirmDialog)).toBe(false);
 
     fireEvent.click(screen.getByTestId('dismiss'));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(phases).toEqual(['loading', 'success']);
+  });
+}
+
+function registerFocusHandOver(): void {
+  test('each dialog takes focus and the opener behind it never gets it back', async () => {
+    const [open, setOpen] = createSignal(false);
+    const r = renderUi(() => (
+      <SurfaceStackProvider>
+        <button
+          type="button"
+          data-testid="opener"
+          onClick={() => setOpen(true)}
+        >
+          Open
+        </button>
+        <MutationModal
+          visible={open()}
+          onClose={() => setOpen(false)}
+          title="End space?"
+          message="Everyone will leave."
+          submitLabel="End space"
+          operation={() =>
+            new Promise<void>((resolve) => {
+              r.timers.setTimeout(resolve, 500);
+            })
+          }
+          loadingLabel="Ending…"
+          successTitle="Space ended"
+          successBody="Everyone is out."
+          submitDataSet={{ testid: 'submit' }}
+        />
+      </SurfaceStackProvider>
+    ));
+    const opener = screen.getByTestId('opener');
+    opener.focus();
+    fireEvent.click(opener);
+    const inDialog = (phase: string): boolean =>
+      phaseDialog(phase)
+        ?.closest('[data-component="ModalRoot"]')
+        ?.contains(document.activeElement) === true;
+    expect(await screen.findByTestId('submit')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS);
+    await screen.findByText('Ending…');
+    expect(inDialog('loading')).toBe(true);
+    r.clock.advance(500 - LOADING_FACE_DELAY_MS);
+    await screen.findByRole('dialog', { name: 'Space ended' });
+    expect(inDialog('success')).toBe(true);
+    expect(document.activeElement).not.toBe(opener);
   });
 }
 
@@ -157,13 +219,11 @@ function registerQuickAnswers(): void {
     expect(phaseDialog('error')).not.toBeNull();
 
     fireEvent.click(screen.getByTestId('submit'));
-    // Still the error dialog (no flash of the wait or the confirm) ...
     expect(phaseDialog('error')).not.toBeNull();
     expect(phaseDialog('loading')).toBeNull();
     expect(screen.getByText('room is locked')).toBeInTheDocument();
     expect(screen.queryByText('Everyone will leave.')).toBeNull();
     r.clock.advance(LOADING_FACE_DELAY_MS - 100);
-    // ... until the outcome arrives, which is a new dialog.
     expect(await screen.findByTestId('success')).toBeInTheDocument();
     expect(phaseDialog('success')).not.toBeNull();
   });
@@ -188,7 +248,6 @@ function registerOutcomeDialogs(): void {
     );
     expect(outcomeDialog).not.toBe(confirmDialog);
     expect(outcomeDialog.contains(confirmDialog)).toBe(false);
-    // The confirm is closing (or gone); it never became the outcome.
     const closing = document.querySelector(
       '[data-component="MutationModal"][data-phase="idle"]'
     );
@@ -334,7 +393,9 @@ function registerSurfaceClose(): void {
 }
 
 describe('MutationModal', () => {
-  registerIdleToSuccessFlow();
+  registerWaitDialog();
+  registerSuccessDialog();
+  registerFocusHandOver();
   registerQuickAnswers();
   registerOutcomeDialogs();
   registerErrorRetry();

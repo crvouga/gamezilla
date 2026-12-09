@@ -38,6 +38,8 @@ export async function requestDeletionReason(
   from: string
 ) {
   const ui = await actorUi(s, actor);
+  const toast = ui.get('toast');
+  if (await toast.isVisible()) return toast.text();
   return ui
     .get(Handles.notificationsFriendRequestAccept(actorUsername(s, from)))
     .text();

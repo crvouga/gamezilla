@@ -2,11 +2,6 @@ import type { UiCue, UiCueChoice } from './theme-context/index';
 
 export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
-/**
- * What a button shows: its label, or a spinner while its action is pending.
- * How the action went is never written on the button; it is a toast or a
- * dialog (see `useToast`, `MutationModal`).
- */
 export type ButtonPhase = 'idle' | 'loading';
 
 export type ButtonRenderInput = {

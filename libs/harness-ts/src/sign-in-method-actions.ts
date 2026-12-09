@@ -193,15 +193,6 @@ export async function signedOutShown(
   return ui.get(Handles.accountSignIn).isVisible();
 }
 
-export async function signInMethodRowText(
-  s: ProductHarness,
-  actorId: string,
-  provider: OauthProviderId
-): Promise<string> {
-  const ui = await actorUi(s, actorId);
-  return (await ui.get(Handles.accountSignInMethod(provider)).text()) ?? '';
-}
-
 export async function accountMatchPromptShown(
   s: ProductHarness,
   actorId: string

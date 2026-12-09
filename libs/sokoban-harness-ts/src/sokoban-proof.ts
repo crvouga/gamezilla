@@ -25,7 +25,7 @@ async function waitIdle(
 ): Promise<void> {
   await waitFor(s, () => {
     const phase = view.queryByTestId(testId)?.getAttribute('data-phase');
-    return phase === 'idle' || phase === 'error';
+    return phase === 'idle';
   });
 }
 

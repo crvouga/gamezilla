@@ -25,7 +25,7 @@ import {
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { createContext, flush, useContext } from 'solid-js';
+import { createContext, createSignal, flush, Show, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -238,7 +238,6 @@ describe('useMutationButton', () => {
     const toast = await screen.findByTestId('toast');
     expect(toast).toHaveTextContent('Joined');
     expect(toast).toHaveAttribute('data-tone', 'success');
-    // The same button, back to its label: nothing was written on it.
     expect(screen.getByRole('button', { name: 'Join' })).toHaveAttribute(
       'data-phase',
       'idle'
@@ -320,6 +319,95 @@ describe('useMutationButton instant and error', () => {
     await screen.findByTestId('toast');
     clock.advance(TOAST_DURATION_MS * 4);
     expect(screen.getByTestId('toast')).toBeInTheDocument();
+  });
+});
+
+function QuietHarness(props: {
+  name: string;
+  operation: () => Promise<void>;
+  disabled?: boolean;
+}) {
+  const m = useMutationButton({
+    operation: () => props.operation(),
+    labels: {
+      get idle() {
+        return props.name;
+      },
+      get error() {
+        return `${props.name} failed`;
+      },
+    },
+    get disabled() {
+      return props.disabled;
+    },
+  });
+  return <Button {...m.buttonProps} />;
+}
+
+describe('useMutationButton failure toasts', () => {
+  test('a later success on another control does not wipe out a failure still to retry', async () => {
+    const fails = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    renderUi(() => (
+      <>
+        <QuietHarness name="Decline" operation={fails} />
+        <MutationHarness operation={() => Promise.resolve()} />
+      </>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+    await screen.findByText('Decline failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Joined');
+    expect(screen.getByText('Decline failed')).toBeInTheDocument();
+    expect(screen.getByTestId('toast-retry')).toBeInTheDocument();
+  });
+});
+
+describe('useMutationButton failure toasts that follow their control', () => {
+  test('pressing the control again clears the failure it left, even when its success says nothing', async () => {
+    const operation = mock<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('nope'))
+      .mockResolvedValueOnce(undefined);
+    renderUi(() => <QuietHarness name="Join" operation={operation} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await waitFor(() => expect(operation).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
+  });
+
+  test('a failure toast goes away with the control it would retry', async () => {
+    const operation = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    const [shown, setShown] = createSignal(true);
+    renderUi(() => (
+      <Show when={shown()}>
+        <QuietHarness name="Join" operation={operation} />
+      </Show>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    setShown(false);
+    flush();
+    await waitFor(() => expect(screen.queryByTestId('toast')).toBeNull());
+  });
+
+  test('retrying from the toast respects a control that is disabled now', async () => {
+    const operation = mock<() => Promise<void>>().mockRejectedValue(
+      new Error('nope')
+    );
+    const [disabled, setDisabled] = createSignal(false);
+    renderUi(() => (
+      <QuietHarness name="Join" operation={operation} disabled={disabled()} />
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByText('Join failed');
+    setDisabled(true);
+    flush();
+    fireEvent.click(screen.getByTestId('toast-retry'));
+    expect(operation).toHaveBeenCalledTimes(1);
   });
 });
 

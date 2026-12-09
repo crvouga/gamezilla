@@ -99,6 +99,14 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
   },
 };
 
+const NOTICE_ROLE: Record<NoticeTone, 'alert' | 'status' | undefined> = {
+  neutral: undefined,
+  info: undefined,
+  warning: undefined,
+  success: 'status',
+  error: 'alert',
+};
+
 /**
  * `Notice` -- an inline message block beside the content it is about: a
  * form's error, or a note on how something works.
@@ -138,7 +146,7 @@ export function Notice(props: NoticeProps): JSX.Element {
   return (
     <div
       id={props.id}
-      role={props.tone === 'error' ? 'alert' : undefined}
+      role={NOTICE_ROLE[props.tone ?? 'neutral']}
       class={[
         'box flex-row items-start gap-3 rounded-control px-4 py-3',
         { [tone().surface]: true },

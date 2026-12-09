@@ -137,7 +137,6 @@ test('attachments are listed by name and size, and each can be removed', () => {
     </ClockProvider>
   ));
   expect(view.getByText('froze.mp4 · 3.2 MB')).toBeVisible();
-  // A refusal floats over the dialog as a toast, outside the form.
   const notice = byTestId('bug-report-notice');
   expect(notice).toHaveTextContent('Remove one to add another.');
   expect(notice.closest('[data-component="ToastStack"]')).not.toBeNull();
@@ -145,8 +144,6 @@ test('attachments are listed by name and size, and each can be removed', () => {
   expect(removed).toHaveBeenCalledWith('video');
 });
 
-// A sent bug report is never a page of its own: the surface closes and a
-// toast says so (see bug-report-surface-exit.test.tsx).
 test('a sent bug report leaves no success block behind in the form', () => {
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>

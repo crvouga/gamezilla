@@ -42,11 +42,7 @@ function DialogAnatomy(): JSX.Element {
   );
 }
 
-type OpenModal =
-  | 'options'
-  | 'dialog'
-  | 'default'
-  | 'destructive';
+type OpenModal = 'options' | 'dialog' | 'default' | 'destructive';
 
 type ModalControls = {
   readonly open: () => OpenModal | null;

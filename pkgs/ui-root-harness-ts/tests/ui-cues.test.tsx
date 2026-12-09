@@ -44,7 +44,6 @@ type Scenario = {
 
 const noop = (): void => {};
 
-/** A failure toast that offers Try again, as a mutation button raises it. */
 function FailedToast(): JSX.Element {
   const toast = useToast();
   onSettled(() =>

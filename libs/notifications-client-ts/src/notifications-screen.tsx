@@ -43,7 +43,8 @@ function UnlockOnArrival(props: {
 function reportingActions(
   raw: NotificationsActions,
   report: (failure: InboxChoiceFailure | null) => void,
-  online: () => boolean
+  online: () => boolean,
+  told: (mutationId: string) => void
 ): NotificationCardActions {
   const settle = (run: () => Promise<void>): Promise<void> =>
     run().then(
@@ -54,16 +55,19 @@ function reportingActions(
         report(inboxChoiceFailure(error, online()));
       }
     );
-  const performAction = (id: string, actionId: string): Promise<void> =>
-    raw.performAction(id, actionId).then(
+  const performAction = (id: string, actionId: string): Promise<void> => {
+    const before = raw.lastActionId();
+    return raw.performAction(id, actionId).then(
       () => {
         report(null);
       },
       (error: unknown) => {
-        report(inboxChoiceFailure(error, online()));
+        const submitted = raw.lastActionId();
+        if (submitted !== null && submitted !== before) told(submitted);
         throw error;
       }
     );
+  };
   return {
     markRead: (id) => settle(() => raw.markRead(id)),
     archive: (id) => settle(() => raw.archive(id)),
@@ -77,7 +81,10 @@ function useInboxChoices() {
   const [failure, setFailure] = createSignal<InboxChoiceFailure | null>(null);
   const [marking, setMarking] = createSignal(false);
   const online = (): boolean => sync.getStatus().online;
-  const actions = reportingActions(rawActions, setFailure, online);
+  const toldMutationIds = new Set<string>();
+  const actions = reportingActions(rawActions, setFailure, online, (id) =>
+    toldMutationIds.add(id)
+  );
   const markAllRead = async (): Promise<void> => {
     setMarking(true);
     try {
@@ -112,7 +119,9 @@ function useInboxChoices() {
     markAllRead,
     lastActionId: rawActions.lastActionId,
     online,
-    report: setFailure,
+    reportLate: (mutationId: string, late: InboxChoiceFailure) => {
+      if (!toldMutationIds.has(mutationId)) setFailure(late);
+    },
   };
 }
 
@@ -132,7 +141,7 @@ function NotificationsInbox(props: {
           <InboxActionOutcomeReporter
             mutationId={mutationId}
             online={choices.online}
-            onFailure={choices.report}
+            onFailure={(late) => choices.reportLate(mutationId, late)}
           />
         )}
       </Show>

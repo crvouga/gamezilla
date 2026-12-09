@@ -35,7 +35,7 @@ function FabDemo(): JSX.Element {
   return (
     <div class="box gap-2">
       <p class="text textFootnote">
-        {'Feedback: tap to run (loading → success / error)'}
+        {'Tap to run (spinner while pending; the outcome is a toast)'}
       </p>
       <div class="box flex-row flex-wrap gap-4 items-center">
         <FloatingActionButton {...succeed.fabProps} />

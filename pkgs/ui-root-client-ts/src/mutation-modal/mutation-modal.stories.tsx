@@ -23,7 +23,7 @@ type MutationArgs = {
   onClose: () => void;
 };
 
-/** Ask for confirmation before ending a space; keep the outcome in the same dialog. */
+/** Ask for confirmation before ending a space; each phase fades in as its own dialog. */
 export const Confirm: StoryObj<MutationArgs> = {
   args: { outcome: 'success', onOperation: fn(), onClose: fn() },
   argTypes: {
@@ -95,7 +95,7 @@ export const Error: StoryObj<MutationArgs> = {
   },
 };
 
-/** Retry a refused operation in the same dialog without repeating the confirmation. */
+/** Retry a refused operation from its error dialog without repeating the confirmation. */
 export const Recovery: StoryObj<MutationArgs> = {
   ...Error,
   play: async (context) => {
@@ -108,7 +108,9 @@ export const Recovery: StoryObj<MutationArgs> = {
       await expect(context.args.onOperation).toHaveBeenLastCalledWith(2);
       advanceOperation(context.canvasElement);
       await expectSpaceEnded(context.canvasElement);
-      await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+      );
     });
   },
 };

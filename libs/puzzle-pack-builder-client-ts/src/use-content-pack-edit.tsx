@@ -113,11 +113,12 @@ export function useContentPackEdit(props: PackEditProps) {
   const attempt = (edit: PackEdit, onFailure: () => void): void => {
     run(edit).catch(onFailure);
   };
-  const failure = (retry?: () => void) => (): void =>
+  const failure = (retry?: () => void) => (): void => {
     toast.error(
       t`Couldn't change the pack`,
       retry === undefined ? undefined : { retry: { onClick: retry } }
     );
+  };
   const execute = (edit: PackEdit): void =>
     attempt(
       edit,

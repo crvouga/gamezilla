@@ -14,10 +14,8 @@ export type FormSubmitAction = {
   label: JSX.Element;
   operation: () => Promise<void>;
   loadingLabel?: JSX.Element | undefined;
-  /** What the success toast says ("Saved"); omit when the screen leaves. */
-  successLabel?: JSX.Element | undefined;
-  /** What the failure toast says ("Couldn't save"). */
-  errorLabel?: JSX.Element | undefined;
+  successLabel?: string | undefined;
+  errorLabel?: string | undefined;
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
   disabled?: boolean | undefined;

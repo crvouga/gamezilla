@@ -38,7 +38,6 @@ export function noticeText(notice: BugReportNotice): string {
   return NOTICE[notice];
 }
 
-/** What a finished send says: the toast that closes the bug report. */
 export type BugReportDoneNotice = Extract<
   BugReportNotice,
   'sent' | 'offline' | 'later' | 'limit'
@@ -55,11 +54,6 @@ export function doneNotice(
     : null;
 }
 
-/**
- * A refusal or failure that leaves the draft open: it floats over the dialog
- * instead of taking a row in the form. "Describe the bug" stays beside the
- * field it is about.
- */
 export function refusalNotice(
   notice: BugReportNotice | null
 ): BugReportNotice | null {

@@ -118,7 +118,6 @@ afterEach(() => {
 describe('a finished send closes the bug report and says so in a toast', () => {
   test('a sent bug report closes by itself; its toast outlives the surface and no done page shows', async () => {
     const device = await sendFromSurface('sent');
-    // The surface is already closing; it never shows a page of its own.
     expect(device.controller.state().open).toBe(false);
     expect(modalRoot()).toHaveAttribute('data-ending-style');
     expect(queryTestId('bug-report-done')).toBeNull();
@@ -129,9 +128,9 @@ describe('a finished send closes the bug report and says so in a toast', () => {
     expect(
       queryTestId('bug-report-notice')?.closest('[data-component="ToastStack"]')
     ).not.toBeNull();
-    expect(
-      queryTestId('bug-report-notice')?.getAttribute('data-tone')
-    ).toBe('success');
+    expect(queryTestId('bug-report-notice')?.getAttribute('data-tone')).toBe(
+      'success'
+    );
 
     await finishExits();
     expect(modalRoot()).toBeNull();
@@ -153,9 +152,9 @@ describe('a finished send closes the bug report and says so in a toast', () => {
     expect(queryTestId('bug-report-notice')?.textContent).toContain(
       'Your bug report is kept and will be sent later.'
     );
-    expect(
-      queryTestId('bug-report-notice')?.getAttribute('data-tone')
-    ).toBe('info');
+    expect(queryTestId('bug-report-notice')?.getAttribute('data-tone')).toBe(
+      'info'
+    );
 
     await finishExits();
     expect(modalRoot()).toBeNull();

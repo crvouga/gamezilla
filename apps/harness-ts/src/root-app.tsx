@@ -8,8 +8,8 @@ import { DismissibleBannerPortalProvider } from '@pkgs/ui-root-client-ts/dismiss
 import { OverlayPortalProvider } from '@pkgs/ui-root-client-ts/overlay-portal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';

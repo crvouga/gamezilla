@@ -72,17 +72,14 @@ export type MutationStepProps = {
   dismissDataSet?: ComponentDataSet | undefined;
 };
 
-/** The dialog a mutation is showing now; each one is a dialog of its own. */
 export type MutationFace = MutationPhase;
 
 export type MutationStep = {
   readonly phase: () => MutationPhase;
-  /** Which dialog is up: the confirm, the wait, or the outcome. */
   readonly face: () => MutationFace;
   readonly title: (face: MutationFace) => JSX.Element;
   readonly close: () => void;
   readonly reset: () => void;
-  /** The content of one dialog. */
   readonly Face: (props: { readonly face: MutationFace }) => JSX.Element;
 };
 
@@ -226,8 +223,6 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
         ? (prev ?? { phase: 'idle', error: null })
         : { phase: lifecycle.phase(), error: lifecycle.error() }
   );
-  // A quick answer goes straight from the confirm to its outcome: the wait
-  // gets a dialog of its own only once it is long enough to notice.
   const face = (): MutationFace =>
     lifecycle.phase() === 'loading' && !slow()
       ? settled().phase

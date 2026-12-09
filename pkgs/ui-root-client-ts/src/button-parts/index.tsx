@@ -198,11 +198,6 @@ function ButtonLoadingContent(props: {
   );
 }
 
-/**
- * The pending face: the idle label stays laid out (invisible) so the
- * button keeps its width, and a spinner (with the loading label, if any)
- * sits over it.
- */
 function ButtonLoadingFace(props: ButtonContentProps): JSX.Element {
   return (
     <div class="box grid min-w-0">

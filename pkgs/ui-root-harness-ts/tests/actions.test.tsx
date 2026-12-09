@@ -225,7 +225,6 @@ describe('FormActionsFooter', () => {
     const toast = await screen.findByTestId('toast');
     expect(toast).toHaveTextContent('Saved');
     expect(toast).toHaveAttribute('data-tone', 'success');
-    // The button is still the Save button; nothing was written on it.
     expect(screen.getByRole('button', { name: 'Save' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Saved' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

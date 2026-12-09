@@ -3,6 +3,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
+  type Accessor,
   createContext,
   createSignal,
   onCleanup,
@@ -14,38 +15,29 @@ import { Notice, type NoticeTone } from '../notice/index';
 import type { UiCueChoice } from '../theme-context/index';
 import { ToastStack } from '../toast-stack/index';
 
-/** How long a toast stays when it asks nothing of the person. */
 export const TOAST_DURATION_MS = 5000;
 
-export type ToastTone = Extract<NoticeTone, 'success' | 'error' | 'info'>;
+type ToastTone = Extract<NoticeTone, 'success' | 'error' | 'info'>;
 
-export type ToastRetry = {
+type ToastRetry = {
   readonly label?: JSX.Element | undefined;
   readonly onClick: () => void;
 };
 
-export type ToastOptions = {
-  /**
-   * A way forward for a failure ("Try again"). A toast with one stays until
-   * it is used or dismissed; every other toast leaves by itself.
-   */
+type ToastOptions = {
   readonly retry?: ToastRetry | undefined;
-  /**
-   * The sound it plays; the tone's by default. `none` when the outcome it
-   * reports already played its own (a mutation's success or error cue).
-   */
   readonly cue?: UiCueChoice | undefined;
-  /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
+export type ToastDismiss = () => void;
+
+type Say = (message: JSX.Element, options?: ToastOptions) => ToastDismiss;
+
 export type Toaster = {
-  /** The action worked. Say what happened: "Bug report sent". */
-  readonly success: (message: JSX.Element, options?: ToastOptions) => void;
-  /** The action failed. Say what did not happen, and offer `retry` if it can. */
-  readonly error: (message: JSX.Element, options?: ToastOptions) => void;
-  /** A neutral word about something that is not an outcome. */
-  readonly info: (message: JSX.Element, options?: ToastOptions) => void;
+  readonly success: Say;
+  readonly error: Say;
+  readonly info: Say;
 };
 
 type Toast = {
@@ -56,27 +48,13 @@ type Toast = {
 };
 
 const NOTHING_TO_SAY: Toaster = {
-  success: () => undefined,
-  error: () => undefined,
-  info: () => undefined,
+  success: () => () => undefined,
+  error: () => () => undefined,
+  info: () => () => undefined,
 };
 
 const ToasterContext = createContext<Toaster | null>(null);
 
-/**
- * `useToast` -- the one way an action tells the person how it went when it
- * did not happen inside a dialog: a short card floats over the screen
- * (`ToastStack`), then leaves. The control that was pressed never changes
- * its face and the page never changes its layout. Outside a
- * {@link ToastProvider} (an isolated test) it says nothing.
- *
- * @example
- * ```tsx
- * const toast = useToast();
- * toast.success(t`Bug report sent`);
- * toast.error(t`Couldn't save`, { retry: { onClick: save } });
- * ```
- */
 export function useToast(): Toaster {
   return useContext(ToasterContext) ?? NOTHING_TO_SAY;
 }
@@ -117,17 +95,20 @@ function ToastCard(props: {
   );
 }
 
-/**
- * Hosts {@link useToast} for the whole app: one toast at a time, the newest
- * replacing the last, in the shared `ToastStack` host. Mount once, above
- * every screen.
- */
-export function ToastProvider(props: {
-  readonly children: JSX.Element;
-}): JSX.Element {
+type ToastSlot = {
+  readonly current: Accessor<Toast | null>;
+  readonly show: (
+    tone: ToastTone,
+    message: JSX.Element,
+    options: ToastOptions
+  ) => ToastDismiss;
+  readonly dismiss: (id: number) => void;
+};
+
+function useToastSlot(): ToastSlot {
   const timers = useTimers();
   const [current, setCurrent] = createSignal<Toast | null>(null);
-  let nextId = 0;
+  let latest = 0;
   let timer: unknown = null;
   const stopTimer = (): void => {
     if (timer !== null) timers.clearTimeout(timer);
@@ -135,36 +116,69 @@ export function ToastProvider(props: {
   };
   onCleanup(stopTimer);
   const dismiss = (id: number): void => {
-    if (current()?.id !== id) return;
+    if (id !== latest) return;
     stopTimer();
     setCurrent(null);
   };
-  const show =
-    (tone: ToastTone) =>
-    (message: JSX.Element, options: ToastOptions = {}): void => {
-      stopTimer();
-      nextId += 1;
-      const id = nextId;
-      setCurrent({ id, tone, message, options });
-      if (options.retry === undefined) {
-        timer = timers.setTimeout(() => dismiss(id), TOAST_DURATION_MS);
-      }
-    };
+  const show: ToastSlot['show'] = (tone, message, options) => {
+    stopTimer();
+    latest += 1;
+    const id = latest;
+    setCurrent({ id, tone, message, options });
+    if (options.retry === undefined) {
+      timer = timers.setTimeout(() => dismiss(id), TOAST_DURATION_MS);
+    }
+    return () => dismiss(id);
+  };
+  return { current, show, dismiss };
+}
+
+function ToastSlotView(props: { readonly slot: ToastSlot }): JSX.Element {
+  return (
+    <ToastStack>
+      <Show when={props.slot.current()} keyed>
+        {(toast) => (
+          <ToastCard
+            toast={toast}
+            onDismiss={() => props.slot.dismiss(toast.id)}
+          />
+        )}
+      </Show>
+    </ToastStack>
+  );
+}
+
+/**
+ * Hosts {@link useToast} for the whole app, in the shared `ToastStack` host.
+ * A word that leaves by itself ("Saved", "Link copied") shows one at a time,
+ * the newest replacing the last. A failure with a way forward ("Try again")
+ * has a place of its own, so no later success wipes it out before it is read;
+ * it stays until it is used, dismissed or replaced by the next failure.
+ * Mount once, above every screen.
+ */
+export function ToastProvider(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const notes = useToastSlot();
+  const failures = useToastSlot();
+  const say =
+    (tone: ToastTone): Say =>
+    (message, options = {}) =>
+      (options.retry === undefined ? notes : failures).show(
+        tone,
+        message,
+        options
+      );
   const toaster: Toaster = {
-    success: show('success'),
-    error: show('error'),
-    info: show('info'),
+    success: say('success'),
+    error: say('error'),
+    info: say('info'),
   };
   return (
     <ToasterContext value={toaster}>
       {props.children}
-      <ToastStack>
-        <Show when={current()} keyed>
-          {(toast) => (
-            <ToastCard toast={toast} onDismiss={() => dismiss(toast.id)} />
-          )}
-        </Show>
-      </ToastStack>
+      <ToastSlotView slot={failures} />
+      <ToastSlotView slot={notes} />
     </ToasterContext>
   );
 }

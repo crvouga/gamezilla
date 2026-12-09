@@ -1,6 +1,6 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createEffect, untrack } from 'solid-js';
+import { createRenderEffect, For, untrack } from 'solid-js';
 import type { MutationFace, MutationStepProps } from '../mutation-step/index';
 import { useMutationStep } from '../mutation-step/index';
 import { ResponsiveSurface } from '../responsive-surface/index';
@@ -54,7 +54,7 @@ const FACES: readonly MutationFace[] = ['idle', 'loading', 'success', 'error'];
  */
 export function MutationModal(props: MutationModalProps): JSX.Element {
   const step = useMutationStep(props);
-  createEffect(
+  createRenderEffect(
     () => props.visible,
     (visible) => {
       if (visible && untrack(step.phase) !== 'loading') step.reset();
@@ -62,39 +62,39 @@ export function MutationModal(props: MutationModalProps): JSX.Element {
   );
   return (
     <>
-      {FACES.map((face) => (
-        <ResponsiveSurface
-          visible={props.visible && step.face() === face}
-          onClose={step.close}
-          closable
-          title={step.title(face)}
-          presentation="modal"
-          size="small"
-          inset={!('children' in props)}
-          stackId={
-            props.stackId === undefined ? undefined : `${props.stackId}:${face}`
-          }
-          cues={{
-            // Only the first dialog is opened by the person; the wait and
-            // the outcome follow it without a sound of their own (the
-            // outcome plays its success / error cue), and a dialog handing
-            // over to the next is not a close.
-            get open() {
-              return face === 'idle' ? 'modal-open' : undefined;
-            },
-            get close() {
-              return props.visible ? undefined : 'modal-close';
-            },
-          }}
-          dataSet={{
-            component: 'MutationModal',
-            phase: face,
-            ...props.dataSet,
-          }}
-        >
-          <step.Face face={face} />
-        </ResponsiveSurface>
-      ))}
+      <For each={FACES}>
+        {(face) => (
+          <ResponsiveSurface
+            visible={props.visible && step.face() === face}
+            onClose={step.close}
+            closable
+            title={step.title(face)}
+            presentation="modal"
+            size="small"
+            inset={!('children' in props)}
+            stackId={
+              props.stackId === undefined
+                ? undefined
+                : `${props.stackId}:${face}`
+            }
+            cues={{
+              get open() {
+                return face === 'idle' ? 'modal-open' : undefined;
+              },
+              get close() {
+                return props.visible ? undefined : 'modal-close';
+              },
+            }}
+            dataSet={{
+              component: 'MutationModal',
+              phase: face,
+              ...props.dataSet,
+            }}
+          >
+            <step.Face face={face} />
+          </ResponsiveSurface>
+        )}
+      </For>
     </>
   );
 }

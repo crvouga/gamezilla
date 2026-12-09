@@ -1,6 +1,6 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createEffect, untrack } from 'solid-js';
+import { type Accessor, createEffect, onCleanup, untrack } from 'solid-js';
 import type { ButtonProps } from '../button/index';
 import type { ButtonPhase } from '../button-face';
 import type {
@@ -12,23 +12,16 @@ import type {
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import type { UiCue } from '../theme-context/index';
-import { useToast } from '../toaster/index';
+import { type ToastDismiss, type Toaster, useToast } from '../toaster/index';
 import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
 
 export { LOADING_FACE_DELAY_MS };
 
 export type MutationButtonLabels = {
   idle: JSX.Element;
-  /** Caption beside the spinner while the action is pending. */
   loading?: JSX.Element | undefined;
-  /**
-   * What the success toast says ("Saved"). Leave it out when the screen
-   * itself shows the result (the new space opening) and a toast would only
-   * repeat it.
-   */
-  success?: JSX.Element | undefined;
-  /** What the failure toast says ("Couldn't save"). Defaults to a generic one. */
-  error?: JSX.Element | undefined;
+  success?: string | undefined;
+  error?: string | undefined;
 };
 
 export type UseMutationButtonParams = {
@@ -58,9 +51,7 @@ export type MutationFabProps = {
 };
 
 export type UseMutationButtonResult = {
-  /** The raw lifecycle phase; `success` and `error` last for one tick. */
   phase: Accessor<MutationPhase>;
-  /** What the control shows: the label, or the spinner once the wait is long. */
   face: Accessor<ButtonPhase>;
   error: Accessor<Error | null>;
   run: () => Promise<void>;
@@ -87,48 +78,78 @@ export function ariaLabelForPhase(
   );
 }
 
-/**
- * Tells the person how the action went, then lets the control forget it:
- * a success toast (when the labels give one), a failure toast with a way to
- * try again. The button itself only ever shows its label or its spinner.
- */
-function useOutcomeToasts(args: {
+type OutcomeArgs = {
   lifecycle: UseMutationLifecycleResult;
   labels: () => MutationButtonLabels;
   onSuccess: () => void;
-}): void {
+  disabled: () => boolean;
+};
+
+function reportSuccess(args: OutcomeArgs, toast: Toaster): void {
+  const success = args.labels().success;
+  if (success !== undefined) toast.success(success, { cue: 'none' });
+  try {
+    args.onSuccess();
+  } finally {
+    args.lifecycle.reset();
+  }
+}
+
+type FailureTexts = {
+  readonly unconfirmed: string;
+  readonly generic: string;
+  readonly checkAgain: string;
+  readonly tryAgain: string;
+};
+
+function reportFailure(
+  args: OutcomeArgs,
+  toast: Toaster,
+  texts: FailureTexts
+): ToastDismiss {
+  const { lifecycle } = args;
+  const unknown = lifecycle.error() instanceof MutationOutcomeUnknownError;
+  const dismiss = toast.error(
+    unknown ? texts.unconfirmed : (args.labels().error ?? texts.generic),
+    {
+      cue: 'none',
+      retry: {
+        label: unknown ? texts.checkAgain : texts.tryAgain,
+        onClick: () => {
+          if (!args.disabled()) void lifecycle.run();
+        },
+      },
+    }
+  );
+  lifecycle.reset();
+  return dismiss;
+}
+
+function useOutcomeToasts(args: OutcomeArgs): void {
   const { t } = useLingui();
   const toast = useToast();
-  const { lifecycle } = args;
+  const texts: FailureTexts = {
+    unconfirmed: t`Not confirmed yet`,
+    generic: t`Something went wrong`,
+    checkAgain: t`Check again`,
+    tryAgain: t`Try again`,
+  };
+  let failure: ToastDismiss | undefined;
+  const clearFailure = (): void => {
+    failure?.();
+    failure = undefined;
+  };
+  onCleanup(clearFailure);
   createEffect(
-    () => lifecycle.phase(),
+    () => args.lifecycle.phase(),
     (phase) => {
       untrack(() => {
+        if (phase === 'loading') clearFailure();
         if (phase === 'success') {
-          const success = args.labels().success;
-          if (success !== undefined) toast.success(success, { cue: 'none' });
-          try {
-            args.onSuccess();
-          } finally {
-            lifecycle.reset();
-          }
-          return;
+          clearFailure();
+          reportSuccess(args, toast);
         }
-        if (phase !== 'error') return;
-        const unknown = lifecycle.error() instanceof MutationOutcomeUnknownError;
-        toast.error(
-          unknown
-            ? t`Not confirmed yet`
-            : (args.labels().error ?? t`Something went wrong`),
-          {
-            cue: 'none',
-            retry: {
-              label: unknown ? t`Check again` : t`Try again`,
-              onClick: () => void lifecycle.run(),
-            },
-          }
-        );
-        lifecycle.reset();
+        if (phase === 'error') failure = reportFailure(args, toast, texts);
       });
     }
   );
@@ -204,6 +225,7 @@ export function useMutationButton(
     lifecycle,
     labels: () => params.labels,
     onSuccess: () => params.onSuccess?.(),
+    disabled: () => params.disabled ?? false,
   });
   const click = (): void => {
     void lifecycle.run();

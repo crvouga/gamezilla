@@ -19,8 +19,8 @@ test('translated actions retain their provider while saving, retrying and cancel
       breadcrumbs={[{ name: 'Editor' }]}
       submit={{
         label: <Trans id="save" message="Save" />,
-        errorLabel: <Trans id="couldnt-save" message="Couldn't save" />,
-        successLabel: <Trans id="saved" message="Saved" />,
+        errorLabel: "Couldn't save",
+        successLabel: 'Saved',
         operation: () => {
           saves += 1;
           return saves === 1
@@ -40,7 +40,6 @@ test('translated actions retain their provider while saving, retrying and cancel
   ));
   await user.click(view.getByRole('button', { name: 'Save' }));
   expect(saves).toBe(1);
-  // The failure is a translated toast, still in the provider's language.
   expect(screen.getByTestId('toast').textContent).toContain("Couldn't save");
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(saves).toBe(2);
@@ -59,8 +58,8 @@ test('Enter submits a valid editor and preserves the draft after a failed save a
       breadcrumbs={[{ name: 'Editor' }]}
       submit={{
         label: <Show when={true}>Save</Show>,
-        errorLabel: <Show when={true}>Couldn't save</Show>,
-        successLabel: <strong>Saved</strong>,
+        errorLabel: "Couldn't save",
+        successLabel: 'Saved',
         operation: () => {
           attempts += 1;
           return attempts === 1
@@ -81,7 +80,6 @@ test('Enter submits a valid editor and preserves the draft after a failed save a
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(attempts).toBe(2);
   expect(screen.getByTestId('toast').textContent).toBe('Saved');
-  // The save button never became "Saved": it is still the way to save again.
   expect(view.queryAllByRole('button', { name: 'Saved' }).length).toBe(0);
   expect(view.getByRole('textbox')).toBe(input);
 });

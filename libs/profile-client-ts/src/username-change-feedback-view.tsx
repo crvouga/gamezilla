@@ -5,7 +5,7 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
-import { usernameErrorLabel } from './username-error-label';
+import { useUsernameErrorText } from './username-error-label';
 
 export type UsernameChange =
   | { readonly status: 'pending'; readonly online: boolean }
@@ -39,6 +39,7 @@ function RejectedUsernameNotice(props: {
   readonly onChoose?: (() => void) | undefined;
 }): JSX.Element {
   const testId = Handles.profileUsernameRefusal;
+  const errorText = useUsernameErrorText();
   return (
     <Show
       when={props.onChoose}
@@ -47,7 +48,7 @@ function RejectedUsernameNotice(props: {
           tone="error"
           dataSet={{ testid: testId, code: props.change.code }}
         >
-          {usernameErrorLabel({ code: props.change.code })}.{' '}
+          {errorText({ code: props.change.code })}.{' '}
           <Trans>
             This username change could not be shared. Choose another username.
           </Trans>
@@ -57,7 +58,7 @@ function RejectedUsernameNotice(props: {
       {(choose) => (
         <ErrorState
           variant="compact"
-          title={usernameErrorLabel({ code: props.change.code })}
+          title={errorText({ code: props.change.code })}
           body={
             <Trans>
               This username change could not be shared. Choose another username.

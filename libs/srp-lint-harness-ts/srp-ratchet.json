@@ -264,7 +264,7 @@
   },
   "libs/harness-ts": {
     "SRP-FN-BOOL-FLAG": 1,
-    "SRP-MOD-EXPORTS": 7,
+    "SRP-MOD-EXPORTS": 6,
     "SRP-MOD-IO-CAPS": 3,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,
@@ -841,7 +841,7 @@
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
   "pkgs/ui-root-client-ts": {
-    "SRP-FN-BOOL-FLAG": 3,
+    "SRP-FN-BOOL-FLAG": 2,
     "SRP-MOD-EXPORTS": 5,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,

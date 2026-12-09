@@ -9,10 +9,11 @@ import {
   SocialProfileTabsView,
 } from '@libs/profile-client-ts/social-profile-tabs-view';
 import { useUserProfileView } from '@libs/profile-client-ts/use-social-profile';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import type { FriendUserPresence } from './friend-user-screen-content';
@@ -57,17 +58,16 @@ function useFriendUserDanger(userId: () => string) {
 
 function useShareUserLink(userId: () => string) {
   const env = useOptionalClientEnv();
-  const timers = useTimers();
-  const [copied, setCopied] = createSignal(false);
-  const share = () => {
+  const toast = useToast();
+  const { t } = useLingui();
+  return () => {
     const origin = env?.origin() ?? '';
     const url = `${origin}/profile/user/${userId()}`;
-    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(() => {
-      setCopied(true);
-      timers.setTimeout(() => setCopied(false), 2000);
-    });
+    void (env?.clipboard.writeText(url) ?? Promise.resolve()).then(
+      () => toast.success(t`Link copied`),
+      () => toast.error(t`Couldn't copy the link`)
+    );
   };
-  return { copied, share };
 }
 
 function FriendUserScreenBody(props: { userId: string }): JSX.Element {
@@ -79,7 +79,7 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   const presence = useFriendUserPresence(userProfile);
   const danger = useFriendUserDanger(userId);
   const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
-  const shareLink = useShareUserLink(userId);
+  const shareProfile = useShareUserLink(userId);
   const viewQuery = useUserProfileView(userId);
   const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
   const profileView = () => {
@@ -106,9 +106,8 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
       confirming={danger.confirming()}
       notice={<FriendsRefusedChangeNotice />}
       profileView={profileView()}
-      shareCopied={shareLink.copied()}
       onSelectTab={setActiveTab}
-      onShareProfile={shareLink.share}
+      onShareProfile={shareProfile}
       tabsContent={
         <SocialProfileTabsView
           userId={userId()}

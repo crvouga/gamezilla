@@ -39,6 +39,13 @@ function focusInto(host: HTMLElement): void {
   moveFocus(asked instanceof HTMLElement ? asked : host);
 }
 
+function focusIsLeftBehind(host: HTMLElement): boolean {
+  const focused = document.activeElement;
+  return (
+    focused === null || focused === document.body || host.contains(focused)
+  );
+}
+
 function useTrapLifecycle(props: FocusTrapProps, host: () => HTMLElement) {
   const active = createMemo(() => props.active);
   let returnFocus = true;
@@ -73,7 +80,7 @@ function useTrapLifecycle(props: FocusTrapProps, host: () => HTMLElement) {
       el.addEventListener('keydown', onKeyDown);
       return () => {
         el.removeEventListener('keydown', onKeyDown);
-        if (returnFocus) moveFocus(previous);
+        if (returnFocus && focusIsLeftBehind(el)) moveFocus(previous);
       };
     }
   );
