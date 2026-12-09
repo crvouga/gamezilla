@@ -117,6 +117,7 @@
     "reviewer": []
   },
   "reviewers": [],
+  "maxActiveClaims": 2,
   "quotaBudgets": {
     "claude": { "maxActiveClaims": 2, "cooldownMinutes": 5 },
     "codex": { "maxActiveClaims": 2, "cooldownMinutes": 5 },

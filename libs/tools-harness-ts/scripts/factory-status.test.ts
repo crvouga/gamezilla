@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { parseArgs, runFactory } from './factory';
 import { fakeDeps, fakeWorld } from './factory-fake';
-import { addIssue, addPull } from './factory-fake-state';
+import { addIssue, addPull, advance } from './factory-fake-state';
 import { next } from './factory-next';
 import { init, labelSpecs, status } from './factory-status';
 
@@ -87,6 +87,7 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
       vendor: null,
       expiresAt: null,
       live: false,
+      expired: false,
     },
     {
       branch: 'factory-lock/pr-9-r2',
@@ -98,6 +99,52 @@ test('reports pause, queue depth, live claims and agent pull requests', async ()
       vendor: 'anthropic',
       expiresAt: '2026-12-07T12:45:00.000Z',
       live: true,
+      expired: false,
+    },
+  ]);
+});
+
+test('reports activeClaimsByBudget and sidebar-friendly nextCandidates', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 1,
+    title: 'Bug report: Avoid popups triggered from navigation',
+    labels: ['agent-ready', 'bug-report'],
+  });
+  addIssue(world.state, {
+    number: 2,
+    title: 'SLO failing in prd: Saves rarely lag',
+    labels: ['agent-ready'],
+  });
+  addIssue(world.state, { number: 3, title: 'goal', labels: ['goal'] });
+  addPull(world.state, {
+    number: 9,
+    title: 'SLO failing in prd: Saves are confirmed quickly',
+    headRef: 'factory/issue-77',
+    checks: [{ name: 'verify:end', state: 'fail', url: '' }],
+    labels: ['agent-generated', 'repair-1'],
+  });
+  await next(fakeDeps(world), 'worker');
+  const outcome = await status(fakeDeps(world));
+  expect(outcome.data['activeClaimsByBudget']).toEqual({
+    claude: 1,
+    codex: 0,
+  });
+  expect(outcome.data['nextCandidates']).toEqual([
+    {
+      kind: 'issue',
+      number: 1,
+      threadTitle: 'Factory · fix #1 · Avoid popups triggered from navigation',
+    },
+    {
+      kind: 'issue',
+      number: 2,
+      threadTitle: 'Factory · fix #2 · SLO (prd): Saves rarely lag',
+    },
+    {
+      kind: 'goal',
+      number: 3,
+      threadTitle: 'Factory · plan goal #3 · goal',
     },
   ]);
 });
@@ -188,4 +235,36 @@ test('turns a thrown error into exit 1 with the message as JSON', async () => {
 test('prints the harness prompt', async () => {
   const outcome = await runFactory(['prompt'], () => fakeDeps(fakeWorld()));
   expect(outcome.data['prompt']).toBe('run next');
+});
+
+test('reports capacity, availableBudgets, and distinguishes expired leases from open PR branches', async () => {
+  const world = fakeWorld();
+  const base = fakeDeps(world);
+  const config = { ...base.config, maxActiveClaims: 2 };
+  addIssue(world.state, { number: 10, title: 'first' });
+  addIssue(world.state, { number: 11, title: 'second' });
+  addIssue(world.state, { number: 12, title: 'third' });
+  addPull(world.state, { number: 99, headRef: 'factory/issue-98' });
+  await next(fakeDeps(world, { config }), 'worker');
+  const firstStatus = await status(fakeDeps(world, { config }));
+  expect(firstStatus.data['hasExpiredClaims']).toBe(false);
+  expect(firstStatus.data['capacity']).toEqual({
+    activeClaims: 1,
+    maxActiveClaims: 2,
+    availableSlots: 1,
+    readyToDispatch: true,
+    availableBudgets: ['claude', 'codex'],
+  });
+  await next(fakeDeps(world, { config }), 'worker');
+  const fullStatus = await status(fakeDeps(world, { config }));
+  expect(fullStatus.data['capacity']).toEqual({
+    activeClaims: 2,
+    maxActiveClaims: 2,
+    availableSlots: 0,
+    readyToDispatch: false,
+    availableBudgets: ['codex'],
+  });
+  advance(world.state, 46);
+  const lapsedStatus = await status(fakeDeps(world, { config }));
+  expect(lapsedStatus.data['hasExpiredClaims']).toBe(true);
 });
