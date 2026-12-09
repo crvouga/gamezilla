@@ -22,14 +22,14 @@ import {
 import { retireCataloguePuzzle } from '@libs/game-session-harness-ts/puzzle-records';
 import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { openHarness } from './open-chess-harness';
 import { ASSISTANT_PUZZLES } from './steps/assistant-fixtures';
 
 // regression: puzzle-catalog-fixtures-withhold-push
 test('an open puzzle pool receives newly ingested rows and retirement tombstones', async () => {
   await using s = await openHarness();
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', CHESS_GAME_ID);
   const puzzle = NAMED_PUZZLES.twoRookClearance;
   await s.apply(ingestChessPuzzleCsv, puzzle.csv);
@@ -71,7 +71,7 @@ test('opening the four-move mate already on the board keeps its attempt playable
   const actor = 'alice';
   const puzzle = NAMED_PUZZLES.fourMoveMateInTwo;
   await s.apply(signInWithGoogle, actor);
-  await s.apply(createSpace, actor);
+  await s.apply(startSpace, actor);
   await s.apply(openGamePuzzles, actor, CHESS_GAME_ID);
   await s.apply(openPuzzleLink, actor, puzzleLinkTo(puzzle.id));
   await s.until((world) => readPuzzleOnBoard(world, actor), {
@@ -95,7 +95,7 @@ test('named puzzles stay selectable when three positions share the fork theme', 
       puzzle.csv.replace('hangingPiece', 'fork')
     );
   await s.apply(signInWithGoogle, actor);
-  await s.apply(createSpace, actor);
+  await s.apply(startSpace, actor);
   await s.apply(openPuzzleLink, actor, puzzleLinkTo(falseFork.id));
   await s.until((world) => readPuzzleOnBoard(world, actor), {
     maxMs: 20_000,

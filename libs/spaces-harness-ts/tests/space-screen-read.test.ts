@@ -30,11 +30,11 @@ const SCREENS: readonly {
   readonly handles: readonly string[];
   readonly expected: SpaceScreen;
 }[] = [
-  { title: 'lobby', handles: [Handles.spaceCreate], expected: 'lobby' },
+  { title: 'lobby', handles: [Handles.spaceStart], expected: 'lobby' },
   { title: 'another screen', handles: [], expected: 'elsewhere' },
   {
     title: 'host in their space',
-    handles: [Handles.spaceClose, Handles.spaceEnd, Handles.spaceLeave],
+    handles: [Handles.spaceClose, Handles.spaceStop, Handles.spaceLeave],
     expected: 'space',
   },
   {
@@ -54,7 +54,7 @@ test.each(SCREENS)(
 );
 
 test.each([
-  { title: 'host', exit: Handles.spaceEnd, expected: 'viewingPresence' },
+  { title: 'host', exit: Handles.spaceStop, expected: 'viewingPresence' },
   { title: 'guest', exit: Handles.spaceLeave, expected: 'droppedOut' },
 ] as const)(
   'a $title looking at the people in the space is placed without losing the list',

@@ -35,7 +35,7 @@ const COPY: Readonly<Record<string, () => string>> = {
   'unlock.billing-subscribe.title': () => t`Sign in to subscribe`,
   'unlock.hosted-spaces.title': () => t`Get Plus to host more spaces`,
   'unlock.hosted-spaces.body': () =>
-    t`You can host one space at a time. End it to start another, or get Plus to host as many as you like.`,
+    t`You can host one space at a time. Stop it to start another, or get Plus to host as many as you like.`,
 };
 
 const CTA: Readonly<Record<string, () => string>> = {

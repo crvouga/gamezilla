@@ -14,7 +14,7 @@ import {
   capabilitiesOf,
   sharedSpecificationNeeds,
 } from '@libs/games-harness-ts/game-conformance';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { refusals } from '../reference-game/faulty-game';
 import {
   areasOf,
@@ -48,7 +48,7 @@ const SYSTEM = gameSystem('puzzle-only', [GAME], { knownPuzzles: true });
 
 test('a space offers a puzzle-only game exactly its puzzles, played on the shared puzzle screen', async () => {
   await using s = await openGameHarness(SYSTEM);
-  await s.apply(createSpace, 'alice');
+  await s.apply(startSpace, 'alice');
   await s.apply(openGamePuzzles, 'alice', GAME.shared.id);
   await s.apply(solveKnownPuzzle, 'alice', GAME.shared.id);
   await s.apply(leavePuzzleForGameChoices, 'alice');

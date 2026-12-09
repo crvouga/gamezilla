@@ -34,14 +34,14 @@ Feature: Losing the connection in a space
       Then Bob is in the space
       And Alice sees 2 people in the space within 20 seconds
 
-  Rule: Someone away when the space ends finds out when they are back
-    No counter-example: coming back cannot reopen an ended space.
+  Rule: Someone away when the space stops finds out when they are back
+    No counter-example: coming back cannot reopen a stopped space.
 
-    Scenario: Someone offline when the space ends learns it ended once back online
+    Scenario: Someone offline when the space stops learns it stopped once back online
       Given Bob has lost the connection long enough to drop out of the space
-      And Alice has ended the space
+      And Alice has stopped the space
       When the connection comes back
-      Then Bob sees the space has ended within 20 seconds
+      Then Bob sees the space has stopped within 20 seconds
       And Bob is not offered to join
 
   Rule: Presence in someone else's space is unavailable without a connection

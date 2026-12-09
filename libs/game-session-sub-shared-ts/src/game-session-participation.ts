@@ -16,7 +16,7 @@ export async function activeGameSessionsOf(
     SELECT DISTINCT s.id FROM spaces s
     LEFT JOIN spaces_users u
       ON u.space_id = s.id AND u.user_id = ${person} AND u.deleted_at IS NULL
-    WHERE s.deleted_at IS NULL AND s.ended_at IS NULL
+    WHERE s.deleted_at IS NULL AND s.stopped_at IS NULL AND s.ended_at IS NULL
       AND (s.host_member_id = ${person} OR u.id IS NOT NULL)
     ORDER BY s.id
   `);

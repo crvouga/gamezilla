@@ -29,7 +29,7 @@ const meta = {
     onSettings: fn(),
     onMinimize: fn(),
     onLeave: fn(),
-    onEnd: fn(),
+    onStop: fn(),
     onPersonAction: fn(),
     onReadyChange: fn(),
     onStart: fn(),

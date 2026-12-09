@@ -45,11 +45,17 @@ export function useSpacesLobby(): SpacesLobbyRead {
     spaces: createMemo(() =>
       cards()
         .map((card) => card())
-        .filter((card) => !card.ended)
-        .map((card) => ({
-          ...card,
-          hostedByViewer: joinable.hostedIds().has(card.spaceId),
-        }))
+        .filter((card) => !card.stopped)
+        .map((card) => {
+          const hostedByViewer = joinable.hostedIds().has(card.spaceId);
+          return {
+            ...card,
+            hostedByViewer,
+            canStop: hostedByViewer || card.canStop === true,
+            canRename: hostedByViewer || card.canRename === true,
+            canLeave: hostedByViewer ? false : card.canLeave === true,
+          };
+        })
     ),
   };
 }

@@ -8,7 +8,6 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
-import { prefetchEndSpaceConfirmModal } from './end-space-modal-provider';
 import {
   AppGamesProvider,
   type GameRegistrySource,
@@ -23,6 +22,7 @@ import {
 } from './space-admissions-in-flight';
 import { SpaceMiniplayer } from './space-miniplayer';
 import SpacesScreen from './spaces';
+import { prefetchStopSpaceConfirmModal } from './stop-space-modal-provider';
 
 const SPACE_SCREEN = deferredModule(() => import('./space'));
 
@@ -33,7 +33,7 @@ function spacesTabLabel(): string {
 
 function prefetchSpaceConfirmationModals(): Promise<void> {
   return Promise.all([
-    prefetchEndSpaceConfirmModal(),
+    prefetchStopSpaceConfirmModal(),
     prefetchLeaveSpaceConfirmModal(),
   ]).then(() => undefined);
 }

@@ -37,7 +37,7 @@ const Ctx = createContext<LeaveSpaceModals | null>(null);
 /**
  * Owns leave-space confirm modals at app scope so they stay mounted through
  * loading → success even when the space drops out of the user's active list.
- * Host leave ends the space (I4) — confirm copy matches End when still host.
+ * Host leave stops the space (I4) — confirm copy matches End when still host.
  */
 export function LeaveSpaceModalProvider(props: {
   readonly children: JSX.Element;
@@ -45,7 +45,7 @@ export function LeaveSpaceModalProvider(props: {
   const [pending, setPending] = createSignal<PendingLeave | null>(null);
   const leaveSpace = useLeaveSpace();
   const spaceId = () => pending()?.spaceId ?? '';
-  const canEndSpace = useSpaceCan(spaceId, PERMISSION.spacesEnd);
+  const canStopSpace = useSpaceCan(spaceId, PERMISSION.spacesStop);
   const space = useSpaceCardData(spaceId);
 
   const requestLeaveSpace = (
@@ -70,7 +70,7 @@ export function LeaveSpaceModalProvider(props: {
           visible={pending() !== null}
           onClose={() => setPending(() => null)}
           operation={() => leaveSpace(spaceId())}
-          asHost={canEndSpace()}
+          asHost={canStopSpace()}
           spaceName={space().title || undefined}
           onSuccess={() => pending()?.onSuccess?.()}
         />

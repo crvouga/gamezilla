@@ -21,6 +21,7 @@ const ROOM_KEYS = [
   PERMISSION.spacesJoin,
   PERMISSION.spacesSelectGame,
   PERMISSION.spacesLeave,
+  PERMISSION.spacesStop,
   PERMISSION.spacesEnd,
   PERMISSION.spacesRename,
   PERMISSION.gameSessionCreate,

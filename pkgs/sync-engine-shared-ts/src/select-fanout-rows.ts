@@ -15,20 +15,30 @@ export async function selectFanoutRows(
   db: SqlClient,
   affected: Readonly<Record<string, readonly string[]>>
 ): Promise<Record<string, QueryRow[]>> {
-  const out: Record<string, QueryRow[]> = {};
+  const entries: Array<{ readonly table: string; readonly unique: string[] }> =
+    [];
   for (const [table, ids] of Object.entries(affected)) {
     if (ids.length === 0) continue;
     assertTableName(table);
     const unique = [...new Set(ids)];
     if (unique.length > MAX_FANOUT_ROWS) continue;
-    const rows = await querySqlChunks(unique, MAX_SQLITE_VARS, (chunk) => {
-      const idFrags = chunk.map((id) => sql`${id}`);
-      return db.query(sql<QueryRow>`
-        SELECT * FROM ${ident(table)}
-        WHERE id IN (${join(idFrags)})
-      `);
-    });
-    if (rows.length > 0) out[table] = rows;
+    entries.push({ table, unique });
+  }
+  const results = await Promise.all(
+    entries.map(({ table, unique }) =>
+      querySqlChunks(unique, MAX_SQLITE_VARS, (chunk) => {
+        const idFrags = chunk.map((id) => sql`${id}`);
+        return db.query(sql<QueryRow>`
+          SELECT * FROM ${ident(table)}
+          WHERE id IN (${join(idFrags)})
+        `);
+      })
+    )
+  );
+  const out: Record<string, QueryRow[]> = {};
+  for (const [index, entry] of entries.entries()) {
+    const rows = results[index];
+    if (rows !== undefined && rows.length > 0) out[entry.table] = rows;
   }
   return out;
 }

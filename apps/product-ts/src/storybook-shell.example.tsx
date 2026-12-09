@@ -58,7 +58,7 @@ function MinimizedLobby(props: {
           status="ready"
           hostedCount={2}
           spaces={LOBBY_SPACES}
-          onCreateSpace={fn(() => Promise.resolve())}
+          onStartSpace={fn(() => Promise.resolve())}
           onOpenSpace={fn()}
         />
       </StackVertical>

@@ -16,8 +16,8 @@ import {
   tapFindOpponent,
 } from './multiplayer-journey';
 import {
-  endMultiplayerSpace,
   retirePreviousMultiplayer,
+  stopMultiplayerSpace,
 } from './multiplayer-search-recovery';
 import { chooseMultiplayerTimeControl } from './multiplayer-time-control-gesture';
 
@@ -153,9 +153,9 @@ export async function playGameJourney(
   const id = game.shared.id;
   await host.open('signed-in');
   await host.openPeer('signed-in');
-  host.defer(`${id}-host-space`, endMultiplayerSpace);
+  host.defer(`${id}-host-space`, stopMultiplayerSpace);
   host.defer(`${id}-peer-space`, () =>
-    host.actAsGuest('endPeerSpace', endMultiplayerSpace)
+    host.actAsGuest('stopPeerSpace', stopMultiplayerSpace)
   );
   await host.act('findGameOpponent', findOpponent(game));
   await host.actAsGuest('findGameOpponent', findOpponent(game));

@@ -7,10 +7,7 @@ import { configureGameSession } from '@libs/game-session-harness-ts/game-session
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { CHESS_GAME_ID } from './chess-playable';
 
@@ -20,7 +17,7 @@ async function hostGameSessionSpace(
 ): Promise<string> {
   if (!s.actors.has(host)) {
     await Promise.resolve(signInWithGoogle.act(s, host));
-    await Promise.resolve(createSpace.act(s, host));
+    await Promise.resolve(startSpace.act(s, host));
   }
   const link = await readSpaceLink(s, host);
   if (link === null) throw new Error(`${host} is not in the space they host`);

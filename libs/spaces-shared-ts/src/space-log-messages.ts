@@ -78,6 +78,6 @@ export const spaceLogEventReducer: MessageRouter<RoomState, void, RoomState> =
     .on(SpaceRenamed, (state) => state)
     .on(SpaceEnded, (state) => ({
       ...state,
-      ...SpaceMembersRoomAttr.ended(true),
+      ...SpaceMembersRoomAttr.stopped(true),
       ...SpaceMembersRoomAttr.seats({}),
     }));

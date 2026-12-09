@@ -11,14 +11,14 @@ beforeAll(() => GlobalRegistrator.register());
 afterAll(() => GlobalRegistrator.unregister());
 
 const TIMEOUT =
-  'timeout waiting for \'[data-testid="space-end"]\' to be actionable';
+  'timeout waiting for \'[data-testid="space-stop"]\' to be actionable';
 
 async function tapFailure(
   boxes: () => DOMRect,
   hit: (end: Element) => Element
 ): Promise<string> {
   document.body.innerHTML =
-    '<button data-testid="space-end" aria-label="End space">End</button>' +
+    '<button data-testid="space-stop" aria-label="Stop space">End</button>' +
     '<div data-testid="space-share-sheet"><span aria-label="Invite">Invite</span></div>';
   const end = present(
     document.querySelector('button'),
@@ -45,7 +45,7 @@ async function tapFailure(
       timers: createHarnessClock().timers,
     });
     return await ui
-      .get('space-end')
+      .get('space-stop')
       .tap()
       .then(
         () => 'tapped',

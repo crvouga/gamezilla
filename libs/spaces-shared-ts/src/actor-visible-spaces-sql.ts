@@ -61,24 +61,24 @@ export function actorVisibleLiveSpaceIdsSql(
 ): Sql<{ readonly id: string }> {
   const friendIds = friendIdsForMemberSql(actorId);
   return sql<{ readonly id: string }>`
-    SELECT id FROM spaces WHERE ended_at IS NULL AND deleted_at IS NULL AND host_member_id = ${actorId}
+    SELECT id FROM spaces WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL AND host_member_id = ${actorId}
     UNION
-    SELECT id FROM spaces WHERE ended_at IS NULL AND deleted_at IS NULL AND host_account_id = ${actorId}
+    SELECT id FROM spaces WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL AND host_account_id = ${actorId}
     UNION
     SELECT s.id FROM spaces AS s
     INNER JOIN spaces_users AS su ON su.space_id = s.id
-    WHERE s.ended_at IS NULL AND s.deleted_at IS NULL AND su.user_id = ${actorId} AND su.deleted_at IS NULL
+    WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND su.user_id = ${actorId} AND su.deleted_at IS NULL
     UNION
     SELECT s.id FROM spaces AS s INNER JOIN (${friendIds}) AS fa ON s.host_account_id = fa.friend_id
-    WHERE s.ended_at IS NULL AND s.deleted_at IS NULL
+    WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL
     UNION
     SELECT s.id FROM spaces AS s INNER JOIN (${friendIds}) AS fm ON s.host_member_id = fm.friend_id
-    WHERE s.ended_at IS NULL AND s.deleted_at IS NULL
+    WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL
     UNION
     SELECT s.id FROM spaces AS s
     INNER JOIN spaces_users AS su ON su.space_id = s.id
     INNER JOIN (${friendIds}) AS fu ON su.user_id = fu.friend_id
-    WHERE s.ended_at IS NULL AND s.deleted_at IS NULL AND su.deleted_at IS NULL AND su.joined = ${true}
+    WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND su.deleted_at IS NULL AND su.joined = ${true}
   `;
 }
 

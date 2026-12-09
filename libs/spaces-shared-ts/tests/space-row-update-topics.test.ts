@@ -42,7 +42,7 @@ test('space-row scopes only subscribe to live spaces with the observer’s live 
     fc.asyncProperty(
       fc.array(
         fc.record({
-          ended: fc.boolean(),
+          stopped: fc.boolean(),
           deleted: fc.boolean(),
           member: fc.boolean(),
           memberDeleted: fc.boolean(),
@@ -53,7 +53,7 @@ test('space-row scopes only subscribe to live spaces with the observer’s live 
       async (states) => {
         const spaces = states.map((state, i) => ({
           id: `space-${i}`,
-          ended_at: state.ended ? 'ended' : null,
+          ended_at: state.stopped ? 'stopped' : null,
           deleted_at: state.deleted ? 'deleted' : null,
         }));
         const memberships = states.flatMap((state, i) => [
@@ -71,7 +71,10 @@ test('space-row scopes only subscribe to live spaces with the observer’s live 
             : []),
         ]);
         const expected = states.flatMap((state, i) =>
-          !state.ended && !state.deleted && state.member && !state.memberDeleted
+          !state.stopped &&
+          !state.deleted &&
+          state.member &&
+          !state.memberDeleted
             ? [`room:space-${i}`]
             : []
         );

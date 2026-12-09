@@ -11,14 +11,15 @@ import {
   openSession,
   spaceIdArgs,
 } from './space-mutation-helpers';
+import { isSpaceStopped } from './space-participation-policy';
 import { changeSpaceRoomMembership } from './space-withdrawal';
 import { playerJoinedEvent } from './telemetry';
 
 type SpaceHost = Awaited<ReturnType<typeof getSpaceHost>>;
 
-function assertSpaceNotEnded(row: SpaceHost): void {
-  if (row.ended_at !== null) {
-    throw new MutationError('SPACE_ENDED', 'This space has ended.');
+function assertSpaceNotStopped(row: SpaceHost): void {
+  if (isSpaceStopped(row)) {
+    throw new MutationError('SPACE_STOPPED', 'This space has stopped.');
   }
 }
 
@@ -98,7 +99,7 @@ export const joinSpaceMutation = defineMutation({
   async run(ctx, { spaceId }) {
     const { tx, env } = ctx;
     const row = await getSpaceHost(tx, spaceId);
-    assertSpaceNotEnded(row);
+    assertSpaceNotStopped(row);
     const actorMemberId = memberId(env);
     const id = spaceUserEntityId(spaceId, actorMemberId);
     const present = await tx.query(sql<{ readonly id: string }>`

@@ -3,6 +3,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
 
 export const HUB_PUBLISH_PATH = '/publish';
+export const HUB_PUBLISH_BATCH_PATH = '/publish-batch';
 
 export const HUB_GRANTS_HEADER = 'x-pubsub-grants';
 
@@ -52,6 +53,45 @@ export function hubPublishRequest(topic: Topic, data: unknown): Request {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+}
+
+export function hubPublishBatchRequest(
+  messages: readonly { readonly topic: Topic; readonly data: unknown }[]
+): Request {
+  const body: HubPublishBody[] = messages.map((message) => {
+    assertValidTopic(message.topic);
+    return { topic: message.topic, data: encodePayload(message.data) };
+  });
+  return new Request(`https://pubsub-hub${HUB_PUBLISH_BATCH_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messages: body }),
+  });
+}
+
+export async function readHubPublishBatch(
+  request: Request
+): Promise<readonly HubPublishBody[] | null> {
+  try {
+    const body: unknown = await request.json();
+    if (
+      typeof body !== 'object' ||
+      body === null ||
+      !('messages' in body) ||
+      !Array.isArray(body.messages)
+    ) {
+      return null;
+    }
+    const items: HubPublishBody[] = [];
+    for (const item of body.messages) {
+      if (!isRawPublishBody(item)) return null;
+      assertValidTopic(item.topic);
+      items.push({ topic: item.topic, data: item.data });
+    }
+    return items;
+  } catch {
+    return null;
+  }
 }
 
 export async function readHubPublish(

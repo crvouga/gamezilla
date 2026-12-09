@@ -11,10 +11,10 @@ import {
   practiceMoveFinished,
   practiceOpening,
 } from '@libs/quoridor-harness-ts/quoridor-lesson-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 
 async function chooseClassic(w: HarnessWorld, actor: string) {
-  await w.s.apply(createSpace, actor);
+  await w.s.apply(startSpace, actor);
   await w.s.apply(pickGame, actor, 'quoridor');
 }
 Given('{actor} has chosen Classic Quoridor for her space', chooseClassic);

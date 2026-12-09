@@ -270,7 +270,7 @@ terms:
       no more moves and cannot start; a new game session may follow it. Its
       creator may cancel it until it is finished; either participant of a
       game session between two people may also cancel it until each side has
-      moved, and must resign instead from then on. Ending its space cancels
+      moved, and must resign instead from then on. Stopping its space cancels
       an unfinished game session.
     forms: [cancel, cancels, cancelling, cancellation]
 
@@ -1486,7 +1486,7 @@ terms:
   - term: leave
     from: spaces
 
-  - term: end a space
+  - term: stop a space
     from: spaces
 
   - term: space link
@@ -1558,7 +1558,7 @@ terms:
   - term: stop allowing
     from: profile
 
-  - term: create a space
+  - term: start a space
     from: spaces
 
   - term: return to a space

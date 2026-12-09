@@ -4,10 +4,7 @@ import { readGameSessionIdentity } from '@libs/game-session-harness-ts/game-sess
 import { readGameSessionName } from '@libs/game-session-harness-ts/game-session-names';
 import { readGameSessionInvitation } from '@libs/game-session-harness-ts/game-session-reads';
 import { configureGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
-import {
-  createSpace,
-  joinViaLink,
-} from '@libs/spaces-harness-ts/space-actions';
+import { joinViaLink, startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { openConformanceHarness } from '../../conformance-world';
 import { forEveryGame } from '../game-suite';
@@ -18,7 +15,7 @@ forEveryGame(
     // regression: game-session-member-names-unsynced
     test('a guest invited from the link sees the host’s name on the invitation', async () => {
       await using s = await openConformanceHarness();
-      await s.apply(createSpace, 'alice');
+      await s.apply(startSpace, 'alice');
       const link = await s.read(readSpaceLink, 'alice');
       if (link === null) throw new Error('alice has no space link');
       await s.apply(joinViaLink, 'bob', link);

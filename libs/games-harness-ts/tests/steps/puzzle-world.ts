@@ -44,8 +44,8 @@ import { otherDevice } from '@libs/harness-ts/platform';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   reopenSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import {
   activeSpaceVisible,
@@ -143,7 +143,7 @@ async function intoSpace(w: HarnessWorld, actor: string): Promise<void> {
   await w.s.apply(focusActor, actor);
   if (!(await w.s.read(activeSpaceVisible, actor))) {
     await w.s.apply(backToTabs, actor);
-    await w.s.apply(createSpace, actor);
+    await w.s.apply(startSpace, actor);
   }
 }
 

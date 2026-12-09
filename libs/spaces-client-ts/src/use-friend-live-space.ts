@@ -29,7 +29,7 @@ export function useFriendLiveSpace(
     return sql<FriendLiveSpaceRow>`
       SELECT id, host_account_id, host_member_id
       FROM spaces
-      WHERE ended_at IS NULL
+      WHERE (stopped_at IS NULL AND ended_at IS NULL)
         AND deleted_at IS NULL
         AND (
           host_account_id = ${id}

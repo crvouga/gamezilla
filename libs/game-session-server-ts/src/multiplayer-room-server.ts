@@ -25,7 +25,7 @@ export async function multiplayerRoomGrants(
     id: string;
   }>`SELECT s.id FROM spaces AS s
     JOIN chess_multiplayer_players AS p ON p.owner_id = s.host_member_id
-    WHERE p.game_id = ${gameId} AND p.deleted_at IS NULL AND s.deleted_at IS NULL AND s.ended_at IS NULL`);
+    WHERE p.game_id = ${gameId} AND p.deleted_at IS NULL AND s.deleted_at IS NULL AND s.stopped_at IS NULL AND s.ended_at IS NULL`);
   for (const space of spaces) {
     const spacePresence = await storedSpacePresence(
       ctx.db,

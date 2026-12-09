@@ -192,7 +192,7 @@ function measureConnectFourMobileFit() {
         ?.getAttribute('d') ?? '',
     endPath:
       document
-        .querySelector('[aria-label="End space"] svg path')
+        .querySelector('[aria-label="Stop space"] svg path')
         ?.getAttribute('d') ?? '',
   };
 }

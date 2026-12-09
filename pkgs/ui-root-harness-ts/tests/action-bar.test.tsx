@@ -202,7 +202,7 @@ function SpaceLikeBar(props: {
         },
         {
           id: 'end',
-          label: 'End space',
+          label: 'Stop space',
           icon: XIcon,
           onClick: () => {},
           overflow: 'never',
@@ -234,7 +234,7 @@ function registerActionBar11Part1(): void {
       expect(
         screen.queryByRole('button', { name: 'People in this space' })
       ).toBeNull();
-      expect(screen.queryByRole('button', { name: 'End space' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Stop space' })).toBeNull();
       fireEvent.click(screen.getByTestId('bar-more'));
       const last = renderMenu.mock.calls.at(-1)?.[0];
       expect(last?.content.rows.map((r) => r.id)).toEqual([

@@ -16,19 +16,19 @@ export const spaceRoomMembershipChanged = createMessageNamespace(
     id: string;
     spaceId: string;
     memberId: string;
-    change: 'joined' | 'left' | 'ended';
+    change: 'joined' | 'left' | 'stopped' | 'ended';
   } =>
     isPlainRecord(value) &&
     typeof value['id'] === 'string' &&
     typeof value['spaceId'] === 'string' &&
     typeof value['memberId'] === 'string' &&
-    ['joined', 'left', 'ended'].includes(String(value['change']))
+    ['joined', 'left', 'stopped', 'ended'].includes(String(value['change']))
 );
 
 export async function changeSpaceRoomMembership(
   ctx: MutationCtx,
   spaceId: string,
-  change: 'joined' | 'left' | 'ended',
+  change: 'joined' | 'left' | 'stopped',
   memberId: string
 ): Promise<string> {
   const id = ctx.env.createId();

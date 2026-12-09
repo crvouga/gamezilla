@@ -46,7 +46,7 @@ export function SpaceScreenFrame(props: {
           onSettings={chrome.onSettings}
           onMinimize={chrome.onMinimize}
           onLeave={chrome.onLeave}
-          onEnd={chrome.onEnd}
+          onStop={chrome.onStop}
           notice={<SpaceScreenNotice />}
           testIds={chrome.testIds}
           nameAs="context"

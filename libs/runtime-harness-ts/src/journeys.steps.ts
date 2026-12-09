@@ -14,7 +14,7 @@ import {
   startGoogleSignIn,
 } from './anonymous-gestures';
 import { expectPlusPrices, viewBillingPlans } from './billing-gestures';
-import { endHostedSpace, hostDeferringEnd } from './journey-space';
+import { hostDeferringStop, stopHostedSpace } from './journey-space';
 import type { JourneyBrowser, JourneyWorld } from './journey-types';
 import { expectNextPuzzleReady, solveChessPuzzle } from './puzzle-gestures';
 import {
@@ -83,28 +83,28 @@ Then('their account offers to sign in again', async (w) => {
 });
 
 When('they host a space', async (w) => {
-  await hostDeferringEnd(w);
+  await hostDeferringStop(w);
 });
 
 Given('they are hosting a space', async (w) => {
-  await hostDeferringEnd(w);
+  await hostDeferringStop(w);
 });
 
 Then('the space offers games to play', async (w) => {
   await w.journey.act('expectGamesOffered', expectGamesOffered);
 });
 
-When('they end the space', async (w) => {
-  await endHostedSpace(w);
+When('they stop the space', async (w) => {
+  await stopHostedSpace(w);
 });
 
 Given('a person is hosting a space', async (w) => {
-  await hostDeferringEnd(w);
+  await hostDeferringStop(w);
 });
 
-Given('a person has ended the space', async (w) => {
-  await hostDeferringEnd(w);
-  await endHostedSpace(w);
+Given('a person has stopped the space', async (w) => {
+  await hostDeferringStop(w);
+  await stopHostedSpace(w);
 });
 
 When('a guest joins the space from the link', async (w) => {
@@ -117,7 +117,7 @@ Then('the guest is in the space', async (w) => {
   await w.journey.actAsGuest('expectInSpace', expectInSpace);
 });
 
-Then('the guest is told the space has ended', async (w) => {
+Then('the guest is told the space has stopped', async (w) => {
   await w.journey.actAsGuest('expectSpaceEnded', expectSpaceEnded);
 });
 
@@ -134,7 +134,7 @@ When('the connection returns and they reopen the app', async (w) => {
   await w.journey.reopen();
 });
 
-Then('the space shows it has ended', async (w) => {
+Then('the space shows it has stopped', async (w) => {
   await w.journey.act('expectSpaceEnded', expectSpaceEnded);
 });
 

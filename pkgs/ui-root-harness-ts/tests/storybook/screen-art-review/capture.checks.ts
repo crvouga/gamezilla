@@ -26,7 +26,7 @@ const navigationScreens = new Set([
   'screens-spaces-home--empty',
   'screens-space-join--missing',
   'screens-space-join--unavailable',
-  'screens-space-ended--ended',
+  'screens-space-stopped--stopped',
   'screens-shell-not-found--not-found',
   'screens-game-home--shared-choices',
 ]);
@@ -46,7 +46,7 @@ const emptyScreens = new Set([
   'screens-admin-live-watch--user-went-offline',
   'screens-spaces-home--empty',
   'screens-space-join--missing',
-  'screens-space-ended--ended',
+  'screens-space-stopped--stopped',
   'screens-search-people--idle',
   'screens-search-people--no-results',
   'screens-notifications-inbox--denied',

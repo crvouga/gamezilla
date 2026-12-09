@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
-  endMultiplayerSpace,
   retirePreviousMultiplayer,
+  stopMultiplayerSpace,
 } from '@libs/runtime-harness-ts/multiplayer-search-recovery';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
@@ -114,14 +114,14 @@ test.each([
 );
 
 // regression: multiplayer-cleanup-waits-for-new-search
-test('retiring a rematch ends its space without waiting for another search to become available', async () => {
+test('retiring a rematch stops its space without waiting for another search to become available', async () => {
   const { ui, taps } = loadingScreen(true);
   const get = ui.get.bind(ui);
   ui.get = (id) => {
     const node = get(id);
     return {
       ...node,
-      isVisible: async () => id === Handles.spaceEnd || node.isVisible(),
+      isVisible: async () => id === Handles.spaceStop || node.isVisible(),
       expect: {
         ...node.expect,
         visible: async (options) => {
@@ -132,9 +132,9 @@ test('retiring a rematch ends its space without waiting for another search to be
       },
     };
   };
-  await endMultiplayerSpace(ui);
+  await stopMultiplayerSpace(ui);
   expect(taps).toContain('multiplayer-abort');
-  expect(taps).toContain(Handles.spaceEndConfirm);
+  expect(taps).toContain(Handles.spaceStopConfirm);
   expect(taps).not.toContain('multiplayer-open-find');
 });
 

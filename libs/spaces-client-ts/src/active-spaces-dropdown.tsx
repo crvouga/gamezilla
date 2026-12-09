@@ -5,14 +5,17 @@ import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For } from 'solid-js';
 import { ActiveSpaceSheetRow } from './active-space-sheet-row';
-import type { RequestEndSpaceOptions } from './end-space-modal-provider';
 import type { RequestLeaveSpaceOptions } from './leave-space-modal-provider';
+import type { RequestStopSpaceOptions } from './stop-space-modal-provider';
 
 export type ActiveSpacesDropdownProps = {
   spaceIds: readonly string[];
   trigger: PopoverProps['trigger'];
   placement: PopoverProps['placement'];
-  requestEndSpace: (spaceId: string, options?: RequestEndSpaceOptions) => void;
+  requestStopSpace: (
+    spaceId: string,
+    options?: RequestStopSpaceOptions
+  ) => void;
   requestLeaveSpace: (
     spaceId: string,
     options?: RequestLeaveSpaceOptions
@@ -39,7 +42,7 @@ export function ActiveSpacesDropdown(
               <ActiveSpaceSheetRow
                 spaceId={spaceId}
                 onOpen={() => setOpen(false)}
-                requestEndSpace={props.requestEndSpace}
+                requestStopSpace={props.requestStopSpace}
                 requestLeaveSpace={props.requestLeaveSpace}
               />
             )}
