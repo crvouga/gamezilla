@@ -14,21 +14,26 @@ export function pongStatus(
   controls: GameSimulationControls | undefined,
   name: (side: PongSide) => string = (side) =>
     side === 'left' ? t`Left` : t`Right`,
-  own?: PongSide
+  own?: PongSide,
+  banner: 'full' | 'count' = 'full'
 ): string {
   if (state.phase === 'completed')
     return t`Final score ${state.score.left}–${state.score.right}`;
   if (controls?.stale) return t`Reconnecting…`;
   if (controls?.paused) return t`Paused while a player returns`;
-  if (state.phase === 'countdown') return serveStatus(state, name, own);
+  if (state.phase === 'countdown')
+    return serveStatus(state, name, own, banner);
   return t`Keep the ball in play`;
 }
 
 function serveStatus(
   state: PongState,
   name: (side: PongSide) => string,
-  own: PongSide | undefined
+  own: PongSide | undefined,
+  banner: 'full' | 'count'
 ): string {
+  if (banner === 'count')
+    return t`Serve in ${Math.ceil(state.countdown / config.tickRate)}`;
   const points = state.score.left + state.score.right;
   const scorer = points > 0 ? otherPongSide(state.servingToward) : null;
   return [

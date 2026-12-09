@@ -33,6 +33,12 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
+import {
+  courtNames,
+  dragSensitivity,
+  reachedTarget,
+  serveBanner,
+} from './pong-preferences';
 import { pongStatus } from './pong-status';
 
 const config = pongConfig();
@@ -267,7 +273,20 @@ type PongSceneProps = {
   readonly board: PongBoardViewProps;
 };
 
+function hidesServeBanner(
+  input: StatusInput,
+  banner: 'full' | 'count' | 'off'
+): boolean {
+  return (
+    banner === 'off' &&
+    input.phase === 'countdown' &&
+    !input.paused &&
+    !input.stale
+  );
+}
+
 function useCourtStatus(props: PongSceneProps): () => string | undefined {
+  const banner = serveBanner.use();
   const statusInput = createMemo(
     (): StatusInput | undefined => {
       const controls = props.board.simulation;
@@ -290,19 +309,20 @@ function useCourtStatus(props: PongSceneProps): () => string | undefined {
     },
     { equals: sameStatusInput }
   );
-  const status = createMemo(() =>
-    statusInput()
-      ? untrack(() =>
-          pongStatus(
-            props.state,
-            props.board.simulation,
-            (side) => playerName(props.board, side),
-            ownSide(props.board)
-          )
-        )
-      : undefined
-  );
-  return status;
+  return createMemo(() => {
+    const input = statusInput();
+    const detail = banner();
+    if (input === undefined || hidesServeBanner(input, detail)) return undefined;
+    return untrack(() =>
+      pongStatus(
+        props.state,
+        props.board.simulation,
+        (side) => playerName(props.board, side),
+        ownSide(props.board),
+        detail === 'off' ? 'full' : detail
+      )
+    );
+  });
 }
 
 function canMovePaddles(
@@ -363,6 +383,8 @@ function PongScene(props: PongSceneProps): JSX.Element {
     canMovePaddles(props.board.simulation, props.state.phase)
   );
   const status = useCourtStatus(props);
+  const names = courtNames.use();
+  const sensitivity = dragSensitivity.use();
   return (
     <>
       <CourtSummary
@@ -383,7 +405,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
           second: String(props.state.score.right),
         }}
         scoreboard="short-landscape"
-        sideLabels={sideLabels(props.board, controlled())}
+        sideLabels={names() ? sideLabels(props.board, controlled()) : undefined}
         halfControl={halfSlider(props, enabled)}
         width={config.width}
         height={config.height}
@@ -403,7 +425,7 @@ function PongScene(props: PongSceneProps): JSX.Element {
         onTarget={(side, target) =>
           props.board.simulation?.onInput(seat(side), {
             kind: 'target',
-            target,
+            target: reachedTarget(target, sensitivity()),
           })
         }
         onRelease={() => props.board.simulation?.onRelease()}
