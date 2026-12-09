@@ -43,7 +43,6 @@ const EXPECTED_WORKFLOW_FILES = [
   'ci-failure-issues.yml',
   'ci-watchdog.yml',
   'deploy.yml',
-  'factory-reaper.yml',
   'factory-scope.yml',
   'health.yml',
   'infra.yml',
