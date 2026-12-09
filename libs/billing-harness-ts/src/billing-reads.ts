@@ -154,16 +154,11 @@ export async function billingButtonEnabled(
   return disabled === null && ariaDisabled !== 'true';
 }
 
-export async function subscribeButtonPhase(
+export async function subscribeRefusalShown(
   s: ProductHarness,
   actorId: string
-): Promise<string | null> {
-  return await nodeAttribute(
-    s,
-    actorId,
-    [Handles.billingSubscribe],
-    'data-phase'
-  );
+): Promise<boolean> {
+  return (await nodeAttribute(s, actorId, ['toast'], 'data-tone')) === 'error';
 }
 
 export async function membershipRow(
