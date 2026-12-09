@@ -61,7 +61,7 @@ export async function expectSpaceBarActions(
   role: SpaceRole
 ): Promise<void> {
   const bar = within(within(canvasElement).getByRole('banner'));
-  const destructive = role === 'host' ? 'End space' : 'Leave space';
+  const destructive = role === 'host' ? 'Stop space' : 'Leave space';
   const names = [
     'People in this space',
     ...(role === 'host' ? ['Space settings'] : []),

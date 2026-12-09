@@ -17,6 +17,11 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { createNumberlinkDrawing } from './create-numberlink-drawing';
 import { NumberlinkBoard } from './numberlink-board';
+import {
+  finishAtEndPreference,
+  flashBlockedPreference,
+  showCutPathsPreference,
+} from './numberlink-preferences';
 import { NumberlinkRecovery } from './numberlink-recovery';
 
 function Drawing(props: {
@@ -25,19 +30,23 @@ function Drawing(props: {
   disabled: boolean;
   onAction: (action: string) => void;
 }): JSX.Element {
+  const finishAtEnd = finishAtEndPreference.use();
+  const showCutPaths = showCutPathsPreference.use();
+  const flashBlocked = flashBlockedPreference.use();
   const drawing = createNumberlinkDrawing({
     definition: () => props.definition,
     state: () => props.state,
     disabled: () => props.disabled,
+    finishAtEnd,
     onAction: (action) => props.onAction(JSON.stringify(action)),
   });
   return (
     <NumberlinkBoard
       definition={props.definition}
       state={drawing.preview()}
-      severed={drawing.severed()}
+      severed={showCutPaths() ? drawing.severed() : undefined}
       drawingPair={drawing.gesture()?.pairId}
-      rejected={drawing.rejected()}
+      rejected={flashBlocked() ? drawing.rejected() : undefined}
       disabled={props.disabled}
       onTraceStart={drawing.begin}
       onTraceMove={drawing.extend}
@@ -88,23 +97,19 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
   );
 }
 
-/** Under the attempt's commands while the puzzle is open: removing a whole path. */
+/** Under the board: removing a whole path, kept mounted when solved or disabled so the board never shifts. */
 export function NumberlinkSupport(props: PuzzlePlayerProps): JSX.Element {
   const input = createNumberlinkInput(props);
-  const open = () => {
-    const value = input();
-    return value !== null &&
-      !props.disabled &&
-      !numberlinkComplete(value.definition, value.state)
-      ? value
-      : null;
-  };
   return (
-    <Show when={open()}>
+    <Show when={input()}>
       {(value) => (
         <NumberlinkRecovery
           definition={value().definition}
           state={value().state}
+          disabled={
+            props.disabled ||
+            numberlinkComplete(value().definition, value().state)
+          }
           onAction={props.onAction}
         />
       )}

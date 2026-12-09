@@ -101,6 +101,7 @@
     "src": {
       "dependsOn": [
         "@libs/chess-puzzle-shared-ts#src",
+        "@libs/game-menu-client-ts#src",
         "@libs/game-puzzle-client-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/test-ids-shared-ts#src",

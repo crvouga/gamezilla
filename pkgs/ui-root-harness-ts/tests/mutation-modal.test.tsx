@@ -25,13 +25,13 @@ function mount(args: {
         onClose={args.onClose ?? (() => {})}
         onSuccess={args.onSuccess}
         onPhaseChange={args.onPhaseChange}
-        title="End space?"
+        title="Stop space?"
         message="Everyone will leave."
-        submitLabel="End space"
+        submitLabel="Stop space"
         variant="destructive"
         operation={args.operation}
         loadingLabel="Ending…"
-        successTitle="Space ended"
+        successTitle="Space stopped"
         successBody="Everyone is out."
         submitDataSet={{ testid: 'submit' }}
         successDataSet={{ testid: 'success' }}
@@ -59,7 +59,7 @@ function registerWaitDialog(): void {
       onClose,
     });
     expect(
-      screen.getByRole('dialog', { name: 'End space?' })
+      screen.getByRole('dialog', { name: 'Stop space?' })
     ).toBeInTheDocument();
     const confirmDialog = mustQuery(
       '[data-component="MutationModal"][data-phase="idle"]'
@@ -68,7 +68,7 @@ function registerWaitDialog(): void {
     expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
     const submit = screen.getByTestId('submit');
     expect(submit).toHaveAttribute('data-intent', 'danger');
-    expect(submit).toHaveAttribute('data-agent-confirm', 'End space');
+    expect(submit).toHaveAttribute('data-agent-confirm', 'Stop space');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
     fireEvent.click(submit);
@@ -117,9 +117,9 @@ function registerSuccessDialog(): void {
     const success = await screen.findByTestId('success');
     expect(success).toHaveAttribute('role', 'status');
     expect(
-      screen.getByRole('dialog', { name: 'Space ended' })
+      screen.getByRole('dialog', { name: 'Space stopped' })
     ).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'End space?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Stop space?' })).toBeNull();
     expect(success).toHaveTextContent('Everyone is out.');
     const outcomeDialog = mustQuery(
       '[data-component="MutationModal"][data-phase="success"]'
@@ -148,16 +148,16 @@ function registerFocusHandOver(): void {
         <MutationModal
           visible={open()}
           onClose={() => setOpen(false)}
-          title="End space?"
+          title="Stop space?"
           message="Everyone will leave."
-          submitLabel="End space"
+          submitLabel="Stop space"
           operation={() =>
             new Promise<void>((resolve) => {
               r.timers.setTimeout(resolve, 500);
             })
           }
           loadingLabel="Ending…"
-          successTitle="Space ended"
+          successTitle="Space stopped"
           successBody="Everyone is out."
           submitDataSet={{ testid: 'submit' }}
         />
@@ -176,7 +176,7 @@ function registerFocusHandOver(): void {
     await screen.findByText('Ending…');
     expect(inDialog('loading')).toBe(true);
     r.clock.advance(500 - LOADING_FACE_DELAY_MS);
-    await screen.findByRole('dialog', { name: 'Space ended' });
+    await screen.findByRole('dialog', { name: 'Space stopped' });
     expect(inDialog('success')).toBe(true);
     expect(document.activeElement).not.toBe(opener);
   });
@@ -346,9 +346,9 @@ function registerPhoneLayout(): void {
                 <MutationModal
                   visible
                   onClose={() => {}}
-                  title="End space?"
+                  title="Stop space?"
                   message="Everyone leaves."
-                  submitLabel="End space"
+                  submitLabel="Stop space"
                   operation={() => Promise.resolve()}
                   successTitle="Ended"
                 />

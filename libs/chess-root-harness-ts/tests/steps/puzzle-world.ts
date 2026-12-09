@@ -22,7 +22,7 @@ import { ACTOR_IDS, type Actor } from '@libs/harness-ts/parameter-types';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { recall, remember } from '@libs/harness-ts/spec-world';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { activeSpaceVisible } from '@libs/spaces-harness-ts/spaces-ui-reads';
 
 export const SECOND_MS = 1_000;
@@ -146,7 +146,7 @@ export async function enterPuzzles(
   await w.s.apply(focusActor, actor);
   if (!(await w.s.read(activeSpaceVisible, actor))) {
     await w.s.apply(backToTabs, actor);
-    await w.s.apply(createSpace, actor);
+    await w.s.apply(startSpace, actor);
   }
   await w.s.apply(openGamePuzzles, actor, CHESS_GAME_ID);
   return trackPuzzle(w, actor);

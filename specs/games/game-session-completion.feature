@@ -66,19 +66,19 @@ Feature: Finish or cancel a game session
       Then the second side is Carol
       And Bob cannot make a move
 
-  Rule: Ending the space cancels every unfinished game session
-    No counter-example: nobody can keep an unfinished game session once its space ends; a finished result is simply kept.
+  Rule: Stopping the space cancels every unfinished game session
+    No counter-example: nobody can keep an unfinished game session once its space stops; a finished result is simply kept.
 
     Scenario: The host's departure ends a game session under way
       Given Alice and Bob have a game session under way
       When Alice leaves the space
-      Then Bob sees the space has ended within 15 seconds
+      Then Bob sees the space has stopped within 15 seconds
       And Alice is not in a space
 
-    Scenario: Ending a space with a finished game session ends it for both people
+    Scenario: Stopping a space with a finished game session ends it for both people
       Given Alice has a finished game session
-      When Alice ends the space
-      Then Bob sees the space has ended within 15 seconds
+      When Alice stops the space
+      Then Bob sees the space has stopped within 15 seconds
       And Alice is not in a space
 
   Rule: A rematch keeps the clock choice and swaps the sides without changing the finished game session

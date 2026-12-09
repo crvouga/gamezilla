@@ -12,7 +12,7 @@ test('storybook integration: New space keeps its token type through the host res
   );
   await page.evaluate(() => document.fonts.ready);
   const type = await page
-    .locator('#storybook-root [data-testid="space-create"]')
+    .locator('#storybook-root [data-testid="space-start"]')
     .evaluate((action) => {
       const own = getComputedStyle(action);
       const host = getComputedStyle(action.parentElement ?? document.body);

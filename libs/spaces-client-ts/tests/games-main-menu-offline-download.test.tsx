@@ -149,7 +149,7 @@ function chrome(): SpaceScreenChromeValue {
     onSettings: noop,
     onMinimize: noop,
     onLeave: noop,
-    onEnd: noop,
+    onStop: noop,
     onPersonAction: noop,
     personCapabilities: [],
     testIds: {
@@ -159,7 +159,7 @@ function chrome(): SpaceScreenChromeValue {
       settings: Handles.spaceSettings,
       minimize: Handles.spaceClose,
       leave: Handles.spaceLeave,
-      end: Handles.spaceEnd,
+      stop: Handles.spaceStop,
     },
   };
 }
@@ -273,7 +273,7 @@ function SpaceRouteProviders(props: {
           <SpaceSessionUiProvider
             value={{
               spaceId: SPACE_ID,
-              onRequestEnd: noop,
+              onRequestStop: noop,
               onRequestLeave: noop,
               onPressHome: noop,
             }}

@@ -3,7 +3,7 @@ import { hasPendingPlay } from '@libs/game-puzzle-shared-ts/derive';
 import { LINKED_PUZZLE_PARAM } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { spaceGameHref } from '@libs/spaces-client-ts/space-routes';
 import { useCheckConnection } from '@libs/spaces-client-ts/use-check-connection';
-import { useCreateSpace } from '@libs/spaces-client-ts/use-create-space';
+import { useStartSpace } from '@libs/spaces-client-ts/use-start-space';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -36,7 +36,7 @@ function useHostedSpaceId(myId: Accessor<string>): {
   const { rows, isLoading } = createQuery(
     () => sql<SpaceRow>`
       SELECT id FROM spaces
-      WHERE ended_at IS NULL AND deleted_at IS NULL
+      WHERE stopped_at IS NULL AND ended_at IS NULL AND deleted_at IS NULL
         AND (host_account_id = ${myId()} OR host_member_id = ${myId()})
       ORDER BY created_at DESC
       LIMIT 1
@@ -118,11 +118,11 @@ async function openPuzzleLink(
 function useOwnSpace(
   hosted: ReturnType<typeof useHostedSpaceId>
 ): () => Promise<string | PuzzleLinkOpening> {
-  const createSpace = useCreateSpace();
+  const startSpace = useStartSpace();
   return async () => {
     const hostedId = hosted.id();
     if (hostedId !== null) return hostedId;
-    const created = await createSpace();
+    const created = await startSpace();
     return created.kind === 'limited'
       ? { kind: 'spaceLimited', decision: created.decision }
       : created.spaceId;

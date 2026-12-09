@@ -23,7 +23,7 @@ type MutationArgs = {
   onClose: () => void;
 };
 
-/** Ask for confirmation before ending a space; each phase fades in as its own dialog. */
+/** Ask for confirmation before stopping a space; each phase fades in as its own dialog. */
 export const Confirm: StoryObj<MutationArgs> = {
   args: { outcome: 'success', onOperation: fn(), onClose: fn() },
   argTypes: {
@@ -40,9 +40,9 @@ export const Loading: StoryObj<MutationArgs> = {
   ...Confirm,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'End space' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Stop space' }));
     outlastLoadingDelay(canvasElement);
-    await expect(await canvas.findByText('Ending space…')).toBeVisible();
+    await expect(await canvas.findByText('Stopping space…')).toBeVisible();
     await expect(args.onOperation).toHaveBeenCalledTimes(1);
     await expect(args.onOperation).toHaveBeenLastCalledWith(1);
   },
@@ -55,7 +55,7 @@ function advanceOperation(canvasElement: HTMLElement): void {
 async function expectSpaceEnded(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   await waitFor(() =>
-    expect(canvas.getByRole('dialog', { name: 'Space ended' })).toBeVisible()
+    expect(canvas.getByRole('dialog', { name: 'Space stopped' })).toBeVisible()
   );
   await expect(canvas.getByRole('status')).toHaveTextContent(
     'Everyone has been returned to the lobby.'
@@ -104,7 +104,7 @@ export const Recovery: StoryObj<MutationArgs> = {
     await context.step('Retry the refused operation', async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
       outlastLoadingDelay(context.canvasElement);
-      await expect(await canvas.findByText('Ending space…')).toBeVisible();
+      await expect(await canvas.findByText('Stopping space…')).toBeVisible();
       await expect(context.args.onOperation).toHaveBeenLastCalledWith(2);
       advanceOperation(context.canvasElement);
       await expectSpaceEnded(context.canvasElement);

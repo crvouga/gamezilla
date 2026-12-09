@@ -29,7 +29,7 @@ Feature: A matched game follows the account
     No counter-example: changing a space or a friendship never makes a move, resigns or deletes an account.
 
     Scenario: Returning in another space keeps the person's matched game
-      Given Alice ended her space during her matched game with Bob
+      Given Alice stopped her space during her matched game with Bob
       And Alice is hosting another space
       When Alice opens finding an opponent
       Then Alice keeps her matched game with Bob

@@ -1,4 +1,9 @@
 import { chessPositionDraw } from '@libs/chess-game-shared-ts/chess-game';
+import {
+  CLASSROOM_LOOK,
+  chessBoardLookProps,
+  useChessBoardLook,
+} from '@libs/chess-puzzle-client-ts/chess-board-preferences';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -56,7 +61,8 @@ export function chessMoveSquares(
 
 /**
  * Chess as every game screen mounts it: the shared chess board in the
- * game's theme, a move sent as its from and to squares and any promotion.
+ * game's theme, a move sent as its from and to squares and any promotion,
+ * drawn as the player's chess preferences say (a lesson ignores them).
  */
 export function ChessGameBoard(
   props: GameBoardProps & {
@@ -67,6 +73,12 @@ export function ChessGameBoard(
     >['onSelectionChange'];
   }
 ): JSX.Element {
+  const saved = useChessBoardLook();
+  const shown = () =>
+    chessBoardLookProps(props.classroom ? CLASSROOM_LOOK : saved, {
+      animated: true,
+      moveMs: null,
+    });
   return (
     <ChessBoard
       fen={props.position}
@@ -78,15 +90,12 @@ export function ChessGameBoard(
       endSound={false}
       arrival={props.arrival}
       premoves={false}
-      autoPromoteQueen={false}
-      showCoordinates
+      {...shown()}
       onSelectionChange={props.onSelectionChange}
       arrows={props.guide ? [props.guide] : undefined}
       guidancePlacement={props.classroom ? 'after' : undefined}
       guidanceDetail={props.classroom ? 'keyboard' : undefined}
       showGuidance
-      highlightLastMove
-      highlightLegalMoves
       onMove={(move) =>
         props.onAction(move.from + move.to + (move.promotion ?? ''))
       }

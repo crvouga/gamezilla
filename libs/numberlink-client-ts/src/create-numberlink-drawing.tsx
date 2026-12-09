@@ -1,4 +1,5 @@
 import {
+  drawingReachedMatch,
   extendNumberlinkDrawing,
   severedTails,
   startNumberlinkDrawing,
@@ -23,6 +24,7 @@ type DrawingPorts = {
   readonly definition: Accessor<NumberlinkDefinition>;
   readonly state: Accessor<NumberlinkState>;
   readonly disabled: Accessor<boolean>;
+  readonly finishAtEnd: Accessor<boolean>;
   readonly onAction: (action: NumberlinkAction) => void;
 };
 
@@ -108,17 +110,6 @@ function createDrawingCommands(
     if (action === null) rejection.reject(index);
     drawing.set(action);
   };
-  const extend = (index: number): void => {
-    const current = drawing.current();
-    if (current === null || ports.disabled()) return;
-    const move = extendNumberlinkDrawing(
-      ports.definition(),
-      current,
-      cell(index)
-    );
-    if (move.outcome === 'blocked') rejection.reject(index);
-    if (move.drawing !== current) drawing.set(move.drawing);
-  };
   const finish = (): void => {
     const action = drawing.current();
     cancel();
@@ -133,6 +124,23 @@ function createDrawingCommands(
       JSON.stringify(next.value) !== JSON.stringify(ports.state())
     )
       ports.onAction(action);
+  };
+  const extend = (index: number): void => {
+    const current = drawing.current();
+    if (current === null || ports.disabled()) return;
+    const move = extendNumberlinkDrawing(
+      ports.definition(),
+      current,
+      cell(index)
+    );
+    if (move.outcome === 'blocked') rejection.reject(index);
+    if (move.drawing === current) return;
+    drawing.set(move.drawing);
+    if (
+      ports.finishAtEnd() &&
+      drawingReachedMatch(ports.definition(), move.drawing)
+    )
+      finish();
   };
   return { cell, cancel, begin, extend, finish };
 }

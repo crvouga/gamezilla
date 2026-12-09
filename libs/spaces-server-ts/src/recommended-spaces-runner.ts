@@ -154,7 +154,7 @@ function spaceCandidatesCtes(viewerId: string) {
         p.username AS host_username, p.avatar_config AS host_avatar_config
       FROM spaces AS s
       INNER JOIN profile AS p ON p.id = s.host_id AND p.deleted_at IS NULL
-      WHERE s.ended_at IS NULL AND s.deleted_at IS NULL AND s.host_id <> ${viewerId}
+      WHERE (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND s.host_id <> ${viewerId}
         AND NOT EXISTS (
           SELECT 1 FROM spaces_users AS mine
           WHERE mine.space_id = s.id AND mine.user_id = ${viewerId}

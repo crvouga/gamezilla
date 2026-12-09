@@ -26,7 +26,7 @@ const FACES: readonly MutationFace[] = ['idle', 'loading', 'success', 'error'];
  * Each is a dialog of its own, so nothing inside a dialog ever swaps its
  * content, resizes or glides. Closing dismisses the observation without
  * cancelling the operation. This is the canonical surface for destructive
- * confirms (sign out, end space) and small form mutations (rename).
+ * confirms (sign out, stop space) and small form mutations (rename).
  *
  * Always a centered modal via {@link ResponsiveSurface} `presentation="modal"`
  * (never a bottom sheet), `small`. A pure confirmation keeps a further inset
@@ -43,12 +43,12 @@ const FACES: readonly MutationFace[] = ['idle', 'loading', 'success', 'error'];
  * <MutationModal
  *   visible={open()}
  *   onClose={close}
- *   title={<Trans>End space?</Trans>}
+ *   title={<Trans>Stop space?</Trans>}
  *   message={<Trans>Everyone will leave. This cannot be undone.</Trans>}
- *   submitLabel={<Trans>End space</Trans>}
+ *   submitLabel={<Trans>Stop space</Trans>}
  *   variant="destructive"
- *   operation={() => endSpace(spaceId)}
- *   successTitle={<Trans>Space ended</Trans>}
+ *   operation={() => stopSpace(spaceId)}
+ *   successTitle={<Trans>Space stopped</Trans>}
  * />
  * ```
  */

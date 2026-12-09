@@ -46,7 +46,8 @@ export async function pressBackUntilVisible(
 export async function shellShown(ui: Pick<Driver, 'get'>): Promise<boolean> {
   return (
     (await ui.get(Handles.statusCurrentUser).isVisible()) ||
-    (await ui.get(Handles.spaceClose).isVisible())
+    (await ui.get(Handles.spaceClose).isVisible()) ||
+    (await ui.get(Handles.spaceBackToSpaces).isVisible())
   );
 }
 
@@ -57,8 +58,8 @@ export async function expectShellShown(
   if (await shellShown(ui)) return;
   await ui.get(Handles.statusCurrentUser).wait('visible', {
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
-    description: 'the account menu, or the top bar of an open space',
-    visibleOr: [Handles.spaceClose],
+    description: 'the account menu, or the top bar of a space',
+    visibleOr: [Handles.spaceClose, Handles.spaceBackToSpaces],
   });
 }
 

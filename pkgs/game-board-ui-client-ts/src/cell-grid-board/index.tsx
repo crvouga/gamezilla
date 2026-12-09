@@ -49,6 +49,10 @@ export type CellGridBoardProps = {
   readonly battleshipShips?: readonly BattleshipShipOverlayItem[] | undefined;
   /** Currently targeted or hovered cell id for live coordinate crosshair guides. */
   readonly activeCell?: string | null | undefined;
+  /** Draw the row and column labels; `false` leaves them off the board. */
+  readonly coordinates?: boolean | undefined;
+  /** Highlight the row and column of the active cell; `false` turns it off. */
+  readonly guides?: boolean | undefined;
   /** Zero-based top-left origin when displaying a cropped sub-grid of the 10x10 chart. */
   readonly gridOrigin?:
     | { readonly col: number; readonly row: number }
@@ -368,6 +372,7 @@ function cellCoordinates(
   column: number
 ): CellCoordinates {
   const topRail = (props.boardTheme ?? 'battleship') === 'battleship';
+  if (props.coordinates === false) return {};
   return {
     row: column === 0 ? props.rowLabels[row] : undefined,
     column: (topRail ? row === 0 : row === props.rowLabels.length - 1)
@@ -477,6 +482,7 @@ function GridCellsMatrix(props: {
                 rowActive={rowHit()}
                 columnActive={colHit()}
                 crosshair={
+                  props.board.guides !== false &&
                   props.board.battleshipSurface === 'target' &&
                   (colHit() || rowHit())
                 }

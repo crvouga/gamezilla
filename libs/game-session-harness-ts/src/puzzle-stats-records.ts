@@ -97,7 +97,7 @@ const STATS_ROUTE_STEPS: readonly StatsRouteStep[] = [
       entered.ownSpace = true;
       entered.space = true;
       await showSpacesTab(s, actorId);
-      await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
+      await ui.get(Handles.spaceStart).tap({ timeoutMs: WAIT_MS });
       await waitActiveSpace(s, actorId);
     },
   },
@@ -135,7 +135,7 @@ const STATS_ROUTE_STEPS: readonly StatsRouteStep[] = [
       entered.space = true;
       const card = await ownSpaceCard(s, actorId);
       if (card === null) {
-        await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
+        await ui.get(Handles.spaceStart).tap({ timeoutMs: WAIT_MS });
         return;
       }
       await ui.get(card).tap({ timeoutMs: WAIT_MS });

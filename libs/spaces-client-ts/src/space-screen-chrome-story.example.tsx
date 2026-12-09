@@ -27,7 +27,7 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   onSettings: fn(),
   onMinimize: fn(),
   onLeave: fn(),
-  onEnd: fn(),
+  onStop: fn(),
   onPersonAction: fn(),
   personCapabilities: [],
   testIds: {
@@ -38,7 +38,7 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
     minimize: Handles.spaceClose,
     name: Handles.spaceName,
     leave: Handles.spaceLeave,
-    end: Handles.spaceEnd,
+    stop: Handles.spaceStop,
   },
 };
 
@@ -52,7 +52,7 @@ export function StorySpaceFrame(props: {
   const value: SpaceScreenChromeValue = {
     ...STORY_SPACE_CHROME,
     ...(props.guest
-      ? { role: 'guest' as const, onSettings: undefined, onEnd: undefined }
+      ? { role: 'guest' as const, onSettings: undefined, onStop: undefined }
       : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,

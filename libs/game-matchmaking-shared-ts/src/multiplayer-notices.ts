@@ -158,10 +158,12 @@ export async function scheduleMultiplayerNotices(
   )
     return;
   const state = [after.id, after.revision, after.outcome];
-  await insertOutboxEvent(tx, {
-    id: `chess.multiplayer-notices:${JSON.stringify(after.setup_ready === null ? state : [...state, after.setup_ready])}`,
-    message: MultiplayerNoticesDue({ gameId: after.id }),
-    nowIso: new Date(nowMs).toISOString(),
-  });
-  await scheduleTurnReminder(tx, after, nowMs);
+  await Promise.all([
+    insertOutboxEvent(tx, {
+      id: `chess.multiplayer-notices:${JSON.stringify(after.setup_ready === null ? state : [...state, after.setup_ready])}`,
+      message: MultiplayerNoticesDue({ gameId: after.id }),
+      nowIso: new Date(nowMs).toISOString(),
+    }),
+    scheduleTurnReminder(tx, after, nowMs),
+  ]);
 }

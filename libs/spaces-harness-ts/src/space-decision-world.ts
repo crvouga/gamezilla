@@ -49,10 +49,10 @@ async function insertSpace(
   await c.db.run(sql`
     INSERT INTO spaces (
       id, title, host_id, host_member_id, host_account_id, visibility,
-      ended_at, created_at, updated_at, deleted_at
+      stopped_at, ended_at, created_at, updated_at, deleted_at
     ) VALUES (
       ${space.id}, ${null}, ${hostDevice}, ${space.hostId}, ${hostAccount},
-      ${'public'}, ${null}, ${SEEDED_AT}, ${SEEDED_AT}, ${null}
+      ${'public'}, ${null}, ${null}, ${SEEDED_AT}, ${SEEDED_AT}, ${null}
     )
   `);
   await insertSpaceUser(c, { spaceId: space.id, userId: space.hostId });

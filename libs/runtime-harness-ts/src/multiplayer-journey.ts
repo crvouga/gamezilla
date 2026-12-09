@@ -11,8 +11,8 @@ import {
 } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 import {
-  endMultiplayerSpace,
   retirePreviousMultiplayer,
+  stopMultiplayerSpace,
 } from './multiplayer-search-recovery';
 import { chooseMultiplayerTimeControl } from './multiplayer-time-control-gesture';
 
@@ -242,9 +242,9 @@ export async function expectMultiplayerLoss(ui: Driver): Promise<void> {
 export async function prepareMultiplayerPair(host: JourneyHost): Promise<void> {
   await host.open('signed-in');
   await host.openPeer('signed-in');
-  host.defer('multiplayer-host-space', endMultiplayerSpace);
+  host.defer('multiplayer-host-space', stopMultiplayerSpace);
   host.defer('multiplayer-peer-space', () =>
-    host.actAsGuest('endPeerSpace', endMultiplayerSpace)
+    host.actAsGuest('stopPeerSpace', stopMultiplayerSpace)
   );
 }
 
@@ -252,7 +252,7 @@ export async function prepareMultiplayerGuest(
   host: JourneyHost
 ): Promise<void> {
   await host.open('anonymous');
-  host.defer('multiplayer-host-space', endMultiplayerSpace);
+  host.defer('multiplayer-host-space', stopMultiplayerSpace);
 }
 
 export async function prepareUnfinishedMultiplayerGame(

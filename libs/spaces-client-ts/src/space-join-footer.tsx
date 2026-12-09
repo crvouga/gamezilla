@@ -109,7 +109,7 @@ function SpaceJoinRetryButton(props: {
  * A state that cannot join: the way back to Spaces, and while offline,
  * Try again beside it, filled on the right as in every recovery pair. Its
  * `SpaceRecoveryState` stands them right under the message they answer,
- * as on Ended and Unreachable.
+ * as on Stopped and Unreachable.
  */
 export function SpaceJoinRecoveryActions(
   props: SpaceJoinScreenViewProps

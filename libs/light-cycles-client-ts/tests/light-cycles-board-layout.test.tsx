@@ -5,12 +5,12 @@ import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
 import { For } from 'solid-js';
+import { renderInDevice } from './render-in-device';
 
 afterEach(cleanup);
 
@@ -23,7 +23,7 @@ function mount(
   position = POSITION,
   sides: readonly GameSide[] = ['white']
 ): void {
-  renderWithI18n(() => (
+  renderInDevice(() => (
     <ThemeProvider fixedLayout={{ width, height: 900 }}>
       <LightCyclesBoardView
         position={position}
@@ -185,7 +185,7 @@ test("a trail paint's swatch matches its rider's trail token", () => {
     'trail-three',
     'trail-four',
   ] as const;
-  renderWithI18n(() => (
+  renderInDevice(() => (
     <For each={paints}>
       {(paint) => (
         <GameSeatSwatch

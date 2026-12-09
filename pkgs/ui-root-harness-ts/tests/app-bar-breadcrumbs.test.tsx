@@ -129,9 +129,9 @@ test('a subscreen whose content holds its title keeps one page heading', () => {
           titlePlacement="content"
           breadcrumbs={[
             { name: 'Spaces', onClick: () => {} },
-            { name: 'This space has ended' },
+            { name: 'This space has stopped' },
           ]}
-          content={() => <h1 class="text">{'This space has ended'}</h1>}
+          content={() => <h1 class="text">{'This space has stopped'}</h1>}
         />
       </Shell>
     ),
@@ -139,7 +139,7 @@ test('a subscreen whose content holds its title keeps one page heading', () => {
   );
   const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
   expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe(
-    'This space has ended'
+    'This space has stopped'
   );
   const heading = screen.getByRole('heading', { level: 1 });
   expect(nav.contains(heading)).toBe(false);

@@ -4,7 +4,7 @@ import type {
   JourneyGestures,
   JourneyHost,
 } from '@libs/runtime-harness-ts/journey-types';
-import { endMultiplayerSpace } from '@libs/runtime-harness-ts/multiplayer-search-recovery';
+import { stopMultiplayerSpace } from '@libs/runtime-harness-ts/multiplayer-search-recovery';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import { matchStep } from '@pkgs/gherkin-shared-ts/registry';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -84,10 +84,10 @@ function retirement(
     const devices = new Set<Device>();
     guestActs.length = 0;
     for (const cleanup of cleanups.values()) {
-      if (cleanup === endMultiplayerSpace) devices.add('host');
+      if (cleanup === stopMultiplayerSpace) devices.add('host');
       else await cleanup(unusedDriver());
     }
-    if (guestActs.includes(endMultiplayerSpace)) devices.add('guest');
+    if (guestActs.includes(stopMultiplayerSpace)) devices.add('guest');
     return devices;
   };
 }

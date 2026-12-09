@@ -20,7 +20,7 @@ function mountPhases() {
           rows
         </div>
       )}
-      ended={<div data-testid="ended" />}
+      stopped={<div data-testid="stopped" />}
       join={<div data-testid="join" />}
     />
   ));
@@ -41,25 +41,25 @@ test('opening a space keeps the same rows on screen while it goes from finding o
   expect(stage.getAttribute('data-live')).toBe('yes');
 });
 
-test('the join prompt and the ended screen replace the stage only when the viewer is not in the space', () => {
+test('the join prompt and the stopped screen replace the stage only when the viewer is not in the space', () => {
   const { view, show } = mountPhases();
-  show({ status: 'join', ended: false, role: null });
+  show({ status: 'join', stopped: false, role: null });
   expect(view.queryByTestId('stage')).toBeNull();
   expect(view.queryByTestId('join')).not.toBeNull();
-  show({ status: 'join', ended: true, role: null });
+  show({ status: 'join', stopped: true, role: null });
   expect(view.queryByTestId('join')).toBeNull();
-  expect(view.queryByTestId('ended')).not.toBeNull();
+  expect(view.queryByTestId('stopped')).not.toBeNull();
 });
 
 const presences: fc.Arbitrary<SpacePresence> = fc.oneof(
   fc.constant<SpacePresence>({ status: 'loading' }),
   fc.constant<SpacePresence>({ status: 'active', role: 'host' }),
   fc.constant<SpacePresence>({ status: 'active', role: 'guest' }),
-  fc.constant<SpacePresence>({ status: 'join', ended: false, role: null }),
-  fc.constant<SpacePresence>({ status: 'join', ended: true, role: null })
+  fc.constant<SpacePresence>({ status: 'join', stopped: false, role: null }),
+  fc.constant<SpacePresence>({ status: 'join', stopped: true, role: null })
 );
 
-test('whatever order presence changes in, the stage is one set of rows for as long as the viewer is not on the join or ended screen', async () => {
+test('whatever order presence changes in, the stage is one set of rows for as long as the viewer is not on the join or stopped screen', async () => {
   await assertProperty(
     'the stage node survives every run of loading and active presence',
     fc.property(

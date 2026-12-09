@@ -21,7 +21,7 @@ import type { HarnessActor, ProductHarness } from '@libs/harness-ts/harness';
 import { playerIdOf } from '@libs/harness-ts/identity';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { tapSpaceBarControl } from '@libs/spaces-harness-ts/space-bar-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
@@ -44,7 +44,7 @@ export const seekGameOpponent = scenarioAction({
   act: async (s, actor: string, gameId: string, clockChoice?: string) => {
     await Promise.resolve(signInWithGoogle.act(s, actor));
     await Promise.resolve(backToTabs.act(s, actor));
-    await Promise.resolve(createSpace.act(s, actor));
+    await Promise.resolve(startSpace.act(s, actor));
     const ui = await actorUi(s, actor);
     await ui.get(gameTile(s, gameId)).tap();
     await ui.get(Handles.gameChoices).expect.visible();
@@ -81,7 +81,7 @@ export const givenGameSpace = scenarioAction({
       );
       return;
     }
-    await Promise.resolve(createSpace.act(s, actor));
+    await Promise.resolve(startSpace.act(s, actor));
     await pollUntil(
       s,
       async () => ((await multiplayerSpaceId(s, actor)) === null ? null : true),
@@ -101,7 +101,7 @@ const FINDING_SURFACES = [
 
 export const GAME_SESSION_CONTENT = 'game-session-content';
 
-const NOWHERE_TO_FIND = [Handles.spaceEnded, Handles.spaceNotFound] as const;
+const NOWHERE_TO_FIND = [Handles.spaceStopped, Handles.spaceNotFound] as const;
 
 export function findingAnOpponentHandles(gameId: string): readonly string[] {
   return [
@@ -385,7 +385,7 @@ export const findGameOpponent = scenarioAction({
       (await multiplayerSpaceId(s, actor)) === null &&
       (await playerIdOf(s, actor)) !== null
     )
-      await Promise.resolve(createSpace.act(s, actor));
+      await Promise.resolve(startSpace.act(s, actor));
     await seekFromFindingAnOpponent(s, actor, gameId, timeControl);
   },
 });

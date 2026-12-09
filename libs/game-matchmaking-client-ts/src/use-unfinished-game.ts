@@ -121,7 +121,7 @@ function useSeatRows(myId: Accessor<string>) {
       LEFT JOIN spaces AS s ON s.id = c.space_id
       WHERE c.owner_id = ${myId()} AND c.under_way = ${true}
         AND c.deleted_at IS NULL
-        AND (s.id IS NULL OR (s.ended_at IS NULL AND s.deleted_at IS NULL))
+        AND (s.id IS NULL OR ((s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL))
       ORDER BY c.updated_at DESC
       LIMIT 1`
   );

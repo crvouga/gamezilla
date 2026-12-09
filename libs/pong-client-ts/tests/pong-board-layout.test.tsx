@@ -5,14 +5,14 @@ import { PongBoardView } from '@libs/pong-client-ts/pong-board-view';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+import { renderOnDevice } from './render';
 
 afterEach(cleanup);
 
 function mount(width: number): void {
-  renderWithI18n(() => (
+  renderOnDevice(() => (
     <ThemeProvider fixedLayout={{ width, height: 900 }}>
       <PongBoardView
         seats={[

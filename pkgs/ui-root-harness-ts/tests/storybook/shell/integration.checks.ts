@@ -176,7 +176,7 @@ const hostActions = [
   'People in this space',
   'Space settings',
   'Minimize space',
-  'End space',
+  'Stop space',
 ];
 const guestActions = ['People in this space', 'Minimize space', 'Leave space'];
 

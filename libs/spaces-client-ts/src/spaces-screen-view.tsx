@@ -6,7 +6,7 @@ import type { ScreenBasePrimaryAction } from '@pkgs/ui-root-client-ts/screen-bas
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import type { SpaceCardData } from './space-card-view';
+import type { SpaceCardData, SpaceCardQuickActions } from './space-card-view';
 import type { SpacesLobbyStatus } from './spaces-lobby-view';
 import { SpacesLobbyView } from './spaces-lobby-view';
 
@@ -17,11 +17,15 @@ export type SpacesScreenViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
-  /** A refused create / end / leave, floated over the lobby. */
+  /** Spaces the viewer hosted that have stopped, folded away. */
+  readonly stopped?: JSX.Element | undefined;
+  /** A refused start / stop / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
   readonly recommended?: JSX.Element | undefined;
-  readonly onCreateSpace: ScreenBasePrimaryAction['operation'];
+  readonly onStartSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
+  /** Quick actions shown on each space card (Stop, Leave, Rename, Copy link). */
+  readonly cardActions?: SpaceCardQuickActions | undefined;
 };
 
 /**
@@ -38,10 +42,10 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         loading: t`Opening…`,
         error: t`Couldn't open`,
       },
-      operation: () => props.onCreateSpace(),
+      operation: () => props.onStartSpace(),
       successCue: 'space-joined',
       icon: PlusIcon,
-      dataSet: { testid: Handles.spaceCreate },
+      dataSet: { testid: Handles.spaceStart },
     })
   );
   return (
@@ -55,8 +59,10 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         status={props.status}
         hostedCount={props.hostedCount}
         spaces={props.spaces}
+        stopped={props.stopped}
         recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
+        cardActions={props.cardActions}
       />
     </CollectionScreen>
   );

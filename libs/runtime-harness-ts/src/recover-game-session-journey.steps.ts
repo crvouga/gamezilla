@@ -8,7 +8,7 @@ import {
   openGameSetupInSpace,
   tap,
 } from './journey-gestures';
-import { hostDeferringEnd } from './journey-space';
+import { hostDeferringStop } from './journey-space';
 import type { JourneyDriver, JourneyWorld } from './journey-types';
 
 const { Given, When, Then } = stepsFor<JourneyWorld>();
@@ -17,7 +17,7 @@ Given(
   'a host has set up Quoridor with an open second seat on a fresh device',
   async (w) => {
     await w.journey.open('anonymous');
-    await hostDeferringEnd(w);
+    await hostDeferringStop(w);
     await w.journey.act('setUpQuoridor', async (ui) => {
       await openGameSetupInSpace(ui, 'quoridor', 'vs-human');
       await tap(ui, 'game-session-create');
