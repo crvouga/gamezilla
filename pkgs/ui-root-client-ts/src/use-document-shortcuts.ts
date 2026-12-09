@@ -13,6 +13,7 @@ import {
   onCleanup,
 } from 'solid-js';
 import { useKeyboardShortcutScopeOptional } from './keyboard-shortcut-scope/index';
+import { useHoverCapable } from './media-query';
 import {
   type SurfaceStackApi,
   useSurfaceStackOptional,
@@ -340,4 +341,60 @@ export function useButtonShortcut(
     onTrigger: () => options.onTrigger(),
   });
   return () => active().size > 0;
+}
+
+type RevealModifier = 'Alt' | 'Meta' | 'Control';
+
+function revealModifierForKey(key: string): RevealModifier | null {
+  switch (key) {
+    case 'Alt':
+    case 'AltGraph':
+      return 'Alt';
+    case 'Meta':
+    case 'OS':
+      return 'Meta';
+    case 'Control':
+      return 'Control';
+    default:
+      return null;
+  }
+}
+
+export function useShortcutHintsVisible(): Accessor<boolean> {
+  const keyboard = useHoverCapable();
+  const [held, setHeld] = createSignal(false);
+
+  createEffect(createMemo(keyboard), (isKeyboard) => {
+    if (!isKeyboard || typeof document === 'undefined') {
+      setHeld(false);
+      return undefined;
+    }
+    const modifiers = new Set<RevealModifier>();
+    const publish = (): void => {
+      setHeld(modifiers.size > 0);
+    };
+    const clearAll = (): void => {
+      if (modifiers.size === 0) return;
+      modifiers.clear();
+      publish();
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (isEditableTarget(event.target)) return;
+      if (event.altKey) modifiers.add('Alt');
+      if (event.metaKey) modifiers.add('Meta');
+      if (event.ctrlKey) modifiers.add('Control');
+      const mod = revealModifierForKey(event.key);
+      if (mod !== null) modifiers.add(mod);
+      publish();
+    };
+    const onKeyUp = (event: KeyboardEvent): void => {
+      const mod = revealModifierForKey(event.key);
+      if (mod === null) return;
+      modifiers.delete(mod);
+      publish();
+    };
+    return attachDocumentKeyListeners({ onKeyDown, onKeyUp, clearAll });
+  });
+
+  return () => keyboard() && held();
 }
