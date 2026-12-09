@@ -51,6 +51,9 @@ function lightestBucketIndex(loads: readonly number[]): number {
 }
 
 function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
+  if (taskId.endsWith('#verify:bundle-budget')) {
+    return Math.max(25, costs[taskId] ?? 0);
+  }
   const recorded = costs[taskId];
   if (recorded !== undefined) return Math.max(1, recorded);
   if (taskId.endsWith('#tc')) return 15;
