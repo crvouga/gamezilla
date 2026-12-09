@@ -268,3 +268,16 @@ test('parks an issue in triage once its lapsed claim count reaches maxExpiredCla
     (await next(fakeDeps(world, { platform: 't3code' }), 'worker')).code
   ).toBe(2);
 });
+
+test('clears orphaned claimed labels when no lock branch or live claim exists', async () => {
+  const world = fakeWorld();
+  await claimedIssue(world);
+  addIssue(world.state, {
+    number: 80,
+    title: 'Stuck label',
+    labels: ['agent-ready', 'claimed'],
+  });
+  await reapNow(world);
+  expect(world.state.issues.get(80)?.labels).toEqual(['agent-ready']);
+  expect(world.state.issues.get(30)?.labels).toContain('claimed');
+});

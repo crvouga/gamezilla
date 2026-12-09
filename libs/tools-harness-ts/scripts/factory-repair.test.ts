@@ -114,6 +114,15 @@ test.each([
     { checks: [{ name: 'verify:end', state: 'pending' as const, url: '' }] },
   ],
   [
+    'mixed fail and pending required checks',
+    {
+      checks: [
+        { name: 'verify:end', state: 'fail' as const, url: FAILED_URL },
+        { name: 'factory-scope', state: 'pending' as const, url: '' },
+      ],
+    },
+  ],
+  [
     'failing only an optional check',
     { checks: [{ name: 'storybook', state: 'fail' as const, url: '' }] },
   ],
