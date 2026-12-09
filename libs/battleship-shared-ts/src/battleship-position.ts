@@ -3,6 +3,7 @@ export type BattleshipSide = 'white' | 'black';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CELLS,
+  cellIndex,
   cellLabel,
   FLEET_CELL_COUNT,
   SHIP_IDS,
@@ -133,6 +134,86 @@ function positionActions(position: string): readonly string[] | null {
 const READ_POSITIONS = new Map<string, BattleshipPosition>();
 const MAX_READ_POSITIONS = 256;
 
+type VolleySummary = {
+  readonly hits: number;
+  readonly sunkCount: number;
+  readonly sunkLength: number;
+};
+function summarizeVolley(
+  prevShots: readonly Shot[],
+  shot: Shot
+): VolleySummary | null {
+  let hits = 0;
+  let sunkCount = 0;
+  let sunkLength = 0;
+  for (const prev of prevShots) {
+    if (prev.cell === shot.cell) return null;
+    if (prev.outcome === 'miss') continue;
+    hits += 1;
+    if (prev.ship !== undefined) {
+      if (shot.ship === prev.ship) return null;
+      sunkCount += 1;
+      sunkLength += shipLength(prev.ship);
+    }
+  }
+  return { hits, sunkCount, sunkLength };
+}
+function checkNextShot(
+  prevShots: readonly Shot[],
+  shot: Shot
+): { readonly ok: boolean; readonly sunkAll: boolean } {
+  const summary = summarizeVolley(prevShots, shot);
+  if (summary === null) return { ok: false, sunkAll: false };
+  if (shot.outcome === 'miss') return { ok: true, sunkAll: false };
+  const nextHits = summary.hits + 1;
+  if (nextHits > FLEET_CELL_COUNT) return { ok: false, sunkAll: false };
+  const nextSunkCount = summary.sunkCount + (shot.ship === undefined ? 0 : 1);
+  const nextSunkLength =
+    summary.sunkLength + (shot.ship === undefined ? 0 : shipLength(shot.ship));
+  if (nextSunkLength > nextHits) return { ok: false, sunkAll: false };
+  const sunkAll = nextSunkCount === SHIP_IDS.length;
+  return { ok: sunkAll === (nextHits === FLEET_CELL_COUNT), sunkAll };
+}
+function cachePosition(
+  encoded: string,
+  battle: BattleshipPosition
+): BattleshipPosition {
+  if (READ_POSITIONS.size === MAX_READ_POSITIONS)
+    READ_POSITIONS.delete(
+      present(
+        READ_POSITIONS.keys().next().value,
+        'READ_POSITIONS.keys().next().value'
+      )
+    );
+  READ_POSITIONS.set(encoded, battle);
+  return battle;
+}
+export function advanceBattleship(
+  battle: BattleshipPosition,
+  action: string,
+  encoded?: string
+): BattleshipPosition | null {
+  if (battle.winner !== null || battle.actions.length >= MAX_ACTIONS)
+    return null;
+  const shot = parseShotAction(action);
+  if (shot === null) return null;
+  const attacker = battle.turn;
+  const prevShots = battle.shots[attacker];
+  const check = checkNextShot(prevShots, shot);
+  if (!check.ok) return null;
+  const nextShots = [...prevShots, shot];
+  const actions = [...battle.actions, action];
+  const next: BattleshipPosition = {
+    actions,
+    shots:
+      attacker === 'white'
+        ? { white: nextShots, black: battle.shots.black }
+        : { white: battle.shots.white, black: nextShots },
+    turn: otherSide(attacker),
+    winner: check.sunkAll ? attacker : null,
+  };
+  return cachePosition(encoded ?? encodeBattleshipPosition(actions), next);
+}
 export function readBattleshipPosition(
   position: string
 ): BattleshipPosition | null {
@@ -141,20 +222,7 @@ export function readBattleshipPosition(
   const actions = positionActions(position);
   const battle = actions === null ? null : replayBattleship(actions);
   if (battle === null) return null;
-  Object.freeze(battle.actions);
-  Object.freeze(battle.shots.white);
-  Object.freeze(battle.shots.black);
-  Object.freeze(battle.shots);
-  Object.freeze(battle);
-  if (READ_POSITIONS.size === MAX_READ_POSITIONS)
-    READ_POSITIONS.delete(
-      present(
-        READ_POSITIONS.keys().next().value,
-        'READ_POSITIONS.keys().next().value'
-      )
-    );
-  READ_POSITIONS.set(position, battle);
-  return battle;
+  return cachePosition(position, battle);
 }
 export function decodeBattleshipPosition(position: string): BattleshipPosition {
   const battle = readBattleshipPosition(position);
@@ -164,8 +232,22 @@ export function decodeBattleshipPosition(position: string): BattleshipPosition {
 export function encodeBattleshipPosition(actions: readonly string[]): string {
   return BATTLESHIP_PREFIX + actions.join(',');
 }
+const UNTARGETED_CACHE = new WeakMap<BattleshipPosition, readonly string[]>();
+const TARGETED_SCRATCH = new Uint8Array(CELLS.length);
 export function untargetedCells(battle: BattleshipPosition): readonly string[] {
   if (battle.winner !== null) return [];
-  const targeted = new Set(battle.shots[battle.turn].map((shot) => shot.cell));
-  return CELLS.filter((cell) => !targeted.has(cell));
+  const cached = UNTARGETED_CACHE.get(battle);
+  if (cached !== undefined) return cached;
+  TARGETED_SCRATCH.fill(0);
+  const shots = battle.shots[battle.turn];
+  for (const shot of shots) {
+    const idx = cellIndex(shot.cell);
+    if (idx !== null) TARGETED_SCRATCH[idx] = 1;
+  }
+  const result: string[] = [];
+  for (let idx = 0; idx < CELLS.length; idx++)
+    if (TARGETED_SCRATCH[idx] === 0)
+      result.push(present(CELLS[idx], 'CELLS[idx]'));
+  UNTARGETED_CACHE.set(battle, result);
+  return result;
 }

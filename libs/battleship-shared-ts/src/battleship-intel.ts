@@ -62,17 +62,23 @@ export function sunkShipCells(
 export function shotIntel(battle: BattleshipPosition): ShotIntel {
   const shots = battle.shots[battle.turn];
   const sunk = sunkShipCells(shots);
-  const attributed = new Set([...sunk.values()].flat());
+  const attributed = new Set<string>();
+  for (const cells of sunk.values())
+    for (const cell of cells) attributed.add(cell);
+  const targeted = new Set<string>();
+  const misses = new Set<string>();
+  const unresolved: string[] = [];
+  for (const shot of shots) {
+    targeted.add(shot.cell);
+    if (shot.outcome === 'miss') misses.add(shot.cell);
+    else if (!attributed.has(shot.cell)) unresolved.push(shot.cell);
+  }
   return {
     legal: untargetedCells(battle),
-    targeted: new Set(shots.map((shot) => shot.cell)),
-    misses: new Set(
-      shots.filter((shot) => shot.outcome === 'miss').map((shot) => shot.cell)
-    ),
+    targeted,
+    misses,
     attributed,
-    unresolved: shots
-      .filter((shot) => shot.outcome !== 'miss' && !attributed.has(shot.cell))
-      .map((shot) => shot.cell),
+    unresolved,
     afloat: SHIPS.filter((ship) => !sunk.has(ship.id)),
   };
 }

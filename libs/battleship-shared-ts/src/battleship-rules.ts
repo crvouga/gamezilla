@@ -13,6 +13,8 @@ import {
   shipAt,
 } from './battleship-fleet';
 import {
+  advanceBattleship,
+  BATTLESHIP_PREFIX,
   BATTLESHIP_REASON,
   type BattleshipPosition,
   encodeBattleshipPosition,
@@ -34,8 +36,10 @@ export function resolveBattleshipShot(
   setups: GameSetups
 ): string | null {
   const battle = readBattleshipPosition(position);
-  if (battle === null || !isCell(proposal)) return null;
-  if (!untargetedCells(battle).includes(proposal)) return null;
+  if (battle === null || battle.winner !== null || !isCell(proposal))
+    return null;
+  if (battle.shots[battle.turn].some((shot) => shot.cell === proposal))
+    return null;
   const fleet = parseFleet(setups[otherSide(battle.turn)]);
   if (fleet === null) return null;
   const ship = shipAt(fleet, proposal);
@@ -57,10 +61,15 @@ export const battleshipSetupRules: PrivateSetupRules = {
   random: randomFleet,
   resolve: resolveBattleshipShot,
 };
-function played(next: BattleshipPosition, shot: Shot): PlayedPosition {
+function played(
+  next: BattleshipPosition,
+  shot: Shot,
+  nextPosition: string,
+  history: string
+): PlayedPosition {
   return {
-    position: encodeBattleshipPosition(next.actions),
-    history: next.actions.join(','),
+    position: nextPosition,
+    history,
     turn: next.turn,
     label: shotLabel(shot),
     winner: next.winner,
@@ -81,8 +90,13 @@ export const battleshipRules: GameRules = {
     const battle = readBattleshipPosition(position);
     const shot = parseShotAction(action);
     if (battle === null || shot === null || battle.winner !== null) return null;
-    const next = replayBattleship([...battle.actions, action]);
-    return next === null ? null : played(next, shot);
+    const history =
+      position.length === BATTLESHIP_PREFIX.length
+        ? action
+        : `${position.slice(BATTLESHIP_PREFIX.length)},${action}`;
+    const nextPosition = BATTLESHIP_PREFIX + history;
+    const next = advanceBattleship(battle, action, nextPosition);
+    return next === null ? null : played(next, shot, nextPosition, history);
   },
   replay(actions, ply) {
     const battle = replayBattleship(actions.slice(0, ply));

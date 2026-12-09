@@ -85,7 +85,12 @@ function isCompleteFleet(ships: readonly PlacedShip[]): boolean {
   const cells = ships.flatMap((ship) => ship.cells);
   return new Set(cells).size === cells.length;
 }
+const PARSED_FLEETS = new Map<string, Fleet>();
+const MAX_PARSED_FLEETS = 64;
+
 export function parseFleet(setup: string): Fleet | null {
+  const cached = PARSED_FLEETS.get(setup);
+  if (cached !== undefined) return cached;
   if (setup.length > MAX_SETUP_LENGTH || !setup.startsWith(FLEET_PREFIX))
     return null;
   const entries = setup.slice(FLEET_PREFIX.length).split(';');
@@ -97,12 +102,24 @@ export function parseFleet(setup: string): Fleet | null {
     ships.push(ship);
   }
   if (!isCompleteFleet(ships)) return null;
-  return SHIP_IDS.map((id) =>
-    present(
-      ships.find((ship) => ship.ship === id),
-      'ships.find((ship) => ship.ship === id)'
-    )
+  const fleet = Object.freeze(
+    SHIP_IDS.map((id) => {
+      const placed = present(
+        ships.find((ship) => ship.ship === id),
+        'ships.find((ship) => ship.ship === id)'
+      );
+      return Object.freeze({ ...placed, cells: Object.freeze(placed.cells) });
+    })
   );
+  if (PARSED_FLEETS.size === MAX_PARSED_FLEETS)
+    PARSED_FLEETS.delete(
+      present(
+        PARSED_FLEETS.keys().next().value,
+        'PARSED_FLEETS.keys().next().value'
+      )
+    );
+  PARSED_FLEETS.set(setup, fleet);
+  return fleet;
 }
 export function encodeFleet(fleet: Fleet): string {
   return (

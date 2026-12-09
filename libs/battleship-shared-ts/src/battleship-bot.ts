@@ -13,7 +13,7 @@ import {
 import { densestCell } from './battleship-bot-density';
 import { drawIndex } from './battleship-fleet';
 import { type ShotIntel, shotIntel } from './battleship-intel';
-import { readBattleshipPosition } from './battleship-position';
+import { readBattleshipPosition, untargetedCells } from './battleship-position';
 
 const AXES = [
   { dc: 1, dr: 0 },
@@ -87,9 +87,9 @@ export function chooseBattleshipShot(
 ): string | null {
   const battle = readBattleshipPosition(position);
   if (battle === null) return null;
+  if (difficulty === 'easy') return pick(untargetedCells(battle), random);
   const intel = shotIntel(battle);
   if (intel.legal.length === 0) return null;
-  if (difficulty === 'easy') return pick(intel.legal, random);
   if (difficulty === 'medium') return huntAndTarget(intel, random);
   return densestCell(intel, random);
 }
