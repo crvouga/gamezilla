@@ -65,7 +65,7 @@ export type SpaceScreenChromeValue = {
   readonly onMembers: () => void;
   readonly onSettings: (() => void) | undefined;
   readonly onLeave: (() => void) | undefined;
-  readonly onEnd: (() => void) | undefined;
+  readonly onStop: (() => void) | undefined;
   readonly onMinimize: () => void;
   readonly onPersonAction: (personId: string, action: string) => void;
   readonly personCapabilities: readonly SpacePersonCapability[];
@@ -179,7 +179,7 @@ function useSpaceChromeSources() {
   const sessionUi = useSpaceSessionUi();
   const spaceId = (): string => sessionUi.spaceId;
   const title = useSpaceDisplayTitle(spaceId);
-  const canEnd = useSpaceCan(spaceId, PERMISSION.spacesEnd);
+  const canStop = useSpaceCan(spaceId, PERMISSION.spacesStop);
   const canManage = useSpaceCan(spaceId, PERMISSION.spacesManageMembers);
   const host = useSpaceHostMembershipDisplay(spaceId);
   const hostPerson = useSpacePerson(() => host()?.profileId ?? null);
@@ -193,7 +193,7 @@ function useSpaceChromeSources() {
     sessionUi,
     spaceId,
     title,
-    canEnd,
+    canStop,
     canManage,
     hostPerson,
     people,
@@ -216,7 +216,7 @@ function chromeTestIds(backTestId: string) {
     minimize: Handles.spaceClose,
     name: Handles.spaceName,
     leave: Handles.spaceLeave,
-    end: Handles.spaceEnd,
+    stop: Handles.spaceStop,
   };
 }
 
@@ -224,7 +224,7 @@ function spaceChromeValue(
   sources: SpaceChromeSources,
   props: SpaceScreenChromeProviderProps
 ): SpaceScreenChromeValue {
-  const { sessionUi, spaceId, title, canEnd, canManage, hostPerson, people } =
+  const { sessionUi, spaceId, title, canStop, canManage, hostPerson, people } =
     sources;
   const { back, screenTitle, place, overlays, canLeave } = sources;
   return {
@@ -238,7 +238,7 @@ function spaceChromeValue(
       return screenTitle() ?? place() ?? title();
     },
     get role() {
-      return canEnd() ? 'host' : 'guest';
+      return canStop() ? 'host' : 'guest';
     },
     get hostName() {
       return hostPerson()?.name ?? '';
@@ -263,8 +263,8 @@ function spaceChromeValue(
     get onLeave() {
       return canLeave() ? sessionUi.onRequestLeave : undefined;
     },
-    get onEnd() {
-      return canEnd() ? sessionUi.onRequestEnd : undefined;
+    get onStop() {
+      return canStop() ? sessionUi.onRequestStop : undefined;
     },
     onMinimize: () => sessionUi.onPressHome(),
     onPersonAction: usePersonAction(people, overlays),

@@ -28,13 +28,16 @@ export async function showSpacesTab(
     await minimizeSpace(ui, SPACE_WAIT_MS);
     await s.session.waitForIdle();
   }
+  if (await ui.get(Handles.spaceStoppedBack).isVisible()) {
+    // A stopped space shows the space's own top bar, not the tab bar.
+    await ui.get(Handles.spaceStoppedBack).tap({ timeoutMs: SPACE_WAIT_MS });
+    await s.session.waitForIdle();
+  }
   if (!(await ui.get(Handles.tabSpaces).isVisible())) {
     await Promise.resolve(backToTabs.act(s, actorId));
   }
   await ui.get(Handles.tabSpaces).tap({ timeoutMs: SPACE_WAIT_MS });
-  await ui
-    .get(Handles.spaceCreate)
-    .expect.visible({ timeoutMs: SPACE_WAIT_MS });
+  await ui.get(Handles.spaceStart).expect.visible({ timeoutMs: SPACE_WAIT_MS });
 }
 
 export async function waitActiveSpace(
@@ -220,7 +223,7 @@ export async function confirmSpaceMutation(
 }
 
 export const SPACE_LINK_RECOVERY = [
-  Handles.spaceEnded,
+  Handles.spaceStopped,
   Handles.spaceJoinUnavailable,
   Handles.spaceNotFound,
   Handles.spaceHostOffline,

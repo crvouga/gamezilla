@@ -42,6 +42,8 @@ export const MemberJoined = spaceLogEvtNs(
 );
 export const MemberLeft = spaceLogEvtNs('member-left', validateMemberPayload);
 export const SpaceRenamed = spaceLogEvtNs('renamed', validateRenamedPayload);
+// The stored event keeps its original wire name: room logs already on disk
+// replay by it, so renaming it would leave stopped spaces looking open.
 export const SpaceEnded = spaceLogEvtNs('ended', validateEmptyPayload);
 
 export const spaceLogCommandRouter: MessageRouter<
@@ -78,6 +80,6 @@ export const spaceLogEventReducer: MessageRouter<RoomState, void, RoomState> =
     .on(SpaceRenamed, (state) => state)
     .on(SpaceEnded, (state) => ({
       ...state,
-      ...SpaceMembersRoomAttr.ended(true),
+      ...SpaceMembersRoomAttr.stopped(true),
       ...SpaceMembersRoomAttr.seats({}),
     }));

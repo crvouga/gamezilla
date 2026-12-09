@@ -11,11 +11,11 @@ export const mySpaces = defineQuery({
     const visible = actorVisibleSpaceIdsSql(actor);
     const rows = await ctx.db.query(sql`
       SELECT
-        s.id, s.title, s.host_id, s.created_at, s.ended_at, s.visibility,
+        s.id, s.title, s.host_id, s.created_at, s.stopped_at, s.ended_at, s.visibility,
         s.host_account_id, s.host_member_id, s.deleted_at
       FROM (${visible}) AS visible
       JOIN spaces AS s ON s.id = visible.id
-      ORDER BY CASE WHEN s.ended_at IS NULL THEN 0 ELSE 1 END, s.id`);
+      ORDER BY CASE WHEN (s.stopped_at IS NULL AND s.ended_at IS NULL) THEN 0 ELSE 1 END, s.id`);
     return { spaces: rows };
   },
 });

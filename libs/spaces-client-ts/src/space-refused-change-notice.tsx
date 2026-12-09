@@ -4,25 +4,25 @@ import {
   useRefusedChanges,
 } from '@libs/app-env-client-ts/refused-change-notice';
 import { addSpaceUserMutation } from '@libs/spaces-shared-ts/add-space-user-mutation';
-import { createSpaceMutation } from '@libs/spaces-shared-ts/create-space-mutation';
-import { endSpaceMutation } from '@libs/spaces-shared-ts/end-space-mutation';
 import { leaveSpaceMutation } from '@libs/spaces-shared-ts/leave-space-mutation';
 import { removeSpaceUserMutation } from '@libs/spaces-shared-ts/remove-space-user-mutation';
 import { renameSpaceMutation } from '@libs/spaces-shared-ts/rename-space-mutation';
+import { startSpaceMutation } from '@libs/spaces-shared-ts/start-space-mutation';
+import { stopSpaceMutation } from '@libs/spaces-shared-ts/stop-space-mutation';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 const IN_SPACE_CHANGES: readonly string[] = [
   renameSpaceMutation.name,
-  endSpaceMutation.name,
+  stopSpaceMutation.name,
   leaveSpaceMutation.name,
   addSpaceUserMutation.name,
   removeSpaceUserMutation.name,
 ];
 
 const LOBBY_CHANGES: readonly string[] = [
-  createSpaceMutation.name,
-  endSpaceMutation.name,
+  startSpaceMutation.name,
+  stopSpaceMutation.name,
   leaveSpaceMutation.name,
 ];
 

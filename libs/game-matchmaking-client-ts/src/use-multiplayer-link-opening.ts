@@ -1,7 +1,7 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { LINKED_MULTIPLAYER_PARAM } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
 import { spaceGameHref } from '@libs/spaces-client-ts/space-routes';
-import { useCreateSpace } from '@libs/spaces-client-ts/use-create-space';
+import { useStartSpace } from '@libs/spaces-client-ts/use-start-space';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -29,7 +29,7 @@ export function useHostedSpaceId(myId: Accessor<string>): {
   const { rows, isLoading } = createQuery(
     () => sql<SpaceRow>`
       SELECT id FROM spaces
-      WHERE ended_at IS NULL AND deleted_at IS NULL
+      WHERE (stopped_at IS NULL AND ended_at IS NULL) AND deleted_at IS NULL
         AND (host_account_id = ${myId()} OR host_member_id = ${myId()})
       ORDER BY created_at DESC
       LIMIT 1
@@ -49,7 +49,7 @@ export function useMultiplayerLinkOpening(
   const myId = useMyId();
   const router = useRouter();
   const timers = useTimers();
-  const createSpace = useCreateSpace();
+  const startSpace = useStartSpace();
   const hosted = useHostedSpaceId(myId);
   const [opening, setOpening] = createSignal<MultiplayerLinkOpening>({
     kind: 'opening',
@@ -59,7 +59,7 @@ export function useMultiplayerLinkOpening(
   const resolveTarget = async (): Promise<MultiplayerLinkTarget> => {
     const hostedId = untrack(hosted.id);
     if (hostedId !== null) return { kind: 'space', spaceId: hostedId };
-    const created = await createSpace();
+    const created = await startSpace();
     return created.kind === 'limited'
       ? { kind: 'spaceLimited', decision: created.decision }
       : { kind: 'space', spaceId: created.spaceId };

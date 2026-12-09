@@ -29,8 +29,8 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
-  createSpace,
   reopenSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { poolIds, puzzleGameId } from './puzzle-world';
@@ -41,7 +41,7 @@ const SOLVER_SPACE = 'puzzle-adding:solver-space';
 async function onTeam(w: HarnessWorld, actor: Actor) {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(joinPuzzleTeam, actor);
-  await w.s.apply(createSpace, actor);
+  await w.s.apply(startSpace, actor);
   w.memo.set(SOLVER_SPACE, await w.s.read(readSpaceLink, actor));
   await w.s.apply(followPuzzleImport, actor, puzzleGameId(w));
   await untilPuzzleImport(w.s, actor, {

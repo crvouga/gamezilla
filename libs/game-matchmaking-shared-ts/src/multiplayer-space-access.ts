@@ -75,7 +75,7 @@ export async function requireMultiplayerParticipant(
     JOIN chess_multiplayer_players AS p ON p.game_id = g.id
     JOIN spaces AS s ON s.host_member_id = p.owner_id
     WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
-      AND s.ended_at IS NULL AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`);
+      AND (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`);
   const game = rows[0];
   if (game === undefined)
     throw new MutationError(
@@ -112,7 +112,7 @@ export async function requireMultiplayerParticipantGame(
       JOIN chess_multiplayer_players AS p ON p.game_id = g.id
       JOIN spaces AS s ON s.host_member_id = p.owner_id
       WHERE g.id = ${args.gameId} AND s.id = ${args.spaceId}
-        AND s.ended_at IS NULL AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`),
+        AND (s.stopped_at IS NULL AND s.ended_at IS NULL) AND s.deleted_at IS NULL AND g.deleted_at IS NULL AND p.deleted_at IS NULL`),
   ]);
   const watch = decideInMutationSnapshot(
     permissions,

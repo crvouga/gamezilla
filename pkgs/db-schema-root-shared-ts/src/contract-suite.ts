@@ -262,6 +262,43 @@ function registerRenameBackfillTests(factory: DbSchemaContractFactory): void {
     }
   });
 
+  test('renamedFrom beside a still-declared old column backfills and keeps both', async () => {
+    const { client, reconcile, close } = await factory.open();
+    try {
+      const v1 = registerTables([
+        defineTable({
+          domain: 'notes',
+          name: 'notes',
+          columns: { name: 'text' },
+        }),
+      ]);
+      await reconcile(v1);
+      await client.run(
+        raw(`INSERT INTO notes (id, name) VALUES ('1', 'alice')`)
+      );
+      const v2 = registerTables([
+        defineTable({
+          domain: 'notes',
+          name: 'notes',
+          columns: {
+            name: 'text',
+            display_name: { type: 'text', renamedFrom: 'name' },
+          },
+        }),
+      ]);
+      await reconcile(v2);
+      await reconcile(v2);
+      const rows = await client.query<{ name: string; display_name: string }>(
+        raw<{ name: string; display_name: string }>(
+          `SELECT name, display_name FROM notes WHERE id = '1'`
+        )
+      );
+      expect(rows[0]).toEqual({ name: 'alice', display_name: 'alice' });
+    } finally {
+      await close();
+    }
+  });
+
   registerBackfillRerunTest(factory);
 }
 

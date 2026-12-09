@@ -37,7 +37,7 @@ test('an invitation timeout distinguishes the server space from the guest’s co
   try {
     for (const db of [local, server]) {
       await db.run(
-        sql`CREATE TABLE spaces (id TEXT, visibility TEXT, ended_at TEXT, deleted_at TEXT)`
+        sql`CREATE TABLE spaces (id TEXT, visibility TEXT, stopped_at TEXT, ended_at TEXT, deleted_at TEXT)`
       );
     }
     await server.run(

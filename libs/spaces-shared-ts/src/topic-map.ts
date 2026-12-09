@@ -8,6 +8,7 @@ import type {
   TopicMapCtx,
 } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import { isSpaceRowStopped } from './space-participation-policy';
 
 function hostTopics(row: Record<string, unknown>): Topic[] {
   const out: Topic[] = [];
@@ -87,9 +88,9 @@ async function hostFriendTopics(
   return topics;
 }
 
-function spaceHasEnded(held: HeldRows, spaceId: string): boolean {
+function spaceHasStopped(held: HeldRows, spaceId: string): boolean {
   return (held['spaces'] ?? []).some(
-    (space) => space['id'] === spaceId && space['ended_at'] != null
+    (space) => space['id'] === spaceId && isSpaceRowStopped(space)
   );
 }
 
@@ -110,7 +111,7 @@ export const SPACES_TOPIC_MAP = {
         String(row['host_account_id'] ?? ''),
         String(row['host_member_id'] ?? '')
       );
-      if (row['ended_at'] != null) {
+      if (isSpaceRowStopped(row)) {
         const party = await partyUserTopics(db, id);
         return [...new Set([...base, ...party, ...friendTopics])];
       }
@@ -120,7 +121,7 @@ export const SPACES_TOPIC_MAP = {
       const id = String(row['id'] ?? '');
       if (
         id.length === 0 ||
-        row['ended_at'] != null ||
+        isSpaceRowStopped(row) ||
         row['deleted_at'] != null
       ) {
         return [];
@@ -146,7 +147,7 @@ export const SPACES_TOPIC_MAP = {
     subscribeTopics(row, ctx, held) {
       if (row['user_id'] !== ctx.actorId) return [];
       const spaceId = String(row['space_id'] ?? '');
-      if (spaceId.length === 0 || spaceHasEnded(held, spaceId)) return [];
+      if (spaceId.length === 0 || spaceHasStopped(held, spaceId)) return [];
       return [`room:${spaceId}`];
     },
   },
@@ -177,13 +178,13 @@ async function openSpacesForUsers(
   const rows = await db.query(sql<SpaceUserRow>`
     SELECT id AS space_id, host_member_id AS user_id
     FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND host_member_id IN (${join(ids)})
     UNION
     SELECT id AS space_id, host_account_id AS user_id
     FROM spaces
-    WHERE ended_at IS NULL
+    WHERE (stopped_at IS NULL AND ended_at IS NULL)
       AND deleted_at IS NULL
       AND host_account_id IN (${join(ids)})
     UNION
@@ -191,7 +192,7 @@ async function openSpacesForUsers(
     FROM spaces_users AS su
     INNER JOIN spaces AS s ON s.id = su.space_id
     WHERE su.deleted_at IS NULL
-      AND s.ended_at IS NULL
+      AND (s.stopped_at IS NULL AND s.ended_at IS NULL)
       AND s.deleted_at IS NULL
       AND su.user_id IN (${join(ids)})
   `);
@@ -238,7 +239,7 @@ function isUserInHeldSpace(
 }
 
 function openSpaceId(space: QueryRow): string | null {
-  if (space['ended_at'] != null || space['deleted_at'] != null) return null;
+  if (isSpaceRowStopped(space) || space['deleted_at'] != null) return null;
   const id = space['id'];
   return typeof id === 'string' && id.length > 0 ? id : null;
 }

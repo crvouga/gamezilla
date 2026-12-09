@@ -81,7 +81,8 @@ const seatsNs = createAttrNamespace('space', 'members');
 
 export const SpaceMembersRoomAttr = {
   seats: seatsNs.json('seats', parseSeats),
-  ended: seatsNs.boolean('ended', (value) => value === true),
+  // Stored room state keeps the attribute's original name, `ended`.
+  stopped: seatsNs.boolean('ended', (value) => value === true),
   away: seatsNs.json('away', parseAway),
   restrictions: seatsNs.array('restrictions', parseRestrictions),
 } as const;
@@ -180,7 +181,7 @@ export function spaceAwayChanges(
   state: RoomState,
   present: readonly string[]
 ): boolean {
-  if (SpaceMembersRoomAttr.ended.from(state)) return false;
+  if (SpaceMembersRoomAttr.stopped.from(state)) return false;
   const away = Object.keys(SpaceMembersRoomAttr.away.from(state)).sort();
   const next = Object.keys(nextSpaceAway(state, present, 0)).sort();
   return away.join('\n') !== next.join('\n');

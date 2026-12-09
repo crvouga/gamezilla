@@ -36,8 +36,8 @@ async function dismissInvitation(harness: HarnessClientEnv): Promise<void> {
   await waitFor(() => expect(modals()).toHaveLength(0));
 }
 
-async function clickCreateSpace(harness: HarnessClientEnv): Promise<void> {
-  fireEvent.click(screen.getByTestId(Handles.spaceCreate));
+async function clickStartSpace(harness: HarnessClientEnv): Promise<void> {
+  fireEvent.click(screen.getByTestId(Handles.spaceStart));
   await harness.session.waitForIdle();
   await waitFor(() => expect(modals()).toHaveLength(1));
 }
@@ -75,7 +75,7 @@ test.each([false, true])(
       }
 
       for (let attempt = 0; attempt < 3; attempt++) {
-        await clickCreateSpace(harness);
+        await clickStartSpace(harness);
         expectInvitationDetails();
         expect(
           screen.getByTestId(Handles.spacesHostingCount)
@@ -83,7 +83,7 @@ test.each([false, true])(
         await dismissInvitation(harness);
       }
 
-      await clickCreateSpace(harness);
+      await clickStartSpace(harness);
       fireEvent.click(
         screen.getByTestId(`${Handles.spacesHostingLimit}-action`)
       );

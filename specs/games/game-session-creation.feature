@@ -2,7 +2,7 @@
 Feature: Create a game session
   When people want to play the game together, the host wants to choose who plays each side, so a person or a bot fits the same game session.
 
-  Rule: Only the host creates the space's game session
+  Rule: Only the host starts the space's game session
 
     @regression:chess-custom-client-schedules
     Scenario: A guest creates a game without signing in

@@ -5,15 +5,15 @@ import { RecommendedSpacesSection } from './recommended-spaces-section';
 import { LobbyRefusedChangeNotice } from './space-refused-change-notice';
 import { openSpaceDetail } from './space-routes';
 import { SpacesScreenView } from './spaces-screen-view';
-import { useCreateSpace } from './use-create-space';
 import { useSpacesListReady } from './use-spaces-list-ready';
 import { useSpacesLobby } from './use-spaces-lobby';
+import { useStartSpace } from './use-start-space';
 
-function useStartSpace(): ScreenBasePrimaryAction['operation'] {
+function useOpenNewSpace(): ScreenBasePrimaryAction['operation'] {
   const router = useRouter();
-  const createSpace = useCreateSpace();
+  const startSpace = useStartSpace();
   return async () => {
-    const result = await createSpace();
+    const result = await startSpace();
     if (result.kind === 'limited') return 'declined';
     openSpaceDetail(router, result.spaceId);
     return undefined;
@@ -23,7 +23,7 @@ function useStartSpace(): ScreenBasePrimaryAction['operation'] {
 /** `/`: wires `SpacesScreenView` to local data, creation and navigation. */
 export function SpacesScreen(): JSX.Element {
   const router = useRouter();
-  const startSpace = useStartSpace();
+  const startSpace = useOpenNewSpace();
   const listReady = useSpacesListReady();
   const lobby = useSpacesLobby();
   return (
@@ -31,13 +31,14 @@ export function SpacesScreen(): JSX.Element {
       status={listReady() ? lobby.status() : 'loading'}
       hostedCount={lobby.hostedCount()}
       spaces={lobby.spaces()}
+      stoppedSpaces={lobby.stoppedSpaces()}
       notice={<LobbyRefusedChangeNotice />}
       recommended={
         <RecommendedSpacesSection
           onJoinSpace={(spaceId) => openSpaceDetail(router, spaceId)}
         />
       }
-      onCreateSpace={startSpace}
+      onStartSpace={startSpace}
       onOpenSpace={(spaceId) => openSpaceDetail(router, spaceId)}
     />
   );

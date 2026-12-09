@@ -22,11 +22,17 @@ import {
 export const spaceServiceCmdNs = createMessageNamespace('space-service-cmd');
 export const ApplySpaceMembership = spaceServiceCmdNs(
   'apply-membership',
-  (value): value is { memberId: string; change: 'joined' | 'left' | 'ended' } =>
+  (
+    value
+  ): value is {
+    memberId: string;
+    // 'ended' is the legacy name of 'stopped', still accepted from queued commands.
+    change: 'joined' | 'left' | 'stopped' | 'ended';
+  } =>
     isPlainRecord(value) &&
     typeof value['memberId'] === 'string' &&
     value['memberId'].length > 0 &&
-    ['joined', 'left', 'ended'].includes(String(value['change']))
+    ['joined', 'left', 'stopped', 'ended'].includes(String(value['change']))
 );
 
 export const ApplySpaceRestrictions = spaceServiceCmdNs(
@@ -77,6 +83,7 @@ export const spaceServiceCommandRouter = createMessageRouter<
     return {
       ok: true,
       events:
+        command.payload.change === 'stopped' ||
         command.payload.change === 'ended'
           ? [SpaceEnded({})]
           : command.payload.change === 'joined'

@@ -1,5 +1,7 @@
 export type SpacesErrorCode =
   | 'SPACE_NOT_FOUND'
+  | 'SPACE_STOPPED'
+  /** Legacy name of `SPACE_STOPPED`; older clients may still send or read it. */
   | 'SPACE_ENDED'
   | 'SPACE_FORBIDDEN'
   | 'SPACE_HOST_ALREADY_MEMBER'

@@ -5,11 +5,14 @@ import { useHostedSpaceCount } from './use-hosted-space-count';
 import { useJoinableLiveSpaceIds } from './use-joinable-live-space-ids';
 import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
 import { useSpaceCardData } from './use-space-card-data';
+import { useStoppedSpaceIds } from './use-stopped-space-ids';
 
 export type SpacesLobbyRead = {
   readonly status: Accessor<SpacesLobbyStatus>;
   readonly hostedCount: Accessor<number>;
   readonly spaces: Accessor<readonly SpaceCardData[]>;
+  /** Spaces the viewer hosted that have stopped, most recent first. */
+  readonly stoppedSpaces: Accessor<readonly SpaceCardData[]>;
 };
 
 function sortCurrentSpacesFirst(
@@ -30,7 +33,11 @@ export function useSpacesLobby(): SpacesLobbyRead {
   const orderedIds = createMemo(() =>
     sortCurrentSpacesFirst(joinable.spaceIds(), new Set(open.spaceIds()))
   );
+  const stopped = useStoppedSpaceIds();
   const cards = mapArray(orderedIds, (spaceId) =>
+    useSpaceCardData(() => spaceId)
+  );
+  const stoppedCards = mapArray(stopped.spaceIds, (spaceId) =>
     useSpaceCardData(() => spaceId)
   );
   return {
@@ -38,18 +45,26 @@ export function useSpacesLobby(): SpacesLobbyRead {
       hosted.isLoading() ||
       joinable.isLoading() ||
       open.isLoading() ||
-      cards().some((card) => card().loading)
+      stopped.isLoading() ||
+      cards().some((card) => card().loading) ||
+      stoppedCards().some((card) => card().loading)
         ? 'loading'
         : 'ready',
     hostedCount: hosted.count,
     spaces: createMemo(() =>
       cards()
         .map((card) => card())
-        .filter((card) => !card.ended)
+        .filter((card) => !card.stopped)
         .map((card) => ({
           ...card,
           hostedByViewer: joinable.hostedIds().has(card.spaceId),
         }))
+    ),
+    stoppedSpaces: createMemo(() =>
+      stoppedCards()
+        .map((card) => card())
+        .filter((card) => card.stopped)
+        .map((card) => ({ ...card, hostedByViewer: true }))
     ),
   };
 }

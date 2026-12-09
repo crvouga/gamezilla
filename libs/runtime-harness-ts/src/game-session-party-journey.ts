@@ -12,10 +12,10 @@ import {
 } from './game-session-party-turn';
 import {
   check,
-  endActiveSpace,
   hostSpace,
   JOURNEY_WAIT_MS,
   openGameSetupInSpace,
+  stopActiveSpace,
   tap,
 } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
@@ -105,7 +105,7 @@ export async function playGameSessionPartyJourney(
   );
   await host.open('signed-in');
   await host.openPeer('signed-in');
-  host.defer(`${game.shared.id}-party-space`, endActiveSpace);
+  host.defer(`${game.shared.id}-party-space`, stopActiveSpace);
   await host.act('hostPartySpace', hostSpace);
   await host.openGuest(await host.spaceLink());
   await host.actAsGuest('joinPartySpace', joinFromLink);

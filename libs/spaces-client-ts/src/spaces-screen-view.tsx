@@ -17,10 +17,12 @@ export type SpacesScreenViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
+  /** Spaces the viewer hosted that have stopped, folded away. */
+  readonly stoppedSpaces?: readonly SpaceCardData[] | undefined;
   /** A refused create / end / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
   readonly recommended?: JSX.Element | undefined;
-  readonly onCreateSpace: ScreenBasePrimaryAction['operation'];
+  readonly onStartSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
 };
 
@@ -39,11 +41,11 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         success: t`Ready`,
         error: t`Couldn't open`,
       },
-      operation: () => props.onCreateSpace(),
+      operation: () => props.onStartSpace(),
       successCue: 'space-joined',
       successHoldMs: 0,
       icon: PlusIcon,
-      dataSet: { testid: Handles.spaceCreate },
+      dataSet: { testid: Handles.spaceStart },
     })
   );
   return (
@@ -57,6 +59,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         status={props.status}
         hostedCount={props.hostedCount}
         spaces={props.spaces}
+        stoppedSpaces={props.stoppedSpaces}
         recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
       />

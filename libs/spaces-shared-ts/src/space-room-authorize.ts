@@ -30,6 +30,7 @@ import {
 export const SPACE_ROOM_GRANT_KEYS = [
   PERMISSION.spacesSelectGame,
   PERMISSION.spacesLeave,
+  PERMISSION.spacesStop,
   PERMISSION.spacesEnd,
   PERMISSION.spacesRename,
 ] as const;

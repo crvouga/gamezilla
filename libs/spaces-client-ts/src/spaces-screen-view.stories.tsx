@@ -10,6 +10,7 @@ import {
   LOBBY_SPACES,
   LONG_SPACE,
   SECOND_HOSTED_SPACE,
+  STOPPED_SPACES,
 } from './spaces-story.example';
 
 const meta = {
@@ -25,7 +26,7 @@ const meta = {
     status: 'ready',
     hostedCount: 2,
     spaces: LOBBY_SPACES,
-    onCreateSpace: fn(() => Promise.resolve()),
+    onStartSpace: fn(() => Promise.resolve()),
     onOpenSpace: fn(),
   },
 } satisfies Meta<typeof SpacesScreenView>;
@@ -66,6 +67,24 @@ export const HostingSeveral: Story = {
   },
 };
 
+/**
+ * Stopped spaces are never deleted: the host finds them under "Stopped
+ * spaces", folded away until asked for. Opening the section lists them.
+ */
+export const WithStoppedSpaces: Story = {
+  args: { stoppedSpaces: STOPPED_SPACES },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const section = await canvas.findByRole('button', {
+      name: 'Stopped spaces (2)',
+    });
+    await expect(section).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(section);
+    await expect(section).toHaveAttribute('aria-expanded', 'true');
+    await expect(await canvas.findByText('Chess with Robin')).toBeVisible();
+  },
+};
+
 /** A long name gets two lines; a long host name ends in an ellipsis. */
 export const LongContent: Story = {
   args: { hostedCount: 0, spaces: [LONG_SPACE, JOINED_SPACE] },
@@ -93,7 +112,7 @@ export const OpenAndCreate: Story = {
       await canvas.findByTestId(Handles.spaceCard('robin_42'))
     );
     await expect(args.onOpenSpace).toHaveBeenCalledWith(FRIEND_SPACE.spaceId);
-    await userEvent.click(await canvas.findByTestId(Handles.spaceCreate));
-    await expect(args.onCreateSpace).toHaveBeenCalled();
+    await userEvent.click(await canvas.findByTestId(Handles.spaceStart));
+    await expect(args.onStartSpace).toHaveBeenCalled();
   },
 };

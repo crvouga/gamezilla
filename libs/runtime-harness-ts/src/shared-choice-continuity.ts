@@ -1,8 +1,8 @@
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import {
-  createSpace,
   openSpaceLink,
+  startSpace,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -10,7 +10,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 export const prepareSharedChoice = scenarioAction({
   name: 'prepareSharedChoice',
   act: async (s, actor: string) => {
-    await Promise.resolve(createSpace.act(s, 'bob'));
+    await Promise.resolve(startSpace.act(s, 'bob'));
     const link = await readSpaceLink(s, 'bob');
     if (link === null) throw new Error('The host has no space link');
     await Promise.resolve(openSpaceLink.act(s, actor, link));

@@ -33,7 +33,7 @@ function mount(size: { width: number; height: number }): HTMLElement {
               status="ready"
               hostedCount={2}
               spaces={LOBBY_SPACES}
-              onCreateSpace={() => Promise.resolve()}
+              onStartSpace={() => Promise.resolve()}
               onOpenSpace={() => undefined}
             />
           </TestViewportProvider>

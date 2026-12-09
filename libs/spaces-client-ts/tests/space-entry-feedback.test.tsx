@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { SpaceEndedScreenView } from '@libs/spaces-client-ts/space-ended-screen-view';
 import type {
   SpaceJoinConnection,
   SpaceJoinStatus,
 } from '@libs/spaces-client-ts/space-join-screen-view';
 import { SpaceJoinScreenView } from '@libs/spaces-client-ts/space-join-screen-view';
+import { SpaceStoppedScreenView } from '@libs/spaces-client-ts/space-stopped-screen-view';
 import { JOINED_SPACE } from '@libs/spaces-client-ts/spaces-story.example';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -141,10 +141,10 @@ test('an unanswered join floats beside the check action and clears when confirme
   expect(screen.queryByTestId(Handles.spaceJoinNotConfirmed)).toBeNull();
 });
 
-test('an ended space uses the Spaces empty state and offers a way back', () => {
+test('a stopped space uses the Spaces empty state and offers a way back', () => {
   let returned = false;
   mount(() => (
-    <SpaceEndedScreenView
+    <SpaceStoppedScreenView
       title="Friday game night"
       hostName="Avery"
       onBackToSpaces={() => {
@@ -158,14 +158,24 @@ test('an ended space uses the Spaces empty state and offers a way back', () => {
     .closest('[data-component="EmptyState"]');
   const heading = screen.getByRole('heading', {
     level: 1,
-    name: 'This space has ended',
+    name: 'This space has stopped',
   });
-  const back = screen.getByRole('button', { name: 'Back to Spaces' });
+  const back = screen.getByTestId(Handles.spaceStoppedBack);
   expect(emptyState).not.toBeNull();
   expect(emptyState?.contains(heading)).toBe(true);
   expect(emptyState?.contains(back)).toBe(true);
-  expect(back.getAttribute('data-testid')).toBe(Handles.spaceEndedBack);
+  // The body is the stopped space's; the top bar is the space's own.
+  const bar = screen
+    .getByTestId(Handles.spaceStopped)
+    .querySelector('[data-component="SpaceBar"]');
+  expect(bar).not.toBeNull();
+  expect(bar?.contains(screen.getByTestId(Handles.spaceBackToSpaces))).toBe(
+    true
+  );
   fireEvent.click(back);
+  expect(returned).toBe(true);
+  returned = false;
+  fireEvent.click(screen.getByTestId(Handles.spaceBackToSpaces));
   expect(returned).toBe(true);
 });
 

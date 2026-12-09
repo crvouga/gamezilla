@@ -16,7 +16,7 @@ test.each([
   ({ game, width, role }) => {
     const minimize = mock();
     const leave = mock();
-    const end = mock();
+    const stop = mock();
     const { container } = renderUi(
       () => (
         <SpaceShell
@@ -27,7 +27,7 @@ test.each([
           onMembers={mock()}
           onSettings={role === 'host' ? mock() : undefined}
           onLeave={leave}
-          onEnd={role === 'host' ? end : undefined}
+          onStop={role === 'host' ? stop : undefined}
           onMinimize={minimize}
         >
           <p>{game}</p>
@@ -42,17 +42,20 @@ test.each([
       'People in this space',
       ...(role === 'host' ? ['Space settings'] : []),
       'Minimize space',
-      role === 'host' ? 'End space' : 'Leave space',
+      role === 'host' ? 'Stop space' : 'Leave space',
     ]);
     fireEvent.click(
       within(bar).getByRole('button', { name: 'Minimize space' })
     );
     expect(minimize).toHaveBeenCalledTimes(1);
     expect(leave).not.toHaveBeenCalled();
-    expect(end).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
     if (role === 'host') {
-      const endButton = within(bar).getByRole('button', { name: 'End space' });
-      const path = endButton.querySelector('svg path')?.getAttribute('d') ?? '';
+      const stopButton = within(bar).getByRole('button', {
+        name: 'Stop space',
+      });
+      const path =
+        stopButton.querySelector('svg path')?.getAttribute('d') ?? '';
       expect(path).not.toBe('');
       expect(path).not.toBe(
         'M15.5 4c.28 0 .5.22.5.5v11a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11c0-.28.22-.5.5-.5zm-11-1C3.67 3 3 3.67 3 4.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5z'
@@ -66,7 +69,7 @@ test('permission changes update the bar; Minimize stays, before any destructive 
   const [grants, setGrants] = createSignal({
     settings: false,
     leave: false,
-    end: false,
+    stop: false,
   });
   const role = 'guest' as const;
   const { container } = renderUi(() => (
@@ -78,7 +81,7 @@ test('permission changes update the bar; Minimize stays, before any destructive 
       onMinimize={press}
       onSettings={grants().settings ? press : undefined}
       onLeave={grants().leave ? press : undefined}
-      onEnd={grants().end ? press : undefined}
+      onStop={grants().stop ? press : undefined}
     >
       <p>{'Stage'}</p>
     </SpaceShell>
@@ -90,7 +93,7 @@ test('permission changes update the bar; Minimize stays, before any destructive 
       fc.record({
         settings: fc.boolean(),
         leave: fc.boolean(),
-        end: fc.boolean(),
+        stop: fc.boolean(),
       }),
       (next) => {
         setGrants(next);
@@ -100,9 +103,9 @@ test('permission changes update the bar; Minimize stays, before any destructive 
         ).toBe(next.settings);
         expect(
           bar.queryByRole('button', { name: 'Leave space' }) !== null
-        ).toBe(next.leave && !next.end);
-        expect(bar.queryByRole('button', { name: 'End space' }) !== null).toBe(
-          next.end
+        ).toBe(next.leave && !next.stop);
+        expect(bar.queryByRole('button', { name: 'Stop space' }) !== null).toBe(
+          next.stop
         );
         const labels = bar
           .getAllByRole('button')
@@ -110,7 +113,7 @@ test('permission changes update the bar; Minimize stays, before any destructive 
         const minimize = labels.indexOf('Minimize space');
         expect(minimize).toBeGreaterThan(0);
         const destructive = labels.findIndex(
-          (label) => label === 'Leave space' || label === 'End space'
+          (label) => label === 'Leave space' || label === 'Stop space'
         );
         if (destructive !== -1) expect(destructive).toBeGreaterThan(minimize);
         expect(labels.length - 1).toBe(

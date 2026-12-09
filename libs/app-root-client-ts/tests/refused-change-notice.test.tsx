@@ -89,9 +89,9 @@ function renderNotices(
               <RefusedChangeNotice
                 mutations={[
                   'renameSpace',
-                  'endSpace',
+                  'stopSpace',
                   'leaveSpace',
-                  'createSpace',
+                  'startSpace',
                   'publishPuzzleContent',
                 ]}
                 toldElsewhere={toldElsewhere}
@@ -168,7 +168,7 @@ test('a refused change is told inline where it lives, says what and why, and sta
 });
 
 // regression: missing-space-refusal-claims-restoration
-test.each(['endSpace', 'leaveSpace', 'renameSpace'])(
+test.each(['stopSpace', 'leaveSpace', 'renameSpace'])(
   'a missing space refusal for %s never claims the space was restored',
   (mutationName) => {
     const { engine } = refusalsEngine([
@@ -228,7 +228,7 @@ test('a new space refused because its id belongs to another account says so and 
   const { engine } = refusalsEngine([
     {
       mutationId: 'create-after-sign-in',
-      mutationName: 'createSpace',
+      mutationName: 'startSpace',
       code: 'SPACE_TAKEN',
       message: 'This space already belongs to another account.',
       meta: null,
@@ -252,7 +252,7 @@ test('a new space refused for the hosting limit is told by the invitation, not a
   const { engine } = refusalsEngine([
     {
       mutationId: 'create-over-limit',
-      mutationName: 'createSpace',
+      mutationName: 'startSpace',
       code: 'limit_reached',
       message: 'Limit reached: hostedSpaces',
       meta: null,

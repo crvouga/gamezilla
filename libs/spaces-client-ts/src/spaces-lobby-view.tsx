@@ -1,5 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Collapsible } from '@pkgs/ui-root-client-ts/collapsible';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
@@ -25,6 +26,8 @@ export type SpacesLobbyViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
+  /** Spaces the viewer hosted that have stopped; kept, never deleted. */
+  readonly stoppedSpaces?: readonly SpaceCardData[] | undefined;
   /** Recommended spaces surfaced below the viewer's spaces. */
   readonly recommended?: JSX.Element | undefined;
   readonly onOpenSpace: (spaceId: string) => void;
@@ -84,34 +87,65 @@ function SpacesCardGrid(props: {
   );
 }
 
+function SpacesList(props: {
+  readonly spaces: readonly SpaceCardData[];
+  readonly onOpenSpace: (spaceId: string) => void;
+}): JSX.Element {
+  const mode = useLayoutMode();
+  return (
+    <Show
+      when={mode() === 'wide'}
+      fallback={
+        <MenuSection>
+          <For keyed={false} each={props.spaces}>
+            {(space) => (
+              <SpaceCardView
+                space={space()}
+                onOpen={() => props.onOpenSpace(space().spaceId)}
+              />
+            )}
+          </For>
+        </MenuSection>
+      }
+    >
+      <SpacesCardGrid spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
+    </Show>
+  );
+}
+
 function SpacesGroup(props: {
   readonly title: JSX.Element;
   readonly titleTestId?: string | undefined;
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
 }): JSX.Element {
-  const mode = useLayoutMode();
   return (
     <StackVertical gap="sm">
       <SpacesGroupHeading title={props.title} testId={props.titleTestId} />
-      <Show
-        when={mode() === 'wide'}
-        fallback={
-          <MenuSection>
-            <For keyed={false} each={props.spaces}>
-              {(space) => (
-                <SpaceCardView
-                  space={space()}
-                  onOpen={() => props.onOpenSpace(space().spaceId)}
-                />
-              )}
-            </For>
-          </MenuSection>
-        }
-      >
-        <SpacesCardGrid spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
-      </Show>
+      <SpacesList spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
     </StackVertical>
+  );
+}
+
+/**
+ * The viewer's stopped spaces, folded away until asked for: a stopped space
+ * is never deleted, but it is not what the lobby is for.
+ */
+function StoppedSpaces(props: {
+  readonly spaces: readonly SpaceCardData[];
+  readonly onOpenSpace: (spaceId: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  const count = (): number => props.spaces.length;
+  return (
+    <Show when={count() > 0}>
+      <Collapsible
+        title={t`Stopped spaces (${count()})`}
+        dataSet={{ testid: Handles.spacesStopped }}
+      >
+        <SpacesList spaces={props.spaces} onOpenSpace={props.onOpenSpace} />
+      </Collapsible>
+    </Show>
   );
 }
 
@@ -151,7 +185,8 @@ function HostedSpaces(props: {
 /**
  * The lobby body: the spaces the viewer hosts in their own group, then the
  * spaces shared with them (a friend's live space, one they were added to),
- * each group its own panel. It is loading until it has answered — never
+ * each group its own panel, then the viewer's stopped spaces in a section
+ * that starts collapsed. It is loading until it has answered — never
  * "No spaces yet" before then, because an empty lobby is an answer, not a
  * guess.
  */
@@ -162,6 +197,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
   const shared = createMemo(() =>
     props.spaces.filter((space) => !space.hostedByViewer)
   );
+  const stopped = (): readonly SpaceCardData[] => props.stoppedSpaces ?? [];
   return (
     <Show
       when={props.status === 'ready'}
@@ -182,6 +218,10 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                 onOpenSpace={props.onOpenSpace}
               />
               <SpacesEmptyState />
+              <StoppedSpaces
+                spaces={stopped()}
+                onOpenSpace={props.onOpenSpace}
+              />
               {props.recommended}
             </>
           }
@@ -200,6 +240,10 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                   onOpenSpace={props.onOpenSpace}
                 />
               </Show>
+              <StoppedSpaces
+                spaces={stopped()}
+                onOpenSpace={props.onOpenSpace}
+              />
               {props.recommended}
             </StackVertical>
           </ScreenBodyScrollView>

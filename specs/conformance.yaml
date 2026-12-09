@@ -92,12 +92,12 @@ product:
     - { id: join a game session, context: games, decided by: game-session-access }
     - { id: watch a game session, context: games, decided by: game-session-access }
     - { id: play a game session, context: games, decided by: game-session-access }
-    - { id: create a space, context: spaces, decided by: access }
+    - { id: start a space, context: spaces, decided by: access }
     - { id: join a space, context: spaces, decided by: access }
     - { id: host another open space, context: spaces, decided by: hosting-limit }
     - { id: leave the space, context: spaces, decided by: space-roles }
     - { id: rename a space, context: spaces, decided by: space-roles }
-    - { id: end a space, context: spaces, decided by: space-roles }
+    - { id: stop a space, context: spaces, decided by: space-roles }
     - { id: manage who is in the space, context: spaces, decided by: space-roles }
     - { id: make the game choice, context: spaces, decided by: space-roles }
 

@@ -23,6 +23,10 @@ export const SpaceAttr = {
   createdAt: spaceNs
     .timestampOrNull('created-at', readTrimmedNullableString)
     .indexed({ sortable: true }),
+  stoppedAt: spaceNs
+    .timestampOrNull('stopped-at', readTrimmedNullableString)
+    .indexed(),
+  /** Legacy name of `stoppedAt`: still written, so older clients keep reading it. */
   endedAt: spaceNs
     .timestampOrNull('ended-at', readTrimmedNullableString)
     .indexed(),

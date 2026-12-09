@@ -16,7 +16,7 @@ Feature: Be in one space from more than one device
     Scenario: A second device cannot host a second space on a free account
       Given Alice is hosting a space
       And Alice is also signed in on another device
-      When Alice creates another space on her other device
+      When Alice starts another space on her other device
       Then Alice is told their hosting limit is reached and invited to get Plus
       And Alice hosts 1 space
 
@@ -31,21 +31,21 @@ Feature: Be in one space from more than one device
       And Alice sees Bob once in the space's presence
 
   Rule: Closing the app on one device leaves the person's other device in the space
-    No counter-example: closing the app never ends the space; the host leaving does.
+    No counter-example: closing the app never stops the space; the host leaving does.
 
     Scenario: Closing the app on the phone leaves the other device in the space
       Given Alice is hosting a space that Bob joined from the link
       And Alice's other device is in the space
       When Alice closes the app on her phone
       Then Alice's other device is in the space
-      And the space has not ended
+      And the space has not stopped
 
     Scenario: Closing the app does not leave the person idle
       Given Alice is hosting a space that Bob joined from the link
       And Alice has been idle for 2 minutes
       When Alice closes the app on her phone
       Then Bob sees Alice is not idle within 20 seconds
-      And the space has not ended
+      And the space has not stopped
 
   Rule: A host with another connected device in the space is still there for everyone else
     No counter-example: a host with no other device in the space is already covered when the host loses the connection.

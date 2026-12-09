@@ -175,7 +175,7 @@ async function upgrade(
 
 describe('room gateway: the grants a connection is admitted with', () => {
   // regression: room-guest-identity-uses-install
-  test('a guest connects as the same account that created their space', async () => {
+  test('a guest connects as the same account that started their space', async () => {
     await withBoundDevice(true, async (boundStore) => {
       const seen: RoomGrantsCtx[] = [];
       const result = await upgrade(grantingAndRecording(seen), {}, boundStore);

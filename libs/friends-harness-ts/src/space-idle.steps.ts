@@ -13,10 +13,10 @@ import { focusActor } from '@libs/harness-ts/shell-actions';
 import { type HarnessWorld, remember } from '@libs/harness-ts/spec-world';
 import { profileIdOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import {
-  createSpace,
   joinViaLink,
   returnToLobby,
   startSpace,
+  startSpaceForOutcome,
 } from '@libs/spaces-harness-ts/space-actions';
 import { stayIdle } from '@libs/spaces-harness-ts/space-idle-actions';
 import {
@@ -170,10 +170,10 @@ When(
 );
 
 When(
-  '{actor} creates another space on her other device',
+  '{actor} starts another space on her other device',
   async (w, actor: Actor) => {
     await w.s.apply(focusActor, otherDevice(actor));
-    await w.s.apply(startSpace, otherDevice(actor));
+    await w.s.apply(startSpaceForOutcome, otherDevice(actor));
   }
 );
 
@@ -199,7 +199,7 @@ Given(
   async (w, host: Actor, guest: Actor, minutes: number) => {
     await w.s.apply(signInWithGoogle, host);
     await w.s.apply(focusActor, host);
-    await w.s.apply(createSpace, host);
+    await w.s.apply(startSpace, host);
     const link = await w.s.read(readSpaceLink, host);
     if (link === null) throw new Error(`${host} is not in a space`);
     remember(w, 'spaceLink', link);
@@ -231,7 +231,7 @@ Then("{actor}'s phone is in the space", async (w, actor: Actor) => {
   expect(await w.s.read(activeSpaceVisible, actor)).toBe(true);
 });
 
-Then('the space has not ended', async (w) => {
+Then('the space has not stopped', async (w) => {
   const actors = await w.s.read((s) => [...s.actors.keys()]);
   for (const actor of actors) {
     expect(await w.s.read(spaceEndedShown, actor)).toBe(false);

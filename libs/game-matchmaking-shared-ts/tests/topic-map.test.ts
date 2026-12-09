@@ -41,8 +41,8 @@ test('batched multiplayer routing preserves every row destination and filters cl
   const db = SqlClientImplBunSqlite.openMemory();
   try {
     await db.run(sql`CREATE TABLE spaces (
-      id TEXT PRIMARY KEY, host_member_id TEXT, ended_at TEXT, deleted_at TEXT)`);
-    await db.run(sql`INSERT INTO spaces VALUES
+      id TEXT PRIMARY KEY, host_member_id TEXT, stopped_at TEXT, ended_at TEXT, deleted_at TEXT)`);
+    await db.run(sql`INSERT INTO spaces (id, host_member_id, ended_at, deleted_at) VALUES
       ('alice-room', 'alice', NULL, NULL),
       ('bob-room', 'bob', NULL, NULL),
       ('carol-room', 'carol', NULL, NULL),
@@ -102,8 +102,10 @@ test('hosted-space routing reads fresh ownership and closure state on every call
   const db = SqlClientImplBunSqlite.openMemory();
   try {
     await db.run(sql`CREATE TABLE spaces (
-      id TEXT PRIMARY KEY, host_member_id TEXT, ended_at TEXT, deleted_at TEXT)`);
-    await db.run(sql`INSERT INTO spaces VALUES ('room', 'alice', NULL, NULL)`);
+      id TEXT PRIMARY KEY, host_member_id TEXT, stopped_at TEXT, ended_at TEXT, deleted_at TEXT)`);
+    await db.run(
+      sql`INSERT INTO spaces (id, host_member_id, ended_at, deleted_at) VALUES ('room', 'alice', NULL, NULL)`
+    );
     const rows = {
       chess_multiplayer_players: [
         { id: 'same', owner_id: 'alice' },

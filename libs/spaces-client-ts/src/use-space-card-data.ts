@@ -12,7 +12,7 @@ import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
 export type SpaceCardRead = SpaceCardData & {
-  readonly ended: boolean;
+  readonly stopped: boolean;
   readonly loading: boolean;
 };
 
@@ -40,7 +40,7 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
 export function useSpaceCardData(
   spaceId: Accessor<string>
 ): Accessor<SpaceCardRead> {
-  const endedAt = useSpaceColumn(spaceId, SpaceField.endedAt);
+  const stoppedAt = useSpaceColumn(spaceId, SpaceField.stoppedAt);
   const title = useSpaceDisplayTitle(spaceId);
   const host = useSpaceHostMembershipDisplay(spaceId);
   const hostPerson = useSpacePerson(() => host()?.profileId ?? null);
@@ -50,21 +50,21 @@ export function useSpaceCardData(
   const people = useSpaceCardPeople(spaceId);
   const myId = useMyId();
   return createMemo((): SpaceCardRead => {
-    const ended = endedAt.value() !== null;
+    const stopped = stoppedAt.value() !== null;
     return {
       spaceId: spaceId(),
       title: title(),
       host: hostPerson(),
       hostUsername: hostUsername.username(),
-      badge: ended ? 'none' : isOpen() ? 'current' : 'live',
+      badge: stopped ? 'none' : isOpen() ? 'current' : 'live',
       active: presence().status === 'active',
       hostedByViewer: myId().length > 0 && host()?.profileId === myId(),
       viewerId: myId().length > 0 ? myId() : undefined,
       hostHere: people.hostHere(),
       guests: people.guests(),
-      ended,
+      stopped,
       loading:
-        endedAt.isLoading() || hostUsername.isLoading() || people.isLoading(),
+        stoppedAt.isLoading() || hostUsername.isLoading() || people.isLoading(),
     };
   });
 }

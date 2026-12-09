@@ -7,33 +7,38 @@ import { z } from 'zod';
 import { spaceUserEntityId } from './participation-ids';
 import {
   closeSession,
-  endSpace,
   getSpaceHost,
   isHost,
   memberId,
   requireSpacePermission,
   spaceIdArgs,
+  stopSpace,
 } from './space-mutation-helpers';
 import { changeSpaceRoomMembership } from './space-withdrawal';
 import { playerLeftEvent } from './telemetry';
 export const leaveSpaceMutation = defineMutation({
   name: 'leaveSpace',
-  args: spaceIdArgs.extend({ endIfLastSeat: z.boolean().optional() }),
-  async run({ tx, env }, { spaceId, endIfLastSeat }) {
+  args: spaceIdArgs.extend({
+    stopIfLastSeat: z.boolean().optional(),
+    /** The name older clients send this under. */
+    endIfLastSeat: z.boolean().optional(),
+  }),
+  async run({ tx, env }, { spaceId, stopIfLastSeat: stopFlag, endIfLastSeat }) {
+    const stopIfLastSeat = stopFlag === true || endIfLastSeat === true;
     await requireSpacePermission(tx, env, {
       spaceId,
       permission: PERMISSION.spacesLeave,
       message: 'You are not in this space.',
     });
     const row = await getSpaceHost(tx, spaceId);
-    if (isHost(env, row) || endIfLastSeat === true) {
-      if (!isHost(env, row) && endIfLastSeat === true) {
+    if (isHost(env, row) || stopIfLastSeat) {
+      if (!isHost(env, row) && stopIfLastSeat) {
         throw new MutationError(
           'SPACE_WRITE_DENIED',
-          'Not allowed to end this space.'
+          'Not allowed to stop this space.'
         );
       }
-      await endSpace(tx, env, spaceId);
+      await stopSpace(tx, env, spaceId);
       return;
     }
     const now = env.now().toISOString();

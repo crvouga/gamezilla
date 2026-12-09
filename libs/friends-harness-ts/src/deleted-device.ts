@@ -10,7 +10,7 @@ import {
 } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogleAsAccount } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { presentValue } from './present-value';
 export const prepareOldDevice = scenarioAction({
@@ -27,7 +27,7 @@ export const prepareOldDevice = scenarioAction({
 export const tryDeletedDeviceJoin = scenarioAction({
   name: 'tryDeletedDeviceJoin',
   act: async (s, actor: string) => {
-    await Promise.resolve(createSpace.act(s, 'bob'));
+    await Promise.resolve(startSpace.act(s, 'bob'));
     const id = `${actor}_phone`;
     const env = await s.harness.client(id);
     const token = env.secureStorage.getValue(SESSION_TOKEN_KEY);

@@ -7,7 +7,7 @@ import {
 import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
-import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { startSpace } from '@libs/spaces-harness-ts/space-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openConformanceHarness } from './conformance-world';
 
@@ -20,7 +20,7 @@ const tap = scenarioAction({
 async function openPlayBots(game: string) {
   const s = await openConformanceHarness();
   try {
-    await s.apply(createSpace, 'alice');
+    await s.apply(startSpace, 'alice');
     await s.apply(pickGame, 'alice', game);
     await s.apply(openGameChoice, 'alice', 'vs-bot');
     return s;

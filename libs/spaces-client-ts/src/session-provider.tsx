@@ -1,26 +1,25 @@
 import type { JSX } from '@solidjs/web';
-
-import { EndSpaceModalProvider } from './end-space-modal-provider';
 import { LeaveSpaceModalProvider } from './leave-space-modal-provider';
 import { MeetHostedSpaces } from './meet-hosted-spaces';
-import { ReconcileEndedOpenSessions } from './reconcile-ended-open-sessions';
+import { ReconcileStoppedOpenSessions } from './reconcile-stopped-open-sessions';
 import { SpaceGameSessionEffects } from './space-game-session-effects';
 import { SpacePresenceProbe } from './space-presence-probe';
 import { AppSpaceRoomsProvider } from './space-rooms-provider';
+import { StopSpaceModalProvider } from './stop-space-modal-provider';
 
 export default function SpacesSession(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   return (
     <>
-      <ReconcileEndedOpenSessions />
+      <ReconcileStoppedOpenSessions />
       <AppSpaceRoomsProvider>
         <MeetHostedSpaces />
         <SpacePresenceProbe />
         <SpaceGameSessionEffects />
-        <EndSpaceModalProvider>
+        <StopSpaceModalProvider>
           <LeaveSpaceModalProvider>{props.children}</LeaveSpaceModalProvider>
-        </EndSpaceModalProvider>
+        </StopSpaceModalProvider>
       </AppSpaceRoomsProvider>
     </>
   );

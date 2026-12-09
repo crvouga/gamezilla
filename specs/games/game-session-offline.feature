@@ -6,7 +6,7 @@ Feature: Play a game session on the host's device without a connection
     No counter-example: being offline never stops the host's choices involving no other person.
 
     @regression:game-session-offline-create-refused
-    Scenario: An offline-created space can have a game session
+    Scenario: An offline-started space can have a game session
       Given Alice is hosting a space created offline
       When Alice creates a game session
       Then Alice is the creator of the game session

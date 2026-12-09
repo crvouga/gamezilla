@@ -104,3 +104,33 @@ export function resolvePresenceRole(args: {
 export function resolveRoomActorId(accountId: string): string {
   return resolveMemberId(accountId);
 }
+
+/**
+ * A space's stop time lives in `stopped_at`, and is still written to the
+ * `ended_at` column it was renamed from (see `tables.ts`). A row an older
+ * writer touched can hold only `ended_at`, so a read treats a space as
+ * stopped when either is set, and never trusts `stopped_at` alone.
+ */
+
+type RowStopped = {
+  readonly stopped_at?: string | null | undefined;
+  readonly ended_at?: string | null | undefined;
+};
+
+/** When the space stopped, or null while it is open. */
+export function spaceStoppedAt(
+  row: RowStopped | null | undefined
+): string | null {
+  return row?.stopped_at ?? row?.ended_at ?? null;
+}
+
+export function isSpaceStopped(row: RowStopped | null | undefined): boolean {
+  return spaceStoppedAt(row) !== null;
+}
+
+/** The same for a row read untyped (a topic map's `spaces` row). */
+export function isSpaceRowStopped(
+  row: Readonly<Record<string, unknown>>
+): boolean {
+  return row['stopped_at'] != null || row['ended_at'] != null;
+}

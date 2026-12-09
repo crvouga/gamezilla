@@ -20,6 +20,7 @@ type SpaceHostRow = {
   readonly host_id: string | null;
   readonly host_member_id: string | null;
   readonly host_account_id: string | null;
+  readonly stopped_at: string | null;
   readonly ended_at: string | null;
   readonly visibility: string | null;
 };
@@ -43,7 +44,7 @@ export async function getSpaceHost(
   spaceId: string
 ): Promise<SpaceHostRow> {
   const rows = await tx.query(sql<SpaceHostRow>`
-    SELECT host_id, host_member_id, host_account_id, ended_at, visibility
+    SELECT host_id, host_member_id, host_account_id, stopped_at, ended_at, visibility
     FROM spaces WHERE id = ${spaceId} LIMIT 1
   `);
   const row = rows[0];
@@ -152,20 +153,32 @@ export async function closeSession(
   `);
 }
 
-export async function endSpace(
+export async function stopSpace(
   tx: MutationDb,
   env: MutationEnv,
   spaceId: string
 ): Promise<void> {
-  await changeSpaceRoomMembership({ tx, env }, spaceId, 'ended', memberId(env));
+  await changeSpaceRoomMembership(
+    { tx, env },
+    spaceId,
+    'stopped',
+    memberId(env)
+  );
   const now = env.now().toISOString();
+  // A row an older writer stopped holds only `ended_at`; copy it across so the
+  // two columns agree before the open-row guard below.
+  await tx.run(sql`
+    UPDATE spaces SET stopped_at = ended_at
+    WHERE id = ${spaceId} AND stopped_at IS NULL AND ended_at IS NOT NULL
+  `);
   await tx.run(sql`
     UPDATE spaces
-    SET ended_at = ${now},
+    SET stopped_at = ${now},
+        ended_at = ${now},
         host_id = ${env.deviceId},
         host_member_id = ${memberId(env)},
         host_account_id = ${env.accountId}
-    WHERE id = ${spaceId} AND ended_at IS NULL
+    WHERE id = ${spaceId} AND (stopped_at IS NULL AND ended_at IS NULL)
   `);
   await tx.run(sql`
     UPDATE spaces_open_sessions
@@ -176,6 +189,6 @@ export async function endSpace(
     UPDATE spaces_open_sessions
     SET deleted_at = ${now}
     WHERE deleted_at IS NULL
-      AND space_id IN (SELECT id FROM spaces WHERE ended_at IS NOT NULL)
+      AND space_id IN (SELECT id FROM spaces WHERE (stopped_at IS NOT NULL OR ended_at IS NOT NULL))
   `);
 }

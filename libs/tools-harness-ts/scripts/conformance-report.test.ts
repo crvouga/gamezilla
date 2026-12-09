@@ -14,7 +14,7 @@ import {
 } from '../conformance/verdict';
 
 const FEATURE: ReportSpec = {
-  path: 'specs/spaces/space-create.feature',
+  path: 'specs/spaces/space-start.feature',
   context: 'spaces',
   kind: 'behavior',
   sha256: 'feature-now',
@@ -22,7 +22,7 @@ const FEATURE: ReportSpec = {
   harness: true,
   live: false,
   accessibility: false,
-  scenarios: ['A guest creates a space', 'A member creates a space'],
+  scenarios: ['A guest starts a space', 'A member starts a space'],
   temporalProperties: [],
 };
 
@@ -146,7 +146,7 @@ describe('evaluateLines', () => {
     const records = [
       record(
         FEATURE,
-        [pass('scenario:A guest creates a space', 'system')],
+        [pass('scenario:A guest starts a space', 'system')],
         'feature-before'
       ),
     ];
@@ -157,10 +157,10 @@ describe('evaluateLines', () => {
 
   test('a scenario of the current text with no verdict was not run', () => {
     const records = [
-      record(FEATURE, [pass('scenario:A guest creates a space', 'system')]),
+      record(FEATURE, [pass('scenario:A guest starts a space', 'system')]),
     ];
     expect(line(input({ records }), 'acceptance').problems).toEqual([
-      `${FEATURE.path}: not run — scenario "A member creates a space" has no system verdict`,
+      `${FEATURE.path}: not run — scenario "A member starts a space" has no system verdict`,
     ]);
   });
 });
@@ -178,26 +178,26 @@ describe('evaluateLines', () => {
     ]);
     const records = [
       record(FEATURE, [
-        pass('scenario:A guest creates a space [chess]', 'system'),
+        pass('scenario:A guest starts a space [chess]', 'system'),
         {
-          id: 'scenario:A guest creates a space [connect-four]',
+          id: 'scenario:A guest starts a space [connect-four]',
           layer: 'system',
           status: 'fail',
           detail: 'no board',
         },
-        pass('scenario:A member creates a space [chess]', 'system'),
-        pass('scenario:A member creates a space [connect-four]', 'system'),
+        pass('scenario:A member starts a space [chess]', 'system'),
+        pass('scenario:A member starts a space [connect-four]', 'system'),
       ]),
     ];
     expect(line(input({ records, variants }), 'acceptance').problems).toEqual([
-      `${FEATURE.path}: scenario:A guest creates a space [connect-four] failed — no board`,
+      `${FEATURE.path}: scenario:A guest starts a space [connect-four] failed — no board`,
     ]);
   });
 
   test('every scenario passing passes, and fresh records from several buckets merge', () => {
     const records = [
-      record(FEATURE, [pass('scenario:A guest creates a space', 'system')]),
-      record(FEATURE, [pass('scenario:A member creates a space', 'system')]),
+      record(FEATURE, [pass('scenario:A guest starts a space', 'system')]),
+      record(FEATURE, [pass('scenario:A member starts a space', 'system')]),
       record(
         FEATURE,
         [{ id: 'scenario:gone', layer: 'system', status: 'fail' }],
@@ -216,12 +216,12 @@ describe('evaluateLines', () => {
   test('when buckets disagree on an obligation, the failure wins', () => {
     const records = [
       record(FEATURE, [
-        pass('scenario:A guest creates a space', 'system'),
-        pass('scenario:A member creates a space', 'system'),
+        pass('scenario:A guest starts a space', 'system'),
+        pass('scenario:A member starts a space', 'system'),
       ]),
       record(FEATURE, [
         {
-          id: 'scenario:A guest creates a space',
+          id: 'scenario:A guest starts a space',
           layer: 'system',
           status: 'fail',
           detail: 'refused\nmore',
@@ -229,7 +229,7 @@ describe('evaluateLines', () => {
       ]),
     ];
     expect(line(input({ records }), 'acceptance').problems).toEqual([
-      `${FEATURE.path}: scenario:A guest creates a space failed — refused`,
+      `${FEATURE.path}: scenario:A guest starts a space failed — refused`,
     ]);
   });
 
