@@ -13,7 +13,7 @@ Given('{actor} has turned sounds on', async (w, actor: Actor) => {
   await w.s.apply(configureSounds, actor, true);
 });
 
-When('{actor} presses About after Settings opens', async (w, actor: Actor) => {
+When('{actor} opens About after Settings opens', async (w, actor: Actor) => {
   await w.s.apply(pressAboutAfterSettingsSettles, actor);
 });
 

@@ -1,3 +1,7 @@
+import {
+  DEVICE_ID_KEY,
+  SESSION_TOKEN_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
@@ -84,6 +88,37 @@ function spaceIdOfLink(link: string | null, hostId: string): string {
   return id;
 }
 
+async function openProbeTransport(args: {
+  readonly s: ProductHarness;
+  readonly actorId: string;
+  readonly spaceId: string;
+  readonly identity: string;
+  readonly commandId: string;
+}) {
+  const { s, actorId, spaceId, identity, commandId } = args;
+  const env = await s.harness.client(actorId);
+  const device = s.actors.get(actorId);
+  const sessionToken =
+    (device !== undefined ? await device.sessionToken() : null) ??
+    env.secureStorage.getValue(SESSION_TOKEN_KEY);
+  const installId =
+    (device !== undefined ? await device.deviceId() : null) ??
+    env.secureStorage.getValue(DEVICE_ID_KEY) ??
+    `${actorId}-room-probe`;
+  return s.harness.roomNode.createTransport({
+    topic: `space:${spaceId}`,
+    module: 'space',
+    apiUrl: '',
+    identity,
+    installId,
+    clientId: `${actorId}-room-probe-${commandId}`,
+    getSessionToken: () => sessionToken,
+    clock: env.clock,
+    timers: env.timers,
+    random: env.random,
+  });
+}
+
 export const attemptHostPuzzleCommand = scenarioAction({
   name: 'attemptHostPuzzleCommand',
   act: async (
@@ -104,20 +139,14 @@ export const attemptHostPuzzleCommand = scenarioAction({
         : await accountIdOf(s, actorId);
     if (identity === null) throw new Error(`${actorId} has no account`);
     const payload = await commandPayload(s, hostId, command);
-    const env = await s.harness.client(actorId);
     const commandId = newCommandId(s.harness.server.createId);
     const frames: unknown[] = [];
-    const transport = s.harness.roomNode.createTransport({
-      topic: `space:${spaceId}`,
-      module: 'space',
-      apiUrl: '',
+    const transport = await openProbeTransport({
+      s,
+      actorId,
+      spaceId,
       identity,
-      installId: `${actorId}-room-probe`,
-      clientId: `${actorId}-room-probe-${commandId}`,
-      getSessionToken: () => null,
-      clock: env.clock,
-      timers: env.timers,
-      random: env.random,
+      commandId,
     });
     const unsubscribe = transport.subscribe((raw) => {
       frames.push(typeof raw === 'string' ? JSON.parse(raw) : raw);

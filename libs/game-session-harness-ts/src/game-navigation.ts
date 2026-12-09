@@ -48,6 +48,11 @@ export const goBackInGame = scenarioAction({
   act: async (s, actor: string) => {
     const ui = await actorUi(s, actor);
     await bringToFront(s, actor);
+    const resultClose = ui.get('game-result-close');
+    if (await resultClose.isVisible()) {
+      await resultClose.tap();
+      await resultClose.expect.hidden();
+    }
     await ui.get(Handles.navBack).tap();
   },
 });

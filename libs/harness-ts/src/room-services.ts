@@ -29,8 +29,8 @@ export function createHarnessRooms(args: {
   readonly seed: bigint;
   readonly timers: Timers;
   readonly serverSql: HarnessSql;
-  readonly auth: AuthProviderModule;
-  readonly secrets: SecretStore;
+  readonly auth?: AuthProviderModule | undefined;
+  readonly secrets?: SecretStore | undefined;
   readonly serverRooms?: RoomServicePort | undefined;
 }) {
   const { session, composition, seed, timers, serverSql, auth, secrets } = args;
@@ -59,8 +59,8 @@ export function createHarnessRooms(args: {
         clock: session.ports.clock,
         createId: session.ports.createId,
         rooms,
-        auth,
-        secrets,
+        ...(auth === undefined ? {} : { auth }),
+        ...(secrets === undefined ? {} : { secrets }),
       })
     ) ?? noRoomNode(composition.name);
   return { roomNode, rooms };

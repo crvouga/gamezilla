@@ -1,4 +1,7 @@
-import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import {
+  DEVICE_ID_KEY,
+  SESSION_TOKEN_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import { confirmGameSessionChoice } from '@libs/game-session-client-ts/confirm-game-session-choice';
 import type { GameSessionChoice } from '@libs/game-session-shared-ts/game-session-choice';
 import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-commands';
@@ -70,6 +73,7 @@ type BoundaryAttempt = {
   readonly node: BoundaryNode;
   readonly identity: string;
   readonly installId: string;
+  readonly sessionToken: string | null;
 };
 
 async function modifiedInstallId(
@@ -94,6 +98,7 @@ async function sendBoundaryChoice(
     spaceId: attempt.spaceId,
     identity: attempt.identity,
     installId: attempt.installId,
+    sessionToken: attempt.sessionToken,
     payload: ChangeGameSession(choice),
     commandId: env.createId(),
     nowMs: s.harness.clock.now(),
@@ -123,7 +128,7 @@ async function probeBoundaryDisclosure(
     clock: env.clock,
     timers: env.timers,
     random: env.random,
-    getSessionToken: () => null,
+    getSessionToken: () => attempt.sessionToken,
   });
   try {
     const disclosed = await roomHistoryDisclosed(transport, env.timers);
@@ -169,6 +174,10 @@ export const attemptGameSessionBoundary = scenarioAction({
     const node = modifiedRoomNode(s, env);
     const identity = await readGameSessionIdentity(s, actor);
     const installId = await modifiedInstallId(s, actor, env);
+    const device = s.actors.get(actor);
+    const sessionToken =
+      (device !== undefined ? await device.sessionToken() : null) ??
+      env.secureStorage.getValue(SESSION_TOKEN_KEY);
     const attempt: BoundaryAttempt = {
       s,
       actor,
@@ -177,6 +186,7 @@ export const attemptGameSessionBoundary = scenarioAction({
       node,
       identity,
       installId,
+      sessionToken,
     };
     try {
       if (args.choice !== undefined) {

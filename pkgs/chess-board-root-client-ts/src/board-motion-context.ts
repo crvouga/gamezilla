@@ -8,6 +8,7 @@ import {
   useOptionalVisibilityPort,
   type VisibilityPort,
 } from '@pkgs/clock-client-ts/solid';
+import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { useOptionalReducedMotion } from '@pkgs/ui-root-client-ts/theme-context';
 import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
@@ -46,13 +47,16 @@ function hiddenSignal(visibility?: VisibilityPort): () => boolean {
   return hidden;
 }
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 export function createWallMotionEnvironment(
   reducedMotion?: () => boolean,
   visibility?: VisibilityPort
 ): BoardMotionEnvironment {
   return {
     animate: webAnimate(),
-    prefersReducedMotion: reducedMotion ?? (() => false),
+    prefersReducedMotion:
+      reducedMotion ?? createMediaQuery(REDUCED_MOTION_QUERY),
     lowEnd: isLowEndDevice(globalThis.navigator),
     hidden: hiddenSignal(visibility),
     paintedTransform: (element) =>

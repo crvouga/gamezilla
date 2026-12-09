@@ -188,6 +188,10 @@ function StageControls(props: StageControlsProps): JSX.Element {
   );
 }
 
+/**
+ * Viewport-locked game stage with bottom command bar, docked status strip,
+ * result dialog, and floating alert stack.
+ */
 export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
   const outcome = createScreenSlot(() => props.sheet);
   const dialog = createGameResultDialog(outcome.present, {

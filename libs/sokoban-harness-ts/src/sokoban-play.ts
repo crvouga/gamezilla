@@ -94,12 +94,20 @@ export async function moveOnScreen(
   if (refusal === null) await afterChange(s, clientId, before);
 }
 
+function dismissSolvedOverlay(view: ReturnType<typeof playView>): void {
+  const close = view.queryByTestId('game-result-close');
+  if (close === null) return;
+  fireEvent.click(close);
+  flush();
+}
+
 async function travelOnScreen(
   s: SokobanHarness,
   clientId: string,
   kind: 'undo' | 'redo'
 ): Promise<void> {
   const view = playView(s, clientId);
+  dismissSolvedOverlay(view);
   const button = view.getByTestId(`content-${kind}`);
   if (button.hasAttribute('disabled')) {
     screensOf(s, clientId).told =
@@ -117,6 +125,7 @@ export async function restartOnScreen(
   clientId: string
 ): Promise<void> {
   const view = playView(s, clientId);
+  dismissSolvedOverlay(view);
   const earlier = playing(s, clientId);
   await clickWhenReady(s, view, 'content-restart');
   await clickWhenReady(s, view, 'content-restart-confirm');

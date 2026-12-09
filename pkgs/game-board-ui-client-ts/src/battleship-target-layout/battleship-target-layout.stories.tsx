@@ -3,7 +3,11 @@ import { createSignal } from 'solid-js';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CellGridBoard } from '../cell-grid-board';
-import { BattleshipRegionOverview, BattleshipTargetLayout } from './index';
+import {
+  BattleshipConfirmationSlot,
+  BattleshipRegionOverview,
+  BattleshipTargetLayout,
+} from './index';
 
 const regions = Array.from(
   { length: 10 },
@@ -62,7 +66,11 @@ export const Precise: Story = {
             }
           />
         }
-        controls={<P variant="caption">Aim: {regions[area()]}</P>}
+        controls={
+          <BattleshipConfirmationSlot>
+            <P variant="caption">Aim: {regions[area()]}</P>
+          </BattleshipConfirmationSlot>
+        }
         working={
           <CellGridBoard
             label="Precise aim"

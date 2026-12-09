@@ -1,4 +1,4 @@
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useOptionalTimers } from '@pkgs/clock-client-ts/solid';
 import {
   moveSwipe,
   type SwipeDismissConfig,
@@ -97,7 +97,7 @@ const SETTLE_DURATION_MS = 180;
 const IGNORED_SELECTOR =
   'input, textarea, select, [contenteditable="true"], [role="slider"], [data-swipe-ignore]';
 
-type TimersApi = ReturnType<typeof useTimers>;
+type TimersApi = ReturnType<typeof useOptionalTimers>;
 
 export type SwipeEdgeZone = {
   readonly edge: 'left' | 'right';
@@ -273,19 +273,27 @@ function measureSwipeSpan(
 
 function suppressNextClick(doc: Document, timers: TimersApi): () => void {
   let stopTimer: (() => void) | null = null;
+  let active = true;
   const blockClick = (event: MouseEvent): void => {
     event.preventDefault();
     event.stopPropagation();
+    active = false;
     stopTimer?.();
     stopTimer = null;
   };
   doc.addEventListener('click', blockClick, { capture: true, once: true });
-  const id = timers.setTimeout(() => {
+  const finish = (): void => {
+    if (!active) return;
+    active = false;
     stopTimer = null;
     doc.removeEventListener('click', blockClick, true);
-  }, 0);
-  stopTimer = () => timers.clearTimeout(id);
+  };
+  if (timers !== undefined) {
+    const id = timers.setTimeout(finish, 0);
+    stopTimer = () => timers.clearTimeout(id);
+  } else queueMicrotask(finish);
   return () => {
+    active = false;
     doc.removeEventListener('click', blockClick, true);
     stopTimer?.();
     stopTimer = null;
@@ -322,15 +330,17 @@ function resetVisuals(rt: SwipeRuntime, withSettle: boolean): void {
   rt.signals.setSwiping(false);
   rt.signals.setTransform(undefined);
   rt.signals.setProgress(0);
-  rt.signals.setSettling(withSettle);
-  rt.options.onProgress?.(0, withSettle);
-  if (!withSettle) return;
-  const id = rt.timers.setTimeout(() => {
+  const timers = rt.timers;
+  const settle = withSettle && timers !== undefined;
+  rt.signals.setSettling(settle);
+  rt.options.onProgress?.(0, settle);
+  if (!withSettle || timers === undefined) return;
+  const id = timers.setTimeout(() => {
     rt.drag.stopSettleTimer = null;
     rt.signals.setSettling(false);
     rt.options.onProgress?.(0, false);
   }, SETTLE_DURATION_MS);
-  rt.drag.stopSettleTimer = () => rt.timers.clearTimeout(id);
+  rt.drag.stopSettleTimer = () => timers.clearTimeout(id);
 }
 
 function finishDrag(
@@ -479,7 +489,7 @@ function bindSwipeHost(rt: SwipeRuntime, hostEl: HTMLElement): () => void {
 export function useSwipeDismiss(
   options: SwipeDismissOptions
 ): SwipeDismissHandle {
-  const timers = useTimers();
+  const timers = useOptionalTimers();
   const [host, setHost] = createSignal<HTMLElement | undefined>();
   const [surface, setSurface] = createSignal<HTMLElement | undefined>();
   const [swiping, setSwiping] = createSignal(false);

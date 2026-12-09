@@ -1,3 +1,4 @@
+import { SESSION_TOKEN_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import { ensureActor, pollUntil } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
@@ -18,8 +19,12 @@ export async function roomHistorySentTo(
   await ensureActor(s, actor);
   const env = await s.harness.client(actor);
   if (env.room === undefined) throw new Error(`${actor} has no room transport`);
-  const installId = await s.actors.get(actor)?.deviceId();
+  const device = s.actors.get(actor);
+  const installId = await device?.deviceId();
   if (!installId) throw new Error(`${actor} has no install identity`);
+  const sessionToken =
+    (device !== undefined ? await device.sessionToken() : null) ??
+    env.secureStorage.getValue(SESSION_TOKEN_KEY);
   const transport = env.room({
     topic: `space:${spaceId}`,
     module: 'space',
@@ -30,7 +35,7 @@ export async function roomHistorySentTo(
     clock: env.clock,
     timers: env.timers,
     random: env.random,
-    getSessionToken: () => null,
+    getSessionToken: () => sessionToken,
   });
   const frames: string[] = [];
   let welcomed = false;
