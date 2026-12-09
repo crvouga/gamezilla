@@ -9,6 +9,7 @@ export const PR_ROOT_TASKS: readonly string[] = [
   '@libs/tools-harness-ts#ci:technology-footprint',
   '@libs/tools-harness-ts#ci:conformance',
   '@libs/tools-harness-ts#verify:workflow-security',
+  '@libs/tools-harness-ts#verify:holdouts',
 ];
 
 export const PR_TASKS: readonly string[] = [
@@ -64,6 +65,7 @@ export function deploymentTasks(catalog: readonly string[]): readonly string[] {
         '@libs/runtime-server-ts#verify:schema-evolution',
         '@libs/tools-harness-ts#ci:audit',
         '@libs/tools-harness-ts#verify:workflow-security',
+        '@libs/tools-harness-ts#verify:holdouts',
         '@libs/tools-harness-ts#verify:secrets',
         '@libs/tools-harness-ts#verify:actionlint',
       ].includes(task)

@@ -44,6 +44,7 @@ test('expires a lapsed claim, frees the issue and deletes its branch', async () 
     expired: ['factory/issue-30'],
     deleted: ['factory/issue-30'],
     disarmed: [],
+    parked: [],
   });
   expect(world.state.branches.has('factory/issue-30')).toBe(false);
   expect(world.state.issues.get(30)?.labels).not.toContain('claimed');
@@ -73,6 +74,7 @@ test('leaves a live claim alone', async () => {
     expired: [],
     deleted: [],
     disarmed: [],
+    parked: [],
   });
   expect(world.state.branches.has('factory/issue-30')).toBe(true);
   expect(world.state.issues.get(30)?.labels).toContain('claimed');
@@ -87,6 +89,7 @@ test('expires the claim but keeps a branch that backs an open pull request', asy
     expired: ['factory/issue-30'],
     deleted: [],
     disarmed: [],
+    parked: [],
   });
   expect(world.state.branches.has('factory/issue-30')).toBe(true);
 });
@@ -100,6 +103,7 @@ test('gives a claimless branch the grace period before deleting it', async () =>
     expired: [],
     deleted: ['factory-lock/pr-8-r1'],
     disarmed: [],
+    parked: [],
   });
   advance(world.state, 4);
   expect((await reapNow(world)).deleted).toEqual(['factory/issue-7']);
@@ -114,6 +118,7 @@ test('ignores branches that are not factory locks', async () => {
     expired: [],
     deleted: [],
     disarmed: [],
+    parked: [],
   });
   expect(world.state.branches.has('factory-notes')).toBe(true);
   expect(world.state.branches.has('factory/issue-x')).toBe(true);
@@ -129,6 +134,7 @@ test('is idempotent: a second pass posts no second expiry note', async () => {
     expired: [],
     deleted: [],
     disarmed: [],
+    parked: [],
   });
   expect(expiryNotes(world)).toHaveLength(1);
 });
@@ -223,4 +229,42 @@ test('disarms auto-merge on open agent PRs only when factory-paused is active an
   expect(
     notes.filter((body) => body.includes('auto-merge was disarmed'))
   ).toHaveLength(3);
+});
+
+test('parks an issue in triage once its lapsed claim count reaches maxExpiredClaims', async () => {
+  const world = fakeWorld();
+  addIssue(world.state, {
+    number: 30,
+    title: 'Flaky task',
+    labels: ['agent-ready', 'bug'],
+  });
+  for (let round = 1; round <= 2; round++) {
+    const claimed = await next(
+      fakeDeps(world, { platform: 'paradev' }),
+      'worker'
+    );
+    expect(claimed.code).toBe(0);
+    advance(world.state, 46);
+    const report = await reapNow(world);
+    expect(report.parked).toEqual([]);
+    expect(world.state.issues.get(30)?.labels).toContain('agent-ready');
+  }
+  const thirdClaim = await next(
+    fakeDeps(world, { platform: 'orca' }),
+    'worker'
+  );
+  expect(thirdClaim.code).toBe(0);
+  advance(world.state, 46);
+  const finalReport = await reapNow(world);
+  expect(finalReport.parked).toEqual([30]);
+  expect(world.state.issues.get(30)?.labels).toEqual(['bug', 'triage']);
+  const issueNotes = [...world.state.comments.values()].filter(
+    (comment) =>
+      comment.target === 30 &&
+      comment.body.includes('expired 3 times (limit 3)')
+  );
+  expect(issueNotes).toHaveLength(1);
+  expect(
+    (await next(fakeDeps(world, { platform: 't3code' }), 'worker')).code
+  ).toBe(2);
 });

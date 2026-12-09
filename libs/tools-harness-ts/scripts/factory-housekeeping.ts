@@ -1,13 +1,23 @@
-import { escalationLockBranch, lockTarget } from './factory-branches';
+import {
+  escalationLockBranch,
+  linkedIssue,
+  lockTarget,
+} from './factory-branches';
 import {
   activeClaim,
+  type ClaimRecord,
+  expiredClaimIds,
   expiryComment,
   lapsedClaims,
 } from './factory-claim-records';
 import { acquireClaim, updateClaim } from './factory-claims';
 import type { FactoryConfig } from './factory-config';
 import { type FactoryDeps, workerId, wrapUntrusted } from './factory-context';
-import type { FactoryBranch, FactoryPull } from './factory-github';
+import type {
+  FactoryBranch,
+  FactoryComment,
+  FactoryPull,
+} from './factory-github';
 import { errorText } from './factory-outcome';
 import { behindPulls, failingChecks } from './factory-pulls';
 import { isPaused } from './factory-queue';
@@ -16,12 +26,48 @@ export type ReapReport = {
   readonly expired: readonly string[];
   readonly deleted: readonly string[];
   readonly disarmed: readonly number[];
+  readonly parked: readonly number[];
 };
 
 type ReapStep = {
   readonly expired: boolean;
   readonly deleted: boolean;
+  readonly parked: number | undefined;
 };
+
+async function parkInTriage(
+  deps: FactoryDeps,
+  target: number,
+  reason: string
+): Promise<void> {
+  await deps.gh.removeLabel(target, deps.config.labels.ready);
+  await deps.gh.removeLabel(target, deps.config.labels.claimed);
+  await deps.gh.addLabels(target, [deps.config.labels.triage]);
+  await deps.gh.createComment(target, reason);
+}
+
+async function maybeParkReapedTarget(
+  deps: FactoryDeps,
+  targetInfo: { readonly branch: string; readonly target: number },
+  comments: readonly FactoryComment[],
+  lapsed: readonly ClaimRecord[]
+): Promise<number | undefined> {
+  const isWorkTarget =
+    targetInfo.branch.startsWith('factory/issue-') ||
+    targetInfo.branch.startsWith('factory-lock/goal-');
+  if (!isWorkTarget) return undefined;
+  const uniqueExpired = new Set([
+    ...expiredClaimIds(comments),
+    ...lapsed.map((record) => record.claim.claim),
+  ]).size;
+  if (uniqueExpired < deps.config.maxExpiredClaims) return undefined;
+  await parkInTriage(
+    deps,
+    targetInfo.target,
+    `**Software factory** — this item expired ${String(uniqueExpired)} times (limit ${String(deps.config.maxExpiredClaims)}), so \`${deps.config.labels.ready}\` was removed and it is parked in \`${deps.config.labels.triage}\` for maintainer review.`
+  );
+  return targetInfo.target;
+}
 
 async function reapBranch(
   deps: FactoryDeps,
@@ -29,11 +75,12 @@ async function reapBranch(
   pulls: readonly FactoryPull[]
 ): Promise<ReapStep> {
   const target = lockTarget(entry.branch);
-  if (target === undefined) return { expired: false, deleted: false };
+  if (target === undefined)
+    return { expired: false, deleted: false, parked: undefined };
   const now = deps.now();
   const comments = await deps.gh.comments(target);
   if (activeClaim(comments, now, entry.branch) !== undefined)
-    return { expired: false, deleted: false };
+    return { expired: false, deleted: false, parked: undefined };
   const lapsed = lapsedClaims(comments, now, entry.branch);
   for (const record of lapsed)
     await deps.gh.createComment(
@@ -43,14 +90,22 @@ async function reapBranch(
   const expired = lapsed.length > 0;
   if (expired && activeClaim(comments, now) === undefined)
     await deps.gh.removeLabel(target, deps.config.labels.claimed);
+  const parked = expired
+    ? await maybeParkReapedTarget(
+        deps,
+        { branch: entry.branch, target },
+        comments,
+        lapsed
+      )
+    : undefined;
   if (pulls.some((pull) => pull.headRef === entry.branch))
-    return { expired, deleted: false };
+    return { expired, deleted: false, parked };
   const head = await deps.gh.branchHead(entry.branch);
   const graceMs = deps.config.reapGraceMinutes * 60_000;
   if (head === undefined || now.getTime() - Date.parse(head.date) <= graceMs)
-    return { expired, deleted: false };
+    return { expired, deleted: false, parked };
   await deps.gh.deleteBranch(entry.branch);
-  return { expired, deleted: true };
+  return { expired, deleted: true, parked };
 }
 
 function isAgentPull(config: FactoryConfig, pull: FactoryPull): boolean {
@@ -90,14 +145,17 @@ export async function reap(
 ): Promise<ReapReport> {
   const expired: string[] = [];
   const deleted: string[] = [];
+  const parked: number[] = [];
   const paused = isPaused(deps.config, await deps.gh.openIssues());
   const disarmed = paused ? await disarmAutoMerge(deps, pulls) : [];
   for (const entry of await deps.gh.branches('factory')) {
     const step = await reapBranch(deps, entry, pulls);
     if (step.expired) expired.push(entry.branch);
     if (step.deleted) deleted.push(entry.branch);
+    if (step.parked !== undefined && !parked.includes(step.parked))
+      parked.push(step.parked);
   }
-  return { expired, deleted, disarmed };
+  return { expired, deleted, disarmed, parked };
 }
 
 export async function updateBehind(
@@ -120,6 +178,13 @@ export async function updateBehind(
   return updated;
 }
 
+function retireState(deps: FactoryDeps, pull: FactoryPull): string {
+  const checks = failingChecks(deps.config, pull);
+  return pull.mergeState === 'DIRTY'
+    ? 'The branch conflicts with the base branch.'
+    : `Failing required checks: ${checks.join(', ')}.`;
+}
+
 async function failureSummary(
   deps: FactoryDeps,
   pull: FactoryPull
@@ -127,12 +192,9 @@ async function failureSummary(
   const checks = failingChecks(deps.config, pull);
   const failing = pull.checks.find((check) => checks.includes(check.name));
   const log = failing === undefined ? '' : await deps.gh.failedLog(failing.url);
-  const state =
-    pull.mergeState === 'DIRTY'
-      ? 'The branch conflicts with the base branch.'
-      : `Failing required checks: ${checks.join(', ')}.`;
+  const state = retireState(deps, pull);
   return [
-    `**Software factory** — #${String(pull.number)} still fails after ${String(deps.config.maxRepairRounds)} repair rounds, so it is closed and its issue goes back in the queue for a fresh attempt. ${state}`,
+    `**Software factory** — #${String(pull.number)} still fails after ${String(deps.config.maxRepairRounds)} repair rounds, so it is closed and its linked issue is parked in \`${deps.config.labels.triage}\` for review. ${state}`,
     '',
     '```text',
     wrapUntrusted('last failing log', log.slice(-4000)).replaceAll(
@@ -164,5 +226,12 @@ export async function retire(
   await updateClaim(deps.gh, held, { status: 'released' });
   await deps.gh.removeLabel(pull.number, deps.config.labels.claimed);
   await deps.gh.deleteBranch(held.claim.branch);
+  const issue = linkedIssue(pull);
+  if (issue !== undefined)
+    await parkInTriage(
+      deps,
+      issue,
+      `**Software factory** — pull request #${String(pull.number)} exceeded ${String(deps.config.maxRepairRounds)} repair rounds and was closed. ${retireState(deps, pull)} Removing \`${deps.config.labels.ready}\` and parking this issue in \`${deps.config.labels.triage}\` for maintainer review.`
+    );
   return true;
 }

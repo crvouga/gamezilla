@@ -206,3 +206,51 @@ test('disables auto-merge and ignores missing auto-merge errors', async () => {
     'gh pr merge 99 --disable-auto',
   ]);
 });
+
+test('reads pull files, diff, reviews and submits reviews', async () => {
+  const inputs: string[] = [];
+  const { gh, calls } = scripted((args, input) => {
+    if (args[1]?.includes('/files'))
+      return ok(
+        [
+          JSON.stringify({ filename: 'b.ts', previous_filename: 'a.ts' }),
+          JSON.stringify({ filename: 'b.ts', previous_filename: null }),
+        ].join('\n')
+      );
+    if (args[1] === 'diff') return ok('diff --git a/b.ts b/b.ts');
+    if (args[1]?.includes('/reviews') && !args.includes('-X'))
+      return ok(
+        JSON.stringify({
+          state: 'APPROVED',
+          commit_id: 'sha-1',
+          user: { login: 'reviewer-codex' },
+          body: 'Factory-Reviewer-Platform: paradev',
+        })
+      );
+    inputs.push(input ?? '');
+    return ok('{}');
+  });
+  expect(await gh.pullFiles(12)).toEqual(['a.ts', 'b.ts']);
+  expect(await gh.pullDiff(12)).toBe('diff --git a/b.ts b/b.ts');
+  expect(await gh.pullReviews(12)).toEqual([
+    {
+      state: 'APPROVED',
+      commitId: 'sha-1',
+      author: 'reviewer-codex',
+      body: 'Factory-Reviewer-Platform: paradev',
+    },
+  ]);
+  await gh.submitReview(12, {
+    commitId: 'sha-1',
+    event: 'APPROVE',
+    body: 'Verified\n\nFactory-Reviewer-Platform: paradev',
+  });
+  expect(calls.at(-1)).toBe(
+    'gh api -X POST repos/{owner}/{repo}/pulls/12/reviews --input -'
+  );
+  expect(JSON.parse(inputs[0] ?? '')).toEqual({
+    commit_id: 'sha-1',
+    event: 'APPROVE',
+    body: 'Verified\n\nFactory-Reviewer-Platform: paradev',
+  });
+});

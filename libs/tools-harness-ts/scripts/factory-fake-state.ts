@@ -2,6 +2,7 @@ import type {
   FactoryComment,
   FactoryIssue,
   FactoryPull,
+  FactoryReview,
 } from './factory-github';
 
 type StoredComment = FactoryComment & { readonly target: number };
@@ -15,6 +16,9 @@ type StoredCommit = {
 export type FakeState = {
   readonly issues: Map<number, FactoryIssue>;
   readonly pulls: Map<number, FactoryPull>;
+  readonly pullFiles: Map<number, readonly string[]>;
+  readonly pullDiffs: Map<number, string>;
+  readonly reviews: Map<number, FactoryReview[]>;
   readonly comments: Map<number, StoredComment>;
   readonly branches: Map<string, string>;
   readonly commits: Map<string, StoredCommit>;
@@ -33,6 +37,9 @@ export function fakeState(now = '2026-12-07T12:00:00Z'): FakeState {
   const state: FakeState = {
     issues: new Map(),
     pulls: new Map(),
+    pullFiles: new Map(),
+    pullDiffs: new Map(),
+    reviews: new Map(),
     comments: new Map(),
     branches: new Map(),
     commits: new Map(),
