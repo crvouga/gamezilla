@@ -32,6 +32,8 @@ test('boards follow the app preference automatically or explicitly remain silent
   expect(issues('<ChessBoard sound={other} />')).toHaveLength(1);
   expect(issues('<ChessBoard {...props} />')).toHaveLength(1);
   expect(issues('<ChessBoard sound={false} {...props} />')).toHaveLength(1);
+  expect(issues('<ChessBoard {...props} sound={undefined} />')).toEqual([]);
+  expect(issues('<ChessBoard {...props} sound={false} />')).toEqual([]);
 });
 
 test('sound helpers follow the app preference automatically or remain silent', () => {

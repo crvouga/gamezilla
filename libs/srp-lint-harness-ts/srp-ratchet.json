@@ -207,7 +207,7 @@
     "SRP-PKG-COHESION": 1
   },
   "libs/game-puzzle-client-ts": {
-    "SRP-MOD-EXPORTS": 2,
+    "SRP-MOD-EXPORTS": 1,
     "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1,
     "SRP-PKG-FILES": 1,

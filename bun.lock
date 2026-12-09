@@ -3588,6 +3588,8 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
+        "storybook": "catalog:",
+        "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3622,6 +3624,7 @@
         "@libs/permissions-client-ts": "workspace:*",
         "@libs/puzzle-draft-client-ts": "workspace:*",
         "@libs/puzzle-publication-client-ts": "workspace:*",
+        "@pkgs/game-board-ui-client-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
         "@solidjs/web": "catalog:",
@@ -3630,6 +3633,8 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
+        "storybook": "catalog:",
+        "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",
       },
     },

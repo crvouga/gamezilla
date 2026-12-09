@@ -29,6 +29,7 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
       interactive={props.interactive}
       onMove={(move) => props.onAction(formatUci(move))}
       {...shown()}
+      sound={undefined}
       autoPromoteQueen={false}
       showGuidance={layout.breakpoint() !== 'mobile'}
       guidanceDetail={mode() === 'wide' ? 'full' : 'keyboard'}
@@ -55,6 +56,7 @@ function ReviewBoard(props: PuzzleBoardProps): JSX.Element {
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={false}
       {...shown()}
+      sound={undefined}
       autoPromoteQueen={false}
     />
   );

@@ -1,3 +1,4 @@
+import { StoryCountingPlayer } from '@libs/puzzle-workspace-client-ts/content-story.example';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -5,10 +6,7 @@ import {
   ATTEMPT_STORY_ARGS,
   ATTEMPT_STORY_PARAMETERS,
 } from './content-attempt-story.example';
-import {
-  StoryAttemptControls,
-  StoryCountingPlayer,
-} from './content-story.example';
+import { StoryAttemptControls } from './content-story.example';
 import {
   PuzzlePackStageScreenView,
   type PuzzlePackStageScreenViewProps,
