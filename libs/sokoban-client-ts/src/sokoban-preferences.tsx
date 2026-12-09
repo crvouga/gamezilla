@@ -26,7 +26,7 @@ export const largeBoardView = sokoban.choice('large-board-view', {
   caption: () => t`Where the view starts on a board bigger than eight squares.`,
   default: 'whole',
   options: [
-    { key: 'whole', label: () => t`Whole board` },
-    { key: 'closer', label: () => t`Close to the worker` },
+    { key: 'whole', label: () => t`Whole` },
+    { key: 'closer', label: () => t`Close up` },
   ],
 });

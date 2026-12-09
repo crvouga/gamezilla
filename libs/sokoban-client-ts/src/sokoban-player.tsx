@@ -60,7 +60,7 @@ function steeringFeedback(
   return null;
 }
 
-function SteeringPad(props: {
+function MovePad(props: {
   readonly steering: SteeringState;
   readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
   readonly repeat: boolean;
@@ -88,6 +88,21 @@ function SteeringPad(props: {
   );
 }
 
+function SteeringPad(props: {
+  readonly steering: SteeringState;
+  readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
+}): JSX.Element {
+  const repeatOnHold = holdToRepeat.use();
+  return (
+    <Show
+      when={repeatOnHold()}
+      fallback={<MovePad {...props} repeat={false} />}
+    >
+      <MovePad {...props} repeat />
+    </Show>
+  );
+}
+
 function Steering(props: {
   tour: boolean;
   board: SokobanBoard;
@@ -107,7 +122,6 @@ function Steering(props: {
     onDirection: steering.steer,
   });
   const showButtons = moveButtons.use();
-  const repeatOnHold = holdToRepeat.use();
   const stepOnTap = tapToStep.use();
   const boardView = largeBoardView.use();
   const board = () => (
@@ -125,13 +139,6 @@ function Steering(props: {
       }}
     />
   );
-  const pad = (repeat: boolean) => (
-    <SteeringPad
-      steering={steering}
-      activeHeadings={activeHeadings()}
-      repeat={repeat}
-    />
-  );
   return (
     <>
       <SokobanLive
@@ -143,9 +150,10 @@ function Steering(props: {
           testId="sokoban-playfield"
           board={board()}
           controls={
-            <Show when={repeatOnHold()} fallback={pad(false)}>
-              {pad(true)}
-            </Show>
+            <SteeringPad
+              steering={steering}
+              activeHeadings={activeHeadings()}
+            />
           }
         />
       </Show>
