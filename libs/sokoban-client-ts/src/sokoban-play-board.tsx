@@ -31,6 +31,7 @@ type Props = {
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
   readonly focusOnEntry?: boolean | undefined;
+  readonly startCloser?: boolean | undefined;
   readonly feedback?: JSX.Element;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
@@ -163,7 +164,8 @@ function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
 /** A full-board overview with an optional readable view around the worker. */
 export function SokobanPlayBoard(props: Props): JSX.Element {
   const { t } = useLingui();
-  const [closer, setCloser] = createSignal(false);
+  const [chosen, setChosen] = createSignal<boolean | undefined>(undefined);
+  const closer = () => chosen() ?? props.startCloser === true;
   const canClose = () => props.board.width > 8 || props.board.height > 8;
   const closeView = () => canClose() && closer();
   const view = createView(props, closeView);
@@ -186,7 +188,7 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
           <Show when={canClose()}>
             <WarehouseViewSwitch
               label={closeView() ? t`Show whole board` : t`Look closer`}
-              onSwitch={() => setCloser((value) => !value)}
+              onSwitch={() => setChosen(!closer())}
             />
           </Show>
           <Show when={closeView()}>
