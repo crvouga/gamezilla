@@ -33,6 +33,12 @@ import {
   SokobanRefusal,
 } from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
+import {
+  holdToRepeat,
+  largeBoardView,
+  moveButtons,
+  tapToStep,
+} from './sokoban-preferences';
 import { useSokobanWords } from './use-sokoban-words';
 
 type SteeringState = ReturnType<typeof createSokobanSteering>;
@@ -54,16 +60,17 @@ function steeringFeedback(
   return null;
 }
 
-function SteeringPad(props: {
+function MovePad(props: {
   readonly steering: SteeringState;
   readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
+  readonly repeat: boolean;
 }): JSX.Element {
   const { t } = useLingui();
   return (
     <DirectionPad
       size="xl"
       layout="arrows"
-      repeat
+      repeat={props.repeat}
       keyHints={SOKOBAN_PAD_KEYS}
       activeHeadings={props.activeHeadings}
       labels={{
@@ -78,6 +85,21 @@ function SteeringPad(props: {
         props.steering.steer(heading, repeated)
       }
     />
+  );
+}
+
+function SteeringPad(props: {
+  readonly steering: SteeringState;
+  readonly activeHeadings: ReadonlySet<DirectionPadHeading>;
+}): JSX.Element {
+  const repeatOnHold = holdToRepeat.use();
+  return (
+    <Show
+      when={repeatOnHold()}
+      fallback={<MovePad {...props} repeat={false} />}
+    >
+      <MovePad {...props} repeat />
+    </Show>
   );
 }
 
@@ -99,16 +121,22 @@ function Steering(props: {
     boardTestId: 'sokoban-board',
     onDirection: steering.steer,
   });
+  const showButtons = moveButtons.use();
+  const stepOnTap = tapToStep.use();
+  const boardView = largeBoardView.use();
   const board = () => (
     <SokobanPlayBoard
       board={props.board}
       position={props.position}
       onDirection={steering.steer}
+      startCloser={boardView() === 'closer'}
       focusOnEntry={!props.tour}
       feedback={
         <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
       }
-      onTile={steering.tap}
+      onTile={(index) => {
+        if (stepOnTap()) steering.tap(index);
+      }}
     />
   );
   return (
@@ -117,7 +145,7 @@ function Steering(props: {
         position={props.position}
         complete={sokobanComplete(props.board, props.position)}
       />
-      <Show when={!props.tour} fallback={board()}>
+      <Show when={!props.tour && showButtons()} fallback={board()}>
         <PadPlayfield
           testId="sokoban-playfield"
           board={board()}

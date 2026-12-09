@@ -6,7 +6,7 @@ import {
   STORY_LINE,
   withScreenFrame,
 } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
 import {
@@ -21,6 +21,7 @@ import {
 } from './chess-puzzle-journey-play.example';
 import {
   StoryChessPuzzleBoard,
+  withChessPreferences,
   withChessPuzzleBoardContext,
 } from './chess-puzzle-story.example';
 import { puzzleRectangle } from './puzzle-rectangle.example';
@@ -61,6 +62,25 @@ type Story = StoryObj;
 /** The solver's turn after the setup move: find the best move for White. */
 export const Solving: Story = {
   play: async ({ canvasElement }) => checkPuzzleFirstRank(canvasElement),
+};
+
+/** The board with coordinates, last-move marks and legal-move hints turned off in the game's settings. */
+export const QuietBoard: Story = {
+  decorators: [
+    withChessPreferences({
+      coordinates: false,
+      lastMove: false,
+      legalMoves: false,
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll('svg text')).toHaveLength(0)
+    );
+    await expect(
+      within(canvasElement).getByRole('button', { name: /^e1, White king/ })
+    ).toBeVisible();
+  },
 };
 
 /** The first hint: the knight to move is marked on chess's board. */

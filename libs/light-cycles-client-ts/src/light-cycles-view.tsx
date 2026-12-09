@@ -42,14 +42,15 @@ function riderIndex(index: number): TrailRiderIndex {
 
 export function trailRiders(
   state: LightCyclesState,
-  controlled: readonly GameSide[]
+  controlled: readonly GameSide[],
+  turnPreview = true
 ): readonly TrailRider[] {
   return state.riders.map((rider, index) => ({
     index: riderIndex(index),
     x: rider.x,
     y: rider.y,
     heading: rider.heading,
-    next: rider.turns[0] ?? rider.heading,
+    next: turnPreview ? (rider.turns[0] ?? rider.heading) : rider.heading,
     alive: rider.alive,
     mark: LIGHT_CYCLES_RIDERS[rider.seat].mark,
     controlSlot:

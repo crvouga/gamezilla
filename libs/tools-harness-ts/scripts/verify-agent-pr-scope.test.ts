@@ -6,11 +6,11 @@ import {
   parseLabelList,
 } from './verify-agent-pr-scope';
 
-test('human authors can modify governance paths', () => {
+test('human authors can modify governance paths even with agent-generated label', () => {
   expect(
     agentScopeViolations({
       actor: 'crvouga',
-      labels: [],
+      labels: ['agent-generated'],
       changedPaths: ['.github/workflows/verify-pr.yml', 'bun.lock'],
     })
   ).toEqual([]);
