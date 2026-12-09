@@ -11,6 +11,7 @@ export type CanaryPolicy = {
   readonly maxLatencyMultiplier: number;
   readonly minLatencyHeadroomMs: number;
   readonly absoluteLatencyCeilingMs: number;
+  readonly toleratedSlowProbes: number;
 };
 
 export type ProbeWindow = {
@@ -39,6 +40,7 @@ export const DEFAULT_CANARY_POLICY: CanaryPolicy = {
   maxLatencyMultiplier: 3,
   minLatencyHeadroomMs: 1000,
   absoluteLatencyCeilingMs: 4000,
+  toleratedSlowProbes: 1,
 };
 
 function isPassingCheckGroup(group: unknown): boolean {
@@ -133,10 +135,13 @@ export function compareCanaryToBaseline(
     baseline.p95Ms + policy.minLatencyHeadroomMs
   );
   const budgetMs = Math.min(policy.absoluteLatencyCeilingMs, relativeLimitMs);
-  if (canary.p95Ms > budgetMs) {
+  const slowProbes = canary.latenciesMs.filter(
+    (latency) => latency > budgetMs
+  ).length;
+  if (canary.p95Ms > budgetMs && slowProbes > policy.toleratedSlowProbes) {
     return {
       ok: false,
-      reason: `p95 latency ${String(canary.p95Ms)}ms exceeded budget ${String(budgetMs)}ms (baseline ${String(baseline.p95Ms)}ms)`,
+      reason: `p95 latency ${String(canary.p95Ms)}ms exceeded budget ${String(budgetMs)}ms (baseline ${String(baseline.p95Ms)}ms; ${String(slowProbes)} of ${String(canary.total)} probes over budget)`,
     };
   }
   return {
