@@ -133,14 +133,93 @@ function positionActions(position: string): readonly string[] | null {
 const READ_POSITIONS = new Map<string, BattleshipPosition>();
 const MAX_READ_POSITIONS = 256;
 
-export function readBattleshipPosition(
-  position: string
+function stepHitStatus(
+  shots: readonly Shot[],
+  shot: Shot
+): { readonly ok: boolean; readonly won: boolean } {
+  let hits = 0;
+  let sunkCount = 0;
+  let sunkLength = 0;
+  for (const prior of shots) {
+    if (prior.outcome === 'miss') continue;
+    hits += 1;
+    if (prior.ship === undefined) continue;
+    if (prior.ship === shot.ship) return { ok: false, won: false };
+    sunkCount += 1;
+    sunkLength += shipLength(prior.ship);
+  }
+  const nextHits = hits + 1;
+  if (nextHits > FLEET_CELL_COUNT) return { ok: false, won: false };
+  const [addedSunk, addedLen] =
+    shot.ship === undefined ? [0, 0] : [1, shipLength(shot.ship)];
+  const nextSunkCount = sunkCount + addedSunk;
+  const nextSunkLength = sunkLength + addedLen;
+  if (
+    nextSunkLength > nextHits ||
+    (nextSunkCount === SHIP_IDS.length) !== (nextHits === FLEET_CELL_COUNT)
+  ) {
+    return { ok: false, won: false };
+  }
+  return { ok: true, won: nextSunkCount === SHIP_IDS.length };
+}
+
+function stepConsistent(
+  shots: readonly Shot[],
+  shot: Shot
+): { readonly ok: boolean; readonly won: boolean } {
+  for (const prior of shots) {
+    if (prior.cell === shot.cell) return { ok: false, won: false };
+  }
+  if (shot.outcome === 'miss') return { ok: true, won: false };
+  return stepHitStatus(shots, shot);
+}
+
+function stepBattleship(
+  prev: BattleshipPosition,
+  action: string
 ): BattleshipPosition | null {
-  const known = READ_POSITIONS.get(position);
-  if (known !== undefined) return known;
-  const actions = positionActions(position);
-  const battle = actions === null ? null : replayBattleship(actions);
-  if (battle === null) return null;
+  if (prev.winner !== null || prev.actions.length >= MAX_ACTIONS) return null;
+  const shot = parseShotAction(action);
+  if (shot === null) return null;
+  const { ok, won } = stepConsistent(prev.shots[prev.turn], shot);
+  if (!ok) return null;
+  const turnShots = [...prev.shots[prev.turn], shot];
+  return {
+    actions: [...prev.actions, action],
+    shots: {
+      white: prev.turn === 'white' ? turnShots : prev.shots.white,
+      black: prev.turn === 'black' ? turnShots : prev.shots.black,
+    },
+    turn: otherSide(prev.turn),
+    winner: won ? prev.turn : null,
+  };
+}
+
+function tryStepCached(
+  position: string
+): BattleshipPosition | null | undefined {
+  if (
+    !position.startsWith(BATTLESHIP_PREFIX) ||
+    position.length === BATTLESHIP_PREFIX.length
+  ) {
+    return undefined;
+  }
+  const lastComma = position.lastIndexOf(',');
+  const prevKey =
+    lastComma === -1 ? BATTLESHIP_PREFIX : position.slice(0, lastComma);
+  const prev = READ_POSITIONS.get(prevKey);
+  if (prev === undefined) return undefined;
+  const lastAction =
+    lastComma === -1
+      ? position.slice(BATTLESHIP_PREFIX.length)
+      : position.slice(lastComma + 1);
+  return stepBattleship(prev, lastAction);
+}
+
+function cachePosition(
+  position: string,
+  battle: BattleshipPosition
+): BattleshipPosition {
   Object.freeze(battle.actions);
   Object.freeze(battle.shots.white);
   Object.freeze(battle.shots.black);
@@ -155,6 +234,19 @@ export function readBattleshipPosition(
     );
   READ_POSITIONS.set(position, battle);
   return battle;
+}
+
+export function readBattleshipPosition(
+  position: string
+): BattleshipPosition | null {
+  const known = READ_POSITIONS.get(position);
+  if (known !== undefined) return known;
+  const stepped = tryStepCached(position);
+  if (stepped === null) return null;
+  if (stepped !== undefined) return cachePosition(position, stepped);
+  const actions = positionActions(position);
+  const battle = actions === null ? null : replayBattleship(actions);
+  return battle === null ? null : cachePosition(position, battle);
 }
 export function decodeBattleshipPosition(position: string): BattleshipPosition {
   const battle = readBattleshipPosition(position);

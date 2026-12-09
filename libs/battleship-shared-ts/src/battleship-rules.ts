@@ -35,7 +35,12 @@ export function resolveBattleshipShot(
 ): string | null {
   const battle = readBattleshipPosition(position);
   if (battle === null || !isCell(proposal)) return null;
-  if (!untargetedCells(battle).includes(proposal)) return null;
+  if (
+    battle.winner !== null ||
+    battle.shots[battle.turn].some((shot) => shot.cell === proposal)
+  ) {
+    return null;
+  }
   const fleet = parseFleet(setups[otherSide(battle.turn)]);
   if (fleet === null) return null;
   const ship = shipAt(fleet, proposal);
@@ -81,7 +86,9 @@ export const battleshipRules: GameRules = {
     const battle = readBattleshipPosition(position);
     const shot = parseShotAction(action);
     if (battle === null || shot === null || battle.winner !== null) return null;
-    const next = replayBattleship([...battle.actions, action]);
+    const next = readBattleshipPosition(
+      encodeBattleshipPosition([...battle.actions, action])
+    );
     return next === null ? null : played(next, shot);
   },
   replay(actions, ply) {
