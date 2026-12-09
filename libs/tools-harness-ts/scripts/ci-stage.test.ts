@@ -84,7 +84,9 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
     'test',
     'test:unit:1',
     'test:unit:2',
+    '@apps/product-ts#verify:worker-retirement',
     '@apps/product-ts#verify:bundle-budget',
+    '@apps/product-ts#verify:worker-bundle',
     '@libs/runtime-server-ts#verify:schema-evolution',
     '@libs/tools-harness-ts#verify:actionlint',
     '@libs/tools-harness-ts#verify:secrets',
@@ -154,11 +156,11 @@ test('Release retains integration and safety checks while Nightly exercises the 
 // regression: pr-gate-narrower-than-nightly
 test('gate shards install every toolchain the gate catalog needs', () => {
   const setup = present(
-    verifyWorkflow('verify-pr.yml').jobs['verify-end'],
-    "verifyWorkflow('verify-pr.yml').jobs['verify-end']"
+    verifyWorkflow('verify-pr.yml').jobs['verify-shards'],
+    "verifyWorkflow('verify-pr.yml').jobs['verify-shards']"
   ).steps.find((step) => step.uses === './.github/actions/setup');
   expect(setup?.with?.['tools']).toBe(
-    "${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}"
+    "${{ needs.verify-plan.outputs.docs == 'true' && 'bun gitleaks' || (needs.verify-plan.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}"
   );
   expect(
     readFileSync(
@@ -188,7 +190,7 @@ test('a misspelled stage cannot silently remove verification', () => {
 // regression: release-schema-compared-to-itself
 test('Release compares schema evolution against the pre-push commit', () => {
   expect(verifyWorkflow().env['PR_BASE']).toBe(
-    "${{ github.event.pull_request.base.sha || github.event.before || format('{0}^', github.sha) }}"
+    "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || format('{0}^', github.sha) }}"
   );
 });
 

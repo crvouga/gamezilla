@@ -257,3 +257,20 @@ test('prExecutionBudget avoids starving heavy PR tasks with fast root governance
     })
   ).toEqual({ concurrency: 4, threads: 2 });
 });
+
+test('prExecutionBudget saturates all CPUs when wide PRs have more heavy tasks than cores', () => {
+  expect(
+    prExecutionBudget({
+      cpus: 4,
+      concurrency: 4,
+      taskIds: [
+        '@apps/harness-ts#tc',
+        '@apps/harness-ts#lint',
+        '@pkgs/sync-engine-server-ts#lint',
+        '@pkgs/sync-engine-server-ts#tc',
+        '@libs/tools-harness-ts#tc',
+        '@libs/tools-harness-ts#lint',
+      ],
+    })
+  ).toEqual({ concurrency: 4, threads: 1 });
+});

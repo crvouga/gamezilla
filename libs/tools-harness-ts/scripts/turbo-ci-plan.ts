@@ -1,23 +1,101 @@
 // @io-wall-ok process
 import {
-  admitPrMisses,
   type Change,
   describePrSelection,
   packageDirectories,
   selectPrTasks,
 } from './pr-selection';
 import { captureTurboDryRun } from './turbo-dry-run';
+import type { DryRunTask } from './turbo-dry-run-projection';
 import {
   dryRunPlan,
   localCacheFlag,
   planFromDryRun,
-  planFromTasks,
   type RunPlan,
   readsRemoteCache,
   resolveRemoteHits,
   wallArtifactQuery,
 } from './turbo-preflight';
-import { readTaskCosts } from './verify-task-costs';
+import { readTaskCosts, type TaskCosts } from './verify-task-costs';
+
+export type PrShard = {
+  readonly index: number;
+  readonly total: number;
+};
+
+export function parsePrShard(spec: string | undefined): PrShard | null {
+  const trimmed = spec?.trim();
+  if (trimmed === undefined || trimmed.length === 0) return null;
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(trimmed);
+  if (match === null) {
+    throw new Error(
+      `VERIFY_PR_SHARD must be <index>/<total>, got "${trimmed}"`
+    );
+  }
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (index > total) {
+    throw new Error(
+      `VERIFY_PR_SHARD index ${String(index)} exceeds total ${String(total)}`
+    );
+  }
+  return { index, total };
+}
+
+function lightestBucketIndex(loads: readonly number[]): number {
+  let best = 0;
+  for (let i = 1; i < loads.length; i += 1) {
+    if ((loads[i] ?? 0) < (loads[best] ?? 0)) best = i;
+  }
+  return best;
+}
+
+const TASK_COST_FLOORS: Readonly<Record<string, number>> = {
+  '@libs/tools-harness-ts#test': 45,
+  '@libs/tools-harness-ts#lint': 45,
+  '@pkgs/chess-board-root-harness-ts#test': 45,
+  '@libs/light-cycles-harness-ts#tc': 45,
+  '@libs/connect-four-harness-ts#test': 40,
+  '@apps/product-ts#verify:bundle-budget': 25,
+  '@apps/product-ts#verify:worker-bundle': 25,
+  '@apps/product-ts#verify:worker-retirement': 25,
+};
+
+function typeCostFloor(taskId: string): number {
+  if (taskId.endsWith('#tc')) return 20;
+  if (taskId.includes('#test')) return 18;
+  if (taskId.endsWith('#lint')) return 6;
+  return 2;
+}
+
+function estimatedTaskCost(taskId: string, costs: TaskCosts): number {
+  const floor = Math.max(TASK_COST_FLOORS[taskId] ?? 0, typeCostFloor(taskId));
+  const recorded = costs[taskId];
+  return recorded === undefined ? floor : Math.max(1, floor, recorded);
+}
+
+export function partitionPrTasks(
+  tasks: readonly DryRunTask[],
+  shard: PrShard,
+  costs: TaskCosts
+): readonly DryRunTask[] {
+  if (shard.total <= 1) return tasks;
+  const ordered = [...tasks].sort((a, b) => {
+    const costDiff =
+      estimatedTaskCost(b.taskId, costs) - estimatedTaskCost(a.taskId, costs);
+    if (costDiff !== 0) return costDiff;
+    return a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0;
+  });
+  const loads = Array.from({ length: shard.total }, () => 0);
+  const buckets: DryRunTask[][] = Array.from({ length: shard.total }, () => []);
+  for (const task of ordered) {
+    const target = lightestBucketIndex(loads);
+    buckets[target]?.push(task);
+    loads[target] =
+      (loads[target] ?? 0) + estimatedTaskCost(task.taskId, costs);
+  }
+  return buckets[shard.index - 1] ?? [];
+}
 
 export type PlanRequest = {
   readonly runArgs: readonly string[];
@@ -25,7 +103,7 @@ export type PlanRequest = {
   readonly env: NodeJS.ProcessEnv;
   readonly changes: readonly Change[] | undefined;
   readonly root: string;
-  readonly concurrency: number;
+  readonly captureDryRun?: typeof captureTurboDryRun;
 };
 
 const LISTED_MISSES = 25;
@@ -62,36 +140,14 @@ async function computePlan(
   askRemote: boolean,
   request: PlanRequest
 ): Promise<RunPlan> {
-  const { env, changes, root, concurrency } = request;
+  const { env, changes, root } = request;
   let plan =
     changes === undefined
       ? dryRunPlan(dryRunArgs, root, env)
-      : pullRequestPlan(dryRunArgs, env, changes, root);
+      : pullRequestPlan(dryRunArgs, { ...request, changes });
   if (askRemote && plan.toExecute.length > 0)
     plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
-  if (changes === undefined) return plan;
-  return admitChanges(plan, changes, concurrency);
-}
-
-function admitChanges(
-  plan: RunPlan,
-  changes: readonly Change[],
-  concurrency: number
-): RunPlan {
-  const admitted = admitPrMisses(
-    plan.toExecute,
-    changes,
-    readTaskCosts(),
-    concurrency
-  );
-  const deferred = plan.toExecute.filter((task) => !admitted.has(task.taskId));
-  for (const task of deferred)
-    process.stdout.write(
-      `  deferred  ${task.taskId} (outside PR compute budget)\n`
-    );
-  return planFromTasks(
-    plan.tasks.filter((task) => task.hit || admitted.has(task.taskId))
-  );
+  return plan;
 }
 
 function logPlan(plan: RunPlan): void {
@@ -118,21 +174,31 @@ function logPlan(plan: RunPlan): void {
 
 function pullRequestPlan(
   dryRunArgs: readonly string[],
-  env: NodeJS.ProcessEnv,
-  changes: readonly Change[],
-  root: string
+  request: PlanRequest & { readonly changes: readonly Change[] }
 ): RunPlan {
-  const dryRun = captureTurboDryRun(
+  const { env, changes, root, captureDryRun } = request;
+  const dryRun = (captureDryRun ?? captureTurboDryRun)(
     dryRunArgs,
     root,
     env,
     changes.map((change) => change.path)
   );
+  const costs = readTaskCosts();
   const selection = selectPrTasks(dryRun, changes, {
     packages: packageDirectories(root),
-    costs: readTaskCosts(),
+    costs,
   });
   for (const line of describePrSelection(selection, changes))
     process.stdout.write(`${line}\n`);
-  return planFromDryRun({ ...dryRun, tasks: selection.tasks });
+  const shard = parsePrShard(env['VERIFY_PR_SHARD']);
+  const sharded = shard !== null && shard.total > 1;
+  const tasks = sharded
+    ? partitionPrTasks(selection.tasks, shard, costs)
+    : selection.tasks;
+  if (sharded) {
+    process.stdout.write(
+      `turbo-ci-run: PR shard ${String(shard.index)}/${String(shard.total)}: ${String(tasks.length)}/${String(selection.tasks.length)} tasks\n`
+    );
+  }
+  return planFromDryRun({ ...dryRun, tasks });
 }

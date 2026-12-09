@@ -315,7 +315,7 @@ describe('workload accounting', () => {
     const split = profileSplit([
       { id: '@a#lint', seconds: 10, source: 'history' },
       {
-        id: '@apps/product-ts#verify:worker-bundle',
+        id: '@apps/product-ts#verify:rendered-worker',
         seconds: 200,
         source: 'history',
       },

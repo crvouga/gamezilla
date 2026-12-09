@@ -16,6 +16,7 @@ type Step = {
 
 type Job = {
   readonly name?: string;
+  readonly needs?: unknown;
   readonly 'continue-on-error'?: unknown;
   readonly if?: unknown;
   readonly uses?: string;
@@ -166,7 +167,9 @@ function requiredCheckViolations(
 ): string[] {
   const name = job.name ?? id;
   if (budgets.requiredChecks[name] !== file) return [];
-  return job.if === undefined
+  const fanIn =
+    job.if === 'always() && !cancelled()' && job.needs !== undefined;
+  return job.if === undefined || fanIn
     ? []
     : [
         `${file} job ${id}: required check ${name} has an if condition; a skipped required check counts as a pass`,

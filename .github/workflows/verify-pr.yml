@@ -33,15 +33,21 @@ defaults:
     shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
-  verify-end:
-    name: verify:end
+  verify-plan:
+    name: verify:plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 1
     permissions:
       contents: read
       actions: read # read the workflow deadline
+      pull-requests: read # list changed files to size the shard matrix
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
+      infra: ${{ steps.scope.outputs.infra }}
+      shards: ${{ steps.scope.outputs.shards }}
     steps:
-      - name: Check remaining workflow time
+      - &pr-budget
+        name: Check remaining workflow time
         id: budget
         shell: bash
         env:
@@ -80,46 +86,95 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
           echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
+      - name: Determine PR scope and shard count
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mapfile -t changed < <(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' | sort -u)
+          count=${#changed[@]}
+          docs=true
+          infra=false
+          global_root=false
+          turbo_config=false
+          wide=false
+          if (( count == 0 )); then
+            docs=false
+          fi
+          for path in "${changed[@]}"; do
+            case "$path" in
+              README.md|CONTRIBUTING.md|SECURITY.md|THIRD_PARTY_NOTICES.md) ;;
+              *) docs=false ;;
+            esac
+            if [[ "$path" == libs/infra-server-ts/* || "$path" == libs/infra-shared-ts/* ]]; then
+              infra=true
+            fi
+            if [[ "$path" != */* && "$path" != *.md ]]; then
+              global_root=true
+            fi
+            if [[ "$path" == */turbo.json ]]; then
+              turbo_config=true
+            fi
+            if [[ "$path" == libs/infra-shared-ts/* || "$path" == libs/tools-harness-ts/* || "$path" == libs/runtime-*/* || "$path" == pkgs/* ]]; then
+              wide=true
+            fi
+          done
+          if [[ "$docs" == true ]]; then
+            shards='[1]'
+          elif [[ "$global_root" == true || "$turbo_config" == true ]]; then
+            shards='[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]'
+          elif (( count >= 10 )) || [[ "$wide" == true ]]; then
+            shards='[1,2,3,4,5,6,7,8]'
+          else
+            shards='[1]'
+          fi
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+          echo "infra=$infra" >> "$GITHUB_OUTPUT"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "PR scope: count=$count docs=$docs infra=$infra shards=$shards"
+
+  verify-shards:
+    name: verify:shards (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: [verify-plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read # read the workflow deadline
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(needs.verify-plan.outputs.shards) }}
+    steps:
+      - *pr-budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
-      - name: Determine whether the PR needs workspace dependencies
-        id: scope
-        run: |
-          result=0
-          git diff --quiet --no-renames "$PR_BASE...$PR_HEAD" -- . ':!README.md' ':!CONTRIBUTING.md' ':!SECURITY.md' ':!THIRD_PARTY_NOTICES.md' || result=$?
-          case "$result" in
-            0) echo "docs=true" >> "$GITHUB_OUTPUT" ;;
-            1) echo "docs=false" >> "$GITHUB_OUTPUT" ;;
-            *) exit "$result" ;;
-          esac
-          infra_result=0
-          git diff --quiet --no-renames "$PR_BASE...$PR_HEAD" -- 'libs/infra-server-ts' 'libs/infra-shared-ts' || infra_result=$?
-          case "$infra_result" in
-            0) echo "infra=false" >> "$GITHUB_OUTPUT" ;;
-            1) echo "infra=true" >> "$GITHUB_OUTPUT" ;;
-            *) exit "$infra_result" ;;
-          esac
       - uses: ./.github/actions/setup
         timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          workspace: ${{ steps.scope.outputs.docs != 'true' }}
+          workspace: ${{ needs.verify-plan.outputs.docs != 'true' }}
           generate: runtime
-          tools: ${{ steps.scope.outputs.docs == 'true' && 'bun gitleaks' || (steps.scope.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
+          tools: ${{ needs.verify-plan.outputs.docs == 'true' && 'bun gitleaks' || (needs.verify-plan.outputs.infra == 'true' && 'bun node gitleaks actionlint zizmor opentofu conftest' || 'bun node gitleaks actionlint zizmor') }}
       - name: Run pull request preflight checks
         env:
-          DOCS_ONLY: ${{ steps.scope.outputs.docs }}
+          DOCS_ONLY: ${{ needs.verify-plan.outputs.docs }}
           PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: bun libs/tools-harness-ts/scripts/verify-pr-preflight.ts
       - name: Run the pull request gate
         env:
           VERIFY_DEADLINE_SECONDS: '120'
-          DOCS_ONLY: ${{ steps.scope.outputs.docs }}
+          DOCS_ONLY: ${{ needs.verify-plan.outputs.docs }}
+          VERIFY_PR_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: |
           if [[ "$DOCS_ONLY" == true ]]; then
             exec bun libs/tools-harness-ts/scripts/verify-secrets.ts
@@ -127,3 +182,23 @@ jobs:
           exec bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify:ci
       - name: Confirm completion within the workflow deadline
         run: 'true'
+
+  verify-end:
+    name: verify:end
+    needs: [verify-plan, verify-shards]
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions:
+      actions: read # read the workflow deadline
+    steps:
+      - *pr-budget
+      - name: Require pull request gate verdict
+        env:
+          PLAN_RESULT: ${{ needs.verify-plan.result }}
+          SHARDS_RESULT: ${{ needs.verify-shards.result }}
+        run: |
+          if [[ "$PLAN_RESULT" != "success" || "$SHARDS_RESULT" != "success" ]]; then
+            echo "::error::Pull request gate failed (verify-plan=${PLAN_RESULT}, verify-shards=${SHARDS_RESULT})."
+            exit 1
+          fi

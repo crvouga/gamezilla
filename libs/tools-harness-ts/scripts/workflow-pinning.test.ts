@@ -94,7 +94,7 @@ const METADATA_ONLY: Readonly<Record<string, MetadataOnlySpec>> = {
     permissions: { issues: 'write', actions: 'read' },
   },
   'factory-scope.yml': {
-    triggers: ['pull_request_target', 'pull_request_review'],
+    triggers: ['pull_request_target', 'pull_request_review', 'merge_group'],
     job: 'factory-scope',
     permissions: { contents: 'read', issues: 'read', 'pull-requests': 'read' },
   },

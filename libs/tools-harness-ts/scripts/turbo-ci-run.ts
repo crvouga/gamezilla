@@ -358,7 +358,6 @@ async function main(): Promise<void> {
       env,
       changes,
       root: REPO_ROOT,
-      concurrency: Number(resolveConcurrency()),
     })
   );
   if (process.argv.includes(PLAN_FLAG)) exitWithDurations(0);

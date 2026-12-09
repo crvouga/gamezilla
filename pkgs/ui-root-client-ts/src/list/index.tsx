@@ -3,6 +3,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, For, children as resolveChildren, Show } from 'solid-js';
+import styles from '../../timeline.module.css';
 import type { IconComponent } from '../create-icon/index';
 import { useUiCue } from '../theme-context/index';
 
@@ -184,7 +185,7 @@ export type TimelineEntryProps = {
 export function Timeline(props: TimelineProps): JSX.Element {
   return (
     <section
-      class="timeline"
+      class={styles['timeline']}
       aria-label={props.label}
       {...dataAttrs({ component: 'Timeline', ...props.dataSet })}
     >
@@ -197,13 +198,15 @@ export function Timeline(props: TimelineProps): JSX.Element {
 export function TimelineGroup(props: TimelineGroupProps): JSX.Element {
   return (
     <section
-      class="timelineGroup"
+      class={styles['timelineGroup']}
       {...dataAttrs({ component: 'TimelineGroup', ...props.dataSet })}
     >
       <Show when={props.label !== undefined && props.label !== null}>
-        <h3 class="text textSectionLabel timelineDateHeading">{props.label}</h3>
+        <h3 class={`text textSectionLabel ${styles['timelineDateHeading']}`}>
+          {props.label}
+        </h3>
       </Show>
-      <ol class="timelineList">{props.children}</ol>
+      <ol class={styles['timelineList']}>{props.children}</ol>
     </section>
   );
 }
@@ -212,9 +215,13 @@ function TimelineMarker(props: {
   readonly icon?: IconComponent | undefined;
 }): JSX.Element {
   return (
-    <span class="timelineRail" aria-hidden="true">
-      <span class="timelineNode">
-        <Show when={props.icon} keyed fallback={<span class="timelineDot" />}>
+    <span class={styles['timelineRail']} aria-hidden="true">
+      <span class={styles['timelineNode']}>
+        <Show
+          when={props.icon}
+          keyed
+          fallback={<span class={styles['timelineDot']} />}
+        >
           {(Icon) => <Icon size="sm" tone="inherit" />}
         </Show>
       </span>
@@ -230,7 +237,7 @@ export function TimelineEntry(props: TimelineEntryProps): JSX.Element {
     props.trailing !== undefined;
   return (
     <li
-      class="timelineEntry"
+      class={styles['timelineEntry']}
       {...dataAttrs({
         component: 'TimelineEntry',
         tone: props.tone ?? 'neutral',
@@ -239,25 +246,27 @@ export function TimelineEntry(props: TimelineEntryProps): JSX.Element {
       })}
     >
       <TimelineMarker icon={props.icon} />
-      <div class="timelineContent">
+      <div class={styles['timelineContent']}>
         <Show when={hasHeader()}>
-          <div class="timelineHeader">
-            <div class="timelineMeta">
+          <div class={styles['timelineHeader']}>
+            <div class={styles['timelineMeta']}>
               {props.header}
               <Show
                 when={props.timestamp !== undefined && props.timestamp !== null}
               >
-                <span class="timelineTimestamp">{props.timestamp}</span>
+                <span class={styles['timelineTimestamp']}>
+                  {props.timestamp}
+                </span>
               </Show>
             </div>
             <Show when={props.trailing}>
-              <div class="timelineTrailing">{props.trailing}</div>
+              <div class={styles['timelineTrailing']}>{props.trailing}</div>
             </Show>
           </div>
         </Show>
-        <div class="timelineBody">{props.children}</div>
+        <div class={styles['timelineBody']}>{props.children}</div>
         <Show when={props.footer}>
-          <div class="timelineFooter">{props.footer}</div>
+          <div class={styles['timelineFooter']}>{props.footer}</div>
         </Show>
       </div>
     </li>

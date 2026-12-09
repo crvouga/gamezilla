@@ -1,0 +1,270 @@
+import { describe, expect, spyOn, test } from 'bun:test';
+import { join } from 'node:path';
+import { parsePrShard, partitionPrTasks, planOrNull } from './turbo-ci-plan';
+import {
+  type DryRunTask,
+  projectTurboDryRun,
+} from './turbo-dry-run-projection';
+
+const ROOT = join(import.meta.dirname, '../../..');
+
+function fixtureDryRun() {
+  const dryRunJson = JSON.stringify({
+    tasks: [
+      {
+        taskId: '@libs/tools-harness-ts#tc',
+        hash: 'h1',
+        command: 'bun run tc',
+        directory: 'libs/tools-harness-ts',
+        dependencies: [],
+        inputs: { 'scripts/a.ts': '1' },
+        cache: { status: 'MISS' },
+      },
+      {
+        taskId: '@libs/tools-harness-ts#lint',
+        hash: 'h2',
+        command: 'bun run lint',
+        directory: 'libs/tools-harness-ts',
+        dependencies: [],
+        inputs: { 'scripts/a.ts': '1' },
+        cache: { status: 'MISS' },
+      },
+      {
+        taskId: '@apps/product-ts#tc',
+        hash: 'h3',
+        command: 'bun run tc',
+        directory: 'apps/product-ts',
+        dependencies: [],
+        inputs: { 'src/a.ts': '1' },
+        cache: { status: 'MISS' },
+      },
+      {
+        taskId: '@pkgs/ui-testing-bun-webview-server-ts#test',
+        hash: 'h4',
+        command: 'bun test',
+        directory: 'pkgs/ui-testing-bun-webview-server-ts',
+        dependencies: [],
+        inputs: { 'src/v.ts': '1' },
+        cache: { status: 'MISS' },
+      },
+    ],
+    globalCacheInputs: { files: { 'tsconfig.base.json': 'h' } },
+  });
+  return {
+    ...projectTurboDryRun([dryRunJson], ['tsconfig.base.json']),
+    outputBytes: dryRunJson.length,
+  };
+}
+
+describe('turbo-ci-plan honest PR planning', () => {
+  test('never drops uncached PR tasks for compute budget and warns on structural deferrals', async () => {
+    const writes: string[] = [];
+    const spy = spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      writes.push(String(chunk));
+      return true;
+    });
+    try {
+      const plan = await planOrNull({
+        runArgs: ['run', 'verify:ci'],
+        cache: 'local:rw',
+        env: {},
+        changes: [{ path: 'tsconfig.base.json', deleted: false }],
+        root: ROOT,
+        captureDryRun: fixtureDryRun,
+      });
+      expect(plan?.toExecute.map((t) => t.taskId)).toEqual([
+        '@libs/tools-harness-ts#tc',
+        '@libs/tools-harness-ts#lint',
+        '@apps/product-ts#tc',
+      ]);
+      const output = writes.join('');
+      expect(output).not.toContain('outside PR compute budget');
+      expect(output).toContain('::warning::');
+      expect(output).toContain('@pkgs/ui-testing-bun-webview-server-ts#test');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('turbo-ci-plan PR sharding', () => {
+  test('parsePrShard parses valid specs, returns null when unset, and throws on invalid input', () => {
+    expect(parsePrShard(undefined)).toBe(null);
+    expect(parsePrShard('   ')).toBe(null);
+    expect(parsePrShard('2/4')).toEqual({ index: 2, total: 4 });
+    expect(() => parsePrShard('0/2')).toThrow('VERIFY_PR_SHARD');
+    expect(() => parsePrShard('3/2')).toThrow('exceeds total');
+    expect(() => parsePrShard('bad')).toThrow('VERIFY_PR_SHARD');
+  });
+
+  test('partitionPrTasks distributes tasks by LPT load without overlap or omission', () => {
+    const tasks: DryRunTask[] = ['a', 'b', 'c', 'd'].map((name) => ({
+      taskId: `@libs/${name}#test`,
+      hash: name,
+      command: 'bun test',
+      directory: `libs/${name}`,
+      dependencies: [],
+    }));
+    const costs = {
+      '@libs/a#test': 40,
+      '@libs/b#test': 32,
+      '@libs/c#test': 24,
+      '@libs/d#test': 20,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, costs).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, costs).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/a#test', '@libs/d#test']);
+    expect(s2).toEqual(['@libs/b#test', '@libs/c#test']);
+    expect([...s1, ...s2].sort()).toEqual(tasks.map((t) => t.taskId).sort());
+  });
+});
+
+describe('turbo-ci-plan unmeasured task costs', () => {
+  test('partitionPrTasks weights unmeasured tc tasks above lint tasks across shards', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@libs/b#tc',
+      '@libs/c#lint',
+      '@libs/d#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/b#tc', '@libs/a#lint']);
+    expect(s2).toEqual(['@libs/d#tc', '@libs/c#lint']);
+  });
+
+  test('partitionPrTasks weights unmeasured verify:bundle-budget ahead of lint tasks', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@apps/product-ts#verify:bundle-budget',
+      '@libs/b#lint',
+      '@libs/c#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, {}).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual([
+      '@apps/product-ts#verify:bundle-budget',
+      '@libs/b#lint',
+    ]);
+    expect(s2).toEqual(['@libs/c#tc', '@libs/a#lint']);
+  });
+});
+
+describe('turbo-ci-plan task cost floors', () => {
+  test('partitionPrTasks isolates tools-harness-ts#test using its floor even when recorded low', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/tools-harness-ts#test',
+      '@libs/a#tc',
+      '@libs/b#tc',
+      '@libs/c#lint',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const recorded = {
+      '@libs/tools-harness-ts#test': 4,
+      '@libs/a#tc': 15,
+      '@libs/b#tc': 15,
+      '@libs/c#lint': 4,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, recorded).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, recorded).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/tools-harness-ts#test']);
+    expect(s2).toEqual(['@libs/a#tc', '@libs/b#tc', '@libs/c#lint']);
+  });
+
+  test('partitionPrTasks enforces type floors when stale recorded costs are low', () => {
+    const tasks: DryRunTask[] = [
+      '@libs/a#lint',
+      '@libs/b#tc',
+      '@libs/c#lint',
+      '@libs/d#tc',
+    ].map((taskId) => ({
+      taskId,
+      hash: taskId,
+      command: 'bun run',
+      directory: 'libs/x',
+      dependencies: [],
+    }));
+    const stale = {
+      '@libs/a#lint': 4,
+      '@libs/b#tc': 4,
+      '@libs/c#lint': 4,
+      '@libs/d#tc': 4,
+    };
+    const s1 = partitionPrTasks(tasks, { index: 1, total: 2 }, stale).map(
+      (t) => t.taskId
+    );
+    const s2 = partitionPrTasks(tasks, { index: 2, total: 2 }, stale).map(
+      (t) => t.taskId
+    );
+    expect(s1).toEqual(['@libs/b#tc', '@libs/a#lint']);
+    expect(s2).toEqual(['@libs/d#tc', '@libs/c#lint']);
+  });
+});
+
+function executedIds(
+  plan: Awaited<ReturnType<typeof planOrNull>>
+): readonly string[] {
+  return plan?.toExecute.map((task) => task.taskId) ?? [];
+}
+
+describe('turbo-ci-plan sharded planOrNull', () => {
+  test('planOrNull across shards covers every selected task cleanly', async () => {
+    const spy = spyOn(process.stdout, 'write').mockImplementation(() => true);
+    try {
+      const shards = await Promise.all(
+        ['1/2', '2/2'].map((spec) =>
+          planOrNull({
+            runArgs: ['run', 'verify:ci'],
+            cache: 'local:rw',
+            env: { VERIFY_PR_SHARD: spec },
+            changes: [{ path: 'tsconfig.base.json', deleted: false }],
+            root: ROOT,
+            captureDryRun: fixtureDryRun,
+          })
+        )
+      );
+      const ids = shards.flatMap(executedIds);
+      expect(ids.sort()).toEqual([
+        '@apps/product-ts#tc',
+        '@libs/tools-harness-ts#lint',
+        '@libs/tools-harness-ts#tc',
+      ]);
+      expect(new Set(ids).size).toBe(3);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { packageSpecs } from '@libs/harness-ts/spec-sources';
+import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import {
   isSafeInteger,
   objectOf,
@@ -6,7 +10,7 @@ import {
   parseChecked,
 } from './checked-shape';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
-import { MAX_CONTRACT_PARTS } from './spec-constants';
+import { MAX_CONTRACT_PARTS, REPO_ROOT } from './spec-constants';
 import { specPackages } from './spec-packages';
 import { specPartProblems } from './spec-part-problems';
 import {
@@ -61,6 +65,20 @@ test('every spec package retains its inherited runner and exact source inputs', 
   }
 });
 
+function specPartFiles(dir: string, input: string): readonly string[] {
+  if (existsSync(join(REPO_ROOT, dir, input))) {
+    const fingerprint = parseChecked(
+      SPEC_FINGERPRINT,
+      readText(`${dir}/${input}`),
+      `${dir}/${input}`
+    );
+    return Object.keys(fingerprint.files);
+  }
+  return packageSpecs(join(REPO_ROOT, dir), REPO_ROOT).map((path) =>
+    slashPath(relative(REPO_ROOT, path))
+  );
+}
+
 function expectSpecParts(
   dir: string,
   count: number,
@@ -89,12 +107,7 @@ function expectSpecParts(
     expect(packageTasks[task]?.inputs).toContain('$TURBO_EXTENDS$');
     const input = `.cache/spec-inputs/part-${String(part)}.json`;
     expect(tasks[task]?.inputs).toContain(input);
-    const fingerprint = parseChecked(
-      SPEC_FINGERPRINT,
-      readText(`${dir}/${input}`),
-      `${dir}/${input}`
-    );
-    for (const path of Object.keys(fingerprint.files)) covered.add(path);
+    for (const path of specPartFiles(dir, input)) covered.add(path);
   }
   for (const domain of domains)
     expect(

@@ -125,6 +125,19 @@ resource "github_repository_ruleset" "main" {
         }
       }
     }
+
+    dynamic "merge_queue" {
+      for_each = var.owner_is_organization ? [1] : []
+      content {
+        check_response_timeout_minutes    = 45
+        grouping_strategy                 = "ALLGREEN"
+        max_entries_to_build              = 4
+        max_entries_to_merge              = 4
+        merge_method                      = "SQUASH"
+        min_entries_to_merge              = 1
+        min_entries_to_merge_wait_minutes = 1
+      }
+    }
   }
 
   lifecycle {

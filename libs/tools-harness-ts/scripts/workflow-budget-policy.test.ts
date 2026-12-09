@@ -137,8 +137,8 @@ describe('a workflow that tries to escape its budget', () => {
         withWorkflow(
           'verify-pr.yml',
           pr.replace(
-            '    name: verify:end\n',
-            "    name: verify:end\n    if: github.actor != 'bot'\n"
+            '    if: always() && !cancelled()\n',
+            "    if: github.actor != 'bot'\n"
           )
         )
       )
