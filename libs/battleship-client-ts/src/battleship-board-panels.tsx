@@ -24,6 +24,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { COLUMN_LABELS, GLYPHS, ROW_LABELS } from './battleship-copy';
 import { fleetSummaryLabel } from './battleship-fleet-art';
+import { useBoardAids } from './battleship-preferences';
 import { BattleshipTargetGrid } from './battleship-target-grid';
 
 export type BoardView = 'own' | 'target';
@@ -40,6 +41,7 @@ function BoardPanel(props: {
   finished: boolean;
   onFire?: (cell: string) => void;
 }): JSX.Element {
+  const aids = useBoardAids();
   return (
     <StackVertical gap="xs" align="center" width="full">
       <BattleshipWholeBoard finished={props.finished}>
@@ -61,6 +63,8 @@ function BoardPanel(props: {
           cellTestId={(cell) => `${props.testId}-${props.view}-${cell}`}
           columnLabels={COLUMN_LABELS}
           rowLabels={ROW_LABELS}
+          coordinates={aids().coordinates}
+          guides={aids().guides}
           cells={props.cells}
           cue="none"
           onActivate={props.onFire}
@@ -82,14 +86,11 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
     : shots;
 }
 
-/** Fires or cancels a locked Battleship coordinate, paired with a quick music mute control. */
-export function ShotConfirmation(props: {
+function QuickFire(props: {
   region: string;
   selected: string | null;
   pending: boolean;
   testId: string;
-  onFire: (cell: string) => void;
-  onCancel: () => void;
 }): JSX.Element {
   return (
     <StackHorizontal
@@ -97,37 +98,67 @@ export function ShotConfirmation(props: {
       align="center"
       testId={`${props.testId}-confirmation`}
     >
-      <Show when={props.selected !== null && !props.pending}>
-        <Button
-          title={t`Cancel aim`}
-          icon={XIcon}
-          intent="neutral"
-          variant="ghost"
-          onClick={props.onCancel}
-          dataSet={{ testid: `${props.testId}-cancel-aim` }}
-        />
-      </Show>
-      <Button
-        flex={1}
-        icon={CheckIcon}
-        disabled={props.selected === null || props.pending}
-        loading={props.pending}
-        loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}
-        onClick={() => {
-          if (props.selected !== null && !props.pending)
-            props.onFire(props.selected);
-        }}
-        dataSet={{ testid: `${props.testId}-fire` }}
-        title={
-          props.selected === null
-            ? props.region === ''
-              ? t`Choose a cell`
-              : t`Choose a cell in ${props.region}`
-            : t`Fire at ${props.selected.toUpperCase()}`
-        }
-      />
+      <P variant="caption" testId={`${props.testId}-quick-fire`}>
+        {props.pending
+          ? t`Firing…`
+          : props.region === ''
+            ? t`Tap a cell to fire`
+            : t`Tap a cell in ${props.region} to fire`}
+      </P>
       <MusicToggleButton testId={props.testId} />
     </StackHorizontal>
+  );
+}
+
+/** Fires or cancels a locked Battleship coordinate, paired with a quick music mute control. */
+export function ShotConfirmation(props: {
+  region: string;
+  confirm: boolean;
+  selected: string | null;
+  pending: boolean;
+  testId: string;
+  onFire: (cell: string) => void;
+  onCancel: () => void;
+}): JSX.Element {
+  return (
+    <Show when={props.confirm} fallback={<QuickFire {...props} />}>
+      <StackHorizontal
+        gap="sm"
+        align="center"
+        testId={`${props.testId}-confirmation`}
+      >
+        <Show when={props.selected !== null && !props.pending}>
+          <Button
+            title={t`Cancel aim`}
+            icon={XIcon}
+            intent="neutral"
+            variant="ghost"
+            onClick={props.onCancel}
+            dataSet={{ testid: `${props.testId}-cancel-aim` }}
+          />
+        </Show>
+        <Button
+          flex={1}
+          icon={CheckIcon}
+          disabled={props.selected === null || props.pending}
+          loading={props.pending}
+          loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}
+          onClick={() => {
+            if (props.selected !== null && !props.pending)
+              props.onFire(props.selected);
+          }}
+          dataSet={{ testid: `${props.testId}-fire` }}
+          title={
+            props.selected === null
+              ? props.region === ''
+                ? t`Choose a cell`
+                : t`Choose a cell in ${props.region}`
+              : t`Fire at ${props.selected.toUpperCase()}`
+          }
+        />
+        <MusicToggleButton testId={props.testId} />
+      </StackHorizontal>
+    </Show>
   );
 }
 

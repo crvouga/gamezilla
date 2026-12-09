@@ -176,9 +176,12 @@ export function fleetGridCells(
   });
 }
 
-export function createShotGrid(read: Accessor<readonly CellGridCell[]>) {
+export function createShotGrid(
+  read: Accessor<readonly CellGridCell[]>,
+  animate: Accessor<boolean>
+) {
   return createMemo<readonly CellGridCell[]>((previous) =>
-    markArrivingShot(previous, read())
+    animate() ? markArrivingShot(previous, read()) : read()
   );
 }
 
