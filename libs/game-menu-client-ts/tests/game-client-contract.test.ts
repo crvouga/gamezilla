@@ -2,6 +2,7 @@ import { expect, expectTypeOf, test } from 'bun:test';
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { gameChoices } from '@libs/game-menu-client-ts/game-menu-choices';
+import { withPlatformSettings } from '@libs/game-menu-client-ts/platform-game-settings';
 import { SHARED_GAME_SCREEN } from '@libs/game-menu-client-ts/shared-game-screens';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -49,6 +50,7 @@ test("a puzzle-only game's menu offers playing, building and history apart, with
       SHARED_GAME_SCREEN.puzzlePacksHome,
       SHARED_GAME_SCREEN.puzzleBuildHome,
       SHARED_GAME_SCREEN.puzzleHistoryHome,
+      SHARED_GAME_SCREEN.settings,
     ]
   );
 });
@@ -70,9 +72,12 @@ test("a game's settings are rows it declares; the menu offers them last", () => 
   const choices = gameChoices(game, () => true);
   expect(choices.at(-1)?.screen).toBe(SHARED_GAME_SCREEN.settings);
   expect(choices.at(-1)?.caption).toBe(settings.caption);
-  expect(
-    gameChoices(client, () => true).map((choice) => choice.screen)
-  ).not.toContain(SHARED_GAME_SCREEN.settings);
+});
+
+test('every game has settings, the platform drawing them when it declares none', () => {
+  const choices = gameChoices(client, () => true);
+  expect(choices.at(-1)?.screen).toBe(SHARED_GAME_SCREEN.settings);
+  expect(choices.at(-1)?.caption).toBe(withPlatformSettings(undefined).caption);
 });
 
 test('every choice of a game is a template screen of the platform', () => {

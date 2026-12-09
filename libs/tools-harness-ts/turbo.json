@@ -478,8 +478,6 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "holdouts/**",
-        "factory/**",
-        "scripts/factory*.ts",
         "scripts/p10-config-policy.ts",
         "$TURBO_ROOT$/.github/workflows/**",
         "$TURBO_ROOT$/specs/**/*.openslo.yaml",

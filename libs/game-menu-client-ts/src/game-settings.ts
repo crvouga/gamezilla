@@ -5,12 +5,23 @@ import {
   type ScreenPlaces,
 } from '@pkgs/turn-game-client-ts/screen-places';
 import type { JSX } from '@solidjs/web';
+import type { GamePreferencesTarget } from './game-preferences';
 
-export type GameSettingsTarget = {
+export type GameSettingsGroup = {
   readonly kind: 'group';
   readonly subtitle?: (() => JSX.Element) | undefined;
   readonly rows: readonly GameSettingsRow[];
 };
+
+export type GameSettingsDevice = {
+  readonly kind: 'device';
+  readonly subtitle?: (() => JSX.Element) | undefined;
+};
+
+export type GameSettingsTarget =
+  | GameSettingsGroup
+  | GamePreferencesTarget
+  | GameSettingsDevice;
 
 export type GameSettingsRow = {
   readonly key: string;
@@ -27,6 +38,8 @@ export type GameSettings = {
 };
 
 export const GAME_SETTINGS_ROOT = 'settings';
+
+export const PLATFORM_SETTINGS_KEYS: readonly string[] = ['device'];
 
 const KEY = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -64,8 +77,12 @@ export function gameSettingsHandle(
 
 const MAX_SETTINGS_SCREENS = 10_000;
 
+function rowsOf(target: GameSettingsTarget): readonly GameSettingsRow[] {
+  return target.kind === 'group' ? target.rows : [];
+}
+
 function childNodes(node: GameSettingsNode): readonly GameSettingsNode[] {
-  return node.opens.rows.map((row) => ({
+  return rowsOf(node.opens).map((row) => ({
     place: gameSettingsChild(node.place, row.key),
     parent: node.place,
     row,
@@ -140,7 +157,7 @@ export function gameSettingsRows(
   node: GameSettingsNode,
   can: (permission: AppGrantKey) => boolean
 ): readonly GameSettingsRow[] {
-  return node.opens.rows.filter((row) => rowShown(row, can));
+  return rowsOf(node.opens).filter((row) => rowShown(row, can));
 }
 
 function gameSettingsChain(
@@ -203,37 +220,96 @@ function rowChecks(
   }));
 }
 
-function checkRow(gameId: string, check: RowCheck, handles: Set<string>): void {
+function claimHandle(
+  where: string,
+  handles: Set<string>,
+  handle: string
+): void {
+  if (handles.has(handle))
+    throw new Error(
+      `${where} shares its control "${handle}" with another row: rename one`
+    );
+  handles.add(handle);
+}
+
+function keepsPreferencesOf(gameId: string, owner: string): boolean {
+  return gameId === owner || gameId.startsWith(`${owner}-`);
+}
+
+type Seen = { readonly handles: Set<string>; readonly names: Set<string> };
+
+function checkPreferences(
+  gameId: string,
+  place: GameSettingsPlace,
+  target: GamePreferencesTarget,
+  seen: Seen
+): void {
+  const { handles, names } = seen;
+  const where = `${gameId}: settings "${place.screen}"`;
+  if (target.preferences.length === 0)
+    throw new Error(`${where} opens no preferences: declare one, or no row`);
+  for (const preference of target.preferences) {
+    if (!keepsPreferencesOf(gameId, preference.gameId))
+      throw new Error(
+        `${where} lists the preference "${preference.name}" of ${preference.gameId}: a game keeps only its own, or its family's`
+      );
+    if (names.has(preference.name))
+      throw new Error(
+        `${where} lists the preference "${preference.name}" twice: a preference has one control in the game's settings`
+      );
+    names.add(preference.name);
+    claimHandle(
+      `${where} preference "${preference.name}"`,
+      handles,
+      gameSettingsHandle(gameId, place, preference.name)
+    );
+  }
+}
+
+function checkRow(gameId: string, check: RowCheck, seen: Seen): void {
   const { group, row, earlier } = check;
   const where = `${gameId}: settings row "${group.screen}/${row.key}"`;
   if (!KEY.test(row.key))
     throw new Error(`${where} needs a lowercase slug for its key`);
   if (earlier.some((other) => other.key === row.key))
     throw new Error(`${where} is declared twice`);
-  const handle = gameSettingsHandle(gameId, group, row.key);
-  if (handles.has(handle))
+  if (
+    group.screen === GAME_SETTINGS_ROOT &&
+    PLATFORM_SETTINGS_KEYS.includes(row.key)
+  )
     throw new Error(
-      `${where} shares its control "${handle}" with another row: rename one`
+      `${where} is drawn by the platform in every game: pick another key`
     );
-  handles.add(handle);
+  claimHandle(where, seen.handles, gameSettingsHandle(gameId, group, row.key));
   if (typeof row.title !== 'function')
     throw new Error(`${where} needs a title`);
+  if (row.opens.kind === 'device')
+    throw new Error(
+      `${where} opens the platform's device controls, which the platform adds itself`
+    );
+  if (row.opens.kind === 'preferences')
+    checkPreferences(
+      gameId,
+      gameSettingsChild(group, row.key),
+      row.opens,
+      seen
+    );
 }
 
 function opened(check: RowCheck): readonly RowCheck[] {
   return rowChecks(
     gameSettingsChild(check.group, check.row.key),
-    check.row.opens.rows
+    rowsOf(check.row.opens)
   );
 }
 
 function assertRows(gameId: string, rows: readonly GameSettingsRow[]): void {
-  const handles = new Set<string>();
+  const seen = { handles: new Set<string>(), names: new Set<string>() };
   const complete = walkSettings(
     rowChecks({ screen: GAME_SETTINGS_ROOT }, rows),
     opened,
     (check) => {
-      checkRow(gameId, check, handles);
+      checkRow(gameId, check, seen);
     }
   );
   if (!complete)

@@ -44,16 +44,30 @@ import {
   QuoridorTargetPicker,
 } from './quoridor-board-tools';
 import {
+  quoridorAnimateMoves,
+  quoridorCoordinates,
+  quoridorLegalMoves,
+} from './quoridor-preferences';
+import {
   type BoardViewProps,
   createBoardSelection,
 } from './quoridor-selection';
 import { createQuoridorTransition } from './quoridor-transition';
 
 const TOOLS: readonly QuoridorTool[] = ['move', 'h', 'v'];
+const COLUMN_LABELS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] as const;
+const ROW_LABELS = ['9', '8', '7', '6', '5', '4', '3', '2', '1'] as const;
+const NO_LABELS = Array.from({ length: 9 }, () => '');
 
 function toolLabel(tool: QuoridorTool): string {
   if (tool === 'move') return t`Move pawn`;
   return tool === 'h' ? t`Horizontal wall` : t`Vertical wall`;
+}
+
+function moveGuidance(marked: boolean): string {
+  return marked
+    ? t`Move to a marked square.`
+    : t`Move to a square your pawn can reach.`;
 }
 
 function PlayingSurface(
@@ -67,16 +81,19 @@ function PlayingSurface(
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const transition = createQuoridorTransition(game);
+  const coordinates = quoridorCoordinates.use();
+  const animate = quoridorAnimateMoves.use();
+  const legalMoves = quoridorLegalMoves.use();
   return (
     <QuoridorSurface
       revision={props.position}
       syncKey={props.syncKey}
       tool={tool()}
       direct={!props.precise}
-      transition={transition().move}
+      transition={animate() ? transition().move : null}
       onWallPreview={props.selection.setDirectPreview}
       onWall={props.selection.chooseWall}
-      onIllegalPawn={() => props.state.setRefusal(t`Move to a marked square.`)}
+      onIllegalPawn={() => props.state.setRefusal(moveGuidance(legalMoves()))}
       pawn={quoridorCellName(game().pawns[game().turn] ?? 0)}
       interactive={
         props.interactive && game().winner === null && !quoridorMustPass(game())
@@ -95,8 +112,8 @@ function PlayingSurface(
         label={t`Quoridor board, nine columns and nine rows`}
         describedBy={`${props.testId}-wall-status`}
         testId={props.testId}
-        columnLabels={['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']}
-        rowLabels={['9', '8', '7', '6', '5', '4', '3', '2', '1']}
+        columnLabels={coordinates() ? COLUMN_LABELS : NO_LABELS}
+        rowLabels={coordinates() ? ROW_LABELS : NO_LABELS}
         cells={props.selection.cells()}
         cellTestId={(cell) =>
           `${props.testId}-action-${cell}${tool() === 'move' ? '' : tool()}`
@@ -208,6 +225,7 @@ function BoardFooter(props: BoardControls & { precise: boolean }): JSX.Element {
 }
 
 function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
+  const legalMoves = quoridorLegalMoves.use();
   const game = (): Quoridor => props.board.state.game();
   const selected = (): string | null => props.selection.selected();
   return (
@@ -234,8 +252,10 @@ function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
       >
         {props.selection.message() ||
           (props.precise
-            ? toolGuidance(props.board.state.tool())
-            : t`Tap a marked square to move or a gap to place a wall.`)}
+            ? toolGuidance(props.board.state.tool(), legalMoves())
+            : legalMoves()
+              ? t`Tap a marked square to move or a gap to place a wall.`
+              : t`Tap a square to move or a gap to place a wall.`)}
       </P>
     </>
   );
@@ -383,8 +403,8 @@ function WallConfirmation(props: {
   );
 }
 
-function toolGuidance(tool: QuoridorTool): string {
-  if (tool === 'move') return t`Move to a marked square.`;
+function toolGuidance(tool: QuoridorTool, marked: boolean): string {
+  if (tool === 'move') return moveGuidance(marked);
   return tool === 'h'
     ? t`Tap a square: preview a wall above it.`
     : t`Tap a square: preview a wall to its right.`;
