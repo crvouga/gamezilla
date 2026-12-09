@@ -67,4 +67,27 @@ test('storybook integration: Sokoban gives the warehouse the wide desktop playfi
     if (box) tops.push(Math.round(box.y));
   }
   expect(tops.every((top) => top === tops[0])).toBe(true);
+  const barAppearance = await page.evaluate(() => {
+    const read = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        borderRadius: style.borderRadius,
+        borderTopWidth: style.borderTopWidth,
+        backgroundColor: style.backgroundColor,
+        backgroundImage: style.backgroundImage,
+        boxShadow: style.boxShadow,
+      };
+    };
+    return {
+      top: read('[data-component="SpaceBar"]'),
+      bottom: read('[data-game-slot="controls"]'),
+    };
+  });
+  expect(barAppearance.top).not.toBeNull();
+  expect(barAppearance.bottom).toEqual(barAppearance.top);
 });

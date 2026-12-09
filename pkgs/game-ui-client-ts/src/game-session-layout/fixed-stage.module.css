@@ -9,6 +9,9 @@
   min-width: 0;
   gap: 0;
 }
+:has(> [data-component="ScrollViewContent"] > [data-game-column] > .fixed) {
+  overflow: visible;
+}
 :has(> [data-game-column] > .fixed) {
   padding: 0;
 }
@@ -186,25 +189,25 @@
 }
 .commands {
   --game-command-height: 48px;
+  --ui-accent: var(--ui-color-primary);
   display: flex;
   flex: none;
   align-items: center;
-  margin: 0;
-  padding: var(--ui-space-1) var(--ui-space-2)
-    calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
-  border-radius: 0;
-  border-block-start: 1px solid var(--ui-color-border);
+  margin: var(--ui-space-xs)
+    calc(var(--ui-space-xs) + env(safe-area-inset-right, 0px))
+    calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px))
+    calc(var(--ui-space-xs) + env(safe-area-inset-left, 0px));
+  padding: var(--ui-space-xs) var(--ui-space-sm);
+  border-radius: var(--ui-radius-bar);
   background-color: var(--ui-color-surface-elevated);
-  background-image: var(--ui-finish-surface);
-  box-shadow: none;
+  background-image: var(--ui-finish-bar-accent);
+  box-shadow: var(--ui-elev-bar);
   overflow: visible;
   min-height: calc(
     var(--game-command-height) +
     var(--game-command-extra, 0px) +
     2 *
-    var(--ui-space-1) +
-    var(--ui-space-hairline) +
-    env(safe-area-inset-bottom, 0px)
+    var(--ui-space-xs)
   );
   & > * {
     flex: 1 1 auto;
@@ -217,16 +220,9 @@
   --game-command-extra: calc(var(--ui-control-size-md) + var(--ui-space-2));
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .commands {
-  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
-  min-height: max(
-    var(--ui-bar-height),
-    calc(
-      var(--ui-control-size-md) +
-      var(--ui-space-sm) +
-      var(--ui-space-md) +
-      var(--ui-space-hairline)
-    )
-  );
+  margin: var(--ui-space-sm) var(--ui-space-none) var(--ui-space-none);
+  padding: var(--ui-space-xs) var(--ui-space-sm);
+  min-height: var(--ui-bar-height);
 }
 
 @container game-column (max-width: 30rem) {
@@ -312,7 +308,7 @@
     min-height: 28px;
   }
   .fixed:has([data-word-tile-workspace]) .commands {
-    min-height: calc(52px + env(safe-area-inset-bottom, 0px));
+    min-height: 52px;
   }
 }
 
