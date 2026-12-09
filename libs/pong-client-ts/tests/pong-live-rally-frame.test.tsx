@@ -5,7 +5,7 @@ import { loadAllAvatarStyles } from '@libs/profile-shared-ts/dicebear-styles';
 import { i18n } from '@lingui/core';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { fireEvent } from '@solidjs/testing-library';
+import { fireEvent, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 
 function manualFrames(): {
@@ -66,7 +66,10 @@ function playToScore(
   }
 }
 
-function playUntilPoint(layout: { width: number; height: number }): void {
+async function playUntilPoint(layout: {
+  width: number;
+  height: number;
+}): Promise<void> {
   const frames = manualFrames();
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={layout}>
@@ -76,8 +79,10 @@ function playUntilPoint(layout: { width: number; height: number }): void {
   const format = spyOn(i18n, '_');
   try {
     const rally = rallyElements(view);
+    await waitFor(() => {
+      expect(rally.portraits().every((image) => image !== null)).toBe(true);
+    });
     const beforePoint = rally.portraits();
-    expect(beforePoint.every((image) => image !== null)).toBe(true);
     expect(rally.courtScore.textContent).toBe('0');
     const initialScores = scoreText(rally);
     fireEvent.keyDown(rally.court, { key: 'ArrowDown' });
@@ -118,6 +123,6 @@ test.each([
   'a live rally at $width by $height moves the paddle and updates the score in place',
   async (layout) => {
     await loadAllAvatarStyles();
-    playUntilPoint(layout);
+    await playUntilPoint(layout);
   }
 );

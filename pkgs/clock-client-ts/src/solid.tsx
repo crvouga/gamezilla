@@ -54,12 +54,16 @@ export function useTimers(): Timers {
   return ClockContext.use().timers;
 }
 
+export function useOptionalTimers(): Timers | undefined {
+  return ClockContext.useOptional()?.timers;
+}
+
 export function useOptionalFramePort(): FramePort | undefined {
-  return ClockContext.use().frame;
+  return ClockContext.useOptional()?.frame;
 }
 
 export function useOptionalVisibilityPort(): VisibilityPort | undefined {
-  return ClockContext.use().visibility;
+  return ClockContext.useOptional()?.visibility;
 }
 
 export function createTimedValue<T>(

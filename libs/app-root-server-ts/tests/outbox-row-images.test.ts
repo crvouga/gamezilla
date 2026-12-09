@@ -253,7 +253,7 @@ test('a typed drain preserves row topics from its composed registry', async () =
   ).toEqual(['alice-only']);
 });
 
-test('a scheduled outbox round publishes fenced row images with a monotonic checkpoint', async () => {
+test('a per-row publication veto drops row images only for the vetoed topic', async () => {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
   try {
@@ -263,10 +263,44 @@ test('a scheduled outbox round publishes fenced row images with a monotonic chec
     const consumerRegistry = notesConsumerRegistry(['alice', 'bob'], {});
     const frames = new Map<string, PushMessage>();
     const pubsub = recordingPubSub(frames);
-    const env = {
-      now: () => new Date(1_700_000_000_000),
-      createId: () => 'ready',
+    const env = { now: () => new Date(0), createId: () => 'ready' };
+    const topicMap: TopicMap = {
+      notes: {
+        topics: (row) => [`user:${String(row['owner_id'])}`],
+        rowImage: { publish: (row) => row['owner_id'] !== 'alice' },
+      },
     };
+    await new Outbox({ tx: db, env }).send({ id: 'ready', message: Ready({}) });
+    await drainAndNotifyOutbox({
+      db,
+      nextCheckpoint: () => '2',
+      clock: { now: () => 0 },
+      createId: env.createId,
+      objectStore: new ObjectStoreImplInMemory(),
+      consumerRegistry,
+      pubsub,
+      topicMap,
+    });
+    expect(frames.get('user:alice')?.rows).toBeUndefined();
+    expect(
+      frames.get('user:bob')?.rows?.['notes']?.map((row) => row['body'])
+    ).toEqual(['bob-only']);
+  } finally {
+    await db.disconnect();
+  }
+});
+
+test('a scheduled outbox round fences its deliveries with a checkpoint so row images travel', async () => {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  try {
+    await reconcileOutbox(db);
+    for (const schema of [notes, syncEngineServerSchema])
+      await reconcileSqliteSchema(db, schema);
+    const consumerRegistry = notesConsumerRegistry(['alice', 'bob'], {});
+    const frames = new Map<string, PushMessage>();
+    const pubsub = recordingPubSub(frames);
+    const env = { now: () => new Date(1_000), createId: () => 'ready' };
     const topicMap: TopicMap = {
       notes: {
         topics: (row) => [`user:${String(row['owner_id'])}`],
@@ -275,17 +309,18 @@ test('a scheduled outbox round publishes fenced row images with a monotonic chec
     await new Outbox({ tx: db, env }).send({ id: 'ready', message: Ready({}) });
     await runScheduledOutboxRound({
       db,
-      clock: { now: () => 1_700_000_000_000 },
+      clock: { now: () => 1_000 },
       createId: env.createId,
       objectStore: new ObjectStoreImplInMemory(),
       consumerRegistry,
-      topicMap,
       pubsub,
+      topicMap,
     });
-    expect(frames.get('user:alice')?.checkpoint).toBeDefined();
+    expect(frames.get('user:alice')?.checkpoint).toBeTruthy();
     expect(
       frames.get('user:alice')?.rows?.['notes']?.map((row) => row['body'])
     ).toEqual(['alice-only']);
+    expect(frames.get('user:bob')?.checkpoint).toBeTruthy();
     expect(
       frames.get('user:bob')?.rows?.['notes']?.map((row) => row['body'])
     ).toEqual(['bob-only']);

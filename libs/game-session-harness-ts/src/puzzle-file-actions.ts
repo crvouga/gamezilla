@@ -73,9 +73,10 @@ export const checkPuzzleFileAgain = scenarioAction({
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
     await showLoaderPlace(s, actor, 'source');
-    if (await ui.get('puzzle-source-recheck').isVisible())
-      await ui.get('puzzle-source-recheck').tap();
-    else await Promise.resolve(reopenPuzzleFile.act(s, actor));
+    const recheck = ui.get('puzzle-source-recheck');
+    if (await recheck.isVisible()) {
+      if ((await recheck.attribute('disabled')) === null) await recheck.tap();
+    } else await Promise.resolve(reopenPuzzleFile.act(s, actor));
     await s.session.waitForIdle();
   },
 });
@@ -197,8 +198,12 @@ export const confirmStoppingPuzzleLoading = scenarioAction({
   name: 'confirmStoppingPuzzleLoading',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
-    if (await ui.get('puzzle-load-stop-confirm').isVisible())
-      await ui.get('puzzle-load-stop-confirm').tap();
+    const confirm = ui.get('puzzle-load-stop-confirm');
+    if (
+      (await confirm.isVisible()) &&
+      (await confirm.attribute('disabled')) === null
+    )
+      await confirm.tap();
     await s.session.waitForIdle();
   },
 });

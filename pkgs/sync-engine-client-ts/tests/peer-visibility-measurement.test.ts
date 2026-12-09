@@ -6,19 +6,20 @@ import {
   metrics,
 } from '@opentelemetry/api';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
+import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
   commitPendingPushSeqs,
   handlePush,
 } from '@pkgs/sync-engine-client-ts/attach-push-handle';
-import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
-import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
+import { migrateLocalSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import { createPushSubscriptions } from '@pkgs/sync-engine-client-ts/push-subscriptions';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { readLastPushSeq } from '@pkgs/sync-engine-shared-ts/push-applied';
 import type { QueryDef } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { emptySql, unexpectedCall } from './engine-doubles';
 
@@ -161,49 +162,46 @@ test("another person's change never shown is bad at the deadline", async () => {
   }
 });
 
+const movesSchema = registerTables([
+  defineTable({
+    domain: 'moves',
+    name: 'moves',
+    columns: { fen: 'text' },
+  }),
+]);
+
+const movesQuery: QueryDef<unknown> = {
+  storage: 'entities',
+  authority: 'server',
+  name: 'activeMoves',
+  hydrates: ['moves'],
+  run: async () => ({ moves: [] }),
+};
+
 async function openMovesDb() {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await ensureFrameworkSchema(db);
-  await db.run(
-    unsafe(`
-      CREATE TABLE moves (
-        id TEXT PRIMARY KEY,
-        fen TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        deleted_at TEXT
-      )
-    `)
-  );
+  await migrateLocalSchema(db, {
+    domainSchema: movesSchema,
+    cacheTableNames: ['moves'],
+  });
   return db;
 }
 
-const MOVES_QUERY: QueryDef<unknown> = {
-  storage: 'entities',
-  authority: 'server',
-  name: 'moves',
-  run: async () => ({}),
-  hydrates: ['moves'],
-};
-
-function createMovesMergeDeps(
-  db: Awaited<ReturnType<typeof openMovesDb>>,
-  now: () => number
-): MergeApplierDeps {
+function movesMergeDeps(db: SqlClientImplMockingbirdSqlite, now: () => number) {
   return {
     db,
     registry: {},
-    bus: createTableChangeBus(),
-    clientId: 'dev-1',
     env: {
       actorId: 'reader',
-      deviceId: 'dev-1',
+      deviceId: 'phone',
       accountId: 'reader',
       isAnon: false,
       now: () => new Date(now()),
       createId: () => 'id-1',
     },
+    bus: createTableChangeBus(),
+    clientId: 'phone',
   };
 }
 
@@ -214,31 +212,30 @@ async function fanoutHearingDevice() {
     cohort: () => 'foreground',
   });
   const db = await openMovesDb();
-  const mergeDeps = createMovesMergeDeps(db, clock.now);
+  const mergeDeps = movesMergeDeps(db, clock.now);
   let refetches = 0;
   const runtime = new SubscriptionRuntime({
     actorId: () => 'reader',
     db,
-    postQueries: async (batch) => {
+    queryRegistry: { activeMoves: movesQuery },
+    postQueries: async () => {
       refetches += 1;
-      return batch.map(() => ({ status: 'not_modified' as const }));
+      return [];
     },
     getMergeDeps: () => mergeDeps,
-    queryRegistry: { moves: MOVES_QUERY },
     onError: unexpectedCall,
     onSynced: () => undefined,
     timers,
     coalesceMs: 0,
     reconcileIntervalMs: 0,
   });
-  runtime.start();
-  await runtime.subscribe({ name: 'moves', params: {} }).waitForFirstSync();
-  refetches = 0;
-  const scope = runtime.listActive()[0]?.scope ?? '';
+  runtime.subscribe({ name: 'activeMoves', params: {} });
+  const activeScope = runtime.listActive()[0]?.scope;
+  if (activeScope === undefined) throw new Error('expected active scope');
   const bag = createPushSubscriptions({
     pubsub,
     runtime,
-    queryRegistry: { moves: MOVES_QUERY },
+    queryRegistry: { activeMoves: movesQuery },
     getChannelsCtx: () => ({ actorId: 'reader' }),
     remakePubSub: () => pubsub,
     db,
@@ -247,61 +244,59 @@ async function fanoutHearingDevice() {
     rowImageFanout: true,
     getMergeDeps: () => mergeDeps,
   });
-  bag.topicToScopes.set('user:reader', new Set([scope]));
+  bag.topicToScopes.set('user:reader', new Set([activeScope]));
   return {
+    clock,
+    db,
     bag,
     refetches: () => refetches,
-    close: async () => {
+    cleanup: async () => {
       stop();
-      await runtime.stopAndDrain();
       await db.disconnect();
     },
   };
 }
 
-test('a contiguous push for an unwatched table keeps the next row-image push on the fast path', async () => {
+test('a contiguous push for an unsubscribed table keeps row-image fanout contiguous for the next peer change', async () => {
   const outcomes = peerOutcomes();
-  const device = await fanoutHearingDevice();
+  const h = await fanoutHearingDevice();
   try {
-    const iso = '2026-12-08T00:00:00.000Z';
-    await handlePush(device.bag, 'user:reader', {
+    await handlePush(h.bag, 'user:reader', {
       pushSeq: '1',
       tables: ['moves'],
       rows: {
         moves: [
           {
             id: 'm1',
-            fen: 'e4',
-            created_at: iso,
-            updated_at: iso,
+            fen: 'pos-1',
+            created_at: '2026-01-01T00:00:00.000Z',
+            updated_at: '2026-01-01T00:00:00.000Z',
             deleted_at: null,
           },
         ],
       },
-      checkpoint: '10',
     });
-    await handlePush(device.bag, 'user:reader', {
+    await handlePush(h.bag, 'user:reader', {
       pushSeq: '2',
-      tables: ['unrelated_notices'],
-      checkpoint: '20',
+      tables: ['notifications'],
     });
-    await handlePush(device.bag, 'user:reader', {
+    await handlePush(h.bag, 'user:reader', {
       pushSeq: '3',
       tables: ['moves'],
       rows: {
         moves: [
           {
             id: 'm1',
-            fen: 'e4 e5',
-            created_at: iso,
-            updated_at: iso,
+            fen: 'pos-2',
+            created_at: '2026-01-01T00:00:00.000Z',
+            updated_at: '2026-01-01T00:00:01.000Z',
             deleted_at: null,
           },
         ],
       },
-      checkpoint: '30',
     });
-    expect(device.refetches()).toBe(0);
+    expect(h.bag.pendingTopicPushSeqs.size).toBe(0);
+    expect(h.refetches()).toBe(0);
     expect(
       outcomes.map((o) => [o['app.sync.target'], o['app.outcome']])
     ).toEqual([
@@ -311,54 +306,36 @@ test('a contiguous push for an unwatched table keeps the next row-image push on 
       ['peer-tail', 'good'],
     ]);
   } finally {
-    await device.close();
+    await h.cleanup();
   }
 });
 
-test('a gapped push for an unwatched table does not mask a missed sequence before the next push', async () => {
-  const device = await fanoutHearingDevice();
+test('a non-contiguous push for an unsubscribed table does not mask a dropped push sequence', async () => {
+  const h = await fanoutHearingDevice();
   try {
-    const iso = '2026-12-08T00:00:00.000Z';
-    await handlePush(device.bag, 'user:reader', {
+    await handlePush(h.bag, 'user:reader', {
       pushSeq: '1',
       tables: ['moves'],
       rows: {
         moves: [
           {
             id: 'm1',
-            fen: 'e4',
-            created_at: iso,
-            updated_at: iso,
+            fen: 'pos-1',
+            created_at: '2026-01-01T00:00:00.000Z',
+            updated_at: '2026-01-01T00:00:00.000Z',
             deleted_at: null,
           },
         ],
       },
-      checkpoint: '10',
     });
-    await handlePush(device.bag, 'user:reader', {
+    await handlePush(h.bag, 'user:reader', {
       pushSeq: '3',
-      tables: ['unrelated_notices'],
-      checkpoint: '30',
+      tables: ['notifications'],
     });
-    await handlePush(device.bag, 'user:reader', {
-      pushSeq: '4',
-      tables: ['moves'],
-      rows: {
-        moves: [
-          {
-            id: 'm1',
-            fen: 'e4 e5',
-            created_at: iso,
-            updated_at: iso,
-            deleted_at: null,
-          },
-        ],
-      },
-      checkpoint: '40',
-    });
-    for (let i = 0; i < 10; i += 1) await Promise.resolve();
-    expect(device.refetches()).toBeGreaterThan(0);
+    expect(
+      await readLastPushSeq(h.db, 'user:reader', { now: h.clock.now })
+    ).toBe('1');
   } finally {
-    await device.close();
+    await h.cleanup();
   }
 });

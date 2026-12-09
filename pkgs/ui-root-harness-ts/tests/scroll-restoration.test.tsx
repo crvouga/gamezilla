@@ -6,7 +6,8 @@ import {
 import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll-view';
 import {
   createScrollMemory,
-  screenScrollMemory,
+  type ScrollMemory,
+  useScrollMemory,
 } from '@pkgs/ui-root-client-ts/scroll';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { screen } from '@solidjs/testing-library';
@@ -55,7 +56,12 @@ function ListScreen(props: { readonly label: string }): JSX.Element {
   );
 }
 
-function mountApp(): void {
+function mountApp(): ScrollMemory {
+  let memory: ScrollMemory | undefined;
+  function CaptureMemory(props: { children: JSX.Element }): JSX.Element {
+    memory = useScrollMemory();
+    return <>{props.children}</>;
+  }
   const Router = createRouter({
     routes: [
       { path: '/', component: () => <ListScreen label="home" /> },
@@ -65,9 +71,15 @@ function mountApp(): void {
   });
   renderUi(() => (
     <Router>
-      {(p) => <AppRouterProvider>{p.children}</AppRouterProvider>}
+      {(p) => (
+        <AppRouterProvider>
+          <CaptureMemory>{p.children}</CaptureMemory>
+        </AppRouterProvider>
+      )}
     </Router>
   ));
+  if (memory === undefined) throw new Error('expected router scroll memory');
+  return memory;
 }
 
 function scrollTo(testId: string, top: number): HTMLElement {
@@ -80,9 +92,9 @@ function scrollTo(testId: string, top: number): HTMLElement {
 describe('screen scroll restoration', () => {
   test('going back returns a screen to where the person left it, and a fresh push starts at the top', async () => {
     const user = userEvent.setup();
-    mountApp();
+    const memory = mountApp();
     scrollTo('scroller-home', 240);
-    expect(screenScrollMemory.recall('/')).toBe(240);
+    expect(memory.recall('/')).toBe(240);
 
     await user.click(screen.getByText('open-from-home'));
     expect(await screen.findByTestId('scroller-detail')).toBeInTheDocument();
@@ -97,12 +109,12 @@ describe('screen scroll restoration', () => {
     await user.click(screen.getByText('open-from-detail'));
     const fresh = await screen.findByTestId('scroller-home');
     expect(fresh.scrollTop).toBe(0);
-    expect(screenScrollMemory.recall('/')).toBe(0);
+    expect(memory.recall('/')).toBe(0);
   });
 
   test('leaving the top of a screen never stores a position', () => {
-    mountApp();
+    const memory = mountApp();
     scrollTo('scroller-home', 0);
-    expect(screenScrollMemory.recall('/')).toBe(0);
+    expect(memory.recall('/')).toBe(0);
   });
 });

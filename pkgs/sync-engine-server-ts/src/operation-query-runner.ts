@@ -175,6 +175,7 @@ function operationWireOf(
 }
 
 const operationOutcomeImplementation = implementQuery(operationOutcomeQuery, {
+  singleStatement: true,
   async authorize({ db, env }, { mutationId }) {
     const rows = await db.query(sql<{ id: string }>`
       SELECT id FROM sync_engine_operations

@@ -301,12 +301,15 @@ async function runDefinedQuery(
   const params = parsedParams.value;
   const limit = def.limit ?? DEFAULT_QUERY_LIMIT;
   const env = authEnv(deps.auth);
-  if (!(await isAuthorized(deps, def, env, params))) {
+  const [authorized, shared] = await Promise.all([
+    isAuthorized(deps, def, env, params),
+    resolveSharedCache(deps, def, params),
+  ]);
+  if (!authorized) {
     return { status: 'denied' };
   }
 
   const checkpoint = deps.nextCheckpoint();
-  const shared = await resolveSharedCache(deps, def, params);
   const cached = trySharedCacheHit(shared, input.lastHash, checkpoint);
   if (cached !== null) return cached;
 

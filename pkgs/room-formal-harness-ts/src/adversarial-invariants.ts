@@ -155,6 +155,15 @@ async function acknowledgedDurable(
   return null;
 }
 
+function containsSealedText(seen: string, text: string): boolean {
+  const parts = seen.split(text);
+  for (let i = 1; i < parts.length; i += 1) {
+    const next = parts[i]?.[0];
+    if (next === undefined || next < '0' || next > '9') return true;
+  }
+  return false;
+}
+
 function secretsStayPrivate(
   world: AdversarialWorld,
   entries: readonly LogEntry[]
@@ -169,7 +178,7 @@ function secretsStayPrivate(
   for (const person of PEOPLE) {
     const seen = JSON.stringify(world.frames.get(person) ?? []);
     for (const [text, owner] of owners)
-      if (owner !== person && seen.includes(text))
+      if (owner !== person && containsSealedText(seen, text))
         return {
           invariant: 'ProjectionConfidential',
           detail: `${person} received a note sealed for ${owner}`,

@@ -1,6 +1,10 @@
 // @io-wall-ok process platform
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
+import {
+  isDbChanged,
+  isRpcResponse,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/broker-message-guards';
 import type {
   BrokerToTabMessage,
   ConnectResult,
@@ -81,9 +85,12 @@ function defaultLocks(): LivenessLocks | undefined {
   return globalThis.navigator?.locks;
 }
 
+const nextTransportOriginId = createRpcIdFactory('origin');
+
 class SharedWorkerTransport implements WebSqlTransport {
   private generation = 0;
   private pageReleased = false;
+  private readonly originId = nextTransportOriginId();
   private readonly dbName: string;
   private readonly logger: Logger;
   private readonly timers: Timers;
@@ -139,6 +146,7 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.unsubOwnerChanged?.();
       this.unsubOwnerChanged = runtime.onChanged((notify) => {
         this.post(notify);
+        if (notify.origin === this.originId) return;
         for (const listener of this.changeListeners) listener(notify);
       });
       await runtime.open();
@@ -163,21 +171,12 @@ class SharedWorkerTransport implements WebSqlTransport {
   }
 
   private async onMessage(message: BrokerToTabMessage): Promise<void> {
-    if (
-      typeof message === 'object' &&
-      message !== null &&
-      'type' in message &&
-      message.type === 'db-changed'
-    ) {
+    if (isDbChanged(message)) {
+      if (message.origin === this.originId) return;
       for (const listener of this.changeListeners) listener(message);
       return;
     }
-    if (
-      typeof message === 'object' &&
-      message !== null &&
-      'ok' in message &&
-      typeof message.id === 'string'
-    ) {
+    if (isRpcResponse(message)) {
       settleRpcResponse(this.pending, message, this.timers);
       return;
     }
@@ -412,6 +411,7 @@ class SharedWorkerTransport implements WebSqlTransport {
         dbName: this.dbName,
         op,
         payload,
+        origin: this.originId,
       });
       if (!response.ok) {
         throw Object.assign(new Error(response.error.message), {
@@ -435,6 +435,7 @@ class SharedWorkerTransport implements WebSqlTransport {
           dbName: this.dbName,
           op,
           payload,
+          origin: this.originId,
         });
       },
     });

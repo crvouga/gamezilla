@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   ClockProvider,
   useClock,
+  useOptionalFramePort,
+  useOptionalVisibilityPort,
   useTimers,
 } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -40,5 +42,19 @@ describe('ClockProvider (solid)', () => {
 
   test('throws without a provider', () => {
     expect(() => renderProbe()).toThrow('Clock: provider missing');
+  });
+
+  test('optional frame and visibility ports return undefined without a provider', () => {
+    let frame: ReturnType<typeof useOptionalFramePort> = undefined;
+    let visibility: ReturnType<typeof useOptionalVisibilityPort> = undefined;
+    function OptionalProbe() {
+      frame = useOptionalFramePort();
+      visibility = useOptionalVisibilityPort();
+      return <span data-testid="optional-probe" />;
+    }
+    render(() => <OptionalProbe />);
+    expect(screen.getByTestId('optional-probe')).toBeTruthy();
+    expect(frame).toBeUndefined();
+    expect(visibility).toBeUndefined();
   });
 });

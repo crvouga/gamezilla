@@ -185,11 +185,12 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       });
   }
 
-  private emitChanged(txId?: string): void {
+  private emitChanged(txId?: string, origin?: string): void {
     const notify: DbChangedNotify = {
       type: 'db-changed',
       dbName: this.dbName,
       ...(txId !== undefined ? { txId } : {}),
+      ...(origin !== undefined ? { origin } : {}),
     };
     for (const listener of this.changeListeners) listener(notify);
   }
@@ -269,13 +270,13 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       timers: this.timers,
       runExclusive: this.runExclusive,
       ensureOpen: () => this.ensureOpen(),
-      emitChanged: (txId) => this.emitChanged(txId),
+      emitChanged: (txId, origin) => this.emitChanged(txId, origin),
       stmts: this.stmts,
       nextStmtId: this.nextStmtId,
       nextTxId: this.nextTxId,
       touchTxIdle: (tx) => this.touchTxIdle(tx),
       createBypassClient,
-      resetDatabase: () => this.resetDatabase(),
+      resetDatabase: (origin) => this.resetDatabase(origin),
       exportBytes: () => this.exportBytes(),
       importBytes: (bytes) => this.importBytes(bytes),
       getActiveTx: () => this.activeTx,
@@ -343,7 +344,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
     };
   }
 
-  async resetDatabase(): Promise<void> {
+  async resetDatabase(origin?: string): Promise<void> {
     if (this.activeTx !== null) {
       await this.abortActiveTx(
         txError(RPC_ERROR_TX_ABORTED, 'Transaction aborted by resetDatabase')
@@ -356,7 +357,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
       await this.owner.close();
       await this.owner.resetStore();
       await this.ensureOpen();
-      this.emitChanged();
+      this.emitChanged(undefined, origin);
     });
   }
 

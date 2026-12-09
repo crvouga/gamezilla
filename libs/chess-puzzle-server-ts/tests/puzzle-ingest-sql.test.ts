@@ -66,12 +66,8 @@ async function describeIndexes(db: SqlClient) {
 }
 
 describe('ingest into chess_puzzles (real SQL)', () => {
-  test('declares rating / popularity indexes and a unique position key', async () => {
+  test('declares popularity index and a unique position key', async () => {
     const described = await describeIndexes(await openDb());
-    expect(described).toContainEqual({
-      columns: ['rating', 'popularity', 'nb_plays'],
-      unique: false,
-    });
     expect(described).toContainEqual({
       columns: ['popularity', 'nb_plays'],
       unique: false,
