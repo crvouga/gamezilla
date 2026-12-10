@@ -1,4 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  DURABLE_OBJECT_NAMES_TAG,
+  LEGACY_PUBSUB_HUB_CLASS,
+  LEGACY_ROOM_CLASS,
+  PUBSUB_HUB_CLASS,
+  ROOM_CLASS,
+} from '@libs/infra-shared-ts/durable-object-names';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import type {
   RoomMigration,
@@ -8,7 +15,6 @@ import {
   assertRoomNamespacePreserved,
   ROOM_ARCHIVE_CLASS,
   ROOM_ARCHIVE_TAG,
-  ROOM_CLASS,
   ROOM_MIGRATION_TAG,
   ROOM_TRANSFER_TAG,
   roomMigrations,
@@ -23,14 +29,23 @@ const dev = envFile('dev');
 const source = {
   id: 'ab56d7be4eac481e81df42eac8c99aac',
   script: technicalName(['room', 'development']),
-  class: ROOM_CLASS,
+  class: LEGACY_ROOM_CLASS,
 };
 const target = {
   id: '76e8864ea97c4d329171afb8778fb729',
   script: technicalName(['dev']),
-  class: ROOM_CLASS,
+  class: LEGACY_ROOM_CLASS,
 };
 const archive = { ...target, class: ROOM_ARCHIVE_CLASS };
+
+const ARCHIVED_HISTORY = [
+  { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [LEGACY_ROOM_CLASS] },
+  {
+    tag: ROOM_ARCHIVE_TAG,
+    renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
+  },
+];
+const HUB_RENAME = { from: LEGACY_PUBSUB_HUB_CLASS, to: PUBSUB_HUB_CLASS };
 const active = { ...source, script: target.script };
 
 function applyMigration(
@@ -91,12 +106,16 @@ describe('explicit room namespace resolution', () => {
       { tag: ROOM_MIGRATION_TAG },
       {
         tag: ROOM_ARCHIVE_TAG,
-        renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
+        renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
       },
       {
         tag: ROOM_TRANSFER_TAG,
         transferred_classes: [
-          { from: ROOM_CLASS, from_script: source.script, to: ROOM_CLASS },
+          {
+            from: LEGACY_ROOM_CLASS,
+            from_script: source.script,
+            to: LEGACY_ROOM_CLASS,
+          },
         ],
       },
     ];
@@ -105,17 +124,28 @@ describe('explicit room namespace resolution', () => {
     ).toThrow(
       'Cannot apply renamed_classes migration to non-existent class RoomServerDurableObject'
     );
+    const hubCreated = {
+      tag: 'v5-app-pubsub-hub',
+      new_sqlite_classes: [LEGACY_PUBSUB_HUB_CLASS],
+    };
     for (const inventory of [
       [source, target],
       [source, archive],
       [active, archive],
+      [{ ...active, class: ROOM_CLASS }, archive],
     ]) {
-      const migrations = roomMigrations(dev, inventory).map(detachedMigration);
-      expect(
-        unstable_getDurableObjectClassNameToUseSQLiteMap(migrations).get(
-          ROOM_ARCHIVE_CLASS
-        )
-      ).toBe(true);
+      const [names, ...history] = roomMigrations(dev, inventory)
+        .map(detachedMigration)
+        .reverse();
+      if (names === undefined) throw new Error('Rename step missing');
+      const sqlite = unstable_getDurableObjectClassNameToUseSQLiteMap([
+        ...history.reverse(),
+        hubCreated,
+        names,
+      ]);
+      expect(sqlite.get(ROOM_ARCHIVE_CLASS)).toBe(true);
+      expect(sqlite.get(PUBSUB_HUB_CLASS)).toBe(true);
+      expect(sqlite.has(LEGACY_ROOM_CLASS)).toBe(false);
     }
   });
   // regression: deploy-dev-duplicate-room-namespaces
@@ -124,17 +154,18 @@ describe('explicit room namespace resolution', () => {
 describe('explicit room namespace resolution: retention', () => {
   test('retains the destination before transferring the still-active legacy rooms', () => {
     expect(roomMigrations(dev, [target, source])).toEqual([
-      { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
-      {
-        tag: ROOM_ARCHIVE_TAG,
-        renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
-      },
+      ...ARCHIVED_HISTORY,
       {
         tag: ROOM_TRANSFER_TAG,
         transferred_classes: [
-          { from: ROOM_CLASS, from_script: source.script, to: ROOM_CLASS },
+          {
+            from: LEGACY_ROOM_CLASS,
+            from_script: source.script,
+            to: ROOM_CLASS,
+          },
         ],
       },
+      { tag: DURABLE_OBJECT_NAMES_TAG, renamed_classes: [HUB_RENAME] },
     ]);
     assertRoomNamespacePreserved(dev, [target, source], [archive, active]);
   });
@@ -142,7 +173,21 @@ describe('explicit room namespace resolution: retention', () => {
   test('retains committed history after retention and transfer', () => {
     const initial = roomMigrations(dev, [source, target]);
     expect(roomMigrations(dev, [source, archive])).toEqual(initial);
-    expect(roomMigrations(dev, [active, archive])).toEqual(initial);
+    const transferred = [
+      ...ARCHIVED_HISTORY,
+      { tag: ROOM_TRANSFER_TAG, new_sqlite_classes: [LEGACY_ROOM_CLASS] },
+      {
+        tag: DURABLE_OBJECT_NAMES_TAG,
+        renamed_classes: [
+          { from: LEGACY_ROOM_CLASS, to: ROOM_CLASS },
+          HUB_RENAME,
+        ],
+      },
+    ];
+    expect(roomMigrations(dev, [active, archive])).toEqual(transferred);
+    expect(
+      roomMigrations(dev, [{ ...active, class: ROOM_CLASS }, archive])
+    ).toEqual(transferred);
     assertRoomNamespacePreserved(dev, [source, archive], [active, archive]);
     assertRoomNamespacePreserved(dev, [active, archive], [archive, active]);
   });
@@ -172,10 +217,12 @@ describe('explicit room namespace resolution: retention', () => {
 describe('explicit room namespace resolution: replicas', () => {
   test('new standard replicas can create and redeploy their own namespace', () => {
     expect(roomMigrations(dev, [])[0]?.new_sqlite_classes).toEqual([
-      ROOM_CLASS,
+      LEGACY_ROOM_CLASS,
     ]);
-    expect(roomMigrations(dev, [{ ...target, id: 'rebuilt-data' }])).toEqual([
-      { tag: ROOM_MIGRATION_TAG },
+    expect(
+      roomMigrations(dev, [{ ...target, id: 'rebuilt-data' }]).slice(0, 1)
+    ).toEqual([
+      { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [LEGACY_ROOM_CLASS] },
     ]);
   });
 

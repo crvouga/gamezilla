@@ -1,0 +1,4 @@
+{
+  "summary": "ScreenBodyScrollView wrapped its scroller in a block div, so the scroller grew to its content instead of the body's leftover height and the Spaces lobby could not scroll once its spaces overflowed the window.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/spaces-lobby-scroll/integration.checks.ts"
+}

@@ -6,8 +6,8 @@ import type {
 } from '@libs/app-root-shared-ts/worker-handler';
 import { type AssetFetcher, serveAsset } from './asset-fallback';
 
-export { PubSubHubDurableObject } from '@apps/product-api-ts/pubsub-hub';
-export { RoomServerDurableObject } from '@apps/product-api-ts/room';
+export { PubSubHub } from '@apps/product-api-ts/pubsub-hub';
+export { RoomServer } from '@apps/product-api-ts/room';
 export { RoomStorageArchive } from './room-storage-archive';
 
 export type AppWorkerEnv = ApiWorkerEnv & {
