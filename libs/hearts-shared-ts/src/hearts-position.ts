@@ -1,6 +1,7 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { type Card, parseCards } from './hearts-cards';
+import { type Card, distinctCards, parseCards } from './hearts-cards';
+import { RememberedReads } from './hearts-read-cache';
 
 export const HEARTS_SIDES = ['white', 'black', 'red', 'blue'] as const;
 export type HeartsSide = (typeof HEARTS_SIDES)[number];
@@ -117,13 +118,37 @@ function positionFrom(parts: readonly string[]): HeartsPosition | null {
   return consistent(position) ? position : null;
 }
 
-export function decodeHearts(text: string): HeartsPosition | null {
+const READS = new RememberedReads((text) => {
   const parts = fieldsOf(text);
   return parts === null ? null : positionFrom(parts);
+});
+
+export function decodeHearts(text: string): HeartsPosition | null {
+  return READS.read(text);
+}
+
+function writableScores(scores: readonly number[]): boolean {
+  return (
+    scores.length === 4 &&
+    scores.every(
+      (score) => Number.isInteger(score) && score >= 0 && score < 1e4
+    )
+  );
+}
+
+function readsBack(position: HeartsPosition): boolean {
+  return (
+    PHASES.includes(position.phase) &&
+    Number.isInteger(position.deal) &&
+    writableScores(position.scores) &&
+    (position.last === null || writableScores(position.last)) &&
+    distinctCards(position.plays) &&
+    consistent(position)
+  );
 }
 
 export function encodeHearts(position: HeartsPosition): string {
-  return [
+  const text = [
     PREFIX,
     String(position.deal),
     position.phase,
@@ -132,6 +157,16 @@ export function encodeHearts(position: HeartsPosition): string {
     position.plays.join(''),
     position.last === null ? '-' : position.last.join(','),
   ].join(':');
+  if (readsBack(position))
+    READS.remember(text, {
+      deal: position.deal,
+      phase: position.phase,
+      scores: [...position.scores],
+      lead: position.lead,
+      plays: [...position.plays],
+      last: position.last === null ? null : [...position.last],
+    });
+  return text;
 }
 
 export const INITIAL_HEARTS: HeartsPosition = {

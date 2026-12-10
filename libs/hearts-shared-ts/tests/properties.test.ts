@@ -89,10 +89,11 @@ function conserved(table: Table): void {
     present(parseCards(handOf(table, side)), 'parseCards(handOf(table, side))')
   );
   const all = [...held, ...position.plays];
+  const distinct = new Set(all);
   must(all.length === 52, `${all.length} cards at ${table.position}`);
-  must(new Set(all).size === 52, `a card is duplicated at ${table.position}`);
+  must(distinct.size === 52, `a card is duplicated at ${table.position}`);
   must(
-    DECK.every((card) => all.includes(card)),
+    DECK.every((card) => distinct.has(card)),
     'a card is missing'
   );
 }
@@ -124,14 +125,14 @@ function snapshot(table: Table): Table {
 
 function match(
   seed: number,
-  each: (table: Table, before: Table) => void
+  each?: (table: Table, before: Table) => void
 ): Table {
   const rng = createSeededRng(seed);
   const table = dealtTable(rng.random);
   for (let decision = 0; decision < 6000 && !finished(table); decision += 1) {
-    const before = snapshot(table);
+    const before = each === undefined ? null : snapshot(table);
     decide(table, rng.random);
-    each(table, before);
+    if (each !== undefined && before !== null) each(table, before);
   }
   must(finished(table), 'the match did not finish');
   return table;
@@ -239,8 +240,8 @@ function checkPlay(
 }
 
 function checkDeterminism(seed: number): void {
-  const first = match(seed, () => {});
-  const second = match(seed, () => {});
+  const first = match(seed);
+  const second = match(seed);
   must(
     JSON.stringify(first) === JSON.stringify(second),
     'the same seed played differently'
