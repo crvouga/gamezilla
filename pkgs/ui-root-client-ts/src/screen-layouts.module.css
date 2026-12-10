@@ -480,7 +480,7 @@
     order: 6;
   }
 }
-@container puzzle-frame (width < 880px) {
+@container puzzle-frame (min-width: 480px) and (width < 880px) {
   .puzzle[data-board-sizing="width"] > .well > .board {
     max-width: min(100%, max(320px, calc(100dvh - 380px)));
   }
