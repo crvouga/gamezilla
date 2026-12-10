@@ -29,6 +29,7 @@ export interface DurableObjectKvStorage extends DurableObjectKvTransaction {
 export interface DurableObjectInstanceState {
   acceptWebSocket(ws: WebSocket, tags?: string[]): void;
   getWebSockets(tag?: string): WebSocket[];
+  setWebSocketAutoResponse?(pair: unknown): void;
   readonly storage: DurableObjectKvStorage;
   blockConcurrencyWhile<T>(fn: () => Promise<T>): Promise<T>;
   waitUntil(promise: Promise<unknown>): void;
