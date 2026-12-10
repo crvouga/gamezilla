@@ -1,3 +1,4 @@
+import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type {
   UserFriendEntry,
   UserProfileViewResult,
@@ -24,7 +25,7 @@ import { useUserActivityFeed, useUserFriendsList } from './use-social-profile';
 
 export type ProfileTabKey = 'activity' | 'friends' | 'matches' | 'stats';
 
-function FriendsRowsSection(props: {
+export function FriendsRowsSection(props: {
   readonly friends: readonly UserFriendEntry[];
 }): JSX.Element {
   const { t } = useLingui();
@@ -41,10 +42,10 @@ function FriendsRowsSection(props: {
             }
             leading={
               <DeviceAvatar
-                avatarConfig={null}
+                avatarConfig={parseAvatarConfig(friend.avatarConfig)}
                 seedFallback={friend.userId}
+                name={friend.displayName ?? friend.username}
                 size="sm"
-                vividBackdrop={false}
               />
             }
             trailing={
