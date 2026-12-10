@@ -5,8 +5,15 @@ export type SpaceManagementPage =
   | { readonly area: 'people'; readonly tab: 'people' | 'sharing' }
   | {
       readonly area: 'settings';
-      readonly tab: 'general' | 'people' | 'sharing';
+      readonly tab: 'general' | 'sound' | 'people' | 'sharing';
     };
+
+export const SPACE_SETTINGS_HOME: Readonly<
+  Record<'manager' | 'member', SpaceManagementPage>
+> = {
+  manager: { area: 'settings', tab: 'general' },
+  member: { area: 'settings', tab: 'sound' },
+};
 
 function managementState(spaceId: () => string) {
   return createSignal<SpaceManagementPage | null>(() => {

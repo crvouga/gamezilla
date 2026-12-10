@@ -7,6 +7,7 @@ import {
   readBattleshipPosition,
 } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
+import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { FleetRosterShip } from '@pkgs/game-board-ui-client-ts/battleship-fleet-roster';
 import {
   CellGridBoard,
@@ -24,11 +25,18 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  Show,
+  untrack,
+} from 'solid-js';
 import {
   BattlePanels,
   type BoardView,
-  ShotConfirmation,
+  LockOnStatus,
 } from './battleship-board-panels';
 import { COLUMN_LABELS, GLYPHS, ROW_LABELS, sideName } from './battleship-copy';
 import {
@@ -42,11 +50,7 @@ import {
   fleetGridCells,
   shotGridCells,
 } from './battleship-grid-cells';
-import {
-  confirmShot,
-  shotAnimation,
-  useBoardAids,
-} from './battleship-preferences';
+import { shotAnimation, useBoardAids } from './battleship-preferences';
 
 function createAim(props: GameBoardProps) {
   const [pending, setPending] = createSignal<{
@@ -149,44 +153,88 @@ function playBattle(position: GameBoardProps['position']) {
 
 type PlayBattle = ReturnType<typeof playBattle>;
 
+export const LOCK_ON_MS = 900;
+
+function createLockOn(
+  props: GameBoardProps,
+  canFire: () => boolean,
+  fire: (cell: string) => void
+) {
+  const cues = useGameCuePort();
+  const timers = useTimers();
+  const position = createMemo(() => props.position);
+  const syncKey = createMemo(() => props.syncKey);
+  const [locked, setLocked] = createSignal<string | null>(() => {
+    position();
+    syncKey();
+    return null;
+  });
+  let countdown: unknown = null;
+  const stopCountdown = (): void => {
+    if (countdown !== null) timers.clearTimeout(countdown);
+    countdown = null;
+  };
+  const release = (): void => {
+    stopCountdown();
+    setLocked(null);
+  };
+  onCleanup(stopCountdown);
+  createEffect(canFire, (live) => {
+    if (!live) release();
+  });
+  const lockOn = (cell: string): void => {
+    stopCountdown();
+    setLocked(cell);
+    cues.play('sonar-ping');
+    countdown = timers.setTimeout(
+      () =>
+        untrack(() => {
+          countdown = null;
+          setLocked(null);
+          fire(cell);
+        }),
+      LOCK_ON_MS
+    );
+  };
+  return {
+    locked,
+    release,
+    toggle: (cell: string): void => {
+      if (!canFire()) return;
+      if (locked() === cell) release();
+      else lockOn(cell);
+    },
+  };
+}
+
 function createPlayTargeting(
   props: GameBoardProps,
   battle: () => PlayBattle,
   interactive: () => boolean
 ) {
-  const cues = useGameCuePort();
-  const confirm = confirmShot.use();
   const aim = createAim(props);
-  const position = createMemo(() => props.position);
-  const syncKey = createMemo(() => props.syncKey);
-  const [selected, setSelectedRaw] = createSignal<string | null>(() => {
-    position();
-    syncKey();
-    return null;
-  });
-  const setSelected = (next: string | null): void => {
-    setSelectedRaw(next);
-    if (next !== null) cues.play('sonar-ping');
+  const lock = createLockOn(
+    props,
+    () => interactive() && aim.aiming() === null,
+    aim.fire
+  );
+  const [view, setViewRaw] = createSignal<BoardView>('own');
+  const setView = (next: BoardView): void => {
+    if (next !== 'target') lock.release();
+    setViewRaw(next);
   };
-  const [view, setView] = createSignal<BoardView>('own');
   createEffect(
     () => interactive() || battle().winner === props.orientation,
     (targeting) => {
-      if (targeting) setView('target');
+      if (targeting) setViewRaw('target');
     }
   );
   const confirming = () =>
     (interactive() || aim.aiming() !== null) && view() === 'target';
-  const aimAt = (cell: string): void => {
-    if (confirm()) setSelected(cell);
-    else if (interactive() && aim.aiming() === null) aim.fire(cell);
-  };
   return {
     aim,
-    selected,
-    setSelected,
-    aimAt,
-    confirm,
+    locked: lock.locked,
+    aimAt: lock.toggle,
     view,
     setView,
     confirming,
@@ -251,7 +299,7 @@ function createPlayGrids(
   const aimCells = createMemo(() =>
     markAim(
       targetCells(),
-      targeting.aim.aiming() === null ? targeting.selected() : null
+      targeting.aim.aiming() === null ? targeting.locked() : null
     )
   );
   return {
@@ -264,24 +312,15 @@ function createPlayGrids(
 }
 
 function PlayConfirmation(props: {
-  region: () => string;
   testId: string;
   targeting: PlayTargeting;
-  interactive: () => boolean;
 }): JSX.Element {
   return (
     <Show when={props.targeting.confirming()}>
-      <ShotConfirmation
-        region={props.region()}
-        confirm={props.targeting.confirm()}
-        selected={props.targeting.selected()}
-        pending={props.targeting.aim.aiming() !== null}
+      <LockOnStatus
+        locked={props.targeting.locked()}
+        firing={props.targeting.aim.aiming()}
         testId={props.testId}
-        onCancel={() => props.targeting.setSelected(null)}
-        onFire={(cell) => {
-          if (props.interactive() && props.targeting.aim.aiming() === null)
-            props.targeting.aim.fire(cell);
-        }}
       />
     </Show>
   );
@@ -310,18 +349,13 @@ function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
         target={grids.aimCells()}
         targetShips={grids.targetShips()}
         targetRoster={grids.targetRoster()}
-        activeTarget={targeting.aim.aiming() ?? targeting.selected()}
+        activeTarget={targeting.aim.aiming() ?? targeting.locked()}
         onAim={targeting.aimAt}
         ships={props.setup !== null}
         inspect={!interactive() && targeting.aim.aiming() === null}
         finished={battle().winner !== null}
-        confirmation={(region) => (
-          <PlayConfirmation
-            region={region}
-            testId={props.testId}
-            targeting={targeting}
-            interactive={interactive}
-          />
+        confirmation={() => (
+          <PlayConfirmation testId={props.testId} targeting={targeting} />
         )}
       />
     </StackVertical>

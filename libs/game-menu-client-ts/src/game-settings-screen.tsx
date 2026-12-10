@@ -21,7 +21,7 @@ import {
   gameSettingsRows,
   gameSettingsTree,
 } from './game-settings';
-import { GameDeviceRows, GamePreferenceRows } from './game-settings-controls';
+import { GamePreferenceRows } from './game-settings-controls';
 import {
   type GameSettingsRowView,
   GameSettingsScreenView,
@@ -48,7 +48,6 @@ function settingsControls(
   node: GameSettingsNode
 ): JSX.Element | undefined {
   const opens = node.opens;
-  if (opens.kind === 'device') return <GameDeviceRows />;
   if (opens.kind === 'preferences')
     return (
       <GamePreferenceRows

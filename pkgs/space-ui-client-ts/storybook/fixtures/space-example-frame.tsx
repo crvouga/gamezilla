@@ -33,7 +33,7 @@ export function spaceExampleChrome(
     spaceName: 'bob’s space',
     onBack: spies.onBack,
     onMembers: spies.onMembers,
-    onSettings: spies.role === 'host' ? spies.onSettings : undefined,
+    onSettings: spies.onSettings,
     onLeave: spies.onLeave,
     onStop: spies.role === 'host' ? spies.onStop : undefined,
     onMinimize: spies.onMinimize,

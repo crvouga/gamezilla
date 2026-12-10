@@ -82,10 +82,10 @@ export async function verifyInspection(
   await page.mouse.down();
   await page.mouse.move(mid.x - 15, mid.y - 6, { steps: 4 });
   await page.mouse.up();
-  await expect(page.getByTestId('game-session-board-fire')).toBeDisabled();
+  await expect(page.getByTestId('game-session-board-lock-on')).toHaveCount(0);
   await mark.click();
-  await expect(page.getByTestId('game-session-board-fire')).toContainText(
-    'Fire at E5'
+  await expect(page.getByTestId('game-session-board-lock-on')).toContainText(
+    'Locking on E5'
   );
   await snapshot(view, info, 'inspection');
   await page.getByRole('button', { name: 'Fit board' }).click();

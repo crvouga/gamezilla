@@ -32,7 +32,7 @@ function ancestorChain(element: Element): string[] {
 }
 
 async function firstViewGeometry(page: Page): Promise<string> {
-  const fire = page.getByTestId('game-session-board-fire');
+  const fire = page.getByTestId('game-session-board-confirmation');
   return JSON.stringify({
     viewport: page.viewportSize(),
     document: await page.evaluate(() => ({
@@ -55,7 +55,7 @@ async function expectFirstViewFits(page: Page, geometry: string) {
     geometry
   ).toBeInViewport({ ratio: 1 });
   await expect(
-    page.getByTestId('game-session-board-fire'),
+    page.getByTestId('game-session-board-confirmation'),
     geometry
   ).toBeInViewport({ ratio: 1 });
   await expect(
@@ -79,8 +79,7 @@ test('storybook integration: battleship desktop first view fits target and confi
   );
   const grid = page.getByTestId('game-session-board-target-grid');
   const corner = page.getByTestId('game-session-board-target-j10');
-  const fire = page.getByTestId('game-session-board-fire');
-  const cancel = page.getByTestId('game-session-board-cancel-aim');
+  const status = page.getByTestId('game-session-board-confirmation');
   const geometry = await firstViewGeometry(page);
   await retainEvidence(info, 'desktop-first-view-geometry.json', {
     body: geometry,
@@ -90,18 +89,15 @@ test('storybook integration: battleship desktop first view fits target and confi
   const target = await grid.boundingBox();
   await page.screenshot({ path: info.outputPath('desktop-first-view.png') });
   await corner.click();
-  await expect(fire).toHaveText('Fire at J10');
-  await expect(fire).toBeInViewport({ ratio: 1 });
-  await expect(cancel).toBeInViewport({ ratio: 1 });
-  await expect(cancel).toBeEnabled();
+  await expect(status).toContainText('Locking on J10');
+  await expect(status).toBeInViewport({ ratio: 1 });
   expect(await grid.boundingBox()).toEqual(target);
   await retainEvidence(info, 'desktop-aim-geometry.json', {
     body: JSON.stringify({
       viewport: page.viewportSize(),
       target,
       j10: await corner.boundingBox(),
-      fire: await fire.boundingBox(),
-      cancel: await cancel.boundingBox(),
+      status: await status.boundingBox(),
     }),
     contentType: 'application/json',
   });

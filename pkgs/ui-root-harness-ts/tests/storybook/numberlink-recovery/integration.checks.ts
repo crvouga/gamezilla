@@ -36,7 +36,10 @@ test(`storybook integration: numberlink-recovery stationary tap dark`, async ({
   await capture(page, info, 'connected-before-tap');
   await page.getByTestId('numberlink-board-cell-0').click();
   await capture(page, info, 'after-stationary-tap');
-  await expectConnectedPairs(page, 1);
+  await expectConnectedPairs(page, 0);
+  await expect(
+    page.getByTestId('numberlink-board-cell-1')
+  ).toHaveAccessibleName('B1: empty');
 });
 
 test(`storybook integration: numberlink-recovery leaving the board keeps drawing dark`, async ({

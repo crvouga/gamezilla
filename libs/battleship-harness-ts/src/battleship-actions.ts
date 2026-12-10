@@ -228,7 +228,7 @@ export const shootBattleship = scenarioAction<
     const target = ui.get(`${GAME_SESSION_BOARD}-target-${cell}`);
     const hasRegion = await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible();
     const canAim =
-      (await ui.get(`${GAME_SESSION_BOARD}-fire`).isVisible()) &&
+      (await ui.get(`${GAME_SESSION_BOARD}-confirmation`).isVisible()) &&
       (await target.attribute('aria-disabled')) === 'false';
     if (canAim) {
       await playOnGameSessionBoard(s, actor, async () => {
@@ -251,9 +251,9 @@ export const shootBattleship = scenarioAction<
             keyboard
           );
         }
-        const fire = boardUi.get(`${GAME_SESSION_BOARD}-fire`);
-        await fire.wait('enabled');
-        await press(fire, keyboard);
+        const lock = boardUi.get(`${GAME_SESSION_BOARD}-lock-on`);
+        await lock.wait('visible');
+        await lock.wait('hidden');
         return 'made';
       });
       return;

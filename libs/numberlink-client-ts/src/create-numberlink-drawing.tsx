@@ -1,10 +1,14 @@
 import {
   drawingReachedMatch,
   extendNumberlinkDrawing,
+  reachedEndPlace,
   severedTails,
   startNumberlinkDrawing,
 } from '@libs/numberlink-shared-ts/numberlink-drawing';
-import { applyNumberlinkAction } from '@libs/numberlink-shared-ts/numberlink-state';
+import {
+  applyNumberlinkAction,
+  previewNumberlinkAction,
+} from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   Cell,
   NumberlinkAction,
@@ -12,6 +16,7 @@ import type {
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { sameCell } from '@libs/numberlink-shared-ts/numberlink-types';
+import type { PathGridTraceCancellation } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type Accessor,
@@ -68,13 +73,9 @@ function createGesture(ports: DrawingPorts) {
   };
   const preview = createMemo(() => {
     const action = shown();
-    if (action === null) return ports.state();
-    const next = applyNumberlinkAction(
-      ports.definition(),
-      ports.state(),
-      action
-    );
-    return next.valid ? next.value : ports.state();
+    return action === null
+      ? ports.state()
+      : previewNumberlinkAction(ports.state(), action);
   });
   const severed = createMemo(() =>
     shown() === null ? [] : severedTails(ports.state(), preview())
@@ -91,16 +92,44 @@ function createGesture(ports: DrawingPorts) {
 type Gesture = ReturnType<typeof createGesture>;
 type Rejection = ReturnType<typeof createRejection>;
 
+function commitIfChanged(ports: DrawingPorts, action: NumberlinkAction): void {
+  if (ports.disabled()) return;
+  const next = applyNumberlinkAction(ports.definition(), ports.state(), action);
+  if (
+    next.valid &&
+    JSON.stringify(next.value) !== JSON.stringify(ports.state())
+  )
+    ports.onAction(action);
+}
+
+function createOvershoot(ports: DrawingPorts) {
+  let overshot = false;
+  return {
+    reset(): void {
+      overshot = false;
+    },
+    holds(drawing: NumberlinkAction, at: Cell): boolean {
+      const place = reachedEndPlace(ports.definition(), drawing, at);
+      if (place === 'beyond') overshot = true;
+      else if (place !== 'stroke') overshot = false;
+      return overshot;
+    },
+  };
+}
+
 function createDrawingCommands(
   ports: DrawingPorts,
   drawing: Gesture,
   rejection: Rejection
 ) {
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
+  const overshoot = createOvershoot(ports);
   const cancel = (): void => {
+    overshoot.reset();
     drawing.set(null);
   };
   const begin = (index: number): void => {
+    overshoot.reset();
     if (ports.disabled()) return;
     const action = startNumberlinkDrawing(
       ports.definition(),
@@ -113,21 +142,22 @@ function createDrawingCommands(
   const finish = (): void => {
     const action = drawing.current();
     cancel();
-    if (action === null || action.cells.length < 2 || ports.disabled()) return;
-    const next = applyNumberlinkAction(
-      ports.definition(),
-      ports.state(),
-      action
+    if (action !== null && action.cells.length >= 2)
+      commitIfChanged(ports, action);
+  };
+  const tap = (): void => {
+    const action = drawing.current();
+    cancel();
+    if (action === null) return;
+    commitIfChanged(
+      ports,
+      action.cells.length < 2 ? { pairId: action.pairId, cells: [] } : action
     );
-    if (
-      next.valid &&
-      JSON.stringify(next.value) !== JSON.stringify(ports.state())
-    )
-      ports.onAction(action);
   };
   const extend = (index: number): void => {
     const current = drawing.current();
     if (current === null || ports.disabled()) return;
+    if (overshoot.holds(current, cell(index))) return;
     const move = extendNumberlinkDrawing(
       ports.definition(),
       current,
@@ -142,7 +172,7 @@ function createDrawingCommands(
     )
       finish();
   };
-  return { cell, cancel, begin, extend, finish };
+  return { cell, cancel, begin, extend, finish, tap };
 }
 
 type DrawingCommands = ReturnType<typeof createDrawingCommands>;
@@ -191,6 +221,10 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
     extend: commands.extend,
     finish: commands.finish,
     cancel: commands.cancel,
+    release: (reason: PathGridTraceCancellation): void => {
+      if (reason === 'stationary') commands.tap();
+      else commands.cancel();
+    },
     activate: input.activate,
     key: input.key,
   };

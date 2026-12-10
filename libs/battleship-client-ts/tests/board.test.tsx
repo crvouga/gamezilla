@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
+import {
+  BattleshipBoard,
+  LOCK_ON_MS,
+} from '@libs/battleship-client-ts/battleship-board';
 import { battleshipFrame } from '@libs/battleship-client-ts/battleship-frame';
 import { CELLS } from '@libs/battleship-shared-ts/battleship-board';
 import { acceptFleet } from '@libs/battleship-shared-ts/battleship-fleet';
@@ -34,7 +37,7 @@ function board(options: {
 }) {
   const [position, setPosition] = createSignal(options.position ?? POSITION);
   const actions: string[] = [];
-  renderBoard(() => (
+  const view = renderBoard(() => (
     <BattleshipBoard
       position={position()}
       orientation={options.orientation ?? 'white'}
@@ -49,7 +52,7 @@ function board(options: {
       onAction={(action) => actions.push(action)}
     />
   ));
-  return { actions, setPosition };
+  return { actions, setPosition, clock: view.clock };
 }
 const own = (cell: string) => byTestId(`board-own-${cell}`);
 const target = (cell: string) => byTestId(`board-target-${cell}`);
@@ -141,8 +144,9 @@ test('interactive targets fire through onAction and wait, aiming, for the outcom
   expect(view.actions).toEqual([]);
   aim('e5');
   expect(view.actions).toEqual([]);
-  expect(byTestId('board-fire').textContent).toContain('Fire at E5');
-  fireEvent.click(byTestId('board-fire'));
+  expect(byTestId('board-lock-on').textContent).toContain('Locking on E5');
+  view.clock.advance(LOCK_ON_MS);
+  flush();
   expect(view.actions).toEqual(['e5']);
   expect(target('e5').getAttribute('data-emphasis')).toBe('pending');
   expect(target('e5').getAttribute('aria-disabled')).toBe('true');
@@ -240,7 +244,7 @@ test('own fleet renders all five warship silhouettes and targeting reveals only 
 
 test('tablet viewports aim directly on the whole targeting board without the cramped workbench', () => {
   const actions: string[] = [];
-  renderBoard(
+  const view = renderBoard(
     () => (
       <BattleshipBoard
         position={POSITION}
@@ -262,8 +266,10 @@ test('tablet viewports aim directly on the whole targeting board without the cra
     document.querySelector('[data-testid="tablet-board-area-0"]')
   ).toBeNull();
   fireEvent.click(byTestId('tablet-board-target-e5'));
-  expect(byTestId('tablet-board-fire').textContent).toContain('Fire at E5');
-  fireEvent.click(byTestId('tablet-board-fire'));
+  expect(byTestId('tablet-board-lock-on').textContent).toContain(
+    'Locking on E5'
+  );
+  view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual(['e5']);
 });
 

@@ -1,6 +1,9 @@
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import type { SpaceManagementPage } from './space-management-context';
+import {
+  SPACE_SETTINGS_HOME,
+  type SpaceManagementPage,
+} from './space-management-context';
 import { SpaceManagementView } from './space-management-view';
 import {
   SpaceMemberRosterView,
@@ -37,13 +40,15 @@ export function PeopleExample(
   props: SpaceMemberRosterViewProps & {
     readonly onClose: () => void;
     readonly settings?: boolean;
+    readonly guest?: boolean;
     readonly onRename?: (() => void) | undefined;
   }
 ): JSX.Element {
+  const manages = () => props.settings === true && props.guest !== true;
   const [page, navigate] = createSignal<SpaceManagementPage>(
     (): SpaceManagementPage =>
       props.settings
-        ? { area: 'settings', tab: 'general' }
+        ? SPACE_SETTINGS_HOME[manages() ? 'manager' : 'member']
         : { area: 'people', tab: 'people' }
   );
   return (
@@ -53,6 +58,7 @@ export function PeopleExample(
       onClose={() => props.onClose()}
       spaceName={HOSTED_SPACE.title}
       onRename={props.onRename}
+      canManage={manages()}
       people={
         <SpaceMemberRosterView
           {...props}
@@ -64,11 +70,11 @@ export function PeopleExample(
       }
       sharing={
         <SpaceSharingPanel
-          canManage={props.settings === true}
+          canManage={manages()}
           peopleStatus="ready"
           people={[AVERY, JORDAN]}
           hostId={AVERY.id}
-          viewerId={props.settings ? AVERY.id : JORDAN.id}
+          viewerId={manages() ? AVERY.id : JORDAN.id}
           onRemovePerson={(person) => props.onRemove?.(person)}
           onCopyLink={() => Promise.resolve()}
         />
