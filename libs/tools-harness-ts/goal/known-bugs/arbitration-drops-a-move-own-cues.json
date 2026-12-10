@@ -1,0 +1,4 @@
+{
+  "summary": "Game cue arbitration kept a single cue per tick, so a move whose game gives it several cues of the same layer (a Connect Four drop and land, a Battleship shot and its hit) was heard as only its first cue.",
+  "regressionTest": "pkgs/game-sensory-client-ts/tests/game-sound-theme.test.ts"
+}

@@ -8,6 +8,7 @@ import {
   DeferredFallback,
   deferredComponent,
 } from '@pkgs/async-root-client-ts/deferred-component';
+import { ScreenFocusProvider } from '@pkgs/ui-root-client-ts/screen-focus';
 import { cleanup, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createComponent } from 'solid-js';
@@ -46,4 +47,23 @@ test('a nested account screen offers Back while it loads', () => {
   renderChrome(() => <AccountDevicesLoading />);
   expect(screen.getByRole('heading', { name: 'Devices' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+});
+
+// regression: account-loading-screen-id-builds-text-on-read
+test('a nested account screen that arrives replaces its loading view cleanly', async () => {
+  const pending = pendingScreen();
+  const Devices = deferredComponent(pending.load, {
+    fallback: () => createComponent(AccountDevicesLoading, {}),
+  });
+  renderChrome(() => (
+    <ScreenFocusProvider>
+      <DeferredFallback value={() => <BootLoadingShell />}>
+        <Devices />
+      </DeferredFallback>
+    </ScreenFocusProvider>
+  ));
+  expect(screen.getByRole('heading', { name: 'Devices' })).toBeTruthy();
+  pending.arrive();
+  await waitFor(() => expect(screen.getByText('Account loaded')).toBeTruthy());
+  expect(screen.queryByRole('heading', { name: 'Devices' })).toBeNull();
 });
