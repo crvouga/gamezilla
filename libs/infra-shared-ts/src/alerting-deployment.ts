@@ -83,7 +83,7 @@ function inScope(address: string): boolean {
   );
 }
 
-const RETIRED_DELIVERY = new Set(
+const RETIRED = new Set(
   [
     ...['page', 'push', 'ci'].map((name) => `grafana_oncall_route.${name}`),
     ...['page', 'push'].flatMap((name) => [
@@ -97,7 +97,14 @@ const RETIRED_DELIVERY = new Set(
       'important_wait',
       'important_repeat',
     ].map((name) => `grafana_oncall_user_notification_rule.${name}`),
-  ].map((name) => `module.alert_routing[0].${name}`)
+  ]
+    .map((name) => `module.alert_routing[0].${name}`)
+    .concat(
+      ['api-ready', 'app-shell', 'broker'].map(
+        (name) =>
+          `module.synthetic_monitoring.grafana_synthetic_monitoring_check.http["dev-${name}"]`
+      )
+    )
 );
 
 type PlannedResource = NonNullable<PlanJson['resource_changes']>[number];
@@ -107,7 +114,7 @@ function isPermittedChange(resource: PlannedResource): boolean {
   if (actions.length !== 1) return false;
   const [action] = actions;
   if (action === 'no-op') return true;
-  if (action === 'delete') return RETIRED_DELIVERY.has(resource.address);
+  if (action === 'delete') return RETIRED.has(resource.address);
   return (
     inScope(resource.address) && ['create', 'update'].includes(action ?? '')
   );
@@ -116,7 +123,7 @@ function isPermittedChange(resource: PlannedResource): boolean {
 function denialOf(resource: PlannedResource): readonly string[] {
   if (resource.mode !== 'managed' || isPermittedChange(resource)) return [];
   return [
-    `${resource.address}: alerting permits scoped creation, in-place updates and retirement of obsolete delivery resources`,
+    `${resource.address}: alerting permits scoped creation, in-place updates and retirement of obsolete delivery resources and probes`,
   ];
 }
 
