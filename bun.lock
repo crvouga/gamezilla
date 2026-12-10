@@ -1478,11 +1478,7 @@
       "dependencies": {
         "@libs/db-shared-ts": "workspace:*",
         "@pkgs/database-url-policy-server-ts": "workspace:*",
-        "@pkgs/distributed-lock-server-ts": "workspace:*",
-        "@pkgs/distributed-lock-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-postgres-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
@@ -5729,37 +5725,6 @@
         "typescript": "catalog:",
       },
     },
-    "pkgs/distributed-lock-server-ts": {
-      "name": "@pkgs/distributed-lock-server-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/distributed-lock-shared-ts": "workspace:*",
-        "@pkgs/uuid-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "pkgs/distributed-lock-shared-ts": {
-      "name": "@pkgs/distributed-lock-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/assert-root-shared-ts": "workspace:*",
-        "@pkgs/attribute-shared-ts": "workspace:*",
-        "@pkgs/keyword-shared-ts": "workspace:*",
-        "@pkgs/kv-root-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "pkgs/dmn-server-ts": {
       "name": "@pkgs/dmn-server-ts",
       "version": "0.0.0",
@@ -9738,10 +9703,6 @@
     "@pkgs/device-client-ts": ["@pkgs/device-client-ts@workspace:pkgs/device-client-ts"],
 
     "@pkgs/device-shared-ts": ["@pkgs/device-shared-ts@workspace:pkgs/device-shared-ts"],
-
-    "@pkgs/distributed-lock-server-ts": ["@pkgs/distributed-lock-server-ts@workspace:pkgs/distributed-lock-server-ts"],
-
-    "@pkgs/distributed-lock-shared-ts": ["@pkgs/distributed-lock-shared-ts@workspace:pkgs/distributed-lock-shared-ts"],
 
     "@pkgs/dmn-server-ts": ["@pkgs/dmn-server-ts@workspace:pkgs/dmn-server-ts"],
 
