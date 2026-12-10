@@ -1,6 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { SpaceMembersRoomAttr } from '@libs/spaces-shared-ts/space-members-messages';
-import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
+import { isPresentSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import {
   memberIsIdle,
   SpaceQuietRoomAttr,
@@ -22,16 +22,12 @@ function listed(ids: ReadonlySet<string>): string {
   return [...ids].sort().join('\n');
 }
 
-function clientPresent(id: string): boolean {
-  return isViewingSpaceClient(id) || id.startsWith('away:');
-}
-
 function hostPresent(
   hostId: string | null,
   grouped: ReadonlyMap<string, readonly string[]>
 ): boolean {
   if (hostId === null) return false;
-  return (grouped.get(hostId) ?? []).some(clientPresent);
+  return (grouped.get(hostId) ?? []).some(isPresentSpaceClient);
 }
 
 function peopleIn(
@@ -70,7 +66,7 @@ function collectSpacePeople(args: {
   if (!hostPresent(args.hostId, grouped)) return;
   const quiet = SpaceQuietRoomAttr.quiet.from(args.state);
   for (const [person, clients] of grouped) {
-    if (!clients.some(clientPresent)) continue;
+    if (!clients.some(isPresentSpaceClient)) continue;
     args.people.add(person);
     if (memberIsIdle(quiet, clients)) args.idle.add(person);
   }
