@@ -23,7 +23,7 @@ export function ScreenBodyScrollView(
   props: ScreenBodyScrollViewProps
 ): JSX.Element {
   return (
-    <div class="flex-1 min-h-0">
+    <div class="box flex-1 min-h-0">
       <ScrollView
         {...props}
         grow
