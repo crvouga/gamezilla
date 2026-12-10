@@ -8,6 +8,7 @@ import {
   inputDelay,
   launchStage,
   osFamilyOf,
+  personDeviceOs,
   requestOutcome,
   startupCodeBytes,
   unreportedInputs,
@@ -192,6 +193,23 @@ test.each([
   },
 ] as const)('$device runs $os', ({ os, ...device }) => {
   expect(osFamilyOf(device)).toBe(os);
+});
+
+describe('whose device is measured', () => {
+  const phone = {
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    maxTouchPoints: 5,
+  };
+
+  test('a person is measured on their own device', () => {
+    expect(personDeviceOs(phone)).toBe('android');
+    expect(personDeviceOs({ ...phone, webdriver: false })).toBe('android');
+  });
+
+  test('an automated browser is no person, so nothing it does is measured', () => {
+    expect(personDeviceOs({ ...phone, webdriver: true })).toBeUndefined();
+  });
 });
 
 describe('heartbeat', () => {

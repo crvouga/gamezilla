@@ -12,17 +12,20 @@ import { installLaunchExperience } from './experience-launch';
 import { installInputsToPaint, type PaintSchedulers } from './experience-paint';
 import {
   INPUT_DURATION_THRESHOLD_MS,
-  osFamilyOf,
+  personDeviceOs,
   unreportedInputs,
 } from './experience-rules';
 import { RECORDED_INTERACTION_TYPES } from './interaction-timing';
 
-export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
+export function readPersonDeviceOs(
+  window: BrowserWindow
+): ExperienceOsFamily | undefined {
   const navigator = window.navigator;
-  return osFamilyOf({
+  return personDeviceOs({
     platform: platformOf(Reflect.get(navigator, 'userAgentData')),
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints ?? 0,
+    webdriver: navigator.webdriver,
   });
 }
 

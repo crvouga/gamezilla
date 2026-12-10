@@ -83,7 +83,14 @@ export type DeviceIdentity = {
   readonly platform?: string | undefined;
   readonly userAgent: string;
   readonly maxTouchPoints: number;
+  readonly webdriver?: boolean | undefined;
 };
+
+export function personDeviceOs(
+  device: DeviceIdentity
+): ExperienceOsFamily | undefined {
+  return device.webdriver === true ? undefined : osFamilyOf(device);
+}
 
 export function osFamilyOf(device: DeviceIdentity): ExperienceOsFamily {
   const named =
