@@ -5,6 +5,7 @@ import {
   apiWorkerVars,
   envHostnames,
   envOrigins,
+  isProductionEnv,
   oauthCallbackOrigin,
   sharedIdentities,
 } from '@libs/infra-shared-ts/env-file';
@@ -89,17 +90,15 @@ describe('environment files: physical names', () => {
     expect(prd).toBeDefined();
     if (prd === undefined) return;
     const names = envResourceNames(prd);
-    expect(names.worker).toBe(technicalName(['prod']));
-    expect(prd.worker.transfer_rooms_from).toBe(
-      technicalName(['room', 'production'])
-    );
+    expect(names.worker).toBe(technicalName(['production']));
+    expect(prd.worker.transfer_rooms_from).toBe(technicalName(['prod']));
     expect(names.bucket).toBe(technicalName(['production']));
     expect(names.database).toBe(technicalName(['production']));
   });
 
-  test('every per-environment resource name ends in the environment suffix', () => {
-    const pinned = new Set(['worker', 'traces_management_policy']);
-    for (const env of Object.values(ENV_FILES)) {
+  test('every production resource name ends in the environment suffix', () => {
+    const pinned = new Set(['traces_management_policy']);
+    for (const env of Object.values(ENV_FILES).filter(isProductionEnv)) {
       for (const [kind, name] of Object.entries(envResourceNames(env))) {
         if (pinned.has(kind)) continue;
         expect({ kind, name }).toEqual({

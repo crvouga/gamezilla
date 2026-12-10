@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { envFile } from '@libs/infra-shared-ts/envs';
+import {
+  LOCAL_API_ORIGIN,
+  LOCAL_SECRETS_ENV,
+  secretsEnv,
+} from '@libs/infra-shared-ts/envs';
 import {
   classifyGoogleCodeExchange,
   exchangeUnissuedGoogleCode,
@@ -104,8 +108,10 @@ describe('exchangeUnissuedGoogleCode', () => {
 });
 
 test('the redirect URI is the Worker’s Google callback on the callback origin', () => {
-  const env = envFile('prd');
-  const uri = new URL(googleRedirectUri(env));
+  const uri = new URL(googleRedirectUri(secretsEnv('prd')));
   expect(uri.protocol).toBe('https:');
   expect(uri.pathname).toBe('/api/auth/callback/google');
+  expect(googleRedirectUri(secretsEnv(LOCAL_SECRETS_ENV))).toBe(
+    `${LOCAL_API_ORIGIN}/api/auth/callback/google`
+  );
 });

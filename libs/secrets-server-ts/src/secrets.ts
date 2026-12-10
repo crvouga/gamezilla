@@ -1,5 +1,5 @@
 // @io-wall-ok environment
-import { activeEnvFile } from '@libs/secrets-shared-ts/secret';
+import { activeSecretsEnv } from '@libs/secrets-shared-ts/secret';
 import { SECRETS } from './registry';
 import { exportSecretsMapLive, fetchSecret } from './secrets-io';
 
@@ -34,7 +34,7 @@ export async function loadSecretsIntoEnv(): Promise<
 }
 
 export async function refreshSecretsIntoEnv(): Promise<void> {
-  const live = await exportSecretsMapLive(activeEnvFile().env);
+  const live = await exportSecretsMapLive(activeSecretsEnv().env);
   for (const { name } of SECRETS) {
     const value = live.get(name)?.trim() ?? '';
     if (value.length > 0) process.env[name] = value;

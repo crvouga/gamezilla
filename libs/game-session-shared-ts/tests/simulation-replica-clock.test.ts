@@ -5,7 +5,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { continuousRaceGame } from './reference-continuous-game';
 
-test('a newly received snapshot cannot move playback behind already presented progress or reserve future playback', () => {
+test('presentation runs ahead of the latest snapshot, never falls behind what it showed, and restarts with a new game', () => {
   const time = createHarnessClock();
   const simulation = present(
     continuousRaceGame.registration.simulation,
@@ -16,8 +16,16 @@ test('a newly received snapshot cannot move playback behind already presented pr
     clock: time.clock,
     send: () => null,
     measure: () => {},
+    origin: () => ({ seed: 'race:1', bots: [] }),
   });
-  const receive = (tick: number, distance: number, epoch = 'race:1') => {
+  const tickMs = 1000 / simulation.timing.tickRate;
+  const distanceOf = () => {
+    const state = replica.sample();
+    if (state === null || typeof state !== 'object' || !('distance' in state))
+      throw new Error('nothing presented');
+    return Number(state.distance);
+  };
+  const receive = (tick: number, epoch = 'race:1') => {
     expect(
       replica.receive(
         SimulationStateChanged({
@@ -26,25 +34,25 @@ test('a newly received snapshot cannot move playback behind already presented pr
           revision: tick + 1,
           tick,
           paused: false,
-          state: simulation.codec.encode({ distance, luck: 0, inputs: [] }),
+          state: simulation.codec.encode({
+            distance: tick * tickMs,
+            luck: 0,
+            inputs: [],
+          }),
           acknowledged: {},
         }),
         epoch
       )
     ).toBe(true);
   };
-  receive(27, 450);
-  receive(30, 500);
-  receive(33, 550);
-  time.clock.advance(100);
-  expect(replica.sample()).toMatchObject({ distance: 550 });
-  receive(36, 600);
-  expect(replica.sample()).toMatchObject({ distance: 550 });
-  time.clock.advance(10_000);
-  expect(replica.sample()).toMatchObject({ distance: 600 });
-  receive(39, 650);
-  expect(replica.sample()).toMatchObject({ distance: 600 });
-  receive(0, 0, 'race:2');
-  receive(3, 50, 'race:2');
-  expect(replica.sample()).toMatchObject({ distance: 0 });
+  receive(27);
+  expect(distanceOf()).toBeCloseTo(30 * tickMs);
+  time.clock.advance(6 * tickMs);
+  expect(distanceOf()).toBeCloseTo(36 * tickMs);
+  receive(30);
+  expect(distanceOf()).toBeCloseTo(36 * tickMs);
+  time.clock.advance(tickMs);
+  expect(distanceOf()).toBeCloseTo(37 * tickMs);
+  receive(0, 'race:2');
+  expect(distanceOf()).toBeCloseTo(3 * tickMs);
 });

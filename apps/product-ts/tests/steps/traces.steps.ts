@@ -80,7 +80,7 @@ Then(
       http: w.http,
       accountId: requireSecret('CLOUDFLARE_ACCOUNT_ID'),
       token: requireSecret('CLOUDFLARE_API_TOKEN'),
-      service: workerName(w.env),
+      service: workerName(w.deployed()),
       range: { startMs: nowMs - 60_000, endMs: nowMs },
       signal: AbortSignal.timeout(15_000),
     });
