@@ -1,0 +1,4 @@
+{
+  "summary": "Verify Nightly's verify:rebrand failed every plan-policy, repository-policy and OpenTofu test with 'Executable not found in $PATH: \"\"' because the rebrand re-runs the infra-server-ts suite, but the shard tool list only installed conftest and OpenTofu for @libs/infra-server-ts#test itself, so a shard holding only the rebrand got Bun and Node and `mise which conftest` printed nothing.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-plan-transfer.test.ts"
+}

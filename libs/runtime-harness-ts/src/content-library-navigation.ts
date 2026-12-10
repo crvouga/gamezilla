@@ -2,6 +2,7 @@ import {
   type ContentJourneySection,
   openContentSection,
 } from '@libs/game-puzzle-harness-ts/content-journey-device';
+import { dismissGameResult } from '@libs/spaces-harness-ts/space-bar-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { JOURNEY_WAIT_MS, tap } from './journey-gestures';
@@ -28,6 +29,7 @@ export async function openContentLibrary(
   });
   if (!(await anyVisible(ui, GAME_OPEN)))
     await tapOrObserve(ui, Handles.gameMenu(gameId), GAME_OPEN);
+  await dismissGameResult(ui, JOURNEY_WAIT_MS);
   await openContentSection({ ui, timeoutMs: JOURNEY_WAIT_MS }, section);
 }
 

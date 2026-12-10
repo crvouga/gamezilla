@@ -27,6 +27,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { Hono } from 'hono';
 import {
   appReconciles,
@@ -92,6 +93,7 @@ async function openDatabase(): Promise<SqlClient> {
       ...AUTH_TABLES,
       ...BILLING_TABLES,
       ...OUTBOX_TABLES,
+      syncEngineExternalEvents,
       clientConfigFixture,
     ])
   );

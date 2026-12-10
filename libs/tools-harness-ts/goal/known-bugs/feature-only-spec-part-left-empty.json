@@ -1,0 +1,4 @@
+{
+  "summary": "Feature files are placed in spec parts by a hash of their path, and only Quint models were moved into a part that nothing hashed to. After the space end→stop renames, friends-harness-ts part 6 of 19 held no feature and had no model to borrow, so test:spec:6 failed every nightly with \"nothing to run\". An empty part now borrows the last unit of the heaviest part with more than one, preferring a model.",
+  "regressionTest": "libs/harness-ts/scripts/spec-parts-batch.test.ts"
+}

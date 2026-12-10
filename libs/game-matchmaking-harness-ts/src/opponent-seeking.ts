@@ -404,7 +404,10 @@ export const stopSeekingOpponent = scenarioAction({
     const stop = (await actorUi(s, actor)).get('multiplayer-stop');
     if (await stop.isVisible()) {
       await forgetMultiplayerReply(s, actor);
-      await stop.tap();
+      const heldBack =
+        (await stop.attribute('disabled')) !== null ||
+        (await stop.attribute('aria-disabled')) === 'true';
+      if (!heldBack) await stop.tap();
       return;
     }
     const { search } = await multiplayerView(s, actor);

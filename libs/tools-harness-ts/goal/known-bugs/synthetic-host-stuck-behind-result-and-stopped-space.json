@@ -1,0 +1,4 @@
+{
+  "summary": "A paused Synthetic User hosting a finished game could not sign out: it tapped Stop under the game result dialog, which covers the space, and after stopping it waited for the account button that the stopped space's screen hides. Leaving a space now closes a shown game result first and, after stopping, goes back to Spaces from the stopped space's screen.",
+  "regressionTest": "libs/synthetic-population-behavior-shared-ts/tests/leave-space.test.ts"
+}

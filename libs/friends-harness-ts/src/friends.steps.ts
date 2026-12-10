@@ -6,7 +6,10 @@ import { signedInAccountOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
-import { openInbox } from '@libs/notifications-harness-ts/notifications-actions';
+import {
+  inboxAsksToSignIn,
+  openInbox,
+} from '@libs/notifications-harness-ts/notifications-actions';
 import { standInNameOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { rememberedUsername } from '@libs/profile-harness-ts/remembered-username';
 import { searchUsername } from '@libs/search-harness-ts/search-actions';
@@ -250,6 +253,15 @@ Given('{actor} is viewing their inbox', async (w, actor: Actor) => {
 When('{actor} opens their inbox', async (w, actor: Actor) => {
   await w.s.apply(openInbox, actor);
 });
+
+Then(
+  '{actor} is told their inbox needs an account within {int} seconds',
+  async (w, actor: Actor, seconds: number) => {
+    await w.s.until((surf) => inboxAsksToSignIn(surf, actor), {
+      maxMs: seconds * SECOND_MS,
+    });
+  }
+);
 
 Then(
   "{actor}'s inbox shows a friend request from {actor} within {int} seconds",

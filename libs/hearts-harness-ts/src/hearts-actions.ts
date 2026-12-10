@@ -289,9 +289,18 @@ export const playHeartsCard = scenarioAction<
 export const playFirstAllowedHeartsCard = scenarioAction({
   name: 'playFirstAllowedHeartsCard',
   act: async (s, actor: string) => {
-    const card = (await heartsView(s, actor)).hand.find((each) => each.allowed);
-    if (card === undefined) throw new Error(`${actor} has no card to play`);
-    await Promise.resolve(playHeartsCard.act(s, actor, card.card));
+    const card = await pollUntil(
+      s,
+      async () =>
+        (await heartsView(s, actor)).hand.find((each) => each.allowed)?.card ??
+        null,
+      {
+        maxMs: CATCH_UP_MS,
+        description: `${actor} to see a card they may play`,
+        actor,
+      }
+    );
+    await Promise.resolve(playHeartsCard.act(s, actor, card));
   },
 });
 

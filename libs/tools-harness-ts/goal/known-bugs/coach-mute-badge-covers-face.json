@@ -1,0 +1,4 @@
+{
+  "summary": "The coach's sound badge was 22px on the 32px robot head, covering most of its face. The badge is now at most half the head's edge.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/speaking-avatar-badge.test.tsx"
+}
