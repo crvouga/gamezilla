@@ -64,6 +64,7 @@
     "@pkgs/db-schema-sqlite-shared-ts": 205,
     "@pkgs/device-client-ts": 68,
     "@pkgs/device-shared-ts": 82,
+    "@pkgs/design-system-client-ts": 56,
     "@pkgs/dmn-shared-ts": 104,
     "@pkgs/equal-shared-ts": 83,
     "@pkgs/feedback-shared-ts": 72,
