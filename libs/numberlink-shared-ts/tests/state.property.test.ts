@@ -4,6 +4,7 @@ import {
   decodeNumberlinkState,
   encodeNumberlinkState,
   numberlinkComplete,
+  previewNumberlinkAction,
   validateNumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
@@ -74,6 +75,9 @@ test('arbitrary gestures preserve the input, keep the board valid and only short
       });
       expect(JSON.stringify(state)).toBe(before);
       if (!result.valid) return;
+      expect(
+        previewNumberlinkAction(state, { pairId: 'first', cells })
+      ).toEqual(result.value);
       expect(validateNumberlinkState(TWO_ROWS, result.value).valid).toBe(true);
       const other = result.value.paths.find((path) => path.pairId === 'second');
       if (other !== undefined)

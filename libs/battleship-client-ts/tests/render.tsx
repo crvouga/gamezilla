@@ -6,11 +6,12 @@ import type { JSX } from '@solidjs/web';
 
 export function renderBoard(ui: () => JSX.Element, width = 390) {
   const { clock, timers } = createHarnessClock();
-  return renderWithI18n(() => (
+  const view = renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider fixedLayout={{ width, height: 844 }}>{ui()}</ThemeProvider>
     </ClockProvider>
   ));
+  return Object.assign(view, { clock });
 }
 export function byTestId(testId: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(

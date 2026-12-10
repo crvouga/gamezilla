@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
+import {
+  BattleshipBoard,
+  LOCK_ON_MS,
+} from '@libs/battleship-client-ts/battleship-board';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
@@ -12,7 +15,7 @@ const fleet =
 test('J10 submission shows a busy action until the existing refusal reset permits retry', () => {
   const [syncKey, reset] = createSignal(0);
   const actions: string[] = [];
-  renderBoard(() => (
+  const view = renderBoard(() => (
     <BattleshipBoard
       position={encodeBattleshipPosition([])}
       orientation="white"
@@ -28,19 +31,19 @@ test('J10 submission shows a busy action until the existing refusal reset permit
     />
   ));
   fireEvent.click(byTestId('feedback-target-j10'));
-  fireEvent.click(byTestId('feedback-fire'));
-  expect(byTestId('feedback-fire').getAttribute('aria-busy')).toBe('true');
-  expect(byTestId('feedback-fire').textContent).toContain('Firing at J10');
+  view.clock.advance(LOCK_ON_MS);
+  flush();
+  expect(byTestId('feedback-firing').textContent).toContain('Firing at J10');
   fireEvent.click(byTestId('feedback-target-i10'));
-  expect(byTestId('feedback-fire').textContent).toContain('Firing at J10');
-  fireEvent.click(byTestId('feedback-fire'));
+  view.clock.advance(LOCK_ON_MS);
+  flush();
+  expect(byTestId('feedback-firing').textContent).toContain('Firing at J10');
   expect(actions).toEqual(['j10']);
   reset(1);
   flush();
-  expect(byTestId('feedback-fire').hasAttribute('aria-busy')).toBe(false);
-  expect(byTestId('feedback-fire').textContent).toContain('Choose a cell');
+  expect(byTestId('feedback-hint').textContent).toContain('Tap a cell to fire');
   fireEvent.click(byTestId('feedback-target-j10'));
-  fireEvent.click(byTestId('feedback-fire'));
+  view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual(['j10', 'j10']);
 });
 
@@ -71,5 +74,7 @@ test('a spectator inspects Red waters without being told to aim or fire', () => 
   );
   fireEvent.click(byTestId('watch-target-f10'));
   expect(actions).toEqual([]);
-  expect(document.querySelector('[data-testid="watch-fire"]')).toBeNull();
+  expect(
+    document.querySelector('[data-testid="watch-confirmation"]')
+  ).toBeNull();
 });

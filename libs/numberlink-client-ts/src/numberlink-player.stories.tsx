@@ -14,7 +14,7 @@ import {
   LONG_LABEL_NUMBERLINK,
 } from './numberlink-extremes.example';
 import { numberlinkGeometry } from './numberlink-geometry.example';
-import { NumberlinkPlayer, NumberlinkSupport } from './numberlink-player';
+import { NumberlinkPlayer } from './numberlink-player';
 import {
   FIVE_BY_FIVE,
   PATH_1,
@@ -76,7 +76,6 @@ const meta = {
       played={hasPaths(args.state)}
       figures={figures(args.definition, args.state)}
       player={<NumberlinkPlayer {...args} />}
-      support={<NumberlinkSupport {...args} />}
     />
   ),
   parameters: { appRouter: true, controls: { exclude: ['onAction'] } },
@@ -162,12 +161,6 @@ export const Solved: Story = {
             state={next() ? progress([]) : args.state}
           />
         }
-        support={
-          <NumberlinkSupport
-            {...args}
-            state={next() ? progress([]) : args.state}
-          />
-        }
       />
     );
   },
@@ -235,13 +228,6 @@ function DrawPathsAttempt(props: {
       figures={figures(props.args.definition, state())}
       player={
         <NumberlinkPlayer {...props.args} state={state()} onAction={onAction} />
-      }
-      support={
-        <NumberlinkSupport
-          {...props.args}
-          state={state()}
-          onAction={onAction}
-        />
       }
     />
   );
@@ -335,7 +321,7 @@ export const CompleteWithKeyboard: Story = {
   },
 };
 
-/** Cancel, shorten, redraw and remove a path through pointer input and real rules. */
+/** Cancel, shorten, redraw and tap-clear a path through pointer input and real rules. */
 export const RecoverWithPointer: Story = {
   ...CompleteWithKeyboard,
   play: async ({ canvasElement }) => recoverWithPointer(canvasElement),
@@ -345,22 +331,4 @@ export const RecoverWithPointer: Story = {
 export const CutThroughWithPointer: Story = {
   ...CompleteWithKeyboard,
   play: async ({ canvasElement }) => cutThroughWithPointer(canvasElement),
-};
-
-/** Three removable paths share a bounded chooser rather than pushing Undo down. */
-export const ChoosePathToRemove: Story = {
-  ...InProgress,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await numberlinkGeometry(canvasElement);
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Remove a path' })
-    );
-    const surface = within(document.body);
-    for (const label of ['1', '3', '4']) {
-      await expect(
-        surface.getByRole('option', { name: `Remove path ${label}` })
-      ).toBeVisible();
-    }
-  },
 };

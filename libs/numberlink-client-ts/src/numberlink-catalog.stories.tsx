@@ -10,7 +10,7 @@ import { createSignal, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { numberlinkContentFrame } from './numberlink-content-frame';
-import { NumberlinkPlayer, NumberlinkSupport } from './numberlink-player';
+import { NumberlinkPlayer } from './numberlink-player';
 
 const { rules } = numberlinkPuzzleContent;
 type ShippedPuzzle = (typeof numberlinkSeedPacks)[number]['puzzles'][number];
@@ -71,9 +71,6 @@ function CatalogAttempt(
         : { next: { title: entry.next, open: fn() } })}
       player={
         <NumberlinkPlayer {...props} onAction={onAction} state={state()} />
-      }
-      support={
-        <NumberlinkSupport {...props} onAction={onAction} state={state()} />
       }
     />
   );

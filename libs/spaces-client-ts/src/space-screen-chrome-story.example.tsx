@@ -54,9 +54,7 @@ export function StorySpaceFrame(props: {
 }): JSX.Element {
   const value: SpaceScreenChromeValue = {
     ...STORY_SPACE_CHROME,
-    ...(props.guest
-      ? { role: 'guest' as const, onSettings: undefined, onStop: undefined }
-      : {}),
+    ...(props.guest ? { role: 'guest' as const, onStop: undefined } : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
     onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,

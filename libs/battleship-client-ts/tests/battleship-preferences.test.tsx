@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
-import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
+import {
+  BattleshipBoard,
+  LOCK_ON_MS,
+} from '@libs/battleship-client-ts/battleship-board';
 import { battleshipGameClient } from '@libs/battleship-client-ts/battleship-game-client';
 import {
   aimingGuides,
-  confirmShot,
   coordinates,
   shotAnimation,
 } from '@libs/battleship-client-ts/battleship-preferences';
@@ -88,42 +90,76 @@ test('the client declares its settings and keeps them valid', () => {
   );
   expect(preferences.map((preference) => preference.name).sort()).toEqual([
     'aiming-guides',
-    'confirm-shot',
     'coordinates',
     'shot-animation',
   ]);
 });
 
 test('every preference keeps today’s behaviour until a player changes it', () => {
-  for (const preference of [
-    confirmShot,
-    aimingGuides,
-    coordinates,
-    shotAnimation,
-  ])
+  for (const preference of [aimingGuides, coordinates, shotAnimation])
     expect(preference.default).toBe(true);
 });
 
-test('confirming before firing is on: a tap aims and Fire sends the shot', async () => {
+// regression: battleship-tap-locks-on-then-fires
+test('a tap locks on to the cell, then the shot fires on its own', async () => {
   const actions: string[] = [];
-  await playOn([], actions);
+  const view = await playOn([], actions);
+  expect(document.querySelector('[data-testid="pref-fire"]')).toBeNull();
+  expect(document.querySelector('[data-testid="pref-cancel-aim"]')).toBeNull();
+  expect(byTestId('pref-hint').textContent).toContain('Tap a cell to fire');
   fireEvent.click(byTestId('pref-target-e5'));
+  flush();
   expect(actions).toEqual([]);
-  fireEvent.click(byTestId('pref-fire'));
+  expect(byTestId('pref-lock-on').textContent).toContain('Locking on E5');
+  expect(byTestId('pref-target-e5').getAttribute('data-emphasis')).toBe(
+    'preview'
+  );
+  view.clock.advance(LOCK_ON_MS - 1);
+  expect(actions).toEqual([]);
+  view.clock.advance(1);
+  flush();
+  expect(actions).toEqual(['e5']);
+  expect(byTestId('pref-firing').textContent).toContain('Firing at E5');
+  fireEvent.click(byTestId('pref-target-f5'));
+  view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual(['e5']);
 });
 
-test('with confirming off a tap fires at once and no Fire button is offered', async () => {
+test('tapping the locked cell again before it fires cancels the shot', async () => {
   const actions: string[] = [];
-  await playOn([['confirm-shot', false]], actions);
-  expect(document.querySelector('[data-testid="pref-fire"]')).toBeNull();
-  expect(byTestId('pref-quick-fire').textContent).toContain(
-    'Tap a cell to fire'
-  );
+  const view = await playOn([], actions);
   fireEvent.click(byTestId('pref-target-e5'));
-  expect(actions).toEqual(['e5']);
-  fireEvent.click(byTestId('pref-target-f5'));
-  expect(actions).toEqual(['e5']);
+  view.clock.advance(LOCK_ON_MS / 2);
+  fireEvent.click(byTestId('pref-target-e5'));
+  flush();
+  view.clock.advance(LOCK_ON_MS * 2);
+  flush();
+  expect(actions).toEqual([]);
+  expect(byTestId('pref-hint').textContent).toContain('Tap a cell to fire');
+  expect(byTestId('pref-target-e5').getAttribute('data-emphasis')).not.toBe(
+    'preview'
+  );
+});
+
+test('tapping another cell moves the lock there and starts it over', async () => {
+  const actions: string[] = [];
+  const view = await playOn([], actions);
+  fireEvent.click(byTestId('pref-target-e5'));
+  view.clock.advance(LOCK_ON_MS - 100);
+  fireEvent.click(byTestId('pref-target-f6'));
+  flush();
+  view.clock.advance(LOCK_ON_MS - 1);
+  expect(actions).toEqual([]);
+  expect(byTestId('pref-lock-on').textContent).toContain('Locking on F6');
+  view.clock.advance(1);
+  expect(actions).toEqual(['f6']);
+});
+
+test('the board offers no music control of its own', async () => {
+  await playOn([]);
+  expect(
+    document.querySelector('[data-testid="pref-music-toggle"]')
+  ).toBeNull();
 });
 
 test('coordinates show on both boards, and turning them off hides every label', async () => {

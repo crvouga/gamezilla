@@ -3,10 +3,7 @@ import type {
   PuzzlePreviewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
-import {
-  decodeNumberlinkState,
-  numberlinkComplete,
-} from '@libs/numberlink-shared-ts/numberlink-state';
+import { decodeNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   NumberlinkDefinition,
   NumberlinkState,
@@ -22,7 +19,6 @@ import {
   flashBlockedPreference,
   showCutPathsPreference,
 } from './numberlink-preferences';
-import { NumberlinkRecovery } from './numberlink-recovery';
 
 function Drawing(props: {
   definition: NumberlinkDefinition;
@@ -51,7 +47,7 @@ function Drawing(props: {
       onTraceStart={drawing.begin}
       onTraceMove={drawing.extend}
       onTraceEnd={drawing.finish}
-      onTraceCancel={drawing.cancel}
+      onTraceCancel={drawing.release}
       onActivate={drawing.activate}
       onNavigate={drawing.extend}
       onCellKey={drawing.key}
@@ -90,26 +86,6 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
           definition={value().definition}
           state={value().state}
           disabled={props.disabled}
-          onAction={props.onAction}
-        />
-      )}
-    </Show>
-  );
-}
-
-/** Under the board: removing a whole path, kept mounted when solved or disabled so the board never shifts. */
-export function NumberlinkSupport(props: PuzzlePlayerProps): JSX.Element {
-  const input = createNumberlinkInput(props);
-  return (
-    <Show when={input()}>
-      {(value) => (
-        <NumberlinkRecovery
-          definition={value().definition}
-          state={value().state}
-          disabled={
-            props.disabled ||
-            numberlinkComplete(value().definition, value().state)
-          }
           onAction={props.onAction}
         />
       )}

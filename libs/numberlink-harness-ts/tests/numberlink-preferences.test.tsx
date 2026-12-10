@@ -5,21 +5,11 @@ import {
 } from '@libs/game-menu-client-ts/game-preferences';
 import { numberlinkGameClient } from '@libs/numberlink-client-ts/numberlink-game-client';
 import {
-  NumberlinkPlayer,
-  NumberlinkSupport,
-} from '@libs/numberlink-client-ts/numberlink-player';
-import {
-  FIVE_BY_FIVE,
-  PATH_1,
-} from '@libs/numberlink-client-ts/numberlink-player.example';
-import {
-  confirmRemovalPreference,
   finishAtEndPreference,
   flashBlockedPreference,
   numberlinkSettings,
   showCutPathsPreference,
 } from '@libs/numberlink-client-ts/numberlink-preferences';
-import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { flush, onSettled } from 'solid-js';
 import {
@@ -88,7 +78,6 @@ test('numberlink defines a game client whose settings pass the platform contract
 
 test('every preference keeps today’s behaviour until the player changes it', () => {
   expect(finishAtEndPreference.default).toBe(false);
-  expect(confirmRemovalPreference.default).toBe(false);
   expect(showCutPathsPreference.default).toBe(true);
   expect(flashBlockedPreference.default).toBe(true);
 });
@@ -178,61 +167,5 @@ test('a blocked cell flashes by default and stays still when switched off', asyn
     expect(still.actions).toHaveLength(1);
   } finally {
     still.view.unmount();
-  }
-});
-
-function removalFixture(kv: Kv) {
-  const actions: string[] = [];
-  const props = {
-    definition: JSON.stringify(FIVE_BY_FIVE),
-    state: JSON.stringify({ paths: [PATH_1] }),
-    disabled: false,
-    onAction: (action: string) => actions.push(action),
-  };
-  const view = renderNumberlink(
-    () => (
-      <>
-        <NumberlinkPlayer {...props} />
-        <NumberlinkSupport {...props} />
-      </>
-    ),
-    kv
-  );
-  const choose = () => {
-    fireEvent.click(view.getByRole('button', { name: 'Remove a path' }));
-    fireEvent.click(view.getByRole('option', { name: 'Remove path 1' }));
-  };
-  return { view, actions, choose };
-}
-
-test('removing a path asks first when asked to, and only then removes it', async () => {
-  const f = removalFixture(memoryKv([[confirmRemovalPreference, true]]));
-  try {
-    await hydrated();
-    f.choose();
-    expect(f.actions).toEqual([]);
-    fireEvent.click(f.view.getByTestId('numberlink-remove-path-cancel'));
-    expect(f.actions).toEqual([]);
-    f.choose();
-    fireEvent.click(f.view.getByTestId('numberlink-remove-path-confirm'));
-    expect(f.actions.map((action) => JSON.parse(action))).toEqual([
-      { pairId: 'pair-1', cells: [] },
-    ]);
-  } finally {
-    f.view.unmount();
-  }
-});
-
-test('removing a path is immediate by default', async () => {
-  const f = removalFixture(memoryKv([]));
-  try {
-    await hydrated();
-    f.choose();
-    expect(f.actions.map((action) => JSON.parse(action))).toEqual([
-      { pairId: 'pair-1', cells: [] },
-    ]);
-    expect(f.view.queryByTestId('numberlink-remove-path-confirm')).toBeNull();
-  } finally {
-    f.view.unmount();
   }
 });
