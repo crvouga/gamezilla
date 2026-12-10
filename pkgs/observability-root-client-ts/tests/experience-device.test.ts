@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { installDeviceExperience } from '@pkgs/observability-root-client-ts/experience-device';
+import {
+  installDeviceExperience,
+  personDeviceOs,
+} from '@pkgs/observability-root-client-ts/experience-device';
 import type { BrowserWindow } from '@pkgs/observability-root-client-ts/experience-frames';
 import {
   markAppUsable,
@@ -274,5 +277,29 @@ describe('an app that became usable before telemetry started', () => {
     expect(recorded.filter((entry) => entry.stage === 'cold-launch')).toEqual([
       { stage: 'cold-launch', value: 1_200 },
     ]);
+  });
+});
+
+function deviceDriven(webdriver: boolean | undefined): BrowserWindow {
+  return asBrowserWindow({
+    ...fakeWindow(WEBKIT).window,
+    navigator: {
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',
+      maxTouchPoints: 5,
+      ...(webdriver === undefined ? {} : { webdriver }),
+    },
+  });
+}
+
+// regression: automated-browsers-counted-as-people
+describe('whose device the experience belongs to', () => {
+  test('a browser driven by automation is not a person and records no device experience', () => {
+    expect(personDeviceOs(deviceDriven(true))).toBeUndefined();
+  });
+
+  test('a person at their device is measured on its platform', () => {
+    expect(personDeviceOs(deviceDriven(false))).toBe('ios');
+    expect(personDeviceOs(deviceDriven(undefined))).toBe('ios');
   });
 });

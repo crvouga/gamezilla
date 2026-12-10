@@ -17,13 +17,20 @@ import {
 } from './experience-rules';
 import { RECORDED_INTERACTION_TYPES } from './interaction-timing';
 
-export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
+function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
   const navigator = window.navigator;
   return osFamilyOf({
     platform: platformOf(Reflect.get(navigator, 'userAgentData')),
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints ?? 0,
   });
+}
+
+export function personDeviceOs(
+  window: BrowserWindow
+): ExperienceOsFamily | undefined {
+  if (window.navigator.webdriver === true) return undefined;
+  return readDeviceOs(window);
 }
 
 function platformOf(data: unknown): string | undefined {
