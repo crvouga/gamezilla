@@ -13,11 +13,11 @@ run_worker_first = ["/api", "/api/*", "/robots.txt", "/ads.txt"]
 
 [[durable_objects.bindings]]
 name = "ROOM"
-class_name = "RoomServerDurableObject"
+class_name = "RoomServer"
 
 [[durable_objects.bindings]]
 name = "PUBSUB_HUB"
-class_name = "PubSubHubDurableObject"
+class_name = "PubSubHub"
 
 [[migrations]]
 tag = "v1-app-room"
@@ -40,6 +40,13 @@ new_sqlite_classes = ["PubSubHubDurableObject"]
 [[migrations]]
 tag = "v6-app-metric-aggregate-deleted"
 deleted_classes = ["MetricAggregateDurableObject"]
+
+[[migrations]]
+tag = "v7-app-durable-object-names"
+renamed_classes = [
+  { from = "RoomServerDurableObject", to = "RoomServer" },
+  { from = "PubSubHubDurableObject", to = "PubSubHub" },
+]
 
 [triggers]
 crons = ["* * * * *"]
