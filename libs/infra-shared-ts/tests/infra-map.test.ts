@@ -241,7 +241,7 @@ describe('infrastructure map model: names and expansion', () => {
       'web',
     ]);
     expect(domains.externals.map((x) => x.name).sort()).toEqual([
-      technicalName(['prod']),
+      technicalName(['production']),
     ]);
   });
 });
