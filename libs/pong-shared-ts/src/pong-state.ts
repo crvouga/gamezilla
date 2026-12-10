@@ -1,31 +1,20 @@
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
-import { z } from 'zod';
 import type { PongConfig } from './pong-config';
+import { pongInputOf } from './pong-state-guard';
 
 export const PONG_SIDES = ['left', 'right'] as const;
 export type PongSide = (typeof PONG_SIDES)[number];
 
-const inputSchema = z.discriminatedUnion('kind', [
-  z
-    .object({
-      kind: z.literal('direction'),
-      direction: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-    })
-    .strict(),
-  z
-    .object({ kind: z.literal('target'), target: z.number().min(0).max(1) })
-    .strict(),
-]);
-
-export type PongInput = z.infer<typeof inputSchema>;
+export type PongInput =
+  | { readonly kind: 'direction'; readonly direction: -1 | 0 | 1 }
+  | { readonly kind: 'target'; readonly target: number };
 export const PONG_NEUTRAL_INPUT: PongInput = Object.freeze({
   kind: 'direction',
   direction: 0,
 });
 
 export function parsePongInput(value: unknown): PongInput | null {
-  const parsed = inputSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+  return pongInputOf(value);
 }
 
 export type PongPaddle = {

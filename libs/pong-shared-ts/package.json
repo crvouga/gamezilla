@@ -16,8 +16,7 @@
     "@libs/game-session-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
-    "@pkgs/uuid-shared-ts": "workspace:*",
-    "zod": "catalog:"
+    "@pkgs/uuid-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@libs/game-simulation-shared-ts": "workspace:*",
@@ -27,7 +26,8 @@
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "fast-check": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   },
   "category": "isomorphic",
   "game": "pong",
