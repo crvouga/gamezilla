@@ -3,7 +3,7 @@ import {
   ContentTrailAttr,
   ShowContentTrail,
 } from '@libs/game-puzzle-shared-ts/content-trail-selection';
-import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
+import { useHasSpaceRoomSession } from '@libs/spaces-client-ts/space-room-context';
 import {
   useSpaceRoomDispatch,
   useSpaceRoomSelector,
@@ -26,15 +26,14 @@ export function useContentTrailState(
   gameId: Accessor<string>
 ): NavigationState {
   const local = useNavigationState('puzzle-trail');
+  if (!useHasSpaceRoomSession()) return local;
   const myId = useMyId();
-  const space = useSpaceRoomSessionId();
   const trails = useSpaceRoomSelector(ContentTrailAttr.byPerson.from);
   const dispatch = useSpaceRoomDispatch();
   return {
     value: () => pickContentTrail(trails()[myId()]?.[gameId()], local.value()),
     set: (next) => {
       local.set(next);
-      if (space() === null) return;
       dispatch(ShowContentTrail({ game: gameId(), trail: next ?? null }));
     },
   };
