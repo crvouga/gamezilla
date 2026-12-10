@@ -60,7 +60,7 @@ export function varFileArgs(paths: TofuPaths, target: Target): string[] {
   return varFiles(target).map((file) => `-var-file=${varsDir(paths)}/${file}`);
 }
 
-function chdir(paths: TofuPaths, target: Target): string {
+export function chdir(paths: TofuPaths, target: Target): string {
   return `-chdir=${stackDir(paths, target.stack)}`;
 }
 

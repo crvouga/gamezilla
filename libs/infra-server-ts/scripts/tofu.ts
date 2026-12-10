@@ -59,6 +59,7 @@ import {
 import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { prepareLegacyInfisicalState } from './legacy-infisical-state';
+import { repairRenamedDatabaseState } from './renamed-database-state';
 import { applyRetirements, stackRetirementSources } from './retirement';
 import { backupState } from './state-backup';
 // @io-wall-ok clock timers filesystem process environment
@@ -362,6 +363,12 @@ async function runOnce(
     writeLine(`[infra] preview: ${message}`);
     return 'done';
   }
+  await repairRenamedDatabaseState({
+    paths: PATHS,
+    target,
+    env,
+    apply: cli.command === 'apply' && !firstRun,
+  });
   if ((await retire(cli, target, env, label)) === 'done') return 'done';
   const prepared = await prepareFoundation(cli, target, env, label);
   if (prepared === 'done') return 'done';
