@@ -1,3 +1,9 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
+import {
+  ActivityIcon,
+  Gamepad2Icon,
+  PowerIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SpaceStoppedScreenView } from './space-stopped-screen-view';
@@ -56,5 +62,50 @@ export const BackToSpaces: Story = {
       await canvas.findByRole('button', { name: 'Back to Spaces' })
     );
     await expect(args.onBackToSpaces).toHaveBeenCalled();
+  },
+};
+
+/** What this device kept of the space: the game it was on and its activity. */
+export const WithHistory: Story = {
+  args: {
+    lastGame: 'Word Ladder',
+    days: [
+      {
+        key: 'today',
+        label: 'Today',
+        rows: [
+          {
+            id: '3:0',
+            text: 'The space ended',
+            time: '6:15 AM',
+            icon: PowerIcon,
+            tone: 'warning',
+          },
+          {
+            id: '2:0',
+            text: 'avery chose Word Ladder',
+            time: '6:12 AM',
+            icon: Gamepad2Icon,
+            tone: 'neutral',
+          },
+          {
+            id: '1:0',
+            text: 'jordan joined',
+            time: '6:10 AM',
+            icon: ActivityIcon,
+            tone: 'neutral',
+          },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId(Handles.spaceStoppedLastGame)
+    ).toHaveTextContent('It stopped while on Word Ladder');
+    await expect(
+      canvas.getByTestId(Handles.spaceActivityList).querySelectorAll('li')
+    ).toHaveLength(3);
   },
 };

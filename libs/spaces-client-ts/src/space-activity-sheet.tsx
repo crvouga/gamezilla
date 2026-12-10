@@ -4,7 +4,7 @@ import {
 } from '@libs/spaces-shared-ts/space-feed';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal } from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   type SpaceActivityDay,
   type SpaceActivityFilter,
@@ -31,15 +31,21 @@ export type SpaceActivitySheetProps = {
   readonly onClose: () => void;
 };
 
-export function SpaceActivitySheet(
-  props: SpaceActivitySheetProps
-): JSX.Element {
+export type SpaceActivityPages = {
+  readonly days: Accessor<readonly SpaceActivityDay[]>;
+  readonly earlier: Accessor<number>;
+  readonly showEarlier: () => void;
+  readonly firstPage: () => void;
+};
+
+export function useSpaceActivityPages(
+  items: Accessor<readonly SpaceFeedItem[]>,
+  describe: (item: SpaceFeedItem) => SpaceFeedLine
+): SpaceActivityPages {
   const { i18n } = useLingui();
-  const [filter, setFilter] = createSignal<SpaceActivityFilter>('all');
   const [pages, setPages] = createSignal(1);
-  const matching = createMemo(() => filterFeed(props.items, filter()));
   const shown = createMemo(() =>
-    matching()
+    items()
       .slice(-pages() * SPACE_ACTIVITY_PAGE)
       .reverse()
   );
@@ -57,7 +63,7 @@ export function SpaceActivitySheet(
         day = { key, label: formatFeedDay(item.at, locale), rows: [] };
         out.push(day);
       }
-      const words = props.describe(item);
+      const words = describe(item);
       day.rows.push({
         id: item.id,
         text: words.text,
@@ -68,16 +74,32 @@ export function SpaceActivitySheet(
     }
     return out;
   });
+  return {
+    days,
+    earlier: () => Math.max(0, items().length - shown().length),
+    showEarlier: () => setPages((count) => count + 1),
+    firstPage: () => setPages(1),
+  };
+}
+
+export function SpaceActivitySheet(
+  props: SpaceActivitySheetProps
+): JSX.Element {
+  const [filter, setFilter] = createSignal<SpaceActivityFilter>('all');
+  const matching = createMemo(() => filterFeed(props.items, filter()));
+  const activity = useSpaceActivityPages(matching, (item) =>
+    props.describe(item)
+  );
   return (
     <SpaceActivitySheetView
-      days={days()}
+      days={activity.days()}
       filter={filter()}
       onFilter={(next) => {
         setFilter(next);
-        setPages(1);
+        activity.firstPage();
       }}
-      earlier={Math.max(0, matching().length - shown().length)}
-      onShowEarlier={() => setPages((count) => count + 1)}
+      earlier={activity.earlier()}
+      onShowEarlier={activity.showEarlier}
       onClose={props.onClose}
     />
   );
