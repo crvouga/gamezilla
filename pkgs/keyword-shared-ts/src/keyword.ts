@@ -109,8 +109,23 @@ function isAsciiKeywordCharset(key: string): boolean {
   return true;
 }
 
+const KNOWN_KEYWORDS_MAX = 4096;
+const knownKeywords = new Set<string>();
+
+function rememberKeyword(key: string): void {
+  if (knownKeywords.size >= KNOWN_KEYWORDS_MAX) knownKeywords.clear();
+  knownKeywords.add(key);
+}
+
 export function isNamespacedKeyword(key: unknown): key is Keyword {
   if (typeof key !== 'string') return false;
+  if (knownKeywords.has(key)) return true;
+  if (!isUncachedNamespacedKeyword(key)) return false;
+  rememberKeyword(key);
+  return true;
+}
+
+function isUncachedNamespacedKeyword(key: string): boolean {
   if (key.length === 0) return false;
   if (key.length > KEYWORD_MAX_LENGTH) return false;
   if (!isAsciiKeywordCharset(key)) return false;
