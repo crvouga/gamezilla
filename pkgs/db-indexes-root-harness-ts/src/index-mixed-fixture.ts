@@ -3,6 +3,7 @@ import type {
   IndexDefinition,
   IndexInfo,
 } from '@pkgs/db-indexes-root-shared-ts/types';
+import { HARNESS_STATS_EPOCH } from './db';
 import type { SafetyFixture } from './index-safety-fixtures';
 import {
   SAFETY_CONFIG,
@@ -55,6 +56,7 @@ export function mixedSafetyFixture(): SafetyFixture {
         name,
         deprecatedAt: 0,
         usageAtDeprecation: 0,
+        usageEpoch: HARNESS_STATS_EPOCH,
         payload: '{}',
       })),
     },

@@ -207,7 +207,7 @@
         "reason": "consumed through `--preload` in its dependents' test scripts, which import analysis cannot see; its dependents rerun on any edit by design"
       },
       "@pkgs/db-indexes-root-shared-ts": {
-        "light": 16,
+        "light": 17,
         "reason": "predates the cache-hygiene gate; the files that reach few packages are the split (`bun run cache:explain`)"
       },
       "@pkgs/dmn-shared-ts": {

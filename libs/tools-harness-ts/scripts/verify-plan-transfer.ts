@@ -150,6 +150,11 @@ export function deploymentTools(
       'http:lean',
     ],
     '@pkgs/sync-engine-harness-ts#test': ['java', 'http:apalache', 'http:lean'],
+    '@pkgs/db-indexes-formal-harness-ts#test': [
+      'java',
+      'http:apalache',
+      'http:lean',
+    ],
     '@pkgs/quint-server-ts#test': ['java', 'http:apalache'],
     '@libs/billing-harness-ts#test': ['java', 'http:apalache'],
     '//#task:verify:coverage': ['java', 'http:apalache', 'http:lean'],

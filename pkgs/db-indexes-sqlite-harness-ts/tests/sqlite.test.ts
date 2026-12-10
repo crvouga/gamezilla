@@ -62,7 +62,11 @@ function seedNotes(db: Database): void {
 }
 
 function runReconcile(input: ReconcileInput) {
-  return reconcileIndexes({ ...input, deadlineMs: RECONCILE_DEADLINE_MS });
+  return reconcileIndexes({
+    ...input,
+    deadlineMs: RECONCILE_DEADLINE_MS,
+    leaseOwner: 'test-reconciler',
+  });
 }
 
 describe('sqlite port integration', () => {
@@ -73,7 +77,7 @@ describe('sqlite port integration', () => {
     const clock = createHarnessClock(0);
     const db = createSqlitePort(
       { db: raw, idleWindow: true },
-      { config: { sqliteMaxOnlineBuildRows: 10 } }
+      { clock, config: { sqliteMaxOnlineBuildRows: 10 } }
     );
 
     const report = await runReconcile({

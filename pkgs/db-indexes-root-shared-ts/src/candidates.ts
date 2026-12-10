@@ -1,9 +1,9 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Config } from './config';
-import { isPkServed } from './coverage';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
+import { isPkServed } from './schema-coverage';
 import type {
   AccessPath,
   Candidate,

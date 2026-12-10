@@ -41,10 +41,11 @@ describe('sqlite maintenance keeps the index its workload needs', () => {
         `t${String(i)}`,
       ]);
     }
-    const port = createSqlitePort({ db: raw, idleWindow: true });
     const clock = createHarnessClock(0);
+    const port = createSqlitePort({ db: raw, idleWindow: true }, { clock });
     const run = () =>
       reconcileIndexes({
+        leaseOwner: 'test-reconciler',
         manifest: MANIFEST,
         db: port,
         clock,

@@ -2,9 +2,9 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { compareNames, compareSkipped } from './compare';
 import type { Config } from './config';
-import { keyServes, predicateServes } from './coverage';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
+import { keyServes, predicateServes } from './schema-coverage';
 import type {
   Candidate,
   Eval,

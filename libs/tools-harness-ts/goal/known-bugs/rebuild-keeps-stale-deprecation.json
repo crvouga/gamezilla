@@ -1,0 +1,4 @@
+{
+  "summary": "An automatic index that was wanted again while invalid or missing was rebuilt without clearing its old deprecation, and the clear only ran after the builds. A rebuilt index starts with zero usage counters, so if the workload dropped it again before the clear ran, it could be dropped with uses inside its window. Deprecation is now cleared for every wanted index, before any build. Found by the TLA+ model (safe-wide).",
+  "regressionTest": "pkgs/db-indexes-root-shared-ts/tests/clear-before-build.property.test.ts"
+}

@@ -96,12 +96,14 @@ export type TableInfo = {
 export type UsageInfo = {
   readonly name: string;
   readonly scans: number;
+  readonly epoch: string | null;
 };
 
 export type OwnedMeta = {
   readonly name: OwnedIndexName;
   readonly deprecatedAt: number | null;
   readonly usageAtDeprecation: number | null;
+  readonly usageEpoch?: string | null;
   readonly payload: string;
 };
 
@@ -145,6 +147,7 @@ export type ReconcileReport = {
     readonly reason: string;
   }[];
   readonly notes: readonly string[];
+  readonly leaseHeldElsewhere: boolean;
 };
 
 export type Stmt = {
@@ -170,6 +173,11 @@ export type DbPort = {
     deadline: number
   ) => Promise<ActionResult>;
   readonly parseStatement: (sql: string) => ParsedStatement;
+  readonly holdReconcileLease: (
+    owner: string,
+    ttlMs: number
+  ) => Promise<boolean>;
+  readonly releaseReconcileLease: (owner: string) => Promise<void>;
 };
 
 export type AccessPath = {

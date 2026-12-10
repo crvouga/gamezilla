@@ -5420,6 +5420,18 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/db-indexes-formal-harness-ts": {
+      "name": "@pkgs/db-indexes-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/db-indexes-root-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/db-indexes-postgres-harness-ts": {
       "name": "@pkgs/db-indexes-postgres-harness-ts",
       "version": "0.0.0",
@@ -5433,6 +5445,7 @@
         "@pkgs/postgres-mockingbird-server-ts": "workspace:*",
         "@pkgs/sql-client-postgres-server-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -5445,6 +5458,8 @@
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/db-indexes-root-shared-ts": "workspace:*",
+        "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
+        "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
       },
@@ -5511,6 +5526,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/assert-root-shared-ts": "workspace:*",
+        "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/db-indexes-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
@@ -9701,6 +9717,8 @@
     "@pkgs/database-url-policy-server-ts": ["@pkgs/database-url-policy-server-ts@workspace:pkgs/database-url-policy-server-ts"],
 
     "@pkgs/database-url-policy-shared-ts": ["@pkgs/database-url-policy-shared-ts@workspace:pkgs/database-url-policy-shared-ts"],
+
+    "@pkgs/db-indexes-formal-harness-ts": ["@pkgs/db-indexes-formal-harness-ts@workspace:pkgs/db-indexes-formal-harness-ts"],
 
     "@pkgs/db-indexes-postgres-harness-ts": ["@pkgs/db-indexes-postgres-harness-ts@workspace:pkgs/db-indexes-postgres-harness-ts"],
 

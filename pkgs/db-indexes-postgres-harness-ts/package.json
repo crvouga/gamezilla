@@ -5,7 +5,8 @@
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "test:contract": "bun test tests/postgres.contract.test.ts"
+    "test:contract": "bun test tests/postgres.contract.test.ts tests/reconcile-safety.contract.test.ts",
+    "verify:stats-epoch": "bun scripts/verify-postgres-stats-epoch.ts"
   },
   "dependencies": {
     "@pkgs/assert-root-shared-ts": "workspace:*"
@@ -17,6 +18,7 @@
     "@pkgs/postgres-mockingbird-server-ts": "workspace:*",
     "@pkgs/sql-client-postgres-server-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
+    "@pkgs/sql-root-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:"

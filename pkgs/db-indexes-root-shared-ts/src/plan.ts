@@ -6,11 +6,11 @@ import { compareNames } from './compare';
 import type { Config } from './config';
 import { resolveConfig } from './config';
 import { consolidateCandidates } from './consolidate';
-import { keyServes, predicateServes } from './coverage';
 import type { IngestedStatement } from './ingest';
 import { ingestManifest } from './ingest';
 import { assertWithinLimit, LIMITS } from './limits';
 import { assertIsOwnedName, isOwnedName } from './naming';
+import { keyServes, predicateServes } from './schema-coverage';
 import type {
   Candidate,
   DbPort,
@@ -36,12 +36,27 @@ function tableRowCount(tables: readonly TableInfo[], name: string): number {
   return 0;
 }
 
-function usageScans(usage: readonly UsageInfo[], name: string): number {
-  for (let i = 0; i < usage.length; i++) {
-    if (present(usage[i], 'usage[i]').name === name)
-      return present(usage[i], 'usage[i]').scans;
+export type UsageChange = 'unchanged' | 'used' | 'stats_reset' | 'untracked';
+
+export function usageRow(
+  usage: readonly UsageInfo[],
+  name: string
+): UsageInfo | undefined {
+  return usage.find((u) => u.name === name);
+}
+
+export function usageChange(
+  meta: OwnedMeta,
+  row: UsageInfo | undefined
+): UsageChange {
+  if (row === undefined || row.epoch === null) return 'untracked';
+  const recorded = meta.usageAtDeprecation;
+  if (recorded === null || (meta.usageEpoch ?? null) !== row.epoch) {
+    return 'stats_reset';
   }
-  return 0;
+  if (row.scans > recorded) return 'used';
+  if (row.scans < recorded) return 'stats_reset';
+  return 'unchanged';
 }
 
 function metaFor(
@@ -61,11 +76,11 @@ function createPriority(cand: Candidate, tables: readonly TableInfo[]): number {
 
 function actionKindRank(k: PlanAction['kind']): number {
   switch (k) {
-    case 'repair_invalid':
-      return 0;
-    case 'create':
-      return 1;
     case 'clear_deprecation':
+      return 0;
+    case 'repair_invalid':
+      return 1;
+    case 'create':
       return 2;
     case 'deprecate':
       return 3;
@@ -128,19 +143,18 @@ function pushCreateActions(args: {
   for (let i = 0; i < args.desired.length; i++) {
     const cand = present(args.desired[i], 'args.desired[i]');
     if (args.reservedNames.has(cand.name)) continue;
+    if (metaFor(args.metas, cand.name)?.deprecatedAt != null) {
+      args.actions.push({
+        kind: 'clear_deprecation',
+        name: cand.name,
+        definition: cand.definition,
+        estimatedMs: args.config.metaEstimatedMs,
+        table: cand.definition.table,
+        priority: createPriority(cand, args.tables),
+      });
+    }
     const existing = args.ownedActual.find((ix) => ix.name === cand.name);
     if (existing !== undefined && existing.isValid) {
-      const m = metaFor(args.metas, cand.name);
-      if (m?.deprecatedAt != null) {
-        args.actions.push({
-          kind: 'clear_deprecation',
-          name: cand.name,
-          definition: cand.definition,
-          estimatedMs: args.config.metaEstimatedMs,
-          table: cand.definition.table,
-          priority: createPriority(cand, args.tables),
-        });
-      }
       args.kept.push(cand.name);
       continue;
     }
@@ -244,7 +258,6 @@ function pushDeprecateDropActions(args: {
       continue;
     }
     const m = metaFor(args.metas, ix.name);
-    const scans = usageScans(args.usage, ix.name);
     if (m?.deprecatedAt == null) {
       args.actions.push({
         kind: 'deprecate',
@@ -257,7 +270,8 @@ function pushDeprecateDropActions(args: {
       continue;
     }
     const elapsed = args.now - m.deprecatedAt;
-    const usageUnchanged = m.usageAtDeprecation === scans;
+    const usageUnchanged =
+      usageChange(m, usageRow(args.usage, ix.name)) === 'unchanged';
     if (elapsed >= windowMs && usageUnchanged) {
       assert.ok(
         usageUnchanged,

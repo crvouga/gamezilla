@@ -1,0 +1,165 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "module": "reconcile.tla",
+  "checks": [
+    {
+      "id": "IDX-TLA-01",
+      "config": "safe.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "ForeignUntouched",
+        "RetireOnlyWhenQuiet",
+        "CoverDropKeepsCoverer",
+        "WantedNeverDropped",
+        "OnlyWantedBuilt",
+        "RepairNeverInterruptsBuild",
+        "NoDuplicateBuild",
+        "BuildsBounded"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "IDX-TLA-02",
+      "config": "safe-wide.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "ForeignUntouched",
+        "RetireOnlyWhenQuiet",
+        "CoverDropKeepsCoverer",
+        "WantedNeverDropped",
+        "OnlyWantedBuilt",
+        "RepairNeverInterruptsBuild",
+        "NoDuplicateBuild",
+        "BuildsBounded"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "IDX-TLA-03",
+      "config": "liveness.cfg",
+      "kind": "liveness",
+      "properties": ["Converges"],
+      "expect": "pass"
+    },
+    {
+      "id": "IDX-TLA-04",
+      "config": "mutant-no-usage-hold.cfg",
+      "kind": "mutant",
+      "violates": "RetireOnlyWhenQuiet",
+      "violationMessage": "Invariant RetireOnlyWhenQuiet is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-05",
+      "config": "mutant-counter-only-hold.cfg",
+      "kind": "mutant",
+      "violates": "RetireOnlyWhenQuiet",
+      "violationMessage": "Invariant RetireOnlyWhenQuiet is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-06",
+      "config": "mutant-drop-foreign.cfg",
+      "kind": "mutant",
+      "violates": "ForeignUntouched",
+      "violationMessage": "Invariant ForeignUntouched is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-07",
+      "config": "mutant-cover-without-keeper.cfg",
+      "kind": "mutant",
+      "violates": "CoverDropKeepsCoverer",
+      "violationMessage": "Invariant CoverDropKeepsCoverer is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-08",
+      "config": "mutant-stats-reset-strands.cfg",
+      "kind": "mutant",
+      "violates": "Converges",
+      "violationMessage": "Temporal properties were violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-09",
+      "config": "mutant-no-recheck-at-drop.cfg",
+      "kind": "mutant",
+      "violates": "RetireOnlyWhenQuiet",
+      "violationMessage": "Invariant RetireOnlyWhenQuiet is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-10",
+      "config": "mutant-index-reset-keeps-epoch.cfg",
+      "kind": "mutant",
+      "violates": "RetireOnlyWhenQuiet",
+      "violationMessage": "Invariant RetireOnlyWhenQuiet is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-11",
+      "config": "mutant-no-lease.cfg",
+      "kind": "mutant",
+      "violates": "NoDuplicateBuild",
+      "violationMessage": "Invariant NoDuplicateBuild is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-12",
+      "config": "mutant-no-fence.cfg",
+      "kind": "mutant",
+      "violates": "NoDuplicateBuild",
+      "violationMessage": "Invariant NoDuplicateBuild is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-13",
+      "config": "mutant-no-build-guard.cfg",
+      "kind": "mutant",
+      "violates": "RepairNeverInterruptsBuild",
+      "violationMessage": "Invariant RepairNeverInterruptsBuild is violated",
+      "expect": "violation"
+    },
+    {
+      "id": "IDX-TLA-14",
+      "config": "mutant-build-before-clear.cfg",
+      "kind": "mutant",
+      "violates": "RetireOnlyWhenQuiet",
+      "violationMessage": "Invariant RetireOnlyWhenQuiet is violated",
+      "expect": "violation"
+    }
+  ],
+  "mutants": {
+    "mutant-no-usage-hold.cfg": "The executor drops a deprecated index once the window elapses without checking usage.",
+    "mutant-counter-only-hold.cfg": "The usage hold compares scan counters only (no stats epoch): a stats reset after one use returns the counter to its baseline and the used index is dropped. This was the shipped behaviour before this model found it.",
+    "mutant-drop-foreign.cfg": "The planner treats schema-declared indexes as its own and retires them.",
+    "mutant-cover-without-keeper.cfg": "A covered index is dropped when its coverer is another index that is itself being retired, so two interchangeable indexes drop each other in one run. The re-check before each drop is also removed here: with it in place the second drop is cancelled, so the two guards back each other up.",
+    "mutant-stats-reset-strands.cfg": "The window is refreshed only when the counter grows (the shipped behaviour before this change), so after a stats reset the counter never equals the baseline again and the index is never dropped.",
+    "mutant-no-recheck-at-drop.cfg": "The executor trusts the plan's usage check and drops without re-reading usage, so a use between planning and the drop is lost. This was the shipped behaviour before this change.",
+    "mutant-index-reset-keeps-epoch.cfg": "A per-index statistics reset zeroes that index's counter without moving the stats epoch (as on Postgres before 15), so a reset after one use returns the counter to its baseline and the used index is dropped. The Postgres adapter therefore reports no epoch below 15, which keeps such indexes.",
+    "mutant-no-lease.cfg": "Two reconcilers run without the lease: both plan the same missing index and both build it.",
+    "mutant-no-fence.cfg": "The lease is taken but not re-checked before each action: a reconciler that stalled past its lease keeps executing its stale plan after another took over, and builds an index twice.",
+    "mutant-no-build-guard.cfg": "A reconciler crashes mid-build, leaving the server-side build running; the next reconciler sees the invalid index and repairs (drops and recreates) it underneath the running build.",
+    "mutant-build-before-clear.cfg": "Builds run before a wanted index's deprecation is cleared (the shipped order before this change, which also skipped the clear for invalid indexes). A crash between them leaves a rebuilt index, whose counters restarted at zero, still marked deprecated with its old baseline; when the workload drops it again, it is dropped with a use inside its window. safe-wide found this."
+  },
+  "bounds": [
+    "Two owned indexes that cover each other (identical shapes) and one schema-declared index; the workload's desired set is any subset of the owned indexes and changes at any time, at most two (wide: three) times.",
+    "safe and liveness run two reconcilers sharing the database and the lease (safe uses process symmetry); safe-wide runs one reconciler with wider usage, reset, crash and deploy budgets.",
+    "The deprecation window is two ticks; time is per-index saturating age, so the window can always elapse.",
+    "Uses (safe and liveness: one, wide: two), per-index statistics resets that move the stats epoch (safe: one, wide: two, liveness: none), crashes that abandon a run and may orphan a running server-side build (one, wide: two), and stalls past the lease TTL (one; none in wide, which has a single reconciler). Orphaned builds either finish or fail and leave an invalid index.",
+    "Builds are two-step: a build starts, then later finishes; the reconciler that started it waits for it. At most one build per run.",
+    "Plan actions execute in any order, one at a time, with every other process's steps, uses, resets, deploys and time interleaved between them.",
+    "Liveness assumes weak fairness of each reconciler, of build completion, of lease expiry and of time, and that uses, resets, crashes, stalls and deploys eventually stop."
+  ],
+  "notEstablished": [
+    "Nothing here is an unbounded proof: verdicts hold for the bounds above only.",
+    "Each action is atomic in the model. A use that lands while the DROP INDEX statement itself runs, after the re-check, is not held; the re-check happens immediately before the statement, which is as late as a client can check.",
+    "Fencing assumes no single action outlives the lease: the TTL is the run deadline plus leaseMarginMs (ten minutes by default) and each action runs under statement_timeout, and host clocks are assumed to agree to within that margin.",
+    "That a per-index reset moves the database stats epoch is an empirical fact about Postgres 15 to 18, checked by `bun run verify:stats-epoch` in db-indexes-postgres-harness-ts against real servers; below 15 and on SQLite the adapters report no epoch and usage-based drops never happen.",
+    "A schema migration dropping a declared index that covered a retired owned index is outside the reconciler and not modelled.",
+    "Which indexes are desired is taken as given here; the Lean proofs in formal/lean cover that the desired set is sound and free of junk."
+  ]
+}

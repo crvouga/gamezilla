@@ -1,6 +1,7 @@
 // @api-wall-ok
 // @io-wall-ok process environment
 
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
 import { readDevVarsDatabaseUrl } from '@libs/db-server-ts/dev-vars';
@@ -207,7 +208,14 @@ async function runMigrateOnce(
     max: 1,
   });
   const log = createLogger({ name: 'api:db:migrate', now });
-  const deps = { sqlClient, logger: log, dbScope, clock: wallClock };
+  const deps = {
+    sqlClient,
+    logger: log,
+    dbScope,
+    clock: wallClock,
+    createId: () =>
+      `${hostname()}:${String(process.pid)}:${String(wallClock.now())}`,
+  };
   try {
     if (phase === 'indexes') {
       const outcome = await reconcileWorkloadIndexesWhenDue(deps);
