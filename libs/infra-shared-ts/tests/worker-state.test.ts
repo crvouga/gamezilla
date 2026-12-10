@@ -133,6 +133,29 @@ async function failedInventoryNeverLooksEmpty(): Promise<void> {
   );
 }
 
+async function domainRefusalsCarryCloudflareReason(): Promise<void> {
+  const domains = [
+    { hostname: 'app.example.test', service: 'app-prod', zone_id: 'zone' },
+  ];
+  const refusing = new WorkerState(
+    {
+      fetch: async () =>
+        Response.json(
+          {
+            success: false,
+            errors: [{ code: 100117, message: 'hostname in use' }],
+          },
+          { status: 409 }
+        ),
+    },
+    'account',
+    'token'
+  );
+  await expect(
+    refusing.pointDomains('app-production', domains)
+  ).rejects.toThrow('HTTP 409; 100117: hostname in use');
+}
+
 async function movesDomainsAndDeletesScripts(): Promise<void> {
   const requests: { url: string; method: string; body: unknown }[] = [];
   const state = new WorkerState(
@@ -150,20 +173,26 @@ async function movesDomainsAndDeletesScripts(): Promise<void> {
     'account',
     'token'
   );
-  await state.attachDomain({
-    hostname: 'app.example.test',
-    service: 'app-production',
-    zone_id: 'zone',
-  });
+  const domains = [
+    { hostname: 'app.example.test', service: 'app-prod', zone_id: 'zone' },
+  ];
+  await state.checkDomains('app-prod', domains);
+  await state.pointDomains('app-production', domains);
   await state.deleteScript('app-prod');
   expect(requests).toEqual([
     {
-      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/domains',
+      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/app-prod/domains/changeset?replace_state=true',
+      method: 'POST',
+      body: [{ hostname: 'app.example.test', zone_id: 'zone' }],
+    },
+    {
+      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/app-production/domains/records',
       method: 'PUT',
       body: {
-        hostname: 'app.example.test',
-        service: 'app-production',
-        zone_id: 'zone',
+        override_scope: true,
+        override_existing_origin: true,
+        override_existing_dns_record: true,
+        origins: [{ hostname: 'app.example.test', zone_id: 'zone' }],
       },
     },
     {
@@ -190,8 +219,12 @@ async function movesDomainsAndDeletesScripts(): Promise<void> {
 
 describe('Cloudflare Worker inventory', () => {
   test(
-    'moves a custom domain and deletes a script, failing on any refusal',
+    'moves custom domains and deletes a script, failing on any refusal',
     movesDomainsAndDeletesScripts
+  );
+  test(
+    "a refused domain move names Cloudflare's reason",
+    domainRefusalsCarryCloudflareReason
   );
   test(
     'only an explicit missing-script response confirms Worker absence',

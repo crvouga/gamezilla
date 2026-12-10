@@ -73,19 +73,28 @@ export type WorkerDomain = {
   readonly zone_id: string;
 };
 
-export function domainsToMove(
+export function envDomains(
   env: EnvFile,
   domains: readonly WorkerDomain[]
 ): readonly WorkerDomain[] {
-  return envHostnames(env).flatMap((hostname) => {
+  return envHostnames(env).map((hostname) => {
     const domain = domains.find((item) => item.hostname === hostname);
     if (domain === undefined) {
       throw new Error(
         `${hostname} is not a Worker custom domain yet: apply the edge stack first`
       );
     }
-    return domain.service === env.worker.name ? [] : [domain];
+    return domain;
   });
+}
+
+export function domainsToMove(
+  env: EnvFile,
+  domains: readonly WorkerDomain[]
+): readonly WorkerDomain[] {
+  return envDomains(env, domains).filter(
+    (domain) => domain.service !== env.worker.name
+  );
 }
 
 export function retiredWorker(env: EnvFile): string | undefined {

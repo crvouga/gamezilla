@@ -12,6 +12,7 @@ import {
   assertRoomNamespacePreserved,
   assertWorkerRetirable,
   domainsToMove,
+  envDomains,
   retiredWorker,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
@@ -102,14 +103,20 @@ const state = workerState(env);
 const before = await state.namespaces();
 const route = {
   check: async (): Promise<void> => {
-    for (const domain of domainsToMove(env, await state.domains()))
-      await state.attachDomain(domain);
+    const moving = domainsToMove(env, await state.domains());
+    for (const service of new Set(moving.map((domain) => domain.service)))
+      await state.checkDomains(
+        service,
+        moving.filter((domain) => domain.service === service)
+      );
   },
   point: async (): Promise<void> => {
-    for (const domain of domainsToMove(env, await state.domains())) {
-      await state.attachDomain({ ...domain, service: env.worker.name });
+    const domains = await state.domains();
+    const moving = domainsToMove(env, domains);
+    if (moving.length === 0) return;
+    await state.pointDomains(env.worker.name, envDomains(env, domains));
+    for (const domain of moving)
       ok('Custom domain', `${domain.hostname} → ${env.worker.name}`);
-    }
   },
 };
 const release = {
