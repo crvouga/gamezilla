@@ -41,9 +41,11 @@
   "devDependencies": {
     "@libs/app-config-shared-ts": "workspace:*",
     "@libs/billing-shared-ts": "workspace:*",
+    "@libs/game-matchmaking-shared-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
+    "@pkgs/matchmaking-sql-shared-ts": "workspace:*",
     "@pkgs/permissions-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
