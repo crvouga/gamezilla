@@ -52,7 +52,7 @@ async function createNetworkSurface(session: Session) {
       changed: (next) => {
         positions.set(identity, next.position);
         const state = next.position === null ? null : decode(next.position);
-        if (state === null) return;
+        if (state === null || next.paused) return;
         const history = distances.get(identity) ?? [];
         history.push(state.distance);
         distances.set(identity, history);

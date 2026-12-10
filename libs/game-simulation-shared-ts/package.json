@@ -15,7 +15,6 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -35,8 +34,6 @@
   "gameApi": [
     "simulation-engine",
     "simulation-driver",
-    "simulation-prediction",
-    "simulation-interpolation",
     "simulation-bots",
     "simulation-replica",
     "simulation-messages"

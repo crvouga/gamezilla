@@ -36,7 +36,9 @@ function controllersOf(
   return controllers;
 }
 
-function botsOf(current: GameSession): SimulationSessionView['bots'][number][] {
+export function simulationBotsOf(
+  current: GameSession
+): SimulationSessionView['bots'][number][] {
   const bots: SimulationSessionView['bots'][number][] = [];
   for (const side of current.sides) {
     if (current[side].kind === 'bot')
@@ -67,7 +69,7 @@ export function selectRoomSimulation(
     position: current.fen,
     simulation,
     controllers: controllersOf(current, local),
-    bots: botsOf(current),
+    bots: simulationBotsOf(current),
     execution: current.execution,
   };
 }

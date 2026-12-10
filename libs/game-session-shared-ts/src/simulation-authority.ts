@@ -6,6 +6,7 @@ import type { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simula
 import {
   RequestSimulationSnapshot,
   type SimulationInputPayload,
+  SimulationInputRelayed,
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
@@ -36,11 +37,13 @@ export type SimulationAuthorityPorts<S> = Omit<
   'publish'
 > & {
   readonly publish: (message: Message, audience?: readonly string[]) => void;
+  readonly relay?: (message: Message) => void;
   readonly inputProcessed: (milliseconds: readonly number[]) => void;
   readonly inputRefused?: (reason: SimulationInputRefusal) => void;
 };
 
 const HELD_CONTROL_LATE_MS = 250;
+const COMMAND_LEAD_MS = 500;
 
 export type SimulationInputRefusal =
   | 'epoch'
@@ -157,8 +160,12 @@ export class SimulationAuthority<S, I> {
     scheduled: SimulationInput<I>,
     receivedAt: number
   ): RoomError | null {
+    const at = this.simulation.committedTick();
     const result = this.simulation.enqueue(scheduled);
-    if (result.accepted) this.inputProcessing.record(scheduled, receivedAt);
+    if (result.accepted) {
+      this.inputProcessing.record(scheduled, receivedAt);
+      this.relay(scheduled, at);
+    }
     if (result.accepted || result.reason === 'duplicate') return null;
     if (result.reason === 'full')
       return this.refused('full', 'too many controls', {
@@ -178,7 +185,7 @@ export class SimulationAuthority<S, I> {
     const policy = this.rules.input;
     const committed = this.simulation.committedTick();
     if (policy?.mode !== 'commands') return this.held(input, committed);
-    if (input.tick > committed)
+    if (input.tick - committed > this.commandLeadTicks())
       return { refusal: this.refused('future', 'input future') };
     if (committed - input.tick > policy.maxAgeTicks)
       return { refusal: this.refused('late', 'input late') };
@@ -190,7 +197,29 @@ export class SimulationAuthority<S, I> {
           type: ROOM_ERROR_TYPE.rateLimited,
         }),
       };
-    return { ...input, tick: committed + 1 };
+    return input.tick > committed ? input : { ...input, tick: committed + 1 };
+  }
+
+  private commandLeadTicks(): number {
+    const options = this.simulation.options;
+    return Math.min(
+      options.maxInputLeadTicks,
+      Math.ceil((options.tickRate * COMMAND_LEAD_MS) / 1000)
+    );
+  }
+
+  private relay(input: SimulationInput<I>, at: number): void {
+    this.ports.relay?.(
+      SimulationInputRelayed({
+        version: 1,
+        epoch: this.epoch,
+        playerId: input.playerId,
+        sequence: input.sequence,
+        tick: input.tick,
+        value: input.value,
+        at,
+      })
+    );
   }
 
   private held(
