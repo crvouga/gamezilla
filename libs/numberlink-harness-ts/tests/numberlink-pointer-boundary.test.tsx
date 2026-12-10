@@ -19,16 +19,78 @@ function savedPairIds(definition: string, state: string): string[] {
 }
 
 // regression: numberlink-stationary-tap-erases-path
-test('a stationary endpoint tap preserves the saved path', () => {
+test('a stationary endpoint tap clears its whole path, never leaving a stub', () => {
   const f = playerFixture();
   try {
     f.pointer('pointerdown', 0);
     f.pointer('pointerup', 2);
-    const saved = f.state();
+    f.pointer('pointerdown', 2);
+    f.pointer('pointerup', 2);
+    expect(f.actions.map((action) => JSON.parse(action))).toEqual([
+      expect.anything(),
+      { pairId: 'pair-1', cells: [] },
+    ]);
+    expect(savedPairIds(f.definition, f.state())).toEqual([]);
     f.pointer('pointerdown', 0);
     f.pointer('pointerup', 0);
-    expect(f.state()).toBe(saved);
-    expect(f.actions).toHaveLength(1);
+    expect(f.actions).toHaveLength(2);
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('a stationary tap inside a path cuts it back to that cell', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    f.pointer('pointerup', 2);
+    f.pointer('pointerdown', 1);
+    f.pointer('pointerup', 1);
+    expect(JSON.parse(f.actions[1] ?? 'null')).toEqual({
+      pairId: 'pair-1',
+      cells: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    });
+  } finally {
+    f.view.unmount();
+  }
+});
+
+// regression: numberlink-overshoot-cuts-connection
+test('overshooting a reached endpoint and wandering back keeps the connection', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    for (const cell of [1, 2, 5, 4, 1]) f.pointer('pointermove', cell);
+    f.pointer('pointerup', 1);
+    expect(JSON.parse(f.actions[0] ?? 'null')).toEqual({
+      pairId: 'pair-1',
+      cells: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ],
+    });
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('returning to the reached endpoint after an overshoot can still retract it', () => {
+  const f = playerFixture();
+  try {
+    f.pointer('pointerdown', 0);
+    for (const cell of [1, 2, 5, 2, 1]) f.pointer('pointermove', cell);
+    f.pointer('pointerup', 1);
+    expect(JSON.parse(f.actions[0] ?? 'null')).toEqual({
+      pairId: 'pair-1',
+      cells: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    });
   } finally {
     f.view.unmount();
   }

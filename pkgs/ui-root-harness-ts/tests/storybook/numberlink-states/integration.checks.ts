@@ -225,7 +225,6 @@ async function solveWithKeyboard(page: Page, info: TestInfo) {
   expect(await page.getByTestId('numberlink-board').boundingBox()).toEqual(
     before
   );
-  await expect(page.getByTestId('numberlink-remove-path')).toBeDisabled();
   await capture(page, info, 'solved');
   await accessibility(page, info);
 }

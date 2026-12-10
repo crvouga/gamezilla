@@ -40,7 +40,9 @@ async function placeVerticalWall(ui: Driver) {
 function shot(cell: string): Action {
   return async (ui) => {
     await ui.get(`practice-board-target-${cell}`).tap();
-    await ui.get('practice-board-fire').tap();
+    const lock = ui.get('practice-board-lock-on');
+    await lock.wait('visible');
+    await lock.wait('hidden');
   };
 }
 

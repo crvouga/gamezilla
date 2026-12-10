@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
+import {
+  BattleshipBoard,
+  LOCK_ON_MS,
+} from '@libs/battleship-client-ts/battleship-board';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
 import { fireEvent } from '@solidjs/testing-library';
 import { byTestId, renderBoard } from './render';
@@ -10,7 +13,7 @@ const fleet =
 // regression: battleship-desktop-aims-in-two-steps
 test('on a wide screen a cell of the whole board is aimed at directly', () => {
   const actions: string[] = [];
-  renderBoard(
+  const view = renderBoard(
     () => (
       <BattleshipBoard
         position={encodeBattleshipPosition([])}
@@ -30,19 +33,19 @@ test('on a wide screen a cell of the whole board is aimed at directly', () => {
   );
   expect(document.querySelector('[data-testid="wide-area-0"]')).toBeNull();
   expect(document.querySelector('[data-testid="wide-aim-grid"]')).toBeNull();
-  expect(byTestId('wide-fire').textContent).toContain('Choose a cell');
+  expect(byTestId('wide-hint').textContent).toContain('Tap a cell to fire');
   fireEvent.click(byTestId('wide-target-j10'));
   expect(byTestId('wide-target-j10').getAttribute('data-emphasis')).toBe(
     'preview'
   );
-  expect(byTestId('wide-fire').textContent).toContain('Fire at J10');
-  fireEvent.click(byTestId('wide-fire'));
+  expect(byTestId('wide-lock-on').textContent).toContain('Locking on J10');
+  view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual(['j10']);
 });
 
 test('on a phone a cell of the whole board is aimed at directly without the region workbench', () => {
   const actions: string[] = [];
-  renderBoard(() => (
+  const view = renderBoard(() => (
     <BattleshipBoard
       position={encodeBattleshipPosition([])}
       orientation="white"
@@ -68,13 +71,13 @@ test('on a phone a cell of the whole board is aimed at directly without the regi
   ).toBe(true);
   expect(byTestId('phone-target-grid').closest('[inert]') === null).toBe(true);
   expect(byTestId('phone-target-roster').textContent).toContain('5/5 afloat');
-  expect(byTestId('phone-fire').textContent).toContain('Choose a cell');
-  expect(byTestId('phone-fire').textContent).not.toContain('in A1–E2');
+  expect(byTestId('phone-hint').textContent).toContain('Tap a cell to fire');
+  expect(byTestId('phone-hint').textContent).not.toContain('in A1–E2');
   fireEvent.click(byTestId('phone-target-j10'));
   expect(byTestId('phone-target-j10').getAttribute('data-emphasis')).toBe(
     'preview'
   );
-  expect(byTestId('phone-fire').textContent).toContain('Fire at J10');
-  fireEvent.click(byTestId('phone-fire'));
+  expect(byTestId('phone-lock-on').textContent).toContain('Locking on J10');
+  view.clock.advance(LOCK_ON_MS);
   expect(actions).toEqual(['j10']);
 });

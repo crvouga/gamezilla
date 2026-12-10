@@ -1,4 +1,10 @@
+import { advanceStoryTime } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, userEvent, within } from 'storybook/test';
+import { LOCK_ON_MS } from './battleship-board';
+
+export function outlastLockOn(root: HTMLElement): void {
+  advanceStoryTime(root, LOCK_ON_MS);
+}
 
 export function hasWorkbench(root: HTMLElement): boolean {
   return (
@@ -26,10 +32,10 @@ export function aimCell(root: HTMLElement, cell: string): HTMLElement {
 
 async function assertWholeBoardAim(root: HTMLElement, aimed: boolean) {
   const canvas = within(root);
-  const fire = canvas.getByTestId('game-session-board-fire');
+  const status = canvas.getByTestId('game-session-board-confirmation');
   const grid = canvas.getByTestId('game-session-board-target-grid');
   await assertTargetViewport(root, [
-    fire,
+    status,
     grid,
     canvas.getByTestId('game-session-seat-near'),
   ]);
@@ -40,24 +46,20 @@ async function assertWholeBoardAim(root: HTMLElement, aimed: boolean) {
       .width
   ).toBeGreaterThanOrEqual(32);
   await expect(grid.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-    fire.getBoundingClientRect().top
+    status.getBoundingClientRect().top
   );
-  if (aimed) {
-    const cancel = canvas.getByTestId('game-session-board-cancel-aim');
-    await assertTargetViewport(root, [cancel]);
-    await expect(fire).toHaveTextContent('Fire at J10');
-  }
+  if (aimed) await expect(status).toHaveTextContent('Locking on J10');
 }
 
 export async function assertTargetWorkbench(root: HTMLElement, aimed = false) {
   if (!hasWorkbench(root)) return assertWholeBoardAim(root, aimed);
   const canvas = within(root);
-  const fire = canvas.getByTestId('game-session-board-fire');
+  const status = canvas.getByTestId('game-session-board-confirmation');
   const grid = canvas.getByTestId('game-session-board-target-grid');
   const aim = canvas.getByTestId('game-session-board-aim-grid');
   const region = canvas.getByTestId('game-session-board-region');
   await assertTargetViewport(root, [
-    fire,
+    status,
     grid,
     aim,
     region,
@@ -80,18 +82,9 @@ export async function assertTargetWorkbench(root: HTMLElement, aimed = false) {
     );
   }
   await expect(aim.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-    fire.getBoundingClientRect().top
+    status.getBoundingClientRect().top
   );
-  if (aimed) {
-    const cancel = canvas.getByTestId('game-session-board-cancel-aim');
-    await assertTargetViewport(root, [cancel]);
-    await expect(cancel).toHaveAttribute('data-face', 'neutral-ghost');
-    await expect(fire).toHaveAttribute('data-face', 'primary');
-    await expect(fire).toHaveTextContent('Fire at J10');
-    await expect(cancel.getBoundingClientRect().top).toBe(
-      fire.getBoundingClientRect().top
-    );
-  }
+  if (aimed) await expect(status).toHaveTextContent('Locking on J10');
 }
 
 export async function assertTargetViewport(

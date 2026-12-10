@@ -21,10 +21,6 @@ const NumberlinkPreview = deferredComponent(
   () => import('./numberlink-player'),
   'NumberlinkPreview'
 );
-const NumberlinkSupport = deferredComponent(
-  () => import('./numberlink-player'),
-  'NumberlinkSupport'
-);
 
 export const numberlinkGameClient = defineGameClient({
   shared: numberlinkGameShared,
@@ -38,7 +34,6 @@ export const numberlinkGameClient = defineGameClient({
   puzzleContent: {
     cues: numberlinkCues,
     Player: NumberlinkPlayer,
-    Support: NumberlinkSupport,
     Preview: NumberlinkPreview,
     frame: numberlinkContentFrame,
     authoring: {

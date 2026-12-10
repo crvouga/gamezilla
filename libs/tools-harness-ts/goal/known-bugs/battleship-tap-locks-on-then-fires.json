@@ -1,0 +1,4 @@
+{
+  "summary": "Battleship made players aim, then press a separate Fire button (with a Cancel aim button) and showed a music toggle beside them; a tapped cell should lock on briefly, fire on its own, and cancel when tapped again.",
+  "regressionTest": "libs/battleship-client-ts/tests/battleship-preferences.test.tsx"
+}

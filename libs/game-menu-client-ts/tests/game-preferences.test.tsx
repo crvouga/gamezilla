@@ -8,13 +8,10 @@ import {
   assertGameSettings,
   type GameSettingsPlace,
   type GameSettingsRow,
+  gameSettingsTree,
 } from '@libs/game-menu-client-ts/game-settings';
-import {
-  GameDeviceRows,
-  GamePreferenceRows,
-} from '@libs/game-menu-client-ts/game-settings-controls';
+import { GamePreferenceRows } from '@libs/game-menu-client-ts/game-settings-controls';
 import { GameSettingsScreenView } from '@libs/game-menu-client-ts/game-settings-screen-view';
-import { withPlatformSettings } from '@libs/game-menu-client-ts/platform-game-settings';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -198,30 +195,13 @@ describe("a game's settings with preferences", () => {
     ).toThrow('opens no preferences');
   });
 
-  test("cannot take the platform's own row or declare its controls", () => {
-    expect(() =>
-      assertGameSettings('race', declared([row('device', [coordinates])]))
-    ).toThrow('drawn by the platform');
-    expect(() =>
-      assertGameSettings(
-        'race',
-        declared([
-          { key: 'sound', title: () => 'x', opens: { kind: 'device' } },
-        ])
-      )
-    ).toThrow('adds itself');
-  });
-
-  test('always end with the platform sound row, even with none declared', () => {
+  test('hold only the rows a game declares: no sound or music row is added', () => {
     const own = declared([row('board', [coordinates])]);
-    expect(withPlatformSettings(own).rows.map((r) => r.key)).toEqual([
-      'board',
-      'device',
-    ]);
-    expect(withPlatformSettings(own).caption).toBe(own.caption);
-    expect(withPlatformSettings(undefined).rows.map((r) => r.key)).toEqual([
-      'device',
-    ]);
+    const tree = gameSettingsTree(own);
+    expect([...tree.nodes.keys()]).toEqual(['settings', 'settings/board']);
+    expect(
+      [...tree.nodes.values()].map((node) => node.opens.kind).sort()
+    ).toEqual(['group', 'preferences']);
   });
 });
 
@@ -305,16 +285,6 @@ describe('the saved values of preferences', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(view.getByTestId('read').textContent).toBe('classic');
-    view.unmount();
-  });
-});
-
-describe("the platform's own settings", () => {
-  test('every game shows the same sound rows and no theme', () => {
-    const { kv } = memoryKv();
-    const view = inDevice(kv, () => <GameDeviceRows />);
-    expect(view.queryByTestId('settings-appearance')).toBeNull();
-    expect(view.getByTestId('settings-sound')).toBeTruthy();
     view.unmount();
   });
 });

@@ -22,9 +22,9 @@ export const battleshipAutomation: TurnGame['turnAutomation'] = {
     const target = ui.get(`${board}-${precise ? 'aim' : 'target'}-${action}`);
     await target.wait('enabled');
     await target.key('enter');
-    const fire = ui.get(`${board}-fire`);
-    await fire.wait('enabled');
-    await fire.key('enter');
+    const lock = ui.get(`${board}-lock-on`);
+    await lock.wait('visible');
+    await lock.wait('hidden');
   },
   async arrange(ui, board, setup) {
     const fleet = parseFleet(setup);

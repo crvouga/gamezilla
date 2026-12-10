@@ -13,6 +13,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BattleshipBoard } from './battleship-board';
 import { battleshipPresentation } from './battleship-presentation';
+import { outlastLockOn } from './battleship-targeting.example';
 
 const FLEET =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
@@ -71,12 +72,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** A tap locks on to the cell, and the shot fires once the lock-on runs out. */
 export const FiringOnTap: Story = {
-  parameters: { switchedOff: ['confirm-shot'] },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Tap a cell to fire')).toBeVisible();
     await userEvent.click(canvas.getByTestId('game-session-board-target-e5'));
+    await expect(args.onAction).not.toHaveBeenCalled();
+    outlastLockOn(canvasElement);
     await expect(args.onAction).toHaveBeenCalledWith('e5');
   },
 };
