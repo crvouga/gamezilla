@@ -1,0 +1,5 @@
+name = "sessionproofs"
+defaultTargets = ["sessionproofs"]
+
+[[lean_lib]]
+name = "sessionproofs"

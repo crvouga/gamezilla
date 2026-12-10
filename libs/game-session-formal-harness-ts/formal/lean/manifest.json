@@ -1,0 +1,56 @@
+{
+  "toolchain": "4.36.0",
+  "model": "A session is (id, moves, rest), where rest stands for every other field carried whole; the session state is (current, history). appended mirrors appendedMoves in libs/game-session-shared-ts/src/game-session-progress.ts: same id, same history length, strictly more moves, and the last move before the base kept. compact mirrors compactGameSessionEvents (a GameSessionsChanged becomes a GameSessionProgressed with the current game stripped of moves, the base and the appended moves). apply mirrors the event reducer: GameSessionsChanged replaces the state and GameSessionProgressed goes through progressedGameSessions, which applies the delta only when the id and the base match and otherwise leaves the state unchanged. AppendOnly is the property of the handler that a session with the same id only gains moves at the end and keeps its history when the history length is unchanged.",
+  "theorems": [
+    {
+      "id": "SESSION-LEAN-01",
+      "name": "sessionproofs.compact_preserves_fold",
+      "file": "sessionproofs/compaction.lean",
+      "class": "fold",
+      "claim": "For every change from one session state to the next that only appends moves to the same game, folding the compacted event onto the previous state gives exactly the next state: compaction never makes a client's state differ from the server's."
+    },
+    {
+      "id": "SESSION-LEAN-02",
+      "name": "sessionproofs.compact_progressed_base",
+      "file": "sessionproofs/compaction.lean",
+      "class": "lemma",
+      "claim": "A GameSessionProgressed event produced by compaction always carries the game id and move count of the state it was computed against, so a client holding that state never silently drops it."
+    },
+    {
+      "id": "SESSION-LEAN-03",
+      "name": "sessionproofs.replay_matches_server",
+      "file": "sessionproofs/replay.lean",
+      "class": "fold",
+      "claim": "Replaying the whole compacted log of an append-only run from its first state yields the server's last state: a reconnecting client that folds the log from seq 1 gets the same session as the server."
+    },
+    {
+      "id": "SESSION-LEAN-04",
+      "name": "sessionproofs.replay_prefix_matches_server",
+      "file": "sessionproofs/replay.lean",
+      "class": "fold",
+      "claim": "Replaying any prefix of the compacted log yields the server's state at that point: a client that is behind sees a consistent earlier state, never a mix."
+    },
+    {
+      "id": "SESSION-LEAN-05",
+      "name": "sessionproofs.last_move_check_needs_append_only",
+      "file": "sessionproofs/negative.lean",
+      "class": "witness",
+      "claim": "Witness that the AppendOnly hypothesis is needed: appendedMoves compares only the last kept move, so a same-id change that rewrote an earlier move would be compacted into a delta whose fold differs from the server state."
+    },
+    {
+      "id": "SESSION-LEAN-06",
+      "name": "sessionproofs.misaligned_delta_is_dropped",
+      "file": "sessionproofs/negative.lean",
+      "class": "witness",
+      "claim": "Witness that the reducer gives no signal on a misaligned delta: progressedGameSessions returns the state unchanged when the base does not match, so consistency rests on clients folding a contiguous log (the room model's ClientLogIsPrefix)."
+    }
+  ],
+  "conformance": "sessionproofs/vectors.lean enumerates every pair of move lists of length up to three over three moves, for the same and a different game id and for an unchanged or grown history (6400 rows), and the TypeScript test checks compactGameSessionEvents and the GameSessionProgressed reducer give the same event and the same folded moves.",
+  "notProved": [
+    "That the handler is append-only: playGameSessionMove is the only writer of moves and appends one move, and a rematch changes the game id; that is read from the code and exercised by the TLA+ model, not proved.",
+    "That history is unchanged when its length is: true because history only grows on create and rematch, which also change the game id; read from the code, not proved.",
+    "Events other than GameSessionsChanged and GameSessionProgressed (hands, setups, commitments, availability) are outside this model.",
+    "The equality of the stripped game with the next session relies on the zod-parsed session being a plain record; schema defaults and transforms are not modeled.",
+    "Session-lifecycle safety and liveness under concurrency (turns, retries, clocks, crashes) are checked by the TLA+ model in formal/tla, not here."
+  ]
+}
