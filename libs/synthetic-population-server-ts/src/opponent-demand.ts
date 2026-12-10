@@ -76,11 +76,13 @@ export async function waitingOpponentsFor(
     JOIN matchmaking_waiting AS w ON w.id = s.search_id
     LEFT JOIN population_users AS pu
       ON pu.account_id = s.owner_id AND pu.deleted_at IS NULL
+    LEFT JOIN auth_users AS au ON au.id = s.owner_id
     WHERE s.standing = ${'waiting'}
       AND s.deleted_at IS NULL
       AND w.deleted_at IS NULL
       AND s.joined_at_ms <= ${nowMs - WAITING_GRACE_MS}
       AND pu.id IS NULL
+      AND au.synthetic_at IS NULL
     ORDER BY s.joined_at_ms, s.owner_id LIMIT 200
   `);
   if (searches.length === 0) return { mine: [], reserved: [] };

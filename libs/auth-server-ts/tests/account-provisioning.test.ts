@@ -190,3 +190,38 @@ describe('AccountProvisioningService repeated ensures', () => {
     expect(linkRows[0]?.user_id).toBe(a);
   });
 });
+
+describe('AccountProvisioningService synthetic accounts', () => {
+  let sqlClient: SqlClient;
+
+  beforeEach(async () => {
+    sqlClient = await openAuthDb();
+  });
+
+  afterEach(async () => {
+    await sqlClient.disconnect();
+  });
+
+  async function syntheticAt(userId: string): Promise<string | null> {
+    const rows = await sqlClient.query(sql<{ synthetic_at: string | null }>`
+      SELECT synthetic_at FROM auth_users WHERE id = ${userId}
+    `);
+    return present(rows[0], 'rows[0]').synthetic_at;
+  }
+
+  // regression: synthetic-monitor-account-not-marked-synthetic
+  test('a synthetic sign-in provisions an account marked synthetic', async () => {
+    const accountId = await provisioningFor(sqlClient).execute({
+      externalUserId: EXTERNAL_USER_ID,
+      synthetic: true,
+    });
+
+    expect(await syntheticAt(accountId)).not.toBeNull();
+  });
+
+  test('a person signing in provisions an account that is not synthetic', async () => {
+    const accountId = await provisionExternalUser(sqlClient);
+
+    expect(await syntheticAt(accountId)).toBeNull();
+  });
+});
