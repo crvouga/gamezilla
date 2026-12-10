@@ -13,6 +13,7 @@ import { openSpaceRoom } from './open-space-room';
 
 function transportDouble() {
   const readers = new Set<(frame: unknown) => void>();
+  const closers = new Set<() => void>();
   const sent: unknown[] = [];
   const transport: ClientTransport = {
     isConnected: true,
@@ -23,7 +24,9 @@ function transportDouble() {
     },
     onHandlers(handlers) {
       handlers.onOpen?.();
-      return () => {};
+      const close = () => handlers.onClose?.();
+      closers.add(close);
+      return () => closers.delete(close);
     },
     sendJson: (frame) => {
       sent.push(frame);
@@ -35,6 +38,9 @@ function transportDouble() {
     sent,
     deliver(frame: unknown) {
       for (const read of readers) read(frame);
+    },
+    drop() {
+      for (const close of closers) close();
     },
   };
 }
@@ -78,6 +84,8 @@ function stage(room: Awaited<ReturnType<typeof openSpaceRoom>>) {
     live: true,
     online: true,
     roomHydrated: true,
+    roomCurrent: true,
+    startedHere: false,
     browseReady: true,
     hasSyncedState: RoomMetaAttr.hasSyncedState.from(state),
   })
@@ -85,16 +93,15 @@ function stage(room: Awaited<ReturnType<typeof openSpaceRoom>>) {
     : (GamesRoomAttr.selected.from(state) ?? 'picker');
 }
 
-test('opening a prefetched space catches up from its lobby cursor before revealing the selected game', async () => {
+function openFromLobby() {
   const lobby = transportDouble();
   const detail = transportDouble();
-  const [identity, setIdentity] = createSignal(session);
   const [clientId, setClientId] = createSignal('away:tab');
   let opens = 0;
   const { connection, dispose } = createRoot((dispose) => ({
     dispose,
     connection: createSpaceRoomSession({
-      session: identity,
+      session: () => session,
       clientId,
       transportFor: (_session, id) =>
         id === 'tab' ? detail.transport : lobby.transport,
@@ -105,44 +112,73 @@ test('opening a prefetched space catches up from its lobby cursor before reveali
       logger,
     }),
   }));
+  return {
+    lobby,
+    detail,
+    connection,
+    dispose,
+    opens: () => opens,
+    view: () => {
+      setClientId('tab');
+      flush();
+    },
+    room: async () => {
+      await waitFor(() => expect(connection.room()).not.toBeNull());
+      const room = connection.room();
+      if (!room) throw new Error('missing room');
+      return room;
+    },
+  };
+}
+
+test('opening a space whose lobby connection is live shows its room at once while it catches up', async () => {
+  const open = openFromLobby();
   try {
-    await waitFor(() => expect(connection.room()).not.toBeNull());
-    const room = connection.room();
-    if (!room) throw new Error('missing room');
-    lobby.deliver(welcome(0, 1, [gameEntry(1, null)]));
+    const room = await open.room();
+    open.lobby.deliver(welcome(0, 1, [gameEntry(1, null)]));
     expect(stage(room)).toBe('picker');
 
-    setIdentity({ ...session });
-    flush();
-    expect(connection.room()).toBe(room);
-    setClientId('tab');
-    flush();
-    expect(opens).toBe(1);
-    expect(connection.room()).toBe(room);
-    expect(connection.connectedClientId()).toBe('tab');
-    expect(detail.sent).toContainEqual({
+    open.view();
+    expect(open.opens()).toBe(1);
+    expect(open.connection.room()).toBe(room);
+    expect(open.connection.connectedClientId()).toBe('tab');
+    expect(open.detail.sent).toContainEqual({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.sync,
       fromSeq: 1,
     });
-    expect(stage(room)).toBe('loading');
-    lobby.deliver(welcome(1, 1, []));
-    expect(stage(room)).toBe('loading');
-    detail.deliver(welcome(1, 3, [gameEntry(2, null)]));
-    expect(stage(room)).toBe('loading');
-    detail.deliver(welcome(2, 3, [gameEntry(3, 'example-puzzle')]));
+    expect(stage(room)).toBe('picker');
+    open.detail.deliver(welcome(1, 2, [gameEntry(2, 'example-puzzle')]));
     expect(stage(room)).toBe('example-puzzle');
 
-    detail.deliver({
+    open.detail.deliver({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.committed,
-      entries: [{ seq: 4, event: RoomCacheInvalidated({}) }],
+      entries: [{ seq: 3, event: RoomCacheInvalidated({}) }],
     });
     expect(stage(room)).toBe('loading');
-    detail.deliver(welcome(0, 0, []));
+    open.detail.deliver(welcome(0, 0, []));
     expect(stage(room)).toBe('picker');
   } finally {
-    dispose();
+    open.dispose();
+  }
+});
+
+test('opening a space whose lobby connection dropped waits until the room answers again', async () => {
+  const open = openFromLobby();
+  try {
+    const room = await open.room();
+    open.lobby.deliver(welcome(0, 1, [gameEntry(1, null)]));
+    open.lobby.drop();
+
+    open.view();
+    expect(stage(room)).toBe('loading');
+    open.detail.deliver(welcome(1, 3, [gameEntry(2, null)]));
+    expect(stage(room)).toBe('loading');
+    open.detail.deliver(welcome(2, 3, [gameEntry(3, 'example-puzzle')]));
+    expect(stage(room)).toBe('example-puzzle');
+  } finally {
+    open.dispose();
   }
 });
 
