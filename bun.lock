@@ -2290,6 +2290,7 @@
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/uuid-shared-ts": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@pkgs/property-shared-ts": "workspace:*",
@@ -2298,7 +2299,6 @@
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
         "typescript": "catalog:",
-        "zod": "catalog:",
       },
     },
     "libs/games-client-ts": {
@@ -3360,6 +3360,7 @@
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@pkgs/uuid-shared-ts": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@libs/game-simulation-shared-ts": "workspace:*",
@@ -3370,7 +3371,6 @@
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
         "typescript": "catalog:",
-        "zod": "catalog:",
       },
     },
     "libs/product-brand-shared-ts": {
