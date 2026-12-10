@@ -158,7 +158,7 @@ async function acceptUpgrade(
 }
 
 export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
-  return class PubSubHubDurableObject {
+  return class PubSubHubHost {
     private readonly hub: PubSubHub;
 
     constructor(private readonly ctx: HubDurableObjectState) {

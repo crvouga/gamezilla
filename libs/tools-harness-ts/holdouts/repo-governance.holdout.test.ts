@@ -173,8 +173,8 @@ test('holdout: OpenSLO specs, wrangler production bindings, and compiler/linter 
 
   const wrangler = readRootText('apps/product-ts/wrangler.toml');
   expect(wrangler).toContain('main = "src/worker.ts"');
-  expect(wrangler).toContain('RoomServerDurableObject');
-  expect(wrangler).toContain('PubSubHubDurableObject');
+  expect(wrangler).toContain('class_name = "RoomServer"');
+  expect(wrangler).toContain('class_name = "PubSubHub"');
   expect(wrangler).toContain('crons = ["* * * * *"]');
 
   expect(
