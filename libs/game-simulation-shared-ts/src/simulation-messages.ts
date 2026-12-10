@@ -13,6 +13,7 @@ const INPUT_KEYS = [
   'value',
 ];
 const REQUEST_KEYS = ['version'];
+const RELAYED_KEYS = [...INPUT_KEYS, 'at'];
 const SNAPSHOT_KEYS = [
   'version',
   'epoch',
@@ -39,6 +40,9 @@ export type SimulationSnapshotPayload = {
   paused: boolean;
   state: string;
   acknowledged: Record<string, number>;
+};
+export type SimulationRelayedInputPayload = SimulationInputPayload & {
+  at: number;
 };
 type SimulationRequestPayload = { version: 1 };
 type Fields = Readonly<Record<string, unknown>>;
@@ -68,14 +72,27 @@ function isAcknowledged(value: unknown): boolean {
   return true;
 }
 
-function isInputPayload(value: unknown): value is SimulationInputPayload {
+function hasInputFields(value: Fields): boolean {
   return (
-    hasExactly(value, INPUT_KEYS) &&
     value['version'] === 1 &&
     isName(value['epoch']) &&
     isName(value['playerId']) &&
     isCount(value['sequence'], 1) &&
     isCount(value['tick'])
+  );
+}
+
+function isInputPayload(value: unknown): value is SimulationInputPayload {
+  return hasExactly(value, INPUT_KEYS) && hasInputFields(value);
+}
+
+function isRelayedInputPayload(
+  value: unknown
+): value is SimulationRelayedInputPayload {
+  return (
+    hasExactly(value, RELAYED_KEYS) &&
+    hasInputFields(value) &&
+    isCount(value['at'])
   );
 }
 
@@ -108,4 +125,8 @@ export const RequestSimulationSnapshot = ns<SimulationRequestPayload>(
 export const SimulationStateChanged = ns<SimulationSnapshotPayload>(
   'snapshot',
   isSnapshotPayload
+);
+export const SimulationInputRelayed = ns<SimulationRelayedInputPayload>(
+  'relayed-input',
+  isRelayedInputPayload
 );

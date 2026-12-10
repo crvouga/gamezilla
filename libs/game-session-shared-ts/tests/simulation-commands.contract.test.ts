@@ -64,12 +64,26 @@ test('a command applies at the authority next uncommitted tick whatever tick the
   }
 });
 
-test('a command based on a future or too old tick, another round, or a full queue is refused without effect', async () => {
+test('a command for an upcoming tick within half a second applies on exactly that tick', async () => {
   const { rig, alice, command, state } = await arena();
   try {
     await rig.advance(20);
     const basis = (await requestState(alice)).tick;
     await command(alice, 'white', 1, { basis: basis + 5 });
+    await rig.advance(6);
+    expect(rig.errors).toEqual([]);
+    expect((await state()).log).toEqual([`${basis + 5}:white:1:left`]);
+  } finally {
+    rig.dispose();
+  }
+});
+
+test('a command more than half a second ahead or too old, for another round, or beyond a full queue is refused without effect', async () => {
+  const { rig, alice, command, state } = await arena();
+  try {
+    await rig.advance(20);
+    const basis = (await requestState(alice)).tick;
+    await command(alice, 'white', 1, { basis: basis + 31 });
     await command(alice, 'white', 2, { basis: basis - 11 });
     await command(alice, 'white', 3, { round: 2 });
     expect(rig.errors).toHaveLength(3);

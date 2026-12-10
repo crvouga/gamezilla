@@ -1,5 +1,6 @@
 import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
+import type { SimulationOrigin } from '@libs/game-simulation-shared-ts/simulation-replica-origin';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 
@@ -29,6 +30,7 @@ type PresentationOptions = {
   readonly visibility?: PresentationVisibility;
   readonly framed?: (intervalMs: number) => void;
   readonly generation: () => string | undefined;
+  readonly origin?: () => SimulationOrigin;
   readonly isReady: () => boolean;
   readonly send: (message: Signal) => string | null;
   readonly subscribeSignal: (receive: (message: Signal) => void) => () => void;
@@ -86,6 +88,7 @@ export function connectSimulationPresentation(options: PresentationOptions) {
     clock: options.clock,
     send: options.send,
     measure: options.measure,
+    ...(options.origin === undefined ? {} : { origin: options.origin }),
   });
   const unsubscribe = options.subscribeSignal((message) => {
     const generation = options.generation();

@@ -46,7 +46,9 @@ test.each(['generation change', 'room resynchronization'] as const)(
       connection.refresh();
       listeners.receive(snapshot(generation, false));
       time.clock.advance(20);
-      expect(view).toEqual({ position, paused: false, stale: false });
+      expect(view).toMatchObject({ paused: false, stale: false });
+      const running = view.position;
+      expect(running).not.toBeNull();
       if (cause === 'generation change') {
         listeners.receive(snapshot('race:2', true));
         generation = 'race:2';
@@ -59,7 +61,7 @@ test.each(['generation change', 'room resynchronization'] as const)(
       expect(requests).toEqual(['race:1', generation]);
       expect(connection.replica.control('white', 1)).toBe(false);
       time.clock.advance(20);
-      expect(view).toEqual({ position, paused: true, stale: true });
+      expect(view).toEqual({ position: running, paused: true, stale: true });
       listeners.receive(snapshot(generation, true));
       time.clock.advance(20);
       expect(view).toEqual({ position, paused: true, stale: false });
