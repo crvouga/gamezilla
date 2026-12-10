@@ -19,8 +19,10 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
+import { useProfileScreenSlots } from './profile-screen-slots';
 import { SocialActivityFeedView } from './social-activity-feed-view';
 import { useUserActivityFeed, useUserFriendsList } from './use-social-profile';
+import { UserProfileAvatar } from './user-profile-avatar';
 
 export type ProfileTabKey = 'activity' | 'friends' | 'matches' | 'stats';
 
@@ -216,6 +218,7 @@ function ActivityTabContent(props: {
   readonly isOwnProfile: boolean;
 }): JSX.Element {
   const feed = useUserActivityFeed(() => props.userId);
+  const slots = useProfileScreenSlots();
   const feedRegion = createMemo(() => queryRegion(feed.query(), (val) => val));
   const feedData = () => {
     const r = feedRegion();
@@ -223,7 +226,6 @@ function ActivityTabContent(props: {
   };
   return (
     <SocialActivityFeedView
-      ownerId={props.userId}
       isOwnProfile={props.isOwnProfile}
       loading={feedRegion().kind === 'reading'}
       restricted={feedData()?.restricted === true}
@@ -233,9 +235,12 @@ function ActivityTabContent(props: {
       onDeletePost={
         props.isOwnProfile ? (id) => void feed.deletePost(id) : undefined
       }
-      onToggleReaction={(key, owner, emoji) =>
-        void feed.toggleReaction(key, owner, emoji)
-      }
+      art={{
+        game: slots.gameArt,
+        user: (userId, name) => (
+          <UserProfileAvatar profileId={userId} name={name} size="md" />
+        ),
+      }}
     />
   );
 }

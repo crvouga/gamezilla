@@ -2,7 +2,6 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import {
   createActivityPostMutation,
   deleteActivityPostMutation,
-  toggleActivityReactionMutation,
 } from '@libs/profile-shared-ts/activity-mutations';
 import {
   userActivityFeed,
@@ -21,7 +20,6 @@ import {
   type LocationVisibilityLevel,
   type PlayStyle,
   type ProfileDetails,
-  type ReactionEmoji,
   type SocialPrivacySettings,
   type SpaceInvitePolicy,
   type VisibilityLevel,
@@ -287,23 +285,10 @@ export function useUserActivityFeed(userId: () => string) {
     const rawId = postId.startsWith('post:') ? postId.slice(5) : postId;
     await mutations.mutate(deleteActivityPostMutation, { id: rawId });
   };
-  const toggleReaction = async (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => {
-    await mutations.mutate(toggleActivityReactionMutation, {
-      id: createId(),
-      targetKey,
-      targetOwnerId,
-      emoji,
-    });
-  };
   return {
     query,
     createPost,
     deletePost,
-    toggleReaction,
     isPosting,
   };
 }

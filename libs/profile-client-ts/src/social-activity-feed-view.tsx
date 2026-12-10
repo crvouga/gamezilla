@@ -2,7 +2,6 @@ import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-que
 import {
   type ActivityPostKind,
   PROFILE_POST_MAX_LENGTH,
-  type ReactionEmoji,
   type VisibilityLevel,
 } from '@libs/profile-shared-ts/social-types';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -20,21 +19,15 @@ import {
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { type ActivityArt, ActivityClusterBody } from './social-activity-entry';
 import {
-  ActiveReactionsRow,
-  ActivityReactionPicker,
-  activeReactionsFor,
-} from './social-activity-reactions';
-import {
+  type ActivityCluster,
   formatTimeLabel,
   groupActivityByDay,
   timelineEntryIcon,
-  timelineEntryTone,
 } from './social-activity-timeline';
 
 function ComposerControls(props: {
@@ -127,293 +120,73 @@ function ActivityComposer(props: {
   );
 }
 
-function formatSlugLabel(slug: string | null): string | null {
-  if (slug === null) return null;
-  const spaced = slug.replace(/[-_]+/g, ' ').trim();
-  if (spaced.length === 0) return null;
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-function ActivityKindBadge(props: {
+function PostKindBadge(props: {
   readonly item: ActivityFeedItem;
 }): JSX.Element {
   const { t } = useLingui();
-  const postLabel = () => {
+  const label = () => {
     if (props.item.postKind === 'lfg') return t`Looking for game`;
     if (props.item.postKind === 'milestone') return t`Milestone`;
-    return t`Status`;
-  };
-  const matchLabel = () => {
-    if (props.item.matchResult === 'won') return t`Won a match`;
-    if (props.item.matchResult === 'draw') return t`Drew a match`;
-    return t`Played a match`;
+    return null;
   };
   return (
-    <Switch>
-      <Match when={props.item.kind === 'post'}>
-        <Badge label={postLabel()} intent="info" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'match'}>
-        <Badge
-          label={matchLabel()}
-          intent={props.item.matchResult === 'won' ? 'success' : 'neutral'}
-          size="sm"
-        />
-      </Match>
-      <Match when={props.item.kind === 'friendship'}>
-        <Badge label={t`New friend`} intent="neutral" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'space'}>
-        <Badge label={t`Hosted a space`} intent="neutral" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'space_joined'}>
-        <Badge label={t`Joined a space`} intent="neutral" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'lesson'}>
-        <Badge label={t`Lesson completed`} intent="success" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'puzzle'}>
-        <Badge label={t`Solved a puzzle`} intent="success" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'publication'}>
-        <Badge label={t`Published a puzzle`} intent="info" size="sm" />
-      </Match>
-      <Match when={props.item.kind === 'joined'}>
-        <Badge label={t`Joined`} intent="info" size="sm" />
-      </Match>
-    </Switch>
+    <Show when={label()}>
+      {(text) => <Badge label={text()} intent="neutral" size="sm" />}
+    </Show>
   );
 }
 
-function LessonActivityText(props: {
+function DeletePostButton(props: {
   readonly item: ActivityFeedItem;
-}): JSX.Element {
-  const { t } = useLingui();
-  const text = () => {
-    const game = formatSlugLabel(props.item.gameId);
-    const lesson = formatSlugLabel(props.item.body);
-    if (lesson !== null && game !== null) {
-      return t`Completed the ${lesson} lesson in ${game}.`;
-    }
-    if (game !== null) return t`Completed a ${game} lesson.`;
-    return t`Completed a solo lesson.`;
-  };
-  return <P variant="body">{text()}</P>;
-}
-
-function PublicationActivityText(props: {
-  readonly item: ActivityFeedItem;
-}): JSX.Element {
-  const { t } = useLingui();
-  const text = () => {
-    const game = formatSlugLabel(props.item.gameId);
-    const title = props.item.body;
-    if (title !== null && game !== null) {
-      return t`Published ${title} in ${game}.`;
-    }
-    if (title !== null) return t`Published ${title}.`;
-    if (game !== null) return t`Published a ${game} puzzle.`;
-    return t`Published a puzzle.`;
-  };
-  return <P variant="body">{text()}</P>;
-}
-
-function PuzzleActivityText(props: {
-  readonly item: ActivityFeedItem;
-}): JSX.Element {
-  const { t } = useLingui();
-  const text = () => {
-    const game = formatSlugLabel(props.item.gameId);
-    const title = props.item.body;
-    if (title !== null && game !== null) return t`Solved ${title} in ${game}.`;
-    if (title !== null) return t`Solved ${title}.`;
-    if (game !== null) return t`Solved a ${game} puzzle.`;
-    return t`Solved a solo puzzle.`;
-  };
-  return <P variant="body">{text()}</P>;
-}
-
-function SoloActivityText(props: {
-  readonly item: ActivityFeedItem;
-}): JSX.Element {
-  return (
-    <Switch>
-      <Match when={props.item.kind === 'lesson'}>
-        <LessonActivityText item={props.item} />
-      </Match>
-      <Match when={props.item.kind === 'publication'}>
-        <PublicationActivityText item={props.item} />
-      </Match>
-      <Match when={props.item.kind === 'puzzle'}>
-        <PuzzleActivityText item={props.item} />
-      </Match>
-    </Switch>
-  );
-}
-
-function SpaceActivityBody(props: {
-  readonly item: ActivityFeedItem;
-  readonly joined: boolean;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <P variant="body">
-      {props.joined ? <Trans>Joined space</Trans> : <Trans>Opened space</Trans>}{' '}
-      <Show when={props.item.spaceId} fallback={props.item.spaceTitle ?? ''}>
-        {(sid) => (
-          <TextLink href={`/space/${sid()}`}>
-            {props.item.spaceTitle ?? t`Space`}
-          </TextLink>
-        )}
-      </Show>
-    </P>
-  );
-}
-
-function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <Switch>
-      <Match when={props.item.kind === 'post'}>
-        <P variant="body">{props.item.body ?? ''}</P>
-      </Match>
-      <Match when={props.item.kind === 'friendship'}>
-        <P variant="body">
-          <Trans>Became friends with</Trans>{' '}
-          <Show
-            when={props.item.relatedUserId}
-            fallback={props.item.relatedUsername ?? t`a player`}
-          >
-            {(uid) => (
-              <TextLink href={`/profile/user/${uid()}`}>
-                {props.item.relatedUsername ?? uid()}
-              </TextLink>
-            )}
-          </Show>
-        </P>
-      </Match>
-      <Match
-        when={props.item.kind === 'space' || props.item.kind === 'space_joined'}
-      >
-        <SpaceActivityBody
-          item={props.item}
-          joined={props.item.kind === 'space_joined'}
-        />
-      </Match>
-      <Match when={props.item.kind === 'match'}>
-        <P variant="body">
-          {props.item.matchResult === 'won' ? (
-            <Trans>Finished a match with a win.</Trans>
-          ) : props.item.matchResult === 'draw' ? (
-            <Trans>Finished a match in a draw.</Trans>
-          ) : (
-            <Trans>Completed a multiplayer match.</Trans>
-          )}
-        </P>
-      </Match>
-      <Match
-        when={
-          props.item.kind === 'lesson' ||
-          props.item.kind === 'puzzle' ||
-          props.item.kind === 'publication'
-        }
-      >
-        <SoloActivityText item={props.item} />
-      </Match>
-      <Match when={props.item.kind === 'joined'}>
-        <P variant="body">
-          <Trans>Joined the community.</Trans>
-        </P>
-      </Match>
-    </Switch>
-  );
-}
-
-function ActivityEntryActions(props: {
-  readonly item: ActivityFeedItem;
-  readonly ownerId: string;
   readonly onDeletePost?: ((id: string) => void) | undefined;
-  readonly onToggleReaction: (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => void;
 }): JSX.Element {
   const { t } = useLingui();
   return (
-    <>
-      <ActivityReactionPicker
-        item={props.item}
-        ownerId={props.ownerId}
-        onToggleReaction={props.onToggleReaction}
+    <Show when={props.item.canDelete && props.onDeletePost !== undefined}>
+      <Button
+        title={t`Delete`}
+        size="sm"
+        variant="ghost"
+        intent="neutral"
+        icon={Trash2Icon}
+        onClick={() => props.onDeletePost?.(props.item.id)}
       />
-      <Show when={props.item.canDelete && props.onDeletePost !== undefined}>
-        <Button
-          title={t`Delete`}
-          size="sm"
-          variant="ghost"
-          intent="danger"
-          icon={Trash2Icon}
-          onClick={() => props.onDeletePost?.(props.item.id)}
-        />
-      </Show>
-    </>
+    </Show>
   );
 }
 
 function ActivityTimelineEntry(props: {
-  readonly item: ActivityFeedItem;
-  readonly ownerId: string;
+  readonly cluster: ActivityCluster;
+  readonly art: ActivityArt;
   readonly onDeletePost?: ((id: string) => void) | undefined;
-  readonly onToggleReaction: (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => void;
 }): JSX.Element {
   const { i18n } = useLingui();
-  const timeLabel = () => formatTimeLabel(props.item.createdAt, i18n().locale);
-  const activeEmojis = () => activeReactionsFor(props.item);
+  const lead = () => props.cluster.lead;
+  const timeLabel = () => formatTimeLabel(lead().createdAt, i18n().locale);
   return (
     <TimelineEntry
-      tone={timelineEntryTone(props.item)}
-      icon={timelineEntryIcon(props.item)}
-      header={<ActivityKindBadge item={props.item} />}
-      timestamp={timeLabel() || undefined}
-      emphasized={props.item.kind === 'post'}
-      trailing={
-        <ActivityEntryActions
-          item={props.item}
-          ownerId={props.ownerId}
-          onDeletePost={props.onDeletePost}
-          onToggleReaction={props.onToggleReaction}
-        />
+      icon={timelineEntryIcon(lead())}
+      header={
+        lead().kind === 'post' ? <PostKindBadge item={lead()} /> : undefined
       }
-      footer={
-        activeEmojis().length > 0 ? (
-          <ActiveReactionsRow
-            item={props.item}
-            ownerId={props.ownerId}
-            activeEmojis={activeEmojis()}
-            onToggleReaction={props.onToggleReaction}
-          />
+      timestamp={timeLabel() || undefined}
+      emphasized={lead().kind === 'post'}
+      trailing={
+        lead().kind === 'post' ? (
+          <DeletePostButton item={lead()} onDeletePost={props.onDeletePost} />
         ) : undefined
       }
+      dataSet={{ testid: `activity-entry-${props.cluster.key}` }}
     >
-      <ActivityBody item={props.item} />
+      <ActivityClusterBody cluster={props.cluster} art={props.art} />
     </TimelineEntry>
   );
 }
 
 function ActivityTimelineList(props: {
   readonly items: readonly ActivityFeedItem[];
-  readonly ownerId: string;
+  readonly art: ActivityArt;
   readonly onDeletePost?: ((id: string) => void) | undefined;
-  readonly onToggleReaction: (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => void;
 }): JSX.Element {
   const { t, i18n } = useLingui();
   const groups = createMemo(() =>
@@ -424,13 +197,12 @@ function ActivityTimelineList(props: {
       <For each={groups()}>
         {(group) => (
           <TimelineGroup label={group.dateLabel || undefined}>
-            <For each={group.items}>
-              {(item) => (
+            <For each={group.clusters}>
+              {(cluster) => (
                 <ActivityTimelineEntry
-                  item={item}
-                  ownerId={props.ownerId}
+                  cluster={cluster}
+                  art={props.art}
                   onDeletePost={props.onDeletePost}
-                  onToggleReaction={props.onToggleReaction}
                 />
               )}
             </For>
@@ -464,7 +236,6 @@ function ActivityEmptyState(props: {
 }
 
 type FeedViewProps = {
-  readonly ownerId: string;
   readonly isOwnProfile: boolean;
   readonly loading: boolean;
   readonly restricted: boolean;
@@ -478,11 +249,7 @@ type FeedViewProps = {
       }) => Promise<void>)
     | undefined;
   readonly onDeletePost?: ((id: string) => void) | undefined;
-  readonly onToggleReaction: (
-    targetKey: string,
-    targetOwnerId: string,
-    emoji: ReactionEmoji
-  ) => void;
+  readonly art?: ActivityArt | undefined;
 };
 
 export function SocialActivityFeedView(props: FeedViewProps): JSX.Element {
@@ -518,9 +285,8 @@ export function SocialActivityFeedView(props: FeedViewProps): JSX.Element {
         <Match when={props.items.length > 0}>
           <ActivityTimelineList
             items={props.items}
-            ownerId={props.ownerId}
+            art={props.art ?? {}}
             onDeletePost={props.onDeletePost}
-            onToggleReaction={props.onToggleReaction}
           />
         </Match>
       </Switch>

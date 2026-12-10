@@ -25,6 +25,11 @@ const PROFILE_MATCH_ACTIVITY = deferredModule(
 const PROFILE_MATCH_LEADERBOARD = deferredModule(
   () => import('./profile-match-leaderboard')
 );
+const ProfileGameArt = deferredComponent(
+  () => import('./profile-game-art'),
+  'ProfileGameArt',
+  { fallback: () => null }
+);
 const ReturnToGameInSpace = deferredComponent(
   () => import('./return-to-game-offer'),
   'ReturnToGameInSpace',
@@ -107,6 +112,7 @@ function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
     leaderboard: (userId?: string) => (
       <ProfileMatchLeaderboard userId={userId} />
     ),
+    gameArt: (gameId: string) => <ProfileGameArt gameId={gameId} />,
   };
 }
 
