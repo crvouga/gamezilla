@@ -64,21 +64,6 @@ describe('resolved OpenTofu var files', () => {
     });
   });
 
-  test('dev: its Worker follows the namespace, its hosts the domain', () => {
-    expect(parsed(FILES, 'envs/dev.tfvars.json')).toMatchObject({
-      worker: {
-        name: technicalName(['dev']),
-        transfer_rooms_from: technicalName(['room', 'development']),
-      },
-      cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
-      hosts: {
-        apex: brandHost('dev'),
-        web: brandHost('www-dev'),
-        api: brandHost('api-dev'),
-      },
-    });
-  });
-
   test('prd: its Worker and adopted bucket follow the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/prd.tfvars.json')).toMatchObject({
       worker: {

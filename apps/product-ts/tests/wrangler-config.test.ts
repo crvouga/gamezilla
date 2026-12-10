@@ -22,10 +22,7 @@ import {
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import {
-  ROOM_ARCHIVE_CLASS,
-  ROOM_ARCHIVE_TAG,
   ROOM_MIGRATION_TAG,
-  ROOM_TRANSFER_TAG,
   roomMigrations,
   type WorkerNamespace,
 } from '@libs/infra-shared-ts/worker-lifecycle';
@@ -124,7 +121,8 @@ describe('wrangler.toml', () => {
       fc.property(fc.stringMatching(/^[a-z][a-z0-9]{0,12}$/), (label) => {
         const env = parseEnvFile(
           {
-            ...ENV_FILES['dev'],
+            ...ENV_FILES['prd'],
+            protection: 'standard',
             hosts: {
               apex: `${label}.example.test`,
               web: `web-${label}.example.test`,
@@ -193,50 +191,9 @@ describe('wrangler.toml', () => {
     expect(() =>
       renderWranglerConfig(
         { ...base, placement: { mode: 'smart' } },
-        present(ENV_FILES['dev'], 'the dev environment')
+        present(ENV_FILES['prd'], 'the prd environment')
       )
     ).toThrow('placement');
-  });
-});
-
-describe('wrangler.toml', () => {
-  test('renders the ordered retention and transfer steps for the pinned dev conflict', () => {
-    const dev = present(ENV_FILES['dev'], 'the dev environment');
-    const resolution = dev.worker.room_namespace_resolution;
-    if (resolution === undefined) throw new Error('Resolution missing');
-    const migrations = roomMigrations(dev, [
-      {
-        id: resolution.target_id,
-        script: dev.worker.name,
-        class: LEGACY_ROOM_CLASS,
-      },
-      {
-        id: resolution.source_id,
-        script: dev.worker.transfer_rooms_from ?? '',
-        class: LEGACY_ROOM_CLASS,
-      },
-    ]);
-    const rendered = renderWranglerConfig(base, dev, {
-      roomMigrations: migrations,
-    });
-    expect(rendered['migrations']).toEqual([
-      ...migrations.slice(0, 3),
-      ...LATER_STEPS.slice(0, -1),
-      migrations[3],
-    ]);
-    expect(migrations[1]).toEqual({
-      tag: ROOM_ARCHIVE_TAG,
-      renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
-    });
-    expect(migrations[2]?.tag).toBe(ROOM_TRANSFER_TAG);
-    expect(deletedDurableObjectClasses(rendered)).toEqual([]);
-    expect(() =>
-      renderWranglerConfig(
-        { ...base, migrations: [{ tag: ROOM_MIGRATION_TAG }] },
-        dev,
-        { roomMigrations: migrations }
-      )
-    ).toThrow('missing from the committed config');
   });
 });
 
@@ -379,8 +336,8 @@ describe('wrangler.toml', () => {
         );
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
-          ROOM_ARCHIVE_TAG,
-          ROOM_TRANSFER_TAG,
+          'v2-app-room-archive',
+          'v3-app-room-transfer',
           ...LATER_STEPS.map((migration) => migration.tag),
         ]);
       }
@@ -404,7 +361,7 @@ describe('wrangler.toml', () => {
   test('boots every environment knowing whether it is production from its env file, not its name', () => {
     const staging = parseEnvFile(
       {
-        ...ENV_FILES['dev'],
+        ...ENV_FILES['prd'],
         env: 'staging',
         protection: 'standard',
       },

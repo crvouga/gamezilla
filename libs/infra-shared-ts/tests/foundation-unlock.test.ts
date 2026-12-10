@@ -11,17 +11,17 @@ test('foundation unlock uses only the encrypted state backend credentials', () =
       TOFU_STATE_SECRET_ACCESS_KEY: 'state-secret',
     },
     paths,
-    'dev'
+    'prd'
   );
   expect(missing).toEqual([]);
   expect(env['AWS_ACCESS_KEY_ID']).toBe('state-key');
   expect(env['AWS_SECRET_ACCESS_KEY']).toBe('state-secret');
   expect(env['TF_VAR_state_passphrase']).toBe('passphrase');
-  expect(env['TF_DATA_DIR']).toBe('/cache/data/foundation-dev');
+  expect(env['TF_DATA_DIR']).toBe('/cache/data/foundation-prd');
 });
 
 test('foundation unlock names every missing state credential', () => {
-  const { missing } = foundationUnlockEnvironment({}, paths, 'dev');
+  const { missing } = foundationUnlockEnvironment({}, paths, 'prd');
   expect(missing).toEqual([
     'TOFU_STATE_PASSPHRASE',
     'TOFU_STATE_ACCESS_KEY_ID',

@@ -1,6 +1,6 @@
 // @io-wall-ok clock timers network
 
-import { envFile } from '@libs/infra-shared-ts/envs';
+import { LOCAL_SECRETS_ENV, secretsEnv } from '@libs/infra-shared-ts/envs';
 import { alertingBinding } from '@libs/observability-server-ts/slo-alerts';
 import {
   metricMeasures,
@@ -19,7 +19,8 @@ const QUERY_DEADLINE_MS = 60_000;
 const MAX_RESPONSE_BYTES = 16 * 1_048_576;
 
 function measuredEnvironment(): string {
-  return envFile(process.env['SECRETS_ENV']?.trim() || 'dev').env;
+  return secretsEnv(process.env['SECRETS_ENV']?.trim() || LOCAL_SECRETS_ENV)
+    .env;
 }
 
 function liveMeasures(
