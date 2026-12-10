@@ -1,0 +1,4 @@
+{
+  "summary": "The billing convergence world built its database without the external events table that the billing callback route records into, so every delivered payment notification failed with no such table: sync_engine_external_events. The notification-independence property then compared two runs in which no notification ever landed.",
+  "regressionTest": "libs/billing-harness-ts/tests/billing-notification-delivery.test.ts"
+}

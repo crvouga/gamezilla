@@ -12,6 +12,7 @@ import { harnessRoomGateway } from '@libs/harness-ts/room-gateway';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import {
+  isClientCommandId,
   parseServerToClientWire,
   ROOM_WIRE_KIND,
   WIRE_VERSION,
@@ -147,6 +148,8 @@ async function choose(
   command: { readonly id: string; readonly choice: GameSessionChoice }
 ): Promise<void> {
   const { id, choice } = command;
+  if (!isClientCommandId(id))
+    throw new Error(`The room silently drops the command id ${id}`);
   peer.transport.sendJson({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.command,
@@ -227,7 +230,7 @@ export async function privateSetupWireFromCheckpoint(
       if (peer === undefined)
         throw new Error(`No paired connection for ${actor}`);
       await choose(fork.node, checkpoint, peer, {
-        id: `ready:${actor}`,
+        id: `ready-${actor}`,
         choice: { ...reference, operation: 'ready', setup },
       });
     }

@@ -53,3 +53,20 @@ test('batch assignments preserve stable ownership and remain independent snapsho
     'c',
   ]);
 });
+
+test('a part that no feature hashes to still gets one when there is no model to lend', () => {
+  // regression: feature-only-spec-part-left-empty
+  const units: readonly SpecUnit[] = [
+    { path: 'a', weight: 1 },
+    { path: 'b', weight: 1 },
+    { path: 'c', weight: 1 },
+  ];
+  const parts = partsOf(units, 3);
+  expect(parts.every((part) => part.length === 1)).toBe(true);
+  expect(
+    parts
+      .flat()
+      .map((unit) => unit.path)
+      .toSorted()
+  ).toEqual(['a', 'b', 'c']);
+});

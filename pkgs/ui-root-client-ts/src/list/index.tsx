@@ -143,9 +143,13 @@ export function ListItem(props: ListItemProps): JSX.Element {
 
 export type TimelineTone = 'neutral' | 'brand' | 'success' | 'warning' | 'info';
 
+export type TimelineDensity = 'comfortable' | 'compact';
+
 export type TimelineProps = {
   /** Names the timeline landmark for assistive technology. */
   readonly label: string;
+  /** `compact` drops the rail and sets each entry on one feed row. */
+  readonly density?: TimelineDensity | undefined;
   readonly children: JSX.Element;
   readonly dataSet?: ComponentDataSet | undefined;
 };
@@ -187,7 +191,11 @@ export function Timeline(props: TimelineProps): JSX.Element {
     <section
       class={styles['timeline']}
       aria-label={props.label}
-      {...dataAttrs({ component: 'Timeline', ...props.dataSet })}
+      {...dataAttrs({
+        component: 'Timeline',
+        density: props.density ?? 'comfortable',
+        ...props.dataSet,
+      })}
     >
       {props.children}
     </section>

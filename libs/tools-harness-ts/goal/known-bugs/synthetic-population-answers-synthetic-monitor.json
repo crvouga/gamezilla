@@ -1,0 +1,4 @@
+{
+  "summary": "Synthetic Users answered opponent searches made by synthetic monitor accounts. In production the Health journey's Alice waited more than two seconds for Bob, a Synthetic User took her search, and Bob was left looking, so 'Alice and Bob have the same multiplayer chess game' failed on every Health run.",
+  "regressionTest": "libs/synthetic-population-server-ts/tests/opponent-demand.test.ts"
+}

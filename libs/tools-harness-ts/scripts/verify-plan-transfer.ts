@@ -135,6 +135,7 @@ export function deploymentTools(
     '@libs/tools-harness-ts#verify:workflow-security': ['zizmor'],
     '@libs/infra-server-ts#verify:repository-policy': ['opentofu', 'conftest'],
     '@libs/infra-server-ts#test': ['opentofu', 'conftest'],
+    '@libs/tools-harness-ts#verify:rebrand': ['opentofu', 'conftest'],
     '@pkgs/auth-root-harness-ts#test': ['java', 'http:alloy', 'http:apalache'],
     '@pkgs/alloy-server-ts#test': ['java', 'http:alloy'],
     '@pkgs/room-formal-harness-ts#test': [

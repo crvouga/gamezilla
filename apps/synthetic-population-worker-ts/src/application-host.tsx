@@ -31,7 +31,9 @@ export async function createApplicationHost(
     objectStore: devicePorts.objectStore,
     offline,
   });
+  const realmFrames = wall.frame;
   const env = Object.assign(wall, devicePorts, {
+    frame: realmFrames,
     openSqlClient: async () => {
       const db = SqlClientImplBunSqlite.openMemory();
       await db.connect();

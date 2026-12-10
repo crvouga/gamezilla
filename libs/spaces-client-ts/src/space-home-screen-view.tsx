@@ -136,6 +136,8 @@ export function SpaceHomeScreenView(
         onBack={model.chrome.onBack}
         backLabel={model.chrome.backLabel}
         onMembers={model.chrome.onMembers}
+        onActivity={model.chrome.onActivity}
+        activity={model.chrome.activity}
         onSettings={model.chrome.onSettings}
         onMinimize={model.chrome.onMinimize}
         onLeave={model.chrome.onLeave}

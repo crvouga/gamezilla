@@ -1,0 +1,4 @@
+{
+  "summary": "A space's Activity button was missing from the top bar on the game launcher and in-game templates (they never passed it on), so it only appeared once a game's own screen opened; on wide layouts it was also a flat custom pill unlike People, Settings and Minimize. It now shows on every space screen and is the same raised bar button as its neighbours.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-home-screen.test.tsx"
+}

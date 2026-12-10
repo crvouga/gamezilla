@@ -80,3 +80,24 @@ test('microtask layer arbitration keeps only the highest-priority cue in the sam
   await Promise.resolve();
   expect(heard).toEqual(['gameplay.victory']);
 });
+
+// regression: arbitration-drops-a-move-own-cues
+test('cues of the same layer in one tick all sound, in order, while a higher layer still wins', async () => {
+  const { clock } = createHarnessClock();
+  const heard: string[] = [];
+  const port = createArbitratedGameCuePort({
+    clock,
+    play: (sound) => heard.push(sound),
+  });
+  port.play('drop');
+  port.play('land');
+  port.play('drop');
+  await Promise.resolve();
+  expect(heard).toEqual(['gameplay.drop', 'gameplay.land']);
+  port.play('puzzle-correct');
+  port.play('move');
+  port.play('win');
+  port.play('your-turn');
+  await Promise.resolve();
+  expect(heard).toEqual(['gameplay.drop', 'gameplay.land', 'gameplay.victory']);
+});

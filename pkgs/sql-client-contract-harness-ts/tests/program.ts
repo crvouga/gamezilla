@@ -76,6 +76,14 @@ function bindColumnValue(table: LogicalTable, name: string, v: unknown): Value {
   );
 }
 
+export function boundRowValues(table: LogicalTable, row: RowValues): RowValues {
+  const bound: RowValues = {};
+  for (const { name } of table.columns) {
+    bound[name] = bindColumnValue(table, name, row[name]);
+  }
+  return bound;
+}
+
 export function renderInsert(table: LogicalTable, row: RowValues): Sql<void> {
   const cols = table.columns.map((c) => c.name);
   const values = cols.map((name) => bindColumnValue(table, name, row[name]));

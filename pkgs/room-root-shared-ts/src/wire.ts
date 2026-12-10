@@ -90,6 +90,24 @@ export type ServerToClientWire =
       clients: readonly RoomActor[];
     };
 
+export const PING_FRAME_TEXT = JSON.stringify({
+  v: WIRE_VERSION,
+  kind: ROOM_WIRE_KIND.ping,
+});
+export const PONG_FRAME_TEXT = JSON.stringify({
+  v: WIRE_VERSION,
+  kind: ROOM_WIRE_KIND.pong,
+});
+
+export function isRealtimeClientFrame(raw: unknown): boolean {
+  return (
+    isRecord(raw) &&
+    raw['v'] === WIRE_VERSION &&
+    (raw['kind'] === ROOM_WIRE_KIND.signal ||
+      raw['kind'] === ROOM_WIRE_KIND.ping)
+  );
+}
+
 const PING_FRAME: ClientToServerWire = Object.freeze({
   v: WIRE_VERSION,
   kind: ROOM_WIRE_KIND.ping,
@@ -308,4 +326,15 @@ export function parseServerToClientWire(
     default:
       return null;
   }
+}
+
+const encodedFrames = new WeakMap<object, string>();
+
+export function encodeServerFrame(frame: unknown): string {
+  if (typeof frame !== 'object' || frame === null) return JSON.stringify(frame);
+  const cached = encodedFrames.get(frame);
+  if (cached !== undefined) return cached;
+  const text = JSON.stringify(frame);
+  encodedFrames.set(frame, text);
+  return text;
 }

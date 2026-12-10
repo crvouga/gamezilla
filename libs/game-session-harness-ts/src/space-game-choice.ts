@@ -2,6 +2,7 @@ import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { gameTile } from '@libs/harness-ts/game-tiles';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront, visible } from '@libs/harness-ts/observations';
+import { dismissGameResult } from '@libs/spaces-harness-ts/space-bar-gestures';
 import { SPACE_WAIT_MS, waitForOneOf } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { showGameSessionHome } from './game-session-places';
@@ -84,6 +85,7 @@ async function backToGameChoices(
     if (await ui.get(GAME_SESSION).isVisible())
       await showGameSessionHome(s, actor);
     if (!(await ui.get(Handles.navBack).isVisible())) return false;
+    await dismissGameResult(ui, SPACE_WAIT_MS);
     await ui.get(Handles.navBack).tap();
     await s.session.waitForIdle();
   }

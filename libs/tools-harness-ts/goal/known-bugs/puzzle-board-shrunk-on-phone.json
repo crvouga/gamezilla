@@ -1,0 +1,4 @@
+{
+  "summary": "On a 414x714 phone the chess puzzle board was capped at the window height less 380px, so it sat 334px wide with empty bands around it. The height cap now applies from 480px wide; a phone's board spans the column and the page scrolls under the sticky actions.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/puzzle-board-phone-width.test.ts"
+}

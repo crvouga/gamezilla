@@ -1,5 +1,3 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
-
 export type JsonPrimitive = string | number | boolean | null;
 
 export type JsonValue =
@@ -107,7 +105,7 @@ function sortedObjectReplacer(_key: string, value: unknown): unknown {
   if (!isPlainObject(value)) return value;
   const sorted: Record<string, unknown> = {};
   for (const key of Object.keys(value).sort()) {
-    sorted[key] = present(value[key], 'value[key]');
+    sorted[key] = value[key];
   }
   return sorted;
 }
