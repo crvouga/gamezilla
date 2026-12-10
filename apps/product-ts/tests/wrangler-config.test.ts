@@ -9,6 +9,10 @@ import {
   readDeploymentProtection,
 } from '@libs/app-root-shared-ts/env';
 import {
+  LEGACY_ROOM_CLASS,
+  ROOM_CLASS,
+} from '@libs/infra-shared-ts/durable-object-names';
+import {
   envOrigins,
   isProductionEnv,
   oauthCallbackOrigin,
@@ -19,7 +23,6 @@ import { GLOBAL } from '@libs/infra-shared-ts/global';
 import {
   ROOM_ARCHIVE_CLASS,
   ROOM_ARCHIVE_TAG,
-  ROOM_CLASS,
   ROOM_MIGRATION_TAG,
   ROOM_TRANSFER_TAG,
   roomMigrations,
@@ -39,6 +42,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { unstable_getDurableObjectClassNameToUseSQLiteMap } from 'wrangler';
 
 function parseWranglerToml(text: string): WranglerConfig {
   const parsed: unknown = Bun.TOML.parse(text);
@@ -66,7 +70,19 @@ const METRIC_AGGREGATE_DELETED = {
   deleted_classes: ['MetricAggregateDurableObject'],
 };
 
-const LATER_STEPS = [METRIC_AGGREGATE, PUBSUB_HUB, METRIC_AGGREGATE_DELETED];
+const HUB_RENAME = { from: 'PubSubHubDurableObject', to: 'PubSubHub' };
+
+const DURABLE_OBJECT_NAMES = {
+  tag: 'v7-app-durable-object-names',
+  renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_CLASS }, HUB_RENAME],
+};
+
+const LATER_STEPS = [
+  METRIC_AGGREGATE,
+  PUBSUB_HUB,
+  METRIC_AGGREGATE_DELETED,
+  DURABLE_OBJECT_NAMES,
+];
 
 type TaggedStep = { readonly tag: string };
 
@@ -187,20 +203,28 @@ describe('wrangler.toml', () => {
     const resolution = dev.worker.room_namespace_resolution;
     if (resolution === undefined) throw new Error('Resolution missing');
     const migrations = roomMigrations(dev, [
-      { id: resolution.target_id, script: dev.worker.name, class: ROOM_CLASS },
+      {
+        id: resolution.target_id,
+        script: dev.worker.name,
+        class: LEGACY_ROOM_CLASS,
+      },
       {
         id: resolution.source_id,
         script: dev.worker.transfer_rooms_from ?? '',
-        class: ROOM_CLASS,
+        class: LEGACY_ROOM_CLASS,
       },
     ]);
     const rendered = renderWranglerConfig(base, dev, {
       roomMigrations: migrations,
     });
-    expect(rendered['migrations']).toEqual([...migrations, ...LATER_STEPS]);
+    expect(rendered['migrations']).toEqual([
+      ...migrations.slice(0, 3),
+      ...LATER_STEPS.slice(0, -1),
+      migrations[3],
+    ]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
-      renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
+      renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
     });
     expect(migrations[2]?.tag).toBe(ROOM_TRANSFER_TAG);
     expect(deletedDurableObjectClasses(rendered)).toEqual([]);
@@ -221,7 +245,7 @@ describe('wrangler.toml', () => {
       if (source === undefined)
         throw new Error('Expected existing environment room Worker');
       const migration = roomMigrations(env, [
-        { id: 'existing-data', script: source, class: ROOM_CLASS },
+        { id: 'existing-data', script: source, class: LEGACY_ROOM_CLASS },
       ]);
       const later = { tag: 'v2-other-room', new_sqlite_classes: ['OtherRoom'] };
       const rendered = renderWranglerConfig(
@@ -232,17 +256,23 @@ describe('wrangler.toml', () => {
         env,
         { roomMigrations: migration }
       );
+      const [adoption, names] = migration;
       expect(rendered['migrations']).toEqual([
-        ...migration,
-        ...migrationsOf(base).slice(1),
+        adoption,
+        ...migrationsOf(base).slice(1, -1),
+        names,
         later,
       ]);
       expect(migration).toEqual([
         {
           tag: ROOM_MIGRATION_TAG,
           transferred_classes: [
-            { from: ROOM_CLASS, from_script: source, to: ROOM_CLASS },
+            { from: LEGACY_ROOM_CLASS, from_script: source, to: ROOM_CLASS },
           ],
+        },
+        {
+          tag: DURABLE_OBJECT_NAMES.tag,
+          renamed_classes: [HUB_RENAME],
         },
       ]);
     }
@@ -257,7 +287,7 @@ describe('wrangler.toml', () => {
           ...base,
           migrations: [
             ...migrationsOf(base),
-            { tag: 'v7-drop-rooms', deleted_classes: [ROOM_CLASS] },
+            { tag: 'v7-drop-rooms', deleted_classes: [LEGACY_ROOM_CLASS] },
           ],
         },
         env
@@ -284,11 +314,11 @@ describe('wrangler.toml', () => {
         bindings: [
           {
             name: 'ROOM',
-            class_name: 'RoomServerDurableObject',
+            class_name: ROOM_CLASS,
           },
           {
             name: 'PUBSUB_HUB',
-            class_name: 'PubSubHubDurableObject',
+            class_name: 'PubSubHub',
           },
         ],
       });
@@ -297,19 +327,55 @@ describe('wrangler.toml', () => {
 });
 
 describe('wrangler.toml', () => {
+  // regression: durable-object-class-rename
+  test('Wrangler accepts the whole history that renames the rooms and hub, before and after the rename', () => {
+    for (const env of Object.values(ENV_FILES)) {
+      const inventories = [
+        [{ id: 'rooms', script: env.worker.name, class: LEGACY_ROOM_CLASS }],
+        [{ id: 'rooms', script: env.worker.name, class: ROOM_CLASS }],
+        [
+          {
+            id: 'rooms',
+            script: env.worker.transfer_rooms_from ?? '',
+            class: LEGACY_ROOM_CLASS,
+          },
+        ],
+      ];
+      for (const inventory of inventories) {
+        const rendered = renderWranglerConfig(base, env, {
+          roomMigrations: roomMigrations(env, inventory),
+        });
+        const sqlite = unstable_getDurableObjectClassNameToUseSQLiteMap(
+          structuredClone(migrationsOf(rendered))
+        );
+        const transferPending = inventory[0]?.script !== env.worker.name;
+        expect(sqlite.get(ROOM_CLASS)).toBe(transferPending ? undefined : true);
+        expect(sqlite.get('PubSubHub')).toBe(true);
+        expect(sqlite.has(LEGACY_ROOM_CLASS)).toBe(false);
+        expect(sqlite.has('PubSubHubDurableObject')).toBe(false);
+      }
+    }
+  });
+
   test('every environment creates the live-update hub and deletes the retired metrics writer after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
         (script) =>
           roomMigrations(env, [
-            { id: 'existing-rooms', script: script ?? '', class: ROOM_CLASS },
+            {
+              id: 'existing-rooms',
+              script: script ?? '',
+              class: LEGACY_ROOM_CLASS,
+            },
           ])
       );
       for (const history of histories) {
         const rendered = migrationsOf(
           renderWranglerConfig(base, env, { roomMigrations: history })
         );
-        expect(rendered.slice(-3)).toEqual(LATER_STEPS);
+        expect(rendered.slice(-LATER_STEPS.length, -1)).toEqual(
+          LATER_STEPS.slice(0, -1)
+        );
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
           ROOM_ARCHIVE_TAG,

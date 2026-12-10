@@ -5,7 +5,7 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 const namespace = {
   id: 'room-storage',
   script: 'app-dev',
-  class: 'RoomServerDurableObject',
+  class: 'RoomServer',
 };
 const reply = (result: unknown): Response =>
   Response.json({ success: true, result });

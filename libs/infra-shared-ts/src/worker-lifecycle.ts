@@ -1,6 +1,13 @@
+import {
+  adoptedRooms,
+  isRoomClass,
+  LEGACY_ROOM_CLASS,
+  renameHubOnly,
+  renameRoomsAndHub,
+  transferredRooms,
+} from './durable-object-names';
 import type { EnvFile } from './env-file';
 
-export const ROOM_CLASS = 'RoomServerDurableObject';
 export const ROOM_MIGRATION_TAG = 'v1-app-room';
 export const ROOM_ARCHIVE_CLASS = 'RoomStorageArchive';
 export const ROOM_ARCHIVE_TAG = 'v2-app-room-archive';
@@ -54,15 +61,13 @@ function unresolvedRoomMigrations(
   source: WorkerNamespace | undefined,
   target: WorkerNamespace | undefined
 ): readonly RoomMigration[] {
-  if (target !== undefined) return [{ tag: ROOM_MIGRATION_TAG }];
+  if (target !== undefined) {
+    return [adoptedRooms(ROOM_MIGRATION_TAG), renameRoomsAndHub()];
+  }
   if (source !== undefined) {
     return [
-      {
-        tag: ROOM_MIGRATION_TAG,
-        transferred_classes: [
-          { from: ROOM_CLASS, from_script: source.script, to: ROOM_CLASS },
-        ],
-      },
+      transferredRooms(ROOM_MIGRATION_TAG, source.script),
+      renameHubOnly(),
     ];
   }
   if (
@@ -73,7 +78,7 @@ function unresolvedRoomMigrations(
       'Production room storage is missing: refusing to create a replacement'
     );
   }
-  return [{ tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] }];
+  return [adoptedRooms(ROOM_MIGRATION_TAG), renameRoomsAndHub()];
 }
 
 export function roomMigrations(
@@ -82,10 +87,10 @@ export function roomMigrations(
 ): readonly RoomMigration[] {
   const source = namespaces.find(
     (ns) =>
-      ns.script === env.worker.transfer_rooms_from && ns.class === ROOM_CLASS
+      ns.script === env.worker.transfer_rooms_from && isRoomClass(ns.class)
   );
   const target = namespaces.find(
-    (ns) => ns.script === env.worker.name && ns.class === ROOM_CLASS
+    (ns) => ns.script === env.worker.name && isRoomClass(ns.class)
   );
   const archive = namespaces.find(
     (ns) => ns.script === env.worker.name && ns.class === ROOM_ARCHIVE_CLASS
@@ -135,17 +140,14 @@ function resolvedRoomMigrations(
     );
   }
   return [
-    { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
+    adoptedRooms(ROOM_MIGRATION_TAG),
     {
       tag: ROOM_ARCHIVE_TAG,
-      renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
+      renamed_classes: [{ from: LEGACY_ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
     },
-    {
-      tag: ROOM_TRANSFER_TAG,
-      transferred_classes: [
-        { from: ROOM_CLASS, from_script: fromScript, to: ROOM_CLASS },
-      ],
-    },
+    ...(source === undefined
+      ? [adoptedRooms(ROOM_TRANSFER_TAG), renameRoomsAndHub()]
+      : [transferredRooms(ROOM_TRANSFER_TAG, fromScript), renameHubOnly()]),
   ];
 }
 
@@ -166,13 +168,13 @@ export function assertRoomNamespacePreserved(
   roomMigrations(env, before);
   const source = before.find(
     (ns) =>
-      ns.class === ROOM_CLASS && ns.script === env.worker.transfer_rooms_from
+      isRoomClass(ns.class) && ns.script === env.worker.transfer_rooms_from
   );
   const target = before.find(
-    (ns) => ns.class === ROOM_CLASS && ns.script === env.worker.name
+    (ns) => isRoomClass(ns.class) && ns.script === env.worker.name
   );
   const current = after.find(
-    (ns) => ns.class === ROOM_CLASS && ns.script === env.worker.name
+    (ns) => isRoomClass(ns.class) && ns.script === env.worker.name
   );
   const previous = source ?? target;
   if (current === undefined || (previous && current.id !== previous.id)) {

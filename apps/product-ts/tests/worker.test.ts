@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { AppWorkerEnv } from '@apps/product-ts/worker';
 import worker, {
-  RoomServerDurableObject,
+  RoomServer,
   RoomStorageArchive,
 } from '@apps/product-ts/worker';
 import { createServer as createGitHubServer } from '@crvouga/mockingbird-service-github/server';
@@ -103,7 +103,7 @@ describe('application Worker dispatch', () => {
 
   // regression: room-server-stale-game-registry-export
   test('exports the room class and scheduled handler in the application entrypoint', () => {
-    expect(typeof RoomServerDurableObject).toBe('function');
+    expect(typeof RoomServer).toBe('function');
     expect(typeof worker.scheduled).toBe('function');
   });
 });
