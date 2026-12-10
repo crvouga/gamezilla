@@ -22,8 +22,12 @@ export const RecoverSimulation = createMessageNamespace(
   (value): value is z.infer<typeof schema> => schema.safeParse(value).success
 );
 
+const recoverySources = new WeakMap<SimulationSessionView, string>();
+
 export function simulationRecoverySource(view: SimulationSessionView): string {
-  return JSON.stringify({
+  const cached = recoverySources.get(view);
+  if (cached !== undefined) return cached;
+  const source = JSON.stringify({
     id: view.id,
     position: view.position,
     execution: view.execution,
@@ -31,6 +35,8 @@ export function simulationRecoverySource(view: SimulationSessionView): string {
       a < b ? -1 : a > b ? 1 : 0
     ),
   });
+  recoverySources.set(view, source);
+  return source;
 }
 
 function checkpointFollows(

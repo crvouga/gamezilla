@@ -15,7 +15,8 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload --preload @libs/harness-ts/preload --timeout 240000 tests",
     "test:spec": "bun run ../../libs/harness-ts/scripts/test-spec.ts",
-    "test:spec:0": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 0/1"
+    "test:spec:0": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 0/1",
+    "bench:room": "bun scripts/room-latency.bench.ts"
   },
   "dependencies": {
     "@libs/game-matchmaking-harness-ts": "workspace:*",
@@ -33,11 +34,15 @@
   },
   "devDependencies": {
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/object-store-node-fs-server-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/openslo-shared-ts": "workspace:*",
     "@pkgs/os-server-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
+    "@pkgs/room-adapter-memory-shared-ts": "workspace:*",
+    "@pkgs/room-root-server-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "fast-check": "catalog:",
