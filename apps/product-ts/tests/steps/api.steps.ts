@@ -93,7 +93,7 @@ function failingChecks(body: ReadinessJson): string[] {
 
 Then('people can find the app at every one of its addresses', async (w) => {
   const unresolved: string[] = [];
-  for (const host of envHostnames(w.env)) {
+  for (const host of envHostnames(w.deployed())) {
     if ((await addresses(host)).length === 0) unresolved.push(host);
   }
   expect(unresolved).toEqual([]);
@@ -103,7 +103,7 @@ Then(
   'people reach every address of the app securely for {int} more days',
   async (w, minDays: number) => {
     const expiring: string[] = [];
-    for (const host of envHostnames(w.env)) {
+    for (const host of envHostnames(w.deployed())) {
       const daysLeft =
         ((await certificateValidTo(host)) - wallClock.now()) / DAY_MS;
       if (daysLeft <= minDays) {

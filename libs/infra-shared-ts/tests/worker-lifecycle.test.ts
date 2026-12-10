@@ -6,28 +6,35 @@ import {
   PUBSUB_HUB_CLASS,
   ROOM_CLASS,
 } from '@libs/infra-shared-ts/durable-object-names';
+import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import type { WorkerNamespace } from '@libs/infra-shared-ts/worker-lifecycle';
+import type {
+  WorkerDomain,
+  WorkerNamespace,
+} from '@libs/infra-shared-ts/worker-lifecycle';
 import {
   assertRoomNamespacePreserved,
+  assertWorkerRetirable,
+  domainsToMove,
   ROOM_MIGRATION_TAG,
+  retiredWorker,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-const configuredDev = ENV_FILES['dev'];
-const dev = configuredDev && {
-  ...configuredDev,
+const prd = ENV_FILES['prd'];
+if (prd === undefined) throw new Error('Environment files missing');
+const dev: EnvFile = {
+  ...prd,
+  env: 'stg',
+  protection: 'standard',
   worker: {
-    name: configuredDev.worker.name,
-    transfer_rooms_from: configuredDev.worker.transfer_rooms_from,
-    admin_account_ids: configuredDev.worker.admin_account_ids,
+    name: 'app-staging',
+    transfer_rooms_from: 'app-room-staging',
+    admin_account_ids: [],
   },
 };
-const prd = ENV_FILES['prd'];
-if (dev === undefined || prd === undefined)
-  throw new Error('Environment files missing');
 
 const source: WorkerNamespace = {
   id: 'existing-room-data',
@@ -174,7 +181,100 @@ const registerPreservationTests = (): void => {
   });
 };
 
+const previous = prd.worker.transfer_rooms_from ?? '';
+const liveRooms: WorkerNamespace = {
+  id: 'live-rooms',
+  script: previous,
+  class: ROOM_CLASS,
+};
+const liveHub: WorkerNamespace = {
+  id: 'live-hub',
+  script: previous,
+  class: PUBSUB_HUB_CLASS,
+};
+const domain = (hostname: string, service: string): WorkerDomain => ({
+  hostname,
+  service,
+  zone_id: 'zone',
+});
+const hosts = Object.values(prd.hosts).filter((host) => host !== undefined);
+
+const registerRenameTests = (): void => {
+  test('a renamed Worker takes over the renamed room class from the Worker it replaces', () => {
+    expect(previous).not.toBe(prd.worker.name);
+    expect(roomMigrations(prd, [liveRooms, liveHub])).toEqual([
+      {
+        tag: ROOM_MIGRATION_TAG,
+        transferred_classes: [
+          { from: ROOM_CLASS, from_script: previous, to: ROOM_CLASS },
+        ],
+      },
+      {
+        tag: DURABLE_OBJECT_NAMES_TAG,
+        renamed_classes: [
+          { from: LEGACY_PUBSUB_HUB_CLASS, to: PUBSUB_HUB_CLASS },
+        ],
+      },
+    ]);
+    const moved = { ...liveRooms, script: prd.worker.name };
+    assertRoomNamespacePreserved(prd, [liveRooms, liveHub], [moved, liveHub]);
+    expect(() =>
+      assertRoomNamespacePreserved(
+        prd,
+        [liveRooms],
+        [{ ...moved, id: 'fresh' }]
+      )
+    ).toThrow('was not preserved');
+  });
+};
+
+const registerCutoverTests = (): void => {
+  test('every hostname still on the replaced Worker moves, and only those', () => {
+    const live = hosts.map((host) => domain(host, previous));
+    expect(domainsToMove(prd, live)).toEqual(live);
+    const [first, ...rest] = hosts;
+    if (first === undefined) throw new Error('prd has no hosts');
+    const partial = [
+      domain(first, prd.worker.name),
+      ...rest.map((host) => domain(host, previous)),
+    ];
+    expect(domainsToMove(prd, partial).map((item) => item.hostname)).toEqual(
+      rest
+    );
+    expect(
+      domainsToMove(
+        prd,
+        hosts.map((host) => domain(host, prd.worker.name))
+      )
+    ).toEqual([]);
+    expect(() => domainsToMove(prd, live.slice(1))).toThrow(
+      'apply the edge stack first'
+    );
+  });
+
+  test('the replaced Worker is deleted only once it holds no rooms and serves no hostname', () => {
+    expect(retiredWorker(prd)).toBe(previous);
+    expect(
+      retiredWorker({
+        ...prd,
+        worker: { ...prd.worker, transfer_rooms_from: prd.worker.name },
+      })
+    ).toBeUndefined();
+    expect(() => assertWorkerRetirable(previous, [liveHub], [])).not.toThrow();
+    expect(() => assertWorkerRetirable(previous, [liveRooms], [])).toThrow(
+      'still holds room storage'
+    );
+    const [first] = hosts;
+    if (first === undefined) throw new Error('prd has no hosts');
+    expect(() =>
+      assertWorkerRetirable(previous, [], [domain(first, previous)])
+    ).toThrow(`still serves ${first}`);
+  });
+};
+
 describe('application Worker storage adoption', () => {
+  registerRenameTests();
+  registerCutoverTests();
   registerIdentityTests();
   registerMigrationTests();
   registerPreservationTests();

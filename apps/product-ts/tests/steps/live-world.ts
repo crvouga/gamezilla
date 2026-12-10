@@ -34,11 +34,14 @@ import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
 import { measureScreenOpenings } from '@apps/product-ts/measure-screen-openings';
 import { prepareCriticalJourneyAccess } from '@apps/product-ts/prepare-critical-journey-access';
 import type { EnvFile, EnvOrigins } from '@libs/infra-shared-ts/env-file';
+import { envOrigins } from '@libs/infra-shared-ts/env-file';
 import {
-  envOrigins,
-  oauthCallbackOrigin,
-} from '@libs/infra-shared-ts/env-file';
-import { envFile } from '@libs/infra-shared-ts/envs';
+  ENV_FILES,
+  envFile,
+  LOCAL_SECRETS_ENV,
+  type SecretsEnv,
+  secretsEnv,
+} from '@libs/infra-shared-ts/envs';
 import {
   atTabShell,
   confirmSignedIn,
@@ -71,7 +74,8 @@ const RUN_ID = wallClock.now().toString(36);
 export type LiveWorld = JourneyWorld & {
   readonly hostView: () => Device['view'];
   readonly ctx: ScenarioContext;
-  readonly env: EnvFile;
+  readonly env: SecretsEnv;
+  readonly deployed: () => EnvFile;
   readonly origins: EnvOrigins;
   readonly http: HttpClient;
   readonly memo: Map<string, unknown>;
@@ -446,13 +450,20 @@ export function browserFreeJourney(): JourneyHost {
   });
 }
 
+function liveOrigins(env: SecretsEnv, target?: LiveTarget): EnvOrigins {
+  if (target === undefined) return envOrigins(envFile(env.env));
+  const file = ENV_FILES[env.env];
+  const deployed =
+    file === undefined
+      ? { apex: target.webOrigin, web: target.webOrigin, api: target.apiOrigin }
+      : envOrigins(file);
+  return { ...deployed, web: target.webOrigin, api: target.apiOrigin };
+}
+
 export function useLiveWorld(target?: LiveTarget): void {
-  const env = envFile(process.env['SECRETS_ENV']?.trim() || 'dev');
-  const deployed = envOrigins(env);
-  const origins: EnvOrigins =
-    target === undefined
-      ? deployed
-      : { ...deployed, web: target.webOrigin, api: target.apiOrigin };
+  const env = secretsEnv(
+    process.env['SECRETS_ENV']?.trim() || LOCAL_SECRETS_ENV
+  );
   const http = withFreshConnections(createGlobalHttpClient());
   const store =
     process.env['JOURNEY_CAPTURE_STEPS'] === '1'
@@ -464,12 +475,13 @@ export function useLiveWorld(target?: LiveTarget): void {
       : null;
   setWorld<LiveScenario>({
     create: (ctx) => {
+      const origins = liveOrigins(env, target);
       const scenario = browsing(
         target ?? {
           webOrigin: origins.web,
           apiOrigin: origins.api,
           googleAuthorizationOrigin: 'https://accounts.google.com',
-          oauthCallbackOrigin: oauthCallbackOrigin(env),
+          oauthCallbackOrigin: env.oauthCallbackOrigin,
           http,
         },
         ctx.testId,
@@ -480,6 +492,7 @@ export function useLiveWorld(target?: LiveTarget): void {
         ctx,
         hostView: scenario.hostView,
         env,
+        deployed: () => envFile(env.env),
         origins,
         http,
         memo: new Map(),

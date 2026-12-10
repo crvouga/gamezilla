@@ -126,7 +126,6 @@
         "@libs/chess-puzzle-server-ts": "workspace:*",
         "@libs/db-server-ts": "workspace:*",
         "@libs/games-shared-ts": "workspace:*",
-        "@libs/infra-server-ts": "workspace:*",
         "@libs/infra-shared-ts": "workspace:*",
         "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",

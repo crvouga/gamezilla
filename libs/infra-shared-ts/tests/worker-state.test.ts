@@ -87,7 +87,13 @@ async function readsDomainsAndBoundNamespace(): Promise<void> {
                   },
                 ],
               }
-            : [{ hostname: 'app.example.test', service: namespace.script }]
+            : [
+                {
+                  hostname: 'app.example.test',
+                  service: namespace.script,
+                  zone_id: 'zone',
+                },
+              ]
         );
       },
     },
@@ -95,7 +101,11 @@ async function readsDomainsAndBoundNamespace(): Promise<void> {
     'token'
   );
   expect(await state.domains()).toEqual([
-    { hostname: 'app.example.test', service: namespace.script },
+    {
+      hostname: 'app.example.test',
+      service: namespace.script,
+      zone_id: 'zone',
+    },
   ]);
   expect(await state.roomNamespaceId(namespace.script)).toBe(namespace.id);
 }
@@ -123,7 +133,66 @@ async function failedInventoryNeverLooksEmpty(): Promise<void> {
   );
 }
 
+async function movesDomainsAndDeletesScripts(): Promise<void> {
+  const requests: { url: string; method: string; body: unknown }[] = [];
+  const state = new WorkerState(
+    {
+      fetch: async (input, init) => {
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body:
+            typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return reply(null);
+      },
+    },
+    'account',
+    'token'
+  );
+  await state.attachDomain({
+    hostname: 'app.example.test',
+    service: 'app-production',
+    zone_id: 'zone',
+  });
+  await state.deleteScript('app-prod');
+  expect(requests).toEqual([
+    {
+      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/domains',
+      method: 'PUT',
+      body: {
+        hostname: 'app.example.test',
+        service: 'app-production',
+        zone_id: 'zone',
+      },
+    },
+    {
+      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/app-prod?force=true',
+      method: 'DELETE',
+      body: undefined,
+    },
+  ]);
+  for (const response of [
+    Response.json({ success: false, errors: [] }, { status: 403 }),
+    Response.json({ success: false, errors: [] }),
+    new Response('unavailable', { status: 503 }),
+  ]) {
+    const failing = new WorkerState(
+      { fetch: async () => response.clone() },
+      'account',
+      'token'
+    );
+    await expect(failing.deleteScript('app-prod')).rejects.toThrow(
+      'Cloudflare DELETE'
+    );
+  }
+}
+
 describe('Cloudflare Worker inventory', () => {
+  test(
+    'moves a custom domain and deletes a script, failing on any refusal',
+    movesDomainsAndDeletesScripts
+  );
   test(
     'only an explicit missing-script response confirms Worker absence',
     onlyExplicitMissingScriptConfirmsAbsence
