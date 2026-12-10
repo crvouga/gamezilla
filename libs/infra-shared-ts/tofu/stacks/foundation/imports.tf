@@ -27,6 +27,16 @@ import {
   id       = each.value
 }
 
+import {
+  for_each = var.protection == "production" ? toset([module.names.database]) : toset([])
+  to       = module.database.planetscale_postgres_branch.production[0]
+  id = jsonencode({
+    organization = var.planetscale.organization
+    database     = each.value
+    id           = "main"
+  })
+}
+
 removed {
   from = module.database.planetscale_neki_branch.production
   lifecycle {
