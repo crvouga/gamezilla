@@ -364,7 +364,7 @@
       "depth": 40,
       "seed": 20261201
     },
-    "note": "single-account traces only; see docs/RECONCILIATION_ASSURANCE.md for the mapping onto applyCurrentMembership and reconcileAccountMembership"
+    "note": "single-account traces only; mapped onto applyCurrentMembership and reconcileAccountMembership in libs/billing-harness-ts/tests/reconciliation-replay.ts"
   },
   "outcomeReading": {
     "pass": "exit code 0 and 'Model checking completed. No error has been found.'",

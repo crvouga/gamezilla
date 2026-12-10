@@ -61,7 +61,12 @@ describe('bannedWordViolations', () => {
   test('the policy files may name the rule they enforce', () => {
     const out = bannedWordViolations({
       paths: [],
-      files: [{ path: 'docs/CI_REQUIREMENTS.md', text: 'No technical debt.' }],
+      files: [
+        {
+          path: 'libs/tools-harness-ts/cache-hygiene.json',
+          text: '"grandfathered": {}',
+        },
+      ],
     });
     expect(out).toEqual([]);
   });

@@ -6,18 +6,6 @@ import { P10_SOURCE_FILE, type P10Source } from './p10-lint';
 
 export const P10_REPO_ROOT = resolve(import.meta.dir, '../../..');
 
-export function thirdPartyPrefixes(root: string): readonly string[] {
-  const path = join(root, 'skills-lock.json');
-  if (!existsSync(path)) return [];
-  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const skills =
-    typeof parsed === 'object' && parsed !== null && 'skills' in parsed
-      ? parsed.skills
-      : undefined;
-  if (typeof skills !== 'object' || skills === null) return [];
-  return Object.keys(skills).map((name) => `.agents/skills/${name}/`);
-}
-
 export function trackedPaths(root: string): readonly string[] {
   const listed = spawnSync(
     'git',

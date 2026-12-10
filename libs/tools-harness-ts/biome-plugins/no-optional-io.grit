@@ -8,15 +8,15 @@ file($body) where {
   $body <: contains bubble or {
     JsFormalParameter() as $p where {
       $p <: r"^[^?:=]+\?:\s*[^=;]*\b[A-Za-z0-9_$]*Io\b[\s\S]*$",
-      register_diagnostic(span=$p, message="Do not use optional io?: Io — inject Io as a required dependency. See README.md.", severity="error")
+      register_diagnostic(span=$p, message="Do not use optional io?: Io — inject Io as a required dependency.", severity="error")
     },
     TsPropertySignatureTypeMember() as $p where {
       $p <: r"^[^?:=]+\?:\s*[^=;]*\b[A-Za-z0-9_$]*Io\b[\s\S]*$",
-      register_diagnostic(span=$p, message="Do not use optional io?: Io — inject Io as a required dependency. See README.md.", severity="error")
+      register_diagnostic(span=$p, message="Do not use optional io?: Io — inject Io as a required dependency.", severity="error")
     },
     JsFormalParameter() as $def where {
       $def <: r"^[\s\S]*=\s*wallIo\([\s\S]*$",
-      register_diagnostic(span=$def, message="Do not default io = wallIo(...) — inject Io explicitly. See README.md.", severity="error")
+      register_diagnostic(span=$def, message="Do not default io = wallIo(...) — inject Io explicitly.", severity="error")
     }
   }
 }

@@ -488,7 +488,7 @@
         "Eventual delivery, valid credentials, accepted protocol version"
       ],
       "limitations": [
-        "Safety of the liveness result is bounded: one client, MaxFaults=1, weak fairness on the listed actions (docs/FORMAL_TLA.md)",
+        "Safety of the liveness result is bounded: one client, MaxFaults=1, weak fairness on the listed actions (pkgs/sync-engine-harness-ts/formal/tla/)",
         "The Lean theorem is an existence-of-progress proof, not liveness"
       ]
     },

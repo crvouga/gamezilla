@@ -8,7 +8,7 @@ type BannedWord = {
 const NO_DEBT =
   'the finished design now: delete the code or move it onto its owner in this change; the repo keeps no debt markers, ledgers, baselines or pinned counts';
 const DEBT_POLICY_FILES =
-  /^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-(hygiene(\.test)?|policy-json)\.ts$/;
+  /^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-(hygiene(\.test)?|policy-json)\.ts$/;
 
 const BANNED: readonly BannedWord[] = [
   {
@@ -45,7 +45,7 @@ export type TextFile = { readonly path: string; readonly text: string };
 const TEXT_FILE =
   /\.(ts|tsx|js|mjs|cjs|mts|cts|json|jsonc|md|yml|yaml|feature|qnt|html|css|sh|toml|grit)$/;
 const EXEMPT =
-  /(^|\/)libs\/tools-harness-ts\/scripts\/banned-words(\.test)?\.ts$|^scripts\/banned-words(\.test)?\.ts$|(^|\/)\.agents\/skills\/(impeccable|ui-ux-pro-max)\//;
+  /(^|\/)libs\/tools-harness-ts\/scripts\/banned-words(\.test)?\.ts$|^scripts\/banned-words(\.test)?\.ts$/;
 
 export function isWordedFile(path: string): boolean {
   return TEXT_FILE.test(path) && !EXEMPT.test(path);

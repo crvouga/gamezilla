@@ -6,7 +6,6 @@
 .super.engineering/
 .superset/
 bun.lock
-skills-lock.json
 .codex/
 .serena/
 .vscode/

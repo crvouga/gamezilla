@@ -10,7 +10,7 @@ export class AmbientAccessError extends Error {
 
   constructor(api: string) {
     super(
-      `${api} was called while ambient access is trapped: take the instant, seed or id as an explicit input (see docs/DETERMINISM.md)`
+      `${api} was called while ambient access is trapped: take the instant, seed or id as an explicit input (libs/tools-harness-ts/scripts/determinism-policy.ts)`
     );
     this.name = 'AmbientAccessError';
     this.api = api;

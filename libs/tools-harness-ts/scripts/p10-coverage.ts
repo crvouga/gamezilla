@@ -4,11 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { measureP10, type P10Counts } from './p10-lint';
 import { P10_RULES, type P10RuleId } from './p10-rules';
-import {
-  P10_REPO_ROOT,
-  readP10Sources,
-  thirdPartyPrefixes,
-} from './p10-sources';
+import { P10_REPO_ROOT, readP10Sources } from './p10-sources';
 
 export type CoverageMechanism =
   | { readonly analyzer: P10RuleId }
@@ -130,11 +126,7 @@ export function buildCoverage(
 }
 
 function measureRepository(): P10Counts {
-  return measureP10(
-    readP10Sources(P10_REPO_ROOT),
-    undefined,
-    thirdPartyPrefixes(P10_REPO_ROOT)
-  );
+  return measureP10(readP10Sources(P10_REPO_ROOT));
 }
 
 if (import.meta.main) {

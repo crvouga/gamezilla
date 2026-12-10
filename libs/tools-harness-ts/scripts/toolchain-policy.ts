@@ -106,8 +106,6 @@ const FORBIDDEN_FILE_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
 
 const FORBIDDEN_FILE_PREFIXES: readonly string[] = ['.husky/'];
 
-const FILE_EXEMPT_PREFIXES: readonly string[] = ['.agents/', '.claude/'];
-
 const FILE_EXEMPT_PATHS: ReadonlySet<string> = new Set([
   'pkgs/bun-test-solid-client-ts/src/babel.config.cjs',
 ]);
@@ -259,8 +257,6 @@ export function forbiddenFileViolations(
 ): readonly string[] {
   return paths.flatMap((path) => {
     if (FILE_EXEMPT_PATHS.has(path)) return [];
-    if (FILE_EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix)))
-      return [];
     const name = path.slice(path.lastIndexOf('/') + 1);
     const rule = FORBIDDEN_FILE_NAMES.find(([pattern]) => pattern.test(name));
     if (rule !== undefined)

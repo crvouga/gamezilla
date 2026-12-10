@@ -9,7 +9,7 @@ const REPO_ROOT = join(import.meta.dirname, '../../..');
 
 const HELD: Record<string, string> = {
   swift:
-    'kept equal to the Swift the pinned Xcode ships ([vars] xcode_version, docs/POLYGLOT.md)',
+    'kept equal to the Swift the pinned Xcode ships ([vars] xcode_version in mise.toml)',
 };
 
 export const BREW_ENV: Readonly<Record<string, string>> = {
