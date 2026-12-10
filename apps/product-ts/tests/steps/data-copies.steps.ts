@@ -14,7 +14,7 @@ import { liveSecret } from './live-secrets';
 Then(
   'a complete copy of everything the app keeps was taken within the last day',
   async (w) => {
-    const at = databaseOf(w.env);
+    const at = databaseOf(w.deployed());
     const nowMs = wallClock.now();
     const backups = await recentBackups({
       fetch: (input, init) => w.http.fetch(input, init),

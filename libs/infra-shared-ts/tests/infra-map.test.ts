@@ -212,7 +212,6 @@ describe('infrastructure map model: names and expansion', () => {
         'module.object_store.cloudflare_r2_bucket.objects'
       ).instances[0]?.label;
     expect(bucket('prd')).toBe(technicalName(['production']));
-    expect(bucket('dev')).toBe(technicalName(['development']));
   });
 
   test('count expands per environment protection', () => {
@@ -223,9 +222,6 @@ describe('infrastructure map model: names and expansion', () => {
       ).instances.length;
     expect([branch('prd', 'production'), branch('prd', 'standard')]).toEqual([
       1, 0,
-    ]);
-    expect([branch('dev', 'production'), branch('dev', 'standard')]).toEqual([
-      0, 1,
     ]);
   });
 

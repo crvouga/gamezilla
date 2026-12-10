@@ -10,7 +10,7 @@ Then(
   "this environment keeps its uploads apart from every other environment's",
   (w) => {
     expect(requireSecret(S3SecretName.bucket)).toBe(
-      envResourceNames(w.env).bucket
+      envResourceNames(w.deployed()).bucket
     );
   }
 );

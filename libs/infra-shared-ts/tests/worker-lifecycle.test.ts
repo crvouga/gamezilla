@@ -6,6 +6,7 @@ import {
   PUBSUB_HUB_CLASS,
   ROOM_CLASS,
 } from '@libs/infra-shared-ts/durable-object-names';
+import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import type {
   WorkerDomain,
@@ -22,18 +23,18 @@ import {
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-const configuredDev = ENV_FILES['dev'];
-const dev = configuredDev && {
-  ...configuredDev,
+const prd = ENV_FILES['prd'];
+if (prd === undefined) throw new Error('Environment files missing');
+const dev: EnvFile = {
+  ...prd,
+  env: 'stg',
+  protection: 'standard',
   worker: {
-    name: configuredDev.worker.name,
-    transfer_rooms_from: configuredDev.worker.transfer_rooms_from,
-    admin_account_ids: configuredDev.worker.admin_account_ids,
+    name: 'app-staging',
+    transfer_rooms_from: 'app-room-staging',
+    admin_account_ids: [],
   },
 };
-const prd = ENV_FILES['prd'];
-if (dev === undefined || prd === undefined)
-  throw new Error('Environment files missing');
 
 const source: WorkerNamespace = {
   id: 'existing-room-data',
