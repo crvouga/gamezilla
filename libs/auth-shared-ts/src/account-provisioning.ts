@@ -70,6 +70,8 @@ export class AccountProvisioningService {
     assertUuid(ownerId, 'userId must be UUID');
 
     if (ownerId === candidateUserId) {
+      if (args.synthetic === true)
+        await anonUsers.markUserSynthetic(ownerId, now);
       await this.recordProvisioned({
         ownerId,
         nowIso,

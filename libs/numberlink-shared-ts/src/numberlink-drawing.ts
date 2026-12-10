@@ -57,6 +57,19 @@ export function drawingReachedMatch(
   );
 }
 
+export type ReachedEndPlace = 'open' | 'end' | 'stroke' | 'beyond';
+
+export function reachedEndPlace(
+  definition: NumberlinkDefinition,
+  drawing: NumberlinkAction,
+  at: Cell
+): ReachedEndPlace {
+  if (!drawingReachedMatch(definition, drawing)) return 'open';
+  const end = drawing.cells.at(-1);
+  if (end !== undefined && sameCell(end, at)) return 'end';
+  return drawing.cells.some((cell) => sameCell(cell, at)) ? 'stroke' : 'beyond';
+}
+
 function extendOneCell(
   definition: NumberlinkDefinition,
   drawing: NumberlinkAction,

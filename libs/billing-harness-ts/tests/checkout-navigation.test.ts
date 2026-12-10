@@ -15,11 +15,17 @@ type CheckoutState = {
   readonly values: string[];
 };
 
+const BILLING_SCREEN_NODES = new Set<string>([
+  Handles.billingSubscribe,
+  Handles.billingStatus,
+]);
+
+function shownOnBilling(state: CheckoutState, id: string): boolean {
+  return state.loaded.startsWith(app) && BILLING_SCREEN_NODES.has(id);
+}
+
 function checkoutDriver(state: CheckoutState) {
   return {
-    snapshotHtml: async () =>
-      `<button data-testid="${Handles.billingSubscribe}"></button>
-       <p data-testid="${Handles.billingStatus}" data-state="${state.membership}"></p>`,
     get: (id: string) => ({
       tap: async () => {
         state.destination =
@@ -44,7 +50,13 @@ function checkoutDriver(state: CheckoutState) {
         },
         hidden: async () => {},
       },
-      isVisible: async () => false,
+      isVisible: async () => shownOnBilling(state, id),
+      attribute: async (name: string) =>
+        shownOnBilling(state, id) &&
+        id === Handles.billingStatus &&
+        name === 'data-state'
+          ? state.membership
+          : null,
       text: async () => 'paid',
     }),
   };

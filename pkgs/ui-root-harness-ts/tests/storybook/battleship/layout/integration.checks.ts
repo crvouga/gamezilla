@@ -21,9 +21,9 @@ test('storybook integration: battleship targeting instructions label their surfa
     const heading = page.getByText('Choose a cell', { exact: true }).first();
     const map = page.getByTestId('game-session-board-target-grid');
     const roster = page.getByTestId('game-session-board-target-roster');
-    const fire = page.getByTestId('game-session-board-fire');
+    const fire = page.getByTestId('game-session-board-confirmation');
     await expect(page.getByTestId('game-session-board-region')).toHaveCount(0);
-    await expect(fire).toHaveText('Choose a cell');
+    await expect(fire).toHaveText('Tap a cell to fire');
     const headingBounds = await heading.boundingBox();
     const mapBounds = await map.boundingBox();
     const rosterBounds = await roster.boundingBox();
@@ -106,7 +106,10 @@ test('storybook integration: battleship own seat stays on a phone after the riva
     'screens-games-battleship-board--sunk-by-rival',
     info
   );
-  for (const id of ['game-session-board-fire', 'game-session-seat-near']) {
+  for (const id of [
+    'game-session-board-confirmation',
+    'game-session-seat-near',
+  ]) {
     const box = await page.getByTestId(id).boundingBox();
     if (!box) throw new Error(`${id} is not shown`);
     expect(box.y + box.height).toBeLessThanOrEqual(844);

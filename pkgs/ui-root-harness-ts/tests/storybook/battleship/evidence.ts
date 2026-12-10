@@ -168,3 +168,17 @@ export async function settleMotion(page: Page) {
     ).then(() => undefined)
   );
 }
+
+const BATTLESHIP_LOCK_ON_MS = 900;
+
+export async function outlastLockOn(page: Page) {
+  await page
+    .locator('#storybook-root')
+    .evaluate(
+      (root, ms) =>
+        root.dispatchEvent(
+          new CustomEvent('advance-story-time', { detail: ms })
+        ),
+      BATTLESHIP_LOCK_ON_MS
+    );
+}

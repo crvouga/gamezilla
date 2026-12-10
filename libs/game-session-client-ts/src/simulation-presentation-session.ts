@@ -45,6 +45,7 @@ function startPresentationLoop(
   refresh: () => void
 ): () => void {
   let position: string | null = null;
+  let encoded: unknown = null;
   return presentationFrames({
     frames: options.frames ?? documentFrames(document),
     ...(options.visibility !== undefined && { visibility: options.visibility }),
@@ -56,7 +57,10 @@ function startPresentationLoop(
       if (!stale) {
         replica.pump();
         const state = replica.sample();
-        if (state !== null) position = options.simulation.codec.encode(state);
+        if (state !== null && state !== encoded) {
+          encoded = state;
+          position = options.simulation.codec.encode(state);
+        }
       }
       options.changed({
         position,
@@ -65,6 +69,15 @@ function startPresentationLoop(
       });
     },
   });
+}
+
+export function samePresentation(
+  a: SimulationPresentation,
+  b: SimulationPresentation
+): boolean {
+  return (
+    a.position === b.position && a.paused === b.paused && a.stale === b.stale
+  );
 }
 
 export function connectSimulationPresentation(options: PresentationOptions) {

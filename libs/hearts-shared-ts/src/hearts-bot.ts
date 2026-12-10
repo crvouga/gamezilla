@@ -13,7 +13,12 @@ import {
   writeCards,
 } from './hearts-cards';
 import { decodeHearts, type HeartsPosition } from './hearts-position';
-import { legalCards, seatToPlay, tricksOf, trickWinner } from './hearts-tricks';
+import {
+  currentTrick,
+  legalCards,
+  seatToPlay,
+  trickWinner,
+} from './hearts-tricks';
 
 function pick<T>(options: readonly T[], random: () => number): T {
   return present(
@@ -46,7 +51,7 @@ function passThree(hand: readonly Card[], random: () => number): string {
 }
 
 function winningCard(position: HeartsPosition): Card | null {
-  const trick = tricksOf(position).at(-1);
+  const trick = currentTrick(position);
   if (trick === undefined || trick.cards.length === 4) return null;
   const winner = trickWinner(trick);
   const offset = (winner - trick.leader + 4) % 4;
@@ -89,8 +94,8 @@ function followCard(
   if (under.length > 0) return present(under.at(-1), 'under.at(-1)');
   const last = position.plays.length % 4 === 3;
   const pointsOnTable = present(
-    tricksOf(position).at(-1),
-    'tricksOf(position) .at(-1)'
+    currentTrick(position),
+    'currentTrick(position)'
   ).cards.some((card) => cardPoints(card) > 0);
   return last && !pointsOnTable
     ? present(byRank.at(-1), 'byRank.at(-1)')

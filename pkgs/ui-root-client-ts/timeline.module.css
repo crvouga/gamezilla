@@ -192,3 +192,45 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.timeline[data-density="compact"] {
+  gap: var(--ui-space-3);
+}
+
+.timeline[data-density="compact"] .timelineGroup {
+  gap: var(--ui-space-1);
+}
+
+.timeline[data-density="compact"] .timelineEntry {
+  align-items: center;
+  column-gap: var(--ui-space-2);
+  padding-block: var(--ui-space-1);
+}
+
+.timeline[data-density="compact"] .timelineRail::before,
+.timeline[data-density="compact"] .timelineRail::after {
+  content: none;
+}
+
+.timeline[data-density="compact"] .timelineContent,
+.timeline[data-density="compact"] .timelineEntry:last-child > .timelineContent {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  padding: 0;
+}
+
+.timeline[data-density="compact"] .timelineBody {
+  flex: 1 1 0%;
+}
+
+.timeline[data-density="compact"] .timelineHeader {
+  order: 1;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.timeline[data-density="compact"] .timelineFooter {
+  order: 2;
+  margin-top: 0;
+}

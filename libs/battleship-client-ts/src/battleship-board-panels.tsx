@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
-import { MusicToggleButton } from '@pkgs/design-system-client-ts/sound-controls';
 import {
   BattleshipFleetRoster,
   type FleetRosterShip,
@@ -15,8 +14,6 @@ import {
   CellGridLegend,
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -86,79 +83,45 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
     : shots;
 }
 
-function QuickFire(props: {
-  region: string;
-  selected: string | null;
-  pending: boolean;
+function lockOnText(locked: string | null, firing: string | null): string {
+  if (firing !== null) return t`Firing at ${firing.toUpperCase()}…`;
+  if (locked !== null)
+    return t`Locking on ${locked.toUpperCase()}. Tap it again to cancel.`;
+  return t`Tap a cell to fire`;
+}
+
+/**
+ * The line under the radar: how to fire, then the cell locking on (tap it
+ * again before it fires to cancel), then the shot on its way.
+ */
+export function LockOnStatus(props: {
+  locked: string | null;
+  firing: string | null;
   testId: string;
 }): JSX.Element {
+  const stage = () =>
+    props.firing !== null
+      ? 'firing'
+      : props.locked !== null
+        ? 'lock-on'
+        : 'hint';
   return (
     <StackHorizontal
       gap="sm"
       align="center"
+      justify="center"
       testId={`${props.testId}-confirmation`}
     >
-      <P variant="caption" testId={`${props.testId}-quick-fire`}>
-        {props.pending
-          ? t`Firing…`
-          : props.region === ''
-            ? t`Tap a cell to fire`
-            : t`Tap a cell in ${props.region} to fire`}
-      </P>
-      <MusicToggleButton testId={props.testId} />
-    </StackHorizontal>
-  );
-}
-
-/** Fires or cancels a locked Battleship coordinate, paired with a quick music mute control. */
-export function ShotConfirmation(props: {
-  region: string;
-  confirm: boolean;
-  selected: string | null;
-  pending: boolean;
-  testId: string;
-  onFire: (cell: string) => void;
-  onCancel: () => void;
-}): JSX.Element {
-  return (
-    <Show when={props.confirm} fallback={<QuickFire {...props} />}>
-      <StackHorizontal
-        gap="sm"
-        align="center"
-        testId={`${props.testId}-confirmation`}
+      <P
+        variant="caption"
+        role="status"
+        aria-live="polite"
+        aria-atomic
+        testId={`${props.testId}-${stage()}`}
       >
-        <Show when={props.selected !== null && !props.pending}>
-          <Button
-            title={t`Cancel aim`}
-            icon={XIcon}
-            intent="neutral"
-            variant="ghost"
-            onClick={props.onCancel}
-            dataSet={{ testid: `${props.testId}-cancel-aim` }}
-          />
-        </Show>
-        <Button
-          flex={1}
-          icon={CheckIcon}
-          disabled={props.selected === null || props.pending}
-          loading={props.pending}
-          loadingLabel={t`Firing at ${props.selected?.toUpperCase() ?? ''}`}
-          onClick={() => {
-            if (props.selected !== null && !props.pending)
-              props.onFire(props.selected);
-          }}
-          dataSet={{ testid: `${props.testId}-fire` }}
-          title={
-            props.selected === null
-              ? props.region === ''
-                ? t`Choose a cell`
-                : t`Choose a cell in ${props.region}`
-              : t`Fire at ${props.selected.toUpperCase()}`
-          }
-        />
-        <MusicToggleButton testId={props.testId} />
-      </StackHorizontal>
-    </Show>
+        {lockOnText(props.locked, props.firing)}
+      </P>
+    </StackHorizontal>
   );
 }
 

@@ -76,7 +76,7 @@ test('active seated play keeps the confirmation slot mounted across turn switche
   expect(
     document.querySelector('[data-testid="turns-confirmation"]')
   ).not.toBeNull();
-  expect(document.querySelector('[data-testid="turns-fire"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="turns-hint"]')).not.toBeNull();
 
   setInteractive(false);
   flush();
@@ -85,7 +85,7 @@ test('active seated play keeps the confirmation slot mounted across turn switche
   expect(
     document.querySelector('[data-testid="turns-confirmation"]')
   ).toBeNull();
-  expect(document.querySelector('[data-testid="turns-fire"]')).toBeNull();
+  expect(document.querySelector('[data-testid="turns-hint"]')).toBeNull();
 
   setInteractive(true);
   flush();
@@ -121,7 +121,7 @@ test('phone seated play keeps the confirmation slot mounted across turn switches
     document.querySelector('[data-component="BattleshipConfirmationSlot"]');
   expect(slot() !== null).toBe(true);
   expect(
-    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+    document.querySelector('[data-testid="phone-turns-hint"]') !== null
   ).toBe(true);
 
   setInteractive(false);
@@ -129,7 +129,7 @@ test('phone seated play keeps the confirmation slot mounted across turn switches
 
   expect(slot() !== null).toBe(true);
   expect(
-    document.querySelector('[data-testid="phone-turns-fire"]') === null
+    document.querySelector('[data-testid="phone-turns-hint"]') === null
   ).toBe(true);
 
   setInteractive(true);
@@ -137,7 +137,7 @@ test('phone seated play keeps the confirmation slot mounted across turn switches
 
   expect(slot() !== null).toBe(true);
   expect(
-    document.querySelector('[data-testid="phone-turns-fire"]') !== null
+    document.querySelector('[data-testid="phone-turns-hint"]') !== null
   ).toBe(true);
 });
 

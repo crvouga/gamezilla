@@ -6,6 +6,7 @@ import { canonicalizeRows, stableJson } from './canonical-dump';
 import { forEachBackendSample } from './for-each-backend';
 import {
   arbRowForTable,
+  boundRowValues,
   type RowValues,
   renderCreateTable,
   renderInsert,
@@ -43,10 +44,30 @@ async function checkRoundtrip({
     assertWireSafeRows(rows, `${backend.name}:roundtrip`);
     expect(rows.length).toBe(1);
     const got = canonicalizeRows(rows, table.columns);
-    const expected = canonicalizeRows([row], table.columns);
+    const expected = canonicalizeRows(
+      [boundRowValues(table, row)],
+      table.columns
+    );
     expect(stableJson(got)).toBe(stableJson(expected));
   });
 }
+
+describe('roundtrip', () => {
+  test('a JSON string that reads as a number comes back as that string', async () => {
+    const table: LogicalTable = {
+      name: 't_json_numeric_string',
+      columns: [
+        { name: 'id', type: 'text' },
+        { name: 'doc', type: 'json' },
+      ],
+    };
+    await checkRoundtrip({
+      schema: { tables: [table] },
+      table,
+      row: { id: '00000000-0000-1000-8000-000000000000', doc: '0' },
+    });
+  });
+});
 
 describe('roundtrip.pbt', () => {
   test('insert then select matches canonical dump of bound row', async () => {

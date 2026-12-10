@@ -10,7 +10,9 @@ const settled: SpaceStageLoadingFacts = {
   live: true,
   online: true,
   roomHydrated: true,
+  roomCurrent: true,
   hasSyncedState: true,
+  startedHere: false,
   browseReady: true,
 };
 
@@ -18,6 +20,30 @@ const settled: SpaceStageLoadingFacts = {
 test('opening a restored online room waits for a complete room state', () => {
   expect(spaceStageLoading({ ...settled, hasSyncedState: false })).toBe(true);
   expect(spaceStageLoading(settled)).toBe(false);
+});
+
+test('a saved room whose connection dropped waits for the room to answer again', () => {
+  expect(spaceStageLoading({ ...settled, roomCurrent: false })).toBe(true);
+});
+
+test('a space started on this device opens straight onto its game picker', () => {
+  expect(
+    spaceStageLoading({
+      ...settled,
+      hasSyncedState: false,
+      roomCurrent: false,
+      startedHere: true,
+    })
+  ).toBe(false);
+  expect(
+    spaceStageLoading({
+      ...settled,
+      live: false,
+      roomHydrated: false,
+      browseReady: false,
+      startedHere: true,
+    })
+  ).toBe(false);
 });
 
 test('offline play starts after the room and the device’s game choice are read', () => {
@@ -35,15 +61,19 @@ test('membership and both sources of the game choice must resolve before the sta
         live: fc.boolean(),
         online: fc.boolean(),
         roomHydrated: fc.boolean(),
+        roomCurrent: fc.boolean(),
         hasSyncedState: fc.boolean(),
+        startedHere: fc.boolean(),
         browseReady: fc.boolean(),
       }),
       (facts) => {
-        if (!spaceStageLoading(facts)) {
+        if (!(spaceStageLoading(facts) || facts.startedHere)) {
           expect(facts.live && facts.roomHydrated && facts.browseReady).toBe(
             true
           );
-          if (facts.online) expect(facts.hasSyncedState).toBe(true);
+          if (facts.online && !facts.startedHere) {
+            expect(facts.hasSyncedState && facts.roomCurrent).toBe(true);
+          }
         }
       }
     )

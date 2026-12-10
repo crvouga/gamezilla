@@ -19,16 +19,29 @@ export type Trick = {
   readonly cards: readonly Card[];
 };
 
+function bestOf(cards: readonly Card[], start: number, end: number): number {
+  const led = suitOf(present(cards[start], 'the card that leads a trick'));
+  let best = start;
+  let bestRank = -1;
+  for (let at = start; at < end; at += 1) {
+    const card = present(cards[at], 'a card of the trick');
+    if (suitOf(card) === led && rankOf(card) > bestRank) {
+      best = at;
+      bestRank = rankOf(card);
+    }
+  }
+  return best - start;
+}
+
 export function trickWinner(trick: Trick): Seat {
-  const led = suitOf(present(trick.cards[0], 'trick.cards[0]'));
-  let best = 0;
-  for (const [index, card] of trick.cards.entries())
-    if (
-      suitOf(card) === led &&
-      rankOf(card) > rankOf(present(trick.cards[best], 'trick.cards[best]'))
-    )
-      best = index;
-  return seatAfter(trick.leader, best);
+  return seatAfter(trick.leader, bestOf(trick.cards, 0, trick.cards.length));
+}
+
+function leaderAfter(plays: readonly Card[], lead: Seat, upTo: number): Seat {
+  let leader = lead;
+  for (let at = 0; at <= upTo - 4; at += 4)
+    leader = seatAfter(leader, bestOf(plays, at, at + 4));
+  return leader;
 }
 
 export function tricksOf(position: HeartsPosition): readonly Trick[] {
@@ -43,6 +56,15 @@ export function tricksOf(position: HeartsPosition): readonly Trick[] {
   return tricks;
 }
 
+export function currentTrick(position: HeartsPosition): Trick | undefined {
+  if (position.lead === null || position.plays.length === 0) return undefined;
+  const start = Math.floor((position.plays.length - 1) / 4) * 4;
+  return {
+    leader: leaderAfter(position.plays, position.lead, start),
+    cards: position.plays.slice(start, start + 4),
+  };
+}
+
 export function seatsOfPlays(position: HeartsPosition): readonly Seat[] {
   return tricksOf(position).flatMap((trick) =>
     trick.cards.map((_, index) => seatAfter(trick.leader, index))
@@ -54,14 +76,25 @@ export function playedBy(position: HeartsPosition, seat: Seat): Card[] {
   return position.plays.filter((_, index) => seats[index] === seat);
 }
 
-export function seatToPlay(position: HeartsPosition): Seat | null {
+const SEATS_TO_PLAY = new WeakMap<HeartsPosition, Seat | null>();
+
+function findSeatToPlay(position: HeartsPosition): Seat | null {
   if (position.phase !== 'play' || position.lead === null) return null;
-  const tricks = tricksOf(position);
-  const last = tricks.at(-1);
-  if (last === undefined) return position.lead;
-  return last.cards.length === 4
-    ? trickWinner(last)
-    : seatAfter(last.leader, last.cards.length);
+  const inTrick = position.plays.length % 4;
+  const leader = leaderAfter(
+    position.plays,
+    position.lead,
+    position.plays.length - inTrick
+  );
+  return seatAfter(leader, inTrick);
+}
+
+export function seatToPlay(position: HeartsPosition): Seat | null {
+  const known = SEATS_TO_PLAY.get(position);
+  if (known !== undefined) return known;
+  const seat = findSeatToPlay(position);
+  SEATS_TO_PLAY.set(position, seat);
+  return seat;
 }
 
 export function heartsBroken(position: HeartsPosition): boolean {

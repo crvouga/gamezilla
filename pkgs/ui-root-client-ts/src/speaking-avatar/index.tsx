@@ -20,6 +20,7 @@ const MUTED_VALUE_ATTR = asKeyword('ui/value');
 const MUTED_CODEC = booleanKvCodec(MUTED_VALUE_ATTR);
 
 const DEFAULT_AVATAR_SIZE = 32;
+const SOUND_BADGE_SIZE = 10;
 
 export type SpeakingAvatarSpeechArgs = {
   readonly text: string;
@@ -107,7 +108,7 @@ function AvatarHead(props: {
       <div class="box absolute right-0 bottom-0">
         <SoundIndicator
           state={props.indicator}
-          size={14}
+          size={SOUND_BADGE_SIZE}
           backgroundColor="surfaceElevated"
           color="text"
           mutedColor="textSecondary"

@@ -23,6 +23,7 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/collab-root-shared-ts#src",
         "@pkgs/collab-ui-client-ts#src",
+        "@pkgs/design-system-client-ts#src",
         "@pkgs/device-client-ts#src",
         "@pkgs/device-shared-ts#src",
         "@pkgs/game-sensory-client-ts#src",

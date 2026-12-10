@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { attachPush } from '@pkgs/sync-engine-client-ts/attach-push';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
 import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
@@ -11,6 +12,7 @@ import type {
   QueryDef,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 
 function pushFixture(subscribed: string[]) {
   const pubsub: PubSub = {
@@ -182,6 +184,80 @@ test('incremental push topic changes wake only scopes on newly added topics and 
   } finally {
     detach();
     existingSub.unsubscribe();
+    await runtime.stopAndDrain();
+    await db.disconnect();
+  }
+});
+
+function grantFixture() {
+  const membership: QueryDef<unknown> = {
+    storage: 'entities',
+    authority: 'server',
+    name: 'membership',
+    run: async () => ({}),
+    hydrates: ['memberships'],
+    entryChannel: () => ['user:actor'],
+  };
+  const visible: QueryDef<unknown> = {
+    storage: 'entities',
+    authority: 'server',
+    name: 'visible',
+    run: async () => ({}),
+    hydrates: ['places'],
+    entryChannel: () => ['user:actor'],
+  };
+  const topicMap: TopicMap = {
+    memberships: {
+      topics: () => [],
+      subscribeTopics: (row) => [`room:${String(row['place_id'])}`],
+    },
+  };
+  return { queryRegistry: { membership, visible }, topicMap };
+}
+
+// regression: held-row-grant-skips-other-queries
+test('a held row granting a new topic to a live subscription fetches every subscription again', async () => {
+  const { timers, db, batches, runtime, pubsub } =
+    await createIncrementalTopicFixture();
+  await db.run(sql`
+    CREATE TABLE memberships (id TEXT PRIMARY KEY, place_id TEXT, deleted_at TEXT)
+  `);
+  const { queryRegistry, topicMap } = grantFixture();
+  runtime.start();
+  const membershipSub = runtime.subscribe({ name: 'membership', params: {} });
+  const visibleSub = runtime.subscribe({ name: 'visible', params: {} });
+  await membershipSub.waitForFirstSync();
+  await visibleSub.waitForFirstSync();
+  let refreshTopics = (): void => undefined;
+  const detach = attachPush({
+    pubsub,
+    runtime,
+    queryRegistry,
+    topicMap,
+    getChannelsCtx: () => ({ actorId: 'actor' }),
+    remakePubSub: () => pubsub,
+    onBindTopicRefresh: (refresh) => {
+      refreshTopics = refresh;
+    },
+    db,
+    timers,
+    now: () => 0,
+  });
+  try {
+    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    batches.length = 0;
+
+    await db.run(sql`
+      INSERT INTO memberships (id, place_id, deleted_at)
+      VALUES ('m1', 'granted', NULL)
+    `);
+    refreshTopics();
+    for (let turn = 0; turn < 200; turn += 1) await Promise.resolve();
+    expect(batches.flat()).toContain('visible');
+  } finally {
+    detach();
+    membershipSub.unsubscribe();
+    visibleSub.unsubscribe();
     await runtime.stopAndDrain();
     await db.disconnect();
   }

@@ -17,10 +17,13 @@ export function publishRecoverableSimulation(args: {
   readonly execution: SimulationExecution;
   readonly phase: SimulationExecution['phase'];
   readonly persist: SimulationSessionBinding['persist'];
-  readonly publish: (recovery: SimulationRecovery) => void;
+  readonly publish: (
+    recovery: SimulationRecovery,
+    checkpoint: Message<SimulationRecovery>
+  ) => void;
   readonly onError: (error: unknown) => void;
-}): void {
-  if (!SimulationStateChanged.is(args.message)) return;
+}): Promise<void> {
+  if (!SimulationStateChanged.is(args.message)) return Promise.resolve();
   const snapshot = args.message.payload;
   const execution = {
     ...args.execution,
@@ -38,7 +41,7 @@ export function publishRecoverableSimulation(args: {
       previousEpoch: execution.epoch,
     },
   });
-  args.persist(checkpoint).then((saved) => {
-    if (saved) args.publish(checkpoint.payload);
+  return args.persist(checkpoint).then((saved) => {
+    if (saved) args.publish(checkpoint.payload, checkpoint);
   }, args.onError);
 }

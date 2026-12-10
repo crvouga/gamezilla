@@ -1,0 +1,4 @@
+{
+  "summary": "In production the people-evidence device objectives (the-app-never-feels-stuck, the-app-answers-instantly) were judged mostly on the Health and release journeys' own headless browsers: the daily health:prd run drove prd from a CI runner, and its slow automated taps were recorded as app.experience.target events from people (1,828 of the day's 2,884 input events fell in the two hours that run covered). A browser driven by automation (navigator.webdriver) now installs no device experience recorder, so only people's devices are judged.",
+  "regressionTest": "pkgs/observability-root-client-ts/tests/experience-device.test.ts"
+}

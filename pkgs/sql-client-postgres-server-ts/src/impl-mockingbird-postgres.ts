@@ -220,6 +220,34 @@ function execDropNotNullDo<T extends Row>(
   return { rows: [], rowCount: changes };
 }
 
+function queryOutsideTransaction<T extends Row>(
+  db: Database,
+  sqlText: string,
+  params?: readonly unknown[]
+): Promise<T[]> {
+  return Promise.resolve(
+    mockingbirdSession(db).statement(
+      () => execOnDb<T>(db, sqlText, params).rows
+    )
+  );
+}
+
+function runOutsideTransaction(
+  db: Database,
+  sqlText: string,
+  params?: readonly unknown[]
+): Promise<RunResult> {
+  return Promise.resolve(
+    mockingbirdSession(db).statement(() => {
+      const { rows, rowCount } = execOnDb(db, sqlText, params);
+      return {
+        changes: rowCount || db.changes,
+        lastInsertRowid: readLastInsertRowid(rows),
+      };
+    })
+  );
+}
+
 function rollbackAfterFailure(db: Database, failure: unknown): never {
   try {
     db.exec('ROLLBACK');
@@ -395,34 +423,25 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
   }
 
   query<T extends Row>(query: Sql<T>): Promise<T[]> {
-    const { rows } = execOnDb<T>(this.requireDb(), query.sql, query.values);
-    return Promise.resolve(rows);
+    return queryOutsideTransaction<T>(
+      this.requireDb(),
+      query.sql,
+      query.values
+    );
   }
 
   run(query: Sql<unknown>): Promise<RunResult> {
-    const db = this.requireDb();
-    const { rows, rowCount } = execOnDb(db, query.sql, query.values);
-    return Promise.resolve({
-      changes: rowCount || db.changes,
-      lastInsertRowid: readLastInsertRowid(rows),
-    });
+    return runOutsideTransaction(this.requireDb(), query.sql, query.values);
   }
 
   prepare<T extends Row>(query: Sql<T>): PreparedStatement<T> {
     const statementSql = query.sql;
     const db = this.requireDb();
     return {
-      query: (params?: Value[]) => {
-        const { rows } = execOnDb<T>(db, statementSql, params);
-        return Promise.resolve(rows);
-      },
-      run: (params?: Value[]) => {
-        const { rows, rowCount } = execOnDb(db, statementSql, params);
-        return Promise.resolve({
-          changes: rowCount || db.changes,
-          lastInsertRowid: readLastInsertRowid(rows),
-        });
-      },
+      query: (params?: Value[]) =>
+        queryOutsideTransaction<T>(db, statementSql, params),
+      run: (params?: Value[]) =>
+        runOutsideTransaction(db, statementSql, params),
     };
   }
 

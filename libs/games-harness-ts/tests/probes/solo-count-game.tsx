@@ -7,6 +7,7 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
+  useOptionalSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type {
@@ -39,10 +40,12 @@ function PuzzleBoard(props: PuzzleBoardProps) {
     move: createAudioPlayer(SOUNDS.move),
     end: createAudioPlayer(SOUNDS.end),
   });
+  const preference = useOptionalSoundsPreference();
+  const audible = () => props.sound !== false && preference?.muted() !== true;
   createEffect(
     () => props.position,
     (position, before) => {
-      if (!untrack(() => props.sound) || position === before) return;
+      if (!untrack(audible) || position === before) return;
       handles.move.play();
       if (position === 'solo-count:7w') handles.end.play();
     },

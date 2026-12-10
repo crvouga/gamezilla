@@ -4,12 +4,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 const battleship = gamePreferences('battleship');
 
-export const confirmShot = battleship.toggle('confirm-shot', {
-  title: () => t`Confirm before firing`,
-  caption: () => t`Tap a cell to aim, then press Fire. Off fires on the tap.`,
-  default: true,
-});
-
 export const aimingGuides = battleship.toggle('aiming-guides', {
   title: () => t`Aiming guides`,
   caption: () => t`Highlight the row and column of the cell you point at.`,

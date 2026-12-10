@@ -137,6 +137,19 @@ export function cutPaths(
   });
 }
 
+export function previewNumberlinkAction(
+  state: NumberlinkState,
+  action: NumberlinkAction
+): NumberlinkState {
+  const remaining = cutPaths(state.paths, action);
+  return {
+    paths:
+      action.cells.length === 0
+        ? remaining
+        : [...remaining, { pairId: action.pairId, cells: action.cells }],
+  };
+}
+
 export function applyNumberlinkAction(
   definition: NumberlinkDefinition,
   state: NumberlinkState,

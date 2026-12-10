@@ -1,0 +1,4 @@
+{
+  "summary": "In production about one outside readiness check in six took longer than a second, failing the-app-never-hangs-on-opening. The slow checks were cold API Worker isolates: a fresh isolate spent several hundred milliseconds evaluating the script, loading the product server and booting it before answering. Two pieces of that start-up were unnecessary: every isolate evaluated and built the S3 storage client even though most requests never touch stored objects, and booting decoded all 168,551 Word Tiles words into strings to build the word trie. The storage client is now loaded on first use and the trie is built straight from the compact word list.",
+  "regressionTest": "libs/app-root-server-ts/tests/lazy-object-store.test.ts"
+}
