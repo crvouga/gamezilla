@@ -94,9 +94,34 @@ export const Settings: Story = {
       dialog.getByRole('button', { name: 'Copy link' })
     ).toBeVisible();
     await expect(frame.offsetHeight).toBe(height);
+    await userEvent.click(dialog.getByRole('tab', { name: 'Sound' }));
+    await expect(
+      dialog.getByRole('switch', { name: 'Game music' })
+    ).toBeVisible();
+    await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('tab', { name: 'General' }));
     await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('button', { name: 'Edit name' }));
     await expect(args.onRename).toHaveBeenCalled();
+  },
+};
+
+/** Everyone in a space reaches its Settings: a guest lands on Sound, with no General tab. */
+export const GuestSettings: Story = {
+  args: { settings: true, guest: true },
+  play: async ({ canvasElement }) => {
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+        name: 'Space settings',
+      })
+    );
+    await expect(dialog.getByRole('tab', { name: 'Sound' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(dialog.queryByRole('tab', { name: 'General' })).toBeNull();
+    await expect(
+      dialog.getByRole('switch', { name: 'Game music' })
+    ).toBeVisible();
   },
 };

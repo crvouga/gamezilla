@@ -273,9 +273,7 @@ function spaceChromeValue(
     get activity() {
       return sources.activity();
     },
-    get onSettings() {
-      return canManage() ? overlays.openSettings : undefined;
-    },
+    onSettings: () => overlays.openSettings(canManage()),
     get onLeave() {
       return canLeave() ? sessionUi.onRequestLeave : undefined;
     },

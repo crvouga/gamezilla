@@ -1,5 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { captureBattleEvidence, openBattleStory } from '../evidence';
+import {
+  captureBattleEvidence,
+  openBattleStory,
+  outlastLockOn,
+} from '../evidence';
 
 async function aimSurface(page: Page) {
   const workbench =
@@ -27,17 +31,24 @@ function defineAimConfirmationCheck() {
       'screens-games-battleship-board--opening'
     );
     let aim = (cell: string) => page.getByTestId(cell);
-    await test.step('Aim with touch and correct J9 to J10', async () => {
+    const lockOn = page.getByTestId('game-session-board-lock-on');
+    await test.step('Lock on with touch and move the lock from J9 to J10', async () => {
       aim = await aimSurface(page);
       await aim('j9').tap();
       await aim('j10').tap();
-      await expect(page.getByTestId('game-session-board-fire')).toHaveText(
-        'Fire at J10'
+      await expect(lockOn).toHaveText(
+        'Locking on J10. Tap it again to cancel.'
       );
+      await expect(
+        page.getByTestId('game-session-board-confirmation').getByRole('button')
+      ).toHaveCount(0);
     });
-    await test.step('Cancel and select J10 with the keyboard', async () => {
-      await page.getByTestId('game-session-board-cancel-aim').click();
-      await expect(page.getByTestId('game-session-board-fire')).toBeDisabled();
+    await test.step('Tap J10 again to cancel, then lock on with the keyboard', async () => {
+      await aim('j10').tap();
+      await expect(lockOn).toHaveCount(0);
+      await expect(page.getByTestId('game-session-board-hint')).toHaveText(
+        'Tap a cell to fire'
+      );
       await aim('j9').focus();
       await page.keyboard.press('ArrowDown');
       await expect(aim('j10')).toBeFocused();
@@ -46,17 +57,14 @@ function defineAimConfirmationCheck() {
         contentType: 'image/png',
       });
       await page.keyboard.press('Enter');
-      await expect(page.getByTestId('game-session-board-fire')).toHaveText(
-        'Fire at J10'
-      );
+      await expect(lockOn).toContainText('Locking on J10');
     });
-    await test.step('Confirm once and retain the pending coordinate', async () => {
-      await page.getByTestId('game-session-board-fire').click();
-      await expect(page.getByTestId('game-session-board-fire')).toBeDisabled();
+    await test.step('The lock runs out, fires once and keeps the pending coordinate', async () => {
+      await outlastLockOn(page);
       await expect(aim('j10')).toHaveAccessibleName(
         'J10: fired, waiting for the result'
       );
-      await expect(page.getByTestId('game-session-board-fire')).toContainText(
+      await expect(page.getByTestId('game-session-board-firing')).toContainText(
         'Firing at J10'
       );
       await expect(page.getByText('Shots so far')).toHaveCount(0);
@@ -86,7 +94,9 @@ function definePassiveInspectionCheck() {
     await expect(
       page.getByTestId('game-session-board-target-f10')
     ).toHaveAccessibleName('F10: hit, sunk Destroyer');
-    await expect(page.getByTestId('game-session-board-fire')).toHaveCount(0);
+    await expect(
+      page.getByTestId('game-session-board-confirmation')
+    ).toHaveCount(0);
     await captureBattleEvidence(page, info);
     expect(errors).toEqual([]);
   });

@@ -21,7 +21,7 @@
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/battleship-board-client-ts": "workspace:*",
-    "@pkgs/design-system-client-ts": "workspace:*",
+    "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
@@ -34,7 +34,6 @@
   "devDependencies": {
     "@libs/game-session-client-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
-    "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-root-client-ts": "workspace:*",

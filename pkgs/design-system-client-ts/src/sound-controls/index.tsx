@@ -1,6 +1,5 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useOptionalSoundsPreference } from '@pkgs/sounds-client-ts/solid';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Volume2Icon, VolumeXIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
@@ -138,40 +137,6 @@ export function SoundPreferenceRows(
         <VolumeRow prefs={prefs} rowProps={props} />
       </Show>
     </>
-  );
-}
-
-export type MusicToggleButtonProps = {
-  /** Base test identifier; emits `${testId}-music-toggle`. */
-  readonly testId: string;
-};
-
-/**
- * Compact ghost button for muting or restoring ambient game music while app
- * sound effects remain unmuted.
- */
-export function MusicToggleButton(props: MusicToggleButtonProps): JSX.Element {
-  const { t } = useLingui();
-  const prefs = useOptionalSoundsPreference();
-  const active = () =>
-    prefs !== undefined && !prefs.muted() ? prefs : undefined;
-  return (
-    <Show when={active()}>
-      {(sound) => {
-        const musicOff = () => sound().musicMuted();
-        return (
-          <Button
-            title={musicOff() ? t`Music off` : t`Music`}
-            intent="neutral"
-            variant="ghost"
-            size="sm"
-            icon={musicOff() ? VolumeXIcon : Volume2Icon}
-            onClick={() => sound().setMusicMuted((prev) => !prev)}
-            dataSet={{ testid: `${props.testId}-music-toggle` }}
-          />
-        );
-      }}
-    </Show>
   );
 }
 
