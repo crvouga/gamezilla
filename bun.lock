@@ -110,6 +110,7 @@
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/feedback-server-ts": "workspace:*",
+        "@pkgs/feedback-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/observability-root-server-ts": "workspace:*",
@@ -709,6 +710,7 @@
         "@libs/db-shared-ts": "workspace:*",
         "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
+        "@libs/permissions-server-ts": "workspace:*",
         "@libs/permissions-shared-ts": "workspace:*",
         "@libs/product-identity-shared-ts": "workspace:*",
         "@libs/pubsub-server-ts": "workspace:*",
@@ -3248,6 +3250,7 @@
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/pubsub-root-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
       },
       "devDependencies": {

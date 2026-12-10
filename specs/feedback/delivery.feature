@@ -38,16 +38,17 @@ Feature: Keep a bug report until the team has it
       When the team can receive bug reports again
       Then the team has a bug report from Alice saying "The board froze after a move"
 
-  Rule: The team takes at most 10 bug reports a day from one device
+  Rule: The team takes at most 20 bug reports a day from one guest device
+    Signed-in people may send 100 a day from one device, and the developers have no daily limit.
 
-    Scenario: The tenth bug report of the day reaches the team
-      Given Alice has sent 9 bug reports today
+    Scenario: The twentieth bug report of the day reaches the team
+      Given Alice has sent 19 bug reports today
       And Alice has described the bug as "The hint never appeared"
       When Alice sends the bug report
       Then the team has a bug report from Alice saying "The hint never appeared"
 
-    Scenario: An eleventh bug report of the day is kept until tomorrow
-      Given Alice has sent 10 bug reports today
+    Scenario: A twenty-first bug report of the day is kept until tomorrow
+      Given Alice has sent 20 bug reports today
       And Alice has described the bug as "The hint never appeared"
       When Alice sends the bug report
       Then Alice is told the daily bug report limit is reached until tomorrow
@@ -59,13 +60,13 @@ Feature: Keep a bug report until the team has it
       Then the team has a bug report from Alice saying "The hint never appeared"
 
     Scenario: The daily bug report limit starts again the next day
-      Given Alice sent 10 bug reports yesterday
+      Given Alice sent 20 bug reports yesterday
       And Alice has described the bug as "The hint never appeared"
       When Alice sends the bug report
       Then the team has a bug report from Alice saying "The hint never appeared"
 
     Scenario: Another device of the same person has its own daily bug report limit
-      Given Alice has sent 10 bug reports today
+      Given Alice has sent 20 bug reports today
       And Alice has described the bug as "The hint never appeared" on another device
       When Alice sends the bug report from the other device
       Then the team has a bug report from Alice saying "The hint never appeared"
