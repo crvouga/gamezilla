@@ -21,6 +21,7 @@ export type ShotGrid = {
   readonly shots: readonly Shot[];
   readonly interactive: boolean;
   readonly aiming: string | null;
+  readonly queueing?: boolean | undefined;
 };
 
 function latest(shots: readonly Shot[]): string | null {
@@ -64,6 +65,12 @@ function firedCell(
         label: t`${label}: hit`,
       };
 }
+function openCellLabel(label: string, grid: ShotGrid): string {
+  if (!grid.interactive) return t`${label}: not fired at`;
+  return grid.queueing === true
+    ? t`Queue a shot at ${label}`
+    : t`Fire at ${label}`;
+}
 function openCell(cell: string, grid: ShotGrid): CellGridCell {
   const label = cellLabel(cell);
   if (grid.aiming === cell)
@@ -80,7 +87,7 @@ function openCell(cell: string, grid: ShotGrid): CellGridCell {
     glyph: '',
     tone: 'open',
     enabled: grid.interactive,
-    label: grid.interactive ? t`Fire at ${label}` : t`${label}: not fired at`,
+    label: openCellLabel(label, grid),
   };
 }
 export function shotGridCells(grid: ShotGrid): readonly CellGridCell[] {

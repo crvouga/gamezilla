@@ -15,7 +15,8 @@ import {
   type CellGridLegendItem,
 } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -83,33 +84,52 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
     : shots;
 }
 
-function lockOnText(locked: string | null, firing: string | null): string {
+type LockOnStage = 'firing' | 'lock-on' | 'hint' | 'queued' | 'queue-hint';
+
+type LockOnStatusProps = {
+  locked: string | null;
+  /** Fraction of the lock-on still left to cancel in, 1 down to 0. */
+  remaining: number;
+  firing: string | null;
+  /** The rival is taking their turn: a tap queues the next shot. */
+  queueing: boolean;
+  queued: string | null;
+  testId: string;
+};
+
+function lockOnStage(status: LockOnStatusProps): LockOnStage {
+  if (status.firing !== null) return 'firing';
+  if (status.locked !== null) return 'lock-on';
+  if (status.queued !== null) return 'queued';
+  return status.queueing ? 'queue-hint' : 'hint';
+}
+
+function lockOnText(status: LockOnStatusProps): string {
+  const { firing, locked, queued } = status;
   if (firing !== null) return t`Firing at ${firing.toUpperCase()}…`;
   if (locked !== null)
     return t`Locking on ${locked.toUpperCase()}. Tap it again to cancel.`;
-  return t`Tap a cell to fire`;
+  if (queued !== null)
+    return t`${queued.toUpperCase()} is queued for your turn. Tap it again to cancel.`;
+  return status.queueing
+    ? t`Tap a cell to queue your next shot`
+    : t`Tap a cell to fire`;
 }
 
 /**
- * The line under the radar: how to fire, then the cell locking on (tap it
- * again before it fires to cancel), then the shot on its way.
+ * The line under the radar: how to fire, then the cell locking on with a
+ * bar draining away the time left to cancel it, then the shot on its way.
+ * On the rival's turn it says how to queue the next shot, then which cell
+ * is queued.
  */
-export function LockOnStatus(props: {
-  locked: string | null;
-  firing: string | null;
-  testId: string;
-}): JSX.Element {
-  const stage = () =>
-    props.firing !== null
-      ? 'firing'
-      : props.locked !== null
-        ? 'lock-on'
-        : 'hint';
+export function LockOnStatus(props: LockOnStatusProps): JSX.Element {
+  const stage = () => lockOnStage(props);
   return (
-    <StackHorizontal
-      gap="sm"
+    <StackVertical
+      gap="xs"
       align="center"
       justify="center"
+      width="full"
       testId={`${props.testId}-confirmation`}
     >
       <P
@@ -119,9 +139,17 @@ export function LockOnStatus(props: {
         aria-atomic
         testId={`${props.testId}-${stage()}`}
       >
-        {lockOnText(props.locked, props.firing)}
+        {lockOnText(props)}
       </P>
-    </StackHorizontal>
+      <Show when={stage() === 'lock-on'}>
+        <ProgressBar
+          progress={props.remaining}
+          size="sm"
+          accessibleLabel={t`Time left to cancel`}
+          dataSet={{ testid: `${props.testId}-lock-on-countdown` }}
+        />
+      </Show>
+    </StackVertical>
   );
 }
 
