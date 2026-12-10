@@ -1,0 +1,4 @@
+{
+  "summary": "The in-memory Postgres client ran a statement issued outside any transaction directly on its single connection, so it landed inside another flow's open read-only snapshot. An outbox drain's UPDATE then failed with 'cannot execute UPDATE in a read-only transaction' whenever a sync read was open, failing chess multiplayer setups in Verify Nightly.",
+  "regressionTest": "pkgs/sql-client-postgres-server-ts/tests/mockingbird-session-isolation.test.ts"
+}

@@ -11,6 +11,7 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
+  useOptionalSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import {
@@ -286,10 +287,12 @@ function useCountSounds(props: PuzzleBoardProps): void {
     count: createAudioPlayer(COUNTING_RACE_SOUNDS.count),
     finish: createAudioPlayer(COUNTING_RACE_SOUNDS.finish),
   });
+  const preference = useOptionalSoundsPreference();
+  const audible = () => props.sound !== false && preference?.muted() !== true;
   createEffect(
     () => props.position,
     (position, before) => {
-      if (!untrack(() => props.sound) || position === before) return;
+      if (!untrack(audible) || position === before) return;
       handles.count.play();
       if (parse(position)?.count === FINISH) handles.finish.play();
     },

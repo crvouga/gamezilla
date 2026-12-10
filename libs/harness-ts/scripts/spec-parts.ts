@@ -225,24 +225,33 @@ export function partsOf(
 function fillEmptyParts(loads: readonly PartLoad[]): void {
   for (const empty of loads) {
     if (empty.units.length > 0) continue;
-    const donor = [...loads]
-      .filter(
-        (candidate) =>
-          candidate.units.length > 1 &&
-          candidate.units.some((unit) => unit.path.endsWith('.qnt'))
-      )
-      .sort((a, b) => b.load - a.load)[0];
+    const donor = emptyPartDonor(loads);
     if (donor === undefined) continue;
-    const index = donor.units.findLastIndex((unit) =>
-      unit.path.endsWith('.qnt')
+    const index = donor.units.findLastIndex(isModel);
+    const [unit] = donor.units.splice(
+      index === -1 ? donor.units.length - 1 : index,
+      1
     );
-    const [unit] = donor.units.splice(index, 1);
     if (unit !== undefined) {
       donor.load -= unit.weight;
       empty.units.push(unit);
       empty.load += unit.weight;
     }
   }
+}
+
+function isModel(unit: SpecUnit): boolean {
+  return unit.path.endsWith('.qnt');
+}
+
+function emptyPartDonor(loads: readonly PartLoad[]): PartLoad | undefined {
+  const heaviestFirst = loads
+    .filter((candidate) => candidate.units.length > 1)
+    .sort((a, b) => b.load - a.load);
+  return (
+    heaviestFirst.find((candidate) => candidate.units.some(isModel)) ??
+    heaviestFirst[0]
+  );
 }
 
 export function specOwner(path: string, count: number, slice = 0): number {

@@ -3,28 +3,28 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import type { JSX } from '@solidjs/web';
 
-type Leaf = { readonly screenId: string; readonly name: JSX.Element };
+type AccountRouteLoadingProps = {
+  readonly screenId: string;
+  readonly leafName?: JSX.Element;
+};
 
-function AccountRouteLoading(props: { readonly leaf?: Leaf }): JSX.Element {
+function AccountRouteLoading(props: AccountRouteLoadingProps): JSX.Element {
   const trail = () => {
     const root = [
       { name: <Trans>Profile</Trans>, href: '/profile' as const },
       { name: <Trans>Settings</Trans>, href: '/more' as const },
     ];
-    const leaf = props.leaf;
-    return leaf === undefined
+    const leafName = props.leafName;
+    return leafName === undefined
       ? [...root, { name: <Trans>Account</Trans> }]
       : [
           ...root,
           { name: <Trans>Account</Trans>, href: '/more/account' as const },
-          { name: leaf.name },
+          { name: leafName },
         ];
   };
   return (
-    <MenuScreen
-      screenId={props.leaf?.screenId ?? 'account'}
-      breadcrumbs={trail()}
-    >
+    <MenuScreen screenId={props.screenId} breadcrumbs={trail()}>
       <LoadingState variant="compact" />
     </MenuScreen>
   );
@@ -37,13 +37,14 @@ function AccountRouteLoading(props: { readonly leaf?: Leaf }): JSX.Element {
  * full-screen boot loader, which carries no navigation.
  */
 export function AccountLoading(): JSX.Element {
-  return <AccountRouteLoading />;
+  return <AccountRouteLoading screenId="account" />;
 }
 
 export function AccountDevicesLoading(): JSX.Element {
   return (
     <AccountRouteLoading
-      leaf={{ screenId: 'account-devices', name: <Trans>Devices</Trans> }}
+      screenId="account-devices"
+      leafName={<Trans>Devices</Trans>}
     />
   );
 }
@@ -51,7 +52,8 @@ export function AccountDevicesLoading(): JSX.Element {
 export function AccountDeviceLoading(): JSX.Element {
   return (
     <AccountRouteLoading
-      leaf={{ screenId: 'account-device-detail', name: <Trans>Device</Trans> }}
+      screenId="account-device-detail"
+      leafName={<Trans>Device</Trans>}
     />
   );
 }
@@ -59,10 +61,8 @@ export function AccountDeviceLoading(): JSX.Element {
 export function AccountProvidersLoading(): JSX.Element {
   return (
     <AccountRouteLoading
-      leaf={{
-        screenId: 'account-providers',
-        name: <Trans>Sign-in providers</Trans>,
-      }}
+      screenId="account-providers"
+      leafName={<Trans>Sign-in providers</Trans>}
     />
   );
 }

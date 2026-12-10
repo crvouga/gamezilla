@@ -1,6 +1,13 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { type Card, DECK, parseCards, writeCards } from './hearts-cards';
+import {
+  type Card,
+  DECK,
+  distinctCards,
+  parseCards,
+  sortCards,
+} from './hearts-cards';
 import { HEARTS_SIDES, type Seat, seatAt } from './hearts-position';
+import { RememberedReads } from './hearts-read-cache';
 
 export type Shuffler = readonly [number, number, number, number];
 export type HeartsHidden = {
@@ -9,10 +16,7 @@ export type HeartsHidden = {
 };
 
 const WORD = /^(0|[1-9][0-9]{0,9})$/;
-
-export function writeHidden(hidden: HeartsHidden): string {
-  return [hidden.shuffler.join('.'), ...hidden.hands.map(writeCards)].join('|');
-}
+const MAX_WORD = 0xffffffff;
 
 function readShuffler(text: string): Shuffler | null {
   const words = text.split('.');
@@ -20,7 +24,7 @@ function readShuffler(text: string): Shuffler | null {
     return null;
   const [a = 0, b = 0, c = 0, d = 0] = words.map(Number);
   const state: Shuffler = [a, b, c, d];
-  if (state.some((word) => word > 0xffffffff) || state.every((w) => w === 0))
+  if (state.some((word) => word > MAX_WORD) || state.every((w) => w === 0))
     return null;
   return state;
 }
@@ -35,16 +39,42 @@ function readHands(parts: readonly string[]): Card[][] | null {
   return hands;
 }
 
-export function readHidden(text: string): HeartsHidden | null {
+const READS = new RememberedReads((text): HeartsHidden | null => {
   const parts = text.split('|');
   if (parts.length !== 5) return null;
   const shuffler = readShuffler(present(parts[0], 'parts[0]'));
   if (shuffler === null) return null;
   const hands = readHands(parts.slice(1));
   if (hands === null) return null;
-  const all = hands.flat();
-  if (new Set(all).size !== all.length) return null;
+  if (!distinctCards(hands.flat())) return null;
   return { shuffler, hands };
+});
+
+export function readHidden(text: string): HeartsHidden | null {
+  return READS.read(text);
+}
+
+function readsBack(hidden: HeartsHidden): boolean {
+  return (
+    hidden.hands.length === 4 &&
+    distinctCards(hidden.hands.flat()) &&
+    hidden.shuffler.every(
+      (word) => Number.isInteger(word) && word >= 0 && word <= MAX_WORD
+    ) &&
+    hidden.shuffler.some((word) => word !== 0)
+  );
+}
+
+export function writeHidden(hidden: HeartsHidden): string {
+  const hands = hidden.hands.map(sortCards);
+  const [a, b, c, d] = hidden.shuffler;
+  const text = [
+    [a, b, c, d].join('.'),
+    ...hands.map((hand) => hand.join('')),
+  ].join('|');
+  if (readsBack(hidden))
+    READS.remember(text, { shuffler: [a, b, c, d], hands });
+  return text;
 }
 
 const rotl = (x: number, k: number): number =>

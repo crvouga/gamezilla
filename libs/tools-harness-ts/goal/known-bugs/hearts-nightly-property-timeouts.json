@@ -1,0 +1,4 @@
+{
+  "summary": "At the nightly 200 runs per property every Hearts property test hit Bun's 5 s per-test timeout: card lookups scanned the deck, sorting called indexOf inside the comparator, seatToPlay rebuilt every trick, and the same position and hidden-hands text was re-parsed several times per decision. Card reads now use deck-indexed tables, the turn is worked out without rebuilding tricks, and recent reads are kept in a bounded cache.",
+  "regressionTest": "libs/hearts-shared-ts/tests/hearts-reads.test.ts"
+}

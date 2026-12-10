@@ -146,19 +146,22 @@ export function createArbitratedGameCuePort(args: {
   readonly startMusic?: (sound: SoundId) => () => void;
 }): GameCuePort {
   const base = createGameCuePort(args);
-  let pending: GameCue | undefined;
+  let pending: GameCue[] = [];
   return {
     play: (cue) => {
-      if (pending === undefined) {
-        pending = cue;
+      const top = pending[0];
+      if (top === undefined) {
+        pending = [cue];
         queueMicrotask(() => {
           const chosen = pending;
-          pending = undefined;
-          if (chosen !== undefined) base.play(chosen);
+          pending = [];
+          for (const each of chosen) base.play(each);
         });
         return;
       }
-      if (cueWeight(cue) > cueWeight(pending)) pending = cue;
+      if (cueWeight(cue) > cueWeight(top)) pending = [cue];
+      else if (cueWeight(cue) === cueWeight(top) && !pending.includes(cue))
+        pending.push(cue);
     },
     ...(base.ambience !== undefined ? { ambience: base.ambience } : {}),
   };
