@@ -1,0 +1,17 @@
+{
+  "$schema": "https://v2-11-3.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "dependsOn": [
+        "@libs/app-config-server-ts#src",
+        "@libs/app-config-shared-ts#src",
+        "@libs/permissions-shared-ts#src",
+        "@pkgs/clock-shared-ts#src",
+        "@pkgs/pubsub-root-shared-ts#src",
+        "@pkgs/sql-client-root-shared-ts#src",
+        "@pkgs/sync-engine-server-ts#src"
+      ]
+    }
+  }
+}
