@@ -13,6 +13,7 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
+import { LiveCheckpointWriter } from './room-server-live-checkpoint';
 
 export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly storage: RoomStorage;
@@ -24,15 +25,9 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly inject: (id: string, payload: C) => Promise<void>;
   readonly onError: (error: unknown) => void;
 }): Pick<RoomRuntimePorts<C>, 'publish' | 'commit' | 'enqueue' | 'checkpoint'> {
+  const writer = new LiveCheckpointWriter(args);
   return {
-    checkpoint: (payload) => {
-      const atSeq = args.tip();
-      return args.enqueue(async () => {
-        if (args.tip() !== atSeq || !args.acceptsCheckpoint(payload))
-          return false;
-        return args.storage.replaceLiveCheckpoint(args.topic, atSeq, payload);
-      });
-    },
+    checkpoint: (payload) => writer.write(payload),
     publish: args.publish,
     commit: (id, payload) =>
       args.enqueue(async () => {

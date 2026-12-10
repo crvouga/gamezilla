@@ -74,6 +74,7 @@ function createMessageTag<P>(
   fullType: Keyword,
   validatePayload: MessagePayloadValidator<P>
 ): MessageTag<P> {
+  const constructed = new WeakMap<Message, unknown>();
   function tag(payload: unknown): Message<P> {
     if (!validatePayload(payload)) {
       assert.fail(`invalid payload for message type ${fullType}`, {
@@ -81,13 +82,17 @@ function createMessageTag<P>(
         payload,
       });
     }
-    return { type: fullType, payload };
+    const message = { type: fullType, payload };
+    constructed.set(message, payload);
+    return message;
   }
   const messageTag = Object.assign(tag, {
     type: fullType,
     validatePayload,
     is: (msg: Message): msg is Message<P> =>
-      msg.type === fullType && validatePayload(msg.payload),
+      msg.type === fullType &&
+      ((constructed.has(msg) && constructed.get(msg) === msg.payload) ||
+        validatePayload(msg.payload)),
   });
   freezeOwnProperty(messageTag, 'type');
   freezeOwnProperty(messageTag, 'validatePayload');

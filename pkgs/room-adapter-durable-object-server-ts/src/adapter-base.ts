@@ -33,6 +33,10 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { parseRoomModuleName } from '@pkgs/room-root-shared-ts/types';
+import {
+  encodeServerFrame,
+  isRealtimeClientFrame,
+} from '@pkgs/room-root-shared-ts/wire';
 import type { WsMeta } from './hibernation-restore';
 import {
   restoreHibernatedSockets,
@@ -44,6 +48,7 @@ import {
   observeRoomMessage,
   observeRoomUpgrade,
 } from './observability';
+import { installPingAutoResponse } from './ping-auto-response';
 
 const crash: Assert = Assert.crash();
 
@@ -116,6 +121,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       ...config.modulesByName.keys(),
     ]);
     this.telemetry = config.telemetry(env);
+    installPingAutoResponse(ctx);
   }
 
   async alarm(): Promise<void> {
@@ -249,6 +255,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
     ws: WebSocket,
     message: string | ArrayBuffer
   ): Promise<void> {
+    let observed = true;
     try {
       await this.ensureRestored();
       const routed = this.routeSocket(ws);
@@ -256,6 +263,20 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
       const { server, meta } = routed;
       const text =
         typeof message === 'string' ? message : utf8Decoder.decode(message);
+      const realtime = exceedsClientFrameLimit(text)
+        ? null
+        : parseJsonOrNull(text);
+      if (isRealtimeClientFrame(realtime)) {
+        observed = false;
+        try {
+          await server.handleClientMessage(meta.id, meta.identity, realtime);
+        } catch (error: unknown) {
+          observed = true;
+          recordSocketFailure(error, 'message');
+          throw error;
+        }
+        return;
+      }
       await observeRoomMessage(
         meta,
         utf8Encoder.encode(text).byteLength,
@@ -276,7 +297,7 @@ export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
         }
       );
     } finally {
-      this.flushTelemetry();
+      if (observed) this.flushTelemetry();
     }
   }
 
@@ -491,19 +512,6 @@ function parseJsonOrNull(text: string): unknown {
   }
 }
 
-const frameJson = new WeakMap<object, string>();
-
-function serializeFrame(payload: unknown): string {
-  if (typeof payload !== 'object' || payload === null) {
-    return JSON.stringify(payload);
-  }
-  const cached = frameJson.get(payload);
-  if (cached !== undefined) return cached;
-  const text = JSON.stringify(payload);
-  frameJson.set(payload, text);
-  return text;
-}
-
 function recordSocketFailure(error: unknown, operation: string): void {
   recordStructuredError(
     error instanceof Error ? error : new Error(String(error)),
@@ -513,7 +521,7 @@ function recordSocketFailure(error: unknown, operation: string): void {
 
 function sendJson(ws: WebSocket, payload: unknown): void {
   try {
-    ws.send(serializeFrame(payload));
+    ws.send(encodeServerFrame(payload));
   } catch (error: unknown) {
     recordSocketFailure(error, 'send');
   }

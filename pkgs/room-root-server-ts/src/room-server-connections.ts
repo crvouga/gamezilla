@@ -39,9 +39,9 @@ export function addRoomConnection(
 export function hasAuthority(
   connections: ReadonlyMap<string, RoomConnection>
 ): boolean {
-  return [...connections.values()].some(
-    (connection) => connection.view.mode === 'authority'
-  );
+  for (const connection of connections.values())
+    if (connection.view.mode === 'authority') return true;
+  return false;
 }
 
 export function participates(
