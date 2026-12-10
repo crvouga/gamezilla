@@ -134,15 +134,8 @@
     var(--ui-easing-spring);
 }
 
-.activity[data-open="true"] .activityTold,
-.activity[data-layout="wide"] .activityTold {
+.activity[data-open="true"] .activityTold {
   grid-template-columns: 1fr;
-}
-
-.activity[data-layout="wide"] {
-  gap: var(--ui-space-xs);
-  padding-inline-end: var(--ui-space-md);
-  background-color: var(--ui-color-surface-elevated);
 }
 
 .activityText {
@@ -152,6 +145,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ui-color-text);
+}
+
+.activityLabel {
+  display: block;
+  min-width: 0;
+  max-width: min(16rem, 40cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,7 +168,8 @@
     flex: 0 1 auto;
     min-width: 0;
   }
-  .spaceBarTools[data-activity="told"] > :not(.activity):not([role="status"]) {
+  .spaceBarTools[data-activity="told"]
+    > :not([data-action="activity"]):not([role="status"]) {
     display: none;
   }
   .activityText {
