@@ -13,15 +13,7 @@ export type GameSettingsGroup = {
   readonly rows: readonly GameSettingsRow[];
 };
 
-export type GameSettingsDevice = {
-  readonly kind: 'device';
-  readonly subtitle?: (() => JSX.Element) | undefined;
-};
-
-export type GameSettingsTarget =
-  | GameSettingsGroup
-  | GamePreferencesTarget
-  | GameSettingsDevice;
+export type GameSettingsTarget = GameSettingsGroup | GamePreferencesTarget;
 
 export type GameSettingsRow = {
   readonly key: string;
@@ -38,8 +30,6 @@ export type GameSettings = {
 };
 
 export const GAME_SETTINGS_ROOT = 'settings';
-
-export const PLATFORM_SETTINGS_KEYS: readonly string[] = ['device'];
 
 const KEY = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -273,20 +263,9 @@ function checkRow(gameId: string, check: RowCheck, seen: Seen): void {
     throw new Error(`${where} needs a lowercase slug for its key`);
   if (earlier.some((other) => other.key === row.key))
     throw new Error(`${where} is declared twice`);
-  if (
-    group.screen === GAME_SETTINGS_ROOT &&
-    PLATFORM_SETTINGS_KEYS.includes(row.key)
-  )
-    throw new Error(
-      `${where} is drawn by the platform in every game: pick another key`
-    );
   claimHandle(where, seen.handles, gameSettingsHandle(gameId, group, row.key));
   if (typeof row.title !== 'function')
     throw new Error(`${where} needs a title`);
-  if (row.opens.kind === 'device')
-    throw new Error(
-      `${where} opens the platform's device controls, which the platform adds itself`
-    );
   if (row.opens.kind === 'preferences')
     checkPreferences(
       gameId,

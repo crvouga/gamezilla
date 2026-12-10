@@ -20,7 +20,7 @@ import { useSpaceUserEntries } from './use-space-user-entries';
 
 type Props = Pick<
   SpaceManagementViewProps,
-  'page' | 'spaceName' | 'onNavigate' | 'onClose' | 'onRename'
+  'page' | 'spaceName' | 'onNavigate' | 'onClose' | 'onRename' | 'canManage'
 > & { readonly spaceId: string };
 
 function spaceShareUrl(origin: string | undefined, spaceId: string): string {

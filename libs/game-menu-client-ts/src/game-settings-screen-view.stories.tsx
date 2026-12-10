@@ -1,7 +1,7 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { gamePreferences } from './game-preferences';
-import { GameDeviceRows, GamePreferenceRows } from './game-settings-controls';
+import { GamePreferenceRows } from './game-settings-controls';
 import {
   type GameSettingsRowView,
   GameSettingsScreenView,
@@ -147,17 +147,6 @@ export const Preferences: Story = {
         preferences={[coordinates, pieces]}
       />
     ),
-  },
-};
-
-/** The sound controls every game shows, the same as the app's Settings. */
-export const Sound: Story = {
-  args: {
-    place: { screen: 'settings/device' },
-    title: 'Sound',
-    subtitle: 'On this device.',
-    rows: [],
-    controls: <GameDeviceRows />,
   },
 };
 

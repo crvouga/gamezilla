@@ -107,7 +107,7 @@ describe('Battleship automation', () => {
         chooseBattleshipShot(position, 'medium', () => draw)
       );
   });
-  test('selects an enabled target, then confirms the shot', async () => {
+  test('selects an enabled target, then waits for its lock-on to fire', async () => {
     const calls: string[] = [];
     const ui = fakeDriver((id) => ({
       isVisible: async () => id === 'board-region',
@@ -125,8 +125,8 @@ describe('Battleship automation', () => {
       'board-area-4 key enter',
       'board-aim-e5 wait enabled',
       'board-aim-e5 key enter',
-      'board-fire wait enabled',
-      'board-fire key enter',
+      'board-lock-on wait visible',
+      'board-lock-on wait hidden',
     ]);
     await expect(
       battleshipAutomation.perform(ui, 'board', 'e5:hit')
@@ -141,13 +141,14 @@ test('a shot waits for its region after the opponent move arrives', async () => 
   let fired = false;
   const ui = fakeDriver((id) => ({
     isVisible: async () => controlsShown && id === 'multiplayer-board-region',
-    wait: async () => {
+    wait: async (state) => {
       if (id === 'multiplayer-board-confirmation') controlsShown = true;
       if (id === 'multiplayer-board-area-1') regionReady = true;
+      if (id === 'multiplayer-board-lock-on' && state === 'hidden')
+        fired = true;
     },
     key: async () => {
       if (!regionReady) throw new Error('Keyboard target not found');
-      if (id === 'multiplayer-board-fire') fired = true;
     },
   }));
   await battleshipAutomation.perform(ui, 'multiplayer-board', 'i2');

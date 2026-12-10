@@ -11,6 +11,7 @@ import { RenameSpaceModal } from './rename-space-modal';
 import { SpaceActivitySheet } from './space-activity-sheet';
 import { SpaceManagement } from './space-management';
 import {
+  SPACE_SETTINGS_HOME,
   type SpaceManagementPage,
   useSpaceManagement,
 } from './space-management-context';
@@ -44,11 +45,20 @@ export function useSpaceOverlays() {
     removing,
     setRemoving,
     openSharing: () => navigate({ area: 'people', tab: 'sharing' }),
-    openSettings: () => navigate({ area: 'settings', tab: 'general' }),
+    openSettings: (canManage: boolean) =>
+      navigate(SPACE_SETTINGS_HOME[canManage ? 'manager' : 'member']),
   };
 }
 
 export type SpaceOverlays = ReturnType<typeof useSpaceOverlays>;
+
+function shownPage(
+  current: SpaceManagementPage | null,
+  canManage: boolean
+): SpaceManagementPage | null {
+  if (current?.area !== 'settings' || current.tab !== 'general') return current;
+  return canManage ? current : SPACE_SETTINGS_HOME.member;
+}
 
 export function SpaceScreenOverlays(props: {
   readonly spaceId: string;
@@ -62,11 +72,7 @@ export function SpaceScreenOverlays(props: {
 }): JSX.Element {
   const canRename = useSpaceCan(() => props.spaceId, PERMISSION.spacesRename);
   const [renaming, setRenaming] = createSignal(false);
-  const page = (): SpaceManagementPage | null => {
-    const current = props.overlays.page();
-    if (current?.area === 'settings' && !props.canManage) return null;
-    return current;
-  };
+  const page = () => shownPage(props.overlays.page(), props.canManage);
   const removed = createHeldValue(props.overlays.removing);
   const editing = () =>
     page()?.area === 'settings' && canRename() && renaming();
@@ -81,6 +87,7 @@ export function SpaceScreenOverlays(props: {
             onNavigate={props.overlays.navigate}
             onClose={() => props.overlays.navigate(null)}
             onRename={canRename() ? () => setRenaming(true) : undefined}
+            canManage={props.canManage}
           />
         )}
       </Show>

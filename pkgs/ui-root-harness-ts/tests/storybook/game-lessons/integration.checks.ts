@@ -38,7 +38,13 @@ const moves: Record<string, Move> = {
   },
   battleship: async (page) => {
     await page.getByTestId('practice-board-target-f10').click();
-    await page.getByTestId('practice-board-fire').click();
+    await page
+      .locator('#storybook-root')
+      .evaluate((root) =>
+        root.dispatchEvent(
+          new CustomEvent('advance-story-time', { detail: 900 })
+        )
+      );
   },
   hearts: tap('practice-board-card-2C'),
   pong: (page) => page.getByTestId('practice-board').press('ArrowUp'),
