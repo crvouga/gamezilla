@@ -240,12 +240,6 @@
       "@pkgs/dev-owner-server-ts/*": ["./pkgs/dev-owner-server-ts/src/*"],
       "@pkgs/device-client-ts/*": ["./pkgs/device-client-ts/src/*"],
       "@pkgs/device-shared-ts/*": ["./pkgs/device-shared-ts/src/*"],
-      "@pkgs/distributed-lock-server-ts/*": [
-        "./pkgs/distributed-lock-server-ts/src/*"
-      ],
-      "@pkgs/distributed-lock-shared-ts/*": [
-        "./pkgs/distributed-lock-shared-ts/src/*"
-      ],
       "@pkgs/dmn-server-ts/*": ["./pkgs/dmn-server-ts/src/*"],
       "@pkgs/dmn-shared-ts/*": ["./pkgs/dmn-shared-ts/src/*"],
       "@pkgs/entity-store-shared-ts/*": ["./pkgs/entity-store-shared-ts/src/*"],
