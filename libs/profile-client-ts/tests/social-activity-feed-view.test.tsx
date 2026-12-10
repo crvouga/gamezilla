@@ -190,7 +190,7 @@ const NOISY_HISTORY: readonly ActivityFeedItem[] = [
       id: `puzzle:${String(index)}`,
       kind: 'puzzle',
       createdAt: `2026-12-09T05:5${String(7 - index)}:00.000Z`,
-      gameId: 'numberlink',
+      gameId: 'path-link',
       body: title,
       reactions: [{ emoji: 'fire', count: 1 }],
     })
@@ -253,14 +253,14 @@ test('groups same-day activity into neutral lines with game art and friend avata
 
   expect(screen.getByText('Solved 3 puzzles')).toBeDefined();
   expect(
-    screen.getByText('Numberlink · Ribbons 3, Ribbons 2, Ribbons 1')
+    screen.getByText('Path link · Ribbons 3, Ribbons 2, Ribbons 1')
   ).toBeDefined();
   expect(screen.getByText('Made 2 new friends')).toBeDefined();
   expect(screen.getByRole('link', { name: 'bob' })).toBeDefined();
   expect(screen.getByRole('link', { name: 'cleo' })).toBeDefined();
-  expect(screen.getByTestId('art-game-numberlink')).toBeDefined();
+  expect(screen.getByTestId('art-game-path-link')).toBeDefined();
   expect(screen.getByTestId('art-user-bob')).toBeDefined();
-  expect(drawn).toEqual(['game:numberlink', 'user:bob']);
+  expect(drawn).toEqual(['game:path-link', 'user:bob']);
 
   expect(screen.queryByText(/❤️|🔥/u)).toBeNull();
   expect(screen.queryByRole('button', { name: 'React' })).toBeNull();
