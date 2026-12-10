@@ -1,0 +1,4 @@
+{
+  "summary": "Two devices of one person in the same space showed different puzzle packs, because the open pack or puzzle lived only in each device's address.",
+  "regressionTest": "libs/game-puzzle-shared-ts/tests/content-trail-devices.test.ts"
+}
