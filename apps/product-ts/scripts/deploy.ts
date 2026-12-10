@@ -10,6 +10,9 @@ import {
 } from '@libs/infra-server-ts/worker-deploy';
 import {
   assertRoomNamespacePreserved,
+  assertWorkerRetirable,
+  domainsToMove,
+  retiredWorker,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
 import { mobileAssociations } from '@libs/product-identity-shared-ts/mobile-identity';
@@ -97,6 +100,18 @@ const env = activeEnvFile();
 const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };
 const state = workerState(env);
 const before = await state.namespaces();
+const route = {
+  check: async (): Promise<void> => {
+    for (const domain of domainsToMove(env, await state.domains()))
+      await state.attachDomain(domain);
+  },
+  point: async (): Promise<void> => {
+    for (const domain of domainsToMove(env, await state.domains())) {
+      await state.attachDomain({ ...domain, service: env.worker.name });
+      ok('Custom domain', `${domain.hostname} → ${env.worker.name}`);
+    }
+  },
+};
 const release = {
   appDir: productDir,
   secrets,
@@ -105,7 +120,36 @@ const release = {
     roomMigrations: roomMigrations(env, before),
   },
   message: commitHash,
+  handover: await handoverPending(),
+  route,
 };
+
+async function retiredWorkerLeft(): Promise<string | undefined> {
+  const retired = retiredWorker(env);
+  return retired !== undefined && (await state.scriptExists(retired))
+    ? retired
+    : undefined;
+}
+
+async function handoverPending(): Promise<boolean> {
+  return (
+    !(await state.scriptExists(env.worker.name)) ||
+    domainsToMove(env, await state.domains()).length > 0 ||
+    (await retiredWorkerLeft()) !== undefined
+  );
+}
+
+async function deleteRetiredWorker(): Promise<void> {
+  const retired = await retiredWorkerLeft();
+  if (retired === undefined) return;
+  assertWorkerRetirable(
+    retired,
+    await state.namespaces(),
+    await state.domains()
+  );
+  await state.deleteScript(retired);
+  ok('Previous Worker', `deleted ${retired}`);
+}
 
 if (phase === 'upload') {
   const upload = await (async () => {
@@ -128,6 +172,7 @@ if (phase === 'upload') {
     const result = await goLiveAppWorker(release);
     ok('Application Worker', `version ${result.versionId}`);
     assertRoomNamespacePreserved(env, before, await state.namespaces());
+    await deleteRetiredWorker();
   } finally {
     cleanupProductDist();
   }

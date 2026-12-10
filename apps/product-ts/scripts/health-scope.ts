@@ -104,7 +104,6 @@ export function parseCli(argv: readonly string[]): Cli {
 }
 
 export function targetEnv(target: string): string | null {
-  if (target === 'dev' || target === 'test') return 'dev';
   if (target === 'prd' || target === 'production') return 'prd';
   return null;
 }

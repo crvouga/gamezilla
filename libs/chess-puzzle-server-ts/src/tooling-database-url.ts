@@ -1,7 +1,10 @@
 // @io-wall-ok environment
-import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
-import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
+import {
+  PRODUCTION_ENV_NAMES,
+  type SecretsEnv,
+  secretsEnv,
+} from '@libs/infra-shared-ts/envs';
 import { assertNonProdDatabaseUrlForTooling } from '@pkgs/database-url-policy-server-ts/database-url-policy-tooling';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -13,13 +16,13 @@ export type ToolingDatabaseUrlArgs = {
   readonly http: HttpClient;
   readonly repoRoot: string;
   readonly surface: string;
-  readonly guardEnv?: (env: EnvFile) => void;
+  readonly guardEnv?: (env: SecretsEnv) => void;
 };
 
 export async function resolveToolingDatabaseUrl(
   args: ToolingDatabaseUrlArgs
-): Promise<{ readonly databaseUrl: string; readonly env: EnvFile }> {
-  const env = envFile(
+): Promise<{ readonly databaseUrl: string; readonly env: SecretsEnv }> {
+  const env = secretsEnv(
     process.env['SECRETS_ENV']?.trim() ||
       (await resolveSecretsScope(args.configStore)).env
   );

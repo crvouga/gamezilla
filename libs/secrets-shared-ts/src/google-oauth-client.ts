@@ -1,5 +1,4 @@
-import type { EnvFile } from '@libs/infra-shared-ts/env-file';
-import { oauthCallbackOrigin } from '@libs/infra-shared-ts/env-file';
+import type { SecretsEnv } from '@libs/infra-shared-ts/envs';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -8,8 +7,10 @@ const GOOGLE_CALLBACK_PATH = '/api/auth/callback/google';
 
 const PROBE_CODE_VERIFIER = 'health-probe-code-verifier-0123456789abcdefghijk';
 
-export function googleRedirectUri(env: EnvFile): string {
-  return `${oauthCallbackOrigin(env)}${GOOGLE_CALLBACK_PATH}`;
+export function googleRedirectUri(
+  env: Pick<SecretsEnv, 'oauthCallbackOrigin'>
+): string {
+  return `${env.oauthCallbackOrigin}${GOOGLE_CALLBACK_PATH}`;
 }
 
 export type GoogleClientVerdict =

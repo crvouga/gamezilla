@@ -53,12 +53,8 @@ variable "worker" {
   type = object({
     name                = string
     transfer_rooms_from = optional(string)
-    room_namespace_resolution = optional(object({
-      source_id = string
-      target_id = string
-    }))
-    retire            = optional(list(string), [])
-    admin_account_ids = optional(list(string), [])
+    retire              = optional(list(string), [])
+    admin_account_ids   = optional(list(string), [])
   })
 }
 

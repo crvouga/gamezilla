@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process
 import { join } from 'node:path';
-import { ENV_FILES } from '@libs/infra-shared-ts/envs';
+import { LOCAL_SECRETS_ENV, secretsEnv } from '@libs/infra-shared-ts/envs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
 import { fieldOf, stringOf } from '@libs/secrets-server-ts/json-shape';
@@ -12,7 +12,6 @@ import {
 import { validateSecretOrError } from '@libs/secrets-shared-ts/secret';
 import { SHARED_SECRETS_ENV } from '@libs/secrets-shared-ts/shared-secrets';
 import { TURBO_TEAM, TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { capture, run, which } from '@pkgs/os-server-ts/command';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
@@ -65,7 +64,7 @@ function revokeToken(id: string): void {
 async function writeToken(value: string): Promise<void> {
   const shared = new Map(await exportOwnSecretsLive(SHARED_SECRETS_ENV));
   const error = await validateSecretOrError(TURBO_TOKEN, {
-    env: present(ENV_FILES['dev'], "ENV_FILES['dev']"),
+    env: secretsEnv(LOCAL_SECRETS_ENV),
     secretValue: value,
     secrets: shared,
   });
