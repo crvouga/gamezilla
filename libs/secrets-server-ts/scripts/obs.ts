@@ -1,5 +1,5 @@
 // @io-wall-ok process environment
-import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
+import { PRODUCTION_ENV_NAMES, secretsEnv } from '@libs/infra-shared-ts/envs';
 import { exportSecretsMap } from '@libs/secrets-server-ts/secrets-io';
 import {
   fillUnsetEnv,
@@ -32,7 +32,7 @@ async function loadQueryCredentials(
 const { env: named, argv } = takeEnvFlag(process.argv.slice(2));
 if (named !== undefined) {
   try {
-    envFile(named);
+    secretsEnv(named);
   } catch (error) {
     process.stderr.write(
       `obs: --env ${named}: ${error instanceof Error ? error.message : String(error)}\n`

@@ -1,9 +1,9 @@
 // @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
-import { ENV_FILES } from '@libs/infra-shared-ts/envs';
+import { SECRETS_ENVS } from '@libs/infra-shared-ts/envs';
 import { FOUNDATION_SECRETS } from '@libs/infra-shared-ts/foundation-secrets';
 import { GITHUB_REPOSITORY } from '@libs/infra-shared-ts/global';
-import { activeEnvFile } from '@libs/secrets-shared-ts/secret';
+import { activeSecretsEnv } from '@libs/secrets-shared-ts/secret';
 import { REPO_ROOT } from './paths';
 
 const REPO_LEVEL_SECRETS = new Set<string>(['TURBO_TOKEN']);
@@ -28,10 +28,9 @@ function githubSecretName(name: string): string {
 }
 
 function githubEnvFor(env?: string): string | null {
-  const resolved = (env ?? activeEnvFile().env).trim();
+  const resolved = (env ?? activeSecretsEnv().env).trim();
   if (resolved === 'shared' || resolved === 'prd') return 'production';
-  const entry = ENV_FILES[resolved];
-  return entry?.suffix ?? resolved;
+  return SECRETS_ENVS[resolved]?.githubEnvironment ?? resolved;
 }
 
 function isVariable(name: string): boolean {
@@ -115,7 +114,7 @@ export async function setSecretIn(
 }
 
 export async function setSecret(name: string, value: string): Promise<void> {
-  await setSecretIn(activeEnvFile().env, name, value);
+  await setSecretIn(activeSecretsEnv().env, name, value);
 }
 
 export async function deleteSecretIn(env: string, name: string): Promise<void> {
@@ -135,7 +134,7 @@ export async function deleteSecretIn(env: string, name: string): Promise<void> {
 }
 
 export async function deleteSecret(name: string): Promise<void> {
-  await deleteSecretIn(activeEnvFile().env, name);
+  await deleteSecretIn(activeSecretsEnv().env, name);
 }
 
 export async function fetchSecretFrom(

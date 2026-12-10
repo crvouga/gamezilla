@@ -7,7 +7,11 @@ const namespaceSchema = z.object({
   script: z.string(),
   class: z.string(),
 });
-const domainSchema = z.object({ hostname: z.string(), service: z.string() });
+const domainSchema = z.object({
+  hostname: z.string(),
+  service: z.string(),
+  zone_id: z.string(),
+});
 const bindingSchema = z.object({
   name: z.string(),
   type: z.string(),
@@ -47,6 +51,43 @@ export class WorkerState {
       .object({ success: z.literal(true), result: z.unknown() })
       .parse(await response.json());
     return envelope.result;
+  }
+
+  private async write(
+    method: 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown
+  ): Promise<void> {
+    const response = await this.http.fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${this.accountId}/${path}`,
+      {
+        method,
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }
+    );
+    const envelope = z
+      .object({ success: z.boolean() })
+      .safeParse(await response.json().catch(() => null));
+    if (!response.ok || !envelope.success || !envelope.data.success)
+      throw new Error(
+        `Cloudflare ${method} ${path}: HTTP ${String(response.status)}`
+      );
+  }
+
+  async attachDomain(domain: WorkerDomain): Promise<void> {
+    await this.write('PUT', 'workers/domains', {
+      hostname: domain.hostname,
+      service: domain.service,
+      zone_id: domain.zone_id,
+    });
+  }
+
+  async deleteScript(script: string): Promise<void> {
+    await this.write('DELETE', `workers/scripts/${script}?force=true`);
   }
 
   async namespaces(): Promise<readonly WorkerNamespace[]> {

@@ -33,7 +33,6 @@
         "@libs/db-shared-ts#src",
         "@libs/game-catalog-shared-ts#src",
         "@libs/games-shared-ts#src",
-        "@libs/infra-server-ts#src",
         "@libs/infra-shared-ts#src",
         "@libs/moderation-shared-ts#src",
         "@libs/observability-shared-ts#src",

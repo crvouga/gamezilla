@@ -17,10 +17,6 @@ export const envFileSchema = z
       .object({
         name: slug,
         transfer_rooms_from: slug.optional(),
-        room_namespace_resolution: z
-          .object({ source_id: id, target_id: id })
-          .strict()
-          .optional(),
         adsense: z
           .object({
             publisher_id: z
@@ -76,7 +72,7 @@ export type EnvFile = z.infer<typeof envFileSchema>;
 
 export type EnvProtection = EnvFile['protection'];
 
-export function isProductionEnv(env: EnvFile): boolean {
+export function isProductionEnv(env: Pick<EnvFile, 'protection'>): boolean {
   return env.protection === 'production';
 }
 

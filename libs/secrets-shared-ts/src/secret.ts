@@ -1,9 +1,12 @@
 // @io-wall-ok environment
-import type { EnvFile } from '@libs/infra-shared-ts/env-file';
-import { envFile } from '@libs/infra-shared-ts/envs';
+import {
+  LOCAL_SECRETS_ENV,
+  type SecretsEnv,
+  secretsEnv,
+} from '@libs/infra-shared-ts/envs';
 
 export type SecretInput = {
-  readonly env: EnvFile;
+  readonly env: SecretsEnv;
   readonly secretValue: string;
   readonly secrets: ReadonlyMap<string, string>;
 };
@@ -75,6 +78,6 @@ export function requireHttpsUrl(value: string, label?: string): void {
   }
 }
 
-export function activeEnvFile(): EnvFile {
-  return envFile((process.env['SECRETS_ENV'] ?? 'dev').trim());
+export function activeSecretsEnv(): SecretsEnv {
+  return secretsEnv((process.env['SECRETS_ENV'] ?? LOCAL_SECRETS_ENV).trim());
 }
