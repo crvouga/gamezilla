@@ -1,5 +1,6 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { isPkServed, keyServes, predicateServes } from './coverage';
 import type { AccessPath } from './types';
 
 const PK_COL = 'id';
@@ -37,16 +38,7 @@ export function pathKeyColumns(path: AccessPath): readonly string[] {
 }
 
 export function isPkOnlyPath(path: AccessPath): boolean {
-  if (path.equality.length === 0) return false;
-  const eqs = [...new Set(path.equality)];
-  if (eqs.length !== 1 || eqs[0] !== PK_COL) return false;
-  for (let i = 0; i < path.range.length; i++) {
-    if (path.range[i] !== PK_COL) return false;
-  }
-  for (let i = 0; i < path.orderBy.length; i++) {
-    if (path.orderBy[i] !== PK_COL) return false;
-  }
-  return true;
+  return isPkServed(path);
 }
 
 export function schemaCoversPath(
@@ -56,17 +48,14 @@ export function schemaCoversPath(
   assert.ok(index !== undefined, 'index required');
   assert.ok(path !== undefined, 'path required');
   if (index.table !== path.table) return false;
-  const indexPredicate = index.predicate ?? null;
-  if (indexPredicate !== null && indexPredicate !== path.partialPredicate) {
+  if (!predicateServes(index.predicate ?? null, path.partialPredicate)) {
     return false;
   }
-  const key = pathKeyColumns(path);
-  if (key.length === 0) return false;
-  if (index.columns.length < key.length) return false;
-  for (let i = 0; i < key.length; i++) {
-    if (index.columns[i] !== key[i]) return false;
-  }
-  return true;
+  return keyServes(
+    index.columns,
+    pathKeyColumns(path),
+    new Set(path.equality).size
+  );
 }
 
 export function anySchemaCoversPath(

@@ -2,6 +2,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { compareNames, compareSkipped } from './compare';
 import type { Config } from './config';
+import { keyServes, predicateServes } from './coverage';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
 import type {
@@ -21,29 +22,38 @@ function sameKeyColumn(actual: IndexColumn, target: IndexColumn): boolean {
   );
 }
 
+function sameColumnOptions(columns: readonly IndexColumn[]): boolean {
+  const first = present(columns[0], 'columns[0]');
+  return columns.every((column) =>
+    sameKeyColumn({ ...column, name: first.name }, first)
+  );
+}
+
 function hasKeyPrefix(kept: Candidate, cand: Candidate): boolean {
   assert.ok(kept !== undefined && cand !== undefined, 'candidates required');
   if (kept.definition.table !== cand.definition.table) return false;
-  const kp = kept.definition.predicate ?? '';
-  const cp = cand.definition.predicate ?? '';
-  if (kp !== cp) return false;
+  if (!predicateServes(kept.definition.predicate, cand.definition.predicate)) {
+    return false;
+  }
   const kc = kept.definition.columns;
   const cc = cand.definition.columns;
   if (kc.length < cc.length) return false;
-  return cc.every((column, i) =>
-    sameKeyColumn(present(kc[i], 'kc[i]'), column)
+  const eq = cand.equalityColumns ?? 0;
+  return (
+    (eq === 0 || sameColumnOptions([...kc.slice(0, eq), ...cc.slice(0, eq)])) &&
+    keyServes(
+      kc.map((c) => c.name),
+      cc.map((c) => c.name),
+      eq
+    ) &&
+    cc.every(
+      (column, i) => i < eq || sameKeyColumn(present(kc[i], 'kc[i]'), column)
+    )
   );
 }
 
 export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
-  return (
-    hasKeyPrefix(kept, cand) &&
-    cand.definition.include.every(
-      (column) =>
-        kept.definition.include.includes(column) ||
-        kept.definition.columns.some((key) => key.name === column)
-    )
-  );
+  return hasKeyPrefix(kept, cand);
 }
 
 function score(cand: Candidate, evals: ReadonlyMap<string, Eval>): number {
@@ -58,8 +68,9 @@ function mergeInclude(
   maxIncludeColumns: number
 ): Candidate | null {
   assert.ok(a.definition.table === b.definition.table, 'same table');
+  const keys = new Set(a.definition.columns.map((column) => column.name));
   const set = new Set([...a.definition.include, ...b.definition.include]);
-  const include = [...set].sort();
+  const include = [...set].filter((column) => !keys.has(column)).sort();
   if (include.length > maxIncludeColumns) return null;
   const definition = { ...a.definition, include };
   return {
@@ -138,17 +149,10 @@ function tryCoverOrKeep(
 ): void {
   for (let i = 0; i < list.length; i++) {
     const kept = present(list[i], 'list[i]');
-    if (
-      kept.definition.columns.length === candidate.definition.columns.length &&
-      hasKeyPrefix(kept, candidate)
-    ) {
-      const merged = mergeInclude(kept, candidate, maxIncludeColumns);
-      if (merged !== null) {
-        list[i] = merged;
-        return;
-      }
-    }
-    if (isPrefixCovered(kept, candidate)) return;
+    if (!hasKeyPrefix(kept, candidate)) continue;
+    const merged = mergeInclude(kept, candidate, maxIncludeColumns);
+    if (merged !== null) list[i] = merged;
+    return;
   }
   list.push(candidate);
 }
@@ -162,6 +166,10 @@ function greedyByPrefix(
   sorted.sort((a, b) => {
     const lenDiff = b.definition.columns.length - a.definition.columns.length;
     if (lenDiff !== 0) return lenDiff;
+    const fullDiff =
+      Number(a.definition.predicate !== null) -
+      Number(b.definition.predicate !== null);
+    if (fullDiff !== 0) return fullDiff;
     return score(b, evalMap) - score(a, evalMap);
   });
   const byTable = new Map<string, Candidate[]>();
@@ -174,7 +182,37 @@ function greedyByPrefix(
     }
     tryCoverOrKeep(list, c, maxIncludeColumns);
   }
+  for (const [table, list] of byTable) {
+    const sources = filtered.filter((c) => c.definition.table === table);
+    byTable.set(table, withoutUnnecessary(list, sources, evalMap));
+  }
   return byTable;
+}
+
+function withoutUnnecessary(
+  kept: readonly Candidate[],
+  sources: readonly Candidate[],
+  evalMap: ReadonlyMap<string, Eval>
+): Candidate[] {
+  const weakestFirst = [...kept].sort((a, b) => {
+    const diff = score(a, evalMap) - score(b, evalMap);
+    return diff !== 0 ? diff : compareNames(a.name, b.name);
+  });
+  let current = [...kept];
+  for (const index of weakestFirst) {
+    const others = current.filter((other) => other !== index);
+    const replaceable = sources
+      .filter((source) => hasKeyPrefix(index, source))
+      .every((source) => others.some((other) => hasKeyPrefix(other, source)));
+    if (replaceable) current = others;
+  }
+  assert.ok(
+    sources.every((source) =>
+      current.some((index) => hasKeyPrefix(index, source))
+    ),
+    'consolidation must keep every source access served'
+  );
+  return current;
 }
 
 function applyTableBudgets(

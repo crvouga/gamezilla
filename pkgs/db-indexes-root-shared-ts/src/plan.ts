@@ -6,6 +6,7 @@ import { compareNames } from './compare';
 import type { Config } from './config';
 import { resolveConfig } from './config';
 import { consolidateCandidates } from './consolidate';
+import { keyServes, predicateServes } from './coverage';
 import type { IngestedStatement } from './ingest';
 import { ingestManifest } from './ingest';
 import { assertWithinLimit, LIMITS } from './limits';
@@ -154,32 +155,11 @@ function pushCreateActions(args: {
   }
 }
 
-function predicateCoveredBy(
-  existingPred: string | null,
-  targetPred: string | null
-): boolean {
-  return existingPred === null || existingPred === targetPred;
-}
-
 function columnsCoveredBy(
   targetCols: readonly string[],
   existingCols: readonly string[]
 ): boolean {
-  if (targetCols.length > existingCols.length) return false;
-  for (let i = 0; i < targetCols.length; i++) {
-    if (targetCols[i] !== existingCols[i]) return false;
-  }
-  return true;
-}
-
-function includeCoveredBy(
-  targetInclude: readonly string[],
-  existingCols: readonly string[],
-  existingInclude: readonly string[]
-): boolean {
-  if (targetInclude.length === 0) return true;
-  const covered = new Set([...existingCols, ...existingInclude]);
-  return targetInclude.every((col) => covered.has(col));
+  return keyServes(existingCols, targetCols, 0);
 }
 
 export function isOwnedCoveredByValidIndex(
@@ -193,9 +173,8 @@ export function isOwnedCoveredByValidIndex(
       other.isValid &&
       other.table === owned.table &&
       (!other.isOwned || desiredNames.has(other.name)) &&
-      predicateCoveredBy(other.predicate, owned.predicate) &&
-      columnsCoveredBy(owned.columns, other.columns) &&
-      includeCoveredBy(owned.include, other.columns, other.include)
+      predicateServes(other.predicate, owned.predicate) &&
+      columnsCoveredBy(owned.columns, other.columns)
   );
 }
 
@@ -212,9 +191,8 @@ function filterSchemaCoveredCandidates(args: {
     const covering = nonOwned.find(
       (ix) =>
         ix.table === cand.definition.table &&
-        predicateCoveredBy(ix.predicate, cand.definition.predicate) &&
-        columnsCoveredBy(targetCols, ix.columns) &&
-        includeCoveredBy(cand.definition.include, ix.columns, ix.include)
+        predicateServes(ix.predicate, cand.definition.predicate) &&
+        keyServes(ix.columns, targetCols, cand.equalityColumns ?? 0)
     );
     if (covering !== undefined) {
       args.skipped.push({
