@@ -294,7 +294,9 @@ test('a hostname that cannot be moved stops the release before anything ships', 
         ...REQUEST,
         route: {
           check: async () => {
-            throw new Error('Cloudflare PUT workers/domains: HTTP 403');
+            throw new Error(
+              'Cloudflare PUT workers/scripts/app-production/domains/records: HTTP 403'
+            );
           },
           point: async () => {},
         },

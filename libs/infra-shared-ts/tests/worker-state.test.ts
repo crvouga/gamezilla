@@ -158,12 +158,13 @@ async function movesDomainsAndDeletesScripts(): Promise<void> {
   await state.deleteScript('app-prod');
   expect(requests).toEqual([
     {
-      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/domains',
+      url: 'https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/app-production/domains/records',
       method: 'PUT',
       body: {
-        hostname: 'app.example.test',
-        service: 'app-production',
-        zone_id: 'zone',
+        override_scope: false,
+        override_existing_origin: true,
+        override_existing_dns_record: false,
+        origins: [{ hostname: 'app.example.test', zone_id: 'zone' }],
       },
     },
     {
@@ -188,10 +189,40 @@ async function movesDomainsAndDeletesScripts(): Promise<void> {
   }
 }
 
+async function refusedDomainMoveNamesCloudflareError(): Promise<void> {
+  const state = new WorkerState(
+    {
+      fetch: async () =>
+        Response.json(
+          {
+            success: false,
+            errors: [{ code: 100117, message: 'hostname already in use' }],
+          },
+          { status: 409 }
+        ),
+    },
+    'account',
+    'token'
+  );
+  await expect(
+    state.attachDomain({
+      hostname: 'app.example.test',
+      service: 'app-production',
+      zone_id: 'zone',
+    })
+  ).rejects.toThrow(
+    'Cloudflare PUT workers/scripts/app-production/domains/records: HTTP 409 (100117 hostname already in use)'
+  );
+}
+
 describe('Cloudflare Worker inventory', () => {
   test(
-    'moves a custom domain and deletes a script, failing on any refusal',
+    'moves a custom domain off another Worker and deletes a script, failing on any refusal',
     movesDomainsAndDeletesScripts
+  );
+  test(
+    'a refused domain move names the Cloudflare error',
+    refusedDomainMoveNamesCloudflareError
   );
   test(
     'only an explicit missing-script response confirms Worker absence',

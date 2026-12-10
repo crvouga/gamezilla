@@ -17,6 +17,12 @@ const bindingSchema = z.object({
   type: z.string(),
   namespace_id: z.string().optional(),
 });
+const writeEnvelopeSchema = z.object({
+  success: z.boolean(),
+  errors: z
+    .array(z.object({ code: z.number(), message: z.string() }))
+    .nullish(),
+});
 const NAMESPACE_PAGE_SIZE = 100;
 const MAX_NAMESPACE_PAGES = 1000;
 const MISSING_WORKER = Symbol('missing-worker');
@@ -69,21 +75,32 @@ export class WorkerState {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       }
     );
-    const envelope = z
-      .object({ success: z.boolean() })
-      .safeParse(await response.json().catch(() => null));
-    if (!response.ok || !envelope.success || !envelope.data.success)
+    const envelope = writeEnvelopeSchema.safeParse(
+      await response.json().catch(() => null)
+    );
+    if (!response.ok || !envelope.success || !envelope.data.success) {
+      const errors = envelope.success
+        ? (envelope.data.errors ?? [])
+            .map((error) => `${String(error.code)} ${error.message}`)
+            .join('; ')
+        : '';
       throw new Error(
-        `Cloudflare ${method} ${path}: HTTP ${String(response.status)}`
+        `Cloudflare ${method} ${path}: HTTP ${String(response.status)}${errors.length > 0 ? ` (${errors})` : ''}`
       );
+    }
   }
 
   async attachDomain(domain: WorkerDomain): Promise<void> {
-    await this.write('PUT', 'workers/domains', {
-      hostname: domain.hostname,
-      service: domain.service,
-      zone_id: domain.zone_id,
-    });
+    await this.write(
+      'PUT',
+      `workers/scripts/${domain.service}/domains/records`,
+      {
+        override_scope: false,
+        override_existing_origin: true,
+        override_existing_dns_record: false,
+        origins: [{ hostname: domain.hostname, zone_id: domain.zone_id }],
+      }
+    );
   }
 
   async deleteScript(script: string): Promise<void> {
