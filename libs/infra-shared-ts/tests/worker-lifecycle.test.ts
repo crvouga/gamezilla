@@ -16,6 +16,7 @@ import {
   assertRoomNamespacePreserved,
   assertWorkerRetirable,
   domainsToMove,
+  envDomains,
   ROOM_MIGRATION_TAG,
   retiredWorker,
   roomMigrations,
@@ -248,6 +249,23 @@ const registerCutoverTests = (): void => {
       )
     ).toEqual([]);
     expect(() => domainsToMove(prd, live.slice(1))).toThrow(
+      'apply the edge stack first'
+    );
+  });
+
+  test('the new Worker claims every hostname at once, even mid-move, and nothing else', () => {
+    const [first, ...rest] = hosts;
+    if (first === undefined) throw new Error('prd has no hosts');
+    const unrelated = domain('other.example.test', 'someone-else');
+    const partial = [
+      unrelated,
+      domain(first, prd.worker.name),
+      ...rest.map((host) => domain(host, previous)),
+    ];
+    expect(envDomains(prd, partial).map((item) => item.hostname)).toEqual(
+      hosts
+    );
+    expect(() => envDomains(prd, [unrelated])).toThrow(
       'apply the edge stack first'
     );
   });
