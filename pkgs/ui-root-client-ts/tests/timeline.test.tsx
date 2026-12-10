@@ -51,3 +51,23 @@ test('renders chronological groups with ordered entries, tones, and emphasis', (
   expect(entries?.[1]?.getAttribute('data-emphasized')).toBe('true');
   expect(entries?.[1]?.textContent).toContain('Footer slot');
 });
+
+test('is comfortable by default and packs entries into a dense feed when compact', () => {
+  const { container } = render(() => (
+    <ThemeProvider fixedLayout={{ width: 640, height: 800 }}>
+      <Timeline label="Comfortable">
+        <TimelineGroup>
+          <TimelineEntry timestamp="3:42 PM">One</TimelineEntry>
+        </TimelineGroup>
+      </Timeline>
+      <Timeline label="Compact" density="compact">
+        <TimelineGroup>
+          <TimelineEntry timestamp="3:42 PM">Two</TimelineEntry>
+        </TimelineGroup>
+      </Timeline>
+    </ThemeProvider>
+  ));
+  const timelines = container.querySelectorAll('[data-component="Timeline"]');
+  expect(timelines[0]?.getAttribute('data-density')).toBe('comfortable');
+  expect(timelines[1]?.getAttribute('data-density')).toBe('compact');
+});
