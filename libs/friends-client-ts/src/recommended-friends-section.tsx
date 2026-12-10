@@ -5,6 +5,7 @@ import {
 } from '@libs/friends-shared-ts/recommended-friends-query';
 import { sendFriendRequestMutation } from '@libs/friends-shared-ts/send-friend-request-mutation';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
+import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
@@ -49,7 +50,8 @@ function ReasonBadge(props: {
   return <Badge label={label()} intent="neutral" size="sm" />;
 }
 
-function RecommendedFriendCard(props: {
+/** One suggested person: their own avatar, name, reasons and an Add. */
+export function RecommendedFriendCard(props: {
   readonly person: RecommendedFriend;
   readonly sent: boolean;
   readonly onOpen: () => void;
@@ -62,10 +64,10 @@ function RecommendedFriendCard(props: {
         <Pressable onPress={props.onOpen}>
           <StackHorizontal align="center" gap="md">
             <DeviceAvatar
-              avatarConfig={null}
+              avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
               seedFallback={props.person.userId}
+              name={props.person.displayName ?? props.person.username}
               size="md"
-              vividBackdrop={false}
             />
             <StackVertical gap="xs">
               <P variant="label">

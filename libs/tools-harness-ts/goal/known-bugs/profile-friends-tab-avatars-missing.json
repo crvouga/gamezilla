@@ -1,0 +1,4 @@
+{
+  "summary": "A profile's Friends tab drew every friend with the empty person placeholder because each row passed a null avatar config instead of the one the userFriendsList query returns. Each row now shows the friend's own avatar, or their tinted initials when they have none.",
+  "regressionTest": "libs/friends-client-ts/tests/friend-lists-show-avatars.test.tsx"
+}
