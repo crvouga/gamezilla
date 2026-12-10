@@ -165,13 +165,18 @@ export class AnonUserService {
     const row = await this.readUserRow(userId);
     if (row === null || !isAnonFlag(row.is_anon)) return null;
     if (row.synthetic_at !== null) return userId;
+    await this.markUserSynthetic(userId, now);
+    return userId;
+  }
+
+  async markUserSynthetic(userId: string, now: () => number): Promise<void> {
+    assertUuid(userId, 'userId must be UUID');
     const nowIso = managedUpdatedAtIso(now);
     await this.tx.run(sql<void>`
       UPDATE auth_users
       SET synthetic_at = ${nowIso}, updated_at = ${nowIso}
       WHERE id = ${userId} AND synthetic_at IS NULL AND deleted_at IS NULL
     `);
-    return userId;
   }
 
   async clearUserAnonFlag(userId: string, now: () => number): Promise<void> {
