@@ -50,6 +50,7 @@ export const Handles = {
   spaceJoinRetry: 'space-join-retry',
   spaceStopped: 'space-stopped',
   spaceStoppedBack: 'space-stopped-back',
+  spaceStoppedLastGame: 'space-stopped-last-game',
   spaceHostOffline: 'space-host-offline',
   spacePerson: (memberId: string) => `space-person-${memberId}`,
   spaceMemberIdle: (memberId: string) => `space-member-idle-${memberId}`,

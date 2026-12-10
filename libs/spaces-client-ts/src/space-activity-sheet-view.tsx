@@ -41,7 +41,16 @@ export type SpaceActivitySheetViewProps = {
   readonly onClose: () => void;
 };
 
-function ActivityList(props: SpaceActivitySheetViewProps): JSX.Element {
+export type SpaceActivityTimelineProps = {
+  readonly days: readonly SpaceActivityDay[];
+  readonly earlier: number;
+  readonly onShowEarlier: () => void;
+};
+
+/** The space's activity as a timeline of days, newest first. */
+export function SpaceActivityTimeline(
+  props: SpaceActivityTimelineProps
+): JSX.Element {
   const { t } = useLingui();
   return (
     <Show
@@ -119,7 +128,11 @@ export function SpaceActivitySheetView(
       >
         {() => (
           <StackVertical paddingY="md" gap="sm">
-            <ActivityList {...props} />
+            <SpaceActivityTimeline
+              days={props.days}
+              earlier={props.earlier}
+              onShowEarlier={props.onShowEarlier}
+            />
           </StackVertical>
         )}
       </Tabs>
