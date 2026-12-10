@@ -20,8 +20,7 @@
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
-    "@pkgs/uuid-shared-ts": "workspace:*",
-    "zod": "catalog:"
+    "@pkgs/uuid-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/property-shared-ts": "workspace:*",
@@ -29,7 +28,8 @@
     "@types/pg": "catalog:",
     "@typescript/native": "catalog:",
     "fast-check": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   },
   "category": "isomorphic",
   "gameApi": [
