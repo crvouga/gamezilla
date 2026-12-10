@@ -34,6 +34,7 @@ type SendOptions = {
   pictures?: readonly Blob[];
   attachments?: readonly File[];
   origin?: string;
+  signedInAs?: 'member' | 'developer' | 'stranger';
 };
 
 function reportForm(
@@ -66,7 +67,12 @@ function sendFor(app: App, clock: Clock) {
       new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
         method: 'POST',
         body: reportForm(index, options, clock),
-        headers: { Origin: options.origin ?? ORIGIN },
+        headers: {
+          Origin: options.origin ?? ORIGIN,
+          ...(options.signedInAs
+            ? { Authorization: `Bearer ${options.signedInAs}` }
+            : {}),
+        },
       })
     );
 }
@@ -103,6 +109,14 @@ function backend() {
     },
     clock,
     allowedOrigins: [ORIGIN],
+    dailyLimitFor: (request) => {
+      const bearer = request.headers.get('Authorization');
+      if (bearer === 'Bearer stranger')
+        return Promise.reject(new Error('session check failed'));
+      if (bearer === 'Bearer member') return Promise.resolve(100);
+      if (bearer === 'Bearer developer') return Promise.resolve(null);
+      return Promise.resolve(20);
+    },
   });
   return {
     app,
@@ -151,16 +165,50 @@ test("another device cannot send under a bug report's id", async () => {
   expect(issues).toHaveLength(1);
 });
 
-test('a device sends ten bug reports a day, and again the next day', async () => {
+test('a guest device sends twenty bug reports a day, and again the next day', async () => {
   const { clock, issues, send } = backend();
-  for (let index = 1; index <= 10; index++)
+  for (let index = 1; index <= 20; index++)
     expect((await send(index)).status).toBe(201);
-  expect((await send(11)).status).toBe(429);
-  expect((await send(12, { reporterId: BOB })).status).toBe(201);
+  expect((await send(21)).status).toBe(429);
+  expect((await send(22, { reporterId: BOB })).status).toBe(201);
   expect((await send(3)).status).toBe(200);
   clock.advance(DAY_MS);
-  expect((await send(11)).status).toBe(201);
-  expect(issues).toHaveLength(12);
+  expect((await send(21)).status).toBe(201);
+  expect(issues).toHaveLength(22);
+});
+
+test('a signed-in person sends a hundred bug reports a day from one device', async () => {
+  const { send } = backend();
+  for (let index = 1; index <= 100; index++)
+    expect((await send(index, { signedInAs: 'member' })).status).toBe(201);
+  expect((await send(101, { signedInAs: 'member' })).status).toBe(429);
+});
+
+test('a developer is never held back by a daily bug report limit', async () => {
+  const { issues, send } = backend();
+  for (let index = 1; index <= 120; index++)
+    expect((await send(index, { signedInAs: 'developer' })).status).toBe(201);
+  expect(issues).toHaveLength(120);
+});
+
+test('a sender whose sign-in cannot be checked is counted as a guest', async () => {
+  const { send } = backend();
+  for (let index = 1; index <= 20; index++)
+    expect((await send(index, { signedInAs: 'stranger' })).status).toBe(201);
+  expect((await send(21, { signedInAs: 'stranger' })).status).toBe(429);
+});
+
+test('a browser may send its sign-in with a bug report', async () => {
+  const { app } = backend();
+  const preflight = await app(
+    new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
+      method: 'OPTIONS',
+      headers: { Origin: ORIGIN },
+    })
+  );
+  expect(preflight.headers.get('Access-Control-Allow-Headers')).toBe(
+    'Authorization, x-anon-id'
+  );
 });
 
 test('pictures are kept and read back at the address the issue shows', async () => {

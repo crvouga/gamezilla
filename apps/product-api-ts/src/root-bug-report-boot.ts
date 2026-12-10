@@ -20,12 +20,19 @@ import {
   type GitHubBugReportRecordsOptions,
 } from '@pkgs/feedback-server-ts/github-bug-report-records';
 import { objectStoreBugReportAttachments } from '@pkgs/feedback-server-ts/object-store-bug-reports';
+import {
+  DAILY_BUG_REPORT_LIMIT,
+  DAILY_BUG_REPORT_LIMIT_PATH,
+  readDailyBugReportLimit,
+} from '@pkgs/feedback-shared-ts/bug-report';
 import { createOnceCell } from './once-cell';
 
 class NotConfigured extends Error {}
 
 const CHECK_EVERY_MS = 5 * 60_000;
 const BUG_REPORT_HTTP_TIMEOUT_MS = 25_000;
+const DAILY_LIMIT_TIMEOUT_MS = 8_000;
+const ANON_ID_HEADER = 'x-anon-id';
 
 type Notes = NonNullable<GitHubBugReportRecordsOptions['notes']>;
 type SendRecorder = (sent: {
@@ -161,9 +168,47 @@ function bugReportUnavailable(error: unknown): Response {
   );
 }
 
+async function askDailyLimit(
+  request: Request,
+  env: ApiWorkerEnv,
+  ctx: ExecutionContext
+): Promise<number | null> {
+  const authorization = request.headers.get('Authorization');
+  const deviceId = request.headers.get(ANON_ID_HEADER);
+  if (!authorization?.startsWith('Bearer ') || !deviceId)
+    return DAILY_BUG_REPORT_LIMIT;
+  const product = await import('./product-server');
+  const response = await product.default.fetch(
+    new Request(new URL(DAILY_BUG_REPORT_LIMIT_PATH, request.url), {
+      headers: { Authorization: authorization, [ANON_ID_HEADER]: deviceId },
+    }),
+    env,
+    ctx
+  );
+  if (!response.ok) {
+    await response.body?.cancel();
+    return DAILY_BUG_REPORT_LIMIT;
+  }
+  return readDailyBugReportLimit(await response.json());
+}
+
+function dailyLimitFor(env: ApiWorkerEnv, ctx: ExecutionContext) {
+  return (request: Request): Promise<number | null> =>
+    new Promise((resolve, reject) => {
+      const handle = wallTimers.setTimeout(
+        () => resolve(DAILY_BUG_REPORT_LIMIT),
+        DAILY_LIMIT_TIMEOUT_MS
+      );
+      askDailyLimit(request, env, ctx)
+        .then(resolve, reject)
+        .finally(() => wallTimers.clearTimeout(handle));
+    });
+}
+
 export async function handleRootBugReport(
   request: Request,
-  env: ApiWorkerEnv
+  env: ApiWorkerEnv,
+  ctx: ExecutionContext
 ): Promise<Response> {
   const http = createTimeoutHttp();
   try {
@@ -182,6 +227,7 @@ export async function handleRootBugReport(
       },
       clock: wallClock,
       allowedOrigins: appOrigins(env, origin),
+      dailyLimitFor: dailyLimitFor(env, ctx),
       onFailure: (error) => console.error('bug report not received', error),
     })(request);
   } catch (error) {
@@ -195,7 +241,7 @@ export async function countedBugReportSend(
   ctx: ExecutionContext
 ): Promise<Response> {
   const started = monotonicClock.now();
-  const response = await handleRootBugReport(request, env);
+  const response = await handleRootBugReport(request, env, ctx);
   const durationMs = monotonicClock.now() - started;
   try {
     const [{ ensureWorkerTelemetry }, metrics, { createGlobalHttpClient }] =

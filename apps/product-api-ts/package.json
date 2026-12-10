@@ -46,6 +46,7 @@
     "@pkgs/billing-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/feedback-server-ts": "workspace:*",
+    "@pkgs/feedback-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/observability-root-server-ts": "workspace:*",

@@ -1,6 +1,7 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
   BUG_REPORT_ID,
+  DAILY_BUG_REPORT_LIMIT,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
   MAX_SCREENSHOT_BYTES,
@@ -23,7 +24,21 @@ type Options = {
   readonly allowedOrigins: readonly string[];
   readonly basePath?: string;
   readonly onFailure?: (error: unknown) => void;
+  readonly dailyLimitFor?: (request: Request) => Promise<number | null>;
 };
+
+async function dailyLimitOf(
+  options: Options,
+  request: Request
+): Promise<number | null> {
+  if (!options.dailyLimitFor) return DAILY_BUG_REPORT_LIMIT;
+  try {
+    return await options.dailyLimitFor(request);
+  } catch (error) {
+    options.onFailure?.(error);
+    return DAILY_BUG_REPORT_LIMIT;
+  }
+}
 
 function validBasePath(value: string): string {
   const path = value.length > 1 ? value.replace(/\/$/, '') : value;
@@ -44,6 +59,8 @@ async function readForm(request: Request): Promise<FormData | null> {
     return null;
   }
 }
+
+const CREDENTIAL_HEADERS = 'Authorization, x-anon-id';
 
 const ARCHIVED_FILE_KINDS = ['screenshots', 'attachments'];
 
@@ -161,6 +178,7 @@ export function createBugReportHttpApp(options: Options) {
       'Access-Control-Allow-Origin': answerTo,
       Vary: 'Origin',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': CREDENTIAL_HEADERS,
     };
     if (url.pathname === `${basePath}/health`) return health(options, headers);
     if (url.pathname.startsWith(`${basePath}/reports/`))
@@ -182,13 +200,16 @@ export function createBugReportHttpApp(options: Options) {
       return new Response(null, { status: 204, headers });
     if (request.method !== 'POST')
       return Response.json({ error: 'Use POST' }, { status: 405, headers });
-    const form = await readForm(request);
+    const [form, dailyLimit] = await Promise.all([
+      readForm(request),
+      dailyLimitOf(options, request),
+    ]);
     if (!form)
       return Response.json(
         { error: 'Invalid or oversized bug report' },
         { status: 400, headers }
       );
-    const outcome = await intakeFor(url.origin)(form);
+    const outcome = await intakeFor(url.origin)(form, dailyLimit);
     return Response.json(outcome, { status: outcome.status, headers });
   };
 }

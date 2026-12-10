@@ -14,6 +14,7 @@ import {
   teamStopsReceiving,
   useAnotherDevice,
 } from '@pkgs/feedback-harness-ts/feedback';
+import { DAILY_BUG_REPORT_LIMIT } from '@pkgs/feedback-shared-ts/bug-report';
 import { stepsFor } from '@pkgs/gherkin-shared-ts/registry';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 
@@ -40,14 +41,14 @@ Given(
 Given('Alice has sent {int} bug reports today', (w, count: number) =>
   w.apply(sendBugReports, count)
 );
-Given('Alice sent 10 bug reports yesterday', async (w) => {
-  await w.apply(sendBugReports, 10);
+Given('Alice sent {int} bug reports yesterday', async (w, count: number) => {
+  await w.apply(sendBugReports, count);
   await w.apply(passDay);
 });
 Given(
   'Alice has sent a bug report saying {string} past the daily bug report limit',
   async (w, description: string) => {
-    await w.apply(sendBugReports, 10);
+    await w.apply(sendBugReports, DAILY_BUG_REPORT_LIMIT);
     await w.apply(sendBugReportSaying, description);
   }
 );

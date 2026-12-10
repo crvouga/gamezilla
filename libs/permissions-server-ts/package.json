@@ -18,6 +18,7 @@
     "@libs/app-config-shared-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/feedback-shared-ts": "workspace:*",
     "@pkgs/pubsub-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-server-ts": "workspace:*"
