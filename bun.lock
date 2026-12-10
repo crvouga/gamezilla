@@ -6400,6 +6400,25 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/matchmaking-formal-harness-ts": {
+      "name": "@pkgs/matchmaking-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/matchmaking-root-harness-ts": "workspace:*",
+        "@pkgs/matchmaking-root-shared-ts": "workspace:*",
+        "@pkgs/matchmaking-sql-server-ts": "workspace:*",
+        "@pkgs/os-server-ts": "workspace:*",
+        "@pkgs/property-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
+        "fast-check": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/matchmaking-root-harness-ts": {
       "name": "@pkgs/matchmaking-root-harness-ts",
       "version": "0.0.0",
@@ -9817,6 +9836,8 @@
     "@pkgs/logger-client-ts": ["@pkgs/logger-client-ts@workspace:pkgs/logger-client-ts"],
 
     "@pkgs/logger-shared-ts": ["@pkgs/logger-shared-ts@workspace:pkgs/logger-shared-ts"],
+
+    "@pkgs/matchmaking-formal-harness-ts": ["@pkgs/matchmaking-formal-harness-ts@workspace:pkgs/matchmaking-formal-harness-ts"],
 
     "@pkgs/matchmaking-root-harness-ts": ["@pkgs/matchmaking-root-harness-ts@workspace:pkgs/matchmaking-root-harness-ts"],
 

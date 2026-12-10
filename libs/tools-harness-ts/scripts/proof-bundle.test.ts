@@ -47,9 +47,13 @@ function commit(root: string, name: string): void {
 function formalFixtures(root: string): void {
   const room = 'pkgs/room-formal-harness-ts/formal';
   const database = 'pkgs/db-schema-root-harness-ts/formal';
+  const matchmaking = 'pkgs/matchmaking-formal-harness-ts/formal';
   file(root, `${room}/lean/Authority.lean`);
   file(root, `${room}/tla/Room.tla`);
   file(root, `${database}/tla/Migration.tla`);
+  file(root, `${matchmaking}/lean/mmproofs/plan.lean`);
+  file(root, `${matchmaking}/tla/matchmaking.tla`);
+  file(root, `${matchmaking}/tla/partitions.tla`);
   json(root, `${room}/assurance-case.json`, {
     invariants: [
       {
@@ -133,6 +137,7 @@ function expectManifest(bundle: ProofBundle): void {
   expect(bundle.formal).toMatchObject([
     { tla: 1, lean: 1, certificate: { claims: [{ id: 'ROOM-AUTHORITY' }] } },
     { tla: 1, lean: 0, certificate: { claims: [{ id: 'DB-ATOMICITY' }] } },
+    { package: 'matchmaking-formal-harness-ts', tla: 2, lean: 1 },
   ]);
   expect(bundle.guardrails).toMatchObject({
     rules: 2,

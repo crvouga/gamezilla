@@ -18,7 +18,11 @@ import { REPO_ROOT, SPECS_DIR } from './spec-constants';
 const EVIDENCE = '.cache/evidence';
 const ARCHITECTURE = '.cache/architecture';
 const PROOF = '.cache/proof';
-const FORMAL_PACKAGES = ['room-formal-harness-ts', 'db-schema-root-harness-ts'];
+const FORMAL_PACKAGES = [
+  'room-formal-harness-ts',
+  'db-schema-root-harness-ts',
+  'matchmaking-formal-harness-ts',
+];
 const INFRA_MAP = 'libs/infra-shared-ts/.cache/infra-map.html';
 const PACKAGE_GRAPH = 'tmp/package-deps-graph.html';
 
