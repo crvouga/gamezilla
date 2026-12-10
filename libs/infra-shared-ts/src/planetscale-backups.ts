@@ -2,6 +2,7 @@ import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { z } from 'zod';
 import type { EnvFile } from './env-file';
 import { GLOBAL } from './global';
+import { resourceNames } from './naming';
 
 const API = 'https://api.planetscale.com/v1';
 
@@ -15,7 +16,7 @@ export type DatabaseAddress = {
 export function databaseOf(env: Pick<EnvFile, 'suffix'>): DatabaseAddress {
   return {
     organization: GLOBAL.planetscale.organization,
-    database: `${GLOBAL.project}-${env.suffix}-pg`,
+    database: resourceNames(GLOBAL.project, env.suffix).database,
   };
 }
 

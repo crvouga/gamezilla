@@ -2,7 +2,7 @@ locals {
   kept_policy_names = var.imports.foundation.grafana_access_policies ? {
     write      = module.names.traces_write_policy
     read       = module.names.traces_read_policy
-    management = "${module.names.traces_write_policy}-management"
+    management = module.names.traces_management_policy
   } : {}
   kept_policy_ids = {
     for key, found in data.grafana_cloud_access_policies.kept :
