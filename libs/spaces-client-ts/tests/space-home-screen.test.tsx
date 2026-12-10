@@ -41,6 +41,7 @@ function chrome(input: {
   people: readonly SpaceShellPerson[];
   onSettings?: () => void;
   onPeople?: () => void;
+  onActivity?: () => void;
 }): SpaceScreenChromeValue {
   return {
     spaceId: 'space-1',
@@ -54,6 +55,8 @@ function chrome(input: {
     onBack: noop,
     backLabel: undefined,
     onMembers: input.onPeople ?? noop,
+    onActivity: input.onActivity ?? noop,
+    activity: null,
     onSettings: input.role === 'host' ? (input.onSettings ?? noop) : undefined,
     onMinimize: noop,
     onLeave: noop,
@@ -64,6 +67,7 @@ function chrome(input: {
       back: Handles.spaceBackToSpaces,
       title: Handles.spaceTitle,
       people: Handles.spaceMembersButton,
+      activity: Handles.spaceActivityButton,
       settings: Handles.spaceSettings,
       minimize: Handles.spaceClose,
       leave: Handles.spaceLeave,
@@ -79,6 +83,7 @@ function mount(input: {
   onSelectGame?: (id: string) => void;
   onSettings?: () => void;
   onPeople?: () => void;
+  onActivity?: () => void;
 }): HTMLElement {
   const time = createHarnessClock();
   const { container } = renderWithI18n(() => (
@@ -193,6 +198,27 @@ test('who is here is the top bar\u2019s first action, never a row of faces, at a
     fireEvent.click(people);
     expect(onPeople).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain('avery is choosing a game');
+    cleanup();
+  }
+});
+
+// regression: space-activity-hidden-until-game
+test('Activity is in the top bar from the launcher on, drawn like People', () => {
+  for (const width of [390, 1440]) {
+    const onActivity = mock();
+    mount({ role: 'host', people: [you(AVERY)], width, onActivity });
+    const activity = screen.getByTestId(Handles.spaceActivityButton);
+    expect(activity.closest('[data-space-row="tools"]')).not.toBeNull();
+    fireEvent.click(activity);
+    expect(onActivity).toHaveBeenCalledTimes(1);
+    if (width === 1440) {
+      const people = screen.getByTestId(Handles.spaceMembersButton);
+      for (const attr of ['data-component', 'data-intent', 'data-variant']) {
+        expect(activity.getAttribute(attr)).toBe(people.getAttribute(attr));
+      }
+      expect(activity.getAttribute('data-component')).toBe('Button');
+      expect(activity.textContent).toContain('Activity');
+    }
     cleanup();
   }
 });

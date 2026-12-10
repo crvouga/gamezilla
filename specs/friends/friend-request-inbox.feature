@@ -14,10 +14,10 @@ Feature: Friend requests reach the inbox
       When Alice sends Bob a friend request from Bob's profile
       Then Bob's inbox shows a friend request from Alice within 15 seconds
 
-    Scenario: A guest opening their inbox is invited to sign in
+    Scenario: A guest opening their inbox is told it needs an account
       Given Alice is a guest
       When Alice opens their inbox
-      Then Alice is asked to sign in within 5 seconds
+      Then Alice is told their inbox needs an account within 5 seconds
 
   Rule: A friend request names its asker as everyone sees them
     No counter-example: the person asked cannot change how the asker is named; the asker renaming themselves names them anew.

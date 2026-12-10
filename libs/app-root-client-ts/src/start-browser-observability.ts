@@ -10,7 +10,7 @@ import {
   browserPaintSchedulers,
   installDeviceExperience,
   noteLayoutShift,
-  readDeviceOs,
+  personDeviceOs,
 } from '@pkgs/observability-root-client-ts/experience-device';
 import { createHttpSpanExporter } from '@pkgs/observability-root-client-ts/http-span-exporter';
 import { installMainThreadStallWatch } from '@pkgs/observability-root-client-ts/main-thread-stall';
@@ -42,14 +42,16 @@ export function startBrowserObservability(
       logs: signalUrl(args.env.serverUrl, 'logs'),
     },
   });
-  const runtime = openTelemetry(args, buildSha, outbox, readDeviceOs(window));
+  const deviceOs = personDeviceOs(window);
+  const runtime = openTelemetry(args, buildSha, outbox, deviceOs);
   outbox.start();
-  installDeviceExperience({
-    window,
-    now: args.monotonicNow,
-    timers: args.env.timers,
-    paint: browserPaintSchedulers(window),
-  });
+  if (deviceOs !== undefined)
+    installDeviceExperience({
+      window,
+      now: args.monotonicNow,
+      timers: args.env.timers,
+      paint: browserPaintSchedulers(window),
+    });
   const removePerformance = installBrowserPerformanceTelemetry(
     args.env.clock.now,
     noteLayoutShift
@@ -75,7 +77,7 @@ function openTelemetry(
   args: BrowserObservabilityArgs,
   buildSha: string,
   outbox: TelemetryOutbox,
-  deviceOs: ExperienceOsFamily
+  deviceOs: ExperienceOsFamily | undefined
 ) {
   const http = outbox.http;
   const tracesUrl = signalUrl(args.env.serverUrl, 'traces');
@@ -83,7 +85,7 @@ function openTelemetry(
     instanceId: args.env.createId(),
     monotonicNow: args.monotonicNow,
     performanceTimers: args.env.timers,
-    deviceOs,
+    ...(deviceOs === undefined ? {} : { deviceOs }),
     syncCohort: () =>
       document.visibilityState === 'visible' ? 'foreground' : 'background',
     metricExporter: acknowledgedMetricExporter(

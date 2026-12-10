@@ -8,6 +8,7 @@ import { createSettledConnectionLoss } from '@libs/game-session-client-ts/settle
 import {
   connectSimulationPresentation,
   type SimulationPresentation,
+  samePresentation,
 } from '@libs/game-session-client-ts/simulation-presentation-session';
 import {
   simulationFrameMeasures,
@@ -142,7 +143,8 @@ export function useMatchedSimulation(
   const framePort = useOptionalFramePort();
   const visibilityPort = useOptionalVisibilityPort();
   const [shown, setShown] = createSignal<SimulationPresentation>(
-    idlePresentation()
+    idlePresentation(),
+    { equals: samePresentation }
   );
   const link: PresentationLink = {
     replica: null,

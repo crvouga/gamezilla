@@ -22,6 +22,7 @@ export type RaceCourtOptions = {
   readonly inputs?: number[];
   readonly sent?: unknown[];
   readonly changed?: (view: SimulationPresentation) => void;
+  readonly simulation?: Options['simulation'];
 };
 
 export function connectRaceCourt(time: HarnessTime, options: RaceCourtOptions) {
@@ -30,10 +31,12 @@ export function connectRaceCourt(time: HarnessTime, options: RaceCourtOptions) {
     roomChanged: () => {},
   };
   const connection = connectSimulationPresentation({
-    simulation: present(
-      raceGame.registration.simulation,
-      'raceGame.registration.simulation'
-    ),
+    simulation:
+      options.simulation ??
+      present(
+        raceGame.registration.simulation,
+        'raceGame.registration.simulation'
+      ),
     ...time,
     frames: virtualFrames(time),
     generation: options.generation,

@@ -46,7 +46,7 @@ export const pauseSyntheticUser = scenarioAction({
     await ui.get('synthetic-population-pause-dismiss').tap();
     await ui
       .get('synthetic-population-availability')
-      .expect.text('Synthetic Population statePaused');
+      .expect.text('Synthetic Population state Paused');
     await s.session.waitForIdle();
     const game = await syntheticGameView(s);
     if (game.outcome === 'ongoing')

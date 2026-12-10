@@ -47,7 +47,7 @@ export type SpaceActivityTimelineProps = {
   readonly onShowEarlier: () => void;
 };
 
-/** The space's activity as a timeline of days, newest first. */
+/** The space's activity as a dense feed grouped under days, newest first. */
 export function SpaceActivityTimeline(
   props: SpaceActivityTimelineProps
 ): JSX.Element {
@@ -67,6 +67,7 @@ export function SpaceActivityTimeline(
       <StackVertical gap="md">
         <Timeline
           label={t`Everything that has happened in this space`}
+          density="compact"
           dataSet={{ testid: Handles.spaceActivityList }}
         >
           <For each={props.days}>

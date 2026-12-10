@@ -1,7 +1,11 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
 import { isPlainRecord } from '@pkgs/message-shared-ts/message';
-import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import {
+  PING_FRAME_TEXT,
+  ROOM_WIRE_KIND,
+  WIRE_VERSION,
+} from '@pkgs/room-root-shared-ts/wire';
 
 export type HeartbeatState = {
   interval: unknown | null;
@@ -27,7 +31,7 @@ export function isPongWire(raw: unknown): boolean {
 }
 
 export function sendPing(socket: WebSocket): void {
-  socket.send(JSON.stringify({ v: WIRE_VERSION, kind: ROOM_WIRE_KIND.ping }));
+  socket.send(PING_FRAME_TEXT);
 }
 
 type HeartbeatProbe = {

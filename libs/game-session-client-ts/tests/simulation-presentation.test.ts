@@ -1,18 +1,24 @@
 import { expect, test } from 'bun:test';
 import type { SimulationPresentation } from '@libs/game-session-client-ts/simulation-presentation-session';
 import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { connectRaceCourt } from './race-court';
 import { raceGame } from './reference-race-game';
 
-function snapshot(epoch: string, paused: boolean, tick = 2) {
+function snapshot(
+  epoch: string,
+  paused: boolean,
+  tick = 2,
+  state = raceGame.registration.rules.initial()
+) {
   return SimulationStateChanged({
     version: 1,
     epoch,
     revision: tick - 1,
     tick,
     paused,
-    state: raceGame.registration.rules.initial(),
+    state,
     acknowledged: {},
   });
 }
@@ -120,6 +126,50 @@ test('a refresh keeps the control a player is still holding', () => {
     const before = held.length;
     for (let ms = 0; ms < 200; ms += 10) time.clock.advance(10);
     expect(held.length).toBeGreaterThan(before);
+  } finally {
+    connection.dispose();
+  }
+});
+
+test('a court that has not moved is not encoded again on every refresh', () => {
+  const time = createHarnessClock();
+  const race = present(
+    raceGame.registration.simulation,
+    'raceGame.registration.simulation'
+  );
+  const encoded: unknown[] = [];
+  const views: SimulationPresentation[] = [];
+  const { connection, listeners } = connectRaceCourt(time, {
+    generation: () => 'race:1',
+    isReady: () => true,
+    changed: (view) => views.push(view),
+    simulation: {
+      ...race,
+      codec: {
+        ...race.codec,
+        encode: (state) => {
+          encoded.push(state);
+          return race.codec.encode(state);
+        },
+      },
+    },
+  });
+  try {
+    connection.refresh();
+    listeners.receive(snapshot('race:1', true));
+    for (let ms = 0; ms < 500; ms += 10) time.clock.advance(10);
+    expect(views.length).toBeGreaterThan(20);
+    expect(views.at(-1)).toEqual({
+      position: raceGame.registration.rules.initial(),
+      paused: true,
+      stale: false,
+    });
+    expect(encoded).toHaveLength(1);
+    const moved = 'race-live:{"distance":5,"luck":0,"inputs":[]}';
+    listeners.receive(snapshot('race:1', true, 3, moved));
+    for (let ms = 0; ms < 100; ms += 10) time.clock.advance(10);
+    expect(encoded).toHaveLength(2);
+    expect(views.at(-1)?.position).toBe(moved);
   } finally {
     connection.dispose();
   }

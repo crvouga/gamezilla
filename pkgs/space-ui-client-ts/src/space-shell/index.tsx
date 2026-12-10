@@ -189,45 +189,93 @@ function BarButton(props: BarButtonProps): JSX.Element {
   );
 }
 
-function ActivityButton(props: SpaceBarProps): JSX.Element {
+type ActivityFaceProps = {
+  activity: SpaceActivityPill | null | undefined;
+  told: SpaceActivityPill | null | undefined;
+  dataSet: ComponentDataSet;
+  onPress: () => void;
+};
+
+function WideActivityButton(props: ActivityFaceProps): JSX.Element {
   const { t } = useLingui();
-  const mode = useLayoutMode();
+  return (
+    <Button
+      title={
+        <span class={styles['activityLabel']}>
+          {props.activity == null ? t`Activity` : props.told?.text}
+        </span>
+      }
+      aria-label={t`Space activity`}
+      size="sm"
+      icon={ActivityIcon}
+      intent="neutral"
+      variant="solid"
+      onClick={props.onPress}
+      dataSet={props.dataSet}
+    />
+  );
+}
+
+function CompactActivityButton(props: ActivityFaceProps): JSX.Element {
+  const { t } = useLingui();
   const cue = useUiCue();
+  return (
+    <button
+      type="button"
+      class={styles['activity']}
+      data-open={props.activity == null ? 'false' : 'true'}
+      data-tone={props.told?.tone}
+      aria-label={t`Space activity`}
+      title={t`Space activity`}
+      onClick={() => {
+        cue('press');
+        props.onPress();
+      }}
+      {...dataAttrs({ component: 'SpaceActivityButton', ...props.dataSet })}
+    >
+      <ActivityIcon size="lg" color="icon" />
+      <span class={styles['activityTold']} aria-hidden="true">
+        <span class={styles['activityText']}>{props.told?.text}</span>
+      </span>
+    </button>
+  );
+}
+
+function ActivityButton(props: SpaceBarProps): JSX.Element {
+  const mode = useLayoutMode();
   const told = createHeldValue(() => props.activity);
-  const open = (): boolean => props.activity != null;
   return (
     <Show when={props.onActivity} keyed>
-      {(press) => (
-        <>
-          <button
-            type="button"
-            class={styles['activity']}
-            data-open={open() ? 'true' : 'false'}
-            data-tone={told()?.tone}
-            data-layout={mode()}
-            aria-label={t`Space activity`}
-            title={t`Space activity`}
-            onClick={() => {
-              cue('press');
-              press();
-            }}
-            {...dataAttrs({
-              component: 'SpaceActivityButton',
-              ...spaceDataSet({ action: 'activity' }, props.testIds?.activity),
-            })}
-          >
-            <ActivityIcon size="lg" color="icon" />
-            <span class={styles['activityTold']} aria-hidden="true">
-              <span class={styles['activityText']}>
-                {open() ? told()?.text : t`Activity`}
-              </span>
-            </span>
-          </button>
-          <VisuallyHidden role="status" aria-live="polite">
-            {props.activity?.text}
-          </VisuallyHidden>
-        </>
-      )}
+      {(press) => {
+        const face: ActivityFaceProps = {
+          get activity() {
+            return props.activity;
+          },
+          get told() {
+            return told();
+          },
+          get dataSet() {
+            return spaceDataSet(
+              { action: 'activity' },
+              props.testIds?.activity
+            );
+          },
+          onPress: press,
+        };
+        return (
+          <>
+            <Show
+              when={mode() === 'wide'}
+              fallback={<CompactActivityButton {...face} />}
+            >
+              <WideActivityButton {...face} />
+            </Show>
+            <VisuallyHidden role="status" aria-live="polite">
+              {props.activity?.text}
+            </VisuallyHidden>
+          </>
+        );
+      }}
     </Show>
   );
 }

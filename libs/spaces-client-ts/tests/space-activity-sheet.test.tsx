@@ -71,6 +71,13 @@ test('with nothing yet it says so', () => {
   expect(screen.queryByTestId(Handles.spaceActivityList)).toBeNull();
 });
 
+test('the history reads as a dense feed, not a spaced-out timeline', () => {
+  open([item(1, { kind: 'game-started' })]);
+  expect(
+    screen.getByTestId(Handles.spaceActivityList).getAttribute('data-density')
+  ).toBe('compact');
+});
+
 test('the whole history is one feed, newest first, grouped under its days', () => {
   open([
     item(1, { kind: 'joined', personId: 'a' }, NOON - DAY),

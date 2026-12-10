@@ -1,0 +1,4 @@
+{
+  "summary": "Reopening a space now restores the person's last puzzle attempt, including its Puzzle solved result dialog. Opening the puzzle library from there pressed Back under the dialog's scrim instead of closing the result first, as a person would.",
+  "regressionTest": "libs/runtime-harness-ts/tests/content-library-restored-result.test.ts"
+}
