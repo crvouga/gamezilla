@@ -28,22 +28,6 @@ export type Relation = {
   readonly on: unknown;
 };
 
-export function fromRelations(from: unknown): Relation[] {
-  if (!Array.isArray(from)) return [];
-  const relations: Relation[] = [];
-  for (const item of from) {
-    const node = asNode(item);
-    const table = identifierValue(node?.['table']);
-    if (table === undefined) continue;
-    relations.push({
-      table,
-      qualifier: identifierValue(node?.['as']) ?? table,
-      on: node?.['on'],
-    });
-  }
-  return relations;
-}
-
 export function fromJoinOns(from: unknown): unknown[] {
   if (!Array.isArray(from)) return [];
   const ons: unknown[] = [];
@@ -237,4 +221,181 @@ export function detectSqlAntiPatterns(
     }
   }
   return found;
+}
+
+export const MAX_WALK_DEPTH = 64;
+export const MAX_WALK_STEPS = 262_144;
+
+export function walkInOrder<Item>(
+  roots: readonly Item[],
+  visit: (item: Item) => readonly Item[],
+  limit: number,
+  label: string
+): void {
+  const pending = [...roots].reverse();
+  for (let step = 0; step < limit; step++) {
+    const item = pending.pop();
+    if (item === undefined) return;
+    pending.push(...[...visit(item)].reverse());
+  }
+  assert.ok(pending.length === 0, `${label}: exceeds ${String(limit)} steps`);
+}
+
+export type FlatPred = {
+  readonly equality: readonly string[];
+  readonly joinEquality: readonly string[];
+  readonly pkJoinEquality: readonly string[];
+  readonly range: readonly string[];
+  readonly partial: string | null;
+};
+
+export type PredAccum = {
+  equality: string[];
+  joinEquality: string[];
+  pkJoinEquality: string[];
+  range: string[];
+  orGroups: [PredAccum, PredAccum][];
+  partial: string | null;
+};
+
+export function emptyPred(): PredAccum {
+  return {
+    equality: [],
+    joinEquality: [],
+    pkJoinEquality: [],
+    range: [],
+    orGroups: [],
+    partial: null,
+  };
+}
+
+const PK_COLUMN = 'id';
+const RANGE_OPS = new Set(['>', '>=', '<', '<=', 'BETWEEN', 'LIKE', 'ILIKE']);
+
+function isColumnRef(expr: unknown): boolean {
+  return asNode(expr)?.['type'] === 'column_ref';
+}
+
+function isOuterColumn(expr: unknown, scope: ColumnScope): boolean {
+  const qualifier = identifierValue(asNode(expr)?.['table']);
+  return (
+    qualifier !== undefined &&
+    !scope.relations.some((relation) => relation.qualifier === qualifier)
+  );
+}
+
+function recordEquality(
+  column: string,
+  otherSide: unknown,
+  acc: PredAccum,
+  scope: ColumnScope
+): void {
+  if (!isColumnRef(otherSide) || isOuterColumn(otherSide, scope)) {
+    acc.equality.push(column);
+  } else if (identifierValue(asNode(otherSide)?.['column']) === PK_COLUMN) {
+    acc.pkJoinEquality.push(column);
+  } else acc.joinEquality.push(column);
+}
+
+type Recording = { readonly acc: PredAccum; readonly scope: ColumnScope };
+
+function recordLeftOperand(
+  op: string,
+  leftCol: string | undefined,
+  o: AstNode,
+  { acc, scope }: Recording
+): boolean {
+  if (leftCol === undefined) return false;
+  if (op === '=') recordEquality(leftCol, o['right'], acc, scope);
+  if (op === 'IN') acc.equality.push(leftCol);
+  if (!RANGE_OPS.has(op)) return false;
+  acc.range.push(leftCol);
+  return true;
+}
+
+function isNullLiteral(expr: unknown): boolean {
+  const node = asNode(expr);
+  return node?.['type'] === 'null' || node?.['value'] === null;
+}
+
+function recordIsNull(
+  op: string,
+  leftCol: string | undefined,
+  o: AstNode,
+  acc: PredAccum
+): void {
+  if (op !== 'IS' || leftCol === undefined || !isNullLiteral(o['right'])) {
+    return;
+  }
+  if (leftCol === 'deleted_at') acc.partial = 'deleted_at IS NULL';
+  else acc.equality.push(leftCol);
+}
+
+function recordComparison(
+  op: string,
+  o: AstNode,
+  acc: PredAccum,
+  scope: ColumnScope
+): void {
+  const leftCol = scopedColumn(o['left'], scope);
+  const rightCol = scopedColumn(o['right'], scope);
+  if (recordLeftOperand(op, leftCol, o, { acc, scope })) return;
+  recordIsNull(op, leftCol, o, acc);
+  if (rightCol !== undefined && op === '=') {
+    recordEquality(rightCol, o['left'], acc, scope);
+  }
+}
+
+type WhereFrame = {
+  readonly node: unknown;
+  readonly acc: PredAccum;
+  readonly depth: number;
+};
+
+function whereChild(node: unknown, acc: PredAccum, depth: number): WhereFrame {
+  return { node, acc, depth: depth + 1 };
+}
+
+function orChildren(o: AstNode, acc: PredAccum, depth: number): WhereFrame[] {
+  const left = emptyPred();
+  const right = emptyPred();
+  acc.orGroups.push([left, right]);
+  return [
+    whereChild(o['left'], left, depth),
+    whereChild(o['right'], right, depth),
+  ];
+}
+
+function visitWhereFrame(frame: WhereFrame, scope: ColumnScope): WhereFrame[] {
+  assert.ok(frame.depth <= MAX_WALK_DEPTH, 'where walk depth');
+  const { acc, depth } = frame;
+  const o = asNode(frame.node);
+  if (o === undefined) return [];
+  if (o['type'] === 'unary_expr') {
+    return [whereChild(o['expr'], acc, depth)];
+  }
+  if (o['type'] !== 'binary_expr') return [];
+  const op = String(o['operator'] ?? '').toUpperCase();
+  if (op === 'AND') {
+    return [
+      whereChild(o['left'], acc, depth),
+      whereChild(o['right'], acc, depth),
+    ];
+  }
+  if (op === 'OR') return orChildren(o, acc, depth);
+  recordComparison(op, o, acc, scope);
+  return [];
+}
+
+export function walkWhere(
+  where: unknown,
+  acc: PredAccum,
+  scope: ColumnScope
+): void {
+  walkInOrder(
+    [{ node: where, acc, depth: 0 }],
+    (frame) => visitWhereFrame(frame, scope),
+    MAX_WALK_STEPS,
+    'where walk'
+  );
 }

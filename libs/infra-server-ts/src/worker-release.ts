@@ -28,6 +28,12 @@ export type ReleaseRequest = {
   readonly secretsFile?: string;
   readonly message: string;
   readonly healthUrls: readonly string[];
+  readonly route?: ReleaseRoute;
+};
+
+export type ReleaseRoute = {
+  readonly check: () => Promise<void>;
+  readonly point: () => Promise<void>;
 };
 
 export type ReleaseResult = {
@@ -251,7 +257,9 @@ export async function goLive(
   previous: string | undefined
 ): Promise<ReleaseResult> {
   await requireUnchangedVersion(ports, request.workerName, previous);
+  await request.route?.check();
   const versionId = await ship(ports, request, upload, previous);
+  await request.route?.point();
   ports.log(`Version ${versionId} is live; smoke-checking.`);
   const failed = await smokeCheck(ports, request.healthUrls);
   if (failed.length === 0) {

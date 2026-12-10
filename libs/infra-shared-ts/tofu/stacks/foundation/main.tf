@@ -23,11 +23,12 @@ module "object_store" {
 }
 
 module "observability" {
-  source            = "../../modules/observability"
-  stack_slug        = var.grafana.stack_slug
-  region            = var.grafana.region
-  write_policy_name = module.names.traces_write_policy
-  read_policy_name  = module.names.traces_read_policy
+  source                 = "../../modules/observability"
+  stack_slug             = var.grafana.stack_slug
+  region                 = var.grafana.region
+  write_policy_name      = module.names.traces_write_policy
+  read_policy_name       = module.names.traces_read_policy
+  management_policy_name = module.names.traces_management_policy
 }
 
 module "secrets" {
@@ -67,7 +68,7 @@ module "database" {
   source          = "../../modules/database"
   organization    = var.planetscale.organization
   region          = var.planetscale.region
-  database_name   = "${var.project}-${var.suffix}-pg"
+  database_name   = module.names.database
   production      = var.protection == "production"
   account_id      = var.cloudflare.account_id
   hyperdrive_name = module.names.hyperdrive

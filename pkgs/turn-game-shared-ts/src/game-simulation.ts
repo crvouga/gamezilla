@@ -38,10 +38,8 @@ export type SimulationCommands<S> = {
   key(state: S): string;
   rebase(current: S, changed: S): S;
 };
-export type SimulationPresentation<S, I> = {
+export type SimulationPresentation<S> = {
   interpolate?(previous: S, current: S, fraction: number): S;
-  mergeLocal?(presentation: S, predicted: S, player: GameSide): S;
-  predict?(state: S, player: GameSide, input: I, deltaMs: number): S;
   predictionError?(
     predicted: S,
     authoritative: S,
@@ -84,7 +82,7 @@ export type RegisteredSimulation = {
   resetInputs?(state: unknown): unknown;
   readonly bots?: SimulationBotInputs<unknown, unknown>;
   readonly commands?: SimulationCommands<unknown>;
-  readonly presentation?: SimulationPresentation<unknown, unknown>;
+  readonly presentation?: SimulationPresentation<unknown>;
   readonly input?: SimulationInputPolicy;
   readonly rounds?: SimulationRounds<unknown, unknown>;
   readonly disconnection?: SimulationDisconnection<unknown>;
@@ -135,7 +133,7 @@ export function defineSimulation<S, I>(
   features: {
     readonly bots?: SimulationBotInputs<S, I>;
     readonly commands?: SimulationCommands<S>;
-    readonly presentation?: SimulationPresentation<S, I>;
+    readonly presentation?: SimulationPresentation<S>;
     readonly input?: SimulationInputPolicy;
     readonly rounds?: SimulationRounds<S, I>;
     readonly disconnection?: SimulationDisconnection<S>;
@@ -238,11 +236,11 @@ function erasedCommands<S>(
   };
 }
 
-function erasedPresentation<S, I>(
-  presentation: SimulationPresentation<S, I> | undefined
+function erasedPresentation<S>(
+  presentation: SimulationPresentation<S> | undefined
 ): Pick<RegisteredSimulation, 'presentation'> {
   if (presentation === undefined) return {};
-  const { interpolate, mergeLocal, predict, predictionError } = presentation;
+  const { interpolate, predictionError } = presentation;
   return {
     presentation: {
       ...(interpolate === undefined
@@ -250,18 +248,6 @@ function erasedPresentation<S, I>(
         : {
             interpolate: (previous: S, current: S, fraction: number) =>
               interpolate(previous, current, fraction),
-          }),
-      ...(mergeLocal === undefined
-        ? {}
-        : {
-            mergeLocal: (state: S, predicted: S, player: GameSide) =>
-              mergeLocal(state, predicted, player),
-          }),
-      ...(predict === undefined
-        ? {}
-        : {
-            predict: (state: S, player: GameSide, input: I, deltaMs: number) =>
-              predict(state, player, input, deltaMs),
           }),
       ...(predictionError === undefined
         ? {}

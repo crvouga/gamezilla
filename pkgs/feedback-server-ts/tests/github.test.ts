@@ -221,15 +221,15 @@ test('a bug report sent again to a Worker that remembers nothing is still one is
 
 test("a device's daily limit is counted from GitHub, per environment", async () => {
   const { clock, http, send, openBugReports } = await backend();
-  for (let index = 1; index <= 10; index++)
+  for (let index = 1; index <= 20; index++)
     expect((await send(index)).status).toBe(201);
-  expect((await send(11, { to: intake(http, clock) })).status).toBe(429);
-  expect((await send(12, { reporterId: BOB })).status).toBe(201);
+  expect((await send(21, { to: intake(http, clock) })).status).toBe(429);
+  expect((await send(22, { reporterId: BOB })).status).toBe(201);
   const dev = intake(http, clock, { environment: 'dev' });
-  expect((await send(13, { to: dev })).status).toBe(201);
+  expect((await send(23, { to: dev })).status).toBe(201);
   clock.advance(DAY_MS);
-  expect((await send(11, { to: intake(http, clock) })).status).toBe(201);
-  expect(await openBugReports()).toHaveLength(13);
+  expect((await send(21, { to: intake(http, clock) })).status).toBe(201);
+  expect(await openBugReports()).toHaveLength(23);
 }, 30_000);
 
 test('the health address names what is not ready', async () => {

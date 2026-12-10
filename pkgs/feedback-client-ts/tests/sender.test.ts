@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { registerFeedbackCredentials } from '@pkgs/feedback-shared-ts/context';
 import type { BugReportSubmission } from '@pkgs/feedback-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import {
@@ -48,7 +49,7 @@ describe('sending a bug report', () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  test('sends the report, its pictures and its attachments without the person’s sign-in', async () => {
+  test('sends the report, its pictures and its attachments without cookies', async () => {
     const requests: RequestInit[] = [];
     const { send } = sender({
       fetch(_input, init) {
@@ -83,6 +84,52 @@ describe('sending a bug report', () => {
       throw new Error('the attachment was not sent as a file');
     expect(attachment.name).toBe('froze.mp4');
     expect(attachment.type).toBe('video/mp4');
+  });
+});
+
+describe('sending who sends a bug report', () => {
+  test('carries the person’s sign-in so a trusted person gets a higher daily limit', async () => {
+    const requests: RequestInit[] = [];
+    const { send } = sender({
+      fetch(_input, init) {
+        requests.push(init ?? {});
+        return Promise.resolve(new Response(null, { status: 201 }));
+      },
+    });
+    const unregister = registerFeedbackCredentials(() => ({
+      Authorization: 'Bearer token',
+      'x-anon-id': 'device',
+    }));
+    try {
+      expect(await send(SUBMISSION, NO_FILES)).toBe('sent');
+    } finally {
+      unregister();
+    }
+    expect(requests[0]?.headers).toEqual({
+      Authorization: 'Bearer token',
+      'x-anon-id': 'device',
+    });
+    expect(await send(SUBMISSION, NO_FILES)).toBe('sent');
+    expect(requests[1]?.headers).toEqual({});
+  });
+
+  test('a sign-in that cannot be read still sends the bug report as a guest', async () => {
+    const requests: RequestInit[] = [];
+    const { send } = sender({
+      fetch(_input, init) {
+        requests.push(init ?? {});
+        return Promise.resolve(new Response(null, { status: 201 }));
+      },
+    });
+    const unregister = registerFeedbackCredentials(() => {
+      throw new Error('storage locked');
+    });
+    try {
+      expect(await send(SUBMISSION, NO_FILES)).toBe('sent');
+    } finally {
+      unregister();
+    }
+    expect(requests[0]?.headers).toEqual({});
   });
 });
 

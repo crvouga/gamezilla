@@ -1,27 +1,150 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { Parser } from 'node-sql-parser';
 import { assertWithinLimit, LIMITS } from './limits';
-import type { AstNode, ColumnScope, Relation } from './parse-sql-scope';
+import type {
+  AstNode,
+  ColumnScope,
+  FlatPred,
+  PredAccum,
+  Relation,
+} from './parse-sql-scope';
 import {
   asNode,
   detectSqlAntiPatterns,
-  fromJoinOns,
-  fromRelations,
-  identifierValue,
-  scopedColumn,
-} from './parse-sql-scope';
-import type { FlatPred, PredAccum } from './parse-where';
-import {
   emptyPred,
-  leafPredicates,
+  fromJoinOns,
+  identifierValue,
   MAX_WALK_DEPTH,
   MAX_WALK_STEPS,
+  scopedColumn,
   walkInOrder,
   walkWhere,
-} from './parse-where';
+} from './parse-sql-scope';
 import type { AccessPath, ParsedStatement, SqlAntiPattern } from './types';
 
 type Dialect = 'PostgreSQL' | 'Sqlite';
+
+function fromRelations(from: unknown): Relation[] {
+  if (!Array.isArray(from)) return [];
+  const relations: Relation[] = [];
+  for (const item of from) {
+    const node = asNode(item);
+    const table = identifierValue(node?.['table']);
+    if (table === undefined) continue;
+    relations.push({
+      table,
+      qualifier: identifierValue(node?.['as']) ?? table,
+      on: node?.['on'],
+    });
+  }
+  return relations;
+}
+
+const EMPTY_FLAT: FlatPred = {
+  equality: [],
+  joinEquality: [],
+  pkJoinEquality: [],
+  range: [],
+  partial: null,
+};
+
+function hasAnyPredicate(root: PredAccum): boolean {
+  let found = false;
+  walkInOrder(
+    [root],
+    (pred) => {
+      if (found) return [];
+      if (
+        pred.equality.length > 0 ||
+        pred.joinEquality.length > 0 ||
+        pred.pkJoinEquality.length > 0 ||
+        pred.range.length > 0 ||
+        pred.partial !== null
+      ) {
+        found = true;
+        return [];
+      }
+      const next: PredAccum[] = [];
+      for (const [left, right] of pred.orGroups) next.push(left, right);
+      return next;
+    },
+    MAX_WALK_STEPS,
+    'predicate scan'
+  );
+  return found;
+}
+
+function mergeFlatPred(base: FlatPred, pred: PredAccum): FlatPred {
+  return {
+    equality:
+      pred.equality.length === 0
+        ? base.equality
+        : [...base.equality, ...pred.equality],
+    joinEquality:
+      pred.joinEquality.length === 0
+        ? base.joinEquality
+        : [...base.joinEquality, ...pred.joinEquality],
+    pkJoinEquality:
+      pred.pkJoinEquality.length === 0
+        ? base.pkJoinEquality
+        : [...base.pkJoinEquality, ...pred.pkJoinEquality],
+    range:
+      pred.range.length === 0 ? base.range : [...base.range, ...pred.range],
+    partial: pred.partial ?? base.partial,
+  };
+}
+
+type ExpandFrame = {
+  readonly base: FlatPred;
+  readonly queue: readonly PredAccum[];
+};
+
+function stepExpandFrame(
+  frame: ExpandFrame,
+  leaves: FlatPred[]
+): ExpandFrame[] {
+  const head = frame.queue[0];
+  if (head === undefined) {
+    leaves.push(frame.base);
+    return [];
+  }
+  const rest = frame.queue.slice(1);
+  const merged = mergeFlatPred(frame.base, head);
+  const active = head.orGroups.filter(
+    ([left, right]) => hasAnyPredicate(left) || hasAnyPredicate(right)
+  );
+  const first = active[0];
+  if (first === undefined) return [{ base: merged, queue: rest }];
+  const tail =
+    active.length === 1
+      ? rest
+      : [
+          {
+            equality: [],
+            joinEquality: [],
+            pkJoinEquality: [],
+            range: [],
+            orGroups: active.slice(1),
+            partial: null,
+          },
+          ...rest,
+        ];
+  return [
+    { base: merged, queue: [first[0], ...tail] },
+    { base: merged, queue: [first[1], ...tail] },
+  ];
+}
+
+function leafPredicates(root: PredAccum): FlatPred[] {
+  const leaves: FlatPred[] = [];
+  walkInOrder<ExpandFrame>(
+    [{ base: EMPTY_FLAT, queue: [root] }],
+    (frame) => stepExpandFrame(frame, leaves),
+    MAX_WALK_STEPS,
+    'or branch walk'
+  );
+  return leaves;
+}
 
 const parser = new Parser();
 function rewritePlaceholdersForDialect(sql: string, dialect: Dialect): string {

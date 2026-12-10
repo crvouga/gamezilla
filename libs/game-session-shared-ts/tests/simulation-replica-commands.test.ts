@@ -54,7 +54,7 @@ function commandReplica() {
   return { time, sent, replica, receive };
 }
 
-test('each command is sent once, immediately, in order, with the latest authoritative tick as its basis', () => {
+test('each command is sent once, immediately, in order, for the tick after the replica presents', () => {
   const { sent, replica, receive } = commandReplica();
   receive(12);
   expect(replica.control('white', { round: 1, turn: 'left' })).toBe(true);
@@ -63,8 +63,8 @@ test('each command is sent once, immediately, in order, with the latest authorit
   expect(
     sent.map(({ sequence, tick, value }) => ({ sequence, tick, value }))
   ).toEqual([
-    { sequence: 1, tick: 12, value: { round: 1, turn: 'left' } },
-    { sequence: 2, tick: 12, value: { round: 1, turn: 'right' } },
+    { sequence: 1, tick: 16, value: { round: 1, turn: 'left' } },
+    { sequence: 2, tick: 16, value: { round: 1, turn: 'right' } },
   ]);
 });
 
@@ -140,12 +140,12 @@ test('sequences stay strictly increasing and outstanding stays bounded under any
   );
 });
 
-test('a game steered by discrete commands shows the latest authoritative frame', () => {
+test('a game steered by discrete commands shows a frame ahead of the latest authoritative one', () => {
   // regression: simulation-command-presentation-lags-a-step
   const { replica, receive } = commandReplica();
   receive(30);
   receive(33);
-  expect(replica.sample()).toMatchObject({ ticks: 33 });
-  receive(36);
   expect(replica.sample()).toMatchObject({ ticks: 36 });
+  receive(36);
+  expect(replica.sample()).toMatchObject({ ticks: 39 });
 });

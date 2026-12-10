@@ -1,5 +1,4 @@
 import {
-  DAILY_BUG_REPORT_LIMIT,
   MAX_ATTACHMENT_MB,
   MAX_ATTACHMENTS,
   MAX_DESCRIPTION_LENGTH,
@@ -24,7 +23,8 @@ const NOTICE: Record<BugReportNotice, string> = {
   offline:
     'You are offline. Your bug report will be sent when you are back online.',
   later: 'Your bug report is kept and will be sent later.',
-  limit: `You have reached the limit of ${DAILY_BUG_REPORT_LIMIT} bug reports a day. Your bug report is kept and will be sent tomorrow.`,
+  limit:
+    'You have reached today’s bug report limit. Your bug report is kept and will be sent tomorrow.',
   failed:
     'Your bug report could not be sent. Try again, or remove a screenshot or attachment first.',
   'too-many': `A bug report carries at most ${MAX_SCREENSHOTS} screenshots. Remove one to add another.`,

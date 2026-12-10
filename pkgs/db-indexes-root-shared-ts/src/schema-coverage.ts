@@ -3,6 +3,7 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { AccessPath } from './types';
 
 const PK_COL = 'id';
+const SNAKE = /^[a-z][a-z0-9_]*$/;
 
 export function isPkServed(path: {
   readonly equality: readonly string[];
@@ -42,8 +43,6 @@ export function keyServes(
   }
   return true;
 }
-
-const SNAKE = /^[a-z][a-z0-9_]*$/;
 
 export type SchemaIndex = {
   readonly table: string;

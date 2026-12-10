@@ -174,3 +174,20 @@ test_fleet_version_marker_mass_delete_denied if {
 	]
 	count(deny) == 1 with input as plan(changes, "production")
 }
+
+retired_probe(key) := {
+	"address": sprintf("module.synthetic_monitoring.grafana_synthetic_monitoring_check.http[%q]", [key]),
+	"mode": "managed",
+	"type": "grafana_synthetic_monitoring_check",
+	"change": {"actions": ["delete"]},
+}
+
+test_retired_dev_probes_delete_allowed if {
+	changes := [retired_probe("dev-api-ready"), retired_probe("dev-app-shell"), retired_probe("dev-broker")]
+	count(deny) == 0 with input as plan(changes, "production")
+}
+
+test_production_probe_mass_delete_denied if {
+	changes := [retired_probe("prd-api-ready"), retired_probe("prd-app-shell"), retired_probe("prd-broker")]
+	count(deny) == 1 with input as plan(changes, "production")
+}

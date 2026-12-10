@@ -5,6 +5,7 @@ import {
   GameSessionsAttr,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { simulationBotsOf } from '@libs/game-session-shared-ts/simulation-room-selection';
 import {
   ClaimSimulationControl,
   SimulationSteeringChanged,
@@ -13,6 +14,10 @@ import {
   simulationFrameMeasures,
   simulationReplicaMeasures,
 } from '@libs/game-session-shared-ts/simulation-telemetry';
+import {
+  type SimulationOrigin,
+  UNKNOWN_SIMULATION_ORIGIN,
+} from '@libs/game-simulation-shared-ts/simulation-replica-origin';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
@@ -79,6 +84,15 @@ function roomExecutionGeneration(
     : `${execution.epoch}:${execution.inputGeneration}`;
 }
 
+function roomSimulationOrigin(
+  room: SpaceOpenRoomEntry['room']
+): SimulationOrigin {
+  const current = GameSessionsAttr.from(room.getSnapshot()).current;
+  return current === null
+    ? UNKNOWN_SIMULATION_ORIGIN
+    : { seed: current.id, bots: simulationBotsOf(current) };
+}
+
 function subscribeSimulationSignals(
   room: SpaceOpenRoomEntry['room'],
   local: LocalSimulationSession | null,
@@ -112,6 +126,7 @@ export function connectRoomSimulation(options: RoomSimulationOptions) {
       : { visibility: options.visibility }),
     framed: simulationFrameMeasures(mode),
     generation: () => roomExecutionGeneration(room),
+    origin: () => roomSimulationOrigin(room),
     isReady: () =>
       local === null
         ? RoomMetaAttr.isSynced.from(room.getSnapshot())

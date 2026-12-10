@@ -16,12 +16,13 @@ export function adoptedRooms(tag: string): RoomMigration {
 
 export function transferredRooms(
   tag: string,
-  fromScript: string
+  fromScript: string,
+  fromClass: string = LEGACY_ROOM_CLASS
 ): RoomMigration {
   return {
     tag,
     transferred_classes: [
-      { from: LEGACY_ROOM_CLASS, from_script: fromScript, to: ROOM_CLASS },
+      { from: fromClass, from_script: fromScript, to: ROOM_CLASS },
     ],
   };
 }
