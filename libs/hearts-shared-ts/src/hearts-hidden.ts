@@ -1,6 +1,13 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { type Card, DECK, parseCards, writeCards } from './hearts-cards';
+import {
+  type Card,
+  DECK,
+  distinctCards,
+  parseCards,
+  writeCards,
+} from './hearts-cards';
 import { HEARTS_SIDES, type Seat, seatAt } from './hearts-position';
+import { rememberReads } from './hearts-read-cache';
 
 export type Shuffler = readonly [number, number, number, number];
 export type HeartsHidden = {
@@ -35,16 +42,19 @@ function readHands(parts: readonly string[]): Card[][] | null {
   return hands;
 }
 
-export function readHidden(text: string): HeartsHidden | null {
+const readHiddenText = rememberReads((text): HeartsHidden | null => {
   const parts = text.split('|');
   if (parts.length !== 5) return null;
   const shuffler = readShuffler(present(parts[0], 'parts[0]'));
   if (shuffler === null) return null;
   const hands = readHands(parts.slice(1));
   if (hands === null) return null;
-  const all = hands.flat();
-  if (new Set(all).size !== all.length) return null;
+  if (!distinctCards(hands.flat())) return null;
   return { shuffler, hands };
+});
+
+export function readHidden(text: string): HeartsHidden | null {
+  return readHiddenText(text);
 }
 
 const rotl = (x: number, k: number): number =>

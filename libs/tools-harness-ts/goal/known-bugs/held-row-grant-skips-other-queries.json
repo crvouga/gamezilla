@@ -1,0 +1,4 @@
+{
+  "summary": "A person added to a space never saw it in their lobby: their new membership row subscribed them to the space's topic, but only the membership query was fetched again, so the query that brings the space itself never re-ran and the lobby had nothing to list. A topic newly granted to a subscription that was already live widens what the person may see, so every subscription is fetched again; a topic that only a newly started subscription asks for still wakes just that subscription.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/push-topics.test.ts"
+}

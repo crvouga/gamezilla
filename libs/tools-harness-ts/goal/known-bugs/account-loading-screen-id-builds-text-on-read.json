@@ -1,0 +1,4 @@
+{
+  "summary": "A nested account screen's loading view read its screen id from an object that also built the leaf's translated title, so every read of the id created a new Trans. When the loaded screen replaced it, the keyboard-focus cleanup read the id after the translation provider was gone and threw Context has no provider above this read.",
+  "regressionTest": "libs/app-root-client-ts/tests/account-route-loading.test.tsx"
+}

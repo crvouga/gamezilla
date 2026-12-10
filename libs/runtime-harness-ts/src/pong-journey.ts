@@ -69,12 +69,17 @@ async function guidePongRound(
 export async function playPongJourney(
   host: JourneyHost
 ): Promise<PongJourneyStart> {
+  const t0 = performance.now();
+  const c0 = process.cpuUsage();
   const start = await findPong(host);
+  console.error('PONGDBG find ms', performance.now() - t0);
+  let lastW = performance.now(); let lastC = process.cpuUsage();
   const other = start.side === 'white' ? 'black' : 'white';
   const deadline = (await host.now()) + PONG_TARGET_MS;
   for (let round = 0; round < PONG_GUIDE_ROUNDS; round += 1) {
     if ((await host.now()) >= deadline) break;
-    if (await guidePongRound(host, start, other)) return start;
+    if (await guidePongRound(host, start, other)) { console.error('PONGDBG done round', round, 'total ms', performance.now() - t0, 'cpu ms', (process.cpuUsage(c0).user+process.cpuUsage(c0).system)/1000, 'virtual', await host.now()); return start; }
+    if (round % 25 === 24) { const w = performance.now(); const c = process.cpuUsage(lastC); console.error('PONGDBG rounds', round + 1, 'wall ms/round', ((w - lastW)/25).toFixed(0), 'cpu ms/round', ((c.user + c.system)/1000/25).toFixed(0), 'virtual', await host.now()); lastW = w; lastC = process.cpuUsage(); }
   }
   throw new Error('Pong did not reach its target score within 90 seconds');
 }

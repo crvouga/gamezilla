@@ -120,7 +120,26 @@ export async function configureProfile(
     await driver.get(Handles.profileEdit).tap();
   await configureAvatar(driver, profile.avatar);
 }
+const GAME_RESULT_CLOSE = 'game-result-close';
+
+/**
+ * Closes a finished game's result dialog, which covers the space and the
+ * game controls behind it until it is dismissed.
+ */
+async function closeGameResult(driver: Driver): Promise<void> {
+  const close = driver.get(GAME_RESULT_CLOSE);
+  if (!(await close.isVisible())) return;
+  await close.tap();
+  await close.wait('hidden');
+}
+/** A stopped space stays on screen until its host goes back to Spaces. */
+async function leaveStoppedSpace(driver: Driver): Promise<void> {
+  const back = driver.get(Handles.spaceStoppedBack);
+  await back.wait('visible');
+  await back.tap();
+}
 export async function leaveSpace(driver: Driver): Promise<void> {
+  await closeGameResult(driver);
   for (const pair of [
     [Handles.spaceStop, Handles.spaceStopConfirm],
     [Handles.spaceLeave, Handles.spaceLeaveConfirm],
@@ -129,10 +148,12 @@ export async function leaveSpace(driver: Driver): Promise<void> {
     await driver.get(pair[0]).tap();
     await driver.get(pair[1]).tap();
     await driver.get(Handles.spaceMutationDismiss).tap();
+    if (pair[0] === Handles.spaceStop) await leaveStoppedSpace(driver);
     return;
   }
 }
 export async function logOutThroughUi(driver: Driver): Promise<void> {
+  await closeGameResult(driver);
   if (await driver.get('multiplayer-stop').isVisible())
     await driver.get('multiplayer-stop').tap();
   await leaveSpace(driver);

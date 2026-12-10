@@ -1,6 +1,7 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Card, parseCards } from './hearts-cards';
+import { rememberReads } from './hearts-read-cache';
 
 export const HEARTS_SIDES = ['white', 'black', 'red', 'blue'] as const;
 export type HeartsSide = (typeof HEARTS_SIDES)[number];
@@ -117,9 +118,13 @@ function positionFrom(parts: readonly string[]): HeartsPosition | null {
   return consistent(position) ? position : null;
 }
 
-export function decodeHearts(text: string): HeartsPosition | null {
+const readHearts = rememberReads((text) => {
   const parts = fieldsOf(text);
   return parts === null ? null : positionFrom(parts);
+});
+
+export function decodeHearts(text: string): HeartsPosition | null {
+  return readHearts(text);
 }
 
 export function encodeHearts(position: HeartsPosition): string {

@@ -60,9 +60,19 @@ export function dealHearts(_position: string, random: () => number): string {
   return writeHidden({ shuffler: shufflerFrom(words), hands });
 }
 
+const WRITTEN_HANDS = new WeakMap<HeartsHidden, (string | undefined)[]>();
+
+function writtenHand(hidden: HeartsHidden, seat: Seat): string {
+  const written = WRITTEN_HANDS.get(hidden) ?? [];
+  WRITTEN_HANDS.set(hidden, written);
+  const hand = written[seat] ?? writeCards(hidden.hands[seat] ?? []);
+  written[seat] = hand;
+  return hand;
+}
+
 export function heartsHand(hidden: string, side: GameSide): string {
-  const held = readHidden(hidden)?.hands[seatOfSide(side)] ?? [];
-  return writeCards(held);
+  const read = readHidden(hidden);
+  return read === null ? '' : writtenHand(read, seatOfSide(side));
 }
 
 function dealsAgain(position: HeartsPosition, card: Card): boolean {
