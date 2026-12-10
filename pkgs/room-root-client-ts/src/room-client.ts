@@ -326,8 +326,8 @@ export class RoomClient<
     this.unsubHandlers?.();
     this.transport.destroy();
     this.transport = transport;
+    this.core.hasSyncedState = this.core.synced && this.core.hasSyncedState;
     this.core.synced = false;
-    this.core.hasSyncedState = false;
     this.roster = EMPTY_ROSTER;
     this.hasRoster = false;
     this.lastError = null;

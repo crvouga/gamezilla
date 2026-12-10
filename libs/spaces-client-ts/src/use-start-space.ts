@@ -48,7 +48,7 @@ export function useStartSpace(): () => Promise<StartSpaceResult> {
       spaceId,
     });
     if (result.ok) {
-      admissions?.record(spaceId, result.mutationId);
+      admissions?.recordStart(spaceId, result.mutationId);
       return { kind: 'created', spaceId };
     }
     const decision = denialOf(result.failures[0]?.meta);
