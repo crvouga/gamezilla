@@ -5,6 +5,45 @@ import type { AccessPath } from './types';
 const PK_COL = 'id';
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 
+export function isPkServed(path: {
+  readonly equality: readonly string[];
+  readonly range: readonly string[];
+  readonly orderBy: readonly string[];
+}): boolean {
+  if (path.equality.includes(PK_COL)) return true;
+  if (path.equality.length > 0) return false;
+  const leading = path.range[0] ?? path.orderBy[0];
+  return leading === PK_COL;
+}
+
+export function predicateServes(
+  indexPredicate: string | null,
+  pathPredicate: string | null
+): boolean {
+  return indexPredicate === null || indexPredicate === pathPredicate;
+}
+
+export function keyServes(
+  indexColumns: readonly string[],
+  keyColumns: readonly string[],
+  equalityColumns: number
+): boolean {
+  assert.ok(
+    equalityColumns >= 0 && equalityColumns <= keyColumns.length,
+    'equalityColumns within key'
+  );
+  if (keyColumns.length === 0) return false;
+  if (indexColumns.length < keyColumns.length) return false;
+  const lookup = new Set(keyColumns.slice(0, equalityColumns));
+  for (let i = 0; i < equalityColumns; i++) {
+    if (!lookup.has(indexColumns[i] ?? '')) return false;
+  }
+  for (let i = equalityColumns; i < keyColumns.length; i++) {
+    if (indexColumns[i] !== keyColumns[i]) return false;
+  }
+  return true;
+}
+
 export type SchemaIndex = {
   readonly table: string;
   readonly columns: readonly string[];
@@ -37,16 +76,7 @@ export function pathKeyColumns(path: AccessPath): readonly string[] {
 }
 
 export function isPkOnlyPath(path: AccessPath): boolean {
-  if (path.equality.length === 0) return false;
-  const eqs = [...new Set(path.equality)];
-  if (eqs.length !== 1 || eqs[0] !== PK_COL) return false;
-  for (let i = 0; i < path.range.length; i++) {
-    if (path.range[i] !== PK_COL) return false;
-  }
-  for (let i = 0; i < path.orderBy.length; i++) {
-    if (path.orderBy[i] !== PK_COL) return false;
-  }
-  return true;
+  return isPkServed(path);
 }
 
 export function schemaCoversPath(
@@ -56,17 +86,14 @@ export function schemaCoversPath(
   assert.ok(index !== undefined, 'index required');
   assert.ok(path !== undefined, 'path required');
   if (index.table !== path.table) return false;
-  const indexPredicate = index.predicate ?? null;
-  if (indexPredicate !== null && indexPredicate !== path.partialPredicate) {
+  if (!predicateServes(index.predicate ?? null, path.partialPredicate)) {
     return false;
   }
-  const key = pathKeyColumns(path);
-  if (key.length === 0) return false;
-  if (index.columns.length < key.length) return false;
-  for (let i = 0; i < key.length; i++) {
-    if (index.columns[i] !== key[i]) return false;
-  }
-  return true;
+  return keyServes(
+    index.columns,
+    pathKeyColumns(path),
+    new Set(path.equality).size
+  );
 }
 
 export function anySchemaCoversPath(

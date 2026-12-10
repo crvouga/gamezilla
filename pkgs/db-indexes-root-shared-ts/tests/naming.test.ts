@@ -137,7 +137,7 @@ function workloadCandidate(
   };
 }
 
-test('consolidation keeps the shorter covering index when its payload is missing', () => {
+test('consolidation folds a shorter index payload into the index that covers its key', () => {
   const shorter = workloadCandidate(
     [{ name: 'owner_id', order: 'asc' }],
     ['title']
@@ -151,9 +151,12 @@ test('consolidation keeps the shorter covering index when its payload is missing
     requireEvalImprovement: false,
   });
   const tables = [{ name: 'notes', estimatedRows: 100 }];
+  const folded = workloadCandidate(longer.definition.columns, ['title']);
   expect(
-    consolidateCandidates([shorter, longer], [], tables, config).kept
-  ).toEqual(expect.arrayContaining([shorter, longer]));
+    consolidateCandidates([shorter, longer], [], tables, config).kept.map(
+      (c) => c.name
+    )
+  ).toEqual([folded.name]);
   const covering = workloadCandidate(longer.definition.columns, ['title']);
   expect(
     consolidateCandidates([shorter, covering], [], tables, config).kept
@@ -174,7 +177,7 @@ test('consolidation preserves operator class and collation requirements', () => 
   expect(isPrefixCovered(differentCollation, shorter)).toBe(false);
 });
 
-test('consolidation keeps separate payloads when their union exceeds the include budget', () => {
+test('consolidation keeps one index per key when payloads exceed the include budget', () => {
   const columns: Candidate['definition']['columns'] = [
     { name: 'owner_id', order: 'asc' },
   ];
@@ -186,7 +189,7 @@ test('consolidation keeps separate payloads when their union exceeds the include
     maxIncludeColumns: 1,
   });
   const tables = [{ name: 'notes', estimatedRows: 100 }];
-  expect(
-    consolidateCandidates([first, second], [], tables, config).kept
-  ).toEqual(expect.arrayContaining([first, second]));
+  const kept = consolidateCandidates([first, second], [], tables, config).kept;
+  expect(kept).toHaveLength(1);
+  expect(kept[0]?.definition.columns).toEqual(columns);
 });
