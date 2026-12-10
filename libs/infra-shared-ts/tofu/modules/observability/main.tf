@@ -21,6 +21,11 @@ variable "read_policy_name" {
   type = string
 }
 
+variable "management_policy_name" {
+  type        = string
+  description = "Configures the stack-management provider in the same apply, so renaming it (a replacement) would leave that provider without a known token."
+}
+
 data "grafana_cloud_stack" "this" {
   slug = var.stack_slug
 
@@ -131,7 +136,7 @@ output "tempo_token" {
 
 resource "grafana_cloud_access_policy" "management" {
   region = var.region
-  name   = "${var.write_policy_name}-management"
+  name   = var.management_policy_name
   scopes = ["stacks:read", "stack-service-accounts:write"]
   realm {
     type       = "stack"
@@ -142,7 +147,7 @@ resource "grafana_cloud_access_policy" "management" {
 resource "grafana_cloud_access_policy_token" "management" {
   region           = var.region
   access_policy_id = grafana_cloud_access_policy.management.policy_id
-  name             = "${var.write_policy_name}-management-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+  name             = "${var.management_policy_name}-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
 
   lifecycle {
     ignore_changes = [name]

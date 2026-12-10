@@ -26,7 +26,7 @@ export function planetScaleTarget(identityJson: string): string {
   if (organization === null || namespace === null) {
     throw new Error('Invalid PlanetScale identity');
   }
-  return `https://api.planetscale.com/v1/organizations/${organization}/databases/${namespace}-production-pg/branches/main`;
+  return `https://api.planetscale.com/v1/organizations/${organization}/databases/${namespace}-production/branches/main`;
 }
 
 export function summarizeParameters(response: readonly unknown[]) {
