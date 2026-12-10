@@ -159,11 +159,33 @@ function remake(
   });
 }
 
+function scopesWithTopics(bag: PushSubscriptions): Set<string> {
+  const scopes = new Set<string>();
+  for (const topicScopes of bag.topicToScopes.values()) {
+    for (const scope of topicScopes) scopes.add(scope);
+  }
+  return scopes;
+}
+
+function wakeForAddedTopics(
+  bag: PushSubscriptions,
+  addedScopes: ReadonlySet<string>,
+  liveBefore: ReadonlySet<string>
+): void {
+  if (addedScopes.size === 0) return;
+  if ([...addedScopes].some((scope) => liveBefore.has(scope))) {
+    bag.options.runtime.wakeAll();
+    return;
+  }
+  bag.options.runtime.wakeScopes([...addedScopes]);
+}
+
 function syncTopicsIncremental(
   bag: PushSubscriptions,
   desired: Map<Topic, Set<string>>
 ): void {
   const addedScopes = new Set<string>();
+  const liveBefore = scopesWithTopics(bag);
 
   for (const topic of [...bag.topicUnsubs.keys()]) {
     if (desired.has(topic)) continue;
@@ -187,7 +209,7 @@ function syncTopicsIncremental(
     warnPush('[push] clearRemovedPushApplied failed', error);
   });
 
-  if (addedScopes.size > 0) bag.options.runtime.wakeScopes([...addedScopes]);
+  wakeForAddedTopics(bag, addedScopes, liveBefore);
 }
 
 function syncTopics(bag: PushSubscriptions): void {

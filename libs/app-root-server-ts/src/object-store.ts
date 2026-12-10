@@ -4,9 +4,9 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
-import { createS3ObjectStore } from '@pkgs/object-store-s3-server-ts/impl-s3';
 import { S3SecretName } from '@pkgs/object-store-s3-shared-ts/s3-config';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
+import { lazyS3ObjectStore } from './lazy-object-store';
 import { createSharedDataStore } from './shared-data-store';
 import { SharedObjectStore } from './shared-object-store';
 
@@ -56,7 +56,7 @@ async function createEnvironmentObjectStore(
     return new ObjectStoreImplInMemory();
   }
 
-  return createS3ObjectStore({
+  return lazyS3ObjectStore({
     accessKeyId: present(
       secrets[S3SecretName.accessKeyId],
       'secrets[S3SecretName.accessKeyId]'

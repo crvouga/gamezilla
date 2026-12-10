@@ -1,0 +1,4 @@
+{
+  "summary": "Signing in as a synthetic monitor provisioned an account without auth_users.synthetic_at, so server code could not tell monitor accounts from people and the Synthetic Population matched them like people.",
+  "regressionTest": "libs/auth-server-ts/tests/account-provisioning.test.ts"
+}

@@ -175,7 +175,7 @@ export const pauseOneSyntheticUser = scenarioAction({
     const ui = await actorUi(s, actor);
     await ui
       .get('synthetic-population-availability')
-      .expect.text('Synthetic Population statePaused');
+      .expect.text('Synthetic Population state Paused');
     await s.session.waitForIdle();
   },
 });
@@ -188,7 +188,7 @@ export const resumeSyntheticUser = scenarioAction({
     const ui = await actorUi(s, actor);
     await ui
       .get('synthetic-population-availability')
-      .expect.text('Synthetic Population stateAvailable');
+      .expect.text('Synthetic Population state Available');
     await s.session.waitForIdle();
   },
 });

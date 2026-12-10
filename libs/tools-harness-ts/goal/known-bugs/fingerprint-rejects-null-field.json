@@ -1,0 +1,4 @@
+{
+  "summary": "Canonical JSON fingerprints crashed with 'expected value[key] to be present' on any null field, because a non-null assertion became a runtime presence check. Any harness read whose arguments held a null, such as a room checkpoint, could not be memoised.",
+  "regressionTest": "pkgs/harness-root-shared-ts/tests/fingerprint.test.ts"
+}
