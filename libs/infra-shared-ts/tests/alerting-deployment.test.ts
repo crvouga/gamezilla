@@ -141,6 +141,19 @@ test('provisioner creation is allowed while replacing either credential remains 
   }
 });
 
+test("the unprovisioned dev environment's probes can be retired, production's cannot", () => {
+  const probe = (key: string) =>
+    `module.synthetic_monitoring.grafana_synthetic_monitoring_check.http["${key}"]`;
+  for (const name of ['api-ready', 'app-shell', 'broker']) {
+    expect(
+      alertingDeploymentDenials(plan(probe(`dev-${name}`), ['delete']))
+    ).toEqual([]);
+    expect(
+      alertingDeploymentDenials(plan(probe(`prd-${name}`), ['delete']))
+    ).toHaveLength(1);
+  }
+});
+
 test('only named obsolete delivery resources can be retired, never replaced', () => {
   const retired = [
     ...['page', 'push', 'ci'].map((name) => `grafana_oncall_route.${name}`),
