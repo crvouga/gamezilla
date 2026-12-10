@@ -1,50 +1,111 @@
 import { createMessageNamespace } from '@pkgs/message-shared-ts/message';
-import { z } from 'zod';
 
 const ns = createMessageNamespace('game-simulation');
-const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const epoch = z.string().min(1).max(256);
 
-const inputSchema = z
-  .object({
-    version: z.literal(1),
-    epoch,
-    playerId: z.string().min(1).max(256),
-    sequence: integer.min(1),
-    tick: integer,
-    value: z.unknown(),
-  })
-  .strict();
+const NAME_MAX = 256;
+const STATE_MAX = 65_536;
+const INPUT_KEYS = [
+  'version',
+  'epoch',
+  'playerId',
+  'sequence',
+  'tick',
+  'value',
+];
+const REQUEST_KEYS = ['version'];
+const SNAPSHOT_KEYS = [
+  'version',
+  'epoch',
+  'revision',
+  'tick',
+  'paused',
+  'state',
+  'acknowledged',
+];
 
-const requestSchema = z.object({ version: z.literal(1) }).strict();
+export type SimulationInputPayload = {
+  version: 1;
+  epoch: string;
+  playerId: string;
+  sequence: number;
+  tick: number;
+  value: unknown;
+};
+export type SimulationSnapshotPayload = {
+  version: 1;
+  epoch: string;
+  revision: number;
+  tick: number;
+  paused: boolean;
+  state: string;
+  acknowledged: Record<string, number>;
+};
+type SimulationRequestPayload = { version: 1 };
+type Fields = Readonly<Record<string, unknown>>;
 
-const snapshotSchema = z
-  .object({
-    version: z.literal(1),
-    epoch,
-    revision: integer.min(1),
-    tick: integer,
-    paused: z.boolean(),
-    state: z.string().max(65_536),
-    acknowledged: z.record(z.string().min(1).max(256), integer),
-  })
-  .strict();
+function hasExactly(value: unknown, keys: readonly string[]): value is Fields {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false;
+  const own = Object.keys(value);
+  if (own.length !== keys.length) return false;
+  for (const key of own) if (!keys.includes(key)) return false;
+  return true;
+}
 
-export type SimulationInputPayload = z.infer<typeof inputSchema>;
-export type SimulationSnapshotPayload = z.infer<typeof snapshotSchema>;
+function isCount(value: unknown, min = 0): boolean {
+  return Number.isSafeInteger(value) && Number(value) >= min;
+}
+
+function isName(value: unknown, max = NAME_MAX): boolean {
+  return typeof value === 'string' && value.length >= 1 && value.length <= max;
+}
+
+function isAcknowledged(value: unknown): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false;
+  for (const [player, sequence] of Object.entries(value))
+    if (!isName(player) || !isCount(sequence)) return false;
+  return true;
+}
+
+function isInputPayload(value: unknown): value is SimulationInputPayload {
+  return (
+    hasExactly(value, INPUT_KEYS) &&
+    value['version'] === 1 &&
+    isName(value['epoch']) &&
+    isName(value['playerId']) &&
+    isCount(value['sequence'], 1) &&
+    isCount(value['tick'])
+  );
+}
+
+function isSnapshotPayload(value: unknown): value is SimulationSnapshotPayload {
+  return (
+    hasExactly(value, SNAPSHOT_KEYS) &&
+    value['version'] === 1 &&
+    isName(value['epoch']) &&
+    isCount(value['revision'], 1) &&
+    isCount(value['tick']) &&
+    typeof value['paused'] === 'boolean' &&
+    typeof value['state'] === 'string' &&
+    value['state'].length <= STATE_MAX &&
+    isAcknowledged(value['acknowledged'])
+  );
+}
+
+function isRequestPayload(value: unknown): value is SimulationRequestPayload {
+  return hasExactly(value, REQUEST_KEYS) && value['version'] === 1;
+}
 
 export const SubmitSimulationInput = ns<SimulationInputPayload>(
   'input',
-  (value): value is SimulationInputPayload =>
-    inputSchema.safeParse(value).success
+  isInputPayload
 );
-export const RequestSimulationSnapshot = ns<z.infer<typeof requestSchema>>(
+export const RequestSimulationSnapshot = ns<SimulationRequestPayload>(
   'request',
-  (value): value is z.infer<typeof requestSchema> =>
-    requestSchema.safeParse(value).success
+  isRequestPayload
 );
 export const SimulationStateChanged = ns<SimulationSnapshotPayload>(
   'snapshot',
-  (value): value is SimulationSnapshotPayload =>
-    snapshotSchema.safeParse(value).success
+  isSnapshotPayload
 );
