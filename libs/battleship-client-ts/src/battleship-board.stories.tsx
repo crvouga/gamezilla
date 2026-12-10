@@ -24,6 +24,7 @@ import {
   assertTargetViewport,
   assertTargetWorkbench,
   hasWorkbench,
+  outlastLockOn,
   showCell,
 } from './battleship-targeting.example';
 
@@ -271,9 +272,7 @@ function shotJourney(
       const aim = aimCell(canvasElement, target);
       await assertTargetViewport(canvasElement, [aim]);
       await userEvent.click(aim);
-      await userEvent.click(
-        within(canvasElement).getByTestId('game-session-board-fire')
-      );
+      outlastLockOn(canvasElement);
       await assertShotOutcome(canvasElement, target, outcome, wins);
     },
   };
@@ -311,9 +310,8 @@ export const CorrectTargetBeforeFiring: Story = {
     await userEvent.click(aimCell(canvasElement, 'b1'));
     await showCell(canvasElement, 'j10');
     await expect(
-      canvas.getByTestId('game-session-board-fire')
-    ).toHaveTextContent('Fire at B1');
-    await assertTargetWorkbench(canvasElement);
+      canvas.getByTestId('game-session-board-lock-on')
+    ).toHaveTextContent('Locking on B1');
     const targetBounds = aimCell(canvasElement, 'j10').getBoundingClientRect();
     if (hasWorkbench(canvasElement)) {
       await expect(targetBounds.width).toBeGreaterThanOrEqual(44);
@@ -332,14 +330,13 @@ export const CorrectTargetBeforeFiring: Story = {
     await userEvent.pointer([
       { keys: '[TouchA]', target: aimCell(canvasElement, 'j10') },
     ]);
-    await expect(
-      canvas.getByTestId('game-session-board-fire')
-    ).toHaveTextContent('Fire at J10');
     await assertTargetWorkbench(canvasElement, true);
-    await userEvent.click(canvas.getByTestId('game-session-board-cancel-aim'));
-    await expect(canvas.getByTestId('game-session-board-fire')).toBeDisabled();
     await userEvent.click(aimCell(canvasElement, 'j10'));
-    await userEvent.click(canvas.getByTestId('game-session-board-fire'));
+    await expect(
+      canvas.getByTestId('game-session-board-hint')
+    ).toHaveTextContent('Tap a cell to fire');
+    await userEvent.click(aimCell(canvasElement, 'j10'));
+    outlastLockOn(canvasElement);
     await expect(
       canvas.getByTestId('game-session-board-target-j10')
     ).toHaveAccessibleName('J10: miss, latest shot');
@@ -347,19 +344,15 @@ export const CorrectTargetBeforeFiring: Story = {
 };
 
 /** A submitted J10 shot remains visibly busy until the controller supplies its outcome. */
-/** Fire hands J10 to the frame, which sends it as the app does. */
+/** The lock-on hands J10 to the frame, which sends it as the app does. */
 export const PendingShot: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await showCell(canvasElement, 'j10');
     await userEvent.click(aimCell(canvasElement, 'j10'));
-    await userEvent.click(canvas.getByTestId('game-session-board-fire'));
-    await expect(canvas.getByTestId('game-session-board-fire')).toHaveAttribute(
-      'aria-busy',
-      'true'
-    );
+    outlastLockOn(canvasElement);
     await expect(
-      canvas.getByTestId('game-session-board-fire')
+      await canvas.findByTestId('game-session-board-firing')
     ).toHaveTextContent('Firing at J10');
     await expect(canvasElement).not.toHaveTextContent('Shots so far');
     await expect(canvas.getByTestId('game-session-status')).toHaveTextContent(

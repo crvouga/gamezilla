@@ -3,7 +3,6 @@ import type { GameSettings } from '@libs/game-menu-client-ts/game-settings';
 import { t } from '@lingui/core/macro';
 import {
   aimingGuides,
-  confirmShot,
   coordinates,
   shotAnimation,
 } from './battleship-preferences';
@@ -14,8 +13,8 @@ export const battleshipSettings: GameSettings = {
     {
       key: 'aiming',
       title: () => t`Aiming`,
-      caption: () => t`Confirm before firing, aiming guides`,
-      opens: preferencesGroup([confirmShot, aimingGuides]),
+      caption: () => t`Aiming guides`,
+      opens: preferencesGroup([aimingGuides]),
     },
     {
       key: 'board',

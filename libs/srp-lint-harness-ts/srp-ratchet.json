@@ -82,7 +82,6 @@
     "SRP-PKG-PREFIX-CLUSTER": 1
   },
   "libs/battleship-client-ts": {
-    "SRP-PKG-COHESION": 1,
     "SRP-PKG-DEPS": 1
   },
   "libs/battleship-harness-ts": {

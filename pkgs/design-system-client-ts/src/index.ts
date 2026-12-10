@@ -9,8 +9,6 @@ export {
 } from './design-system-provider';
 export {
   DesignSystemCommands,
-  MusicToggleButton,
-  type MusicToggleButtonProps,
   SoundPreferenceRows,
   type SoundPreferenceRowsProps,
   useSoundMenuAction,

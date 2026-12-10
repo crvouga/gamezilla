@@ -3,11 +3,7 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { DesignSystemProvider } from '../design-system-provider';
-import {
-  DesignSystemCommands,
-  MusicToggleButton,
-  SoundPreferenceRows,
-} from './index';
+import { DesignSystemCommands, SoundPreferenceRows } from './index';
 
 const meta = {
   id: 'molecules-sound-preference-rows',
@@ -28,7 +24,6 @@ export const States: Story = {
         <MenuSection title="Preferences" description="On this device">
           <SoundPreferenceRows />
         </MenuSection>
-        <MusicToggleButton testId="sample-sound-controls" />
       </CommandRegistryProvider>
     </DesignSystemProvider>
   ),

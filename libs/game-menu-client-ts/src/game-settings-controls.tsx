@@ -1,4 +1,3 @@
-import { SoundPreferenceRows } from '@pkgs/design-system-client-ts/sound-controls';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -118,8 +117,4 @@ export function GamePreferenceRows(props: {
       )}
     </For>
   );
-}
-
-export function GameDeviceRows(): JSX.Element {
-  return <SoundPreferenceRows />;
 }

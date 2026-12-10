@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { SoundPreferenceRows } from '@pkgs/design-system-client-ts/sound-controls';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H3 } from '@pkgs/ui-root-client-ts/heading';
@@ -18,6 +19,8 @@ export type SpaceManagementViewProps = {
   readonly sharing: JSX.Element;
   readonly spaceName: string;
   readonly onRename?: (() => void) | undefined;
+  /** Shows the General tab in Settings; everyone else sees Sound onward. */
+  readonly canManage?: boolean | undefined;
 };
 
 type ManagementTab = SpaceManagementPage['tab'];
@@ -61,6 +64,9 @@ function ManagementTabBody(props: {
             onRename={props.onRename}
           />
         </Match>
+        <Match when={props.tab === 'sound'}>
+          <SoundPreferenceRows />
+        </Match>
         <Match when={props.tab === 'people'}>{props.people}</Match>
         <Match when={props.tab === 'sharing'}>{props.sharing}</Match>
       </Switch>
@@ -75,13 +81,17 @@ export function SpaceManagementView(
   const { t } = useLingui();
   const settings = () => props.page.area === 'settings';
   const tabs = (): { value: ManagementTab; label: string }[] => [
-    ...(settings() ? [{ value: 'general' as const, label: t`General` }] : []),
+    ...(settings() && props.canManage === true
+      ? [{ value: 'general' as const, label: t`General` }]
+      : []),
+    ...(settings() ? [{ value: 'sound' as const, label: t`Sound` }] : []),
     { value: 'people' as const, label: t`People` },
     { value: 'sharing' as const, label: t`Sharing` },
   ];
   const navigateTab = (tab: ManagementTab): void => {
     if (settings()) props.onNavigate({ area: 'settings', tab });
-    else if (tab !== 'general') props.onNavigate({ area: 'people', tab });
+    else if (tab === 'people' || tab === 'sharing')
+      props.onNavigate({ area: 'people', tab });
   };
   return (
     <ResponsiveSurface
