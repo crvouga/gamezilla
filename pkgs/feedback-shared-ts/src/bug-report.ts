@@ -20,7 +20,31 @@ export const UNKNOWN_ATTACHMENT_TYPE = 'application/octet-stream';
 const VIDEO_EXTENSION = /\.(mp4|mov|webm|m4v|mkv|avi|ogv|3gp)$/i;
 const MEDIA_TYPE =
   /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}$/;
-export const DAILY_BUG_REPORT_LIMIT = 10;
+export type BugReporterTrust = 'guest' | 'member' | 'developer';
+
+export const DAILY_BUG_REPORT_LIMITS = {
+  guest: 20,
+  member: 100,
+  developer: null,
+} as const satisfies Readonly<Record<BugReporterTrust, number | null>>;
+
+export const DAILY_BUG_REPORT_LIMIT = DAILY_BUG_REPORT_LIMITS.guest;
+
+export type DailyBugReportLimit = number | null | 'unknown';
+
+export const DAILY_BUG_REPORT_LIMIT_PATH =
+  '/api/feedback/daily-bug-report-limit';
+
+export function readDailyBugReportLimit(value: unknown): number | null {
+  const limit: unknown =
+    typeof value === 'object' && value !== null
+      ? Reflect.get(value, 'limit')
+      : undefined;
+  if (limit === null) return null;
+  return typeof limit === 'number' && Number.isInteger(limit) && limit >= 0
+    ? limit
+    : DAILY_BUG_REPORT_LIMIT;
+}
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG = [0xff, 0xd8, 0xff];
