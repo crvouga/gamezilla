@@ -156,6 +156,24 @@ export function defineSimulation<S, I>(
   };
 }
 
+function memoizedCodec<S>(codec: SimulationCodec<S>): SimulationCodec<S> {
+  let lastState: S | undefined;
+  let lastEncoded: string | undefined;
+  return {
+    encode: (state: S) => {
+      if (lastState !== state || lastEncoded === undefined) {
+        lastEncoded = codec.encode(state);
+        lastState = state;
+      }
+      return lastEncoded;
+    },
+    decode: (encoded: string) =>
+      encoded === lastEncoded && lastState !== undefined
+        ? lastState
+        : codec.decode(encoded),
+  };
+}
+
 function erasedCore<S, I>(
   mechanics: SimulationMechanics<S, I>,
   codec: SimulationCodec<S>
@@ -172,10 +190,7 @@ function erasedCore<S, I>(
       context: SimulationContext
     ) => mechanics.step(state, inputs, context),
     parseInput: mechanics.parseInput,
-    codec: {
-      encode: (state: S) => codec.encode(state),
-      decode: codec.decode,
-    },
+    codec: memoizedCodec(codec),
     result: (state: S) => mechanics.result(state),
   };
 }

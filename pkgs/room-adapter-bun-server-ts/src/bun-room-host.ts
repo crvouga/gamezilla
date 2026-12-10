@@ -16,6 +16,7 @@ import type {
   RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
+import { encodeServerFrame } from '@pkgs/room-root-shared-ts/wire';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
 export type BunRoomSocketData = {
@@ -283,7 +284,7 @@ async function openSocket(
   }
   entry.server.registerConnection(
     data.connId,
-    (payload) => send(JSON.stringify(payload)),
+    (payload) => send(encodeServerFrame(payload)),
     data.actor,
     { grants: data.grants }
   );

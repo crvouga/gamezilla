@@ -183,3 +183,27 @@ describe('isMessageEnvelope', () => {
     expect(isMessageEnvelope({ type: Foo.type, payload: 42 })).toBe(true);
   });
 });
+
+describe('message tag recognition', () => {
+  const ns = createMessageNamespace('tic-tac-toe');
+  let checks = 0;
+  const Move = ns('move', (payload): payload is { cell: number } => {
+    checks += 1;
+    return isPlainRecord(payload) && typeof payload['cell'] === 'number';
+  });
+
+  it('recognizes a message it built without validating it again', () => {
+    const move = Move({ cell: 4 });
+    const built = checks;
+    expect(Move.is(move)).toBe(true);
+    expect(Move.is(move)).toBe(true);
+    expect(checks).toBe(built);
+  });
+
+  it('validates a structurally equal copy and a replaced payload', () => {
+    const move: Message = Move({ cell: 4 });
+    expect(Move.is({ ...move })).toBe(true);
+    move.payload = { cell: 'centre' };
+    expect(Move.is(move)).toBe(false);
+  });
+});

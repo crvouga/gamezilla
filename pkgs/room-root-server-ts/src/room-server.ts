@@ -375,12 +375,13 @@ export class RoomServer<
     this.lastSeq = base + entries.length;
     this.committedState = state;
     this.runtime.update(state);
+    const authority = hasAuthority(this.connections);
     sendCommitted({
       connections: this.connections,
       module: this.dispatch,
       commandId: args.commandId,
       entries,
-      reads: (conn) => readsHistory(conn, hasAuthority(this.connections)),
+      reads: (conn) => readsHistory(conn, authority),
     });
     await this.applyCommittedEffects(args.effects);
   }
@@ -400,7 +401,11 @@ export class RoomServer<
     readonly payload: RoomCommandPayload;
     readonly identity: Identity;
   }): Promise<RoomServiceReceipt> {
-    return this.enqueue(() => this.injectSerial(args, [ROOM_SERVICE_GRANT]));
+    return this.enqueue(() =>
+      this.injectSerial(args, [ROOM_SERVICE_GRANT], () =>
+        structuredClone(this.committedState)
+      )
+    );
   }
 
   private async injectSerial(
@@ -409,14 +414,15 @@ export class RoomServer<
       readonly payload: RoomCommandPayload;
       readonly identity: Identity | string;
     },
-    grants: readonly string[]
+    grants: readonly string[],
+    receiptState: () => RoomState = () => this.committedState
   ): Promise<RoomServiceReceipt> {
     return processInjectedCommand({
       command: args,
       storage: this.storage,
       topic: this.topic,
       now: this.clock.now,
-      state: () => structuredClone(this.committedState),
+      state: receiptState,
       authorize: (command) =>
         this.authorizeCommand(args.identity, command, grants),
       handle: (command) =>

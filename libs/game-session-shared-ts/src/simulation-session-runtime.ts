@@ -1,4 +1,3 @@
-import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { SimulationFailure } from '@libs/game-simulation-shared-ts/simulation-failure';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -19,6 +18,10 @@ import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-e
 import { SimulationAuthority } from './simulation-authority';
 import { rebaseSimulationCommand } from './simulation-command-state';
 import {
+  LatestFramePersistence,
+  type SimulationFrame,
+} from './simulation-frame-persistence';
+import {
   RecoverSimulation,
   recoverSimulation,
   type SimulationRecovery,
@@ -28,36 +31,15 @@ import {
   continuesWhenAbsent,
   SimulationRetirement,
 } from './simulation-retirement';
+import {
+  decodeCheckpoint,
+  simulationWithBots,
+} from './simulation-session-launch';
 import { SIMULATION_DISCONNECT_MS } from './simulation-session-state';
 import type {
   SimulationSessionBinding,
   SimulationSessionView,
 } from './simulation-session-view';
-
-function decodeCheckpoint(view: SimulationSessionView) {
-  const decoded = view.simulation.codec.decode(view.position);
-  if (decoded === null) throw new Error('invalid simulation checkpoint');
-  return decoded;
-}
-
-function simulationWithBots(view: SimulationSessionView) {
-  const definition = view.simulation;
-  return withSimulationBots(
-    definition.step,
-    view.bots.map((bot) => ({
-      playerId: bot.side,
-      input: (
-        state: unknown,
-        context: Parameters<typeof definition.step>[2]
-      ) => {
-        if (definition.bots === undefined)
-          throw new Error('missing simulation bot inputs');
-        return definition.bots.input(state, bot.side, bot.difficulty, context);
-      },
-    })),
-    definition.parseInput
-  );
-}
 
 export class SessionSimulation
   implements RoomRuntime<RoomState, Message, string>
@@ -72,6 +54,13 @@ export class SessionSimulation
   private pendingEpoch: string | null = null;
   private savedKey = '';
   private saving = false;
+  private readonly frames = new LatestFramePersistence((frame) =>
+    this.persistFrame(frame)
+  );
+  private selected: {
+    readonly state: RoomState;
+    readonly view: SimulationSessionView | null;
+  } | null = null;
   private saveSequence = 0;
   private disposed = false;
 
@@ -80,8 +69,14 @@ export class SessionSimulation
     private readonly binding: SimulationSessionBinding
   ) {}
 
+  private select(state: RoomState): SimulationSessionView | null {
+    if (this.selected?.state !== state)
+      this.selected = { state, view: this.binding.select(state) };
+    return this.selected.view;
+  }
+
   recover(state: RoomState, payload: Message): Message | null {
-    const view = this.binding.select(state);
+    const view = this.select(state);
     const saved = recoverSimulation(view, payload);
     return view === null || saved === null
       ? null
@@ -93,7 +88,7 @@ export class SessionSimulation
 
   update(state: RoomState): void {
     if (this.disposed) return;
-    const view = this.binding.select(state);
+    const view = this.select(state);
     if (view === null || !view.active) {
       this.stop();
       this.view = view;
@@ -386,52 +381,51 @@ export class SessionSimulation
       return;
     if (this.saving) return;
     if (this.key() === this.savedKey) {
-      this.publishRecoverable(this.view, this.execution, message, audience);
+      this.frames.offer({
+        view: this.view,
+        execution: this.execution,
+        message,
+        audience,
+      });
       return;
     }
     this.saveCheckpoint(this.view, this.engine, this.execution);
   }
 
-  private publishRecoverable(
-    view: SimulationSessionView,
-    execution: SimulationExecution,
-    message: Message,
-    audience: readonly string[] | undefined
-  ): void {
-    publishRecoverableSimulation({
-      message,
-      view,
-      execution,
+  private persistFrame(frame: SimulationFrame): Promise<void> {
+    if (
+      this.disposed ||
+      this.saving ||
+      this.view?.id !== frame.view.id ||
+      this.execution?.epoch !== frame.execution.epoch
+    )
+      return Promise.resolve();
+    return publishRecoverableSimulation({
+      message: frame.message,
+      view: frame.view,
+      execution: frame.execution,
       phase: this.phase(),
       persist: this.binding.persist,
-      publish: (recovery) =>
-        this.publishRecovered(view, execution.epoch, recovery, {
-          message,
-          audience,
-        }),
-      onError: (error) => this.fail(error, view.id),
+      publish: (recovery, checkpoint) =>
+        this.publishRecovered(frame, recovery, checkpoint),
+      onError: (error) => this.fail(error, frame.view.id),
     });
   }
 
   private publishRecovered(
-    view: SimulationSessionView,
-    epoch: string,
+    frame: SimulationFrame,
     recovery: SimulationRecovery,
-    delivery: {
-      readonly message: Message;
-      readonly audience: readonly string[] | undefined;
-    }
+    checkpoint: Message<SimulationRecovery>
   ): void {
     if (
       this.disposed ||
-      this.view?.id !== view.id ||
-      this.execution?.epoch !== epoch
+      this.view?.id !== frame.view.id ||
+      this.execution?.epoch !== frame.execution.epoch
     )
       return;
-    if (recoverSimulation(this.view, RecoverSimulation(recovery)) === null)
-      return;
+    if (recoverSimulation(this.view, checkpoint) === null) return;
     this.recovery = recovery;
-    this.ports.publish(delivery.message, delivery.audience);
+    this.ports.publish(frame.message, frame.audience);
   }
 
   private saveCheckpoint(
@@ -487,6 +481,7 @@ export class SessionSimulation
     this.pendingEpoch = null;
     this.savedKey = '';
     this.saving = false;
+    this.frames.clear();
   }
 
   private fail(error: unknown, gameId = this.view?.id): void {
