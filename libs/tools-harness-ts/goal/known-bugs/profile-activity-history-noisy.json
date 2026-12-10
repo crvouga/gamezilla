@@ -1,0 +1,4 @@
+{
+  "summary": "The profile activity history put reaction buttons on every line, repeated each event as a colored badge plus a sentence, listed a burst of solved puzzles one line each, and drew no game art or friend avatars (bug report 725be5c1, issue #2030). Fixed by folding same-day same-game activity into one neutral line with the game's tile or the friend's avatar, and no reactions.",
+  "regressionTest": "libs/profile-client-ts/tests/social-activity-feed-view.test.tsx"
+}
