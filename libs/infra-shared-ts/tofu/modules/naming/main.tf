@@ -32,6 +32,14 @@ output "traces_read_policy" {
   value = local.names.traces_read_policy
 }
 
+output "database" {
+  value = local.names.database
+}
+
+output "traces_management_policy" {
+  value = local.names.traces_management_policy
+}
+
 output "hyperdrive" {
   value = local.names.hyperdrive
 }

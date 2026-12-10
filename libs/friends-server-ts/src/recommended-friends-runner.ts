@@ -205,7 +205,7 @@ function candidatePoolCtes(viewerId: string) {
         ps.location_visibility, ps.friend_requests_policy
       FROM profile AS p
       LEFT JOIN profile_privacy_settings AS ps ON ps.owner_id = p.id AND ps.deleted_at IS NULL
-      WHERE p.id <> ${viewerId} AND p.deleted_at IS NULL AND p.username_norm <> ''
+      WHERE p.id <> ${viewerId} AND p.deleted_at IS NULL AND p.username_norm > ''
         AND COALESCE(ps.discoverable_in_recommendations, ${true}) = ${true}
         AND COALESCE(ps.friend_requests_policy, 'everyone') <> 'nobody'
         AND NOT EXISTS (

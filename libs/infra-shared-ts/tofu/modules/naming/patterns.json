@@ -1,7 +1,9 @@
 {
   "bucket": "{project}-{suffix}",
+  "database": "{project}-{suffix}",
   "s3_token": "{project}-s3-{suffix}",
-  "traces_write_policy": "{project}-{suffix}-traces-write",
-  "traces_read_policy": "{project}-{suffix}-traces-read",
+  "traces_write_policy": "{project}-traces-write-{suffix}",
+  "traces_read_policy": "{project}-traces-read-{suffix}",
+  "traces_management_policy": "{project}-{suffix}-traces-write-management",
   "hyperdrive": "{project}-db-{suffix}"
 }

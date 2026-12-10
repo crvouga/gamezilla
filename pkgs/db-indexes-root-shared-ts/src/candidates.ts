@@ -3,6 +3,7 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Config } from './config';
 import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
+import { isPkServed } from './schema-coverage';
 import type {
   AccessPath,
   Candidate,
@@ -11,8 +12,6 @@ import type {
   ParsedStatement,
   SkippedItem,
 } from './types';
-
-const PK_COL = 'id';
 
 function colAsc(name: string): IndexColumn {
   assert.ok(name.length > 0, 'column name required');
@@ -61,10 +60,6 @@ function coveringInclude(
   return include;
 }
 
-function isPkOnly(cols: readonly IndexColumn[]): boolean {
-  return cols.length === 1 && present(cols[0], 'cols[0]').name === PK_COL;
-}
-
 function candidateFromPath(
   path: AccessPath,
   args: {
@@ -76,7 +71,7 @@ function candidateFromPath(
 ): Candidate | null {
   const columns = buildKeyColumns(path);
   if (columns.length === 0) return null;
-  if (isPkOnly(columns) && path.partialPredicate === null) return null;
+  if (isPkServed(path)) return null;
 
   const include =
     path.selectList.length > 0 &&
@@ -93,6 +88,7 @@ function candidateFromPath(
   const name = ownedIndexName(def);
   return {
     definition: def,
+    equalityColumns: new Set(path.equality).size,
     name,
     sourceQuery: args.queryName,
     sourceStatementIndex: args.statementIndex,
