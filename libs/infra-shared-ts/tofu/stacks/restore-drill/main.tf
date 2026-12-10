@@ -1,5 +1,11 @@
+module "names" {
+  source  = "../../modules/naming"
+  project = var.project
+  suffix  = var.suffix
+}
+
 locals {
-  database    = "${var.project}-${var.suffix}-pg"
+  database    = module.names.database
   live_branch = "main"
 
   successful = data.planetscale_postgres_branch_backups.live.data

@@ -115,12 +115,12 @@ describe('PlanetScale answers', () => {
 });
 
 describe('requests', () => {
-  const at = { organization: 'acme', database: 'shop-production-pg' };
+  const at = { organization: 'acme', database: 'shop-production' };
 
   test('the database is named as modules/database names it', () => {
     expect(databaseOf({ suffix: 'production' })).toEqual({
       organization: GLOBAL.planetscale.organization,
-      database: `${GLOBAL.project}-production-pg`,
+      database: `${GLOBAL.project}-production`,
     });
   });
 
@@ -128,7 +128,7 @@ describe('requests', () => {
     expect(
       successfulBackupsUrl({ at, branch: 'main', fromMs: NOW - 3_600_000 })
     ).toBe(
-      'https://api.planetscale.com/v1/organizations/acme/databases/shop-production-pg/branches/main/backups?state=success&from=2026-11-30T11%3A00%3A00.000Z&per_page=100'
+      'https://api.planetscale.com/v1/organizations/acme/databases/shop-production/branches/main/backups?state=success&from=2026-11-30T11%3A00%3A00.000Z&per_page=100'
     );
   });
 

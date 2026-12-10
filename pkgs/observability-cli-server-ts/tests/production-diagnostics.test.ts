@@ -120,7 +120,7 @@ test('diagnostics use fixed authenticated GETs and isolate sanitized failures', 
   });
   const target = new URL(planetScaleTarget(identity)).pathname;
   expect(target).toBe(
-    '/v1/organizations/account/databases/product-production-pg/branches/main'
+    '/v1/organizations/account/databases/product-production/branches/main'
   );
   expect(requests.sort()).toEqual(
     [

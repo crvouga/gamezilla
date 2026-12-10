@@ -94,6 +94,20 @@ describe('environment files: physical names', () => {
       technicalName(['room', 'production'])
     );
     expect(names.bucket).toBe(technicalName(['production']));
+    expect(names.database).toBe(technicalName(['production']));
+  });
+
+  test('every per-environment resource name ends in the environment suffix', () => {
+    const pinned = new Set(['worker', 'traces_management_policy']);
+    for (const env of Object.values(ENV_FILES)) {
+      for (const [kind, name] of Object.entries(envResourceNames(env))) {
+        if (pinned.has(kind)) continue;
+        expect({ kind, name }).toEqual({
+          kind,
+          name: name.endsWith(`-${env.suffix}`) ? name : `…-${env.suffix}`,
+        });
+      }
+    }
   });
 
   // regression: grafana-stack-in-foreign-org

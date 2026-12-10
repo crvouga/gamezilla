@@ -73,9 +73,7 @@ describe('foundation bootstrap', () => {
       'module.database.planetscale_neki_role.obs_read',
     ];
 
-    expect(main).toContain(
-      'database_name   = "${var.project}-${var.suffix}-pg"'
-    );
+    expect(main).toContain('database_name   = module.names.database');
     const forgotten = imports
       .split('removed {')
       .slice(1)
