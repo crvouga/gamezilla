@@ -2113,6 +2113,19 @@
         "typescript": "catalog:",
       },
     },
+    "libs/game-session-formal-harness-ts": {
+      "name": "@libs/game-session-formal-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@libs/game-session-shared-ts": "workspace:*",
+        "@pkgs/room-root-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/game-session-harness-ts": {
       "name": "@libs/game-session-harness-ts",
       "version": "0.0.0",
@@ -9193,6 +9206,8 @@
     "@libs/game-puzzle-shared-ts": ["@libs/game-puzzle-shared-ts@workspace:libs/game-puzzle-shared-ts"],
 
     "@libs/game-session-client-ts": ["@libs/game-session-client-ts@workspace:libs/game-session-client-ts"],
+
+    "@libs/game-session-formal-harness-ts": ["@libs/game-session-formal-harness-ts@workspace:libs/game-session-formal-harness-ts"],
 
     "@libs/game-session-harness-ts": ["@libs/game-session-harness-ts@workspace:libs/game-session-harness-ts"],
 
