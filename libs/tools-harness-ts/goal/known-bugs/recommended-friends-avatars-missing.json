@@ -1,0 +1,4 @@
+{
+  "summary": "People you may know cards drew every suggestion with the empty person placeholder because the card passed a null avatar config instead of the one the recommendedFriends query returns. Each card now shows the person's own avatar, or their tinted initials when they have none.",
+  "regressionTest": "libs/friends-client-ts/tests/friend-lists-show-avatars.test.tsx"
+}

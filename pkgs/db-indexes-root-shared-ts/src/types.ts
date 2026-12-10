@@ -61,6 +61,7 @@ export type SkippedItem = {
 
 export type Candidate = {
   readonly definition: IndexDefinition;
+  readonly equalityColumns?: number;
   readonly name: OwnedIndexName;
   readonly sourceQuery: string;
   readonly sourceStatementIndex: number;
@@ -183,7 +184,8 @@ export type AccessPath = {
 export type SqlAntiPatternReason =
   | 'cross_column_or'
   | 'non_sargable_function'
-  | 'correlated_select_subquery';
+  | 'correlated_select_subquery'
+  | 'unfiltered_scan';
 
 export type SqlAntiPattern = {
   readonly reason: SqlAntiPatternReason;

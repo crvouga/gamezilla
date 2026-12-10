@@ -96,9 +96,12 @@ export const HostingSeveral: Story = {
  * spaces", folded away until asked for. Opening the section lists them.
  */
 export const WithStoppedSpaces: Story = {
-  args: {
-    stopped: <StoppedSpacesView spaces={STOPPED_SPACES} onOpenSpace={fn()} />,
-  },
+  render: (args) => (
+    <SpacesScreenView
+      {...args}
+      stopped={<StoppedSpacesView spaces={STOPPED_SPACES} onOpenSpace={fn()} />}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const section = await canvas.findByRole('button', {

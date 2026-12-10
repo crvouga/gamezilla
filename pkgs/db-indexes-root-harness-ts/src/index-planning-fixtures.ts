@@ -18,6 +18,12 @@ const MANIFESTS: Readonly<Record<string, WorkloadManifest>> = {
   'duplicate lookup': safetyManifest(['user_id', 'user_id']),
   'per table cap': safetyManifest(['user_id', 'owner_id']),
   'primary lookup': safetyManifest(['id']),
+  'primary lookup of live rows': safetyManifest(['deleted_at IS NULL AND id']),
+  'reordered lookup': safetyManifest([
+    'user_id = ? AND owner_id',
+    'owner_id = ? AND user_id',
+  ]),
+  'narrower lookup': safetyManifest(['user_id', 'user_id = ? AND owner_id']),
   'empty workload': safetyManifest([]),
 };
 

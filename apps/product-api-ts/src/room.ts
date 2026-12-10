@@ -84,7 +84,7 @@ const env: RoomServerEnv = {
   seed: 1n,
 };
 
-export const RoomServerDurableObject = createRoomServerDurableObject(
+export const RoomServer = createRoomServerDurableObject(
   env,
   ensureWorkerTelemetry
 );

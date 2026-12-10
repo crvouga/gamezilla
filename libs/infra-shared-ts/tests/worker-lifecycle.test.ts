@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  DURABLE_OBJECT_NAMES_TAG,
+  LEGACY_PUBSUB_HUB_CLASS,
+  LEGACY_ROOM_CLASS,
+  PUBSUB_HUB_CLASS,
+  ROOM_CLASS,
+} from '@libs/infra-shared-ts/durable-object-names';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import type { WorkerNamespace } from '@libs/infra-shared-ts/worker-lifecycle';
 import {
   assertRoomNamespacePreserved,
-  ROOM_CLASS,
   ROOM_MIGRATION_TAG,
   roomMigrations,
 } from '@libs/infra-shared-ts/worker-lifecycle';
@@ -26,9 +32,17 @@ if (dev === undefined || prd === undefined)
 const source: WorkerNamespace = {
   id: 'existing-room-data',
   script: dev.worker.transfer_rooms_from ?? '',
-  class: ROOM_CLASS,
+  class: LEGACY_ROOM_CLASS,
 };
 const target = { ...source, script: dev.worker.name };
+
+const RENAME_ROOMS_AND_HUB = {
+  tag: DURABLE_OBJECT_NAMES_TAG,
+  renamed_classes: [
+    { from: LEGACY_ROOM_CLASS, to: ROOM_CLASS },
+    { from: LEGACY_PUBSUB_HUB_CLASS, to: PUBSUB_HUB_CLASS },
+  ],
+};
 
 const registerIdentityTests = (): void => {
   test('any adopted namespace retains its identity through repeated deployments', () => {
@@ -47,7 +61,9 @@ const registerIdentityTests = (): void => {
         expect(roomMigrations(dev, [adopted])).toEqual([
           {
             tag: ROOM_MIGRATION_TAG,
+            new_sqlite_classes: [LEGACY_ROOM_CLASS],
           },
+          RENAME_ROOMS_AND_HUB,
         ]);
         assertRoomNamespacePreserved(dev, [adopted], [adopted]);
       })
@@ -56,33 +72,50 @@ const registerIdentityTests = (): void => {
 };
 
 const registerMigrationTests = (): void => {
-  test('transfers the existing namespace without creating a replacement', () => {
+  test('transfers the existing namespace under its new name and renames only the hub', () => {
     expect(roomMigrations(dev, [source])).toEqual([
       {
         tag: ROOM_MIGRATION_TAG,
         transferred_classes: [
           {
-            from: ROOM_CLASS,
+            from: LEGACY_ROOM_CLASS,
             from_script: source.script,
             to: ROOM_CLASS,
           },
         ],
       },
+      {
+        tag: DURABLE_OBJECT_NAMES_TAG,
+        renamed_classes: [
+          { from: LEGACY_PUBSUB_HUB_CLASS, to: PUBSUB_HUB_CLASS },
+        ],
+      },
     ]);
   });
 
-  test('subsequent deploys keep the adopted namespace', () => {
+  test('subsequent deploys keep the adopted namespace and rename it in place', () => {
     expect(roomMigrations(dev, [target])).toEqual([
-      { tag: ROOM_MIGRATION_TAG },
+      { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [LEGACY_ROOM_CLASS] },
+      RENAME_ROOMS_AND_HUB,
     ]);
+  });
+
+  test('the adopted namespace is still recognised after its class is renamed', () => {
+    const renamed = { ...target, class: ROOM_CLASS };
+    expect(roomMigrations(dev, [renamed])).toEqual(
+      roomMigrations(dev, [target])
+    );
+    assertRoomNamespacePreserved(dev, [target], [renamed]);
+    assertRoomNamespacePreserved(dev, [renamed], [renamed]);
   });
 
   test('a rebuilt standard environment creates fresh storage', () => {
     expect(roomMigrations(dev, [])).toEqual([
       {
         tag: ROOM_MIGRATION_TAG,
-        new_sqlite_classes: [ROOM_CLASS],
+        new_sqlite_classes: [LEGACY_ROOM_CLASS],
       },
+      RENAME_ROOMS_AND_HUB,
     ]);
   });
 
@@ -133,7 +166,7 @@ const registerPreservationTests = (): void => {
     const hub: WorkerNamespace = {
       ...disposable,
       id: 'hub',
-      class: 'PubSubHubDurableObject',
+      class: 'PubSubHub',
     };
     expect(() =>
       assertRoomNamespacePreserved(dev, [source, hub], [target])

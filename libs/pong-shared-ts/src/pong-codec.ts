@@ -1,9 +1,7 @@
 import type { SimulationCodec } from '@pkgs/turn-game-shared-ts/simulation';
-import { z } from 'zod';
 import type { PongConfig } from './pong-config';
-import { type PongState, parsePongInput } from './pong-state';
-
-const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+import type { PongPaddle, PongState } from './pong-state';
+import { isPongStateShape } from './pong-state-guard';
 
 function scoresUnderTarget(state: PongState): boolean {
   return (
@@ -61,87 +59,56 @@ function validPhase(state: PongState, config: PongConfig): boolean {
   return completedPhaseValid(state);
 }
 
-function paddleSchema(config: PongConfig) {
-  return z
-    .object({
-      y: z
-        .number()
-        .min(config.paddleHeight / 2)
-        .max(config.height - config.paddleHeight / 2),
-      input: z.custom<PongState['paddles']['left']['input']>(
-        (value) => parsePongInput(value) !== null
-      ),
-      inputTick: integer,
-    })
-    .strict();
+function isPongState(value: unknown, config: PongConfig): value is PongState {
+  if (!isPongStateShape(value, config)) return false;
+  const speed = Math.hypot(value.ball.vx, value.ball.vy);
+  return validPhase(value, config) && speed <= config.maxBallSpeed + 1e-8;
 }
 
-function ballSchema(config: PongConfig) {
-  return z
-    .object({
-      x: z
-        .number()
-        .min(-config.ballRadius)
-        .max(config.width + config.ballRadius),
-      y: z
-        .number()
-        .min(config.ballRadius)
-        .max(config.height - config.ballRadius),
-      vx: z.number(),
-      vy: z.number(),
-    })
-    .strict();
+function paddleFields(paddle: PongPaddle): PongPaddle {
+  return { y: paddle.y, input: paddle.input, inputTick: paddle.inputTick };
 }
 
-const scoreSchema = z
-  .object({
-    left: integer.max(99),
-    right: integer.max(99),
-  })
-  .strict();
+function canonical(state: PongState): PongState {
+  const { ball, score, feedback } = state;
+  return {
+    targetScore: state.targetScore,
+    phase: state.phase,
+    countdown: state.countdown,
+    servingToward: state.servingToward,
+    paddles: {
+      left: paddleFields(state.paddles.left),
+      right: paddleFields(state.paddles.right),
+    },
+    ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy },
+    score: { left: score.left, right: score.right },
+    winner: state.winner,
+    feedback: {
+      walls: feedback.walls,
+      paddles: feedback.paddles,
+      points: feedback.points,
+      serves: feedback.serves,
+    },
+  };
+}
 
-const feedbackSchema = z
-  .object({
-    walls: integer,
-    paddles: integer,
-    points: integer,
-    serves: integer,
-  })
-  .strict();
-
-function stateSchema(config: PongConfig) {
-  const paddle = paddleSchema(config);
-  return z
-    .object({
-      targetScore: integer.min(1).max(99),
-      phase: z.enum(['countdown', 'playing', 'completed']),
-      countdown: integer.max(config.countdownTicks),
-      servingToward: z.enum(['left', 'right']),
-      paddles: z.object({ left: paddle, right: paddle }).strict(),
-      ball: ballSchema(config),
-      score: scoreSchema,
-      winner: z.enum(['left', 'right']).nullable(),
-      feedback: feedbackSchema,
-    })
-    .strict()
-    .refine(
-      (state) =>
-        validPhase(state, config) &&
-        Math.hypot(state.ball.vx, state.ball.vy) <= config.maxBallSpeed + 1e-8
-    );
+function parseJson(encoded: string): unknown {
+  try {
+    return JSON.parse(encoded);
+  } catch {
+    return undefined;
+  }
 }
 
 export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
-  const schema = stateSchema(config);
   return {
-    encode: (state) => JSON.stringify(schema.parse(state)),
+    encode: (state) => {
+      if (!isPongState(state, config)) throw new Error('invalid Pong state');
+      return JSON.stringify(canonical(state));
+    },
     decode: (encoded) => {
-      try {
-        const parsed = schema.safeParse(JSON.parse(encoded));
-        return parsed.success ? parsed.data : null;
-      } catch {
-        return null;
-      }
+      const value = parseJson(encoded);
+      return isPongState(value, config) ? canonical(value) : null;
     },
   };
 }

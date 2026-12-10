@@ -1,0 +1,4 @@
+{
+  "summary": "Renaming RoomServerDurableObject to RoomServer and PubSubHubDurableObject to PubSubHub failed Wrangler's pre-upload migration check wherever rooms had arrived by transfer, because that check ignores transferred_classes and so saw the rename naming a class that did not exist. A transfer that already ran is now restated as the creation of the class it left behind (Cloudflare never re-runs a committed tag), and a transfer still pending lands under the new name with only the hub renamed. Pin every environment's rendered history, before and after the rename, against Wrangler public validation.",
+  "regressionTest": "apps/product-ts/tests/wrangler-config.test.ts"
+}

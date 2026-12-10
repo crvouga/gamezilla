@@ -5,7 +5,7 @@ import { Then } from './define';
 import { requireSecret } from './live-world';
 
 const CF_API = 'https://api.cloudflare.com/client/v4';
-const ROOM_CLASS = 'RoomServerDurableObject';
+const ROOM_CLASS = 'RoomServer';
 
 type Binding = Readonly<Record<string, unknown>>;
 

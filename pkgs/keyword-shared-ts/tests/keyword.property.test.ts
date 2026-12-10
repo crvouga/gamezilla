@@ -262,3 +262,14 @@ describe('valid keywords', () => {
     );
   });
 });
+
+test('isNamespacedKeyword keeps agreeing with the model when asked again', () => {
+  assertProperty(
+    'repeated isNamespacedKeyword matches modelKeyword',
+    fc.property(fc.array(arbKeywordCandidate(), { maxLength: 64 }), (keys) => {
+      for (const key of [...keys, ...keys])
+        expect(isNamespacedKeyword(key)).toBe(modelKeyword(key));
+    }),
+    { numRuns: 200 }
+  );
+});

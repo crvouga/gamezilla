@@ -6,7 +6,7 @@ preview_urls = false
 
 [[durable_objects.bindings]]
 name = "ROOM"
-class_name = "RoomServerDurableObject"
+class_name = "RoomServer"
 [[migrations]]
 tag = "v1-app-room"
 new_sqlite_classes = ["RoomServerDurableObject"]
@@ -17,7 +17,7 @@ new_sqlite_classes = ["MetricAggregateDurableObject"]
 
 [[durable_objects.bindings]]
 name = "PUBSUB_HUB"
-class_name = "PubSubHubDurableObject"
+class_name = "PubSubHub"
 [[migrations]]
 tag = "v3-app-pubsub-hub"
 new_sqlite_classes = ["PubSubHubDurableObject"]
@@ -25,6 +25,13 @@ new_sqlite_classes = ["PubSubHubDurableObject"]
 [[migrations]]
 tag = "v4-app-metric-aggregate-deleted"
 deleted_classes = ["MetricAggregateDurableObject"]
+
+[[migrations]]
+tag = "v5-app-durable-object-names"
+renamed_classes = [
+  { from = "RoomServerDurableObject", to = "RoomServer" },
+  { from = "PubSubHubDurableObject", to = "PubSubHub" },
+]
 
 [triggers]
 crons = ["*/1 * * * *"]
