@@ -6,11 +6,11 @@ import { compareNames } from './compare';
 import type { Config } from './config';
 import { resolveConfig } from './config';
 import { consolidateCandidates } from './consolidate';
-import { keyServes, predicateServes } from './coverage';
 import type { IngestedStatement } from './ingest';
 import { ingestManifest } from './ingest';
 import { assertWithinLimit, LIMITS } from './limits';
 import { assertIsOwnedName, isOwnedName } from './naming';
+import { keyServes, predicateServes } from './schema-coverage';
 import type {
   Candidate,
   DbPort,
