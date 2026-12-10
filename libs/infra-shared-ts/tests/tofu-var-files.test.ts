@@ -82,8 +82,8 @@ describe('resolved OpenTofu var files', () => {
   test('prd: its Worker and adopted bucket follow the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/prd.tfvars.json')).toMatchObject({
       worker: {
-        name: technicalName(['prod']),
-        transfer_rooms_from: technicalName(['room', 'production']),
+        name: technicalName(['production']),
+        transfer_rooms_from: technicalName(['prod']),
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
       hosts: {

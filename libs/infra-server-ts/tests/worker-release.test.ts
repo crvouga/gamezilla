@@ -260,3 +260,48 @@ test('the upload takes no traffic until go-live', async () => {
     'triggers deploy',
   ]);
 });
+
+test('a release to a renamed Worker checks the hostnames before it ships and moves them before its smoke check', async () => {
+  const steps: string[] = [];
+  const { calls, ports } = world({ healthy: () => steps.includes('point') });
+  const result = await goLive(
+    ports,
+    {
+      ...REQUEST,
+      route: {
+        check: async () => {
+          steps.push(`check after ${commands(calls).join(',')}`);
+        },
+        point: async () => {
+          steps.push('point');
+        },
+      },
+    },
+    { mode: 'migration' },
+    undefined
+  );
+  expect(result.mode).toBe('migration');
+  expect(steps).toEqual(['check after deployments status', 'point']);
+  expect(commands(calls)).toEqual(['deployments status', 'deploy']);
+});
+
+test('a hostname that cannot be moved stops the release before anything ships', async () => {
+  const { calls, ports } = world({});
+  await expect(
+    goLive(
+      ports,
+      {
+        ...REQUEST,
+        route: {
+          check: async () => {
+            throw new Error('Cloudflare PUT workers/domains: HTTP 403');
+          },
+          point: async () => {},
+        },
+      },
+      { mode: 'migration' },
+      undefined
+    )
+  ).rejects.toThrow('HTTP 403');
+  expect(commands(calls)).toEqual(['deployments status']);
+});

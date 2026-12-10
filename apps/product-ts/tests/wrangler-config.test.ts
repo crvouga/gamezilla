@@ -13,6 +13,7 @@ import {
   ROOM_CLASS,
 } from '@libs/infra-shared-ts/durable-object-names';
 import {
+  type EnvFile,
   envOrigins,
   isProductionEnv,
   oauthCallbackOrigin,
@@ -26,6 +27,7 @@ import {
   ROOM_MIGRATION_TAG,
   ROOM_TRANSFER_TAG,
   roomMigrations,
+  type WorkerNamespace,
 } from '@libs/infra-shared-ts/worker-lifecycle';
 import type { WranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import {
@@ -326,22 +328,21 @@ describe('wrangler.toml', () => {
   });
 });
 
+function roomInventories(env: EnvFile): readonly WorkerNamespace[][] {
+  const previous = env.worker.transfer_rooms_from ?? '';
+  return [
+    [{ id: 'rooms', script: env.worker.name, class: LEGACY_ROOM_CLASS }],
+    [{ id: 'rooms', script: env.worker.name, class: ROOM_CLASS }],
+    [{ id: 'rooms', script: previous, class: LEGACY_ROOM_CLASS }],
+    [{ id: 'rooms', script: previous, class: ROOM_CLASS }],
+  ];
+}
+
 describe('wrangler.toml', () => {
   // regression: durable-object-class-rename
   test('Wrangler accepts the whole history that renames the rooms and hub, before and after the rename', () => {
     for (const env of Object.values(ENV_FILES)) {
-      const inventories = [
-        [{ id: 'rooms', script: env.worker.name, class: LEGACY_ROOM_CLASS }],
-        [{ id: 'rooms', script: env.worker.name, class: ROOM_CLASS }],
-        [
-          {
-            id: 'rooms',
-            script: env.worker.transfer_rooms_from ?? '',
-            class: LEGACY_ROOM_CLASS,
-          },
-        ],
-      ];
-      for (const inventory of inventories) {
+      for (const inventory of roomInventories(env)) {
         const rendered = renderWranglerConfig(base, env, {
           roomMigrations: roomMigrations(env, inventory),
         });
