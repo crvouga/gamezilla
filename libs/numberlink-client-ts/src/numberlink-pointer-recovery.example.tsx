@@ -1,4 +1,4 @@
-import { expect, fireEvent, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, within } from 'storybook/test';
 import { numberlinkGeometry } from './numberlink-geometry.example';
 
 type Point = (cell: number) => PointerEventInit;
@@ -88,10 +88,8 @@ async function exerciseRecovery(
     canvas.getByRole('button', { name: 'A1: endpoint 1, connected' })
   ).toBeInTheDocument();
   await expect(await numberlinkGeometry(canvasElement)).toBe(undoTop);
-  await userEvent.click(canvas.getByRole('button', { name: 'Remove a path' }));
-  await userEvent.click(
-    within(document.body).getByRole('option', { name: 'Remove path 1' })
-  );
+  await fireEvent.pointerDown(board, point(13));
+  await fireEvent.pointerUp(board, point(13));
   await expect(
     canvas.getByRole('button', { name: 'B1: empty' })
   ).toBeInTheDocument();

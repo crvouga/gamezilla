@@ -40,8 +40,7 @@ for (const width of [320, 390, 768, 1440])
       await touchPath(page, [0, 1, 2, 3, 8, 13]);
       await expectConnectedPairs(page, 1);
       await capture(page, info, 'touch-connected');
-      await page.getByRole('button', { name: 'Remove a path' }).click();
-      await page.getByRole('option', { name: 'Remove path 1' }).click();
+      await page.getByTestId('numberlink-board-cell-13').click();
       await expect(
         page.getByTestId('numberlink-board-cell-1')
       ).toHaveAccessibleName('B1: empty');

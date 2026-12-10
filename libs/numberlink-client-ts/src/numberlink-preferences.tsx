@@ -14,12 +14,6 @@ export const finishAtEndPreference = numberlink.toggle('finish-at-end', {
   default: false,
 });
 
-export const confirmRemovalPreference = numberlink.toggle('confirm-removal', {
-  title: () => t`Confirm before removing a path`,
-  caption: () => t`Ask first when you use Remove a path.`,
-  default: false,
-});
-
 export const showCutPathsPreference = numberlink.toggle('show-cut-paths', {
   title: () => t`Show paths a stroke would cut`,
   caption: () =>
@@ -39,11 +33,8 @@ export const numberlinkSettings: GameSettings = {
     {
       key: 'drawing',
       title: () => t`Drawing`,
-      caption: () => t`How a path finishes and how it is removed`,
-      opens: preferencesGroup([
-        finishAtEndPreference,
-        confirmRemovalPreference,
-      ]),
+      caption: () => t`How a path finishes`,
+      opens: preferencesGroup([finishAtEndPreference]),
     },
     {
       key: 'feedback',
