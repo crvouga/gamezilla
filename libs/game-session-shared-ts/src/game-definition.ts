@@ -1,3 +1,4 @@
+import { CONTENT_TRAILS } from '@libs/game-puzzle-shared-ts/content-trail-selection';
 import { PUZZLE_SESSIONS } from '@libs/game-puzzle-shared-ts/puzzle-sessions';
 import type {
   GameDefinition,
@@ -113,10 +114,11 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
       this.puzzleContent = game.puzzleContent;
     const automation = automationFor(game);
     if (automation !== undefined) this.automation = automation;
-    this.sharedModules =
-      game.capabilities.puzzles === undefined
-        ? [GAME_SESSIONS]
-        : [GAME_SESSIONS, PUZZLE_SESSIONS];
+    this.sharedModules = [
+      GAME_SESSIONS,
+      ...(game.capabilities.puzzles === undefined ? [] : [PUZZLE_SESSIONS]),
+      ...(game.puzzleContent === undefined ? [] : [CONTENT_TRAILS]),
+    ];
     this.commandRouters = game.own?.commandRouters ?? [];
     this.eventRouters = game.own?.eventRouters ?? [];
     if (game.own?.initialState !== undefined)

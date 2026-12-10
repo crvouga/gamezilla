@@ -81,6 +81,7 @@ test('one registry accepts standalone puzzles and a turn game offering authored 
   expect(combined.puzzleContent).toBe(content);
   expect(combined.sharedModules.map((module) => module.id)).toEqual([
     'game-session',
+    'puzzle-content-trail',
   ]);
 
   const copy = { ...solo };

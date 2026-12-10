@@ -41,6 +41,7 @@ import { isTransientConnectionError } from './content-sync-error';
 import { useContentAttempts } from './use-content-attempts';
 import { useContentLibrary } from './use-content-library';
 import { useContentSubscriptions } from './use-content-subscriptions';
+import { useContentTrailState } from './use-content-trail-state';
 
 function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   const builder = () =>
@@ -83,10 +84,11 @@ function ContentBack(props: {
 }
 
 function useContentNavigation(
+  gameId: Accessor<string>,
   section: Accessor<ContentSection>,
   onBack: () => void
 ) {
-  const trailState = useNavigationState('puzzle-trail');
+  const trailState = useContentTrailState(gameId);
   const trail = createMemo(() =>
     decodeContentTrail(section(), trailState.value())
   );
@@ -205,6 +207,7 @@ export function ContentExperience(props: ContentExperienceProps): JSX.Element {
   const content = useContentLibrary(() => props.gameId);
   const play = useContentAttempts(() => props.gameId);
   const nav = useContentNavigation(
+    () => props.gameId,
     () => props.section,
     () => props.onBack()
   );
