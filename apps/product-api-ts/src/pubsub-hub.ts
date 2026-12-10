@@ -4,7 +4,7 @@ import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createHubDurableObjectClass } from '@pkgs/pubsub-websocket-server-ts/durable-object-hub';
 
-export const PubSubHubDurableObject = createHubDurableObjectClass({
+export const PubSubHub = createHubDurableObjectClass({
   createId: () => crypto.randomUUID(),
   logger: createLogger({ name: 'pubsub-hub', now: wallClock.now }),
 });
