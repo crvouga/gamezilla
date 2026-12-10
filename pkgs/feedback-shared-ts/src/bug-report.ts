@@ -32,18 +32,14 @@ export const DAILY_BUG_REPORT_LIMIT = DAILY_BUG_REPORT_LIMITS.guest;
 
 export type DailyBugReportLimit = number | null | 'unknown';
 
-export const DAILY_BUG_REPORT_LIMIT_PATH =
-  '/api/feedback/daily-bug-report-limit';
-
-export function readDailyBugReportLimit(value: unknown): number | null {
-  const limit: unknown =
+export function readBugReporterTrust(value: unknown): BugReporterTrust | null {
+  const trust: unknown =
     typeof value === 'object' && value !== null
-      ? Reflect.get(value, 'limit')
+      ? Reflect.get(value, 'trust')
       : undefined;
-  if (limit === null) return null;
-  return typeof limit === 'number' && Number.isInteger(limit) && limit >= 0
-    ? limit
-    : DAILY_BUG_REPORT_LIMIT;
+  return trust === 'guest' || trust === 'member' || trust === 'developer'
+    ? trust
+    : null;
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

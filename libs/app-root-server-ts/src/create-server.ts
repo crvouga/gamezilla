@@ -36,8 +36,8 @@ import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
+import { createBugReporterTrustApp } from './bug-reporter-trust-route';
 import { changedAuthUserOutbox } from './changed-auth-user-outbox';
-import { createDailyBugReportLimitApp } from './daily-bug-report-limit-route';
 import { createExternalEventHost } from './external-event-host';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
@@ -334,7 +334,7 @@ function createServerRouter(args: {
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants))
-    .route('/', createDailyBugReportLimitApp());
+    .route('/', createBugReporterTrustApp());
 
   mountSubRouters(shell, { env, auth, servers });
   return shell.onError(createApiErrorHandler(log, protection !== 'production'));

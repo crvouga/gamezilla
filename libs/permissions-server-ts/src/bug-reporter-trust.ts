@@ -1,10 +1,8 @@
 import { decideGrantsForActor } from '@libs/permissions-shared-ts/decide-for-actor';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { AccessReader } from '@libs/permissions-shared-ts/read-access';
-import {
-  type BugReporterTrust,
-  DAILY_BUG_REPORT_LIMITS,
-} from '@pkgs/feedback-shared-ts/bug-report';
+
+export type BugReporterTrust = 'guest' | 'member' | 'developer';
 
 type BugReporter = {
   readonly deviceId: string;
@@ -30,11 +28,4 @@ export async function bugReporterTrustOnServer(
     clientAtMs: args.nowMs,
   });
   return granted.includes(PERMISSION.adminAccess) ? 'developer' : 'member';
-}
-
-export async function dailyBugReportLimitOnServer(
-  db: AccessReader,
-  args: { readonly actor: BugReporter | null; readonly nowMs: number }
-): Promise<number | null> {
-  return DAILY_BUG_REPORT_LIMITS[await bugReporterTrustOnServer(db, args)];
 }

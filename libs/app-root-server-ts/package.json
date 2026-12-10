@@ -33,7 +33,6 @@
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/auth-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
-    "@pkgs/feedback-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/kv-postgres-shared-ts": "workspace:*",
     "@pkgs/llm-openai-server-ts": "workspace:*",

@@ -55,6 +55,7 @@
         "@pkgs/db-migrate-shared-ts#src",
         "@pkgs/dev-owner-server-ts#src",
         "@pkgs/feedback-server-ts#src",
+        "@pkgs/feedback-shared-ts#src",
         "@pkgs/fs-server-ts#src",
         "@pkgs/http-client-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
