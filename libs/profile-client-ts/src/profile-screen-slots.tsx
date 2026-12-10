@@ -12,6 +12,7 @@ export type ProfileScreenSlots = {
   readonly playing?: () => JSX.Element;
   readonly recommendedFriends?: () => JSX.Element;
   readonly socialEnabled?: boolean;
+  readonly gameArt?: (gameId: string) => JSX.Element;
 };
 
 const ProfileScreenSlotsContext =

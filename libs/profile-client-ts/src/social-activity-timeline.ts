@@ -4,7 +4,6 @@ import type { ActivityPostKind } from '@libs/profile-shared-ts/social-types';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   CircleCheckIcon,
-  CrownIcon,
   DoorOpenIcon,
   FlagIcon,
   FlameIcon,
@@ -15,30 +14,17 @@ import {
   SquarePenIcon,
   UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import type { TimelineTone } from '@pkgs/ui-root-client-ts/list';
+
+export type ActivityCluster = {
+  readonly key: string;
+  readonly lead: ActivityFeedItem;
+  readonly items: readonly ActivityFeedItem[];
+};
 
 export type ActivityDayGroup = {
   readonly key: string;
   readonly dateLabel: string;
-  readonly items: readonly ActivityFeedItem[];
-};
-
-const KIND_TONE: Readonly<Record<ActivityFeedItem['kind'], TimelineTone>> = {
-  lesson: 'success',
-  puzzle: 'success',
-  publication: 'info',
-  joined: 'info',
-  match: 'neutral',
-  friendship: 'neutral',
-  space: 'neutral',
-  space_joined: 'neutral',
-  post: 'info',
-};
-
-const POST_TONE: Readonly<Record<ActivityPostKind, TimelineTone>> = {
-  status: 'info',
-  lfg: 'brand',
-  milestone: 'warning',
+  readonly clusters: readonly ActivityCluster[];
 };
 
 const KIND_ICON: Readonly<Record<ActivityFeedItem['kind'], IconComponent>> = {
@@ -71,41 +57,70 @@ export function formatTimeLabel(createdAt: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(d);
 }
 
+function clusterKey(item: ActivityFeedItem): string | null {
+  switch (item.kind) {
+    case 'post':
+    case 'joined':
+      return null;
+    case 'friendship':
+    case 'space':
+    case 'space_joined':
+      return item.kind;
+    default:
+      return `${item.kind}:${item.gameId ?? ''}`;
+  }
+}
+
+type MutableCluster = {
+  readonly key: string;
+  readonly lead: ActivityFeedItem;
+  readonly items: ActivityFeedItem[];
+};
+
+function clusterDay(
+  items: readonly ActivityFeedItem[]
+): readonly ActivityCluster[] {
+  const clusters: MutableCluster[] = [];
+  const byKey = new Map<string, MutableCluster>();
+  for (const item of items) {
+    const key = clusterKey(item);
+    const existing = key === null ? undefined : byKey.get(key);
+    if (existing !== undefined) {
+      existing.items.push(item);
+      continue;
+    }
+    const cluster = { key: key ?? item.id, lead: item, items: [item] };
+    clusters.push(cluster);
+    if (key !== null) byKey.set(key, cluster);
+  }
+  return clusters;
+}
+
 export function groupActivityByDay(
   items: readonly ActivityFeedItem[],
   locale: string
 ): readonly ActivityDayGroup[] {
-  const groups: {
-    readonly key: string;
+  const days: {
     readonly dateLabel: string;
     readonly items: ActivityFeedItem[];
   }[] = [];
   for (const item of items) {
     const dateLabel = formatDayLabel(item.createdAt, locale);
-    const previous = groups.at(-1);
+    const previous = days.at(-1);
     if (previous !== undefined && previous.dateLabel === dateLabel) {
       previous.items.push(item);
     } else {
-      groups.push({
-        key: `${dateLabel || 'undated'}:${String(groups.length)}`,
-        dateLabel,
-        items: [item],
-      });
+      days.push({ dateLabel, items: [item] });
     }
   }
-  return groups;
-}
-
-export function timelineEntryTone(item: ActivityFeedItem): TimelineTone {
-  if (item.kind === 'match' && item.matchResult === 'won') return 'warning';
-  if (item.kind === 'post' && item.postKind !== null) {
-    return POST_TONE[item.postKind];
-  }
-  return KIND_TONE[item.kind];
+  return days.map((day, index) => ({
+    key: `${day.dateLabel || 'undated'}:${String(index)}`,
+    dateLabel: day.dateLabel,
+    clusters: clusterDay(day.items),
+  }));
 }
 
 export function timelineEntryIcon(item: ActivityFeedItem): IconComponent {
-  if (item.kind === 'match' && item.matchResult === 'won') return CrownIcon;
   if (item.kind === 'post' && item.postKind !== null) {
     return POST_ICON[item.postKind];
   }
