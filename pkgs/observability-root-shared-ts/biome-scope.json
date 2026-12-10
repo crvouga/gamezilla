@@ -33,26 +33,22 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-boundary-imports.grit": [
     "!**/pkgs/observability-root-shared-ts/src/**",
     "!**/pkgs/observability-root-shared-ts/tests/**",
-    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml",
-    "!**/pkgs/observability-root-shared-ts/configs/production-error-alert.txt"
+    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-no-browser-runtime.grit": [
     "!**/pkgs/observability-root-shared-ts/src/**",
     "!**/pkgs/observability-root-shared-ts/tests/**",
-    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml",
-    "!**/pkgs/observability-root-shared-ts/configs/production-error-alert.txt"
+    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-no-node-runtime.grit": [
     "!**/pkgs/observability-root-shared-ts/src/**",
     "!**/pkgs/observability-root-shared-ts/tests/**",
-    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml",
-    "!**/pkgs/observability-root-shared-ts/configs/production-error-alert.txt"
+    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-no-worker-runtime.grit": [
     "!**/pkgs/observability-root-shared-ts/src/**",
     "!**/pkgs/observability-root-shared-ts/tests/**",
-    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml",
-    "!**/pkgs/observability-root-shared-ts/configs/production-error-alert.txt"
+    "!**/pkgs/observability-root-shared-ts/configs/collector-ci.yaml"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-identity-via-scope.grit": [
     "!**/pkgs/observability-root-shared-ts/src/identity.ts",

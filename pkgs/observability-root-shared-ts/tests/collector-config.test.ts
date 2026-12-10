@@ -29,12 +29,4 @@ describe('Collector environment contracts', () => {
     ])
       expect(text).toContain(attribute);
   });
-
-  test('production alert hands an agent a safe first command', async () => {
-    const text = await config('production-error-alert.txt');
-    expect(text).toContain('bun obs trace {{ trace_id }} --source prod');
-    expect(text).toContain('bun obs errors --since 15m --source prod');
-    expect(text).toContain('read-only traces token');
-    expect(text).not.toContain('OBSERVABILITY_COLLECTOR_TOKEN');
-  });
 });

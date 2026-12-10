@@ -124,7 +124,7 @@ test('spawning a package manager from source is rejected outside tests', () => {
   ).toHaveLength(1);
 });
 
-test('lockfiles and competing configuration are rejected, vendored skills and the Solid test transform are not', () => {
+test('lockfiles and competing configuration are rejected, the Solid test transform is not', () => {
   expect(
     forbiddenFileViolations([
       'package-lock.json',
@@ -136,7 +136,7 @@ test('lockfiles and competing configuration are rejected, vendored skills and th
       '.agents/skills/z/.eslintrc.json',
       'bun.lock',
     ])
-  ).toHaveLength(5);
+  ).toHaveLength(6);
 });
 
 test('a package is checked for every rule at once', () => {

@@ -186,7 +186,7 @@ export function resolveSwift(
   if (probe.status !== 0)
     throw new ToolchainError(
       host === 'linux'
-        ? `Cannot run the pinned Swift ${pins.swift} through mise (\`mise exec -- swift --version\` failed):\n${probe.stdout}\nInstall mise (README.md#laptop) and run \`mise install swift\`.`
+        ? `Cannot run the pinned Swift ${pins.swift} through mise (\`mise exec -- swift --version\` failed):\n${probe.stdout}\nInstall mise (mise.toml) and run \`mise install swift\`.`
         : `Cannot run Xcode's swift:\n${probe.stdout}`
     );
   const version = parseSwiftVersion(probe.stdout);

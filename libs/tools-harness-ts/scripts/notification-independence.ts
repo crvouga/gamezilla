@@ -53,7 +53,7 @@ const DEFERRED_CALLS = new Set([
 const MUTABLE_CONTAINERS = new Set(['Map', 'Set', 'Array', 'WeakMap']);
 
 const GUIDE =
-  'notifications are hints, never the source of truth (pkgs/notification-adapter-shared-ts/README.md)';
+  'notifications are hints, never the source of truth (libs/tools-harness-ts/scripts/notification-independence.ts)';
 
 type Finding = { readonly node: ts.Node; readonly message: string };
 

@@ -12,8 +12,6 @@ function tagAllowed(tag: string): boolean {
   );
 }
 
-export const RULEBOOK = 'specs/README.md';
-
 export type SpecText = {
   readonly path: string;
   readonly text: string;
@@ -121,7 +119,6 @@ export function decouplingProblems(
   files: readonly SpecText[]
 ): readonly string[] {
   return files.flatMap((file) => {
-    if (file.path === RULEBOOK) return [];
     const lines = withoutProductMapTraceability(
       file.path,
       file.text.split('\n')

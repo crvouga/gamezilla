@@ -47,23 +47,31 @@ test('only comments outside TOML, Rego, Grit and Python literals are rejected', 
   }
 });
 
-test('generated markers and ignored directories are not comments to remove', () => {
+test('generated markers and specs directory are skipped while .agents is flagged', () => {
   const cache = join(import.meta.dirname, '../.cache');
   mkdirSync(cache, { recursive: true });
   const cwd = mkdtempSync(join(cache, 'config-comments-'));
   try {
     mkdirSync(join(cwd, '.codex'));
     mkdirSync(join(cwd, '.agents'));
+    mkdirSync(join(cwd, 'specs'));
     writeFileSync(join(cwd, '.codex/config.toml'), '# END serena\n# stray\n');
-    writeFileSync(join(cwd, '.agents/skip.toml'), '# ignored root\n');
+    writeFileSync(join(cwd, '.agents/skip.toml'), '# flagged\n');
+    writeFileSync(join(cwd, 'specs/ignored.toml'), '# ignored specs\n');
     writeFileSync(join(cwd, '.gitignore'), 'dist\n# remove\n');
     expect(
       configCommentViolations(
-        ['.codex/config.toml', '.agents/skip.toml', '.gitignore'],
+        [
+          '.codex/config.toml',
+          '.agents/skip.toml',
+          'specs/ignored.toml',
+          '.gitignore',
+        ],
         cwd
       )
     ).toEqual([
       { path: '.codex/config.toml', line: 2 },
+      { path: '.agents/skip.toml', line: 1 },
       { path: '.gitignore', line: 2 },
     ]);
   } finally {

@@ -46,7 +46,7 @@ describe('a notification adapter only verifies and hands the hint to its reconci
         ),
       })
     ).toEqual([
-      `${ADAPTER}:2: imports @pkgs/sql-client-root-shared-ts/interface: a notification adapter verifies and reads the hint, and only the reconcile entry point may reach the database, mutations, the outbox or publishers — notifications are hints, never the source of truth (pkgs/notification-adapter-shared-ts/README.md)`,
+      `${ADAPTER}:2: imports @pkgs/sql-client-root-shared-ts/interface: a notification adapter verifies and reads the hint, and only the reconcile entry point may reach the database, mutations, the outbox or publishers — notifications are hints, never the source of truth (libs/tools-harness-ts/scripts/notification-independence.ts)`,
     ]);
   });
 
@@ -119,7 +119,7 @@ describe('a provider notification is only received through the port', () => {
         ],
       })
     ).toEqual([
-      "libs/shop-server-ts/src/shop-routes.ts:2: /shop/webhook receives a provider notification outside the port: register it with defineNotificationRoute (whose handler only calls a declared reconcile entry point) or, when a person's browser carries the result, defineInteractiveReturn — notifications are hints, never the source of truth (pkgs/notification-adapter-shared-ts/README.md)",
+      "libs/shop-server-ts/src/shop-routes.ts:2: /shop/webhook receives a provider notification outside the port: register it with defineNotificationRoute (whose handler only calls a declared reconcile entry point) or, when a person's browser carries the result, defineInteractiveReturn — notifications are hints, never the source of truth (libs/tools-harness-ts/scripts/notification-independence.ts)",
     ]);
   });
 

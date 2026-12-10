@@ -809,7 +809,7 @@
     {
       "from": "TLA+ protocol (formal/tla)",
       "to": "production drivers",
-      "mechanism": "action-by-action correspondence documented in formal/README.md and exercised by fault sweeps and deterministic simulation",
+      "mechanism": "action-by-action correspondence exercised by fault sweeps and deterministic simulation",
       "classification": "unverified"
     }
   ]

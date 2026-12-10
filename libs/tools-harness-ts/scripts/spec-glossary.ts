@@ -26,7 +26,7 @@ function readGlossary(
   const path = join(REPO_ROOT, uri);
   if (!existsSync(path)) {
     problems.push(
-      `${uri}: missing — every bounded context declares its ubiquitous language (specs/README.md)`
+      `${uri}: missing — every bounded context declares its ubiquitous language (libs/tools-harness-ts/scripts/spec-glossary.ts)`
     );
     return { uri, domain, context: '', purpose: '', terms: [] };
   }

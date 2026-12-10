@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Template } from '@huggingface/jinja';
+import type { Expr } from '@libs/infra-shared-ts/hcl-ast';
 import { type Env, evaluate } from '@libs/infra-shared-ts/hcl-eval';
 import { parseConfig } from '@libs/infra-shared-ts/hcl-parse';
 import type { Value } from '@libs/infra-shared-ts/hcl-value';
@@ -166,4 +167,83 @@ test('a CI failure notification links the run and commit and says what to run fi
   expect(message).toContain(
     `1. gh run view 42 --repo o/r --json jobs --jq '.jobs[] | select(.conclusion == "failure") | {name, url}'`
   );
+});
+
+function exprAttrPath(expr: Expr | undefined): string {
+  const parts: string[] = [];
+  let current = expr;
+  for (let depth = 0; depth < 16 && current !== undefined; depth++) {
+    if (current.kind === 'name') {
+      parts.push(current.name);
+      return parts.reverse().join('.');
+    }
+    if (current.kind !== 'attr') return '';
+    parts.push(current.name);
+    current = current.target;
+  }
+  return '';
+}
+
+function blockByTypeAndLabels(
+  blocks: readonly ReturnType<typeof parseConfig>['blocks'][number][],
+  type: string,
+  labels: readonly string[]
+) {
+  return blocks.find(
+    (b) =>
+      b.type === type &&
+      b.labels.length === labels.length &&
+      b.labels.every((label, index) => label === labels[index])
+  );
+}
+
+test('observability read policy and alert routing never expose write or admin collector credentials', () => {
+  const obsPath = join(
+    import.meta.dir,
+    '../tofu/modules/observability/main.tf'
+  );
+  const obsConfig = parseConfig(readFileSync(obsPath, 'utf8'));
+  const readPolicy = blockByTypeAndLabels(obsConfig.blocks, 'resource', [
+    'grafana_cloud_access_policy',
+    'read',
+  ]);
+  expect(readPolicy).toBeDefined();
+  const emptyEnv: Env = { names: {}, files: sourceFiles(new Map()) };
+  const scopes = evaluate(
+    readPolicy?.body.attributes.get('scopes') ?? { kind: 'tuple', items: [] },
+    emptyEnv
+  );
+  expect(scopes).toEqual(['traces:read', 'logs:read', 'metrics:read']);
+  expect(Array.isArray(scopes)).toBe(true);
+  if (Array.isArray(scopes)) {
+    for (const scope of scopes) {
+      expect(typeof scope).toBe('string');
+      expect(String(scope)).not.toMatch(/:write\b|admin/);
+    }
+  }
+  const outputRef = (name: string) =>
+    exprAttrPath(
+      blockByTypeAndLabels(obsConfig.blocks, 'output', [
+        name,
+      ])?.body.attributes.get('value')
+    );
+  expect(outputRef('tempo_token')).toBe(
+    'grafana_cloud_access_policy_token.read.token'
+  );
+  expect(outputRef('collector_token')).toBe(
+    'grafana_cloud_access_policy_token.write.token'
+  );
+  expect(outputRef('management_token')).toBe(
+    'grafana_cloud_access_policy_token.management.token'
+  );
+
+  const routingText = readFileSync(
+    join(import.meta.dir, '../tofu/modules/alert-routing/main.tf'),
+    'utf8'
+  );
+  expect(routingText).not.toContain('OBSERVABILITY_COLLECTOR_TOKEN');
+  expect(routingText).not.toContain('collector_token');
+  expect(routingText).not.toContain('management_token');
+  expect(routingText).toContain('investigate_command');
+  expect(routingText).toContain('bun obs');
 });

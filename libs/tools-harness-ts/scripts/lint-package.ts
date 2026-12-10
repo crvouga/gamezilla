@@ -8,6 +8,9 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import {
   ALLOWED_MARKDOWN_BYTES,
   byteBudgetErrors,
+  danglingDocReferenceErrors,
+  HARNESS_CONFIG_PATHS,
+  inlineInstructionErrors,
   unstructuredTextPathErrors,
 } from './agent-text';
 import { behaviorTestViolations } from './behavior-tests';
@@ -65,7 +68,6 @@ import {
   workflowViolations,
 } from './p10-config-policy';
 import { p10Violations } from './p10-lint';
-import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
 import { spawnedCliViolations } from './spawned-clis';
 import { swiftFormatOk } from './swift-format';
@@ -138,7 +140,6 @@ function powerOfTenOk(
         path: pkg === '' ? source.path : `${pkg}/${source.path}`,
         text: source.text,
       })),
-      excludedPrefixes: thirdPartyPrefixes(REPO_ROOT),
     })
   );
 }
@@ -187,6 +188,15 @@ type PackageInput = {
   readonly stylesheets: readonly SourceText[];
 };
 
+function harnessConfigTexts(): ReadonlyMap<string, string> {
+  const configs = new Map<string, string>();
+  for (const path of HARNESS_CONFIG_PATHS) {
+    const full = join(REPO_ROOT, path);
+    if (existsSync(full)) configs.set(path, readFileSync(full, 'utf8'));
+  }
+  return configs;
+}
+
 function unstructuredTextOk(
   scope: string,
   files: readonly string[],
@@ -202,7 +212,36 @@ function unstructuredTextOk(
   return clean(
     scope,
     'unstructured text is forbidden outside the legal and structured-data allowlist (libs/tools-harness-ts/scripts/agent-text.ts)',
-    [...unstructuredTextPathErrors(files), ...byteBudgetErrors(sizes)]
+    [
+      ...unstructuredTextPathErrors(files),
+      ...byteBudgetErrors(sizes),
+      ...(checkBudgets ? inlineInstructionErrors(harnessConfigTexts()) : []),
+    ]
+  );
+}
+
+function isDocRefExtraFile(path: string): boolean {
+  return (
+    path.endsWith('.grit') ||
+    path.endsWith('assurance-case.json') ||
+    path === 'formal/tla/manifest.json'
+  );
+}
+
+function danglingDocsOk(
+  pkg: string,
+  pkgFiles: readonly string[],
+  modules: readonly SourceText[]
+): boolean {
+  const extra = readSources(pkg, pkgFiles.filter(isDocRefExtraFile));
+  const files = [...modules, ...extra].map((file) => ({
+    path: `${pkg}/${file.path}`,
+    text: file.text,
+  }));
+  return clean(
+    pkg,
+    'dangling reference to removed documentation (libs/tools-harness-ts/scripts/agent-text.ts)',
+    danglingDocReferenceErrors(files)
   );
 }
 
@@ -222,12 +261,14 @@ function packageCommentsOk(input: PackageInput): boolean {
 }
 
 function sourceRules(input: PackageInput): boolean[] {
-  const { pkg, files, pkgFiles, manifest, sources, stylesheets } = input;
+  const { pkg, files, pkgFiles, manifest, modules, sources, stylesheets } =
+    input;
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
   return [
     files !== null && namingOk(files),
     files !== null && unstructuredTextOk(pkg, files, false),
+    danglingDocsOk(pkg, pkgFiles, modules),
     wordsOk(pkg, files ?? []),
     clean(
       pkg,
@@ -283,7 +324,7 @@ function policyRules({
   return [
     clean(
       pkg,
-      'behavior tests are specs, and a package has one example app (README.md)',
+      'behavior tests are specs, and a package has one example app (libs/tools-harness-ts/scripts/behavior-tests.ts)',
       behaviorTestViolations({ files: pkgFiles })
     ),
     clean(

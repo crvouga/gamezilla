@@ -111,7 +111,7 @@ describe('decouplingProblems (D1): paths', () => {
 });
 
 describe('decouplingProblems (D1): kinds and product map', () => {
-  test('every spec kind and the manifest are held to D1; the rulebook is not', () => {
+  test('every spec kind and the manifest are held to D1', () => {
     for (const path of [
       'specs/billing/access.dmn',
       'specs/spaces/spaces.als',
@@ -126,11 +126,8 @@ describe('decouplingProblems (D1): kinds and product map', () => {
       problems('specs/billing/refunds.qnt', '// see access.dmn and spaces.als')
     ).toHaveLength(2);
     expect(
-      problems(
-        'specs/README.md',
-        'specs/<context>/<table>.dmn is bound in tests/dmn/ of @libs/billing-harness-ts'
-      )
-    ).toEqual([]);
+      problems('specs/README.md', 'bound in @libs/billing-harness-ts')
+    ).toHaveLength(1);
   });
 
   test('product-map traceability may point to its owning specs', () => {

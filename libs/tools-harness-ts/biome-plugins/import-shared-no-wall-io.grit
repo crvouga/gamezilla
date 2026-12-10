@@ -15,6 +15,6 @@ file($body) where {
     $src <: r"^['\"](?:@pkgs/(?:http-client|pubsub)(?:-[a-z]+)+(?:/[^'\"]*)?|[^'\"]*/wall-io|[^'\"]*/wall)['\"]$",
     not $src <: r".*@pkgs/http-client-shared-ts/types['\"]$",
     not $src <: r".*@pkgs/pubsub-root-shared-ts/(?:interface|topic)['\"]$",
-    register_diagnostic(span=$src, message="Shared game/domain logic must not import networking or wall Io construction. Inject Io ports from composition roots. See README.md.", severity="error")
+    register_diagnostic(span=$src, message="Shared game/domain logic must not import networking or wall Io construction. Inject Io ports from composition roots.", severity="error")
   }
 }

@@ -4,7 +4,11 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALLOWED_MARKDOWN_BYTES, agentTextErrors } from './agent-text';
+import {
+  ALLOWED_MARKDOWN_BYTES,
+  agentTextErrors,
+  HARNESS_CONFIG_PATHS,
+} from './agent-text';
 import { syncAgentMcp } from './sync-agent-mcp';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -30,9 +34,19 @@ function allowedMarkdownSizes(root: string): ReadonlyMap<string, number> {
   return sizes;
 }
 
+function harnessConfigs(root: string): ReadonlyMap<string, string> {
+  const configs = new Map<string, string>();
+  for (const path of HARNESS_CONFIG_PATHS) {
+    const full = join(root, path);
+    if (existsSync(full)) configs.set(path, readFileSync(full, 'utf8'));
+  }
+  return configs;
+}
+
 export function syncAgentCommands(
   _verify: boolean,
-  paths = trackedPaths(ROOT)
+  paths = trackedPaths(ROOT),
+  configs = harnessConfigs(ROOT)
 ): {
   errors: readonly string[];
   drift: readonly string[];
@@ -45,7 +59,8 @@ export function syncAgentCommands(
     errors: agentTextErrors(
       paths,
       existsSync(lockPath) ? readFileSync(lockPath, 'utf8') : '',
-      allowedMarkdownSizes(ROOT)
+      allowedMarkdownSizes(ROOT),
+      configs
     ),
     drift: [],
   };
