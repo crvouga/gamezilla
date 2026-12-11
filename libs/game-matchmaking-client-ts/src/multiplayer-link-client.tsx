@@ -11,9 +11,9 @@ import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {
-  MatchActivityPlaceholder,
-  MatchLeaderboardSectionPlaceholder,
-} from './profile-match-placeholders';
+  MatchActivityFallback,
+  MatchLeaderboardFallback,
+} from './profile-match-fallbacks';
 import { useUnfinishedGame } from './use-unfinished-game';
 
 const MULTIPLAYER_LINK_SCREEN = deferredModule(
@@ -96,7 +96,7 @@ function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
       return loaded;
     },
     'ProfileMatchActivity',
-    { fallback: () => <MatchActivityPlaceholder /> }
+    { fallback: () => <MatchActivityFallback /> }
   );
   const ProfileMatchLeaderboard = deferredComponent(
     async () => {
@@ -107,7 +107,7 @@ function createMatchProfileSlots(loadRules: () => Promise<TurnGames>) {
       return loaded;
     },
     'ProfileMatchLeaderboard',
-    { fallback: () => <MatchLeaderboardSectionPlaceholder /> }
+    { fallback: () => <MatchLeaderboardFallback /> }
   );
   return {
     matchActivity: (userId?: string) => (
