@@ -18,7 +18,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import type { ContentLibraryProgress } from './content-library-card';
 import type {
   ContentLibraryEdition,
@@ -193,12 +193,32 @@ function PublishedPacks(props: { view: View }): JSX.Element {
 /**
  * Play: the named packs, the game's own first, then what other people
  * published. A pack opens its grid; a puzzle on its own opens its board.
+ * Until the game's own packs are known the list waits whole, so they never
+ * push down what other people published.
  */
 export function ContentPlayPacksView(props: { view: View }): JSX.Element {
+  const { t } = useLingui();
+  const known = createMemo<boolean>(
+    (was) =>
+      was === true || !props.view.syncing || props.view.bundledPacks.length > 0
+  );
   return (
     <StackVertical gap="lg" dataSet={{ testid: 'content-play-packs' }}>
-      <StarterPacks view={props.view} />
-      <PublishedPacks view={props.view} />
+      <Show
+        when={known()}
+        fallback={
+          <ContentLoadMore
+            testId="content-more-packs"
+            page={{ hasMore: () => false, more: () => undefined }}
+            loadedCount={0}
+            syncing
+            label={t`Loading more puzzles and packs`}
+          />
+        }
+      >
+        <StarterPacks view={props.view} />
+        <PublishedPacks view={props.view} />
+      </Show>
     </StackVertical>
   );
 }

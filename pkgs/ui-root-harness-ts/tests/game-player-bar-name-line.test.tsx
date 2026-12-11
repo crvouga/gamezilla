@@ -27,7 +27,7 @@ test('a long name beside the turn and an inline tag keeps one line and a floor o
   expect(rule(LINE_CSS, '.name,\n.name *')).toContain('white-space: nowrap');
   expect(rule(LINE_CSS, '.who')).toContain('row nowrap');
   expect(rule(LINE_CSS, '.line')).toContain(
-    'minmax(0, max-content) auto minmax(0, 1fr)'
+    'minmax(0, max-content) minmax(auto, 1fr) minmax(0, max-content)'
   );
   renderUi(
     () => (

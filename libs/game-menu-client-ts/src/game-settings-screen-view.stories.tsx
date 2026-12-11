@@ -1,6 +1,7 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { gamePreferences } from './game-preferences';
+import { GamePreferencesDevice } from './game-preferences-device';
 import { GamePreferenceRows } from './game-settings-controls';
 import {
   type GameSettingsRowView,
@@ -141,11 +142,13 @@ export const Preferences: Story = {
     subtitle: 'How the board looks on this device.',
     rows: [],
     controls: (
-      <GamePreferenceRows
-        gameId="race"
-        place={BOARD_PLACE}
-        preferences={[coordinates, pieces]}
-      />
+      <GamePreferencesDevice>
+        <GamePreferenceRows
+          gameId="race"
+          place={BOARD_PLACE}
+          preferences={[coordinates, pieces]}
+        />
+      </GamePreferencesDevice>
     ),
   },
 };

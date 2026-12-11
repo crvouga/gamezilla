@@ -37,10 +37,8 @@ test('Chrome can present a recorded frame while processing a navigation command'
     (message) => messages.push(message)
   );
   await handler.handle({ id: 1, open: {} });
-  await handler.handle({
-    id: 2,
-    call: { target: 'screencast', path: [], method: 'start', args: [] },
-  });
+  const screencast = { target: 'screencast', path: [], args: [] };
+  await handler.handle({ id: 2, call: { ...screencast, method: 'start' } });
   await handler.handle({
     id: 3,
     call: {
@@ -50,10 +48,7 @@ test('Chrome can present a recorded frame while processing a navigation command'
       args: ['Page.navigate', { url: 'https://example.test' }],
     },
   });
-  await handler.handle({
-    id: 4,
-    call: { target: 'screencast', path: [], method: 'stop', args: [] },
-  });
+  await handler.handle({ id: 4, call: { ...screencast, method: 'stop' } });
   expect(messages.at(-1)).toMatchObject({
     id: 4,
     value: [{ timestamp: 2, jpeg: 'jpeg' }],

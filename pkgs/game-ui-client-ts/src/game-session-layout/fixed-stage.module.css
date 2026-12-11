@@ -28,9 +28,30 @@
   flex-wrap: wrap;
   row-gap: var(--ui-space-1);
   min-height: 40px;
+  & [data-component="GameWatcherCount"] {
+    margin-block: calc(-1 * var(--ui-space-2));
+  }
+}
+[data-game-column]:has(> .fixed)
+  > [data-game-heading]:not([data-keep-title="true"]) {
+  position: relative;
+  inset-inline-start: 50%;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
+  translate: -50% 0;
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] > :first-child {
   max-width: 100%;
+}
+@container game-column (max-width: 879px) {
+  [data-game-column]:has(> .fixed) > [data-keep-title="true"] {
+    justify-content: flex-start;
+    & > :last-child {
+      flex-basis: 100%;
+      min-height: var(--ui-space-6);
+    }
+  }
 }
 [data-game-column]:has(> .fixed) > [data-game-heading] h1 {
   overflow: hidden;
@@ -91,6 +112,10 @@
     --game-board-workspace-inset: 0px;
   }
 }
+.stage:has([data-board-fits="itself"]),
+.stage [data-game-board]:has([data-board-fits="itself"]) {
+  scrollbar-width: none;
+}
 @container game-column (min-width: 24rem) {
   .stage [data-daily="true"][data-seat-count="2"] > [data-game-players] {
     display: grid;
@@ -145,6 +170,25 @@
     translate: -50% 0;
   }
 }
+.status:not(:has([role="timer"], [data-component="Notice"]))
+  .statusLine
+  > [data-component="GameTurnPill"]:only-child {
+  align-self: stretch;
+  & > * {
+    align-self: stretch;
+  }
+  & [data-component="GameTurnPillWords"] > :only-child {
+    flex: 1 1 auto;
+    align-content: center;
+  }
+}
+@container game-column (max-width: 879px) {
+  .status:not(:has([role="timer"], [data-component="Notice"]))
+    [data-component="GameTurnPillWords"]
+    > * {
+    line-height: var(--ui-space-4);
+  }
+}
 .fixed[data-puzzle-attempt] .status,
 .status:has([role="timer"], [data-component="Notice"]) {
   height: auto;
@@ -162,6 +206,10 @@
 }
 :is(.strip, .primary, .row, .footer):empty {
   display: none;
+}
+.strip [data-component="GameMoveList"] {
+  height: 100%;
+  scrollbar-width: none;
 }
 .strip {
   height: 32px;
@@ -182,13 +230,12 @@
       display: none;
     }
   }
-  &:has([data-record-outline]),
-  & > section:has([data-record-outline]) {
-    height: auto;
-    min-height: var(--ui-space-8);
-  }
   & [data-record-outline] {
-    padding: var(--ui-space-1) var(--ui-space-2);
+    flex: 1 1 0;
+    white-space: nowrap;
+    & * {
+      flex-shrink: 0;
+    }
   }
   & > button {
     flex: none;

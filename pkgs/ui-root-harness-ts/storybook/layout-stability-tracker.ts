@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import {
   isLayoutShiftViolation,
   isLayoutStabilityReading,
@@ -12,6 +13,7 @@ import {
 } from '@pkgs/layout-stability-shared-ts/layout-stability-monitor';
 import type { Browser, BrowserContext, Frame, Page } from '@playwright/test';
 import { connectPlayInput } from './play-input-bridge';
+import { readScriptlessFrame } from './scriptless-frame';
 
 const READ_LIMIT_MS = 5_000;
 
@@ -29,16 +31,18 @@ type TrackerState = {
   readonly failures: string[];
 };
 
-function isStorybookManager(url: URL): boolean {
+function isStorybookOwnPage(url: URL): boolean {
+  if (url.hostname !== '127.0.0.1') return false;
+  if (url.pathname === '/iframe.html')
+    return url.searchParams.get('viewMode') === 'docs';
   return (
-    url.hostname === '127.0.0.1' &&
     url.pathname === '/' &&
     /^\/(?:story|docs)\//.test(url.searchParams.get('path') ?? '')
   );
 }
 
 export function isLayoutGoverned(url: string): boolean {
-  return !URL.canParse(url) || !isStorybookManager(new URL(url));
+  return !URL.canParse(url) || !isStorybookOwnPage(new URL(url));
 }
 
 function keep(state: TrackerState, violation: LayoutShiftViolation): void {
@@ -98,7 +102,8 @@ async function settleFrame(state: TrackerState, frame: Frame): Promise<void> {
   const url = frame.url();
   if (!isLayoutGoverned(url)) return;
   try {
-    const reading = await readFrame(frame);
+    const reading =
+      (await readScriptlessFrame(frame)) ?? (await readFrame(frame));
     if (frame.isDetached()) return;
     if (isLayoutStabilityReading(reading)) keepReading(state, reading);
     else

@@ -11,7 +11,12 @@ test('idle presence observations stay hidden and update without rendering badges
   const memberId = '0b140341-7634-469b-9768-68f0475df42d';
   const [idle, setIdle] = createSignal([memberId]);
   const { container } = render(() => (
-    <SpacePresenceMarkers activity="120000" people={[memberId]} idle={idle()} />
+    <SpacePresenceMarkers
+      known
+      activity="120000"
+      people={[memberId]}
+      idle={idle()}
+    />
   ));
   const marker = container.querySelector(
     `[data-testid="${Handles.spaceMemberIdle(memberId)}"]`

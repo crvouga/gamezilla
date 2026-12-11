@@ -46,16 +46,18 @@ export const Interactive: StoryObj<typeof meta> = {
   render: (args) => {
     const [, updateArgs] = useArgs();
     return (
-      <DismissibleBannerPortalProvider>
-        <P>Page content stays available when the banner is dismissed.</P>
-        <DismissibleBanner
-          {...args}
-          onDismiss={() => {
-            args.onDismiss();
-            updateArgs({ visible: false });
-          }}
-        />
-      </DismissibleBannerPortalProvider>
+      <div class="box min-h-dvh">
+        <DismissibleBannerPortalProvider>
+          <P>Page content stays available when the banner is dismissed.</P>
+          <DismissibleBanner
+            {...args}
+            onDismiss={() => {
+              args.onDismiss();
+              updateArgs({ visible: false });
+            }}
+          />
+        </DismissibleBannerPortalProvider>
+      </div>
     );
   },
 };

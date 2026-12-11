@@ -7,13 +7,18 @@ import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 
 import type { BillingActions } from './billing-plan-actions';
-import { BillingPlanActions } from './billing-plan-actions';
+import { BillingPlanActions, CheckAgainButton } from './billing-plan-actions';
 import { BillingStatusLine } from './billing-status-line';
-import type { BillingTier, BillingView } from './billing-view-model';
+import type {
+  BillingNotice,
+  BillingTier,
+  BillingView,
+} from './billing-view-model';
 
 type PlanCardProps = {
   readonly view: BillingView;
@@ -70,6 +75,31 @@ function CreditLine(props: {
     >
       <Trans>Plus credit · {amount()} left from your yearly plan</Trans>
     </P>
+  );
+}
+
+const PASSING_NOTICES: ReadonlySet<BillingNotice | null> =
+  new Set<BillingNotice | null>(['offline', 'confirming', 'unconfirmed']);
+
+function passes(view: BillingView): boolean {
+  return PASSING_NOTICES.has(view.notice);
+}
+
+function PassingNotice(props: {
+  readonly view: BillingView;
+  readonly actions: BillingActions;
+}): JSX.Element {
+  return (
+    <ToastStack persistent>
+      <Show when={passes(props.view)}>
+        <StackVertical gap="sm">
+          <PlanNotice view={props.view} />
+          <Show when={props.view.checkAgain}>
+            <CheckAgainButton actions={props.actions} />
+          </Show>
+        </StackVertical>
+      </Show>
+    </ToastStack>
   );
 }
 
@@ -148,7 +178,10 @@ export function BillingPlanCard(props: PlanCardProps): JSX.Element {
           <CreditLine cents={props.view.creditCents} amount={amount()} />
         )}
       </Show>
-      <PlanNotice view={props.view} />
+      <Show when={!passes(props.view)}>
+        <PlanNotice view={props.view} />
+      </Show>
+      <PassingNotice view={props.view} actions={props.actions} />
       <BillingPlanActions
         view={props.view}
         trialDays={props.trialDays}

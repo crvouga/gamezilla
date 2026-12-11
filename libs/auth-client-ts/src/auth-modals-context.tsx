@@ -5,8 +5,7 @@ import {
 import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
-import type { JSX } from '@solidjs/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import {
   type Accessor,
   type Component,
@@ -41,32 +40,20 @@ function SignInModalSlot(props: {
   readonly signInModal: Component<SignInModalProps>;
   readonly connection: ReturnType<typeof useSignInModalConnection>;
 }): JSX.Element {
+  const SignInModal = dynamic(() => props.signInModal);
   return (
-    <Show
-      when={props.connection.visible()}
-      fallback={<AbsentWhilePending reason="floating" />}
-    >
-      {createComponent(props.signInModal, {
-        get visible() {
-          return props.connection.visible();
-        },
-        onClose: props.connection.onClose,
-        get resumePending() {
-          return props.connection.resumePending();
-        },
-        get methodsLoading() {
-          return props.connection.methodsLoading();
-        },
-        get providers() {
-          return props.connection.providers();
-        },
-        get signInUnavailableReason() {
-          return props.connection.signInUnavailableReason();
-        },
-        onSignIn: props.connection.onSignIn,
-        onCreateSeparate: props.connection.onCreateSeparate,
-        onError: props.connection.onError,
-      })}
+    <Show when={props.connection.visible()}>
+      <SignInModal
+        visible={props.connection.visible()}
+        onClose={props.connection.onClose}
+        resumePending={props.connection.resumePending()}
+        methodsLoading={props.connection.methodsLoading()}
+        providers={props.connection.providers()}
+        signInUnavailableReason={props.connection.signInUnavailableReason()}
+        onSignIn={props.connection.onSignIn}
+        onCreateSeparate={props.connection.onCreateSeparate}
+        onError={props.connection.onError}
+      />
     </Show>
   );
 }

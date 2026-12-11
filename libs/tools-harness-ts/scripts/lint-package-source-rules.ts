@@ -6,6 +6,8 @@ import { findNamingViolations } from '../naming/naming-rules';
 import { bannedWordViolations, isWordedFile } from './banned-words';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
+import { layoutEnforcementViolations } from './layout-enforcement';
+import { layoutGeometryViolations } from './layout-geometry';
 import { layoutStabilityViolations } from './layout-stability';
 import { REPO_ROOT, readChecked } from './lint-package-inputs';
 import {
@@ -91,16 +93,27 @@ export function unsettledQueriesOk(
   );
 }
 
+function readWholeFile(path: string): string | undefined {
+  const full = join(REPO_ROOT, path);
+  return existsSync(full) ? readFileSync(full, 'utf8') : undefined;
+}
+
 export function layoutStabilityOk(
   pkg: string,
   sources: readonly { path: string; text: string }[]
 ): boolean {
+  const files = sources.map((s) => ({
+    path: `${pkg}/${s.path}`,
+    text: s.text,
+  }));
   return clean(
     pkg,
-    'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts)',
-    layoutStabilityViolations(
-      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
-    )
+    'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts, layout-geometry.ts)',
+    [
+      ...layoutStabilityViolations(files),
+      ...layoutGeometryViolations(files),
+      ...layoutEnforcementViolations(pkg, readWholeFile),
+    ]
   );
 }
 

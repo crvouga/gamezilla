@@ -152,6 +152,8 @@ export function GameOpponentCard(props: GameOpponentCardProps): JSX.Element {
 export type GameLobbyDockProps = {
   /** Where the lobby stands, in one line (`Ready to start.`). */
   status?: JSX.Element | undefined;
+  /** How many lines the status keeps room for, so a word that comes or goes moves nothing. */
+  statusLines?: 1 | 2 | undefined;
   /** The one thing to do next, then at most one quiet alternative. */
   children: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
@@ -170,7 +172,12 @@ export function GameLobbyDock(props: GameLobbyDockProps): JSX.Element {
       {...dataAttrs({ component: 'GameLobbyDock', ...props.dataSet })}
     >
       <Show when={status.present()}>
-        <div class={styles['dockStatus']}>{status.content()}</div>
+        <div
+          class={styles['dockStatus']}
+          data-lines={String(props.statusLines ?? 2)}
+        >
+          {status.content()}
+        </div>
       </Show>
       <div class={styles['dockActions']}>{props.children}</div>
     </div>

@@ -1,10 +1,12 @@
 import {
-  createFrameResizeObserver,
+  createFitObserver,
   settleBeforePaint,
 } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 const SMALLEST_BOARD = 200;
+
+const FILLED_WITHIN = 2;
 
 export function boardRoomLimit(room: {
   width: number;
@@ -16,6 +18,12 @@ export function boardRoomLimit(room: {
 }): number | undefined {
   if (room.boardWidth <= 0 || room.boardHeight <= 0) return undefined;
   const tall = room.height - room.chrome;
+  const spare = tall - room.boardHeight;
+  if (spare >= 0 && spare < FILLED_WITHIN)
+    return Math.max(
+      room.smallest ?? SMALLEST_BOARD,
+      Math.min(Math.floor(room.width), Math.ceil(room.boardWidth))
+    );
   const fitted = Math.floor((tall * room.boardWidth) / room.boardHeight);
   return Math.max(
     room.smallest ?? SMALLEST_BOARD,
@@ -141,9 +149,7 @@ export function createStageRoomFit(
       const read = createRoomFitRead({ stage, box, surface, view }, setLimit);
       read();
       const cancelSettle = settleBeforePaint(view, read);
-      const observer = createFrameResizeObserver(view, () => {
-        read();
-      });
+      const observer = createFitObserver(view, read);
       for (const target of [stage.parentElement, stage, box, surface])
         if (target !== null) observer?.observe(target);
       view.addEventListener('resize', read);
@@ -189,7 +195,10 @@ function createRoomFitRead(
     }
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
-    if (fixed.trim() !== '1') {
+    if (
+      fixed.trim() !== '1' ||
+      surface.querySelector('[data-board-fits="itself"]') !== null
+    ) {
       report(undefined);
       return undefined;
     }

@@ -1,8 +1,8 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -119,15 +119,10 @@ function FriendLiveSpaceStatusFor(props: {
 }): JSX.Element {
   const live = useLiveSpaceTitles();
   return (
-    <Show
-      when={!live.isLoading()}
-      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
-    >
-      <FriendLiveSpaceStatusView
-        hosting={props.hosting}
-        title={live.titles().get(props.spaceId) ?? null}
-      />
-    </Show>
+    <FriendLiveSpaceStatusView
+      hosting={props.hosting}
+      title={live.titles().get(props.spaceId) ?? null}
+    />
   );
 }
 
@@ -157,17 +152,20 @@ export function FriendLiveSpaceJoin(props: {
   const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
     <Show
-      when={!friend.isLoading()}
-      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+      when={friend.live()?.spaceId}
+      keyed
+      fallback={
+        <Show when={!friend.isLoading()} fallback={<Spinner size="sm" />}>
+          {props.fallback}
+        </Show>
+      }
     >
-      <Show when={friend.live()?.spaceId} keyed fallback={props.fallback}>
-        {(spaceId) => (
-          <FriendLiveSpaceJoinFor
-            spaceId={spaceId}
-            hostAccountId={props.hostAccountId}
-          />
-        )}
-      </Show>
+      {(spaceId) => (
+        <FriendLiveSpaceJoinFor
+          spaceId={spaceId}
+          hostAccountId={props.hostAccountId}
+        />
+      )}
     </Show>
   );
 }

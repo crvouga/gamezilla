@@ -9,9 +9,9 @@ import { Divider } from '@pkgs/ui-root-client-ts/divider';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
@@ -174,19 +174,17 @@ function SpaceJoinInvitation(props: {
   return (
     <Card>
       <StackVertical gap="lg">
-        <StackHorizontal align="center" gap="md">
+        <StackHorizontal align="start" gap="md">
           <SpaceMarkView
             spaceId={props.space.spaceId}
             title={props.space.title}
             size="lg"
           />
-          <StackHorizontal grow shrink align="start" gap="sm">
+          <StackHorizontal grow shrink align="start" gap="sm" minHeight="lead">
             <StackVertical grow shrink>
               <H2 size="subtitle">{props.space.title}</H2>
             </StackVertical>
-            <StackHorizontal align="center">
-              <SpaceJoinStatusTag space={props.space} host={props.host} />
-            </StackHorizontal>
+            <SpaceJoinStatusTag space={props.space} host={props.host} />
           </StackHorizontal>
         </StackHorizontal>
         <StackHorizontal align="start" gap="xs">
@@ -216,37 +214,46 @@ function joinHostState(props: {
   return props.checkingHost ? 'checking' : 'ready';
 }
 
-function SpaceJoinLiveBody(props: {
+type SpaceJoinLiveBodyProps = {
   readonly space: SpaceCardData | null;
   readonly checkingHost: boolean;
   readonly needsConnection: boolean;
   readonly joinPending: boolean;
-}): JSX.Element {
+};
+
+function SpaceJoinLiveBody(props: SpaceJoinLiveBodyProps): JSX.Element {
   return (
     <StackVertical gap="lg">
+      <StackVertical minHeight="lead">
+        <Show
+          when={props.checkingHost}
+          fallback={
+            <Show when={!props.joinPending && !props.needsConnection}>
+              <P tone="secondary">
+                <Trans>
+                  Join to play together. You'll go straight to whatever the
+                  space is doing.
+                </Trans>
+              </P>
+            </Show>
+          }
+        >
+          <StackHorizontal
+            align="center"
+            gap="sm"
+            dataSet={{ testid: Handles.spaceJoinCheckingHost }}
+          >
+            <Spinner size="sm" decorative />
+            <P role="status" tone="secondary">
+              <Trans>Checking the host’s connection…</Trans>
+            </P>
+          </StackHorizontal>
+        </Show>
+      </StackVertical>
       <Show when={props.space}>
         {(space) => (
           <SpaceJoinInvitation space={space()} host={joinHostState(props)} />
         )}
-      </Show>
-      <Show
-        when={props.checkingHost}
-        fallback={
-          <Show when={!props.joinPending && !props.needsConnection}>
-            <P tone="secondary">
-              <Trans>
-                Join to play together. You'll go straight to whatever the space
-                is doing.
-              </Trans>
-            </P>
-          </Show>
-        }
-      >
-        <LoadingState
-          variant="compact"
-          caption={<Trans>Checking the host’s connection…</Trans>}
-          dataSet={{ testid: Handles.spaceJoinCheckingHost }}
-        />
       </Show>
     </StackVertical>
   );

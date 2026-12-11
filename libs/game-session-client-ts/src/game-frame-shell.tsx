@@ -1,10 +1,14 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
-import { GameLobbyScreen } from '@pkgs/game-ui-client-ts/game-lobby';
+import {
+  GameLobbyDock,
+  GameLobbyScreen,
+} from '@pkgs/game-ui-client-ts/game-lobby';
 import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
+import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
@@ -187,6 +191,29 @@ function FramePageNoticesView(
   );
 }
 
+function PlaceContent(
+  props: Pick<
+    GameSessionScreenViewProps,
+    'connection' | 'error' | 'status' | 'phase' | 'place'
+  > & { readonly children: JSX.Element }
+): JSX.Element {
+  return (
+    <StackVertical
+      gap="lg"
+      testId="game-session-content"
+      dataSet={{
+        component: 'GameSessionContent',
+        phase: props.phase,
+        place: props.place.screen,
+      }}
+    >
+      <FramePageNoticesView connection={props.connection} error={props.error} />
+      {props.children}
+      <FrameStatusView status={props.status} spokenOnly />
+    </StackVertical>
+  );
+}
+
 /**
  * A place of the game session with no board: a hub, a choice or a form, one
  * column at a menu's measure. It opens with the frame's notices and ends
@@ -214,28 +241,23 @@ export function FramePlacePage(
   }
 ): JSX.Element {
   return (
-    <EmbeddedScreen
-      screenId={props.screenId}
-      title={props.title}
-      subtitle={props.subtitle}
+    <Show
+      when={props.back}
+      fallback={
+        <EmbeddedScreen
+          screenId={props.screenId}
+          title={props.title}
+          subtitle={props.subtitle}
+        >
+          <PlaceContent {...props} />
+        </EmbeddedScreen>
+      }
     >
-      <StackVertical
-        gap="lg"
-        testId="game-session-content"
-        dataSet={{
-          component: 'GameSessionContent',
-          phase: props.phase,
-          place: props.place.screen,
-        }}
-      >
-        <FramePageNoticesView
-          connection={props.connection}
-          error={props.error}
-        />
-        {props.children}
-        <Show when={props.back}>
-          {(back) => (
-            <GameActions sizing="fill">
+      {(back) => (
+        <GameLobbyScreen
+          screenId={props.screenId}
+          dock={
+            <GameLobbyDock>
               <Button
                 title={back()}
                 variant="outline"
@@ -243,12 +265,14 @@ export function FramePlacePage(
                 onClick={() => props.onClose?.()}
                 dataSet={{ testid: 'game-session-place-back' }}
               />
-            </GameActions>
-          )}
-        </Show>
-        <FrameStatusView status={props.status} spokenOnly />
-      </StackVertical>
-    </EmbeddedScreen>
+            </GameLobbyDock>
+          }
+        >
+          <ScreenIntro title={props.title} subtitle={props.subtitle} />
+          <PlaceContent {...props} />
+        </GameLobbyScreen>
+      )}
+    </Show>
   );
 }
 

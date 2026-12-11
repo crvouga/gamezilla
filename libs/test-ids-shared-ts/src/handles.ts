@@ -8,6 +8,8 @@ export const Handles = {
   globalMenuSettings: 'global-menu-settings',
   appUpdateRequired: 'app-update-required',
   refusedChange: 'refused-change',
+  refusedChangesHere: 'refused-changes-here',
+  refusedChangesElsewhere: 'refused-changes-elsewhere',
   signedOutNotice: 'signed-out-notice',
   signedOutNoticeSignIn: 'signed-out-notice-sign-in',
   routeNotFound: 'route-not-found',

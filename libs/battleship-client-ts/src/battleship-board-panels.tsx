@@ -250,6 +250,7 @@ export function BattlePanels(props: {
   activeTarget: string | null;
   onAim: (cell: string) => void;
   ships: boolean;
+  seated: boolean;
   inspect: boolean;
   finished: boolean;
   confirmation: (region: () => string) => JSX.Element;
@@ -287,7 +288,7 @@ export function BattlePanels(props: {
           onAim={props.onAim}
           inspect={props.inspect}
           finished={props.finished}
-          reserveConfirmation={props.ships}
+          reserveConfirmation={props.seated}
           confirmation={props.confirmation}
         />
       }

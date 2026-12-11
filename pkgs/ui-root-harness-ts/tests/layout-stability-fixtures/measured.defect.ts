@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import type { Page } from '@playwright/test';
 import { test } from '../../storybook/browser-test';
 

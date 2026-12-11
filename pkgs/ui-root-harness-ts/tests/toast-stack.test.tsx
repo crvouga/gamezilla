@@ -135,3 +135,51 @@ test('bottom stacks share one host whatever clears they ask for, the top keeps i
   expect(stacks[2]?.parentElement).toBe(stacks[0]?.parentElement);
   expect(stacks[3]?.parentElement).not.toBe(stacks[0]?.parentElement);
 });
+
+test('an alert nearer the edge that leaves keeps its room, so the other stays put', () => {
+  const [left, setLeft] = createSignal(true);
+  const [right, setRight] = createSignal(true);
+  renderUi(() => (
+    <>
+      <ToastStack>
+        <Show when={left()}>
+          <Notice tone="info">Left.</Notice>
+        </Show>
+      </ToastStack>
+      <ToastStack>
+        <Show when={right()}>
+          <Notice tone="info">Right.</Notice>
+        </Show>
+      </ToastStack>
+    </>
+  ));
+  const host = document.querySelector(
+    '[data-component="ToastStack"]'
+  )?.parentElement;
+  const places = () => document.querySelectorAll('[data-toast-place]').length;
+  expect(host?.children).toHaveLength(2);
+  const nearest = host?.firstElementChild?.textContent.includes('Left.')
+    ? { leave: setLeft, other: setRight }
+    : { leave: setRight, other: setLeft };
+  nearest.leave(false);
+  flush();
+  expect(places()).toBe(1);
+  expect(host?.firstElementChild?.hasAttribute('data-toast-place')).toBe(true);
+  nearest.other(false);
+  flush();
+  expect(places()).toBe(0);
+});
+
+test('alerts pile up from the edge they sit on', () => {
+  const sheet = readFileSync(
+    new URL(
+      '../../ui-root-client-ts/src/toast-stack/toast-stack.module.css',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(sheet).toMatch(/\.host \{[^}]*flex-direction: column-reverse;/);
+  expect(sheet).toMatch(
+    /\.host\[data-placement="top"\] \{\s*flex-direction: column;/
+  );
+});

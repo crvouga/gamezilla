@@ -294,14 +294,16 @@ function KeyboardHelp(props: {
   testId: string;
 }): JSX.Element {
   return (
-    <Show when={props.text}>
-      <p
-        id={props.id}
-        class={`${styles['keyboardHelp']} text textCaption`}
-        data-testid={`${props.testId}-keyboard-help`}
-      >
-        {props.text}
-      </p>
+    <Show when={props.text} keyed>
+      {(text) => (
+        <p
+          id={props.id}
+          class={`${styles['keyboardHelp']} text textCaption`}
+          data-testid={`${props.testId}-keyboard-help`}
+        >
+          {text}
+        </p>
+      )}
     </Show>
   );
 }

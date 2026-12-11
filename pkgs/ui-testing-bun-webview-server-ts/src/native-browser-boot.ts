@@ -5,7 +5,12 @@ import { browserCallDiagnostics } from './browser-call-diagnostics';
 import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
-import { unmeasuredLayout, watchChromeLayout } from './chrome-layout-watch';
+import {
+  type LayoutWatch,
+  type LayoutWatchedView,
+  unmeasuredLayout,
+  watchChromeLayout,
+} from './chrome-layout-watch';
 import { crashAwareView } from './chrome-renderer-crash';
 import { chromeScreencast, createCdpQueue } from './chrome-screencast';
 import { chromeExposedControl } from './document-region';
@@ -130,6 +135,30 @@ function createChromeControls(
   };
 }
 
+async function watchLayout(
+  view: Bun.WebView,
+  opener: Pick<LayoutWatchedView, 'evaluate' | 'cdp'>,
+  initialUrl: string
+): Promise<LayoutWatch> {
+  if (process.platform === 'darwin')
+    return unmeasuredLayout('WebKit does not report layout-shift entries', {
+      mustMeasure: Boolean(process.env['CI']),
+      report: (message) => console.error(message),
+    });
+  return await watchChromeLayout(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: opener.evaluate,
+      cdp: opener.cdp,
+    },
+    new URL(initialUrl).origin,
+    wallTimers
+  );
+}
+
 serveBrowserProcess(async (raw: unknown) => {
   const options = parseBrowserDeviceOptions(raw);
   const backend: Bun.WebView.Backend =
@@ -153,24 +182,7 @@ serveBrowserProcess(async (raw: unknown) => {
         )
       : undefined;
   if (chrome !== undefined) await view.navigate('about:blank');
-  const layout =
-    chrome === undefined
-      ? unmeasuredLayout('WebKit does not report layout-shift entries', {
-          mustMeasure: Boolean(process.env['CI']),
-          report: (message) => console.error(message),
-        })
-      : await watchChromeLayout(
-          {
-            get url() {
-              return view.url;
-            },
-            addEventListener: view.addEventListener.bind(view),
-            evaluate: serializedOpener.evaluate,
-            cdp: serializedOpener.cdp,
-          },
-          new URL(options.initialUrl).origin,
-          wallTimers
-        );
+  const layout = await watchLayout(view, serializedOpener, options.initialUrl);
   const driver = new BunWebviewDriver({
     view: diagnostics.view(serializedOpener, 'opener'),
     ...(chrome !== undefined && {

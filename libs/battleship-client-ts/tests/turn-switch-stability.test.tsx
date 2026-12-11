@@ -180,6 +180,36 @@ test('seated play keeps the confirmation slot mounted when the game finishes', (
   ).toBeNull();
 });
 
+test('a seated player whose setup has not arrived keeps the slot once they have had a turn', () => {
+  const [interactive, setInteractive] = createSignal(true);
+  renderBoard(
+    () => (
+      <BattleshipBoard
+        position={MIDGAME}
+        orientation="white"
+        interactive={interactive()}
+        sound={false}
+        syncKey={0}
+        setup={null}
+        hand={null}
+        committed={[]}
+        commitment={null}
+        testId="arriving"
+        onAction={() => undefined}
+      />
+    ),
+    1440
+  );
+  const slot = () =>
+    document.querySelector('[data-component="BattleshipConfirmationSlot"]');
+  expect(slot()).not.toBeNull();
+
+  setInteractive(false);
+  flush();
+
+  expect(slot()).not.toBeNull();
+});
+
 test('spectators do not reserve an empty confirmation slot', () => {
   renderBoard(
     () => (

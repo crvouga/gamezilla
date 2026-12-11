@@ -34,6 +34,12 @@ export type MenuRowProps = {
    * `1`; a detail row whose value is a timestamp or a version takes more.
    */
   valueLines?: TextLines | undefined;
+  /**
+   * The `value` arrives after the row does (it loads, or syncs in). Its
+   * column and a control's height are held from the start, so the title and
+   * caption wrap once and the row never changes size.
+   */
+  valueArrives?: boolean | undefined;
   /** Replace the default trailing chevron with custom content. */
   trailing?: JSX.Element | undefined;
   /**
@@ -102,13 +108,19 @@ function MenuRowChevron(props: {
 function MenuRowValue(props: {
   value: JSX.Element;
   lines: TextLines;
+  arrives: boolean;
 }): JSX.Element {
   const value = createMemo(() => ({ words: props.value }));
   return (
     <Show when={value()} keyed>
       {(shown) => (
         <div
-          class={`text text-text-secondary text-right shrink max-w-9/20 -me-1 ${textStyleClass({ lines: props.lines })}`}
+          class={[
+            `text text-text-secondary text-right -me-1 ${textStyleClass({ lines: props.lines })}`,
+            props.arrives
+              ? `${styles['arrives']} shrink-0 w-2/5`
+              : 'shrink max-w-9/20',
+          ]}
         >
           {shown.words}
         </div>
@@ -120,6 +132,7 @@ function MenuRowValue(props: {
 function MenuRowTrailing(props: {
   value: JSX.Element | undefined;
   valueLines: TextLines | undefined;
+  valueArrives: boolean;
   trailing: JSX.Element | undefined;
   hideChevron: boolean;
   expanded: boolean | undefined;
@@ -142,7 +155,11 @@ function MenuRowTrailing(props: {
       when={props.value !== undefined && props.value !== null}
       fallback={end()}
     >
-      <MenuRowValue value={props.value} lines={props.valueLines ?? 1} />
+      <MenuRowValue
+        value={props.value}
+        lines={props.valueLines ?? 1}
+        arrives={props.valueArrives}
+      />
       {end()}
     </Show>
   );
@@ -184,6 +201,7 @@ function MenuRowBody(
         <MenuRowTrailing
           value={props.value}
           valueLines={props.valueLines}
+          valueArrives={props.valueArrives === true}
           trailing={props.trailing}
           hideChevron={props.hideChevron === true || !props.interactive}
           expanded={props.expanded}

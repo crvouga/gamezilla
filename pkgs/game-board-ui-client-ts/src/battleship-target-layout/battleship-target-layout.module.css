@@ -173,6 +173,7 @@
 }
 @media (max-width: 639px) {
   .whole {
+    gap: calc(var(--ui-space-1) / 2);
     max-inline-size: min(
       calc(100% - 2 * var(--ui-space-3)),
       var(

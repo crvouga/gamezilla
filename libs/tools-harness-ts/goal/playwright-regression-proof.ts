@@ -6,7 +6,9 @@ function isPlaywrightTestImport(
   return (
     ts.isImportDeclaration(statement) &&
     ts.isStringLiteral(statement.moduleSpecifier) &&
-    statement.moduleSpecifier.text === '@playwright/test' &&
+    /^@playwright\/test$|(?:^|\/)storybook\/browser-test$/.test(
+      statement.moduleSpecifier.text
+    ) &&
     !statement.importClause?.isTypeOnly
   );
 }
@@ -81,5 +83,5 @@ export function playwrightRegressionProof(
   );
   return registered
     ? null
-    : 'requires a marked, literal Playwright test imported from @playwright/test at module scope';
+    : 'requires a marked, literal Playwright test imported from storybook/browser-test or @playwright/test at module scope';
 }

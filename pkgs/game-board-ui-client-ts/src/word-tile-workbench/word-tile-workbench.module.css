@@ -224,6 +224,10 @@
     minmax(1lh, auto)
     minmax(calc(3rem + var(--ui-space-1) * 2), auto);
 }
+.layout[data-fill="true"][data-layout="wide"] .actions {
+  align-self: start;
+  margin-block-start: var(--ui-space-1);
+}
 .layout[data-fill="true"][data-layout="wide"] .board > * {
   --word-tile-fitted-size: min(100cqi, 100cqb - var(--ui-space-6));
   --word-tile-fitted-margin: 0;

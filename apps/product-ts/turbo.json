@@ -316,8 +316,8 @@
     },
     "lighthouse": {
       "dependsOn": ["build"],
-      "inputs": ["scripts/lighthouse-audit.ts", "dist/**"],
-      "outputs": ["dist/lighthouse.json"],
+      "inputs": ["scripts/lighthouse-*.ts", "dist/**"],
+      "outputs": ["dist/lighthouse*.json"],
       "cache": false,
       "outputLogs": "full"
     },

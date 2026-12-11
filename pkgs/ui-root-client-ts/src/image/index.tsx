@@ -97,6 +97,8 @@ export function Image(props: ImageProps): JSX.Element {
         class={pictureClass(props, state())}
         src={props.src}
         alt={props.alt}
+        width="100%"
+        height="100%"
         loading={props.loading ?? 'lazy'}
         decoding="async"
         onLoad={() => setState('loaded')}

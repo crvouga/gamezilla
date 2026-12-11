@@ -394,15 +394,17 @@ export function PublicationSteps(props: PublicationStepsProps): JSX.Element {
     trackSteps(props, next(), actions, labels);
   return (
     <StackVertical gap="md">
-      <StackHorizontal gap="md" wrap align="center">
-        {lead()}
-        <Show
-          when={props.progress === undefined}
-          fallback={<ProgressStatus progress={props.progress} />}
-        >
-          <NextLine {...props} />
-        </Show>
-      </StackHorizontal>
+      <StackVertical minHeight="lead">
+        <StackHorizontal gap="md" wrap align="center">
+          {lead()}
+          <Show
+            when={props.progress === undefined}
+            fallback={<ProgressStatus progress={props.progress} />}
+          >
+            <NextLine {...props} />
+          </Show>
+        </StackHorizontal>
+      </StackVertical>
       <StepTrack
         label={t`Steps to publish`}
         stateNames={{

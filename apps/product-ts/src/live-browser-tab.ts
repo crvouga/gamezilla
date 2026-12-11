@@ -1,5 +1,8 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
-import { watchChromeLayout } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
+import {
+  type LayoutWatch,
+  watchChromeLayout,
+} from '@pkgs/ui-testing-bun-webview-server-ts/chrome-layout-watch';
 import {
   chromeScreencast,
   createCdpQueue,
@@ -62,6 +65,25 @@ function createOfflineToggle(
   };
 }
 
+async function watchTabLayout(
+  view: LiveBrowserView,
+  cdp: CdpSession['cdp'],
+  webOrigin: string
+): Promise<LayoutWatch> {
+  return await watchChromeLayout(
+    {
+      get url() {
+        return view.url;
+      },
+      addEventListener: view.addEventListener.bind(view),
+      evaluate: (script) => view.evaluate(script),
+      cdp,
+    },
+    new URL(webOrigin).origin,
+    wallTimers
+  );
+}
+
 export async function openBrowserTab(
   target: Pick<LiveTarget, 'webOrigin' | 'apiOrigin'>,
   createView: (options: Bun.WebView.ConstructorOptions) => LiveBrowserView = (
@@ -88,18 +110,7 @@ export async function openBrowserTab(
     enqueueCdp(() => view.cdp(method, params));
   await view.navigate('about:blank');
   await prepareLiveBrowserCdp(runCdp, viewport, capture);
-  const layout = await watchChromeLayout(
-    {
-      get url() {
-        return view.url;
-      },
-      addEventListener: view.addEventListener.bind(view),
-      evaluate: (script) => view.evaluate(script),
-      cdp: runCdp,
-    },
-    new URL(target.webOrigin).origin,
-    wallTimers
-  );
+  const layout = await watchTabLayout(view, runCdp, target.webOrigin);
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
     view,

@@ -213,6 +213,8 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/biome-scope.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-boundaries.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/layout-stability.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/layout-geometry.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/layout-enforcement.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-config-policy.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-analyze.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/p10-lint.ts",

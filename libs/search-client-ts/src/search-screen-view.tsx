@@ -222,8 +222,8 @@ function SearchAside(props: {
 }): JSX.Element {
   return (
     <StackVertical gap="xl">
-      {props.extra}
       <SearchHowTo />
+      {props.extra}
     </StackVertical>
   );
 }

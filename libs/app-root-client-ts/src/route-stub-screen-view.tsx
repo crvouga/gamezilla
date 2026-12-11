@@ -12,9 +12,9 @@ export type RouteStubScreenViewProps = {
   readonly screenId: string;
   /** Screen title (also the last breadcrumb). */
   readonly title: JSX.Element;
-  /** Parent crumb for nested screens; omitted on tab roots. */
-  readonly parent?:
-    | { readonly name: JSX.Element; readonly href: Href }
+  /** The screens above this one, outermost first; omitted on tab roots. */
+  readonly ancestors?:
+    | readonly { readonly name: JSX.Element; readonly href: Href }[]
     | undefined;
   /** Not-found variant (catch-all route). */
   readonly notFound?: boolean | undefined;
@@ -37,12 +37,7 @@ export type RouteStubScreenViewProps = {
 export function RouteStubScreenView(
   props: RouteStubScreenViewProps
 ): JSX.Element {
-  const breadcrumbs = () => [
-    ...(props.parent === undefined
-      ? []
-      : [{ name: props.parent.name, href: props.parent.href }]),
-    { name: props.title },
-  ];
+  const breadcrumbs = () => [...(props.ancestors ?? []), { name: props.title }];
   const goBack = () => {
     const back = props.onGoBack;
     return back === undefined

@@ -129,63 +129,110 @@ function RestoreButton(props: {
   );
 }
 
+function Restoring(props: {
+  readonly view: BillingView;
+  readonly actions: BillingActions;
+}): JSX.Element {
+  return (
+    <Show when={props.actions.restore && props.view.tier === 'free'}>
+      {(_) =>
+        props.actions.restore ? (
+          <RestoreButton view={props.view} restore={props.actions.restore} />
+        ) : null
+      }
+    </Show>
+  );
+}
+
+function ManageButton(props: {
+  readonly view: BillingView;
+  readonly actions: BillingActions;
+}): JSX.Element {
+  const manage = useManageButton(props);
+  const delinquent = (): boolean => props.view.state === 'delinquent';
+  return (
+    <>
+      <Button
+        {...manage.buttonProps}
+        icon={CreditCardIcon}
+        intent={delinquent() ? 'primary' : 'neutral'}
+        variant={delinquent() ? 'solid' : 'outline'}
+        fullWidth
+        dataSet={{ testid: Handles.billingManage }}
+      />
+      <BillingDeparture button={manage} />
+    </>
+  );
+}
+
+/**
+ * The way to the billing portal, at the page's foot. A customer record can
+ * arrive after the page does; down here it pushes nothing.
+ */
+export function BillingManagement(props: {
+  readonly view: BillingView;
+  readonly actions: BillingActions;
+}): JSX.Element {
+  return (
+    <Show when={props.view.manage && props.view.state !== 'delinquent'}>
+      <ManageButton view={props.view} actions={props.actions} />
+    </Show>
+  );
+}
+
+export function CheckAgainButton(props: {
+  readonly actions: BillingActions;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={t`Check again`}
+      icon={RefreshCwIcon}
+      fullWidth
+      onClick={() => props.actions.checkAgain()}
+      dataSet={{ testid: Handles.billingCheckAgain }}
+    />
+  );
+}
+
 export function BillingPlanActions(props: {
   readonly view: BillingView;
   readonly trialDays: number;
   readonly actions: BillingActions;
 }): JSX.Element {
-  const { t } = useLingui();
   const subscribe = useSubscribeButton(props);
-  const manage = useManageButton(props);
-  const delinquent = (): boolean => props.view.state === 'delinquent';
   return (
-    <StackVertical gap="sm">
-      <Show when={props.view.checkAgain}>
-        <Button
-          title={t`Check again`}
-          icon={RefreshCwIcon}
-          fullWidth
-          onClick={() => props.actions.checkAgain()}
-          dataSet={{ testid: Handles.billingCheckAgain }}
-        />
-      </Show>
-      <Show when={props.view.primary === 'subscribe'}>
-        <Button
-          {...subscribe.buttonProps}
-          fullWidth
-          dataSet={{ testid: Handles.billingSubscribe }}
-        />
-        <BillingDeparture button={subscribe} />
-      </Show>
-      <Show when={props.actions.restore && props.view.tier === 'free'}>
-        {(_) =>
-          props.actions.restore ? (
-            <RestoreButton view={props.view} restore={props.actions.restore} />
-          ) : null
-        }
-      </Show>
-      <Show when={props.view.primary === 'unlock' && props.view.unlockLabel}>
-        {(label) => (
+    <>
+      <StackVertical gap="sm">
+        <Show
+          when={props.view.checkAgain && props.view.notice !== 'unconfirmed'}
+        >
+          <CheckAgainButton actions={props.actions} />
+        </Show>
+        <Show when={props.view.primary === 'subscribe'}>
           <Button
-            title={label()}
-            icon={KeyRoundIcon}
+            {...subscribe.buttonProps}
             fullWidth
-            onClick={() => props.actions.unlock()}
-            dataSet={{ testid: Handles.billingUnlock }}
+            dataSet={{ testid: Handles.billingSubscribe }}
           />
-        )}
-      </Show>
-      <Show when={props.view.manage}>
-        <Button
-          {...manage.buttonProps}
-          icon={CreditCardIcon}
-          intent={delinquent() ? 'primary' : 'neutral'}
-          variant={delinquent() ? 'solid' : 'outline'}
-          fullWidth
-          dataSet={{ testid: Handles.billingManage }}
-        />
-        <BillingDeparture button={manage} />
-      </Show>
-    </StackVertical>
+        </Show>
+        <Restoring view={props.view} actions={props.actions} />
+        <Show when={props.view.primary === 'unlock' && props.view.unlockLabel}>
+          {(label) => (
+            <Button
+              title={label()}
+              icon={KeyRoundIcon}
+              fullWidth
+              onClick={() => props.actions.unlock()}
+              dataSet={{ testid: Handles.billingUnlock }}
+            />
+          )}
+        </Show>
+        <Show when={props.view.manage && props.view.state === 'delinquent'}>
+          <ManageButton view={props.view} actions={props.actions} />
+        </Show>
+      </StackVertical>
+      <BillingDeparture button={subscribe} />
+    </>
   );
 }

@@ -8,7 +8,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, Show } from 'solid-js';
+import { type Accessor, createMemo, Show } from 'solid-js';
 import { contentBuilderNextStep } from './content-builder-standing';
 import type { ContentPublicationCopyState } from './content-publication-copy-state';
 import {
@@ -72,7 +72,12 @@ function PublicationPending(props: {
   copyState: ContentPublicationCopyState;
 }): JSX.Element {
   return (
-    <Show when={props.pending !== null}>
+    <Show
+      when={
+        props.pending !== null &&
+        (props.copyState.kind === 'pending' || props.copyState.kind === 'draft')
+      }
+    >
       <Notice dataSet={{ testid: 'content-publication-pending' }}>
         <Show when={props.copyState.kind === 'draft'}>
           <Trans>An earlier publication request is still pending.</Trans>{' '}
@@ -252,17 +257,36 @@ function PublishedEdition(props: {
   controls: ContentPublicationControlsViewProps;
 }): JSX.Element {
   const { t } = useLingui();
+  const withdrawable = createMemo(
+    (offered: boolean | undefined) =>
+      props.controls.onWithdraw !== undefined ||
+      (offered === true && props.controls.pending !== null)
+  );
+  const stands = createMemo(
+    (stood: boolean | undefined) =>
+      props.controls.published ||
+      (stood === true && props.controls.pending !== null)
+  );
   return (
-    <Show
-      when={
-        props.controls.publishDenial === undefined && props.controls.published
-      }
-    >
+    <Show when={props.controls.publishDenial === undefined && stands()}>
       <StackVertical gap="sm" testId="content-published-edition">
         <P variant="label" tone="secondary">
           <Trans>Published edition</Trans>
         </P>
         <StackHorizontal gap="md" wrap align="center">
+          <Show when={withdrawable()}>
+            <Button
+              title={t`Withdraw published edition`}
+              intent="danger"
+              variant="outline"
+              onClick={() => props.controls.onWithdraw?.()}
+              disabled={
+                props.controls.disabled ||
+                props.controls.onWithdraw === undefined
+              }
+              dataSet={{ testid: 'content-withdraw' }}
+            />
+          </Show>
           <Show
             when={
               !(
@@ -283,18 +307,6 @@ function PublishedEdition(props: {
               onClick={() => props.controls.onViewPublication()}
               dataSet={{ testid: 'content-view-publication' }}
             />
-          </Show>
-          <Show when={props.controls.onWithdraw}>
-            {(withdraw) => (
-              <Button
-                title={t`Withdraw published edition`}
-                intent="danger"
-                variant="outline"
-                onClick={() => withdraw()()}
-                disabled={props.controls.disabled}
-                dataSet={{ testid: 'content-withdraw' }}
-              />
-            )}
           </Show>
         </StackHorizontal>
       </StackVertical>
@@ -333,10 +345,10 @@ function publicationProgress(
 }
 
 /**
- * Checking and publishing a draft, presentational: what the last check
- * found, the one next step's action filled over every step in order
- * (`PublicationSteps`), each action's progress and retryable failure, view
- * and withdraw once out, and a publication still on its way.
+ * Checking and publishing a draft, presentational: the one next step's
+ * action filled over every step in order (`PublicationSteps`), each action's
+ * progress and retryable failure, what the last check found, view and
+ * withdraw once out, and a publication still on its way.
  */
 export function ContentPublicationControlsView(
   props: ContentPublicationControlsViewProps
@@ -344,7 +356,6 @@ export function ContentPublicationControlsView(
   const actions = usePublicationActions(props);
   return (
     <StackVertical gap="sm">
-      <Finding {...props} />
       <PublicationSteps
         kind={props.kind}
         validation={props.validation}
@@ -375,6 +386,7 @@ export function ContentPublicationControlsView(
         }
       />
       <PublishedEdition controls={props} />
+      <Finding {...props} />
       <PublicationPending pending={props.pending} copyState={props.copyState} />
     </StackVertical>
   );

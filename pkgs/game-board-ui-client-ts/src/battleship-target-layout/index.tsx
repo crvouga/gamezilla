@@ -1,5 +1,5 @@
 import {
-  createFrameResizeObserver,
+  createFitObserver,
   settleBeforePaint,
 } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
@@ -154,6 +154,7 @@ export function BattleshipWholeBoard(props: {
     <div
       ref={setBoard}
       class={styles['whole']}
+      data-board-fits="itself"
       data-finished={String(props.finished === true)}
       style={{
         '--whole-board-fit': fit() === undefined ? undefined : `${fit()}px`,
@@ -230,7 +231,7 @@ export function createWholeBoardFit(
 
 type StageRoom = NonNullable<ReturnType<typeof stageRoom>>;
 
-type WholeBoardObserver = ReturnType<typeof createFrameResizeObserver>;
+type WholeBoardObserver = ReturnType<typeof createFitObserver>;
 
 function observeStageRoom(
   observer: WholeBoardObserver,
@@ -298,10 +299,6 @@ function watchWholeBoard(
   view: Window,
   setFit: Setter<number | undefined>
 ): () => void {
-  const observer = createFrameResizeObserver(view, () => {
-    read();
-  });
-  observer?.observe(whole);
   const watched = new Set<Element>();
   const read = () => {
     const room = stageRoom(whole, view);
@@ -316,6 +313,8 @@ function watchWholeBoard(
     setFit((last) => steadyFit(last, next));
     return next;
   };
+  const observer = createFitObserver(view, read);
+  observer?.observe(whole);
   read();
   const cancelSettle = settleBeforePaint(view, read);
   view.addEventListener('resize', read);

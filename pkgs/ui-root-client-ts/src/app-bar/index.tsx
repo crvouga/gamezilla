@@ -5,7 +5,7 @@ import {
 } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import {
   useAppFrameBreadcrumbs,
   useAppFrameGlobalTrailing,
@@ -16,6 +16,7 @@ import {
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
+import type { ScreenBaseBreadcrumb } from '../screen-base-types';
 import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import { useUiCue } from '../theme-context/index';
 import styles from './bar-surface.module.css';
@@ -96,6 +97,13 @@ export type AppBarProps = {
 
 const ART_SIZE = 24;
 
+function trailKey(breadcrumbs: readonly ScreenBaseBreadcrumb[]): string {
+  return breadcrumbs
+    .slice(0, -1)
+    .map(({ name, href }) => (typeof name === 'string' ? name : (href ?? '')))
+    .join(' / ');
+}
+
 function NavItem(props: { item: AppNavItem }): JSX.Element {
   const cue = useUiCue();
   const Art = dynamic(() => props.item.icon);
@@ -147,6 +155,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const published = useAppFrameLiveSpace();
   const breadcrumbs = useAppFrameBreadcrumbs();
   const titleId = useAppFrameScreenTitleId();
+  const trail = createMemo(() => trailKey(breadcrumbs()));
   const live = (): JSX.Element => props.live ?? published();
   const trailing = (): JSX.Element => props.trailing ?? globalTrailing();
   return (
@@ -169,9 +178,14 @@ export function AppBar(props: AppBarProps): JSX.Element {
             </Show>
           }
         >
-          <div class={styles['appBarNav']}>
-            <BreadcrumbPills breadcrumbs={breadcrumbs()} titleId={titleId()} />
-          </div>
+          <Show when={trail()} keyed>
+            <div class={styles['appBarNav']}>
+              <BreadcrumbPills
+                breadcrumbs={breadcrumbs()}
+                titleId={titleId()}
+              />
+            </div>
+          </Show>
         </Show>
         <div class={styles['appBarEnd']}>
           <Show when={live()}>

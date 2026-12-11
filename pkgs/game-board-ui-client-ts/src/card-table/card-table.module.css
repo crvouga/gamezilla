@@ -289,35 +289,56 @@
   --hand-row-gap: var(--ui-space-3);
   container-type: inline-size;
   display: grid;
-  justify-content: center;
   width: 100%;
   padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
   min-height: var(--hand-h);
 }
+.hand::before,
 .hand > .card {
   --card-w: min(72px, (100cqw - 6 * var(--hand-gap)) / 7);
   --step: calc(var(--card-w) + var(--hand-gap));
   grid-area: 1 / 1;
   align-self: start;
   justify-self: start;
-  margin-top: calc(
-    var(--hand-row) *
-    (var(--card-w) * 1.4 + var(--hand-row-gap))
+}
+.hand::before {
+  content: "";
+  width: 100%;
+  height: calc(
+    var(--card-w) *
+    1.4 *
+    var(--hand-rows) +
+    var(--hand-row-gap) *
+    (var(--hand-rows) - 1)
   );
-  margin-inline-start: calc(var(--hand-step) * var(--step));
+  pointer-events: none;
+}
+.hand > .card {
+  translate: calc(
+      (100cqw - var(--hand-span) * var(--step) - var(--card-w)) /
+      2 +
+      var(--hand-step) *
+      var(--step)
+    )
+    calc(var(--hand-row) * (var(--card-w) * 1.4 + var(--hand-row-gap)));
 }
 @container card-table (max-width: 21.25rem) {
-  .hand {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: var(--hand-row-gap) var(--hand-gap);
-  }
+  .hand::before,
   .hand > .card {
     --card-w: min(48px, (100cqw - 4 * var(--hand-gap)) / 5);
-    flex: 0 0 var(--card-w);
-    margin: 0;
+  }
+  .hand::before {
+    height: calc(
+      var(--card-w) *
+      var(--hand-narrow-rows) +
+      var(--hand-row-gap) *
+      (var(--hand-narrow-rows) - 1)
+    );
+  }
+  .hand > .card {
     height: var(--card-w);
+    translate: calc(var(--hand-narrow-step) * var(--step))
+      calc(var(--hand-narrow-row) * (var(--card-w) + var(--hand-row-gap)));
   }
   .hand > .card .index::after {
     display: none;

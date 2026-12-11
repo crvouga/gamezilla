@@ -123,13 +123,23 @@
   flex-direction: column;
   gap: var(--ui-space-1);
   min-width: 0;
+  min-block-size: calc(
+    var(--ui-text-body-leading) +
+    var(--ui-space-1) +
+    var(--ui-text-caption-leading)
+  );
+  justify-content: flex-end;
   text-align: center;
+}
+.dockStatus[data-lines="1"] {
+  min-block-size: var(--ui-text-body-leading);
 }
 .dockActions {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-2);
   min-width: 0;
+  min-block-size: var(--ui-control-size-lg);
 }
 .dockActions > * {
   align-self: stretch;

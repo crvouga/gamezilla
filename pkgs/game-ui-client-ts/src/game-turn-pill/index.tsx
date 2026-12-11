@@ -1,5 +1,5 @@
-import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
+import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -45,7 +45,17 @@ export type GameTurnPillProps = {
   dataSet?: ComponentDataSet;
 };
 
-function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
+function said(words: {
+  readonly title: JSX.Element;
+  readonly thinking?: boolean | undefined;
+}): JSX.Element {
+  const title = words.title;
+  return words.thinking === true ? [title, <ThinkingMark />] : title;
+}
+
+function PillWords(
+  props: GameTurnPillProps & { yours: boolean; thinking?: boolean }
+): JSX.Element {
   const plain = (): boolean => props.look === 'plain';
   return (
     <div
@@ -67,7 +77,7 @@ function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
           },
         ]}
       >
-        <SwapText>{props.title}</SwapText>
+        <SwapText>{said(props)}</SwapText>
       </div>
       <Show when={props.detail}>
         <div
@@ -195,12 +205,13 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
           class={`${styles['turnBody']} box shrink min-w-0 gap-1`}
           {...dataAttrs({ component: 'GameTurnPillBody' })}
         >
-          <PillWords {...props} yours={yours()} />
+          <PillWords
+            {...props}
+            yours={yours()}
+            thinking={props.emphasis === 'thinking' && tone() === 'neutral'}
+          />
           <Show when={props.note}>{props.note}</Show>
         </div>
-        <Show when={props.emphasis === 'thinking' && tone() === 'neutral'}>
-          <ThinkingMark />
-        </Show>
       </div>
       <Show when={props.trailing}>
         <div class={styles['playerTrailing']}>{props.trailing}</div>

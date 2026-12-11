@@ -174,8 +174,8 @@ test('storybook integration: a focused Minimize button keeps the choosing headin
 });
 
 const hostActions = [
-  'People in this space',
   'Space settings',
+  'People in this space',
   'Minimize space',
   'Stop space',
 ];

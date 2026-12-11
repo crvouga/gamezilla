@@ -16,6 +16,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -92,7 +93,9 @@ function SeatName(props: {
         }
       >
         <Text variant="inherit" testId="multiplayer-opponent">
-          {props.viewer.opponentName} ({props.viewer.opponentRating})
+          <SwapText>
+            {`${props.viewer.opponentName} (${props.viewer.opponentRating})`}
+          </SwapText>
         </Text>
       </Show>
       <SeatRatingDiff diff={diff()} side={props.side} />

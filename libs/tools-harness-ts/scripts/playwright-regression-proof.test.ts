@@ -38,10 +38,19 @@ browserTest('text control', async ({ page }) => { await page.goto('/'); });`)
     ).toEqual([]);
   });
 
+  test('accepts the test that also measures layout', () => {
+    expect(
+      check(`import { expect, test } from '../../storybook/browser-test';
+// regression: controls
+test('text control', async ({ page }) => { await page.goto('/'); });`)
+    ).toEqual([]);
+  });
+
   test('rejects inert files and foreign or type-only runners', () => {
     for (const body of [
       '// regression: controls\nexport const example = true;',
       "import type { test } from '@playwright/test';\n// regression: controls\ntest('x', async () => {});",
+      "import { test } from './not-a-browser-test';\n// regression: controls\ntest('x', async () => {});",
       "import { test } from 'bun:test';\n// regression: controls\ntest('x', async () => {});",
     ])
       expect(check(body).join('\n')).toContain('literal Playwright test');

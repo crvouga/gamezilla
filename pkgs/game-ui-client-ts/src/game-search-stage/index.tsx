@@ -1,6 +1,7 @@
 import styles from '@pkgs/game-ui-client-ts/game-search-stage/game-search-stage.module.css';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { SwapText } from '@pkgs/ui-root-client-ts/swap-text';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -47,7 +48,6 @@ export type GameSearchStageProps = {
  */
 export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
   const seat = createScreenSlot(() => props.seat);
-  const detail = createScreenSlot(() => props.detail);
   const active = () => props.mark === undefined;
   return (
     <section
@@ -63,21 +63,21 @@ export function GameSearchStage(props: GameSearchStageProps): JSX.Element {
             </Show>
             <GameTile motif={props.motif} size="xl" />
           </div>
-          <div class={styles['headline']}>
-            <Show when={props.mark} fallback={<Spinner size="md" />}>
-              {props.mark}
-            </Show>
-            <h2 class={styles['title']}>{props.title}</h2>
-          </div>
+          <Show when={active() ? 'searching' : 'paused'} keyed>
+            <div class={styles['headline']}>
+              {props.mark ?? <Spinner size="md" />}
+              <h2 class={styles['title']}>{props.title}</h2>
+            </div>
+          </Show>
           <div class={styles['line']} role="status" aria-live="polite">
             {props.description}
           </div>
           <div class={styles['elapsed']} role="timer" aria-live="off">
-            {props.elapsed}
+            <SwapText>{props.elapsed}</SwapText>
           </div>
-          <Show when={detail.present()}>
-            <div class={styles['detail']}>{detail.content()}</div>
-          </Show>
+          <div class={styles['detail']}>
+            <SwapText>{props.detail}</SwapText>
+          </div>
         </div>
       </div>
       <Show when={seat.present()}>

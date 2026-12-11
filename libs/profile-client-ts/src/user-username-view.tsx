@@ -95,6 +95,7 @@ export function UserUsernameView(props: UserUsernameViewProps): JSX.Element {
             <H2
               size={size()}
               lines={props.numberOfLines}
+              holds={1}
               align={props.align}
               testId={testId()}
             >

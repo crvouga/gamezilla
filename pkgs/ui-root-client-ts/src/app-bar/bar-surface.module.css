@@ -44,10 +44,15 @@
   --ui-accent: var(--ui-color-sky);
 }
 
+.surface[data-component="AppBar"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
 .appBarBrand {
   display: flex;
   align-items: center;
-  flex: 1 1 0;
+  grid-column: 1;
   min-width: 0;
   padding-inline: var(--ui-space-xs) var(--ui-space-sm);
   overflow: hidden;
@@ -57,10 +62,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  grid-column: 2;
   gap: var(--ui-space-xs);
   min-width: 0;
-  max-width: 60%;
+  max-width: 60cqi;
+}
+
+.surface[data-component="AppBar"]:has([data-component="ScreenBreadcrumbPills"])
+  > * {
+  grid-row: 1;
+}
+.appBarNav:has([data-component="ScreenBreadcrumbPills"]) {
+  position: relative;
+  inset-inline-start: 50%;
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 50cqi;
+  translate: -50% 0;
+}
+.surface:has([data-component="ScreenBreadcrumbPills"])
+  > :is(.appBarBrand, .appBarEnd) {
+  max-width: 25cqi;
 }
 
 .appBarItem {
@@ -120,9 +142,11 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  grid-column: 3;
+  justify-self: end;
   gap: var(--ui-space-sm);
-  flex: 1 1 0;
   min-width: 0;
+  max-width: 100%;
 }
 
 .appBarLive {

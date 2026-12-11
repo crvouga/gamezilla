@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
@@ -37,6 +38,7 @@ async function withControl(
       })
     );
     await page.goto('http://layout.test/first');
+    await settlePaint(page);
     await run({ page, tracker });
   } finally {
     await browser.close();
@@ -56,6 +58,13 @@ async function pushContentDown(page: Page, height = 300): Promise<void> {
     pushed.style.height = `${px}px`;
     document.querySelector('main')?.prepend(pushed);
   }, height);
+}
+
+async function settlePaint(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => performance.getEntriesByType('paint').length > 0
+  );
+  await settleFrames(page);
 }
 
 async function settleFrames(page: Page): Promise<void> {
@@ -124,13 +133,11 @@ test('storybook integration: layout stability reports a shift in the last frame 
   await withControl(
     controlBrowser(playwright, launchOptions),
     async ({ page, tracker }) => {
-      await page.evaluate(() => {
-        requestAnimationFrame(() => {
-          const pushed = document.createElement('div');
-          pushed.style.height = '300px';
-          document.querySelector('main')?.prepend(pushed);
-        });
-      });
+      await page.evaluate(`requestAnimationFrame(() => {
+        const pushed = document.createElement('div');
+        pushed.style.height = '300px';
+        document.querySelector('main').prepend(pushed);
+      })`);
       await tracker.settle();
       expect(tracker.violations()).toHaveLength(1);
     }
@@ -150,6 +157,7 @@ test('storybook integration: layout stability keeps a shift across navigations, 
       await page.goto('http://layout.test/third');
       await tracker.settle();
       expect(tracker.violations()).toHaveLength(1);
+      await settlePaint(page);
       await pushContentDown(page);
       await page.close();
       expect(tracker.violations()).toHaveLength(2);
@@ -169,10 +177,11 @@ test('storybook integration: layout stability reports a page whose instrumentati
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (options) => {
         const context = await newContext(options);
-        context.addInitScript = async () => ({
-          dispose: async () => undefined,
-          [Symbol.asyncDispose]: async () => undefined,
-        });
+        context.addInitScript = () =>
+          Promise.resolve({
+            dispose: () => Promise.resolve(),
+            [Symbol.asyncDispose]: () => Promise.resolve(),
+          });
         return context;
       };
       return browser;
@@ -225,7 +234,6 @@ test('storybook integration: layout stability cannot be turned off by the page',
         Reflect.set(globalThis, name, { read: () => null });
         Reflect.deleteProperty(globalThis, name);
         Reflect.set(globalThis, 'PerformanceObserver', undefined);
-        PerformanceEntry.prototype.toJSON = () => ({});
       }, LAYOUT_STABILITY_GLOBAL);
       await pushContentDown(page);
       await tracker.settle();
@@ -255,47 +263,67 @@ test('storybook integration: layout stability agrees with Chrome and with web-vi
           new URL('web-vitals.iife.js', import.meta.resolve('web-vitals'))
         ),
       });
-      await page.evaluate(() => {
-        const library: unknown = Reflect.get(globalThis, 'webVitals');
-        const onCLS: unknown =
-          typeof library === 'object' && library !== null
-            ? Reflect.get(library, 'onCLS')
-            : undefined;
-        if (typeof onCLS !== 'function')
-          throw new Error('web-vitals did not load');
-        onCLS(
-          (metric: { value: number }) =>
-            Reflect.set(globalThis, 'referenceCls', metric.value),
-          { reportAllChanges: true }
-        );
-      });
+      await page.evaluate(
+        'webVitals.onCLS((metric) => { globalThis.referenceCls = metric.value; }, { reportAllChanges: true })'
+      );
       for (const height of [40, 90, 300]) {
         await pushContentDown(page, height);
         await settleFrames(page);
       }
       await tracker.settle();
       const reading: unknown = await page.evaluate(
-        (name) => Reflect.get(globalThis, name).read(),
-        LAYOUT_STABILITY_GLOBAL
+        `${LAYOUT_STABILITY_GLOBAL}.read()`
       );
       if (!isLayoutStabilityReading(reading) || reading.status !== 'measured')
         throw new Error('the control page was not measured');
       expect(reading.violations.map(({ value }) => value)).toEqual(chrome);
-      await expect
-        .poll(() =>
-          page.evaluate(() => Reflect.get(globalThis, 'referenceCls'))
-        )
-        .toBe(reading.cumulative);
+      const reference = (): Promise<unknown> => page.evaluate('referenceCls');
+      await expect.poll(reference).toBe(reading.cumulative);
     }
   );
 });
 
-test('storybook integration: layout stability governs every document except the Storybook manager', () => {
-  expect(isLayoutGoverned('http://127.0.0.1:6007/?path=/story/a--b')).toBe(
-    false
+test('storybook integration: layout stability measures a frame that runs no scripts', async ({
+  playwright,
+  launchOptions,
+}) => {
+  await withControl(
+    controlBrowser(playwright, launchOptions),
+    async ({ page, tracker }) => {
+      await page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', 'allow-same-origin');
+        frame.srcdoc = '<p style="height:100px;background:green">Kept</p>';
+        document.querySelector('main')?.append(frame);
+      });
+      await expect.poll(() => page.frames().length).toBe(2);
+      await settleFrames(page);
+      await tracker.settle();
+      expect(tracker.problems()).toEqual([]);
+      await page.evaluate(() => {
+        const inside = document.querySelector('iframe')?.contentDocument;
+        const pushed = inside?.createElement('div');
+        if (!inside || !pushed) throw new Error('the frame did not load');
+        pushed.style.height = '60px';
+        inside.body.prepend(pushed);
+      });
+      await settleFrames(page);
+      await tracker.settle();
+      expect(tracker.violations()).toHaveLength(1);
+    }
   );
+});
+
+test("storybook integration: layout stability governs every document except Storybook's own pages", () => {
+  for (const url of [
+    'http://127.0.0.1:6007/?path=/story/a--b',
+    'http://127.0.0.1:6007/iframe.html?id=a--docs&viewMode=docs',
+  ])
+    expect(isLayoutGoverned(url)).toBe(false);
   for (const url of [
     'http://127.0.0.1:6007/iframe.html?id=a--b',
+    'http://127.0.0.1:6007/iframe.html?id=a--b&viewMode=story',
+    'https://app.test/iframe.html?viewMode=docs',
     'http://127.0.0.1:6007/iframe.html?id=a--b&path=/story/x',
     'https://app.test/more',
     'about:blank',

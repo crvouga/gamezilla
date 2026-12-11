@@ -1,5 +1,5 @@
 import {
-  createFrameResizeObserver,
+  createFitObserver,
   settleBeforePaint,
 } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import { BREAKPOINT_MIN_TABLET } from '@pkgs/ui-root-shared-ts/breakpoints';
@@ -79,9 +79,7 @@ export function createViewportSquareFit(
       };
       read();
       const cancelSettle = settleBeforePaint(view, read);
-      const observer = createFrameResizeObserver(view, () => {
-        read();
-      });
+      const observer = createFitObserver(view, read);
       for (const target of layoutTargets(stage)) observer?.observe(target);
       for (const row of followingSiblingsOf(stage.parentElement))
         observer?.observe(row);

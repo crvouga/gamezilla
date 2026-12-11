@@ -168,6 +168,32 @@ function PlayerTagRow(props: {
   );
 }
 
+function PlayerWho(
+  props: GamePlayerBarProps & {
+    readonly nameTagSlot: ReturnType<typeof createScreenSlot>;
+  }
+): JSX.Element {
+  return (
+    <span class={line['who']}>
+      <Show when={props.swatch}>
+        {(look) => <GameSeatSwatch look={look()} label={props.swatchLabel} />}
+      </Show>
+      <span
+        class={[
+          `text textLabel ${styles['playerName']} ${line['name']}`,
+          { 'text-on-primary-soft': props.active === true },
+        ]}
+        title={props.plainName}
+      >
+        {props.name}
+      </span>
+      <Show when={props.nameTagSlot.present()}>
+        <span class="shrink-0 box flex-row">{props.nameTagSlot.content()}</span>
+      </Show>
+    </span>
+  );
+}
+
 function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   const tags = createScreenSlot(() => props.tags);
   const turnLabel = createScreenSlot(() => props.turnLabel);
@@ -193,37 +219,17 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
         ]}
       >
         <span class={[line['line'], { [line['keep'] ?? '']: keep() }]}>
-          <span class={line['who']}>
-            <Show when={props.swatch}>
-              {(look) => (
-                <GameSeatSwatch look={look()} label={props.swatchLabel} />
-              )}
-            </Show>
-            <span
-              class={[
-                `text textLabel ${styles['playerName']} ${line['name']}`,
-                { 'text-on-primary-soft': props.active === true },
-              ]}
-              title={props.plainName}
-            >
-              {props.name}
-            </span>
-            <Show when={nameTag.present()}>
-              <span class="shrink-0 box flex-row">{nameTag.content()}</span>
-            </Show>
-          </span>
+          <PlayerWho {...props} nameTagSlot={nameTag} />
           <Show when={inline() && facts()}>{tagRow()}</Show>
-          <Show
-            when={keep()}
-            fallback={
-              <span class={line['turn']}>
-                <Show when={turn()}>
+          <Show when={turn()}>
+            <Show
+              when={keep()}
+              fallback={
+                <span class={line['turn']}>
                   <PlayerTurn label={props.turnLabel} />
-                </Show>
-              </span>
-            }
-          >
-            <Show when={turn()}>
+                </span>
+              }
+            >
               <PlayerTurn label={props.turnLabel} />
             </Show>
           </Show>
