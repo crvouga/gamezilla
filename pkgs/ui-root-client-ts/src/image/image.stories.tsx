@@ -11,6 +11,6 @@ const meta = {
 export default meta;
 
 export const States: StoryObj = {
-  parameters: { controls: { disable: true }, knownShift: true },
+  parameters: { controls: { disable: true } },
   render: () => <Example />,
 };

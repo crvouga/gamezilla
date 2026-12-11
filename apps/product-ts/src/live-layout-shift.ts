@@ -13,7 +13,7 @@ export const LIVE_LAYOUT_SHIFT_SCRIPT = `(() => {
     console.error('${MARK} ' + location.pathname + ' ' + ${layoutShiftMessage.name}(shift)));
 })()`;
 
-const KNOWN_SHIFTING_PAGES = [/^\/space\/[^/]+$/, /^\/more\/account$/];
+const KNOWN_SHIFTING_PAGES = [/^\/space\/[^/]+$/];
 
 type Page = { readonly console: readonly string[] };
 

@@ -1,4 +1,4 @@
-import { onCleanup } from 'solid-js';
+import { onSettled } from 'solid-js';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { Button } from '../button/index';
 import { usePendingNavigation } from '../pending-navigation';
@@ -9,13 +9,12 @@ import {
 
 function TriggerConfirm() {
   const nav = usePendingNavigation();
-  if (nav !== undefined) {
-    const release = nav.register({
+  onSettled(() =>
+    nav?.register({
       pending: () => true,
       cancel: () => undefined,
-    });
-    onCleanup(release);
-  }
+    })
+  );
   return (
     <Button
       title="Leave page"
@@ -41,4 +40,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Idle confirmation gate ready to prompt when navigation is blocked. */
-export const Ready: Story = { parameters: { knownShift: true } };
+export const Ready: Story = {};

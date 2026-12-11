@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { observeLayoutShifts } from '@pkgs/assert-root-shared-ts/layout-shift';
 import { expect, type Page, test } from '@playwright/test';
-import { KNOWN_DESKTOP_SHIFTS } from '../../../storybook/known-shifts';
 import { waitingStories } from '../../../storybook/waiting-stories';
 import { readStoryIndex } from '../story-index';
 
@@ -168,9 +167,4 @@ for (const story of waiting) {
 test('storybook integration: layout holds still known jumps are all real stories', () => {
   const ids = new Set(waiting.map((story) => story.id));
   expect(Object.keys(known).filter((id) => !ids.has(id))).toEqual([]);
-});
-
-test('storybook integration: layout holds still known shifts are all real stories', () => {
-  const ids = [...KNOWN_DESKTOP_SHIFTS];
-  expect(ids.filter((id) => index.entries[id] === undefined)).toEqual([]);
 });
