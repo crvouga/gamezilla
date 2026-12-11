@@ -101,6 +101,7 @@ export function SpaceActivityTimeline(
   );
 }
 
+/** Everything that happened in a space, newest first, in a sheet over the space. */
 export function SpaceActivitySheetView(
   props: SpaceActivitySheetViewProps
 ): JSX.Element {
