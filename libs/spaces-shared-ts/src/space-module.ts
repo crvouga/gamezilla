@@ -231,9 +231,9 @@ function composedRuntime(
   );
   if (live.length > 1)
     throw new Error('one shared execution owns the space room');
-  return live[0] === undefined
-    ? {}
-    : { createRuntime: deviceControlledRuntime(live[0]) };
+  if (live[0] === undefined && !games.some((game) => game.puzzleContent))
+    return {};
+  return { createRuntime: deviceControlledRuntime(live[0] ?? (() => ({}))) };
 }
 
 function spaceConnectionView(grants: readonly string[]): RoomConnectionView {

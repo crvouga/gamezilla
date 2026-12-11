@@ -27,3 +27,9 @@ export function prepareDeviceBack(fallback: string): void {
     scroll: false,
   });
 }
+
+export function armDeviceBackBuffer(): void {
+  const entry = browserHistory().get();
+  if (typeof entry === 'string') return;
+  browserHistory().set({ ...entry, scroll: false });
+}
