@@ -27,7 +27,11 @@ export type ChessVerdict = {
   readonly opening: string | null;
   readonly score: string;
   readonly accuracy: number;
-  readonly better: { readonly uci: string; readonly san: string } | null;
+  readonly better: {
+    readonly uci: string;
+    readonly san: string;
+    readonly merits: readonly MoveFact[];
+  } | null;
   readonly faults: readonly MoveFact[];
   readonly merits: readonly MoveFact[];
 };
@@ -102,7 +106,11 @@ function betterMove(
   played: boolean
 ): ChessVerdict['better'] {
   if (played || best === '') return null;
-  return { uci: best, san: new Chess(before).move(best).san };
+  return {
+    uci: best,
+    san: new Chess(before).move(best).san,
+    merits: meritsOf({ before, uci: best }),
+  };
 }
 
 type Weighed = {

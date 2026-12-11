@@ -39,12 +39,46 @@ export function isNotable(grade: MoveGrade): boolean {
   return TURNING.has(grade) || REGRETTED.has(grade);
 }
 
+export const COACH_MOODS = [
+  'calm',
+  'pleased',
+  'delighted',
+  'kind',
+  'curious',
+  'thinking',
+  'surprised',
+  'concerned',
+  'alarmed',
+] as const;
+
+export type CoachMood = (typeof COACH_MOODS)[number];
+
+export type CoachWords = {
+  readonly message: string;
+  readonly mood: CoachMood;
+};
+
+export type CoachRemark = {
+  /** What it is about: the wording turns over, and habits are counted, by it. */
+  readonly topic: string;
+  /** Which one of its topic, for one that comes up more than once in a game. */
+  readonly subject?: string;
+  /** The turns the coach must have been quiet for; `0` may interrupt it. */
+  readonly patience: 0 | 1 | 2 | 4;
+  readonly tone: 'praise' | 'critique' | 'guide';
+  readonly mood: CoachMood;
+  readonly lines: readonly string[];
+  /** The wording once the topic has come up before in the same game. */
+  readonly again?: readonly string[];
+  readonly once?: boolean;
+};
+
 export type BetterMove = {
   readonly action: string;
   readonly label: string;
 };
 
-export type MoveVerdict = {
+export type MoveVerdict = CoachWords & {
   readonly ply: number;
   readonly side: GameSide;
   readonly label: string;
@@ -52,8 +86,9 @@ export type MoveVerdict = {
   readonly firstSeatShare: number;
   readonly score: string;
   readonly accuracy: number;
-  readonly better: BetterMove | null;
-  readonly comment: string;
+  readonly better: (BetterMove & { readonly reason: string }) | null;
+  /** What is worth saying about it during the game. */
+  readonly remarks: readonly CoachRemark[];
 };
 
 export type GameReviewer = {
@@ -62,9 +97,9 @@ export type GameReviewer = {
   readonly next: () => MoveVerdict | null;
 };
 
+/** Help in steps, each giving a little more away; the last names the move. */
 export type CoachSuggestion = BetterMove & {
-  readonly nudge: string;
-  readonly reason: string;
+  readonly steps: readonly string[];
 };
 
 export type ReviewRequest = {
@@ -74,10 +109,29 @@ export type ReviewRequest = {
   readonly quick?: boolean;
 };
 
+export type ReviewedOutcome = 'won' | 'lost' | 'drawn';
+
+export type RecapRequest = {
+  readonly id: string;
+  readonly viewer: GameSide | null;
+  readonly outcome: ReviewedOutcome | null;
+  readonly verdicts: readonly MoveVerdict[];
+};
+
+export type CoachHabits = Readonly<Record<string, number>>;
+
 export type GameCoach = {
   readonly review: (request: ReviewRequest) => GameReviewer;
   readonly suggest: (position: string) => CoachSuggestion | null;
-  readonly warn: (position: string) => string | null;
+  /** Said before the first move, knowing what went wrong in recent games. */
+  readonly greet: (habits: CoachHabits) => CoachRemark;
+  /** What the viewer, to move, should know of their opponent's last move. */
+  readonly watch: (position: string) => readonly CoachRemark[];
+  /** What to aim for, shown while there is nothing to remark on. */
+  readonly plan: (position: string, viewer: GameSide) => CoachRemark;
+  /** Said while a finished game is being read. */
+  readonly reading: (id: string) => CoachWords;
+  readonly recap: (request: RecapRequest) => CoachWords;
 };
 
 export type SideReview = {

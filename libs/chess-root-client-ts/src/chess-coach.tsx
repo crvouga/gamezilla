@@ -1,30 +1,26 @@
-import { t } from '@lingui/core/macro';
-import {
-  type ChessSuggestion,
-  loosePieceOfMover,
-  suggestChessMove,
-} from '@pkgs/chess-rules-shared-ts/coach-suggestion';
 import {
   ChessGameReviewer,
   type ChessReviewMove,
   type ChessVerdict,
-} from '@pkgs/chess-rules-shared-ts/game-review';
+} from '@pkgs/chess-coach-shared-ts/game-review';
 import type {
-  CoachSuggestion,
   GameCoach,
   GameReviewer,
   MoveVerdict,
   ReviewRequest,
 } from '@pkgs/turn-game-shared-ts/game-coach';
-import { isRegretted } from '@pkgs/turn-game-shared-ts/game-coach';
 import type { RecordedMove } from '@pkgs/turn-game-shared-ts/game-rules';
+import { suggestChess } from './chess-hints';
 import {
-  chessComment,
-  chessGain,
-  chessGift,
-  chessIdea,
-  pieceName,
-} from './chess-coach-lines';
+  greetChess,
+  ownRemarks,
+  planChess,
+  theirRemarks,
+  watchChess,
+} from './chess-live-lines';
+import { purposeOf } from './chess-move-lines';
+import { readingChess, recapChess } from './chess-recap';
+import { ChessReviewer } from './chess-review-lines';
 
 const QUICK_NODES = 12_000;
 
@@ -42,14 +38,15 @@ function chessMoves(moves: readonly RecordedMove[]): ChessReviewMove[] {
   return known;
 }
 
-function spoken(
-  verdict: ChessVerdict,
-  ply: number,
-  viewer: ReviewRequest['viewer']
-): string {
-  const gift =
-    viewer !== null && verdict.side !== viewer && isRegretted(verdict.grade);
-  return gift ? chessGift(verdict, ply) : chessComment(verdict, ply);
+function betterThan(verdict: ChessVerdict): MoveVerdict['better'] {
+  const { better } = verdict;
+  return better === null
+    ? null
+    : {
+        action: better.uci,
+        label: better.san,
+        reason: purposeOf(better.merits),
+      };
 }
 
 function reviewChess(request: ReviewRequest): GameReviewer {
@@ -59,6 +56,7 @@ function reviewChess(request: ReviewRequest): GameReviewer {
     from,
     ...(request.quick === true ? { nodes: QUICK_NODES } : {}),
   });
+  const words = new ChessReviewer(request.viewer);
   let ply = from;
   return {
     total: reviewer.total,
@@ -76,50 +74,26 @@ function reviewChess(request: ReviewRequest): GameReviewer {
         firstSeatShare: verdict.whiteShare,
         score: verdict.score,
         accuracy: verdict.accuracy,
-        better:
-          verdict.better === null
-            ? null
-            : { action: verdict.better.uci, label: verdict.better.san },
-        comment: spoken(verdict, ply, request.viewer),
+        better: betterThan(verdict),
+        message: words.comment(verdict),
+        mood: words.mood(verdict),
+        remarks:
+          verdict.side === request.viewer
+            ? ownRemarks(verdict)
+            : theirRemarks(verdict),
       };
     },
   };
 }
 
-function nudge(found: ChessSuggestion): string {
-  if (found.mate === 1) return t`There's a checkmate on the board. Find it!`;
-  if (found.mate !== null)
-    return t`There's a forced checkmate here. Start with a check or a threat.`;
-  const piece = pieceName(found.piece);
-  return chessGain(found.merits) === null
-    ? t`Take another look at your ${piece} on ${found.from}.`
-    : t`Your ${piece} on ${found.from} can win something.`;
-}
-
-function suggestChess(position: string): CoachSuggestion | null {
-  const found = suggestChessMove(position);
-  if (found === null) return null;
-  const why = chessGain(found.merits) ?? chessIdea(found.merits);
-  const move = t`I'd play ${found.san}.`;
-  return {
-    action: found.uci,
-    label: found.san,
-    nudge: nudge(found),
-    reason: why === null ? move : `${move} ${why}`,
-  };
-}
-
-function warnChess(position: string): string | null {
-  const loose = loosePieceOfMover(position);
-  return loose === null
-    ? null
-    : t`Careful: your ${pieceName(loose.piece)} on ${loose.square} is attacked and nothing defends it.`;
-}
-
 export const chessCoach: GameCoach = {
   review: reviewChess,
   suggest: suggestChess,
-  warn: warnChess,
+  greet: greetChess,
+  watch: watchChess,
+  plan: planChess,
+  reading: readingChess,
+  recap: recapChess,
 };
 
 export type ChessCoach = typeof chessCoach;

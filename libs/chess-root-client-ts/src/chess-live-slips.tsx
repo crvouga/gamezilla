@@ -1,0 +1,218 @@
+import { t } from '@lingui/core/macro';
+import type { ChessVerdict } from '@pkgs/chess-coach-shared-ts/game-review';
+import type { MoveFact } from '@pkgs/chess-coach-shared-ts/move-facts';
+import type { CoachRemark } from '@pkgs/turn-game-shared-ts/game-coach';
+import { firstTold, type Lines, pieceName } from './chess-coach-names';
+
+export const SLIP = {
+  loose: 'slip loose piece',
+  free: 'slip free piece',
+  missedMate: 'slip missed mate',
+  mated: 'slip allowed mate',
+  fork: 'slip missed fork',
+  opening: 'slip opening',
+  king: 'slip king',
+  swing: 'slip swing',
+} as const;
+
+type Fact<Kind extends MoveFact['kind']> = Extract<
+  MoveFact,
+  { readonly kind: Kind }
+>;
+type PieceFact = Fact<'loses piece' | 'missed capture' | 'wins piece'>;
+
+const CRITIQUE = { tone: 'critique', mood: 'concerned' } as const;
+
+function missedMate(): CoachRemark {
+  return {
+    ...CRITIQUE,
+    topic: SLIP.missedMate,
+    patience: 0,
+    lines: [
+      t`There was a checkmate there. Look at every check before you move.`,
+      t`Checkmate slipped by. When their king looks stuck, try your checks first.`,
+      t`You had a checkmate. It may come around again, so keep watching their king.`,
+    ],
+  };
+}
+
+function allowedMate(moves: number): CoachRemark {
+  return {
+    ...CRITIQUE,
+    topic: SLIP.mated,
+    mood: 'alarmed',
+    patience: 0,
+    lines:
+      moves === 1
+        ? [
+            t`That leaves checkmate on for them. Let's hope they miss it.`,
+            t`Their next move can be checkmate. Your king needed help first.`,
+          ]
+        : [
+            t`Your king is in real trouble now. Look for a way to give it room.`,
+            t`That opens the door to your king. Expect a string of checks.`,
+          ],
+  };
+}
+
+function looseLines(fact: PieceFact): Pick<CoachRemark, 'lines' | 'again'> {
+  const piece = pieceName(fact.piece);
+  const { square } = fact;
+  return {
+    lines: fact.unguarded
+      ? [
+          t`That leaves your ${piece} on ${square} with nothing guarding it.`,
+          t`Who's guarding your ${piece} on ${square}? Nobody, now.`,
+          t`Your ${piece} on ${square} is there for the taking.`,
+        ]
+      : [
+          t`Your ${piece} on ${square} can be taken by something smaller.`,
+          t`Your ${piece} on ${square} is worth more than what's attacking it.`,
+        ],
+    again: [
+      t`Now the ${piece} on ${square} is loose. Before you let go, ask what you stop guarding.`,
+      t`The ${piece} on ${square} this time. One last look before each move would catch these.`,
+    ],
+  };
+}
+
+function losesPiece(fact: PieceFact): CoachRemark {
+  const dear = fact.piece === 'q' || fact.piece === 'r';
+  return {
+    ...CRITIQUE,
+    ...looseLines(fact),
+    topic: SLIP.loose,
+    patience: dear ? 0 : 1,
+  };
+}
+
+function missedCapture(fact: PieceFact): CoachRemark {
+  const piece = pieceName(fact.piece);
+  const { square } = fact;
+  return {
+    ...CRITIQUE,
+    topic: SLIP.free,
+    mood: 'curious',
+    patience: 1,
+    lines: fact.unguarded
+      ? [
+          t`Their ${piece} on ${square} was free. Did you see it?`,
+          t`You walked past a free ${piece} on ${square}.`,
+          t`Nothing was guarding their ${piece} on ${square}.`,
+        ]
+      : [
+          t`You could have won their ${piece} on ${square} for something smaller.`,
+          t`Their ${piece} on ${square} was worth more than the piece attacking it.`,
+        ],
+    again: [
+      t`Their ${piece} on ${square} was free too. Scan for loose pieces before you move.`,
+      t`The ${piece} on ${square} got away. What can I take? Ask it every move.`,
+    ],
+  };
+}
+
+function missedFork(): CoachRemark {
+  return {
+    ...CRITIQUE,
+    topic: SLIP.fork,
+    mood: 'curious',
+    patience: 2,
+    lines: [
+      t`There was a fork there: one move hitting two pieces.`,
+      t`A fork went by. Look for a move that makes two threats at once.`,
+    ],
+  };
+}
+
+function openingSlip(lines: Lines): CoachRemark {
+  return { ...CRITIQUE, topic: SLIP.opening, mood: 'kind', patience: 2, lines };
+}
+
+function kingSlip(lines: Lines): CoachRemark {
+  return { ...CRITIQUE, topic: SLIP.king, patience: 2, lines };
+}
+
+function lapseRemark(fact: MoveFact): CoachRemark | null {
+  switch (fact.kind) {
+    case 'early queen':
+      return openingSlip([
+        t`The queen is out early. It'll get chased while the rest wait at home.`,
+        t`A lone queen gets pushed around. Bring some company first.`,
+      ]);
+    case 'moves again':
+      return openingSlip([
+        t`That piece has moved already. The others are still waiting their turn.`,
+        t`One piece can't do it all. Who hasn't moved yet?`,
+      ]);
+    case 'slow pawn':
+      return openingSlip([
+        t`A pawn on the edge can wait. Get a piece out first.`,
+        t`The fight is in the center for now, not out on the side.`,
+      ]);
+    case 'gives up castling':
+      return kingSlip([
+        t`That gives up castling. Your king will need shelter another way.`,
+        t`No more castling after that. Mind the king.`,
+      ]);
+    case 'loosens king':
+      return kingSlip([
+        t`Those pawns were your king's cover. Push them with care.`,
+        t`That opens a gap by your king.`,
+      ]);
+    default:
+      return null;
+  }
+}
+
+function slipRemark(fact: MoveFact): CoachRemark | null {
+  switch (fact.kind) {
+    case 'missed mate':
+      return missedMate();
+    case 'allowed mate':
+      return allowedMate(fact.moves);
+    case 'loses piece':
+      return losesPiece(fact);
+    case 'missed capture':
+      return missedCapture(fact);
+    case 'missed fork':
+      return missedFork();
+    default:
+      return lapseRemark(fact);
+  }
+}
+
+function swing(verdict: ChessVerdict): CoachRemark | null {
+  if (verdict.grade === 'inaccuracy') return null;
+  const { shareBefore, shareAfter } = verdict;
+  const remark = { ...CRITIQUE, topic: SLIP.swing, patience: 1 } as const;
+  if (shareBefore >= 0.7 && shareAfter < 0.55)
+    return {
+      ...remark,
+      lines: [
+        t`You were well ahead. That lets them back in.`,
+        t`Your lead just shrank a lot. Steady now.`,
+      ],
+    };
+  if (shareBefore >= 0.45 && shareAfter < 0.35)
+    return {
+      ...remark,
+      lines: [
+        t`That was level. Now it's uphill for you.`,
+        t`They get the better of it after that. Look at what they want next.`,
+      ],
+    };
+  return null;
+}
+
+const LOST_ANYWAY = 0.08;
+const WON_ANYWAY = 0.92;
+
+export function slipRemarks(verdict: ChessVerdict): readonly CoachRemark[] {
+  if (verdict.shareBefore <= LOST_ANYWAY) return [];
+  const told = firstTold(verdict.faults, slipRemark);
+  if (verdict.shareAfter >= WON_ANYWAY)
+    return told?.topic === SLIP.missedMate ? [told] : [];
+  if (told !== null) return [told];
+  const turned = swing(verdict);
+  return turned === null ? [] : [turned];
+}

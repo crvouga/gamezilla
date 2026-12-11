@@ -1,11 +1,9 @@
+import { isSquare } from '@pkgs/chess-rules-shared-ts/squares';
+import { hangingPieces } from '@pkgs/chess-rules-shared-ts/tactics';
 import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { isSquare } from './squares';
-import { hangingPieces, knightForks } from './tactics';
-
-export type ForkTarget = {
-  readonly piece: PieceSymbol;
-  readonly square: Square;
-};
+import { playedOn, PIECE_WORTH as WORTH } from './board-view';
+import { type Lapse, lapseOf } from './lapses';
+import { forkBy, type Motif, motifsOf } from './motifs';
 
 export type MoveFact =
   | { readonly kind: 'mates' }
@@ -17,11 +15,11 @@ export type MoveFact =
       readonly square: Square;
       readonly unguarded: boolean;
     }
-  | {
-      readonly kind: 'forks' | 'missed fork';
-      readonly square: Square;
-      readonly targets: readonly ForkTarget[];
-    }
+  | Motif
+  | Lapse
+  | (Omit<Extract<Motif, { kind: 'forks' }>, 'kind'> & {
+      readonly kind: 'missed fork';
+    })
   | { readonly kind: 'sacrifices'; readonly piece: PieceSymbol }
   | { readonly kind: 'promotes' | 'castles' | 'checks' | 'centre' }
   | {
@@ -29,35 +27,13 @@ export type MoveFact =
       readonly piece: PieceSymbol;
     };
 
-const WORTH: Readonly<Record<PieceSymbol, number>> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 100,
-};
-
 const CENTRE: ReadonlySet<string> = new Set(['d4', 'e4', 'd5', 'e5']);
-
-function playedIn(
-  fen: string,
-  uci: string
-): { chess: Chess; move: Move } | null {
-  const chess = new Chess(fen);
-  try {
-    const move = chess.move(uci);
-    return { chess, move };
-  } catch {
-    return null;
-  }
-}
 
 export function gainfulCapture(
   fen: string,
   uci: string
 ): { piece: PieceSymbol; square: Square; unguarded: boolean } | null {
-  const played = playedIn(fen, uci);
+  const played = playedOn(fen, uci);
   const captured = played?.move.captured;
   if (played === null || captured === undefined) return null;
   const unguarded = hangingPieces(fen).some((piece) => piece.capture === uci);
@@ -83,7 +59,7 @@ export function sacrificedPiece(
   before: string,
   uci: string
 ): PieceSymbol | null {
-  const played = playedIn(before, uci);
+  const played = playedOn(before, uci);
   if (played === null || played.move.promotion !== undefined) return null;
   const { chess, move } = played;
   const taker = cheapestTaker(chess, move.to);
@@ -106,14 +82,18 @@ export type JudgedMove = {
   readonly mateAfter: number | null;
 };
 
-function fork(
-  fen: string,
-  uci: string,
-  kind: 'forks' | 'missed fork'
-): MoveFact | null {
-  const found = knightForks(fen).find((candidate) => candidate.move === uci);
-  if (found === undefined) return null;
-  return { kind, square: found.square, targets: found.targets };
+function missedFork(judged: JudgedMove): MoveFact | null {
+  const found = playedOn(judged.before, judged.best);
+  if (found === null) return null;
+  const fork = forkBy(found.chess, found.move.to);
+  return fork === null ? null : { ...fork, kind: 'missed fork' };
+}
+
+function lapse(judged: JudgedMove): MoveFact | null {
+  const played = playedOn(judged.before, judged.uci);
+  return played === null
+    ? null
+    : lapseOf(judged.before, played.move, played.chess);
 }
 
 function mateFact(judged: JudgedMove): MoveFact | null {
@@ -141,14 +121,18 @@ export function faultsOf(judged: JudgedMove): readonly MoveFact[] {
   const facts: readonly (MoveFact | null)[] = [
     mateFact(judged),
     ...(costlier ? [lost, missed] : [missed, lost]),
-    fork(judged.before, judged.best, 'missed fork'),
+    missedFork(judged),
+    lapse(judged),
   ];
   return facts.filter((fact) => fact !== null);
 }
 
+const HOMES: Readonly<Record<string, string>> = { n: 'bg', b: 'cf' };
+
 function develops(move: Move): boolean {
   const home = move.color === 'w' ? '1' : '8';
-  return 'nb'.includes(move.piece) && move.from[1] === home;
+  const files = HOMES[move.piece] ?? '';
+  return move.from[1] === home && files.includes(move.from.charAt(0));
 }
 
 function quietMerits(move: Move): readonly (MoveFact | null)[] {
@@ -167,17 +151,19 @@ function quietMerits(move: Move): readonly (MoveFact | null)[] {
 export function meritsOf(
   judged: Pick<JudgedMove, 'before' | 'uci'>
 ): readonly MoveFact[] {
-  const played = playedIn(judged.before, judged.uci);
+  const played = playedOn(judged.before, judged.uci);
   if (played === null) return [];
-  const { move } = played;
+  const { chess: after, move } = played;
+  const before = new Chess(judged.before);
   const won = gainfulCapture(judged.before, judged.uci);
   const offered = sacrificedPiece(judged.before, judged.uci);
   const facts: readonly (MoveFact | null)[] = [
     move.san.endsWith('#') ? { kind: 'mates' } : null,
     offered === null ? null : { kind: 'sacrifices', piece: offered },
     move.promotion === undefined ? null : { kind: 'promotes' },
-    fork(judged.before, judged.uci, 'forks'),
-    won === null ? null : { kind: 'wins piece', ...won },
+    won === null || won.piece === 'p' ? null : { kind: 'wins piece', ...won },
+    ...motifsOf({ before, after, move }),
+    won?.piece === 'p' ? { kind: 'wins piece', ...won } : null,
     ...quietMerits(move),
   ];
   return facts.filter((fact) => fact !== null);
