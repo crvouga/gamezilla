@@ -1,17 +1,26 @@
 import { Plural } from '@pkgs/lingui-solid-client-ts/macro';
 import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 import { SpaceHostNameText } from './space-host-name-text';
-import { SpaceMark } from './space-mark';
-import { SpaceTitleText } from './space-title-text';
+import { SpaceMarkView } from './space-mark';
 import { useOpenSpacePeople } from './use-open-space-presence';
+import { useSpaceDisplayTitle } from './use-space-display-title';
 
 export type MiniplayerSpaceSummaryProps = {
   spaceId: string;
+};
+
+export type MiniplayerSpaceSummaryViewProps = {
+  readonly spaceId: string;
+  readonly title: string;
+  /** Who hosts it, as one caption line. */
+  readonly host: JSX.Element;
+  /** How many people are there; `null` while this device cannot tell. */
+  readonly peopleCount: number | null;
 };
 
 /**
@@ -20,32 +29,26 @@ export type MiniplayerSpaceSummaryProps = {
  * there: the people its People list counts. A device that is not in touch
  * with the space (a guest who stepped out of it) gives no number.
  */
-export function MiniplayerSpaceSummary(
-  props: MiniplayerSpaceSummaryProps
+export function MiniplayerSpaceSummaryView(
+  props: MiniplayerSpaceSummaryViewProps
 ): JSX.Element {
-  const presence = useOpenSpacePeople(() => props.spaceId);
-  const count = (): number => presence.people().length;
   return (
     <StackHorizontal grow align="center" gap="md">
-      <SpaceMark spaceId={props.spaceId} />
+      <SpaceMarkView spaceId={props.spaceId} title={props.title} />
       <StackVertical grow>
-        <SpaceTitleText spaceId={props.spaceId} variant="bodyBold" lines={1} />
+        <Text variant="bodyBold" lines={1}>
+          {props.title}
+        </Text>
         <StackHorizontal align="center" gap="sm">
-          <StackVertical shrink>
-            <SpaceHostNameText
-              spaceId={props.spaceId}
-              variant="caption"
-              numberOfLines={1}
-            />
-          </StackVertical>
+          <StackVertical shrink>{props.host}</StackVertical>
           <Show
-            when={!presence.isLoading() && count() > 0}
+            when={props.peopleCount !== null && props.peopleCount > 0}
             fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
           >
             <StackVertical>
               <P variant="caption" lines={1}>
                 <Plural
-                  value={count()}
+                  value={props.peopleCount ?? 0}
                   one="# person here"
                   other="# people here"
                 />
@@ -55,5 +58,27 @@ export function MiniplayerSpaceSummary(
         </StackHorizontal>
       </StackVertical>
     </StackHorizontal>
+  );
+}
+
+/** {@link MiniplayerSpaceSummaryView} for a synced space. */
+export function MiniplayerSpaceSummary(
+  props: MiniplayerSpaceSummaryProps
+): JSX.Element {
+  const presence = useOpenSpacePeople(() => props.spaceId);
+  const title = useSpaceDisplayTitle(() => props.spaceId);
+  return (
+    <MiniplayerSpaceSummaryView
+      spaceId={props.spaceId}
+      title={title()}
+      host={
+        <SpaceHostNameText
+          spaceId={props.spaceId}
+          variant="caption"
+          numberOfLines={1}
+        />
+      }
+      peopleCount={presence.isLoading() ? null : presence.people().length}
+    />
   );
 }

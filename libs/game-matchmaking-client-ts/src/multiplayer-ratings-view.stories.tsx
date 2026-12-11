@@ -50,3 +50,8 @@ export const AfterTheGame: Story = {
 
 /** Offline: the ratings this device holds are still shown. */
 export const Offline: Story = { args: { online: false } };
+
+/** No rated game played yet: the starting rating, provisional, and how many games settle it. */
+export const NoRatedGamesYet: Story = {
+  args: { ratings: [{ pool: 'game', rating: 1500, games: 0 }] },
+};

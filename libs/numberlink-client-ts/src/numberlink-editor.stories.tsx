@@ -126,3 +126,19 @@ export const ConfirmRemovePair: Story = {
     ).toBeVisible();
   },
 };
+
+/** Clearing every endpoint asks first, naming what it changes. */
+export const ConfirmClearEndpoints: Story = {
+  args: { definition: JSON.stringify(FIVE_BY_FIVE) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Clear endpoints' })
+    );
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Clear every endpoint?'
+      )
+    ).toBeVisible();
+  },
+};

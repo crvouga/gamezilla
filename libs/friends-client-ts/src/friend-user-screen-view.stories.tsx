@@ -1,9 +1,19 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import {
+  STORY_PROFILE_VIEW,
+  type StoryFeed,
+  type StoryFriendsTab,
+  StorySocialTabs,
+} from '@libs/profile-client-ts/profile-social-story.example';
+import type { ProfileTabKey } from '@libs/profile-client-ts/social-profile-tabs-view';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import type { ComponentProps } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FriendUserScreenView } from './friend-user-screen-view';
@@ -314,5 +324,193 @@ export const BlockDismissed: Story = {
       await body.findByTestId(Handles.friendUserUsername)
     ).toHaveTextContent('@morgan');
     await expect(args.onCancelConfirm).toHaveBeenCalledOnce();
+  },
+};
+
+const MORGAN_VIEW: UserProfileViewResult = {
+  ...STORY_PROFILE_VIEW,
+  userId: MORGAN_ID,
+  username: 'morgan',
+  displayName: 'Morgan Lee',
+  bio: 'Competitive connect four player. Looking for evening blitz partners.',
+  locationLabel: 'Seattle, Washington, US',
+  timezone: 'America/Los_Angeles',
+  favoriteGames: ['Connect four', 'Chess'],
+  interests: ['blitz', 'tournaments'],
+  playStyle: 'competitive',
+  friendsCount: 24,
+  mutualFriendsCount: 3,
+  matchesCount: 112,
+  winsCount: 61,
+  distanceKm: 12,
+  canSendFriendRequest: true,
+  canInviteToSpace: true,
+};
+
+const MORGAN_PRIVATE_VIEW: UserProfileViewResult = {
+  ...MORGAN_VIEW,
+  bio: null,
+  locationLabel: null,
+  favoriteGames: [],
+  interests: [],
+  playStyle: null,
+  friendsCount: null,
+  matchesCount: null,
+  winsCount: null,
+  distanceKm: null,
+  isPrivateAccount: true,
+  canViewActivity: false,
+  canViewFriends: false,
+  canViewMatches: false,
+  canViewStats: false,
+  canViewPresence: false,
+};
+
+type FriendUserArgs = ComponentProps<typeof FriendUserScreenView>;
+
+function SocialFriendUser(props: {
+  readonly args: FriendUserArgs;
+  readonly view: UserProfileViewResult;
+  readonly tab?: ProfileTabKey;
+  readonly feed?: StoryFeed;
+  readonly friends?: StoryFriendsTab;
+}) {
+  const [tab, setTab] = createSignal<ProfileTabKey>(
+    () => props.tab ?? 'activity'
+  );
+  return (
+    <FriendUserScreenView
+      {...props.args}
+      profileView={props.view}
+      onSelectTab={setTab}
+      tabsContent={
+        <StorySocialTabs
+          activeTab={tab()}
+          onTabChange={setTab}
+          isOwnProfile={false}
+          profileView={props.view}
+          feed={props.feed}
+          friends={props.friends}
+        />
+      }
+    />
+  );
+}
+
+/**
+ * A stranger's full profile: display name, bio, location, distance, play
+ * style, mutual friends, favorite games and interests, their counts, Add
+ * friend and Share profile, then their activity timeline (no composer, no
+ * Delete: it is not their own).
+ */
+export const SocialStranger: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => <SocialFriendUser args={args} view={MORGAN_VIEW} />,
+};
+
+/** A friend's full profile: the Friends pill over Share profile, and their activity. */
+export const SocialFriend: Story = {
+  args: { status: 'friends', onShareProfile: fn() },
+  render: (args) => <SocialFriendUser args={args} view={MORGAN_VIEW} />,
+};
+
+/** Their activity is still being read. */
+export const SocialActivityLoading: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} feed={{ loading: true }} />
+  ),
+};
+
+/** Nothing in their activity yet. */
+export const SocialActivityEmpty: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} feed={{ items: [] }} />
+  ),
+};
+
+/**
+ * A private account seen by a stranger: the Private account badge, no
+ * counts, and the activity feed says it is private.
+ */
+export const SocialPrivateAccount: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser
+      args={args}
+      view={MORGAN_PRIVATE_VIEW}
+      feed={{ restricted: true, items: [] }}
+    />
+  ),
+};
+
+/** Their friends list, with mutual friends tagged. */
+export const SocialFriendsTab: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} tab="friends" />
+  ),
+};
+
+/** Their friends list is private. */
+export const SocialFriendsTabPrivate: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser
+      args={args}
+      view={MORGAN_PRIVATE_VIEW}
+      tab="friends"
+      friends={{ data: { restricted: true, total: 0, friends: [] } }}
+    />
+  ),
+};
+
+/** They have no friends anyone may see. */
+export const SocialFriendsTabEmpty: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser
+      args={args}
+      view={MORGAN_VIEW}
+      tab="friends"
+      friends={{ data: { restricted: false, total: 0, friends: [] } }}
+    />
+  ),
+};
+
+/** Their match history is private. */
+export const SocialMatchesTabPrivate: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_PRIVATE_VIEW} tab="matches" />
+  ),
+};
+
+/** Their stats summed up: matches, wins and win rate. */
+export const SocialStatsTab: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_VIEW} tab="stats" />
+  ),
+};
+
+/** Their stats are private. */
+export const SocialStatsTabPrivate: Story = {
+  args: { onShareProfile: fn() },
+  render: (args) => (
+    <SocialFriendUser args={args} view={MORGAN_PRIVATE_VIEW} tab="stats" />
+  ),
+};
+
+/** The header's More menu on a friend: Remove friend, then Block. */
+export const FriendMenu: Story = {
+  args: { status: 'friends' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'More' }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText('Remove friend')).toBeVisible();
+    await expect(await body.findByText('Block')).toBeVisible();
   },
 };

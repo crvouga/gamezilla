@@ -5,12 +5,9 @@ import {
   SYNTHETIC_USERS_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
-import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import type { JSX } from '@solidjs/web';
 import { AdminDashboardScreenView } from './admin-dashboard-screen-view';
 
@@ -35,12 +32,13 @@ export function AdminDashboardScreen(): JSX.Element {
       decision={decision()}
       testId="administration-denied"
       denied={(denial) => (
-        <ContentScreen
-          screenId="admin-denied"
-          breadcrumbs={[{ name: <Trans>Administration</Trans> }]}
-        >
-          <DenialSurfaceView denial={denial} />
-        </ContentScreen>
+        <AdminDashboardScreenView
+          denial={denial}
+          onObservatory={() => undefined}
+          onPopulation={() => undefined}
+          onPuzzles={() => undefined}
+          onSignOut={() => undefined}
+        />
       )}
     >
       <AdminDashboardContent />

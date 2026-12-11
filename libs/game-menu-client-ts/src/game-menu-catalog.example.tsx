@@ -20,3 +20,12 @@ export function storyGame(
     );
   return game;
 }
+
+export function storyGameAt(loaded: Record<string, unknown>, index: number) {
+  const catalog = loaded['catalogGames'];
+  if (!(catalog instanceof StoryGameCatalog))
+    throw new Error('The game menu story requires its catalog loader');
+  const game = catalog.games[index];
+  if (!game) throw new Error(`The catalog has no game ${String(index + 1)}`);
+  return game;
+}

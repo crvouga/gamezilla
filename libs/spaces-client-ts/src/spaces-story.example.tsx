@@ -1,4 +1,5 @@
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { RecommendedSpace } from '@libs/spaces-shared-ts/recommended-spaces-query';
 import { resolveParticipantColor } from '@pkgs/collab-root-shared-ts/participant-color';
 import type { SpaceCardData } from './space-card-view';
 import type { SpaceHomeGame } from './space-home-screen-view';
@@ -104,6 +105,51 @@ export const WORD_GAME_SPACE = space('08', MORGAN, {
 export const STOPPED_SPACES: readonly SpaceCardData[] = [
   space('09', AVERY, { title: 'Last Friday’s game night', badge: 'none' }),
   space('10', AVERY, { title: 'Chess with Robin', badge: 'none' }),
+];
+
+function recommended(
+  suffix: string,
+  host: SpacePerson,
+  fields: Pick<RecommendedSpace, 'title' | 'reason'> & Partial<RecommendedSpace>
+): RecommendedSpace {
+  return {
+    spaceId: `5bace000-0000-4000-8000-0000000001${suffix}`,
+    hostId: host.id,
+    hostUsername: host.name,
+    hostAvatarConfig: host.avatarConfig,
+    participantCount: 3,
+    friendsInsideCount: 0,
+    hostLocationLabel: null,
+    score: 1,
+    ...fields,
+  };
+}
+
+export const RECOMMENDED_SPACES: readonly RecommendedSpace[] = [
+  recommended('01', CASEY, {
+    title: 'Casey’s chess club',
+    reason: 'friends_inside',
+    friendsInsideCount: 2,
+  }),
+  recommended('02', RILEY, {
+    title: 'Hearts on Thursdays',
+    reason: 'hosted_by_friend',
+  }),
+  recommended('03', TAYLOR, {
+    title: 'Light Cycles lunch break',
+    reason: 'nearby_host',
+    hostLocationLabel: 'Austin, TX',
+  }),
+  recommended('04', LONG_NAME, {
+    title:
+      'An evening of word tiles, numberlink and anything else people bring along',
+    reason: 'shared_games',
+  }),
+  recommended('05', MORGAN, {
+    title: 'Open table',
+    reason: 'active_now',
+    hostUsername: null,
+  }),
 ];
 
 export const LOBBY_SPACES: readonly SpaceCardData[] = [

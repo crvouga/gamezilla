@@ -42,7 +42,23 @@ export const Pack: Story = {
         ...AUTHOR_STORY_PACK,
         place: { screen: 'preview', puzzleId: null },
       },
-      { slots: () => ({ preview: <ContentPackPreviewView {...args} /> }) }
+      {
+        slots: () => ({
+          preview: (
+            <ContentPackPreviewView
+              {...args}
+              previewed={
+                args.previewed === null
+                  ? null
+                  : {
+                      ...args.previewed,
+                      board: <StoryCountingPlayer state="count:0" disabled />,
+                    }
+              }
+            />
+          ),
+        }),
+      }
     ),
 };
 
@@ -52,7 +68,7 @@ export const PackPuzzle: Story = {
     previewed: {
       title: 'Count to seven',
       position: 2,
-      board: <StoryCountingPlayer state="count:0" disabled />,
+      board: null,
     },
   },
   render: (args) =>
@@ -62,6 +78,79 @@ export const PackPuzzle: Story = {
         ...AUTHOR_STORY_PACK,
         place: { screen: 'preview', puzzleId: 'puzzle-count-to-seven' },
       },
-      { slots: () => ({ preview: <ContentPackPreviewView {...args} /> }) }
+      {
+        slots: () => ({
+          preview: (
+            <ContentPackPreviewView
+              {...args}
+              previewed={
+                args.previewed === null
+                  ? null
+                  : {
+                      ...args.previewed,
+                      board: <StoryCountingPlayer state="count:0" disabled />,
+                    }
+              }
+            />
+          ),
+        }),
+      }
     ),
+};
+
+/** A pack with no puzzles yet: nothing to preview, and where to add them. */
+export const EmptyPack: Story = {
+  ...Pack,
+  args: { items: [] },
+};
+
+/** A draft puzzle with no title yet, opened from the pack: named as untitled. */
+export const UntitledPuzzle: Story = {
+  args: {
+    items: [
+      ...PACK_ITEMS,
+      { id: 'puzzle-untitled', title: '', published: false },
+    ],
+    previewed: {
+      title: '',
+      position: 4,
+      board: null,
+    },
+  },
+  render: (args) =>
+    renderAuthorStory(
+      {
+        ...AUTHOR_STORY_ARGS,
+        ...AUTHOR_STORY_PACK,
+        place: { screen: 'preview', puzzleId: 'puzzle-untitled' },
+      },
+      {
+        slots: () => ({
+          preview: (
+            <ContentPackPreviewView
+              {...args}
+              previewed={
+                args.previewed === null
+                  ? null
+                  : {
+                      ...args.previewed,
+                      board: <StoryCountingPlayer state="count:0" disabled />,
+                    }
+              }
+            />
+          ),
+        }),
+      }
+    ),
+};
+
+/** A puzzle that has not reached this device is listed as unavailable. */
+export const UnavailablePuzzle: Story = {
+  ...Pack,
+  args: {
+    items: [
+      ...PACK_ITEMS,
+      { id: 'puzzle-unavailable', title: '', published: false },
+    ],
+  },
 };

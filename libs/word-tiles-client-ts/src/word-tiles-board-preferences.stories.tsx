@@ -6,7 +6,7 @@ import {
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
   WordTilesBoardView,
@@ -71,9 +71,12 @@ export const QuietBoard: Story = {
     ),
   play: async ({ canvasElement }) => {
     const board = within(canvasElement);
-    await expect(
-      board.getByTestId('game-session-board-cell-i9')
-    ).toHaveAttribute('data-state', 'committed');
+    await waitFor(() =>
+      expect(board.getByTestId('game-session-board-cell-i9')).toHaveAttribute(
+        'data-state',
+        'committed'
+      )
+    );
     await expect(
       board.getByTestId('game-session-board-cell-a1')
     ).toHaveTextContent('');
@@ -89,6 +92,27 @@ export const AsksBeforePassing: Story = {
     await userEvent.click(canvas.getByTestId('game-session-board-pass'));
     await expect(
       await within(document.body).findByText('Pass your turn?')
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Confirm set to every move: S added to CAT spells CATS, and Play word asks
+ * first, showing what the word scores.
+ */
+export const AsksBeforePlaying: Story = {
+  render: (args) => withPreferences({ 'confirm-moves': 'all' }, args),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId('game-session-board-rack-77')
+    );
+    await userEvent.click(
+      await canvas.findByTestId('game-session-board-cell-j8')
+    );
+    await userEvent.click(canvas.getByTestId('game-session-board-submit'));
+    await expect(
+      await within(document.body).findByText('Play this word?')
     ).toBeVisible();
   },
 };

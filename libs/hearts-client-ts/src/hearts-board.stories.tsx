@@ -8,11 +8,7 @@ import {
   cardLabel,
   writeCards,
 } from '@libs/hearts-shared-ts/hearts-cards';
-import {
-  dealFrom,
-  shufflerFrom,
-  twoOfClubsSeat,
-} from '@libs/hearts-shared-ts/hearts-hidden';
+import { twoOfClubsSeat } from '@libs/hearts-shared-ts/hearts-hidden';
 import {
   encodeHearts,
   type HeartsPosition,
@@ -31,6 +27,13 @@ import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { HeartsBoard } from './hearts-board';
 import {
+  DEAL,
+  heldBy,
+  LEADER,
+  playing,
+  seatToMove,
+} from './hearts-deal.example';
+import {
   assertHeartsHandBounds,
   checkHeartsSeatRows,
   checkInitialHeartsDeal,
@@ -42,54 +45,6 @@ import {
 } from './hearts-pass-journey.example';
 import { withPreferences } from './hearts-saved-preferences';
 import { renderHeartsTable } from './hearts-table.example';
-
-const DEAL = dealFrom(shufflerFrom([7, 11, 13, 17]));
-const LEADER = twoOfClubsSeat(DEAL);
-
-function heldBy(
-  hands: readonly (readonly Card[])[],
-  seat: number
-): readonly Card[] {
-  return hands[seat] ?? [];
-}
-
-function playing(count: number): {
-  readonly position: HeartsPosition;
-  readonly hands: readonly (readonly Card[])[];
-} {
-  let position: HeartsPosition = {
-    deal: 4,
-    phase: 'play',
-    scores: [12, 30, 8, 28],
-    lead: LEADER,
-    plays: [],
-    last: [0, 13, 0, 13],
-  };
-  const hands = DEAL.hands.map((hand) => [...hand]);
-  for (let n = 0; n < count; n++) {
-    const seat = seatToPlay(position);
-    const card =
-      seat === null
-        ? undefined
-        : legalCards(position, seat, heldBy(hands, seat))[0];
-    if (seat === null || card === undefined) throw new Error('No card to play');
-    hands[seat] = heldBy(hands, seat).filter((held) => held !== card);
-    position = { ...position, plays: [...position.plays, card] };
-  }
-  return { position, hands };
-}
-
-function seatToMove(table: ReturnType<typeof playing>): {
-  readonly side: GameSide;
-  readonly hand: string;
-} {
-  const seat = seatToPlay(table.position);
-  if (seat === null) throw new Error('Nobody is to play');
-  return {
-    side: sideOfSeat(seat),
-    hand: writeCards(heldBy(table.hands, seat)),
-  };
-}
 
 const MID_TRICK = playing(18);
 const TO_MOVE = seatToMove(MID_TRICK);
@@ -118,6 +73,45 @@ type Story = StoryObj<typeof meta>;
 /** The first deal opens with every seat choosing three cards to pass left. */
 export const Passing: Story = {
   play: async ({ canvasElement }) => checkInitialHeartsDeal(canvasElement),
+};
+
+/**
+ * The second deal: the last deal's points are added to the scores, and
+ * every seat chooses three cards to pass to the right.
+ */
+export const SecondDealPassingRight: Story = {
+  args: {
+    position: encodeHearts({
+      deal: 2,
+      phase: 'pass',
+      scores: [6, 13, 0, 7],
+      lead: null,
+      plays: [],
+      last: [6, 13, 0, 7],
+    }),
+  },
+};
+
+const HOLD_LEADER = sideOfSeat(LEADER);
+
+/**
+ * The fourth deal keeps every hand: nobody passes, and whoever holds the
+ * two of clubs leads the first trick straight away.
+ */
+export const KeepCardsDeal: Story = {
+  args: {
+    position: encodeHearts({
+      deal: 4,
+      phase: 'play',
+      scores: [30, 22, 8, 18],
+      lead: LEADER,
+      plays: [],
+      last: [4, 0, 8, 14],
+    }),
+    orientation: HOLD_LEADER,
+    hand: writeCards(heldBy(DEAL.hands, LEADER)),
+  },
+  parameters: { table: { turn: HOLD_LEADER } satisfies GameTableStory },
 };
 
 /** The person has passed: their three cards stay marked while the others choose. */
@@ -500,6 +494,24 @@ export const QueenTaken: Story = {
     hand: null,
     interactive: false,
   },
+};
+
+/**
+ * Penalty points on cards and deal points at each seat both switched off:
+ * hearts and the queen of spades carry no point marks, and seats show only
+ * their scores.
+ */
+export const WithoutPointMarks: Story = {
+  args: {
+    position: encodeHearts(MID_TRICK.position),
+    orientation: TO_MOVE.side,
+    hand: TO_MOVE.hand,
+  },
+  parameters: { table: { turn: TO_MOVE.side } satisfies GameTableStory },
+  render: (args, context) =>
+    withPreferences({ penaltyMarks: false, dealPoints: false }, () =>
+      renderHeartsTable(args, context)
+    ),
 };
 
 /** With confirmation on, a tapped card is only picked: Play card plays it. */

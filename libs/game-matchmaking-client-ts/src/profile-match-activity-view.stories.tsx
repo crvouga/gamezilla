@@ -30,3 +30,16 @@ export const Failed: Story = {
   args: { state: { kind: 'not_downloaded', sync: 'failed' } },
 };
 export const Denied: Story = { args: { state: { kind: 'denied' } } };
+
+/** Refreshing failed: the results saved earlier, and that they could not be refreshed. */
+export const RefreshFailed: Story = {
+  args: {
+    state:
+      POPULATED_ACTIVITY.kind === 'ready'
+        ? {
+            ...POPULATED_ACTIVITY,
+            notice: { kind: 'failed', validatedAt: '2026-11-30T07:30:00Z' },
+          }
+        : POPULATED_ACTIVITY,
+  },
+};

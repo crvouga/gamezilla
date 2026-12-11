@@ -29,6 +29,21 @@ type Story = StoryObj<typeof meta>;
 export const NotFound: Story = {};
 
 /**
+ * The same address opened directly, as the app's first screen: there is
+ * nothing to go back to, so Go to Spaces is the one way out.
+ */
+export const NotFoundDirectEntry: Story = {
+  render: (args) => (
+    <RouteStubScreenView
+      screenId={args.screenId}
+      title={args.title}
+      notFound
+      onGoToSpaces={args.onGoToSpaces}
+    />
+  ),
+};
+
+/**
  * A route not yet built for the web (Settings › Account › Sign-in
  * providers): its real breadcrumbs, a placeholder and the way home.
  */

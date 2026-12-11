@@ -268,6 +268,103 @@ export const PlaceAWord: Story = {
   },
 };
 
+async function placeTiles(
+  canvasElement: HTMLElement,
+  placements: readonly (readonly [string, string])[]
+): Promise<void> {
+  const canvas = within(canvasElement);
+  for (const [tile, cell] of placements) {
+    await userEvent.click(
+      await canvas.findByTestId(`game-session-board-rack-${tile}`)
+    );
+    await userEvent.click(
+      await canvas.findByTestId(`game-session-board-cell-${cell}`)
+    );
+  }
+}
+
+/**
+ * A, C and T placed across the star spell ACT, which the word list lacks:
+ * the preview names the word and Play word stays off.
+ */
+export const NotInWordList: Story = {
+  play: async ({ canvasElement }) => {
+    await placeTiles(canvasElement, [
+      ['0', 'g8'],
+      ['11', 'h8'],
+      ['82', 'i8'],
+    ]);
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('game-session-board-status')
+    ).toHaveTextContent('Not in the word list: ACT');
+    await expect(
+      canvas.getByTestId('game-session-board-submit')
+    ).toBeDisabled();
+  },
+};
+
+/** C on the star and A one square down and right: refused, with the rule. */
+export const TilesNotInOneLine: Story = {
+  play: async ({ canvasElement }) => {
+    await placeTiles(canvasElement, [
+      ['11', 'h8'],
+      ['0', 'i9'],
+    ]);
+    await expect(
+      await within(canvasElement).findByTestId('game-session-board-status')
+    ).toHaveTextContent('Place every tile in one row or one column.');
+  },
+};
+
+/**
+ * The blank placed on the star: the letter picker is open, and nothing can
+ * be played until a letter is chosen.
+ */
+export const BlankLetterPicker: Story = {
+  play: async ({ canvasElement }) => {
+    await placeTiles(canvasElement, [['98', 'h8']]);
+    await expect(
+      await within(canvasElement).findByTestId('game-session-board-blank-E')
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Exchange chosen from More actions, with the Q and S picked: the rack
+ * marks them and the line says two tiles go back, scoring nothing.
+ */
+export const ChoosingTilesToExchange: Story = {
+  args: { position: MID_GAME },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-exchange'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-69'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-77'));
+    await expect(
+      canvas.getByTestId('game-session-board-exchange-confirm')
+    ).toBeEnabled();
+  },
+};
+
+/**
+ * The bag is empty late in the game, after two scoreless turns: four tiles
+ * left in the rack, and exchanging is no longer possible.
+ */
+export const BagEmpty: Story = {
+  args: {
+    position: table({
+      board: CAT_AND_TOE,
+      scores: [176, 168],
+      racks: [4, 3],
+      bag: 0,
+      scoreless: 2,
+    }),
+    hand: '17,70,36,53',
+  },
+};
+
 /** While the word list loads, a placed word is scored but not yet checked. */
 export const CheckingWords: Story = {
   args: { lexicon: { status: 'loading' } },
