@@ -268,7 +268,7 @@
   flex: none;
   contain: layout style;
   background-color: var(--ui-color-surface);
-  box-shadow: 0 -1px 0 var(--ui-color-border);
+  border-block-start: var(--ui-space-hairline) solid var(--ui-color-border);
 }
 
 .tabBarDock > .surface {

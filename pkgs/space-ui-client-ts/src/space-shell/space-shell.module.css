@@ -21,7 +21,8 @@
 }
 .shell[data-layout="compact"] > :first-child > * {
   border-radius: var(--ui-radius-none);
-  box-shadow: 0 1px 0 var(--ui-color-border);
+  border-block-end: var(--ui-space-hairline) solid var(--ui-color-border);
+  box-shadow: none;
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
 }
 

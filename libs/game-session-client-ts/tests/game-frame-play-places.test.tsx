@@ -112,7 +112,7 @@ function thePlacePart3(): void {
   // regression: phone-game-status-buried
   // regression: frame-sending-chip-shifts-layout
   test.each([390, 1440] as const)(
-    'at %ipx the turn is said once between the players and the board',
+    'at %ipx the turn is said once, over the board',
     (width) => {
       mountFrame(
         () =>
@@ -127,10 +127,11 @@ function thePlacePart3(): void {
       const lines = screen.getAllByTestId('game-session-status');
       expect(lines).toHaveLength(1);
       const line = present(lines[0], 'the one status line');
-      expect(precedes(screen.getByTestId('game-session-seat-near'), line)).toBe(
-        true
-      );
-      expect(precedes(line, screen.getByTestId('story-board'))).toBe(true);
+      const board = screen.getByTestId('story-board');
+      expect(precedes(line, board)).toBe(true);
+      expect(
+        precedes(board, screen.getByTestId('game-session-seat-near'))
+      ).toBe(true);
       expect(line.textContent).toContain('Your turn.');
     }
   );
@@ -468,7 +469,7 @@ describe('the moves place', () => {
     expect(sought).toEqual([1, 3, 0]);
     expect(shown('game-session-review-move-1')).toBe(true);
     const seat = screen.getByTestId('game-session-seat-near');
-    expect(precedes(seat, screen.getByTestId('story-board'))).toBe(true);
+    expect(precedes(screen.getByTestId('story-board'), seat)).toBe(true);
     expect(seat.textContent).not.toContain('Your move');
     expect(shown('game-session-commands')).toBe(false);
   });

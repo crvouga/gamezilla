@@ -26,7 +26,7 @@ describe('Game chrome', () => {
     expect(document.querySelector('[data-testid="nav-back"]')).toBeNull();
   });
 
-  test('the others, then the turn, then your own strip, all above the board', () => {
+  test('the others and the turn over the board, your own strip under it', () => {
     renderUi(() => (
       <GameBoardStage
         others={<GamePlayerBar name="Atlas" dataSet={{ testid: 'far' }} />}
@@ -36,11 +36,20 @@ describe('Game chrome', () => {
         <div data-testid="board" />
       </GameBoardStage>
     ));
-    const order = [...mustQuery('[data-component="GameBoardStage"]').children];
-    expect(order[0]).toBe(screen.getByTestId('far'));
-    expect(order[1]).toBe(mustQuery('[data-component="GameTurnPill"]'));
-    expect(order[2]).toBe(screen.getByTestId('near'));
-    expect(order[3]?.contains(screen.getByTestId('board'))).toBe(true);
+    const far = mustQuery('[data-game-players="far"]');
+    const near = mustQuery('[data-game-players="near"]');
+    const board = screen.getByTestId('board');
+    expect(far.contains(screen.getByTestId('far'))).toBe(true);
+    expect(far.contains(mustQuery('[data-component="GameTurnPill"]'))).toBe(
+      true
+    );
+    expect(near.contains(screen.getByTestId('near'))).toBe(true);
+    expect(
+      far.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).not.toBe(0);
+    expect(
+      board.compareDocumentPosition(near) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).not.toBe(0);
   });
 
   test('a stage without seats or a turn is the board alone', () => {

@@ -211,10 +211,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
       data-game-fixed="true"
       {...dataAttrs({ component: 'GameSessionLayout', ...props.dataSet })}
     >
-      <div
-        class={`${styles['stage']} ${layoutStyles['compactStage']}`}
-        data-game-slot="stage"
-      >
+      <div class={styles['stage']} data-game-slot="stage">
         {props.children(
           <StageInformation source={props} outcome={outcome} dialog={dialog} />
         )}

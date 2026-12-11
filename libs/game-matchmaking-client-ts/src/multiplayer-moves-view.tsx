@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import {
   FixedGameSession,
   StageDetails,
@@ -13,13 +13,11 @@ import {
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  HistoryIcon,
   RefreshCwIcon,
   ScrollTextIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Text } from '@pkgs/ui-root-client-ts/text';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -55,12 +53,15 @@ function Reviewing(props: StepsProps): JSX.Element {
   return (
     <Show when={props.moves.reviewing}>
       {(reviewing) => (
-        <Notice
-          icon={HistoryIcon}
-          dataSet={{ testid: 'multiplayer-reviewing' }}
+        <StackHorizontal
+          align="center"
+          justify="between"
+          gap="sm"
+          width="full"
+          testId="multiplayer-reviewing"
         >
-          <StackVertical align="start" gap="sm">
-            <Text variant="inherit" role="status">
+          <P variant="label" role="status" lines={1}>
+            <VisuallyHidden>
               <Show
                 when={reviewing().after}
                 fallback={
@@ -77,56 +78,71 @@ function Reviewing(props: StepsProps): JSX.Element {
                   </Trans>
                 )}
               </Show>
-            </Text>
-            <Button
-              title={<Trans>Return to current position</Trans>}
-              icon={ChevronsRightIcon}
-              size="sm"
-              variant="outline"
-              intent="neutral"
-              onClick={props.commands.returnToCurrent}
-              dataSet={{ testid: 'multiplayer-return-to-current' }}
-            />
-          </StackVertical>
-        </Notice>
+            </VisuallyHidden>
+            <span aria-hidden="true">
+              <Show
+                when={reviewing().after}
+                fallback={<Trans>At the start</Trans>}
+              >
+                {(move) => <Trans>After {move()}</Trans>}
+              </Show>
+            </span>
+          </P>
+          <Button
+            title={
+              <Trans>
+                Return<VisuallyHidden> to current position</VisuallyHidden>
+              </Trans>
+            }
+            icon={ChevronsRightIcon}
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            onClick={props.commands.returnToCurrent}
+            dataSet={{ testid: 'multiplayer-return-to-current' }}
+          />
+        </StackHorizontal>
       )}
     </Show>
   );
 }
 
-function ReviewEnds(props: StepsProps): JSX.Element {
+function ReviewStart(props: StepsProps): JSX.Element {
   return (
-    <>
-      <Button
-        title={
-          <Trans>
-            <VisuallyHidden>Go to the </VisuallyHidden>Start
-          </Trans>
-        }
-        icon={ChevronsLeftIcon}
-        size="sm"
-        variant="outline"
-        intent="neutral"
-        disabled={props.moves.shownPly === 0}
-        onClick={props.commands.goToStart}
-        dataSet={{ testid: 'multiplayer-review-start' }}
-      />
-      <Button
-        title={
-          <Trans>
-            <VisuallyHidden>Return to the </VisuallyHidden>Current
-            <VisuallyHidden> position</VisuallyHidden>
-          </Trans>
-        }
-        icon={ChevronsRightIcon}
-        size="sm"
-        variant="outline"
-        intent="neutral"
-        disabled={props.moves.reviewing === null}
-        onClick={props.commands.returnToCurrent}
-        dataSet={{ testid: 'multiplayer-review-current' }}
-      />
-    </>
+    <Button
+      title={
+        <Trans>
+          <VisuallyHidden>Go to the </VisuallyHidden>Start
+        </Trans>
+      }
+      icon={ChevronsLeftIcon}
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      disabled={props.moves.shownPly === 0}
+      onClick={props.commands.goToStart}
+      dataSet={{ testid: 'multiplayer-review-start' }}
+    />
+  );
+}
+
+function ReviewCurrent(props: StepsProps): JSX.Element {
+  return (
+    <Button
+      title={
+        <Trans>
+          <VisuallyHidden>Return to the </VisuallyHidden>Current
+          <VisuallyHidden> position</VisuallyHidden>
+        </Trans>
+      }
+      icon={ChevronsRightIcon}
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      disabled={props.moves.reviewing === null}
+      onClick={props.commands.returnToCurrent}
+      dataSet={{ testid: 'multiplayer-review-current' }}
+    />
   );
 }
 
@@ -204,9 +220,10 @@ function MoveSteps(
       onNext={props.commands.stepForward}
       testId="multiplayer-moves"
     >
-      <GameActions>
-        <ReviewEnds {...props} />
+      <GameActionBar aria-label={t`Moves`} items={[]}>
+        <ReviewStart {...props} />
         <ReviewSteps {...props} />
+        <ReviewCurrent {...props} />
         <Show when={props.flip}>
           {(flip) => (
             <Button
@@ -221,7 +238,7 @@ function MoveSteps(
             />
           )}
         </Show>
-      </GameActions>
+      </GameActionBar>
     </ArrowKeyGroup>
   );
 }
@@ -239,14 +256,17 @@ export function MultiplayerMovesView(props: MovesProps): JSX.Element {
       <FixedGameSession
         notices={props.notices}
         status={
-          <>
-            {props.status}
-            <Show when={props.game.moves}>
-              {(moves) => (
+          <Show
+            when={props.game.moves?.reviewing && props.game.moves}
+            fallback={props.status}
+          >
+            {(moves) => (
+              <>
+                <VisuallyHidden>{props.status}</VisuallyHidden>
                 <Reviewing moves={moves()} commands={props.commands} />
-              )}
-            </Show>
-          </>
+              </>
+            )}
+          </Show>
         }
         history={
           <>

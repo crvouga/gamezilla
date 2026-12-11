@@ -30,7 +30,7 @@ function ruleBody(css: string, header: string): string {
   throw new Error(`Unclosed rule ${header}`);
 }
 
-test('bottom game command bar matches the floating accent BarSurface finish of the top space bar', () => {
+test('bottom game command bar is the same flush surface as the top space bar', () => {
   const barSurface = ruleBody(BAR_SURFACE, '.surface {');
   const barShape = ruleBody(BAR_SURFACE, '.surface[data-shape="bar"] {');
   const barAccent = ruleBody(BAR_SURFACE, '.surface[data-accent] {');
@@ -38,15 +38,11 @@ test('bottom game command bar matches the floating accent BarSurface finish of t
 
   expect(barSurface).toContain('box-shadow: var(--ui-elev-bar);');
   expect(barShape).toContain('border-radius: var(--ui-radius-bar);');
-  expect(barAccent).toContain(
-    'background-color: var(--ui-color-surface-elevated);'
-  );
+  expect(barAccent).toContain('background-color: var(--ui-color-surface);');
   expect(barAccent).toContain('background-image: var(--ui-finish-bar-accent);');
 
-  expect(commands).toContain('border-radius: var(--ui-radius-bar);');
-  expect(commands).toContain(
-    'background-color: var(--ui-color-surface-elevated);'
-  );
+  expect(commands).toContain('border-radius: var(--ui-radius-none);');
+  expect(commands).toContain('background-color: var(--ui-color-surface);');
   expect(commands).toContain('background-image: var(--ui-finish-bar-accent);');
   expect(commands).toContain('box-shadow: var(--ui-elev-bar);');
   expect(commands).not.toContain('border-radius: 0;');

@@ -239,7 +239,7 @@ describe('SpeakingAvatar', () => {
     const head = root.querySelector('img');
     expect(head?.getAttribute('src')).toMatch(/^data:image\/webp;base64,/);
     expect(root).toHaveTextContent('Coach');
-    expect(head).toHaveAttribute('width', '32');
+    expect(head).toHaveAttribute('width', '56');
   });
 
   test('the opponent and coach both use robot artwork', () => {
@@ -348,15 +348,19 @@ describe('MenuRow / MenuList / MenuSection', () => {
     expect(screen.getByText('Manage your account')).toBeInTheDocument();
   });
 
-  test('selected row exposes aria-current and hideChevron drops the glyph', () => {
+  test('a selected choice row exposes aria-current and ends in a check', () => {
     renderUi(() => (
       <MenuList>
         <MenuRow title="Now" onClick={() => {}} selected hideChevron />
+        <MenuRow title="Later" onClick={() => {}} hideChevron />
       </MenuList>
     ));
-    const item = screen.getByRole('button');
-    expect(item).toHaveAttribute('aria-current', 'true');
-    expect(item.querySelector('svg')).toBeNull();
+    const picked = screen.getByRole('button', { name: 'Now' });
+    const other = screen.getByRole('button', { name: 'Later' });
+    expect(picked).toHaveAttribute('aria-current', 'true');
+    expect(picked.querySelectorAll('svg').length).toBe(1);
+    expect(other).not.toHaveAttribute('aria-current');
+    expect(other.querySelectorAll('svg').length).toBe(0);
   });
 });
 

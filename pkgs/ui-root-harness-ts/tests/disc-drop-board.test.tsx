@@ -156,10 +156,12 @@ function bareBoard(options: {
   readonly preview?: boolean | undefined;
   readonly winning?: readonly number[] | undefined;
   readonly previewPrompt?: ((column: number) => string) | undefined;
+  readonly fullColumnPrompt?: ((column: number) => string) | undefined;
+  readonly cells?: readonly number[] | undefined;
 }) {
   const board = (): JSX.Element => (
     <DiscDropBoard
-      cells={[1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]}
+      cells={options.cells ?? [1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]}
       columns={4}
       rows={3}
       active={1}
@@ -168,6 +170,7 @@ function bareBoard(options: {
       label="Drop board"
       prompt={options.prompt}
       previewPrompt={options.previewPrompt}
+      fullColumnPrompt={options.fullColumnPrompt}
       testId="bare-board"
       columnTestId={(column) => `bare-column-${column + 1}`}
       cellLabel={(column, row) => `Column ${column + 1}, row ${row + 1}`}
@@ -260,14 +263,18 @@ test('while a column would take the disc, the prompt names it', () => {
   view.unmount();
 });
 
-function boardRule(selector: string): string {
-  const css = readFileSync(
+function boardCss(): string {
+  return readFileSync(
     join(
       import.meta.dirname,
       '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
     ),
     'utf8'
   );
+}
+
+function boardRule(selector: string): string {
+  const css = boardCss();
   const start = css.indexOf(selector);
   if (start < 0) throw new Error(`no rule ${selector}`);
   const open = css.indexOf('{', start);
@@ -275,48 +282,19 @@ function boardRule(selector: string): string {
 }
 
 // regression: connect-four-preview-reads-as-placed-disc
-test('the landing preview is an empty dashed outline and the drop slot a hollow ring', () => {
+// regression: connect-four-preview-weak
+test('the landing preview is an empty dashed outline in the side to drop', () => {
   const landing = boardRule('.cell[data-preview-disc="1"] .disc,');
   expect(landing).toMatch(/border:\s*4px dashed var\(--disc-preview\);/);
-  expect(landing).not.toMatch(/background/);
-  expect(
-    readFileSync(
-      join(
-        import.meta.dirname,
-        '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
-      ),
-      'utf8'
-    )
-  ).not.toMatch(/\[data-preview-disc="1"\] \.disc::before/);
-  const ring = boardRule('.drop[data-disc="1"] .number');
-  expect(ring).toMatch(/border-color:\s*var\(--ui-color-destructive\);/);
-  expect(ring).not.toMatch(/background/);
-  expect(landing).not.toContain('animation:');
-});
-
-// regression: connect-four-preview-weak
-test('the landing preview reads against the board yet stays an outline', () => {
-  const landing = boardRule('.cell[data-preview-disc="1"] .disc,');
-  expect(landing).toContain('border: 4px dashed var(--disc-preview)');
-  expect(landing).toMatch(
-    /box-shadow:\s*0 0 0 var\(--ui-ring-edge\) var\(--disc-hole\),\s*inset 0 0 0 var\(--ui-ring-edge\) var\(--ui-color-text-secondary\);/
-  );
-  expect(landing).not.toMatch(/background/);
-  expect(landing).not.toMatch(/opacity:|animation:/);
+  expect(landing).not.toMatch(/background|opacity:|animation:/);
+  expect(boardCss()).not.toMatch(/\[data-preview-disc="1"\] \.disc::before/);
 });
 
 // regression: connect-four-prompt-low-contrast
-test("the prompt under the columns is readable in the board's ink", () => {
-  const css = readFileSync(
-    join(
-      import.meta.dirname,
-      '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
-    ),
-    'utf8'
+test("the words over the board are readable in the board's ink", () => {
+  expect(boardRule('.keyboardHelp,\n.prompt[data-notice="true"] {')).toMatch(
+    /color:\s*var\(--ui-color-text\);/
   );
-  const start = css.indexOf('.prompt {');
-  const prompt = css.slice(start, css.indexOf('}', start));
-  expect(prompt).toMatch(/color:\s*var\(--ui-color-text\);/);
   for (const scheme of ['dark', 'light'] as const) {
     const ink = parseColor(COLOR_PALETTES[scheme].gameConnectFourInk);
     const board = parseColor(COLOR_PALETTES[scheme].gameConnectFourSurface);
@@ -326,27 +304,33 @@ test("the prompt under the columns is readable in the board's ink", () => {
   }
 });
 
-test('portrait phones keep the Connect Four board fitted to its stage room instead of cutting it off', () => {
-  const boardCss = readFileSync(
-    join(
-      import.meta.dirname,
-      '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
-    ),
-    'utf8'
-  );
-  expect(boardCss).not.toMatch(
-    /\[data-game-board-content\]:has\(\.board\)\s*\{\s*max-width:\s*none;/
-  );
+// regression: connect-four-board-helper-clutter
+test('column numbers, the instruction and Inspect are for assistive technology only', () => {
+  const start = boardCss().indexOf('.drop,\n.hidden,');
+  const hidden = boardCss().slice(start, boardCss().indexOf('}', start));
+  expect(hidden).toContain('.prompt:not([data-notice="true"])');
+  expect(hidden).toContain('.board[data-inspecting="false"] > .inspect');
+  expect(hidden).toContain('clip-path: inset(50%)');
+});
 
-  const stageCss = readFileSync(
-    join(
-      import.meta.dirname,
-      '../../game-ui-client-ts/src/game-session-layout/game-session-layout.module.css'
-    ),
-    'utf8'
-  );
-  expect(stageCss).toMatch(/@media\s*\(max-height:\s*760px\)/);
-  expect(stageCss).toMatch(
-    /@media\s*\(max-height:\s*760px\)\s*\{[\s\S]*?\[data-seat-count="2"\]\s*>\s*\[data-game-players\]\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,/
+test('only a full column puts its words over the board', () => {
+  const view = bareBoard({
+    prompt: 'Choose a column',
+    fullColumnPrompt: (column) => `Column ${column + 1} is full`,
+    cells: [1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0],
+  });
+  const prompt = view.getByTestId('bare-board-prompt');
+  expect(prompt).toHaveAttribute('data-notice', 'false');
+  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 2' }));
+  expect(prompt).toHaveAttribute('data-notice', 'false');
+  fireEvent.pointerEnter(view.getByRole('button', { name: 'Column 1' }));
+  expect(prompt).toHaveAttribute('data-notice', 'true');
+  expect(prompt.textContent).toBe('Column 1 is full');
+  view.unmount();
+});
+
+test('portrait phones keep the Connect Four board fitted to its stage room instead of cutting it off', () => {
+  expect(boardCss()).not.toMatch(
+    /\[data-game-board-content\]:has\(\.board\)\s*\{\s*max-width:\s*none;/
   );
 });

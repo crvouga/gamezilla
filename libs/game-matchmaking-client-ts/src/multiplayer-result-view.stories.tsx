@@ -5,9 +5,9 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { MatchmakingScreenView } from './matchmaking-screen-view';
 import {
   renderStory,
-  StoryAvatar,
   STORY_FINISHED_GAME,
   STORY_PARAMETERS,
+  StoryAvatar,
   storyArgs,
 } from './matchmaking-screen-view.example';
 import type { MultiplayerResultShown } from './multiplayer-result-card';

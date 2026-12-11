@@ -3,11 +3,11 @@ import { SpacePersonAvatar } from '@libs/spaces-client-ts/space-person-view';
 import { AVERY, JORDAN } from '@libs/spaces-client-ts/spaces-story.example';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
+import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import {
   GAME_PLAYER_AVATAR_SIZE,
   GamePlayerBar,
 } from '@pkgs/game-ui-client-ts/game-player-bar';
-import { GameMotifContext } from '@pkgs/game-ui-client-ts/game-motif';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import {
   GameTurnPill,

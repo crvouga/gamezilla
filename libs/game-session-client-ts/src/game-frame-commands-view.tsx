@@ -122,7 +122,7 @@ export function FrameGameMenu(props: Props): JSX.Element {
   return (
     <Popover
       label={t`Game menu`}
-      size="sm"
+      size="md"
       placement="top-end"
       testId="game-session-stage-menu"
       open={props.place.screen === 'commands'}
