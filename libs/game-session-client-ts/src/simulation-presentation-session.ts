@@ -34,6 +34,7 @@ type PresentationOptions = {
   readonly isReady: () => boolean;
   readonly send: (message: Signal) => string | null;
   readonly subscribeSignal: (receive: (message: Signal) => void) => () => void;
+  readonly accepted?: ((message: Signal) => void) | undefined;
   readonly subscribeRoom: (changed: () => void) => () => void;
   readonly measure: ConstructorParameters<
     typeof SimulationReplica
@@ -92,8 +93,12 @@ export function connectSimulationPresentation(options: PresentationOptions) {
   });
   const unsubscribe = options.subscribeSignal((message) => {
     const generation = options.generation();
-    if (options.isReady() && generation !== undefined)
-      replica.receive(message, generation);
+    if (
+      options.isReady() &&
+      generation !== undefined &&
+      replica.receive(message, generation)
+    )
+      options.accepted?.(message);
   });
   const synced: Synced = {
     generation: options.generation(),

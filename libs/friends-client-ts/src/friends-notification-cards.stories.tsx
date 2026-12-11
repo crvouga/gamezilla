@@ -151,3 +151,23 @@ export const AnswerPending: Story = {
     ).toBeDisabled();
   },
 };
+
+/** A failed answer keeps the decision open and says so in a toast with Try again. */
+export const AnswerFailed: Story = {
+  args: {
+    actions: {
+      ...storyCardActions(),
+      performAction: fn(() => Promise.reject(new Error('offline'))),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId(Handles.notificationsFriendRequestCard('avery'))
+    );
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: 'Decline' }));
+    await expect(await body.findByText("Couldn't decline")).toBeVisible();
+    await expect(await body.findByText('Friend request')).toBeVisible();
+  },
+};

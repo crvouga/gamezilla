@@ -39,5 +39,6 @@ export type ResolvedAdapterConfig<
   effectHandlers: readonly RoomEffectHandler[];
   telemetry: (env: Env) => DurableObjectTelemetry;
   serviceIdentity: Identity | null;
+  readRoom: ((env: Env, topic: string) => Promise<RoomState>) | undefined;
   ready: () => Promise<void>;
 };

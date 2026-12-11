@@ -4,9 +4,11 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/game-simulation-protocol-shared-ts#src",
         "@libs/moderation-shared-ts#src",
         "@libs/observability-shared-ts#src",
         "@libs/permissions-shared-ts#src",
+        "@libs/spaces-device-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",

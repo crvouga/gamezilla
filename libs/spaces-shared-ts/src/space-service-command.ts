@@ -1,17 +1,28 @@
 import {
+  isSpaceDeviceRoster,
+  spaceDevicePresenceEvents,
+  spaceDeviceRosterChanges,
+} from '@libs/spaces-device-shared-ts/space-device-state';
+import {
   createMessageNamespace,
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 import { createMessageRouter } from '@pkgs/message-shared-ts/router';
 import { ROOM_PRESENCE_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
-import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
+import type {
+  HandleResult,
+  RoomActor,
+  RoomState,
+} from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { GameCommandContext } from './game';
 import { MemberLeft, SpaceEnded } from './space-log-messages';
 import {
   nextSpaceAway,
   SpaceAwayChanged,
+  SpaceHostObserved,
+  SpaceMembersRoomAttr,
   SpaceRestrictionsChanged,
   SpaceSeatJoined,
   SpaceSeatLeft,
@@ -52,18 +63,38 @@ export const ApplySpaceRestrictions = spaceServiceCmdNs(
 
 export const ObserveSpacePresence = spaceServiceCmdNs(
   'observe-presence',
-  (value): value is { present: readonly string[] } =>
+  (
+    value
+  ): value is {
+    present: readonly string[];
+    roster?: readonly RoomActor[];
+    hostMemberId?: string;
+  } =>
     isPlainRecord(value) &&
     Array.isArray(value['present']) &&
-    value['present'].every((id) => typeof id === 'string')
+    value['present'].every((id) => typeof id === 'string') &&
+    (value['hostMemberId'] === undefined ||
+      (typeof value['hostMemberId'] === 'string' &&
+        value['hostMemberId'].length > 0)) &&
+    (value['roster'] === undefined || isSpaceDeviceRoster(value['roster']))
 );
 
 export function spacePresenceCommand(
   state: RoomState,
-  present: readonly string[]
+  present: readonly string[],
+  roster?: readonly RoomActor[],
+  authorities: readonly string[] = []
 ): ReturnType<typeof ObserveSpacePresence> | null {
-  return spaceAwayChanges(state, present)
-    ? ObserveSpacePresence({ present: [...present].sort() })
+  const hostMemberId = authorities[0];
+  return (hostMemberId !== undefined &&
+    SpaceMembersRoomAttr.hostMemberId.from(state) !== hostMemberId) ||
+    spaceAwayChanges(state, present) ||
+    (roster !== undefined && spaceDeviceRosterChanges(state, roster))
+    ? ObserveSpacePresence({
+        present: [...present].sort(),
+        ...(hostMemberId === undefined ? {} : { hostMemberId }),
+        ...(roster === undefined ? {} : { roster }),
+      })
     : null;
 }
 
@@ -123,7 +154,15 @@ export const spaceServiceCommandRouter = createMessageRouter<
           reason: 'requires the room engine',
         },
       };
-    if (!spaceAwayChanges(state, command.payload.present))
+    const awayChanged = spaceAwayChanges(state, command.payload.present);
+    const roster = command.payload.roster;
+    const rosterChanged =
+      roster !== undefined && spaceDeviceRosterChanges(state, roster);
+    const host = command.payload.hostMemberId;
+    const hostChanged =
+      host !== undefined &&
+      SpaceMembersRoomAttr.hostMemberId.from(state) !== host;
+    if (!awayChanged && !rosterChanged && !hostChanged)
       return {
         ok: false,
         error: { type: ROOM_ERROR_TYPE.conflict, reason: 'presence unchanged' },
@@ -131,9 +170,17 @@ export const spaceServiceCommandRouter = createMessageRouter<
     return {
       ok: true,
       events: [
-        SpaceAwayChanged({
-          away: nextSpaceAway(state, command.payload.present, ctx.ts),
-        }),
+        ...(hostChanged ? [SpaceHostObserved({ memberId: host })] : []),
+        ...(awayChanged
+          ? [
+              SpaceAwayChanged({
+                away: nextSpaceAway(state, command.payload.present, ctx.ts),
+              }),
+            ]
+          : []),
+        ...(rosterChanged
+          ? spaceDevicePresenceEvents(state, roster, ctx.commandId)
+          : []),
       ],
     };
   });

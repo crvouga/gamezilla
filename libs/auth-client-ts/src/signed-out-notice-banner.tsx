@@ -3,24 +3,38 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { DismissibleBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+
 import { useSignInModal } from './auth-modals-context';
 import { useSignedOutNotice } from './signed-out-notice';
 
-export function SignedOutNoticeBanner(): JSX.Element {
+export type SignedOutNoticeBannerViewProps = {
+  /** This device's sign-in ended and the notice is not dismissed. */
+  readonly visible: boolean;
+  /** Changes made here that had not been shared when sign-in ended. */
+  readonly unshared: number;
+  readonly onDismiss: () => void;
+  readonly onSignIn: () => void;
+};
+
+/**
+ * The top banner after this device was signed out from elsewhere or its
+ * sign-in ran out, presentational: what happened, whether unshared changes
+ * were lost, and Sign in. `SignedOutNoticeBanner` reads the stored notice.
+ */
+export function SignedOutNoticeBannerView(
+  props: SignedOutNoticeBannerViewProps
+): JSX.Element {
   const { t } = useLingui();
-  const { notice, dismiss } = useSignedOutNotice();
-  const { open: openSignIn } = useSignInModal();
-  const unshared = (): number => notice()?.unshared ?? 0;
   return (
     <DismissibleBanner
-      visible={notice() !== null}
-      onDismiss={() => void dismiss()}
+      visible={props.visible}
+      onDismiss={() => props.onDismiss()}
       position="top"
       tone="warning"
       title={t`You were signed out on this device`}
       subtitle={
         <Show
-          when={unshared() > 0}
+          when={props.unshared > 0}
           fallback={
             <Trans>
               Your sign-in here ended, from another device or because it ran
@@ -35,12 +49,25 @@ export function SignedOutNoticeBanner(): JSX.Element {
         </Show>
       }
       actionLabel={t`Sign in`}
-      onActionClick={openSignIn}
+      onActionClick={() => props.onSignIn()}
       actionDataSet={{ testid: Handles.signedOutNoticeSignIn }}
       dataSet={{
         testid: Handles.signedOutNotice,
-        unshared: unshared() > 0 ? 'not-kept' : 'none',
+        unshared: props.unshared > 0 ? 'not-kept' : 'none',
       }}
+    />
+  );
+}
+
+export function SignedOutNoticeBanner(): JSX.Element {
+  const { notice, dismiss } = useSignedOutNotice();
+  const { open: openSignIn } = useSignInModal();
+  return (
+    <SignedOutNoticeBannerView
+      visible={notice() !== null}
+      unshared={notice()?.unshared ?? 0}
+      onDismiss={() => void dismiss()}
+      onSignIn={openSignIn}
     />
   );
 }

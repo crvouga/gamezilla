@@ -1,4 +1,5 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { MatchmakingScreenView } from './matchmaking-screen-view';
 import {
@@ -77,5 +78,49 @@ export const Stop: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('multiplayer-stop'));
     await expect(args.onStop).toHaveBeenCalled();
+  },
+};
+
+/** A search just begun: a few seconds in, matching within a narrow rating range that widens. */
+export const JustStarted: Story = {
+  args: {
+    search: {
+      players: 2,
+      gameName: 'Connect Four',
+      motif: 'discs',
+      goal: storyArgs().goal,
+      timeControl: '5+3',
+      seconds: 4,
+      rating: '1623',
+      range: { radius: 100, maxRadius: 400, widest: false },
+    },
+  },
+};
+
+/** A daily game's search can run for days: the wait counts them. */
+export const LongDailySearch: Story = {
+  args: {
+    search: {
+      players: 2,
+      gameName: 'Connect Four',
+      motif: 'discs',
+      goal: storyArgs().goal,
+      timeControl: '3d',
+      seconds: 2 * 86_400 + 5_400,
+      rating: '1551',
+      range: { radius: 400, maxRadius: 400, widest: true },
+    },
+  },
+};
+
+/** Stopping is on its way: the command says so and waits. */
+export const Stopping: Story = {
+  args: { onStop: () => new Promise<void>(() => undefined) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const stop = await canvas.findByTestId('multiplayer-stop');
+    await userEvent.click(stop);
+    outlastLoadingDelay(canvasElement);
+    await waitFor(() => expect(stop).toHaveAttribute('aria-busy', 'true'));
   },
 };

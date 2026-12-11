@@ -1,3 +1,4 @@
+import { simulationDeviceRoom } from '@libs/game-session-harness-ts/simulation-device-room';
 import {
   type SimulationRoomOperation,
   simulationRoomChoice,
@@ -185,10 +186,11 @@ async function choose(
   person: RoomHarnessClient,
   operation: SimulationRoomOperation
 ): Promise<void> {
-  person.dispatch(
+  const device = present(person.room(), 'person.room()');
+  simulationDeviceRoom(device, person.id).dispatch(
     simulationRoomChoice(
       MODES[room.record.mode].game,
-      present(person.room(), 'person.room()').getSnapshot(),
+      device.getSnapshot(),
       operation,
       Math.floor(room.kit.clock.now())
     )

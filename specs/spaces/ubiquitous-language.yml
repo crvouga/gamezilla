@@ -19,9 +19,35 @@ terms:
       A person may be in it from more than one device and still counts once.
       The host is offline for everyone else only when every device that host
       has in the space has no connection. What the space is doing follows
-      the host, on every device in it.
+      the host, on every device in it. Each person has one controlling device
+      in this space; their other devices mirror the same shared play.
     forms: [spaces, space's]
     avoid: [session, game room, lobby room, party]
+    published: true
+
+  - term: controlling device
+    definition: >-
+      The one device allowed to change shared play for a person in a space.
+      The first connected device viewing the space controls. Other devices
+      show the same game and board and clearly say another device controls.
+      Opening, closing or reconnecting a device never transfers control.
+      A disconnected controlling device retains control until an explicit
+      handoff. Supported solo play remains available offline on that device,
+      but its offline changes cannot alter shared play after a handoff.
+      Control does not grant another person's side or the host's privileges.
+    forms: [control, controls, took control, takes control, controlling phone]
+    published: true
+
+  - term: Use this device
+    definition: >-
+      A person's explicit choice to transfer control to this connected device
+      in this space. It changes only which device acts for the person, never
+      the person, side, game, board or moves. A request succeeds only while
+      the control it was based on is still current; competing requests based
+      on the same control have one winner. Actions from an earlier period
+      of control remain refused even if that device later takes control again.
+      An offline mirroring device cannot take control or queue shared changes.
+    forms: [handoff, handoffs, taking control]
     published: true
 
   - term: host

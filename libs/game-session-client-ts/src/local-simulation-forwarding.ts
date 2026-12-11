@@ -7,13 +7,16 @@ import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms
 
 export function forwardLocalSimulation(
   local: LocalSimulationSession,
-  room: SpaceOpenRoomEntry['room']
+  room: Pick<SpaceOpenRoomEntry['room'], 'sendSignal' | 'subscribeSignal'>
 ): () => void {
   const snapshots = local.subscribe((message) => {
-    if (SimulationStateChanged.is(message)) room.sendSignal(message);
+    if (SimulationStateChanged.is(message)) {
+      room.sendSignal(message);
+    }
   });
   const requests = room.subscribeSignal((message) => {
-    if (RequestSimulationSnapshot.is(message)) local.send(message);
+    if (RequestSimulationSnapshot.is(message) && local.isReady())
+      local.send(message);
   });
   return () => {
     snapshots();

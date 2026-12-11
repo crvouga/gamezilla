@@ -26,6 +26,23 @@ afterEach(() => {
   }
 });
 
+test('identity claims require actual exclusivity when locks are unavailable or fail', async () => {
+  withLocks(undefined);
+  expect((await tryAcquireSyncOwnerLease('identity', true)).isOwner).toBe(
+    false
+  );
+  withLocks(() => Promise.reject(new Error('blocked')));
+  expect((await tryAcquireSyncOwnerLease('identity', true)).isOwner).toBe(
+    false
+  );
+  withLocks(() => {
+    throw new Error('blocked');
+  });
+  expect((await tryAcquireSyncOwnerLease('identity', true)).isOwner).toBe(
+    false
+  );
+});
+
 describe('the sync owner lease', () => {
   test('a host without Web Locks owns alone', async () => {
     withLocks(undefined);

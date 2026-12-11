@@ -25,27 +25,29 @@ export const STORY_IDENTITY: ProfileIdentity = {
   joinedAt: '2023-11-02T18:00:00.000Z',
 };
 
-const STORY_FRIENDS: readonly { readonly id: string; readonly name: string }[] =
-  [
-    { id: '02', name: 'jordan_plays' },
-    { id: '03', name: 'morgan' },
-    { id: '10', name: 'priya_k' },
-    { id: '04', name: 'robin_42' },
-    { id: '11', name: 'theo' },
-    { id: '09', name: 'casey' },
-    { id: '12', name: 'nadia' },
-    { id: '05', name: 'sam' },
-    { id: '13', name: 'kai_99' },
-    { id: '14', name: 'ellis' },
-    { id: '15', name: 'rowan_b' },
-  ].map((friend) => ({
-    id: `5a1e0000-0000-4000-8000-0000000000${friend.id}`,
-    name: friend.name,
-  }));
+export const STORY_FRIENDS: readonly {
+  readonly id: string;
+  readonly name: string;
+}[] = [
+  { id: '02', name: 'jordan_plays' },
+  { id: '03', name: 'morgan' },
+  { id: '10', name: 'priya_k' },
+  { id: '04', name: 'robin_42' },
+  { id: '11', name: 'theo' },
+  { id: '09', name: 'casey' },
+  { id: '12', name: 'nadia' },
+  { id: '05', name: 'sam' },
+  { id: '13', name: 'kai_99' },
+  { id: '14', name: 'ellis' },
+  { id: '15', name: 'rowan_b' },
+].map((friend) => ({
+  id: `5a1e0000-0000-4000-8000-0000000000${friend.id}`,
+  name: friend.name,
+}));
 
 export const STORY_FRIEND_COUNT = STORY_FRIENDS.length;
 
-function storyFriend(name: string): {
+export function storyFriend(name: string): {
   readonly id: string;
   readonly name: string;
 } {

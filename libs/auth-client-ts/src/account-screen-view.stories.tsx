@@ -144,7 +144,7 @@ export const LongEmail: Story = {
   },
 };
 
-/** A failed connect says why under the row's caption; the row keeps its shape. */
+/** A failed connection shows an error toast and leaves the method available to retry. */
 export const ConnectFailed: Story = {
   args: {
     onConnectMethod: fn(async () => {
@@ -157,8 +157,48 @@ export const ConnectFailed: Story = {
       await canvas.findByTestId(Handles.accountLinkProvider('apple'))
     );
     await expect(args.onConnectMethod).toHaveBeenCalledWith('apple');
-    await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't reach Apple. Try again in a moment."
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('alert')
+    ).toHaveTextContent("Couldn't reach Apple. Try again in a moment.");
+  },
+};
+
+/** Removing a method failed: the dialog says why and offers to try again. */
+export const RemoveMethodFailed: Story = {
+  args: {
+    ...ConfirmRemoveMethod.args,
+    onConfirmRemoveMethod: fn(async () => {
+      throw new Error("Couldn't reach the server. Nothing was removed.");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByTestId(Handles.accountUnlinkConfirm)
+    );
+    await expect(await body.findByRole('alert')).toHaveTextContent(
+      "Couldn't reach the server. Nothing was removed."
+    );
+  },
+};
+
+/** Signing out everywhere failed: the dialog says why and offers a retry. */
+export const SignOutEverywhereFailed: Story = {
+  args: {
+    signingOutEverywhere: true,
+    onConfirmSignOutEverywhere: fn(async () => {
+      throw new Error(
+        "Couldn't reach the server. Every device is still signed in."
+      );
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByTestId(Handles.accountSignOutEverywhereConfirm)
+    );
+    await expect(await body.findByRole('alert')).toHaveTextContent(
+      "Couldn't reach the server. Every device is still signed in."
     );
   },
 };

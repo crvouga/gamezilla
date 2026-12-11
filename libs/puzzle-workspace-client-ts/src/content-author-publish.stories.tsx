@@ -1,4 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ContentAuthorScreenView } from './content-author-screen-view';
@@ -179,6 +180,99 @@ export const PreviouslyPublishedCopy: Story = {
         ...PUBLICATION_READY,
         published: true,
         copyState: { kind: 'edition', current: false },
+      },
+    }),
+};
+
+/** A playtest was started here: the way into it waits under its step. */
+export const PlaytestStarted: Story = {
+  render: (args) => renderAuthorStory(args, { playtestStarted: true }),
+};
+
+/**
+ * The check failed without saying where: the finding asks for the details,
+ * with the details and the board both offered.
+ */
+export const DetailsIncomplete: Story = {
+  render: (args) =>
+    renderAuthorStory(args, {
+      publication: { proven: true, validation: 'invalid' },
+    }),
+};
+
+/** The check is running: its button says so and cannot be pressed again. */
+export const Validating: Story = {
+  render: (args) =>
+    renderAuthorStory(args, {
+      publication: {
+        proven: true,
+        onValidate: fn(() => new Promise<void>(() => undefined)),
+      },
+    }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('content-validate'));
+    outlastLoadingDelay(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Checking…' })
+    ).toBeVisible();
+  },
+};
+
+/** Publishing is on its way: the button says so and cannot be pressed again. */
+export const Publishing: Story = {
+  render: (args) =>
+    renderAuthorStory(args, {
+      publication: {
+        ...PUBLICATION_READY,
+        onPublish: fn(() => new Promise<void>(() => undefined)),
+      },
+    }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('content-publish'));
+    outlastLoadingDelay(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Publishing…' })
+    ).toBeVisible();
+  },
+};
+
+/** Publishing could not be sent: a toast says so, with its retry. */
+export const PublishFailed: Story = {
+  render: (args) =>
+    renderAuthorStory(args, {
+      publication: {
+        ...PUBLICATION_READY,
+        onPublish: fn(() =>
+          Promise.reject(new Error('The publication could not be sent.'))
+        ),
+      },
+    }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByTestId('content-publish'));
+    await expect(await body.findByTestId('toast')).toHaveTextContent(
+      "Couldn't publish"
+    );
+  },
+};
+
+/** A pack whose puzzles are all published, checked and ready to publish. */
+export const PackReady: Story = {
+  args: AUTHOR_STORY_PACK,
+  render: (args) =>
+    renderAuthorStory(args, { publication: { validation: 'valid' } }),
+};
+
+/** A pack waits on several draft puzzles: the count, and the first to finish. */
+export const PackWaitingOnSeveral: Story = {
+  args: AUTHOR_STORY_PACK,
+  render: (args) =>
+    renderAuthorStory(args, {
+      publication: {
+        waitingOn: ['Count to nine', 'Count to eleven', 'Thirteen exactly'],
       },
     }),
 };

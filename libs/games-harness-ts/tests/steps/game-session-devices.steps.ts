@@ -1,12 +1,10 @@
 import { expect } from 'bun:test';
-import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { readGameSessionIdentity } from '@libs/game-session-harness-ts/game-session-identity';
 import {
   firstLegalMove,
   makeGameSessionMove,
 } from '@libs/game-session-harness-ts/game-session-moves';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
-import { readGameSessionMoveList } from '@libs/game-session-harness-ts/game-session-reads';
 import {
   recordedLine,
   recordedMove,
@@ -33,7 +31,6 @@ async function secondDevice(w: HarnessWorld, actor: Actor): Promise<string> {
   await w.s.apply(signInWithGoogleAsAccount, device, actor);
   await w.s.apply(returnToTabs, device);
   await w.s.apply(joinViaLink, device, await spaceLinkOf(w));
-  await w.s.apply(openGameSessions, device, gameOf(w).shared.id);
   await w.s.until((s) => gameSessionView(s, device), {
     pred: (seen) => seen.current?.id === game.id,
     maxMs: CAUGHT_UP_MS,
@@ -132,18 +129,18 @@ Then(
   }
 );
 Then(
-  "both of {actor}'s devices show her move in the move list",
+  "both of {actor}'s devices keep her move and board",
   async (w, actor: Actor) => {
     const first = recordedLine(
       turnGameOf(w),
       turnGameOf(w).fixtures.firstSideVictory.slice(0, 1)
     );
+    const game = await current(w);
     for (const device of [actor, otherDevice(actor)]) {
       const seen = await w.s.read(gameSessionView, device);
       expect(seen.current?.moves.map((move) => move.uci)).toEqual(first);
-      expect(await w.s.read(readGameSessionMoveList, device)).toEqual(
-        seen.current?.moves.map((move) => move.san) ?? []
-      );
+      expect(seen.current?.id).toBe(game.id);
+      expect(seen.displayFen).toBe(game.fen);
     }
   }
 );
@@ -168,13 +165,5 @@ Then(
       (view) => view.current?.status === 'completed'
     ))
       expect(seen.current?.outcome).toBe(outcome);
-  }
-);
-Then(
-  '{actor} is told the game needs a connection on her other device',
-  async (w, actor: Actor) => {
-    expect((await w.s.read(gameSessionView, otherDevice(actor))).error).toBe(
-      'connection needed'
-    );
   }
 );

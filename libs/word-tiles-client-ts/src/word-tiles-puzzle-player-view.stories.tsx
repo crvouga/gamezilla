@@ -69,6 +69,22 @@ export const AfterAMove: Story = {
   },
 };
 
+/**
+ * The played move reached the target: the puzzle is solved, the word stays
+ * on the board, and the way back to the puzzle library is offered.
+ */
+export const Solved: Story = {
+  args: {
+    definition: encodePuzzle({ ...PUZZLE, target: 6 }),
+    state: JSON.stringify({ v: 1, played: 'play:j8=2', score: 8 }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByTestId('word-tiles-puzzle-complete')
+    ).toHaveTextContent('Puzzle solved');
+  },
+};
+
 /** The attempt is over: the board shows, but no tile can be placed. */
 export const Disabled: Story = { args: { disabled: true } };
 
@@ -147,6 +163,26 @@ export const PlaceAWord: Story = {
     ).toHaveTextContent('Not in the word list');
     await expect(canvas.getByRole('alert')).toHaveTextContent('Recall tiles');
     await expect(canvas.getByTestId('word-tiles-puzzle-recall')).toBeEnabled();
+  },
+};
+
+/**
+ * S placed after CAT spells CATS, a listed word worth eight: the preview
+ * says how many more points the twenty-point target needs.
+ */
+export const ShortOfTarget: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await viewPrecisionRegion(canvasElement, 'View f6 to j10');
+    await userEvent.click(
+      canvas.getByTestId(
+        `word-tiles-puzzle-rack-${rackTileIds(PUZZLE.rack)[2]}`
+      )
+    );
+    await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
+    await expect(
+      await canvas.findByTestId('word-tiles-puzzle-shortfall')
+    ).toHaveTextContent('You need 12 more points to reach 20.');
   },
 };
 

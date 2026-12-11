@@ -1,5 +1,6 @@
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
+import { multiplayerSpaceControl } from './multiplayer-device-control';
 import { beginOpponentSearch } from './opponent-search';
 
 export const findOpponentMutation = defineMutation({
@@ -8,6 +9,7 @@ export const findOpponentMutation = defineMutation({
   pendingUx: 'pending',
   args: z.object({
     spaceId: z.string().min(1),
+    spaceControl: multiplayerSpaceControl.optional(),
     requestId: z.string().min(1),
     timeControl: z.string().min(1).max(32),
   }),

@@ -5,6 +5,7 @@ import {
   ATTEMPT_STORY_PARAMETERS,
   StoryPackActions,
 } from './content-attempt-story.example';
+import { ContentPositionConfirm } from './content-kept-positions';
 import { StoryKeptPositions } from './content-story.example';
 import {
   PuzzlePackStageScreenView,
@@ -109,4 +110,21 @@ export const RetryChange: Story = {
     );
     await expect(args.onRetryChange).toHaveBeenCalled();
   },
+};
+
+/** Continuing from another kept position asks first; the others stay saved. */
+export const ConfirmContinuation: Story = {
+  render: (args) =>
+    render({
+      ...args,
+      confirms: (
+        <ContentPositionConfirm
+          choice={{
+            visible: () => true,
+            close: fn(),
+            choose: fn(async () => undefined),
+          }}
+        />
+      ),
+    }),
 };

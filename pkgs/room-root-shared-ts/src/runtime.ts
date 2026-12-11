@@ -27,6 +27,7 @@ export type RoomRuntime<
 export type RoomRuntimePorts<
   C extends RoomCommandPayload = RoomCommandPayload,
 > = {
+  readonly readRoom?: (topic: string) => Promise<RoomState>;
   readonly checkpoint: (payload: RoomCommandPayload) => Promise<boolean>;
   readonly clock: Clock;
   readonly timers: Timers;

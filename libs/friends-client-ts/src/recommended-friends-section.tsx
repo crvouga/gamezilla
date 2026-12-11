@@ -103,6 +103,41 @@ export function RecommendedFriendCard(props: {
   );
 }
 
+/**
+ * "People you may know" on the person's own Friends tab, presentational:
+ * one card per suggestion with why it was suggested and Add (Requested once
+ * sent). Nothing while there is nobody to suggest.
+ */
+export function RecommendedFriendsView(props: {
+  readonly people: readonly RecommendedFriend[];
+  readonly sentIds: ReadonlySet<string>;
+  readonly onOpen: (userId: string) => void;
+  readonly onAdd: (userId: string) => void;
+}): JSX.Element {
+  return (
+    <Show when={props.people.length > 0}>
+      <StackVertical gap="sm" testId="recommended-friends-section">
+        <H2 size="subtitle">
+          <Trans>People you may know</Trans>
+        </H2>
+        <StackVertical gap="sm">
+          <For each={props.people}>
+            {(person) => (
+              <RecommendedFriendCard
+                person={person}
+                sent={props.sentIds.has(person.userId)}
+                onOpen={() => props.onOpen(person.userId)}
+                onAdd={() => props.onAdd(person.userId)}
+              />
+            )}
+          </For>
+        </StackVertical>
+      </StackVertical>
+    </Show>
+  );
+}
+
+/** {@link RecommendedFriendsView} from the synced suggestions, sending requests on Add. */
 export function RecommendedFriendsSection(): JSX.Element {
   const router = useRouter();
   const query = createQuery(recommendedFriends, () => ({ limit: 8 }));
@@ -125,24 +160,11 @@ export function RecommendedFriendsSection(): JSX.Element {
   };
 
   return (
-    <Show when={items().length > 0}>
-      <StackVertical gap="sm" testId="recommended-friends-section">
-        <H2 size="subtitle">
-          <Trans>People you may know</Trans>
-        </H2>
-        <StackVertical gap="sm">
-          <For each={items()}>
-            {(person) => (
-              <RecommendedFriendCard
-                person={person}
-                sent={sentIds().has(person.userId)}
-                onOpen={() => router.push(`/profile/user/${person.userId}`)}
-                onAdd={() => onAdd(person.userId)}
-              />
-            )}
-          </For>
-        </StackVertical>
-      </StackVertical>
-    </Show>
+    <RecommendedFriendsView
+      people={items()}
+      sentIds={sentIds()}
+      onOpen={(userId) => router.push(`/profile/user/${userId}`)}
+      onAdd={onAdd}
+    />
   );
 }

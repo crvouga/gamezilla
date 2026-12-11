@@ -1,3 +1,4 @@
+import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-card';
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
@@ -249,4 +250,56 @@ export const OpenFriend: Story = {
     await userEvent.click(find);
     await expect(args.onFindFriends).toHaveBeenCalled();
   },
+};
+
+/**
+ * No friends yet, but people have asked: the requests waiting sit beside
+ * the empty state on a desktop, and as the Friend requests entry over it on
+ * a phone.
+ */
+export const EmptyWithRequests: Story = {
+  args: { friends: [] },
+  render: (args) => (
+    <FriendsListScreenView
+      {...args}
+      aside={
+        <FriendRequestsAsideView
+          incomingIds={ASKERS.map((entry) => entry.userId)}
+          outgoingCount={0}
+          request={(userId) => (
+            <FriendRequestRow profile={askerById(userId)} onOpen={fn()} />
+          )}
+        />
+      }
+      requests={
+        <FriendRequestsEntryView
+          incomingIds={ASKERS.map((entry) => entry.userId)}
+          request={(userId) => (
+            <FriendRequestRow profile={askerById(userId)} onOpen={fn()} />
+          )}
+        />
+      }
+    />
+  ),
+};
+
+/** A refused friend change (a removal, say) is told above the list. */
+export const RefusedChange: Story = {
+  render: (args) => (
+    <FriendsListScreenView
+      {...args}
+      notice={
+        <RefusedChangeCard
+          refusal={{
+            mutationId: '3b9f0c2e-0000-4000-8000-000000000004',
+            mutationName: 'removeFriend',
+            code: 'FORBIDDEN',
+            message: 'Forbidden',
+            meta: null,
+          }}
+          onDismiss={() => undefined}
+        />
+      }
+    />
+  ),
 };

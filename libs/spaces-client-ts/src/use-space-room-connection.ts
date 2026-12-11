@@ -1,5 +1,5 @@
 import type { ConfigService } from '@libs/auth-shared-ts/config-service-types';
-import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-shared-ts/space-room-connection-bootstrap';
+import type { SpaceRoomConnectionBootstrap } from '@libs/spaces-device-shared-ts/space-room-connection-bootstrap';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
@@ -127,6 +127,7 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs) {
         kv: args.kv,
         module: deps.module,
         transport,
+        clientId: args.clientId,
       }),
     transportFor: (session, clientId) =>
       deps.createTransport({

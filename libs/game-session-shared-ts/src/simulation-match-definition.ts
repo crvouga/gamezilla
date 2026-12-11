@@ -18,14 +18,19 @@ import {
   multiplayerOwner,
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { Message } from '@pkgs/message-shared-ts/message';
-import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
+import type {
+  RoomRuntime,
+  RoomRuntimePorts,
+} from '@pkgs/room-root-shared-ts/runtime';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   HandleResult,
   RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
+import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { GameSide, TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
@@ -35,6 +40,8 @@ import {
   refuseMatchSimulation,
   simulationMatchEffects,
 } from './simulation-match-checkpoint';
+import { MatchSimulationControl } from './simulation-match-control';
+import { SubmitMatchSimulationInput } from './simulation-match-input';
 import { SessionSimulation } from './simulation-session-runtime';
 import {
   CheckpointSimulation,
@@ -188,7 +195,7 @@ export function simulationMatchRoom(
       }
       return matchRoomModule.handle(state, command, identity);
     },
-    createRuntime: (ports) => createLiveMatchSession(ports, rules),
+    createRuntime: (ports) => createControlledMatchSession(ports, rules),
   };
 }
 
@@ -228,4 +235,49 @@ function createLiveMatchSession(
       inputProcessed: simulationInputProcessingMeasures('matched'),
     }
   );
+}
+
+function createControlledMatchSession(
+  ports: RoomRuntimePorts<Message>,
+  rules: TurnGames
+): RoomRuntime<RoomState, Message, string> {
+  const session = createLiveMatchSession(ports, rules);
+  let controllers: ReadonlyMap<string, string> = new Map<GameSide, string>();
+  const control = new MatchSimulationControl(ports, () =>
+    session.resetInputs()
+  );
+  return {
+    recover: (state, payload) => session.recover(state, payload),
+    project: (state) => session.project(state),
+    update: (state) => {
+      const view = selectMatchSimulation(state, rules);
+      controllers = view?.controllers ?? new Map<GameSide, string>();
+      if (view?.active !== true) control.clear();
+      session.update(state);
+    },
+    presence: (actors) => session.presence(actors),
+    dispose() {
+      control.dispose();
+      session.dispose();
+    },
+    async receive(command, identity, actor) {
+      if (RequestSimulationSnapshot.is(command.payload))
+        return session.receive(command, identity);
+      const payload = command.payload;
+      if (
+        !SubmitMatchSimulationInput.is(payload) ||
+        payload.payload.clientId !== actor.clientId ||
+        controllers.get(payload.payload.input.payload.playerId) !== identity ||
+        !(await control.accept(identity, payload.payload))
+      )
+        return {
+          type: ROOM_ERROR_TYPE.conflict,
+          reason: 'this device no longer controls the source space',
+        };
+      return session.receive(
+        { ...command, payload: payload.payload.input },
+        identity
+      );
+    },
+  };
 }

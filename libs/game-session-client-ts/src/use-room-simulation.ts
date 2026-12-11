@@ -68,9 +68,10 @@ function useSimulationLink(
   const createId = useCreateId();
   const logger = useLogger('local-simulation');
   let connection: ReturnType<typeof connectRoomSimulation> | null = null;
-  const connect = (room: SpaceOpenRoomEntry['room']): (() => void) => {
+  const connect = (entry: SpaceOpenRoomEntry): (() => void) => {
     const next = connectRoomSimulation({
-      room,
+      room: entry.room,
+      clientId: entry.clientId,
       game: present(untrack(current), 'untrack(current)'),
       owner: untrack(myId),
       rules,
@@ -123,14 +124,14 @@ export function useRoomSimulation(
   const link = useSimulationLink(current, myId, signals);
   const key = useSimulationKey(current, myId);
   createEffect(
-    () => ({ attempt: signals.attempt(), room: entry()?.room, id: key() }),
+    () => ({ attempt: signals.attempt(), entry: entry(), id: key() }),
     (now) => {
       signals.setPosition(null);
       signals.setError(false);
       signals.setSteering({});
       signals.setElsewhere(false);
-      if (now.room === undefined || now.id === '') return;
-      return link.connect(now.room);
+      if (now.entry == null || now.id === '') return;
+      return link.connect(now.entry);
     }
   );
   const sides = useSteeredSides(current, myId, allowed, {
@@ -165,14 +166,12 @@ function useSimulationControls(
   }
 ): Accessor<GameSimulationControls> {
   return createMemo<GameSimulationControls>(() => {
-    const claim = connection()?.claim;
     const here = sides.here();
     return {
       paused: state.paused(),
       stale: state.stale(),
       sides: here,
       elsewhere: sides.elsewhere(),
-      ...(claim === undefined || state.elsewhere() ? {} : { claim }),
       onInput: (side, input) => {
         if (here.includes(side)) connection()?.replica.control(side, input);
       },

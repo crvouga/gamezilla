@@ -1,4 +1,4 @@
-import type { OpponentSearchRange } from '@libs/game-matchmaking-shared-ts/search-config';
+import type { OpponentSearchRange } from '@libs/game-matchmaking-search-shared-ts/search-config';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
 import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';

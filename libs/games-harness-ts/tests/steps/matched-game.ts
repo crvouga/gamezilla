@@ -17,6 +17,7 @@ import {
   signInWithGoogleAsAccount,
 } from '@libs/harness-ts/auth-actions';
 import { signedInAccountOf } from '@libs/harness-ts/identity';
+import { otherDevice as otherDeviceName } from '@libs/harness-ts/other-device';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import {
   type HarnessWorld,
@@ -133,7 +134,7 @@ export async function drawnAfterFirstMoves(
 }
 
 export async function otherDevice(w: HarnessWorld, person: string) {
-  const device = `${person}_computer`;
+  const device = otherDeviceName(person);
   const account = await w.s.read(signedInAccountOf, person);
   const present = await w.s.read((s) => s.actors.has(device));
   const onDevice = present ? await w.s.read(signedInAccountOf, device) : null;

@@ -80,6 +80,22 @@ export const YourTurn: Story = {
   },
 };
 
+/**
+ * Yellow has offered a draw on Red's turn: the line under the board says a
+ * drop declines the offer and play goes on.
+ */
+export const DrawOffered: Story = {
+  args: { position: after(MID_GAME_LONGER), drawToAnswer: true },
+  parameters: {
+    table: { turn: 'white', moves: columnsPlayed(MID_GAME_LONGER) },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByTestId('game-session-board-prompt')
+    ).toHaveTextContent('Drop a disc to decline and play on');
+  },
+};
+
 /** Mid-game while Yellow decides: the board is shown but takes no drops. */
 export const WaitingForOpponent: Story = {
   args: { position: after(MID_GAME_REPLY), interactive: false },

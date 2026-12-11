@@ -21,6 +21,7 @@ const STORY_GAME_TITLES: readonly (readonly [string, string])[] = [
 function storySpaceTitle(family: string): string {
   if (family.startsWith('screens-puzzles')) return 'Chess';
   if (family.startsWith('screens-puzzle-packs')) return 'Puzzle packs';
+  if (family === 'screens-game-home-how-to-play') return 'Quoridor';
   const game = STORY_GAME_TITLES.find(([slug]) =>
     family.startsWith(`screens-games-${slug}`)
   );
@@ -32,6 +33,12 @@ const TAB_ROUTES: Readonly<Record<string, string>> = {
   'screens-search-people': '/search',
   'screens-notifications-inbox': '/notifications',
   'screens-profile-tab': '/profile',
+  'screens-profile-friends-tab': '/profile',
+  'screens-profile-dashboard': '/profile',
+  'profile-match-activity': '/profile',
+  'profile-match-leaderboard': '/profile',
+  'screens-space-live-spaces': '/',
+  'screens-shell-signed-out-notice': '/',
 };
 
 const STACK_ROUTES: Readonly<Record<string, string>> = {
@@ -47,6 +54,13 @@ const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-privacy': '/profile/privacy',
   'screens-billing': '/more/billing',
   'screens-profile-edit': '/profile/edit',
+  'screens-profile-details': '/profile/details',
+  'screens-profile-social-privacy': '/profile/social-privacy',
+  'screens-settings-legal': '/privacy',
+  'screens-account-sign-in': '/more/account',
+  'screens-account-email-sign-in': '/more/account',
+  'screens-account-sign-out': '/more/account',
+  'screens-shell-performance-monitor': '/more/performance',
   'screens-profile-handle': '/profile/handle',
   'screens-profile-avatar': '/profile/avatar',
   'screens-friends-list': '/profile/friends',
@@ -63,6 +77,7 @@ const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-space-stop': '/space/story-room',
   'screens-space-leave': '/space/story-room',
   'screens-spaces-members': '/space/story-room',
+  'screens-space-activity': '/space/story-room',
   'screens-spaces-remove-person': '/space/story-room',
   'screens-spaces-rename': '/space/story-room',
   'screens-spaces-share': '/space/story-room',
@@ -96,14 +111,21 @@ const SPACE_BODIES = new Set([
   'screens-game-sessions-stage-menu',
   'screens-game-sessions-stage-moves',
   'screens-game-sessions-result',
+  'screens-history-home',
   'screens-history-games',
   'screens-history-replay',
   'screens-puzzles-import',
   'screens-puzzles-import-source',
   'screens-puzzles-import-status',
   'screens-puzzles-stage',
+  'screens-puzzles-stage-line',
+  'screens-puzzles-stage-status',
   'screens-puzzles-result',
   'screens-puzzles-home',
+  'screens-puzzles-home-advance',
+  'screens-puzzles-home-history',
+  'screens-puzzles-home-target',
+  'screens-puzzles-home-themes',
   'screens-puzzle-packs-stage',
   'screens-puzzle-packs-stage-progress',
   'screens-puzzle-packs-builder',
@@ -121,6 +143,8 @@ const SPACE_BODIES = new Set([
   'screens-puzzle-packs-home-playtests',
   'screens-puzzles-review',
   'screens-puzzles-stats',
+  'screens-puzzles-stats-log',
+  'screens-puzzles-stats-trend',
 ]);
 
 const SELF_FRAMED_SPACE_BODIES = new Set(['screens-space-home']);

@@ -141,7 +141,7 @@ export async function openRoomCommandProbe(
   node: HarnessRoomNode,
   args: ProbeIdentity & { readonly clientId: string }
 ): Promise<RoomCommandProbe | null> {
-  const transport = createProbeTransport(node, args, `${args.clientId}-probe`);
+  const transport = createProbeTransport(node, args, args.clientId);
   const { frames } = collectFrames(transport);
   try {
     await transport.connect();

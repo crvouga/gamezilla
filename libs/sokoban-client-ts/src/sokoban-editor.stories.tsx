@@ -47,20 +47,22 @@ export const NewBoard: Story = {};
 /** A larger draft with two crates and two goals. */
 export const TwoCrates: Story = { args: { definition: TWO_CRATES } };
 
+function renderLive(args: PuzzleEditorProps) {
+  const [, updateArgs] = useArgs();
+  return renderInBuilder(
+    args,
+    (definition) => {
+      args.onChange(definition);
+      updateArgs({ definition });
+    },
+    true
+  );
+}
+
 /** Remove the worker and correct the draft with a different worker position. */
 export const EditAndCorrect: Story = {
   args: { definition: TWO_CRATES },
-  render: (args) => {
-    const [, updateArgs] = useArgs();
-    return renderInBuilder(
-      args,
-      (definition) => {
-        args.onChange(definition);
-        updateArgs({ definition });
-      },
-      true
-    );
-  },
+  render: renderLive,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('sokoban-tool-erase'));
@@ -100,5 +102,40 @@ export const Unreadable: Story = {
       canvas.getByRole('button', { name: 'Choose saved draft' })
     );
     await expect(args.onChooseCopy).toHaveBeenCalledOnce();
+  },
+};
+
+/** A crate dropped on a wall is refused, with the reason, and nothing changes. */
+export const RefusedPlacement: Story = {
+  args: { definition: TWO_CRATES },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('sokoban-tool-crate'));
+    await userEvent.click(canvas.getByTestId('sokoban-square-A1'));
+    await expect(
+      await canvas.findByTestId('sokoban-edit-refusal')
+    ).toHaveTextContent('The worker and crates stand only on floor or goals.');
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+/**
+ * The board shrunk to two columns: the notice names the crates the smaller
+ * board removed, and the corrections it now needs are listed.
+ */
+export const ShrunkBoard: Story = {
+  args: { definition: TWO_CRATES },
+  render: renderLive,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByTestId('sokoban-size-toggle');
+    if (toggle.getAttribute('aria-expanded') !== 'true')
+      await userEvent.click(toggle);
+    const columns = await canvas.findByRole('textbox', { name: 'Columns' });
+    await userEvent.clear(columns);
+    await userEvent.type(columns, '2');
+    await userEvent.click(canvas.getByTestId('sokoban-resize'));
+    await expect(await canvas.findByTestId('sokoban-removed')).toBeVisible();
+    await expect(canvas.getByTestId('sokoban-corrections')).toBeVisible();
   },
 };

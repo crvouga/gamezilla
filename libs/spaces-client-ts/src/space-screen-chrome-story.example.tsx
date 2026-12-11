@@ -1,7 +1,12 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import type {
+  SpaceActivityPill,
+  SpacePerson as SpaceShellPerson,
+} from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import {
+  type SpaceDetailStatus,
   type SpaceScreenChromeValue,
   SpaceScreenChromeValueProvider,
 } from './space-screen-chrome';
@@ -50,6 +55,10 @@ export function StorySpaceFrame(props: {
   readonly spaceName?: string;
   readonly title?: string | undefined;
   readonly onMinimize?: (() => void) | undefined;
+  readonly people?: readonly SpaceShellPerson[] | undefined;
+  readonly hostOffline?: boolean | undefined;
+  readonly status?: SpaceDetailStatus | undefined;
+  readonly activity?: SpaceActivityPill | null | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const value: SpaceScreenChromeValue = {
@@ -58,6 +67,10 @@ export function StorySpaceFrame(props: {
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
     onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
+    people: props.people ?? STORY_SPACE_CHROME.people,
+    hostOffline: props.hostOffline ?? STORY_SPACE_CHROME.hostOffline,
+    status: props.status ?? STORY_SPACE_CHROME.status,
+    activity: props.activity ?? STORY_SPACE_CHROME.activity,
   };
   return (
     <SpaceScreenChromeValueProvider value={value}>

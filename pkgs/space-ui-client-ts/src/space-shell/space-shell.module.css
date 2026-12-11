@@ -34,6 +34,10 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
+
+.controls {
+  display: contents;
+}
 .stage[data-scroll="fixed"] {
   overflow: hidden;
 }

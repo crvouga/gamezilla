@@ -128,6 +128,9 @@ export const LongCoachLine: Story = {
   },
 };
 
+/** The coach is still choosing its words: its bubble waits, the board does not. */
+export const CoachThinking: Story = { args: { coachResolving: true } };
+
 /** The action bar's Hint asks for the first hint. */
 export const AskForHint: Story = {
   play: async ({ args, canvasElement }) => {

@@ -86,14 +86,15 @@ Feature: A matched game is played and watched within spaces
       Given Alice and Bob have a matched game in different spaces
       And Carol is a guest watching Alice's matched game
       And Dave is a guest watching Bob's matched game
-      And Alice is also signed in on another device
+      And Alice's other device is in the space
+      And Alice chooses Use this device on her other device
       When Alice makes her first move on her other device
       Then Bob, Carol and Dave see Alice's first move in the move list
 
     Scenario: The phone cannot make that same move a second time
       Given Alice's first move was accepted from her other device
       When Alice makes her first move again on her phone
-      Then Alice is told it is the other player's turn
+      Then Alice's phone says another device controls
       And Bob sees Alice's first move in the move list
 
     Scenario: Both spaces see the same clocks

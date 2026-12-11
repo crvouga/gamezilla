@@ -5,6 +5,10 @@ import type {
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront, partitioned } from '@libs/harness-ts/observations';
+import {
+  deviceControlExplanation,
+  deviceControlStatus,
+} from '@libs/spaces-harness-ts/space-device-control-ui';
 import { readGameSessionProbe } from './game-session-probe';
 import { harnessGameAt, knownSetupAt } from './harness-game-of';
 import { keepsOwnPrivateSetup } from './own-private-setups';
@@ -54,6 +58,21 @@ export async function sendGameSessionChoice(
   await ui.get('game-session-command-input').clear();
   await ui.get('game-session-command-input').input(raw);
   await ui.get('game-session-command-send').key('enter');
+  return waitGameSessionChoice(s, actor, raw);
+}
+
+export async function waitGameSessionChoice(
+  s: ProductHarness,
+  actor: string,
+  raw: string
+): Promise<string> {
+  const control = await deviceControlStatus(s, actor);
+  if (control === 'following' || control === 'offline') {
+    const explanation = await deviceControlExplanation(s, actor);
+    if (explanation === null)
+      throw new Error(`${actor}'s disabled game controls have no explanation`);
+    return explanation;
+  }
   for (let turn = 0; turn < 1_000; turn += 1) {
     const probe = await readGameSessionProbe(s, actor);
     if (probe?.receipt.request === raw && !probe.receipt.pending)

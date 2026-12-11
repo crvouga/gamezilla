@@ -2,12 +2,14 @@ import { describe, expect, test } from 'bun:test';
 
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
+import { initialSpaceDeviceToken } from '@libs/spaces-device-shared-ts/space-device-state';
 import { createInProcessRoomNode } from '@libs/spaces-harness-ts/in-process-room-node';
 import { answerOfRoomCommand } from '@libs/spaces-harness-ts/room-command-probe';
 import { spaceRoomGrants } from '@libs/spaces-server-ts/space-room-grants';
 import { Increment } from '@libs/spaces-shared-ts/counter';
 import { SelectGame } from '@libs/spaces-shared-ts/games';
 import { spaceUserEntityId } from '@libs/spaces-shared-ts/participation-ids';
+import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
@@ -74,11 +76,18 @@ async function send(db: SqlClient, person: string, payload: Message) {
   });
   try {
     await host.connect();
+    const clientId =
+      person === HOST ? 'host-presence' : `choice-${person}-probe`;
     return await answerOfRoomCommand(node, {
       spaceId: SPACE_ID,
       identity: person,
       installId: person,
-      payload,
+      payload: SpaceDeviceCommand({
+        clientId,
+        token: initialSpaceDeviceToken(clientId),
+        command: payload,
+      }),
+      ...(person === HOST ? { transport: host } : {}),
       commandId: `choice-${person}`,
       nowMs: clock.now(),
       clock,
