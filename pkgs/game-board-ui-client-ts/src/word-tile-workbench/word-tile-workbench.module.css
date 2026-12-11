@@ -263,6 +263,14 @@
   }
 }
 
+:global([data-game-board]):has(.layout[data-fill="true"][data-layout="wide"]) {
+  container: word-room / inline-size;
+}
 .layout[data-fill="true"][data-layout="wide"] {
   row-gap: 0;
+}
+@container word-room (min-width: 0) {
+  .layout[data-fill="true"][data-layout="wide"] {
+    max-height: calc(100cqi - 10.5rem + var(--ui-space-4) + 1lh + 3rem);
+  }
 }

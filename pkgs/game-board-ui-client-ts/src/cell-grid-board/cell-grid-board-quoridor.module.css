@@ -85,6 +85,11 @@
     align-items: start;
     column-gap: var(--ui-space-3);
   }
+  [data-game-fixed="true"]
+    [data-board-workspace="true"]
+    [data-game-board-content]:has([data-quoridor-surface]) {
+    margin-block: 0 auto;
+  }
   [data-quoridor-mode] > [data-quoridor-surface] {
     grid-column: 1 / -1;
   }
