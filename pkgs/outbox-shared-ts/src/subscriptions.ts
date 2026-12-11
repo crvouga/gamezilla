@@ -10,6 +10,21 @@ export type SyncOutboxSubscriptionsDeps = {
   readonly registry: OutboxConsumerRegistry;
 };
 
+export type SubscriptionSyncPlan = {
+  readonly retired: readonly string[];
+  readonly changed: readonly (readonly [string, string])[];
+};
+
+export function planSubscriptionSync(
+  wanted: ReadonlyMap<string, string>,
+  current: ReadonlyMap<string, string>
+): SubscriptionSyncPlan {
+  return {
+    retired: [...current.keys()].filter((id) => !wanted.has(id)),
+    changed: [...wanted].filter(([id, type]) => current.get(id) !== type),
+  };
+}
+
 export async function syncOutboxSubscriptions(
   db: SqlClient,
   deps: SyncOutboxSubscriptionsDeps
@@ -27,8 +42,7 @@ export async function syncOutboxSubscriptions(
       )
     ).map((row) => [row.id, row.type])
   );
-  const retired = [...current.keys()].filter((id) => !wanted.has(id));
-  const changed = [...wanted].filter(([id, type]) => current.get(id) !== type);
+  const { retired, changed } = planSubscriptionSync(wanted, current);
   if (retired.length === 0 && changed.length === 0) return;
   const nowIso = new Date(deps.clock.now()).toISOString();
   await retryConflictingTransaction(db, async (tx) => {

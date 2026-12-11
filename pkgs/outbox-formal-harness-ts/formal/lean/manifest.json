@@ -1,0 +1,118 @@
+{
+  "toolchain": "4.36.0",
+  "model": "Event ids, type ids and consumer ids are naturals. A missing-delivery row is (event, type, optional existing consumer), as returned by the LEFT JOIN in findMissingDeliveries; the registry maps a type to its consumer list. missing mirrors groupMissingFromRows in @pkgs/outbox-shared-ts/ensure-deliveries: events in first-seen order, each event's type taken from its first row, that type's consumers in registry order minus those with a delivery row, cut at the limit. slotOf is recurringSlotOf over naturals. Subscription tables are association lists with unique keys; retired and changed mirror planSubscriptionSync in @pkgs/outbox-shared-ts/subscriptions, and applied is the table after its DELETE and INSERT ... ON CONFLICT DO UPDATE. formal-lean-conformance runs the TypeScript functions on every vector the Lean definitions produce (13,107 missing-delivery cases, 287 slots and 2,916 syncs) and requires identical output.",
+  "theorems": [
+    {
+      "id": "OUTBOX-LEAN-01",
+      "name": "outboxproofs.missing_only_subscribed",
+      "file": "outboxproofs/missing.lean",
+      "class": "no-junk",
+      "claim": "Every delivery groupMissingFromRows proposes is for a consumer the registry subscribes to the event's type (the type of the event's first row): it never materializes a delivery for an unsubscribed or unregistered consumer."
+    },
+    {
+      "id": "OUTBOX-LEAN-02",
+      "name": "outboxproofs.missing_never_existing",
+      "file": "outboxproofs/missing.lean",
+      "class": "no-junk",
+      "claim": "No proposed delivery is for a consumer that already has a delivery row for that event, so materialization never proposes an existing delivery."
+    },
+    {
+      "id": "OUTBOX-LEAN-03",
+      "name": "outboxproofs.missing_only_seen_events",
+      "file": "outboxproofs/missing.lean",
+      "class": "no-junk",
+      "claim": "Every proposed delivery is for an event that appears in the rows read from outbox_events; it never invents an event."
+    },
+    {
+      "id": "OUTBOX-LEAN-04",
+      "name": "outboxproofs.missing_nodup",
+      "file": "outboxproofs/missing.lean",
+      "class": "no-junk",
+      "claim": "When each type's consumer list has no duplicate ids (the registry refuses duplicate ids), the proposed deliveries contain no duplicate (event, consumer) pair."
+    },
+    {
+      "id": "OUTBOX-LEAN-05",
+      "name": "outboxproofs.missing_within_limit",
+      "file": "outboxproofs/missing.lean",
+      "class": "lemma",
+      "claim": "The proposal never exceeds the limit passed in, so one pass inserts at most DELIVERIES_PER_CONSUMER_PER_PASS per consumer."
+    },
+    {
+      "id": "OUTBOX-LEAN-06",
+      "name": "outboxproofs.missing_complete",
+      "file": "outboxproofs/missing.lean",
+      "class": "coverage",
+      "claim": "When the limit is at least the number of owed-and-absent pairs, every (event, consumer) pair that is subscribed and has no delivery row is proposed: nothing owed is skipped."
+    },
+    {
+      "id": "OUTBOX-LEAN-07",
+      "name": "outboxproofs.slot_le",
+      "file": "outboxproofs/slots.lean",
+      "class": "no-junk",
+      "claim": "recurringSlotOf never returns a slot in the future: the slot is at or before now, so a recurring event is never scheduled ahead of its time."
+    },
+    {
+      "id": "OUTBOX-LEAN-08",
+      "name": "outboxproofs.slot_window",
+      "file": "outboxproofs/slots.lean",
+      "class": "coverage",
+      "claim": "For a positive period, now is strictly before slot + period: the slot is the start of the period that contains now."
+    },
+    {
+      "id": "OUTBOX-LEAN-09",
+      "name": "outboxproofs.slot_dvd",
+      "file": "outboxproofs/slots.lean",
+      "class": "lemma",
+      "claim": "Every slot is a whole multiple of the period, so slot ids from different workers and rounds line up on one grid."
+    },
+    {
+      "id": "OUTBOX-LEAN-10",
+      "name": "outboxproofs.slot_unique",
+      "file": "outboxproofs/slots.lean",
+      "class": "no-junk",
+      "claim": "Any multiple of the period within one period of now is the slot recurringSlotOf returns, so every round in one period computes the same slot id and ON CONFLICT collapses them to one event."
+    },
+    {
+      "id": "OUTBOX-LEAN-11",
+      "name": "outboxproofs.slot_mono",
+      "file": "outboxproofs/slots.lean",
+      "class": "lemma",
+      "claim": "Slots never go backwards as now advances: a later round never appends an earlier slot."
+    },
+    {
+      "id": "OUTBOX-LEAN-12",
+      "name": "outboxproofs.slot_idem",
+      "file": "outboxproofs/slots.lean",
+      "class": "lemma",
+      "claim": "The slot of a slot is itself, for any positive period."
+    },
+    {
+      "id": "OUTBOX-LEAN-13",
+      "name": "outboxproofs.sync_applies_wanted",
+      "file": "outboxproofs/subscriptions.lean",
+      "class": "coverage",
+      "claim": "Applying planSubscriptionSync (delete retired ids, then upsert changed ones) leaves outbox_subscriptions mapping every consumer id to exactly its registered type and holding no other id, given unique registry ids."
+    },
+    {
+      "id": "OUTBOX-LEAN-14",
+      "name": "outboxproofs.sync_never_retires_wanted",
+      "file": "outboxproofs/subscriptions.lean",
+      "class": "no-junk",
+      "claim": "planSubscriptionSync never retires a subscription the registry still wants."
+    },
+    {
+      "id": "OUTBOX-LEAN-15",
+      "name": "outboxproofs.sync_skip_sound",
+      "file": "outboxproofs/subscriptions.lean",
+      "class": "lemma",
+      "claim": "When planSubscriptionSync finds nothing to retire or change, the table already matches the registry, so skipping the write transaction is correct."
+    }
+  ],
+  "notProved": [
+    "recurringSlotOf runs on JavaScript numbers (Math.floor of a float quotient); the proofs are over naturals. They agree for non-negative safe integers with now below 2^53, which holds for millisecond timestamps, but that is not proved here.",
+    "groupMissingFromRows pushes one candidate before testing the limit, so a limit of 0 returns one row; findMissingDeliveries returns early for limit <= 0, and the proofs and vectors use limits of at least 1.",
+    "That the SQL in findMissingDeliveries returns every event with fewer matching deliveries than expected, and each event's existing delivery rows, is not proved; the TLA+ rounds model assumes it.",
+    "The TypeScript Map keeps the last of duplicate keys and the Lean lookup the first; they agree because registry consumer ids and outbox_subscriptions ids are unique, which the proofs take as a hypothesis.",
+    "Concurrency (two syncs racing, a sync racing a writer, rounds and drainers) is covered by the TLA+ models, not here."
+  ]
+}
