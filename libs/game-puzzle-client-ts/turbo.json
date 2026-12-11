@@ -17,6 +17,7 @@
         "@libs/puzzle-publication-client-ts#src",
         "@libs/puzzle-workspace-client-ts#src",
         "@libs/spaces-client-ts#src",
+        "@libs/spaces-shared-ts#src",
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",

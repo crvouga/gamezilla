@@ -17,6 +17,12 @@ export type PuzzlePlayerProps = {
   readonly state: string;
   readonly disabled: boolean;
   readonly onAction: (action: string) => void;
+  readonly pathPreview?:
+    | {
+        readonly action: string | null;
+        readonly show: (action: (() => string) | null) => void;
+      }
+    | undefined;
   /** Where the attempt is played; read-only, and games may ignore it. */
   readonly context?: PuzzlePlayContext | undefined;
 };
@@ -43,6 +49,7 @@ export type PuzzleContentFrame = {
 
 export type PuzzleContentClient = {
   readonly cues: GameCues;
+  readonly livePathPreview?: true;
   readonly Player: Component<PuzzlePlayerProps>;
   readonly Support?: Component<PuzzlePlayerProps>;
   readonly frame: PuzzleContentFrame;

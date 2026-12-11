@@ -1906,6 +1906,7 @@
         "@libs/puzzle-publication-client-ts": "workspace:*",
         "@libs/puzzle-workspace-client-ts": "workspace:*",
         "@libs/spaces-client-ts": "workspace:*",
+        "@libs/spaces-shared-ts": "workspace:*",
         "@libs/sub-client-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
         "@lingui/core": "catalog:",

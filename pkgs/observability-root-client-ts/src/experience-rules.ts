@@ -24,6 +24,9 @@ export function createScreenTiming(now: () => number) {
     leaving(): void {
       leftAt = now();
     },
+    hidden(): void {
+      leftAt = null;
+    },
     arrived(
       key: string
     ): { readonly stage: ExperienceStage; readonly ms: number } | null {
