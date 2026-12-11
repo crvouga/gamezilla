@@ -110,7 +110,8 @@ function ThisPuzzle(props: PuzzleStageScreenViewProps): JSX.Element {
       {(share) => (
         <MenuSection title={<Trans>This puzzle</Trans>}>
           <MenuRow
-            leading={<ShareIcon size="md" tone="secondary" />}
+            leading={<ShareIcon size="md" />}
+            iconTone="info"
             title={<PuzzleShareLabel />}
             hideChevron
             onClick={() => share.onShare()}

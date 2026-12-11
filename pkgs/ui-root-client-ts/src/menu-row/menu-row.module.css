@@ -34,3 +34,29 @@
   background: var(--ui-color-tint);
   background-image: var(--ui-finish-action-primary);
 }
+
+.leading {
+  --row-icon-tone: var(--ui-color-icon);
+}
+.leading[data-icon-tone="brand"] {
+  --row-icon-tone: var(--ui-color-tint);
+}
+.leading[data-icon-tone="info"] {
+  --row-icon-tone: var(--ui-color-info);
+}
+.leading[data-icon-tone="success"] {
+  --row-icon-tone: var(--ui-color-success);
+}
+.leading[data-icon-tone="warning"] {
+  --row-icon-tone: var(--ui-color-warning);
+}
+.leading[data-icon-tone="danger"] {
+  --row-icon-tone: var(--ui-color-destructive);
+}
+.leading > [data-component="Icon"] {
+  --ui-on-icon: var(--row-icon-tone);
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in srgb, var(--row-icon-tone) 16%, transparent);
+}

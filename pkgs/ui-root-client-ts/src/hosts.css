@@ -414,7 +414,8 @@
     color: var(--ui-color-text);
     caret-color: var(--ui-color-text);
     background: var(--ui-finish-slot) var(--ui-color-surface-muted);
-    border: 1px solid color-mix(in srgb, var(--ui-color-outline) 45%, transparent);
+    border: 1px solid
+      color-mix(in srgb, var(--ui-color-outline) 45%, transparent);
     border-radius: var(--ui-radius-control);
     transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
   }

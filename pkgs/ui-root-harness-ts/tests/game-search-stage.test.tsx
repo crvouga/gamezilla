@@ -5,7 +5,7 @@ import { screen } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 
 describe('GameSearchStage', () => {
-  test('the wait is laid out as the game: the opponent's place, the board's, then the seat strip', () => {
+  test('the wait is laid out as the game: the opponent’s place, the board’s, then the seat strip', () => {
     renderUi(() => (
       <GameSearchStage
         motif="discs"

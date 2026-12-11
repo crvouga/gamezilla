@@ -180,8 +180,7 @@ export function stageChrome(stage: HTMLElement, box: HTMLElement): number {
   for (const row of stage.children) {
     if (row === box || !(row instanceof HTMLElement)) continue;
     const rect = row.getBoundingClientRect();
-    const beside =
-      rect.left >= board.right - 1 || rect.right <= board.left + 1;
+    const beside = rect.left >= board.right - 1 || rect.right <= board.left + 1;
     if (rect.height === 0 || beside) continue;
     const top = Math.round(rect.top);
     rows.set(top, Math.max(rows.get(top) ?? 0, Math.ceil(rect.height)));

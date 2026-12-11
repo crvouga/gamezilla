@@ -184,7 +184,9 @@
   }
 }
 @container game-column (max-width: 879.98px) {
-  [data-game-fixed="true"] [data-game-slot="history"] .list[data-layout="table"] {
+  [data-game-fixed="true"]
+    [data-game-slot="history"]
+    .list[data-layout="table"] {
     flex: 1 1 0;
     flex-direction: row-reverse;
     align-items: center;

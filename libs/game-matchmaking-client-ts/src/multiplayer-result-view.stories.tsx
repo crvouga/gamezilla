@@ -33,7 +33,11 @@ function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
       avatar: <StoryAvatar who="alice" size="lg" />,
       score: own,
       winner: own === '1',
-      detail: <P variant="caption" tone="secondary">{'1508'}</P>,
+      detail: (
+        <P variant="caption" tone="secondary">
+          {'1508'}
+        </P>
+      ),
     },
     {
       id: 'black',
@@ -41,7 +45,11 @@ function duel(own: string, theirs: string): MultiplayerResultShown['players'] {
       avatar: <StoryAvatar who="bob" size="lg" />,
       score: theirs,
       winner: theirs === '1',
-      detail: <P variant="caption" tone="secondary">{'1479'}</P>,
+      detail: (
+        <P variant="caption" tone="secondary">
+          {'1479'}
+        </P>
+      ),
     },
   ];
 }

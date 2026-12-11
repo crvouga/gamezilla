@@ -36,7 +36,7 @@ export function SearchRecentQueries(props: {
             {(query) => (
               <MenuRow
                 title={query}
-                leading={<HistoryIcon size={ROW_ICON_SIZE} tone="secondary" />}
+                leading={<HistoryIcon size={ROW_ICON_SIZE} />}
                 onClick={() => props.onSelect(query)}
                 dataSet={{ sensitive: 'true' }}
               />

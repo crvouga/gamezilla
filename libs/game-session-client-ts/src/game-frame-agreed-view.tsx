@@ -36,7 +36,7 @@ export function FrameOptionsPlace(
     <FramePlacePage
       {...props}
       screenId="game-session-setup-options"
-      back={<Trans>Back to setup</Trans>}
+      back={<Trans>Done</Trans>}
       title={<Trans>Options</Trans>}
       subtitle={
         <Show
@@ -216,7 +216,7 @@ export function FrameClockPlace(
       {...props}
       onClose={() => void save().then(() => props.onClose())}
       screenId="game-session-setup-clock"
-      back={<Trans>Back to setup</Trans>}
+      back={<Trans>Done</Trans>}
       title={<Trans>Clock and sides</Trans>}
       subtitle={<ClockSubtitle clock={props.clock} />}
     >
@@ -346,7 +346,7 @@ export function FramePrivateSetupPlace(
               operation={() => props.onRandomSetup()}
             />
             <Button
-              title={<Trans>Back to setup</Trans>}
+              title={<Trans>Done</Trans>}
               variant="outline"
               intent="neutral"
               size="lg"

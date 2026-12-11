@@ -61,7 +61,9 @@ export function MultiplayerResultCard(props: {
             )}
           </Show>
           <Show when={result().rating}>
-            <StackHorizontal justify="center">{result().rating}</StackHorizontal>
+            <StackHorizontal justify="center">
+              {result().rating}
+            </StackHorizontal>
           </Show>
           {props.children}
         </GameResultCard>

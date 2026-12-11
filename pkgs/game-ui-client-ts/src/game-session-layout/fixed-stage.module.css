@@ -68,11 +68,11 @@
     &:is(
         [data-board-workspace="true"],
         :has(
-            [data-board-sizing="width"],
-            [data-board-scores],
-            [data-component="PadPlayfield"],
-            [data-battleship-surface]
-          )
+          [data-board-sizing="width"],
+          [data-board-scores],
+          [data-component="PadPlayfield"],
+          [data-battleship-surface]
+        )
       )
       > [data-game-board] {
       flex: 1 1 0;
@@ -325,20 +325,17 @@
     > [data-game-board-stage]:has(> .information > .strip > *):is(
       [data-board-workspace="true"],
       :has(
-          [data-board-sizing="width"],
-          [data-board-scores],
-          [data-component="PadPlayfield"],
-          [data-battleship-surface]
-        )
+        [data-board-sizing="width"],
+        [data-board-scores],
+        [data-component="PadPlayfield"],
+        [data-battleship-surface]
+      )
     ) {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
 }
 @container game-column (min-width: 880px) {
-  .stage
-    > [data-game-board-stage]
-    > .information:has(> .strip > *)
-    > .status {
+  .stage > [data-game-board-stage] > .information:has(> .strip > *) > .status {
     flex: none;
     border-block-end: 1px solid var(--ui-color-border);
   }
