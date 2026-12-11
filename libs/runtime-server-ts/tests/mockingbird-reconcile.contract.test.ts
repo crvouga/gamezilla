@@ -26,12 +26,14 @@ test('the application schema reconciles twice over the Mockingbird wire server',
     dbScope,
     max: 1,
   });
+  let ids = 0;
   try {
     const args = {
       sqlClient,
       dbScope,
       logger: createNoopLogger(),
       clock: { now: () => 1_717_200_000_000 },
+      createId: () => `mockingbird-reconcile-${String(++ids)}`,
     };
     await reconcilePostgres(args);
     await reconcilePostgres(args);
