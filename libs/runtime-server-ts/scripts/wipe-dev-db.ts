@@ -1,4 +1,4 @@
-// @io-wall-ok process environment
+// @io-wall-ok process environment random
 
 import { join } from 'node:path';
 import { readDevVarsDatabaseUrl } from '@libs/db-server-ts/dev-vars';
@@ -124,6 +124,7 @@ async function main(): Promise<void> {
       logger: log,
       dbScope,
       clock: wallClock,
+      createId: () => crypto.randomUUID(),
     });
     log.info('wipe + reconcile finished');
     process.stdout.write(

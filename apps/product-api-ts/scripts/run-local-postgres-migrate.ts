@@ -1,4 +1,4 @@
-// @io-wall-ok process
+// @io-wall-ok process random
 
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { reconcilePostgres } from '@libs/runtime-server-ts/reconcile-postgres';
@@ -27,6 +27,7 @@ export async function runLocalMigrate(
       logger,
       dbScope,
       clock: wallClock,
+      createId: () => crypto.randomUUID(),
     });
   } finally {
     await pool.end();

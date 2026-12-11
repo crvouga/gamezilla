@@ -23,7 +23,10 @@ export type RecordingPortSeed = {
   readonly metas: readonly OwnedMeta[];
   readonly evals?: ReadonlyMap<string, Eval>;
   readonly defaultImprovement?: number;
+  readonly leaseHeldBy?: string;
 };
+
+export const RECORDED_EPOCH = 'recorded-stats-1';
 
 export class RecordingPort implements DbPort {
   private indexes: IndexInfo[];
@@ -33,6 +36,7 @@ export class RecordingPort implements DbPort {
   private readonly evals: Map<string, Eval>;
   private readonly defaultImprovement: number;
   private readonly mutable: boolean;
+  private leaseOwner: string | null;
   readonly executed: PlanAction[] = [];
   readonly writtenMeta: OwnedMeta[] = [];
 
@@ -46,6 +50,21 @@ export class RecordingPort implements DbPort {
     this.defaultImprovement =
       opts?.mutable === true ? 10 : (seed.defaultImprovement ?? 10);
     this.mutable = opts?.mutable === true;
+    this.leaseOwner = seed.leaseHeldBy ?? null;
+  }
+
+  async holdReconcileLease(owner: string, _ttlMs: number): Promise<boolean> {
+    if (this.leaseOwner !== null && this.leaseOwner !== owner) return false;
+    this.leaseOwner = owner;
+    return true;
+  }
+
+  async releaseReconcileLease(owner: string): Promise<void> {
+    if (this.leaseOwner === owner) this.leaseOwner = null;
+  }
+
+  seizeLease(owner: string): void {
+    this.leaseOwner = owner;
   }
 
   parseStatement(sql: string): ParsedStatement {

@@ -13,6 +13,7 @@ export type Config = {
   readonly createEstimatedMs: number;
   readonly dropEstimatedMs: number;
   readonly metaEstimatedMs: number;
+  readonly leaseMarginMs: number;
   readonly sqliteMaxOnlineBuildRows: number;
   readonly sqliteMaxCopyBytes: number;
 };
@@ -29,6 +30,7 @@ export const DEFAULT_CONFIG: Config = Object.freeze({
   createEstimatedMs: 30_000,
   dropEstimatedMs: 10_000,
   metaEstimatedMs: 100,
+  leaseMarginMs: 10 * 60 * 1000,
   sqliteMaxOnlineBuildRows: 100_000,
   sqliteMaxCopyBytes: 512 * 1024 * 1024,
 });

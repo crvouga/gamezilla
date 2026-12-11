@@ -5,7 +5,7 @@ import type {
   WorkloadManifest,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
-import { fixedClock, RecordingPort } from './recording-port';
+import { fixedClock, RECORDED_EPOCH, RecordingPort } from './recording-port';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE = asOwnedIndexName('autoidx_notes_deadbeef');
@@ -15,7 +15,9 @@ class UsedWhileRetiringPort extends RecordingPort {
 
   override async readIndexUsage(): Promise<UsageInfo[]> {
     this.reads += 1;
-    return [{ name: STALE, scans: this.reads === 1 ? 5 : 7 }];
+    return [
+      { name: STALE, scans: this.reads === 1 ? 5 : 7, epoch: RECORDED_EPOCH },
+    ];
   }
 }
 
@@ -45,11 +47,13 @@ describe('index used during retirement', () => {
           name: STALE,
           deprecatedAt: 0,
           usageAtDeprecation: 5,
+          usageEpoch: RECORDED_EPOCH,
           payload: '{}',
         },
       ],
     });
     const report = await reconcileIndexes({
+      leaseOwner: 'test-reconciler',
       manifest: NO_QUERIES,
       db,
       clock: fixedClock(31 * DAY_MS),

@@ -7,6 +7,7 @@ import type {
   WorkloadManifest,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { HarnessDbOptions } from './db';
+import { HARNESS_STATS_EPOCH } from './db';
 
 export const SAFETY_DAY_MS = 86_400_000;
 export const SAFETY_NOW = 31 * SAFETY_DAY_MS;
@@ -78,6 +79,7 @@ function retirementFixture(name: string): SafetyFixture {
     name: SAFETY_INDEX,
     deprecatedAt: 0,
     usageAtDeprecation: baseline,
+    usageEpoch: HARNESS_STATS_EPOCH,
     payload: '{}',
   };
   return {

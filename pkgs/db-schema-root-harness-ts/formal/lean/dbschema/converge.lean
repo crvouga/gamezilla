@@ -43,7 +43,13 @@ theorem planTable_nil_of_satisfies {N : Nat} {d : DTable} {tb : Table} {db : Db}
     have hnN : n < N := List.mem_range.mp hn
     unfold colRepair
     cases hc : tb.cols n with
-    | none => rfl
+    | none =>
+        by_cases hn0 : n = idName
+        · subst hn0
+          obtain ⟨col', hc', _⟩ := c1 idName hnN Ty.text rfl
+          rw [hc] at hc'
+          cases hc'
+        · simp [hn0]
     | some col =>
         cases hd : d.desiredTy n with
         | some ty =>

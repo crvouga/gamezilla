@@ -140,6 +140,7 @@ export const tune = defineAction({
   name: 'tune',
   act: async (s: IndexTuning) => {
     s.tuner.lastReport = await reconcileIndexes({
+      leaseOwner: 'harness-reconciler',
       manifest: s.tuner.manifest,
       db: s.tuner.db,
       clock: s.tuner.clock,

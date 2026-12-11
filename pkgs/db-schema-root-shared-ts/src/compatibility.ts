@@ -349,6 +349,14 @@ function classifyMissingColumns(args: {
   const { tableName, existing, desired, out } = args;
   for (const [colName, declaredCol] of desired) {
     if (findColumn(existing, colName)) continue;
+    if (colName === 'id') {
+      out.drift.push({
+        path: `${tableName}.id`,
+        message:
+          'primary key column is missing from an existing table — adding it would leave a nullable id, so reconcile refuses; restore the id column by hand',
+      });
+      continue;
+    }
     const kind: DeltaKind = hasLifecycleSource(declaredCol)
       ? 'expand'
       : 'additive';
