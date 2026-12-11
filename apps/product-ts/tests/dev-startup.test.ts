@@ -119,6 +119,11 @@ describe('development client startup', () => {
     keepsHarnessAndLucideBarrelOffBootGraph
   );
 
+  test('uses a build-time flag for the test mutation hook', () => {
+    const hook = source('libs/app-root-shared-ts/src/test-mutations.ts');
+    expect(hook).toContain("import.meta.env.VITE_TEST_HOOKS !== '1'");
+  });
+
   test(
     'keeps all-dialect and incubating barrels off the boot path',
     keepsAllDialectAndIncubatingBarrelsOffBootPath
