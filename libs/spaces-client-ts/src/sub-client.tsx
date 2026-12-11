@@ -8,6 +8,7 @@ import {
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
+import { preloadSpaceRoomComposer } from './games-bootstrap-from-plugins';
 import {
   AppGamesProvider,
   type GameRegistrySource,
@@ -46,7 +47,11 @@ function createSpaceScreen(registry: GameRegistrySource) {
           prefetchSpaceConfirmationModals().catch(() => undefined),
         ]
       : [prefetchSpaceConfirmationModals().catch(() => undefined)];
-    const [loaded] = await Promise.all([SPACE_SCREEN.load(), ...tasks]);
+    const [loaded] = await Promise.all([
+      SPACE_SCREEN.load(),
+      preloadSpaceRoomComposer(),
+      ...tasks,
+    ]);
     return loaded;
   });
 }
