@@ -228,7 +228,8 @@ const SAMPLE_GAMES: readonly GameClientDefinition[] = [
   }),
 ];
 
-async function openHostSpaceRoom() {
+async function openHostSpaceRoom(options: { readonly synced?: boolean } = {}) {
+  let synced = options.synced ?? true;
   const base = await openSpaceRoom(SPACE_ID);
   const baseSnapshot = base.getSnapshot.bind(base);
   const baseSubscribe = base.subscribe.bind(base);
@@ -237,11 +238,15 @@ async function openHostSpaceRoom() {
   let shownScreen = GAME_HOME_SCREEN;
   const listeners = new Set<() => void>();
   return Object.assign(base, {
+    sync: () => {
+      synced = true;
+      for (const listener of listeners) listener();
+    },
     getSnapshot: () => ({
       ...baseSnapshot(),
-      ...RoomMetaAttr.isSynced(true),
       ...GamesRoomAttr.selected(selected),
       ...GamesRoomAttr.screen(shownScreen),
+      ...RoomMetaAttr.isSynced(synced),
     }),
     subscribe: (listener: () => void) => {
       const unsub = baseSubscribe(listener);
@@ -428,9 +433,14 @@ function SpaceActionsTestTree(props: {
   );
 }
 
-async function mountMenu(args: { readonly kv: KvImplInMemory }) {
+async function mountMenu(args: {
+  readonly kv: KvImplInMemory;
+  readonly synced?: boolean;
+}) {
   const time = createHarnessClock();
-  const room = await openHostSpaceRoom();
+  const room = await openHostSpaceRoom(
+    args.synced === undefined ? {} : { synced: args.synced }
+  );
   const engine = createHostEngine();
   const store = new SecureStorageStore({
     getItem: () => Promise.resolve(USER_ID),
@@ -525,6 +535,25 @@ test('visiting a game action records it under Recent actions and persists across
       'puzzle-library'
     );
   });
+});
+
+// regression: host-game-tap-before-room-syncs
+test('a game tapped before the room syncs opens at once and reaches the room once it syncs', async () => {
+  const { room } = await mountMenu({ kv: new KvImplInMemory(), synced: false });
+
+  fireEvent.click(screen.getByTestId(Handles.gameMenu('example-puzzle')));
+  await waitFor(() => {
+    expect(screen.getByTestId('dummy-open-puzzles')).toBeTruthy();
+  });
+  expect(GamesRoomAttr.selected.from(room.getSnapshot())).toBeNull();
+
+  room.sync();
+  await waitFor(() => {
+    expect(GamesRoomAttr.selected.from(room.getSnapshot())).toBe(
+      'example-puzzle'
+    );
+  });
+  expect(screen.getByTestId('dummy-open-puzzles')).toBeTruthy();
 });
 
 test('a guest does not see host Quick actions or Recent actions', () => {
