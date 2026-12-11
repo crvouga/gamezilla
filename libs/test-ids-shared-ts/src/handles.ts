@@ -72,6 +72,8 @@ export const Handles = {
   spaceAddQuery: 'space-add-query',
   spaceAddPerson: (memberId: string) => `space-add-person-${memberId}`,
   spaceAddSuccess: 'space-add-success',
+  spaceAddFailed: 'space-add-failed',
+  spaceAddRetry: 'space-add-retry',
   spaceRemovePerson: (memberId: string) => `space-remove-person-${memberId}`,
   spaceRemoveConfirm: 'space-remove-confirm',
   spaceRemoveSuccess: 'space-remove-success',
