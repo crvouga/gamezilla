@@ -192,6 +192,9 @@
   .whole[data-scrolls="true"] {
     max-inline-size: 100%;
   }
+  :global([data-place="private-setup"]) .whole[data-scrolls="true"] {
+    max-inline-size: min(100%, max(16rem, calc(100dvh - 27rem)));
+  }
 }
 @container game-column (min-width: 880px) {
   [data-game-fixed="true"]

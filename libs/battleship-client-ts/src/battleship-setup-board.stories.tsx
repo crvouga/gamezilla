@@ -45,11 +45,11 @@ const meta = {
   argTypes: {
     initialPlacement: {
       control: 'select',
-      options: ['responsive', 'full', 'enlarged'],
+      options: ['full', 'enlarged'],
     },
   },
   args: {
-    initialPlacement: 'responsive',
+    initialPlacement: 'full',
     setup: '',
     side: 'white',
     locked: false,
@@ -60,14 +60,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nothing placed: the Carrier is chosen first, across, and every cell takes its bow. */
+/**
+ * Nothing placed: the whole board, as in every big Battleship game, with the
+ * Carrier chosen first, across, and every cell taking its bow.
+ */
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
-    if (window.innerWidth >= 640) return;
-    await checkSetupWorkspace(canvasElement);
-    await checkSetupPlacementBounds(
-      within(canvasElement).getByTestId('game-session-setup-precision-cell-a1')
-    );
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.queryByTestId('game-session-setup-precision')
+    ).toBeNull();
+    const bow = canvas.getByTestId('game-session-setup-cell-a1');
+    await userEvent.click(bow);
+    await expect(bow).toHaveAccessibleName('A1: Carrier');
   },
 };
 

@@ -80,7 +80,7 @@ test.each([
   }
 );
 
-test('phone multiplayer setup arranges the literal fleet through the default precision controls', async () => {
+test('phone multiplayer setup arranges the literal fleet on the whole board', async () => {
   // regression: battleship-phone-setup-automation
   const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   Object.defineProperty(window, 'matchMedia', {
@@ -95,10 +95,10 @@ test('phone multiplayer setup arranges the literal fleet through the default pre
     const { board, setup } = setupBoardDriver(BLUE);
     session.driver = board;
     await session.driver.launch();
-    await session.driver.get('setup-precision-cell-a1').expect.visible();
+    await session.driver.get('setup-cell-a1').expect.visible();
     await battleshipAutomation.arrange?.(session.driver, 'setup', RED);
     expect(setup()).toBe(RED);
-    await session.driver.get('setup-precision-cell-j10').expect.visible();
+    await session.driver.get('setup-cell-j10').expect.visible();
   } finally {
     await session.driver?.close();
     session.driver = undefined;

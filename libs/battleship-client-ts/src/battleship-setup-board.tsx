@@ -10,13 +10,12 @@ import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-present
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { RefreshCwIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
-import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
-import { createSignal, createUniqueId, Show, untrack } from 'solid-js';
+import { createSignal, createUniqueId, Show } from 'solid-js';
 import {
   COLUMN_LABELS,
   orientationName,
@@ -240,17 +239,8 @@ function SetupOverview(props: {
   );
 }
 
-function createEnlargement(
-  initialPlacement: 'responsive' | 'full' | 'enlarged' | undefined
-) {
-  const phone = createMediaQuery('(max-width: 639px)');
-  return createSignal(
-    untrack(
-      () =>
-        initialPlacement === 'enlarged' ||
-        ((initialPlacement ?? 'responsive') === 'responsive' && phone())
-    )
-  );
+function createEnlargement(initialPlacement: 'full' | 'enlarged' | undefined) {
+  return createSignal(initialPlacement === 'enlarged');
 }
 
 function SetupLockedNotice(props: {
@@ -333,8 +323,8 @@ function SetupPrecisionWorkspace(props: {
  */
 export function BattleshipSetupBoard(
   props: GameSetupBoardProps & {
-    /** Responsive starts enlarged below 640px; an explicit choice lasts until unmount. */
-    initialPlacement?: 'responsive' | 'full' | 'enlarged';
+    /** Starts on the whole board, as on every screen size, unless `enlarged`. */
+    initialPlacement?: 'full' | 'enlarged';
   }
 ): JSX.Element {
   const setup = createSetupController(props);
