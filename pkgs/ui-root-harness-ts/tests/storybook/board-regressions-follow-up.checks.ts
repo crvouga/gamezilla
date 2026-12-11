@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../storybook/browser-test';
 import { verifyBoardRegression } from './board-regression-verifier';
 
 test('screens-games-word-tiles-board--assign-a-blank 390 regression word-tiles-blank-assignment-context', async ({

@@ -1,4 +1,7 @@
-import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  createFitObserver,
+  settleBeforePaint,
+} from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type UiCuePort,
   useUiCue,
@@ -153,6 +156,7 @@ export function BattleshipWholeBoard(props: {
     <div
       ref={setBoard}
       class={styles['whole']}
+      data-board-fits="itself"
       data-finished={String(props.finished === true)}
       data-scrolls={String(props.scrolls === true)}
       style={{
@@ -230,7 +234,7 @@ export function createWholeBoardFit(
 
 type StageRoom = NonNullable<ReturnType<typeof stageRoom>>;
 
-type WholeBoardObserver = ReturnType<typeof createFrameResizeObserver>;
+type WholeBoardObserver = ReturnType<typeof createFitObserver>;
 
 function observeStageRoom(
   observer: WholeBoardObserver,
@@ -298,24 +302,27 @@ function watchWholeBoard(
   view: Window,
   setFit: Setter<number | undefined>
 ): () => void {
-  const observer = createFrameResizeObserver(view, () => read());
-  observer?.observe(whole);
   const watched = new Set<Element>();
   const read = () => {
     const room = stageRoom(whole, view);
     if (room === undefined) {
       setFit(undefined);
-      return;
+      return undefined;
     }
     observeStageRoom(observer, watched, room);
     const width = whole.getBoundingClientRect().width;
-    if (width <= 0) return;
+    if (width <= 0) return undefined;
     const next = wholeBoardFit(fitInput(whole, room, width));
     setFit((last) => steadyFit(last, next));
+    return next;
   };
+  const observer = createFitObserver(view, read);
+  observer?.observe(whole);
   read();
+  const cancelSettle = settleBeforePaint(view, read);
   view.addEventListener('resize', read);
   return () => {
+    cancelSettle();
     observer?.disconnect();
     view.removeEventListener('resize', read);
   };

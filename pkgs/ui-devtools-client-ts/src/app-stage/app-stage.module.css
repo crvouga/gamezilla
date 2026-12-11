@@ -3,11 +3,7 @@
   opacity: 0.8;
   color: var(--ui-color-text);
   box-shadow: var(--ui-shadow-float);
-  transition:
-    left var(--ui-duration-fast) var(--ui-easing-standard),
-    right var(--ui-duration-fast) var(--ui-easing-standard),
-    top var(--ui-duration-fast) var(--ui-easing-standard),
-    opacity var(--ui-duration-fast) var(--ui-easing-standard);
+  transition: opacity var(--ui-duration-fast) var(--ui-easing-standard);
   -webkit-touch-callout: none;
 }
 

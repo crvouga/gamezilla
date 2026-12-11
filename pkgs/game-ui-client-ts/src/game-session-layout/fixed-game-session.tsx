@@ -101,6 +101,7 @@ function StageInformation(props: StageInformationProps): JSX.Element {
             aria-label={t`Game status`}
             grow
             fill
+            hideScrollbar
             flushEdge={false}
             edgeInset={false}
           >

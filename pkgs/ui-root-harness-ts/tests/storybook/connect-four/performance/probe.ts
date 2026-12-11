@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { expect, type TestInfo, test } from '@playwright/test';
+import type { TestInfo } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import { measureDrop, openBoard } from '../capture';
 import { finishTiming, startTiming } from '../timing';
 

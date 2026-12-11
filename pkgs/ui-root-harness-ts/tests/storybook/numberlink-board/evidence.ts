@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { expect } from '../../../storybook/browser-test';
 import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 
 export async function openStory(

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../../storybook/browser-test';
 import { captureBattleEvidence, openBattleStory } from '../evidence';
 
 function cellLabels(cells: Element[]): (string | null)[] {

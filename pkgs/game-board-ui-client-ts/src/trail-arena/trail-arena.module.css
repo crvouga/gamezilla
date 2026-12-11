@@ -3,6 +3,7 @@
   position: relative;
   width: var(--arena-size);
   margin-inline: auto;
+  container-type: inline-size;
   border-radius: var(--ui-radius-card);
   background: none;
   overflow: visible;
@@ -266,6 +267,7 @@
   position: absolute;
   inset-block-start: var(--ui-space-2);
   inset-inline-end: var(--ui-space-2);
+  inline-size: min(13rem, 60%);
 }
 .cameraPicker:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
@@ -279,6 +281,5 @@
 }
 
 .arena[data-clear-corner="right"] .cameraPicker {
-  inset-inline-end: auto;
-  inset-inline-start: var(--ui-space-2);
+  translate: calc(100% + 2 * var(--ui-space-2) - 100cqi);
 }

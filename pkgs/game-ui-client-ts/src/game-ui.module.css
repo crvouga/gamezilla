@@ -283,12 +283,24 @@
 }
 .turnPill {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: var(--ui-space-3);
   min-width: 0;
   max-width: 100%;
   min-height: 44px;
   padding: var(--ui-space-2) var(--ui-space-4);
+}
+.turnPill > * {
+  align-self: center;
+}
+.turnPill > .turnBody {
+  align-self: stretch;
+}
+.turnBody > .turnWords {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
 }
 .turn[data-look="plain"] .turnPill {
   min-height: 0;
@@ -311,6 +323,10 @@
   align-items: baseline;
   gap: var(--ui-space-2);
   flex-shrink: 0;
+}
+.countdownLabel {
+  display: grid;
+  justify-items: start;
 }
 .stat {
   display: flex;
@@ -435,6 +451,7 @@
 
 .thinking {
   display: inline-flex;
+  margin-inline-start: var(--ui-space-1);
   flex: none;
   align-items: center;
   gap: var(--ui-space-1);

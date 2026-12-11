@@ -5,7 +5,11 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
-import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
+import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
+import {
+  FormScreen,
+  type FormScreenProps,
+} from '@pkgs/ui-root-client-ts/form-screen';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -18,7 +22,7 @@ import {
   TraitCombobox,
 } from './avatar-editor-pickers';
 import { AvatarEditorSeedField } from './avatar-editor-seed-field';
-import { avatarStyle } from './avatar-style';
+import { avatarStyle, avatarStyleSettled } from './avatar-style';
 import { selectedVariantForField } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
@@ -49,19 +53,23 @@ export type AvatarEditorScreenViewProps = {
   readonly onSave: () => Promise<void>;
 };
 
-function AvatarPreviewSlot(props: {
-  ready: boolean;
-  config: AvatarConfig;
-  seedFallback: string;
+function EditorLoading(props: {
+  breadcrumbs: FormScreenProps['breadcrumbs'];
 }): JSX.Element {
   return (
-    <Show when={props.ready} fallback={<Spinner size="lg" />}>
-      <ProfileDiceBearAvatar
-        config={props.config}
-        fallbackSeed={props.seedFallback}
-        size={HERO_SIZE}
-      />
-    </Show>
+    <ContentScreen
+      screenId="avatar-editor"
+      breadcrumbs={props.breadcrumbs}
+      width="menu"
+    >
+      <Grid columns={{ base: 1, lg: 2 }} align="start" gap="lg">
+        <Card>
+          <AvatarHero size={HERO_SIZE}>
+            <Spinner size="lg" />
+          </AvatarHero>
+        </Card>
+      </Grid>
+    </ContentScreen>
   );
 }
 
@@ -126,29 +134,23 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
     <Grid columns={{ base: 1, lg: 2 }} align="start" gap="lg">
       <Card>
         <AvatarHero size={HERO_SIZE}>
-          <AvatarPreviewSlot
-            ready={props.status === 'ready'}
+          <ProfileDiceBearAvatar
             config={heroConfig()}
-            seedFallback={props.seedFallback}
+            fallbackSeed={props.seedFallback}
+            size={HERO_SIZE}
           />
         </AvatarHero>
         {props.notice}
-        <Show when={props.status === 'ready'}>
-          <AvatarEditorSeedField
-            seed={props.draft.seed}
-            onSeedChange={(seed) =>
-              props.onDraftChange({ ...props.draft, seed })
-            }
-            onRandomize={() => props.onRandomizeSeed()}
-            onCopy={() => props.onCopySeed()}
-          />
-        </Show>
+        <AvatarEditorSeedField
+          seed={props.draft.seed}
+          onSeedChange={(seed) => props.onDraftChange({ ...props.draft, seed })}
+          onRandomize={() => props.onRandomizeSeed()}
+          onCopy={() => props.onCopySeed()}
+        />
       </Card>
-      <Show when={props.status === 'ready'}>
-        <StackVertical gap="md">
-          <StyleAndTraits {...props} />
-        </StackVertical>
-      </Show>
+      <StackVertical gap="md">
+        <StyleAndTraits {...props} />
+      </StackVertical>
     </Grid>
   );
 }
@@ -162,6 +164,16 @@ export function AvatarEditorScreenView(
   props: AvatarEditorScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
+  const breadcrumbs = (): FormScreenProps['breadcrumbs'] => [
+    { name: <Trans>Profile</Trans>, onClick: () => props.onBack() },
+    { name: <Trans>Avatar</Trans> },
+  ];
+  const opened = createMemo<boolean>(
+    (was) =>
+      was === true ||
+      (props.status === 'ready' &&
+        avatarStyleSettled(avatarStyleKey(props.draft)))
+  );
   return (
     <>
       <ConfirmationModal
@@ -175,31 +187,33 @@ export function AvatarEditorScreenView(
         confirmDataSet={{ testid: Handles.profileAvatarDiscardConfirm }}
         cancelDataSet={{ testid: Handles.profileAvatarDiscardKeep }}
       />
-      <FormScreen
-        screenId="avatar-editor"
-        breadcrumbs={[
-          { name: <Trans>Profile</Trans>, onClick: () => props.onBack() },
-          { name: <Trans>Avatar</Trans> },
-        ]}
-        cancel={{
-          label: <Trans>Cancel</Trans>,
-          onClick: () => props.onBack(),
-          dataSet: { testid: Handles.profileAvatarCancel },
-        }}
-        submit={{
-          label: <Trans>Save</Trans>,
-          loadingLabel: <Trans>Saving…</Trans>,
-          successLabel: t`Saved`,
-          errorLabel: t`Couldn't save`,
-          operation: () => props.onSave(),
-          get disabled() {
-            return !props.canSave;
-          },
-          dataSet: { testid: Handles.profileAvatarSave },
-        }}
+      <Show
+        when={opened()}
+        fallback={<EditorLoading breadcrumbs={breadcrumbs()} />}
       >
-        <EditorContent {...props} />
-      </FormScreen>
+        <FormScreen
+          screenId="avatar-editor"
+          breadcrumbs={breadcrumbs()}
+          cancel={{
+            label: <Trans>Cancel</Trans>,
+            onClick: () => props.onBack(),
+            dataSet: { testid: Handles.profileAvatarCancel },
+          }}
+          submit={{
+            label: <Trans>Save</Trans>,
+            loadingLabel: <Trans>Saving…</Trans>,
+            successLabel: t`Saved`,
+            errorLabel: t`Couldn't save`,
+            operation: () => props.onSave(),
+            get disabled() {
+              return !props.canSave;
+            },
+            dataSet: { testid: Handles.profileAvatarSave },
+          }}
+        >
+          <EditorContent {...props} />
+        </FormScreen>
+      </Show>
     </>
   );
 }

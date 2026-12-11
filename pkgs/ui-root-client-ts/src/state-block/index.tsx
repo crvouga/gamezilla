@@ -16,6 +16,11 @@ export type StateBlockProps = {
   variant?: StateBlockVariant | undefined;
   /** Defaults to `center`. */
   align?: StateBlockAlign | undefined;
+  /**
+   * Start at the top instead of the middle, so the icon and title stay put
+   * while the words and actions under them come and go with the state.
+   */
+  anchored?: boolean | undefined;
   children: JSX.Element;
   /** ARIA role for the block (`status`, `alert`, …). */
   role?: 'status' | 'alert' | 'region' | undefined;
@@ -47,7 +52,8 @@ export function StateBlock(props: StateBlockProps): JSX.Element {
       class={[
         'box w-full',
         {
-          'items-center justify-center px-4': centered(),
+          'items-center px-4': centered(),
+          'justify-center': centered() && props.anchored !== true,
           'items-start justify-start': !centered(),
           'flex-1 py-12': isFill() && centered(),
           'py-8': !(isFill() && centered()),

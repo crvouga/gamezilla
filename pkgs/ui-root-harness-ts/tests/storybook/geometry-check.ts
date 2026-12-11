@@ -9,7 +9,8 @@ import {
   geometryProbeScript,
 } from '@pkgs/a11y-shared-ts/geometry-script';
 import type { GeometrySnapshot } from '@pkgs/a11y-shared-ts/geometry-snapshot';
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from '../../storybook/browser-test';
 
 export async function expectUsableGeometry(page: Page): Promise<void> {
   const snapshot = await page.evaluate<GeometrySnapshot>(

@@ -9,6 +9,7 @@ import {
   REQUESTS_SHOWN,
   useOpenRequester,
 } from './friend-requests-aside';
+import { NoFriendRequests } from './no-friend-requests';
 import { useFriendRequests } from './use-friend-requests';
 
 /**
@@ -16,7 +17,8 @@ import { useFriendRequests } from './use-friend-requests';
  * friends list), which has no column beside it, presentational: one
  * "Friend requests" row with how many are waiting, which opens to the same
  * requesters the desktop column lists (each opens their profile, where it
- * is answered). Nothing while nobody is waiting.
+ * is answered). It stands there with nobody waiting too, so a request that
+ * arrives never pushes the list below it.
  */
 export function FriendRequestsEntryView(props: {
   /** Who asked to be friends, by account id, newest first. */
@@ -27,7 +29,7 @@ export function FriendRequestsEntryView(props: {
   const [expanded, setExpanded] = createSignal(false);
   const count = (): number => props.incomingIds.length;
   return (
-    <Show when={count() > 0}>
+    <Show when={count() > 0} fallback={<NoFriendRequests />}>
       <MenuList>
         <MenuRow
           title={<Trans>Friend requests</Trans>}

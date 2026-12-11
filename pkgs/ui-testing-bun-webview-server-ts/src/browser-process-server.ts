@@ -6,6 +6,7 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { TraceBrowserCall } from './browser-call-diagnostics';
+import { type LayoutWatch, throwLayoutProblems } from './chrome-layout-watch';
 import type { CdpCommands, Screencast } from './chrome-screencast';
 import {
   documentMarker,
@@ -22,6 +23,7 @@ import {
 export type BrowserDevice = {
   readonly driver: Driver & { get(id: string, scope?: 'document'): DriverNode };
   readonly view: object;
+  readonly layout: LayoutWatch;
   readonly screencast?: Screencast & CdpCommands;
   readonly console?: readonly string[];
   readonly network?: readonly string[];
@@ -219,6 +221,23 @@ async function invokeView(
   return invokeMethod(device, call);
 }
 
+async function closeDevice(device: BrowserDevice): Promise<void> {
+  try {
+    await device.layout.settle();
+  } finally {
+    await device.close();
+  }
+  throwLayoutProblems(device.layout);
+}
+
+function continuesTheTest(call: BrowserCall): boolean {
+  return (
+    call.target === 'node' ||
+    call.target === 'document-node' ||
+    (call.target === 'driver' && call.method === 'key')
+  );
+}
+
 async function invoke(
   device: BrowserDevice,
   call: BrowserCall
@@ -227,7 +246,7 @@ async function invoke(
     return invokeScreencast(device.screencast, call.method);
   if (call.target === 'view') return invokeView(device, call);
   if (call.target === 'driver' && call.method === 'close')
-    return device.close();
+    return closeDevice(device);
   return invokeMethod(device, call);
 }
 
@@ -254,18 +273,17 @@ async function runRequest(
 ): Promise<unknown> {
   const current = context.device;
   if (current === null) throw invalidRequest();
-  context.send({ id: request.id, stage: 'executing' });
-  const value =
-    isTracedCall(call) && current.traceCall
-      ? await current.traceCall(
-          () => invoke(current, call),
-          (operation) =>
-            context.send({ id: request.id, stage: 'executing', operation })
-        )
-      : await invoke(current, call);
   if (call.target === 'driver' && call.method === 'close')
     context.device = null;
-  return value;
+  if (continuesTheTest(call)) throwLayoutProblems(current.layout);
+  context.send({ id: request.id, stage: 'executing' });
+  return isTracedCall(call) && current.traceCall
+    ? current.traceCall(
+        () => invoke(current, call),
+        (operation) =>
+          context.send({ id: request.id, stage: 'executing', operation })
+      )
+    : invoke(current, call);
 }
 
 function enqueueRequest(

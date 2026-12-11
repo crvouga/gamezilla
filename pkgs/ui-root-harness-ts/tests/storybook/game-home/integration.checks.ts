@@ -1,12 +1,7 @@
 // @io-wall-ok network
 import { readFileSync } from 'node:fs';
-import {
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-  test,
-} from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
 async function expectArtwork(row: Locator, name: string) {

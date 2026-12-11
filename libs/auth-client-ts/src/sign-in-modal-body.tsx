@@ -1,7 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { ModalBody } from '@pkgs/ui-root-client-ts/modal-parts';
 import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
@@ -33,24 +32,26 @@ export function SignInModalBody(props: {
   return (
     <ModalBody>
       <StackVertical self="stretch" gap="sm" paddingTop="xs">
-        <Show
-          when={methodsLoading()}
-          fallback={
-            <Show when={anyMethod()}>
-              <P variant="caption">
-                <Trans>Choose a sign-in method</Trans>
-              </P>
-            </Show>
-          }
-        >
-          <LoadingState caption={<Trans>Loading sign-in methods…</Trans>} />
-        </Show>
+        <P variant="caption">
+          <Show
+            when={methodsLoading() || anyMethod()}
+            fallback={
+              props.signInUnavailableReason ?? (
+                <Trans>Sign-in is not available.</Trans>
+              )
+            }
+          >
+            <Trans>Choose a sign-in method</Trans>
+          </Show>
+        </P>
 
         <ContinueWithEmailButton onClick={props.onContinueWithEmail} />
 
         <Show
           when={!methodsLoading()}
-          fallback={<AbsentWhilePending reason="trailing" />}
+          fallback={
+            <LoadingState caption={<Trans>Loading sign-in methods…</Trans>} />
+          }
         >
           <For each={props.providers}>
             {(provider) => (
@@ -62,17 +63,6 @@ export function SignInModalBody(props: {
               />
             )}
           </For>
-        </Show>
-
-        <Show
-          when={!methodsLoading() && !anyMethod()}
-          fallback={<AbsentWhilePending reason="trailing" />}
-        >
-          <P variant="caption">
-            {props.signInUnavailableReason ?? (
-              <Trans>Sign-in is not available.</Trans>
-            )}
-          </P>
         </Show>
       </StackVertical>
     </ModalBody>

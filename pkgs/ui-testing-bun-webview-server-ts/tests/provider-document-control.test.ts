@@ -6,6 +6,7 @@ import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server
 import { chromeDocumentVisibility } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-document-visibility';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import { visibilityScript } from '@pkgs/ui-testing-bun-webview-shared-ts/visibility-script';
+import { stillLayout } from './browser-driver.fixture';
 
 async function chooserRead(
   evaluate: (script: string) => Promise<unknown>,
@@ -26,7 +27,7 @@ async function chooserRead(
   });
   const replies: unknown[] = [];
   const handler = createBrowserRequestHandler(
-    async () => ({ view, driver, close: async () => {} }),
+    async () => ({ view, driver, layout: stillLayout, close: async () => {} }),
     (reply) => replies.push(reply)
   );
   await handler.handle({ id: 1, open: {} });

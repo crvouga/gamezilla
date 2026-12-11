@@ -1,5 +1,6 @@
 // @io-wall-ok timers
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { captureBoard, openBoard } from './capture';
 
 type DropSample = { time: number; top: number; animations: string[] };

@@ -1,5 +1,5 @@
 import { dynamic, type JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import type { ButtonPhase } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
@@ -153,7 +153,7 @@ function ButtonIdleContent(props: ButtonContentProps): JSX.Element {
     props.icon !== undefined || props.startIcon !== undefined;
   const hasTrailing = (): boolean => props.endIcon !== undefined;
   return (
-    <div class={`box ${rowClass()} ${props.size.gapClass}`}>
+    <div class={`box max-w-full min-w-0 ${rowClass()} ${props.size.gapClass}`}>
       <Show when={hasLeading()}>
         <SizedLeadingIcon {...props} />
         <Show when={props.startIcon !== undefined}>
@@ -200,7 +200,7 @@ function ButtonLoadingContent(props: {
 
 function ButtonLoadingFace(props: ButtonContentProps): JSX.Element {
   return (
-    <div class="box grid min-w-0">
+    <div class="box grid max-w-full min-w-0">
       <div
         class={`opacity-0 pointer-events-none box col-start-1 row-start-1 ${rowClass()}`}
         aria-hidden="true"
@@ -220,7 +220,51 @@ function ButtonLoadingFace(props: ButtonContentProps): JSX.Element {
   );
 }
 
+function ButtonReserve(props: {
+  size: ButtonSizeSpec;
+  label: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <Show when={typeof props.label === 'string' ? props.label : undefined}>
+      {(label) => (
+        <span
+          class={`btnReserve text textBodyBold whitespace-nowrap max-w-full ${props.size.gutterClass}`}
+          data-reserve={label()}
+          aria-hidden="true"
+        />
+      )}
+    </Show>
+  );
+}
+
 export function ButtonContent(props: ButtonContentProps): JSX.Element {
+  const title = createMemo(() => props.labels.title);
+  const worked = createMemo(
+    (before: boolean | undefined) => before === true || props.phase !== 'idle'
+  );
+  const face = createMemo(() => ({ title: title(), phase: props.phase }));
+  return (
+    <>
+      <Show when={worked()}>
+        <ButtonReserve size={props.size} label={props.labels.loadingLabel} />
+      </Show>
+      <Show when={face()} keyed>
+        {(shown) => (
+          <ButtonFace
+            {...props}
+            phase={shown.phase}
+            labels={{
+              title: shown.title,
+              loadingLabel: props.labels.loadingLabel,
+            }}
+          />
+        )}
+      </Show>
+    </>
+  );
+}
+
+function ButtonFace(props: ButtonContentProps): JSX.Element {
   return (
     <Show
       when={props.phase === 'idle'}

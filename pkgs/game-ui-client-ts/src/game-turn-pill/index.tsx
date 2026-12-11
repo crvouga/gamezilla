@@ -1,3 +1,4 @@
+import { SwapText } from '@pkgs/ui-root-client-ts/text';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -44,11 +45,21 @@ export type GameTurnPillProps = {
   dataSet?: ComponentDataSet;
 };
 
-function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
+function said(words: {
+  readonly title: JSX.Element;
+  readonly thinking?: boolean | undefined;
+}): JSX.Element {
+  const title = words.title;
+  return words.thinking === true ? [title, <ThinkingMark />] : title;
+}
+
+function PillWords(
+  props: GameTurnPillProps & { yours: boolean; thinking?: boolean }
+): JSX.Element {
   const plain = (): boolean => props.look === 'plain';
   return (
     <div
-      class="box min-w-0"
+      class={`${styles['turnWords']} box min-w-0`}
       role={props.live === true ? 'status' : undefined}
       aria-live={props.live === true ? 'polite' : undefined}
       aria-atomic={props.live === true ? 'true' : undefined}
@@ -66,13 +77,13 @@ function PillWords(props: GameTurnPillProps & { yours: boolean }): JSX.Element {
           },
         ]}
       >
-        {props.title}
+        <SwapText>{said(props)}</SwapText>
       </div>
       <Show when={props.detail}>
         <div
           class={['text textCaption', { 'text-on-primary-soft': props.yours }]}
         >
-          {props.detail}
+          <SwapText>{props.detail}</SwapText>
         </div>
       </Show>
     </div>
@@ -191,15 +202,16 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
           </span>
         </Show>
         <div
-          class="box shrink min-w-0 gap-1"
+          class={`${styles['turnBody']} box shrink min-w-0 gap-1`}
           {...dataAttrs({ component: 'GameTurnPillBody' })}
         >
-          <PillWords {...props} yours={yours()} />
+          <PillWords
+            {...props}
+            yours={yours()}
+            thinking={props.emphasis === 'thinking' && tone() === 'neutral'}
+          />
           <Show when={props.note}>{props.note}</Show>
         </div>
-        <Show when={props.emphasis === 'thinking' && tone() === 'neutral'}>
-          <ThinkingMark />
-        </Show>
       </div>
       <Show when={props.trailing}>
         <div class={styles['playerTrailing']}>{props.trailing}</div>

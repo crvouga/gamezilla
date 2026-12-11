@@ -56,6 +56,8 @@ export function EmbeddedFrame(props: EmbeddedFrameProps): JSX.Element {
           class="box flex-1 w-full h-full border-0"
           title={props.title}
           src={src()}
+          width="100%"
+          height="100%"
           data-testid={props.testId}
           data-component={componentId('EmbeddedFrame')}
         />

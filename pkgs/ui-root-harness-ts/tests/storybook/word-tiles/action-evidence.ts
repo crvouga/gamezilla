@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
-import { type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test } from '../../../storybook/browser-test';
 import { markEvidencePhase } from './evidence';
 
 function waitForTaskSample({

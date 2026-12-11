@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 
 export async function point(locator: Locator) {
   const b = await locator.boundingBox();

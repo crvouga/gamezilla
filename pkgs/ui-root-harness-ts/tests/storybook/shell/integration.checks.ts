@@ -1,5 +1,6 @@
 // @io-wall-ok timers
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 // regression: space-management-stories-document-examples
 test('storybook integration: space management stories document the production components', async ({
@@ -173,8 +174,8 @@ test('storybook integration: a focused Minimize button keeps the choosing headin
 });
 
 const hostActions = [
-  'People in this space',
   'Space settings',
+  'People in this space',
   'Minimize space',
   'Stop space',
 ];

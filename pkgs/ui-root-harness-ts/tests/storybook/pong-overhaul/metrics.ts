@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect } from '../../../storybook/browser-test';
 import { timingMicroseconds } from '../../../storybook/timing-measurement';
 import { refuseTraceSnapshots } from '../../../storybook/timing-trace';
 import { logSummary } from './log-evidence';

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../../../storybook/browser-test';
 import { openBattleStory } from '../../evidence';
 import { defineInputChecks } from '../checks';
 import { defineLockedInspectionChecks } from '../locked-checks';

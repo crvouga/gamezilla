@@ -110,10 +110,15 @@ function renderNotices(
   return { mutate };
 }
 
-function noticesIn(place: string): readonly HTMLElement[] {
+const PLACES = {
+  space: Handles.refusedChangesHere,
+  sync: Handles.refusedChangesElsewhere,
+};
+
+function noticesIn(place: keyof typeof PLACES): readonly HTMLElement[] {
   return [
     ...document.querySelectorAll<HTMLElement>(
-      `[data-testid="place-${place}"] [data-testid="${Handles.refusedChange}"]`
+      `[data-testid="${PLACES[place]}"]:not([inert]) [data-testid="${Handles.refusedChange}"]`
     ),
   ];
 }
@@ -126,7 +131,7 @@ function dismiss(notice: HTMLElement | undefined): void {
   fireEvent.click(control);
 }
 
-test('a refused change is told inline where it lives, says what and why, and stays until dismissed', () => {
+test('a refused change is told over the page it lives on, moving none of it, says what and why, and stays until dismissed', () => {
   const { engine, set } = refusalsEngine([
     RENAME_REFUSED,
     RENAME_AGAIN_REFUSED,

@@ -51,7 +51,7 @@
   display: flex;
   align-items: center;
   gap: var(--ui-space-xs);
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -87,8 +87,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--ui-space-sm);
-  flex: none;
-  margin-inline-start: auto;
+  flex: 1 0 auto;
 }
 
 @container space-bar (max-width: 600px) {
@@ -115,9 +114,6 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color var(--ui-duration-fast) var(--ui-easing-spring),
-    gap var(--ui-duration-fast) var(--ui-easing-spring);
 }
 
 .activity:focus-visible {
@@ -125,36 +121,49 @@
   outline-offset: 2px;
 }
 
-.activity[data-open="true"] {
-  gap: var(--ui-space-xs);
-  padding-inline-end: var(--ui-space-md);
-  background-color: var(--ui-color-well);
-  box-shadow: var(--ui-elev-inset);
-}
-
-.activity[data-open="true"][data-tone="arrival"] {
-  color: var(--ui-color-mint);
-}
-.activity[data-open="true"][data-tone="departure"] {
-  color: var(--ui-color-amber);
-}
-.activity[data-open="true"][data-tone="ending"] {
-  color: var(--ui-color-coral);
-}
-.activity[data-open="true"][data-tone="game"] {
-  color: var(--ui-color-primary-glow);
+.activityPlace {
+  position: relative;
+  display: inline-flex;
+  flex: none;
 }
 
 .activityTold {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  transition: grid-template-columns var(--ui-duration-normal)
-    var(--ui-easing-spring);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  gap: var(--ui-space-xs);
+  width: max-content;
+  min-width: 100%;
+  padding-inline: var(--ui-space-sm) var(--ui-space-md);
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
+  color: var(--ui-color-text);
+  font-family: var(--ui-font-sans);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-leading-sm);
+  pointer-events: none;
 }
 
-.activity[data-open="true"] .activityTold {
-  grid-template-columns: 1fr;
+.activityTold[data-open="true"] {
+  display: inline-flex;
+}
+
+.activityTold[data-tone="arrival"] {
+  color: var(--ui-color-mint);
+}
+.activityTold[data-tone="departure"] {
+  color: var(--ui-color-amber);
+}
+.activityTold[data-tone="ending"] {
+  color: var(--ui-color-coral);
+}
+.activityTold[data-tone="game"] {
+  color: var(--ui-color-primary-glow);
 }
 
 .activityText {
@@ -166,32 +175,8 @@
   color: var(--ui-color-text);
 }
 
-.activityLabel {
-  display: block;
-  min-width: 0;
-  max-width: min(16rem, 40cqw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .activity,
-  .activityTold {
-    transition: none;
-  }
-}
-
 @container space-bar (max-width: 600px) {
   .spaceBarTools {
-    flex: 0 1 auto;
     min-width: 0;
-  }
-  .spaceBarTools[data-activity="told"]
-    > :not([data-action="activity"]):not([role="status"]) {
-    display: none;
-  }
-  .activityText {
-    max-width: 100cqw;
   }
 }

@@ -8,6 +8,7 @@ import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
+import { useSpaceCardsComplete } from './space-card-details';
 import type { SpaceCardData, SpaceCardQuickActions } from './space-card-view';
 import { SpacesList } from './spaces-list';
 
@@ -127,8 +128,10 @@ function EmptyLobbyBody(props: {
         spaces={[]}
         onOpenSpace={props.onOpenSpace}
       />
-      <SpacesEmptyState />
-      {props.recommended}
+      <Show when={props.hostedCount === 0}>
+        <SpacesEmptyState />
+      </Show>
+      <>{props.recommended}</>
       {props.stopped}
     </ScreenBodyScrollView>
   );
@@ -146,12 +149,13 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
   const hosted = createMemo(() =>
     props.spaces.filter((space) => space.hostedByViewer)
   );
+  const complete = useSpaceCardsComplete();
   const shared = createMemo(() =>
     props.spaces.filter((space) => !space.hostedByViewer)
   );
   return (
     <Show
-      when={props.status === 'ready'}
+      when={props.status === 'ready' && complete()}
       fallback={
         <StackVertical grow gap="md">
           <LoadingState caption={<Trans>Loading your spaces…</Trans>} />
@@ -186,7 +190,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                   cardActions={props.cardActions}
                 />
               </Show>
-              {props.recommended}
+              <>{props.recommended}</>
               {props.stopped}
             </StackVertical>
           </ScreenBodyScrollView>

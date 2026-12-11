@@ -33,18 +33,22 @@ function StoppedNotice(props: {
   readonly onBackToSpaces: () => void;
 }): JSX.Element {
   return (
-    <EmptyState
-      pageHeading
-      variant={props.variant}
-      icon={GamesArt}
-      title={<Trans>This space has stopped</Trans>}
-      body={props.body}
-      action={{
-        label: <Trans>Back to Spaces</Trans>,
-        onClick: () => props.onBackToSpaces(),
-        dataSet: { testid: Handles.spaceStoppedBack },
-      }}
-    />
+    <Show when={props.body} keyed>
+      {(body) => (
+        <EmptyState
+          pageHeading
+          variant={props.variant}
+          icon={GamesArt}
+          title={<Trans>This space has stopped</Trans>}
+          body={body}
+          action={{
+            label: <Trans>Back to Spaces</Trans>,
+            onClick: () => props.onBackToSpaces(),
+            dataSet: { testid: Handles.spaceStoppedBack },
+          }}
+        />
+      )}
+    </Show>
   );
 }
 

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../storybook/browser-test';
 
 for (const width of [390, 768, 1440]) {
   test(`storybook integration: mandatory Hill pass remains readable at ${width} dark`, async ({

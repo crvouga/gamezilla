@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { LayoutStabilityError } from '@pkgs/layout-stability-shared-ts/layout-stability';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import { NotImplementedError } from '@pkgs/ui-testing-root-shared-ts/not-implemented-error';
@@ -38,6 +39,11 @@ const UI_ERRORS: ReadonlyMap<string, UiErrorFactory> = new Map<
     'NotImplementedError',
     (message, options) =>
       withReportedMessage(new NotImplementedError('', ''), message, options),
+  ],
+  [
+    'LayoutStabilityError',
+    (message, options) =>
+      withReportedMessage(new LayoutStabilityError([]), message, options),
   ],
   [
     'TimeoutError',
