@@ -1,3 +1,4 @@
+import { LOCK_ON_MS } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
 import {
   SHIP_IDS,
@@ -227,7 +228,11 @@ export const shootBattleship = scenarioAction<
     const ui = await actorUi(s, actor);
     const target = ui.get(`${GAME_SESSION_BOARD}-target-${cell}`);
     const hasRegion = await ui.get(`${GAME_SESSION_BOARD}-region`).isVisible();
+    const queueing =
+      (await ui.get(`${GAME_SESSION_BOARD}-queue-hint`).isVisible()) ||
+      (await ui.get(`${GAME_SESSION_BOARD}-queued`).isVisible());
     const canAim =
+      !queueing &&
       (await ui.get(`${GAME_SESSION_BOARD}-confirmation`).isVisible()) &&
       (await target.attribute('aria-disabled')) === 'false';
     if (canAim) {
@@ -253,6 +258,7 @@ export const shootBattleship = scenarioAction<
         }
         const lock = boardUi.get(`${GAME_SESSION_BOARD}-lock-on`);
         await lock.wait('visible');
+        await s.session.advanceTime(LOCK_ON_MS);
         await lock.wait('hidden');
         return 'made';
       });

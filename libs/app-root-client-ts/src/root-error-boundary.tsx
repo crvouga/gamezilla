@@ -4,8 +4,7 @@ import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
 import { ToastProvider } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, Errored, onSettled, Show } from 'solid-js';
-import { BootLoadingShell } from './boot-loading-shell';
+import { createMemo, Errored, onSettled } from 'solid-js';
 import { OpeningContent } from './browser-opening';
 import { CrashScreen } from './crash-screen';
 
@@ -15,14 +14,12 @@ type RecoveryProps = {
   readonly goToSpaces: (reset: () => void) => void;
 };
 
-function announceCrash(error: Error, logger: Logger): boolean {
+function announceCrash(error: Error, logger: Logger): void {
   try {
     const event = new CustomEvent('product-crash', {
       detail: error,
-      cancelable: true,
     });
     document.dispatchEvent(event);
-    return event.defaultPrevented;
   } catch (announceFailure: unknown) {
     logger.error('crash could not be announced', {
       error:
@@ -30,7 +27,6 @@ function announceCrash(error: Error, logger: Logger): boolean {
           ? announceFailure.message
           : String(announceFailure),
     });
-    return false;
   }
 }
 
@@ -47,21 +43,16 @@ function CrashRecovery(
     name: 'root-error-boundary',
     now: useClock().now,
   });
-  const [reloading, setReloading] = createSignal(false);
-  onSettled(() => {
-    if (announceCrash(normalized(), logger)) setReloading(true);
-  });
+  onSettled(() => announceCrash(normalized(), logger));
   return (
     <OpeningContent>
       <ToastProvider>
-        <Show when={!reloading()} fallback={<BootLoadingShell />}>
-          <CrashScreen
-            error={normalized()}
-            reset={props.reset}
-            goToSpaces={props.goToSpaces}
-            copyError={props.copyError}
-          />
-        </Show>
+        <CrashScreen
+          error={normalized()}
+          reset={props.reset}
+          goToSpaces={props.goToSpaces}
+          copyError={props.copyError}
+        />
       </ToastProvider>
     </OpeningContent>
   );
