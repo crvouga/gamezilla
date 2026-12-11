@@ -1,20 +1,14 @@
-import {
-  IconFrame,
-  IconRim,
-  IconWell,
-  SCRIM,
-} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
-import { headingRotation, type TrailShape } from '../trail-arena-geometry';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { headingRotation, type TrailShape } from './geometry';
+import styles from './trail-arena.module.css';
 import type {
   TrailCrash,
   TrailOverlay,
   TrailRider,
   TrailRiderIndex,
-} from '../trail-arena-types';
-import styles from './trail-arena.module.css';
+} from './types';
 
 export function trailPatternId(arenaId: string, index: TrailRiderIndex) {
   return `${arenaId}-rider-${index}`;
@@ -265,93 +259,6 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
         shape={FLAT}
         stops={[{ at: 0, role: 'tone' }]}
       />
-    </>
-  );
-}
-
-const ARENA = 'var(--ui-color-game-light-cycles-canvas)';
-const COMET = 'var(--ui-color-game-light-cycles-accent)';
-const EMBER = 'var(--ui-color-game-light-cycles-one)';
-const CYCLE = 'M0 -4L2.7 -1V2.4H-2.7V-1Z';
-
-function CycleIcon(props: { transform: string; fill: string }): JSX.Element {
-  return (
-    <g transform={props.transform}>
-      <path
-        d={CYCLE}
-        fill={props.fill}
-        stroke={ARENA}
-        stroke-width=".9"
-        stroke-linejoin="round"
-      />
-      <path
-        d="M-1 -.5L0 -1.5L1 -.5"
-        fill="none"
-        stroke={ARENA}
-        stroke-width=".8"
-        stroke-linecap="round"
-      />
-    </g>
-  );
-}
-
-/** Two cycles turning across the dark cyan arena, one trail solid and one striped, composed for an app icon. */
-export function TrailIcon(): JSX.Element {
-  const id = `trail-icon-${createUniqueId()}`;
-  return (
-    <>
-      <defs>
-        <pattern
-          id={`${id}-grid`}
-          width="4"
-          height="4"
-          x="2.5"
-          y="2.5"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M0 4V0H4"
-            fill="none"
-            stroke="var(--ui-color-game-light-cycles-surface)"
-            stroke-width=".25"
-          />
-        </pattern>
-        <pattern
-          id={`${id}-stripe`}
-          width="3"
-          height="3"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="3" height="3" fill={EMBER} />
-          <path
-            d="M0 0V3"
-            stroke={ARENA}
-            stroke-width=".9"
-            stroke-opacity=".6"
-          />
-        </pattern>
-      </defs>
-      <IconFrame fill="var(--ui-color-game-light-cycles-surface)" />
-      <IconWell fill={ARENA} />
-      <IconWell fill={`url(#${id}-grid)`} />
-      <g fill="none" stroke-linejoin="round" stroke-linecap="square">
-        <path
-          d="M9 31V18H19V10M31 8V24H25V31"
-          stroke={SCRIM}
-          stroke-opacity=".4"
-          stroke-width="4"
-        />
-        <path d="M9 30V17H19V9" stroke={COMET} stroke-width="3" />
-        <path
-          d="M31 9V23H25V30"
-          stroke={`url(#${id}-stripe)`}
-          stroke-width="3"
-        />
-      </g>
-      <CycleIcon transform="translate(19 9)" fill={COMET} />
-      <CycleIcon transform="translate(25 30) rotate(180)" fill={EMBER} />
-      <IconRim />
     </>
   );
 }

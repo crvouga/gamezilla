@@ -1,3 +1,4 @@
+import styles from '@pkgs/game-ui-client-ts/game-ui.module.css';
 import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -9,7 +10,6 @@ import {
   Collapsible as Disclosure,
 } from '@ui-sdk/solid/collapsible';
 import { createSignal } from 'solid-js';
-import styles from '../game-ui.module.css';
 
 /**
  * Secondary choices stay in context, with native keyboard and focus
