@@ -3,6 +3,7 @@ import {
   captureSyncMeasurement,
   recordUnknownSyncMeasurement,
   SYNC_PERFORMANCE_TARGETS,
+  type SyncMeasurement,
   syncPerformanceEnabled,
 } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -14,7 +15,7 @@ type Recovery = {
   readonly startedScopes: Set<string>;
   readonly acknowledged: Set<string>;
   pending: Set<string>;
-  finish: ((success: boolean) => void) | null;
+  finish: SyncMeasurement | null;
 };
 
 type BacklogRow = { readonly id: string; readonly bytes: number };
@@ -48,6 +49,12 @@ function cancelRecovery(state: RecoveryObservation): void {
   clearQualification(state);
   if (state.current?.finish === null) recordUnknownSyncMeasurement('reconnect');
   state.current?.finish?.(false);
+  state.current = null;
+}
+
+function discardRecovery(state: RecoveryObservation): void {
+  clearQualification(state);
+  state.current?.finish?.discard();
   state.current = null;
 }
 
@@ -181,6 +188,7 @@ export function createRecoveryObservation(
     retainScopes: (scopes: readonly string[]) =>
       retainRecoveryScopesOf(state, scopes),
     cancel: () => cancelRecovery(state),
+    discard: () => discardRecovery(state),
   };
 }
 
