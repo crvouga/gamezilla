@@ -70,6 +70,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     timers,
     sent,
     answer: outcome('sent'),
+    answerTo: (_submission: BugReportSubmission): SendOutcome | null => null,
     unanswered: false,
     highlights,
     capture: (_options?: ScreenshotOptions): Promise<ScreenshotFile | null> =>
@@ -86,7 +87,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     send(submission, files) {
       sent.push({ submission, files });
       if (world.unanswered) return new Promise<SendOutcome>(() => undefined);
-      return Promise.resolve(world.answer);
+      return Promise.resolve(world.answerTo(submission) ?? world.answer);
     },
     screenshot: {
       capture: (options) => {
