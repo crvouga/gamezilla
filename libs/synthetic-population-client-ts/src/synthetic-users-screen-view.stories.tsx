@@ -1,4 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
@@ -73,6 +74,19 @@ export const Empty: Story = {
 /** A search that matches nobody. */
 export const NoMatch: Story = {
   args: { search: 'zzz', page: { users: [], nextCursor: null } },
+};
+
+/** The first page of a large population: only Next goes anywhere. */
+export const FirstPage: Story = {
+  args: {
+    onNext: fn(),
+    page: { users: [...USERS], nextCursor: USERS.at(-1)?.id ?? null },
+  },
+};
+
+/** The last page: Next is spent, Previous goes back. */
+export const LastPage: Story = {
+  args: { pageNumber: 3, onPrevious: fn() },
 };
 
 /** The second page of a large population: Previous and Next. */
@@ -164,5 +178,70 @@ export const Denied: Story = {
       title: 'Not available',
       dataSet: { testid: 'synthetic-population-denied', reason: 'not_granted' },
     },
+  },
+};
+
+/** Resuming every Synthetic User asks first. */
+export const ConfirmResumeAll: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByTestId('synthetic-population-resume-all')
+    );
+    await expect(
+      await canvas.findByText('Resume every Synthetic User?')
+    ).toBeVisible();
+    await expect(args.onCommandAll).not.toHaveBeenCalled();
+  },
+};
+
+async function confirmPauseAll(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByTestId('synthetic-population-pause-all'));
+  await userEvent.click(
+    await canvas.findByTestId('synthetic-population-pause-all-confirm')
+  );
+}
+
+/** Pause every confirmed and still running: its own dialog shows the wait. */
+export const PauseAllPending: Story = {
+  args: { onCommandAll: fn(() => new Promise<void>(() => undefined)) },
+  play: async ({ args, canvasElement }) => {
+    await confirmPauseAll(canvasElement);
+    await expect(args.onCommandAll).toHaveBeenCalledWith('pause-all');
+    outlastLoadingDelay(canvasElement);
+    await expect(
+      await within(canvasElement).findByText('Working…')
+    ).toBeVisible();
+  },
+};
+
+/** Pause every went through: its dialog says every one is paused. */
+export const PauseAllDone: Story = {
+  play: async ({ args, canvasElement }) => {
+    await confirmPauseAll(canvasElement);
+    await expect(args.onCommandAll).toHaveBeenCalledWith('pause-all');
+    await expect(
+      await within(canvasElement).findByTestId(
+        'synthetic-population-every-done'
+      )
+    ).toBeVisible();
+  },
+};
+
+/** Pause every was refused: its dialog says why and offers Try again. */
+export const PauseAllFailed: Story = {
+  args: {
+    onCommandAll: fn(async () => {
+      throw new Error('The change was not accepted. Refresh and try again.');
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await confirmPauseAll(canvasElement);
+    await expect(
+      await within(canvasElement).findByText(
+        'The change was not accepted. Refresh and try again.'
+      )
+    ).toBeVisible();
   },
 };

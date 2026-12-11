@@ -14,6 +14,7 @@ import {
 
 const NIGHTOWL = present(ONLINE_NOW[1], 'ONLINE_NOW[1]');
 const LENA = present(ONLINE_NOW[2], 'ONLINE_NOW[2]');
+const SAM = present(ONLINE_NOW[5], 'ONLINE_NOW[5]');
 const FRAME = { html: FRAME_HTML, capturedAtMs: Date.parse(OBSERVED_AT) };
 const SPACES_FRAME = {
   html: SPACES_FRAME_HTML,
@@ -70,6 +71,25 @@ export const Failed: Story = { args: { state: { kind: 'failed' } } };
 /** The one watched closed the app: watching stopped, and the way back. */
 export const UserWentOffline: Story = {
   args: { state: { kind: 'offline', username: 'nightowl_88' } },
+};
+
+/** Watching a paused Synthetic User: its header says it is paused. */
+export const WatchingPausedSyntheticUser: Story = {
+  args: {
+    state: {
+      kind: 'watching',
+      entry: { ...SAM, place: 'spaces' },
+      frame: SPACES_FRAME,
+    },
+  },
+};
+
+/**
+ * A link to a session that is not (or no longer) online: watching stopped,
+ * without a name to show, and the way back.
+ */
+export const SessionNotFound: Story = {
+  args: { state: { kind: 'offline', username: null } },
 };
 
 /** Long names and game names wrap instead of breaking the screen. */

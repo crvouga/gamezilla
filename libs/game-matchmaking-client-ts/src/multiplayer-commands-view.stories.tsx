@@ -6,6 +6,7 @@ import {
   STORY_GAME,
   STORY_PARAMETERS,
   storyArgs,
+  storyCommands,
 } from './matchmaking-screen-view.example';
 
 const meta = {
@@ -81,5 +82,45 @@ export const AskToResign: Story = {
     await userEvent.click(await canvas.findByTestId('multiplayer-resign'));
     await expect(args.commands.ask).toHaveBeenCalledWith('resign');
     await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+};
+
+/** A draw the person offered waits for the opponent's answer, held in the menu. */
+export const DrawOfferWaiting: Story = {
+  args: { game: { ...STORY_GAME, draw: 'offered' } },
+};
+
+/** At a bigger table the menu counts who has agreed to the draw. */
+export const DrawVotes: Story = {
+  args: {
+    title: 'Hearts',
+    game: {
+      ...STORY_GAME,
+      players: 4,
+      draw: 'offered',
+      drawVotes: { agreed: 2, total: 4 },
+    },
+  },
+};
+
+/** The board was flipped: the row says the other side is shown. */
+export const BoardFlipped: Story = {
+  args: { game: { ...STORY_GAME, flip: { flipped: true } } },
+};
+
+/** Offering a draw is on its way: the row spins and the menu waits. */
+export const OfferDrawSending: Story = {
+  args: {
+    commands: {
+      ...storyCommands(),
+      offerDraw: () => new Promise<void>(() => undefined),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('multiplayer-offer-draw'));
+    await expect(
+      await canvas.findByRole('status', { name: 'Sending' })
+    ).toBeInTheDocument();
   },
 };

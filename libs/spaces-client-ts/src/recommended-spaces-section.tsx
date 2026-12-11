@@ -73,23 +73,22 @@ function RecommendedSpaceCard(props: {
   );
 }
 
-export function RecommendedSpacesSection(props: {
+/**
+ * Recommended spaces below the viewer's own, presentational: renders
+ * nothing while there are none. `RecommendedSpacesSection` reads them.
+ */
+export function RecommendedSpacesView(props: {
+  readonly spaces: readonly RecommendedSpace[];
   readonly onJoinSpace: (spaceId: string) => void;
 }): JSX.Element {
-  const query = createQuery(recommendedSpaces, () => ({ limit: 6 }));
-  const region = createMemo(() => queryRegion(query(), (val) => val));
-  const items = (): readonly RecommendedSpace[] => {
-    const r = region();
-    return r.kind === 'ready' ? r.values.spaces : [];
-  };
   return (
-    <Show when={items().length > 0}>
+    <Show when={props.spaces.length > 0}>
       <StackVertical gap="sm" testId="recommended-spaces-section">
         <H2 size="subtitle">
           <Trans>Recommended spaces</Trans>
         </H2>
         <StackVertical gap="sm">
-          <For each={items()}>
+          <For each={props.spaces}>
             {(space) => (
               <RecommendedSpaceCard
                 space={space}
@@ -100,5 +99,19 @@ export function RecommendedSpacesSection(props: {
         </StackVertical>
       </StackVertical>
     </Show>
+  );
+}
+
+export function RecommendedSpacesSection(props: {
+  readonly onJoinSpace: (spaceId: string) => void;
+}): JSX.Element {
+  const query = createQuery(recommendedSpaces, () => ({ limit: 6 }));
+  const region = createMemo(() => queryRegion(query(), (val) => val));
+  const items = (): readonly RecommendedSpace[] => {
+    const r = region();
+    return r.kind === 'ready' ? r.values.spaces : [];
+  };
+  return (
+    <RecommendedSpacesView spaces={items()} onJoinSpace={props.onJoinSpace} />
   );
 }

@@ -12,6 +12,20 @@ if (!pack || !puzzle || !next) throw new Error('Missing Sokoban catalog pack');
 const start = sokobanPuzzleContent.rules.initial(puzzle.definition);
 if (!start.accepted) throw new Error('The first catalog puzzle cannot open');
 
+function solved(): string {
+  if (!puzzle) throw new Error('Missing Sokoban catalog puzzle');
+  let change = start;
+  for (const action of puzzle.witness)
+    if (change.accepted)
+      change = sokobanPuzzleContent.rules.apply(
+        puzzle.definition,
+        change.state,
+        action
+      );
+  if (!change.accepted) throw new Error('A shipped witness was refused');
+  return change.state;
+}
+
 const openLibrary = fn();
 
 const meta = {
@@ -42,4 +56,13 @@ const meta = {
 } satisfies Meta<typeof SokobanPlayer>;
 
 export default meta;
-export const FirstWarehouse: StoryObj<typeof meta> = {};
+type Story = StoryObj<typeof meta>;
+
+/** The first warehouse of the pack, fresh: the worker beside its crates. */
+export const FirstWarehouse: Story = {};
+
+/**
+ * The same warehouse pushed home by its shipped solution: solved, with the
+ * next puzzle in the pack offered.
+ */
+export const FirstWarehouseSolved: Story = { args: { state: solved() } };

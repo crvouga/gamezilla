@@ -107,7 +107,7 @@ export function ContentKeptPositions(props: {
 
 /** The confirm before the attempt continues from another kept position. */
 export function ContentPositionConfirm(props: {
-  choice: ContentPositionChoice;
+  choice: Pick<ContentPositionChoice, 'visible' | 'close' | 'choose'>;
 }): JSX.Element {
   return (
     <MutationModal
