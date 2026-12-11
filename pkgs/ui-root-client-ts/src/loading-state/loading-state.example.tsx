@@ -9,7 +9,7 @@ export default function LoadingStateExample(): JSX.Element {
         {'Fill (default)'}
       </label>
 
-      <div class="box h-60">
+      <div class="box h-60" data-settles="together">
         <LoadingState size="lg" />
       </div>
 
@@ -17,7 +17,7 @@ export default function LoadingStateExample(): JSX.Element {
 
       <label class="text textLabel text-text-secondary">{'With caption'}</label>
 
-      <div class="box h-60">
+      <div class="box h-60" data-settles="together">
         <LoadingState caption="Loading workspace…" />
       </div>
 

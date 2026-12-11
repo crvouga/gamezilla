@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   categoryScores,
+  layoutShiftFailures,
   lighthouseFailures,
   performanceDiagnostics,
   startDistServer,
@@ -26,6 +27,22 @@ test('a Lighthouse report fails any category under 90', () => {
     seo: 89,
   });
   expect(lighthouseFailures(scores)).toEqual(['seo 89 is below 90']);
+});
+
+test('any layout shift fails, however high the performance score', () => {
+  const report = (numericValue?: number) => ({
+    audits: {
+      'cumulative-layout-shift':
+        numericValue === undefined ? {} : { score: 1, numericValue },
+    },
+  });
+  expect(layoutShiftFailures(report(0))).toEqual([]);
+  expect(layoutShiftFailures(report(0.01))).toEqual([
+    'cumulative-layout-shift 0.01 must be 0',
+  ]);
+  expect(layoutShiftFailures(report())).toEqual([
+    'Lighthouse report has no cumulative-layout-shift',
+  ]);
 });
 
 test('a Lighthouse report with no score names why Lighthouse could not score it', () => {

@@ -14,3 +14,8 @@ export const States: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** The action is under way: a spinner takes the icon's place. */
+export const Loading: StoryObj = {
+  render: () => <FloatingActionButton aria-label="Saving" loading />,
+};

@@ -11,3 +11,14 @@ export const States: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** The first page is still on its way. */
+export const Loading: StoryObj = {
+  render: () => (
+    <DataTable
+      columns={[]}
+      loadPage={() => new Promise<never>(() => undefined)}
+      getRowId={(_row, index) => String(index)}
+    />
+  ),
+};

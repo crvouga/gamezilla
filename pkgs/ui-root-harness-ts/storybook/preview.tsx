@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import { i18n as globalI18n, setupI18n } from '@lingui/core';
 import { compileMessage } from '@lingui/message-utils/compileMessage';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -19,9 +20,12 @@ import { createJSXDecorator, type Preview } from 'storybook-solidjs-vite';
 import { applyDecorators as applySolidDecorators } from 'storybook-solidjs-vite/renderer/solid-next';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
+import { BREAKPOINT_MIN_DESKTOP } from '@pkgs/ui-root-shared-ts/breakpoints';
+import { KNOWN_DESKTOP_SHIFTS } from './known-shifts';
 import { backgrounds, viewports } from './preview-options';
 import { loadStoryCode } from './story-code';
 import { loadStoryFonts } from './story-fonts';
+import { assertStoryHoldsStill } from './story-layout-shift';
 import { storyReducedMotion } from './story-motion';
 import { trackStoryReadiness } from './story-readiness';
 import { untrackedStory } from './untracked-story';
@@ -72,6 +76,14 @@ function storyTheme(globals: Record<string, unknown>): ColorScheme {
   return globals['theme'] === 'light' ? 'light' : 'dark';
 }
 
+function mayShift(id: string, parameters: Record<string, unknown>): boolean {
+  return (
+    parameters['knownShift'] === true ||
+    (window.innerWidth >= BREAKPOINT_MIN_DESKTOP &&
+      KNOWN_DESKTOP_SHIFTS.has(id))
+  );
+}
+
 const withProviders = createJSXDecorator((Story, context) => {
   if (context.viewMode === 'story') {
     onCleanup(
@@ -81,6 +93,14 @@ const withProviders = createJSXDecorator((Story, context) => {
         addons.getChannel()
       )
     );
+    if (!mayShift(context.id, context.parameters))
+      onCleanup(
+        assertStoryHoldsStill(
+          context.canvasElement,
+          context.id,
+          addons.getChannel()
+        )
+      );
   }
   const harness = createHarnessClock({ startMs: 1_700_000_000_000 });
   const advance = (event: Event): void => {

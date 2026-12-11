@@ -41,4 +41,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Idle confirmation gate ready to prompt when navigation is blocked. */
-export const Ready: Story = {};
+export const Ready: Story = { parameters: { knownShift: true } };

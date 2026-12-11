@@ -15,7 +15,7 @@ function StatPlaceholder(props: { readonly label: JSX.Element }): JSX.Element {
 }
 
 function ResultRowsPlaceholder(): JSX.Element {
-  return <LoadingState variant="compact" />;
+  return <LoadingState knownJump variant="compact" />;
 }
 
 /** The stats card and the recent-activity card, held at the size they fill once the results arrive. */

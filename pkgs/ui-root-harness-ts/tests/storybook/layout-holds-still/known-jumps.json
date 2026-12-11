@@ -1,0 +1,199 @@
+{
+  "components-data-display-datatable--loading": [
+    "components-data-display-datatable--populated",
+    "components-data-display-datatable--refreshing",
+    "components-data-display-datatable--failed-keeps-rows",
+    "components-data-display-datatable--empty",
+    "components-data-display-datatable--paged",
+    "components-data-display-datatable--sorted-descending",
+    "components-data-display-datatable--long-content",
+    "components-data-display-datatable--read-only"
+  ],
+  "screens-account--methods-loading": [
+    "screens-account--signed-in",
+    "screens-account--methods-sync-failed",
+    "screens-account--both-providers-linked",
+    "screens-account--hidden-email-forwarding-off",
+    "screens-account--apple-not-offered",
+    "screens-account--email-method",
+    "screens-account--confirm-remove-method",
+    "screens-account--confirm-sign-out-everywhere",
+    "screens-account--long-email",
+    "screens-account--connect-failed",
+    "screens-account--remove-method-failed",
+    "screens-account--sign-out-everywhere-failed"
+  ],
+  "screens-account-sign-in--methods-loading": [
+    "screens-account-sign-in--choose-method",
+    "screens-account-sign-in--google-only",
+    "screens-account-sign-in--apple-only",
+    "screens-account-sign-in--no-methods",
+    "screens-account-sign-in--press-google"
+  ],
+  "screens-admin-online-now--loading": [
+    "screens-admin-online-now--populated",
+    "screens-admin-online-now--view-only",
+    "screens-admin-online-now--people-only",
+    "screens-admin-online-now--synthetic-users-only",
+    "screens-admin-online-now--searched",
+    "screens-admin-online-now--searched-nobody",
+    "screens-admin-online-now--empty",
+    "screens-admin-online-now--refreshing",
+    "screens-admin-online-now--failed-keeps-list",
+    "screens-admin-online-now--long-content",
+    "screens-admin-online-now--unnamed",
+    "screens-admin-online-now--many-online"
+  ],
+  "screens-admin-synthetic-population-events--loading": [
+    "screens-admin-synthetic-population-events--populated",
+    "screens-admin-synthetic-population-events--refreshing",
+    "screens-admin-synthetic-population-events--failed-keeps-rows",
+    "screens-admin-synthetic-population-events--empty",
+    "screens-admin-synthetic-population-events--event-opened",
+    "screens-admin-synthetic-population-events--search-matches-nothing"
+  ],
+  "screens-admin-synthetic-user-events--loading": [
+    "screens-admin-synthetic-user-events--populated",
+    "screens-admin-synthetic-user-events--refreshing",
+    "screens-admin-synthetic-user-events--failed-keeps-rows",
+    "screens-admin-synthetic-user-events--empty",
+    "screens-admin-synthetic-user-events--event-opened"
+  ],
+  "screens-admin-synthetic-user-inspector--loading": [
+    "screens-admin-synthetic-user-inspector--captured",
+    "screens-admin-synthetic-user-inspector--failed",
+    "screens-admin-synthetic-user-inspector--failed-first-read"
+  ],
+  "screens-admin-synthetic-users--loading": [
+    "screens-admin-synthetic-users--last-page",
+    "screens-admin-synthetic-users--view-only",
+    "screens-admin-synthetic-users--control-denied",
+    "screens-admin-synthetic-users--confirm-pause-all",
+    "screens-admin-synthetic-users--long-content"
+  ],
+  "screens-billing--loading": [
+    "screens-billing--free-plan",
+    "screens-billing--offline",
+    "screens-billing--sign-in-to-subscribe",
+    "screens-billing--unavailable",
+    "screens-billing--checkout-incomplete",
+    "screens-billing--confirming-payment",
+    "screens-billing--payment-unconfirmed",
+    "screens-billing--trialing",
+    "screens-billing--active",
+    "screens-billing--membership-unconfirmed",
+    "screens-billing--membership-unconfirmed-past-grace",
+    "screens-billing--active-with-credit",
+    "screens-billing--payment-failed",
+    "screens-billing--ended",
+    "screens-billing--checkout-provider-unavailable",
+    "screens-billing--checkout-unexpected-failure",
+    "screens-billing--opening-checkout",
+    "screens-billing--free-plan-with-restore",
+    "screens-billing--opening-billing-portal"
+  ],
+  "screens-friends-user--loading": [
+    "screens-friends-user--stranger",
+    "screens-friends-user--unreachable",
+    "screens-friends-user--unavailable",
+    "screens-friends-user--deleted",
+    "screens-friends-user--request-sent",
+    "screens-friends-user--request-sharing",
+    "screens-friends-user--request-waiting-for-connection",
+    "screens-friends-user--request-refused",
+    "screens-friends-user--request-received",
+    "screens-friends-user--friends",
+    "screens-friends-user--blocked-by-me",
+    "screens-friends-user--blocked-by-them",
+    "screens-friends-user--confirm-remove",
+    "screens-friends-user--confirm-block",
+    "screens-friends-user--long-name",
+    "screens-friends-user--masked-name"
+  ],
+  "screens-privacy--loading": [
+    "screens-privacy--no-export",
+    "screens-privacy--preparing",
+    "screens-privacy--overdue",
+    "screens-privacy--export-failed",
+    "screens-privacy--requesting-export",
+    "screens-privacy--export-request-failed",
+    "screens-privacy--ready-awaiting-download",
+    "screens-privacy--ready-to-download",
+    "screens-privacy--confirm-replace-export",
+    "screens-privacy--expired",
+    "screens-privacy--download-needs-proof",
+    "screens-privacy--export-owner-denied",
+    "screens-privacy--export-needs-proof",
+    "screens-privacy--export-offline",
+    "screens-privacy--legal-obligation",
+    "screens-privacy--confirm-deletion",
+    "screens-privacy--deletion-failed",
+    "screens-privacy--deletion-needs-proof",
+    "screens-privacy--deletion-offline",
+    "screens-privacy--deletion-confirmed",
+    "screens-privacy--deletion-confirmed-cancellation-complete",
+    "screens-privacy--review-deletion",
+    "screens-privacy--receipt-with-current-account-actions",
+    "screens-privacy--receipt-with-unavailable-actions",
+    "screens-privacy--access-needs-proof",
+    "screens-privacy--access-offline"
+  ],
+  "screens-profile-edit--loading": [
+    "screens-profile-edit--menu",
+    "screens-profile-edit--failed",
+    "screens-profile-edit--open-username",
+    "screens-profile-edit--open-social-profile"
+  ],
+  "screens-profile-tab--loading": [
+    "screens-profile-tab--ready",
+    "screens-profile-tab--stand-in-name",
+    "screens-profile-tab--failed",
+    "screens-profile-tab--bot",
+    "screens-profile-tab--username-change-sharing",
+    "screens-profile-tab--username-change-offline",
+    "screens-profile-tab--username-change-refused",
+    "screens-profile-tab--quick-actions",
+    "screens-profile-tab--open-edit-profile"
+  ],
+  "screens-puzzle-packs-home--loading-more": [
+    "screens-puzzle-packs-home--populated",
+    "screens-puzzle-packs-home--empty",
+    "screens-puzzle-packs-home--more-pages",
+    "screens-puzzle-packs-home--failed",
+    "screens-puzzle-packs-home--offline",
+    "screens-puzzle-packs-home--play-failed",
+    "screens-puzzle-packs-home--long-content",
+    "screens-puzzle-packs-home--open-pack",
+    "screens-puzzle-packs-home--play-published",
+    "screens-puzzle-packs-home--load-more"
+  ],
+  "screens-puzzles-home--loading": [
+    "screens-puzzles-home--default",
+    "screens-puzzles-home--customized",
+    "screens-puzzles-home--locked",
+    "screens-puzzles-home--no-themes"
+  ],
+  "screens-puzzles-import--loading": [
+    "screens-puzzles-import--source-missing",
+    "screens-puzzles-import--finished",
+    "screens-puzzles-import--load-failed",
+    "screens-puzzles-import--offline",
+    "screens-puzzles-import--offline-ready"
+  ],
+  "screens-puzzles-review--loading": ["screens-puzzles-review--untitled"],
+  "screens-puzzles-stage-status--loading": [
+    "screens-puzzles-stage-status--offline",
+    "screens-puzzles-stage-status--rated-limit-denied",
+    "screens-puzzles-stage-status--empty",
+    "screens-puzzles-stage-status--empty-no-failed-yet",
+    "screens-puzzles-stage-status--empty-at-this-rating",
+    "screens-puzzles-stage-status--include-played-puzzles",
+    "screens-puzzles-stage-status--open-settings"
+  ],
+  "screens-spaces-share--loading": [
+    "screens-spaces-share--host",
+    "screens-spaces-share--empty",
+    "screens-spaces-share--press-remove",
+    "screens-spaces-share--add-friend"
+  ]
+}

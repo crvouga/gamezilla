@@ -12,6 +12,7 @@ import {
 } from './browser-network-evidence';
 import type { LiveTarget } from './live-browser';
 import { LIVE_CRASH_EVIDENCE_SCRIPT } from './live-crash-evidence';
+import { LIVE_LAYOUT_SHIFT_SCRIPT } from './live-layout-shift';
 
 const CHROME_BACKEND = { type: 'chrome', url: false } as const;
 
@@ -43,6 +44,9 @@ async function prepareLiveBrowserCdp(
   }
   await runCdp('Page.addScriptToEvaluateOnNewDocument', {
     source: LIVE_CRASH_EVIDENCE_SCRIPT,
+  });
+  await runCdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: LIVE_LAYOUT_SHIFT_SCRIPT,
   });
   await runCdp('Network.enable');
 }

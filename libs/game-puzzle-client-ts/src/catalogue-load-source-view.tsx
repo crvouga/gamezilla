@@ -211,6 +211,7 @@ function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
       </Show>
       <Show when={props.source.status === 'checking'}>
         <LoadingState
+          knownJump
           dataSet={{ testid: 'puzzle-source-checking' }}
           variant="compact"
           caption={

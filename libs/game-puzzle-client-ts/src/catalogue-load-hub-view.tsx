@@ -76,6 +76,7 @@ function StartBlock(props: {
     <Switch>
       <Match when={props.blocked === 'connecting'}>
         <LoadingState
+          knownJump
           variant="compact"
           caption={<Trans>Connecting to puzzle status…</Trans>}
         />

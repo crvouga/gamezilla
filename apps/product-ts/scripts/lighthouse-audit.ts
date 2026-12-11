@@ -370,6 +370,20 @@ export function categoryScores(
   };
 }
 
+const LAYOUT_SHIFT_AUDIT = 'cumulative-layout-shift';
+
+export function layoutShiftFailures(
+  report: LighthouseReport
+): readonly string[] {
+  const shift = report.audits?.[LAYOUT_SHIFT_AUDIT]?.numericValue;
+  if (shift === 0) return [];
+  return [
+    shift === undefined
+      ? `Lighthouse report has no ${LAYOUT_SHIFT_AUDIT}`
+      : `${LAYOUT_SHIFT_AUDIT} ${String(shift)} must be 0`,
+  ];
+}
+
 export function lighthouseFailures(
   scores: Readonly<Record<string, number>>,
   floor = FLOOR
@@ -508,7 +522,11 @@ export async function auditDist(dist: string): Promise<{
   const diagnostics = performanceDiagnostics(report);
   process.stdout.write(`${diagnostics.join('\n')}\n`);
   const scores = categoryScores(report);
-  return { scores, failures: lighthouseFailures(scores), diagnostics };
+  return {
+    scores,
+    failures: [...lighthouseFailures(scores), ...layoutShiftFailures(report)],
+    diagnostics,
+  };
 }
 
 if (import.meta.main) {

@@ -33,24 +33,22 @@ export function SignInModalBody(props: {
   return (
     <ModalBody>
       <StackVertical self="stretch" gap="sm" paddingTop="xs">
-        <Show
-          when={methodsLoading()}
-          fallback={
-            <Show when={anyMethod()}>
-              <P variant="caption">
-                <Trans>Choose a sign-in method</Trans>
-              </P>
-            </Show>
-          }
-        >
-          <LoadingState caption={<Trans>Loading sign-in methods…</Trans>} />
+        <Show when={methodsLoading() || anyMethod()}>
+          <P variant="caption">
+            <Trans>Choose a sign-in method</Trans>
+          </P>
         </Show>
 
         <ContinueWithEmailButton onClick={props.onContinueWithEmail} />
 
         <Show
           when={!methodsLoading()}
-          fallback={<AbsentWhilePending reason="trailing" />}
+          fallback={
+            <LoadingState
+              variant="compact"
+              caption={<Trans>Loading sign-in methods…</Trans>}
+            />
+          }
         >
           <For each={props.providers}>
             {(provider) => (

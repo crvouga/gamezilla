@@ -166,3 +166,49 @@ test('a font that swaps in after first paint is refused, optional is accepted', 
   expect(layoutStabilityViolations(css('swap'))).toHaveLength(1);
   expect(layoutStabilityViolations(css('optional'))).toEqual([]);
 });
+
+test('media with no size of its own is refused', () => {
+  expect(
+    layoutStabilityViolations(
+      screen('export const A = () => <img src={face()} alt="" />;')
+    )
+  ).toHaveLength(1);
+  expect(
+    layoutStabilityViolations(
+      screen(
+        'export const A = () => <img src={face()} alt="" width={8} height={8} />;'
+      )
+    )
+  ).toEqual([]);
+});
+
+test('a new excused jump is refused, and a fixed one leaves the list', () => {
+  expect(
+    layoutStabilityViolations(
+      screen('export const A = () => <LoadingState knownJump />;')
+    )[0]
+  ).toContain('only shrinks');
+  expect(
+    layoutStabilityViolations([
+      {
+        path: 'libs/game-puzzle-client-ts/src/puzzles-home-view.tsx',
+        text: 'export const A = () => <LoadingState />;',
+      },
+    ])[0]
+  ).toContain('remove it from KNOWN_JUMPS');
+});
+
+test.each([
+  ['transition: height 1s;', 1],
+  ['transition: all 1s;', 1],
+  ['transition: opacity 1s, max-height 1s;', 1],
+  ['transition: transform 1s;', 0],
+  ['transition: stroke-width 1s;', 0],
+  ['transition: border-left-color 1s;', 0],
+])('%s', (line, count) => {
+  expect(
+    layoutStabilityViolations([
+      { path: 'libs/x-client-ts/src/x.css', text: `.a { ${line} }` },
+    ])
+  ).toHaveLength(count);
+});

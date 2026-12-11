@@ -123,7 +123,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The first shot: Blue fires first, so the targeting waters open at once. */
-export const Opening: Story = {};
+export const Opening: Story = { parameters: { knownShift: true } };
 
 /** Mid-game on Blue's turn: a sunk destroyer, hits and misses on both boards. */
 export const YourTurn: Story = {

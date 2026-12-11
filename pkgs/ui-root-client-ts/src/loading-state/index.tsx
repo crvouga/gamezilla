@@ -1,7 +1,8 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { onSettled, Show } from 'solid-js';
+import { assertNothingBelow } from '../settled-place';
 import type { SpinnerProps } from '../spinner/index';
 import { Spinner } from '../spinner/index';
 import { quietActivityAtMount } from '../spinner-context/index';
@@ -19,6 +20,11 @@ export type LoadingStateProps = {
    * for an inline `compact` block.
    */
   size?: SpinnerProps['size'];
+  /**
+   * This wait is known to push the content below it when it settles. Listed in
+   * layout-stability.ts; the list only shrinks.
+   */
+  knownJump?: true | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
@@ -51,12 +57,22 @@ export function LoadingState(props: LoadingStateProps): JSX.Element {
   const { t } = useLingui();
   const quiet = quietActivityAtMount();
   const caption = () => props.caption ?? (quiet ? t`Loading…` : undefined);
+  let content: HTMLDivElement | undefined;
+  onSettled(() => {
+    const wait = content?.parentElement?.parentElement;
+    if (wait && props.knownJump !== true) assertNothingBelow(wait);
+  });
   return (
     <StateBlock
       variant={props.variant}
       dataSet={{ component: 'LoadingState', ...props.dataSet }}
     >
-      <div class="box items-center gap-2 loadingReveal">
+      <div
+        ref={(element) => {
+          content = element;
+        }}
+        class="box items-center gap-2 loadingReveal"
+      >
         <Show when={!quiet}>
           <Spinner
             size={props.size ?? loadingStateSpinnerSize(props.variant)}

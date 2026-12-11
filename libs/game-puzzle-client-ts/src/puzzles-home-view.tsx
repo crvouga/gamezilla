@@ -95,7 +95,7 @@ function FeedSettings(props: PuzzleStageScreenViewProps): JSX.Element {
         {(denial) => <DenialSurfaceView denial={denial} variant="compact" />}
       </Match>
       <Match when={props.feed.status === 'loading'}>
-        <LoadingState variant="compact" />
+        <LoadingState knownJump variant="compact" />
       </Match>
       <Match when={props.feed.status === 'ready'}>
         <FeedRows {...props} />
