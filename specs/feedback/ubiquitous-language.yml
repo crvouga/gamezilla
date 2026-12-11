@@ -116,8 +116,9 @@ terms:
     forms: [reproducing, reproduced]
   - term: daily bug report limit
     definition: >-
-      The 10 bug reports the team takes from one device in a day, whoever is
-      using it, guest or signed in. The day turns at midnight UTC. A bug
+      The bug reports the team takes from one device in a day: 20 from a
+      guest, 100 from a signed-in person, and no limit for the developers
+      (the deployment's admins). The day turns at midnight UTC. A bug
       report sent past it is a kept bug report, and reaches the team once the
       limit starts again the next day.
   - term: the next day
