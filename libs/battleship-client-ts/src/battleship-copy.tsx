@@ -61,9 +61,6 @@ export function shotSentence(shot: Shot, shooter: string | null): string {
   };
   return theirs[shot.outcome];
 }
-export function ownTurnAfterShot(): string {
-  return t`Your turn.`;
-}
 export function turnSentence(args: {
   readonly turn: GameSide;
   readonly winner: GameSide | null;

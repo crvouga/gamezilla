@@ -112,7 +112,7 @@ export const Saving: Story = {
   },
 };
 
-/** The save failed: the button says so and the draft is kept for a retry. */
+/** The save failed: an alert says so and the draft is kept for a retry. */
 export const SaveFailed: Story = {
   args: {
     draft: { ...SAVED, seed: 'lucky-otter-42' },
@@ -122,8 +122,10 @@ export const SaveFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Save' }));
-    await expect(
-      await canvas.findByRole('button', { name: "Couldn't save" })
-    ).toBeVisible();
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByTestId('toast')).toHaveTextContent(
+      "Couldn't save"
+    );
+    await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled();
   },
 };

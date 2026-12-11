@@ -204,7 +204,7 @@ test('spectators do not reserve an empty confirmation slot', () => {
   ).toBeNull();
 });
 
-test('the confirmation slot reserves the control height and finished boards keep the same room in CSS', () => {
+test('the confirmation slot reserves a line and finished boards keep the same room in CSS', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
@@ -213,7 +213,7 @@ test('the confirmation slot reserves the control height and finished boards keep
     'utf8'
   );
   expect(css).toMatch(
-    /\.confirmationSlot\s*\{[^}]*min-block-size:\s*var\(--ui-control-size-md\);/s
+    /\.confirmationSlot\s*\{[^}]*min-block-size:\s*var\(--ui-space-8\);/s
   );
   expect(css).not.toMatch(/\.whole\[data-finished="true"\]/);
 });

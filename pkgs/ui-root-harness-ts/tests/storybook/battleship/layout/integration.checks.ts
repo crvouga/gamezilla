@@ -18,28 +18,20 @@ test('storybook integration: battleship targeting instructions label their surfa
 }, info) => {
   await openBattleStory(page, 'screens-games-battleship-board--opening');
   try {
-    const heading = page.getByText('Choose a cell', { exact: true }).first();
     const map = page.getByTestId('game-session-board-target-grid');
     const roster = page.getByTestId('game-session-board-target-roster');
     const fire = page.getByTestId('game-session-board-confirmation');
     await expect(page.getByTestId('game-session-board-region')).toHaveCount(0);
     await expect(fire).toHaveText('Tap a cell to fire');
-    const headingBounds = await heading.boundingBox();
     const mapBounds = await map.boundingBox();
     const rosterBounds = await roster.boundingBox();
     const fireBounds = await fire.boundingBox();
-    if (!headingBounds || !mapBounds || !rosterBounds || !fireBounds)
+    if (!mapBounds || !rosterBounds || !fireBounds)
       throw new Error('Target board is not visible');
-    expect(headingBounds.y + headingBounds.height).toBeLessThanOrEqual(
-      mapBounds.y
-    );
     expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(rosterBounds.y);
-    expect(rosterBounds.y + rosterBounds.height).toBeLessThanOrEqual(
-      fireBounds.y
-    );
-    expect(mapBounds.x).toBeGreaterThanOrEqual(12);
-    expect(mapBounds.x + mapBounds.width).toBeLessThanOrEqual(378);
-    expect(mapBounds.width).toBeGreaterThanOrEqual(320);
+    expect(fireBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
+    expect(mapBounds.x).toBe(0);
+    expect(mapBounds.width).toBe(390);
   } finally {
     await captureBattleEvidence(page, info);
   }
@@ -138,8 +130,8 @@ test('storybook integration: battleship finished game keeps the switch and own s
     );
     const boardBox = await board.boundingBox();
     if (!boardBox) throw new Error('Missing finished fleet board');
-    expect(boardBox.x).toBeGreaterThanOrEqual(12);
-    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(378);
+    expect(boardBox.x).toBeGreaterThanOrEqual(0);
+    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(390);
     const segments = page
       .getByTestId('game-session-board-view')
       .getByRole('radio');

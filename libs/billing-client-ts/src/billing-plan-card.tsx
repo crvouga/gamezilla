@@ -4,6 +4,7 @@ import type { BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
+import { RewardsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -132,17 +133,26 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
 export function BillingPlanCard(props: PlanCardProps): JSX.Element {
   return (
     <Card>
-      <Show when={props.view.state !== 'loading'}>
-        <StackHorizontal align="start" gap="md">
-          <StackVertical grow>
+      <Show
+        when={props.view.state !== 'loading'}
+        fallback={
+          <BillingStatusLine view={props.view} formatDate={props.formatDate} />
+        }
+      >
+        <StackHorizontal align="center" gap="md">
+          <RewardsArt size="2xl" />
+          <StackVertical grow gap="xs">
             <H2 size="heading">
               <PlanTitle tier={props.view.tier} />
             </H2>
+            <BillingStatusLine
+              view={props.view}
+              formatDate={props.formatDate}
+            />
           </StackVertical>
           <TierChip tier={props.view.tier} />
         </StackHorizontal>
       </Show>
-      <BillingStatusLine view={props.view} formatDate={props.formatDate} />
       <Show when={props.creditAmount}>
         {(amount) => (
           <CreditLine cents={props.view.creditCents} amount={amount()} />

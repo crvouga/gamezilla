@@ -8,7 +8,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
@@ -36,7 +36,7 @@ export function FrameOptionsPlace(
     <FramePlacePage
       {...props}
       screenId="game-session-setup-options"
-      back={<Trans>Back to setup</Trans>}
+      back={<Trans>Done</Trans>}
       title={<Trans>Options</Trans>}
       subtitle={
         <Show
@@ -216,7 +216,7 @@ export function FrameClockPlace(
       {...props}
       onClose={() => void save().then(() => props.onClose())}
       screenId="game-session-setup-clock"
-      back={<Trans>Back to setup</Trans>}
+      back={<Trans>Done</Trans>}
       title={<Trans>Clock and sides</Trans>}
       subtitle={<ClockSubtitle clock={props.clock} />}
     >
@@ -263,14 +263,9 @@ function PrivateSetupHint(props: {
   readonly ready: boolean;
 }): JSX.Element {
   return (
-    <P variant="caption" tone="secondary" testId="game-session-setup-hint">
+    <Text variant="inherit" testId="game-session-setup-hint">
       <Switch
-        fallback={
-          <Trans>
-            Place every piece on the board, or take a random setup. Then you can
-            get ready.
-          </Trans>
-        }
+        fallback={<Trans>Place every piece, or take a random setup.</Trans>}
       >
         <Match when={props.ready}>
           <Trans>It is locked while you are ready.</Trans>
@@ -279,7 +274,7 @@ function PrivateSetupHint(props: {
           <Trans>You can still move pieces until you are ready.</Trans>
         </Match>
       </Switch>
-    </P>
+    </Text>
   );
 }
 
@@ -346,7 +341,7 @@ export function FramePrivateSetupPlace(
               operation={() => props.onRandomSetup()}
             />
             <Button
-              title={<Trans>Back to setup</Trans>}
+              title={<Trans>Done</Trans>}
               variant="outline"
               intent="neutral"
               size="lg"
@@ -357,13 +352,15 @@ export function FramePrivateSetupPlace(
         </GameLobbyDock>
       }
     >
-      <StackVertical gap="sm">
-        <ScreenIntro
-          title={<Trans>Your private setup</Trans>}
-          subtitle={<Trans>Only you see it.</Trans>}
-        />
-        <PrivateSetupHint complete={props.own.complete} ready={ready()} />
-      </StackVertical>
+      <ScreenIntro
+        title={<Trans>Your private setup</Trans>}
+        subtitle={
+          <>
+            <Trans>Only you see it.</Trans>{' '}
+            <PrivateSetupHint complete={props.own.complete} ready={ready()} />
+          </>
+        }
+      />
       {props.setupBoard}
     </FrameLobbyPage>
   );

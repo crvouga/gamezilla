@@ -94,7 +94,10 @@ for (const screen of [
           .count()
       ).toBeLessThanOrEqual(1);
       if (state === 'you-placed-second') {
-        await expect(dialog.getByText(/jordan_plays 26, You 19/)).toBeVisible();
+        await expect(dialog).toContainText(/19\s*–\s*26/);
+        await expect(
+          dialog.getByText('jordan_plays', { exact: true }).first()
+        ).toBeVisible();
       }
       await expect(page.getByTestId('game-session-history-stats')).toHaveCount(
         1

@@ -1,7 +1,7 @@
-import { GameDisclosure } from '@pkgs/game-ui-client-ts/game-disclosure';
 import { useThemeLayout } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { children, Show } from 'solid-js';
+import { GameDisclosure } from '../game-disclosure';
 
 /** On a short, narrow phone the passing hand is the primary task. Keep
  * the full player table available through the existing disclosure, and

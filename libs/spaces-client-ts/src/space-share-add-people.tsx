@@ -1,6 +1,5 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useKnownUserProfiles } from '@libs/user-search-client-ts/use-known-user-profiles';
 import {
   UserSearchDenied,
@@ -10,19 +9,19 @@ import {
   type CreateAsyncResult,
   createAsync,
 } from '@pkgs/async-root-client-ts/solid';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import { useToast } from '@pkgs/ui-root-client-ts/toaster';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
-  createEffect,
   createMemo,
   createSignal,
   Show,
   untrack,
 } from 'solid-js';
-import type { SpaceAddCandidate } from './space-share-add-people-view';
+import type {
+  SpaceAddCandidate,
+  SpaceAddOutcome,
+} from './space-share-add-people-view';
 import { SpaceShareAddPeopleView } from './space-share-add-people-view';
 import { useAddSpaceUser } from './use-add-space-user';
 
@@ -59,38 +58,28 @@ function useAddCandidates(
 
 type Addition = CreateAsyncResult<string, [id: string, name: string]>;
 
-function useAdditionToasts(args: {
-  readonly addition: Addition;
-  readonly picked: Accessor<SpaceAddCandidate | null>;
-  readonly retry: () => void;
-}): void {
-  const { t } = useLingui();
-  const toast = useToast();
-  createEffect(
-    () => args.addition.state(),
-    (state) => {
-      if (state.status === 'success' && state.value !== null) {
-        const added = state.value;
-        toast.success(t`${added} added`, {
-          dataSet: { testid: Handles.spaceAddSuccess },
-        });
-      }
-      if (state.status !== 'error') return;
-      const name = untrack(args.picked)?.name ?? '';
-      const reason = state.error.message;
-      toast.error(
-        reason === ''
-          ? t`Couldn't add ${name}`
-          : t`Couldn't add ${name}. ${reason}`,
-        { retry: { onClick: args.retry } }
-      );
+function useAdditionOutcome(
+  addition: Addition,
+  picked: Accessor<SpaceAddCandidate | null>
+): Accessor<SpaceAddOutcome | undefined> {
+  return createMemo((): SpaceAddOutcome | undefined => {
+    const state = addition.state();
+    if (state.status === 'success' && state.value !== null) {
+      return { kind: 'added', name: state.value };
     }
-  );
+    if (state.status !== 'error') return undefined;
+    return {
+      kind: 'failed',
+      name: untrack(picked)?.name ?? '',
+      reason: state.error.message,
+    };
+  });
 }
 
 /**
  * Wires {@link SpaceShareAddPeopleView} to people search and adding. How an
- * addition went is a toast: who was added, or why not, with a way to retry.
+ * addition went is a line under the search: who was added, or why not, with a
+ * way to retry.
  */
 export function SpaceShareAddPeople(props: {
   readonly spaceId: string;
@@ -118,14 +107,11 @@ export function SpaceShareAddPeople(props: {
     setLastPick(person);
     void addition.run(person.id, person.name).catch(() => undefined);
   };
-  useAdditionToasts({
-    addition,
-    picked: lastPick,
-    retry: () => {
-      const pick = lastPick();
-      if (pick !== null) run(pick);
-    },
-  });
+  const outcome = useAdditionOutcome(addition, lastPick);
+  const retry = (): void => {
+    const pick = lastPick();
+    if (pick !== null) run(pick);
+  };
 
   return (
     <SpaceShareAddPeopleView
@@ -140,6 +126,8 @@ export function SpaceShareAddPeople(props: {
         </Show>
       }
       onPick={run}
+      outcome={outcome()}
+      onRetry={retry}
     />
   );
 }

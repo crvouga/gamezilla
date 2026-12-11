@@ -11,24 +11,20 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { Card } from '@pkgs/ui-root-client-ts/card';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
-import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
+import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 
-function ReasonBadge(props: {
-  readonly reason: FriendRecommendationReason;
-}): JSX.Element {
+function useReasonLabel(): (reason: FriendRecommendationReason) => string {
   const { t } = useLingui();
-  const label = () => {
-    const r = props.reason;
+  return (r) => {
     const map: Record<FriendRecommendationReason['code'], () => string> = {
       mutual_friends: () =>
         (r.count ?? 1) === 1
@@ -47,10 +43,9 @@ function ReasonBadge(props: {
     };
     return map[r.code]();
   };
-  return <Badge label={label()} intent="neutral" size="sm" />;
 }
 
-/** One suggested person: their own avatar, name, reasons and an Add. */
+/** One suggested person: their own avatar, name, why, and an Add. */
 export function RecommendedFriendCard(props: {
   readonly person: RecommendedFriend;
   readonly sent: boolean;
@@ -58,54 +53,47 @@ export function RecommendedFriendCard(props: {
   readonly onAdd: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const label = useReasonLabel();
+  const why = (): string => props.person.reasons.map(label).join(' · ');
   return (
-    <Card>
-      <StackHorizontal justify="between" align="center" gap="md">
-        <Pressable onPress={props.onOpen}>
-          <StackHorizontal align="center" gap="md">
-            <DeviceAvatar
-              avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
-              seedFallback={props.person.userId}
-              name={props.person.displayName ?? props.person.username}
-              size="md"
-            />
-            <StackVertical gap="xs">
-              <P variant="label">
-                {props.person.username ?? props.person.userId}
-              </P>
-              <Show when={props.person.displayName}>
-                {(name) => (
-                  <P variant="caption" tone="secondary">
-                    {name()}
-                  </P>
-                )}
-              </Show>
-              <StackHorizontal wrap gap="xs">
-                <For each={props.person.reasons}>
-                  {(reason) => <ReasonBadge reason={reason} />}
-                </For>
-              </StackHorizontal>
-            </StackVertical>
-          </StackHorizontal>
-        </Pressable>
+    <MenuRow
+      leading={
+        <DeviceAvatar
+          avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
+          seedFallback={props.person.userId}
+          name={props.person.displayName ?? props.person.username}
+          size="md"
+        />
+      }
+      title={props.person.username ?? props.person.userId}
+      caption={
+        why() === '' ? undefined : (
+          <Text variant="inherit" lines={1}>
+            {why()}
+          </Text>
+        )
+      }
+      hideChevron
+      onClick={props.onOpen}
+      accessory={
         <Button
           title={props.sent ? t`Requested` : t`Add`}
           size="sm"
-          intent={props.sent ? 'neutral' : 'primary'}
-          variant={props.sent ? 'outline' : 'solid'}
+          intent="neutral"
+          variant="outline"
           icon={UserPlusIcon}
           disabled={props.sent}
           onClick={props.onAdd}
           dataSet={{ testid: `recommended-friend-add-${props.person.userId}` }}
         />
-      </StackHorizontal>
-    </Card>
+      }
+    />
   );
 }
 
 /**
  * "People you may know" on the person's own Friends tab, presentational:
- * one card per suggestion with why it was suggested and Add (Requested once
+ * one row per suggestion with why it was suggested and Add (Requested once
  * sent). Nothing while there is nobody to suggest.
  */
 export function RecommendedFriendsView(props: {
@@ -120,7 +108,7 @@ export function RecommendedFriendsView(props: {
         <H2 size="subtitle">
           <Trans>People you may know</Trans>
         </H2>
-        <StackVertical gap="sm">
+        <MenuList>
           <For each={props.people}>
             {(person) => (
               <RecommendedFriendCard
@@ -131,7 +119,7 @@ export function RecommendedFriendsView(props: {
               />
             )}
           </For>
-        </StackVertical>
+        </MenuList>
       </StackVertical>
     </Show>
   );

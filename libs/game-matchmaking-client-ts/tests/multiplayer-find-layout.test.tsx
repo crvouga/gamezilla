@@ -31,9 +31,9 @@ test('the search is a hub of rows and one command, with no ratings or guide besi
     const sections = [
       ...container.querySelectorAll('[data-component="MenuSection"]'),
     ];
-    expect(sections).toHaveLength(2);
+    expect(sections).toHaveLength(1);
     expect(
-      sections[1]?.contains(screen.getByTestId('multiplayer-open-guide'))
+      sections[0]?.contains(screen.getByTestId('multiplayer-open-guide'))
     ).toBe(true);
     const filled = [
       ...container.querySelectorAll('button[data-variant="solid"]'),

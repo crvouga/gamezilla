@@ -1,4 +1,4 @@
-import { onCleanup } from 'solid-js';
+import { onSettled } from 'solid-js';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { Button } from '../button/index';
 import { usePendingNavigation } from '../pending-navigation';
@@ -9,13 +9,9 @@ import {
 
 function TriggerConfirm() {
   const nav = usePendingNavigation();
-  if (nav !== undefined) {
-    const release = nav.register({
-      pending: () => true,
-      cancel: () => undefined,
-    });
-    onCleanup(release);
-  }
+  onSettled(() =>
+    nav?.register({ pending: () => true, cancel: () => undefined })
+  );
   return (
     <Button
       title="Leave page"

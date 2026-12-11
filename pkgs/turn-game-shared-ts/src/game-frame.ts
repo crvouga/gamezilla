@@ -133,12 +133,10 @@ export type GameFrameBoardSession<View> = {
   readonly line?: () => string | null;
 };
 
-export type GameFrameSeatLayout = 'opposed' | 'compact-rail' | 'score-rail';
 export type GameFrameCompactInset = 'standard' | 'narrow' | 'narrowest';
 
 export type GameFrame<View> = {
   readonly players: GamePlayers;
-  readonly seatLayout?: GameFrameSeatLayout;
   readonly compactInset?: GameFrameCompactInset;
   readonly firstTurnSample?: readonly {
     readonly label: string;
@@ -146,7 +144,6 @@ export type GameFrame<View> = {
   }[];
   readonly drawOffers: boolean;
   readonly boardSeats?: boolean;
-  readonly boardNames?: boolean;
   readonly boardFit?: 'square';
   readonly boardAlign?: 'start';
   readonly boardWorkspace?: boolean;

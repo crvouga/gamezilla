@@ -156,7 +156,7 @@ function MultiplayerSetupReadiness(props: {
     <StackHorizontal
       wrap
       align="center"
-      gap="sm"
+      gap="lg"
       role="list"
       dataSet={{ testid: 'multiplayer-setup-readiness' }}
     >
@@ -168,10 +168,9 @@ function MultiplayerSetupReadiness(props: {
             role="listitem"
             dataSet={{ testid: `multiplayer-setup-readiness-${which}` }}
           >
-            <Badge
-              intent="neutral"
-              label={presentation(props.game.fen).sideLabel(which)}
-            />
+            <P variant="caption" tone="secondary">
+              {presentation(props.game.fen).sideLabel(which)}
+            </P>
             <Show
               when={props.setup.ready(which)}
               fallback={

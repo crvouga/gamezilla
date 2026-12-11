@@ -15,6 +15,7 @@ import {
 import {
   SpaceCardActionLabel,
   type SpaceCardData,
+  SpaceCardMark,
   SpaceGuestsPhrase,
   SpaceHostPhrase,
   spaceCardAction,
@@ -23,7 +24,6 @@ import {
   spaceCardTestId,
   useSpaceCardLabel,
 } from './space-card-view';
-import { SpaceMarkView } from './space-mark';
 import { SpacePersonAvatar } from './space-person-view';
 
 const HOST_FACE_SIZE = 'xs';
@@ -106,21 +106,19 @@ export function SpaceCardTileView(props: {
             testId={Handles.spaceLobbyCard(props.space.spaceId)}
           >
             <StackHorizontal gap="md" align="start">
-              <SpaceMarkView
-                spaceId={props.space.spaceId}
-                title={props.space.title}
-                size="lg"
-              />
+              <SpaceCardMark space={props.space} size="lg" />
               <StackVertical grow shrink gap="xs">
                 <Text variant="rowTitle" lines={2}>
                   {props.space.title}
                 </Text>
                 <SpaceTileHost space={props.space} />
               </StackVertical>
-              <SpaceCardActionLabel action={spaceCardAction(props.space)} />
+              <StackHorizontal>
+                <SpaceCardActionLabel action={spaceCardAction(props.space)} />
+              </StackHorizontal>
             </StackHorizontal>
             <Show when={hasSpaceCardFacts(props.space)}>
-              <DeferredSpaceCardFacts space={props.space} size="md" />
+              <DeferredSpaceCardFacts space={props.space} />
             </Show>
             <SpaceTileGuests space={props.space} />
           </StackVertical>

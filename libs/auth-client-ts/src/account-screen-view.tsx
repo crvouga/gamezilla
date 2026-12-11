@@ -92,6 +92,7 @@ function AccountSecuritySection(props: AccountSecurityProps): JSX.Element {
         title={t`Devices`}
         caption={t`Installs signed into this account`}
         leading={<SmartphoneIcon />}
+        iconTone="info"
         onClick={() => props.onOpenDevices()}
         dataSet={{ testid: Handles.accountDevices }}
       />
@@ -130,6 +131,7 @@ function AccountDataSection(props: {
         title={t`Export your data`}
         caption={t`Download a personal-data export`}
         leading={<DatabaseIcon size={ROW_ICON_SIZE} />}
+        iconTone="success"
         onClick={() => props.onOpenPrivacy()}
         dataSet={{ testid: 'account-privacy' }}
       />
@@ -173,6 +175,9 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
       ]}
     >
       {props.identity}
+      <Show when={!props.signedIn}>
+        <AccountSignInAction onSignIn={props.onSignIn} />
+      </Show>
       <AccountSecuritySection
         signedIn={props.signedIn}
         onOpenDevices={props.onOpenDevices}
@@ -190,9 +195,6 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
           onCancelRemoveMethod={props.onCancelRemoveMethod}
           onConfirmRemoveMethod={props.onConfirmRemoveMethod}
         />
-      </Show>
-      <Show when={!props.signedIn}>
-        <AccountSignInAction onSignIn={props.onSignIn} />
       </Show>
       <Show when={props.signedIn}>
         <SignOutEverywhereConfirm

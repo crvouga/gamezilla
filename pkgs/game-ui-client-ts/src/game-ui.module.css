@@ -168,6 +168,11 @@
 .playerAvatar {
   flex-shrink: 0;
   display: flex;
+  border-radius: var(--ui-radius-full);
+}
+.player[data-active="true"] .playerAvatar {
+  outline: 2px solid var(--ui-color-tint-active);
+  outline-offset: 2px;
 }
 .playerPress {
   display: flex;

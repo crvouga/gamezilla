@@ -20,7 +20,7 @@ export function SearchRecentQueries(props: {
     <Show when={props.queries.length > 0}>
       <StackVertical gap="xs">
         <StackHorizontal align="center" justify="between">
-          <H2 size="label" tone="secondary">
+          <H2 size="subtitle">
             <Trans>Recent</Trans>
           </H2>
           <Button
@@ -36,7 +36,7 @@ export function SearchRecentQueries(props: {
             {(query) => (
               <MenuRow
                 title={query}
-                leading={<HistoryIcon size={ROW_ICON_SIZE} tone="secondary" />}
+                leading={<HistoryIcon size={ROW_ICON_SIZE} />}
                 onClick={() => props.onSelect(query)}
                 dataSet={{ sensitive: 'true' }}
               />

@@ -1,7 +1,6 @@
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import type { RequestLeaveSpaceOptions } from './leave-space-modal-provider';
-import { MiniplayerLiveBadge } from './miniplayer-live-badge';
 import { MiniplayerOpenSpacePressable } from './miniplayer-open-space-pressable';
 import { MiniplayerSpaceSummary } from './miniplayer-space-summary';
 import { SpaceStopOrLeaveButton } from './space-stop-or-leave-button';
@@ -38,7 +37,6 @@ export function ActiveSpaceSheetRowView(props: {
         onAfterOpen={props.onOpen}
       >
         {props.summary}
-        <MiniplayerLiveBadge />
       </MiniplayerOpenSpacePressable>
       <StackVertical paddingEnd="lg">{props.exit}</StackVertical>
     </StackHorizontal>

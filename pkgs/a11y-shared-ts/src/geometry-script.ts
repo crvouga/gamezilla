@@ -22,8 +22,9 @@ const LAYERS = `
     return (root.textContent || '').trim().length - inside > 0;
   }
   function holdsALayer(el) {
-    var position = window.getComputedStyle(el).position;
-    if ((position !== 'fixed' && position !== 'absolute') || el.matches(CONTROL)) return false;
+    var style = window.getComputedStyle(el);
+    var lifted = style.position === 'fixed' || (style.position === 'absolute' && style.zIndex !== 'auto');
+    if (!lifted || el.matches(CONTROL)) return false;
     var controls = pressableControls(el);
     if (controls.length === 0) return false;
     return wordsOutside(el, controls) || el.querySelector('[role=menu], [role=listbox], [role=dialog], [role=alertdialog]') !== null;

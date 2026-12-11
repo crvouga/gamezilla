@@ -39,7 +39,9 @@ function ResultStatus(props: { job: CatalogueLoadJob }): JSX.Element {
             ? 'error'
             : props.job.status === 'adding'
               ? 'info'
-              : 'neutral'
+              : props.job.status === 'finished'
+                ? 'success'
+                : 'neutral'
         }
       >
         <Switch>
@@ -170,6 +172,13 @@ export function CatalogueLoadResultView(props: {
         <ProgressBar
           label={t`Puzzles processed`}
           progress={props.job.progress}
+          tone={
+            props.job.status === 'failed'
+              ? 'destructive'
+              : props.job.status === 'finished'
+                ? 'success'
+                : 'tint'
+          }
           description={<ProgressNote job={props.job} />}
         />
       </StackVertical>

@@ -4,8 +4,11 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ClockIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
+import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  SearchArt,
+  TimeControlArt,
+} from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -98,7 +101,7 @@ function StatusState(props: PuzzleStageScreenViewProps): JSX.Element {
       </Match>
       <Match when={props.stage === 'waiting'}>
         <EmptyState
-          icon={ClockIcon}
+          icon={TimeControlArt}
           title={<Trans>Waiting for the host</Trans>}
           body={<Trans>The host hasn't started a puzzle yet.</Trans>}
           dataSet={{ testid: 'chess-puzzle-waiting-for-host' }}

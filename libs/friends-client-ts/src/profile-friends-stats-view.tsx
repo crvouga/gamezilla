@@ -26,7 +26,7 @@ export function ProfileFriendsCount(): JSX.Element {
   const friendsState = useFriends();
   return (
     <Show when={!friendsState.isLoading()} fallback={<Spinner size="sm" />}>
-      <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
+      <Text variant="label" numeral testId={Handles.profileFriendsCount}>
         {String(friendsState.friends().length)}
       </Text>
     </Show>

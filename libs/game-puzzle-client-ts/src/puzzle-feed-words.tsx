@@ -45,9 +45,9 @@ export function autoAdvanceLabel(autoAdvance: PuzzleAutoAdvance): string {
     case 'off':
       return t`Wait for me`;
     case 'after1s':
-      return t`Next after 1 s`;
+      return t`After 1 s`;
     case 'immediate':
-      return t`Next immediately`;
+      return t`At once`;
   }
 }
 
@@ -56,6 +56,11 @@ export function targetLabel(config: PuzzleFeedConfig, rating: number): string {
   return config.mode === 'auto'
     ? t`Auto target ${slot}`
     : t`Custom target ${slot}`;
+}
+
+export function targetValue(config: PuzzleFeedConfig, rating: number): string {
+  const slot = ratingSlot(rating);
+  return config.mode === 'auto' ? t`Auto · ${slot}` : slot;
 }
 
 export function feedAccessibleLabel(

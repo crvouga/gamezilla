@@ -1,6 +1,9 @@
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
-import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import {
+  GamePlayerChip,
+  GamePlayerRail,
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { GameSetupPanel } from '@pkgs/game-ui-client-ts/game-setup-panel';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { JSX } from '@solidjs/web';
@@ -39,8 +42,12 @@ export function ScreenExampleBoard(): JSX.Element {
 export function ScreenExampleStage(): JSX.Element {
   return (
     <GameBoardStage
-      others={<GamePlayerBar name="Robin" />}
-      own={<GamePlayerBar name="Alex" active />}
+      players={
+        <GamePlayerRail aria-label="Players">
+          <GamePlayerChip name="Alex" active />
+          <GamePlayerChip name="Robin" />
+        </GamePlayerRail>
+      }
     >
       <ScreenExampleBoard />
     </GameBoardStage>

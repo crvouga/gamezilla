@@ -333,7 +333,7 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
 
   return (
     <div
-      class="box flex-row items-center px-4 gap-1 min-w-0"
+      class="box flex-row items-center px-3 py-2 gap-2 min-w-0"
       {...rest}
       data-muted={String(toggle.silent())}
       data-speaking={String(speech.isSpeaking())}

@@ -156,8 +156,9 @@ export const LongContent: Story = {
 export const SaveAgain: Story = {
   args: SAVE_FAILED,
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText('Save again'));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByText('Save again')
+    );
     await expect(args.onSaveAgain).toHaveBeenCalled();
   },
 };

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { WordTileBoardCell } from '@pkgs/game-board-ui-client-ts/word-tile-board';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 
 function bonusText(cell: WordTileBoardCell): string {
   const description = {
@@ -18,15 +18,18 @@ function bonusText(cell: WordTileBoardCell): string {
   return `${cell.id}: ${bonus}${blank === '' ? '' : ` ${blank}`}`;
 }
 
-/** Explain the last drafted tile's covered bonus; recall restores the compact key. */
+/**
+ * The last drafted tile's covered bonus, or the key to the squares, for a
+ * reader who cannot see them: sighted players read the squares themselves.
+ */
 export function PuzzleBonusContext(props: {
   cell: WordTileBoardCell | undefined;
 }) {
   return (
-    <P variant="caption" dataSet={{ testid: 'word-tiles-puzzle-bonus' }}>
+    <VisuallyHidden testId="word-tiles-puzzle-bonus">
       {props.cell === undefined
         ? t`2L/3L: double/triple letter. 2W/3W: double/triple word.`
         : bonusText(props.cell)}
-    </P>
+    </VisuallyHidden>
   );
 }

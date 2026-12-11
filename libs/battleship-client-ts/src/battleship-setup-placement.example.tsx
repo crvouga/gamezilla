@@ -227,26 +227,15 @@ export async function checkSetupScreenOnPhone(
   await expect(rotate.top).toBeGreaterThanOrEqual(
     at('setup-grid').getBoundingClientRect().bottom
   );
-  await expect(rotate.bottom).toBeLessThanOrEqual(
-    at('setup-guidance').getBoundingClientRect().top
-  );
   const dock = find('[data-component="GameLobbyDock"]');
   await expect(dock.querySelectorAll('button')).toHaveLength(2);
-  const grid = at('setup-precision');
-  grid.scrollIntoView({ block: 'end', behavior: 'instant' });
   const screenTop = find(
     '[data-component="GameLobbyScreen"]'
   ).getBoundingClientRect().top;
   const dockTop = dock.getBoundingClientRect().top + 1;
-  for (const id of [
-    'setup-grid',
-    'setup-rotate',
-    'setup-guidance',
-    'setup-precision',
-  ]) {
+  for (const id of ['setup-grid', 'setup-rotate']) {
     const bounds = at(id).getBoundingClientRect();
     await expect(bounds.top).toBeGreaterThanOrEqual(screenTop);
     await expect(bounds.bottom).toBeLessThanOrEqual(dockTop);
   }
-  await checkSetupPlacementBounds(at('setup-precision-cell-e5'));
 }

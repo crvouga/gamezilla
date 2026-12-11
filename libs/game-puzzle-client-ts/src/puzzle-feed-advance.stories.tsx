@@ -52,6 +52,6 @@ export const ChooseAfterOneSecond: Story = {
     await expect(args.onBack).toHaveBeenCalled();
     await expect(
       await canvas.findByTestId('chess-puzzle-feed-row-advance')
-    ).toHaveTextContent('Next after 1 s');
+    ).toHaveTextContent('After 1 s');
   },
 };

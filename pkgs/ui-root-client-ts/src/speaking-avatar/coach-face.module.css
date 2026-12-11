@@ -378,6 +378,12 @@
   }
 }
 
+@media (max-width: 359.98px) {
+  .face {
+    zoom: 0.8;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .face,
   .face * {

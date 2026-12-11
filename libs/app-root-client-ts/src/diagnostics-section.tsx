@@ -72,6 +72,7 @@ export function DiagnosticsSection(
             caption={row.caption}
             value={row.value}
             leading={<row.icon size={ROW_ICON_SIZE} />}
+            iconTone="info"
             href={row.href}
             onClick={() => props.onNavigate(row.href)}
             dataSet={{ testid: row.testid }}

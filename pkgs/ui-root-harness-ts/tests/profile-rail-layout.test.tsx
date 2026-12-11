@@ -69,7 +69,9 @@ test('the identity is one framed card with a banner, on every size, and a row of
   expect(card).toMatch(/border:\s*1px solid var\(--ui-color-border\);/);
   expect(card).toMatch(/border-radius:\s*var\(--ui-radius-card\);/);
   expect(card).toMatch(/overflow:\s*hidden;/);
-  expect(rule(css, `${HERO}::before`)).toMatch(/background-image:/);
+  expect(rule(css, `${HERO}::before`)).toMatch(
+    /background:\s*var\(--ui-color-banner-accent\);/
+  );
   const wide = ruleIn(css, DESKTOP, `  ${HERO}`);
   expect(wide).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
 });

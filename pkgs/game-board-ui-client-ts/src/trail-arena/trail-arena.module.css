@@ -102,16 +102,6 @@
   stroke-width: 0.14;
   stroke-dasharray: 1.8 0.48;
 }
-.head[data-alive="true"] {
-  filter: var(--ui-drop-piece);
-}
-.crown {
-  fill: none;
-  stroke: var(--ui-color-game-light-cycles-ink);
-  stroke-opacity: 0.72;
-  stroke-width: 0.1;
-  stroke-linecap: round;
-}
 .chassis {
   fill: var(--rider-color);
   stroke: var(--ui-color-background);
@@ -182,15 +172,10 @@
   gap: var(--ui-space-1);
   max-width: 100%;
   padding: var(--ui-space-3) var(--ui-space-6);
-  border: var(--ui-space-hairline) solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
-  box-shadow: var(--ui-elev-overlay);
+  background: var(--ui-color-surface-elevated);
   color: var(--ui-color-text);
   text-align: center;
-}
-.arena[data-dimmed="true"] .banner {
-  border-color: var(--ui-color-outline);
 }
 .arena[data-dimmed="true"] .detail {
   color: var(--ui-color-text);
@@ -265,17 +250,26 @@
 }
 .cameraPicker {
   z-index: 1;
+  max-width: calc(100% - 2 * var(--ui-space-2));
   min-height: var(--ui-control-size-md);
-  padding-inline: var(--ui-space-2);
+  padding-block: 0;
+  padding-inline: var(--ui-space-4) var(--ui-space-2);
   font: inherit;
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
   color: var(--ui-color-text);
-  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
-  box-shadow: var(--ui-elev-button);
-  border: var(--ui-space-hairline) solid var(--ui-color-outline);
-  border-radius: var(--ui-radius-control);
+  text-overflow: ellipsis;
+  background-color: var(--ui-color-surface-elevated);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  cursor: pointer;
   position: absolute;
-  inset-block-start: var(--ui-space-1);
-  inset-inline-end: var(--ui-space-1);
+  inset-block-start: var(--ui-space-2);
+  inset-inline-end: var(--ui-space-2);
+}
+.cameraPicker:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -286,5 +280,5 @@
 
 .arena[data-clear-corner="right"] .cameraPicker {
   inset-inline-end: auto;
-  inset-inline-start: var(--ui-space-1);
+  inset-inline-start: var(--ui-space-2);
 }

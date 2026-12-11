@@ -7,7 +7,6 @@
         "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-client-ts#src",
         "@libs/game-menu-client-ts#src",
-        "@libs/game-session-client-ts#src",
         "@libs/how-to-play-client-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/chess-board-root-client-ts#src",

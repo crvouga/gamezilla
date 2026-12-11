@@ -22,7 +22,7 @@ async function checkLandscapeFrame(page: Page) {
   await openStory(page, 'screens-games-chess-board--your-turn');
   const board = await box(page, '[data-game-board]');
   for (const seat of await page
-    .locator('[data-component="GamePlayerBar"]')
+    .locator('[data-component="GamePlayerChip"]')
     .all()) {
     await expect(seat).toBeInViewport({ ratio: 1 });
     const bounds = await seat.boundingBox();

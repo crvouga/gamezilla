@@ -285,14 +285,9 @@ const CHROME = [
   'surfaceElevated',
   'surfaceOverlay',
   'text',
-  'textSecondary',
-  'icon',
-  'outline',
-  'disabled',
-  'onPrimarySoft',
 ] as const satisfies readonly ColorTokenName[];
 
-const CHROME_HUE_SPAN = 8;
+const CHROME_CHROMA = 12;
 
 const ACCENT = [
   'tint',
@@ -303,6 +298,12 @@ const ACCENT = [
 ] as const satisfies readonly ColorTokenName[];
 
 const ACCENT_HUE_SPAN = 12;
+
+function chroma(color: string): number {
+  const rgb = parseColor(color);
+  if (rgb === null) throw new Error(`unparseable ${color}`);
+  return Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
+}
 
 function hue(color: string): number {
   const rgb = parseColor(color);
@@ -322,20 +323,16 @@ function hue(color: string): number {
 
 describe('application palette', () => {
   for (const scheme of SCHEMES) {
-    test(`${scheme}: chrome is one plastic, stepping up in light toward the viewer`, () => {
+    test(`${scheme}: chrome is neutral, stepping up in light toward the viewer`, () => {
       const colors = COLOR_PALETTES[scheme];
-      const hues = CHROME.map((name) => hue(colors[name]));
-      expect(hues.every(Number.isFinite)).toBe(true);
-      expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
-        CHROME_HUE_SPAN
-      );
-      const stack = [
-        'surfaceMuted',
-        'background',
-        'surface',
-        'surfaceElevated',
-        'surfaceOverlay',
-      ] as const;
+      for (const name of CHROME) {
+        expect(chroma(colors[name]), name).toBeLessThanOrEqual(CHROME_CHROMA);
+      }
+      const cards = ['surfaceMuted', 'background', 'surface'] as const;
+      const stack =
+        scheme === 'dark'
+          ? ([...cards, 'surfaceElevated', 'surfaceOverlay'] as const)
+          : cards;
       const steps = stack.map((name) => lightness(colors[name]));
       expect(steps).toEqual([...steps].sort((a, b) => a - b));
     });

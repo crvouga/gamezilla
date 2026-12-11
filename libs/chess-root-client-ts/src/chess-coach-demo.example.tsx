@@ -72,27 +72,18 @@ const COACHED_MOVES = chessTurnGame.rules.moves(
   COACHED
 );
 
-type CoachedArgs = CoachedGameStoryArgs & {
+export type CoachedArgs = CoachedGameStoryArgs & {
   readonly suggested: string | null;
 };
 
-/**
- * A finished game read by the coach: the report on it, then every move with
- * its grade, what the coach thought of it and what would have been better.
- */
 export function ChessReviewStory(props: CoachReviewStoryArgs): JSX.Element {
   return renderCoachReview(GAME, props);
 }
 
-/** The end of a game against a bot, with the coach's word on it. */
 export function ChessResultStory(): JSX.Element {
   return renderCoachedResult(GAME, REVIEWED.length);
 }
 
-/**
- * A game against a bot with the coach beside the board: what it thought of
- * the last move, what to watch for, and hints when asked.
- */
 export function ChessCoachedGameStory(props: CoachedArgs): JSX.Element {
   return renderCoachedGame(
     {
@@ -140,10 +131,6 @@ const FOLLOWED = [
   'c3d5',
 ];
 
-/**
- * The coach following a whole game as it is played: what it says, and how
- * often it says nothing. `everyMs` plays the moves out one by one.
- */
 export function ChessLiveCoachStory(props: LiveCoachStoryArgs): JSX.Element {
   return renderLiveCoachedGame(
     {

@@ -84,7 +84,7 @@ export function AcceptDeclinePills(props: {
       <StackVertical grow={!compact()}>
         <Button
           variant="outline"
-          intent={compact() ? 'neutral' : undefined}
+          intent="neutral"
           size={compact() ? 'sm' : undefined}
           {...decline.buttonProps}
           {...(props.declineTestID !== undefined
@@ -139,7 +139,7 @@ export function SingleActionPill(props: {
   return (
     <Button
       variant={variant()}
-      intent={small() ? 'neutral' : undefined}
+      intent={variant() === 'outline' ? 'neutral' : undefined}
       size={small() ? 'sm' : undefined}
       icon={props.icon}
       {...mutation.buttonProps}

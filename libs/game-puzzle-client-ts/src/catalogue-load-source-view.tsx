@@ -1,12 +1,13 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { FilePicker } from '@pkgs/ui-root-client-ts/file-picker';
+import { FileIcon } from '@pkgs/ui-root-client-ts/icons';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
@@ -56,15 +57,15 @@ function SourceUpload(props: {
         />
       </StackVertical>
       <Show when={props.upload.stoppable}>
-        <StackHorizontal wrap gap="md">
-          <Button
-            title={t`Stop uploading`}
-            intent="danger"
-            variant="outline"
-            onClick={() => props.onAskStop()}
-            dataSet={{ testid: 'puzzle-load-stop' }}
-          />
-        </StackHorizontal>
+        <Button
+          title={t`Stop uploading`}
+          intent="danger"
+          variant="outline"
+          size="lg"
+          fullWidth
+          onClick={() => props.onAskStop()}
+          dataSet={{ testid: 'puzzle-load-stop' }}
+        />
       </Show>
     </>
   );
@@ -139,6 +140,7 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
       />
       <Button
         {...save.buttonProps}
+        size="lg"
         fullWidth
         dataSet={{ testid: 'puzzle-source-save' }}
       />
@@ -165,6 +167,8 @@ function SourceFiles(props: {
         <Show when={props.source.filename} keyed>
           {(filename) => (
             <MenuRow
+              leading={<FileIcon size="md" />}
+              iconTone="info"
               title={<Trans>Saved {props.sourceName}</Trans>}
               caption={filename}
               dataSet={{ testid: 'puzzle-source-saved' }}
@@ -181,6 +185,8 @@ function SourceFiles(props: {
         >
           {(chosen) => (
             <MenuRow
+              leading={<FileIcon size="md" />}
+              iconTone="info"
               title={<Trans>Chosen {props.sourceName}</Trans>}
               caption={chosen}
               dataSet={{ testid: 'puzzle-source-chosen' }}
@@ -238,8 +244,8 @@ function SourceReady(props: CatalogueLoadSourceViewProps): JSX.Element {
           when={props.link === 'offline'}
           fallback={
             <Trans>
-              The {props.copy.sourceName} is saved. Go back to start loading its
-              puzzles.
+              The {props.copy.sourceName} is saved. Choose Done to start loading
+              its puzzles.
             </Trans>
           }
         >
@@ -250,9 +256,10 @@ function SourceReady(props: CatalogueLoadSourceViewProps): JSX.Element {
         </Show>
       </Notice>
       <Button
-        title={t`Back to loading`}
+        title={t`Done`}
         intent={props.link === 'offline' ? 'neutral' : 'primary'}
         variant={props.link === 'offline' ? 'outline' : 'solid'}
+        size="lg"
         fullWidth
         onClick={() => props.onDone()}
         dataSet={{ testid: 'puzzle-source-done' }}
@@ -264,16 +271,16 @@ function SourceReady(props: CatalogueLoadSourceViewProps): JSX.Element {
 function SourceRecheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <StackHorizontal wrap gap="md">
-      <Button
-        dataSet={{ testid: 'puzzle-source-recheck' }}
-        title={t`Check for a saved file again`}
-        intent="neutral"
-        variant="outline"
-        disabled={props.link === 'offline'}
-        onClick={() => props.onRecheck()}
-      />
-    </StackHorizontal>
+    <Button
+      dataSet={{ testid: 'puzzle-source-recheck' }}
+      title={t`Check for a saved file again`}
+      intent="neutral"
+      variant="outline"
+      size="lg"
+      fullWidth
+      disabled={props.link === 'offline'}
+      onClick={() => props.onRecheck()}
+    />
   );
 }
 

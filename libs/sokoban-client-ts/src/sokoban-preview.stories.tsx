@@ -1,3 +1,4 @@
+import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SokobanPreview } from './sokoban-player';
@@ -11,7 +12,8 @@ const meta = {
   parameters: { appRouter: true },
   args: { definition: TWO_CRATES },
   render: (args) => (
-    <StackVertical padding="md" align="start">
+    <StackVertical padding="md" gap="md">
+      <H2 size="heading">Two crates</H2>
       <SokobanPreview {...args} />
     </StackVertical>
   ),

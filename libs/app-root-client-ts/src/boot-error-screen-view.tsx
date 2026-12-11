@@ -5,14 +5,15 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { FeedbackIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Match, Switch } from 'solid-js';
+import { createSignal, Match, Show, Switch } from 'solid-js';
 
 export type LocalDatabaseBootErrorKind = 'stuck' | 'otherTab' | 'failed';
 
 export type LocalDatabaseBootErrorScreenViewProps = {
   readonly kind: LocalDatabaseBootErrorKind;
-  /** The open error's message, shown after the plain-words body when `kind` is `failed`. */
+  /** The open error's message, shown as a detail under the actions when `kind` is `failed`. */
   readonly message: string;
   readonly onReload: () => void;
   readonly onReset: () => Promise<void>;
@@ -37,18 +38,15 @@ function BootErrorTitle(props: {
 }
 
 function BootErrorBody(
-  props: Pick<LocalDatabaseBootErrorScreenViewProps, 'kind' | 'message'>
+  props: Pick<LocalDatabaseBootErrorScreenViewProps, 'kind'>
 ): JSX.Element {
   return (
     <Switch
       fallback={
-        <>
-          <Trans>
-            The app could not open its saved data on this device. Reload to try
-            again; reloading keeps your local data.
-          </Trans>{' '}
-          {props.message}
-        </>
+        <Trans>
+          The app could not open its saved data on this device. Reload to try
+          again; reloading keeps your local data.
+        </Trans>
       }
     >
       <Match when={props.kind === 'stuck'}>
@@ -84,7 +82,7 @@ export function LocalDatabaseBootErrorScreenView(
       <ErrorState
         dataSet={{ component: 'LocalDatabaseBootErrorScreen' }}
         title={<BootErrorTitle kind={props.kind} />}
-        body={<BootErrorBody kind={props.kind} message={props.message} />}
+        body={<BootErrorBody kind={props.kind} />}
         retry={{
           label: t`Reload app`,
           onClick: () => props.onReload(),
@@ -98,15 +96,22 @@ export function LocalDatabaseBootErrorScreenView(
             : undefined
         }
         details={
-          <StackHorizontal justify="center">
-            <Button
-              title={t`Send feedback`}
-              intent="neutral"
-              variant="ghost"
-              startIcon={<FeedbackIcon size="sm" />}
-              onClick={() => props.onReportBug()}
-            />
-          </StackHorizontal>
+          <StackVertical gap="md">
+            <StackHorizontal justify="center">
+              <Button
+                title={t`Send feedback`}
+                intent="neutral"
+                variant="ghost"
+                startIcon={<FeedbackIcon size="sm" />}
+                onClick={() => props.onReportBug()}
+              />
+            </StackHorizontal>
+            <Show when={props.kind === 'failed'}>
+              <P variant="caption" align="center" wrap="break" selectable>
+                {props.message}
+              </P>
+            </Show>
+          </StackVertical>
         }
       />
       <MutationModal

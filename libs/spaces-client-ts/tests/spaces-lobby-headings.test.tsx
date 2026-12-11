@@ -8,7 +8,6 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
-import { floatingActionClearance } from '@pkgs/ui-root-client-ts/floating-action-clearance';
 import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
@@ -62,20 +61,24 @@ test('the lobby titles its groups as headings on phone and desktop', () => {
 });
 
 // regression: lobby-last-card-under-new-space
-test('on a phone the lobby ends with room for the floating New space', () => {
+test('on a phone New space stands under the list, never over its last card', () => {
   const container = mount({ width: 390, height: 844 });
-  const clearance = present(
-    container.querySelector<HTMLElement>(
-      '[data-component="FloatingActionClearance"]'
-    ),
-    'the floating action clearance'
+  const start = screen.getByTestId(Handles.spaceStart);
+  const list = present(
+    container.querySelector('[data-component="ScreenBodyScrollView"]'),
+    'the lobby list'
   );
-  expect(clearance.style.height).toBe(`${floatingActionClearance(0)}px`);
   const cards = [
     ...container.querySelectorAll('[data-testid^="space-lobby-card"]'),
   ];
-  const last = present(cards.at(-1), 'the last lobby card');
+  expect(list.contains(present(cards.at(-1), 'the last lobby card'))).toBe(
+    true
+  );
+  expect(list.contains(start)).toBe(false);
   expect(
-    last.compareDocumentPosition(clearance) & Node.DOCUMENT_POSITION_FOLLOWING
+    list.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
+  expect(
+    container.querySelector('[data-component="FloatingActionClearance"]')
+  ).toBeNull();
 });

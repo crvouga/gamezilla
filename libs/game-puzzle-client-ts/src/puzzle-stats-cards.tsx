@@ -42,6 +42,14 @@ export function PuzzleStatsCards(props: PuzzleStatsCardsProps): JSX.Element {
           ),
         },
         {
+          label: <Trans>Missed</Trans>,
+          value: (
+            <StatValue
+              value={String(props.stats.totalPlayed - props.stats.totalSolved)}
+            />
+          ),
+        },
+        {
           label: <Trans>Accuracy</Trans>,
           value: (
             <StatValue

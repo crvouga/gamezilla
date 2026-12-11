@@ -3,12 +3,20 @@ import { COACHED_GAME_ARGS } from '@libs/game-session-client-ts/coach-review-sto
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { withChessBoardContext } from './chess-board-story.example';
-import { ChessCoachedGameStory, ChessLiveCoachStory } from './chess-coach-demo';
+import {
+  ChessCoachedGameStory,
+  ChessLiveCoachStory,
+  type CoachedArgs,
+} from './chess-coach-demo.example';
+import { ChessGameBoard } from './chess-game-presentation';
 
-const meta = {
+type Args = CoachedArgs;
+
+const meta: Meta<Args> = {
   id: 'screens-games-chess-coach',
   title: 'Screens/Space/Coach/Playing a bot',
-  component: ChessCoachedGameStory,
+  component: ChessGameBoard,
+  render: (args) => <ChessCoachedGameStory {...args} />,
   tags: ['autodocs', 'viewport-native-height'],
   decorators: [withChessBoardContext, withChessPreferences({})],
   parameters: { appRouter: true },
@@ -18,9 +26,9 @@ const meta = {
     message: 'Nearly there. Bring out the last of your pieces.',
     move: null,
   },
-} satisfies Meta<typeof ChessCoachedGameStory>;
+};
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<Args>;
 
 /** A game starts with a hello. */
 export const GameStart: Story = {

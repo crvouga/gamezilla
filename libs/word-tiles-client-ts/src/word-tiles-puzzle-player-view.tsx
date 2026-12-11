@@ -17,7 +17,8 @@ import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CheckIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
+import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
+import { CheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
@@ -49,7 +50,7 @@ import {
   rackTiles,
 } from './word-tiles-cells';
 import { useWordTilesLook } from './word-tiles-look';
-import { WordTilesBlankChooser } from './word-tiles-panels';
+import { WordTilesBlankChooser, WordTilesInset } from './word-tiles-panels';
 import { previewCandidate } from './word-tiles-preview';
 import { PuzzleBonusContext } from './word-tiles-puzzle-bonus-context';
 import {
@@ -211,29 +212,34 @@ function PuzzleActions(props: {
   lexicon: LexiconState;
 }): JSX.Element {
   return (
-    <StackHorizontal gap="sm" wrap>
-      <Button
-        title={t`Play word`}
-        icon={CheckIcon}
-        disabled={
-          !props.state.editable() ||
-          props.lexicon.status !== 'ready' ||
-          !props.state.preview().playable
-        }
-        dataSet={{ testid: 'word-tiles-puzzle-submit' }}
-        onClick={props.state.submit}
-      />
-      <Button
-        title={t`Recall tiles`}
-        icon={UndoIcon}
-        variant="outline"
-        intent="neutral"
+    <StackHorizontal gap="sm" align="center">
+      <IconButton
+        label={t`Recall tiles`}
+        size="lg"
+        background="surfaceElevated"
+        tooltipFloating
         disabled={
           !props.state.editable() || props.state.candidate().placed.length === 0
         }
         dataSet={{ testid: 'word-tiles-puzzle-recall' }}
         onClick={() => props.state.setCandidate(recallAll)}
-      />
+      >
+        <XIcon />
+      </IconButton>
+      <StackVertical grow>
+        <Button
+          title={t`Play word`}
+          icon={CheckIcon}
+          fullWidth
+          disabled={
+            !props.state.editable() ||
+            props.lexicon.status !== 'ready' ||
+            !props.state.preview().playable
+          }
+          dataSet={{ testid: 'word-tiles-puzzle-submit' }}
+          onClick={props.state.submit}
+        />
+      </StackVertical>
     </StackHorizontal>
   );
 }
@@ -306,15 +312,23 @@ function PuzzleBoardSurface(props: {
           }}
         />
       }
-      feedback={<PuzzleFeedback state={props.state} lexicon={props.lexicon} />}
+      feedback={
+        <WordTilesInset>
+          <PuzzleFeedback state={props.state} lexicon={props.lexicon} />
+        </WordTilesInset>
+      }
       rack={
         <Show when={!props.state.complete()}>
-          <PuzzleRack state={props.state} boardId={props.boardId} />
+          <WordTilesInset>
+            <PuzzleRack state={props.state} boardId={props.boardId} />
+          </WordTilesInset>
         </Show>
       }
       actions={
         <Show when={!props.state.complete()}>
-          <PuzzleActions state={props.state} lexicon={props.lexicon} />
+          <WordTilesInset>
+            <PuzzleActions state={props.state} lexicon={props.lexicon} />
+          </WordTilesInset>
         </Show>
       }
     />
@@ -334,15 +348,19 @@ function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
       width="full"
       maxWidth={mode() === 'compact' ? undefined : 'prose'}
     >
-      <WordTilesPuzzleStatus
-        target={target()}
-        score={progress().score}
-        complete={complete()}
-        disabled={props.disabled}
-        lexicon={props.lexicon}
-        onReturnToLibrary={props.onReturnToLibrary}
-        onRetryLexicon={props.onRetryLexicon}
-      />
+      <WordTilesInset>
+        <StackVertical gap="sm" paddingY="sm">
+          <WordTilesPuzzleStatus
+            target={target()}
+            score={progress().score}
+            complete={complete()}
+            disabled={props.disabled}
+            lexicon={props.lexicon}
+            onReturnToLibrary={props.onReturnToLibrary}
+            onRetryLexicon={props.onRetryLexicon}
+          />
+        </StackVertical>
+      </WordTilesInset>
       <Show when={!complete()}>
         <PuzzleBlank
           state={{ candidate, setCandidate, cells, target, editable }}

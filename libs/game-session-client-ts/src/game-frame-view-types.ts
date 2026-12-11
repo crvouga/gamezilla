@@ -11,7 +11,6 @@ import type {
 } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import type {
   GameFrameCompactInset,
-  GameFrameSeatLayout,
   GameOptionGroup,
   GameOutlineStep,
 } from '@pkgs/turn-game-shared-ts/game-frame';
@@ -67,9 +66,7 @@ export type FramePlaySeat = FrameSeat & {
 
 export type FrameTable = {
   readonly shape: 'strip' | 'rail' | 'none' | 'board';
-  readonly seatLayout?: GameFrameSeatLayout | undefined;
   readonly compactInset?: GameFrameCompactInset | undefined;
-  readonly named?: boolean | undefined;
   readonly near: FramePlaySeat | null;
   readonly others: readonly FramePlaySeat[];
 };

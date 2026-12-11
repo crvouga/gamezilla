@@ -44,19 +44,21 @@ export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
           provisional: props.provisional,
         })}
       </H3>
-      <P
-        variant="bodyBold"
-        lines={1}
-        numeral
-        tone={deltaTone(props)}
-        testId="chess-puzzle-summary-delta"
-      >
-        {props.rated ? (
-          formatSignedDelta(props.delta)
-        ) : (
-          <Trans>Unrated · already played</Trans>
-        )}
-      </P>
+      <StackHorizontal shrink={!props.rated}>
+        <P
+          variant="bodyBold"
+          lines={1}
+          numeral
+          tone={deltaTone(props)}
+          testId="chess-puzzle-summary-delta"
+        >
+          {props.rated ? (
+            formatSignedDelta(props.delta)
+          ) : (
+            <Trans>Unrated · already played</Trans>
+          )}
+        </P>
+      </StackHorizontal>
     </StackHorizontal>
   );
 }

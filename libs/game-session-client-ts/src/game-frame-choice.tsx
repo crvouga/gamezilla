@@ -1,5 +1,8 @@
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import {
+  MenuRow,
+  type MenuRowIconTone,
+} from '@pkgs/ui-root-client-ts/menu-row';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, Show } from 'solid-js';
@@ -40,6 +43,7 @@ export function FrameChoiceRow(props: {
   readonly title: JSX.Element;
   readonly caption?: JSX.Element | undefined;
   readonly leading?: JSX.Element | undefined;
+  readonly iconTone?: MenuRowIconTone | undefined;
   /** The choice the seat or game holds now. */
   readonly selected?: boolean | undefined;
   readonly tone?: 'destructive' | undefined;
@@ -57,6 +61,7 @@ export function FrameChoiceRow(props: {
       title={props.title}
       caption={props.caption}
       leading={props.leading}
+      iconTone={props.iconTone}
       selected={props.selected}
       tone={props.tone}
       hideChevron

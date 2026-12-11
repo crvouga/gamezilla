@@ -101,6 +101,11 @@ export type GameLayoutProps = {
   controls?: JSX.Element | undefined;
   aside?: JSX.Element | undefined;
   /**
+   * The stage is played on: on wide screens the board fills the column's
+   * height and everything else is one panel beside it, headed by the title.
+   */
+  panel?: boolean | undefined;
+  /**
    * The stage is only a preview (a game still being set up): on wide
    * screens setup takes the main column and the stage sits beside it, at
    * its top, at a preview's size.
@@ -214,6 +219,7 @@ export function GameLayout(props: GameLayoutProps): JSX.Element {
         data-has-setup={String(setup.present())}
         data-has-aside={String(aside.present())}
         data-stage-preview={String(props.stagePreview === true)}
+        data-panel={String(props.panel === true)}
         data-arena={String(props.arena === true)}
         data-workspace={String(props.workspace === true)}
         data-stage-align={props.stageAlign ?? 'start'}

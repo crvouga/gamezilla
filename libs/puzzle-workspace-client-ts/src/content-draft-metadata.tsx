@@ -16,6 +16,7 @@ export function ContentDraftMetadata(props: {
     <StackVertical gap="md">
       <TextInput
         label={t`Title`}
+        placeholder={t`Name it`}
         value={props.body.title}
         maxlength={160}
         disabled={props.disabled}
@@ -26,6 +27,7 @@ export function ContentDraftMetadata(props: {
         {() => (
           <Textarea
             value={props.body.description}
+            placeholder={t`What it asks, in a sentence`}
             maxLength={4_000}
             disabled={props.disabled}
             onValueChange={(description) =>
@@ -37,6 +39,7 @@ export function ContentDraftMetadata(props: {
       </FormField>
       <TextInput
         label={t`Difficulty (optional)`}
+        placeholder={t`Easy, Medium or Hard`}
         value={props.body.difficulty}
         maxlength={80}
         disabled={props.disabled}

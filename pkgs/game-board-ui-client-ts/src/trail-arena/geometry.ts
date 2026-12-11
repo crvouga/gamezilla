@@ -1,4 +1,4 @@
-import type { TrailHeading } from './trail-arena-types';
+import type { TrailHeading } from './types';
 
 export type TrailShape = { readonly d: string; readonly count: number };
 
