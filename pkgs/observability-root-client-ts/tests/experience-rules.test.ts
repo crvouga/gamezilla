@@ -65,6 +65,28 @@ describe('screen timing', () => {
     expect(screens.arrived('/friends')).toBeNull();
   });
 
+  test('a return the app was hidden during is not timed', () => {
+    let now = 0;
+    const screens = createScreenTiming(() => now);
+    screens.arrived('/');
+    screens.leaving();
+    now = 60;
+    screens.arrived('/more');
+    now = 100;
+    screens.leaving();
+    now = 120;
+    screens.hidden();
+    now = 90_000;
+    expect(screens.arrived('/')).toBeNull();
+    now = 90_100;
+    screens.leaving();
+    now = 90_130;
+    expect(screens.arrived('/more')).toEqual({
+      stage: 'screen-return',
+      ms: 30,
+    });
+  });
+
   test('a refused navigation does not lengthen the next one', () => {
     let now = 0;
     const screens = createScreenTiming(() => now);
