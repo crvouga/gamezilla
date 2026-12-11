@@ -205,12 +205,12 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
       <SpaceBar {...props} />
-      {session?.content}
       <ToastStack dataSet={{ component: 'SpaceNotice' }}>
+        {session?.content}
         {props.notice}
       </ToastStack>
       <main
-        class={styles['stage']}
+        class={`${styles['stage']} flex-1`}
         data-space-row="stage"
         data-settles="together"
         data-scroll={props.stage ?? 'scroll'}
@@ -513,9 +513,9 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
             testId={props.testIds?.back}
           />
           <Where {...props} />
-          {session?.toolbar}
           {notifications()}
           {globalStatus()}
+          {session?.toolbar}
         </div>
         <SpaceTools {...props} />
       </Bar>
