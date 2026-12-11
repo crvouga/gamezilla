@@ -16,20 +16,20 @@ const IDLE: ResourceSample = {
   pendingCommands: 0,
 };
 
-// Each connected device tracks control changes and retains the latest snapshot for handoff.
+const DEVICE_HANDOFF_SUBSCRIPTIONS = 2;
 const RUNNING: Readonly<Record<LifecycleMode, ResourceSample>> = {
   'duel-practice': {
     ...IDLE,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 5,
+    roomSubscriptions: 3 + DEVICE_HANDOFF_SUBSCRIPTIONS,
   },
   'quad-shared': {
     ...IDLE,
     roomTimers: 1,
     deviceTimers: 2,
     tickSubscriptions: 1,
-    roomSubscriptions: 8,
+    roomSubscriptions: 4 + 2 * DEVICE_HANDOFF_SUBSCRIPTIONS,
   },
 };
 
