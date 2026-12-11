@@ -28,7 +28,7 @@ async function checkLandscapeFrame(page: Page) {
     const bounds = await seat.boundingBox();
     expect(bounds?.x).toBeGreaterThanOrEqual(board.x + board.width);
   }
-  const actions = await box(page, '[data-testid="game-session-commands"]');
+  const actions = await box(page, '[data-testid="space-flip-board"]');
   expect(actions.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(actions.y + actions.height).toBeLessThanOrEqual(390);
   for (const square of ['a1', 'h8']) {
@@ -38,7 +38,7 @@ async function checkLandscapeFrame(page: Page) {
     expect(
       (await box(page, `[data-square="${square}"]`)).width
     ).toBeGreaterThanOrEqual(32);
-    expect(await box(page, '[data-testid="game-session-commands"]')).toEqual(
+    expect(await box(page, '[data-testid="space-flip-board"]')).toEqual(
       actions
     );
   }

@@ -198,7 +198,7 @@ test('storybook integration: word-tiles placing tiles does not move the board', 
 });
 
 // regression: word-tiles-320-submit-covered
-test('word-tiles leaves the submit button above Game menu at 320px', async ({
+test('word-tiles leaves the submit button above the action bar at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
@@ -206,7 +206,7 @@ test('word-tiles leaves the submit button above Game menu at 320px', async ({
   const submit = await page
     .getByTestId('game-session-board-submit')
     .boundingBox();
-  const menu = await page.getByTestId('game-session-commands').boundingBox();
+  const menu = await page.getByTestId('game-session-resign').boundingBox();
   if (!submit || !menu) throw new Error('Missing a game control');
   expect(submit.y + submit.height).toBeLessThanOrEqual(menu.y);
 });
@@ -494,7 +494,7 @@ test('four named seats and scores share the 390px match row', async ({
 });
 
 // regression: word-tiles-placement-match-commands
-test('the placement footer opens draw and resignation through Game menu', async ({
+test('the placement footer shows draw and resignation directly', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -502,7 +502,7 @@ test('the placement footer opens draw and resignation through Game menu', async 
   await expect(page.getByTestId('game-session-board-submit')).toBeVisible();
   await expect(page.getByTestId('game-session-offer-draw')).toHaveCount(0);
   await expect(page.getByTestId('game-session-resign-now')).toHaveCount(0);
-  await page.getByTestId('game-session-commands').click();
+  await expect(page.getByTestId('game-session-commands')).toHaveCount(0);
   await expect(page.getByTestId('game-session-offer')).toBeVisible();
   await expect(page.getByTestId('game-session-resign')).toBeVisible();
 });

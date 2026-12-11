@@ -1,6 +1,9 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
-import { useSpaceSessionStatus } from '@pkgs/space-ui-client-ts/space-shell';
+import {
+  useBoardView,
+  useSpaceSessionStatus,
+} from '@pkgs/space-ui-client-ts/space-shell';
 import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
@@ -161,11 +164,19 @@ function frameBoardStateProps(state: BoardState) {
 }
 
 export function useDeviceBoardProps(
-  board: GameFrameBoardProps
+  board: GameFrameBoardProps,
+  canFlip: () => boolean = () => false
 ): GameFrameBoardProps {
   const session = useSpaceSessionStatus();
+  const view = useBoardView();
   if (!session) return board;
   return mergeProps(board, {
+    get orientation() {
+      if (!canFlip() || !view?.flipped()) return board.orientation;
+      return board.orientation === 'white'
+        ? ('black' as const)
+        : ('white' as const);
+    },
     get interactive() {
       return !session.readOnly && board.interactive;
     },
@@ -251,7 +262,8 @@ export function useFrameBoard(
           setReset((value) => value + 1);
         });
       },
-    })
+    }),
+    () => presentation(position()).canFlip
   );
   const frame = createMemo(() => {
     const game = model.current();

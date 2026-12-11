@@ -53,7 +53,8 @@ async function gameFinishedDuringLeave(ui: Driver): Promise<boolean> {
 
 async function beginLeaving(ui: Driver): Promise<string | null> {
   try {
-    await tap(ui, 'multiplayer-open-commands');
+    if (await ui.get('multiplayer-open-commands').isVisible())
+      await tap(ui, 'multiplayer-open-commands');
     const command = await leavingCommand(ui);
     await tap(ui, command);
     return command;

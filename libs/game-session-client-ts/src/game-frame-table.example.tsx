@@ -276,7 +276,9 @@ function sessionBoard(props: TableProps, viewer: () => GameSide | null) {
         }));
       },
     });
-    return props.presentation.frame.createBoard(useDeviceBoardProps(board));
+    return props.presentation.frame.createBoard(
+      useDeviceBoardProps(board, () => props.presentation.canFlip)
+    );
   });
 }
 
@@ -295,8 +297,8 @@ function GameFrameTable(props: TableProps): JSX.Element {
       title={props.title ?? props.presentation.name()}
       error={props.error ?? ''}
       boardFit={props.presentation.frame.boardFit}
+      canFlip={props.presentation.canFlip}
       boardAlign={props.presentation.frame.boardAlign}
-      menuMatchCommands={props.presentation.frame.menuMatchCommands}
       boardWorkspace={props.presentation.frame.boardWorkspace === true}
       connection={props.connection ?? 'online'}
       phase={phase()}

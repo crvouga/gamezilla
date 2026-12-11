@@ -86,7 +86,7 @@ export const STORY_GAME: MultiplayerGameView = {
   draw: 'offer',
   rematch: 'none',
   newOpponent: false,
-  flip: { flipped: false },
+  flip: null,
   moves: storyMoves(),
   record: null,
 };

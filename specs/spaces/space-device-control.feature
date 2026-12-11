@@ -12,6 +12,12 @@ Feature: One controlling device per person in a space
   Normal control needs no badge, even with several devices connected.
   Mirrors show Spectating and Take over. During play a mirror shows the
   board and whose turn it is, not a personal turn prompt or play commands.
+  Every live board keeps an action bar for the person viewing it. A mirror
+  can focus the board and flip it where the game supports orientation.
+  These choices affect only that device. They never change seats, send
+  moves, or transfer control. Spectating and Take over remain visible.
+  Show available actions directly while they fit. Reserve a menu for
+  overflow and keep draw responses visible. Resignation needs confirmation.
   Keyboard, touch and real-time inputs cannot queue up for a later takeover.
   Control is per person, not ownership of the space or entitlement to a
   turn. Only the host chooses the game. A guest can control their own actions, never

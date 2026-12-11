@@ -167,7 +167,8 @@ export async function openWithE4AndE5(
 }
 
 export async function resignMultiplayerJourney(ui: Driver): Promise<void> {
-  await tap(ui, 'multiplayer-open-commands');
+  if (await ui.get('multiplayer-open-commands').isVisible())
+    await tap(ui, 'multiplayer-open-commands');
   await tap(ui, 'multiplayer-resign');
   await tap(ui, 'multiplayer-confirm');
   await tap(ui, 'multiplayer-dismiss');
@@ -189,7 +190,6 @@ async function shownGameId(ui: Driver, timeoutMs: number): Promise<string> {
     !(await ui.get('multiplayer-versus').isVisible()),
     'An introduction covers the ready matched game'
   );
-  await ui.get('multiplayer-open-commands').expect.visible({ timeoutMs });
   const html = await ui.snapshotHtml();
   const tag = html?.match(/<[^>]*data-testid="multiplayer-game"[^>]*>/)?.[0];
   const id = tag?.match(/data-game-id="([^"]+)"/)?.[1];

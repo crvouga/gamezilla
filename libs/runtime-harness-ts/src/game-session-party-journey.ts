@@ -46,7 +46,7 @@ async function startParty(host: JourneyHost): Promise<void> {
   await host.act('startPartyGame', async (ui) => {
     await tap(ui, 'game-session-start');
     await ui
-      .get('game-session-commands')
+      .get('game-session-content')
       .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
   });
 }
