@@ -1,8 +1,6 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { endpointOwners } from './numberlink-path-validation';
 import {
   type Cell,
-  cellKey,
   inBounds,
   type NumberlinkAction,
   type NumberlinkDefinition,
@@ -86,8 +84,13 @@ function extendOneCell(
       outcome: 'backtracked',
     };
   if (!adjacent(last, to)) return unchanged;
-  const owner = endpointOwners(definition).get(cellKey(to));
-  if (owner !== undefined && owner !== drawing.pairId)
+  if (
+    definition.pairs.some(
+      (pair) =>
+        pair.id !== drawing.pairId &&
+        (sameCell(pair.endpoints[0], to) || sameCell(pair.endpoints[1], to))
+    )
+  )
     return { drawing, outcome: 'blocked' };
   if (drawingReachedMatch(definition, drawing)) return unchanged;
   return {

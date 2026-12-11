@@ -257,19 +257,20 @@
   width: 10.5rem;
 }
 
-:global([data-game-board-stage]):has(
-  > [data-game-board] .layout[data-fill="true"][data-layout="wide"]
-) {
-  gap: var(--ui-space-3);
-}
-
 @media (max-width: 359px) {
   .layout[data-fill="true"] {
     --word-tile-cell-size: var(--ui-space-12);
   }
 }
 
+:global([data-game-board]):has(.layout[data-fill="true"][data-layout="wide"]) {
+  container: word-room / inline-size;
+}
 .layout[data-fill="true"][data-layout="wide"] {
-  max-height: calc(28rem + var(--ui-space-6) + 1lh + 3rem + var(--ui-space-2));
   row-gap: 0;
+}
+@container word-room (min-width: 0) {
+  .layout[data-fill="true"][data-layout="wide"] {
+    max-height: calc(100cqi - 10.5rem + var(--ui-space-4) + 1lh + 3rem);
+  }
 }

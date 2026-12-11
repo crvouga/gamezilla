@@ -51,6 +51,8 @@ export function GameSessionBoardLayout(
   props: FramePlaceProps & {
     readonly facts: JSX.Element;
     readonly statusLine: JSX.Element;
+    readonly coachLine?: JSX.Element;
+    readonly statusSpokenOnly?: boolean | undefined;
     readonly primaryAction?: JSX.Element;
     readonly actions: JSX.Element;
   }
@@ -73,6 +75,8 @@ export function GameSessionBoardLayout(
           place: props.place.screen,
         }}
         status={props.statusLine}
+        statusSpokenOnly={props.statusSpokenOnly}
+        coach={props.coachLine}
         primaryAction={props.primaryAction}
         actions={props.actions}
         history={<FrameMovesCard {...props} />}

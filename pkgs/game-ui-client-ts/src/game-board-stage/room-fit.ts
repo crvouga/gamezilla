@@ -188,7 +188,7 @@ function createRoomFitRead(
     }
     report(
       fit({
-        width: cell.clientWidth,
+        width: Math.min(cell.clientWidth, box.offsetWidth || cell.clientWidth),
         height: Math.min(
           cell.clientHeight,
           wholeHeight(cell, Math.floor, cell.clientHeight)

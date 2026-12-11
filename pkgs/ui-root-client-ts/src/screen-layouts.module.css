@@ -273,9 +273,6 @@
   gap: var(--ui-space-2);
   min-width: 0;
 }
-.panelCard {
-  display: none;
-}
 .overlay {
   display: flex;
   flex-direction: column;
@@ -292,110 +289,6 @@
     padding-inline: 0;
   }
 }
-@container puzzle-frame (min-width: 880px) {
-  .puzzle {
-    --puzzle-panel-measure: var(--ui-max-width-panel);
-    --puzzle-board-block: clamp(
-      320px,
-      calc(
-        100dvh -
-        var(--ui-host-chrome-block-size, 0px) -
-        var(--ui-space-2xl) *
-        3
-      ),
-      720px
-    );
-    display: grid;
-    grid-template-columns:
-      min(
-        calc(var(--puzzle-board-block) * var(--ui-puzzle-column-ratio, 1)),
-        calc(100cqw - var(--puzzle-panel-measure) - var(--ui-space-6))
-      )
-      var(--puzzle-panel-measure);
-    grid-template-rows: auto auto auto auto auto var(--ui-space-2) 1fr;
-    grid-template-areas:
-      "title title"
-      "well header"
-      "well actions"
-      "well timeline"
-      "well legend"
-      "well ."
-      "well .";
-    column-gap: var(--ui-space-6);
-    row-gap: 0;
-    justify-content: center;
-    align-content: start;
-    flex: none;
-    max-width: none;
-  }
-  .puzzle[data-square="true"] {
-    --puzzle-board-block: clamp(
-      320px,
-      calc(
-        100dvh -
-        var(--game-board-chrome-block, 284px) -
-        var(--ui-host-chrome-block-size, 0px)
-      ),
-      560px
-    );
-    max-width: calc(560px + var(--ui-space-6) + var(--puzzle-panel-measure));
-    grid-template-columns:
-      min(
-        var(--puzzle-board-block),
-        calc(100cqw - var(--puzzle-panel-measure) - var(--ui-space-6))
-      )
-      minmax(var(--puzzle-panel-measure), 1fr);
-    justify-content: start;
-  }
-  .title {
-    grid-area: title;
-    padding-inline: 0;
-    padding-top: 0;
-    padding-bottom: var(--ui-space-3);
-  }
-  .puzzle > .header,
-  .puzzle > .actions,
-  .puzzle > .legend,
-  .puzzle > .timeline {
-    padding-bottom: var(--ui-space-3);
-    padding-inline: var(--ui-space-4);
-  }
-  .puzzle > .header {
-    padding-top: var(--ui-space-5);
-  }
-  .panelCard {
-    display: block;
-    grid-column: 2;
-    grid-row: 2 / 7;
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-card);
-    background: var(--ui-color-surface);
-    background-image: var(--ui-finish-surface);
-    box-shadow: var(--ui-elev-card);
-  }
-  .well {
-    grid-area: well;
-    width: 100%;
-    padding-inline: 0;
-    align-items: flex-start;
-  }
-  .header {
-    grid-area: header;
-  }
-  .legend {
-    grid-area: legend;
-  }
-  .timeline {
-    grid-area: timeline;
-  }
-  .actions {
-    grid-area: actions;
-  }
-  .overlay {
-    grid-column: 1 / -1;
-  }
-}
-
 .sectionAside {
   display: grid;
   grid-template-columns: 176px minmax(0, 1fr);
@@ -487,13 +380,58 @@
   }
 }
 @container puzzle-frame (min-width: 880px) {
+  .puzzle,
   .puzzle[data-board-sizing="width"] {
-    flex: 1;
-    grid-template-columns:
-      min(
-        var(--puzzle-board-block),
-        calc(100cqw - var(--puzzle-panel-measure) - var(--ui-space-6))
-      )
-      minmax(var(--puzzle-panel-measure), 1fr);
+    display: contents;
+    overflow: visible;
+  }
+  .puzzle > * {
+    grid-column: 2;
+  }
+  .puzzle > .title {
+    grid-row: title;
+    padding: 0 0 var(--ui-space-2);
+  }
+  .puzzle > .header {
+    grid-row: header;
+    padding: 0 0 var(--ui-space-3);
+  }
+  .puzzle > .legend {
+    grid-row: legend;
+    padding-bottom: var(--ui-space-3);
+  }
+  .puzzle > .timeline {
+    grid-row: timeline;
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  .puzzle > .overlay {
+    grid-row: overlay;
+  }
+  .puzzle > .well,
+  .puzzle[data-board-sizing="width"] > .well {
+    grid-area: 1 / 1 / -1 / 2;
+    aspect-ratio: auto;
+    padding: 0;
+    container-type: size;
+    overflow: hidden;
+  }
+  .puzzle[data-board-sizing="width"] > .well > .board {
+    width: min(100cqw, calc(100cqh * var(--ui-play-aspect-ratio)));
+    overflow: visible;
+  }
+  .puzzle [data-board-guidance]:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .puzzle [data-board-guidance]:focus-within {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    background: var(--ui-color-background);
   }
 }

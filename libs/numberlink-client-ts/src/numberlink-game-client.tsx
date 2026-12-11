@@ -34,6 +34,7 @@ export const numberlinkGameClient = defineGameClient({
   puzzleContent: {
     cues: numberlinkCues,
     Player: NumberlinkPlayer,
+    livePathPreview: true,
     Preview: NumberlinkPreview,
     frame: numberlinkContentFrame,
     authoring: {

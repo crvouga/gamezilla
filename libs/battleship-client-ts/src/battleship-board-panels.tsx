@@ -6,6 +6,7 @@ import {
 } from '@pkgs/game-board-ui-client-ts/battleship-fleet-roster';
 import type { BattleshipShipOverlayItem } from '@pkgs/game-board-ui-client-ts/battleship-ships';
 import {
+  BattleshipConfirmationSlot,
   BattleshipTargetHeader,
   BattleshipWholeBoard,
 } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
@@ -37,6 +38,7 @@ function BoardPanel(props: {
   legend: JSX.Element;
   heading: string | null;
   finished: boolean;
+  reserveConfirmation: boolean;
   onFire?: (cell: string) => void;
 }): JSX.Element {
   const aids = useBoardAids();
@@ -68,6 +70,9 @@ function BoardPanel(props: {
           onActivate={props.onFire}
         />
         {props.roster}
+        <Show when={props.reserveConfirmation}>
+          <BattleshipConfirmationSlot>{null}</BattleshipConfirmationSlot>
+        </Show>
       </BattleshipWholeBoard>
     </StackVertical>
   );
@@ -171,6 +176,7 @@ function OwnBoardPanel(props: {
       ships={props.ships}
       heading={props.hasOwnFleet ? null : t`Shots so far`}
       finished={props.finished}
+      reserveConfirmation={props.hasOwnFleet}
       legend={
         <CellGridLegend
           label={t`Key`}

@@ -1,6 +1,7 @@
 import { createScreenExperience } from '@libs/app-env-client-ts/browser-boundaries';
 import { useOptionalClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { useClock } from '@pkgs/clock-client-ts/solid';
+import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { useBeforeLeave, useIsRouting, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createEffect, onCleanup } from 'solid-js';
@@ -16,9 +17,10 @@ type Frames = {
 
 function useScreenExperience(
   frames: Frames,
-  isVisible: () => boolean,
+  lifecycle: AppLifecycle,
   measureNow: () => number
 ): void {
+  const isVisible = (): boolean => lifecycle.isForeground();
   const location = useLocation();
   const routing = useIsRouting();
   const screens = createScreenExperience(useClock().now);
@@ -26,8 +28,12 @@ function useScreenExperience(
   let leaveWallMs: number | null = null;
   useBeforeLeave(() => {
     leaveWallMs = measureNow();
-    screens.leaving();
+    if (isVisible()) screens.leaving();
   });
+  const unsubscribe = lifecycle.subscribe((event) => {
+    if (event === 'background') screens.hidden();
+  });
+  onCleanup(unsubscribe);
   createEffect(
     () => ({ path: location.pathname, settled: !routing() }),
     ({ path, settled }) => {
@@ -52,11 +58,7 @@ function useScreenExperience(
 export function ScreenExperience(): JSX.Element {
   const env = useOptionalClientEnv();
   if (env !== undefined) {
-    useScreenExperience(
-      env.frame,
-      () => env.lifecycle.isForeground(),
-      monotonicPerfNow
-    );
+    useScreenExperience(env.frame, env.lifecycle, monotonicPerfNow);
   }
   return null;
 }

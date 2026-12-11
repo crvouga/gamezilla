@@ -70,6 +70,13 @@ export class ElevenLabsTtsProvider implements TtsProvider {
       body: JSON.stringify({
         text: input.text,
         model_id: input.voice.model,
+        voice_settings: {
+          stability: input.voice.settings.stability,
+          similarity_boost: input.voice.settings.similarityBoost,
+          style: input.voice.settings.style,
+          speed: input.voice.settings.speed,
+          use_speaker_boost: input.voice.settings.speakerBoost,
+        },
       }),
     });
 

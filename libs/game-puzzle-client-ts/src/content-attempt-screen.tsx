@@ -14,6 +14,7 @@ import {
 } from '@libs/puzzle-draft-client-ts/game-context';
 import { useContentLibraryState } from '@libs/puzzle-draft-client-ts/library-context';
 import { useDeniedView } from '@libs/puzzle-draft-client-ts/use-denied-view';
+import { useHasSpaceRoomSession } from '@libs/spaces-client-ts/space-room-context';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -53,8 +54,10 @@ import {
   createPlayedAction,
   useContentAttemptCues,
 } from './use-content-attempt-cues';
+import { usePuzzlePathPreview } from './use-puzzle-path-preview';
 
 type ShownPosition = {
+  readonly positionId: string;
   readonly attemptId: string;
   readonly standing: ReturnType<typeof projectAttemptPosition>;
   readonly read: boolean;
@@ -71,10 +74,11 @@ function resolveShownPosition(args: {
 }): ShownPosition {
   if (args.expected !== null)
     return {
+      positionId: args.expected.positionId,
       attemptId: args.attemptId,
       read: true,
       standing: projectAttemptHistory({
-        history: args.expected,
+        history: args.expected.history,
         definition: args.definition,
         game: args.game.content,
       }),
@@ -85,8 +89,14 @@ function resolveShownPosition(args: {
   if (saved === undefined)
     return args.previous?.attemptId === args.attemptId
       ? args.previous
-      : { attemptId: args.attemptId, read: false, standing: null };
+      : {
+          attemptId: args.attemptId,
+          positionId: args.currentPositionId,
+          read: false,
+          standing: null,
+        };
   return {
+    positionId: saved.id,
     attemptId: args.attemptId,
     read: true,
     standing: projectAttemptPosition({
@@ -139,6 +149,7 @@ function useAttemptStanding(props: {
     rulesChanged,
     unreadable,
     progress,
+    positionId: () => shown().positionId,
     read,
     figures,
     next,
@@ -212,11 +223,20 @@ function AttemptConfirms(props: {
 function AttemptPlayer(props: {
   attempt: ContentAttempt;
   source: ContentBody;
+  positionId: string;
   state: string | undefined;
   disabled: boolean;
   onAction: (action: string) => void;
 }): JSX.Element {
   const game = useContentGame();
+  const hasSpace = useHasSpaceRoomSession();
+  const pathPreview =
+    hasSpace && game.client.livePathPreview
+      ? usePuzzlePathPreview(() => ({
+          attemptId: props.attempt.id,
+          positionId: props.positionId,
+        }))
+      : undefined;
   const Player = dynamic(() => game.client.Player);
   return (
     <Show when={props.state}>
@@ -227,6 +247,7 @@ function AttemptPlayer(props: {
           disabled={props.disabled}
           onAction={props.onAction}
           context={puzzlePlayContext(props.attempt)}
+          pathPreview={pathPreview}
         />
       )}
     </Show>
@@ -248,6 +269,7 @@ type AttemptSlotInput = {
   readonly source: ContentBody;
   readonly writer: ReturnType<typeof useAttemptStanding>['writer'];
   readonly progress: ReturnType<typeof useAttemptStanding>['progress'];
+  readonly positionId: () => string;
   readonly rulesChanged: ReturnType<typeof useAttemptStanding>['rulesChanged'];
   readonly unreadable: ReturnType<typeof useAttemptStanding>['unreadable'];
   readonly restart: ReturnType<typeof useContentAttemptRestart>;
@@ -263,6 +285,7 @@ function attemptPlaySlots(
       return (
         <AttemptPlayer
           attempt={input.attempt}
+          positionId={input.positionId()}
           source={input.source}
           state={input.progress()?.state}
           disabled={input.rulesChanged()}

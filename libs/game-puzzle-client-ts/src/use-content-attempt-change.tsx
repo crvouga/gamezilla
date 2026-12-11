@@ -192,7 +192,7 @@ export function useContentAttemptChange(
     expected.set(null);
   });
   return {
-    expected: () => expected.shown()?.history ?? null,
+    expected: expected.shown,
     pending,
     error,
     execute,

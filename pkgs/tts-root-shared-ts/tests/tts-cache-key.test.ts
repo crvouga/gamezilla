@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { TtsCacheKeyInput } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
-import { Voices } from '@pkgs/tts-root-shared-ts/tts-voice';
+import { VOICES, Voices } from '@pkgs/tts-root-shared-ts/tts-voice';
 
 const baseInput: TtsCacheKeyInput = {
   providerId: 'elevenlabs',
@@ -62,9 +62,20 @@ describe('ttsCacheKey', () => {
     expect(a).not.toBe(b);
   });
 
-  test('renaming a Voice (same voiceId/model, different name) → different key', async () => {
-    const a = await ttsCacheKey({ ...baseInput, voice: Voices.Olivia });
-    const b = await ttsCacheKey({ ...baseInput, voice: Voices.Mark });
+  test('tuning a voice → different key', async () => {
+    const a = await ttsCacheKey({ ...baseInput, voice: Voices.Coach });
+    const b = await ttsCacheKey({
+      ...baseInput,
+      voice: {
+        ...Voices.Coach,
+        settings: { ...Voices.Coach.settings, stability: 0.9 },
+      },
+    });
     expect(a).not.toBe(b);
   });
+});
+
+test('no two catalog voices share a speaker', () => {
+  const ids = VOICES.map((voice) => voice.voiceId);
+  expect(new Set(ids).size).toBe(ids.length);
 });
