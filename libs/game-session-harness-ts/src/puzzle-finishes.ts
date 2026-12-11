@@ -1,3 +1,4 @@
+import { multiplayerDeviceControl } from '@libs/game-matchmaking-harness-ts/multiplayer-device-control';
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -6,6 +7,8 @@ import type { PuzzleFinishName } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import { reopenSpaceLink } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { SpaceDeviceCommand } from '@libs/spaces-shared-ts/space-device-control';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { newCommandId } from '@pkgs/room-root-shared-ts/ids';
 import type {
   RoomCommandPayload,
@@ -114,17 +117,21 @@ function finishCommands(
 
 async function deliver(
   s: ProductHarness,
-  send: (wire: unknown) => void,
-  frames: readonly unknown[],
+  line: {
+    readonly send: (wire: unknown) => void;
+    readonly frames: readonly unknown[];
+    readonly control: { readonly clientId: string; readonly token: string };
+  },
   payload: RoomCommandPayload
 ): Promise<void> {
+  const { send, frames, control } = line;
   const id = newCommandId(s.harness.server.createId);
   send({
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.command,
     id,
     ts: s.harness.clock.now(),
-    payload,
+    payload: SpaceDeviceCommand({ ...control, command: payload }),
   });
   await pollUntil(
     s,
@@ -160,7 +167,14 @@ export const finishGamePuzzleAsAppCloses = scenarioAction({
     const state = await s.harness.roomNode.services.read(`space:${spaceId}`);
     const commands = finishCommands(s, { gameId, puzzleId, state }, finish);
     const frames: unknown[] = [];
-    const transport = await puzzleClosingTransport(s, actor, spaceId, identity);
+    const control = present(
+      await multiplayerDeviceControl(s, actor, spaceId),
+      `${actor} controlling device`
+    );
+    const transport = await puzzleClosingTransport(s, actor, spaceId, {
+      identity,
+      clientId: control.clientId,
+    });
     const unsubscribe = transport.subscribe((raw) => {
       frames.push(typeof raw === 'string' ? JSON.parse(raw) : raw);
     });
@@ -172,7 +186,11 @@ export const finishGamePuzzleAsAppCloses = scenarioAction({
       });
       await Promise.resolve(closePuzzleApp.act(s, actor));
       for (const payload of commands)
-        await deliver(s, (wire) => transport.sendJson(wire), frames, payload);
+        await deliver(
+          s,
+          { send: (wire) => transport.sendJson(wire), frames, control },
+          payload
+        );
     } finally {
       unsubscribe();
       transport.destroy();

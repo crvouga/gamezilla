@@ -77,6 +77,9 @@ export function createDecisionRoom(
   };
 }
 
+export const decisionClientId = (identity: string) =>
+  `${identity}-decision-client`;
+
 export function decisionConnection(
   w: RoomWorld,
   identity: string
@@ -89,7 +92,7 @@ export function decisionConnection(
     identity,
     installId:
       identity === memberIdOf(w.c) ? w.c.env.deviceId : `${identity}-device`,
-    clientId: w.nextId(),
+    clientId: decisionClientId(identity),
     apiUrl: '',
     clock: w.clock,
     timers: w.timers,
@@ -118,6 +121,7 @@ async function send(
     installId:
       identity === memberIdOf(w.c) ? w.c.env.deviceId : `${identity}-device`,
     payload,
+    clientId: decisionClientId(identity),
     commandId: w.nextId(),
     nowMs: w.c.nowMs,
     clock: w.clock,

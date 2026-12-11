@@ -51,12 +51,10 @@ test('a hosted closing connection uses the actual device admission and stack roo
   Socket.opened = [];
   Reflect.set(globalThis, 'WebSocket', Socket);
   try {
-    const connection = await puzzleClosingTransport(
-      s,
-      'alice',
-      'space-id',
-      'account-id'
-    );
+    const connection = await puzzleClosingTransport(s, 'alice', 'space-id', {
+      identity: 'account-id',
+      clientId: 'alice-device',
+    });
     try {
       await connection.connect();
       await Promise.resolve();
@@ -69,7 +67,7 @@ test('a hosted closing connection uses the actual device admission and stack roo
         module: 'space',
         token: 'device-session',
         anonId: 'actual-install',
-        clientId: 'alice-finish-finish-id',
+        clientId: 'alice-device',
       });
     } finally {
       connection.destroy();
