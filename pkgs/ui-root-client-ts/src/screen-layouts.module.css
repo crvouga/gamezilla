@@ -380,8 +380,10 @@
   }
 }
 @container puzzle-frame (min-width: 880px) {
-  .puzzle {
+  .puzzle,
+  .puzzle[data-board-sizing="width"] {
     display: contents;
+    overflow: visible;
   }
   .puzzle > * {
     grid-column: 2;

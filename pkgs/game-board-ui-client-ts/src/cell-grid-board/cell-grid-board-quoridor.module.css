@@ -75,7 +75,11 @@
 }
 @container game-column (min-width: 880px) {
   [data-quoridor-mode]:has(> [data-quoridor-surface]:first-child) {
-    --quoridor-tool-room: calc(var(--ui-control-size-md) + var(--ui-space-4));
+    --quoridor-tool-room: calc(
+      var(--ui-control-size-md) *
+      2 +
+      var(--ui-space-6)
+    );
     display: grid;
     grid-template-columns: max-content repeat(2, minmax(0, 1fr));
     align-items: start;

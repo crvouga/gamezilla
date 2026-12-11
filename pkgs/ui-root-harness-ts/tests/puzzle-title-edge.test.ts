@@ -14,7 +14,9 @@ test("wide, a puzzle's board and sidebar start on their columns' edges", () => {
   const start = css.indexOf('@container puzzle-frame (min-width: 880px)');
   expect(start).toBeGreaterThan(-1);
   const wide = css.slice(start, css.indexOf('\n}', start));
-  expect(wide).toMatch(/\.puzzle \{\s*display: contents;/);
+  expect(wide).toMatch(
+    /\.puzzle\[data-board-sizing="width"\] \{\s*display: contents;/
+  );
   expect(wide).toMatch(/\.puzzle > \* \{\s*grid-column: 2;/);
   expect(wide).toMatch(/> \.title \{[^}]*padding: 0 0 /);
   expect(wide).toMatch(/> \.well \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ 2;/);
