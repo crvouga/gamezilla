@@ -92,7 +92,8 @@ export async function expectGameSessionBotReply(ui: Driver): Promise<void> {
 }
 
 export async function resignGameSession(ui: Driver): Promise<void> {
-  await tap(ui, 'game-session-commands');
+  if (await ui.get('game-session-commands').isVisible())
+    await tap(ui, 'game-session-commands');
   await tap(ui, 'game-session-resign');
   await tap(ui, 'game-session-resign-confirm');
   await tap(ui, 'game-session-resign-done');
