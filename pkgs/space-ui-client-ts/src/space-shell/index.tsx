@@ -205,8 +205,14 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
       <SpaceBar {...props} />
-      <ToastStack dataSet={{ component: 'SpaceNotice' }}>
+      <ToastStack
+        persistent
+        placement="top"
+        dataSet={{ component: 'SpaceSessionNotice' }}
+      >
         {session?.content}
+      </ToastStack>
+      <ToastStack dataSet={{ component: 'SpaceNotice' }}>
         {props.notice}
       </ToastStack>
       <main
