@@ -1,0 +1,4 @@
+{
+  "summary": "A solved puzzle with many themes drew a horizontal scrollbar across the whole puzzle screen, in the browser's own colours, because the themes tag was wider than the panel. The facts now wrap under the rating and the width-sized screen never scrolls sideways.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-play-places-layout.test.tsx"
+}
